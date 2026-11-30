@@ -17,6 +17,7 @@ import socket
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Literal
 
 Network = ipaddress.IPv4Network | ipaddress.IPv6Network
 Address = ipaddress.IPv4Address | ipaddress.IPv6Address
@@ -164,6 +165,44 @@ def _home_lan(address: Address, own: OwnNetwork) -> bool:
     )
 
 
+def _forwarded_visitor(forwarded_for: str | None, extra: tuple[Network, ...]) -> Address | None:
+    """The last visitor a Host-listed proxy says it forwarded, or ``None`` when it did not say one safely.
+
+    This is deliberately narrower than :func:`client_address`: a private Docker neighbour is good enough to count a guessed password against, but is never proof of who visited.
+    """
+    for hop in reversed([h.strip() for h in (forwarded_for or "").split(",") if h.strip()]):
+        candidate = _address(hop)
+        if candidate is None:
+            return None
+        if any(candidate in net for net in extra):
+            continue
+        return candidate
+    return None
+
+
+PeerClass = Literal["own", "other", "unknown"]
+
+
+def peer_class(peer: str | None, forwarded_for: str | None, own: OwnNetwork | None, extra: tuple[Network, ...] = ()) -> PeerClass:
+    """What an authenticated device's last request proves about how Encore saw it.
+
+    ``own`` means that the raw connection is one of this server's gateways or addresses: a bridge may be hiding every visitor behind it. ``other`` means a direct peer, or an address a Host-listed
+    proxy safely forwarded, is not one of those server addresses. ``unknown`` never becomes evidence. It is intentionally a class, not a visitor address: Encore must not keep where somebody's
+    phone was.
+    """
+    found = _address(peer)
+    if found is None or own is None:
+        return "unknown"
+    if found in own.gateways or found in own.addresses:
+        return "own"
+    if any(found in net for net in extra):
+        visitor = _forwarded_visitor(forwarded_for, extra)
+        if visitor is None:
+            return "unknown"
+        return "own" if visitor in own.gateways or visitor in own.addresses else "other"
+    return "other"
+
+
 def provably_home(peer: str | None, forwarded_for: str | None, own: OwnNetwork | None, extra: tuple[Network, ...] = ()) -> bool:
     """Can the server PROVE this visitor is on the home network? (P3-34, audit B-56.) "A private address" is not proof: where Docker hides the visitor's address every
     connection arrives from the network's own gateway, which is private. So:
@@ -185,14 +224,6 @@ def provably_home(peer: str | None, forwarded_for: str | None, own: OwnNetwork |
         # listing that address (or the server's own) would let any visitor write `X-Forwarded-For: 192.168.1.50` and be home. Without its own network the server cannot rule that out.
         if own is None or found in own.gateways or found in own.addresses:
             return False
-        visitor = None
-        for hop in reversed([h.strip() for h in (forwarded_for or "").split(",") if h.strip()]):
-            candidate = _address(hop)
-            if candidate is None:
-                return False  # not an address: nothing further left is believed
-            if any(candidate in net for net in extra):
-                continue
-            visitor = candidate
-            break
+        visitor = _forwarded_visitor(forwarded_for, extra)
         return visitor is not None and _home_lan(visitor, own)
     return own is not None and _home_lan(found, own)

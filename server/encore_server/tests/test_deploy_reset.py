@@ -47,6 +47,10 @@ case "${op[*]}" in
         [ "${FAKE_DOWN:-}" = 1 ] && exit 1
         [ -n "${FAKE_LOST:-}" ] && echo "$FAKE_LOST"
         ;;
+    "seen --check")
+        [ "${FAKE_DOWN:-}" = 1 ] && exit 1
+        [ -n "${FAKE_SEEN:-}" ] && echo "$FAKE_SEEN"
+        ;;
     recovery-key*)
         if [ "${FAKE_REFUSE:-}" = 1 ]; then echo "Only an owner has a recovery key." >&2; exit 1; fi
         echo "name=riley"; echo "recovery-key=ABCD-EFGH-JKMN-PQRS-TUVW"
@@ -209,3 +213,11 @@ def test_status_says_when_the_music_folder_looks_empty_and_is_silent_otherwise(t
     assert "lists 1 of the 10" not in install.encore("status", extra_env={**env, "FAKE_LOST": words, "FAKE_DOWN": "1"}).stdout, (
         "silent when the server does not answer"
     )
+
+
+def test_status_repeats_the_same_visitor_privacy_sentence_as_home(tmp_path: Path) -> None:
+    install, env, _ = rig(tmp_path)
+    words = "Two signed-in devices reached Encore through its own address. A visitor may look the same as your family."
+    shown = install.encore("status", extra_env={**env, "FAKE_SEEN": words}).stdout
+    assert words in shown and "172." not in shown
+    assert words not in install.encore("status", extra_env={**env, "FAKE_DOWN": "1", "FAKE_SEEN": words}).stdout

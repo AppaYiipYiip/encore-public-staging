@@ -26,12 +26,13 @@ from ..errors import ApiError
 from ..host_settings import HostSettings
 from ..link_listing import held_back, held_back_words
 from ..navidrome_admin import NavidromeAdmin
+from ..peer_visibility import summarize
 from . import addon as ops_addon
 from . import reset as ops_reset
 
 USAGE = (
     "usage: op addon list [--json] | op addon set ID STATE [--risk-version N] [--json]"
-    " | op reset-password NAME [--info] | op recovery-key [NAME] | op library --check"
+    " | op reset-password NAME [--info] | op recovery-key [NAME] | op library --check | op seen --check"
 )
 
 
@@ -61,7 +62,7 @@ def command(
     as_json = "--json" in argv
     argv = [a for a in argv if a != "--json"]
     head = argv[0] if argv else ""
-    if head not in ("addon", "reset-password", "recovery-key", "library"):
+    if head not in ("addon", "reset-password", "recovery-key", "library", "seen"):
         print(USAGE, file=err)
         return 2
     settings = settings or Settings.from_env()
@@ -73,6 +74,8 @@ def command(
         return _addon(argv, db, settings, as_json, out, err)
     if head == "library":
         return _library(argv, db, out)
+    if head == "seen":
+        return _seen(argv, db, out)
     the_admin = admin or NavidromeAdmin(settings.navidrome_url, settings.navidrome_admin_user, settings.navidrome_admin_password)
     try:
         if head == "reset-password":
@@ -117,6 +120,22 @@ def _library(argv: Sequence[str], db: Database, out: TextIO) -> int:
     words = held_back_words(missed, linked)
     if words:
         print(words, file=out)
+    return 0
+
+
+def _seen(argv: Sequence[str], db: Database, out: TextIO) -> int:
+    """`op seen --check`: the same privacy-preserving visitor diagnosis Home shows (P3-34)."""
+    if argv[1:] != ["--check"]:
+        print(USAGE, file=sys.stderr)
+        return 2
+    with db.read() as conn:
+        classes = [
+            row[0]
+            for row in conn.execute(
+                "SELECT last_seen_peer_class FROM device WHERE revoked_at IS NULL AND last_seen IS NOT NULL"
+            ).fetchall()
+        ]
+    print(summarize(classes).sentence, file=out)
     return 0
 
 

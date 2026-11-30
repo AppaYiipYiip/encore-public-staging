@@ -119,7 +119,17 @@ def test_repeated_calls_of_one_unknown_credential_do_not_fill_the_in_flight_ceil
 
 def test_credential_digest_keeps_control_characters_in_the_token_and_salt_distinct() -> None:
     """The home door counts every token and salt shape the music server reads; a separator in either cannot make two guesses share a slot."""
-    assert LoginGuard._credential("marwa", "first\x00second", "salt") != LoginGuard._credential("marwa", "first", "second\x00salt")
+    assert LoginGuard._credential("marwa", "first\x00second", "salt") != LoginGuard._credential(
+        "marwa", "first", "second\x00salt"
+    )
+
+
+def test_the_account_key_folds_the_same_name_but_never_merges_long_distinct_names() -> None:
+    """The music server matches a name without case but permits names longer than the old 64-character limiter prefix."""
+    prefix = "m" * 64
+
+    assert LoginGuard._account("  Marwa  ") == LoginGuard._account("marwa")
+    assert LoginGuard._account(f"{prefix}a") != LoginGuard._account(f"{prefix}b")
 
 
 def test_the_address_and_the_account_have_their_own_ceilings() -> None:

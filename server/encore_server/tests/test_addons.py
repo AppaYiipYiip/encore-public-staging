@@ -359,3 +359,22 @@ def test_the_readable_lines_say_the_state_and_what_stands_in_the_way(tmp_path: P
         waits = io.StringIO()
         assert cli.command(["addon", "set", "album-pass", "off"], settings=settings, out=waits, err=io.StringIO()) == 0
         assert "sudo encore restart" in waits.getvalue()
+
+
+def test_the_terminal_uses_the_same_privacy_preserving_visitor_summary_as_home(tmp_path: Path) -> None:
+    settings, app = make_app(tmp_path)
+    with TestClient(app, client=PROXY):
+        with app.state.services.db.tx() as conn:
+            for n in range(2):
+                conn.execute(
+                    "INSERT INTO person (id, navidrome_user, display_name, role, created_at) VALUES (?, ?, ?, 'member', 1)",
+                    (f"pn_seen_{n}", f"seen-{n}", f"Seen {n}"),
+                )
+                conn.execute(
+                    "INSERT INTO device (id, person, name, kind, token_hash, created_at, last_seen, last_seen_peer_class) VALUES (?, ?, ?, 'phone', ?, 1, 1, 'own')",
+                    (f"dv_seen_{n}", f"pn_seen_{n}", f"phone {n}", f"hash-seen-{n}"),
+                )
+        out = io.StringIO()
+        assert cli.command(["seen", "--check"], settings=settings, out=out, err=io.StringIO()) == 0
+    assert "Two signed-in devices reached Encore through its own address." in out.getvalue()
+    assert "172." not in out.getvalue() and "203." not in out.getvalue()

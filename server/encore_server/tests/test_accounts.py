@@ -254,11 +254,16 @@ def test_a_request_marks_the_device_as_seen_at_most_once_a_minute(rig: Rig) -> N
     def last_seen() -> int:
         return rig.client.get(f"{V1}/me/devices", headers=headers).json()["items"][0]["lastSeen"]  # type: ignore[no-any-return]
 
+    def peer_class() -> str | None:
+        with rig.client.app.state.services.db.read() as conn:  # type: ignore[attr-defined]
+            return conn.execute("SELECT last_seen_peer_class FROM device WHERE id = ?", (device,)).fetchone()[0]
+
     ten_minutes_ago = now_ms() - 10 * 60_000
     set_last_seen(ten_minutes_ago)
     assert rig.client.get(f"{V1}/me", headers=headers).status_code == 200
     marked = last_seen()
     assert marked > ten_minutes_ago + 9 * 60_000, "a request after a long silence marks the device as seen now"
+    assert peer_class() in ("own", "other", "unknown"), "the same write records only a peer class, never the address"
 
     half_a_minute_ago = now_ms() - 30_000
     set_last_seen(half_a_minute_ago)

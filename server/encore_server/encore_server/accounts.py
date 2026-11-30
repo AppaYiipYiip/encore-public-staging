@@ -251,11 +251,11 @@ class LoginGuard:
 
     @staticmethod
     def _pair(name: str, address: str) -> str:
-        return f"guess:{name.strip().lower()[:64]}@{address}"
+        return f"guess:{name.strip().lower()}@{address}"
 
     @staticmethod
     def _account(name: str) -> str:
-        return f"guess-account:{name.strip().lower()[:64]}"
+        return f"guess-account:{name.strip().lower()}"
 
     def refuse(self, name: str, address: str, *, vouched: bool = False) -> None:
         if vouched:

@@ -829,6 +829,37 @@ def test_an_app_that_loads_a_screen_of_covers_with_a_fresh_salt_each_is_not_held
     assert rig.in_flight == 0
 
 
+def test_forty_parallel_calls_of_one_unknown_app_credential_share_one_home_door_check(rig: Rig) -> None:
+    """A first screen can ask for many covers before this login is known; its one kept salt is one in-flight credential, not forty."""
+    rig.music.delay = 0.3
+
+    answers = burst(
+        [
+            lambda i=i: rig.token_call("marwa", "pw-marwa", salt="one-salt", endpoint="getCoverArt.view", id=f"al{i}")
+            for i in range(40)
+        ]
+    )
+
+    assert set(answers) == {200}
+    assert rig.in_flight == 0
+
+
+def test_forty_parallel_calls_of_one_unknown_app_credential_share_one_public_door_check(rig: Rig) -> None:
+    rig.music.delay = 0.3
+
+    answers = burst(
+        [
+            lambda i=i: rig.token_call(
+                "marwa", "pw-marwa", salt="one-salt", endpoint="getCoverArt.view", id=f"al{i}", headers=PUBLIC
+            )
+            for i in range(40)
+        ]
+    )
+
+    assert set(answers) == {200}
+    assert rig.in_flight == 0
+
+
 def test_a_known_device_is_never_held_by_a_burst_around_it(rig: Rig) -> None:
     accepted_twice(rig)
     rig.music.delay = 0.3

@@ -450,6 +450,14 @@ fi
 
 HOST_IP="$(host_ip)"
 
+# Ask through the address a phone is given, not just through loopback. The server's authenticated Home check records only a later device's visibility class, never this request's
+# address, so the installer says what it can prove now and points the Host to the two-device confirmation.
+if [ -n "$HOST_IP" ] && curl -fsS -m 4 -o /dev/null "http://${HOST_IP}:${PORT}/encore/api/v1/info" 2>>"$LOG"; then
+    note "Encore answered through the address it shares on your network. After two signed-in devices have connected, Home says whether they reach Encore through this computer's own address. That is a warning, not an error: the music server's own page stays shut."
+else
+    note "Encore answered on this computer, but its shared network address could not be checked here. After two signed-in devices have connected, Home says how they reach Encore."
+fi
+
 # The browser door: the account is made on a page, with the code only this screen shows (a re-run of the installer shows the same link again until it is done).
 SETUP_CODE="$(env_value ENCORE_SETUP_CODE)"
 SETUP_PENDING=0

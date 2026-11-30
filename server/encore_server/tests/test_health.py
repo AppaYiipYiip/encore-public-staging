@@ -21,6 +21,7 @@ from encore_server.config import Settings
 from encore_server.health import DAY_MS, Facts, build
 from encore_server.host_status import HostStatus, LastBackup
 from encore_server.ids import now_ms
+from encore_server.peer_visibility import summarize
 from tests.conftest import FakeVerifier, says
 
 NOW = 1_795_000_000_000
@@ -59,6 +60,7 @@ def facts(**more: object) -> Facts:
         imports_today=1,
         host=told(),
         helper="ready",
+        peer_visibility=summarize(()),
     )
     return replace(base, **more)  # type: ignore[arg-type]
 
@@ -85,6 +87,7 @@ def test_when_everything_works_it_says_so_and_every_row_says_something() -> None
         "backup",
         "helper",
         "encore",
+        "seen-address",
         "people",
         "today",
     ]
@@ -93,6 +96,7 @@ def test_when_everything_works_it_says_so_and_every_row_says_something() -> None
     assert row(answer, "disk")["words"] == "412 GB free" and row(answer, "disk")["detail"] == "Room for about 74,909 songs."
     assert row(answer, "backup")["detail"] == "14 MB. Locked."
     assert row(answer, "encore")["words"] == "Version 0.1.0"
+    assert row(answer, "seen-address")["state"] == "unknown" and row(answer, "seen-address")["words"] == "Too early to tell"
     assert (
         row(answer, "people")["words"] == "3 people"
         and row(answer, "people")["detail"] == "4 devices. The last sign-in was today."
@@ -101,7 +105,7 @@ def test_when_everything_works_it_says_so_and_every_row_says_something() -> None
         row(answer, "today")["words"] == "212 songs played"
         and row(answer, "today")["detail"] == "1 import finished. Counts only, never titles. Since midnight UTC."
     )
-    assert all(r["state"] == "ok" for r in answer["rows"])
+    assert all(r["state"] == "ok" for r in answer["rows"] if r["id"] != "seen-address")
 
 
 def test_a_music_server_that_does_not_answer_needs_the_host_and_comes_first() -> None:
@@ -329,10 +333,12 @@ def test_the_owner_gets_the_home_page_and_nobody_else_does(rig: tuple[TestClient
         "backup",
         "helper",
         "encore",
+        "seen-address",
         "people",
         "today",
     ]
     assert row(body, "people")["words"] == "1 person"
+    assert row(body, "seen-address")["state"] == "unknown"
     assert row(body, "backup")["state"] == "unknown", "no computer has told the server anything yet"
     member = sign_in(client, "nina")
     assert client.get(f"{V1}/admin/health", headers=member).status_code == 403

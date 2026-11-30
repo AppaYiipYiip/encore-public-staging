@@ -133,7 +133,7 @@ def get_principal(request: Request) -> Principal:
             raise ApiError("unauthorized", "This device is not signed in any more. Sign in again.")
         if row["kind"] == "web" and web_session_over(row["created"], row["seen"], now_ms()):
             raise ApiError("unauthorized", "This browser was signed out after a while. Sign in again.")
-        _note_device_seen(svc, row["device"], row["seen"])
+        _note_device_seen(svc, row["device"], row["seen"], request)
         return Principal(row["person"], row["user"], row["role"], row["device"])
 
     creds = subsonic_credentials(dict(request.query_params.items()), headers)
@@ -159,17 +159,21 @@ def get_principal(request: Request) -> Principal:
 LAST_SEEN_EVERY_MS = 60_000
 
 
-def _note_device_seen(svc: Services, device: str, seen: int | None) -> None:
+def _note_device_seen(svc: Services, device: str, seen: int | None, request: Request) -> None:
     """Writes when a device was last seen, at most once a minute. A best effort: being unable to write it (the database is busy) never refuses the
     request that is being signed in."""
     now = now_ms()
     if seen is not None and seen >= now - LAST_SEEN_EVERY_MS:
         return
+    peer = request.client.host if request.client else None
+    peer_class = netaddr.peer_class(
+        peer, request.headers.get("x-forwarded-for"), svc.own_network, netaddr.networks(svc.settings.trusted_proxies)
+    )
     try:
         with svc.db.tx() as conn:
             conn.execute(
-                "UPDATE device SET last_seen = ? WHERE id = ? AND (last_seen IS NULL OR last_seen < ?)",
-                (now, device, now - LAST_SEEN_EVERY_MS),
+                "UPDATE device SET last_seen = ?, last_seen_peer_class = ? WHERE id = ? AND (last_seen IS NULL OR last_seen < ?)",
+                (now, peer_class, device, now - LAST_SEEN_EVERY_MS),
             )
     except sqlite3.OperationalError:
         log.debug("could not note that a device was seen: the database is busy")
@@ -330,12 +334,16 @@ class HomeLoginGuard:
         vouched = getattr(svc.verifier, "vouched", None)
         known = bool(callable(vouched) and vouched(login.user, login.token, login.salt))
         try:
-            attempt = LoginGuard(limiter_of(request)).begin(login.user, client_address(request), login.token, login.salt, vouched=known)
+            attempt = LoginGuard(limiter_of(request)).begin(
+                login.user, client_address(request), login.token, login.salt, vouched=known
+            )
         except ApiError as refusal:
             fmt, callback = subsonic_guard.format_of(dict(request.query_params.items()))
             body, kind = subsonic_guard.refusal_body(fmt, callback, "Too many wrong tries. Wait a moment and try again.")
             wait_s = max(1, -(-(refusal.retry_after_ms or 1000) // 1000))
-            result = HomeAttempt((429, {"Content-Type": kind, "Retry-After": str(wait_s), "Cache-Control": "no-store"}, body), None)
+            result = HomeAttempt(
+                (429, {"Content-Type": kind, "Retry-After": str(wait_s), "Cache-Control": "no-store"}, body), None
+            )
         else:
             result = HomeAttempt(None, attempt)
         # The async request made this holder before awaiting this worker. If it was cancelled, put releases the just-acquired slot instead
