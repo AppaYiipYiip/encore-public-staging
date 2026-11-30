@@ -17,6 +17,7 @@ import threading
 import time
 from collections import defaultdict, deque
 from collections.abc import Callable
+from dataclasses import dataclass
 from typing import Any
 
 from .auth import issue_device
@@ -80,33 +81,66 @@ class Limiter:
 
     A restart forgets it, which is fine for what it is for (five wrong passwords a minute); the lock after twenty is in the database."""
 
+    #: A cancelled request can abandon a worker while it holds a login-check slot. The request's holder returns it immediately, and this
+    #: expiry is the second layer: a later reservation never lets a dead worker hold a slot forever.
+    IN_FLIGHT_TTL_S = 90.0
+
     def __init__(self, clock: Callable[[], float] = time.monotonic) -> None:
         self._clock = clock
         self._hits: dict[str, deque[float]] = defaultdict(deque)
-        self._inflight: dict[str, int] = {}
+        self._inflight: dict[str, dict[str, _InFlight]] = {}
+        self._next_reservation = 0
         self._lock = threading.Lock()
 
-    def reserve(self, key: str, ceiling: int) -> bool:
-        """Takes one slot of [key] for a check that is about to start, unless [ceiling] are already taken. Given back by [release]."""
-        with self._lock:
-            taken = self._inflight.get(key, 0)
-            if taken >= ceiling:
-                return False
-            self._inflight[key] = taken + 1
-            return True
+    def reserve(self, key: str, credential: str, ceiling: int) -> Reservation | None:
+        """Takes one slot of [key] for this distinct credential, unless [ceiling] distinct credentials are already being checked.
 
-    def release(self, key: str) -> None:
+        Repeated calls with the same login share one slot and hold a reference to it; the raw credential is never kept, only its digest.
+        A returned reservation has a generation so an abandoned, expired worker cannot release a newer check of the same credential.
+        """
+        now = self._clock()
         with self._lock:
-            left = self._inflight.get(key, 0) - 1
-            if left > 0:
-                self._inflight[key] = left
-            else:
-                self._inflight.pop(key, None)
+            self._drop_stale_in_flight(now)
+            entries = self._inflight.setdefault(key, {})
+            if held := entries.get(credential):
+                held.references += 1
+                held.touched_at = now
+                return Reservation(key, credential, held.generation)
+            if len(entries) >= ceiling:
+                return None
+            self._next_reservation += 1
+            held = _InFlight(1, now, self._next_reservation)
+            entries[credential] = held
+            return Reservation(key, credential, held.generation)
+
+    def release(self, reservation: Reservation) -> None:
+        with self._lock:
+            entries = self._inflight.get(reservation.key)
+            if entries is None:
+                return
+            held = entries.get(reservation.credential)
+            if held is None or held.generation != reservation.generation:
+                return  # an expired holder is not allowed to release a newer reservation of the same credential
+            held.references -= 1
+            if held.references > 0:
+                held.touched_at = self._clock()
+                return
+            del entries[reservation.credential]
+            if not entries:
+                del self._inflight[reservation.key]
 
     def in_flight(self) -> int:
         """How many slots are taken, all keys together (for the tests and the Health page)."""
         with self._lock:
-            return sum(self._inflight.values())
+            return sum(len(entries) for entries in self._inflight.values())
+
+    def _drop_stale_in_flight(self, now: float) -> None:
+        for key, entries in list(self._inflight.items()):
+            for credential, held in list(entries.items()):
+                if now - held.touched_at >= self.IN_FLIGHT_TTL_S:
+                    del entries[credential]
+            if not entries:
+                del self._inflight[key]
 
     def allow(self, key: str, limit: int, window_s: float) -> int | None:
         now = self._clock()
@@ -153,19 +187,35 @@ class Limiter:
                     del self._hits[stale]
 
 
+@dataclass
+class _InFlight:
+    references: int
+    touched_at: float
+    generation: int
+
+
+@dataclass(frozen=True)
+class Reservation:
+    """One reference to a distinct in-flight credential. It never contains the credential itself."""
+
+    key: str
+    credential: str
+    generation: int
+
+
 class Attempt:
     """A check of a login that is under way: the slots it holds, given back by [release] (once) or by leaving a `with` (P3-34 slice 2d)."""
 
-    def __init__(self, limiter: Limiter, keys: list[str]) -> None:
+    def __init__(self, limiter: Limiter, reservations: list[Reservation]) -> None:
         self._limiter = limiter
-        self._keys = keys
+        self._reservations = reservations
         self._lock = threading.Lock()
 
     def release(self) -> None:
         with self._lock:
-            keys, self._keys = self._keys, []
-        for key in keys:
-            self._limiter.release(key)
+            reservations, self._reservations = self._reservations, []
+        for reservation in reservations:
+            self._limiter.release(reservation)
 
     def __enter__(self) -> Attempt:
         return self
@@ -221,23 +271,36 @@ class LoginGuard:
                 "rate_limited", "Too many wrong passwords from here. Wait a moment and try again.", retry_after_ms=wait
             )
 
-    def begin(self, name: str, address: str, *, vouched: bool = False) -> Attempt:
+    @staticmethod
+    def _credential(name: str, token: str, salt: str) -> str:
+        """The in-flight identity the music server will check. The raw token/password and salt never leave this call."""
+        digest = hashlib.sha256()
+        for part in (name, token, salt):
+            encoded = part.encode()
+            digest.update(len(encoded).to_bytes(8, "big"))
+            digest.update(encoded)
+        return digest.hexdigest()
+
+    def begin(self, name: str, address: str, token: str, salt: str, *, vouched: bool = False) -> Attempt:
         """[refuse], and then a slot for the check that is about to start: use as `with guard.begin(...):` around the music server's check and the [failed] that follows it, so the slot is given
-        back on every way out (accepted, refused, an error, a music server that does not answer). Raises the same `rate_limited` when too many checks of this login are under way at once."""
+        back on every way out (accepted, refused, an error, a music server that does not answer). Concurrent repeats of one credential share a slot; distinct credentials are held to the ceiling.
+        Raises the same `rate_limited` when too many checks of this login are under way at once."""
         self.refuse(name, address, vouched=vouched)
         if vouched:
             return Attempt(self._limiter, [])
-        taken: list[str] = []
+        credential = self._credential(name, token, salt)
+        taken: list[Reservation] = []
         for key, ceiling in (
             (f"inflight-pair:{self._pair(name, address)}", self.IN_FLIGHT_PAIR),
             (f"inflight-address:{address}", self.IN_FLIGHT_ADDRESS),
             (f"inflight-account:{self._account(name)}", self.IN_FLIGHT_ACCOUNT),
         ):
-            if not self._limiter.reserve(key, ceiling):
+            reservation = self._limiter.reserve(key, credential, ceiling)
+            if reservation is None:
                 for held in taken:
                     self._limiter.release(held)
                 raise ApiError("rate_limited", "Too many tries at once. Wait a moment and try again.", retry_after_ms=1000)
-            taken.append(key)
+            taken.append(reservation)
         return Attempt(self._limiter, taken)
 
     def failed(self, name: str, address: str) -> None:

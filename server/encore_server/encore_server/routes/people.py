@@ -168,8 +168,9 @@ def change_password(
     address = client_address(request)
     guard = LoginGuard(limiter_of(request))
     salt = secrets.token_hex(6)
-    with guard.begin(p.navidrome_user, address):  # a slot while the music server is asked (P3-34 slice 2d)
-        if not services(request).verifier.verify(p.navidrome_user, subsonic_token(old, salt), salt):
+    token = subsonic_token(old, salt)
+    with guard.begin(p.navidrome_user, address, token, salt):  # a slot while the music server is asked (P3-34 slice 2d)
+        if not services(request).verifier.verify(p.navidrome_user, token, salt):
             guard.failed(p.navidrome_user, address)
             accounts_of(request).failed_login(p.navidrome_user)
             raise ApiError("unauthorized", "The current password was not accepted.")

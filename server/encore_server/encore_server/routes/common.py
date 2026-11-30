@@ -192,7 +192,7 @@ def check_music_login(request: Request, user: str, subsonic: str, salt: str) -> 
     # A device the server already knows (a login the music server accepted within the day) is not refused by the guess limits; the music server still checks it just below.
     vouched = getattr(svc.verifier, "vouched", None)
     with guard.begin(
-        user, address, vouched=bool(callable(vouched) and vouched(user, subsonic, salt))
+        user, address, subsonic, salt, vouched=bool(callable(vouched) and vouched(user, subsonic, salt))
     ):  # a slot while the music server is asked (P3-34 slice 2d)
         _refuse_locked(svc, user)
         if not svc.verifier.verify(user, subsonic, salt):
@@ -323,20 +323,25 @@ class HomeLoginGuard:
     server already knows (a login the music server accepted within the day: the memory of `NavidromeVerifier.vouched`, which this renews and drops from what the gateway SEES). AFTER: a small,
     sized json or xml answer with a login-refused code is a wrong guess and is counted; anything else that is a 200 or a 206 is the music server accepting the login."""
 
-    def begin(self, request: Request, login: subsonic_guard.HomeLogin) -> HomeAttempt:
+    def begin(self, request: Request, login: subsonic_guard.HomeLogin, holder: Any) -> HomeAttempt:
         """The refusal to answer instead of passing the call on (a name, address or account with too many wrong answers, or too many checks of it under way at once), or the slot the check holds
         while the music server answers (P3-34 slice 2d): the gateway gives it back with `release`, on every way out."""
         svc = services(request)
         vouched = getattr(svc.verifier, "vouched", None)
         known = bool(callable(vouched) and vouched(login.user, login.token, login.salt))
         try:
-            attempt = LoginGuard(limiter_of(request)).begin(login.user, client_address(request), vouched=known)
+            attempt = LoginGuard(limiter_of(request)).begin(login.user, client_address(request), login.token, login.salt, vouched=known)
         except ApiError as refusal:
             fmt, callback = subsonic_guard.format_of(dict(request.query_params.items()))
             body, kind = subsonic_guard.refusal_body(fmt, callback, "Too many wrong tries. Wait a moment and try again.")
             wait_s = max(1, -(-(refusal.retry_after_ms or 1000) // 1000))
-            return HomeAttempt((429, {"Content-Type": kind, "Retry-After": str(wait_s), "Cache-Control": "no-store"}, body), None)
-        return HomeAttempt(None, attempt)
+            result = HomeAttempt((429, {"Content-Type": kind, "Retry-After": str(wait_s), "Cache-Control": "no-store"}, body), None)
+        else:
+            result = HomeAttempt(None, attempt)
+        # The async request made this holder before awaiting this worker. If it was cancelled, put releases the just-acquired slot instead
+        # of leaving it in memory forever; otherwise the gateway owns it until the music server has answered.
+        holder.put(result)
+        return result
 
     def settle(self, request: Request, login: subsonic_guard.HomeLogin, *, refused: bool) -> None:
         svc = services(request)

@@ -11,6 +11,7 @@ from __future__ import annotations
 import logging
 import posixpath
 import re
+import threading
 from collections.abc import AsyncIterator, Awaitable, Callable
 from typing import Any, Protocol
 from urllib.parse import parse_qsl, unquote, urlencode
@@ -110,11 +111,41 @@ def _ambiguous_answer(query: Pairs) -> Response:
     return Response(body, status_code=400, headers={"Content-Type": kind, "Cache-Control": "no-store"})
 
 
+class AttemptHolder:
+    """Owns a worker-created in-flight attempt while the asynchronous request owns its lifetime.
+
+    The holder exists before the worker is awaited. If the request is cancelled while that worker reserves a login slot, `close` runs first;
+    the worker's later `put` releases the slot at once instead of leaving it reserved forever. `release` is deliberately duck-typed so the
+    home-door wrapper can represent either a slot or an immediate refusal.
+    """
+
+    def __init__(self) -> None:
+        self._attempt: Any = None
+        self._closed = False
+        self._lock = threading.Lock()
+
+    def put(self, attempt: Any) -> None:
+        with self._lock:
+            if self._attempt is not None:
+                raise RuntimeError("a home login attempt was put twice")
+            if not self._closed:
+                self._attempt = attempt
+                return
+        attempt.release()
+
+    def close(self) -> None:
+        with self._lock:
+            self._closed = True
+            attempt, self._attempt = self._attempt, None
+        if attempt is not None:
+            attempt.release()
+
+
 class HomeGuard(Protocol):
     """What the gateway asks of the guard at the home door (P3-34 slice 2b): a refusal to answer with instead of passing the call on, and the outcome once the music server has answered. See
     `routes.common.HomeLoginGuard`."""
 
-    def begin(self, request: Request, login: Any) -> Any: ...
+    def begin(self, request: Request, login: Any, holder: AttemptHolder) -> Any: ...
 
     def settle(self, request: Request, login: Any, *, refused: bool) -> None: ...
 
@@ -188,7 +219,8 @@ def mount(
             return _not_found(request)
         where = resolved(path)
         login = None  # the login a Subsonic call carries at the home door, when the guard counts it (P3-34 slice 2b)
-        attempt: Any = None  # the slot that check holds while the music server answers (slice 2d): given back in the `finally` below, on every way out
+        attempt: Any = None  # the slot that check holds while the music server answers (slice 2d)
+        holder: AttemptHolder | None = None
         if where == "/rest" or where.startswith("/rest/"):
             if not _SUBSONIC.fullmatch(where):
                 return _not_found(request)
@@ -203,9 +235,15 @@ def mount(
             if home_guard is not None and not from_the_internet and carried is not None:
                 login = carried
                 # In a worker thread, not on the event loop: the first accepted login and an hourly renewal are written to the database, and a busy database must not stall every other call.
-                attempt = await run_in_threadpool(home_guard.begin, request, login)
+                holder = AttemptHolder()
+                try:
+                    attempt = await run_in_threadpool(home_guard.begin, request, login, holder)
+                except BaseException:
+                    holder.close()
+                    raise
                 if attempt.refusal is not None:
                     status, headers, content = attempt.refusal
+                    holder.close()
                     return Response(content, status_code=status, headers=headers)
         elif web_page_open is None or not web_page_open(request):
             return _not_found(request)
@@ -280,5 +318,5 @@ def mount(
                 return Response(status_code=answer.status_code, headers=out)
             return StreamingResponse(chunks(), status_code=answer.status_code, headers=out)
         finally:
-            if attempt is not None:
-                attempt.release()
+            if holder is not None:
+                holder.close()

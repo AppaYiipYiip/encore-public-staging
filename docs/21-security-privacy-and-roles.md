@@ -94,12 +94,13 @@ The server's logs never contain song titles tied to a person (only ids), passwor
   for free; and of ten other spellings of a real name tried with the RIGHT password (a space either side, U+017F for an `s`, a fullwidth letter, the Kelvin sign, a trailing dot, a NUL) the music
   server accepts none beyond a change of case, which the account limit already folds (`strip().lower()`), so there is no spelling that gets past the per-account limit.
   **A burst of concurrent wrong logins (slice 2d):** a wrong answer is counted only once the music server has given it, so sixty sent together all met a count of zero and all passed (55 of 60
-  reached the music server in the test, against the limit of five). A check of a login that is not a known device now also takes a **slot** for as long as the music server is being asked
-  (`LoginGuard.begin`, a `with` around the check, given back on every way out: accepted, refused, an error, a music server that does not answer, a cancelled call), and is refused when
-  **16 checks of that name from that address, 32 of that name from anywhere, or 48 from that address** are already under way. The numbers are far above what an app does at once (a screen of
-  covers is a dozen or two; Dart, OkHttp and the browsers keep 5 to 10 connections to a host), so an app that makes a fresh salt for every call is not held up, and far below a script's burst,
-  which is held to them (and then counted as wrong like any other, so the minute's limit holds): a burst can pass at most the ceiling, once a minute, instead of its own size. A known device
-  takes no slot. It covers the sign-in, the password change, the internet door of `/rest` and the home door.
+  reached the music server in the test, against the limit of five). A check of a login that is not a known device now takes one **slot for its distinct credential** (a SHA-256 of name, token
+  and salt, held only in memory) for as long as the music server is being asked. Repeated calls with that credential share it; a slot is returned on every way out (accepted, refused, an error,
+  a music server that does not answer or a cancelled call), and a later reservation drops one abandoned for 90 seconds. A new check is refused when **16 distinct credentials of that name from
+  that address, 32 of that name from anywhere, or 48 from that address** are already under way. A script's burst is held to those ceilings and then its wrong answers count as usual; when the
+  visitor controls forwarded addresses, the account ceiling is the meaningful bound, so a burst can put about 32 distinct guesses for one name through rather than its own size (not five).
+  An app that makes a fresh salt for every call makes distinct credentials and can be held above a ceiling; that is the lasting cost. A known device takes no slot. It covers the sign-in,
+  the password change, the internet door of `/rest` and the home door.
 * At home, traffic may be plain HTTP on the Wi-Fi: acceptable only because no password crosses it after pairing; HTTPS at home with a
   certificate pinned by the pairing QR is planned (H30, P5).
 
