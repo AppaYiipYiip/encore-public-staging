@@ -284,6 +284,20 @@ void main() {
       expect(api.deviceId, 'dv_1');
     });
 
+    test(
+        'restoring reads the saved device id and asks the server nothing (B-144)',
+        () async {
+      await device.restore();
+      expect(api.deviceId, isNull, reason: 'never signed in');
+      await device.token();
+      api.deviceId = null;
+
+      await device.restore();
+
+      expect(api.deviceId, 'dv_1');
+      expect(server.logins, 1);
+    });
+
     test('forgetting the token makes the next one a new sign-in', () async {
       await device.token();
       await device.forget();

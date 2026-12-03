@@ -118,14 +118,31 @@ class FakeAudioBackend implements AudioBackend {
     _setState(BackendState(playing: true, processing: _state.processing));
   }
 
+  /// What just_audio 0.9.46 does around a phone call: the call pauses a playing player and remembers to play again; its pause() does
+  /// nothing about that while it is already paused; only stop() forgets.
+  bool _resumeAfterInterruption = false;
+
+  void beginInterruption() {
+    if (!_state.playing) return;
+    _setState(BackendState(playing: false, processing: _state.processing));
+    _resumeAfterInterruption = true;
+  }
+
+  Future<void> endInterruption() async {
+    if (_resumeAfterInterruption) await play();
+    _resumeAfterInterruption = false;
+  }
+
   @override
   Future<void> pause() async {
+    if (_state.playing) _resumeAfterInterruption = false;
     calls.add('pause');
     _setState(BackendState(playing: false, processing: _state.processing));
   }
 
   @override
   Future<void> stop() async {
+    _resumeAfterInterruption = false;
     calls.add('stop');
     sources.clear();
     _setIndex(null);

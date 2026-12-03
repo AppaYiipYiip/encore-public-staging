@@ -52,6 +52,20 @@ class EncoreDevice {
   /// hour is far from the twenty that lock an account.
   static const Duration retryRefusedAfter = Duration(minutes: 15);
 
+  /// The device this phone already is on this server, read when the session is built: the id is needed before the live channel first asks for
+  /// the token (B-144). Nothing is asked of the server.
+  Future<void> restore() async {
+    final saved = await _store.readSecret(_key);
+    if (saved == null) return;
+    try {
+      final map = jsonDecode(saved) as Map<String, dynamic>;
+      _api.deviceId ??= map['id'] as String?;
+    } on Object catch (error) {
+      Log.debug('encore-live',
+          'the saved device sign-in is unreadable: ${error.runtimeType}');
+    }
+  }
+
   /// The device token: the saved one, or a new one from signing in. `null` when the server cannot be asked just now.
   Future<String?> token() async {
     final saved = await _store.readSecret(_key);

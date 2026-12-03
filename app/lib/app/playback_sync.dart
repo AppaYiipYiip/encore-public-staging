@@ -367,18 +367,21 @@ class PlaybackSync {
     // Waiting for a turn could mean waiting out a write stuck on a bad link,
     // with two devices playing all that time (N6: two seconds).
     final me = _me;
+    final sounding = _player.snapshot.isPlaying;
     if (me != null &&
         remote.activeDevice != null &&
         remote.activeDevice != me &&
         remote.rev > _revision &&
         !_claimWanted &&
         !_settlingAfterJam &&
-        _player.snapshot.isPlaying) {
+        (sounding || _holder == me)) {
       _noteHolder(remote, live: true);
-      // Heard and acted on: what is still on its way with an older revision is old news.
-      unawaited(_remember(remote.rev, persist: false));
       unawaited(_yield());
-      return;
+      if (sounding) {
+        // Heard and acted on: what is still on its way with an older revision is old news.
+        unawaited(_remember(remote.rev, persist: false));
+        return;
+      }
     }
     // Judged in its turn: by then this phone's own write is answered, and its
     // own frame is old news.
@@ -403,12 +406,16 @@ class PlaybackSync {
     bool live = false,
   }) async {
     if (_disposed || _suspended()) return;
+    // A live frame can arrive before any refresh has managed to ask what this server can do.
+    if (_claims == null) await _supportsClaim(api);
     final me = _me;
     if (me != null && remote.rev >= _revision) {
-      _noteHolder(remote, live: live);
       final holder = remote.activeDevice;
-      if (_player.snapshot.isPlaying && !_settlingAfterJam && !_claimWanted) {
-        if (holder == me) {
+      final lost = _holder == me && holder != null && holder != me;
+      _noteHolder(remote, live: live);
+      final sounding = _player.snapshot.isPlaying;
+      if (!_settlingAfterJam && !_claimWanted) {
+        if (holder == me && sounding) {
           // The holder always wins: it only needs the new revision, and its
           // own unsent words go out again. Its heartbeat never stops.
           _confirmedQueueIds = List<String>.of(remote.queue);
@@ -421,10 +428,12 @@ class PlaybackSync {
           if (_pending != null && !_writing) await _writePending();
           return;
         }
-        if (holder != null) {
-          await _remember(remote.rev, persist: false);
+        // Sounding while another device holds the lease, or the lease just taken from this phone while it was quiet (a phone call
+        // had paused it): give the player up. A quiet one then goes on to show what the other plays.
+        if (holder != null && holder != me && (sounding || lost)) {
+          if (sounding) await _remember(remote.rev, persist: false);
           await _yield();
-          return;
+          if (sounding) return;
         }
       }
     }
@@ -635,8 +644,8 @@ class PlaybackSync {
     _heartbeat?.cancel();
     _heartbeat = null;
     try {
-      // Also when already paused: a pause the person's intent stands behind keeps a phone call's end from starting the music again.
-      await _player.pause();
+      // Also when already quiet: a phone call may have paused it, and it would start again by itself when the call ends (B-142).
+      await _player.yieldPlayback();
     } on Object catch (error) {
       Log.warn('playback-sync', 'could not stop for the other device', error);
     }

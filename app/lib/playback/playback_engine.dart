@@ -435,15 +435,8 @@ class PlaybackEngine implements PlaybackFacade {
         final here = _loaded ? _backend.position : _resumePosition;
         if ((next - here).abs() < const Duration(seconds: 1)) return;
         _persistDebounce?.cancel();
-        if (_loaded) {
-          // The platform player stands at the old place, in a window that may not hold the new one: drop it, and the next Play loads at the new place.
-          _newGeneration();
-          await _backend.stop();
-          _window = const [];
-          _loaded = false;
-          _lastIndex = null;
-          _expectedIndex = null;
-        }
+        // The platform player stands at the old place, in a window that may not hold the new one: drop it, and the next Play loads at the new place.
+        if (_loaded) await _releasePlayer();
         _resumePosition = next;
         _lastPosition = next;
         if (!_positions.isClosed) _positions.add(next);
@@ -452,6 +445,35 @@ class PlaybackEngine implements PlaybackFacade {
         if (!_snapshots.isClosed) _snapshots.add(_last);
         await _persistNow();
       });
+
+  /// Gives the platform player up, whatever it means to do next (it may be waiting to resume by itself after a phone call): only a new load makes
+  /// sound again.
+  Future<void> _releasePlayer() async {
+    _newGeneration();
+    await _backend.stop();
+    _window = const [];
+    _loaded = false;
+    _lastIndex = null;
+    _expectedIndex = null;
+  }
+
+  @override
+  Future<void> yieldPlayback() async {
+    if (_disposed) return;
+    // Silence at once, like a pause (a load waiting in the queue may take seconds); then the player is given up, in its turn.
+    _intent++;
+    await _pause('another device took over');
+    await _run(() async {
+      if (_disposed || !_loaded) return;
+      _persistDebounce?.cancel();
+      _resumePosition = _backend.position;
+      _lastPosition = _resumePosition;
+      await _releasePlayer();
+      _last = _build();
+      if (!_snapshots.isClosed) _snapshots.add(_last);
+      await _persistNow();
+    });
+  }
 
   Future<void> _restoreSaved() async {
     final saved = await _store.load();

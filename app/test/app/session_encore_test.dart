@@ -238,6 +238,19 @@ void main() {
     expect(await store.readSecret('encore.device.1'), isNull);
   });
 
+  test(
+      'B-144: a session knows which device this phone is before anything asks for the token',
+      () async {
+    final store = InMemoryCredentialStore();
+    await store.writeSecret(
+        'encore.device.1', EncoreDevice.encode('ed_saved', 'dv_9'));
+
+    await start(capabilities: {'encore': true}, credentialStore: store);
+
+    expect(session.encore.deviceId, 'dv_9');
+    expect(encore.logins, 0);
+  });
+
   test('a plain music server is synced the old way and never upgraded',
       () async {
     await start();
