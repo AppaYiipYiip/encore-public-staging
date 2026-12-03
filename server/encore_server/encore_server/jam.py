@@ -117,20 +117,27 @@ def _find(state: State, entry: int) -> int | None:
 # ------------------------------------------------------------------------------------------------ checking what comes in
 
 
-def _ident(value: object) -> Ident:
-    if (
-        not isinstance(value, dict)
-        or set(value) != {"server", "id"}
-        or not all(isinstance(v, str) and 0 < len(v) <= 100 for v in value.values())
-    ):
+def _text(value: object, longest: int) -> str:
+    """Text that can be stored and sent on: JSON lets a client send half a character (a lone surrogate), which no encoding takes."""
+    if not isinstance(value, str) or not 0 < len(value) <= longest:
         raise _Refused("invalid")
-    return {"server": value["server"], "id": value["id"]}
+    try:
+        value.encode("utf-8")
+    except UnicodeEncodeError:
+        raise _Refused("invalid") from None
+    return value
+
+
+def _ident(value: object) -> Ident:
+    if not isinstance(value, dict) or set(value) != {"server", "id"}:
+        raise _Refused("invalid")
+    return {"server": _text(value["server"], 100), "id": _text(value["id"], 100)}
 
 
 def _name(value: object) -> str:
     if not isinstance(value, str) or not value.strip():
         raise _Refused("invalid")
-    return " ".join(value.split())[:80]
+    return _text(" ".join(value.split())[:80], 80)
 
 
 def _flag(value: object) -> bool:
@@ -156,23 +163,44 @@ def _can(value: object) -> dict[str, bool]:
 def _new_device(info: object) -> dict[str, Any]:
     if not isinstance(info, dict):
         raise _Refused("invalid")
+    # `plays` and `ready` are said, never assumed: a device is not made a speaker by leaving a word out.
     return {
         "device": _ident(info.get("device")),
         "name": _name(info.get("name")),
-        "plays": _flag(info.get("plays", True)),
-        "ready": _flag(info.get("ready", True)),
+        "plays": _flag(info.get("plays")),
+        "ready": _flag(info.get("ready")),
         "can": _can(info.get("can")),
     }
 
 
+def _description(song: object) -> dict[str, Any]:
+    """A song's description as every device will be sent it: JSON that can be written down, not too heavy, its length a real one when said."""
+    if not isinstance(song, dict):
+        raise _Refused("invalid")
+    try:
+        weight = len(json.dumps(song, ensure_ascii=False, allow_nan=False).encode("utf-8"))
+    except (TypeError, ValueError, RecursionError):  # a UnicodeEncodeError is a ValueError
+        raise _Refused("invalid") from None
+    length = song.get("durationMs")
+    if weight > MAX_SONG_BYTES or (
+        length is not None and (isinstance(length, bool) or not isinstance(length, int) or length <= 0)
+    ):
+        raise _Refused("invalid")
+    return copy.deepcopy(song)
+
+
+def _length_ms(entry: dict[str, Any]) -> int | None:
+    length = entry["song"].get("durationMs")
+    return None if length is None else int(length)
+
+
 def _entry(state: State, ref: object, song: object, added_by: Ident) -> dict[str, Any]:
-    if not isinstance(ref, str) or not ref.startswith("sr_") or len(ref) > 64:
+    if not _text(ref, 64).startswith("sr_"):
         raise _Refused("invalid")
-    if not isinstance(song, dict) or len(json.dumps(song, ensure_ascii=False).encode("utf-8")) > MAX_SONG_BYTES:
-        raise _Refused("invalid")
+    description = _description(song)
     number = state["nextEntry"]
     state["nextEntry"] = number + 1
-    return {"entry": number, "ref": ref, "addedBy": dict(added_by), "song": copy.deepcopy(song)}
+    return {"entry": number, "ref": ref, "addedBy": dict(added_by), "song": description}
 
 
 # ------------------------------------------------------------------------------------------------ the moves the rules share
@@ -497,8 +525,8 @@ def _seek(state: State, command: dict[str, Any], who: _Who, now_ms: int) -> bool
     to = _count(command.get("posMs"))
     if not _is_current(state, command):
         return False
-    length = state["queue"][state["index"]]["song"].get("durationMs")
-    if isinstance(length, int) and not isinstance(length, bool) and length > 0:
+    length = _length_ms(state["queue"][state["index"]])
+    if length is not None:
         to = min(to, length)
     _anchor(state, now_ms, to)
     return True
@@ -604,8 +632,8 @@ def _ended(state: State, command: dict[str, Any], who: _Who, now_ms: int) -> boo
     if at is None or not state["playing"] or at != state["index"]:
         return False
     if who.base_rev < state["transportRev"]:
-        length = state["queue"][at]["song"].get("durationMs")
-        near_end = isinstance(length, int) and position_ms(state, now_ms) >= length - ENDED_GRACE_MS
+        length = _length_ms(state["queue"][at])
+        near_end = length is not None and position_ms(state, now_ms) >= length - ENDED_GRACE_MS
         if not near_end:
             return False  # somebody has sought back (or changed something) since that device looked
     state["failedInARow"] = 0

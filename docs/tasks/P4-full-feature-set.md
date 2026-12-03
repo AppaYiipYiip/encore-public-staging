@@ -101,8 +101,8 @@ A browser, a television and an iPhone come later and must need nothing new from 
 
 | Call | Does | Refusals |
 |---|---|---|
-| `POST jams` `{"plays": true, "can": {…}, "start": {"refs": [up to 500], "index": 0, "posMs": 0, "playing": false}?}` | starts a Jam; `start` is exactly what the client says it shows (no reading of the stored playback state, so nothing races) | already in a Jam (named); more than 500 refs |
-| `POST jams/join` `{"code": "…", "plays": true, "can": {…}}` | joins by code | one sentence for unknown, ended, closed, full or removed; a wait after too many tries (429, `retryAfterMs`) |
+| `POST jams` `{"plays": true, "ready": true, "can": {…}, "start": {"refs": [up to 500], "index": 0, "posMs": 0, "playing": false}?}` | starts a Jam; `start` is exactly what the client says it shows (no reading of the stored playback state, so nothing races) | already in a Jam (named); more than 500 refs |
+| `POST jams/join` `{"code": "…", "plays": true, "ready": true, "can": {…}}` | joins by code | one sentence for unknown, ended, closed, full or removed; a wait after too many tries (429, `retryAfterMs`) |
 | `GET jams/current` | the Jam this **person** is in and whether this device is attached; asked after every reconnect | |
 | `POST jams/{jm}/me` · `PUT jams/{jm}/me` `{"plays", "ready", "can"}` · `DELETE jams/{jm}/me` | attach · change · detach this device | not a member |
 | `POST jams/{jm}/commands` `{"operationId", "baseRev", "command": {"op": …}}` | one command; answers the new snapshot | not attached; only the host; no such entry; queue full; this `operationId` was used for something else |
@@ -155,6 +155,9 @@ the app stay as they are until slice 4.
   has songs, it pauses. `ended`, or a person's transport command, starts that count afresh. With nobody sounding, nothing is skipped.
 * The output device leaving, or no longer playing or ready: **pause**, then "everyone".
 * `add` takes the ref and the song's description (the route makes both); the rules bound the sizes (500 songs, 32 people).
+* Nothing is assumed or let in on trust: a device says `plays` and `ready` (a browser that may not start sound yet says `ready: false`);
+  text that cannot be encoded, a description that is not plain JSON, and a length that is not a positive whole number are refused (the
+  review of 3 Dec 2026).
 * Refusals are stable codes; the route words them, and **must answer unknown, ended, closed, full and removed with one same sentence**
   when somebody tries a code.
 

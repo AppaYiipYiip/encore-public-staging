@@ -182,15 +182,49 @@ def test_people_and_devices_are_told_apart_by_server_and_id_together() -> None:
     """P4-10 adds guests from other servers: the same id on another server is somebody else."""
     state = build({"people": ["host", "sara"]})
     guest = {"server": "away", "id": "pn_sara"}
-    joined = jam.join(
-        state, guest, "Sara from away", {"device": {"server": "away", "id": "d-sara"}, "name": "her phone"}, now_ms=0
-    )
+    hers = {"device": {"server": "away", "id": "d-sara"}, "name": "her phone", "plays": True, "ready": True}
+    joined = jam.join(state, guest, "Sara from away", hers, now_ms=0)
     assert joined.refused is None and len(joined.state["members"]) == 3
     kicked = jam.apply(
         joined.state, person("host"), device("d-host"), {"op": "kick", "person": guest}, base_rev=joined.state["rev"], now_ms=0
     )
     assert [m["person"] for m in kicked.state["members"]] == [person("host"), person("sara")]
     assert jam.join(kicked.state, person("sara"), "sara", info("d-sara"), now_ms=0).refused is None
+
+
+@pytest.mark.parametrize(
+    "broken",
+    [
+        {"plays": None},
+        {"ready": None},
+        {"name": "\ud800"},
+        {"name": "   "},
+        {"device": {"server": "home", "id": "\ud800"}},
+        {"device": {"server": "home"}},
+        {"can": {"nudge": 1}},
+    ],
+    ids=[
+        "plays unsaid",
+        "ready unsaid",
+        "half a character",
+        "no name",
+        "half a character in the id",
+        "half an id",
+        "a can that is no flag",
+    ],
+)
+def test_a_device_says_what_it_is_or_is_not_let_in(broken: dict[str, Any]) -> None:
+    """A device is never made a speaker by a missing word, and nothing that cannot be stored gets into the state."""
+    state = build({})
+    description = {key: value for key, value in (info("tv") | broken).items() if value is not None}
+    assert jam.attach(state, person("sara"), description, now_ms=0).refused == "invalid"
+
+
+@pytest.mark.parametrize("extra", [{"x": float("nan")}, {"x": float("inf")}, {"x": {1, 2}}], ids=["nan", "infinity", "not JSON"])
+def test_a_description_no_client_could_read_is_refused(extra: dict[str, Any]) -> None:
+    state = build({})
+    command_ = {"op": "add", "ref": "sr_x", "at": "end", "song": extra}
+    assert jam.apply(state, person("sara"), device("d-sara"), command_, base_rev=state["rev"], now_ms=0).refused == "invalid"
 
 
 def test_a_device_cannot_be_two_people() -> None:
