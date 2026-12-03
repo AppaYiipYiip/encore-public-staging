@@ -128,7 +128,8 @@ A browser, a television and an iPhone come later and must need nothing new from 
 
 **Life.** Stored in the database; survives a restart. A Jam ends when the host leaves, or after six hours in which no command arrived **and** it was not playing on a connected device. A revoked, locked or removed device or person leaves at once. The code dies with the Jam.
 
-**With the rest of playback.** While attached, a device does not write the person's resume bookmark (`P2-08`) and nothing restores one over it; for "one device at a time" (`P2-09`) a device making sound in a Jam holds the person's lease.
+**With the rest of playback.** While attached, a device does not write the person's resume bookmark (`P2-08`) and nothing restores one over it; for "one device at a time" (`P2-09`) a device that is a speaker of a Jam (attached, `plays`, `ready` and in the output, the Jam playing or
+paused) holds the person's lease.
 
 **"Ready for any client" read against this:** the channel signs in with its first message; every action is an HTTP call whose result arrives as `jam.state`; no rule reads a device's kind, only what it says it can; the clock is measured on the channel; which audio formats a browser can play is verified in `P6-02`, not assumed.
 
@@ -179,11 +180,15 @@ before a removed person stops receiving, `jam.clock`, the 4401 on an expired bro
 * **Join codes:** 10 characters of the setup alphabet, shown `XXXXX-XXXXX`, stored only as an HMAC under the server's own stored secret
   (it survives a restart, as Jams do); tries limited per device, per address and for the whole server, in memory only (no address is ever
   stored, P3-34). **Unknown, ended, closed, full and removed answer with one same sentence and status.**
-* **The one-device lease (P2-09):** a device that starts to sound in a Jam claims it, in the same transaction, and the previous holder is
-  told after the commit; a claim by another device of a person whose Jam device sounds turns that device's `plays` off. Tests: A plays
+* **The one-device lease (P2-09):** a device that becomes a speaker of a Jam (attached, `plays`, `ready` and in the output, the Jam playing
+  or paused) claims it, in the same transaction, whichever path made it one (a press, a join, somebody else's device leaving the one room, a
+  sign-out); one function writes a Jam and does it. The previous holder is told after the commit. A claim by another device of a person
+  whose Jam device plays turns that device's `plays` off. Tests: A plays
   alone, B joins as a speaker, A is told; A presses Play alone, B's speaker stops.
 * **Bounded, whoever asks:** at most 8 devices of one person in a Jam; 240 changes a minute from one device; an ended Jam is deleted with its
   members, its remembered commands and its code; a sign-out looks only at that person's Jam.
+* **Reading writes nothing** (`GET jams/current`), unless somebody in the Jam may not be in it any more.
+* **For 2b (the review):** only a command that changed the Jam counts against the six idle hours; a press that changes nothing must not.
 * **Whoever is signed out leaves at once:** a revoked device, a locked or removed person, a new password. The same check runs inside every
   Jam change, so a revocation made by a command-line tool in another process is caught at the next call.
 

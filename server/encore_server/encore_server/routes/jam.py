@@ -12,6 +12,7 @@ from fastapi.responses import JSONResponse
 from .. import jam, jam_store
 from ..auth import Principal, bearer_token
 from ..errors import ApiError
+from ..live import Hub
 from .common import API_PREFIX, _ok, client_address, get_principal, json_body, limiter_of, services
 
 log = logging.getLogger("encore_server.api")
@@ -39,9 +40,8 @@ def place_of(request: Request) -> jam_store.Place:
     return jam_store.Place(svc.identity.server_id, svc.stream_key)
 
 
-def tell(request: Request, told: jam_store.Told) -> None:
+def tell(hub: Hub, told: jam_store.Told) -> None:
     """After the commit: a device that took a person's one-device lease for a Jam is announced as any other takeover."""
-    hub = services(request).hub
     for person, device, previous, state in told.claims:
         hub.publish(person, {"type": "playback.changed", "state": state}, except_device=device)
         if previous is not None:
@@ -71,10 +71,11 @@ def _device(p: Principal) -> str:
 
 @router.post("/jams")
 def create_jam(request: Request, body: dict[str, Any] = Depends(json_body), p: Principal = Depends(jam_device)) -> JSONResponse:
+    _within_pace(request, p)
     place = place_of(request)
     with services(request).db.tx() as conn:
         state, code, told = jam_store.create(conn, place, p.person_id, _device(p), body)
-    tell(request, told)
+    tell(services(request).hub, told)
     return _answer(place, state, _device(p), code=code, status=201)
 
 
@@ -87,15 +88,20 @@ def join_jam(request: Request, body: dict[str, Any] = Depends(json_body), p: Pri
     place = place_of(request)
     with services(request).db.tx() as conn:
         state, told = jam_store.join(conn, place, p.person_id, _device(p), body)
-    tell(request, told)
+    tell(services(request).hub, told)
     return _answer(place, state, _device(p))
 
 
 @router.get("/jams/current")
 def current_jam(request: Request, p: Principal = Depends(jam_device)) -> JSONResponse:
     place = place_of(request)
-    with services(request).db.tx() as conn:  # a write: whoever may not be in it any more is taken out as it is read
-        state, _attached = jam_store.current(conn, place, p.person_id, _device(p))
+    svc = services(request)
+    with svc.db.read() as conn:  # every client asks after a reconnect: reads must not queue behind writers (B-10)
+        state, stale = jam_store.look(conn, place, p.person_id, _device(p))
+    if stale:  # somebody in it may not be any more (a command-line tool signed them out): take them out, then answer
+        with svc.db.tx() as conn:
+            state, told = jam_store.current(conn, place, p.person_id, _device(p))
+        tell(svc.hub, told)
     return _answer(place, state, _device(p))
 
 
@@ -107,7 +113,7 @@ def attach_to_jam(
     place = place_of(request)
     with services(request).db.tx() as conn:
         state, told = jam_store.attach(conn, place, jam_id, p.person_id, _device(p), body)
-    tell(request, told)
+    tell(services(request).hub, told)
     return _answer(place, state, _device(p))
 
 
@@ -119,7 +125,7 @@ def change_in_jam(
     place = place_of(request)
     with services(request).db.tx() as conn:
         state, told = jam_store.change(conn, place, jam_id, p.person_id, _device(p), body)
-    tell(request, told)
+    tell(services(request).hub, told)
     return _answer(place, state, _device(p))
 
 
@@ -129,7 +135,7 @@ def leave_jam(jam_id: str, request: Request, p: Principal = Depends(jam_device))
     place = place_of(request)
     with services(request).db.tx() as conn:
         state, told = jam_store.detach(conn, place, jam_id, p.person_id, _device(p))
-    tell(request, told)
+    tell(services(request).hub, told)
     # Somebody who has left is shown nothing more of it.
     still_in = jam.member(state, place.ident(p.person_id)) is not None and not state["ended"]
     return _answer(place, state if still_in else None, _device(p))
@@ -143,5 +149,5 @@ def jam_command(
     place = place_of(request)
     with services(request).db.tx() as conn:
         state, code, told = jam_store.command(conn, place, jam_id, p.person_id, _device(p), body)
-    tell(request, told)
+    tell(services(request).hub, told)
     return _answer(place, state, _device(p), code=code)

@@ -413,9 +413,10 @@ artist when a later description disagrees:* the ref is the identity; a repair is
      queue edits stay local, and its Play is a claim, not a write.
   10. The screen shows "Playing on <name>" with **Play here**, which claims and plays that listening at its present place:
       `positionMs + (serverTime − updatedAt)` while it was playing, never past the end of the song.
-  11. In a Jam this item neither claims nor yields (the Jam holds the lease: the contract, `P4-02`). **Open until `P4-02`:** today's Jam
-      takes no lease, so a person playing alone on one device while their other device sounds in a Jam hears both (found by the review of
-      3 Dec 2026; the old Jam is being replaced, so the fix is the new one taking the lease, not a patch here).
+  11. In a Jam this item neither claims nor yields (the Jam holds the lease: the contract, `P4-02`). **Server half built (`P4-02` slice
+      2a), app half open (slice 4):** the server's new Jam takes the lease for every device that becomes a speaker of it, but the app still
+      runs the old Jam, which takes none, so a person playing alone on one device while their other device sounds in a Jam hears both
+      (found by the review of 3 Dec 2026; the old Jam is being replaced, so it is not patched here).
 * **Acceptance.** J-09 second half (A plays → B pauses ≤ 2 s); two different people never affect each other. With the live channel
   down the other phone pauses within 15 s. Proven by tests that fail without their rule: a bookmark write never moves the lease; an
   older start is refused; the forced pause writes nothing; a paused phone's seek does not stop the holder's heartbeat.

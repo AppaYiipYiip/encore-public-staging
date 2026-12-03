@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
 
@@ -350,10 +351,11 @@ def test_only_the_newest_commands_of_a_jam_are_remembered(client: TestClient, mo
 def test_a_device_changes_a_jam_only_so_fast(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(jam_routes, "CHANGES_PER_DEVICE", 3)
     phone = sign_in(client, device="Phone")
-    jm = start(client, phone)["jam"]["id"]
-    answers = [press(client, phone, jm, 1, "pause", key=f"op-0000000{n}").status_code for n in range(1, 5)]
-    assert answers == [200, 200, 200, 429]
+    jm = start(client, phone)["jam"]["id"]  # starting one counts too: it can name 500 songs
+    answers = [press(client, phone, jm, 1, "pause", key=f"op-0000000{n}").status_code for n in range(1, 4)]
+    assert answers == [200, 200, 429]
     assert client.put(f"{V1}/jams/{jm}/me", headers=phone, json={"plays": False}).status_code == 429
+    assert client.post(f"{V1}/jams", headers=phone, json=SPEAKER).status_code == 429
 
 
 def test_signing_out_nothing_looks_at_no_jam(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -384,6 +386,124 @@ def test_being_in_a_jam_does_not_tell_a_closed_code_from_a_wrong_one(client: Tes
     press(client, phone, mine["jam"]["id"], mine["jam"]["rev"], "closed", closed=True)
     start(client, hers)
     assert said(join(client, hers, mine["code"])) == said(join(client, hers, "AAAAA-AAAAA"))
+
+
+@pytest.fixture
+def with_admin(tmp_path: Path, verifier: FakeVerifier) -> Iterator[TestClient]:
+    """A server that can change a password at its music server."""
+    settings = Settings(
+        data_dir=tmp_path / "data", music_dir=tmp_path / "m", navidrome_url="http://navidrome.invalid", youtube=False
+    )
+    with TestClient(create_app(settings, verifier=verifier, navidrome_admin=FakeAdmin(verifier))) as client:  # type: ignore[arg-type]
+        yield client
+
+
+def hear(client: TestClient, headers: dict[str, str], act: Callable[[], None]) -> list[dict[str, Any]]:
+    """What this device is told while [act] runs. Read up to a marker sent afterwards, so that a missing message fails instead of waiting."""
+    person = client.get(f"{V1}/me", headers=headers).json()["id"]
+    heard: list[dict[str, Any]] = []
+    with client.websocket_connect("/encore/live") as socket:
+        socket.send_json({"type": "auth", "token": headers["Authorization"].split()[1]})
+        assert socket.receive_json()["type"] == "hello"
+        act()
+        client.app.state.services.hub.publish(person, {"type": "test.end"})  # type: ignore[attr-defined]
+        while (event := socket.receive_json())["type"] != "test.end":
+            heard.append(event)
+    return heard
+
+
+def takeovers(heard: list[dict[str, Any]]) -> list[str]:
+    return [event["by"] for event in heard if event["type"] == "device.takeover"]
+
+
+def holder(client: TestClient, headers: dict[str, str]) -> str:
+    return client.get(f"{V1}/playback", headers=headers).json()["state"]["activeDevice"]  # type: ignore[no-any-return]
+
+
+def one_room(client: TestClient, jm: str, by: dict[str, str], member: int) -> None:
+    """The host makes the first device of the [member]th person the only one that sounds."""
+    device = current(client, by)["jam"]["members"][member]["devices"][0]["device"]
+    made = press(client, by, jm, 99, "output", key="op-one-room", output={"mode": "one", "device": device})
+    assert made.status_code == 200 and made.json()["jam"]["output"]["mode"] == "one", made.text
+
+
+@pytest.mark.parametrize(
+    "how",
+    [
+        "the host plays alone on the tablet",
+        "the room's device is revoked",
+        "the room's device signs out",
+        "the host changes their password on the tablet",
+        "a tool signs the room's device out",
+    ],
+)
+def test_whoever_becomes_a_speaker_takes_their_lease(with_admin: TestClient, how: str) -> None:
+    """The host's Jam sounds in one room (the host's phone). A friend plays alone on their phone and joins on their tablet, which the one room
+    leaves silent. The room goes without anybody asking for the friend's tablet to sound: it is a speaker again, so it takes the friend's
+    lease and the phone is told."""
+    client = with_admin
+    phone, tablet = sign_in(client, device="Phone"), sign_in(client, device="Tablet")
+    hers, her_tablet = sign_in(client, "nina", "Her phone"), sign_in(client, "nina", "Her tablet")
+    made = start(client, phone)
+    jm = made["jam"]["id"]
+    assert client.post(f"{V1}/jams/{jm}/me", headers=tablet, json=REMOTE).status_code == 200
+    one_room(client, jm, phone, 0)
+    mine, theirs = devices(client, phone), devices(client, hers)
+    assert client.post(f"{V1}/playback/claim", headers=hers).json()["claimed"] is True
+    assert join(client, her_tablet, made["code"]).status_code == 200
+    assert holder(client, hers) == theirs["Her phone"], "silent in the one room: no claim"
+
+    def the_room_goes() -> None:
+        if how == "the host plays alone on the tablet":
+            assert client.post(f"{V1}/playback/claim", headers=tablet).json()["claimed"] is True
+        elif how == "the room's device is revoked":
+            assert client.delete(f"{V1}/me/devices/{mine['Phone']}", headers=tablet).status_code == 200
+        elif how == "the room's device signs out":
+            assert client.post(f"{V1}/auth/logout", headers=phone).status_code == 200
+        elif how == "the host changes their password on the tablet":
+            body = {"oldPassword": "pw-marwa", "newPassword": "a quite new one"}
+            assert client.post(f"{V1}/me/password", headers=tablet, json=body).status_code == 200
+        else:  # a command-line tool in another process: found when somebody asks for the Jam
+            with client.app.state.services.db.tx() as conn:  # type: ignore[attr-defined]
+                conn.execute("UPDATE device SET revoked_at = 1 WHERE id = ?", (mine["Phone"],))
+            assert current(client, tablet)["jam"]["output"] == {"mode": "everyone"}
+
+    heard = hear(client, hers, the_room_goes)
+    assert takeovers(heard) == [theirs["Her tablet"]]
+    assert holder(client, hers) == theirs["Her tablet"]
+
+
+def test_a_locked_persons_room_hands_the_speakers_their_lease(client: TestClient) -> None:
+    phone, tablet = sign_in(client, device="Phone"), sign_in(client, device="Tablet")
+    hers = sign_in(client, "nina", "Her phone")
+    made = start(client, phone, REMOTE)
+    jm = made["jam"]["id"]
+    assert join(client, hers, made["code"]).status_code == 200
+    one_room(client, jm, phone, 1)
+    assert client.post(f"{V1}/playback/claim", headers=phone).json()["claimed"] is True
+    assert client.post(f"{V1}/jams/{jm}/me", headers=tablet, json=SPEAKER).status_code == 200
+    mine = devices(client, phone)
+    assert holder(client, phone) == mine["Phone"], "the tablet is silent in the one room"
+    nina = next(p for p in client.get(f"{V1}/people", params=creds("marwa")).json()["items"] if p["username"] == "nina")["id"]
+
+    def lock() -> None:
+        assert client.patch(f"{V1}/people/{nina}", params=creds("marwa"), json={"locked": True}).status_code == 200
+
+    heard = hear(client, phone, lock)
+    assert takeovers(heard) == [mine["Tablet"]]
+    assert holder(client, phone) == mine["Tablet"]
+
+
+def test_looking_at_a_jam_writes_nothing(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    phone = sign_in(client, device="Phone")
+    made = start(client, phone)
+    current(client, phone)
+
+    def no_writing() -> None:
+        raise AssertionError("reading the Jam took the write lock")
+
+    monkeypatch.setattr(client.app.state.services.db, "tx", no_writing)  # type: ignore[attr-defined]
+    assert current(client, phone)["jam"]["id"] == made["jam"]["id"]
 
 
 def test_a_jam_survives_a_restart(tmp_path: Path, verifier: FakeVerifier) -> None:
