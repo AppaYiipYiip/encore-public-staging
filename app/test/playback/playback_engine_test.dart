@@ -895,6 +895,29 @@ void main() {
       await h.dispose();
     });
 
+    test(
+        'giving the music to another device during a call: the call ends and nothing starts (B-142)',
+        () async {
+      final h = await Harness.start();
+      await h.engine.playTracks(h.tracks);
+      await h.engine.seek(const Duration(seconds: 40));
+      h.backend.beginInterruption();
+      await pumpEventQueue();
+
+      await h.engine.yieldPlayback();
+      await h.backend.endInterruption();
+      await pumpEventQueue();
+
+      expect(h.backend.state.playing, isFalse);
+      expect(h.engine.snapshot.isPlaying, isFalse);
+      expect(h.engine.snapshot.position, const Duration(seconds: 40));
+      await h.engine.play();
+      expect(h.backend.calls.lastWhere((c) => c.startsWith('setSources')),
+          contains('+40s'),
+          reason: 'Play goes on where the music was given up');
+      await h.dispose();
+    });
+
     test('a remote paused-position update is not a person seek', () async {
       final h = await Harness.start();
       await h.engine.restorePausedQueue(

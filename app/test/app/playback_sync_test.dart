@@ -260,7 +260,8 @@ class _Phone {
     await _drain();
   }
 
-  int get pauses => player.calls.where((c) => c == 'pause').length;
+  /// How often this phone was told to give the music up.
+  int get pauses => player.calls.where((c) => c == 'yield').length;
 
   Future<void> close() async {
     await sync.dispose();
@@ -408,6 +409,97 @@ void main() {
       expect(phone.sync.elsewhere.value?.name, 'Tablet',
           reason: 'the late answer is older than the takeover');
       await phone.close();
+    });
+
+    test(
+        'a phone a call had paused gives the music up when it loses the lease, then shows what the other plays (B-142)',
+        () async {
+      final phone = await _Phone.start();
+      await phone.pressPlay();
+      // The call: the player goes quiet without anybody pressing anything.
+      phone.player.emit(_snapshot(phone.song));
+      await _drain();
+
+      await phone.tabletTakes();
+
+      expect(phone.pauses, greaterThan(0));
+      expect(phone.player.snapshot.track?.id, phone.other);
+      expect(phone.sync.elsewhere.value?.name, 'Tablet');
+      await phone.close();
+    });
+
+    test(
+        'a phone a call had paused gives the music up also when it only learns it by asking (B-142)',
+        () async {
+      final phone = await _Phone.start();
+      await phone.pressPlay();
+      phone.player.emit(_snapshot(phone.song));
+      await _drain();
+      await phone.tabletTakes(heard: false);
+      expect(phone.pauses, 0);
+
+      await phone.sync.refresh();
+      await _drain();
+
+      expect(phone.pauses, greaterThan(0));
+      await phone.close();
+    });
+
+    test(
+        'a paused phone gives the music up at once on a live frame, also while its pause is still being written (B-142)',
+        () async {
+      final phone = await _Phone.start();
+      await phone.pressPlay();
+      final stuck = Completer<void>();
+      var hold = true;
+      _beforeWriteAnswer(phone.server, () async {
+        if (hold) {
+          hold = false;
+          await stuck.future;
+        }
+        return null;
+      });
+      phone.player.emit(_snapshot(phone.song));
+      await _drain();
+
+      await phone.tabletTakes();
+
+      expect(phone.pauses, greaterThan(0),
+          reason: 'the call may end before that write is answered');
+      stuck.complete();
+      await _drain();
+      await phone.close();
+    });
+
+    test(
+        'a server that could not say what it can do at the start is still obeyed on a live frame (B-144)',
+        () async {
+      final server = FakeEncoreServer()
+        ..clockMs = 10000000
+        ..failInfo = true;
+      final other = server.addRef('Tablet song', 'The Comets');
+      final player = FakePlaybackFacade();
+      final events = StreamController<LiveEvent>.broadcast();
+      final sync = _sync(
+          player: player,
+          api: _apiFor(server),
+          revisions: MemoryPlaybackRevisionStore(),
+          events: events.stream);
+      await sync.start();
+      await _drain();
+      server.failInfo = false;
+      final tablet = _apiFor(server, device: 'dv_tablet');
+      final claim = (await tablet.claimPlayback(Duration.zero)).valueOrNull!;
+      await tablet
+          .putPlayback(_state(other, rev: claim.state.rev, playing: true));
+
+      events
+          .add(LiveEvent('playback.changed', {'state': server.playbackState}));
+      await _drain();
+
+      expect(sync.elsewhere.value?.name, 'Tablet');
+      await sync.dispose();
+      await events.close();
     });
 
     test('with the live channel down the next heartbeat stops this phone',

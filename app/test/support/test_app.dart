@@ -158,6 +158,8 @@ class FakePlaybackFacade implements PlaybackFacade {
   @override
   Future<void> pause() async => calls.add('pause');
   @override
+  Future<void> yieldPlayback() async => calls.add('yield');
+  @override
   Future<void> seek(Duration position) async =>
       calls.add('seek(${position.inMilliseconds})');
   @override

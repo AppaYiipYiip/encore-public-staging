@@ -274,6 +274,7 @@ class ServerSession {
         deviceToken: device.token,
         tokenRefused: device.forget,
       );
+      await device.restore();
     }
     final outbox = OutboxProcessor(
       db: db,

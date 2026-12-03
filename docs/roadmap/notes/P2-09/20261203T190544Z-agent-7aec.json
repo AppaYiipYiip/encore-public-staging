@@ -1,0 +1,12 @@
+{
+ "id": "20261203T190544Z-agent-7aec",
+ "item": "P2-09",
+ "role": "agent",
+ "by": "lead (Claude Sonnet 5.5, 3 Dec)",
+ "at": "2026-12-03T19:05:44Z",
+ "type": "note",
+ "body": "Engineering check of 3 Dec 2026, NOT the owner's walk: server from eda60fa8 installed with the real installer on a fresh VM; two emulators with app build 164 (x64). Server rules 13/13 over HTTP and the live channel. In the apps: while A played, B showed 'Playing on Android phone' with Play here; Play here stopped A 0.3 s after the tap and B went on from A's place; the ordinary Play button took it back; a force-stopped holder's banner was gone by 38 s and Play then worked; a restarted phone took nothing. Found: B-142 (a phone call's end starts a taken-over phone for about 0.4 s; longer calls unmeasured), B-143 (both phones are named 'Android phone'), B-144 (banner late after a cold start).",
+ "to": [
+  "agent"
+ ]
+}

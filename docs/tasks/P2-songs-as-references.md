@@ -404,8 +404,9 @@ artist when a later description disagrees:* the ref is the identity; a repair is
   7. A person's start claims in the sync's turn queue; the answer's `rev` is remembered before the first write. No device id yet
      (right after sign-in) or no network: the claim is kept and made at the next heartbeat or reconnect. While a claim is waiting for
      its answer nothing else pauses this phone.
-  8. **Taken over** (the event, a refused claim, or any read or write answer naming another holder while this phone plays): pause, also
-     if already paused. **The forced pause writes nothing:** the rule is "the lease is known to be elsewhere", never a time window,
+  8. **Taken over** (the event, a refused claim, or any read or write answer naming another holder while this phone plays, or taking the
+     lease from this phone while it is quiet): stop **and give the platform player up**, keeping the place. A pause is not enough: a
+     player that a phone call paused starts again at the call's end (B-142). **The forced pause writes nothing:** the rule is "the lease is known to be elsewhere", never a time window,
      because on a real phone the paused snapshot can arrive after `pause()` has returned.
   9. **The holder always wins a conflict:** a `409` or a frame that names this phone as holder only gives it the new `rev`; it writes
      again and its heartbeat never stops. While another device holds the lease and is playing (rule 5), this phone's own pauses, seeks and

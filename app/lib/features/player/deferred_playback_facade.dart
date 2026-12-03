@@ -143,6 +143,8 @@ class DeferredPlaybackFacade implements PlaybackFacade {
   @override
   Future<void> setPausedPosition(Duration position) async =>
       (await _ready).setPausedPosition(position);
+  @override
+  Future<void> yieldPlayback() async => (await _ready).yieldPlayback();
 
   @override
   Future<void> togglePlayPause() async => (await _ready).togglePlayPause();
