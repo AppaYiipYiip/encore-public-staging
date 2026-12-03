@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
 
 from .. import (
+    jam_store,
     playback,
 )
 from ..auth import (
@@ -16,6 +17,7 @@ from ..auth import (
 )
 from ..errors import ApiError
 from .common import API_PREFIX, _ok, get_principal, json_body, optional_body, services
+from .jam import place_of
 
 log = logging.getLogger("encore_server.api")
 
@@ -52,6 +54,8 @@ def claim_playback(
     svc = services(request)
     with svc.db.tx() as conn:
         state, previous, claimed = playback.claim(conn, p.person_id, p.device_id, body.get("startedAgoMs", 0))
+        if claimed:  # playing alone here: the person's other device stops sounding in a Jam (P4-02)
+            jam_store.claimed_alone(conn, place_of(request), p.person_id, p.device_id)
     if claimed:
         svc.hub.publish(p.person_id, {"type": "playback.changed", "state": state}, except_device=p.device_id)
     if previous is not None:

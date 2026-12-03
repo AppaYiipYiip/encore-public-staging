@@ -30,7 +30,7 @@ Each has one plain message, owned by the server (`server/encore_server/encore_se
 
 ## 3. Endpoint inventory (v1): what is built and what is planned
 
-**Built** = a route on `main`: 79 routes under `/encore/api/v1` plus the ten outside it (the signed stream and cover, the invitation page, the admin and setup pages with their short addresses and the admin's files, the live channel and the music server's catch-all); the count is the table's, and `GET me/plays` is the 79th (P3-34 slice 0), registered by the modules of `server/encore_server/encore_server/routes/` and assembled in `api.py` (P3-31, 26 Nov 2026: a pure move, no route changed). **The table of every route with its handler's module is `server/encore_server/tests/fixtures/route_table.txt`, and `tests/test_route_table.py` compares it with the registered routes on every build**: a route cannot be added, removed, renamed or moved without a line of that file changing in the same pull request, so this inventory cannot drift from the code again (it was compared by hand until 26 Nov 2026; register B-68). Which module serves which group:
+**Built** = a route on `main`: 86 routes under `/encore/api/v1` plus the ten outside it (the signed stream and cover, the invitation page, the admin and setup pages with their short addresses and the admin's files, the live channel and the music server's catch-all); the count is the table's, and `GET me/plays` is the 79th (P3-34 slice 0), registered by the modules of `server/encore_server/encore_server/routes/` and assembled in `api.py` (P3-31, 26 Nov 2026: a pure move, no route changed). **The table of every route with its handler's module is `server/encore_server/tests/fixtures/route_table.txt`, and `tests/test_route_table.py` compares it with the registered routes on every build**: a route cannot be added, removed, renamed or moved without a line of that file changing in the same pull request, so this inventory cannot drift from the code again (it was compared by hand until 26 Nov 2026; register B-68). Which module serves which group:
 
 | Group | Module (`server/encore_server/encore_server/routes/`) |
 |-------|--------|
@@ -44,6 +44,7 @@ Each has one plain message, owned by the server (`server/encore_server/encore_se
 | `playlists`, `plays` | `playlists.py` |
 | `imports` | `imports.py` |
 | `playback` | `playback.py` |
+| `jams`, `jams/*` | `jam.py` |
 | `catalogue/*` | `catalogue.py` |
 | the live channel `/encore/live` | `live.py` |
 | what every module shares (the services of a request, who is asking, answer shapes) | `common.py` |
@@ -61,7 +62,7 @@ Each has one plain message, owned by the server (`server/encore_server/encore_se
 | downloads | `POST refs/{sr}/keep` (a tap on one song asks for it to be kept first in line) · `POST keep/ask` (a Download of playlists, releases or the liked songs asks for the songs the server does not have yet: first in line behind a tap, P2-22, B-62) · `POST keep/progress` (how far the server is with many pinned playlists, releases and the liked songs in one answer, P2-22 part 1, see "Keep progress" below) · `PUT keep/watch` (which pinned downloads this device watches; answers like `keep/progress`, then the server pushes the live event `keep.progress`, P2-22 part 1b) · `POST keep/retry` (ask again for one download's failed songs: the Retry button, P2-22 part 4) | `POST downloads/prepare` (server-side transcode before the phone downloads) · `GET downloads/manifest?since=` (P2-13) |
 | recs | — | `GET recs/home` · `GET recs/radio?seed=` · `POST recs/feedback` (P4-01) |
 | social | — | `GET friends` · `POST friends/code` · `POST friends/accept` · `DELETE friends/{id}` · `GET activity` · `PUT me/sharing` (P4-03) |
-| jam | — | `POST jams` · `POST jams/join` (code) · `GET jams/current` · `POST jams/{jm}/commands` · `POST`/`PUT`/`DELETE jams/{jm}/me` (P4-02: the draft contract is in `tasks/P4-full-feature-set.md`) |
+| jam | `POST jams` · `POST jams/join` (code) · `GET jams/current` · `POST jams/{jm}/commands` · `POST`/`PUT`/`DELETE jams/{jm}/me` (P4-02 slice 2a: the contract is in `tasks/P4-full-feature-set.md`; **device token only**; not advertised: no `jam` in `info` `features` until the live channel exists) | the live events `jam.state`/`jam.ended`, the clock message `jam.clock` and the feature `jam` (P4-02 slice 2b) |
 | people (owner) | `GET people` · `PATCH people/{id}` (lock, role) · `DELETE people/{id}` · `POST people/{id}/reset` · `POST invites` · `GET invites` · `DELETE invites/{id}` · `GET invites/check` | storage per person (counts) |
 | notifications (the bell) | `GET notifications` · `POST notifications/read` (and the live event `notification.new`) | — |
 | migration | `POST migrate/navidrome` (a phone's likes and playlists from the old music-server mode) | — |

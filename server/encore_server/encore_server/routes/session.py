@@ -10,6 +10,7 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
 
 from .. import (
+    jam_store,
     library,
 )
 from ..accounts import LoginGuard
@@ -33,6 +34,7 @@ from .common import (
     peer_class_of,
     services,
 )
+from .jam import place_of
 
 log = logging.getLogger("encore_server.api")
 
@@ -96,6 +98,7 @@ def logout(request: Request, p: Principal = Depends(get_principal)) -> JSONRespo
                 "UPDATE device SET revoked_at = ? WHERE id = ? AND person = ? AND revoked_at IS NULL",
                 (now_ms(), p.device_id, p.person_id),
             )
+            jam_store.reconcile_all(conn, place_of(request))
         services(request).hub.end(p.person_id, device=p.device_id)
     return _ok()
 
@@ -148,5 +151,6 @@ def revoke_device(device_id: str, request: Request, p: Principal = Depends(get_p
             "UPDATE device SET revoked_at = ? WHERE id = ? AND person = ? AND revoked_at IS NULL",
             (now_ms(), device_id, p.person_id),
         )
+        jam_store.reconcile_all(conn, place_of(request))
     services(request).hub.end(p.person_id, device=device_id)  # its live connection closes too (AUDIT B5)
     return _ok()

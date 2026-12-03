@@ -1,0 +1,403 @@
+"""Where Jams live (P4-02 slice 2a, docs/tasks/P4-full-feature-set.md "Slice 2a and 2b").
+
+The rules are `jam.py`; this module keeps their state, one row per Jam. Every change runs inside ONE transaction that also checks who asks,
+removes whoever is not allowed in any more (a signed-out device, a locked or removed person, also when a command-line tool did it in another
+process), claims the one-device lease for a device that starts to sound (P2-09), and writes. What other devices must be told is returned and
+sent by the route after the commit.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import hmac
+import json
+import re
+import secrets
+import sqlite3
+from dataclasses import dataclass, field
+from typing import Any
+
+from . import jam, playback, refs
+from .errors import ApiError
+from .ids import is_id, new_id, now_ms
+from .setup_code import ALPHABET, normalize
+
+CODE_LENGTH = 10
+_OPERATION_ID = re.compile(r"^[A-Za-z0-9_-]{8,64}$")
+#: The one answer to a code that lets nobody in: unknown, ended, closed to newcomers, full, or the person was removed. Telling them apart would say
+#: which codes are real.
+NO_SUCH_CODE = "That code does not open a Jam. Ask for the current one."
+_REFUSALS: dict[str, tuple[str, str]] = {
+    "ended": ("not_found", "That Jam has ended."),
+    "not_member": ("forbidden", "Join the Jam on this device first."),
+    "not_attached": ("forbidden", "Join the Jam on this device first."),
+    "host_only": ("forbidden", "Only the person who started the Jam can do that."),
+    "no_such_entry": ("not_found", "That song is not in the Jam's list."),
+    "queue_full": ("validation", "The Jam's list is full."),
+    "nothing_to_play": ("validation", "There is nothing to play."),
+    "not_playable_device": ("validation", "That device cannot play right now."),
+    "no_such_member": ("not_found", "That person is not in the Jam."),
+    "cannot_remove_host": ("validation", "The person who started the Jam cannot be removed; they can leave."),
+    "invalid": ("validation", "That request was not understood."),
+}
+
+
+@dataclass
+class Told:
+    """What to send after the commit: each one-device lease a Jam device has just taken."""
+
+    claims: list[tuple[str, str, str | None, dict[str, Any]]] = field(
+        default_factory=list
+    )  # (person, device, previous holder, state)
+
+
+@dataclass(frozen=True)
+class Place:
+    """This server and its secret: people and devices are named with the server's id; codes are hashed under its stored secret."""
+
+    server_id: str
+    key: bytes
+
+    def ident(self, own_id: str) -> dict[str, str]:
+        return {"server": self.server_id, "id": own_id}
+
+
+# ------------------------------------------------------------------------------------------------ codes
+
+
+def new_code() -> str:
+    raw = "".join(secrets.choice(ALPHABET) for _ in range(CODE_LENGTH))
+    return f"{raw[:5]}-{raw[5:]}"
+
+
+def code_hash(key: bytes, code: str) -> str:
+    return hmac.new(key, b"jam-code:" + normalize(code).encode(), hashlib.sha256).hexdigest()
+
+
+# ------------------------------------------------------------------------------------------------ rows
+
+
+def _load(conn: sqlite3.Connection, jam_id: str) -> dict[str, Any] | None:
+    row = conn.execute("SELECT state FROM jam WHERE id = ?", (jam_id,)).fetchone()
+    return None if row is None else json.loads(row["state"])
+
+
+def _write(conn: sqlite3.Connection, place: Place, state: dict[str, Any], *, command: bool = False) -> None:
+    now = now_ms()
+    ended = state["ended"]
+    conn.execute(
+        "UPDATE jam SET state = ?, command_at = CASE WHEN ? THEN ? ELSE command_at END, ended_at = CASE WHEN ? THEN COALESCE(ended_at, ?) ELSE NULL END,"
+        " code_hash = CASE WHEN ? THEN NULL ELSE code_hash END WHERE id = ?",
+        (json.dumps(state), command, now, ended, now, ended, state["id"]),
+    )
+    conn.execute("DELETE FROM jam_member WHERE jam = ?", (state["id"],))
+    if not ended:
+        for m in state["members"]:
+            if m["person"]["server"] == place.server_id:
+                conn.execute("INSERT INTO jam_member (person, jam) VALUES (?, ?)", (m["person"]["id"], state["id"]))
+
+
+def jam_of(conn: sqlite3.Connection, person: str) -> str | None:
+    row = conn.execute("SELECT jam FROM jam_member WHERE person = ?", (person,)).fetchone()
+    return None if row is None else row["jam"]
+
+
+# ------------------------------------------------------------------------------------------------ who may be in
+
+
+def _device_row(conn: sqlite3.Connection, person: str, device: str) -> sqlite3.Row:
+    """This person's device, signed in now, and the person not locked: checked inside the transaction that changes the Jam."""
+    row = conn.execute(
+        "SELECT d.name AS device_name, p.display_name AS person_name FROM device d JOIN person p ON p.id = d.person"
+        " WHERE d.id = ? AND d.person = ? AND d.revoked_at IS NULL AND p.locked = 0",
+        (device, person),
+    ).fetchone()
+    if row is None:
+        raise ApiError("unauthorized", "This device is not signed in any more. Sign in again.")
+    return row  # type: ignore[no-any-return]
+
+
+def _reconciled(conn: sqlite3.Connection, place: Place, state: dict[str, Any]) -> dict[str, Any]:
+    """The state without whoever may not be in it any more."""
+    now = now_ms()
+    for m in list(state["members"]):
+        if state["ended"] or m["person"]["server"] != place.server_id:
+            continue
+        person = m["person"]["id"]
+        allowed = conn.execute("SELECT 1 FROM person WHERE id = ? AND locked = 0", (person,)).fetchone()
+        if allowed is None:
+            state = jam.leave(state, m["person"], now_ms=now).state
+            continue
+        for d in list(m["devices"]):
+            signed_in = conn.execute(
+                "SELECT 1 FROM device WHERE id = ? AND person = ? AND revoked_at IS NULL", (d["device"]["id"], person)
+            ).fetchone()
+            if signed_in is None and not state["ended"]:
+                state = jam.detach(state, m["person"], d["device"], now_ms=now).state
+    return state
+
+
+def reconcile_all(conn: sqlite3.Connection, place: Place) -> int:
+    """Run after anything that signs a device out, locks or removes a person: they leave their Jam at once. How many Jams changed."""
+    changed = 0
+    for row in conn.execute("SELECT state FROM jam WHERE ended_at IS NULL").fetchall():
+        before = json.loads(row["state"])
+        after = _reconciled(conn, place, before)
+        if after != before:
+            _write(conn, place, after)
+            changed += 1
+    return changed
+
+
+def _open(conn: sqlite3.Connection, place: Place, jam_id: str) -> dict[str, Any]:
+    state = _load(conn, jam_id) if is_id(jam_id, "jm") else None
+    if state is None:
+        raise ApiError("not_found", "There is no such Jam.")
+    after = _reconciled(conn, place, state)
+    if after != state:
+        _write(conn, place, after)
+    return after
+
+
+def _mine(place: Place, state: dict[str, Any], person: str) -> dict[str, Any]:
+    """The state, when [person] is in it: a Jam answers nothing to anybody else, not even that it ended."""
+    if jam.member(state, place.ident(person)) is None:
+        raise ApiError("forbidden", "Join the Jam on this device first.")
+    return state
+
+
+# ------------------------------------------------------------------------------------------------ the one-device lease
+
+
+def _sounding_here(place: Place, state: dict[str, Any]) -> set[str]:
+    return set() if state["ended"] else {d["id"] for d in jam.sounding(state) if d["server"] == place.server_id}
+
+
+def _claim_for_new_sound(
+    conn: sqlite3.Connection, place: Place, before: dict[str, Any] | None, after: dict[str, Any], told: Told
+) -> None:
+    """A device that starts to sound in a Jam takes the person's one-device lease, as pressing Play alone would (P2-09)."""
+    new = _sounding_here(place, after) - (set() if before is None else _sounding_here(place, before))
+    for m in after["members"]:
+        for d in m["devices"]:
+            if d["device"]["id"] in new:
+                state, previous, claimed = playback.claim(conn, m["person"]["id"], d["device"]["id"], 0)
+                if claimed:
+                    told.claims.append((m["person"]["id"], d["device"]["id"], previous, state))
+
+
+def claimed_alone(conn: sqlite3.Connection, place: Place, person: str, device: str) -> None:
+    """A person pressed Play outside the Jam on [device]: their other device stops sounding in the Jam (it stays attached, as a remote)."""
+    jam_id = jam_of(conn, person)
+    if jam_id is None:
+        return
+    state = _open(conn, place, jam_id)
+    mine = jam.member(state, place.ident(person))
+    if mine is None:
+        return
+    for d in list(mine["devices"]):
+        if d["plays"] and d["device"]["id"] != device:
+            changed = jam.change_device(state, place.ident(person), d["device"], now_ms=now_ms(), plays=False)
+            if changed.refused is None:
+                state = changed.state
+    _write(conn, place, state)
+
+
+# ------------------------------------------------------------------------------------------------ what a client asks
+
+
+def _description_of(conn: sqlite3.Connection, ref_id: object) -> tuple[str, dict[str, Any]]:
+    """A song as this server knows it: the client names a ref and never describes it."""
+    if not isinstance(ref_id, str) or not is_id(ref_id, "sr"):
+        raise ApiError("validation", "A Jam is given songs by their ref.")
+    ref = refs.get_ref(conn, ref_id)
+    song = {
+        "title": ref["title"],
+        "artists": ref["artists"],
+        "album": ref["album"],
+        "durationMs": ref["durationMs"] if isinstance(ref["durationMs"], int) and ref["durationMs"] > 0 else None,
+        "isrc": ref["isrc"],
+        "mbid": ref["mbid"],
+        "ytmVideoId": ref["videoId"],
+    }
+    return ref["id"], song
+
+
+def _device_said(place: Place, device: str, name: str, said: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "device": place.ident(device),
+        "name": name,
+        "plays": said.get("plays"),
+        "ready": said.get("ready"),
+        "can": said.get("can"),
+    }
+
+
+def _refuse(code: str) -> ApiError:
+    kind, sentence = _REFUSALS.get(code, _REFUSALS["invalid"])
+    return ApiError(kind, sentence)
+
+
+def _not_elsewhere(conn: sqlite3.Connection, place: Place, person: str, here: str | None) -> None:
+    other = jam_of(conn, person)
+    if other is not None and other != here:
+        _open(conn, place, other)  # somebody a command-line tool signed out everywhere is in no Jam any more
+        other = jam_of(conn, person)
+    if other is not None and other != here:
+        raise ApiError("conflict", "You are already in a Jam. Leave it first.", details={"jam": other})
+
+
+def create(
+    conn: sqlite3.Connection, place: Place, person: str, device: str, body: dict[str, Any]
+) -> tuple[dict[str, Any], str, Told]:
+    who = _device_row(conn, person, device)
+    _not_elsewhere(conn, place, person, None)
+    start = body.get("start")
+    songs: list[tuple[str, dict[str, Any]]] = []
+    index, at_ms, playing = 0, 0, False
+    if start is not None:
+        if not isinstance(start, dict) or not isinstance(start.get("refs"), list) or len(start["refs"]) > jam.MAX_QUEUE:
+            raise ApiError("validation", f"A Jam starts with at most {jam.MAX_QUEUE} songs, named by their refs.")
+        songs = [_description_of(conn, ref) for ref in start["refs"]]
+        index, at_ms, playing = start.get("index", 0), start.get("posMs", 0), start.get("playing", False)
+    jam_id = new_id("jm")
+    made = jam.new(
+        jam_id,
+        place.ident(person),
+        who["person_name"],
+        _device_said(place, device, who["device_name"], body),
+        now_ms=now_ms(),
+        songs=songs,
+        index=index,
+        at_ms=at_ms,
+        playing=playing,
+    )
+    if made.refused is not None:
+        raise _refuse(made.refused)
+    code = new_code()
+    now = now_ms()
+    conn.execute(
+        "INSERT INTO jam (id, state, code_hash, created_at, command_at) VALUES (?,?,?,?,?)",
+        (jam_id, json.dumps(made.state), code_hash(place.key, code), now, now),
+    )
+    told = Told()
+    _claim_for_new_sound(conn, place, None, made.state, told)
+    _write(conn, place, made.state)
+    return made.state, code, told
+
+
+def join(conn: sqlite3.Connection, place: Place, person: str, device: str, body: dict[str, Any]) -> tuple[dict[str, Any], Told]:
+    who = _device_row(conn, person, device)
+    code = body.get("code")
+    row = None
+    if isinstance(code, str) and len(code) <= 40:
+        row = conn.execute(
+            "SELECT id FROM jam WHERE code_hash = ? AND ended_at IS NULL", (code_hash(place.key, code),)
+        ).fetchone()
+    if row is None:
+        raise ApiError("not_found", NO_SUCH_CODE)
+    before = _open(conn, place, row["id"])
+    _not_elsewhere(conn, place, person, row["id"])
+    joined = jam.join(
+        before, place.ident(person), who["person_name"], _device_said(place, device, who["device_name"], body), now_ms=now_ms()
+    )
+    if joined.refused in ("ended", "closed", "full", "removed"):
+        raise ApiError("not_found", NO_SUCH_CODE)
+    if joined.refused is not None:
+        raise _refuse(joined.refused)
+    told = Told()
+    _claim_for_new_sound(conn, place, before, joined.state, told)
+    _write(conn, place, joined.state)
+    return joined.state, told
+
+
+def current(conn: sqlite3.Connection, place: Place, person: str, device: str) -> tuple[dict[str, Any] | None, bool]:
+    _device_row(conn, person, device)
+    jam_id = jam_of(conn, person)
+    if jam_id is None:
+        return None, False
+    state = _open(conn, place, jam_id)
+    mine = jam.member(state, place.ident(person))
+    if mine is None or state["ended"]:
+        return None, False
+    return state, any(d["device"]["id"] == device for d in mine["devices"])
+
+
+def attach(
+    conn: sqlite3.Connection, place: Place, jam_id: str, person: str, device: str, body: dict[str, Any]
+) -> tuple[dict[str, Any], Told]:
+    who = _device_row(conn, person, device)
+    before = _mine(place, _open(conn, place, jam_id), person)
+    done = jam.attach(before, place.ident(person), _device_said(place, device, who["device_name"], body), now_ms=now_ms())
+    return _finish(conn, place, before, done)
+
+
+def change(
+    conn: sqlite3.Connection, place: Place, jam_id: str, person: str, device: str, body: dict[str, Any]
+) -> tuple[dict[str, Any], Told]:
+    _device_row(conn, person, device)
+    before = _mine(place, _open(conn, place, jam_id), person)
+    done = jam.change_device(
+        before,
+        place.ident(person),
+        place.ident(device),
+        now_ms=now_ms(),
+        plays=body.get("plays"),
+        ready=body.get("ready"),
+        can=body.get("can"),
+    )
+    return _finish(conn, place, before, done)
+
+
+def detach(conn: sqlite3.Connection, place: Place, jam_id: str, person: str, device: str) -> tuple[dict[str, Any], Told]:
+    _device_row(conn, person, device)
+    before = _mine(place, _open(conn, place, jam_id), person)
+    done = jam.detach(before, place.ident(person), place.ident(device), now_ms=now_ms())
+    return _finish(conn, place, before, done)
+
+
+def _finish(
+    conn: sqlite3.Connection, place: Place, before: dict[str, Any], done: jam.Outcome, *, command: bool = False
+) -> tuple[dict[str, Any], Told]:
+    if done.refused is not None:
+        raise _refuse(done.refused)
+    told = Told()
+    _claim_for_new_sound(conn, place, before, done.state, told)
+    _write(conn, place, done.state, command=command)
+    return done.state, told
+
+
+def command(
+    conn: sqlite3.Connection, place: Place, jam_id: str, person: str, device: str, body: dict[str, Any]
+) -> tuple[dict[str, Any], str | None, Told]:
+    """One command. Returns the Jam as it is after it, a new code when one was asked for, and what to tell."""
+    _device_row(conn, person, device)
+    before = _mine(place, _open(conn, place, jam_id), person)
+    operation, sent, base_rev = body.get("operationId"), body.get("command"), body.get("baseRev")
+    if not isinstance(operation, str) or not _OPERATION_ID.match(operation) or not isinstance(sent, dict):
+        raise ApiError("validation", "A command needs an operationId, the revision it was pressed on and the command.")
+    try:
+        digest = hashlib.sha256(json.dumps([sent, base_rev], sort_keys=True, allow_nan=False).encode()).hexdigest()
+    except (TypeError, ValueError, RecursionError):
+        raise _refuse("invalid") from None
+    seen = conn.execute(
+        "SELECT command_hash FROM jam_operation WHERE jam = ? AND device = ? AND operation_id = ?", (jam_id, device, operation)
+    ).fetchone()
+    if seen is not None:
+        if seen["command_hash"] != digest:
+            raise ApiError("validation", "That operationId was already used for another command.")
+        return before, None, Told()
+    asked = {key: value for key, value in sent.items() if key not in ("song", "ref") or sent.get("op") != "add"}
+    if sent.get("op") == "add":
+        asked["ref"], asked["song"] = _description_of(conn, sent.get("ref"))
+    done = jam.apply(before, place.ident(person), place.ident(device), asked, base_rev=base_rev, now_ms=now_ms())  # type: ignore[arg-type]
+    state, told = _finish(conn, place, before, done, command=True)
+    code = None
+    if sent.get("op") == "newCode":
+        code = new_code()
+        conn.execute("UPDATE jam SET code_hash = ? WHERE id = ?", (code_hash(place.key, code), jam_id))
+    conn.execute(
+        "INSERT INTO jam_operation (jam, device, operation_id, command_hash, rev) VALUES (?,?,?,?,?)",
+        (jam_id, device, operation, digest, state["rev"]),
+    )
+    return state, code, told
