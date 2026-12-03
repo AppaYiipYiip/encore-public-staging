@@ -1,0 +1,12 @@
+{
+ "id": "20261203T144647Z-agent-b619",
+ "item": "P4-02",
+ "role": "agent",
+ "by": "lead (Claude Sonnet 5.5, 3 Dec)",
+ "at": "2026-12-03T14:46:47Z",
+ "type": "note",
+ "body": "3 Dec: the Jam contract is written into the task text (draft). A read-only Codex attack found 6 blockers and 11 major holes in the first draft (membership per person vs device, late commands, replay, reused queue numbers, kicked people returning with the same code, join-code guessing, a browser that may not play without a tap, and more); the revision answers them. Slice 1 turns the old reducer's tests into the shared table of cases and proves the contract; it is code and waits until the PC can run the project's checks again.",
+ "to": [
+  "agent"
+ ]
+}
