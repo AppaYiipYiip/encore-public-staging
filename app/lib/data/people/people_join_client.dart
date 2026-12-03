@@ -4,6 +4,7 @@ import 'package:meta/meta.dart';
 import '../../core/network_policy.dart';
 import '../../core/result.dart';
 import '../../domain/invite_link.dart';
+import '../device_name.dart';
 
 /// What the people service says about an invitation before it is used.
 @immutable
@@ -112,6 +113,7 @@ class PeopleJoinClient {
         if (unsafe != null) {
           throw UnexpectedFailure('Your password was not sent. $unsafe');
         }
+        final device = link.encore ? await phoneName() : null;
         final response = await _call(
           link,
           () => _dio.postUri<Object?>(
@@ -121,7 +123,7 @@ class PeopleJoinClient {
                     'code': link.code,
                     'username': username,
                     'password': password,
-                    'deviceName': 'Phone',
+                    'deviceName': device,
                   }
                 : {'username': username, 'password': password},
             options: _any,

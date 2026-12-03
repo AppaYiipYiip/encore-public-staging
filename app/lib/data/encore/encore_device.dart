@@ -3,6 +3,7 @@ import 'dart:convert';
 import '../../core/logger.dart';
 import '../../core/result.dart';
 import '../auth/credential_store.dart';
+import '../device_name.dart';
 import 'encore_api.dart';
 
 /// This phone's sign-in on an Encore server as a **device** (docs/17 section 1): a token the live channel authenticates with, and an id the
@@ -17,7 +18,7 @@ class EncoreDevice {
     required int serverId,
     required String username,
     required String password,
-    this.deviceName = 'Android phone',
+    this.name = phoneName,
     this.appVersion,
     DateTime Function()? now,
   })  : _now = now ?? DateTime.now,
@@ -39,7 +40,9 @@ class EncoreDevice {
   final String _key;
   final String _username;
   final String _password;
-  final String deviceName;
+
+  /// What this phone calls itself when it signs in (asked only then).
+  final Future<String> Function() name;
   final String? appVersion;
 
   /// The server refused the password this phone holds (changed, removed, locked): it is not tried again for [retryRefusedAfter]. Twenty wrong tries lock the account, and
@@ -90,7 +93,7 @@ class EncoreDevice {
     final result = await _api.login(
       username: _username,
       password: _password,
-      deviceName: deviceName,
+      deviceName: await name(),
       appVersion: appVersion,
     );
     final login = result.valueOrNull;

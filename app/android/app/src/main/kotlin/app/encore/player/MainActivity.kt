@@ -37,6 +37,7 @@ class MainActivity : AudioServiceFragmentActivity() {
     private val POWER_CHANNEL = "app.encore/power"
     private val NETWORK_CHANNEL = "app.encore/network"
     private val FILES_CHANNEL = "app.encore/files"
+    private val DEVICE_CHANNEL = "app.encore/device"
     private val PICK_REQUEST = 7301
 
     /** The answer owed to Dart while the system file chooser is open. */
@@ -197,6 +198,22 @@ class MainActivity : AudioServiceFragmentActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+
+        // What this phone is called, so that "Playing on ..." can tell two of a person's phones apart (B-143): the name its owner gave it,
+        // else its maker and model.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, DEVICE_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                if (call.method != "name") {
+                    result.notImplemented()
+                } else {
+                    val given = try {
+                        Settings.Global.getString(contentResolver, "device_name")
+                    } catch (e: Exception) {
+                        null
+                    }
+                    result.success(if (given.isNullOrBlank()) "${Build.MANUFACTURER} ${Build.MODEL}" else given)
+                }
+            }
 
         // A file of songs chosen with the system file chooser (an import).
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, FILES_CHANNEL)
