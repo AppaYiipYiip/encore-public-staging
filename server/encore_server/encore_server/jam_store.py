@@ -350,8 +350,9 @@ def claimed_alone(conn: sqlite3.Connection, place: Place, person: str, device: s
 # ------------------------------------------------------------------------------------------------ what a client asks
 
 
-def _description_of(conn: sqlite3.Connection, ref_id: object) -> tuple[str, dict[str, Any]]:
-    """A song as this server knows it: the client names a ref and never describes it."""
+def _description_of(conn: sqlite3.Connection, place: Place, ref_id: object) -> tuple[str, dict[str, Any]]:
+    """A song as this server knows it: the client names a ref and never describes it. `origin` is whose ref it is: a server that relays the Jam
+    to its own people (P4-10) gives the entry a ref of its own and leaves this as it was."""
     if not isinstance(ref_id, str) or not is_id(ref_id, "sr"):
         raise ApiError("validation", "A Jam is given songs by their ref.")
     ref = refs.get_ref(conn, ref_id)
@@ -363,6 +364,7 @@ def _description_of(conn: sqlite3.Connection, ref_id: object) -> tuple[str, dict
         "isrc": ref["isrc"],
         "mbid": ref["mbid"],
         "ytmVideoId": ref["videoId"],
+        "origin": {"server": place.server_id, "ref": ref["id"]},
     }
     return ref["id"], song
 
@@ -403,7 +405,7 @@ def create(
     if start is not None:
         if not isinstance(start, dict) or not isinstance(start.get("refs"), list) or len(start["refs"]) > jam.MAX_QUEUE:
             raise ApiError("validation", f"A Jam starts with at most {jam.MAX_QUEUE} songs, named by their refs.")
-        songs = [_description_of(conn, ref) for ref in start["refs"]]
+        songs = [_description_of(conn, place, ref) for ref in start["refs"]]
         index, at_ms, playing = start.get("index", 0), start.get("posMs", 0), start.get("playing", False)
     jam_id = new_id("jm")
     made = jam.new(
@@ -544,7 +546,7 @@ def command(
         return before, None, told
     asked = {key: value for key, value in sent.items() if key not in ("song", "ref") or sent.get("op") != "add"}
     if sent.get("op") == "add":
-        asked["ref"], asked["song"] = _description_of(conn, sent.get("ref"))
+        asked["ref"], asked["song"] = _description_of(conn, place, sent.get("ref"))
     done = jam.apply(before, place.ident(person), place.ident(device), asked, base_rev=base_rev, now_ms=now_ms())  # type: ignore[arg-type]
     state = _finish(conn, place, before, done, told)
     code = None

@@ -79,9 +79,11 @@ def test_a_jam_begins_with_what_the_device_shows_and_the_server_describes_the_so
     assert state["members"][0]["devices"][0]["name"] == "Phone"
     assert "nextEntry" not in state and "removed" not in state
 
-    lying = {"title": "Something else entirely", "durationMs": 1}
+    here = client.app.state.services.identity.server_id  # type: ignore[attr-defined]
+    lying = {"title": "Something else entirely", "durationMs": 1, "origin": {"server": "another", "ref": "sr_other"}}
     added = press(client, phone, state["id"], state["rev"], "add", ref=refs[0], at="end", song=lying).json()["jam"]
     assert added["queue"][-1]["song"]["title"] == "Song 0", "a client names a ref; it never describes the song"
+    assert [e["song"]["origin"] for e in added["queue"]] == [{"server": here, "ref": e["ref"]} for e in added["queue"]]
     unknown = press(client, phone, state["id"], added["rev"], "add", key="op-00000002", ref="sr_" + "0" * 26, at="end")
     assert unknown.status_code == 404
 
