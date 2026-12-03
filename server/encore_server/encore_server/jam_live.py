@@ -17,7 +17,7 @@ from .auth import DEVICE_STATE, signed_out
 from .db import Database
 from .errors import ApiError
 from .ids import now_ms
-from .live import Hub
+from .live import Hub, Shared
 
 log = logging.getLogger("encore_server.jam")
 
@@ -28,7 +28,14 @@ def tell(hub: Hub, told: jam_store.Told) -> None:
     concerned; then each one-device lease that a Jam device took, announced as any other takeover."""
     for person, device in told.signed_out:
         hub.end(person, device=device)
+    shared: dict[int, Shared] = {}
     for person, device, frame in jam_store.frames(told):
+        if frame["type"] == "jam.state":  # large, and the same for everybody: encoded once, here, off the loop
+            made = shared.get(id(frame))
+            if made is None:
+                made = shared[id(frame)] = Shared(frame)
+                made.text()
+            frame = made
         hub.publish(person, frame, only_device=device)
     for person, device, previous, state in told.claims:
         hub.publish(person, {"type": "playback.changed", "state": state}, except_device=device)
@@ -89,6 +96,11 @@ class JamWatch:
             if self._stop.is_set():
                 return
             try:
+                with (
+                    self._db.read() as conn
+                ):  # most quiet Jams need nothing: a pause of two hours must not take the write lock each minute
+                    if not jam_store.wants_writing(conn, self._place, jam_id, self._hub.connected, now):
+                        continue
                 with self._db.tx() as conn:
                     told = jam_store.look_into(conn, self._place, jam_id, self._hub.connected, now)
                 tell(self._hub, told)

@@ -121,7 +121,7 @@ A real response is a fixture: `app/test/fixtures/server/library-changes-with-pur
   `activity {…}`, `server.notice {code, message}`.
 * **A Jam (feature `jam`, built).** To the devices attached to it: `jam.state {state}` (the whole Jam, after every change and once after
   `hello`) and `jam.ended {id, why}` (`host_left`, `removed`, `idle`). A state is ordered by its `rev`; a client ignores an older one and any of
-  another Jam. After `resync` it asks `GET jams/current`. A device that is signed out is closed (4401) and sent nothing more.
+  another Jam. After `resync` it asks `GET jams/current`. A device that is signed out is closed (4401) and sent nothing more of the Jam.
 * Messages from the app on the socket: `jam.clock {t0}`, answered `jam.clock {t0, serverMs}` (and `device.state` reports, planned with
   `device.command`). **Every message counts against 60 a minute for one connection; past it the server closes with 4429.** A message over 200
   characters is ignored and no frame over 16 KB is read. Everything else goes through HTTP (one write path, idempotent, easy to retry).

@@ -8,6 +8,7 @@ Writes happen in worker threads and the sockets live on the event loop, so [Hub.
 from __future__ import annotations
 
 import asyncio
+import json
 import threading
 from typing import Any
 
@@ -15,6 +16,23 @@ from typing import Any
 END: dict[str, Any] = {"type": "_end"}
 #: In a queue: "the newest `jam.state` of this Jam goes here" (never sent to the app).
 _LATEST = "_latest"
+
+
+def encode(frame: dict[str, Any]) -> str:
+    """A frame as it goes over the socket (as `WebSocket.send_json` writes it)."""
+    return json.dumps(frame, separators=(",", ":"), ensure_ascii=False)
+
+
+class Shared(dict[str, Any]):
+    """A frame that goes to many connections: encoded once, by whoever asks first (the thread that publishes it, so that the loop which serves
+    every socket does not encode a large state once for each). It must not be changed after it is made."""
+
+    _text: str | None = None
+
+    def text(self) -> str:
+        if self._text is None:
+            self._text = encode(self)
+        return self._text
 
 
 class Connection:

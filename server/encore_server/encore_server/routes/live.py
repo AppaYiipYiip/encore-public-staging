@@ -17,7 +17,7 @@ from .. import jam_live, jam_store, library
 from ..auth import DEVICE_STATE, hash_token, signed_out
 from ..errors import ApiError
 from ..ids import now_ms
-from ..live import END, Connection
+from ..live import END, Connection, Shared
 from .common import Services
 
 log = logging.getLogger("encore_server.api")
@@ -68,7 +68,10 @@ async def live(websocket: WebSocket) -> None:
 
     async def send(frame: dict[str, Any]) -> None:
         async with sending:
-            await websocket.send_json(frame)
+            if isinstance(frame, Shared):
+                await websocket.send_text(frame.text())
+            else:
+                await websocket.send_json(frame)
 
     async def answer_clock(t0: float) -> None:
         # Not through the queue: an answer that waits behind events, or is dropped with them, spoils the measurement.
@@ -133,8 +136,10 @@ async def _listen(
     answer_clock: Callable[[float], Awaitable[None]],
 ) -> None:
     """Reads what the device sends until its side closes the socket or the connection ends. Every message counts against the pace; the only one
-    that means anything is `jam.clock`."""
+    that means anything is `jam.clock`. It is answered at once (the answer carries one time of the server, so whatever it waited for would
+    spoil every measurement); whether the device is still signed in is checked beside the reading, one check at a time."""
     heard: deque[float] = deque()
+    checking: asyncio.Task[None] | None = None
     try:
         while True:
             message = await websocket.receive()
@@ -150,21 +155,31 @@ async def _listen(
                 svc.hub.close(connection, TOO_MUCH)
                 continue
             t0 = _clock_asked(message.get("text"))
-            if t0 is None or connection.device is None:
-                continue
-            try:
-                over = await asyncio.to_thread(
-                    jam_live.signed_out_on_the_channel, svc.db, svc.hub, place, connection.person, connection.device
-                )
-            except Exception:  # noqa: BLE001 - a busy database must not end the channel; the next message asks again
-                log.exception("could not check a device on the live channel")
-                continue
-            if over:
-                svc.hub.close(connection, 4401)
+            if t0 is None:
                 continue
             await answer_clock(t0)
+            if checking is None or checking.done():
+                checking = asyncio.create_task(_check_still_signed_in(svc, place, connection))
     except (RuntimeError, WebSocketDisconnect):
         return  # the socket is already closed
+    finally:
+        if checking is not None:
+            checking.cancel()
+
+
+async def _check_still_signed_in(svc: Services, place: jam_store.Place, connection: Connection) -> None:
+    """A channel is only checked when it opens: a device that has been signed out since leaves its Jam and the channel closes."""
+    if connection.device is None:
+        return
+    try:
+        over = await asyncio.to_thread(
+            jam_live.signed_out_on_the_channel, svc.db, svc.hub, place, connection.person, connection.device
+        )
+    except Exception:  # noqa: BLE001 - a busy database must not end the channel; the next message asks again
+        log.exception("could not check a device on the live channel")
+        return
+    if over:
+        svc.hub.close(connection, 4401)
 
 
 def _clock_asked(text: str | None) -> float | None:

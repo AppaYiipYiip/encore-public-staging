@@ -243,6 +243,10 @@ def frame_for(place: Place, state: dict[str, Any], person: str, device: str) -> 
     """The `jam.state` this device is sent, when it is attached to a Jam that goes on."""
     if state["ended"] or (person, device) not in attached_here(place, state):
         return None
+    return _state_frame(state)
+
+
+def _state_frame(state: dict[str, Any]) -> dict[str, Any]:
     return {"type": "jam.state", "state": jam.snapshot(state)}
 
 
@@ -253,9 +257,10 @@ def frames(told: Told) -> list[tuple[str, str, dict[str, Any]]]:
     for jam_id, news in told.news.items():
         state = news.state
         members = {m["person"]["id"] for m in state["members"] if m["person"]["server"] == news.place.server_id}
+        attached = set() if state["ended"] else attached_here(news.place, state)
+        shown = _state_frame(state) if attached else None  # ONE copy of a state, shared by everybody it goes to
         for person, device in sorted(news.devices):
-            shown = frame_for(news.place, state, person, device)
-            if shown is not None:
+            if shown is not None and (person, device) in attached:
                 out.append((person, device, shown))
             elif device != told.actor and (state["ended"] or person not in members):
                 why = news.why if state["ended"] else "removed"
@@ -271,8 +276,25 @@ def quiet(conn: sqlite3.Connection, now: int) -> list[str]:
     return [row["id"] for row in conn.execute("SELECT id FROM jam WHERE command_at < ?", (now - IN_USE_EVERY_MS,))]
 
 
+def wants_writing(conn: sqlite3.Connection, place: Place, jam_id: str, connected: Callable[[str, str], bool], now: int) -> bool:
+    """Read without writing: does this quiet Jam need anything written (somebody taken out, noted as used, or ended)?"""
+    row = conn.execute("SELECT state, command_at FROM jam WHERE id = ?", (jam_id,)).fetchone()
+    if row is None:
+        return False
+    state = json.loads(row["state"])
+    return _reconciled(conn, place, state) != state or _due(place, state, row["command_at"], connected, now) is not None
+
+
+def _due(place: Place, state: dict[str, Any], used_at: int, connected: Callable[[str, str], bool], now: int) -> str | None:
+    """What a quiet Jam is due: `used` (it plays on a connected speaker), `end` (unused for six hours), or nothing."""
+    speakers = _sounding_here(place, state)
+    if state["playing"] and any(connected(p, d) for p, d in attached_here(place, state) if d in speakers):
+        return "used"
+    return "end" if used_at < now - IDLE_MS else None
+
+
 def look_into(conn: sqlite3.Connection, place: Place, jam_id: str, connected: Callable[[str, str], bool], now: int) -> Told:
-    """One quiet Jam: playing on a connected speaker, it is noted as used; unused for six hours, it ends."""
+    """One quiet Jam, inside a transaction: playing on a connected speaker, it is noted as used; unused for six hours, it ends."""
     told = Told()
     row = conn.execute("SELECT command_at FROM jam WHERE id = ?", (jam_id,)).fetchone()
     if row is None or row["command_at"] >= now - IN_USE_EVERY_MS:
@@ -280,10 +302,10 @@ def look_into(conn: sqlite3.Connection, place: Place, jam_id: str, connected: Ca
     state = _open(conn, place, jam_id, told)
     if state["ended"]:
         return told
-    speakers = _sounding_here(place, state)
-    if state["playing"] and any(connected(p, d) for p, d in attached_here(place, state) if d in speakers):
+    due = _due(place, state, row["command_at"], connected, now)
+    if due == "used":
         conn.execute("UPDATE jam SET command_at = ? WHERE id = ?", (now, jam_id))
-    elif row["command_at"] < now - IDLE_MS:
+    elif due == "end":
         host = next(m["person"] for m in state["members"] if m["role"] == "host")
         _save(conn, place, state, jam.leave(state, host, now_ms=now).state, told, why="idle")
     return told

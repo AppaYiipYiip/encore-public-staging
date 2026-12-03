@@ -10,10 +10,11 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from fastapi import WebSocket
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
-from encore_server import jam_store
+from encore_server import jam_live, jam_store, live
 from encore_server.api import create_app
 from encore_server.config import Settings
 from encore_server.errors import ApiError
@@ -275,6 +276,67 @@ def test_the_clock_is_answered_and_nonsense_is_not(client: TestClient) -> None:
         assert abs(answer["serverMs"] - now_ms()) < 10_000
 
 
+def test_the_clock_is_answered_before_the_device_is_checked(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The answer carries one time of the server: anything it waits for spoils the measurement. One check at a time runs beside it."""
+    release, asked, gave_up = threading.Event(), [], []
+    real = jam_live.signed_out_on_the_channel
+
+    def held(*args: Any) -> bool:
+        asked.append(1)
+        if not release.wait(5):
+            gave_up.append(1)
+        return real(*args)
+
+    monkeypatch.setattr(jam_live, "signed_out_on_the_channel", held)
+    monkeypatch.setattr(live_routes, "PING_EVERY_S", 0.5)
+    phone = sign_in(client, device="Phone")
+    with ear(client, phone) as one:
+        one.heard()
+        answers = []
+        for n in range(3):
+            one.socket.send_json({"type": "jam.clock", "t0": n})
+        while len(answers) < 3:
+            frame = one.socket.receive_json()
+            if frame["type"] == "jam.clock":
+                answers.append(frame["t0"])
+        assert answers == [0, 1, 2] and gave_up == [], "answered while the check was still held"
+        assert len(asked) == 1, "one check at a time"
+        sql(client, "UPDATE device SET revoked_at = 1 WHERE id = ?", one.device)
+        release.set()
+        assert one.until_closed(at_most=8)[0] == 4401
+
+
+def test_one_state_is_copied_and_encoded_once_for_everybody(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    phone, hers, made = two_in_a_jam(client)
+    tablet = sign_in(client, device="Tablet")
+    jm = made["jam"]["id"]
+    assert client.post(f"{V1}/jams/{jm}/me", headers=tablet, json=REMOTE).status_code == 200
+    me = client.get(f"{V1}/me", headers=phone).json()["id"]
+    with database(client).tx() as conn:
+        _state, told = jam_store.change(conn, place(client), jm, me, devices(client, phone)["Tablet"], {"ready": False})
+    sent = [frame for _person, _device, frame in jam_store.frames(told)]
+    assert len(sent) == 3 and all(frame["state"] is sent[0]["state"] for frame in sent)
+
+    encoded: list[str] = []
+    real = live.encode
+    by_the_loop: list[str] = []
+    plain = WebSocket.send_json
+
+    async def watched(self: WebSocket, data: Any, mode: str = "text") -> None:
+        by_the_loop.append(data["type"])
+        await plain(self, data, mode)
+
+    with ear(client, phone) as one, ear(client, tablet) as two, ear(client, hers) as three:
+        for each in (one, two, three):
+            each.heard()
+        monkeypatch.setattr(live, "encode", lambda frame: (encoded.append(frame["type"]), real(frame))[1])
+        monkeypatch.setattr(WebSocket, "send_json", watched)  # from here: what connecting sent is not counted
+        done = press(client, phone, jm, 99, "setRepeat", mode="all").json()["jam"]
+        for each in (one, two, three):
+            assert each.heard() == [{"type": "jam.state", "state": done}]
+    assert encoded == ["jam.state"] and "jam.state" not in by_the_loop, "no socket encodes it again"
+
+
 def test_a_device_that_talks_too_much_is_closed(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(live_routes, "MESSAGES_PER_MINUTE", 3)
     phone = sign_in(client, device="Phone")
@@ -297,7 +359,10 @@ def test_a_device_that_talks_too_much_is_closed(client: TestClient, monkeypatch:
     ids=["revoked by a tool", "a browser past its limit", "locked by a tool"],
 )
 @pytest.mark.parametrize("in_a_jam", [True, False], ids=["in a Jam", "in none"])
-def test_a_clock_message_finds_a_device_that_is_signed_out(client: TestClient, statement: str, in_a_jam: bool) -> None:
+def test_a_clock_message_finds_a_device_that_is_signed_out(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch, statement: str, in_a_jam: bool
+) -> None:
+    monkeypatch.setattr(live_routes, "PING_EVERY_S", 0.5)  # a channel that stays open then fails this instead of hanging it
     phone, hers = sign_in(client, device="Phone"), sign_in(client, "nina", "Her phone")
     made = start(client, phone)
     if in_a_jam:
@@ -306,8 +371,8 @@ def test_a_clock_message_finds_a_device_that_is_signed_out(client: TestClient, s
         host.heard(), friend.heard()
         sql(client, statement, friend.device)
         friend.socket.send_json({"type": "jam.clock", "t0": 1})
-        code, before = friend.until_closed(at_most=1)
-        assert code == 4401 and before == []
+        code, before = friend.until_closed(at_most=8)  # the clock is answered at once; the check closes right after
+        assert code == 4401 and {f["type"] for f in before} <= {"jam.clock", "ping"}, before
         if in_a_jam:
             [state] = host.heard()
             assert len(state["state"]["members"]) == 1, "it left the Jam, and the others hear it"
@@ -371,12 +436,34 @@ def test_a_jam_playing_on_a_connected_speaker_is_in_use(client: TestClient, play
 
 
 def test_the_watch_writes_nothing_for_a_jam_used_in_the_last_hour(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Also one that plays on a connected speaker: it is noted as used once an hour at most, not at every look."""
+    phone = sign_in(client, device="Phone")
+    start(client, phone, start={"refs": two_songs(client), "index": 0, "posMs": 0, "playing": True})
+    wrote: list[int] = []
+    real = database(client).tx
+    with ear(client, phone):
+        monkeypatch.setattr(database(client), "tx", lambda: (wrote.append(1), real())[1])
+        watch(client, HOUR // 2).tick()
+        assert wrote == []
+
+
+def test_the_watch_takes_no_write_lock_for_a_jam_that_needs_nothing(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Paused and quiet for two hours: it is looked at every minute for four more, and must not hold up every writer each time."""
     start(client, sign_in(client, device="Phone"))
     wrote: list[int] = []
     real = database(client).tx
     monkeypatch.setattr(database(client), "tx", lambda: (wrote.append(1), real())[1])
-    watch(client, HOUR // 2).tick()
+    watch(client, 2 * HOUR).tick()
     assert wrote == []
+    watch(client, 7 * HOUR).tick()
+    assert wrote == [1] and jams(client) == 0
+
+
+def test_the_watch_takes_out_whoever_a_quiet_jam_may_not_keep(client: TestClient) -> None:
+    two_in_a_jam(client)
+    sql(client, "UPDATE device SET revoked_at = 1 WHERE name = 'Her phone'")  # a command-line tool, and nobody asks for the Jam
+    watch(client, 2 * HOUR).tick()
+    assert sql(client, "SELECT COUNT(*) AS n FROM jam_member")[0]["n"] == 1
 
 
 def test_only_a_members_own_change_counts_as_use(client: TestClient) -> None:
