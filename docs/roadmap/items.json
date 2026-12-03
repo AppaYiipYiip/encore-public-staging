@@ -1290,5 +1290,10 @@
    }
   ],
   "from": "agent"
+ },
+ "P4-25": {
+  "kind": "feature",
+  "title": "Join a friend's Jam without a server of your own",
+  "note": "Split out on 3 Dec 2026 (D-70): after Jam across servers, with its own safety review."
  }
 }

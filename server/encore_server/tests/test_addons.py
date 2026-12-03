@@ -149,6 +149,7 @@ def test_the_owner_lists_every_add_on_with_its_state_and_what_it_needs(rig: Test
     assert album["state"] == "runs" and album["running"] == "runs" and album["restartNeeded"] is False
     assert album["needs"] == ["catalogue"] and album["riskText"] and album["riskTextVersion"] == 1 and album["planned"] is None
     assert found["federation"]["planned"] == "P4-09" and found["away"]["hostManaged"]
+    assert found["federation"]["default"] == "off", "friends on other servers are opt-in (D-69)"
     assert found["lossless"]["state"] == "off" and found["lossless"]["riskText"].startswith("This asks the Soulseek network")
     assert "password" not in json.dumps(found).lower() and "key" not in set(found["youtube"])
 

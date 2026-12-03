@@ -1,0 +1,12 @@
+{
+ "id": "20261203T140229Z-agent-fcd4",
+ "item": "P3-28",
+ "role": "agent",
+ "by": "lead (Claude Sonnet 5.5, 3 Dec)",
+ "at": "2026-12-03T14:02:29Z",
+ "type": "note",
+ "body": "3 Dec: measured through the public address from a PC, 31 minutes: two listeners and the live connection, 28 songs in all, no failure, no stall, no drop; about 7.5 Mbit/s for the whole path (evidence e09). What is left for you, when you are back: the same with your phone on mobile data. Claude gives you the exact steps then.",
+ "to": [
+  "owner"
+ ]
+}

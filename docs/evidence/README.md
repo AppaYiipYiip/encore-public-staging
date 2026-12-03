@@ -1290,3 +1290,20 @@ Total on `main`: **S1 to S5 print 22 PASS and 16 FAIL**, every FAIL a register r
 **What it shows, and what the code does with it** (docs/tasks P3-30, `21` §4): a key can be added to an existing install without anybody losing a login (so `encore update` can give old installs one, a backup first, because the change is one way), and old backups still restore under a custom key; but a lost or changed key locks every account until it is back, so the key is made **once**, a fingerprint is kept beside the data, and `encore update`, `encore secure` and the installer **refuse** a missing or different key instead of making another. Row 9 is why `compose.yaml` allows an empty key and the `encore` command, not the file, refuses to start an install that once had one. It also means a rollback that restores only the old deployment file is wrong (the old file does not hand the key over): the way back is `encore restore` with the backup made first.
 
 **What this entry does NOT cover:** Navidrome in its container behind the new compose line (CI starts the real image in `encore-server-navidrome`; the walk P3-07 does `encore update` on an install from before keys); the Linux build of Navidrome (the same program and the same setting); more than two accounts.
+
+<a id="e09"></a>
+## e09 · The away-from-home address under two listeners and an open live connection, 31 minutes (3 Dec 2026; `e` = checked by running; P3-28, NOT the walk)
+
+**The setup.** The test server (image `sha-b575189`) behind its Tailscale Funnel address; the client a script on a PC at home that goes out to the **public** ingress over IPv4 (Tailscale was not running on that PC), signed in with a device token. Songs the server already holds (Opus, about 130 kbit/s), asked as `format=opus&maxBitRate=128`: no look-up at YouTube.
+
+| What | Result |
+|---|---|
+| three songs one after another | each delivered whole; about 6.6 to 7.3 Mbit/s; first byte 0.2 to 0.4 s |
+| two listeners for 31 minutes, each asking for its next song 20 s before the end | 16 songs, none failed, no stall in a model of a player that starts after 2 s of audio |
+| the live connection for the same 31 minutes | never dropped (one connection, 75 messages) |
+| two at once without pause, six songs each | 12 songs, none failed; about 3.0 to 4.7 Mbit/s each, about 7.7 Mbit/s together |
+
+**What it says.** On this path two streams at once share about what one gets alone, so the ceiling is the path (the home upload or Funnel; this run cannot tell them apart): about 7.5 Mbit/s, many times what two listeners need. `P4-02`'s first condition (Funnel holds two listeners at the Jam bitrate) holds in this measurement.
+
+**What it does NOT say.** Not from a phone on mobile data, and not from another city or network than the server's own line (the owner's step); no transcode cost (the files were already at the asked bitrate); not hours; not many listeners; Funnel's own limit was not reached or identified.
+

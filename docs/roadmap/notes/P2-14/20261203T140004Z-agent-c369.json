@@ -1,0 +1,12 @@
+{
+ "id": "20261203T140004Z-agent-c369",
+ "item": "P2-14",
+ "role": "agent",
+ "by": "lead (Claude Sonnet 5.5, 3 Dec)",
+ "at": "2026-12-03T14:00:04Z",
+ "type": "note",
+ "body": "3 Dec 2026: draft PR 1 (the server half: GET refs/{id}/lyrics) was closed as parked, not rejected; the hold until the b11 walk record (D-51) stands. The work is on branch task/P2-14-lyrics-on-the-server (conflicts with main; its migration number 0009 will need renumbering). Start from that branch when P2-14 is taken.",
+ "to": [
+  "agent"
+ ]
+}

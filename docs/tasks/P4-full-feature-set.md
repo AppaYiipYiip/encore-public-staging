@@ -63,6 +63,15 @@ Drafted by a read-only Codex research pass over `main` 9d50338; the claims marke
 
 **Risks.** The rules drifting during the port (one shared table of cases, plus random command sequences); the wrong song (no matching by title and artist any more: refs); a person mistaken for a device (the speaker is a `dv_` device from the start); clock and buffering over two real networks (needs real phones); the relay turning a guest's phone into the host server's client (it must not).
 
+### P4-02 · Ready for any client (D-69, D-70): part of the acceptance
+
+A browser, a television and an iPhone come later and must need nothing new from the server:
+* the live channel signs in with its first message (never a header: a browser cannot send one on a websocket);
+* every Jam action is an HTTP call, and its result also arrives as a live event;
+* a member and the speaker are `dv_` devices of any kind; no rule depends on the kind;
+* the clock is measured with messages on the live channel;
+* the song's address serves a format each intended client can play. Which formats a browser plays is checked on real browsers when the format is chosen, not assumed.
+
 ## P4-03 — Friend activity — Size M
 * **Order.** Needs: none.
 * **Why.** US-62.
@@ -148,6 +157,8 @@ A read-only Codex attack on the design; the blockers were checked by the lead ag
 
 **Proposed slices, each with its own tests:** safe discovery only; signing, pinning, replay and versions; friend request and removal between two servers; Jam control across servers without audio (the guest server asks the host server and waits for the answer: no server-to-server websocket, so it works through Funnel and plain proxies); audio grants; only then sharing and shared playlists, with their own permissions.
 
+**Ready for any client and opt-in (D-69, D-70), part of the acceptance:** a new install and an updated one come up with friends on other servers **off**; while off, every server-to-server route answers as an unknown route and the server calls no other server. Nothing in the protocol depends on the kind of device behind either server. The setup drawing that shows the switch preselected is redrawn first.
+
 ## P4-10 — Jam across servers, sharing, collaborative playlists — Size L
 * **Order.** Needs: P4-02 [d], P4-09 [d].
 * **Why.** Owner: "jam with him songs I have on my server, he has on his server, none of us have". US-73, U5, U6, `../13` §5, H2–H4,
@@ -158,7 +169,7 @@ A read-only Codex attack on the design; the blockers were checked by the lead ag
   video id → the other server's Jam-scoped grant, cached only for the Jam, transcoded Opus 96–128);
   the ±1.5 s version rule; per-phone offset reporting; the Host's switch for cross-server Jams. Share a song/playlist as a link
   (resolved on the receiver's server); collaborative playlists with members on the same or other servers.
-* **Acceptance.** J-18 passes; a guest whose own server is offline still hears every song (via grants); the host's upload use is shown.
+* **Acceptance.** J-18 passes; a guest whose own server is offline cannot join and is told why (`13` H3, D-70); a song the guest's server cannot get itself plays through the host's grant; the host's upload use is shown.
 
 ## P4-11 — Tablets and large screens — Size M (un-parked by D-54)
 * **Order.** Needs: P5-06 [p], P6-02 [d], P6-08 [d]. Why: the tablet reuses the large-screen layouts that the browser player (P6-02) builds (D-58); the layouts are drawn first (D-43), which is P6-08; and docs/tasks/P6-later.md says the tablet layouts need "the phone app proven in daily use", which is the public release..
@@ -276,3 +287,8 @@ A read-only Codex attack on the design; the blockers were checked by the lead ag
 * **Do.** Search aliases and transliteration and search history; library sort, filter, pins, folders and custom covers; Liked Songs download with new likes following. Start from `29-spotify-gap-review.md`.
 * **Acceptance.** Each sub-task has its own journey; the owner compares side by side with Spotify on his phone and lists gaps.
 * **Size.** M.
+
+## P4-25 — Join a Jam with no server of your own — Size M
+* **Order.** Needs: P4-10 [d]. Why: D-15 and D-70: the guest seat is the one case where a stranger's device talks to the Host's server, so it comes after the server-to-server Jam and has its own threat model.
+* **Do.** The Jam-only guest seat of `13` section 5: no account, no library, gone when the Jam ends; off unless the Host allows it.
+* **Acceptance.** A phone with no account joins one Jam by its code, hears every song, and nothing of it remains on the server afterwards; with the Host's switch off the code is refused in words.
