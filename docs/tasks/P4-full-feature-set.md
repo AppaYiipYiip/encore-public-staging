@@ -72,6 +72,65 @@ A browser, a television and an iPhone come later and must need nothing new from 
 * the clock is measured with messages on the live channel;
 * the song's address serves a format each intended client can play. Which formats a browser plays is checked on real browsers when the format is chosen, not assumed.
 
+### P4-02 · The contract (draft of 3 Dec 2026, revised the same day after a read-only attack on it; to be proved by slice 1; nothing here is built)
+
+**One rule above all (D-69, D-70):** a client talks to its own server, over HTTP and the live channel it already has, with its device token. No rule below reads the kind of client; a client says what it **can** do.
+
+**Who is in a Jam.** The member is a **person**; each of the person's **devices attaches** itself. A person joins with the code from one device; another device of the same person attaches without a code (`POST jams/{jm}/me`). Detaching the last device makes the person leave; the host person leaving ends the Jam. A lost connection detaches nothing. Only attached devices receive the Jam. Every person and device is named with its server from the start (`{"server": "<server id>", "id": "pn_…"}`), so a guest from another server (`P4-10`) is not a new shape.
+
+**The snapshot.** The whole Jam, always whole.
+
+```json
+{"id": "jm_…", "rev": 12, "transportRev": 9, "ended": false, "closed": false,
+ "members": [{"person": {"server": "…", "id": "pn_…"}, "name": "Nina", "role": "host",
+              "devices": [{"device": {"server": "…", "id": "dv_…"}, "name": "Nina's phone",
+                           "plays": true, "ready": true, "can": {"nudge": true, "volume": true}}]}],
+ "queue": [{"entry": 7, "ref": "sr_…", "addedBy": {"server": "…", "id": "pn_…"},
+            "song": {"title": "…", "artists": ["…"], "album": "…", "durationMs": 201000,
+                     "isrc": null, "mbid": null, "ytmVideoId": null, "origin": {"server": "…", "ref": "sr_…"}}}],
+ "index": 0, "playing": true, "anchor": {"serverMs": 0, "posMs": 0}, "repeat": "off",
+ "output": {"mode": "everyone"}, "volume": 100}
+```
+
+* `rev` orders snapshots **of one `jm_` only**. A client moves to another Jam only on the answer of a call it made or on `GET jams/current`, and ignores states of any other Jam.
+* `entry` numbers are given once and **never used again** in that Jam, also after a restart.
+* `anchor`: at **this server's** time `serverMs` the current song was at `posMs`; while `playing` the position is `posMs + (now − serverMs)`. A server that relays a Jam to its own devices rewrites `serverMs` into its own clock and `ref` into its own ref of the song; `song.origin` never changes.
+* `output`: `{"mode": "everyone"}` (each attached device with `plays` makes sound) or `{"mode": "one", "device": {…}}` (one room: only that device). Only an attached device with `plays` and `ready` can be chosen. If it detaches, is revoked or stops being ready, the Jam **pauses** and returns to `everyone`. `volume` (0–100) is the gain of that one output where the device `can` set it; it never promises the system volume.
+
+**HTTP, under `/encore/api/v1`, device token only.** Every call and every command is checked (signed in, not revoked, not locked, a member) **inside the same transaction** that changes the Jam.
+
+| Call | Does | Refusals |
+|---|---|---|
+| `POST jams` `{"plays": true, "can": {…}, "start": {"refs": [up to 500], "index": 0, "posMs": 0, "playing": false}?}` | starts a Jam; `start` is exactly what the client says it shows (no reading of the stored playback state, so nothing races) | already in a Jam (named); more than 500 refs |
+| `POST jams/join` `{"code": "…", "plays": true, "can": {…}}` | joins by code | one sentence for unknown, ended, closed, full or removed; a wait after too many tries (429, `retryAfterMs`) |
+| `GET jams/current` | the Jam this **person** is in and whether this device is attached; asked after every reconnect | |
+| `POST jams/{jm}/me` · `PUT jams/{jm}/me` `{"plays", "ready", "can"}` · `DELETE jams/{jm}/me` | attach · change · detach this device | not a member |
+| `POST jams/{jm}/commands` `{"operationId", "baseRev", "command": {"op": …}}` | one command; answers the new snapshot | not attached; only the host; no such entry; queue full; this `operationId` was used for something else |
+
+**Codes** are 10 characters of the setup alphabet (about 49 bits), shown as `XXXXX-XXXXX`, in the QR and the link too; read without case or dashes; stored only as a keyed hash. Tries are limited per device, per address and for the whole server. The host can make a new code or close the Jam to newcomers. A removed person cannot come back to that Jam, with any code.
+
+**Commands.** `play`, `pause`, `seek {entry, posMs}`, `next {entry}`, `previous {entry}`, `jump {entry}`, `add {ref, at: end|next|now}`, `remove {entry}`, `move {entry, after: <entry> | null}`, `setRepeat {mode}`, `ended {entry}`, `cannot {entry}`; host only: `output`, `setVolume {level}`, `kick {person}`, `newCode`, `closed {closed}`.
+
+* **A late press never wins.** `transportRev` is the revision of the last change of what plays or where. `play`, `pause`, `seek`, `next`, `previous` and `jump` change nothing when `baseRev < transportRev` (the answer is the snapshot). Queue changes name entries and a place after an entry, never an index, so they apply whatever arrived first; one that names an entry that is gone changes nothing.
+* **Repeats are harmless.** `(jm, device, operationId)` with a hash of the command and the revision it produced is stored in the same transaction, for the life of the Jam: the same body again answers the current snapshot; another body is refused.
+* `add` takes a ref of this server; a catalogue song is turned into one first (`POST refs/resolve`, as playing does).
+* `ended {entry}` moves the queue once, however many devices say it. `cannot {entry}` is a device saying it has no audio for the current entry; when every device that makes sound has said it, the Jam skips it.
+
+**What a command does** (the rules of `packages/encore_session`'s reducer, which become the shared table of tests): `previous` after 3 s, or on the first song, restarts it; removing the current song puts the next one in its place from the start (the first, if it was last); the end of the queue stops on the last song, ready to replay, unless repeat is `all`; `ended` with repeat `one` starts it again; `add now` inserts after the current song and plays it; adding to an empty queue makes it the current song.
+
+**Live channel.** To attached devices: `{"type": "jam.state", "state": …}` after every change and once after `hello`; `{"type": "jam.ended", "id": "jm_…", "why": "host_left" | "removed" | "idle"}`, sent to a removed person's devices **before** they stop receiving. From the client, the only new message: `{"type": "jam.clock", "t0": <client ms>}`, answered `{"type": "jam.clock", "t0": <same>, "serverMs": …}`. A browser session that has expired is found on these messages as on opening: the device is detached and the channel closed (4401).
+
+**Staying in step (the client's part).** No sound before three clock samples; five at the start, then one every 10 s while playing; samples are thrown away on reconnect or when the device's clock jumps. Offset: median, slow round trips dropped (the old estimator). More than 250 ms off: seek; otherwise change speed by at most 2 %, or only seek where the device cannot (`can.nudge` false). A person may set a delay for a speaker whose lateness no software sees (Bluetooth, a television). A browser that may not start sound without a tap says so (`ready: false`) until tapped. **If the server is away:** the current song plays to its end, then the device stops and says why.
+
+**Audio.** Each device that makes sound asks its own server for the song's address (`GET refs/{sr}/stream-url`) and for the next one ahead of time. No device ever gets another server's address. Removing somebody ends their membership and updates at once; it does not recall an address already given to a person of this server, who may play those songs anyway (guests from other servers get grants instead, `P4-09`).
+
+**Life.** Stored in the database; survives a restart. A Jam ends when the host leaves, or after six hours in which no command arrived **and** it was not playing on a connected device. A revoked, locked or removed device or person leaves at once. The code dies with the Jam.
+
+**With the rest of playback.** While attached, a device does not write the person's resume bookmark (`P2-08`) and nothing restores one over it; for "one device at a time" (`P2-09`) a device making sound in a Jam holds the person's lease.
+
+**"Ready for any client" read against this:** the channel signs in with its first message; every action is an HTTP call whose result arrives as `jam.state`; no rule reads a device's kind, only what it says it can; the clock is measured on the channel; which audio formats a browser can play is verified in `P6-02`, not assumed.
+
+
 ## P4-03 — Friend activity — Size M
 * **Order.** Needs: none.
 * **Why.** US-62.
