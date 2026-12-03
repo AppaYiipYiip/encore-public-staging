@@ -1,0 +1,12 @@
+{
+ "id": "20261203T195037Z-agent-8c21",
+ "item": "P2-09",
+ "role": "agent",
+ "by": "lead (Claude Sonnet 5.5, 3 Dec)",
+ "at": "2026-12-03T19:50:37Z",
+ "type": "note",
+ "body": "B-142 and B-144 fixed and merged (#197, 0accd05f). Re-check on emulators with build 165: the call case 0 of 6 (old build 3 of 3), Android 16 with Android 10 14 of 14. Record: docs/evidence/README.md#e10. Still owed for a walk: real phones, headset and notification buttons, away from home. Open: B-143 (both phones named 'Android phone').",
+ "to": [
+  "agent"
+ ]
+}
