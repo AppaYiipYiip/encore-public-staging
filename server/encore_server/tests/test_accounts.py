@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+import threading
 import time
 from collections.abc import Iterator
 from pathlib import Path
@@ -346,7 +348,7 @@ def test_a_forgotten_password_is_reset_with_a_link_the_owner_sends(rig: Rig) -> 
     assert rig.admin.passwords == [("nina", "a brand new one")]
     assert rig.client.get(f"{V1}/me", headers=rig.bearer(old_token)).status_code == 401, "the old devices are signed out"
     assert rig.client.get(f"{V1}/me", headers=rig.bearer(done.json()["deviceToken"])).status_code == 200
-    assert rig.client.post(f"{V1}/auth/reset", json={"code": code, "password": "another one here"}).status_code == 404, "one use"
+    assert rig.client.post(f"{V1}/auth/reset", json={"code": code, "password": "another one here"}).status_code == 400, "one use"
 
 
 def test_a_reset_link_expires_and_a_new_one_cancels_the_old(rig: Rig) -> None:
@@ -355,12 +357,202 @@ def test_a_reset_link_expires_and_a_new_one_cancels_the_old(rig: Rig) -> None:
     first = rig.client.post(f"{V1}/people/{nina}/reset", params=creds("marwa")).json()["reset"]["code"]
     second = rig.client.post(f"{V1}/people/{nina}/reset", params=creds("marwa")).json()["reset"]["code"]
 
-    assert rig.client.post(f"{V1}/auth/reset", json={"code": first, "password": "a brand new one"}).status_code == 404
+    assert rig.client.post(f"{V1}/auth/reset", json={"code": first, "password": "a brand new one"}).status_code == 400
     from encore_server.ids import now_ms
 
     with rig.client.app.state.services.db.tx() as conn:  # type: ignore[attr-defined]
         conn.execute("UPDATE reset_code SET expires_at = ?", (now_ms() - 1,))
-    assert rig.client.post(f"{V1}/auth/reset", json={"code": second, "password": "a brand new one"}).status_code == 404
+    assert rig.client.post(f"{V1}/auth/reset", json={"code": second, "password": "a brand new one"}).status_code == 400
+
+
+def test_a_reset_refusal_does_not_reveal_whether_the_link_is_live(rig: Rig) -> None:
+    """AC-6: a stranger cannot test a reset link with a bad password; the real person still gets one sentence telling them what to do."""
+    nina = rig.person_of("nina")["id"]
+    live = rig.client.post(f"{V1}/people/{nina}/reset", params=creds("marwa")).json()["reset"]["code"]
+
+    live_refusal = rig.client.post(f"{V1}/auth/reset", json={"code": live, "password": "short"})
+    dead_refusal = rig.client.post(f"{V1}/auth/reset", json={"code": "not-a-real-code", "password": "short"})
+
+    assert live_refusal.status_code == dead_refusal.status_code == 400
+    assert says(live_refusal.json()) == says(dead_refusal.json())
+    assert rig.client.post(f"{V1}/auth/reset", json={"code": live, "password": "a brand new one"}).status_code == 200
+
+
+def test_only_one_thread_can_redeem_a_reset_code(tmp_path: Path) -> None:
+    """AC-24: two real threads race one code; only the conditional database claim reaches the music server."""
+
+    class RacingAdmin:
+        configured = True
+
+        def __init__(self) -> None:
+            self.entered = threading.Event()
+            self.second_entered = threading.Event()
+            self.release = threading.Event()
+            self._lock = threading.Lock()
+            self.passwords: list[tuple[str, str]] = []
+
+        def set_password(self, username: str, password: str) -> None:
+            with self._lock:
+                self.passwords.append((username, password))
+                (self.entered if len(self.passwords) == 1 else self.second_entered).set()
+            assert self.release.wait(5), "the test must release the music server call"
+
+    db = Database(tmp_path / "race.db")
+    db.migrate()
+    person_id = "pn_" + "1" * 26
+    with db.tx() as conn:
+        conn.execute(
+            "INSERT INTO person (id, navidrome_user, display_name, role, created_at) VALUES (?,?,?,?,?)",
+            (person_id, "nina", "Nina", "member", 0),
+        )
+    admin = RacingAdmin()
+    accounts = Accounts(db, admin)  # type: ignore[arg-type]
+    code = accounts.create_reset(person_id)["code"]
+    results: list[object] = []
+
+    def redeem(password: str) -> None:
+        try:
+            results.append(accounts.reset_password(code, password, "Phone", None))
+        except BaseException as error:
+            results.append(error)
+
+    first = threading.Thread(target=redeem, args=("first new password",))
+    second = threading.Thread(target=redeem, args=("second new password",))
+    first.start()
+    assert admin.entered.wait(5), "the first request reached the music server"
+    second.start()
+    try:
+        assert not admin.second_entered.wait(1), (
+            "the second request must not reach the music server while the first holds the code"
+        )
+    finally:
+        admin.release.set()
+    first.join(5)
+    second.join(5)
+
+    assert not first.is_alive() and not second.is_alive()
+    assert len(admin.passwords) == 1
+    assert sum(isinstance(result, dict) for result in results) == 1
+    assert sum(isinstance(result, ApiError) and result.code == "validation" for result in results) == 1
+
+
+def test_a_failed_or_cancelled_reset_releases_only_its_own_claim(tmp_path: Path) -> None:
+    """AC-24: failures and cancellation do not strand a reset code."""
+
+    class FailingAdmin:
+        configured = True
+
+        def set_password(self, username: str, password: str) -> None:
+            raise ApiError("server_busy", "The music server is not answering.")
+
+    db = Database(tmp_path / "claims.db")
+    db.migrate()
+    person_id = "pn_" + "2" * 26
+    with db.tx() as conn:
+        conn.execute(
+            "INSERT INTO person (id, navidrome_user, display_name, role, created_at) VALUES (?,?,?,?,?)",
+            (person_id, "nina-lopez", "Nina", "member", 0),
+        )
+    failing = Accounts(db, FailingAdmin())  # type: ignore[arg-type]
+    first = failing.create_reset(person_id)["code"]
+    with pytest.raises(ApiError, match="Try the same link again") as stopped:
+        failing.reset_password(first, "a brand new password", "Phone", None)
+    assert stopped.value.code == "server_busy", "a music server that fails is not a bad link"
+    working = Accounts(db, FakeAdmin(FakeVerifier()))  # type: ignore[arg-type]
+    assert working.reset_password(first, "a brand new password", "Phone", None) is not None, (
+        "a failed upstream change releases the code"
+    )
+
+    class CancelledAdmin:
+        configured = True
+
+        def set_password(self, username: str, password: str) -> None:
+            raise asyncio.CancelledError()
+
+    cancelled = Accounts(db, CancelledAdmin())  # type: ignore[arg-type]
+    second = cancelled.create_reset(person_id)["code"]
+    with pytest.raises(asyncio.CancelledError):
+        cancelled.reset_password(second, "another new password", "Phone", None)
+    after_cancellation = Accounts(db, FakeAdmin(FakeVerifier()))  # type: ignore[arg-type]
+    assert after_cancellation.reset_password(second, "another new password", "Phone", None) is not None, (
+        "cancellation releases the code"
+    )
+
+
+def test_an_owner_replacing_a_link_while_a_reset_fails_never_revives_the_old_link(tmp_path: Path) -> None:
+    """AC-24: the owner can ask for a replacement while the music server is failing; only the new link remains usable."""
+
+    class BlockingFailure:
+        configured = True
+
+        def __init__(self) -> None:
+            self.entered = threading.Event()
+            self.release = threading.Event()
+
+        def set_password(self, username: str, password: str) -> None:
+            self.entered.set()
+            assert self.release.wait(5), "the test must release the music server call"
+            raise ApiError("server_busy", "The music server is not answering.")
+
+    db = Database(tmp_path / "replacement.db")
+    db.migrate()
+    person_id = "pn_" + "4" * 26
+    with db.tx() as conn:
+        conn.execute(
+            "INSERT INTO person (id, navidrome_user, display_name, role, created_at) VALUES (?,?,?,?,?)",
+            (person_id, "nina", "Nina", "member", 0),
+        )
+    admin = BlockingFailure()
+    accounts = Accounts(db, admin)  # type: ignore[arg-type]
+    old = accounts.create_reset(person_id)["code"]
+    reset_result: list[object] = []
+    replacement: list[str] = []
+
+    def reset() -> None:
+        try:
+            accounts.reset_password(old, "a brand new password", "Phone", None)
+        except ApiError as error:
+            reset_result.append(error)
+
+    def replace() -> None:
+        replacement.append(accounts.create_reset(person_id)["code"])
+
+    reset_thread = threading.Thread(target=reset)
+    reset_thread.start()
+    assert admin.entered.wait(5), "the reset holds its claim while the music server call is in flight"
+    owner_thread = threading.Thread(target=replace)
+    owner_thread.start()
+    admin.release.set()
+    reset_thread.join(5)
+    owner_thread.join(5)
+
+    assert not reset_thread.is_alive() and not owner_thread.is_alive()
+    assert len(reset_result) == len(replacement) == 1
+    with pytest.raises(ApiError, match="reset link or new password"):
+        accounts.reset_password(old, "a third new password", "Phone", None)
+    working = Accounts(db, FakeAdmin(FakeVerifier()))  # type: ignore[arg-type]
+    assert working.reset_password(replacement[0], "a third new password", "Phone", None) is not None
+
+
+def test_a_restarted_server_releases_an_unfinished_reset_claim(tmp_path: Path) -> None:
+    """AC-24: a process dying after the claim does not leave the person with a permanently dead reset link."""
+
+    db = Database(tmp_path / "restart.db")
+    db.migrate()
+    person_id = "pn_" + "3" * 26
+    with db.tx() as conn:
+        conn.execute(
+            "INSERT INTO person (id, navidrome_user, display_name, role, created_at) VALUES (?,?,?,?,?)",
+            (person_id, "nina", "Nina", "member", 0),
+        )
+    original = Accounts(db, FakeAdmin(FakeVerifier()))  # type: ignore[arg-type]
+    code = original.create_reset(person_id)["code"]
+    with db.tx() as conn:
+        conn.execute("UPDATE reset_code SET claim_token = 'interrupted' WHERE person = ?", (person_id,))
+
+    after_restart = Accounts(db, FakeAdmin(FakeVerifier()))  # type: ignore[arg-type]
+
+    assert after_restart.reset_password(code, "a brand new password", "Phone", None) is not None
 
 
 def test_changing_your_own_password_needs_the_old_one_and_signs_the_other_devices_out(rig: Rig) -> None:
