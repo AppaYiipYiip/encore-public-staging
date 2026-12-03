@@ -381,11 +381,40 @@ artist when a later description disagrees:* the ref is the identity; a repair is
 ## P2-09 — One device at a time (server + app) — Size M
 * **Order.** Needs: P2-08 [i]. Why: the active-device lease is taken against the person's playback state, which is the one row per person that P2-08 builds..
 * **Why.** Owner: "the user cannot be listening on his phone and a different device at the same time, same as Spotify".
-* **Do.** `POST /playback/claim` when a device starts playing; the server pushes `device.takeover` on `/encore/live` to the previous
-  holder, which pauses and shows "Playing on <device name>" with "Play here". Devices have names (set at sign-in, editable). A device
-  whose websocket is down learns it on the next state check (≤ 15 s) and pauses.
-* **Acceptance.** J-09 second half (A plays → B pauses ≤ 2 s); two different people never affect each other.
-
+* **Do.** The rules below (3 Dec 2026; the lead's design, reviewed by the advisor before any code). The drawing is S-36 "take over"
+  (`../design/directions/screens-player-together-and-more.html`); the devices sheet and remote control are `P4-07`, not this item.
+  Neither build 144 nor any app before `P2-08` calls `playback` at all, so the server rules may change.
+* **The server decides who plays (any client gets the same behaviour).**
+  1. Only `POST playback/claim` sets the active device. `PUT playback` never sets or moves it, and a write from a device that is not the
+     holder stores `playing: false` whatever it says.
+  2. A claim says how long ago the person started this listening (`startedAgoMs`, 0 for a press made now). **The newest start wins:** a
+     claim older than the holder's is refused (`claimed: false`, with the state). So a phone that resumes by itself after a call, or comes
+     back from offline, cannot take the music from a device on which somebody pressed Play since. A holder that is revoked counts as nobody.
+  3. A claim sets the holder and when its start was made (`active_since`, migration 0028) and raises `rev`; position, `playing` and
+     `updatedAt` stay as the last write left them. The state carries `activeDevice`, `activeDeviceName` and `activeSince`.
+  4. `device.takeover {by, name}` goes to the previous holder only.
+  5. **"Playing on X" is only true while fresh:** `playing` and `serverTime − max(updatedAt, activeSince)` under 45 s (three heartbeats).
+     A holder whose battery died stops counting. Every client applies this bound.
+* **The phone.**
+  6. The player itself says when a person started playback (play, play these songs, skip while paused, the notification and headset
+     buttons, "Play here"). An automatic start (the platform player resuming after an interruption, the retry when the server is back)
+     is not a person: it claims with the age of the last person start, and if refused it is paused again.
+  7. A person's start claims in the sync's turn queue; the answer's `rev` is remembered before the first write. No device id yet
+     (right after sign-in) or no network: the claim is kept and made at the next heartbeat or reconnect. While a claim is waiting for
+     its answer nothing else pauses this phone.
+  8. **Taken over** (the event, a refused claim, or any read or write answer naming another holder while this phone plays): pause, also
+     if already paused. **The forced pause writes nothing:** the rule is "the lease is known to be elsewhere", never a time window,
+     because on a real phone the paused snapshot can arrive after `pause()` has returned.
+  9. **The holder always wins a conflict:** a `409` or a frame that names this phone as holder only gives it the new `rev`; it writes
+     again and its heartbeat never stops. While another device holds the lease and is playing (rule 5), this phone's own pauses, seeks and
+     queue edits stay local, and its Play is a claim, not a write.
+  10. The screen shows "Playing on <name>" with **Play here**, which claims and plays that listening at its present place:
+      `positionMs + (serverTime − updatedAt)` while it was playing, never past the end of the song.
+  11. In a Jam this item neither claims nor yields (the Jam holds the lease: the contract, `P4-02`); check that a Jam cannot start
+      playback before the suspension is in force.
+* **Acceptance.** J-09 second half (A plays → B pauses ≤ 2 s); two different people never affect each other. With the live channel
+  down the other phone pauses within 15 s. Proven by tests that fail without their rule: a bookmark write never moves the lease; an
+  older start is refused; the forced pause writes nothing; a paused phone's seek does not stop the holder's heartbeat.
 ## P2-10 — Invite-first sign-in and "Bring your music" (app) — Size M
 * **Order.** Needs: P2-19 [d].
 * **Paper first:** pages A1–A6 of `../15` §3, drawn in the tokens with the look of `../16` §3; the owner's OK on the drawings before code.
