@@ -7,6 +7,7 @@ import 'package:encore/data/auth/credential_store.dart';
 import 'package:encore/data/encore/encore_api.dart';
 import 'package:encore/data/encore/encore_device.dart';
 import 'package:encore/data/encore/encore_live.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fake_encore_server.dart';
@@ -296,6 +297,32 @@ void main() {
 
       expect(api.deviceId, 'dv_1');
       expect(server.logins, 1);
+    });
+
+    test('signs in under the name this phone is called (B-143)', () async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      const channel = MethodChannel('app.encore/device');
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(
+          channel, (call) async => "  Nina's tablet ");
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+      await device.token();
+
+      final login = server.adapter.requests
+          .lastWhere((r) => r.uri.path.endsWith('/auth/login'));
+      expect((jsonDecode(login.body) as Map)['deviceName'], "Nina's tablet");
+    });
+
+    test(
+        "where nothing can say the phone's name it signs in as an Android phone",
+        () async {
+      await device.token();
+
+      final login = server.adapter.requests
+          .lastWhere((r) => r.uri.path.endsWith('/auth/login'));
+      expect((jsonDecode(login.body) as Map)['deviceName'], 'Android phone');
     });
 
     test('forgetting the token makes the next one a new sign-in', () async {

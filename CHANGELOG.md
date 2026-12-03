@@ -6,6 +6,7 @@ User-visible changes, newest first. One line per change, in plain words.
 
 Everything below is built and tested but **not yet walked on a phone** (`docs/tasks/RELEASE-CANDIDATE.md`, the definition of pass); nothing here is released.
 
+* **"Playing on" now names the phone.** A phone signs in under the name you gave it (or its maker and model) instead of "Android phone". Phones already signed in keep the old name until you sign in again. (Built, not walked.)
 * **One device plays at a time, like on Spotify.** On an Encore server, pressing Play on a second phone stops the first one, which shows "Playing on" and the other's name, with **Play here** to take the music back at the same place. A phone that starts again by itself (after a call, or back from a dead spot) never takes the music from a phone on which you pressed Play since. Needs the updated server. (Built, not walked.)
 * **Your paused song and queue can now follow you to another phone.** On an Encore server, the other phone shows it paused at the same place and only starts it when you press Play. (P2-08 app; built, not walked.)
 * **A password-reset link now works exactly once, also when two people use it at the same instant**, and a link the owner has replaced can no longer win that race. A link that cannot be used, or a password that is not allowed, gets one same answer, so nobody can test whether a link is still good; if the music server is briefly not answering, the person is told to try the same link again, and the link stays good. (Server; built, not walked.)

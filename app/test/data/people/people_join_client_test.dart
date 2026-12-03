@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:encore/core/result.dart';
 import 'package:encore/data/people/people_join_client.dart';
 import 'package:encore/domain/invite_link.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fake_http.dart';
@@ -181,6 +182,12 @@ void main() {
 
     test('makes the account: the code, the name and the password in the body',
         () async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      const channel = MethodChannel('app.encore/device');
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(channel, (call) async => 'Galaxy A35');
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
       late String body;
       serve({
         '/encore/api/v1/auth/join': (r) {
@@ -205,6 +212,8 @@ void main() {
       expect(sent['code'], 'ABCD-EFGH-JKLM');
       expect(sent['username'], 'mia');
       expect(sent['password'], 'a long password');
+      expect(sent['deviceName'], 'Galaxy A35',
+          reason: 'the phone signs up under its own name (B-143)');
       expect(adapter.requests.single.uri.query, isNot(contains('password')),
           reason: 'never in an address');
     });
