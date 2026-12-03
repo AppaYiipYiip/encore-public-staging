@@ -76,7 +76,7 @@ A browser, a television and an iPhone come later and must need nothing new from 
 
 **One rule above all (D-69, D-70):** a client talks to its own server, over HTTP and the live channel it already has, with its device token. No rule below reads the kind of client; a client says what it **can** do.
 
-**Who is in a Jam.** The member is a **person**; each of the person's **devices attaches** itself. A person joins with the code from one device; another device of the same person attaches without a code (`POST jams/{jm}/me`). Detaching the last device makes the person leave; the host person leaving ends the Jam. A lost connection detaches nothing. Only attached devices receive the Jam. Every person and device is named with its server from the start (`{"server": "<server id>", "id": "pn_…"}`), so a guest from another server (`P4-10`) is not a new shape.
+**Who is in a Jam.** The member is a **person**; each of the person's **devices attaches** itself. A person joins with the code from one device; another device of the same person attaches without a code (`POST jams/{jm}/me`). Detaching the last device makes the person leave; the host person leaving ends the Jam. **At most one of a person's attached devices has `plays`** (D-72): attaching with `plays`, or turning it on, turns it off on that person's other one. A lost connection detaches nothing. Only attached devices receive the Jam. Every person and device is named with its server from the start (`{"server": "<server id>", "id": "pn_…"}`), so a guest from another server (`P4-10`) is not a new shape.
 
 **The snapshot.** The whole Jam, always whole.
 
@@ -101,8 +101,8 @@ A browser, a television and an iPhone come later and must need nothing new from 
 
 | Call | Does | Refusals |
 |---|---|---|
-| `POST jams` `{"plays": true, "can": {…}, "start": {"refs": [up to 500], "index": 0, "posMs": 0, "playing": false}?}` | starts a Jam; `start` is exactly what the client says it shows (no reading of the stored playback state, so nothing races) | already in a Jam (named); more than 500 refs |
-| `POST jams/join` `{"code": "…", "plays": true, "can": {…}}` | joins by code | one sentence for unknown, ended, closed, full or removed; a wait after too many tries (429, `retryAfterMs`) |
+| `POST jams` `{"plays": true, "ready": true, "can": {…}, "start": {"refs": [up to 500], "index": 0, "posMs": 0, "playing": false}?}` | starts a Jam; `start` is exactly what the client says it shows (no reading of the stored playback state, so nothing races) | already in a Jam (named); more than 500 refs |
+| `POST jams/join` `{"code": "…", "plays": true, "ready": true, "can": {…}}` | joins by code | one sentence for unknown, ended, closed, full or removed; a wait after too many tries (429, `retryAfterMs`) |
 | `GET jams/current` | the Jam this **person** is in and whether this device is attached; asked after every reconnect | |
 | `POST jams/{jm}/me` · `PUT jams/{jm}/me` `{"plays", "ready", "can"}` · `DELETE jams/{jm}/me` | attach · change · detach this device | not a member |
 | `POST jams/{jm}/commands` `{"operationId", "baseRev", "command": {"op": …}}` | one command; answers the new snapshot | not attached; only the host; no such entry; queue full; this `operationId` was used for something else |
@@ -114,7 +114,9 @@ A browser, a television and an iPhone come later and must need nothing new from 
 * **A late press never wins.** `transportRev` is the revision of the last change of what plays or where. `play`, `pause`, `seek`, `next`, `previous` and `jump` change nothing when `baseRev < transportRev` (the answer is the snapshot). Queue changes name entries and a place after an entry, never an index, so they apply whatever arrived first; one that names an entry that is gone changes nothing.
 * **Repeats are harmless.** `(jm, device, operationId)` with a hash of the command and the revision it produced is stored in the same transaction, for the life of the Jam: the same body again answers the current snapshot; another body is refused.
 * `add` takes a ref of this server; a catalogue song is turned into one first (`POST refs/resolve`, as playing does).
-* `ended {entry}` moves the queue once, however many devices say it. `cannot {entry}` is a device saying it has no audio for the current entry; when every device that makes sound has said it, the Jam skips it.
+* `ended {entry}` moves the queue once, however many devices say it, and **not on stale news**: when `baseRev < transportRev` it changes nothing unless the server's own position is within 2 s of the song's end (a speaker that finished just as somebody sought back must not skip the song). `cannot {entry}` is a device saying it has no audio for the current entry; when every device that makes sound has said it, the Jam skips it.
+
+**Repeats are slice 2's:** the table of `(jm, device, operationId, command hash, resulting revision)` belongs to the route's transaction; the rules of slice 1 keep none of it.
 
 **What a command does** (the rules of `packages/encore_session`'s reducer, which become the shared table of tests): `previous` after 3 s, or on the first song, restarts it; removing the current song puts the next one in its place from the start (the first, if it was last); the end of the queue stops on the last song, ready to replay, unless repeat is `all`; `ended` with repeat `one` starts it again; `add now` inserts after the current song and plays it; adding to an empty queue makes it the current song.
 
@@ -130,6 +132,34 @@ A browser, a television and an iPhone come later and must need nothing new from 
 
 **"Ready for any client" read against this:** the channel signs in with its first message; every action is an HTTP call whose result arrives as `jam.state`; no rule reads a device's kind, only what it says it can; the clock is measured on the channel; which audio formats a browser can play is verified in `P6-02`, not assumed.
 
+
+### P4-02 · Slice 1: the rules (3 Dec 2026; the lead's design, reviewed by the advisor before the code)
+
+`server/encore_server/encore_server/jam.py`: pure and deterministic (no database, the clock passed in), and a shared table of cases
+(`tests/fixtures/jam_cases.json`) that another client can run too. No route, no migration, no feature advertised; the old Dart package and
+the app stay as they are until slice 4.
+
+* **Kept beside the snapshot, never sent:** `nextEntry` (a number is never given twice), the removed persons, the devices that said
+  `cannot` for the current entry, and how many songs in a row were skipped because nobody could play them. People and devices are keyed by
+  **(server, id)**, never by id alone.
+* `rev` goes up by one on every change. `transportRev` becomes that `rev` when what plays or where changed: play, pause, seek, next,
+  previous, jump, add now, an add into an empty queue, removing the current entry, advancing on `ended` or `cannot`, a change of output,
+  and the fall back to "everyone". Not for repeat, volume, an add at the end or next, a move, joining or closing.
+* `play`, `pause`, `seek`, `next`, `previous` and `jump` change nothing when `baseRev < transportRev`. Queue changes apply whatever
+  `baseRev` says. `seek`, `next` and `previous` name an entry and change nothing when it is not the current one.
+* An entry number never given: refused. One given and since removed: nothing changes.
+* **Who sounds** (`sounding`, used by the rules and, from slice 2, by the one-device lease of `P2-09`): mode "everyone", every attached
+  device with `plays` and `ready`; mode "one", that device only.
+* `cannot {entry}` counts only from a device that sounds. When every sounding device has said it, the Jam skips (repeat "one" does not
+  hold a song nobody can play). The same is judged again when a device leaves or stops sounding. After as many skips in a row as the queue
+  has songs, it pauses. `ended`, or a person's transport command, starts that count afresh. With nobody sounding, nothing is skipped.
+* The output device leaving, or no longer playing or ready: **pause**, then "everyone".
+* `add` takes the ref and the song's description (the route makes both); the rules bound the sizes (500 songs, 32 people).
+* Nothing is assumed or let in on trust: a device says `plays` and `ready` (a browser that may not start sound yet says `ready: false`);
+  text that cannot be encoded, a description that is not plain JSON, and a length that is not a positive whole number are refused (the
+  review of 3 Dec 2026).
+* Refusals are stable codes; the route words them, and **must answer unknown, ended, closed, full and removed with one same sentence**
+  when somebody tries a code.
 
 ## P4-03 — Friend activity — Size M
 * **Order.** Needs: none.
