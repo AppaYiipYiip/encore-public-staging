@@ -1307,3 +1307,26 @@ Total on `main`: **S1 to S5 print 22 PASS and 16 FAIL**, every FAIL a register r
 
 **What it does NOT say.** Not from a phone on mobile data, and not from another city or network than the server's own line (the owner's step); no transcode cost (the files were already at the asked bitrate); not hours; not many listeners; Funnel's own limit was not reached or identified.
 
+
+<a id="e10"></a>
+## e10 · One device at a time on emulators, old Android and new, with a phone call (3 Dec 2026; `e` = checked by running; P2-09, NOT the walk: not the release-candidate pair, no real phone, no sound)
+
+**Setup.** The server built from public `main` on a fresh Ubuntu VM and installed with `deploy/install.sh`; three generated test songs. Emulators without a window or audio: Android 16 (API 36, 1080x2400) and, for the last table, Android 10 (API 29, 720x1280). Playing and paused were read from each app's media session and from the server's own record, not from the screen alone.
+
+**1. The server alone** (`eda60fa8`, two signed-in devices over HTTP and one live channel): 13 of 13 checks passed (only a claim moves the lease; the holder alone is stored as playing; the takeover names the device; an older start takes nothing; a signed-out device cannot claim).
+
+**2. Two Android 16 emulators, app build 164 (`eda60fa8`).** Held: while one played the other showed "Playing on" with "Play here"; "Play here" stopped the first 0.3 s after the tap and went on from its place; the ordinary Play button took it back; a force-stopped holder stopped counting by 38 s; a restarted app took nothing. Found: `B-142` (a phone taken over during a phone call started again when the call ended), `B-143` (both phones are called "Android phone"), `B-144` ("Playing on" late or missing after a start).
+
+**3. The phone call, before and after** (one Android 16 emulator; the second device played by a script through the server; `adb emu gsm call`): the script takes over the same song at the same place, then the call ends.
+
+| App | Call after the takeover | The taken-over phone sounded again |
+|-----|-------------------------|------------------------------------|
+| build 164 (before `#197`) | 4 s | **3 of 3**, for about 0.5 s |
+| build 165 (`#197`) | 4 s | 0 of 3 |
+| build 165 (`#197`) | 20 s (longer than one heartbeat) | 0 of 3 |
+
+A script that took over with a DIFFERENT song did not show the fault on build 164 (following another song reloads the player, which hides it): the control had to match the real case.
+
+**4. Android 16 and Android 10 together, app build 165:** 14 of 14. "Playing on" on the Android 10 phone after 1.4 s; "Play here" there stopped the Android 16 one within 1.8 s (including finding the button) and went on from the same second; taken back with Play; a call on the Android 10 phone, music started on the other, call ended: it stayed silent; a freshly started app showed "Playing on" after 1.6 s and took nothing.
+
+**Not covered:** real phones; anything audible; Bluetooth; headset and notification buttons; away from home and mobile data; the live channel down in the app (covered by tests only); Android 7 to 9 (`minSdk` is 24).
