@@ -42,6 +42,10 @@ _RESERVED = frozenset(
 )
 
 INVALID_CODE = "That invitation is not valid any more. Ask for a new one."
+RESET_REFUSED = (
+    "The reset link or new password was not accepted. Use the newest link and a password of 8 to 128 characters that is not your username, "
+    "or ask the owner for a new link."
+)
 
 
 def new_code() -> str:
@@ -326,6 +330,10 @@ class Accounts:
         self._notifications = notifications
         self._server_name = server_name
         self._on_ended = on_ended
+        # A reset and an owner replacing that person's link must choose one order before either can change the music server.  The database claim
+        # keeps that order across request threads; this lock also keeps an owner request from cancelling a claim after its password change began.
+        self._reset_locks: dict[str, threading.Lock] = {}
+        self._reset_lock_guard = threading.Lock()
 
     def _ended(self, person_id: str, user: str | None) -> None:
         """This person's devices (and, with [user], the music server's remembered yes for them) have ended: whoever holds a live connection or a
@@ -340,6 +348,17 @@ class Accounts:
         if self._admin is None or not self._admin.configured:
             raise ApiError("server_busy", "This server is not set up to add or change people yet.")
         return self._admin
+
+    def release_abandoned_reset_claims(self) -> None:
+        """For the server's start only (`api.create_app`): a claim is not a used code, and a process that died while the music server was being
+        asked could not give it back. Never in the constructor: anything else that builds this class beside a running server would free a claim
+        that request still holds."""
+        with self._db.tx() as conn:
+            conn.execute("UPDATE reset_code SET claim_token = NULL WHERE used_at IS NULL AND claim_token IS NOT NULL")
+
+    def _reset_lock_for(self, person_id: str) -> threading.Lock:
+        with self._reset_lock_guard:
+            return self._reset_locks.setdefault(person_id, threading.Lock())
 
     # ------------------------------------------------------------------ invitations
 
@@ -569,9 +588,13 @@ class Accounts:
         """A one-hour link for somebody who forgot their password (the owner sends it; the owner never learns the new password)."""
         code = new_code()
         now = self._now_ms()
-        with self._db.tx() as conn:
+        with self._reset_lock_for(person_id), self._db.tx() as conn:
             self._person(conn, person_id)
-            conn.execute("UPDATE reset_code SET used_at = ? WHERE person = ? AND used_at IS NULL", (now, person_id))
+            # This includes an in-flight claim.  A failed claimant can only release its own still-open claim, so it cannot bring this old
+            # code back after its owner has made a replacement.
+            conn.execute(
+                "UPDATE reset_code SET used_at = ?, claim_token = NULL WHERE person = ? AND used_at IS NULL", (now, person_id)
+            )
             conn.execute(
                 "INSERT INTO reset_code (id, person, code_hash, created_at, expires_at) VALUES (?,?,?,?,?)",
                 (new_id("rc"), person_id, hash_code(code), now, now + RESET_TTL_S * 1000),
@@ -580,20 +603,64 @@ class Accounts:
 
     def reset_password(self, code: str, password: object, device_name: str, app_version: str | None) -> dict[str, Any]:
         admin = self._need_admin()
+        # All ordinary reset refusals are deliberately one answer.  In particular, a too-short password must not say whether the link is live.
+        try:
+            secret = clean_password(password)
+        except ApiError:
+            raise ApiError("validation", RESET_REFUSED) from None
         with self._db.read() as conn:
-            row = conn.execute(
-                "SELECT r.id AS rid, p.* FROM reset_code r JOIN person p ON p.id = r.person WHERE r.code_hash = ? AND r.used_at IS NULL AND r.expires_at > ?",
-                (hash_code(code), self._now_ms()),
-            ).fetchone()
-        if row is None:
-            raise ApiError("not_found", "That link is not valid any more. Ask for a new one.")
-        secret = clean_password(password, row["navidrome_user"])
-        admin.set_password(row["navidrome_user"], secret)
-        with self._db.tx() as conn:
-            conn.execute("UPDATE reset_code SET used_at = ? WHERE id = ?", (self._now_ms(), row["rid"]))
-            conn.execute("UPDATE person SET failed_logins = 0, locked = 0 WHERE id = ?", (row["id"],))
-            conn.execute("UPDATE device SET revoked_at = ? WHERE person = ? AND revoked_at IS NULL", (now_ms(), row["id"]))
-            device_id, token = issue_device(conn, row["id"], device_name, "phone", app_version)
+            owner = conn.execute("SELECT person FROM reset_code WHERE code_hash = ?", (hash_code(code),)).fetchone()
+        if owner is None:
+            raise ApiError("validation", RESET_REFUSED)
+
+        claim = secrets.token_urlsafe(24)
+        with self._reset_lock_for(owner["person"]):
+            with self._db.tx() as conn:
+                claimed = conn.execute(
+                    "UPDATE reset_code SET claim_token = ? "
+                    "WHERE code_hash = ? AND used_at IS NULL AND claim_token IS NULL AND expires_at > ?",
+                    (claim, hash_code(code), self._now_ms()),
+                )
+                if claimed.rowcount != 1:
+                    raise ApiError("validation", RESET_REFUSED)
+                row = conn.execute(
+                    "SELECT r.id AS rid, p.* FROM reset_code r JOIN person p ON p.id = r.person "
+                    "WHERE r.code_hash = ? AND r.claim_token = ?",
+                    (hash_code(code), claim),
+                ).fetchone()
+            if row is None:  # pragma: no cover - the conditional update and select are one transaction
+                raise ApiError("internal")
+            try:
+                # This part needs the account name, so it happens after the claim.  Its public answer stays the generic refusal, rather than letting a
+                # caller find a live link by deliberately using the account name as the password.
+                clean_password(secret, row["navidrome_user"])
+            except ApiError:
+                self._release_reset_claim(row["rid"], claim)
+                raise ApiError("validation", RESET_REFUSED) from None
+            try:
+                admin.set_password(row["navidrome_user"], secret)
+            except BaseException as error:
+                # Whatever stopped the change (the music server not answering, a client gone, the server stopping) gives the link back.
+                self._release_reset_claim(row["rid"], claim)
+                if isinstance(error, Exception):
+                    # Said as what it is: telling a person their good link "was not accepted" would send them back to the owner for nothing. Only a
+                    # caller who already holds a live link can meet this answer, and only while the music server fails.
+                    raise ApiError(
+                        "server_busy", "The password could not be changed just now. Try the same link again in a minute."
+                    ) from error
+                raise
+            with self._db.tx() as conn:
+                finished = conn.execute(
+                    "UPDATE reset_code SET used_at = ?, claim_token = NULL WHERE id = ? AND used_at IS NULL AND claim_token = ?",
+                    (self._now_ms(), row["rid"], claim),
+                )
+                if (
+                    finished.rowcount != 1
+                ):  # pragma: no cover - the person's reset lock prevents this process from replacing the claim
+                    raise ApiError("internal")
+                conn.execute("UPDATE person SET failed_logins = 0, locked = 0 WHERE id = ?", (row["id"],))
+                conn.execute("UPDATE device SET revoked_at = ? WHERE person = ? AND revoked_at IS NULL", (now_ms(), row["id"]))
+                device_id, token = issue_device(conn, row["id"], device_name, "phone", app_version)
         # Every device that was there is signed out and the old password's remembered yes is forgotten (the new device is made after, below).
         self._ended(row["id"], row["navidrome_user"])
         return {
@@ -601,6 +668,14 @@ class Accounts:
             "device": {"id": device_id, "name": device_name},
             "person": {"id": row["id"], "name": row["display_name"], "role": row["role"]},
         }
+
+    def _release_reset_claim(self, reset_id: str, claim: str) -> None:
+        """Return only this still-open claim to its link; a newer owner link has already made the old row used."""
+        with self._db.tx() as conn:
+            conn.execute(
+                "UPDATE reset_code SET claim_token = NULL WHERE id = ? AND claim_token = ? AND used_at IS NULL",
+                (reset_id, claim),
+            )
 
     def change_password(self, navidrome_user: str, password: object) -> None:
         self._need_admin().set_password(navidrome_user, clean_password(password, navidrome_user))

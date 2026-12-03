@@ -399,8 +399,8 @@
  },
  "P2-08": {
   "state": "built",
-  "evidence": "App half (resume anywhere) with the server's POST refs/lookup and playback clock; all app tests (3555) and the playback server tests pass on 3 Dec 2026. Built, not walked: J-09's first half (second device shows the paused song at the same place and plays from there), also away from home, is owed.",
-  "at": "2026-12-03T17:06:19Z",
+  "evidence": "App half (resume anywhere) with the server's POST refs/lookup and playback clock; reads and writes of the shared state take turns and a lost write answer is recognised, each with a test that fails without it (3 Dec 2026). Built, not walked: J-09's first half is owed on a pair, also away from home, including whether notification and lock-screen Play start at a moved position.",
+  "at": "2026-12-03T17:24:54Z",
   "by": "lead (Claude Sonnet 5.5, 3 Dec)"
  }
 }

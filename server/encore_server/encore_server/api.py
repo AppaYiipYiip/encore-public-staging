@@ -284,6 +284,7 @@ def create_app(
         server_name=settings.server_name,
         on_ended=ended,
     )
+    accounts.release_abandoned_reset_claims()  # this is the one server process on this database: nobody else holds a claim now (B-141)
     # N-34 slice 2: which album a song is on, asked of the catalogue BEFORE the cover finder, so the one search that finds the album also gives the picture.
     album_pass = AlbumFinder.on(database, catalogue, music_dir=settings.music_dir) if settings.album_pass else None
     if not settings.album_pass:
