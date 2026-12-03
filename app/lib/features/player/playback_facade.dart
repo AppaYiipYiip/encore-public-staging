@@ -68,6 +68,11 @@ class NowPlayingTrack {
 
 enum RepeatKind { off, all, one }
 
+/// A deliberate player action whose position must leave this phone promptly.
+/// Position ticks are intentionally not events: they would spend data and
+/// battery for no user-visible change.
+enum PlaybackStateChange { seeked }
+
 /// A whole song streamed from the catalogue (the server finds it and plays it), queued without being in the library yet.
 /// There is no 30-second clip anywhere in the app (D-64): every item that plays is the full song.
 @immutable
@@ -238,6 +243,10 @@ abstract interface class PlaybackFacade {
   Stream<PlaybackSnapshot> get snapshots;
   Stream<Duration> get positionStream;
 
+  /// Actions that need a playback-state sync even though the normal snapshot
+  /// deliberately omits high-frequency position changes.
+  Stream<PlaybackStateChange> get stateChanges;
+
   Future<void> playTracks(
     List<TrackRow> tracks, {
     int startIndex = 0,
@@ -248,6 +257,21 @@ abstract interface class PlaybackFacade {
     /// Play and Shuffle on a list: without a connection, songs that are not downloaded are passed over. A tapped row asks for its song.
     bool skipUnavailable = false,
   });
+
+  /// Replaces the queue from another device without loading audio. The next
+  /// [play] is the first action that resolves or downloads any music.
+  Future<void> restorePausedQueue(
+    List<QueueItem> items, {
+    required int currentIndex,
+    required Duration position,
+    required bool shuffle,
+    required RepeatKind repeat,
+    String? context,
+  });
+
+  /// Moves an already-paused queue to a remote resume position without
+  /// stopping it, replacing its queue, or announcing a person's seek.
+  Future<void> setPausedPosition(Duration position);
 
   Future<void> togglePlayPause();
   Future<void> play();
@@ -316,12 +340,23 @@ class NoopPlaybackFacade implements PlaybackFacade {
   @override
   Stream<Duration> get positionStream => const Stream.empty();
   @override
+  Stream<PlaybackStateChange> get stateChanges => const Stream.empty();
+  @override
   Future<void> playTracks(List<TrackRow> tracks,
       {int startIndex = 0,
       String? sourceName,
       String? sourceId,
       bool shuffle = false,
       bool skipUnavailable = false}) async {}
+  @override
+  Future<void> restorePausedQueue(List<QueueItem> items,
+      {required int currentIndex,
+      required Duration position,
+      required bool shuffle,
+      required RepeatKind repeat,
+      String? context}) async {}
+  @override
+  Future<void> setPausedPosition(Duration position) async {}
   @override
   Future<void> togglePlayPause() async {}
   @override

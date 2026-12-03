@@ -2,6 +2,7 @@ import 'dart:async';
 
 import '../../core/logger.dart';
 import '../../data/db/app_database.dart';
+import '../../playback/queue_model.dart';
 import 'playback_facade.dart';
 
 /// Lets the UI start immediately while the audio engine initialises in the
@@ -87,6 +88,12 @@ class DeferredPlaybackFacade implements PlaybackFacade {
   }
 
   @override
+  Stream<PlaybackStateChange> get stateChanges async* {
+    final f = await _ready;
+    yield* f.stateChanges;
+  }
+
+  @override
   QueueSnapshot get queue => _queue;
 
   @override
@@ -119,6 +126,23 @@ class DeferredPlaybackFacade implements PlaybackFacade {
           sourceId: sourceId,
           shuffle: shuffle,
           skipUnavailable: skipUnavailable);
+  @override
+  Future<void> restorePausedQueue(List<QueueItem> items,
+          {required int currentIndex,
+          required Duration position,
+          required bool shuffle,
+          required RepeatKind repeat,
+          String? context}) async =>
+      (await _ready).restorePausedQueue(items,
+          currentIndex: currentIndex,
+          position: position,
+          shuffle: shuffle,
+          repeat: repeat,
+          context: context);
+
+  @override
+  Future<void> setPausedPosition(Duration position) async =>
+      (await _ready).setPausedPosition(position);
 
   @override
   Future<void> togglePlayPause() async => (await _ready).togglePlayPause();

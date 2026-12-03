@@ -74,6 +74,9 @@ class EncoreApp extends ConsumerWidget {
     ref.watch(listeningLoggerProvider);
     // The saved equaliser curve is applied at start-up, not when its screen opens.
     ref.watch(equalizerServiceProvider);
+    // One quiet Encore-only layer keeps a paused queue and position in step
+    // across devices. It is inert for a plain music server.
+    ref.watch(playbackSyncProvider);
     // Friends see what is playing, but only if this person chose to share it.
     ref.watch(activityPublisherProvider);
     // A song that cannot be played, or playback that stopped, is shown.

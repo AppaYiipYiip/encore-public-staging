@@ -58,7 +58,8 @@ class EncoreApi {
       {Map<String, Object?> query = const {},
       Object? body,
       Duration? receiveTimeout,
-      bool pageIsNotFound = false}) async {
+      bool pageIsNotFound = false,
+      Set<int> acceptedStatuses = const {}}) async {
     try {
       final response = await _dio.requestUri<Object?>(
         _uri(path, query),
@@ -66,7 +67,11 @@ class EncoreApi {
         options: _options.copyWith(
             method: method,
             receiveTimeout: receiveTimeout,
-            contentType: body == null ? null : Headers.jsonContentType),
+            contentType: body == null ? null : Headers.jsonContentType,
+            validateStatus: (status) =>
+                status != null &&
+                ((status >= 200 && status < 300) ||
+                    acceptedStatuses.contains(status))),
       );
       final parsed = readMap(response.data);
       // A page (the sign-in page of a cafe's Wi-Fi) is not an answer: reading "nothing" from it made an owner a guest with an empty library.
@@ -244,6 +249,21 @@ class EncoreApi {
   Future<Result<EncoreRef>> ref(String id) =>
       guard(() async => EncoreRef.fromJson(await _send('GET', '/refs/$id')));
 
+  /// Looks up up to 100 queue entries at once. Older servers do not have this
+  /// route; callers keep the single-current-song fallback for them.
+  Future<Result<Map<String, EncoreRef>>> lookupRefs(List<String> ids) =>
+      guard(() async {
+        if (ids.isEmpty || ids.length > 100) {
+          throw const ServerFailure('Send between 1 and 100 song ids.');
+        }
+        final body = await _send('POST', '/refs/lookup', body: {'ids': ids});
+        return {
+          for (final item in (body['items'] as List? ?? const []))
+            if (readMap(item) case final ref?)
+              ref['id'].toString(): EncoreRef.fromJson(ref),
+        };
+      });
+
   /// Tells the server which songs come next in the queue, one to three, so it can make them ready (the song's upload and its stream's address, no
   /// audio) before the person presses Next (`POST /refs/prepare`, P1-04). Best effort: the answer is how many songs the server took, and a song it
   /// did not prepare is simply looked up when it is played, as before.
@@ -308,6 +328,55 @@ class EncoreApi {
 
   Future<Result<Uri>> streamUrl(String refId) =>
       streamAddress(refId).then((r) => r.map((a) => a.url));
+
+  // --------------------------------------------------------------- playback
+
+  /// The person's latest playback snapshot. It is intentionally separate from
+  /// the library change feed: a position changes often and is not a library
+  /// edit (docs/17 section 5).
+  Future<Result<EncorePlaybackState>> playback() => guard(() async {
+        final body = await _send('GET', '/playback',
+            receiveTimeout: const Duration(seconds: 8));
+        return _playbackState(body, readMap(body['state']) ?? const {});
+      });
+
+  /// Writes [state] only if its revision is still current. A conflict is an
+  /// expected result, not a generic failure: it includes the newer state for
+  /// the caller to keep instead of retrying an older snapshot.
+  Future<Result<EncorePlaybackWrite>> putPlayback(EncorePlaybackState state,
+          {bool includeQueue = true}) =>
+      guard(() async {
+        final body = await _send('PUT', '/playback',
+            body: state.toWriteJson(includeQueue: includeQueue),
+            receiveTimeout: const Duration(seconds: 15),
+            acceptedStatuses: const {409});
+        final error = readMap(body['error']);
+        if (error?['code'] == 'conflict') {
+          final details = readMap(error?['details']);
+          final current = readMap(details?['state']);
+          if (current == null) {
+            throw const ServerFailure(
+                'The server did not include its current playback state.');
+          }
+          return EncorePlaybackWrite.conflict(
+              _playbackState(details ?? const {}, current));
+        }
+        final written = readMap(body['state']);
+        if (written == null) {
+          throw const ServerFailure('The server gave no playback state.');
+        }
+        return EncorePlaybackWrite.written(_playbackState(body, written));
+      });
+
+  EncorePlaybackState _playbackState(
+    Map<String, dynamic> envelope,
+    Map<String, dynamic> state,
+  ) =>
+      EncorePlaybackState.fromJson({
+        ...state,
+        if (readInt(envelope['serverTime']) case final serverTime?)
+          'serverTime': serverTime,
+      });
 
   /// Why the server will not play a song: the first byte of its stream is asked for and the server's own answer read. `null` when the stream
   /// answers, when the answer is not the server's error shape, or when the server cannot be reached at all (that is the connection's business,

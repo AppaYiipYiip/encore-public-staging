@@ -125,6 +125,9 @@ class JamPlaybackFacade implements PlaybackFacade {
   @override
   Stream<Duration> get positionStream => _positions.stream;
 
+  @override
+  Stream<PlaybackStateChange> get stateChanges => _engine.stateChanges;
+
   PlaybackSnapshot _jamSnapshot() {
     final s = _link.state!;
     final entry = s.current;
@@ -282,6 +285,24 @@ class JamPlaybackFacade implements PlaybackFacade {
     return _send(
         _addTrack(tracks[startIndex.clamp(0, tracks.length - 1)], AddAt.now));
   }
+
+  @override
+  Future<void> restorePausedQueue(List<QueueItem> items,
+          {required int currentIndex,
+          required Duration position,
+          required bool shuffle,
+          required RepeatKind repeat,
+          String? context}) =>
+      _engine.restorePausedQueue(items,
+          currentIndex: currentIndex,
+          position: position,
+          shuffle: shuffle,
+          repeat: repeat,
+          context: context);
+
+  @override
+  Future<void> setPausedPosition(Duration position) =>
+      _engine.setPausedPosition(position);
 
   @override
   Future<void> playStreamed(

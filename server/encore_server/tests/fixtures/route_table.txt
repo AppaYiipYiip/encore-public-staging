@@ -22,6 +22,7 @@ PATCH /encore/api/v1/me update_me routes.people
 POST /encore/api/v1/migrate/navidrome migrate_navidrome routes.people
 POST /encore/api/v1/refs/resolve resolve_refs routes.refs
 POST /encore/api/v1/refs/prepare prepare_refs routes.refs
+POST /encore/api/v1/refs/lookup lookup_refs routes.refs
 POST /encore/api/v1/refs/unavailable unavailable_refs routes.refs
 GET /encore/api/v1/refs/{ref_id} get_ref routes.refs
 POST /encore/api/v1/refs/{ref_id}/keep keep_now routes.keep

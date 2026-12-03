@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/clock.dart';
 import '../core/logger.dart';
 import '../data/db/app_database.dart';
+import '../data/encore/encore_writer.dart';
 import '../data/encore/signed_addresses.dart' show withQuality;
 import '../data/repos/downloads_repository.dart';
 import '../data/sync/outbox.dart';
@@ -17,6 +18,7 @@ import '../features/instant/library_resolver.dart'
     show SessionLibraryResolver, libraryResolverProvider;
 import '../features/instant/song_refusals.dart'
     show askSongRefusal, songRefusalsProvider;
+import '../features/jam/jam_providers.dart' show jamControllerProvider;
 import '../features/settings/settings_controller.dart';
 import '../playback/encore_audio_handler.dart';
 import '../playback/equalizer_service.dart';
@@ -27,7 +29,9 @@ import '../playback/playback_engine.dart';
 import '../playback/playback_state_store.dart';
 import '../playback/queue_model.dart';
 import '../playback/source_resolver.dart';
+import 'app_in_front.dart';
 import 'connection.dart' show recheckServer, serverReachabilityProvider;
+import 'playback_sync.dart';
 import 'providers.dart';
 import 'session.dart';
 
@@ -210,6 +214,53 @@ final playbackEngineProvider = FutureProvider<PlaybackEngine?>((ref) async {
     unawaited(engine.dispose());
   });
   return engine;
+});
+
+/// The small Encore-only layer that mirrors a paused position and queue between
+/// this person's devices. It watches the raw engine, not the Jam facade: a Jam
+/// can switch ordinary resume sync off without teaching the engine about Jams.
+final playbackSyncProvider = Provider<void>((ref) {
+  PlaybackSync? sync;
+  var disposed = false;
+  final engineFuture = ref.watch(playbackEngineProvider.future);
+  final serverIdFuture = ref.watch(activeServerIdProvider.future);
+
+  Future<void> attach() async {
+    final engine = await engineFuture;
+    final serverId = await serverIdFuture;
+    if (disposed || engine == null || serverId == null) return;
+    final db = ref.read(databaseProvider);
+    ServerSession? session() => ref.read(sessionProvider).value;
+    sync = PlaybackSync(
+      player: engine,
+      api: () => session()?.encoreApi,
+      liveEvents: () => session()?.live?.events,
+      lookupTracks: (ids) => _lookupTracks(db, serverId, ids),
+      ingest: (song) => EncoreWriter(db, serverId,
+              ownerName: session()?.server.username ?? '')
+          .upsertRefs([song]),
+      revisions: DbPlaybackRevisionStore(SyncStateStore(db, serverId)),
+      suspended: () => ref.read(jamControllerProvider).inJam,
+    );
+    await sync!.start();
+  }
+
+  unawaited(attach());
+  ref.listen(sessionProvider, (_, __) {
+    unawaited(sync?.onSessionChanged() ?? Future.value());
+  });
+  ref.listen(appInFrontProvider, (wasInFront, isInFront) {
+    if (isInFront && wasInFront == false) {
+      unawaited(sync?.refresh() ?? Future.value());
+    }
+  });
+  ref.listen(jamControllerProvider.select((jam) => jam.inJam), (_, __) {
+    sync?.onSuspensionChanged();
+  });
+  ref.onDispose(() {
+    disposed = true;
+    unawaited(sync?.dispose() ?? Future.value());
+  });
 });
 
 Future<Map<String, TrackRow>> _lookupTracks(

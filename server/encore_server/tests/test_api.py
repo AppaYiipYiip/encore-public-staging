@@ -155,6 +155,30 @@ class TestSongRefs:
         assert client.post(f"{V1}/refs/resolve", params=creds("marwa"), json={"songs": []}).status_code == 400
         assert client.post(f"{V1}/refs/resolve", params=creds("marwa"), json={"songs": [song()] * 501}).status_code == 400
 
+    def test_a_queue_lookup_is_bounded_and_names_survivors_once(self, client: TestClient) -> None:
+        survivor = resolve(client, "marwa", song())[0]["id"]
+        old = "sr_" + "0" * 26
+        with client.app.state.services.db.tx() as conn:  # type: ignore[attr-defined]
+            conn.execute(
+                "INSERT INTO ref_merge (old_id, into_id, at) VALUES (?,?,?)",
+                (old, survivor, 1),
+            )
+        answer = client.post(
+            f"{V1}/refs/lookup",
+            params=creds("marwa"),
+            json={"ids": [old, survivor, "sr_" + "1" * 26]},
+        ).json()
+        assert [item["id"] for item in answer["items"]] == [survivor]
+        assert client.post(f"{V1}/refs/lookup", params=creds("marwa"), json={"ids": []}).status_code == 400
+        assert (
+            client.post(
+                f"{V1}/refs/lookup",
+                params=creds("marwa"),
+                json={"ids": [survivor] * 101},
+            ).status_code
+            == 400
+        )
+
 
 class TestTheLibrary:
     def test_a_like_shows_up_in_the_changes_and_not_for_somebody_else(self, client: TestClient) -> None:
@@ -235,8 +259,10 @@ class TestPlayback:
         return [r["id"] for r in resolve(client, "marwa", *[song(f"Song {i}", durationMs=100000 + i * 20000) for i in range(n)])]
 
     def test_a_new_person_has_an_empty_state(self, client: TestClient) -> None:
-        state = client.get(f"{V1}/playback", params=creds("marwa")).json()["state"]
+        answer = client.get(f"{V1}/playback", params=creds("marwa")).json()
+        state = answer["state"]
         assert state["ref"] is None and state["rev"] == 0 and state["queue"] == []
+        assert isinstance(answer["serverTime"], int)
 
     def test_what_is_playing_is_kept_and_the_rev_moves_on(self, client: TestClient) -> None:
         headers, queue = sign_in(client), self.refs(client, 3)
@@ -260,6 +286,33 @@ class TestPlayback:
         assert stale.status_code == 409
         error = stale.json()["error"]
         assert error["code"] == "conflict" and error["details"]["state"]["ref"] == queue[0]
+        assert isinstance(error["details"]["serverTime"], int)
+
+    def test_an_omitted_queue_stays_and_two_thousand_entries_are_allowed(self, client: TestClient) -> None:
+        ref = self.refs(client, 1)[0]
+        queue = [ref] * 2000
+        first = client.put(
+            f"{V1}/playback",
+            params=creds("marwa"),
+            json={"rev": 0, "ref": ref, "queue": queue},
+        ).json()
+        assert first["state"]["queue"] == queue and isinstance(first["serverTime"], int)
+        second = client.put(
+            f"{V1}/playback",
+            params=creds("marwa"),
+            json={"rev": first["state"]["rev"], "ref": ref, "positionMs": 5},
+        ).json()
+        assert second["state"]["queue"] == queue
+        too_many = client.put(
+            f"{V1}/playback",
+            params=creds("marwa"),
+            json={
+                "rev": second["state"]["rev"],
+                "ref": ref,
+                "queue": queue + [ref],
+            },
+        )
+        assert too_many.status_code == 400
 
     def test_the_state_needs_to_say_which_revision_it_is_based_on(self, client: TestClient) -> None:
         assert client.put(f"{V1}/playback", params=creds("marwa"), json={"ref": None}).status_code == 400

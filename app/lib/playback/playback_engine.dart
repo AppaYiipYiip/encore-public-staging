@@ -221,6 +221,8 @@ class PlaybackEngine implements PlaybackFacade {
       StreamController<QueueSnapshot>.broadcast();
   final StreamController<Duration> _positions =
       StreamController<Duration>.broadcast();
+  final StreamController<PlaybackStateChange> _stateChanges =
+      StreamController<PlaybackStateChange>.broadcast();
   final StreamController<SleepTimerStatus> _sleepChanges =
       StreamController<SleepTimerStatus>.broadcast();
   final StreamController<PlaybackNotice> _notices =
@@ -344,6 +346,9 @@ class PlaybackEngine implements PlaybackFacade {
   Stream<Duration> get positionStream => _positions.stream;
 
   @override
+  Stream<PlaybackStateChange> get stateChanges => _stateChanges.stream;
+
+  @override
   QueueSnapshot get queue => _lastQueue;
 
   @override
@@ -375,6 +380,77 @@ class PlaybackEngine implements PlaybackFacade {
         } on FormatException catch (error, stack) {
           await _discardSavedQueue(error, stack);
         }
+      });
+
+  /// Places this phone at a state another device saved, but deliberately does
+  /// not resolve a source or start audio. The person still owns the next Play.
+  @override
+  Future<void> restorePausedQueue(
+    List<QueueItem> items, {
+    required int currentIndex,
+    required Duration position,
+    required bool shuffle,
+    required RepeatKind repeat,
+    String? context,
+  }) {
+    _newGeneration();
+    return _run(() async {
+      _persistDebounce?.cancel();
+      _waitingSince = null;
+      _serverRetry?.cancel();
+      _serverRetry = null;
+      _serverRetries = 0;
+      await _backend.stop();
+      _queue.replacePlayOrder(items,
+          currentIndex: currentIndex, shuffle: shuffle);
+      _queue.setRepeat(switch (repeat) {
+        RepeatKind.off => QueueRepeat.off,
+        RepeatKind.all => QueueRepeat.all,
+        RepeatKind.one => QueueRepeat.one,
+      });
+      _window = const [];
+      _loaded = false;
+      _lastIndex = null;
+      _expectedIndex = null;
+      _resumePosition = position < Duration.zero ? Duration.zero : position;
+      _lastPosition = _resumePosition;
+      _sourceName = null;
+      _sourceId = context;
+      _endedQueue = false;
+      _consecutiveFailures = 0;
+      _retried.clear();
+      _emitAll();
+      await _persistNow();
+    });
+  }
+
+  /// A remote heartbeat changed only the paused playhead. This is intentionally
+  /// not [seek]: it neither touches the audio backend nor emits a deliberate
+  /// seek event that PlaybackSync could mirror back to the server.
+  @override
+  Future<void> setPausedPosition(Duration position) => _run(() async {
+        if (_disposed || _last.isPlaying) return;
+        final next = position < Duration.zero ? Duration.zero : position;
+        // Where this phone already stands: nothing to move, and a loaded song stays loaded.
+        final here = _loaded ? _backend.position : _resumePosition;
+        if ((next - here).abs() < const Duration(seconds: 1)) return;
+        _persistDebounce?.cancel();
+        if (_loaded) {
+          // The platform player stands at the old place, in a window that may not hold the new one: drop it, and the next Play loads at the new place.
+          _newGeneration();
+          await _backend.stop();
+          _window = const [];
+          _loaded = false;
+          _lastIndex = null;
+          _expectedIndex = null;
+        }
+        _resumePosition = next;
+        _lastPosition = next;
+        if (!_positions.isClosed) _positions.add(next);
+        // The position is not part of a snapshot's identity (it ticks), so the paused snapshot is replaced outright: whoever reads `snapshot.position` must see the moved playhead.
+        _last = _build();
+        if (!_snapshots.isClosed) _snapshots.add(_last);
+        await _persistNow();
       });
 
   Future<void> _restoreSaved() async {
@@ -464,6 +540,7 @@ class PlaybackEngine implements PlaybackFacade {
     await _snapshots.close();
     await _queueChanges.close();
     await _positions.close();
+    await _stateChanges.close();
     await _sleepChanges.close();
     await _notices.close();
   }
@@ -661,6 +738,9 @@ class PlaybackEngine implements PlaybackFacade {
           _positions.add(target);
           _emitSnapshot();
           unawaited(_persistProgress());
+          if (!_stateChanges.isClosed) {
+            _stateChanges.add(PlaybackStateChange.seeked);
+          }
           return;
         }
         // Never ask for a position the player does not have. What is loaded can
@@ -677,6 +757,9 @@ class PlaybackEngine implements PlaybackFacade {
         // Where the person has put the song is where a kill must bring them back to: written now, not at the next tick (a seek, then the system
         // ending the app within a few seconds, used to bring the song back at the old position: 2:28 became 4:01 in the 6 Nov 2026 walk).
         unawaited(_persistProgress());
+        if (!_stateChanges.isClosed) {
+          _stateChanges.add(PlaybackStateChange.seeked);
+        }
       });
 
   @override

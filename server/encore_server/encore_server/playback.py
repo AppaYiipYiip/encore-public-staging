@@ -63,7 +63,7 @@ def put_state(
     if isinstance(rev, bool) or not isinstance(rev, int):
         raise ApiError("validation", "Say which revision of the playback state this is based on (rev).")
     if rev != current["rev"]:
-        raise ApiError("conflict", details={"state": current})
+        raise ApiError("conflict", details={"state": current, "serverTime": now_ms()})
 
     ref = body.get("ref")
     if ref is not None and not is_id(ref, "sr"):
