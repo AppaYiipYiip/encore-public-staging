@@ -1,5 +1,5 @@
-"""The Jam's HTTP calls (docs/tasks/P4-full-feature-set.md "P4-02 · The contract" and "Slice 2a and 2b"; docs/17). The live channel and the `jam`
-feature come with slice 2b: until then no client is told a Jam exists."""
+"""The Jam's HTTP calls (docs/tasks/P4-full-feature-set.md "P4-02 · The contract" and "Slice 2a and 2b"; docs/17). What the others in a Jam hear of
+a call goes over the live channel (`jam_live.py`)."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from fastapi.responses import JSONResponse
 from .. import jam, jam_store
 from ..auth import Principal, bearer_token
 from ..errors import ApiError
-from ..live import Hub
+from ..jam_live import tell
 from .common import API_PREFIX, _ok, client_address, get_principal, json_body, limiter_of, services
 
 log = logging.getLogger("encore_server.api")
@@ -23,8 +23,8 @@ router = APIRouter(prefix=API_PREFIX)
 JOIN_TRIES_PER_DEVICE = 10
 JOIN_TRIES_PER_ADDRESS = 30
 JOIN_TRIES_PER_SERVER = 200
-#: Changes one device can make to a Jam in a minute (each rewrites its state and is sent to everybody in it).
-CHANGES_PER_DEVICE = 240
+#: Changes one person can make to a Jam in a minute, from however many devices (each rewrites its state and is sent to everybody in it).
+CHANGES_PER_PERSON = 240
 
 
 def jam_device(request: Request) -> Principal:
@@ -40,16 +40,6 @@ def place_of(request: Request) -> jam_store.Place:
     return jam_store.Place(svc.identity.server_id, svc.stream_key)
 
 
-def tell(hub: Hub, told: jam_store.Told) -> None:
-    """After the commit: a device that took a person's one-device lease for a Jam is announced as any other takeover."""
-    for person, device, previous, state in told.claims:
-        hub.publish(person, {"type": "playback.changed", "state": state}, except_device=device)
-        if previous is not None:
-            hub.publish(
-                person, {"type": "device.takeover", "by": device, "name": state["activeDeviceName"]}, only_device=previous
-            )
-
-
 def _answer(
     place: jam_store.Place, state: dict[str, Any] | None, device: str, *, code: str | None = None, status: int = 200
 ) -> JSONResponse:
@@ -61,7 +51,7 @@ def _answer(
 
 
 def _within_pace(request: Request, p: Principal) -> None:
-    limiter_of(request).refuse(f"jam-change:{_device(p)}", CHANGES_PER_DEVICE, 60)
+    limiter_of(request).refuse(f"jam-change:{p.person_id}", CHANGES_PER_PERSON, 60)
 
 
 def _device(p: Principal) -> str:

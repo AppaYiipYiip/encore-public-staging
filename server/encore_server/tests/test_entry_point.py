@@ -64,3 +64,4 @@ def test_the_server_is_run_with_a_stop_that_ends_inside_dockers_grace(monkeypatc
     entry.main([])
 
     assert 0 < seen["timeout_graceful_shutdown"] < 10
+    assert seen["ws_max_size"] <= 64 * 1024, "what a device sends on the live channel is tiny"

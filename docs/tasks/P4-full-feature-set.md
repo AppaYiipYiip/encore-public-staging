@@ -120,7 +120,7 @@ A browser, a television and an iPhone come later and must need nothing new from 
 
 **What a command does** (the rules of `packages/encore_session`'s reducer, which become the shared table of tests): `previous` after 3 s, or on the first song, restarts it; removing the current song puts the next one in its place from the start (the first, if it was last); the end of the queue stops on the last song, ready to replay, unless repeat is `all`; `ended` with repeat `one` starts it again; `add now` inserts after the current song and plays it; adding to an empty queue makes it the current song.
 
-**Live channel.** To attached devices: `{"type": "jam.state", "state": …}` after every change and once after `hello`; `{"type": "jam.ended", "id": "jm_…", "why": "host_left" | "removed" | "idle"}`, sent to a removed person's devices **before** they stop receiving. From the client, the only new message: `{"type": "jam.clock", "t0": <client ms>}`, answered `{"type": "jam.clock", "t0": <same>, "serverMs": …}`. A browser session that has expired is found on these messages as on opening: the device is detached and the channel closed (4401).
+**Live channel.** To attached devices: `{"type": "jam.state", "state": …}` after every change and once after `hello`; `{"type": "jam.ended", "id": "jm_…", "why": "host_left" | "removed" | "idle"}` to a device the Jam is over for while its channel stays open (a sign-out, revocation, lock or new password closes the channel with 4401 instead: that is its notice, and it is sent nothing more). On `resync` a Jam client asks `GET jams/current`. From the client, the only new message: `{"type": "jam.clock", "t0": <client ms>}`, answered `{"type": "jam.clock", "t0": <same>, "serverMs": …}`. A browser session that has expired is found on these messages as on opening: the device is detached and the channel closed (4401).
 
 **Staying in step (the client's part).** No sound before three clock samples; five at the start, then one every 10 s while playing; samples are thrown away on reconnect or when the device's clock jumps. Offset: median, slow round trips dropped (the old estimator). More than 250 ms off: seek; otherwise change speed by at most 2 %, or only seek where the device cannot (`can.nudge` false). A person may set a delay for a speaker whose lateness no software sees (Bluetooth, a television). A browser that may not start sound without a tap says so (`ready: false`) until tapped. **If the server is away:** the current song plays to its end, then the device stops and says why.
 
@@ -205,7 +205,12 @@ before a removed person stops receiving, `jam.clock`, the 4401 on an expired bro
   Jam. A clock message does not count as the browser being used.
 * **Six idle hours.** `command_at` is the last time the Jam was used: a command that changed it, or a look, at most once an hour, that found
   it playing on a connected speaker. A watch looks every minute and ends a Jam unused for six hours (`idle`).
-* **Pace:** 240 changes a minute for a **person** (not per device: every change is now sent to everybody).
+* **Signed in now is one rule** (not revoked, the person not locked, a browser within its limits), asked by signing in, the live channel and
+  a Jam. Whoever a Jam finds signed out (a command-line tool, a browser's time limit: nothing else tells the server) is taken out **and their
+  live channel is closed**.
+* **A slow device** has at most one `jam.state` of a Jam waiting: the newest replaces it (states are whole and numbered).
+* **Pace:** 240 changes a minute for a **person** (not per device: every change is now sent to everybody). Every message a device sends on
+  the channel counts against 60 a minute (past it, closed with 4429); the server reads no frame above 16 KB.
 * Then `info` lists `jam`.
 
 ## P4-03 — Friend activity — Size M

@@ -24,6 +24,7 @@ from . import (
     __version__,
     deezer,
     gateway,
+    jam_live,
     jam_store,
     keyrepair,
     netaddr,
@@ -53,6 +54,7 @@ from .host_settings import HostSettings, overlay
 from .identity import load_or_create
 from .imports.service import ImportService
 from .imports.watch import ImportWatch
+from .jam_live import JamWatch
 from .keep_watch import KeepWatch
 from .keeper.keeper import Keeper, KeepSettings
 from .live import Hub
@@ -270,6 +272,7 @@ def create_app(
         else None
     )
     the_verifier = verifier or NavidromeVerifier(settings.navidrome_url, store=SqliteVouchStore(database))
+    jam_watch = JamWatch(database, hub, jam_store.Place(identity.server_id, stream_key))
 
     def ended(person_id: str, user: str | None) -> None:
         # Locked, removed or given a new password: the live connections of the person close and the music server's remembered yes is forgotten.
@@ -277,7 +280,7 @@ def create_app(
         forget_credentials(the_verifier, user)
         with database.tx() as conn:  # a locked or removed person, or a new password: out of their Jam at once
             told = jam_store.reconcile_person(conn, jam_store.Place(identity.server_id, stream_key), person_id)
-        jam_routes.tell(hub, told)
+        jam_live.tell(hub, told)
 
     music_admin = navidrome_admin or NavidromeAdmin(
         settings.navidrome_url, settings.navidrome_admin_user, settings.navidrome_admin_password
@@ -354,6 +357,7 @@ def create_app(
                 keep_watch.start()
             if import_watch is not None:
                 import_watch.start()
+            jam_watch.start()
         try:
             yield
         finally:
@@ -364,6 +368,7 @@ def create_app(
             def room() -> float:
                 return max(MIN_JOIN_S, deadline - time.monotonic())
 
+            jam_watch.stop(timeout=room())
             if import_watch is not None:
                 import_watch.stop(timeout=room())
             if keep_watch is not None:

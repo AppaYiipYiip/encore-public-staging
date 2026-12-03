@@ -1,7 +1,7 @@
 """The live channel (docs/17 section 4): one websocket per running app; events make things faster, never correct.
 
 Events (server to app) are `library.changed {cursor}`, `playback.changed {state}`, `device.takeover {by, name}`, `keep.progress {groups, youtube, serverTime}` (to the one device that
-watches, `keep_watch.py`), `import.progress {importId, state, total, matched, unmatched, pending, kept}` (when a song is matched, when an import is stopped and when a song of it is stored: `imports/watch.py`, N-43).
+watches, `keep_watch.py`), `import.progress {importId, state, total, matched, unmatched, pending, kept}` (when a song is matched, when an import is stopped and when a song of it is stored: `imports/watch.py`, N-43), and to the devices attached to a Jam `jam.state {state}` and `jam.ended {id, why}` (`jam_live.py`). A Jam's state is whole, so only the newest one waits for a device that is slow.
 Writes happen in worker threads and the sockets live on the event loop, so [Hub.publish] is safe to call from any thread.
 """
 
@@ -13,6 +13,8 @@ from typing import Any
 
 #: What the hub puts in a connection's queue to tell its socket to close (never sent to the app).
 END: dict[str, Any] = {"type": "_end"}
+#: In a queue: "the newest `jam.state` of this Jam goes here" (never sent to the app).
+_LATEST = "_latest"
 
 
 class Connection:
@@ -20,7 +22,10 @@ class Connection:
         self.person = person
         self.device = device
         self.ended = False
+        self.close_code = 4401
         self.queue: asyncio.Queue[dict[str, Any]] = asyncio.Queue(maxsize=200)
+        #: The newest `jam.state` not yet sent, by Jam: it replaces an older one instead of waiting behind it.
+        self.latest: dict[str, dict[str, Any]] = {}
 
 
 class Hub:
@@ -93,14 +98,41 @@ class Hub:
         for connection in targets:
             loop.call_soon_threadsafe(self._offer, connection, event)
 
+    def close(self, connection: Connection, code: int) -> None:
+        """Closes one connection with this code. Called on the loop."""
+        connection.close_code = code
+        connection.ended = True
+        self._offer(connection, END)
+
+    @staticmethod
+    def resolve(connection: Connection, event: dict[str, Any]) -> dict[str, Any] | None:
+        """What to send for something taken out of the queue; `None` when it is not wanted any more."""
+        if event.get("type") == _LATEST:
+            return connection.latest.pop(event["jam"], None)
+        return event
+
     @staticmethod
     def _offer(connection: Connection, event: dict[str, Any]) -> None:
+        if event.get("type") == "jam.ended":
+            connection.latest.pop(event["id"], None)  # nothing more of it is sent
+        elif event.get("type") == "jam.state":
+            jam_id = event["state"]["id"]
+            held = connection.latest.get(jam_id)
+            if held is not None:
+                if event["state"]["rev"] >= held["state"]["rev"]:  # two threads may publish out of order
+                    connection.latest[jam_id] = event
+                return
+            connection.latest[jam_id] = event
+            event = {"type": _LATEST, "jam": jam_id}
         try:
             connection.queue.put_nowait(event)
         except asyncio.QueueFull:
             # A client that cannot keep up gets a hint to ask again instead of a backlog: events are never needed for correctness.
             try:
-                connection.queue.get_nowait()
+                dropped = connection.queue.get_nowait()
+                for lost in (dropped, event):
+                    if lost.get("type") == _LATEST:
+                        connection.latest.pop(lost["jam"], None)  # its place in the queue is gone
                 connection.queue.put_nowait({"type": "resync"})
             except (asyncio.QueueEmpty, asyncio.QueueFull):
                 pass

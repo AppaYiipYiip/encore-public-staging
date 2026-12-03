@@ -22,6 +22,7 @@ from ..auth import (
 )
 from ..errors import ApiError
 from ..ids import now_ms
+from ..jam_live import tell
 from .common import (
     API_PREFIX,
     _ok,
@@ -34,7 +35,7 @@ from .common import (
     peer_class_of,
     services,
 )
-from .jam import place_of, tell
+from .jam import place_of
 
 log = logging.getLogger("encore_server.api")
 
