@@ -363,6 +363,23 @@ class PlaybackSync {
       return;
     }
     final remote = EncorePlaybackState.fromJson(state.cast<String, dynamic>());
+    // Another device has taken the lease while this one sounds: stop at once.
+    // Waiting for a turn could mean waiting out a write stuck on a bad link,
+    // with two devices playing all that time (N6: two seconds).
+    final me = _me;
+    if (me != null &&
+        remote.activeDevice != null &&
+        remote.activeDevice != me &&
+        remote.rev > _revision &&
+        !_claimWanted &&
+        !_settlingAfterJam &&
+        _player.snapshot.isPlaying) {
+      _noteHolder(remote, live: true);
+      // Heard and acted on: what is still on its way with an older revision is old news.
+      unawaited(_remember(remote.rev, persist: false));
+      unawaited(_yield());
+      return;
+    }
     // Judged in its turn: by then this phone's own write is answered, and its
     // own frame is old news.
     unawaited(_inTurn(() async {
@@ -842,16 +859,20 @@ class PlaybackSync {
           _logQuiet('saving playback state', result.failureOrNull);
           return;
         }
-        _confirmedQueueIds = List<String>.of(write.state.queue);
         if (!write.conflicted) {
-          if (_me != null && _holder != write.state.activeDevice) {
-            _noteHolder(write.state);
+          // An answer older than what has been heard since (a takeover while this write waited) changes nothing.
+          if (write.state.rev >= _revision) {
+            _confirmedQueueIds = List<String>.of(write.state.queue);
+            if (_me != null && _holder != write.state.activeDevice) {
+              _noteHolder(write.state);
+            }
+            await _remember(write.state.rev);
+            _needsLocalAction = false;
           }
-          await _remember(write.state.rev);
-          _needsLocalAction = false;
           if (identical(_pending, pending)) _clearPending();
           continue;
         }
+        _confirmedQueueIds = List<String>.of(write.state.queue);
         conflicts++;
         await _receiveRemote(write.state, api, force: true);
       }

@@ -381,6 +381,35 @@ void main() {
       await phone.close();
     });
 
+    test(
+        'a takeover heard live stops this phone at once, also while a write of its own is stuck',
+        () async {
+      final phone = await _Phone.start();
+      await phone.pressPlay();
+      final stuck = Completer<void>();
+      var hold = true;
+      _beforeWriteAnswer(phone.server, () async {
+        if (hold) {
+          hold = false;
+          await stuck.future;
+        }
+        return null;
+      });
+      await phone.beat(20);
+
+      await phone.tabletTakes();
+
+      expect(phone.pauses, greaterThan(0),
+          reason: 'the stuck write is still unanswered');
+      stuck.complete();
+      await _drain();
+      expect(phone.server.playbackState['activeDevice'], 'dv_tablet');
+      expect(phone.server.playbackState['positionMs'], 99000);
+      expect(phone.sync.elsewhere.value?.name, 'Tablet',
+          reason: 'the late answer is older than the takeover');
+      await phone.close();
+    });
+
     test('with the live channel down the next heartbeat stops this phone',
         () async {
       final phone = await _Phone.start();
