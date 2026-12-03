@@ -298,12 +298,15 @@ def hash_token(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
-def issue_device(conn, person_id: str, name: str, kind: str = "phone", app_version: str | None = None) -> tuple[str, str]:  # type: ignore[no-untyped-def]
-    """A new device for a person. Returns (device id, the token, shown once: only its hash is kept)."""
+def issue_device(  # type: ignore[no-untyped-def]
+    conn, person_id: str, name: str, kind: str = "phone", app_version: str | None = None, *, peer_class: str | None = None
+) -> tuple[str, str]:
+    """A new device for a person. Returns (device id, the token, shown once: only its hash is kept). [peer_class] is how the request that made it reached the server (P3-34), written here
+    because the caller already holds the write: writing it on the device's first read instead made that read wait for any other writer (B-10)."""
     device_id = new_id("dv")
     token = new_device_token()
     conn.execute(
-        "INSERT INTO device (id, person, name, kind, token_hash, app_version, created_at, last_seen) VALUES (?,?,?,?,?,?,?,?)",
+        "INSERT INTO device (id, person, name, kind, token_hash, app_version, created_at, last_seen, last_seen_peer_class) VALUES (?,?,?,?,?,?,?,?,?)",
         (
             device_id,
             person_id,
@@ -313,6 +316,7 @@ def issue_device(conn, person_id: str, name: str, kind: str = "phone", app_versi
             app_version,
             now_ms(),
             now_ms(),
+            peer_class,
         ),
     )
     return device_id, token

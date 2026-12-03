@@ -251,7 +251,7 @@ def test_a_request_marks_the_device_as_seen_at_most_once_a_minute(rig: Rig) -> N
             "SELECT id, last_seen, last_seen_peer_class FROM device WHERE token_hash = ?",
             (hash_token(login.json()["deviceToken"]),),
         ).fetchone()
-    assert initial_peer_class is None
+    assert initial_peer_class in ("own", "other", "unknown"), "signing in records how the device reached the server"
 
     def set_last_seen(value: int) -> None:
         with rig.client.app.state.services.db.tx() as conn:  # type: ignore[attr-defined]
@@ -265,10 +265,7 @@ def test_a_request_marks_the_device_as_seen_at_most_once_a_minute(rig: Rig) -> N
             return conn.execute("SELECT last_seen_peer_class FROM device WHERE id = ?", (device,)).fetchone()[0]
 
     assert rig.client.get(f"{V1}/me", headers=headers).status_code == 200
-    assert peer_class() in ("own", "other", "unknown"), (
-        "the first request after sign-in records a peer class without waiting a minute"
-    )
-    assert last_seen() == signed_in_at, "filling the missing class is not a second last-seen write"
+    assert last_seen() == signed_in_at, "a request right after signing in writes nothing"
 
     ten_minutes_ago = now_ms() - 10 * 60_000
     set_last_seen(ten_minutes_ago)

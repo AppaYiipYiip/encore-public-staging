@@ -21,7 +21,18 @@ from ..auth import (
 )
 from ..errors import ApiError
 from ..ids import now_ms
-from .common import API_PREFIX, _ok, _refuse_locked, accounts_of, client_address, get_principal, json_body, limiter_of, services
+from .common import (
+    API_PREFIX,
+    _ok,
+    _refuse_locked,
+    accounts_of,
+    client_address,
+    get_principal,
+    json_body,
+    limiter_of,
+    peer_class_of,
+    services,
+)
 
 log = logging.getLogger("encore_server.api")
 
@@ -57,6 +68,7 @@ def _sign_in(request: Request, body: dict[str, Any], *, status: int = 200) -> JS
     name = body.get("deviceName") if isinstance(body.get("deviceName"), str) else "Phone"
     kind = body.get("deviceKind") if isinstance(body.get("deviceKind"), str) else "phone"
     version = body.get("appVersion") if isinstance(body.get("appVersion"), str) else None
+    seen_as = peer_class_of(request)
     with svc.db.tx() as conn:
         existing = conn.execute("SELECT * FROM person WHERE navidrome_user = ?", (user,)).fetchone()
         admin = existing is None and svc.verifier.is_admin(user, token, salt)
@@ -64,7 +76,7 @@ def _sign_in(request: Request, body: dict[str, Any], *, status: int = 200) -> JS
         if person["locked"]:
             raise ApiError("forbidden", "This account is locked. Ask the owner of this server to unlock it.")
         conn.execute("UPDATE person SET failed_logins = 0 WHERE id = ?", (person["id"],))
-        device_id, device_token = issue_device(conn, person["id"], str(name), str(kind), version)
+        device_id, device_token = issue_device(conn, person["id"], str(name), str(kind), version, peer_class=seen_as)
         return _ok(
             {
                 "deviceToken": device_token,

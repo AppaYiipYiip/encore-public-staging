@@ -22,7 +22,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Resp
 
 from .. import owner_setup, setup_code, web
 from ..errors import ApiError
-from .common import API_PREFIX, _ok, client_address, json_body, limiter_of, refuse_public, services
+from .common import API_PREFIX, _ok, client_address, json_body, limiter_of, peer_class_of, refuse_public, services
 
 log = logging.getLogger("encore_server.api")
 
@@ -63,7 +63,7 @@ def setup_state(request: Request, _: None = Depends(gate)) -> JSONResponse:
 @router.post("/setup/owner")
 def setup_owner(request: Request, _: None = Depends(gate), body: dict[str, Any] = Depends(json_body)) -> JSONResponse:
     """Makes the owner (name, password, optional shown name) and a browser session for them. After this every first-run route is a 404."""
-    return _ok(owner_setup.create_owner(services(request), body), 201)
+    return _ok(owner_setup.create_owner(services(request), body, peer_class=peer_class_of(request)), 201)
 
 
 def setup_page(request: Request) -> Response:

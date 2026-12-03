@@ -124,7 +124,7 @@ def get_principal(request: Request) -> Principal:
     if token is not None:
         with svc.db.read() as conn:
             row = conn.execute(
-                "SELECT d.id AS device, d.kind AS kind, d.created_at AS created, d.last_seen AS seen, d.last_seen_peer_class AS peer_class, p.id AS person, p.navidrome_user AS user,"
+                "SELECT d.id AS device, d.kind AS kind, d.created_at AS created, d.last_seen AS seen, p.id AS person, p.navidrome_user AS user,"
                 " p.role AS role, p.locked AS locked"
                 " FROM device d JOIN person p ON p.id = d.person WHERE d.token_hash = ? AND d.revoked_at IS NULL",
                 (hash_token(token),),
@@ -133,7 +133,7 @@ def get_principal(request: Request) -> Principal:
             raise ApiError("unauthorized", "This device is not signed in any more. Sign in again.")
         if row["kind"] == "web" and web_session_over(row["created"], row["seen"], now_ms()):
             raise ApiError("unauthorized", "This browser was signed out after a while. Sign in again.")
-        _note_device_seen(svc, row["device"], row["seen"], row["peer_class"], request)
+        _note_device_seen(svc, row["device"], row["seen"], request)
         return Principal(row["person"], row["user"], row["role"], row["device"])
 
     creds = subsonic_credentials(dict(request.query_params.items()), headers)
@@ -159,22 +159,29 @@ def get_principal(request: Request) -> Principal:
 LAST_SEEN_EVERY_MS = 60_000
 
 
-def _note_device_seen(svc: Services, device: str, seen: int | None, peer_class: str | None, request: Request) -> None:
+def peer_class_of(request: Request) -> netaddr.PeerClass:
+    """Only the class of the way this request reached the server (`own`, `other`, `unknown`), never the address (P3-34)."""
+    svc = services(request)
+    return netaddr.peer_class(
+        request.client.host if request.client else None,
+        request.headers.get("x-forwarded-for"),
+        svc.own_network,
+        netaddr.networks(svc.settings.trusted_proxies),
+    )
+
+
+def _note_device_seen(svc: Services, device: str, seen: int | None, request: Request) -> None:
     """Writes when a device was last seen, at most once a minute. A best effort: being unable to write it (the database is busy) never refuses the
     request that is being signed in."""
     now = now_ms()
-    if seen is not None and seen >= now - LAST_SEEN_EVERY_MS and peer_class is not None:
+    if seen is not None and seen >= now - LAST_SEEN_EVERY_MS:
         return
-    peer = request.client.host if request.client else None
-    peer_class = netaddr.peer_class(
-        peer, request.headers.get("x-forwarded-for"), svc.own_network, netaddr.networks(svc.settings.trusted_proxies)
-    )
+    peer_class = peer_class_of(request)
     try:
         with svc.db.tx() as conn:
             conn.execute(
-                "UPDATE device SET last_seen = CASE WHEN last_seen IS NULL OR last_seen < ? THEN ? ELSE last_seen END, last_seen_peer_class = ? "
-                "WHERE id = ? AND (last_seen IS NULL OR last_seen < ? OR last_seen_peer_class IS NULL)",
-                (now - LAST_SEEN_EVERY_MS, now, peer_class, device, now - LAST_SEEN_EVERY_MS),
+                "UPDATE device SET last_seen = ?, last_seen_peer_class = ? WHERE id = ? AND (last_seen IS NULL OR last_seen < ?)",
+                (now, peer_class, device, now - LAST_SEEN_EVERY_MS),
             )
     except sqlite3.OperationalError:
         log.debug("could not note that a device was seen: the database is busy")
