@@ -15,7 +15,7 @@ from ..auth import (
     Principal,
 )
 from ..errors import ApiError
-from .common import API_PREFIX, _ok, get_principal, json_body, services
+from .common import API_PREFIX, _ok, get_principal, json_body, optional_body, services
 
 log = logging.getLogger("encore_server.api")
 
@@ -37,21 +37,24 @@ def put_playback(
 ) -> JSONResponse:
     svc = services(request)
     with svc.db.tx() as conn:
-        state, taken_from = playback.put_state(conn, p.person_id, body, p.device_id)
+        state = playback.put_state(conn, p.person_id, body, p.device_id)
     svc.hub.publish(p.person_id, {"type": "playback.changed", "state": state}, except_device=p.device_id)
-    if taken_from is not None:
-        svc.hub.publish(p.person_id, {"type": "device.takeover", "by": p.device_id}, only_device=taken_from)
     return _ok({"state": state})
 
 
 @router.post("/playback/claim")
-def claim_playback(request: Request, p: Principal = Depends(get_principal)) -> JSONResponse:
+def claim_playback(
+    request: Request, body: dict[str, Any] = Depends(optional_body), p: Principal = Depends(get_principal)
+) -> JSONResponse:
+    """This device asks to be the one that plays (`startedAgoMs`: since when the person has wanted that; 0, a press made now)."""
     if p.device_id is None:
         raise ApiError("validation", "Only a signed-in device can take over playback.")
     svc = services(request)
     with svc.db.tx() as conn:
-        state, previous = playback.claim(conn, p.person_id, p.device_id)
-    svc.hub.publish(p.person_id, {"type": "playback.changed", "state": state}, except_device=p.device_id)
+        state, previous, claimed = playback.claim(conn, p.person_id, p.device_id, body.get("startedAgoMs", 0))
+    if claimed:
+        svc.hub.publish(p.person_id, {"type": "playback.changed", "state": state}, except_device=p.device_id)
     if previous is not None:
-        svc.hub.publish(p.person_id, {"type": "device.takeover", "by": p.device_id}, only_device=previous)
-    return _ok({"state": state})
+        taken = {"type": "device.takeover", "by": p.device_id, "name": state["activeDeviceName"]}
+        svc.hub.publish(p.person_id, taken, only_device=previous)
+    return _ok({"state": state, "claimed": claimed})

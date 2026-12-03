@@ -14,11 +14,12 @@ import '../support/fake_encore_server.dart';
 import '../support/fake_http.dart';
 import '../support/test_app.dart';
 
-EncoreApi _apiFor(FakeEncoreServer server) => EncoreApi(
+EncoreApi _apiFor(FakeEncoreServer server, {String? device = 'dv_phone'}) =>
+    EncoreApi(
       dio: Dio()..httpClientAdapter = server.adapter,
       baseUrl: () => Uri.parse('http://home.test:4540'),
       auth: () => {'u': 'tester', 't': 'tok', 's': 'salt'},
-      deviceId: 'dv_phone',
+      deviceId: device,
     );
 
 EncorePlaybackState _state(
@@ -148,6 +149,7 @@ PlaybackSync _sync({
   List<_ManualTimer>? timers,
   Stream<LiveEvent>? events,
   int Function()? nowMs,
+  int Function()? steadyMs,
   bool Function()? suspended,
   Future<Map<String, TrackRow>> Function(List<String> ids)? lookupTracks,
   Future<void> Function(EncoreRef ref)? ingest,
@@ -161,6 +163,7 @@ PlaybackSync _sync({
       revisions: revisions,
       heartbeat: heartbeat,
       nowMs: nowMs ?? (() => 1790000000000),
+      steadyMs: steadyMs ?? nowMs ?? (() => 1790000000000),
       suspended: suspended ?? (() => false),
       timer: (duration, callback) {
         final timer = _ManualTimer(duration, callback);
@@ -169,7 +172,483 @@ PlaybackSync _sync({
       },
     );
 
+/// A phone with one song and its sync running, on a server with the one-device rules, and a tablet of the same person beside it.
+class _Phone {
+  _Phone._(this.server, this.song, this.other, this.api, this.player,
+      this.events, this.timers, this.sync, this.now);
+
+  final FakeEncoreServer server;
+  final String song;
+
+  /// What the tablet plays.
+  final String other;
+  final EncoreApi api;
+  final FakePlaybackFacade player;
+  final StreamController<LiveEvent> events;
+  final List<_ManualTimer> timers;
+  final PlaybackSync sync;
+
+  /// This phone's wall clock and steady clock, in a box so a test can let time pass (or set the wall clock back).
+  final List<int> now;
+
+  static Future<_Phone> start({
+    bool oneDeviceRules = true,
+    String? device = 'dv_phone',
+    bool Function()? suspended,
+  }) async {
+    final server = FakeEncoreServer()
+      ..clockMs = 10000000
+      ..hasPlaybackClaim = oneDeviceRules;
+    final song = server.addRef('Phone song', 'The Comets');
+    final other = server.addRef('Tablet song', 'The Comets');
+    final api = _apiFor(server, device: device);
+    final player = FakePlaybackFacade(_snapshot(song));
+    player.queueState = QueueSnapshot(items: [_item(song)], currentIndex: 0);
+    final events = StreamController<LiveEvent>.broadcast();
+    final timers = <_ManualTimer>[];
+    final now = [5000000, 5000000];
+    final sync = _sync(
+      player: player,
+      api: api,
+      revisions: MemoryPlaybackRevisionStore(),
+      events: events.stream,
+      timers: timers,
+      nowMs: () => now[0],
+      steadyMs: () => now[1],
+      suspended: suspended,
+    );
+    await sync.start();
+    await _drain();
+    return _Phone._(
+        server, song, other, api, player, events, timers, sync, now);
+  }
+
+  /// Time passes on the phone and on the server alike.
+  void later(Duration time) {
+    now[0] += time.inMilliseconds;
+    now[1] += time.inMilliseconds;
+    server.clockMs += time.inMilliseconds;
+  }
+
+  /// The person presses Play: what the real player says and then shows.
+  Future<void> pressPlay() async {
+    player.emitStateChange(PlaybackStateChange.startedByPerson);
+    player.emit(_snapshot(song, playing: true));
+    await _drain();
+  }
+
+  /// The tablet takes the music: it claims, says what it plays, and (when the
+  /// live channel works) this phone hears of it.
+  Future<void> tabletTakes(
+      {bool playing = true, int positionMs = 99000, bool heard = true}) async {
+    final tablet = _apiFor(server, device: 'dv_tablet');
+    final claim = (await tablet.claimPlayback(Duration.zero)).valueOrNull!;
+    await tablet.putPlayback(_state(other,
+        rev: claim.state.rev, positionMs: positionMs, playing: playing));
+    if (heard) {
+      events
+          .add(LiveEvent('playback.changed', {'state': server.playbackState}));
+    }
+    await _drain();
+  }
+
+  /// The song is at [seconds] and the heartbeat fires.
+  Future<void> beat(int seconds) async {
+    player.emitPosition(Duration(seconds: seconds));
+    await _drain();
+    timers.lastWhere((t) => t.duration == const Duration(seconds: 15)).fire();
+    await _drain();
+  }
+
+  int get pauses => player.calls.where((c) => c == 'pause').length;
+
+  Future<void> close() async {
+    await sync.dispose();
+    await events.close();
+  }
+}
+
 void main() {
+  group('P2-09: one device at a time', () {
+    test('a person\'s start claims, and the holder says it plays', () async {
+      final phone = await _Phone.start();
+
+      await phone.pressPlay();
+
+      expect(phone.server.claims.single.claimed, isTrue);
+      expect(phone.server.claims.single.startedAgoMs, 0);
+      expect(phone.server.playbackState['activeDevice'], 'dv_phone');
+      expect(phone.server.playbackState['playing'], isTrue);
+      await phone.close();
+    });
+
+    test(
+        'taken over, the phone pauses, and its late paused snapshot writes nothing over the other device',
+        () async {
+      final phone = await _Phone.start();
+      await phone.pressPlay();
+
+      await phone.tabletTakes();
+
+      expect(phone.pauses, 1);
+      expect(phone.sync.elsewhere.value?.name, 'Tablet');
+      final writes = phone.server.playbackWrites.length;
+      // On a real phone the paused snapshot can come long after pause().
+      phone.player
+          .emit(_snapshot(phone.song, position: const Duration(seconds: 33)));
+      await _drain();
+      expect(phone.server.playbackWrites, hasLength(writes));
+      expect(phone.server.playbackState['positionMs'], 99000);
+      await phone.close();
+    });
+
+    test(
+        'taken over by a device that has already paused, the forced pause still writes nothing',
+        () async {
+      final phone = await _Phone.start();
+      await phone.pressPlay();
+
+      await phone.tabletTakes(playing: false);
+
+      expect(phone.pauses, 1);
+      expect(phone.sync.elsewhere.value, isNull,
+          reason: 'nothing plays elsewhere');
+      final writes = phone.server.playbackWrites.length;
+      phone.player
+          .emit(_snapshot(phone.song, position: const Duration(seconds: 33)));
+      await _drain();
+      expect(phone.server.playbackWrites, hasLength(writes));
+      expect(phone.server.playbackState['ref'], phone.other);
+      await phone.close();
+    });
+
+    test(
+        'a paused device\'s bookmark does not stop the holder\'s heartbeat (channel down)',
+        () async {
+      final phone = await _Phone.start();
+      await phone.pressPlay();
+      final tablet = _apiFor(phone.server, device: 'dv_tablet');
+      await tablet.putPlayback(_state(phone.other,
+          rev: phone.server.playbackState['rev'] as int, positionMs: 5000));
+
+      await phone.beat(20);
+      expect(phone.server.playbackState['ref'], phone.song,
+          reason: 'the holder wins the conflict and writes again');
+      expect(phone.server.playbackState['positionMs'], 20000);
+      await phone.beat(35);
+
+      expect(phone.server.playbackState['positionMs'], 35000);
+      expect(phone.server.playbackState['playing'], isTrue);
+      expect(phone.pauses, 0);
+      await phone.close();
+    });
+
+    test(
+        'a paused device\'s bookmark heard live does not stop the holder either',
+        () async {
+      final phone = await _Phone.start();
+      await phone.pressPlay();
+      final tablet = _apiFor(phone.server, device: 'dv_tablet');
+      await tablet.putPlayback(_state(phone.other,
+          rev: phone.server.playbackState['rev'] as int, positionMs: 5000));
+      phone.events.add(
+          LiveEvent('playback.changed', {'state': phone.server.playbackState}));
+      await _drain();
+
+      await phone.beat(20);
+
+      expect(phone.server.playbackState['ref'], phone.song);
+      expect(phone.server.playbackState['positionMs'], 20000);
+      expect(phone.pauses, 0);
+      await phone.close();
+    });
+
+    test('while another device plays, this phone\'s own seek stays here',
+        () async {
+      final phone = await _Phone.start();
+      await phone.pressPlay();
+      await phone.tabletTakes();
+      phone.player.emit(_snapshot(phone.song));
+      await _drain();
+      final writes = phone.server.playbackWrites.length;
+
+      phone.player.emitPosition(const Duration(seconds: 48));
+      phone.player.emitStateChange(PlaybackStateChange.seeked);
+      await _drain();
+
+      expect(phone.server.playbackWrites, hasLength(writes));
+      expect(phone.server.playbackState['positionMs'], 99000);
+      await phone.close();
+    });
+
+    test('with the live channel down the next heartbeat stops this phone',
+        () async {
+      final phone = await _Phone.start();
+      await phone.pressPlay();
+      await phone.tabletTakes(heard: false);
+      expect(phone.pauses, 0);
+
+      await phone.beat(20);
+
+      expect(phone.pauses, 1);
+      expect(phone.server.playbackState['activeDevice'], 'dv_tablet');
+      expect(phone.server.playbackState['ref'], phone.other);
+      await phone.close();
+    });
+
+    test(
+        'a player that comes back by itself after another device pressed Play is paused again',
+        () async {
+      final phone = await _Phone.start();
+      await phone.pressPlay();
+      phone.later(const Duration(seconds: 30));
+      await phone.tabletTakes();
+      phone.player.emit(_snapshot(phone.song));
+      await _drain();
+      phone.later(const Duration(seconds: 30));
+
+      // The platform player resumes after a phone call: nobody pressed anything.
+      phone.player.emit(_snapshot(phone.song, playing: true));
+      await _drain();
+
+      expect(phone.server.claims.last.device, 'dv_phone');
+      expect(phone.server.claims.last.claimed, isFalse);
+      expect(phone.server.claims.last.startedAgoMs, 60000);
+      expect(phone.pauses, 2);
+      expect(phone.server.playbackState['activeDevice'], 'dv_tablet');
+      await phone.close();
+    });
+
+    test(
+        'a start made out of reach claims on return, and yields to a newer one without writing over it',
+        () async {
+      final phone = await _Phone.start();
+      phone.server.online = false;
+      await phone.pressPlay();
+      phone.server.online = true;
+      phone.later(const Duration(seconds: 30));
+      await phone.tabletTakes(heard: false);
+      phone.later(const Duration(seconds: 30));
+
+      phone.events.add(const LiveEvent('hello', {}));
+      await _drain();
+
+      expect(phone.server.claims.last.device, 'dv_phone');
+      expect(phone.server.claims.last.claimed, isFalse);
+      expect(phone.pauses, greaterThan(0));
+      expect(phone.server.playbackState['ref'], phone.other);
+      await phone.close();
+    });
+
+    test('right after sign-in the claim waits for the device id', () async {
+      final phone = await _Phone.start(device: null);
+      await phone.pressPlay();
+      expect(phone.server.claims, isEmpty);
+
+      phone.api.deviceId = 'dv_phone';
+      await phone.beat(15);
+
+      expect(phone.server.claims.single.claimed, isTrue);
+      expect(phone.server.playbackState['activeDevice'], 'dv_phone');
+      await phone.close();
+    });
+
+    test('what plays elsewhere is shown only while its holder is fresh',
+        () async {
+      final phone = await _Phone.start();
+      await phone.tabletTakes();
+      expect(phone.sync.elsewhere.value?.name, 'Tablet');
+
+      phone.timers
+          .lastWhere((t) => t.isActive && t.duration == holderFreshFor)
+          .fire();
+      expect(phone.sync.elsewhere.value, isNull);
+
+      phone.later(const Duration(seconds: 46));
+      await phone.sync.refresh();
+      await _drain();
+      expect(phone.sync.elsewhere.value, isNull,
+          reason: 'a device whose battery died stops counting');
+      await phone.close();
+    });
+
+    test('Play here brings the other device\'s listening at its present place',
+        () async {
+      final phone = await _Phone.start();
+      await phone.tabletTakes(positionMs: 60000, heard: false);
+      phone.later(const Duration(seconds: 10));
+
+      await phone.sync.playHere();
+      await _drain();
+
+      expect(phone.player.snapshot.track?.id, phone.other);
+      expect(phone.player.snapshot.position.inSeconds, 70);
+      expect(phone.player.calls, contains('play'));
+      expect(phone.server.playbackState['activeDevice'], 'dv_phone');
+      expect(phone.sync.elsewhere.value, isNull);
+      await phone.close();
+    });
+
+    test('a server without the rules is never claimed and nothing is paused',
+        () async {
+      final phone = await _Phone.start(oneDeviceRules: false);
+      await phone.pressPlay();
+      phone.server.playbackState = {
+        ...phone.server.playbackState,
+        'activeDevice': 'dv_tablet',
+        'playing': true,
+        'rev': (phone.server.playbackState['rev'] as int) + 1,
+      };
+      phone.events.add(
+          LiveEvent('playback.changed', {'state': phone.server.playbackState}));
+      await _drain();
+      await phone.beat(20);
+
+      expect(phone.server.claims, isEmpty);
+      expect(phone.pauses, 0);
+      expect(phone.sync.elsewhere.value, isNull);
+      await phone.close();
+    });
+
+    test(
+        'a Play pressed before the sync was up is the person\'s, not taken away',
+        () async {
+      final server = FakeEncoreServer()..clockMs = 10000000;
+      final song = server.addRef('Phone song', 'The Comets');
+      await _apiFor(server, device: 'dv_tablet').claimPlayback(Duration.zero);
+      server.clockMs += 30000;
+      final player = FakePlaybackFacade(_snapshot(song, playing: true));
+      player.queueState = QueueSnapshot(items: [_item(song)], currentIndex: 0);
+      final sync = _sync(
+          player: player,
+          api: _apiFor(server),
+          revisions: MemoryPlaybackRevisionStore());
+
+      await sync.start();
+      await _drain();
+
+      expect(server.playbackState['activeDevice'], 'dv_phone');
+      expect(player.calls, isNot(contains('pause')));
+      await sync.dispose();
+    });
+
+    test('a claim the server refuses with an error is not waited for',
+        () async {
+      final phone = await _Phone.start();
+      phone.server.refuseClaims = true;
+      await phone.pressPlay();
+      phone.server.refuseClaims = false;
+
+      await phone.tabletTakes();
+
+      expect(phone.pauses, 1,
+          reason:
+              'a claim that can never succeed must not make the phone deaf');
+      await phone.close();
+    });
+
+    test('a renewed session keeps a claim that is still waiting', () async {
+      final server = FakeEncoreServer()..clockMs = 10000000;
+      final song = server.addRef('Phone song', 'The Comets');
+      var api = _apiFor(server);
+      final player = FakePlaybackFacade(_snapshot(song));
+      player.queueState = QueueSnapshot(items: [_item(song)], currentIndex: 0);
+      final sync = PlaybackSync(
+        player: player,
+        api: () => api,
+        liveEvents: () => null,
+        lookupTracks: (_) async => const <String, TrackRow>{},
+        ingest: (_) async {},
+        revisions: MemoryPlaybackRevisionStore(),
+        timer: (duration, callback) => _ManualTimer(duration, callback),
+      );
+      await sync.start();
+      await _drain();
+      server.online = false;
+      player.emitStateChange(PlaybackStateChange.startedByPerson);
+      player.emit(_snapshot(song, playing: true));
+      await _drain();
+
+      api = _apiFor(server);
+      server.online = true;
+      await sync.onSessionChanged();
+      await _drain();
+
+      expect(server.claims.single.claimed, isTrue);
+      expect(server.playbackState['activeDevice'], 'dv_phone');
+      await sync.dispose();
+    });
+
+    test('sound a Jam made leaves no claim behind', () async {
+      var jam = true;
+      final phone = await _Phone.start(suspended: () => jam);
+      phone.player.emit(_snapshot(phone.song, playing: true));
+      await _drain();
+      phone.player.emit(_snapshot(phone.song));
+      jam = false;
+      phone.sync.onSuspensionChanged();
+      phone.events.add(const LiveEvent('hello', {}));
+      await _drain();
+
+      expect(phone.server.claims, isEmpty);
+      await phone.close();
+    });
+
+    test(
+        'a wall clock set back does not turn a player coming back into a press',
+        () async {
+      final phone = await _Phone.start();
+      await phone.pressPlay();
+      phone.later(const Duration(seconds: 30));
+      await phone.tabletTakes();
+      phone.player.emit(_snapshot(phone.song));
+      await _drain();
+      phone.later(const Duration(seconds: 30));
+      phone.now[0] -= const Duration(hours: 1).inMilliseconds;
+
+      phone.player.emit(_snapshot(phone.song, playing: true));
+      await _drain();
+
+      expect(phone.server.claims.last.claimed, isFalse);
+      expect(phone.server.claims.last.startedAgoMs, 60000);
+      expect(phone.server.playbackState['activeDevice'], 'dv_tablet');
+      await phone.close();
+    });
+
+    test(
+        'an edit made out of reach never overrides a device that is playing now',
+        () async {
+      final phone = await _Phone.start();
+      await phone.tabletTakes(heard: false);
+      phone.server.online = false;
+      phone.later(const Duration(seconds: 5));
+      phone.player.emitStateChange(PlaybackStateChange.seeked);
+      await _drain();
+      phone.server.online = true;
+
+      phone.events.add(const LiveEvent('hello', {}));
+      await _drain();
+
+      expect(phone.server.playbackState['ref'], phone.other);
+      expect(phone.server.playbackState['positionMs'], 99000);
+      await phone.close();
+    });
+
+    test('in a Jam this layer neither claims nor pauses', () async {
+      var jam = false;
+      final phone = await _Phone.start(suspended: () => jam);
+      jam = true;
+      phone.sync.onSuspensionChanged();
+
+      await phone.pressPlay();
+      await phone.tabletTakes();
+
+      expect(phone.server.claims.where((c) => c.device == 'dv_phone'), isEmpty);
+      expect(phone.pauses, 0);
+      await phone.close();
+    });
+  });
+
   test('P2-08: the Encore playback contract carries a revision and conflict',
       () async {
     final server = FakeEncoreServer();
@@ -317,6 +796,36 @@ void main() {
     await events.close();
   });
 
+  test(
+      'P2-09: a snapshot noted before the wall clock was set back, in an earlier run, does not override the server',
+      () async {
+    final server = FakeEncoreServer()..clockMs = 100000;
+    final api = _apiFor(server);
+    final local = server.addRef('Phone song', 'The Comets');
+    final remote = server.addRef('Tablet song', 'The Comets');
+    server.playbackState = {
+      ..._state(remote, rev: 2).toWriteJson(),
+      'activeDevice': null,
+      'updatedAt': 40000,
+    };
+    final player = FakePlaybackFacade(_snapshot(local));
+    player.queueState = QueueSnapshot(items: [_item(local)], currentIndex: 0);
+    final sync = _sync(
+      player: player,
+      api: api,
+      revisions: MemoryPlaybackRevisionStore(1, 900000),
+      nowMs: () => 400000,
+    );
+
+    await sync.start();
+    await _drain();
+
+    expect(server.playbackState['ref'], remote);
+    expect(server.playbackWrites, isEmpty);
+    expect(player.snapshot.track?.id, remote);
+    await sync.dispose();
+  });
+
   test('P2-08: a server without a clock wins an unsent local snapshot',
       () async {
     final server = FakeEncoreServer()
@@ -446,9 +955,11 @@ void main() {
     timers.last.fire();
     await _drain();
 
-    expect(server.playbackWrites, hasLength(2));
+    expect(server.playbackWrites, hasLength(3),
+        reason: 'what plays, said on taking the lease, and two beats');
     expect(server.playbackWrites.first.containsKey('queue'), isTrue);
-    expect(server.playbackWrites.last.containsKey('queue'), isFalse);
+    expect(server.playbackWrites.skip(1).any((w) => w.containsKey('queue')),
+        isFalse);
     await sync.dispose();
   });
 
@@ -562,7 +1073,7 @@ void main() {
         .emit(_snapshot(phone.song, position: const Duration(seconds: 12)));
     await _drain();
 
-    expect(phone.server.playbackWrites.single['positionMs'], 12000);
+    expect(phone.server.playbackWrites.last['positionMs'], 12000);
     expect(phone.player.calls, hasLength(done),
         reason: 'its own words are not news: the player is left alone');
     await phone.close();
@@ -583,7 +1094,7 @@ void main() {
         .emit(_snapshot(phone.song, position: const Duration(seconds: 12)));
     await _drain();
 
-    expect(phone.server.playbackWrites.single['positionMs'], 12000);
+    expect(phone.server.playbackWrites.last['positionMs'], 12000);
     expect(phone.player.calls, hasLength(done));
     await phone.close();
   });
@@ -605,7 +1116,8 @@ void main() {
     await phone.beat(2);
     await phone.beat(3);
 
-    expect(phone.server.playbackWrites, hasLength(3));
+    expect(phone.server.playbackWrites, hasLength(4),
+        reason: "the start's own word and three heartbeats, none said twice");
     expect(phone.server.playbackState['positionMs'], 45000);
     await phone.close();
   });
@@ -629,7 +1141,7 @@ void main() {
     );
     final second = _sync(
       player: idle,
-      api: api,
+      api: _apiFor(server, device: 'dv_tablet'),
       revisions: MemoryPlaybackRevisionStore(),
       events: events.stream,
     );
@@ -654,7 +1166,9 @@ void main() {
     events.add(LiveEvent('playback.changed', {'state': server.playbackState}));
     await _drain();
 
-    expect(server.playbackWrites, hasLength(2));
+    expect(server.playbackWrites, hasLength(3),
+        reason:
+            'what the playing phone said on taking the lease, and two beats');
     expect(idle.calls.where((call) => call.startsWith('restore')).length,
         restores);
     expect(idle.calls, contains('setPausedPosition(30000)'));
@@ -680,7 +1194,11 @@ void main() {
       timers: timers,
     );
     await sync.start();
+    await _drain();
     expect(timers.single.duration, const Duration(seconds: 15));
+    expect(server.playbackWrites.single['playing'], isTrue,
+        reason: 'sound at start-up takes the lease and says so (P2-09)');
+    server.playbackWrites.clear();
 
     player.emit(_snapshot('a', position: const Duration(seconds: 12)));
     await _drain();
@@ -702,21 +1220,25 @@ void main() {
     player.emit(
         _snapshot('b', playing: true, position: const Duration(seconds: 21)));
     await _drain();
+    expect(server.claims.single.claimed, isTrue,
+        reason: 'one claim, at the start; the holder asks no more (P2-09)');
+    expect(server.playbackWrites, hasLength(4),
+        reason: 'the new holder says at once what plays here');
     timers.last.fire();
     await _drain();
     expect(server.playbackWrites.last['positionMs'], 21000,
         reason: 'only the current playhead is sent on the periodic write');
-    expect(server.playbackWrites.last['playing'], isFalse,
-        reason:
-            'P2-08 records a resume point and leaves device takeover to P2-09');
-    expect(server.playbackWrites, hasLength(4),
+    expect(server.playbackWrites.last['playing'], isTrue,
+        reason: 'the holder of the one-device lease says it plays (P2-09)');
+    expect(server.playbackWrites, hasLength(5),
         reason: 'there is one bounded heartbeat, not one request per tick');
     await sync.dispose();
   });
 
-  test('P2-08: another device\'s newer revision never replaces local listening',
+  test(
+      'P2-08: without the one-device rules, another device\'s newer revision never replaces local listening',
       () async {
-    final server = FakeEncoreServer();
+    final server = FakeEncoreServer()..hasPlaybackClaim = false;
     final api = _apiFor(server);
     final remote = server.addRef('Remote song', 'Other device');
     await api.putPlayback(_state(remote, rev: 0));

@@ -398,7 +398,9 @@ artist when a later description disagrees:* the ref is the identity; a repair is
 * **The phone.**
   6. The player itself says when a person started playback (play, play these songs, skip while paused, the notification and headset
      buttons, "Play here"). An automatic start (the platform player resuming after an interruption, the retry when the server is back)
-     is not a person: it claims with the age of the last person start, and if refused it is paused again.
+     is not a person: it claims with the age of the last person start, and if refused it is paused again. The age is measured on the wall
+     clock and on a steady one, and the longer of the two counts, so a clock that was set back cannot pass for a press; the same holds for
+     an edit kept while out of reach, which in any case never overrides a device that is playing now.
   7. A person's start claims in the sync's turn queue; the answer's `rev` is remembered before the first write. No device id yet
      (right after sign-in) or no network: the claim is kept and made at the next heartbeat or reconnect. While a claim is waiting for
      its answer nothing else pauses this phone.
@@ -410,8 +412,9 @@ artist when a later description disagrees:* the ref is the identity; a repair is
      queue edits stay local, and its Play is a claim, not a write.
   10. The screen shows "Playing on <name>" with **Play here**, which claims and plays that listening at its present place:
       `positionMs + (serverTime − updatedAt)` while it was playing, never past the end of the song.
-  11. In a Jam this item neither claims nor yields (the Jam holds the lease: the contract, `P4-02`); check that a Jam cannot start
-      playback before the suspension is in force.
+  11. In a Jam this item neither claims nor yields (the Jam holds the lease: the contract, `P4-02`). **Open until `P4-02`:** today's Jam
+      takes no lease, so a person playing alone on one device while their other device sounds in a Jam hears both (found by the review of
+      3 Dec 2026; the old Jam is being replaced, so the fix is the new one taking the lease, not a patch here).
 * **Acceptance.** J-09 second half (A plays → B pauses ≤ 2 s); two different people never affect each other. With the live channel
   down the other phone pauses within 15 s. Proven by tests that fail without their rule: a bookmark write never moves the lease; an
   older start is refused; the forced pause writes nothing; a paused phone's seek does not stop the holder's heartbeat.

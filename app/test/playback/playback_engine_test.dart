@@ -867,6 +867,34 @@ void main() {
       await h.dispose();
     });
 
+    test(
+        'the player says when a person starts it, and never when it starts by itself (P2-09)',
+        () async {
+      final h = await Harness.start();
+      var starts = 0;
+      final subscription = h.engine.stateChanges.listen((change) {
+        if (change == PlaybackStateChange.startedByPerson) starts++;
+      });
+
+      await h.engine.playTracks(h.tracks);
+      await pumpEventQueue();
+      expect(starts, 1);
+      await h.engine.pause();
+      // The platform player coming back after a phone call, and the network returning.
+      await h.backend.play();
+      await h.engine.networkChanged(online: true);
+      await pumpEventQueue();
+      expect(starts, 1, reason: 'nobody pressed anything');
+      await h.engine.pause();
+      await h.engine.play();
+      await h.engine.skipNext();
+      await h.engine.jumpToQueueIndex(0);
+      await pumpEventQueue();
+      expect(starts, 4);
+      await subscription.cancel();
+      await h.dispose();
+    });
+
     test('a remote paused-position update is not a person seek', () async {
       final h = await Harness.start();
       await h.engine.restorePausedQueue(

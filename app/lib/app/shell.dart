@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../features/common/connection_banner.dart';
 import '../features/home/you_drawer.dart';
 import '../features/player/mini_player.dart';
+import '../features/player/playing_elsewhere_bar.dart';
 import 'tab_reselect.dart';
 
 /// Bottom navigation + persistent mini-player around the tab branches
@@ -43,6 +44,7 @@ class AppShell extends ConsumerWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           const ConnectionBanner(),
+          const PlayingElsewhereBar(),
           const MiniPlayer(),
           NavigationBar(
             selectedIndex: navigationShell.currentIndex,

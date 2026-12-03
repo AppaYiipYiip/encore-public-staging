@@ -195,6 +195,8 @@ class EncorePlaybackState {
     required this.rev,
     required this.updatedAt,
     this.activeDevice,
+    this.activeDeviceName,
+    this.activeSince = 0,
     this.serverTime,
   });
 
@@ -216,6 +218,9 @@ class EncorePlaybackState {
       },
       playing: readBool(json['playing']),
       activeDevice: readString(json['activeDevice']),
+      activeDeviceName: readString(json['activeDeviceName']),
+      activeSince:
+          (readInt(json['activeSince']) ?? 0).clamp(0, 1 << 53).toInt(),
       rev: (readInt(json['rev']) ?? 0).clamp(0, 1 << 53).toInt(),
       updatedAt: (readInt(json['updatedAt']) ?? 0).clamp(0, 1 << 53).toInt(),
       serverTime: readInt(json['serverTime']),
@@ -231,6 +236,10 @@ class EncorePlaybackState {
   final String repeat;
   final bool playing;
   final String? activeDevice;
+
+  /// The holder's name as the person gave it, and when its listening was started (server clock).
+  final String? activeDeviceName;
+  final int activeSince;
   final int rev;
   final int updatedAt;
 
@@ -252,6 +261,23 @@ class EncorePlaybackState {
         'rev': rev,
       };
 
+  EncorePlaybackState atPosition(int value) => EncorePlaybackState(
+        ref: ref,
+        positionMs: value,
+        queue: queue,
+        index: index,
+        context: context,
+        shuffle: shuffle,
+        repeat: repeat,
+        playing: playing,
+        activeDevice: activeDevice,
+        activeDeviceName: activeDeviceName,
+        activeSince: activeSince,
+        rev: rev,
+        updatedAt: updatedAt,
+        serverTime: serverTime,
+      );
+
   EncorePlaybackState withRevision(int value) => EncorePlaybackState(
         ref: ref,
         positionMs: positionMs,
@@ -262,6 +288,8 @@ class EncorePlaybackState {
         repeat: repeat,
         playing: playing,
         activeDevice: activeDevice,
+        activeDeviceName: activeDeviceName,
+        activeSince: activeSince,
         rev: value,
         updatedAt: updatedAt,
         serverTime: serverTime,
@@ -277,6 +305,14 @@ class EncorePlaybackWrite {
 
   final EncorePlaybackState state;
   final bool conflicted;
+}
+
+/// The answer to a claim of the one-device lease (P2-09): whether this device holds it now, and the state as it is.
+class EncorePlaybackClaim {
+  const EncorePlaybackClaim(this.state, {required this.claimed});
+
+  final EncorePlaybackState state;
+  final bool claimed;
 }
 
 @immutable
@@ -614,6 +650,10 @@ class EncoreInfo {
   final int youtubeResumesInSec;
 
   bool get hasRefs => features.contains('refs');
+
+  /// Only a claim moves the one-device lease, and the newest start wins (P2-09). A server without this is never asked, and nothing is paused
+  /// because of what it says about a holder.
+  bool get hasPlaybackClaim => features.contains('playback-claim');
 
   /// The server keeps songs of its own and tells a phone how it goes (`keep/progress`, `keep/watch`, `keep/retry`).
   bool get hasKeep => features.contains('keep');

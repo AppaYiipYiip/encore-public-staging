@@ -34,6 +34,7 @@ class FakeEncoreServer {
     _handlers['/encore/api/v1/library/files'] = _files;
     _handlers['/encore/api/v1/plays'] = _plays;
     _handlers['/encore/api/v1/playback'] = _playback;
+    _handlers['/encore/api/v1/playback/claim'] = _claim;
     _handlers['/encore/api/v1/me/plays'] = _myPlays;
     _handlers['/encore/api/v1/migrate/navidrome'] = (r) {
       migrations++;
@@ -131,6 +132,17 @@ class FakeEncoreServer {
   final List<Map<String, Object?>> playbackWrites = [];
   final List<List<String>> lookupAsked = [];
   bool playbackHasServerTime = true;
+
+  /// The one-device rules (P2-09), as the Python server has them: only a claim moves the lease and the newest start wins.
+  bool hasPlaybackClaim = true;
+
+  /// The server answers every claim with a refusal (a device it does not know).
+  bool refuseClaims = false;
+  final Map<String, String> deviceNames = {
+    'dv_phone': 'Phone',
+    'dv_tablet': 'Tablet',
+  };
+  final List<({String device, int startedAgoMs, bool claimed})> claims = [];
   bool hasRefsLookup = true;
   Map<String, Object?> playbackState = {
     'ref': null,
@@ -142,6 +154,8 @@ class FakeEncoreServer {
     'repeat': 'off',
     'playing': false,
     'activeDevice': null,
+    'activeDeviceName': null,
+    'activeSince': 0,
     'rev': 0,
     'updatedAt': 0,
   };
@@ -335,6 +349,8 @@ class FakeEncoreServer {
       return _error(400, 'validation');
     }
     playbackWrites.add(body.cast<String, Object?>());
+    final holder = playbackState['activeDevice'];
+    final device = request.headers['x-encore-device'];
     playbackState = {
       'ref': body['ref'],
       'positionMs': body['positionMs'] ?? 0,
@@ -343,12 +359,43 @@ class FakeEncoreServer {
       'context': body['context'],
       'shuffle': body['shuffle'] == true,
       'repeat': body['repeat'] ?? 'off',
-      'playing': body['playing'] == true,
-      'activeDevice': playbackState['activeDevice'],
+      'playing': hasPlaybackClaim
+          ? body['playing'] == true && device != null && device == holder
+          : body['playing'] == true,
+      'activeDevice': holder,
+      'activeDeviceName': playbackState['activeDeviceName'],
+      'activeSince': playbackState['activeSince'],
       'rev': (playbackState['rev'] as int) + 1,
       'updatedAt': ++clockMs,
     };
     return _playbackOk({'state': playbackState});
+  }
+
+  FakeResponse _claim(RecordedRequest request) {
+    final device = request.headers['x-encore-device'];
+    if (!hasPlaybackClaim) return _error(404, 'not_found');
+    if (device == null || refuseClaims) return _error(400, 'validation');
+    final ago = (jsonDecode(request.body) as Map)['startedAgoMs'] as int? ?? 0;
+    final started = ++clockMs - ago;
+    final holder = playbackState['activeDevice'];
+    final since = playbackState['activeSince'] as int? ?? 0;
+    final refused = holder != null && holder != device && since > started;
+    final nothingNew = holder == device && started <= since;
+    if (!refused && !nothingNew) {
+      playbackState = {
+        ...playbackState,
+        'activeDevice': device,
+        'activeDeviceName': deviceNames[device] ?? 'Device',
+        'activeSince': started,
+        'rev': (playbackState['rev'] as int) + 1,
+      };
+    }
+    claims.add((device: device, startedAgoMs: ago, claimed: !refused));
+    return _ok({
+      'state': playbackState,
+      'claimed': !refused,
+      'serverTime': clockMs,
+    });
   }
 
   FakeResponse _lookupRefs(RecordedRequest request) {
@@ -784,6 +831,7 @@ class FakeEncoreServer {
         'features': [
           'library',
           'playback',
+          if (hasPlaybackClaim) 'playback-claim',
           'live',
           'refs',
           if (hasUnavailableIds) 'unavailable-ids',

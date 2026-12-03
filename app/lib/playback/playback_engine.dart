@@ -598,6 +598,7 @@ class PlaybackEngine implements PlaybackFacade {
             _notify(PlaybackNotice(_notDownloadedWords(), isError: false));
             return;
           }
+          _personStarts();
           _finishItem();
           _sourceName = sourceName;
           _sourceId = sourceId;
@@ -627,6 +628,7 @@ class PlaybackEngine implements PlaybackFacade {
           if (generation != _generation) return;
           _finishItem();
           final start = startIndex.clamp(0, tracks.length - 1);
+          _personStarts();
           _sourceName = sourceName ?? 'Streaming';
           _sourceId = sourceId ?? 'stream:${tracks[start].id}';
           _queue.replace([
@@ -657,6 +659,7 @@ class PlaybackEngine implements PlaybackFacade {
   @override
   Future<void> play() => _run(() async {
         if (_queue.current == null) return;
+        _personStarts();
         if (!_loaded) {
           // A person pressing Play after the engine gave up asks again: the song gets its retry back.
           _consecutiveFailures = 0;
@@ -681,6 +684,13 @@ class PlaybackEngine implements PlaybackFacade {
           _completedSerial = -1;
         }
       });
+
+  /// Said by every operation a person makes that is about to sound, and by nothing the player does on its own (P2-09).
+  void _personStarts() {
+    if (!_stateChanges.isClosed) {
+      _stateChanges.add(PlaybackStateChange.startedByPerson);
+    }
+  }
 
   /// Pausing does not wait in the command queue: on a slow link a load can take
   /// seconds (or until its timeout) and the lock-screen / headset pause must act
@@ -768,6 +778,7 @@ class PlaybackEngine implements PlaybackFacade {
         if (!_queue.hasNext && _moreComing()) {
           // Not the end: the next song is still being fetched. Keep playing,
           // and start it when it arrives.
+          _personStarts();
           _nextWaitingSince = _intent;
           return;
         }
@@ -780,6 +791,7 @@ class PlaybackEngine implements PlaybackFacade {
                 'The next songs are not downloaded. Connect to play them.'));
             return;
           }
+          _personStarts();
           _finishItem();
           await _advanceTo(autoplay: true);
           return;
@@ -793,6 +805,7 @@ class PlaybackEngine implements PlaybackFacade {
           _emitAll();
           return;
         }
+        _personStarts();
         await _advanceTo(autoplay: true);
       });
 
@@ -813,6 +826,7 @@ class PlaybackEngine implements PlaybackFacade {
         }
         _finishItem();
         if (_queue.skipPrevious()) {
+          _personStarts();
           _audibleBySkip = true;
           PerfMonitor.instance.begin('play.audible');
           _trace('previous: rebuild the window');
@@ -867,6 +881,7 @@ class PlaybackEngine implements PlaybackFacade {
         final wasEmpty = _queue.isEmpty;
         _queue.addToEnd(_queue.itemFor(track));
         if (wasEmpty) {
+          _personStarts();
           await _loadCurrent(autoplay: true);
         } else {
           await _syncWindowTail();
@@ -892,6 +907,7 @@ class PlaybackEngine implements PlaybackFacade {
           videoId: track.videoId,
         ));
         if (wasEmpty) {
+          _personStarts();
           await _loadCurrent(autoplay: true);
         } else {
           await _syncWindowTail();
@@ -914,6 +930,7 @@ class PlaybackEngine implements PlaybackFacade {
         final wasEmpty = _queue.isEmpty;
         _queue.playNext(_queue.itemFor(track));
         if (wasEmpty) {
+          _personStarts();
           await _loadCurrent(autoplay: true);
         } else {
           await _syncWindowTail();
@@ -925,6 +942,7 @@ class PlaybackEngine implements PlaybackFacade {
   @override
   Future<void> jumpToQueueIndex(int index) => _run(() async {
         if (!_queue.jumpTo(index)) return;
+        _personStarts();
         _finishItem();
         await _advanceTo(autoplay: true);
       });

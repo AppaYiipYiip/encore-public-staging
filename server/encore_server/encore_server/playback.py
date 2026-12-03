@@ -1,8 +1,10 @@
-"""Playback state and the one device that plays (docs/13, docs/17 section 3, ADR-R9).
+"""Playback state and the one device that plays (docs/13, docs/17 section 3, ADR-R9, task P2-09).
 
-Per person: what is playing, where, the queue, and which device is the active one. A write carries the `rev` the writer last saw
+Per person: what is playing, where, the queue, and which device holds the lease to play. A write carries the `rev` the writer last saw
 (optimistic concurrency): an old `rev` gets `conflict` with the current state, so two devices never silently overwrite each other.
-Starting to play on a device that is not the active one takes over: the previous device is told to stop.
+**A write never moves the lease; only a claim does, and the newest start wins.** A claim says how long ago the person started this listening, so
+a device that resumes by itself (after a phone call) or comes back from offline cannot take the music from one on which somebody pressed Play
+since. The device that loses the lease is told to stop.
 """
 
 from __future__ import annotations
@@ -17,6 +19,13 @@ from .ids import is_id, now_ms
 
 MAX_QUEUE = 2000
 _REPEAT = {"off", "all", "one"}
+#: A claim never dates a start further back than this (a client clock that jumped must not produce nonsense).
+_MAX_START_AGE_MS = 365 * 24 * 3600 * 1000
+# The holder counts only while its device is signed in: a revoked or removed one is nobody.
+_SELECT = (
+    "SELECT s.*, d.id AS holder_id, d.name AS holder_name FROM playback_state s"
+    " LEFT JOIN device d ON d.id = s.active_device AND d.person = s.person AND d.revoked_at IS NULL WHERE s.person = ?"
+)
 
 
 def _json(row: sqlite3.Row | None) -> dict[str, Any]:
@@ -31,6 +40,8 @@ def _json(row: sqlite3.Row | None) -> dict[str, Any]:
             "repeat": "off",
             "playing": False,
             "activeDevice": None,
+            "activeDeviceName": None,
+            "activeSince": 0,
             "rev": 0,
             "updatedAt": 0,
         }
@@ -43,22 +54,21 @@ def _json(row: sqlite3.Row | None) -> dict[str, Any]:
         "shuffle": bool(row["shuffle"]),
         "repeat": row["repeat"],
         "playing": bool(row["playing"]),
-        "activeDevice": row["active_device"],
+        "activeDevice": row["holder_id"],
+        "activeDeviceName": row["holder_name"],
+        "activeSince": row["active_since"] if row["holder_id"] is not None else 0,
         "rev": row["rev"],
         "updatedAt": row["updated_at"],
     }
 
 
 def get_state(conn: sqlite3.Connection, person: str) -> dict[str, Any]:
-    return _json(conn.execute("SELECT * FROM playback_state WHERE person = ?", (person,)).fetchone())
+    return _json(conn.execute(_SELECT, (person,)).fetchone())
 
 
-def put_state(
-    conn: sqlite3.Connection, person: str, body: dict[str, Any], device: str | None
-) -> tuple[dict[str, Any], str | None]:
-    """Writes the state. Returns it and the device that has just been taken over from (or `None`)."""
-    current_row = conn.execute("SELECT * FROM playback_state WHERE person = ?", (person,)).fetchone()
-    current = _json(current_row)
+def put_state(conn: sqlite3.Connection, person: str, body: dict[str, Any], device: str | None) -> dict[str, Any]:
+    """Writes the state and returns it. It never moves the lease (only [claim] does)."""
+    current = get_state(conn, person)
     rev = body.get("rev")
     if isinstance(rev, bool) or not isinstance(rev, int):
         raise ApiError("validation", "Say which revision of the playback state this is based on (rev).")
@@ -89,24 +99,17 @@ def put_state(
     canon = refs.canonical_many(conn, [*queue, *([ref] if ref is not None else [])])
     queue = [canon[item] for item in queue]
     ref = canon[ref] if ref is not None else None
-    playing = bool(body.get("playing", False))
+    # Only the holder can say it is playing: a write that arrives late, or from a client that never claimed, marks nothing as playing.
+    playing = bool(body.get("playing", False)) and device is not None and device == current["activeDevice"]
     context = body.get("context")
     if context is not None and (not isinstance(context, str) or len(context) > 200):
         raise ApiError("validation", "The context is a short text.")
 
-    active = current["activeDevice"]
-    taken_from: str | None = None
-    if device is not None and playing and active != device:
-        taken_from = active  # starting to play here is taking over
-        active = device
-    elif active is None and device is not None:
-        active = device
-
     conn.execute(
-        "INSERT INTO playback_state (person, ref, position_ms, queue, idx, context, shuffle, repeat, playing, active_device, rev, updated_at)"
-        " VALUES (?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(person) DO UPDATE SET ref=excluded.ref, position_ms=excluded.position_ms,"
+        "INSERT INTO playback_state (person, ref, position_ms, queue, idx, context, shuffle, repeat, playing, rev, updated_at)"
+        " VALUES (?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(person) DO UPDATE SET ref=excluded.ref, position_ms=excluded.position_ms,"
         " queue=excluded.queue, idx=excluded.idx, context=excluded.context, shuffle=excluded.shuffle, repeat=excluded.repeat,"
-        " playing=excluded.playing, active_device=excluded.active_device, rev=excluded.rev, updated_at=excluded.updated_at",
+        " playing=excluded.playing, rev=excluded.rev, updated_at=excluded.updated_at",
         (
             person,
             ref,
@@ -117,23 +120,36 @@ def put_state(
             1 if body.get("shuffle") else 0,
             repeat,
             1 if playing else 0,
-            active,
             current["rev"] + 1,
             now_ms(),
         ),
     )
-    return get_state(conn, person), taken_from
+    return get_state(conn, person)
 
 
-def claim(conn: sqlite3.Connection, person: str, device: str) -> tuple[dict[str, Any], str | None]:
-    """This device becomes the one that plays (the others are told). Returns the state and the device that had it."""
+def claim(
+    conn: sqlite3.Connection, person: str, device: str, started_ago_ms: object = 0
+) -> tuple[dict[str, Any], str | None, bool]:
+    """This device asks to be the one that plays, for a listening the person started [started_ago_ms] ago. Refused when the holder's listening
+    was started later. Returns the state, the device that has just lost the lease (or `None`) and whether this device holds it now. The place in
+    the song, `playing` and `updatedAt` stay as the last write left them: the claim's answer says where the other device was."""
+    if isinstance(started_ago_ms, bool) or not isinstance(started_ago_ms, int) or started_ago_ms < 0:
+        raise ApiError("validation", "startedAgoMs is the number of milliseconds since the person started this listening.")
+    # With the music server's login the device is only a header: a signed-out phone, or somebody else's id, must not stop the one that plays.
+    mine = conn.execute("SELECT 1 FROM device WHERE id = ? AND person = ? AND revoked_at IS NULL", (device, person)).fetchone()
+    if mine is None:
+        raise ApiError("validation", "Only a signed-in device can take over playback.")
+    started = now_ms() - min(started_ago_ms, _MAX_START_AGE_MS)
     current = get_state(conn, person)
-    previous = current["activeDevice"]
-    if previous == device:
-        return current, None
+    holder = current["activeDevice"]
+    if holder == device:
+        if started <= current["activeSince"]:
+            return current, None, True
+    elif holder is not None and current["activeSince"] > started:
+        return current, None, False
     conn.execute(
-        "INSERT INTO playback_state (person, active_device, rev, updated_at) VALUES (?,?,1,?)"
-        " ON CONFLICT(person) DO UPDATE SET active_device=excluded.active_device, rev=playback_state.rev + 1, updated_at=excluded.updated_at",
-        (person, device, now_ms()),
+        "INSERT INTO playback_state (person, active_device, active_since, rev, updated_at) VALUES (?,?,?,1,0)"
+        " ON CONFLICT(person) DO UPDATE SET active_device=excluded.active_device, active_since=excluded.active_since, rev=playback_state.rev + 1",
+        (person, device, started),
     )
-    return get_state(conn, person), previous
+    return get_state(conn, person), holder if holder != device else None, True
