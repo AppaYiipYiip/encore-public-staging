@@ -209,7 +209,7 @@ The conditions of the twelve phases the first draft had (history, D-57), and the
 | 143 | N-01 | Share a song, album or playlist as a link | M | todo | none | 95 to 190 |
 | 144 | N-02 | Export a playlist as a file | S | todo | none | 95 to 190 |
 
-**Later** (29 items: future work to keep in mind and not bother with now, D-58; no estimate)
+**Later** (30 items: future work to keep in mind and not bother with now, D-58; no estimate)
 
 | Item | What | Size | Needs |
 |------|------|------|-------|
@@ -242,6 +242,7 @@ The conditions of the twelve phases the first draft had (history, D-57), and the
 | N-51 | Behind the scenes: single-only songs are filed under their single | M | N-48 |
 | N-52 | Behind the scenes: kept uploads that are the wrong song are found | M | N-44 |
 | N-53 | Behind the scenes: the server knows where a library song's file really lies | M | N-38 |
+| P4-25 | Join a friend's Jam without a server of your own | M | P4-10 |
 
 **Done** (26 items with their proof; what is left inside them is in `history/reviews-2026-10-31.md#audit`)
 

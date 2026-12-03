@@ -34,7 +34,7 @@ Rules that hold for every add-on:
 | Higher-quality songs (`lossless`) | Soulseek through slskd + Soularr (D-12/D-19, P4-04) | runs / yours / off | **off** | not built: a grey "later" line. Risk text with the legal note (`09` §5) |
 | Away from home (`away`) | An address that works outside the house (Tailscale Funnel, ADR-R25) | runs (the computer's own Tailscale) / yours (an address the Host already has) / off | **off** until set up | `encore funnel on`; the admin page and the wizard page 6 are drawn, not built |
 | Where backups go (`backups`) | A copy of the databases, nightly | runs (a folder on this computer) / yours (another place: a mounted path now; others later) / off | **runs** (nightly, seven kept) | `encore backup`, `autobackup`; the place is fixed |
-| Friends on other servers (`federation`) | Jam and sharing with people who run their own Encore (D-13) | runs / off | **runs** (needs `away` to work: says so) | not built (P4-09) |
+| Friends on other servers (`federation`) | Jam and sharing with people who run their own Encore (D-13) | runs / off | **off** until the Host turns it on (D-69); needs `away` to work: says so | not built (P4-09) |
 | Update by itself at night (`auto-update`) | Takes new versions without being asked, with the way back (P3-14) | runs / off | **off** (a visible choice at install, B-43) | not built |
 | Lyrics (`lyrics`) | Words that follow the song, asked of one outside source once for everybody (P2-14) | runs / off | **runs** | draft PR #1, held until the release candidate |
 | Suggestions (`recommendations`) | "Made for you" shelves (P4-05) | runs / off | **runs** | not built |
