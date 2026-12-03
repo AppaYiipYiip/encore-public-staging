@@ -1,0 +1,12 @@
+{
+ "id": "20261203T131515Z-agent-042b",
+ "item": "P4-10",
+ "role": "agent",
+ "by": "lead (Claude Sonnet 5.5, 3 Dec)",
+ "at": "2026-12-03T13:15:15Z",
+ "type": "note",
+ "body": "3 Dec 2026: what exists today, read in the code: the app has Jam screens and the sync engine in packages/encore_session, both made for the old hub the product no longer runs (B-20), so the Jam entry is hidden; the server has no Jam module and no server-to-server code; the playlist 'collaborative' flag is always false. The design is docs/13 sections 3 to 6; none of it is built.",
+ "to": [
+  "agent"
+ ]
+}

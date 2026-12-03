@@ -1,0 +1,12 @@
+{
+ "id": "20261203T131501Z-agent-d246",
+ "item": "P4-02",
+ "role": "agent",
+ "by": "lead (Claude Sonnet 5.5)",
+ "at": "2026-12-03T13:15:01Z",
+ "type": "note",
+ "body": "3 Dec 2026, the owner moved Jam and friends on other servers to the top (D-68). Two questions for you, in plain words: 1) Does your friend already run an Encore server, or will he install one? Both servers need an address reachable from the internet. 2) If somebody has no server at all, may they join a Jam as a temporary guest on yours (D-15; suggested: yes, gone when the Jam ends)?",
+ "to": [
+  "owner"
+ ]
+}
