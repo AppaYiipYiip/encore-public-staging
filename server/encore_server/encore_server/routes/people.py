@@ -182,7 +182,7 @@ def change_password(
             "UPDATE device SET revoked_at = ? WHERE person = ? AND id IS NOT ? AND revoked_at IS NULL",
             (now_ms(), p.person_id, p.device_id),
         )
-        jam_store.reconcile_all(conn, place_of(request))
+        jam_store.reconcile_person(conn, place_of(request), p.person_id)
     # The old password's remembered yes is forgotten, and the other devices' live connections are closed (AUDIT B4, B5).
     forget_credentials(services(request).verifier, p.navidrome_user)
     services(request).hub.end(p.person_id, except_device=p.device_id)

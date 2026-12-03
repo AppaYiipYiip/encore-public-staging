@@ -22,6 +22,8 @@ router = APIRouter(prefix=API_PREFIX)
 JOIN_TRIES_PER_DEVICE = 10
 JOIN_TRIES_PER_ADDRESS = 30
 JOIN_TRIES_PER_SERVER = 200
+#: Changes one device can make to a Jam in a minute (each rewrites its state and is sent to everybody in it).
+CHANGES_PER_DEVICE = 240
 
 
 def jam_device(request: Request) -> Principal:
@@ -56,6 +58,10 @@ def _answer(
     if code is not None:
         payload["code"] = code
     return _ok(payload, status=status)
+
+
+def _within_pace(request: Request, p: Principal) -> None:
+    limiter_of(request).refuse(f"jam-change:{_device(p)}", CHANGES_PER_DEVICE, 60)
 
 
 def _device(p: Principal) -> str:
@@ -97,6 +103,7 @@ def current_jam(request: Request, p: Principal = Depends(jam_device)) -> JSONRes
 def attach_to_jam(
     jam_id: str, request: Request, body: dict[str, Any] = Depends(json_body), p: Principal = Depends(jam_device)
 ) -> JSONResponse:
+    _within_pace(request, p)
     place = place_of(request)
     with services(request).db.tx() as conn:
         state, told = jam_store.attach(conn, place, jam_id, p.person_id, _device(p), body)
@@ -108,6 +115,7 @@ def attach_to_jam(
 def change_in_jam(
     jam_id: str, request: Request, body: dict[str, Any] = Depends(json_body), p: Principal = Depends(jam_device)
 ) -> JSONResponse:
+    _within_pace(request, p)
     place = place_of(request)
     with services(request).db.tx() as conn:
         state, told = jam_store.change(conn, place, jam_id, p.person_id, _device(p), body)
@@ -117,6 +125,7 @@ def change_in_jam(
 
 @router.delete("/jams/{jam_id}/me")
 def leave_jam(jam_id: str, request: Request, p: Principal = Depends(jam_device)) -> JSONResponse:
+    _within_pace(request, p)
     place = place_of(request)
     with services(request).db.tx() as conn:
         state, told = jam_store.detach(conn, place, jam_id, p.person_id, _device(p))
@@ -130,6 +139,7 @@ def leave_jam(jam_id: str, request: Request, p: Principal = Depends(jam_device))
 def jam_command(
     jam_id: str, request: Request, body: dict[str, Any] = Depends(json_body), p: Principal = Depends(jam_device)
 ) -> JSONResponse:
+    _within_pace(request, p)
     place = place_of(request)
     with services(request).db.tx() as conn:
         state, code, told = jam_store.command(conn, place, jam_id, p.person_id, _device(p), body)

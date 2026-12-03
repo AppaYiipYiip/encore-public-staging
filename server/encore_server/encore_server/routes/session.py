@@ -94,11 +94,12 @@ def logout(request: Request, p: Principal = Depends(get_principal)) -> JSONRespo
     if p.device_id is not None:
         with services(request).db.tx() as conn:
             # The device id may come from a header sent with the music server's login: it only counts when it is this person's own device.
-            conn.execute(
+            done = conn.execute(
                 "UPDATE device SET revoked_at = ? WHERE id = ? AND person = ? AND revoked_at IS NULL",
                 (now_ms(), p.device_id, p.person_id),
             )
-            jam_store.reconcile_all(conn, place_of(request))
+            if done.rowcount:
+                jam_store.reconcile_person(conn, place_of(request), p.person_id)
         services(request).hub.end(p.person_id, device=p.device_id)
     return _ok()
 
@@ -147,10 +148,11 @@ def devices(request: Request, p: Principal = Depends(get_principal)) -> JSONResp
 @router.delete("/me/devices/{device_id}")
 def revoke_device(device_id: str, request: Request, p: Principal = Depends(get_principal)) -> JSONResponse:
     with services(request).db.tx() as conn:
-        conn.execute(
+        done = conn.execute(
             "UPDATE device SET revoked_at = ? WHERE id = ? AND person = ? AND revoked_at IS NULL",
             (now_ms(), device_id, p.person_id),
         )
-        jam_store.reconcile_all(conn, place_of(request))
+        if done.rowcount:
+            jam_store.reconcile_person(conn, place_of(request), p.person_id)
     services(request).hub.end(p.person_id, device=device_id)  # its live connection closes too (AUDIT B5)
     return _ok()

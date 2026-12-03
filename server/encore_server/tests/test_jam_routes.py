@@ -16,6 +16,7 @@ from encore_server.api import create_app
 from encore_server.config import Settings
 from encore_server.db import Database
 from encore_server.errors import ApiError
+from encore_server.routes import jam as jam_routes
 from encore_server.setup_code import ALPHABET
 from tests.conftest import FakeVerifier, creds, resolve, song
 from tests.test_accounts import FakeAdmin
@@ -261,9 +262,7 @@ def test_somebody_signed_out_leaves_the_jam_at_once(client: TestClient) -> None:
     gone = client.delete(f"{V1}/me/devices/{devices(client, spare)['Phone']}", headers=spare)
     assert gone.status_code == 200
     with client.app.state.services.db.read() as conn:  # type: ignore[attr-defined]
-        assert json.loads(conn.execute("SELECT state FROM jam").fetchone()["state"])["ended"] is True, (
-            "ended without anybody asking"
-        )
+        assert conn.execute("SELECT COUNT(*) FROM jam").fetchone()[0] == 0, "ended without anybody asking, and nothing of it kept"
     assert current(client, spare)["jam"] is None, "the host's device was revoked: the Jam ended"
     assert join(client, sign_in(client, "nina", "Again"), made["code"]).status_code == 404
 
@@ -303,7 +302,7 @@ def test_a_new_password_takes_the_other_devices_out(tmp_path: Path, verifier: Fa
         )
         assert changed.status_code == 200, changed.text
         with client.app.state.services.db.read() as conn:  # type: ignore[attr-defined]
-            assert json.loads(conn.execute("SELECT state FROM jam").fetchone()["state"])["ended"] is True
+            assert conn.execute("SELECT COUNT(*) FROM jam").fetchone()[0] == 0
 
 
 def test_the_store_itself_refuses_a_device_that_is_signed_out(client: TestClient) -> None:
@@ -324,6 +323,67 @@ def test_the_store_itself_refuses_a_device_that_is_signed_out(client: TestClient
         with pytest.raises(ApiError) as refused, services.db.tx() as conn:
             call(conn)
         assert refused.value.code == "unauthorized"
+
+
+def test_an_ended_jam_leaves_nothing_behind(client: TestClient) -> None:
+    phone = sign_in(client, device="Phone")
+    made = start(client, phone)
+    press(client, phone, made["jam"]["id"], made["jam"]["rev"], "setRepeat", mode="all")
+    assert client.delete(f"{V1}/jams/{made['jam']['id']}/me", headers=phone).status_code == 200
+    with client.app.state.services.db.read() as conn:  # type: ignore[attr-defined]
+        assert [
+            conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0] for table in ("jam", "jam_member", "jam_operation")
+        ] == [0, 0, 0]
+
+
+def test_only_the_newest_commands_of_a_jam_are_remembered(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(jam_store, "MAX_OPERATIONS", 3)
+    phone = sign_in(client, device="Phone")
+    state = start(client, phone)["jam"]
+    for n in range(1, 8):
+        assert press(client, phone, state["id"], 1, "pause", key=f"op-0000000{n}").status_code == 200
+    with client.app.state.services.db.read() as conn:  # type: ignore[attr-defined]
+        kept = [row[0] for row in conn.execute("SELECT operation_id FROM jam_operation ORDER BY rowid")]
+    assert kept == ["op-00000005", "op-00000006", "op-00000007"]
+
+
+def test_a_device_changes_a_jam_only_so_fast(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(jam_routes, "CHANGES_PER_DEVICE", 3)
+    phone = sign_in(client, device="Phone")
+    jm = start(client, phone)["jam"]["id"]
+    answers = [press(client, phone, jm, 1, "pause", key=f"op-0000000{n}").status_code for n in range(1, 5)]
+    assert answers == [200, 200, 200, 429]
+    assert client.put(f"{V1}/jams/{jm}/me", headers=phone, json={"plays": False}).status_code == 429
+
+
+def test_signing_out_nothing_looks_at_no_jam(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A revoke that revokes nothing, or one of a person in no Jam, must not read Jams while the database is held."""
+    phone, hers = sign_in(client, device="Phone"), sign_in(client, "nina", "Her phone")
+    start(client, phone)
+    looked: list[str] = []
+    real = jam_store._reconciled
+    monkeypatch.setattr(
+        jam_store, "_reconciled", lambda conn, place, state: (looked.append(state["id"]), real(conn, place, state))[1]
+    )
+    assert client.delete(f"{V1}/me/devices/dv_{'0' * 26}", headers=phone).status_code == 200
+    assert client.post(f"{V1}/auth/logout", headers=hers).status_code == 200
+    assert looked == []
+
+
+@pytest.mark.parametrize("code", ["\\ud800\\ud800\\ud800", "ABCDE-\\u00c9\\u00c9\\u00c9\\u00c9\\u00c9", "x" * 200, ""])
+def test_a_code_that_is_no_code_is_answered_like_any_wrong_one(client: TestClient, code: str) -> None:
+    hers = sign_in(client, "nina", "Her phone")
+    body = '{"code": "' + code + '", "plays": true, "ready": true}'
+    response = client.post(f"{V1}/jams/join", headers={**hers, "Content-Type": "application/json"}, content=body.encode())
+    assert said(response) == (404, "not_found", jam_store.NO_SUCH_CODE)
+
+
+def test_being_in_a_jam_does_not_tell_a_closed_code_from_a_wrong_one(client: TestClient) -> None:
+    phone, hers = sign_in(client, device="Phone"), sign_in(client, "nina", "Her phone")
+    mine = start(client, phone)
+    press(client, phone, mine["jam"]["id"], mine["jam"]["rev"], "closed", closed=True)
+    start(client, hers)
+    assert said(join(client, hers, mine["code"])) == said(join(client, hers, "AAAAA-AAAAA"))
 
 
 def test_a_jam_survives_a_restart(tmp_path: Path, verifier: FakeVerifier) -> None:

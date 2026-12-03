@@ -23,6 +23,9 @@ from .ids import is_id, new_id, now_ms
 from .setup_code import ALPHABET, normalize
 
 CODE_LENGTH = 10
+#: The newest commands of one Jam that are remembered, so that a repeat does one thing. A repeat comes within seconds; this is many hours of a
+#: busy Jam, and it bounds what any member can make the server keep.
+MAX_OPERATIONS = 5_000
 _OPERATION_ID = re.compile(r"^[A-Za-z0-9_-]{8,64}$")
 #: The one answer to a code that lets nobody in: unknown, ended, closed to newcomers, full, or the person was removed. Telling them apart would say
 #: which codes are real.
@@ -39,6 +42,7 @@ _REFUSALS: dict[str, tuple[str, str]] = {
     "no_such_member": ("not_found", "That person is not in the Jam."),
     "cannot_remove_host": ("validation", "The person who started the Jam cannot be removed; they can leave."),
     "invalid": ("validation", "That request was not understood."),
+    "too_many_devices": ("validation", "That is as many devices as one person can bring into a Jam."),
 }
 
 
@@ -83,18 +87,18 @@ def _load(conn: sqlite3.Connection, jam_id: str) -> dict[str, Any] | None:
 
 
 def _write(conn: sqlite3.Connection, place: Place, state: dict[str, Any], *, command: bool = False) -> None:
-    now = now_ms()
-    ended = state["ended"]
+    if state["ended"]:
+        # Nothing of an ended Jam is kept: its members, its remembered commands and its code go with it.
+        conn.execute("DELETE FROM jam WHERE id = ?", (state["id"],))
+        return
     conn.execute(
-        "UPDATE jam SET state = ?, command_at = CASE WHEN ? THEN ? ELSE command_at END, ended_at = CASE WHEN ? THEN COALESCE(ended_at, ?) ELSE NULL END,"
-        " code_hash = CASE WHEN ? THEN NULL ELSE code_hash END WHERE id = ?",
-        (json.dumps(state), command, now, ended, now, ended, state["id"]),
+        "UPDATE jam SET state = ?, command_at = CASE WHEN ? THEN ? ELSE command_at END WHERE id = ?",
+        (json.dumps(state), command, now_ms(), state["id"]),
     )
     conn.execute("DELETE FROM jam_member WHERE jam = ?", (state["id"],))
-    if not ended:
-        for m in state["members"]:
-            if m["person"]["server"] == place.server_id:
-                conn.execute("INSERT INTO jam_member (person, jam) VALUES (?, ?)", (m["person"]["id"], state["id"]))
+    for m in state["members"]:
+        if m["person"]["server"] == place.server_id:
+            conn.execute("INSERT INTO jam_member (person, jam) VALUES (?, ?)", (m["person"]["id"], state["id"]))
 
 
 def jam_of(conn: sqlite3.Connection, person: str) -> str | None:
@@ -137,16 +141,12 @@ def _reconciled(conn: sqlite3.Connection, place: Place, state: dict[str, Any]) -
     return state
 
 
-def reconcile_all(conn: sqlite3.Connection, place: Place) -> int:
-    """Run after anything that signs a device out, locks or removes a person: they leave their Jam at once. How many Jams changed."""
-    changed = 0
-    for row in conn.execute("SELECT state FROM jam WHERE ended_at IS NULL").fetchall():
-        before = json.loads(row["state"])
-        after = _reconciled(conn, place, before)
-        if after != before:
-            _write(conn, place, after)
-            changed += 1
-    return changed
+def reconcile_person(conn: sqlite3.Connection, place: Place, person: str) -> None:
+    """Run after anything that signs a device of [person] out, or locks or removes them: they leave their Jam at once. One look-up and one Jam,
+    whatever the server holds."""
+    jam_id = jam_of(conn, person)
+    if jam_id is not None:
+        _open(conn, place, jam_id)
 
 
 def _open(conn: sqlite3.Connection, place: Place, jam_id: str) -> dict[str, Any]:
@@ -290,14 +290,12 @@ def join(conn: sqlite3.Connection, place: Place, person: str, device: str, body:
     who = _device_row(conn, person, device)
     code = body.get("code")
     row = None
-    if isinstance(code, str) and len(code) <= 40:
-        row = conn.execute(
-            "SELECT id FROM jam WHERE code_hash = ? AND ended_at IS NULL", (code_hash(place.key, code),)
-        ).fetchone()
+    # A code is plain letters and digits; anything else (half a character too) is simply a wrong code.
+    if isinstance(code, str) and len(code) <= 40 and code.isascii():
+        row = conn.execute("SELECT id FROM jam WHERE code_hash = ?", (code_hash(place.key, code),)).fetchone()
     if row is None:
         raise ApiError("not_found", NO_SUCH_CODE)
     before = _open(conn, place, row["id"])
-    _not_elsewhere(conn, place, person, row["id"])
     joined = jam.join(
         before, place.ident(person), who["person_name"], _device_said(place, device, who["device_name"], body), now_ms=now_ms()
     )
@@ -305,6 +303,8 @@ def join(conn: sqlite3.Connection, place: Place, person: str, device: str, body:
         raise ApiError("not_found", NO_SUCH_CODE)
     if joined.refused is not None:
         raise _refuse(joined.refused)
+    # Only now, for a code that would let them in: asked before, "you are already in a Jam" would tell a closed Jam's code from a wrong one.
+    _not_elsewhere(conn, place, person, row["id"])
     told = Told()
     _claim_for_new_sound(conn, place, before, joined.state, told)
     _write(conn, place, joined.state)
@@ -396,8 +396,14 @@ def command(
     if sent.get("op") == "newCode":
         code = new_code()
         conn.execute("UPDATE jam SET code_hash = ? WHERE id = ?", (code_hash(place.key, code), jam_id))
-    conn.execute(
-        "INSERT INTO jam_operation (jam, device, operation_id, command_hash, rev) VALUES (?,?,?,?,?)",
-        (jam_id, device, operation, digest, state["rev"]),
-    )
+    if not state["ended"]:
+        conn.execute(
+            "INSERT INTO jam_operation (jam, device, operation_id, command_hash, rev) VALUES (?,?,?,?,?)",
+            (jam_id, device, operation, digest, state["rev"]),
+        )
+        conn.execute(
+            "DELETE FROM jam_operation WHERE jam = ? AND rowid <= "
+            "(SELECT rowid FROM jam_operation WHERE jam = ? ORDER BY rowid DESC LIMIT 1 OFFSET ?)",
+            (jam_id, jam_id, MAX_OPERATIONS),
+        )
     return state, code, told

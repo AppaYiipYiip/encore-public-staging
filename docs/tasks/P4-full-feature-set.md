@@ -112,7 +112,7 @@ A browser, a television and an iPhone come later and must need nothing new from 
 **Commands.** `play`, `pause`, `seek {entry, posMs}`, `next {entry}`, `previous {entry}`, `jump {entry}`, `add {ref, at: end|next|now}`, `remove {entry}`, `move {entry, after: <entry> | null}`, `setRepeat {mode}`, `ended {entry}`, `cannot {entry}`; host only: `output`, `setVolume {level}`, `kick {person}`, `newCode`, `closed {closed}`.
 
 * **A late press never wins.** `transportRev` is the revision of the last change of what plays or where. `play`, `pause`, `seek`, `next`, `previous` and `jump` change nothing when `baseRev < transportRev` (the answer is the snapshot). Queue changes name entries and a place after an entry, never an index, so they apply whatever arrived first; one that names an entry that is gone changes nothing.
-* **Repeats are harmless.** `(jm, device, operationId)` with a hash of the command and the revision it produced is stored in the same transaction, for the life of the Jam: the same body again answers the current snapshot; another body is refused.
+* **Repeats are harmless.** `(jm, device, operationId)` with a hash of the command and the revision it produced is stored in the same transaction (the newest 5,000 of a Jam are kept): the same body again answers the current snapshot; another body is refused.
 * `add` takes a ref of this server; a catalogue song is turned into one first (`POST refs/resolve`, as playing does).
 * `ended {entry}` moves the queue once, however many devices say it, and **not on stale news**: when `baseRev < transportRev` it changes nothing unless the server's own position is within 2 s of the song's end (a speaker that finished just as somebody sought back must not skip the song). `cannot {entry}` is a device saying it has no audio for the current entry; when every device that makes sound has said it, the Jam skips it.
 
@@ -182,6 +182,8 @@ before a removed person stops receiving, `jam.clock`, the 4401 on an expired bro
 * **The one-device lease (P2-09):** a device that starts to sound in a Jam claims it, in the same transaction, and the previous holder is
   told after the commit; a claim by another device of a person whose Jam device sounds turns that device's `plays` off. Tests: A plays
   alone, B joins as a speaker, A is told; A presses Play alone, B's speaker stops.
+* **Bounded, whoever asks:** at most 8 devices of one person in a Jam; 240 changes a minute from one device; an ended Jam is deleted with its
+  members, its remembered commands and its code; a sign-out looks only at that person's Jam.
 * **Whoever is signed out leaves at once:** a revoked device, a locked or removed person, a new password. The same check runs inside every
   Jam change, so a revocation made by a command-line tool in another process is caught at the next call.
 

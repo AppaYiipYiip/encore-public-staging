@@ -3,10 +3,9 @@
 CREATE TABLE jam (
   id          TEXT PRIMARY KEY,
   state       TEXT NOT NULL,
-  code_hash   TEXT UNIQUE,                       -- NULL once the Jam has ended
+  code_hash   TEXT UNIQUE,                       -- an ended Jam's row is deleted, its code with it
   created_at  INTEGER NOT NULL,
-  command_at  INTEGER NOT NULL,                  -- the last command (idle expiry, slice 2b)
-  ended_at    INTEGER
+  command_at  INTEGER NOT NULL                   -- the last command (idle expiry, slice 2b)
 );
 
 -- Who is in which Jam, kept in step with the state on every write. A person of this server is in one Jam at most.

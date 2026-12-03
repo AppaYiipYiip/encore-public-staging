@@ -276,7 +276,7 @@ def create_app(
         hub.end(person_id)
         forget_credentials(the_verifier, user)
         with database.tx() as conn:  # a locked or removed person, or a new password: out of their Jam at once
-            jam_store.reconcile_all(conn, jam_store.Place(identity.server_id, stream_key))
+            jam_store.reconcile_person(conn, jam_store.Place(identity.server_id, stream_key), person_id)
 
     music_admin = navidrome_admin or NavidromeAdmin(
         settings.navidrome_url, settings.navidrome_admin_user, settings.navidrome_admin_password

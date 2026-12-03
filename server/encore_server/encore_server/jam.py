@@ -18,6 +18,8 @@ from typing import Any
 
 MAX_PEOPLE = 32
 MAX_QUEUE = 500
+#: The most devices one person can have attached to a Jam (each is carried in every snapshot).
+MAX_DEVICES = 8
 #: The most one song's description may weigh: it is carried in every snapshot to every device.
 MAX_SONG_BYTES = 4096
 PREVIOUS_RESTARTS_AFTER_MS = 3000
@@ -358,6 +360,8 @@ def _attach(state: State, of: dict[str, Any], device: dict[str, Any]) -> None:
     for other in state["members"]:
         if other is not of and _device(other, device["device"]) is not None:
             raise _Refused("invalid")  # one device cannot be two people
+    if _device(of, device["device"]) is None and len(of["devices"]) >= MAX_DEVICES:
+        raise _Refused("too_many_devices")
     of["devices"] = [d for d in of["devices"] if not _same(d["device"], device["device"])] + [device]
     _one_sounding_per_person(of, device["device"])
 
