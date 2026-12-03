@@ -44,7 +44,7 @@ def is_open(svc: Services) -> bool:
         return conn.execute("SELECT 1 FROM person LIMIT 1").fetchone() is None
 
 
-def create_owner(svc: Services, body: dict[str, Any]) -> dict[str, Any]:
+def create_owner(svc: Services, body: dict[str, Any], *, peer_class: str | None = None) -> dict[str, Any]:
     """Makes the owner and a browser session for them. [ApiError] says what is wrong, in words a person can act on."""
     if svc.make_owner_account is None:
         raise ApiError("server_busy", "This server cannot make accounts yet. Try again in a minute.")
@@ -66,7 +66,7 @@ def create_owner(svc: Services, body: dict[str, Any]) -> dict[str, Any]:
                 raise ApiError("not_found")
             person = library.ensure_person(conn, username, admin=True)
             conn.execute("UPDATE person SET display_name = ? WHERE id = ?", (display[:80], person["id"]))
-            device_id, token = issue_device(conn, person["id"], DEVICE_NAME, "web", None)
+            device_id, token = issue_device(conn, person["id"], DEVICE_NAME, "web", None, peer_class=peer_class)
             # The recovery key is made in the same breath (docs/36 section 6): shown once, in this answer, and kept only as a hash. An owner is never made without one.
             key = recovery.store(conn, person["id"])
             answer = {

@@ -109,7 +109,7 @@ A new screen is drawn at **C** and **X** before it is built (**M and T are parke
 | ID | Screen | Today | States | Classes | |
 |----|--------|-------|--------|---------|---|
 | W-01 | **Installer wizard** (`15` section 2: name and password, music folder, measuring, away from home, "all set") | server (`encore_server/setup`) | each page: Z, working, done, a step that failed with what to do | X (and C: the wizard is opened from a phone) | |
-| W-02 | **Admin: health** (YouTube working, disk, last backup, version, yt-dlp updated) | `encore_admin` site | all good, a warning (key expires in 14 days), a failure | X | |
+| W-02 | **Admin: health** (YouTube working, disk, last backup, version, yt-dlp updated, how Encore sees visitors) | `encore_admin` site | all good, a warning (key expires in 14 days or two signed-in devices reached Encore through its own address), a failure, too early to tell (fewer than two safe device observations) | X | |
 | W-03 | **Admin: people and invitations** | admin | E, loaded, invite made, removing with a reason | X | |
 | W-04 | **Admin: library, away from home, backups, updates** | admin | each: loaded, working, failed | X | |
 | W-05 | **Join page** for a person without the app (`/encore/join/<code>`) | server | valid, used, expired, the app is not installed (download), the app opens | C | |

@@ -17,6 +17,7 @@ import threading
 import time
 from collections import defaultdict, deque
 from collections.abc import Callable
+from dataclasses import dataclass
 from typing import Any
 
 from .auth import issue_device
@@ -80,10 +81,66 @@ class Limiter:
 
     A restart forgets it, which is fine for what it is for (five wrong passwords a minute); the lock after twenty is in the database."""
 
+    #: A cancelled request can abandon a worker while it holds a login-check slot. The request's holder returns it immediately, and this
+    #: expiry is the second layer: a later reservation never lets a dead worker hold a slot forever.
+    IN_FLIGHT_TTL_S = 90.0
+
     def __init__(self, clock: Callable[[], float] = time.monotonic) -> None:
         self._clock = clock
         self._hits: dict[str, deque[float]] = defaultdict(deque)
+        self._inflight: dict[str, dict[str, _InFlight]] = {}
+        self._next_reservation = 0
         self._lock = threading.Lock()
+
+    def reserve(self, key: str, credential: str, ceiling: int) -> Reservation | None:
+        """Takes one slot of [key] for this distinct credential, unless [ceiling] distinct credentials are already being checked.
+
+        Repeated calls with the same login share one slot and hold a reference to it; the raw credential is never kept, only its digest.
+        A returned reservation has a generation so an abandoned, expired worker cannot release a newer check of the same credential.
+        """
+        now = self._clock()
+        with self._lock:
+            self._drop_stale_in_flight(now)
+            entries = self._inflight.setdefault(key, {})
+            if held := entries.get(credential):
+                held.references += 1
+                held.touched_at = now
+                return Reservation(key, credential, held.generation)
+            if len(entries) >= ceiling:
+                return None
+            self._next_reservation += 1
+            held = _InFlight(1, now, self._next_reservation)
+            entries[credential] = held
+            return Reservation(key, credential, held.generation)
+
+    def release(self, reservation: Reservation) -> None:
+        with self._lock:
+            entries = self._inflight.get(reservation.key)
+            if entries is None:
+                return
+            held = entries.get(reservation.credential)
+            if held is None or held.generation != reservation.generation:
+                return  # an expired holder is not allowed to release a newer reservation of the same credential
+            held.references -= 1
+            if held.references > 0:
+                held.touched_at = self._clock()
+                return
+            del entries[reservation.credential]
+            if not entries:
+                del self._inflight[reservation.key]
+
+    def in_flight(self) -> int:
+        """How many slots are taken, all keys together (for the tests and the Health page)."""
+        with self._lock:
+            return sum(len(entries) for entries in self._inflight.values())
+
+    def _drop_stale_in_flight(self, now: float) -> None:
+        for key, entries in list(self._inflight.items()):
+            for credential, held in list(entries.items()):
+                if now - held.touched_at >= self.IN_FLIGHT_TTL_S:
+                    del entries[credential]
+            if not entries:
+                del self._inflight[key]
 
     def allow(self, key: str, limit: int, window_s: float) -> int | None:
         now = self._clock()
@@ -130,6 +187,43 @@ class Limiter:
                     del self._hits[stale]
 
 
+@dataclass
+class _InFlight:
+    references: int
+    touched_at: float
+    generation: int
+
+
+@dataclass(frozen=True)
+class Reservation:
+    """One reference to a distinct in-flight credential. It never contains the credential itself."""
+
+    key: str
+    credential: str
+    generation: int
+
+
+class Attempt:
+    """A check of a login that is under way: the slots it holds, given back by [release] (once) or by leaving a `with` (P3-34 slice 2d)."""
+
+    def __init__(self, limiter: Limiter, reservations: list[Reservation]) -> None:
+        self._limiter = limiter
+        self._reservations = reservations
+        self._lock = threading.Lock()
+
+    def release(self) -> None:
+        with self._lock:
+            reservations, self._reservations = self._reservations, []
+        for reservation in reservations:
+            self._limiter.release(reservation)
+
+    def __enter__(self) -> Attempt:
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        self.release()
+
+
 class LoginGuard:
     """Wrong guesses are **slowed**, never punished with a lock (AUDIT B1 and B2, docs/32 AC-21).
 
@@ -145,16 +239,23 @@ class LoginGuard:
     #: Across all addresses: a guesser spread over many addresses is slowed for the name (one address alone can add five a minute, its pair limit, so it takes four to reach this).
     ACCOUNT = (20, 60.0)
 
+    #: How many checks of an unknown login may be under way AT ONCE (P3-34 slice 2d): a wrong answer is counted only once the music server has given it, so sixty guesses sent together all met a count
+    #: of zero and all passed. Far above what an app does in parallel (a screen of covers is a dozen or two, and Dart, OkHttp and the browsers keep 5 to 10 connections to a host), so a fresh-salt
+    #: app is not held up; far below a script's burst, which is held to these instead of to its own size, and counted as wrong afterwards like any other. A known device reserves nothing.
+    IN_FLIGHT_PAIR = 16  # one name from one address
+    IN_FLIGHT_ACCOUNT = 32  # one name from anywhere
+    IN_FLIGHT_ADDRESS = 48  # one address (where Docker hides the visitor, everybody shares it)
+
     def __init__(self, limiter: Limiter) -> None:
         self._limiter = limiter
 
     @staticmethod
     def _pair(name: str, address: str) -> str:
-        return f"guess:{name.strip().lower()[:64]}@{address}"
+        return f"guess:{name.lower()}@{address}"
 
     @staticmethod
     def _account(name: str) -> str:
-        return f"guess-account:{name.strip().lower()[:64]}"
+        return f"guess-account:{name.lower()}"
 
     def refuse(self, name: str, address: str, *, vouched: bool = False) -> None:
         if vouched:
@@ -169,6 +270,38 @@ class LoginGuard:
             raise ApiError(
                 "rate_limited", "Too many wrong passwords from here. Wait a moment and try again.", retry_after_ms=wait
             )
+
+    @staticmethod
+    def _credential(name: str, token: str, salt: str) -> str:
+        """The in-flight identity the music server will check. The raw token/password and salt never leave this call."""
+        digest = hashlib.sha256()
+        for part in (name, token, salt):
+            encoded = part.encode()
+            digest.update(len(encoded).to_bytes(8, "big"))
+            digest.update(encoded)
+        return digest.hexdigest()
+
+    def begin(self, name: str, address: str, token: str, salt: str, *, vouched: bool = False) -> Attempt:
+        """[refuse], and then a slot for the check that is about to start: use as `with guard.begin(...):` around the music server's check and the [failed] that follows it, so the slot is given
+        back on every way out (accepted, refused, an error, a music server that does not answer). Concurrent repeats of one credential share a slot; distinct credentials are held to the ceiling.
+        Raises the same `rate_limited` when too many checks of this login are under way at once."""
+        self.refuse(name, address, vouched=vouched)
+        if vouched:
+            return Attempt(self._limiter, [])
+        credential = self._credential(name, token, salt)
+        taken: list[Reservation] = []
+        for key, ceiling in (
+            (f"inflight-pair:{self._pair(name, address)}", self.IN_FLIGHT_PAIR),
+            (f"inflight-address:{address}", self.IN_FLIGHT_ADDRESS),
+            (f"inflight-account:{self._account(name)}", self.IN_FLIGHT_ACCOUNT),
+        ):
+            reservation = self._limiter.reserve(key, credential, ceiling)
+            if reservation is None:
+                for held in taken:
+                    self._limiter.release(held)
+                raise ApiError("rate_limited", "Too many tries at once. Wait a moment and try again.", retry_after_ms=1000)
+            taken.append(reservation)
+        return Attempt(self._limiter, taken)
 
     def failed(self, name: str, address: str) -> None:
         self._limiter.hit(self._pair(name, address), self.PAIR[1])

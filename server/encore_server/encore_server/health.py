@@ -12,6 +12,7 @@ from typing import Any
 
 from .helper import CANNOT_OPEN
 from .host_status import HostStatus
+from .peer_visibility import PeerVisibility
 
 DAY_MS = 24 * 3600 * 1000
 #: A song takes about this much room (a 4-minute song at the quality the server keeps), for the plain "room for about N songs".
@@ -51,6 +52,8 @@ class Facts:
     #: The helper the admin pages ask for a backup or the away address: `ready`, `missing` (not installed: not a failure, the row says how to get it) or `cannot-open` (it is there and this
     #: server may not open it: the Host must act).
     helper: str = "missing"
+    #: What the latest request from each active signed-in device proved about the way this server saw it (P3-34). Never an address.
+    peer_visibility: PeerVisibility | None = None
 
 
 def _row(row_id: str, title: str, state: str, words: str, detail: str = "", **more: Any) -> dict[str, Any]:
@@ -288,6 +291,12 @@ def build(f: Facts) -> dict[str, Any]:
 
     # -- this program
     rows.append(_row("encore", "Encore", "ok", f"Version {f.version}"))
+
+    # -- whether a container or proxy hides visitors (P3-34). Informative only: shutting the music server's own door never depends on this diagnosis.
+    visibility = f.peer_visibility
+    if visibility is not None:
+        state = "warn" if visibility.state == "hidden" else "ok" if visibility.state == "other" else "unknown"
+        rows.append(_row("seen-address", "How Encore sees visitors", state, visibility.words, visibility.detail))
 
     # -- the people (counts only)
     seen = "Nobody has signed in yet." if f.last_sign_in is None else f"The last sign-in was {_when(f.now, f.last_sign_in)}."

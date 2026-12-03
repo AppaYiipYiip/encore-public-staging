@@ -32,6 +32,28 @@ def home(
     return netaddr.provably_home(peer, forwarded, own, listed)
 
 
+# --------------------------------------------------------------------------------------------------------------------- P3-34: what may be remembered about a signed-in device
+
+
+def test_a_peer_class_keeps_only_whether_the_server_saw_itself_or_someone_else() -> None:
+    assert netaddr.peer_class("172.19.0.1", "192.168.1.50", OWN) == "own", "the gateway wins over a forged header"
+    assert netaddr.peer_class("172.19.0.3", None, OWN) == "own"
+    assert netaddr.peer_class("192.168.1.50", None, OWN) == "other"
+    assert netaddr.peer_class("203.0.113.7", None, OWN) == "other"
+
+
+def test_only_a_host_listed_proxy_can_turn_a_forwarded_visitor_into_peer_evidence() -> None:
+    assert netaddr.peer_class("172.19.0.9", "203.0.113.7", OWN, LISTED) == "other"
+    assert netaddr.peer_class("172.19.0.9", "203.0.113.7, 172.19.0.9", OWN, LISTED) == "other"
+    assert netaddr.peer_class("172.19.0.9", None, OWN, LISTED) == "unknown"
+    assert netaddr.peer_class("172.19.0.9", "not-an-address", OWN, LISTED) == "unknown"
+
+
+def test_a_missing_own_network_or_a_bad_peer_never_becomes_peer_evidence() -> None:
+    assert netaddr.peer_class("192.168.1.50", None, None) == "unknown"
+    assert netaddr.peer_class("not-an-address", None, OWN) == "unknown"
+
+
 @pytest.mark.parametrize("peer", ["192.168.1.50", "10.0.0.7", "172.20.5.5", "172.31.255.254", "192.168.0.1"])
 def test_a_visitor_on_a_private_home_range_that_is_not_the_servers_own_is_home(peer: str) -> None:
     assert home(peer) is True

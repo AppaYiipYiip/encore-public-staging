@@ -117,8 +117,8 @@ def test_the_owner_whose_login_the_music_server_accepted_keeps_answering_through
     )
 
 
-def test_a_guesser_spread_over_many_addresses_is_slowed_for_the_account(rig: Rig) -> None:
-    rig.attack_the_account()
+def test_a_case_variant_of_a_name_is_slowed_for_the_same_account(rig: Rig) -> None:
+    rig.attack_the_account("MARWA")
     asked = rig.verifier.checks
 
     fresh_wrong = rig.wrong("marwa", 777, address="198.51.100.9")
@@ -126,6 +126,24 @@ def test_a_guesser_spread_over_many_addresses_is_slowed_for_the_account(rig: Rig
     assert fresh_wrong.status_code == 429, "a sixth address is refused for this account although it never guessed before"
     assert rig.verifier.checks == asked, "refused before the music server is asked"
     assert fresh_wrong.json()["error"]["retryAfterMs"] > 0
+
+
+def test_spaces_the_music_server_treats_as_a_different_name_do_not_share_the_pair_limit(rig: Rig) -> None:
+    address = "203.0.113.9"
+    for attempt in range(5):
+        assert rig.sign_in(" marwa ", f"wrong-{attempt}", address=address).status_code == 401
+
+    assert rig.sign_in("marwa", "pw-marwa", address=address).status_code == 200
+
+
+def test_spaces_the_music_server_treats_as_a_different_name_do_not_slow_the_real_account(rig: Rig) -> None:
+    """P3-34 2d: Navidrome accepts a different case, not added spaces, so the limiter must make that same distinction."""
+    for address in range(4):
+        for attempt in range(5):
+            answer = rig.sign_in(" marwa ", f"wrong-{address}-{attempt}", address=f"203.0.113.{10 + address}")
+            assert answer.status_code == 401
+
+    assert rig.sign_in("marwa", "pw-marwa", address="198.51.100.9").status_code == 200
 
 
 def test_a_new_sign_in_is_slowed_while_its_account_is_under_attack_and_works_when_the_minute_is_over(rig: Rig) -> None:

@@ -52,6 +52,8 @@ Then it downloads Encore, starts it and ends by showing a **link and a setup cod
 **4. Sign in on the Encore app.** On a phone on the same Wi-Fi: Encore app, *Connect*, the address the installer printed (like `192.168.1.23:4533`),
 the username and password you just made. Your library arrives in a few seconds.
 
+**How Encore sees visitors.** The installer checks the address it shares on your network. Once two signed-in devices have connected, open the admin Home page (or run `encore status`) to see whether they reached Encore through this computer's own address. That is a warning, not a broken install: the music server's own web page and sign-in remain shut. Docker Desktop on Windows or macOS, rootless Docker and Podman can hide individual visitors behind the computer's own network address, so Encore cannot separate a password guesser from your family by address there. It does not keep anyone's address. If that warning matters for a router port-forward or another reverse proxy, run native Docker on Linux, or use `encore funnel on`: the Tailscale/Funnel path forwards the visitor address and Encore treats its away address as public.
+
 **5. Try the things that matter.**
 
 * Search for a song you do not have and play it (it streams from the web in a few seconds; playing does not save it).

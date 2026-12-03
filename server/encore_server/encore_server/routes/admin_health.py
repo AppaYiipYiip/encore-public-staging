@@ -17,6 +17,7 @@ from ..auth import Principal
 from ..health import Facts, build
 from ..ids import now_ms
 from ..link_listing import held_back
+from ..peer_visibility import RECENT_OBSERVATION_MS, summarize
 from .common import API_PREFIX, Services, _ok, _youtube_status, get_principal, refuse_public, require_owner, services
 
 log = logging.getLogger("encore_server.api")
@@ -58,6 +59,13 @@ def collect(svc: Services) -> Facts:
         midnight = local_midnight_ms(zone=svc.settings.time_zone)
         plays = conn.execute("SELECT COUNT(*) FROM play_event WHERE at >= ?", (midnight,)).fetchone()[0]
         imports = conn.execute("SELECT COUNT(*) FROM import WHERE state = 'done' AND updated_at >= ?", (midnight,)).fetchone()[0]
+        peer_classes = [
+            row[0]
+            for row in conn.execute(
+                "SELECT last_seen_peer_class FROM device WHERE revoked_at IS NULL AND last_seen >= ?",
+                (now - RECENT_OBSERVATION_MS,),
+            ).fetchall()
+        ]
     tools_state = (svc.tools.status().get("ytDlp") or {}).get("state") if svc.tools is not None else None
     resting = status.get("state") == "resting"
     return Facts(
@@ -80,6 +88,7 @@ def collect(svc: Services) -> Facts:
         library_held_back=missed,
         library_listed=linked - missed,
         helper=svc.helper.state() if svc.helper is not None else "missing",
+        peer_visibility=summarize(peer_classes),
     )
 
 

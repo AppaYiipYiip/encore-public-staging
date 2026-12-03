@@ -400,9 +400,12 @@ def test_what_an_unknown_name_gets_and_which_spellings_of_a_real_name_the_music_
         "trailing dot": person + ".",
         "NUL after the name": person + "\x00",
     }
+    accepted: list[str] = []
     for label, name in spellings.items():
         record(f"RIGHT password, {label:24} t/s", u=name, t=right, s=salt)
         record(f"RIGHT password, {label:24} p=", u=name, p=password)
+        if any(got["ok"] for _, got in rows[-2:]):
+            accepted.append(name)
 
     with capsys.disabled():
         print("\n=== P3-34 2d: unknown names and spellings of a real name (an accepted spelling prints ok=True)")
@@ -411,3 +414,7 @@ def test_what_an_unknown_name_gets_and_which_spellings_of_a_real_name_the_music_
                 f"{label:52} -> {got['status']} {got['type']:22} length={got['length']} chunked={got['chunked']} code={got['code']} ok={got['ok']}"
             )
     assert rows
+    # The account limit counts one name per case-folded spelling and nothing wider (accounts.LoginGuard). A spelling the music server accepts that is more than a change of
+    # case would be a way past that limit: this fails the day a new version of the music server accepts one.
+    assert person.upper() in accepted
+    assert all(name.lower() == person.lower() for name in accepted), accepted

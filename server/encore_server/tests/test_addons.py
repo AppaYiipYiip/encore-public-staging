@@ -21,6 +21,7 @@ from encore_server.addons import ADDONS, STATES, by_id
 from encore_server.api import create_app
 from encore_server.config import Settings
 from encore_server.db import Database
+from encore_server.ids import now_ms
 from encore_server.ops import cli
 from tests.conftest import FakeVerifier, says
 
@@ -359,3 +360,34 @@ def test_the_readable_lines_say_the_state_and_what_stands_in_the_way(tmp_path: P
         waits = io.StringIO()
         assert cli.command(["addon", "set", "album-pass", "off"], settings=settings, out=waits, err=io.StringIO()) == 0
         assert "sudo encore restart" in waits.getvalue()
+
+
+def test_the_terminal_uses_the_same_privacy_preserving_visitor_summary_as_home(tmp_path: Path) -> None:
+    settings, app = make_app(tmp_path)
+    with TestClient(app, client=PROXY):
+        with app.state.services.db.tx() as conn:
+            for n in range(2):
+                conn.execute(
+                    "INSERT INTO person (id, navidrome_user, display_name, role, created_at) VALUES (?, ?, ?, 'member', 1)",
+                    (f"pn_seen_{n}", f"seen-{n}", f"Seen {n}"),
+                )
+                conn.execute(
+                    "INSERT INTO device (id, person, name, kind, token_hash, created_at, last_seen, last_seen_peer_class) VALUES (?, ?, ?, 'phone', ?, 1, ?, 'own')",
+                    (f"dv_seen_{n}", f"pn_seen_{n}", f"phone {n}", f"hash-seen-{n}", now_ms()),
+                )
+        out = io.StringIO()
+        assert cli.command(["seen", "--check"], settings=settings, out=out, err=io.StringIO()) == 0
+    assert "At least two recent signed-in device records" in out.getvalue()
+    assert "172." not in out.getvalue() and "203." not in out.getvalue()
+
+
+def test_the_terminal_explains_when_seen_needs_migration_0026(tmp_path: Path) -> None:
+    settings = Settings(
+        data_dir=tmp_path / "data", music_dir=tmp_path / "music", navidrome_url="http://navidrome.invalid", youtube=False
+    )
+    Database(settings.db_path).migrate(migrations=[migration for migration in Database._migrations() if migration[0] < 26])
+    out, err = io.StringIO(), io.StringIO()
+
+    assert cli.command(["seen", "--check"], settings=settings, out=out, err=err) == 1
+    assert out.getvalue() == ""
+    assert err.getvalue() == "The server has not started since this version was installed: start it first.\n"
