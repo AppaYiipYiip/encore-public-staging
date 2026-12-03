@@ -534,6 +534,25 @@ def test_an_owner_replacing_a_link_while_a_reset_fails_never_revives_the_old_lin
     assert working.reset_password(replacement[0], "a third new password", "Phone", None) is not None
 
 
+def test_the_server_start_gives_back_an_unfinished_reset_claim(tmp_path: Path, verifier: FakeVerifier) -> None:
+    """AC-24: the start of the server itself frees it (not only the method, which something must call)."""
+    admin = FakeAdmin(verifier)
+    settings = Settings(
+        data_dir=tmp_path / "data", music_dir=tmp_path / "m", navidrome_url="http://navidrome.invalid", youtube=False
+    )
+    with TestClient(create_app(settings, verifier=verifier, navidrome_admin=admin)) as client:  # type: ignore[arg-type]
+        client.get(f"{V1}/me", params=creds("marwa"))
+        client.get(f"{V1}/me", params=creds("nina"))
+        nina = Rig(client, verifier, admin).person_of("nina")["id"]
+        code = client.post(f"{V1}/people/{nina}/reset", params=creds("marwa")).json()["reset"]["code"]
+    with Database(settings.db_path).tx() as conn:
+        conn.execute("UPDATE reset_code SET claim_token = 'interrupted' WHERE person = ?", (nina,))
+
+    with TestClient(create_app(settings, verifier=verifier, navidrome_admin=admin)) as client:  # type: ignore[arg-type]
+        answer = client.post(f"{V1}/auth/reset", json={"code": code, "password": "a brand new password"})
+        assert answer.status_code == 200, answer.text
+
+
 def test_a_restarted_server_releases_an_unfinished_reset_claim(tmp_path: Path) -> None:
     """AC-24: a process dying after the claim does not leave the person with a permanently dead reset link."""
 
@@ -550,7 +569,14 @@ def test_a_restarted_server_releases_an_unfinished_reset_claim(tmp_path: Path) -
     with db.tx() as conn:
         conn.execute("UPDATE reset_code SET claim_token = 'interrupted' WHERE person = ?", (person_id,))
 
+    beside = Accounts(db, FakeAdmin(FakeVerifier()))  # type: ignore[arg-type]
+    with pytest.raises(ApiError, match="reset link or new password"):
+        beside.reset_password(
+            code, "a brand new password", "Phone", None
+        )  # building the class beside a running server frees nothing
+
     after_restart = Accounts(db, FakeAdmin(FakeVerifier()))  # type: ignore[arg-type]
+    after_restart.release_abandoned_reset_claims()
 
     assert after_restart.reset_password(code, "a brand new password", "Phone", None) is not None
 

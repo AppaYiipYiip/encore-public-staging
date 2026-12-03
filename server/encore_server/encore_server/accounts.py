@@ -334,10 +334,6 @@ class Accounts:
         # keeps that order across request threads; this lock also keeps an owner request from cancelling a claim after its password change began.
         self._reset_locks: dict[str, threading.Lock] = {}
         self._reset_lock_guard = threading.Lock()
-        # A claim is deliberately not a used code.  A process that died while the music server call was pending cannot run its finally block, so
-        # the next server process gives that unfinished code another chance.  A completed reset clears its claim and has used_at instead.
-        with self._db.tx() as conn:
-            conn.execute("UPDATE reset_code SET claim_token = NULL WHERE used_at IS NULL AND claim_token IS NOT NULL")
 
     def _ended(self, person_id: str, user: str | None) -> None:
         """This person's devices (and, with [user], the music server's remembered yes for them) have ended: whoever holds a live connection or a
@@ -352,6 +348,13 @@ class Accounts:
         if self._admin is None or not self._admin.configured:
             raise ApiError("server_busy", "This server is not set up to add or change people yet.")
         return self._admin
+
+    def release_abandoned_reset_claims(self) -> None:
+        """For the server's start only (`api.create_app`): a claim is not a used code, and a process that died while the music server was being
+        asked could not give it back. Never in the constructor: anything else that builds this class beside a running server would free a claim
+        that request still holds."""
+        with self._db.tx() as conn:
+            conn.execute("UPDATE reset_code SET claim_token = NULL WHERE used_at IS NULL AND claim_token IS NOT NULL")
 
     def _reset_lock_for(self, person_id: str) -> threading.Lock:
         with self._reset_lock_guard:
