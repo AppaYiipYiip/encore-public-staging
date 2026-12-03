@@ -32,6 +32,7 @@ import '../playback/source_resolver.dart';
 import 'app_in_front.dart';
 import 'connection.dart' show recheckServer, serverReachabilityProvider;
 import 'playback_sync.dart';
+import 'playing_elsewhere.dart';
 import 'providers.dart';
 import 'session.dart';
 
@@ -222,6 +223,10 @@ final playbackEngineProvider = FutureProvider<PlaybackEngine?>((ref) async {
 final playbackSyncProvider = Provider<void>((ref) {
   PlaybackSync? sync;
   var disposed = false;
+  // A new sync (another server, another player) starts with nothing shown.
+  Future.microtask(() {
+    if (!disposed) ref.read(playingElsewhereProvider.notifier).show(null);
+  });
   final engineFuture = ref.watch(playbackEngineProvider.future);
   final serverIdFuture = ref.watch(activeServerIdProvider.future);
 
@@ -242,6 +247,8 @@ final playbackSyncProvider = Provider<void>((ref) {
       revisions: DbPlaybackRevisionStore(SyncStateStore(db, serverId)),
       suspended: () => ref.read(jamControllerProvider).inJam,
     );
+    showElsewhere(sync!, ref.read(playingElsewhereProvider.notifier),
+        stopped: () => disposed);
     await sync!.start();
   }
 

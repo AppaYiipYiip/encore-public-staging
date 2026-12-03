@@ -71,7 +71,16 @@ enum RepeatKind { off, all, one }
 /// A deliberate player action whose position must leave this phone promptly.
 /// Position ticks are intentionally not events: they would spend data and
 /// battery for no user-visible change.
-enum PlaybackStateChange { seeked }
+enum PlaybackStateChange {
+  seeked,
+
+  /// The person asked for sound: Play, a song or a list, Next, Previous, a row of
+  /// the queue, from any button (the notification and a headset too). Never sent
+  /// when the player starts by itself (after a phone call, when the server is
+  /// back, at the end of a song): a start the person made takes the music from
+  /// their other devices, an automatic one must not (P2-09).
+  startedByPerson,
+}
 
 /// A whole song streamed from the catalogue (the server finds it and plays it), queued without being in the library yet.
 /// There is no 30-second clip anywhere in the app (D-64): every item that plays is the full song.

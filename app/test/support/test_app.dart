@@ -149,7 +149,12 @@ class FakePlaybackFacade implements PlaybackFacade {
   @override
   Future<void> togglePlayPause() async => calls.add('toggle');
   @override
-  Future<void> play() async => calls.add('play');
+  Future<void> play() async {
+    calls.add('play');
+    // The real player says that a person started it (P2-09).
+    _stateChanges.add(PlaybackStateChange.startedByPerson);
+  }
+
   @override
   Future<void> pause() async => calls.add('pause');
   @override

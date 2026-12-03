@@ -1,0 +1,12 @@
+{
+ "id": "20261203T182414Z-agent-26f8",
+ "item": "P4-02",
+ "role": "agent",
+ "by": "lead (Claude Sonnet 5.5, 3 Dec)",
+ "at": "2026-12-03T18:24:14Z",
+ "type": "note",
+ "body": "From P2-09 (one device at a time): today's Jam takes no lease, so a person playing alone on one device while their other device sounds in a Jam hears both. The new Jam must claim the one-device lease before a device of it makes sound, and give it up with the Jam. Tests: A plays alone, the same person's B joins as a speaker, A pauses; A presses Play alone, B's speaker stops.",
+ "to": [
+  "agent"
+ ]
+}

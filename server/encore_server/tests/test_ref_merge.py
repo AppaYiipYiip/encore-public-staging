@@ -1181,7 +1181,7 @@ def test_library_functions_resolve_the_old_id_too(seeded: Database) -> None:
     with seeded.tx() as conn:
         assert library.set_item(conn, P2, "like", L2) is True  # ben never liked this song
         library.record_play(conn, P2, play_id="x", ref=L2, at=1, ms_played=5, device=None, context=None)
-        state, _ = playback.put_state(conn, P2, {"rev": 0, "ref": L2, "queue": [L2]}, None)
+        state = playback.put_state(conn, P2, {"rev": 0, "ref": L2, "queue": [L2]}, None)
     assert state["ref"] == S2 and state["queue"] == [S2]
     assert q(seeded, "SELECT ref FROM play_event WHERE id = 'x'")[0]["ref"] == S2
     with seeded.tx() as conn:

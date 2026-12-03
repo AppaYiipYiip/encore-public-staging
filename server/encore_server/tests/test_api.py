@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+from typing import Any
+
+import pytest
 from fastapi.testclient import TestClient
 
 from encore_server.ids import new_id
@@ -321,30 +324,86 @@ class TestPlayback:
         response = client.put(f"{V1}/playback", params=creds("marwa"), json={"rev": 0, "queue": ["not-a-ref"]})
         assert response.status_code == 400
 
-    def test_starting_to_play_on_another_device_takes_over(self, client: TestClient) -> None:
-        phone, tablet = sign_in(client, device="Phone"), sign_in(client, device="Tablet")
-        queue = self.refs(client, 1)
-        a = client.put(f"{V1}/playback", headers=phone, json={"rev": 0, "ref": queue[0], "playing": True}).json()["state"]
-        devices = {d["name"]: d["id"] for d in client.get(f"{V1}/me/devices", headers=phone).json()["items"]}
-        assert a["activeDevice"] == devices["Phone"]
+    def devices(self, client: TestClient, headers: dict[str, str]) -> dict[str, str]:
+        return {d["name"]: d["id"] for d in client.get(f"{V1}/me/devices", headers=headers).json()["items"]}
 
-        b = client.put(f"{V1}/playback", headers=tablet, json={"rev": a["rev"], "ref": queue[0], "playing": True}).json()["state"]
-        assert b["activeDevice"] == devices["Tablet"]
+    def claim(self, client: TestClient, headers: dict[str, str], ago_ms: object = None) -> Any:
+        body = {} if ago_ms is None else {"json": {"startedAgoMs": ago_ms}}
+        return client.post(f"{V1}/playback/claim", headers=headers, **body)  # type: ignore[arg-type]
 
-    def test_pausing_on_another_device_does_not_take_over(self, client: TestClient) -> None:
+    def test_a_write_never_moves_the_lease_and_only_the_holder_is_playing(self, client: TestClient) -> None:
         phone, tablet = sign_in(client, device="Phone"), sign_in(client, device="Tablet")
-        queue = self.refs(client, 1)
-        a = client.put(f"{V1}/playback", headers=phone, json={"rev": 0, "ref": queue[0], "playing": True}).json()["state"]
-        b = client.put(
-            f"{V1}/playback", headers=tablet, json={"rev": a["rev"], "ref": queue[0], "playing": False, "positionMs": 10}
-        ).json()["state"]
-        assert b["activeDevice"] == a["activeDevice"]
+        ref = self.refs(client, 1)[0]
+        write = {"rev": 0, "ref": ref, "playing": True}
+        a = client.put(f"{V1}/playback", headers=phone, json=write).json()["state"]
+        assert a["activeDevice"] is None and a["playing"] is False, "a bookmark from a device that never claimed holds nothing"
+
+        held = self.claim(client, tablet).json()["state"]
+        b = client.put(f"{V1}/playback", headers=phone, json=write | {"rev": held["rev"]}).json()["state"]
+        assert b["activeDevice"] == self.devices(client, phone)["Tablet"] and b["playing"] is False
+        c = client.put(f"{V1}/playback", headers=tablet, json=write | {"rev": b["rev"]}).json()["state"]
+        assert c["playing"] is True
+
+    def test_the_newest_start_holds_the_lease(self, client: TestClient) -> None:
+        phone, tablet = sign_in(client, device="Phone"), sign_in(client, device="Tablet")
+        devices = self.devices(client, phone)
+        assert self.claim(client, phone).json()["claimed"] is True
+        late = self.claim(client, tablet, 60_000).json()
+        assert late["claimed"] is False and late["state"]["activeDevice"] == devices["Phone"], "an older start takes nothing"
+        now = self.claim(client, tablet).json()
+        assert now["claimed"] is True and now["state"]["activeDevice"] == devices["Tablet"]
+        assert now["state"]["activeDeviceName"] == "Tablet" and isinstance(now["serverTime"], int)
+        resumed = self.claim(client, phone, 5 * 60_000).json()
+        assert resumed["claimed"] is False and resumed["state"]["activeDevice"] == devices["Tablet"]
+
+    def test_a_claim_keeps_the_place_and_a_holder_claiming_nothing_new_changes_nothing(self, client: TestClient) -> None:
+        phone, tablet = sign_in(client, device="Phone"), sign_in(client, device="Tablet")
+        ref = self.refs(client, 1)[0]
+        saved = client.put(f"{V1}/playback", headers=phone, json={"rev": 0, "ref": ref, "positionMs": 5_000}).json()["state"]
+        taken = self.claim(client, tablet).json()["state"]
+        assert (taken["positionMs"], taken["updatedAt"], taken["rev"]) == (5_000, saved["updatedAt"], saved["rev"] + 1)
+        again = self.claim(client, tablet, 60_000).json()
+        assert again["claimed"] is True and again["state"]["rev"] == taken["rev"]
+
+    def test_a_signed_out_holder_is_nobody(self, client: TestClient) -> None:
+        phone, tablet = sign_in(client, device="Phone"), sign_in(client, device="Tablet")
+        self.claim(client, phone)
+        assert client.delete(f"{V1}/me/devices/{self.devices(client, tablet)['Phone']}", headers=tablet).status_code == 200
+        state = client.get(f"{V1}/playback", headers=tablet).json()["state"]
+        assert state["activeDevice"] is None and state["activeDeviceName"] is None
+        assert self.claim(client, tablet, 60_000).json()["claimed"] is True
+
+    @pytest.mark.parametrize("ago", [-1, "5", True, 1.5])
+    def test_a_claim_with_a_start_that_is_no_age_is_refused(self, client: TestClient, ago: object) -> None:
+        assert self.claim(client, sign_in(client, device="Phone"), ago).status_code == 400
+
+    def test_only_this_persons_signed_in_device_can_claim(self, client: TestClient) -> None:
+        """The app signs its calls with the music server's login and names its device in a header: the header alone proves nothing."""
+        phone = sign_in(client, device="Phone")
+        sign_in(client, device="Old phone")
+        hers = sign_in(client, "nina", "Her phone")
+        devices = self.devices(client, phone)
+        her_device = self.devices(client, hers)["Her phone"]
+        self.claim(client, phone)
+        assert client.delete(f"{V1}/me/devices/{devices['Old phone']}", headers=phone).status_code == 200
+        for named in (devices["Old phone"], her_device, "dv_" + "0" * 26):
+            answer = client.post(f"{V1}/playback/claim", params=creds("marwa"), headers={"X-Encore-Device": named})
+            assert answer.status_code == 400, (named, answer.text)
+        state = client.get(f"{V1}/playback", headers=phone).json()["state"]
+        assert state["activeDevice"] == devices["Phone"]
+
+    def test_two_people_never_take_from_each_other(self, client: TestClient) -> None:
+        hers, his = sign_in(client, "nina", "Her phone"), sign_in(client, "marwa", "His phone")
+        assert self.claim(client, hers).json()["claimed"] is True
+        assert self.claim(client, his).json()["claimed"] is True
+        assert client.get(f"{V1}/playback", headers=hers).json()["state"]["activeDeviceName"] == "Her phone"
+        assert client.get(f"{V1}/playback", headers=his).json()["state"]["activeDeviceName"] == "His phone"
 
     def test_claiming_playback_makes_this_device_the_one(self, client: TestClient) -> None:
         phone, tablet = sign_in(client, device="Phone"), sign_in(client, device="Tablet")
-        devices = {d["name"]: d["id"] for d in client.get(f"{V1}/me/devices", headers=phone).json()["items"]}
-        assert client.post(f"{V1}/playback/claim", headers=phone).json()["state"]["activeDevice"] == devices["Phone"]
-        assert client.post(f"{V1}/playback/claim", headers=tablet).json()["state"]["activeDevice"] == devices["Tablet"]
+        devices = self.devices(client, phone)
+        assert self.claim(client, phone).json()["state"]["activeDevice"] == devices["Phone"]
+        assert self.claim(client, tablet).json()["state"]["activeDevice"] == devices["Tablet"]
 
     def test_claiming_needs_a_device_token(self, client: TestClient) -> None:
         assert client.post(f"{V1}/playback/claim", params=creds("marwa")).status_code == 400
@@ -401,17 +460,18 @@ class TestTheLiveChannel:
             ws.__exit__(None, None, None)
         assert event["type"] == "playback.changed", "her own device was told of her playback, never of his likes"
 
-    def test_the_device_that_is_taken_over_from_is_told(self, client: TestClient) -> None:
+    def test_the_device_that_is_taken_over_from_is_told_who_took_it(self, client: TestClient) -> None:
         phone, tablet = sign_in(client, device="Phone"), sign_in(client, device="Tablet")
-        ref = resolve(client, "marwa", song())[0]["id"]
-        first = client.put(f"{V1}/playback", headers=phone, json={"rev": 0, "ref": ref, "playing": True}).json()["state"]
+        assert client.post(f"{V1}/playback/claim", headers=phone).status_code == 200
+        devices = {d["name"]: d["id"] for d in client.get(f"{V1}/me/devices", headers=phone).json()["items"]}
         ws, socket = self.connect(client, phone)
         try:
-            client.put(f"{V1}/playback", headers=tablet, json={"rev": first["rev"], "ref": ref, "playing": True})
-            seen = {socket.receive_json()["type"], socket.receive_json()["type"]}
+            client.post(f"{V1}/playback/claim", headers=tablet)
+            seen = {event["type"]: event for event in (socket.receive_json(), socket.receive_json())}
         finally:
             ws.__exit__(None, None, None)
-        assert seen == {"playback.changed", "device.takeover"}
+        assert set(seen) == {"playback.changed", "device.takeover"}
+        assert seen["device.takeover"] == {"type": "device.takeover", "by": devices["Tablet"], "name": "Tablet"}
 
     def test_a_socket_that_does_not_sign_in_is_closed(self, client: TestClient) -> None:
         import pytest

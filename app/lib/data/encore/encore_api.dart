@@ -340,6 +340,20 @@ class EncoreApi {
         return _playbackState(body, readMap(body['state']) ?? const {});
       });
 
+  /// Asks to be the device that plays, for a listening the person started [startedAgo] ago (P2-09). Refused when another device's start is newer.
+  Future<Result<EncorePlaybackClaim>> claimPlayback(Duration startedAgo) =>
+      guard(() async {
+        final body = await _send('POST', '/playback/claim',
+            body: {'startedAgoMs': startedAgo.inMilliseconds},
+            receiveTimeout: const Duration(seconds: 8));
+        final state = readMap(body['state']);
+        if (state == null) {
+          throw const ServerFailure('The server gave no playback state.');
+        }
+        return EncorePlaybackClaim(_playbackState(body, state),
+            claimed: readBool(body['claimed']));
+      });
+
   /// Writes [state] only if its revision is still current. A conflict is an
   /// expected result, not a generic failure: it includes the newer state for
   /// the caller to keep instead of retrying an older snapshot.

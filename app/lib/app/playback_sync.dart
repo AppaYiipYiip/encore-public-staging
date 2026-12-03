@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
+
 import '../core/logger.dart';
 import '../core/result.dart';
 import '../data/db/app_database.dart';
@@ -65,7 +67,23 @@ class MemoryPlaybackRevisionStore implements PlaybackRevisionStore {
   }
 }
 
-/// Mirrors the small, shared playback snapshot of an Encore server.
+/// A holder of the one-device lease counts as playing only this long after its last word: three heartbeats (docs/17; every client applies it).
+const Duration holderFreshFor = Duration(seconds: 45);
+
+/// The most revision conflicts one write chases before it leaves the rest to the next heartbeat.
+const int _maxConflicts = 5;
+
+/// What another of this person's devices is playing right now.
+@immutable
+class PlayingElsewhere {
+  const PlayingElsewhere({required this.name, required this.state});
+
+  final String name;
+  final EncorePlaybackState state;
+}
+
+/// Mirrors the small, shared playback snapshot of an Encore server, and keeps
+/// one device at a time playing (P2-09).
 ///
 /// It is a layer beside the player, not part of it: it observes local actions,
 /// uses the live channel only to become quicker, and can be disabled when a
@@ -83,6 +101,7 @@ class PlaybackSync {
     Timer Function(Duration, void Function()) timer = Timer.new,
     bool Function() suspended = _notSuspended,
     int Function() nowMs = _systemNowMs,
+    int Function() steadyMs = _systemSteadyMs,
   })  : _player = player,
         _api = api,
         _liveEvents = liveEvents,
@@ -91,10 +110,13 @@ class PlaybackSync {
         _revisions = revisions,
         _timer = timer,
         _suspended = suspended,
-        _nowMs = nowMs;
+        _nowMs = nowMs,
+        _steadyMs = steadyMs;
 
   static bool _notSuspended() => false;
   static int _systemNowMs() => DateTime.now().millisecondsSinceEpoch;
+  static final Stopwatch _sinceStart = Stopwatch()..start();
+  static int _systemSteadyMs() => _sinceStart.elapsedMilliseconds;
 
   final PlaybackFacade _player;
   final EncoreApi? Function() _api;
@@ -105,6 +127,7 @@ class PlaybackSync {
   final Timer Function(Duration, void Function()) _timer;
   final bool Function() _suspended;
   final int Function() _nowMs;
+  final int Function() _steadyMs;
 
   /// The only regular network work: while audio is actually playing, one
   /// compact write every fifteen seconds. Paused phones hold no timer.
@@ -129,8 +152,32 @@ class PlaybackSync {
   /// What the last write handed to the server: one the server stored but whose
   /// answer was lost (Wi-Fi to mobile data) comes back looking like news.
   EncorePlaybackState? _sent;
+
+  // ---------------------------------------------------- one device at a time
+
+  /// What another device is playing now, for the screen. Null: nothing is.
+  final ValueNotifier<PlayingElsewhere?> elsewhere = ValueNotifier(null);
+  Timer? _elsewhereExpiry;
+
+  /// Whether this server has the one-device rules; null until it said.
+  bool? _claims;
+  EncoreApi? _claimsOf;
+
+  /// The device that holds the lease, as the server last said.
+  String? _holder;
+
+  /// When the person last started playback here, by both of this phone's clocks.
+  int? _startedAtMs;
+  int? _startedAtSteady;
+
+  /// A claim still to be made, or waiting for its answer. Nothing pauses this phone meanwhile: the answer decides.
+  bool _claimWanted = false;
+  bool _claimQueued = false;
   EncorePlaybackState? _pending;
   int? _pendingAtMs;
+
+  /// The steady clock beside [_pendingAtMs]; null for a marker from an earlier run.
+  int? _pendingAtSteady;
   bool _needsLocalAction = false;
   PlaybackSnapshot? _lastSnapshot;
   Duration _position = Duration.zero;
@@ -160,12 +207,22 @@ class PlaybackSync {
       ..add(_player.positionStream.listen((position) => _position = position))
       ..add(_player.queueStream.listen(_onQueue))
       ..add(_player.stateChanges.listen((change) {
-        if (change == PlaybackStateChange.seeked && !_applyingRemote) {
-          _requestWrite(localAction: true);
+        if (_applyingRemote) return;
+        switch (change) {
+          case PlaybackStateChange.seeked:
+            _requestWrite(localAction: true);
+          case PlaybackStateChange.startedByPerson:
+            _personStarted();
         }
       }));
     _followPlaying(_lastSnapshot!);
+    // Sound already, before this layer was up: the person pressed Play in the app's first seconds. It is theirs, not somebody else's.
+    if (_lastSnapshot!.isPlaying && !_suspended()) {
+      _noteStart();
+      _claimWanted = true;
+    }
     await onSessionChanged();
+    _queueClaim();
     await refresh();
   }
 
@@ -176,23 +233,33 @@ class PlaybackSync {
     await _liveSubscription?.cancel();
     _liveSubscription = null;
     if (_disposed || !_started) return;
+    if (!identical(_api(), _claimsOf)) _forgetLease();
     if (_api() == null) {
       _followPlaying(_player.snapshot);
       return;
     }
     _followPlaying(_player.snapshot);
-    // The first Encore session often arrives just after [start]. A refresh
-    // here makes that delayed cold start equivalent to one already signed in.
+    // The first Encore session often arrives just after [start]. A waiting
+    // claim and a refresh here make that delayed cold start equivalent to one
+    // already signed in.
+    _queueClaim();
     unawaited(refresh());
     final events = _liveEvents();
     if (events == null) return;
     _liveSubscription = events.listen((event) {
       if (event.type == 'hello') {
         // A reconnect is the boundary where a retained offline write must be
-        // compared before any remote state is allowed into the player.
+        // compared before any remote state is allowed into the player. A
+        // start made out of reach claims first, so the comparison knows who
+        // plays; and the server may have been updated while it was away.
+        _claims = null;
+        _queueClaim();
         unawaited(refresh());
       } else if (event.type == 'playback.changed') {
         _onPlaybackChanged(event);
+      } else if (event.type == 'device.takeover') {
+        // The state says who holds the lease and since when; the frame is only the nudge.
+        unawaited(_inTurn(() => _refreshNow(force: false)));
       }
     });
   }
@@ -204,6 +271,9 @@ class PlaybackSync {
   void onSuspensionChanged() {
     final suspended = _suspended();
     if (suspended) {
+      // In a Jam this layer neither claims nor yields: the Jam holds the lease.
+      _claimWanted = false;
+      _hideElsewhere();
       _wasSuspended = true;
       _settlingAfterJam = false;
       _followPlaying(_player.snapshot);
@@ -272,6 +342,7 @@ class PlaybackSync {
     try {
       final api = _api();
       if (api == null || _suspended()) return;
+      await _supportsClaim(api);
       final result = await api.playback();
       final remote = result.valueOrNull;
       if (remote == null) {
@@ -292,6 +363,23 @@ class PlaybackSync {
       return;
     }
     final remote = EncorePlaybackState.fromJson(state.cast<String, dynamic>());
+    // Another device has taken the lease while this one sounds: stop at once.
+    // Waiting for a turn could mean waiting out a write stuck on a bad link,
+    // with two devices playing all that time (N6: two seconds).
+    final me = _me;
+    if (me != null &&
+        remote.activeDevice != null &&
+        remote.activeDevice != me &&
+        remote.rev > _revision &&
+        !_claimWanted &&
+        !_settlingAfterJam &&
+        _player.snapshot.isPlaying) {
+      _noteHolder(remote, live: true);
+      // Heard and acted on: what is still on its way with an older revision is old news.
+      unawaited(_remember(remote.rev, persist: false));
+      unawaited(_yield());
+      return;
+    }
     // Judged in its turn: by then this phone's own write is answered, and its
     // own frame is old news.
     unawaited(_inTurn(() async {
@@ -303,7 +391,7 @@ class PlaybackSync {
       if (_pendingAtMs != null) {
         await _refreshNow(force: false);
       } else if (remote.rev > _revision) {
-        await _receiveRemote(remote, api);
+        await _receiveRemote(remote, api, live: true);
       }
     }));
   }
@@ -312,8 +400,34 @@ class PlaybackSync {
     EncorePlaybackState remote,
     EncoreApi api, {
     bool force = false,
+    bool live = false,
   }) async {
     if (_disposed || _suspended()) return;
+    final me = _me;
+    if (me != null && remote.rev >= _revision) {
+      _noteHolder(remote, live: live);
+      final holder = remote.activeDevice;
+      if (_player.snapshot.isPlaying && !_settlingAfterJam && !_claimWanted) {
+        if (holder == me) {
+          // The holder always wins: it only needs the new revision, and its
+          // own unsent words go out again. Its heartbeat never stops.
+          _confirmedQueueIds = List<String>.of(remote.queue);
+          await _remember(remote.rev);
+          _needsLocalAction = false;
+          // Words the server already holds (their answer was lost) need no second telling.
+          if (_isWhatWeSent(remote) && identical(_pending, _sent)) {
+            _clearPending();
+          }
+          if (_pending != null && !_writing) await _writePending();
+          return;
+        }
+        if (holder != null) {
+          await _remember(remote.rev, persist: false);
+          await _yield();
+          return;
+        }
+      }
+    }
     if (!_settlingAfterJam && remote.rev > _revision && _isWhatWeSent(remote)) {
       // The server holds what this phone said and the answer never arrived:
       // there is nothing to settle, only its revision to take.
@@ -334,7 +448,9 @@ class PlaybackSync {
       final local = _fromPlayer();
       // A marker with nothing on the player (the saved queue was unreadable, or emptied) has nothing to send: it must never empty the server's state.
       final haveLocal = local.ref != null || local.queue.isNotEmpty;
-      if (haveLocal && _localPendingIsNewer(remote)) {
+      // While another device is playing, nothing kept here overrides it, however the ages read.
+      final theirsNow = _leaseElsewhere && elsewhere.value != null;
+      if (haveLocal && !theirsNow && _localPendingIsNewer(remote)) {
         await _remember(remote.rev);
         _needsLocalAction = false;
         _pending = local;
@@ -391,9 +507,199 @@ class PlaybackSync {
     final localAt = _pendingAtMs;
     final serverTime = remote.serverTime;
     if (localAt == null || serverTime == null) return false;
-    final localAge = (_nowMs() - localAt).clamp(0, 1 << 53).toInt();
+    final localAge = _ageSince(localAt, _pendingAtSteady);
+    if (localAge == null) return false;
     final serverAge = (serverTime - remote.updatedAt).clamp(0, 1 << 53).toInt();
-    return localAge < serverAge;
+    return localAge.clamp(0, 1 << 53) < serverAge;
+  }
+
+  /// This device's id, only on a server with the one-device rules: without them nobody is ever paused for what a state says about a holder.
+  String? get _me => _claims == true ? _api()?.deviceId : null;
+
+  bool get _holdingHere => _holder != null && _holder == _me;
+
+  /// Another device holds the lease. A fact the server told, never a time window: on a real phone the paused snapshot of a forced pause can
+  /// arrive long after `pause()` returned, and it must still write nothing.
+  bool get _leaseElsewhere => _me != null && _holder != null && _holder != _me;
+
+  Future<bool?> _supportsClaim(EncoreApi api) async {
+    if (!identical(api, _claimsOf)) {
+      _claimsOf = api;
+      _claims = null;
+    }
+    if (_claims != null) return _claims;
+    final info = (await api.info()).valueOrNull;
+    if (info == null) return null;
+    return _claims = info.hasPlaybackClaim;
+  }
+
+  void _forgetLease() {
+    _claims = null;
+    _claimsOf = null;
+    _holder = null;
+    // A waiting claim stays: a renewed session is the same server, and the person's press still stands.
+    _hideElsewhere();
+  }
+
+  void _personStarted() {
+    if (_disposed || !_started || _suspended() || _api() == null) return;
+    _noteStart();
+    // The music is wanted here: the screen stops saying it is elsewhere.
+    _hideElsewhere();
+    _wantClaim();
+  }
+
+  void _noteStart() {
+    _startedAtMs = _nowMs();
+    _startedAtSteady = _steadyMs();
+  }
+
+  /// How long ago a moment was that this phone noted with both its clocks, or null when that cannot be told. The wall clock can be set back or
+  /// forward; the steady one cannot, but it stands still while the phone sleeps. The longer of the two is the careful answer: something that
+  /// looks older takes nothing from anybody. A wall clock now before the moment itself, with no steady one to help, tells nothing.
+  int? _ageSince(int wallMs, int? steadyMs) {
+    final wall = _nowMs() - wallMs;
+    if (steadyMs == null) return wall < 0 ? null : wall;
+    final steady = _steadyMs() - steadyMs;
+    return wall > steady ? wall : steady;
+  }
+
+  void _wantClaim() {
+    _claimWanted = true;
+    _queueClaim();
+  }
+
+  void _queueClaim() {
+    if (!_claimWanted || _claimQueued) return;
+    _claimQueued = true;
+    unawaited(_inTurn(() {
+      _claimQueued = false;
+      return _claimNow();
+    }));
+  }
+
+  /// Makes the waiting claim. Without a device id yet, a network or an answer it is kept and tried again at the next heartbeat or reconnect.
+  Future<void> _claimNow() async {
+    final api = _api();
+    if (!_claimWanted || api == null || _suspended()) return;
+    final supported = await _supportsClaim(api);
+    if (supported == null || api.deviceId == null) return;
+    if (!supported) {
+      _claimWanted = false;
+      return;
+    }
+    final startedAt = _startedAtMs;
+    // The server gives the lease to the newest start. A player that came back by itself says how long ago the person last wanted it.
+    final since =
+        startedAt == null ? null : _ageSince(startedAt, _startedAtSteady);
+    final age = since == null
+        ? const Duration(days: 365)
+        : Duration(milliseconds: since.clamp(0, 1 << 53));
+    final result = await api.claimPlayback(age);
+    if (_disposed || _suspended()) return;
+    final claim = result.valueOrNull;
+    if (claim == null) {
+      final why = result.failureOrNull;
+      // A definite no (this device is not signed in there, no such call): nothing to wait for. Out of reach or struggling: kept.
+      if (why is NotFoundFailure ||
+          why is AuthFailure ||
+          (why is ServerFailure && why.code == 'validation')) {
+        _claimWanted = false;
+      }
+      _logQuiet('claiming playback', why);
+      return;
+    }
+    await _remember(claim.state.rev);
+    if (_startedAtMs != startedAt) {
+      // Play was pressed again while the question was on its way.
+      _queueClaim();
+      return;
+    }
+    _claimWanted = false;
+    _confirmedQueueIds = List<String>.of(claim.state.queue);
+    _noteHolder(claim.state);
+    if (!claim.claimed) {
+      await _yield();
+      return;
+    }
+    _needsLocalAction = false;
+    _followPlaying(_player.snapshot);
+    _requestWrite(localAction: true);
+  }
+
+  /// Another device has the music: stop here. Nothing is written, now or when the paused snapshot arrives (see [_leaseElsewhere]).
+  Future<void> _yield() async {
+    _claimWanted = false;
+    _needsLocalAction = true;
+    _clearPending();
+    _heartbeat?.cancel();
+    _heartbeat = null;
+    try {
+      // Also when already paused: a pause the person's intent stands behind keeps a phone call's end from starting the music again.
+      await _player.pause();
+    } on Object catch (error) {
+      Log.warn('playback-sync', 'could not stop for the other device', error);
+    }
+  }
+
+  void _noteHolder(EncorePlaybackState remote, {bool live = false}) {
+    _holder = remote.activeDevice;
+    final left = _freshFor(remote, live: live);
+    if (!_leaseElsewhere || left == null) {
+      _hideElsewhere();
+      return;
+    }
+    _heartbeat?.cancel();
+    _heartbeat = null;
+    _elsewhereExpiry?.cancel();
+    _elsewhereExpiry = _timer(left, _hideElsewhere);
+    elsewhere.value = PlayingElsewhere(
+        name: remote.activeDeviceName ?? 'another device', state: remote);
+  }
+
+  /// How much longer the holder of [state] counts as playing, or null when it does not. A live frame was made just now.
+  Duration? _freshFor(EncorePlaybackState state, {bool live = false}) {
+    if (!state.playing) return null;
+    final now = state.serverTime;
+    if (now == null) return live ? holderFreshFor : null;
+    final word = state.updatedAt > state.activeSince
+        ? state.updatedAt
+        : state.activeSince;
+    final left =
+        holderFreshFor - Duration(milliseconds: (now - word).clamp(0, 1 << 53));
+    return left > Duration.zero ? left : null;
+  }
+
+  void _hideElsewhere() {
+    _elsewhereExpiry?.cancel();
+    _elsewhereExpiry = null;
+    if (!_disposed) elsewhere.value = null;
+  }
+
+  /// "Play here": what the other device is playing, at the place it has reached, on this one.
+  Future<void> playHere() async {
+    var ready = false;
+    await _inTurn(() async {
+      final api = _api();
+      if (api == null || _suspended()) return;
+      final remote = (await api.playback()).valueOrNull;
+      if (remote == null || remote.ref == null) return;
+      var at = remote.positionMs;
+      final now = remote.serverTime;
+      if (_freshFor(remote) != null && now != null) {
+        at += (now - remote.updatedAt).clamp(0, holderFreshFor.inMilliseconds);
+        final length =
+            (await _lookupTracks([remote.ref!]))[remote.ref]?.durationSec;
+        if (length != null && length > 0 && at > length * 1000 - 1000) {
+          at = (length * 1000 - 1000).clamp(0, 1 << 53);
+        }
+      }
+      ready = await _applyRemote(remote.atPosition(at), api,
+          allowWhilePlaying: true);
+      if (ready) await _remember(remote.rev);
+    });
+    // A person's start: the player says so, and that claims.
+    if (ready) await _player.play();
   }
 
   void _onSnapshot(PlaybackSnapshot snapshot) {
@@ -410,7 +716,21 @@ class PlaybackSync {
     if (_applyingRemote || previous == null) return;
     final trackChanged = previous.track?.id != snapshot.track?.id;
     final paused = previous.isPlaying && !snapshot.isPlaying;
-    if (trackChanged || paused) _requestWrite(localAction: true);
+    final started = !previous.isPlaying && snapshot.isPlaying;
+    // Sound without the lease (the player came back by itself after a phone call or a server away): ask for it, with the age of the
+    // person's last start.
+    if (started &&
+        !_holdingHere &&
+        !_claimWanted &&
+        !_suspended() &&
+        _api() != null) {
+      _wantClaim();
+    }
+    // Where another device holds the lease, a pause here is the one it forced, or nothing worth telling.
+    if (paused && _leaseElsewhere) return;
+    if (trackChanged || paused || (started && _holdingHere)) {
+      _requestWrite(localAction: true);
+    }
   }
 
   void _onQueue(QueueSnapshot queue) {
@@ -447,6 +767,7 @@ class PlaybackSync {
   void _followPlaying(PlaybackSnapshot snapshot) {
     if (!_suspended() &&
         !_settlingAfterJam &&
+        !(_leaseElsewhere && !_claimWanted) &&
         _api() != null &&
         snapshot.isPlaying &&
         snapshot.track != null) {
@@ -466,6 +787,7 @@ class PlaybackSync {
         !_player.snapshot.isPlaying) {
       return;
     }
+    _queueClaim();
     _requestWrite();
     _heartbeat = _timer(heartbeat, _heartbeatTick);
   }
@@ -478,6 +800,9 @@ class PlaybackSync {
         _api() == null) {
       return;
     }
+    // While another device is playing, this phone's own seeks and queue edits
+    // stay here; its Play is a claim, not a write.
+    if (_leaseElsewhere && elsewhere.value != null) return;
     // A newer device state arrived while this phone was already playing. It
     // must not be replaced by a periodic report of this older listening
     // session. A pause, seek, queue edit or track change is a fresh local
@@ -489,6 +814,7 @@ class PlaybackSync {
     if (state.ref == null && state.queue.isEmpty) return;
     _pending = state;
     _pendingAtMs = _nowMs();
+    _pendingAtSteady = _steadyMs();
     unawaited(_saveStored());
     _queueWrite();
   }
@@ -504,12 +830,9 @@ class PlaybackSync {
       context: snapshot.sourceId,
       shuffle: snapshot.shuffle,
       repeat: snapshot.repeat.name,
-      // This slice shares a resume bookmark, not the active-device lease.
-      // The current server treats `playing: true` as taking that lease; P2-09
-      // will do so explicitly with `/playback/claim` and handle the other
-      // device's takeover event. P2-08 must never trigger it as a side effect
-      // of its periodic position report.
-      playing: false,
+      // Only the holder of the one-device lease says it is playing; a write
+      // never takes the lease (P2-09).
+      playing: _holdingHere && snapshot.isPlaying,
       activeDevice: null,
       rev: _revision,
       updatedAt: 0,
@@ -518,8 +841,9 @@ class PlaybackSync {
 
   Future<void> _writePending() async {
     _writing = true;
+    var conflicts = 0;
     try {
-      while (!_disposed) {
+      while (!_disposed && conflicts <= _maxConflicts) {
         if (_suspended()) return;
         final pending = _pending;
         if (pending == null) return;
@@ -535,13 +859,21 @@ class PlaybackSync {
           _logQuiet('saving playback state', result.failureOrNull);
           return;
         }
-        _confirmedQueueIds = List<String>.of(write.state.queue);
         if (!write.conflicted) {
-          await _remember(write.state.rev);
-          _needsLocalAction = false;
+          // An answer older than what has been heard since (a takeover while this write waited) changes nothing.
+          if (write.state.rev >= _revision) {
+            _confirmedQueueIds = List<String>.of(write.state.queue);
+            if (_me != null && _holder != write.state.activeDevice) {
+              _noteHolder(write.state);
+            }
+            await _remember(write.state.rev);
+            _needsLocalAction = false;
+          }
           if (identical(_pending, pending)) _clearPending();
           continue;
         }
+        _confirmedQueueIds = List<String>.of(write.state.queue);
+        conflicts++;
         await _receiveRemote(write.state, api, force: true);
       }
     } finally {
@@ -734,6 +1066,7 @@ class PlaybackSync {
   void _clearPending() {
     _pending = null;
     _pendingAtMs = null;
+    _pendingAtSteady = null;
     unawaited(_saveStored());
   }
 
@@ -766,6 +1099,7 @@ class PlaybackSync {
 
   Future<void> dispose() async {
     _disposed = true;
+    _elsewhereExpiry?.cancel();
     _heartbeat?.cancel();
     await _liveSubscription?.cancel();
     for (final subscription in _subscriptions) {

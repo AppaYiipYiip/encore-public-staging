@@ -1,6 +1,6 @@
 """The live channel (docs/17 section 4): one websocket per running app; events make things faster, never correct.
 
-Events (server to app) are `library.changed {cursor}`, `playback.changed {state}`, `device.takeover {by}`, `keep.progress {groups, youtube, serverTime}` (to the one device that
+Events (server to app) are `library.changed {cursor}`, `playback.changed {state}`, `device.takeover {by, name}`, `keep.progress {groups, youtube, serverTime}` (to the one device that
 watches, `keep_watch.py`), `import.progress {importId, state, total, matched, unmatched, pending, kept}` (when a song is matched, when an import is stopped and when a song of it is stored: `imports/watch.py`, N-43).
 Writes happen in worker threads and the sockets live on the event loop, so [Hub.publish] is safe to call from any thread.
 """

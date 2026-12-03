@@ -25,6 +25,7 @@ import 'lyrics_screen.dart';
 import 'output_row.dart';
 import 'pending_likes.dart';
 import 'playback_facade.dart';
+import 'playing_elsewhere_bar.dart';
 import 'queue_sheet.dart';
 import 'scrubber.dart';
 import 'share_text.dart';
@@ -133,6 +134,8 @@ class NowPlayingScreen extends ConsumerWidget {
                       _Transport(snapshot: snapshot, facade: facade),
                       const SizedBox(height: Space.md),
                       _BottomRow(track: track),
+                      const PlayingElsewhereBar(
+                          padding: EdgeInsets.only(top: Space.sm)),
                       const SizedBox(height: Space.lg),
                       _LyricsPreview(track: track),
                       const SizedBox(height: Space.xl),
