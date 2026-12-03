@@ -57,6 +57,12 @@ class FakePlaybackFacade implements PlaybackFacade {
   Stream<PlaybackSnapshot> get snapshots => _controller.stream;
   @override
   Stream<Duration> get positionStream => _position.stream;
+  @override
+  Stream<PlaybackStateChange> get stateChanges => _stateChanges.stream;
+
+  final _stateChanges = StreamController<PlaybackStateChange>.broadcast();
+
+  void emitStateChange(PlaybackStateChange change) => _stateChanges.add(change);
 
   /// When on, the play calls below also keep [queue] up to date (and
   /// announce it), the way the real engine does; [advance] moves to the next
@@ -92,6 +98,52 @@ class FakePlaybackFacade implements PlaybackFacade {
       (_) => [for (final t in tracks) QueueItem.fromTrack(t, uid: ++_uid)],
       current: startIndex,
     );
+  }
+
+  @override
+  Future<void> restorePausedQueue(List<QueueItem> items,
+      {required int currentIndex,
+      required Duration position,
+      required bool shuffle,
+      required RepeatKind repeat,
+      String? context}) async {
+    calls.add('restorePaused(${items.length}, at=$currentIndex)');
+    emitQueue(QueueSnapshot(items: items, currentIndex: currentIndex));
+    final item = items.isEmpty
+        ? null
+        : items[currentIndex.clamp(0, items.length - 1).toInt()];
+    emit(PlaybackSnapshot(
+      track: item == null
+          ? null
+          : NowPlayingTrack(
+              id: item.id,
+              title: item.title,
+              artist: item.artist,
+              duration: item.duration,
+            ),
+      position: position,
+      queueIndex: items.isEmpty ? -1 : currentIndex,
+      queueLength: items.length,
+      shuffle: shuffle,
+      repeat: repeat,
+      sourceId: context,
+    ));
+  }
+
+  @override
+  Future<void> setPausedPosition(Duration position) async {
+    calls.add('setPausedPosition(${position.inMilliseconds})');
+    _snapshot = PlaybackSnapshot(
+      track: _snapshot.track,
+      isPlaying: _snapshot.isPlaying,
+      position: position,
+      queueIndex: _snapshot.queueIndex,
+      queueLength: _snapshot.queueLength,
+      shuffle: _snapshot.shuffle,
+      repeat: _snapshot.repeat,
+      sourceId: _snapshot.sourceId,
+    );
+    _controller.add(_snapshot);
   }
 
   @override
@@ -415,6 +467,10 @@ Future<({AppDatabase db, FakePlaybackFacade facade, int serverId})> pumpApp(
         credentialStoreProvider.overrideWithValue(InMemoryCredentialStore()),
         enginePlaybackFacadeProvider.overrideWithValue(facade),
         if (!jamAware) playbackFacadeProvider.overrideWithValue(facade),
+        // Playback-resume integration tests construct their own sync layer;
+        // ordinary widget tests use the fake facade and must not build a
+        // platform audio engine just because the app starts it in production.
+        playbackSyncProvider.overrideWith((ref) {}),
         // No session in UI tests: artwork falls back to gradients/mosaics.
         sessionProvider.overrideWith(
           (ref) => session == null ? Future.value(null) : session(ref),

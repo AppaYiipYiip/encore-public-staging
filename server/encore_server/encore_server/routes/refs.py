@@ -59,6 +59,26 @@ def prepare_refs(
     return _ok({"accepted": accepted})
 
 
+@router.post("/refs/lookup")
+def lookup_refs(
+    request: Request,
+    body: dict[str, Any] = Depends(json_body),
+    p: Principal = Depends(get_principal),
+) -> JSONResponse:
+    """Reads the known queue refs in one bounded batch.
+
+    Old ids answer as their merge survivor. Unknown ids deliberately have no
+    item: a queue can outlive a server's library row.
+    """
+    ids = body.get("ids")
+    if not isinstance(ids, list) or not 1 <= len(ids) <= 100 or not all(isinstance(item, str) for item in ids):
+        raise ApiError("validation", "Send between 1 and 100 song ids.")
+    with services(request).db.read() as conn:
+        canonical = refs.canonical_many(conn, ids)
+        survivors = dict.fromkeys(canonical[item] for item in ids)
+        return _ok({"items": [refs.get_ref(conn, ref_id) for ref_id in survivors if refs.ref_exists(conn, ref_id)]})
+
+
 #: How many songs one `POST refs/unavailable` may ask about (a page of results, an album, an artist's popular songs).
 MAX_UNAVAILABLE_ASKED = 100
 

@@ -178,6 +178,107 @@ class EncoreRef {
       durationMs == null ? null : (durationMs! / 1000).round();
 }
 
+/// The one playback snapshot a person shares between their devices (docs/17
+/// section 5). A revision belongs to the whole snapshot, rather than to a
+/// field, so a phone can never replace a newer queue or position by accident.
+@immutable
+class EncorePlaybackState {
+  const EncorePlaybackState({
+    required this.ref,
+    required this.positionMs,
+    required this.queue,
+    required this.index,
+    required this.context,
+    required this.shuffle,
+    required this.repeat,
+    required this.playing,
+    required this.rev,
+    required this.updatedAt,
+    this.activeDevice,
+    this.serverTime,
+  });
+
+  factory EncorePlaybackState.fromJson(Map<String, dynamic> json) {
+    final repeat = readString(json['repeat']);
+    return EncorePlaybackState(
+      ref: readString(json['ref']),
+      positionMs: (readInt(json['positionMs']) ?? 0).clamp(0, 1 << 53).toInt(),
+      queue: [
+        for (final value in (json['queue'] as List? ?? const []))
+          if (readString(value) case final id?) id,
+      ],
+      index: (readInt(json['index']) ?? 0).clamp(0, 1 << 31).toInt(),
+      context: readString(json['context']),
+      shuffle: readBool(json['shuffle']),
+      repeat: switch (repeat) {
+        'all' || 'one' || 'off' => repeat!,
+        _ => 'off',
+      },
+      playing: readBool(json['playing']),
+      activeDevice: readString(json['activeDevice']),
+      rev: (readInt(json['rev']) ?? 0).clamp(0, 1 << 53).toInt(),
+      updatedAt: (readInt(json['updatedAt']) ?? 0).clamp(0, 1 << 53).toInt(),
+      serverTime: readInt(json['serverTime']),
+    );
+  }
+
+  final String? ref;
+  final int positionMs;
+  final List<String> queue;
+  final int index;
+  final String? context;
+  final bool shuffle;
+  final String repeat;
+  final bool playing;
+  final String? activeDevice;
+  final int rev;
+  final int updatedAt;
+
+  /// The server clock carried by the response that supplied this state. It is
+  /// separate from [updatedAt] so clients can compare ages, not clock values.
+  final int? serverTime;
+
+  /// Exactly the fields `PUT /playback` accepts. Device identity comes from
+  /// the signed-in request header, never from this body.
+  Map<String, Object?> toWriteJson({bool includeQueue = true}) => {
+        'ref': ref,
+        'positionMs': positionMs,
+        if (includeQueue) 'queue': queue,
+        'index': index,
+        'context': context,
+        'shuffle': shuffle,
+        'repeat': repeat,
+        'playing': playing,
+        'rev': rev,
+      };
+
+  EncorePlaybackState withRevision(int value) => EncorePlaybackState(
+        ref: ref,
+        positionMs: positionMs,
+        queue: queue,
+        index: index,
+        context: context,
+        shuffle: shuffle,
+        repeat: repeat,
+        playing: playing,
+        activeDevice: activeDevice,
+        rev: value,
+        updatedAt: updatedAt,
+        serverTime: serverTime,
+      );
+}
+
+/// A successful write or a revision conflict. The conflict carries the
+/// server's current snapshot, as the API contract requires.
+@immutable
+class EncorePlaybackWrite {
+  const EncorePlaybackWrite.written(this.state) : conflicted = false;
+  const EncorePlaybackWrite.conflict(this.state) : conflicted = true;
+
+  final EncorePlaybackState state;
+  final bool conflicted;
+}
+
 @immutable
 class EncoreLike {
   const EncoreLike(

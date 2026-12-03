@@ -23,6 +23,7 @@ class FakeEncoreServer {
     _handlers['/encore/api/v1/keep/ask'] = _keepAsk;
     _handlers['/encore/api/v1/keep/retry'] = _keepRetry;
     _handlers['/encore/api/v1/refs/resolve'] = _resolve;
+    _handlers['/encore/api/v1/refs/lookup'] = _lookupRefs;
     _handlers['/encore/api/v1/refs/unavailable'] = _unavailable;
     _handlers['/encore/api/v1/refs/prepare'] = (r) {
       final ids = ((jsonDecode(r.body) as Map)['ids'] as List).cast<String>();
@@ -32,6 +33,7 @@ class FakeEncoreServer {
     _handlers['/encore/api/v1/library/changes'] = _changes;
     _handlers['/encore/api/v1/library/files'] = _files;
     _handlers['/encore/api/v1/plays'] = _plays;
+    _handlers['/encore/api/v1/playback'] = _playback;
     _handlers['/encore/api/v1/me/plays'] = _myPlays;
     _handlers['/encore/api/v1/migrate/navidrome'] = (r) {
       migrations++;
@@ -126,6 +128,23 @@ class FakeEncoreServer {
   final Map<String, List<Map<String, Object?>>> entries =
       {}; // playlist -> entries (all, with deleted)
   final List<Map<String, Object?>> plays = [];
+  final List<Map<String, Object?>> playbackWrites = [];
+  final List<List<String>> lookupAsked = [];
+  bool playbackHasServerTime = true;
+  bool hasRefsLookup = true;
+  Map<String, Object?> playbackState = {
+    'ref': null,
+    'positionMs': 0,
+    'queue': <String>[],
+    'index': 0,
+    'context': null,
+    'shuffle': false,
+    'repeat': 'off',
+    'playing': false,
+    'activeDevice': null,
+    'rev': 0,
+    'updatedAt': 0,
+  };
   final List<({int seq, String kind, String target})> _log = [];
   final List<({int seq, String ref})> _fileLog = [];
   int _seq = 0;
@@ -295,6 +314,60 @@ class FakeEncoreServer {
         for (final s in (body['songs'] as List).cast<Map<String, Object?>>())
           _unavailableOf('${s['title']}')
       ]
+    });
+  }
+
+  /// The shared playback row, with the same revision rule as the Python
+  /// server. Tests use it as another device without any real network.
+  FakeResponse _playback(RecordedRequest request) {
+    if (request.method == 'GET') return _playbackOk({'state': playbackState});
+    final body = jsonDecode(request.body) as Map;
+    final revision = body['rev'];
+    if (revision is! int || revision != playbackState['rev']) {
+      return _error(409, 'conflict', details: {
+        'state': playbackState,
+        if (playbackHasServerTime) 'serverTime': clockMs,
+      });
+    }
+    final queue =
+        body.containsKey('queue') ? body['queue'] : playbackState['queue'];
+    if (queue is! List || queue.any((id) => id is! String)) {
+      return _error(400, 'validation');
+    }
+    playbackWrites.add(body.cast<String, Object?>());
+    playbackState = {
+      'ref': body['ref'],
+      'positionMs': body['positionMs'] ?? 0,
+      'queue': queue,
+      'index': body['index'] ?? 0,
+      'context': body['context'],
+      'shuffle': body['shuffle'] == true,
+      'repeat': body['repeat'] ?? 'off',
+      'playing': body['playing'] == true,
+      'activeDevice': playbackState['activeDevice'],
+      'rev': (playbackState['rev'] as int) + 1,
+      'updatedAt': ++clockMs,
+    };
+    return _playbackOk({'state': playbackState});
+  }
+
+  FakeResponse _lookupRefs(RecordedRequest request) {
+    if (!hasRefsLookup) return _error(404, 'not_found');
+    final body = jsonDecode(request.body) as Map;
+    final ids = body['ids'];
+    if (ids is! List ||
+        ids.isEmpty ||
+        ids.length > 100 ||
+        ids.any((id) => id is! String)) {
+      return _error(400, 'validation');
+    }
+    final asked = ids.cast<String>();
+    lookupAsked.add(asked);
+    return _ok({
+      'items': [
+        for (final id in asked)
+          if (refs[id] case final ref?) ref
+      ],
     });
   }
 
@@ -1039,13 +1112,18 @@ class FakeEncoreServer {
     return FakeResponse.json(map, status: status);
   }
 
-  FakeResponse _error(int status, String code) => FakeResponse.json({
+  FakeResponse _playbackOk(Map<String, Object?> body) =>
+      playbackHasServerTime ? _ok(body) : FakeResponse.json(body);
+
+  FakeResponse _error(int status, String code,
+          {Map<String, Object?> details = const {}}) =>
+      FakeResponse.json({
         'error': {
           'code': code,
           'message': 'A sentence.',
           'retryable': false,
           'retryAfterMs': null,
-          'details': <String, Object?>{}
+          'details': details
         },
       }, status: status);
 }

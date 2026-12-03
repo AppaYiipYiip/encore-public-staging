@@ -802,6 +802,76 @@ void main() {
       expect(h.backend.state.playing, isTrue);
       await h.dispose();
     });
+
+    test('keeps an unknown remote ref through an offline restart', () async {
+      final store = MemoryPlaybackStateStore();
+      final h = await Harness.start(store: store);
+      const ref = 'sr_00000000000000000000000001';
+
+      await h.engine.restorePausedQueue(
+        const [
+          QueueItem(
+            uid: 99,
+            id: ref,
+            title: 'First light',
+            artist: 'The Comets',
+            remoteRef: true,
+          )
+        ],
+        currentIndex: 0,
+        position: const Duration(seconds: 74),
+        shuffle: false,
+        repeat: RepeatKind.off,
+      );
+      final h2 = await Harness.start(store: store, library: const {});
+
+      await h2.engine.restore();
+
+      expect(h2.currentId, ref);
+      expect(h2.engine.snapshot.position, const Duration(seconds: 74));
+      expect(h2.backend.setSourcesCount, 0,
+          reason: 'restoring offline only rebuilds the paused queue');
+      await h.dispose();
+      await h2.dispose();
+    });
+
+    test(
+        'a remote paused position moves a song this phone has loaded: the next Play starts there',
+        () async {
+      final h = await Harness.start();
+      await h.engine.playTracks(h.tracks);
+      await h.engine.pause();
+
+      await h.engine.setPausedPosition(const Duration(seconds: 90));
+
+      expect(h.engine.snapshot.position, const Duration(seconds: 90));
+      expect(h.engine.snapshot.isPlaying, isFalse);
+      await h.engine.play();
+      expect(h.backend.calls.lastWhere((c) => c.startsWith('setSources')),
+          contains('+90s'));
+      await h.dispose();
+    });
+
+    test('a remote paused-position update is not a person seek', () async {
+      final h = await Harness.start();
+      await h.engine.restorePausedQueue(
+        [QueueItem.fromTrack(h.tracks.first, uid: 1)],
+        currentIndex: 0,
+        position: const Duration(seconds: 10),
+        shuffle: false,
+        repeat: RepeatKind.off,
+      );
+      final changes = <PlaybackStateChange>[];
+      final subscription = h.engine.stateChanges.listen(changes.add);
+
+      await h.engine.setPausedPosition(const Duration(seconds: 75));
+
+      expect(h.engine.snapshot.position, const Duration(seconds: 75));
+      expect(changes, isEmpty,
+          reason: 'only a person\'s seek is eligible for a sync write');
+      await subscription.cancel();
+      await h.dispose();
+    });
   });
 
   group('late events from a window that was replaced (B15)', () {
@@ -1396,6 +1466,38 @@ void main() {
       expect(h2.backend.position, const Duration(seconds: 90));
       await h.dispose();
       await h2.dispose();
+    });
+  });
+
+  group('P2-08: a paused queue from another device', () {
+    test('shows the saved song without audio, then plays from its position',
+        () async {
+      final h = await Harness.start();
+      final item = QueueItem.fromTrack(h.tracks.first, uid: 99);
+
+      await h.engine.restorePausedQueue(
+        [item],
+        currentIndex: 0,
+        position: const Duration(seconds: 74),
+        shuffle: false,
+        repeat: RepeatKind.off,
+        context: 'playlist:evening',
+      );
+
+      expect(h.currentId, 't1');
+      expect(h.engine.snapshot.position, const Duration(seconds: 74));
+      expect(h.backend.setSourcesCount, 0,
+          reason: 'showing a remote resume must not resolve or download audio');
+      expect(h.resolver.resolveCount, 0);
+      expect(h.backend.state.playing, isFalse);
+
+      await h.engine.play();
+
+      expect(h.backend.setSourcesCount, 1);
+      expect(h.resolver.resolveCount, 1);
+      expect(h.backend.position, const Duration(seconds: 74));
+      expect(h.backend.state.playing, isTrue);
+      await h.dispose();
     });
   });
 

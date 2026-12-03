@@ -31,6 +31,7 @@ class QueueItem {
     this.directUri,
     this.imageUrl,
     this.videoId,
+    this.remoteRef = false,
   });
 
   /// A whole song streamed from the catalogue that is not in the library yet (D-64: there is no 30-second clip).
@@ -110,6 +111,11 @@ class QueueItem {
   /// The YouTube video this streamed song is, when the app knows it (an imported playlist's songs): the public address a Share can carry.
   /// Never a server or signed stream address.
   final String? videoId;
+
+  /// An entry learned from another Encore device before this phone has its own
+  /// library row for it. It still plays by its song ref; retaining this marker
+  /// lets a later offline restart keep the queue rather than dropping it.
+  final bool remoteRef;
 
   bool get isLibraryTrack => directUri == null;
 
@@ -233,6 +239,25 @@ class QueueModel {
         ..addAll(List.generate(_items.length, (i) => i));
       _cursor = start;
     }
+  }
+
+  /// Replaces the queue in the order the person will hear it. Playback sync
+  /// receives this shape from the server: it does not carry the private,
+  /// pre-shuffle arrangement, only the current play order and cursor.
+  void replacePlayOrder(
+    List<QueueItem> items, {
+    required int currentIndex,
+    required bool shuffle,
+  }) {
+    _items
+      ..clear()
+      ..addAll(items);
+    _order
+      ..clear()
+      ..addAll(List.generate(_items.length, (i) => i));
+    _cursor =
+        _items.isEmpty ? -1 : currentIndex.clamp(0, _items.length - 1).toInt();
+    _shuffle = shuffle;
   }
 
   /// Finished current track: returns `true` when there is something to play
@@ -422,7 +447,15 @@ class QueueModel {
         'named': {
           for (final i in _items)
             if (i.directUri != null && i.artist != null)
-              i.id: {'artist': i.artist, 'title': i.title, 'album': i.album},
+              i.id: {'artist': i.artist, 'title': i.title, 'album': i.album}
+            else if (i.remoteRef)
+              i.id: {
+                'remote': true,
+                'title': i.title,
+                'artist': i.artist,
+                'album': i.album,
+                'durationSec': i.durationSec,
+              },
         },
       };
 
@@ -432,6 +465,7 @@ class QueueModel {
     final ids = ((json['ids'] as List?) ?? const []).cast<String>();
     final order = ((json['order'] as List?) ?? const []).cast<int>();
     final cursor = (json['cursor'] as int?) ?? 0;
+    final named = json['named'];
     _shuffle = (json['shuffle'] as bool?) ?? false;
     _repeat = QueueRepeat.values.asNameMap()[json['repeat']] ?? QueueRepeat.off;
 
@@ -440,7 +474,26 @@ class QueueModel {
     final items = <QueueItem>[];
     for (var i = 0; i < ids.length; i++) {
       final track = tracksById[ids[i]];
-      if (track == null) continue;
+      if (track == null) {
+        final saved = named is Map ? named[ids[i]] : null;
+        if (saved is! Map || saved['remote'] != true) continue;
+        final title = saved['title'];
+        if (title is! String || title.isEmpty) continue;
+        survivors[i] = items.length;
+        final artist = saved['artist'];
+        final album = saved['album'];
+        final durationSec = saved['durationSec'];
+        items.add(QueueItem(
+          uid: newUid(),
+          id: ids[i],
+          title: title,
+          artist: artist is String ? artist : null,
+          album: album is String ? album : null,
+          durationSec: durationSec is int ? durationSec : null,
+          remoteRef: true,
+        ));
+        continue;
+      }
       survivors[i] = items.length;
       items.add(itemFor(track));
     }
