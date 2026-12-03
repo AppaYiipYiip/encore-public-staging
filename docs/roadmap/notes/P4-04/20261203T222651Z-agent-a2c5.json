@@ -1,0 +1,9 @@
+{
+ "id": "20261203T222651Z-agent-a2c5",
+ "item": "P4-04",
+ "role": "agent",
+ "by": "lead (Claude Sonnet 5.5, 3 Dec)",
+ "at": "2026-12-03T22:26:51Z",
+ "type": "note",
+ "body": "Owner, 3 Dec 2026, for LATER (full words on P3-11): somebody who ALREADY runs slskd (Soulseek) must be able to connect it, the way Sonarr/Radarr connect to a download client. docs/35 names it: add-on lossless, state \"yours\" (address + API key). Not designed in detail: Encore also has to reach slskd's download folder, and it must not disturb the person's own searches, Lidarr or Soularr setup."
+}

@@ -10,6 +10,7 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
 
 from .. import (
+    jam_store,
     library,
 )
 from ..accounts import LoginGuard
@@ -33,6 +34,7 @@ from .common import (
     peer_class_of,
     services,
 )
+from .jam import place_of, tell
 
 log = logging.getLogger("encore_server.api")
 
@@ -90,13 +92,17 @@ def _sign_in(request: Request, body: dict[str, Any], *, status: int = 200) -> JS
 @router.post("/auth/logout")
 def logout(request: Request, p: Principal = Depends(get_principal)) -> JSONResponse:
     if p.device_id is not None:
+        told = jam_store.Told()
         with services(request).db.tx() as conn:
             # The device id may come from a header sent with the music server's login: it only counts when it is this person's own device.
-            conn.execute(
+            done = conn.execute(
                 "UPDATE device SET revoked_at = ? WHERE id = ? AND person = ? AND revoked_at IS NULL",
                 (now_ms(), p.device_id, p.person_id),
             )
+            if done.rowcount:
+                told = jam_store.reconcile_person(conn, place_of(request), p.person_id)
         services(request).hub.end(p.person_id, device=p.device_id)
+        tell(services(request).hub, told)
     return _ok()
 
 
@@ -143,10 +149,14 @@ def devices(request: Request, p: Principal = Depends(get_principal)) -> JSONResp
 
 @router.delete("/me/devices/{device_id}")
 def revoke_device(device_id: str, request: Request, p: Principal = Depends(get_principal)) -> JSONResponse:
+    told = jam_store.Told()
     with services(request).db.tx() as conn:
-        conn.execute(
+        done = conn.execute(
             "UPDATE device SET revoked_at = ? WHERE id = ? AND person = ? AND revoked_at IS NULL",
             (now_ms(), device_id, p.person_id),
         )
+        if done.rowcount:
+            told = jam_store.reconcile_person(conn, place_of(request), p.person_id)
     services(request).hub.end(p.person_id, device=device_id)  # its live connection closes too (AUDIT B5)
+    tell(services(request).hub, told)
     return _ok()

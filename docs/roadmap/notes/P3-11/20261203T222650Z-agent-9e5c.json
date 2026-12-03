@@ -1,0 +1,9 @@
+{
+ "id": "20261203T222650Z-agent-9e5c",
+ "item": "P3-11",
+ "role": "agent",
+ "by": "lead (Claude Sonnet 5.5, 3 Dec)",
+ "at": "2026-12-03T22:26:50Z",
+ "type": "note",
+ "body": "Owner, 3 Dec 2026, to note and think about LATER (not now): \"if someone already had navidrom setup in their server and wanted to use encore as a player, or what if someone already had slsks how are they gonna connect them ? same api thingy we did with radarr and sonarr or idk . this is a usecase to consider and might change things around.\" Where it stands: on paper this is the \"Yours\" state of an add-on (docs/35: an address and a key, health-checked, never changed beyond what it says), this item for a music server, P4-04 for slskd; neither \"Yours\" is built. To settle when it is picked up: Encore needs the FILES as well as the programming interface (this item: read the music folders, write only its own Encore/ folder); \"Encore as a player\" still means Encore's server runs beside theirs (clients talk only to it, ADR-R38); accounts and scrobbles of a music server already in use (the two notes above)."
+}

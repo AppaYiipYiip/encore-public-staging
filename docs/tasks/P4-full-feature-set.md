@@ -112,7 +112,7 @@ A browser, a television and an iPhone come later and must need nothing new from 
 **Commands.** `play`, `pause`, `seek {entry, posMs}`, `next {entry}`, `previous {entry}`, `jump {entry}`, `add {ref, at: end|next|now}`, `remove {entry}`, `move {entry, after: <entry> | null}`, `setRepeat {mode}`, `ended {entry}`, `cannot {entry}`; host only: `output`, `setVolume {level}`, `kick {person}`, `newCode`, `closed {closed}`.
 
 * **A late press never wins.** `transportRev` is the revision of the last change of what plays or where. `play`, `pause`, `seek`, `next`, `previous` and `jump` change nothing when `baseRev < transportRev` (the answer is the snapshot). Queue changes name entries and a place after an entry, never an index, so they apply whatever arrived first; one that names an entry that is gone changes nothing.
-* **Repeats are harmless.** `(jm, device, operationId)` with a hash of the command and the revision it produced is stored in the same transaction, for the life of the Jam: the same body again answers the current snapshot; another body is refused.
+* **Repeats are harmless.** `(jm, device, operationId)` with a hash of the command and the revision it produced is stored in the same transaction (the newest 5,000 of a Jam are kept): the same body again answers the current snapshot; another body is refused.
 * `add` takes a ref of this server; a catalogue song is turned into one first (`POST refs/resolve`, as playing does).
 * `ended {entry}` moves the queue once, however many devices say it, and **not on stale news**: when `baseRev < transportRev` it changes nothing unless the server's own position is within 2 s of the song's end (a speaker that finished just as somebody sought back must not skip the song). `cannot {entry}` is a device saying it has no audio for the current entry; when every device that makes sound has said it, the Jam skips it.
 
@@ -128,7 +128,8 @@ A browser, a television and an iPhone come later and must need nothing new from 
 
 **Life.** Stored in the database; survives a restart. A Jam ends when the host leaves, or after six hours in which no command arrived **and** it was not playing on a connected device. A revoked, locked or removed device or person leaves at once. The code dies with the Jam.
 
-**With the rest of playback.** While attached, a device does not write the person's resume bookmark (`P2-08`) and nothing restores one over it; for "one device at a time" (`P2-09`) a device making sound in a Jam holds the person's lease.
+**With the rest of playback.** While attached, a device does not write the person's resume bookmark (`P2-08`) and nothing restores one over it; for "one device at a time" (`P2-09`) a device that is a speaker of a Jam (attached, `plays`, `ready` and in the output, the Jam playing or
+paused) holds the person's lease.
 
 **"Ready for any client" read against this:** the channel signs in with its first message; every action is an HTTP call whose result arrives as `jam.state`; no rule reads a device's kind, only what it says it can; the clock is measured on the channel; which audio formats a browser can play is verified in `P6-02`, not assumed.
 
@@ -160,6 +161,36 @@ the app stay as they are until slice 4.
   review of 3 Dec 2026).
 * Refusals are stable codes; the route words them, and **must answer unknown, ended, closed, full and removed with one same sentence**
   when somebody tries a code.
+
+### P4-02 · Slice 2a and 2b: storage, routes and the live channel (3 Dec 2026; the lead's design with the advisor, before the code)
+
+Two pull requests. **2a** stores Jams and adds the HTTP calls; **2b** adds the live channel (`jam.state` to attached devices, `jam.ended`
+before a removed person stops receiving, `jam.clock`, the 4401 on an expired browser session, idle expiry). The `jam` feature is listed in
+`info` only at the end of 2b: no client may start using half a Jam (today's app looks for the old hub and ignores these routes).
+
+**2a:**
+* **Device token only**, enforced by the route (not the music server's login with a device header, which proves nothing about the device);
+  every change re-checks, inside its own transaction, that the device is not revoked and the person not locked.
+* **Storage (migration 0029):** `jam` (id, the rules' state as JSON, the keyed hash of the join code or nothing, made, last command, ended),
+  `jam_member` (jam, person; **a person is in one Jam at most**) kept in step with the state on every write, `jam_operation` (jam, device,
+  operationId, hash of the command, resulting revision): a repeat of the same body answers the current snapshot, another body under the
+  same id is refused.
+* **The server describes the songs** from its own rows; a client sends refs only. People and devices are named with this server's id; any
+  other server id is refused (federation is off, D-69).
+* **Join codes:** 10 characters of the setup alphabet, shown `XXXXX-XXXXX`, stored only as an HMAC under the server's own stored secret
+  (it survives a restart, as Jams do); tries limited per device, per address and for the whole server, in memory only (no address is ever
+  stored, P3-34). **Unknown, ended, closed, full and removed answer with one same sentence and status.**
+* **The one-device lease (P2-09):** a device that becomes a speaker of a Jam (attached, `plays`, `ready` and in the output, the Jam playing
+  or paused) claims it, in the same transaction, whichever path made it one (a press, a join, somebody else's device leaving the one room, a
+  sign-out); one function writes a Jam and does it. The previous holder is told after the commit. A claim by another device of a person
+  whose Jam device plays turns that device's `plays` off. Tests: A plays
+  alone, B joins as a speaker, A is told; A presses Play alone, B's speaker stops.
+* **Bounded, whoever asks:** at most 8 devices of one person in a Jam; 240 changes a minute from one device; an ended Jam is deleted with its
+  members, its remembered commands and its code; a sign-out looks only at that person's Jam.
+* **Reading writes nothing** (`GET jams/current`), unless somebody in the Jam may not be in it any more.
+* **For 2b (the review):** only a command that changed the Jam counts against the six idle hours; a press that changes nothing must not.
+* **Whoever is signed out leaves at once:** a revoked device, a locked or removed person, a new password. The same check runs inside every
+  Jam change, so a revocation made by a command-line tool in another process is caught at the next call.
 
 ## P4-03 — Friend activity — Size M
 * **Order.** Needs: none.

@@ -286,6 +286,7 @@ def invariants(before: dict[str, Any], state: dict[str, Any]) -> None:
     assert len(devices) == len(set(devices))
     for m in state["members"]:
         assert m["devices"], "a person without a device has left"
+        assert len(m["devices"]) <= jam.MAX_DEVICES
         assert sum(d["plays"] for d in m["devices"]) <= 1, "one sounding device per person"
     if state["output"]["mode"] == "one" and not state["ended"]:
         assert jam.sounding(state), "a chosen speaker can sound"

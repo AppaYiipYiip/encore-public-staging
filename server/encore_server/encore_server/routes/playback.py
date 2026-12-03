@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
 
 from .. import (
+    jam_store,
     playback,
 )
 from ..auth import (
@@ -16,6 +17,7 @@ from ..auth import (
 )
 from ..errors import ApiError
 from .common import API_PREFIX, _ok, get_principal, json_body, optional_body, services
+from .jam import place_of, tell
 
 log = logging.getLogger("encore_server.api")
 
@@ -50,11 +52,15 @@ def claim_playback(
     if p.device_id is None:
         raise ApiError("validation", "Only a signed-in device can take over playback.")
     svc = services(request)
+    told = jam_store.Told()
     with svc.db.tx() as conn:
         state, previous, claimed = playback.claim(conn, p.person_id, p.device_id, body.get("startedAgoMs", 0))
+        if claimed:  # playing alone here: the person's other device stops being a speaker of a Jam (P4-02)
+            told = jam_store.claimed_alone(conn, place_of(request), p.person_id, p.device_id)
     if claimed:
         svc.hub.publish(p.person_id, {"type": "playback.changed", "state": state}, except_device=p.device_id)
     if previous is not None:
         taken = {"type": "device.takeover", "by": p.device_id, "name": state["activeDeviceName"]}
         svc.hub.publish(p.person_id, taken, only_device=previous)
+    tell(svc.hub, told)
     return _ok({"state": state, "claimed": claimed})

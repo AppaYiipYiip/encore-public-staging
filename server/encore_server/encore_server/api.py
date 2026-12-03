@@ -24,6 +24,7 @@ from . import (
     __version__,
     deezer,
     gateway,
+    jam_store,
     keyrepair,
     netaddr,
     refs,
@@ -72,6 +73,7 @@ from .routes import admin_site as admin_site_routes
 from .routes import catalogue as catalogue_routes
 from .routes import imports as imports_routes
 from .routes import info as info_routes
+from .routes import jam as jam_routes
 from .routes import keep as keep_routes
 from .routes import library as library_routes
 from .routes import live as live_routes
@@ -273,6 +275,9 @@ def create_app(
         # Locked, removed or given a new password: the live connections of the person close and the music server's remembered yes is forgotten.
         hub.end(person_id)
         forget_credentials(the_verifier, user)
+        with database.tx() as conn:  # a locked or removed person, or a new password: out of their Jam at once
+            told = jam_store.reconcile_person(conn, jam_store.Place(identity.server_id, stream_key), person_id)
+        jam_routes.tell(hub, told)
 
     music_admin = navidrome_admin or NavidromeAdmin(
         settings.navidrome_url, settings.navidrome_admin_user, settings.navidrome_admin_password
@@ -417,6 +422,7 @@ def create_app(
         playlists_routes,
         imports_routes,
         playback_routes,
+        jam_routes,
         catalogue_routes,
         admin_site_routes,
         admin_addons_routes,
