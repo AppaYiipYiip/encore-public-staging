@@ -192,6 +192,22 @@ before a removed person stops receiving, `jam.clock`, the 4401 on an expired bro
 * **Whoever is signed out leaves at once:** a revoked device, a locked or removed person, a new password. The same check runs inside every
   Jam change, so a revocation made by a command-line tool in another process is caught at the next call.
 
+**2b (the lead's design, before the code):**
+* **One writer tells.** `_save` records in `Told` the new snapshot for every attached device of this server, and the ending; `tell` sends
+  them after the commit, so a press, a correction, playing alone and a sign-out all reach the others by the same line. Frames carry
+  `jam.snapshot` only, to each device by name (never "all of a person's devices").
+* **`jam.ended {id, why}`**: `host_left` or `idle` to every device that was attached, `removed` to the devices of a person who is out while
+  the Jam goes on; never to the device that asked (its answer says it). A sign-out, revocation, lock or new password closes the channel
+  first (4401), which is that device's notice: it is sent nothing more.
+* **After `hello`** an attached device is sent `jam.state`. The channel is registered before the Jam is read, so no change falls between.
+* **`jam.clock`** is answered with the server's time, at most 60 a minute per connection, messages over 200 characters ignored. Each one
+  re-reads the device: signed out, revoked, locked or a browser session past its limit closes the channel (4401), and the device leaves the
+  Jam. A clock message does not count as the browser being used.
+* **Six idle hours.** `command_at` is the last time the Jam was used: a command that changed it, or a look, at most once an hour, that found
+  it playing on a connected speaker. A watch looks every minute and ends a Jam unused for six hours (`idle`).
+* **Pace:** 240 changes a minute for a **person** (not per device: every change is now sent to everybody).
+* Then `info` lists `jam`.
+
 ## P4-03 — Friend activity — Size M
 * **Order.** Needs: none.
 * **Why.** US-62.
