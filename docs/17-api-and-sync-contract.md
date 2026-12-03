@@ -62,7 +62,7 @@ Each has one plain message, owned by the server (`server/encore_server/encore_se
 | downloads | `POST refs/{sr}/keep` (a tap on one song asks for it to be kept first in line) · `POST keep/ask` (a Download of playlists, releases or the liked songs asks for the songs the server does not have yet: first in line behind a tap, P2-22, B-62) · `POST keep/progress` (how far the server is with many pinned playlists, releases and the liked songs in one answer, P2-22 part 1, see "Keep progress" below) · `PUT keep/watch` (which pinned downloads this device watches; answers like `keep/progress`, then the server pushes the live event `keep.progress`, P2-22 part 1b) · `POST keep/retry` (ask again for one download's failed songs: the Retry button, P2-22 part 4) | `POST downloads/prepare` (server-side transcode before the phone downloads) · `GET downloads/manifest?since=` (P2-13) |
 | recs | — | `GET recs/home` · `GET recs/radio?seed=` · `POST recs/feedback` (P4-01) |
 | social | — | `GET friends` · `POST friends/code` · `POST friends/accept` · `DELETE friends/{id}` · `GET activity` · `PUT me/sharing` (P4-03) |
-| jam | `POST jams` · `POST jams/join` (code) · `GET jams/current` · `POST jams/{jm}/commands` · `POST`/`PUT`/`DELETE jams/{jm}/me` (P4-02 slice 2a: the contract is in `tasks/P4-full-feature-set.md`; **device token only**; not advertised: no `jam` in `info` `features` until the live channel exists) | the live events `jam.state`/`jam.ended`, the clock message `jam.clock` and the feature `jam` (P4-02 slice 2b) |
+| jam | `POST jams` · `POST jams/join` (code) · `GET jams/current` · `POST jams/{jm}/commands` · `POST`/`PUT`/`DELETE jams/{jm}/me` (P4-02, feature `jam`: the contract is in `tasks/P4-full-feature-set.md`; **device token only**) · live: `jam.state`, `jam.ended`, `jam.clock` (section 4) | the app's own Jam screens on it (P4-02 slice 4); friends on other servers (P4-09, P4-10) |
 | people (owner) | `GET people` · `PATCH people/{id}` (lock, role) · `DELETE people/{id}` · `POST people/{id}/reset` · `POST invites` · `GET invites` · `DELETE invites/{id}` · `GET invites/check` | storage per person (counts) |
 | notifications (the bell) | `GET notifications` · `POST notifications/read` (and the live event `notification.new`) | — |
 | migration | `POST migrate/navidrome` (a phone's likes and playlists from the old music-server mode) | — |
@@ -119,8 +119,12 @@ A real response is a fixture: `app/test/fixtures/server/library-changes-with-pur
 * Events (server → app): `library.changed {cursor}`, `playback.changed {state, rev}`, `device.takeover {by, name}`, `device.command
   {command, rev}`, `device.state {dv, state}`, `import.progress {importId, state, total, matched, unmatched, pending, kept}` (flat, as the server sends it; pinned by `server/encore_server/tests/test_imports.py`; sent when a song of an import has been matched, when an import is stopped **and, from N-43, when a song of it is stored** (the keeper's, or the Host's library scan finding a file for it: `imports/watch.py` recounts the imports that can still change for the people who are listening, only when the feed of file changes or the keep queue moved, and tells only numbers the phone was not told; a server that does this lists `import-kept` in `features[]`. A server WITHOUT that word moves `kept` silently after the matching, so an app that shows it still reads `GET imports` again every few seconds while an import is saving: the app drops that asking only when the word is listed), `keep.progress {groups, youtube, serverTime}` (to the device that watches, `keep/watch`), `jam.state {…}`, `friend.request {…}`,
   `activity {…}`, `server.notice {code, message}`.
-* Messages from the app on the socket are only `device.state` reports and Jam clock pings; everything else goes through HTTP (one
-  write path, idempotent, easy to retry).
+* **A Jam (feature `jam`, built).** To the devices attached to it: `jam.state {state}` (the whole Jam, after every change and once after
+  `hello`) and `jam.ended {id, why}` (`host_left`, `removed`, `idle`). A state is ordered by its `rev`; a client ignores an older one and any of
+  another Jam. After `resync` it asks `GET jams/current`. A device that is signed out is closed (4401) and sent nothing more of the Jam.
+* Messages from the app on the socket: `jam.clock {t0}`, answered `jam.clock {t0, serverMs}` (and `device.state` reports, planned with
+  `device.command`). **Every message counts against 60 a minute for one connection; past it the server closes with 4429.** A message over 200
+  characters is ignored and no frame over 16 KB is read. Everything else goes through HTTP (one write path, idempotent, easy to retry).
 
 ## 5. Sync and conflicts (offline edits on several devices)
 

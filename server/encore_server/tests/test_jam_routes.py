@@ -213,10 +213,6 @@ def test_join_tries_are_limited(client: TestClient) -> None:
     assert answers[:10] == [404] * 10 and answers[10] == 429
 
 
-def test_the_server_does_not_say_it_has_a_jam_yet(client: TestClient) -> None:
-    assert "jam" not in client.get(f"{V1}/info").json()["features"]
-
-
 def test_a_device_that_sounds_in_a_jam_takes_the_lease_and_playing_alone_takes_it_back(client: TestClient) -> None:
     """P2-09 and P4-02: the same person is never heard from two devices."""
     phone, tablet = sign_in(client, device="Phone"), sign_in(client, device="Tablet")
@@ -348,13 +344,14 @@ def test_only_the_newest_commands_of_a_jam_are_remembered(client: TestClient, mo
     assert kept == ["op-00000005", "op-00000006", "op-00000007"]
 
 
-def test_a_device_changes_a_jam_only_so_fast(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(jam_routes, "CHANGES_PER_DEVICE", 3)
-    phone = sign_in(client, device="Phone")
+def test_a_person_changes_a_jam_only_so_fast(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(jam_routes, "CHANGES_PER_PERSON", 3)
+    phone, tablet = sign_in(client, device="Phone"), sign_in(client, device="Tablet")
     jm = start(client, phone)["jam"]["id"]  # starting one counts too: it can name 500 songs
     answers = [press(client, phone, jm, 1, "pause", key=f"op-0000000{n}").status_code for n in range(1, 4)]
     assert answers == [200, 200, 429]
     assert client.put(f"{V1}/jams/{jm}/me", headers=phone, json={"plays": False}).status_code == 429
+    assert client.post(f"{V1}/jams/{jm}/me", headers=tablet, json=REMOTE).status_code == 429, "however many devices"
     assert client.post(f"{V1}/jams", headers=phone, json=SPEAKER).status_code == 429
 
 

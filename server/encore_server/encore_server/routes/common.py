@@ -22,12 +22,13 @@ from .. import (
 from ..accounts import Accounts, Attempt, Limiter, LoginGuard
 from ..artist_finder import ArtistFinder
 from ..auth import (
+    DEVICE_STATE,
     Principal,
     Verifier,
     bearer_token,
     hash_token,
+    signed_out,
     subsonic_credentials,
-    web_session_over,
 )
 from ..catalogue import Catalogue
 from ..config import Settings
@@ -56,7 +57,7 @@ log = logging.getLogger("encore_server.api")
 
 API_PREFIX = "/encore/api/v1"
 
-FEATURES = ["library", "playback", "playback-claim", "live", "refs", "unavailable-ids", "ref-gone", "my-plays"]
+FEATURES = ["library", "playback", "playback-claim", "live", "refs", "unavailable-ids", "ref-gone", "my-plays", "jam"]
 #: What a server that keeps songs adds: `keep` (the song-by-song calls and `keep/progress`, `keep/watch`, `keep/retry`), `keep-ask` (`POST keep/ask`, a
 #: whole download asked for at once) and `import-kept` (`import.progress` is pushed when a song of an import is STORED too, not only when one is matched: a phone that finds
 #: the word may stop asking `GET imports` every few seconds, N-43). An app that finds a feature missing does without it; it never tries a route to find out (docs/17 "Versions").
@@ -124,14 +125,14 @@ def get_principal(request: Request) -> Principal:
     if token is not None:
         with svc.db.read() as conn:
             row = conn.execute(
-                "SELECT d.id AS device, d.kind AS kind, d.created_at AS created, d.last_seen AS seen, p.id AS person, p.navidrome_user AS user,"
-                " p.role AS role, p.locked AS locked"
-                " FROM device d JOIN person p ON p.id = d.person WHERE d.token_hash = ? AND d.revoked_at IS NULL",
+                f"SELECT d.id AS device, p.id AS person, p.navidrome_user AS user, p.role AS role, {DEVICE_STATE}"  # noqa: S608 - a constant
+                " FROM device d JOIN person p ON p.id = d.person WHERE d.token_hash = ?",
                 (hash_token(token),),
             ).fetchone()
-        if row is None or row["locked"]:
+        why = signed_out(row, now_ms())
+        if why == "revoked":
             raise ApiError("unauthorized", "This device is not signed in any more. Sign in again.")
-        if row["kind"] == "web" and web_session_over(row["created"], row["seen"], now_ms()):
+        if why == "expired":
             raise ApiError("unauthorized", "This browser was signed out after a while. Sign in again.")
         _note_device_seen(svc, row["device"], row["seen"], request)
         return Principal(row["person"], row["user"], row["role"], row["device"])

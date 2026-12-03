@@ -22,6 +22,7 @@ from ..auth import (
 )
 from ..errors import ApiError
 from ..ids import now_ms
+from ..jam_live import tell
 from ..migration import SubsonicUser, migrate_from_navidrome
 from ..notifications import DEFAULT_PAGE, MAX_PAGE
 from .common import (
@@ -38,7 +39,7 @@ from .common import (
     require_owner,
     services,
 )
-from .jam import place_of, tell
+from .jam import place_of
 from .session import _sign_in, me
 
 log = logging.getLogger("encore_server.api")

@@ -13,6 +13,7 @@ from .api import create_app
 from .config import Settings
 from .db import MigrationFailed
 from .request_id import RequestIdFilter
+from .routes.live import LARGEST_FRAME
 from .sources.youtube.tools import ToolStore, activate
 from .stopping import UVICORN_GRACE_S
 
@@ -81,6 +82,7 @@ def main(argv: list[str] | None = None) -> None:
         port=settings.port,
         log_level=settings.log_level.lower(),
         access_log=False,
+        ws_max_size=LARGEST_FRAME,  # what a device sends on the live channel is tiny; uvicorn would take 16 MB
         # `docker stop` (so `encore update` and `encore stop`) kills the container ten seconds after SIGTERM. Uvicorn waits for every running request
         # on a stop and, with no limit of its own, was killed in the middle of its shutdown (exit code 137, AUDIT B-129). The live connections end at
         # once now (api.live); this is the bound for whatever else holds a stop, such as a long stream. The whole stop is bounded by stopping.py:

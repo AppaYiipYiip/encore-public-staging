@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import inspect
 import json
+import sys
 import threading
 import time
 from collections.abc import Iterator
@@ -138,6 +139,11 @@ def test_a_connected_phone_still_receives_what_is_published_to_it(served: tuple[
 def test_the_two_phases_of_a_stop_add_up_to_less_than_dockers_grace() -> None:
     """uvicorn's grace + the lifespan's one budget + the least each stop is always given: the number in stopping.py's docstring."""
     assert worst_case_stop_s() <= DOCKER_GRACE_S - 1.0, "a stop that can take the whole grace ends in SIGKILL (B-129)"
+
+
+def test_every_thread_the_lifespan_stops_is_counted_in_that_sum() -> None:
+    source = inspect.getsource(sys.modules["encore_server.api"])
+    assert source.count(".stop(timeout=room())") == inspect.signature(worst_case_stop_s).parameters["stops"].default
 
 
 def test_threads_are_waited_for_together_not_one_after_another() -> None:

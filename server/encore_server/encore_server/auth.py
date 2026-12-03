@@ -21,7 +21,7 @@ import threading
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Protocol
+from typing import Any, Protocol
 
 import httpx
 
@@ -362,6 +362,21 @@ def web_session_over(created_ms: int, seen_ms: int | None, now: int) -> bool:
     return (
         now - (seen_ms if seen_ms is not None else created_ms) > WEB_SESSION_IDLE_MS or now - created_ms > WEB_SESSION_LIFETIME_MS
     )
+
+
+#: The columns [signed_out] reads, for a query that joins `device d` and `person p`.
+DEVICE_STATE = "d.kind AS kind, d.created_at AS created, d.last_seen AS seen, d.revoked_at AS revoked, p.locked AS locked"
+
+
+def signed_out(row: Any, now: int) -> str | None:
+    """Why this device (a row with the columns of [DEVICE_STATE], or no row) is not signed in now: `revoked` (signed out, revoked, or the
+    person locked) or `expired` (a browser past one of its limits); `None` when it is signed in. The ONE definition: signing in, the live
+    channel and a Jam all ask it."""
+    if row is None or row["revoked"] is not None or row["locked"]:
+        return "revoked"
+    if row["kind"] == "web" and web_session_over(row["created"], row["seen"], now):
+        return "expired"
+    return None
 
 
 STREAM_URL_TTL_S = 6 * 3600
