@@ -852,6 +852,21 @@ void main() {
       await h.dispose();
     });
 
+    test('a remote position this phone already stands at unloads nothing',
+        () async {
+      final h = await Harness.start();
+      await h.engine.playTracks(h.tracks);
+      await h.engine.seek(const Duration(seconds: 40));
+      await h.engine.pause();
+
+      await h.engine
+          .setPausedPosition(const Duration(seconds: 40, milliseconds: 400));
+      await h.engine.play();
+
+      expect(h.backend.setSourcesCount, 1, reason: 'the loaded song stayed');
+      await h.dispose();
+    });
+
     test('a remote paused-position update is not a person seek', () async {
       final h = await Harness.start();
       await h.engine.restorePausedQueue(

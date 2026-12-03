@@ -431,6 +431,9 @@ class PlaybackEngine implements PlaybackFacade {
   Future<void> setPausedPosition(Duration position) => _run(() async {
         if (_disposed || _last.isPlaying) return;
         final next = position < Duration.zero ? Duration.zero : position;
+        // Where this phone already stands: nothing to move, and a loaded song stays loaded.
+        final here = _loaded ? _backend.position : _resumePosition;
+        if ((next - here).abs() < const Duration(seconds: 1)) return;
         _persistDebounce?.cancel();
         if (_loaded) {
           // The platform player stands at the old place, in a window that may not hold the new one: drop it, and the next Play loads at the new place.

@@ -11,6 +11,7 @@ import 'package:encore/playback/queue_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fake_encore_server.dart';
+import '../support/fake_http.dart';
 import '../support/test_app.dart';
 
 EncoreApi _apiFor(FakeEncoreServer server) => EncoreApi(
@@ -58,6 +59,65 @@ PlaybackSnapshot _snapshot(
     );
 
 Future<void> _drain() => pumpEventQueue(times: 30);
+
+/// Runs [meanwhile] after the server has stored a playback write and before the
+/// phone hears the answer; a returned response replaces that answer.
+void _beforeWriteAnswer(
+    FakeEncoreServer server, Future<FakeResponse?> Function() meanwhile) {
+  final inner = server.adapter.fallback!;
+  server.adapter.fallback = (request) async {
+    final answer = await inner(request);
+    if (request.method != 'PUT' || !request.uri.path.endsWith('/playback')) {
+      return answer;
+    }
+    return await meanwhile() ?? answer;
+  };
+}
+
+/// A phone that is playing, with the heartbeat fired by hand.
+class _Listening {
+  _Listening._(
+      this.server, this.song, this.player, this.events, this.timers, this.sync);
+
+  final FakeEncoreServer server;
+  final String song;
+  final FakePlaybackFacade player;
+  final StreamController<LiveEvent> events;
+  final List<_ManualTimer> timers;
+  final PlaybackSync sync;
+
+  static Future<_Listening> start() async {
+    final server = FakeEncoreServer();
+    final song = server.addRef('Long song', 'The Comets');
+    final player = FakePlaybackFacade(_snapshot(song, playing: true));
+    player.queueState = QueueSnapshot(items: [_item(song)], currentIndex: 0);
+    final events = StreamController<LiveEvent>.broadcast();
+    final timers = <_ManualTimer>[];
+    final sync = _sync(
+      player: player,
+      api: _apiFor(server),
+      revisions: MemoryPlaybackRevisionStore(),
+      events: events.stream,
+      timers: timers,
+    );
+    await sync.start();
+    await _drain();
+    return _Listening._(server, song, player, events, timers, sync);
+  }
+
+  /// Fifteen more seconds of the song, and the heartbeat that follows.
+  Future<void> beat(int n) async {
+    player.emitPosition(Duration(seconds: 15 * n));
+    await _drain();
+    timers.last.fire();
+    await _drain();
+  }
+
+  Future<void> close() async {
+    await sync.dispose();
+    await events.close();
+  }
+}
 
 class _ManualTimer implements Timer {
   _ManualTimer(this.duration, this._callback);
@@ -486,6 +546,70 @@ void main() {
     await sync.dispose();
   });
 
+  test(
+      'P2-08: a pause read back in its own live frame, before the answer, is not applied to the phone that made it',
+      () async {
+    final phone = await _Listening.start();
+    final done = phone.player.calls.length;
+    _beforeWriteAnswer(phone.server, () async {
+      phone.events.add(
+          LiveEvent('playback.changed', {'state': phone.server.playbackState}));
+      await _drain();
+      return null;
+    });
+
+    phone.player
+        .emit(_snapshot(phone.song, position: const Duration(seconds: 12)));
+    await _drain();
+
+    expect(phone.server.playbackWrites.single['positionMs'], 12000);
+    expect(phone.player.calls, hasLength(done),
+        reason: 'its own words are not news: the player is left alone');
+    await phone.close();
+  });
+
+  test(
+      'P2-08: coming back to the app while the pause is unanswered leaves the player alone',
+      () async {
+    final phone = await _Listening.start();
+    final done = phone.player.calls.length;
+    _beforeWriteAnswer(phone.server, () async {
+      unawaited(phone.sync.refresh());
+      await _drain();
+      return null;
+    });
+
+    phone.player
+        .emit(_snapshot(phone.song, position: const Duration(seconds: 12)));
+    await _drain();
+
+    expect(phone.server.playbackWrites.single['positionMs'], 12000);
+    expect(phone.player.calls, hasLength(done));
+    await phone.close();
+  });
+
+  test(
+      'P2-08: a write the server stored but whose answer was lost does not stop the heartbeat',
+      () async {
+    final phone = await _Listening.start();
+    var lose = true;
+    _beforeWriteAnswer(phone.server, () async {
+      if (!lose) return null;
+      lose = false;
+      return const FakeResponse.connectionError();
+    });
+
+    await phone.beat(1);
+    phone.events.add(const LiveEvent('hello', {}));
+    await _drain();
+    await phone.beat(2);
+    await phone.beat(3);
+
+    expect(phone.server.playbackWrites, hasLength(3));
+    expect(phone.server.playbackState['positionMs'], 45000);
+    await phone.close();
+  });
+
   test('P2-08: a playing phone and an idle phone settle without write-back',
       () async {
     final server = FakeEncoreServer();
@@ -511,6 +635,11 @@ void main() {
     );
     await first.start();
     await second.start();
+    await _drain();
+    int reads() => server.adapter.requests
+        .where((r) => r.method == 'GET' && r.uri.path.endsWith('/playback'))
+        .length;
+    final readsAtStart = reads();
     timers.single.fire();
     await _drain();
     events.add(LiveEvent('playback.changed', {'state': server.playbackState}));
@@ -529,6 +658,8 @@ void main() {
     expect(idle.calls.where((call) => call.startsWith('restore')).length,
         restores);
     expect(idle.calls, contains('setPausedPosition(30000)'));
+    expect(reads(), readsAtStart,
+        reason: 'the frame carries the state: nobody fetches it again');
     await first.dispose();
     await second.dispose();
     await events.close();

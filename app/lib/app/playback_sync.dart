@@ -118,6 +118,17 @@ class PlaybackSync {
   bool _applyingRemote = false;
   bool _writing = false;
   Future<void>? _refreshing;
+
+  /// Reads and writes of the shared state take turns. A read that overtook this
+  /// phone's own unanswered write (its own live frame, the app coming back to
+  /// the front) took that write for another device's newer state, and the
+  /// heartbeat stopped for the rest of the listening session.
+  Future<void>? _turn;
+  bool _writeQueued = false;
+
+  /// What the last write handed to the server: one the server stored but whose
+  /// answer was lost (Wi-Fi to mobile data) comes back looking like news.
+  EncorePlaybackState? _sent;
   EncorePlaybackState? _pending;
   int? _pendingAtMs;
   bool _needsLocalAction = false;
@@ -218,10 +229,43 @@ class PlaybackSync {
     if (running != null) {
       return force ? running.then((_) => refresh(force: true)) : running;
     }
-    final future =
-        _refreshNow(force: force).whenComplete(() => _refreshing = null);
+    final future = _inTurn(() => _refreshNow(force: force))
+        .whenComplete(() => _refreshing = null);
     _refreshing = future;
     return future;
+  }
+
+  /// One exchange with the server at a time, in the order asked. A step that
+  /// fails never stops the ones behind it. A step must not wait for another
+  /// turn: it calls the unqueued methods.
+  Future<void> _inTurn(Future<void> Function() step) {
+    final before = _turn;
+    final done = Completer<void>();
+    _turn = done.future;
+    Future<void> run() async {
+      try {
+        if (before != null) await before;
+        if (!_disposed) await step();
+      } on Object catch (error) {
+        Log.warn('playback-sync', 'a playback state step failed', error);
+      } finally {
+        if (identical(_turn, done.future)) _turn = null;
+        done.complete();
+      }
+    }
+
+    unawaited(run());
+    return done.future;
+  }
+
+  /// At most one write waits for its turn: it sends whatever is newest then.
+  void _queueWrite() {
+    if (_writeQueued) return;
+    _writeQueued = true;
+    unawaited(_inTurn(() {
+      _writeQueued = false;
+      return _writePending();
+    }));
   }
 
   Future<void> _refreshNow({required bool force}) async {
@@ -242,21 +286,26 @@ class PlaybackSync {
 
   void _onPlaybackChanged(LiveEvent event) {
     if (_disposed || _suspended()) return;
-    final api = _api();
     final state = event.data['state'];
-    if (api == null || state is! Map) {
+    if (_api() == null || state is! Map) {
       unawaited(refresh());
       return;
     }
     final remote = EncorePlaybackState.fromJson(state.cast<String, dynamic>());
-    // An unsent local snapshot needs the GET response's server clock to settle
-    // fairly. Otherwise the event already carries the newer state: do not make
-    // an idle device fetch it just to replace its paused position.
-    if (_pendingAtMs != null) {
-      unawaited(refresh());
-    } else if (remote.rev > _revision) {
-      unawaited(_receiveRemote(remote, api));
-    }
+    // Judged in its turn: by then this phone's own write is answered, and its
+    // own frame is old news.
+    unawaited(_inTurn(() async {
+      final api = _api();
+      if (api == null || _suspended()) return;
+      // An unsent local snapshot needs the GET response's server clock to
+      // settle fairly. Otherwise the event already carries the newer state: do
+      // not make an idle device fetch it just to replace its paused position.
+      if (_pendingAtMs != null) {
+        await _refreshNow(force: false);
+      } else if (remote.rev > _revision) {
+        await _receiveRemote(remote, api);
+      }
+    }));
   }
 
   Future<void> _receiveRemote(
@@ -265,6 +314,19 @@ class PlaybackSync {
     bool force = false,
   }) async {
     if (_disposed || _suspended()) return;
+    if (!_settlingAfterJam && remote.rev > _revision && _isWhatWeSent(remote)) {
+      // The server holds what this phone said and the answer never arrived:
+      // there is nothing to settle, only its revision to take.
+      _confirmedQueueIds = List<String>.of(remote.queue);
+      await _remember(remote.rev);
+      _needsLocalAction = false;
+      if (identical(_pending, _sent)) {
+        _clearPending();
+      } else if (!_writing) {
+        await _writePending();
+      }
+      return;
+    }
     if (_pendingAtMs != null) {
       // This is the server state against which a retained local snapshot is
       // about to be retried, so it is the queue the next PUT may omit.
@@ -311,6 +373,18 @@ class PlaybackSync {
       await _remember(remote.rev, persist: false);
       _needsLocalAction = true;
     }
+  }
+
+  bool _isWhatWeSent(EncorePlaybackState remote) {
+    final sent = _sent;
+    return sent != null &&
+        remote.ref == sent.ref &&
+        remote.positionMs == sent.positionMs &&
+        remote.index == sent.index &&
+        remote.context == sent.context &&
+        remote.shuffle == sent.shuffle &&
+        remote.repeat == sent.repeat &&
+        _sameIdLists(remote.queue, sent.queue);
   }
 
   bool _localPendingIsNewer(EncorePlaybackState remote) {
@@ -416,7 +490,7 @@ class PlaybackSync {
     _pending = state;
     _pendingAtMs = _nowMs();
     unawaited(_saveStored());
-    if (!_writing) unawaited(_writePending());
+    _queueWrite();
   }
 
   EncorePlaybackState _fromPlayer() {
@@ -451,7 +525,7 @@ class PlaybackSync {
         if (pending == null) return;
         final api = _api();
         if (api == null) return;
-        final pendingAtMs = _pendingAtMs;
+        _sent = pending;
         final result = await api.putPlayback(
           pending.withRevision(_revision),
           includeQueue: !_sameIdLists(pending.queue, _confirmedQueueIds),
@@ -465,7 +539,7 @@ class PlaybackSync {
         if (!write.conflicted) {
           await _remember(write.state.rev);
           _needsLocalAction = false;
-          if (_pendingAtMs == pendingAtMs) _clearPending();
+          if (identical(_pending, pending)) _clearPending();
           continue;
         }
         await _receiveRemote(write.state, api, force: true);
