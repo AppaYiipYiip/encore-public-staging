@@ -99,10 +99,11 @@ server, and the other server ever seeing your phone.
 
 ## 4. Connecting with people on other servers (ADR-R16)
 
-**A choice at three levels** (owner, 2026-10-21: "not everyone would want his server to talk to other servers … on by default for
-the basic setup and a choice for the normal user"):
-1. **The Host, during setup:** a page of its own in the setup wizard (`15` §2, page 7) asks in plain words, with **Yes preselected**.
-   Changeable any time in the admin. Off = the server never contacts or answers another server.
+**A choice at three levels** (owner, 2026-10-21: "not everyone would want his server to talk to other servers"; the default was changed by
+his word of 2026-12-03, D-69: it is opt-in):
+1. **The Host, during setup:** a page of its own in the setup wizard (`15` §2, page 7) asks in plain words: **"This server only"**
+   (chosen) or "Also friends on other Encore servers". Changeable any time in the admin. Off = the server never contacts or answers another
+   server.
 2. **Each person, for themselves:** Settings → Privacy → "People on other Encore servers can connect with me", **on by default**;
    off = their friend codes stop working and their server refuses requests for them, even if the Host allows it.
 3. **Each relationship:** nothing happens until two people *both* agree. There is no directory and no search: you cannot be found,

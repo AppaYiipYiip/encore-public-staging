@@ -43,6 +43,26 @@ and activity).
   the speaker over, a catalogue song in the Jam, a network drop on one phone.
 * **Audit B-20.** The app's Jam client targets the old hub on port 8703, which the shipped product does not run, and the Encore server has no Jam module. Decide first where the hub lives (the protocol, reducer and clock of `packages/encore_session` ported to the server, or the existing Dart hub run behind the server's own websocket); two implementations of one protocol must never exist at once.
 
+### P4-02 · Where the Jam lives (audit B-20; the one-page comparison, 3 Dec 2026)
+
+Drafted by a read-only Codex research pass over `main` 9d50338; the claims marked (read) were checked by the lead.
+
+**Decision (lead, on the owner's behalf, D-59; reversible until the first slice merges): the Jam moves into the Encore server and is the only authoritative Jam. No Dart hub runs beside it.**
+
+| | Python Jam in the Encore server | The old Dart hub run beside it |
+|---|---|---|
+| Friends on other servers (P4-09, P4-10) | the program that must own state, clock, signing, relay and grants also owns the Jam | every state, action and clock message is proxied between two programs, or federation is written twice |
+| A stranger who installs it | one program, one port, one update, one log | a second runtime, its supervision, a bridge protocol, version skew between the two |
+| Security | the device token, revocation and gateway the server already has | the old hub signs in with the music server's login in the address and needs a trusted bridge |
+| Effort | higher at the start: port the reducer and its tests, replace the transport | looks smaller until the bridge, the sign-in and the life cycle are built |
+| A browser client later | one API and one live channel for every client | does not help: the old transport is not the product's |
+
+**What exists (read).** The app's Jam screens and player layer, and the pure session rules in `packages/encore_session` (commands, snapshots with revisions, clock estimate, drift). The app's Jam client talks to the old hub's own addresses; `/encore/live` today ignores everything a device sends after signing in; the server has no Jam module.
+
+**Slices.** (1) The rules in `encore_server/jam.py` with the old reducer's cases as a shared table of tests; nothing routed, no feature advertised. (2) `routes/jam.py` (create, join, leave, commands, snapshot over HTTP; state and clock ping on `/encore/live`), `docs/17`, the route table. (3) The queue holds `sr_` refs from the start, each entry with its own id, who added it, and a portable song description for P4-10. (4) The app switches over in one step and the old discovery (`/hub`, port 8703) goes. (5) Walk on two emulators: create, join, seek, pause, change song, leave and rejoin, hand over the speaker, a catalogue song, a network drop on one phone.
+
+**Risks.** The rules drifting during the port (one shared table of cases, plus random command sequences); the wrong song (no matching by title and artist any more: refs); a person mistaken for a device (the speaker is a `dv_` device from the start); clock and buffering over two real networks (needs real phones); the relay turning a guest's phone into the host server's client (it must not).
+
 ## P4-03 — Friend activity — Size M
 * **Order.** Needs: none.
 * **Why.** US-62.
@@ -110,6 +130,23 @@ and activity).
   servers", rate limits per remote server. Friend activity (P4-03) and Jam invitations work for both kinds of friends.
 * **Acceptance.** Two servers (dev VM + a second clean VM, both with public addresses): people on each become friends by QR in
   ≤ 30 s; removing the friendship stops all sharing at once; a forged request (wrong signature) is refused (test).
+
+### P4-09 · Holes in the sketch of `13` sections 4 and 5, to close before any code (review of 3 Dec 2026)
+
+A read-only Codex attack on the design; the blockers were checked by the lead against the texts and the code.
+
+| Rank | Hole | What closes it (proposal) |
+|---|---|---|
+| Blocker | A friend code carries a server address that our server then calls, with no rule for what it may call (server-side request forgery) | the code is an HTTPS host name only (no address literal, port, path); no redirects, no proxy settings from the environment, every resolved address checked to be public, including the one connected to |
+| Blocker | "Keys are pinned on first contact": whoever stands in the middle at first contact chooses the key, and there is no rule for a lost or changed key | the code carries the server id (derived from its public key, `identity.py`); a changed key is a different server: sharing stops until the two people connect again |
+| Blocker | The "Jam grant" that lets the other server fetch audio has no audience, expiry, size limit or revocation; today's stream address binds only person, song and a six-hour expiry (`auth.sign_stream`) and must not be reused | a grant bound to one peer server, one Jam, one queue entry and a byte budget, minutes long, every request signed, checked again while streaming |
+| Blocker | `13` H3 says a guest whose own server is offline cannot join; P4-10's acceptance says such a guest still hears every song through grants | decide which; the relay model supports only H3 (or the guest seat of D-15) |
+| Major | Signed requests are named but not what is signed, the replay window, or how two versions agree | RFC 9421 with Ed25519 over method, path, query, body digest, date, nonce and recipient; nonces kept until they expire; versions listed in the discovery answer |
+| Major | Limits "per remote server" do not hold against many new servers, long waits, transcodes or cache growth | limits per peer and in all, on streams, bytes and cache |
+| Major | What the other Host can learn and keep is not written down; a forwarded address header must never identify a peer | the peer is identified by its signature only; retention and log rules in `21` |
+| Major | Removing a friend must stop what is already running | revocation checked inside a running stream, not only at its start |
+
+**Proposed slices, each with its own tests:** safe discovery only; signing, pinning, replay and versions; friend request and removal between two servers; Jam control across servers without audio (the guest server asks the host server and waits for the answer: no server-to-server websocket, so it works through Funnel and plain proxies); audio grants; only then sharing and shared playlists, with their own permissions.
 
 ## P4-10 — Jam across servers, sharing, collaborative playlists — Size L
 * **Order.** Needs: P4-02 [d], P4-09 [d].
