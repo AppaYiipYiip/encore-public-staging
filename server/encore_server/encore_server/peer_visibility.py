@@ -12,6 +12,10 @@ from typing import Literal
 
 PeerState = Literal["hidden", "other", "too-early"]
 
+#: The diagnosis is about how devices reach the server these days, not every device record that has ever existed (a changed network must wash out of it). A week, not minutes:
+#: a device writes this at most once a minute and only while it is used, so a short window would answer "too early" whenever two people are not listening at the same moment.
+RECENT_OBSERVATION_MS = 7 * 24 * 60 * 60 * 1000
+
 
 @dataclass(frozen=True)
 class PeerVisibility:
@@ -27,10 +31,11 @@ class PeerVisibility:
 
 
 def summarize(classes: Iterable[str | None]) -> PeerVisibility:
-    """Summarise the latest class for each active signed-in device.
+    """Summarise recent classes for active signed-in device records.
 
-    Two devices are needed because one browser cannot establish whether the container path is hiding everybody. ``own`` dominates: a single direct device does not erase positive evidence that a
-    bridge has collapsed other visitors. Two ``other`` rows say only what the data proves: their sources were not this server's own addresses, never that the sources were different.
+    Callers include only rows observed within [RECENT_OBSERVATION_MS]. Two records are needed because one browser cannot establish whether the container path is hiding everybody. ``own``
+    dominates: a single direct device does not erase positive evidence that a bridge has collapsed other visitors. The records may still be from one physical device or source, so the words say
+    no more than the data proves.
     """
     found = list(classes)
     own = sum(item == "own" for item in found)
@@ -39,14 +44,14 @@ def summarize(classes: Iterable[str | None]) -> PeerVisibility:
     if own >= 2:
         return PeerVisibility(
             "hidden",
-            "Visitors are hidden behind this computer",
-            "Two signed-in devices reached Encore through its own address. The music-server page stays shut, but a guesser may look the same as your family.",
+            "Recent sign-ins may be hidden behind this computer",
+            "At least two recent signed-in device records reached Encore through its own address. Those records may come from the same device. The music-server page stays shut, but a guesser may look the same as your family.",
         )
     if other >= 2 and own < 2:
         return PeerVisibility(
             "other",
-            "Visitors are seen apart from this computer",
-            "Two signed-in devices reached Encore from sources other than its own addresses. Encore does not keep those source addresses.",
+            "Recent sign-ins are seen apart from this computer",
+            "At least two recent signed-in device records reached Encore from sources other than its own addresses. Those records may have the same source. Encore does not keep those source addresses.",
         )
     if unknown:
         detail = "Encore could not safely classify this network yet. Connect two signed-in devices, then open Home again."

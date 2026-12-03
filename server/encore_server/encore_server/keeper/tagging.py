@@ -146,7 +146,7 @@ def _with_mutagen(path: Path, tags: Tags, cover: bytes | None) -> bool:
             if cover:
                 from mutagen.mp4 import MP4Cover
 
-                audio["covr"] = [MP4Cover(cover, MP4Cover.FORMAT_JPEG)]
+                audio["covr"] = [MP4Cover(cover, MP4Cover.FORMAT_JPEG)]  # type: ignore[no-untyped-call, unused-ignore]
         else:
             return False
         audio.save()

@@ -15,6 +15,7 @@ refusal is the same sentence the page shows, on standard error, with exit status
 from __future__ import annotations
 
 import json
+import sqlite3
 import sys
 from collections.abc import Sequence
 from typing import Any, TextIO
@@ -24,9 +25,10 @@ from ..config import Settings
 from ..db import Database
 from ..errors import ApiError
 from ..host_settings import HostSettings
+from ..ids import now_ms
 from ..link_listing import held_back, held_back_words
 from ..navidrome_admin import NavidromeAdmin
-from ..peer_visibility import summarize
+from ..peer_visibility import RECENT_OBSERVATION_MS, summarize
 from . import addon as ops_addon
 from . import reset as ops_reset
 
@@ -75,7 +77,7 @@ def command(
     if head == "library":
         return _library(argv, db, out)
     if head == "seen":
-        return _seen(argv, db, out)
+        return _seen(argv, db, out, err)
     the_admin = admin or NavidromeAdmin(settings.navidrome_url, settings.navidrome_admin_user, settings.navidrome_admin_password)
     try:
         if head == "reset-password":
@@ -123,18 +125,25 @@ def _library(argv: Sequence[str], db: Database, out: TextIO) -> int:
     return 0
 
 
-def _seen(argv: Sequence[str], db: Database, out: TextIO) -> int:
+def _seen(argv: Sequence[str], db: Database, out: TextIO, err: TextIO) -> int:
     """`op seen --check`: the same privacy-preserving visitor diagnosis Home shows (P3-34)."""
     if argv[1:] != ["--check"]:
         print(USAGE, file=sys.stderr)
         return 2
-    with db.read() as conn:
-        classes = [
-            row[0]
-            for row in conn.execute(
-                "SELECT last_seen_peer_class FROM device WHERE revoked_at IS NULL AND last_seen IS NOT NULL"
-            ).fetchall()
-        ]
+    try:
+        with db.read() as conn:
+            classes = [
+                row[0]
+                for row in conn.execute(
+                    "SELECT last_seen_peer_class FROM device WHERE revoked_at IS NULL AND last_seen >= ?",
+                    (now_ms() - RECENT_OBSERVATION_MS,),
+                ).fetchall()
+            ]
+    except sqlite3.OperationalError as error:
+        if "no such column" not in str(error):  # a busy or damaged database is not "not started": say what it really is
+            raise
+        print("The server has not started since this version was installed: start it first.", file=err)
+        return 1
     print(summarize(classes).sentence, file=out)
     return 0
 

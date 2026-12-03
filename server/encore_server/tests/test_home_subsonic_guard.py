@@ -850,7 +850,7 @@ def test_forty_parallel_calls_of_one_unknown_app_credential_share_one_public_doo
     answers = burst(
         [
             lambda i=i: rig.token_call(
-                "marwa", "pw-marwa", salt="one-salt", endpoint="getCoverArt.view", id=f"al{i}", headers=PUBLIC
+                "marwa", "pw-marwa", salt="onesalt1", endpoint="getCoverArt.view", id=f"al{i}", headers=PUBLIC
             )
             for i in range(40)
         ]

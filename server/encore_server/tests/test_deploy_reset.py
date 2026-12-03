@@ -217,7 +217,7 @@ def test_status_says_when_the_music_folder_looks_empty_and_is_silent_otherwise(t
 
 def test_status_repeats_the_same_visitor_privacy_sentence_as_home(tmp_path: Path) -> None:
     install, env, _ = rig(tmp_path)
-    words = "Two signed-in devices reached Encore through its own address. A visitor may look the same as your family."
+    words = "At least two recent signed-in device records reached Encore through its own address. Those records may come from the same device."
     shown = install.encore("status", extra_env={**env, "FAKE_SEEN": words}).stdout
     assert words in shown and "172." not in shown
     assert words not in install.encore("status", extra_env={**env, "FAKE_DOWN": "1", "FAKE_SEEN": words}).stdout

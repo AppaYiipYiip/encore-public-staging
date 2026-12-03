@@ -17,7 +17,7 @@ from ..auth import Principal
 from ..health import Facts, build
 from ..ids import now_ms
 from ..link_listing import held_back
-from ..peer_visibility import summarize
+from ..peer_visibility import RECENT_OBSERVATION_MS, summarize
 from .common import API_PREFIX, Services, _ok, _youtube_status, get_principal, refuse_public, require_owner, services
 
 log = logging.getLogger("encore_server.api")
@@ -62,7 +62,8 @@ def collect(svc: Services) -> Facts:
         peer_classes = [
             row[0]
             for row in conn.execute(
-                "SELECT last_seen_peer_class FROM device WHERE revoked_at IS NULL AND last_seen IS NOT NULL"
+                "SELECT last_seen_peer_class FROM device WHERE revoked_at IS NULL AND last_seen >= ?",
+                (now - RECENT_OBSERVATION_MS,),
             ).fetchall()
         ]
     tools_state = (svc.tools.status().get("ytDlp") or {}).get("state") if svc.tools is not None else None

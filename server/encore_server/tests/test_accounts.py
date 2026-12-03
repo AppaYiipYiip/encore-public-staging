@@ -12,6 +12,7 @@ from fastapi.testclient import TestClient
 
 from encore_server.accounts import Accounts, Limiter, hash_code, new_code
 from encore_server.api import create_app
+from encore_server.auth import hash_token
 from encore_server.config import Settings
 from encore_server.db import Database
 from encore_server.errors import ApiError
@@ -245,7 +246,12 @@ def test_a_request_marks_the_device_as_seen_at_most_once_a_minute(rig: Rig) -> N
 
     login = rig.client.post(f"{V1}/auth/login", json={"username": "nina", "password": "pw-nina", "deviceName": "Pixel"})
     headers = rig.bearer(login.json()["deviceToken"])
-    device = rig.client.get(f"{V1}/me/devices", headers=headers).json()["items"][0]["id"]
+    with rig.client.app.state.services.db.read() as conn:  # type: ignore[attr-defined]
+        device, signed_in_at, initial_peer_class = conn.execute(
+            "SELECT id, last_seen, last_seen_peer_class FROM device WHERE token_hash = ?",
+            (hash_token(login.json()["deviceToken"]),),
+        ).fetchone()
+    assert initial_peer_class is None
 
     def set_last_seen(value: int) -> None:
         with rig.client.app.state.services.db.tx() as conn:  # type: ignore[attr-defined]
@@ -257,6 +263,12 @@ def test_a_request_marks_the_device_as_seen_at_most_once_a_minute(rig: Rig) -> N
     def peer_class() -> str | None:
         with rig.client.app.state.services.db.read() as conn:  # type: ignore[attr-defined]
             return conn.execute("SELECT last_seen_peer_class FROM device WHERE id = ?", (device,)).fetchone()[0]
+
+    assert rig.client.get(f"{V1}/me", headers=headers).status_code == 200
+    assert peer_class() in ("own", "other", "unknown"), (
+        "the first request after sign-in records a peer class without waiting a minute"
+    )
+    assert last_seen() == signed_in_at, "filling the missing class is not a second last-seen write"
 
     ten_minutes_ago = now_ms() - 10 * 60_000
     set_last_seen(ten_minutes_ago)

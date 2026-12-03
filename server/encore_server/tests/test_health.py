@@ -347,6 +347,26 @@ def test_the_owner_gets_the_home_page_and_nobody_else_does(rig: tuple[TestClient
     assert says(client.get(f"{V1}/admin/health", headers={**owner, **STRANGER}).json()) == says(unknown.json())
 
 
+@pytest.mark.parametrize(
+    ("days_ago", "words"), [(8, "Too early to tell"), (2, "Recent sign-ins may be hidden behind this computer")]
+)
+def test_the_home_page_judges_visitors_from_the_last_week_only(rig: tuple[TestClient, Path], days_ago: int, words: str) -> None:
+    client, _ = rig
+    owner = sign_in(client, "marwa")
+    svc = client.app.state.services  # type: ignore[attr-defined]
+    with svc.db.tx() as conn:
+        person = conn.execute("SELECT id FROM person WHERE navidrome_user = 'marwa'").fetchone()[0]
+        for number in range(2):
+            conn.execute(
+                "INSERT INTO device (id, person, name, kind, token_hash, created_at, last_seen, last_seen_peer_class) VALUES (?, ?, ?, 'phone', ?, 1, ?, 'own')",
+                (f"dv_old_peer_{number}", person, f"old {number}", f"old-peer-{number}", now_ms() - days_ago * DAY_MS),
+            )
+
+    answer = client.get(f"{V1}/admin/health", headers=owner).json()
+
+    assert row(answer, "seen-address")["words"] == words, "only the last week is evidence of how this network is today"
+
+
 def test_the_route_says_what_the_computer_told_it_and_counts_what_people_did_without_a_title(
     rig: tuple[TestClient, Path],
 ) -> None:

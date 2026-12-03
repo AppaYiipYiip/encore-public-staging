@@ -125,10 +125,13 @@ def test_credential_digest_keeps_control_characters_in_the_token_and_salt_distin
 
 
 def test_the_account_key_folds_the_same_name_but_never_merges_long_distinct_names() -> None:
-    """The music server matches a name without case but permits names longer than the old 64-character limiter prefix."""
+    """The music server matches a name without case, and without case only (spaces make another name to it, measured on 0.64.2), and permits names longer than the old 64-character limiter prefix."""
     prefix = "m" * 64
 
-    assert LoginGuard._account("  Marwa  ") == LoginGuard._account("marwa")
+    assert LoginGuard._account("Marwa") == LoginGuard._account("marwa")
+    assert LoginGuard._account("  marwa  ") != LoginGuard._account("marwa"), (
+        "a stranger guessing at a spaced name must not slow the real one"
+    )
     assert LoginGuard._account(f"{prefix}a") != LoginGuard._account(f"{prefix}b")
 
 
