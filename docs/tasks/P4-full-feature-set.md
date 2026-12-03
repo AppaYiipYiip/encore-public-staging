@@ -161,6 +161,30 @@ the app stay as they are until slice 4.
 * Refusals are stable codes; the route words them, and **must answer unknown, ended, closed, full and removed with one same sentence**
   when somebody tries a code.
 
+### P4-02 · Slice 2a and 2b: storage, routes and the live channel (3 Dec 2026; the lead's design with the advisor, before the code)
+
+Two pull requests. **2a** stores Jams and adds the HTTP calls; **2b** adds the live channel (`jam.state` to attached devices, `jam.ended`
+before a removed person stops receiving, `jam.clock`, the 4401 on an expired browser session, idle expiry). The `jam` feature is listed in
+`info` only at the end of 2b: no client may start using half a Jam (today's app looks for the old hub and ignores these routes).
+
+**2a:**
+* **Device token only**, enforced by the route (not the music server's login with a device header, which proves nothing about the device);
+  every change re-checks, inside its own transaction, that the device is not revoked and the person not locked.
+* **Storage (migration 0029):** `jam` (id, the rules' state as JSON, the keyed hash of the join code or nothing, made, last command, ended),
+  `jam_member` (jam, person; **a person is in one Jam at most**) kept in step with the state on every write, `jam_operation` (jam, device,
+  operationId, hash of the command, resulting revision): a repeat of the same body answers the current snapshot, another body under the
+  same id is refused.
+* **The server describes the songs** from its own rows; a client sends refs only. People and devices are named with this server's id; any
+  other server id is refused (federation is off, D-69).
+* **Join codes:** 10 characters of the setup alphabet, shown `XXXXX-XXXXX`, stored only as an HMAC under the server's own stored secret
+  (it survives a restart, as Jams do); tries limited per device, per address and for the whole server, in memory only (no address is ever
+  stored, P3-34). **Unknown, ended, closed, full and removed answer with one same sentence and status.**
+* **The one-device lease (P2-09):** a device that starts to sound in a Jam claims it, in the same transaction, and the previous holder is
+  told after the commit; a claim by another device of a person whose Jam device sounds turns that device's `plays` off. Tests: A plays
+  alone, B joins as a speaker, A is told; A presses Play alone, B's speaker stops.
+* **Whoever is signed out leaves at once:** a revoked device, a locked or removed person, a new password. The same check runs inside every
+  Jam change, so a revocation made by a command-line tool in another process is caught at the next call.
+
 ## P4-03 — Friend activity — Size M
 * **Order.** Needs: none.
 * **Why.** US-62.
