@@ -14,7 +14,7 @@ his server, and songs none of us have?"* All of this is in the **first version**
 | **V1** The app has **no volume control of its own**; the player's "Devices" button opens Android's Bluetooth/speaker picker (`AudioOutput.showSwitcher()` in `now_playing_screen.dart`) | code, 2026-10-21 | Controlling another device's volume is impossible. *Update: the button is gone (D-28); the Dart half of the output chooser is dead code (register B-25).* |
 | **V2** "Volume levelling" (ReplayGain) is **on by default** and changes the player's **internal** volume per song (`replay_gain.dart`, `playback_engine.dart` `_backend.setVolume`); positive gains add up to **+9 dB** through a loudness enhancer | code; on the test server 2 of 182 songs had tags, both positive (+0.9, +11.1 dB) | Songs jump in loudness depending on whether they happen to carry tags; the phone's slider can't compensate; tagged songs can distort. *Update: levelling now only turns loud songs down and the boost is off by default (P1-13, `ReplayGainSettings.allowBoost`).* |
 | **V3** Untagged songs (everything fetched from YouTube) get 0 dB; tagged ones are moved; streams from YouTube carry no tags at all | same | Inconsistent loudness between sources |
-| **V4** The Jam protocol has a host `volume` (0–100) that **no phone applies** (`encore_session` `SetVolume`; no use in `lib/features/jam`) | code | A Jam "volume" that does nothing ("sometimes works") |
+| **V4** The Jam protocol has a host `volume` (0–100) that **no phone applies** (the server's `setVolume` command since P4-02; no use in `lib/features/jam`) | code | A Jam "volume" that does nothing ("sometimes works") |
 | **V5** The sleep-timer fade writes the internal player volume; an interrupted fade restores it in most paths, but internal volume is a second volume the person cannot see | code | Another source of "volume not in sync" |
 | **Old report F12** "The volume slider is bugged, not in sync with my phone's slider, sometimes works" | `old docs/39` | Never reproduced or answered |
 
@@ -172,7 +172,7 @@ servers keep copies of songs from here", **off by default**, D-16).
 | H4 | The host's upload is small (ADSL 1 Mbit/s) and several guests stream from it | Guests prefer their own servers; grants transcode to Opus 96–128; the host sees "Jam is using your upload" |
 | H5 | Two devices of the same person both think they are active (network split) | Server lease with revision numbers; the device without the lease pauses on its next check (≤ 15 s) |
 | H6 | Remote commands arriving out of order (seek then pause) | Commands carry the state revision they were made from; stale ones are dropped |
-| H7 | Clock differences between phones in a Jam | Server clock offset measured per phone (NTP-style ping exchange), as in `encore_session` |
+| H7 | Clock differences between phones in a Jam | Server clock offset measured per phone (NTP-style ping exchange), as the app's `jam_clock.dart` does |
 | H8 | Federation spam or abuse (friend requests from strangers) | Friend links need a one-time code from a person; signed requests; the Host's switch; rate limits per remote server |
 | H9 | Legal: streaming files to people outside the household | Only songs in an active Jam, to people the host invited, transcoded, never stored by the guest; plain text in the Jam screen; the Host can disable cross-server Jams |
 | H10 | Volume commands on Android 15+ from the background | Verify `setStreamVolume` from a background app holding a media session (spike in P4-07) |

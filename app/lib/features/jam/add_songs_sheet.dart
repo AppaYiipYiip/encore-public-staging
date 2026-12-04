@@ -1,22 +1,22 @@
 import 'dart:async';
 
-import 'package:encore_session/encore_session.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/providers.dart';
 import '../../data/catalogue/catalogue_models.dart';
 import '../../data/db/app_database.dart';
+import '../../data/jam/jam_server.dart';
 import '../../design/tokens.dart';
-import '../../domain/album_names.dart';
 import '../common/encore_sheet.dart';
+import '../player/playback_facade.dart';
 import '../providers.dart';
 import '../requests/request_providers.dart';
 import 'jam_providers.dart';
+import 'jam_songs.dart';
 
-/// "Add songs": a search of this person's library and of what the catalogue
-/// knows, from which a tap puts a song in the Jam. The song carries its title and
-/// artist, because the phone that plays finds it in its own library (or has the
-/// server fetch it): the id in one person's library means nothing in another's.
+/// "Add songs": a search of this person's library and of what the catalogue knows, from which a tap puts a song at the end of the Jam. The
+/// song goes in by this server's ref of it.
 Future<void> showAddSongsSheet(BuildContext context) => showEncoreSheet<void>(
       context: context,
       builder: (_) => const _AddSongsSheet(),
@@ -49,9 +49,17 @@ class _AddSongsSheetState extends ConsumerState<_AddSongsSheet> {
     });
   }
 
-  Future<void> _add(String key, Add command) async {
+  Future<void> _add(String key, JamWanted wanted) async {
     setState(() => _added.add(key));
-    final ok = await ref.read(jamControllerProvider.notifier).send(command);
+    final jam = ref.read(jamControllerProvider.notifier);
+    final api = ref.read(sessionProvider).value?.encoreApi;
+    final refs = api == null ? null : await jamRefs(api, [wanted]);
+    var ok = false;
+    if (refs == null) {
+      jam.say('Could not add that song just now. Try again.');
+    } else {
+      ok = await jam.send(JamCommand.add(refs.first, 'end'));
+    }
     if (!ok && mounted) setState(() => _added.remove(key));
   }
 
@@ -108,14 +116,7 @@ class _AddSongsSheetState extends ConsumerState<_AddSongsSheet> {
                         title: t.title,
                         artist: t.artist,
                         added: _added.contains('lib:${t.id}'),
-                        onAdd: () => _add(
-                          'lib:${t.id}',
-                          Add(t.id,
-                              title: t.title,
-                              artist: t.artist,
-                              album: realAlbumName(t.album),
-                              durationSec: t.durationSec),
-                        ),
+                        onAdd: () => _add('lib:${t.id}', wantedRow(t)),
                       ),
                   ],
                   if (catalogue.isNotEmpty) ...[
@@ -127,13 +128,13 @@ class _AddSongsSheetState extends ConsumerState<_AddSongsSheet> {
                         added: _added.contains('cat:${t.id}'),
                         onAdd: () => _add(
                           'cat:${t.id}',
-                          Add('cat:${t.id}',
+                          wantedStreamed(StreamedTrack(
+                              id: t.id,
                               title: t.title,
+                              uri: Uri.parse('jam:${t.id}'),
                               artist: t.artistName,
                               album: t.albumTitle,
-                              durationSec: t.duration?.inSeconds,
-                              imageUrl: t.coverUrl,
-                              artistRef: t.artistId),
+                              duration: t.duration)),
                         ),
                       ),
                   ],

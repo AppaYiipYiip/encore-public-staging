@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:drift/drift.dart' show BooleanExpressionOperators;
-import 'package:encore_session/encore_session.dart' show Command, SessionState;
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -12,6 +11,8 @@ import '../core/stream_utils.dart';
 import '../data/api/lrclib_client.dart';
 import '../data/db/app_database.dart';
 import '../data/db/search_dao.dart';
+import '../data/jam/jam_models.dart';
+import '../data/jam/jam_server.dart';
 import '../data/repos/library_repository.dart';
 import '../data/repos/lyrics_repository.dart';
 import '../data/sync/playlist_mutations.dart';
@@ -21,6 +22,7 @@ import '../domain/search_rank.dart' show searchKey;
 import 'jam/jam_facade.dart';
 import 'jam/jam_providers.dart'
     show JamSession, jamControllerProvider, jamLoadingProvider;
+import 'jam/jam_songs.dart';
 import 'player/deferred_playback_facade.dart';
 import 'player/playback_facade.dart';
 import 'settings/settings_controller.dart';
@@ -79,21 +81,27 @@ class _ControllerJamLink implements JamLink {
   bool get inJam => _session.inJam;
 
   @override
-  bool get iPlay => _session.iPlay;
+  bool get iSound => _session.iSound;
 
   @override
   bool get loading => _ref.read(jamLoadingProvider);
 
   @override
-  SessionState? get state => _session.state;
+  JamSnapshot? get jam => _session.jam;
 
   @override
   int positionNowMs() =>
       _ref.read(jamControllerProvider.notifier).positionNowMs();
 
   @override
-  Future<bool> send(Command command) =>
+  Future<bool> send(JamCommand command) =>
       _ref.read(jamControllerProvider.notifier).send(command);
+
+  @override
+  Future<List<String>?> refsFor(List<JamWanted> wanted) async {
+    final api = (await _ref.read(sessionProvider.future))?.encoreApi;
+    return api == null ? null : jamRefs(api, wanted);
+  }
 
   @override
   void say(String message) =>

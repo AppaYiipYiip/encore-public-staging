@@ -4,7 +4,7 @@ name: Server legacy
 # change of image a pull request that is tested, not a surprise on some run. When GitHub announces the end of the 26.04 image, move it here on
 # purpose (all workflows, one pull request; reminder: `docs/roadmap/notes/P0-11`).
 
-# The five older Python services and the Jam hub. They changed rarely, and testing them on every server pull request cost about a twelfth of
+# The five older Python services. They changed rarely, and testing them on every server pull request cost about a twelfth of
 # October's Actions minutes (a job is billed for a whole minute at least, five of them per run): now only when something under server/legacy changes (D-44).
 on:
   push:
@@ -34,15 +34,3 @@ jobs:
         working-directory: server/legacy/${{ matrix.service }}
         run: python -m unittest discover -s tests
 
-  hub:
-    runs-on: ubuntu-26.04
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-      - uses: dart-lang/setup-dart@v1
-      - name: Analyze and test the Jam hub
-        working-directory: server/legacy/hub
-        run: |
-          dart pub get
-          dart analyze --fatal-infos
-          dart test

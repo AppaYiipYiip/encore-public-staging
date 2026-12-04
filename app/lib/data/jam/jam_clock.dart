@@ -113,6 +113,8 @@ class JamClockSync {
   /// While the Jam plays, one sample every [every]; paused, none (what a pause needs is known).
   bool playing = false;
 
+  bool get isRunning => _running;
+
   /// Three samples or more since the last start or jump: sound may begin.
   bool get isReady {
     _noticeJump();

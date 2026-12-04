@@ -103,7 +103,7 @@ A browser, a television and an iPhone come later and must need nothing new from 
 |---|---|---|
 | `POST jams` `{"plays": true, "ready": true, "can": {…}, "start": {"refs": [up to 500], "index": 0, "posMs": 0, "playing": false}?}` | starts a Jam; `start` is exactly what the client says it shows (no reading of the stored playback state, so nothing races) | already in a Jam (named); more than 500 refs |
 | `POST jams/join` `{"code": "…", "plays": true, "ready": true, "can": {…}}` | joins by code | one sentence for unknown, ended, closed, full or removed; a wait after too many tries (429, `retryAfterMs`) |
-| `GET jams/current` | the Jam this **person** is in and whether this device is attached; asked after every reconnect | |
+| `GET jams/current` | the Jam this **person** is in, who is asking (`you`) and whether this device is attached; every Jam answer carries the three; asked after every reconnect | |
 | `POST jams/{jm}/me` · `PUT jams/{jm}/me` `{"plays", "ready", "can"}` · `DELETE jams/{jm}/me` | attach · change · detach this device | not a member |
 | `POST jams/{jm}/commands` `{"operationId", "baseRev", "command": {"op": …}}` | one command; answers the new snapshot | not attached; only the host; no such entry; queue full; this `operationId` was used for something else |
 
@@ -271,6 +271,8 @@ layer. **4b** (app, one step): the switch, and the old hub's parts deleted.
   playing: the queue's refs (at most 500), index, position, playing.
 * **The ended screen** is drawn from the last state the app held (the server keeps nothing). "Added by" is shown for somebody still in the
   Jam and left out for somebody who has gone.
+* **Built (4 Dec 2026), not walked.** Left out and to be added: liking a song from the ended page (`13` §5), the QR and the share link of the
+  lobby, "On another server" (P4-10). The volume of one room is not built.
 * **Gating:** `info.features` has `jam`; the hub probe is gone. The code field takes the ten characters of the setup alphabet, any case, the
   dash optional (the drawn six digits are older: the app wins, D-43; `S-50` notes updated).
 * **Deleted in the same step:** `packages/encore_session` (protocol and reducer; clock and drift moved), `server/legacy/hub` if nothing ships

@@ -1,7 +1,7 @@
 # One command that proves a change is good (docs/07-testing-and-device-matrix.md).
-#   .\tools\check.ps1            # codegen + format + analyze + every app test + the shared package
+#   .\tools\check.ps1            # codegen + format + analyze + every app test
 #   .\tools\check.ps1 -Quick     # skip codegen (when already generated) and the slow widget/golden suite
-#   .\tools\check.ps1 -Server    # also run every server test suite (Python and the Dart hub)
+#   .\tools\check.ps1 -Server    # also run every server test suite (Python)
 #   .\tools\check.ps1 -Live      # also run the opt-in live-server tests
 param(
   [switch]$Quick,
@@ -59,32 +59,8 @@ if ($Live) {
   }
 }
 
-# ---- the shared pure-Dart package (Jam rules): own analysis options and test runner, no Flutter
-Step 'session package: format, analyze and test' {
-  Push-Location "$Repo\packages\encore_session"
-  try {
-    dart pub get
-    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-    dart format --output=none --set-exit-if-changed lib test
-    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-    dart analyze --fatal-infos
-    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-    dart test
-  } finally { Pop-Location }
-}
-
 # ---- the server
 if ($Server) {
-  Step 'jam hub (Dart): analyze and test' {
-    Push-Location "$Repo\server\legacy\hub"
-    try {
-      dart pub get
-      if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      dart analyze --fatal-infos
-      if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      dart test
-    } finally { Pop-Location }
-  }
   foreach ($svc in 'encore-fetch', 'encore-people', 'encore-admin', 'encore-quality', 'encore-recs') {
     Step "server $svc (Python tests)" {
       Push-Location "$Repo\server\legacy\$svc"

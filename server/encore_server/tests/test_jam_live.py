@@ -63,6 +63,15 @@ class Ear:
                 before.append(frame)
         return closed.value.code, before
 
+    def next_jam(self, at_most: int = 10) -> dict[str, Any]:
+        """The next frame of a Jam, for one sent beside what the test did (not inside a call that has returned): it waits for it, and the
+        channel's pings (set short by the test) keep a missing one from hanging."""
+        for _ in range(at_most):
+            frame = self.socket.receive_json()
+            if frame["type"].startswith("jam."):
+                return frame  # type: ignore[no-any-return]
+        raise AssertionError("nothing of a Jam arrived")
+
     def until_closed(self, at_most: int = 6) -> tuple[int, list[dict[str, Any]]]:
         """The close code, and what still arrived before it; fails when the channel stays open."""
         before: list[dict[str, Any]] = []
@@ -389,9 +398,8 @@ def test_a_clock_message_finds_a_device_that_is_signed_out(
         friend.socket.send_json({"type": "jam.clock", "t0": 1})
         code, before = friend.until_closed(at_most=8)  # the clock is answered at once; the check closes right after
         assert code == 4401 and {f["type"] for f in before} <= {"jam.clock", "ping"}, before
-        if in_a_jam:
-            [state] = host.heard()
-            assert len(state["state"]["members"]) == 1, "it left the Jam, and the others hear it"
+        if in_a_jam:  # sent by the thread that checked, which may still be sending as the closed channel is seen
+            assert len(host.next_jam()["state"]["members"]) == 1, "it left the Jam, and the others hear it"
 
 
 def test_a_browser_past_its_limit_is_out_of_the_jam_at_the_next_members_call(client: TestClient) -> None:

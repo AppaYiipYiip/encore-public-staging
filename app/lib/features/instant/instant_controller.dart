@@ -324,9 +324,8 @@ class InstantController extends Notifier<Map<String, InstantStatus>> {
         videoId: t.videoId,
       );
 
-  /// In a Jam the song that was tapped plays in the Jam, by name, at once: it is
-  /// not fetched on this phone (the phone that makes the sound gets it, and the
-  /// music server already has it for the next person). `false` outside a Jam.
+  /// In a Jam the song that was tapped plays in the Jam at once: it is not fetched on this phone (the server names it, and each phone that
+  /// sounds streams it). `false` outside a Jam.
   Future<bool> _intoTheJam(PlaybackFacade facade, CatalogueTrack t) async {
     if (!ref.read(jamControllerProvider).inJam) return false;
     await facade.playStreamed([_streamItem(t, Uri.parse('jam:${t.id}'))]);
@@ -336,15 +335,11 @@ class InstantController extends Notifier<Map<String, InstantStatus>> {
   /// "Play this": fetches the song and starts it as soon as it is ready,
   /// unless the person started something else in the meantime.
   ///
-  /// In a Jam a tapped song goes into the Jam. [onThisPhone] is for the phone
-  /// that makes the sound, asked by the Jam to play a song it does not have:
-  /// it fetches it and plays it itself (adding it to the Jam again would ask it
-  /// to play it again, for ever).
+  /// In a Jam a tapped song goes into the Jam instead.
   Future<void> play(CatalogueTrack track,
-      {String? sourceName, String? sourceId, bool onThisPhone = false}) async {
-    final facade = ref.read(
-        onThisPhone ? enginePlaybackFacadeProvider : playbackFacadeProvider);
-    if (!onThisPhone && await _intoTheJam(facade, track)) return;
+      {String? sourceName, String? sourceId}) async {
+    final facade = ref.read(playbackFacadeProvider);
+    if (await _intoTheJam(facade, track)) return;
     final before = ++_generation;
     final status = await fetch(track);
     if (status == null || !status.isReady || before != _generation) return;
