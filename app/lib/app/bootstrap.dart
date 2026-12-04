@@ -13,12 +13,12 @@ import '../core/logger.dart';
 import '../core/perf.dart';
 import '../data/auth/credential_store.dart';
 import '../data/db/open_database.dart';
-import '../design/tokens.dart';
+import '../features/jam/jam_providers.dart' show jamForegroundProvider;
 import '../features/settings/settings_controller.dart';
 import '../playback/encore_audio_handler.dart';
 import '../playback/just_audio_backend.dart';
 import 'app.dart';
-import 'branding.dart';
+import 'media_service.dart';
 import 'playback_providers.dart';
 import 'providers.dart';
 
@@ -78,6 +78,11 @@ Future<void> bootstrap() async {
         credentialStoreProvider.overrideWithValue(SecureCredentialStore()),
         audioBackendProvider.overrideWithValue(backend),
         audioHandlerProvider.overrideWithValue(handler),
+        jamForegroundProvider.overrideWithValue((held) {
+          if (defaultTargetPlatform != TargetPlatform.android) return;
+          unawaited(handler
+              .then((h) => h.holdForeground(held, sendMediaServiceSettings)));
+        }),
       ],
       child: const EncoreApp(),
     ),
@@ -102,23 +107,7 @@ Future<EncoreAudioHandler> _initAudioService() {
   perfSpan('audioService.init');
   return AudioService.init<EncoreAudioHandler>(
     builder: EncoreAudioHandler.new,
-    config: AudioServiceConfig(
-      androidNotificationChannelId: 'app.encore.player.playback',
-      androidNotificationChannelName: '${AppBranding.name} playback',
-      // White bars on transparent (the launcher mipmap is opaque, which the
-      // status bar paints as a white square). Kept by res/raw/keep.xml.
-      androidNotificationIcon: 'drawable/ic_stat_encore',
-      androidNotificationOngoing: false,
-      androidStopForegroundOnPause: true,
-      notificationColor: kDefaultAccent,
-      preloadArtwork: true,
-      androidBrowsableRootExtras: const {
-        'android.media.browse.SEARCH_SUPPORTED': true,
-        'android.media.browse.CONTENT_STYLE_SUPPORTED': true,
-        'android.media.browse.CONTENT_STYLE_BROWSABLE_HINT': 2, // grid
-        'android.media.browse.CONTENT_STYLE_PLAYABLE_HINT': 1, // list
-      },
-    ),
+    config: mediaServiceConfig(),
   ).whenComplete(() => PerfMonitor.instance.end('audioService.init'));
 }
 

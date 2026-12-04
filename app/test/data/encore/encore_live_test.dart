@@ -282,6 +282,99 @@ void main() {
     expect(opened, hasLength(1));
   });
 
+  group('trying again at once (B-158)', () {
+    /// A channel whose waits end only when the test ends them.
+    late List<Completer<void>> sleeps;
+    late EncoreLive stuck;
+
+    setUp(() {
+      sleeps = [];
+      stuck = EncoreLive(
+        baseUrl: () => Uri.parse('http://home.test:4540'),
+        deviceToken: () async => 'ed_abc',
+        tokenRefused: () async {},
+        open: (uri) async {
+          opened.add(uri);
+          if (offered.isEmpty) throw const SocketException('no server');
+          return offered.removeAt(0);
+        },
+        sleep: (d) {
+          waits.add(d);
+          final wait = Completer<void>();
+          sleeps.add(wait);
+          return wait.future;
+        },
+        timerFactory: (d, cb) => _Manual(d, cb),
+      );
+    });
+
+    tearDown(() => stuck.dispose());
+
+    test(
+        'a hurried channel does not sit out its wait, and the waits begin again at the shortest',
+        () async {
+      stuck.start();
+      await until(() => waits.length == 1);
+      sleeps[0].complete();
+      await until(() => waits.length == 2);
+      expect(waits[1].inMilliseconds, inInclusiveRange(1200, 2000));
+
+      stuck.hurry();
+      await until(() => waits.length == 3, what: 'an attempt without waiting');
+      expect(opened, hasLength(3));
+      expect(waits[2].inMilliseconds, inInclusiveRange(600, 1000));
+
+      final socket = _Socket();
+      offered.add(socket);
+      stuck.hurry();
+      await until(() => opened.length == 4);
+      socket.push({'type': 'hello'});
+      await until(() => stuck.isConnected);
+      stuck.hurry();
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      expect(opened, hasLength(4), reason: 'nothing to hurry while it is open');
+      expect(socket.closed, isFalse);
+    });
+
+    test('a change of network makes a channel that seems open again at once',
+        () async {
+      final first = _Socket();
+      final second = _Socket();
+      offered.add(first);
+      stuck.start();
+      await until(() => opened.length == 1);
+      first.push({'type': 'hello'});
+      await until(() => stuck.isConnected);
+
+      offered.add(second);
+      stuck.networkChanged();
+
+      await until(() => opened.length == 2,
+          what: 'a new connection, with no wait');
+      expect(first.closed, isTrue);
+    });
+
+    test('the wait after being closed for sending too much is not cut short',
+        () async {
+      final socket = _Socket();
+      offered.add(socket);
+      stuck.start();
+      await until(() => opened.length == 1);
+      socket.push({'type': 'hello'});
+      await until(() => stuck.isConnected);
+      socket.serverCloses(4429);
+      await until(() => waits.length == 1);
+
+      stuck.hurry();
+      stuck.networkChanged();
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      expect(opened, hasLength(1));
+
+      sleeps[0].complete();
+      await until(() => opened.length == 2);
+    });
+  });
+
   group('the device sign-in', () {
     late FakeEncoreServer server;
     late InMemoryCredentialStore store;

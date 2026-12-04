@@ -101,6 +101,10 @@ class EncoreLive {
   final Duration tooMuchRetry;
   bool _toldTooMuch = false;
 
+  /// The wait before the next try, while it may be cut short ([hurry], [networkChanged]).
+  Completer<void>? _wake;
+  bool _hurried = false;
+
   final StreamController<LiveEvent> _events = StreamController.broadcast();
   final StreamController<bool> _connection = StreamController.broadcast();
   bool _connected = false;
@@ -115,6 +119,9 @@ class EncoreLive {
   Stream<bool> get connection => _connection.stream;
 
   bool get isConnected => _connected;
+
+  /// Between [start] and [stop]: connected, or trying to be.
+  bool get isRunning => _running;
 
   /// Sends one message to the server (the Jam's clock is the only one there is); `false` when the channel is not open. Nothing is kept for
   /// later: a message of the clock is worth nothing late.
@@ -148,6 +155,32 @@ class EncoreLive {
     unawaited(_loop(++_generation));
   }
 
+  /// The server may be reachable again (it has just answered, or an address of it has): a wait before the next try is cut short, and the
+  /// waits begin again at the shortest (B-158). Nothing to do while the channel is open.
+  void hurry() {
+    if (!_running || _connected) return;
+    _tryNow();
+  }
+
+  /// The phone has changed networks: the channel is made again at once, also one that seems open, because a connection made over the old
+  /// network may be dead without knowing it for as long as [silenceLimit] (B-158).
+  void networkChanged() {
+    if (!_running) return;
+    _tryNow();
+    final socket = _socket;
+    if (socket != null) {
+      unawaited(socket.close().catchError((Object e) {
+        Log.debug('encore-live', 'closing the old socket: ${e.runtimeType}');
+      }));
+    }
+  }
+
+  void _tryNow() {
+    _hurried = true;
+    final wake = _wake;
+    if (wake != null && !wake.isCompleted) wake.complete();
+  }
+
   /// Closes the connection and stops trying (the app went to the background, or the session ended).
   Future<void> stop() async {
     _running = false;
@@ -170,12 +203,16 @@ class EncoreLive {
 
   Future<void> _loop(int generation) async {
     var pause = firstRetry;
+    _hurried = false;
     while (_running && generation == _generation) {
       final reached = await _oneConnection(generation);
       if (!_running || generation != _generation) return;
       if (reached) pause = firstRetry;
-      if (_toldTooMuch) {
+      // Closed for sending too much: that wait is kept whatever else happens.
+      final patient = _toldTooMuch;
+      if (patient) {
         _toldTooMuch = false;
+        _hurried = false;
         pause = tooMuchRetry;
       }
       // Jitter, so a server that restarts is not met by every phone in the same second.
@@ -183,10 +220,20 @@ class EncoreLive {
           milliseconds:
               (pause.inMilliseconds * (0.6 + 0.4 * _random.nextDouble()))
                   .round());
-      await _sleep(wait);
-      pause = Duration(
-          milliseconds:
-              min(pause.inMilliseconds * 2, longestRetry.inMilliseconds));
+      if (patient) {
+        await _sleep(wait);
+      } else if (!_hurried) {
+        final wake = _wake = Completer<void>();
+        await Future.any([_sleep(wait), wake.future]);
+      }
+      if (_hurried && !patient) {
+        pause = firstRetry;
+      } else {
+        pause = Duration(
+            milliseconds:
+                min(pause.inMilliseconds * 2, longestRetry.inMilliseconds));
+      }
+      _hurried = false;
     }
   }
 

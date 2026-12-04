@@ -70,6 +70,45 @@ class EncoreAudioHandler extends BaseAudioHandler with SeekHandler {
         : null;
   }
 
+  /// While held, the media service stays in the foreground also when nothing sounds: this phone is a speaker of a Jam (B-156). Android
+  /// freezes a paused app within seconds, cuts it off in power saving and lets it start no service again from behind, so a Jam paused with the
+  /// phone in a pocket could never be heard to start again.
+  bool _held = false;
+
+  /// Whether the library has taken the foreground since the hold began: it takes it only when playing begins.
+  bool _taken = false;
+  Future<void> _holding = Future.value();
+
+  /// [send] tells the library whether a pause may leave the foreground. One change at a time.
+  Future<void> holdForeground(
+      bool held, Future<void> Function(bool leaveOnPause) send) {
+    return _holding = _holding.then((_) async {
+      if (held == _held) return;
+      await send(!held);
+      _held = held;
+      _taken = false;
+      _sayPlayingOnce();
+    }).catchError((Object error) {
+      Log.warn(
+          'playback', 'the media service was not told about the Jam', error);
+    });
+  }
+
+  /// The library takes the foreground when playing begins and leaves it, if it may, when playing ends. For a player that stands paused both
+  /// are said at once, so that it is taken in when a hold begins and let go when it ends.
+  void _sayPlayingOnce() {
+    final now = playbackState.value;
+    if (now.playing) {
+      _taken = _held;
+      return;
+    }
+    if (now.processingState == AudioProcessingState.idle) return;
+    playbackState
+      ..add(now.copyWith(playing: true))
+      ..add(now);
+    _taken = _held;
+  }
+
   // For detecting seeks/drift without a 5 Hz stream of playback states.
   Duration _reportedPosition = Duration.zero;
   DateTime _reportedAt = DateTime.now();
@@ -173,6 +212,7 @@ class EncoreAudioHandler extends BaseAudioHandler with SeekHandler {
         processingState: AudioProcessingState.idle,
         playing: false,
       ));
+      _taken = false; // the library gives its service up with this
       return;
     }
     final direct =
@@ -226,6 +266,7 @@ class EncoreAudioHandler extends BaseAudioHandler with SeekHandler {
       speed: _facade?.speed ?? 1,
       queueIndex: _inWindow(s.queueIndex),
     ));
+    if (_held && !_taken) _sayPlayingOnce();
   }
 
   Future<void> _attachArt(String trackId, String coverArtId) async {

@@ -353,7 +353,7 @@ for the item named.
 
 | # | Case | Can be tried | Seen (`e14`) |
 |---|---|---|---|
-| O1 | A friend's phone in a pocket: app in the background, screen off for 10 minutes or more, Android's power saving forced on: stays in step, hears presses, keeps the live channel | now | **fails: deaf once Encore leaves the screen (B-156)** |
+| O1 | A friend's phone in a pocket: app in the background, screen off for 10 minutes or more, Android's power saving forced on: stays in step, hears presses, keeps the live channel | now | failed (deaf once off screen, B-156), **fixed**: paused in a pocket on Android 16, play followed in 10 ms |
 | O2 | The system kills the app in the middle of a Jam; opened again it comes back into the Jam, in step | now | passes: back in the Jam about 7 s after reopening |
 | O3 | Two phones press Next within a tenth of a second: one skip | now | passes: five double presses, one skip each |
 | O4 | Somebody adds 50 songs quickly: the queue's limit, 240 changes a minute, the server's pace at YouTube | now | passes: 60 adds in 1.5 s, all taken |
@@ -361,7 +361,7 @@ for the item named.
 | O6 | A phone leaves Wi-Fi for mobile data in the middle of a FLAC: the quality is chosen only when a song is loaded, so the data goes on at FLAC | now | no break; the rest comes as FLAC over mobile data; presses still heard |
 | O7 | A friend on their own Wi-Fi elsewhere, with an account on this server, streams Original (FLAC) through the Host's upload; several such friends fill it (`e09`: about 7 Mbit/s in all) | now | not measured; by calculation about seven friends on FLAC fill the line of `e09` |
 | O8 | The live channel moves from the home address to the away address during a Jam | now | not measured (needs an away address) |
-| O9 | A slow, uneven line (the clock's samples assume the way there takes as long as the way back); a car in a tunnel: gone for 30 s, back slow | now (added delay) | tunnel: **22 s deaf after it (B-158)**; slow, uneven line not measured |
+| O9 | A slow, uneven line (the clock's samples assume the way there takes as long as the way back); a car in a tunnel: gone for 30 s, back slow | now (added delay) | tunnel: 22 s deaf after it (B-158), **fixed**: sound 3.8 s after the network; slow, uneven line not measured |
 | O10 | A song of a few seconds (the end is noticed within 0.8 s); a two-hour song and a jump near its end | now | passes |
 | O11 | A live or gapless album: the Jam's player holds one song, so there is a gap between songs | now | not measured; by reading, each song's end is also cut (B-159) |
 | O12 | One phone plays a file with its loudness levelled, another a YouTube stream: different loudness | now | not measured (emulators are not heard) |

@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/providers.dart';
+import '../../app/session.dart';
 import '../../core/logger.dart';
 import '../../core/result.dart';
 import '../../data/encore/encore_api.dart';
@@ -82,10 +83,17 @@ abstract interface class JamChannel {
   Stream<bool> get connection;
   bool get isConnected;
   bool send(Map<String, Object?> message);
+
+  /// While [needed] (this phone is in a Jam) the channel is held also when the app is not in front (B-156).
+  void keep(bool needed);
+
+  /// The server has just answered another way: a channel that is down is tried again now.
+  void hurry();
 }
 
 class _LiveJamChannel implements JamChannel {
-  _LiveJamChannel(this._live, this.server);
+  _LiveJamChannel(this._session, this._live, this.server);
+  final ServerSession _session;
   final EncoreLive _live;
   @override
   final int server;
@@ -97,13 +105,28 @@ class _LiveJamChannel implements JamChannel {
   bool get isConnected => _live.isConnected;
   @override
   bool send(Map<String, Object?> message) => _live.send(message);
+  @override
+  void keep(bool needed) => _session.needLiveLine(needed);
+  @override
+  void hurry() => _live.hurry();
 }
 
 final jamChannelProvider = Provider<JamChannel?>((ref) {
-  final (live, server) = ref.watch(
-      sessionProvider.select((s) => (s.value?.live, s.value?.server.id)));
-  return live == null || server == null ? null : _LiveJamChannel(live, server);
+  final session = ref.watch(sessionProvider.select((s) => s.value));
+  final live = session?.live;
+  return session == null || live == null
+      ? null
+      : _LiveJamChannel(session, live, session.server.id);
 });
+
+/// Keeps the phone's media service in the foreground while this phone is a speaker of a Jam (B-156); the app wires it to the media session.
+final jamForegroundProvider =
+    Provider<void Function(bool held)>((ref) => (_) {});
+
+/// While this phone is in a Jam and its channel is down, how often the server is asked about the Jam instead (B-156, B-158): a frame only
+/// makes things faster, and a phone that cannot hear any must still find out.
+final jamDeafAskProvider =
+    Provider<Duration>((ref) => const Duration(seconds: 5));
 
 /// This phone's device id on its server, once it has signed in.
 final jamDeviceIdProvider = Provider<String? Function()>(
@@ -159,6 +182,9 @@ class JamSession {
 
   /// THIS device is in the Jam.
   bool get inJam => phase == JamPhase.active && _attached;
+
+  /// This device is in it as a speaker, sounding now or not.
+  bool get speaks => inJam && (myDevice?.plays ?? false);
 
   /// The person is in a Jam on another device.
   bool get elsewhere => phase == JamPhase.active && !_attached;
@@ -235,6 +261,12 @@ class JamController extends Notifier<JamSession> {
   bool _entering = false;
   DateTime? _lastLook;
 
+  /// Asks about the Jam while this phone is in one and the channel is down.
+  Timer? _deaf;
+
+  /// Whether the media service was last asked to stay.
+  bool _held = false;
+
   /// One entry for every question about the person's Jam that is on its way: the Jams heard to be over since it was asked.
   final List<Set<String>> _asking = [];
 
@@ -248,7 +280,16 @@ class JamController extends Notifier<JamSession> {
     _clock = clock;
     ref.onDispose(() {
       _unhear();
+      _deaf?.cancel();
+      _deaf = null;
       clock.stop();
+    });
+    listenSelf((before, next) {
+      if ((before?.inJam ?? false) != next.inJam) _holdTheLine();
+      if (next.speaks != _held) {
+        _held = next.speaks;
+        ref.read(jamForegroundProvider)(_held);
+      }
     });
     // Listened to, not watched: another channel must not mean another, empty Jam.
     ref.listen(jamChannelProvider, (_, next) => _changeTo(next));
@@ -285,8 +326,12 @@ class JamController extends Notifier<JamSession> {
       _clock?.stop();
       state = const JamSession();
     }
-    if (next == null) return;
+    if (next == null) {
+      _holdTheLine();
+      return;
+    }
     _hear(next);
+    _holdTheLine();
     if (next.isConnected) {
       scheduleMicrotask(() => _onConnection(true));
     } else if (state.phase == JamPhase.active) {
@@ -323,7 +368,22 @@ class JamController extends Notifier<JamSession> {
     }
   }
 
+  /// In a Jam the channel is held also with the app out of sight, and while it is down the server is asked instead.
+  void _holdTheLine() {
+    final channel = _channel;
+    final inJam = state.inJam;
+    channel?.keep(inJam);
+    if (inJam && !(channel?.isConnected ?? false)) {
+      _deaf ??= Timer.periodic(
+          ref.read(jamDeafAskProvider), (_) => unawaited(refresh()));
+    } else {
+      _deaf?.cancel();
+      _deaf = null;
+    }
+  }
+
   void _onConnection(bool up) {
+    _holdTheLine();
     if (up) {
       // The server answers now: whatever could not be asked of it before is asked again.
       if (ref.read(jamServerProvider).value == null) {
@@ -424,6 +484,9 @@ class JamController extends Notifier<JamSession> {
     }
     // The answer may have been read before the end that was heard meanwhile: asked again.
     if (over.contains(answer.jam?.id)) return refresh();
+    // The server answers: a channel that is down need not sit out its wait.
+    final channel = _channel;
+    if (channel != null && !channel.isConnected) channel.hurry();
     if (state.reconnecting) state = state.copyWith(reconnecting: false);
     _take(answer);
   }

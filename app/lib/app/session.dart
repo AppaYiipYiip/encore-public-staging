@@ -520,7 +520,10 @@ class ServerSession {
     // reads the RAW finding (`EndpointResolver.finding`), not the app's graced state of reachability: the session lives below Riverpod (the
     // background job has none), and a blink shorter than the grace never turns the state away, so a retry that waited for it would not fire.
     _findings ??= endpoints.findings.listen((finding) {
-      if (finding == ServerFinding.answering) unawaited(outbox.retryNow());
+      if (finding == ServerFinding.answering) {
+        unawaited(outbox.retryNow());
+        live?.hurry();
+      }
     });
     unawaited(client.loadExtensions());
     if (_encoreMode) {
@@ -558,20 +561,43 @@ class ServerSession {
     live.start();
   }
 
+  /// Whether the app is in front, and whether something needs the live channel even when it is not.
+  bool _inFront = true;
+  bool _lineNeeded = false;
+
   /// The app came to the front: check at once and listen to the server again.
   void onForeground() {
+    _inFront = true;
     scheduler.onForeground();
     if (_encoreMode) {
       _startLive();
+      live?.hurry();
       unawaited(covers.ensure());
     }
   }
 
-  /// The app went to the background: nothing is checked and no connection is held (the battery, and Android would cut it anyway).
+  /// The app went to the background: nothing is checked and no connection is held (the battery, and Android would cut it anyway), unless the
+  /// live channel is [needed][needLiveLine].
   void onBackground() {
+    _inFront = false;
     scheduler.onBackground();
-    unawaited(live?.stop());
+    if (!_lineNeeded) unawaited(live?.stop());
   }
+
+  /// The server's word is needed also while the app is not in front: this phone is in a Jam, where what the others press reaches it only
+  /// over the live channel (B-156). A phone in a pocket, or showing another app, was deaf to its Jam.
+  void needLiveLine(bool needed) {
+    _lineNeeded = needed;
+    if (!_encoreMode || _inFront || _disposed) return;
+    if (needed) {
+      _startLive();
+    } else {
+      unawaited(live?.stop());
+    }
+  }
+
+  /// The phone changed networks (and has one): the live channel is made again at once (B-158).
+  void networkChanged() => live?.networkChanged();
 
   Future<void> _detectAndUpgrade() async {
     var syncing = false;

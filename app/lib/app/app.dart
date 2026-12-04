@@ -309,8 +309,14 @@ class _SessionLifecycleState extends ConsumerState<_SessionLifecycle>
       }
     });
     // Mobile data is probed less often than Wi-Fi.
-    ref.listen(networkKindProvider, (_, next) {
+    ref.listen(networkKindProvider, (before, next) {
       final session = ref.read(sessionProvider).value;
+      // A change of network (not the first word about it): the live channel is made again at once (B-158).
+      if (before?.value != null &&
+          next.value != before?.value &&
+          next.value != NetworkKind.none) {
+        session?.networkChanged();
+      }
       session?.scheduler.setMetered(next.value == NetworkKind.mobile);
       final online = next.value;
       if (online != null) {
