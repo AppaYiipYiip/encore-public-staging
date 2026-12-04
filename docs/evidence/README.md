@@ -1393,3 +1393,32 @@ A script that took over with a DIFFERENT song did not show the fault on build 16
 **Seen and meant:** a Jam goes on playing when no phone sounds in it. **Seen, the emulator's:** the Android 10 emulator logs graphics validation errors (131 in the first journey); the Android 16 one none.
 
 **Not covered:** any real phone or anything heard by ear; two networks or the away-from-home address; Android Auto; a voice call in another program on the same phone; headphones unplugged; more than two phones; hours of use.
+
+<a id="e13"></a>
+## e13 · Instant play after a pause, and what happens to a stream that fails (4 Dec 2026; `e` = checked by running on emulators; P4-02, B-150, B-152, B-153; NOT the walk)
+
+**Setup.** As e12. Build **171** (`6b6cab56`, #214 before B-153), build **172** (`03ce3a64`, the head of #214); test server VM 109. Press-to-change measured as in e12.
+
+**Build 171, a Jam, passed:**
+
+| Walked | Seen |
+|---|---|
+| Play after a pause (6: 3 pressed on each phone) | both players change after **13 to 20 ms** (build 170: 0.4 to 1.6 s); pause 15 to 32 ms |
+| Where each stood at its first measurement after such a play (12 readings) | within 100 ms of the Jam but one at 238 ms behind; no correcting seek |
+| A drag while paused, then play (3) | 17 to 35 ms |
+| A call on the guest in a paused Jam | silent while ringing and after; the host's play brings it back in step (B-142 holds) |
+| The host pauses during the guest's call | silent after the call; back in step at the next play |
+
+**Build 171, found:** a skip while paused, then play, is still slow (Android 16: 0.85 to 0.87 s; Android 10: 0.29 to 0.32 s) and each phone then seeks to catch up: a Jam song changed while paused is only queued, not loaded (the open part of B-150). And **B-153**: outside a Jam, paused, the network off, a drag far ahead: the spinner stayed, and play, pause and previous did nothing, also with the network back, until the app was closed.
+
+**Build 172 (Android 10, one phone), passed:**
+
+| Walked | Seen |
+|---|---|
+| Paused, the network drops, a drag far ahead at once | the stream error is handled, the player is given up quietly; **silent after the network is back**; Play loads the song at the dragged place and plays (B-152, B-153) |
+| Playing, the same drag offline, the network back after 25 s | waits, then carries on by itself from the dragged place (PB-F1, PB-F2) |
+| Playing, the server stopped and a drag, started again after 25 s | the seek is given up after 8 s; no error came; carries on by itself |
+| The same with the server stopped 110 s | the stream error came; waits; carries on by itself when the server is back (the wait said "connection", not "server": B-154) |
+
+**Not covered:** a real phone; Android 16 for the failure cases; a Jam whose stream fails; more than two phones.
+
