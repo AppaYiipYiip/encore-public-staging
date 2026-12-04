@@ -317,8 +317,8 @@ Friends talk in another program (the owner's example: Discord) while one smokes 
 one drives with Android Auto, all in one Jam. What this adds to the Jam's work, none of it done:
 
 * **Speed, measured.** From the press to the change on every other device; targets in US-66. Measured on two emulators on one network (e12):
-  pause and next are inside the target; play after a pause was not (B-150): fixed and seen at 13 to 20 ms on build 171 (e13), but a skip while paused
-  and then play is still 0.3 to 0.9 s (the open part of B-150); a dragged position depends on the phone. Still to measure:
+  pause and next are inside the target; play after a pause was not (B-150): fixed, seen at 13 to 20 ms on build 171 and, after a skip made while paused, at 60 to 91 ms on build
+  173 (e13); a dragged position depends on the phone. Still to measure:
   two real internet connections, the pressing finger to its own screen (which waits for the server's answer), a song the server has not made
   ready yet.
 * **A voice call in another program on the same phone.** A request to turn the music down is ignored (right). A request for the sound itself
