@@ -591,3 +591,9 @@ A read-only Codex attack on the design; the blockers were checked by the lead ag
 * **Order.** Needs: P4-10 [d]. Why: D-15 and D-70: the guest seat is the one case where a stranger's device talks to the Host's server, so it comes after the server-to-server Jam and has its own threat model.
 * **Do.** The Jam-only guest seat of `13` section 5: no account, no library, gone when the Jam ends; off unless the Host allows it.
 * **Acceptance.** A phone with no account joins one Jam by its code, hears every song, and nothing of it remains on the server afterwards; with the Host's switch off the code is refused in words.
+
+## P4-26 — Jam: who is listening, drawn and in motion — Size M
+* **Order.** Needs: P4-02 [i]. Why: it decorates the Jam page; the Jam itself comes first (the owner, 4 Dec 2026: for later).
+* **Today.** The Jam page says "Jam · N listening" and lists the people with a letter in a circle. Nothing moves and nothing depends on the number. `16` already wants everybody's faces around the cover, "added by" on each song, the song's colour shared by everyone and one quiet celebration when a Jam starts: not built.
+* **Do.** Draw first (`design/directions`): **two** people (a couple: two faces joined around the cover), **a few** (three to about six: a ring), **a crowd** (a ring and the rest as a number); somebody joining or leaving, adding a song or skipping shows who did it; each person's colour or picture. Then build, in the phone app first and so that a browser or TV can draw the same from the same Jam state. Keep to `16`: cheap, only while visible, still with "Remove animations" or the battery saver.
+* **Acceptance.** Two, four and nine people each look like their own case on an old and a new Android; with "Remove animations" on, nothing moves and nothing is missing; the owner looks at the drawings before it is built and at the result after.
