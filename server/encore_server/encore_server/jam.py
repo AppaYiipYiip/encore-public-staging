@@ -86,6 +86,20 @@ def current(state: State) -> dict[str, Any] | None:
     return queue[state["index"]] if queue else None
 
 
+#: How many songs after the one the Jam is on its server makes ready: the same two a phone asks for.
+AHEAD = 2
+
+
+def coming(state: State) -> list[str]:
+    """The refs of the songs the Jam plays after the one it is on, the next [AHEAD] of them: what its server makes ready (B-157). None while one
+    song repeats, or when the Jam is over."""
+    queue, index = state["queue"], state["index"]
+    if state["ended"] or state["repeat"] == "one" or not queue:
+        return []
+    after = queue[index + 1 :] + (queue[:index] if state["repeat"] == "all" else [])
+    return [str(entry["ref"]) for entry in after[:AHEAD]]
+
+
 def _same(a: Ident, b: Ident) -> bool:
     return a["server"] == b["server"] and a["id"] == b["id"]
 

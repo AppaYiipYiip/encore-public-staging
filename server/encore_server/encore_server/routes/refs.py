@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
 
 from .. import (
+    prepare,
     refs,
 )
 from ..auth import (
@@ -49,13 +50,8 @@ def prepare_refs(
     svc = services(request)
     if svc.scheduler is None or not svc.scheduler.handles("prepare"):
         return _ok({"accepted": 0})
-    accepted = 0
     with svc.db.tx() as conn:
-        # Songs merged into another (N-11) are prepared as the survivor, once.
-        for ref_id in dict.fromkeys(refs.canonical_many(conn, ids).values()):
-            if refs.ref_exists(conn, ref_id):
-                svc.scheduler.submit("prepare", ref_id, p.person_id, conn=conn)
-                accepted += 1
+        accepted = prepare.ask(svc.scheduler, conn, ids, p.person_id)
     return _ok({"accepted": accepted})
 
 

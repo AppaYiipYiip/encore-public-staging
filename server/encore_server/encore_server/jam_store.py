@@ -89,6 +89,8 @@ class Told:
     news: dict[str, News] = field(default_factory=dict)
     #: (person, device) taken out of a Jam because they are not signed in: their live channel closes.
     signed_out: set[tuple[str, str]] = field(default_factory=set)
+    #: Songs this call has just made a Jam's next ones: made ready after the commit (`jam.coming`).
+    coming: list[str] = field(default_factory=list)
 
 
 # ------------------------------------------------------------------------------------------------ codes
@@ -441,6 +443,7 @@ def create(
         (jam_id, json.dumps(made.state), code_hash(place.key, code), now, now),
     )
     _save(conn, place, None, made.state, told)
+    told.coming = jam.coming(made.state)
     return made.state, code, told
 
 
@@ -562,6 +565,8 @@ def command(
         asked["ref"], asked["song"] = _description_of(conn, place, sent.get("ref"))
     done = jam.apply(before, place.ident(person), place.ident(device), asked, base_rev=base_rev, now_ms=now_ms())  # type: ignore[arg-type]
     state = _finish(conn, place, before, done, told)
+    already = set(jam.coming(before))
+    told.coming = [ref for ref in jam.coming(state) if ref not in already]
     code = None
     if sent.get("op") == "newCode":
         code = new_code()

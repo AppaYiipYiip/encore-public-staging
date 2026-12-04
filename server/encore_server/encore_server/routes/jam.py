@@ -9,7 +9,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
 
-from .. import jam, jam_store
+from .. import jam, jam_store, prepare
 from ..auth import Principal, bearer_token
 from ..errors import ApiError
 from ..jam_live import tell
@@ -61,6 +61,19 @@ def _within_pace(request: Request, p: Principal) -> None:
     limiter_of(request).refuse(f"jam-change:{p.person_id}", CHANGES_PER_PERSON, 60)
 
 
+def _make_ready(request: Request, p: Principal, told: jam_store.Told) -> None:
+    """The songs a call has just made the Jam's next ones are asked to be made ready (B-157): the phones ask only when they load a song, so one
+    added while a song plays waited until its own turn. The server holds the queue, so this serves any client. A nicety: a press never fails for it."""
+    svc = services(request)
+    if not told.coming or svc.scheduler is None or not svc.scheduler.handles("prepare"):
+        return
+    try:
+        with svc.db.tx() as conn:
+            prepare.ask(svc.scheduler, conn, told.coming, p.person_id)
+    except Exception:  # noqa: BLE001 - the press is done and answered whatever happens here
+        log.exception("could not ask for the Jam's next songs to be made ready")
+
+
 def _device(p: Principal) -> str:
     assert p.device_id is not None  # jam_device lets only a device token through
     return p.device_id
@@ -73,6 +86,7 @@ def create_jam(request: Request, body: dict[str, Any] = Depends(json_body), p: P
     with services(request).db.tx() as conn:
         state, code, told = jam_store.create(conn, place, p.person_id, _device(p), body)
     tell(services(request).hub, told)
+    _make_ready(request, p, told)
     return _answer(place, state, p, code=code, status=201)
 
 
@@ -147,4 +161,5 @@ def jam_command(
     with services(request).db.tx() as conn:
         state, code, told = jam_store.command(conn, place, jam_id, p.person_id, _device(p), body)
     tell(services(request).hub, told)
+    _make_ready(request, p, told)
     return _answer(place, state, p, code=code)
