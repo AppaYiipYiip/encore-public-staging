@@ -64,8 +64,8 @@ class _WithSleep extends FakePlaybackFacade {
   Completer<void>? placing;
 
   @override
-  Future<void> setPausedPosition(Duration position) async {
-    await super.setPausedPosition(position);
+  Future<void> seek(Duration position) async {
+    await super.seek(position);
     final held = placing;
     if (held != null) await held.future;
   }
@@ -168,16 +168,16 @@ void main() {
     expect(player.calls, contains('yield'));
   });
 
-  test('a pause gives the player up; play goes on from the Jam\'s place',
-      () async {
+  test('a pause keeps the song; play goes on from the Jam\'s place', () async {
     await shows(playing());
     player.calls.clear();
     await shows(snapshot(rev: 2, anchorMs: 2, posMs: 7000));
-    expect(player.calls, ['yield', 'setPausedPosition(7000)']);
+    expect(player.calls, ['pause', 'seek(7000)']);
     player.calls.clear();
     where = 7500;
     await shows(playing(rev: 3, anchor: 3));
-    expect(player.calls, ['setPausedPosition(7500)', 'play']);
+    expect(player.calls, ['play'],
+        reason: 'half a second is not worth fetching again');
   });
 
   test(
@@ -258,7 +258,7 @@ void main() {
     clockReady = true;
     where = 4000;
     await speaker.tick();
-    expect(player.calls, ['setPausedPosition(4000)', 'play']);
+    expect(player.calls, ['seek(4000)', 'play']);
   });
 
   test(
@@ -273,7 +273,7 @@ void main() {
     expect(player.calls, isEmpty);
     where = 30000;
     await signal(JamInterruption.ended);
-    expect(player.calls, ['setPausedPosition(30000)', 'play']);
+    expect(player.calls, ['seek(30000)', 'play']);
     expect(sent, isEmpty);
   });
 
@@ -302,7 +302,7 @@ void main() {
     where = 1500;
     await speaker.resumeHere();
     expect(pausedHere, isFalse);
-    expect(player.calls, ['setPausedPosition(1500)', 'play']);
+    expect(player.calls, ['seek(1500)', 'play']);
   });
 
   /// The player holds the Jam's song and is not sounding.
@@ -325,7 +325,7 @@ void main() {
     where = 4000;
     await speaker.resumeHere();
     expect(pausedHere, isFalse);
-    expect(player.calls, ['setPausedPosition(4000)', 'play']);
+    expect(player.calls, ['seek(4000)', 'play']);
   });
 
   test(
@@ -339,12 +339,13 @@ void main() {
     await after(2000);
     expect(player.calls, isEmpty, reason: 'a moment of silence is left alone');
     await after(1100);
-    expect(player.calls, ['setPausedPosition(20000)', 'play']);
+    expect(player.calls, ['yield', 'seek(20000)', 'play'],
+        reason: 'a fresh load is what brings a silent player back');
     player.calls.clear();
     await after(3100);
     expect(player.calls, isEmpty, reason: 'the next try waits twice as long');
     await after(3000);
-    expect(player.calls, ['setPausedPosition(20000)', 'play']);
+    expect(player.calls, ['yield', 'seek(20000)', 'play']);
   });
 
   test('a silent player is left alone during a call and without headphones',
@@ -420,7 +421,7 @@ void main() {
     clockReady = true;
     where = 30000;
     await speaker.tick();
-    expect(player.calls, ['setPausedPosition(30000)', 'play']);
+    expect(player.calls, ['seek(30000)', 'play']);
   });
 
   test('a sleep timer that fired keeps this phone silent', () async {
