@@ -270,9 +270,12 @@ layer. **4b** (app, one step): the switch, and the old hub's parts deleted.
   again): the phone keeps sounding, the new channel is listened to and the server asked. Another server, or signed out: the Jam is forgotten.
 * **One-device lease:** `PlaybackSync` is suspended while **this device is attached** (not merely while the person is in a Jam). A Jam speaker
   claims nothing itself; losing the lease arrives as `plays: false` in the Jam: one stop, no restart.
-* **The person's other device** is not attached and is sent nothing of the Jam. On `device.takeover` or `playback.changed` it asks
-  `GET jams/current`; a person in a Jam is shown "Your Jam is on <device>" instead of "Playing on <device>" (whose "Play here" would resume
-  the old song and silence the Jam).
+* **The person's other device** is not attached and is sent nothing of what happens in the Jam. On `device.takeover` or `playback.changed`
+  it asks `GET jams/current`; a person in a Jam is shown "Your Jam is on <device>" instead of "Playing on <device>" (whose "Play here" would
+  resume the old song and silence the Jam). **It is told when the Jam is over for its person** (`jam.ended`, to every device of theirs but
+  the one that asked: it ended, they were removed, or they left with their last attached device) and stops offering it, without an ended page.
+  It was not told before (walk of 4 Dec 2026, B-148). An offer the server refuses is taken back too, and an end heard while the app is
+  asking is not undone by the older answer.
 * **Commands** never wait in the offline outbox (a press while not connected says so). `can.volume` is false until volume is built. One
   `operationId` per press, a retry repeats it with the same body; `baseRev` is the revision on screen when pressed; `seek`,
   `next`, `previous` name the current entry; a move names `after: entry | null`; an unchanged answer to a late press is not an error.
@@ -293,9 +296,28 @@ layer. **4b** (app, one step): the switch, and the old hub's parts deleted.
 * **Walk (after 4b, `e`, not the owner's):** Android 16 and Android 10 emulators against a test server on `main`: create and join; a guest
   pauses, seeks, skips; leave and rejoin; remove; the host ends it; one phone's network drops; the same person plays alone on a second device;
   a catalogue song. Positions read from the media session and logs.
-* **Walk so far (4 Dec 2026, builds 167 and 168): started, not finished.** It found what the tests had not: Jam was not offered on a freshly
-  set-up phone, and the phone that started a Jam went silent and stayed silent. Both are fixed with tests that fail without the fix; the fixes
-  have not yet been seen on the emulators.
+* **Walk so far (4 Dec 2026).** Builds 167 and 168 found what the tests had not: Jam was not offered on a freshly set-up phone, and the phone
+  that started a Jam went silent and stayed silent. **Build 169 (of `1743042e`) walked the list above on an Android 16 and an Android 10
+  emulator against a test server: both faults gone**; players within 3 ms of each other after joining although the emulators' clocks differ
+  by 108 s; a call, a headset-button press and a song added from the catalogue behaved. It found one fault (a phone offering "Your Jam is on
+  ..." was never told the Jam was over, B-148) and two small ones (the sheet that adds songs stayed open over an ended Jam; a joiner saw the
+  code without its dash). Fixed; the re-walk, the written record and "Only this phone plays" with a second person are still to come. Seen and
+  meant: a Jam goes on playing when no phone sounds in it (a person who plays their own song elsewhere leaves their phones as remotes).
+
+### P4-02 · The voice-call evening (owner, 4 Dec 2026; US-66)
+
+Friends talk in another program (the owner's example: Discord) while one smokes with a phone, one plays a game in front of a television and
+one drives with Android Auto, all in one Jam. What this adds to the Jam's work, none of it done:
+
+* **Speed, measured.** From the press to the change on every other device; targets in US-66. Measure on two emulators first (each device's
+  clock against the computer's), then between two real internet connections. Where it is too slow, the known candidates: the presser's own
+  screen waits for the server's answer, and a song the server has not made ready yet.
+* **A voice call in another program on the same phone.** A request to turn the music down is ignored (right). A request for the sound itself
+  is treated as a phone call: this phone goes quiet until it ends. Which of the two the common call programs make has to be seen on a real
+  phone before anything is changed.
+* **The car.** The Jam in Android Auto, on the desktop head unit (with P4-12): the buttons act on the Jam; what choosing a song in the car's
+  browse list does during a Jam has never been looked at.
+* **The television** has no app yet (D-70: after the phone and the server); nothing in the Jam's contract may assume a phone.
 
 ## P4-03 — Friend activity — Size M
 * **Order.** Needs: none.

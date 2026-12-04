@@ -376,7 +376,7 @@ class JamAnswer {
   }
 }
 
-enum JamEndReason { hostLeft, removed, idle }
+enum JamEndReason { hostLeft, removed, idle, left }
 
 /// A live-channel message of a Jam.
 sealed class JamFrame {
@@ -396,6 +396,7 @@ sealed class JamFrame {
             switch (readString(data['why'])) {
               'removed' => JamEndReason.removed,
               'idle' => JamEndReason.idle,
+              'left' => JamEndReason.left,
               _ => JamEndReason.hostLeft,
             });
       case 'jam.clock':

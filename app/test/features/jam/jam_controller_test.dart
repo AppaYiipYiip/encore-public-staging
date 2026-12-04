@@ -52,6 +52,16 @@ class _Server extends FakeJamServer {
   final _Channel channel;
   int askedBeforeStart = 0;
 
+  /// While set, a question about the person's Jam is answered only when it completes, with what was true when it was asked.
+  Completer<void>? hold;
+
+  @override
+  Future<Result<JamAnswer>> current() async {
+    final answer = super.current();
+    await hold?.future;
+    return answer;
+  }
+
   @override
   Future<Result<JamAnswer>> start(
       {required bool plays,
@@ -186,6 +196,8 @@ void main() {
   });
 
   test('joining shows the code as typed; a wrong code says why', () async {
+    expect(jamCodeShown(' abcdefghjk'), 'ABCDE-FGHJK');
+    expect(jamCodeShown('abc'), 'ABC');
     await join();
     expect(server.calls, ['join abcde-fghjk plays=true']);
     expect(session().code, 'ABCDE-FGHJK');
@@ -248,6 +260,89 @@ void main() {
     expect(server.calls.last, 'attach jm_1 plays=false');
     expect(session().inJam, isTrue);
     expect(session().iSound, isFalse);
+  });
+
+  /// The person's Jam is on their other device: this phone offers it.
+  Future<void> offered() async {
+    server.now =
+        answerOf(snapshot(devices: [device('pn_me', 'dv_other')], rev: 5));
+    await push('device.takeover', {'by': 'dv_other'});
+    expect(session().elsewhere, isTrue);
+  }
+
+  for (final why in ['host_left', 'removed', 'idle', 'left']) {
+    test(
+        'a phone that only offers the Jam stops offering it when it is over: $why',
+        () async {
+      await offered();
+      await push('jam.ended', {'id': 'jm_other', 'why': why});
+      expect(session().elsewhere, isTrue);
+      await push('jam.ended', {'id': 'jm_1', 'why': why});
+      expect(session().phase, JamPhase.none,
+          reason: 'no ended page: it was never in it');
+      expect(session().message, isNull);
+    });
+  }
+
+  test('asked and found it gone, a phone that only offered it stops offering',
+      () async {
+    await offered();
+    server.now = answerOf(null);
+    await push('resync', {});
+    expect(session().phase, JamPhase.none);
+  });
+
+  const refusals = <String, AppFailure>{
+    'there is no such Jam': NotFoundFailure('There is no such Jam.'),
+    'the person is not in it': ServerFailure(
+        'Join the Jam on this device first.',
+        statusCode: 403,
+        code: 'forbidden'),
+  };
+  for (final refusal in refusals.entries) {
+    test('an offer the server refuses is taken back: ${refusal.key}', () async {
+      await offered();
+      server.now = answerOf(null);
+      server.replies.add(Result.err(refusal.value));
+      await controller().attachHere();
+      await settle();
+      expect(session().phase, JamPhase.none);
+      expect(session().message, refusal.value.message);
+    });
+  }
+
+  test('an offer that could not be sent is kept', () async {
+    await offered();
+    final asked = server.calls.length;
+    server.replies
+        .add(const Result.err(NetworkFailure('Cannot reach the server')));
+    await controller().attachHere();
+    await settle();
+    expect(session().elsewhere, isTrue);
+    expect(server.calls.length, asked + 1);
+  });
+
+  test(
+      'an end heard while the server is being asked is not undone by the older answer',
+      () async {
+    server.now =
+        answerOf(snapshot(devices: [device('pn_me', 'dv_other')], rev: 5));
+    final hold = server.hold = Completer<void>();
+    await push('device.takeover', {'by': 'dv_other'});
+    server.now = answerOf(null);
+    await push('jam.ended', {'id': 'jm_1', 'why': 'host_left'});
+    server.hold = null;
+    hold.complete();
+    await settle();
+    expect(session().phase, JamPhase.none);
+    expect(server.calls.where((c) => c == 'current').length, 2);
+  });
+
+  test('a phone that was in it and hears that its person left says so',
+      () async {
+    await join();
+    await push('jam.ended', {'id': 'jm_1', 'why': 'left'});
+    expect(session().message, 'You left the Jam.');
   });
 
   test(

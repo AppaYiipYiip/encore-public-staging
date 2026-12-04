@@ -7,6 +7,7 @@ import 'package:encore/data/jam/jam_server.dart';
 import 'package:encore/features/jam/jam_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
@@ -23,6 +24,10 @@ class _Shows extends JamController {
 
   @override
   JamSession build() => shown;
+
+  /// The server said something else meanwhile.
+  void show(JamSession next) => state = next;
+
   @override
   Future<void> start() async => did.add('start');
   @override
@@ -207,6 +212,27 @@ void main() {
     expect(find.text('Control it from this phone'), findsOneWidget);
     expect(taken, 0);
     await closeApp(tester, app.db);
+  });
+
+  testWidgets('the sheet that adds songs closes when the Jam is over',
+      (tester) async {
+    final db = await open(tester, session: inJam(snapshot()));
+    await tester.tap(find.text('Add songs'));
+    await settle(tester);
+    expect(find.text('Add songs to the Jam'), findsOneWidget);
+    final shows = ProviderScope.containerOf(
+            tester.element(find.text('Add songs to the Jam')))
+        .read(jamControllerProvider.notifier) as _Shows;
+    shows.show(inJam(snapshot(rev: 2)));
+    await settle(tester);
+    expect(find.text('Add songs to the Jam'), findsOneWidget,
+        reason: 'the Jam goes on');
+    shows.show(JamSession(
+        phase: JamPhase.ended, jam: snapshot(), why: JamEndReason.removed));
+    await settle(tester);
+    expect(find.text('Add songs to the Jam'), findsNothing);
+    expect(find.text('You were removed from the Jam.'), findsOneWidget);
+    await closeApp(tester, db);
   });
 
   testWidgets('after it ended: why, and the songs it had', (tester) async {
