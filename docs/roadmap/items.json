@@ -1300,5 +1300,23 @@
   "kind": "feature",
   "title": "Jam: motion that shows who is listening, two or many",
   "note": "Asked by the owner on 4 Dec 2026, for later. Today the Jam page says how many are listening and lists the people with a letter in a circle; nothing moves and nothing changes with the number. The look-and-feel plan (16) already wants everybody's faces around the cover, one shared colour from the song and a short quiet celebration when a Jam starts; none of it is built. To be drawn first."
+ },
+ "N-54": {
+  "kind": "feature",
+  "title": "Statistics for whoever runs the server: what is played, and how much Jam is used",
+  "note": "Asked by the owner on 4 Dec 2026: like Jellystat, on the server's admin pages. Without names always (hours, how many listened, Jams, top songs), and only when at least 3 people are behind a figure; by name only for a person who switched that on in their own app (D-73). Jam figures start from the day it is built. Open question: does 'offline and online' mean downloads against streaming, or who is online now? Design: docs/tasks/N-54-host-statistics.md.",
+  "proposal": true,
+  "size": "M",
+  "needs": [
+   {
+    "id": "P3-06",
+    "mark": "d"
+   },
+   {
+    "id": "P4-05",
+    "mark": "d"
+   }
+  ],
+  "from": "agent"
  }
 }
