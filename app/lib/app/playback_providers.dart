@@ -202,7 +202,12 @@ final playbackEngineProvider = FutureProvider<PlaybackEngine?>((ref) async {
   unawaited(engine.setSpeed(ref.read(settingsProvider).playbackSpeed));
   ref.listen(
     settingsProvider.select((s) => s.playbackSpeed),
-    (_, speed) => unawaited(engine.setSpeed(speed)),
+    (_, speed) {
+      // In a Jam the speed belongs to keeping in step; the person's own is given back when this phone leaves it.
+      if (!ref.read(jamControllerProvider).inJam) {
+        unawaited(engine.setSpeed(speed));
+      }
+    },
   );
 
   handler.attach(

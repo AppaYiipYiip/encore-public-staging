@@ -41,10 +41,17 @@ def place_of(request: Request) -> jam_store.Place:
 
 
 def _answer(
-    place: jam_store.Place, state: dict[str, Any] | None, device: str, *, code: str | None = None, status: int = 200
+    place: jam_store.Place, state: dict[str, Any] | None, p: Principal, *, code: str | None = None, status: int = 200
 ) -> JSONResponse:
+    """The Jam as it is (or none), who is asking (a device that is not attached has no other way to find its person in it), and whether this
+    device is attached."""
+    device = _device(p)
     attached = state is not None and any(d["device"] == place.ident(device) for m in state["members"] for d in m["devices"])
-    payload: dict[str, Any] = {"jam": None if state is None else jam.snapshot(state), "attached": attached}
+    payload: dict[str, Any] = {
+        "jam": None if state is None else jam.snapshot(state),
+        "attached": attached,
+        "you": place.ident(p.person_id),
+    }
     if code is not None:
         payload["code"] = code
     return _ok(payload, status=status)
@@ -66,7 +73,7 @@ def create_jam(request: Request, body: dict[str, Any] = Depends(json_body), p: P
     with services(request).db.tx() as conn:
         state, code, told = jam_store.create(conn, place, p.person_id, _device(p), body)
     tell(services(request).hub, told)
-    return _answer(place, state, _device(p), code=code, status=201)
+    return _answer(place, state, p, code=code, status=201)
 
 
 @router.post("/jams/join")
@@ -79,7 +86,7 @@ def join_jam(request: Request, body: dict[str, Any] = Depends(json_body), p: Pri
     with services(request).db.tx() as conn:
         state, told = jam_store.join(conn, place, p.person_id, _device(p), body)
     tell(services(request).hub, told)
-    return _answer(place, state, _device(p))
+    return _answer(place, state, p)
 
 
 @router.get("/jams/current")
@@ -92,7 +99,7 @@ def current_jam(request: Request, p: Principal = Depends(jam_device)) -> JSONRes
         with svc.db.tx() as conn:
             state, told = jam_store.current(conn, place, p.person_id, _device(p))
         tell(svc.hub, told)
-    return _answer(place, state, _device(p))
+    return _answer(place, state, p)
 
 
 @router.post("/jams/{jam_id}/me")
@@ -104,7 +111,7 @@ def attach_to_jam(
     with services(request).db.tx() as conn:
         state, told = jam_store.attach(conn, place, jam_id, p.person_id, _device(p), body)
     tell(services(request).hub, told)
-    return _answer(place, state, _device(p))
+    return _answer(place, state, p)
 
 
 @router.put("/jams/{jam_id}/me")
@@ -116,7 +123,7 @@ def change_in_jam(
     with services(request).db.tx() as conn:
         state, told = jam_store.change(conn, place, jam_id, p.person_id, _device(p), body)
     tell(services(request).hub, told)
-    return _answer(place, state, _device(p))
+    return _answer(place, state, p)
 
 
 @router.delete("/jams/{jam_id}/me")
@@ -128,7 +135,7 @@ def leave_jam(jam_id: str, request: Request, p: Principal = Depends(jam_device))
     tell(services(request).hub, told)
     # Somebody who has left is shown nothing more of it.
     still_in = jam.member(state, place.ident(p.person_id)) is not None and not state["ended"]
-    return _answer(place, state if still_in else None, _device(p))
+    return _answer(place, state if still_in else None, p)
 
 
 @router.post("/jams/{jam_id}/commands")
@@ -140,4 +147,4 @@ def jam_command(
     with services(request).db.tx() as conn:
         state, code, told = jam_store.command(conn, place, jam_id, p.person_id, _device(p), body)
     tell(services(request).hub, told)
-    return _answer(place, state, _device(p), code=code)
+    return _answer(place, state, p, code=code)

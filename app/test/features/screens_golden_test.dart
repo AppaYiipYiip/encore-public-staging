@@ -49,7 +49,7 @@ void main() {
   // S-27 (D-34): the drawer the Home avatar opens. A plain server: only the rows that exist.
   testWidgets('you drawer', (tester) async {
     final app = await pumpApp(tester, playing: samplePlaying(), overrides: [
-      jamApiProvider.overrideWith((ref) async => null),
+      jamServerProvider.overrideWith((ref) async => null),
     ]);
     await settle(tester);
     await tester.tap(find.widgetWithText(CircleAvatar, 'M').first);

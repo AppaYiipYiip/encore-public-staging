@@ -3,6 +3,10 @@
   "nothing": {
    "jam": null,
    "attached": false,
+   "you": {
+    "server": "server-here",
+    "id": "pn_00000000000000000000000001"
+   },
    "serverTime": 1700000000000
   },
   "started": {
@@ -98,6 +102,10 @@
     "volume": 100
    },
    "attached": true,
+   "you": {
+    "server": "server-here",
+    "id": "pn_00000000000000000000000001"
+   },
    "code": "ABCDE-FGHJK",
    "serverTime": 1700000000000
   },
@@ -207,6 +215,10 @@
     "volume": 100
    },
    "attached": true,
+   "you": {
+    "server": "server-here",
+    "id": "pn_00000000000000000000000001"
+   },
    "serverTime": 1700000000000
   },
   "joined": {
@@ -338,6 +350,10 @@
     "volume": 100
    },
    "attached": true,
+   "you": {
+    "server": "server-here",
+    "id": "pn_00000000000000000000000002"
+   },
    "serverTime": 1700000000000
   },
   "latePress": {
@@ -496,6 +512,10 @@
     "volume": 100
    },
    "attached": true,
+   "you": {
+    "server": "server-here",
+    "id": "pn_00000000000000000000000002"
+   },
    "serverTime": 1700000000000
   },
   "onlyTheHost": {
@@ -645,6 +665,10 @@
     "volume": 100
    },
    "attached": true,
+   "you": {
+    "server": "server-here",
+    "id": "pn_00000000000000000000000001"
+   },
    "serverTime": 1700000000000
   }
  },

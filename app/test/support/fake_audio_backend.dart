@@ -22,6 +22,9 @@ class FakeAudioBackend implements AudioBackend {
   /// When set, [setSources] waits for it: a slow network load (docs/23, B8).
   Completer<void>? setSourcesGate;
 
+  /// When set, [pause] returns only when it completes: the platform player is silent at once and answers a moment later.
+  Completer<void>? pauseGate;
+
   // Call log for assertions.
   final List<String> calls = [];
   int setSourcesCount = 0;
@@ -138,6 +141,8 @@ class FakeAudioBackend implements AudioBackend {
     if (_state.playing) _resumeAfterInterruption = false;
     calls.add('pause');
     _setState(BackendState(playing: false, processing: _state.processing));
+    final answer = pauseGate;
+    if (answer != null) await answer.future;
   }
 
   @override

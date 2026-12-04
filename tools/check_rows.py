@@ -6,8 +6,8 @@
 
 A Built row has a test when (a) its id (`CN-11`, `AC-3`, `PB-12`, `CF-7`...) appears as a whole word in a test file (in a test's name or group:
 `'CN-11: an impostor at the saved address is never sent a login'`), or (b) a test file that the row lists in its Tests column exists, or a test name it quotes in backticks appears in a test file.
-(a) is the goal, because it says which promise a test keeps; (b) is what the tables have today. Test files searched: `*_test.dart` under app/
-and packages/, `test_*.py` under server/. Open questions (`O-n`) and gaps (`G-n`) are not rows of behaviour and are skipped.
+(a) is the goal, because it says which promise a test keeps; (b) is what the tables have today. Test files searched: `*_test.dart` under app/,
+`test_*.py` under server/. Open questions (`O-n`) and gaps (`G-n`) are not rows of behaviour and are skipped.
 """
 import re
 import sys
@@ -19,7 +19,7 @@ ROW = re.compile(r"^\|\s*((?:CN|AC|IV|JN|DV|PB|CF)-F?\d+[a-z]?)\s*\|")
 BUILT = re.compile(r"\bBuilt\b")
 PHRASE = re.compile(r"`([^`]{15,})`")
 LISTED = re.compile(r"`([\w./-]*(?:_test\.dart|test_\w+\.py))`")
-TEST_GLOBS = ("app/test/**/*_test.dart", "packages/*/test/**/*_test.dart", "server/**/test_*.py")
+TEST_GLOBS = ("app/test/**/*_test.dart", "server/**/test_*.py")
 
 
 def rows(table):

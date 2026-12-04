@@ -1,332 +1,472 @@
 import 'dart:async';
+import 'dart:math' as math;
 
-import 'package:encore_session/encore_session.dart';
+import '../../core/logger.dart';
 
+import '../../data/jam/jam_clock.dart';
+import '../../data/jam/jam_models.dart';
+import '../../data/jam/jam_server.dart';
 import '../player/playback_facade.dart';
 import 'jam_providers.dart';
 
-/// Starts a Jam entry on this phone: finds the song in this person's own
-/// library by title and artist, or has the server fetch it, and plays it.
+/// Something outside the app that silences this phone, from the system's own signals (never guessed from what the player does): a call or
+/// another app taking the sound began or ended, or the headphones were unplugged.
+enum JamInterruption { began, ended, headphonesGone }
+
+/// Puts a Jam's songs into this phone's player.
 abstract interface class JamSongPlayer {
-  /// `false` when the song cannot be found or fetched.
-  Future<bool> play(QueueEntry entry);
+  /// Loads the song of [entry] at the place [at] says when it gets to the player, playing or paused. `false` when this phone has no audio
+  /// for it. [reached] is called just before the player is touched: from there on the new song has the player.
+  Future<bool> load(JamEntry entry,
+      {required Duration Function() at,
+      required bool playing,
+      void Function()? reached});
 
-  /// Gets [entry] ahead of its turn (a song this phone does not have is
-  /// fetched while the one before it plays), so that when its turn comes it is
-  /// there. Never plays anything; never fails loudly.
-  Future<void> preload(QueueEntry entry);
-
-  /// This phone is already playing that very song (a Jam begun on a song that
-  /// was playing): it goes on, it is not started again.
-  bool alreadyPlaying(QueueEntry entry);
+  /// Gets songs ready before their turn. Never plays, never fails loudly.
+  Future<void> prepare(List<JamEntry> entries);
 }
 
-/// The phone that plays in a Jam (docs/30: "one speaker": everybody else is a
-/// remote). It does what the Jam says, tells the Jam what really happens (the
-/// song ended, somebody paused it from the lock screen, where the music really
-/// is after a slow start) and says out loud when it cannot play a song.
+/// This phone as one of the Jam's speakers (P4-02 slice 4): it plays the current song and keeps in step with the Jam's position. It FOLLOWS
+/// the Jam and never moves it: the only things it sends are that a song ended, or that it has no audio for it. A call, another app or
+/// unplugged headphones silence this phone only.
 class JamSpeaker {
   JamSpeaker({
     required this.facade,
     required this.songs,
     required this.send,
     required this.positionNowMs,
+    required this.clockReady,
     required this.notify,
+    required this.ownSpeed,
     this.onLoading,
-    this.settleFor = const Duration(milliseconds: 1500),
+    this.onPausedHere,
+    Stream<JamInterruption>? interruptions,
+    DriftController drift = const DriftController(),
+    int Function()? monotonicMs,
+    Timer Function(Duration, void Function(Timer))? periodic,
+    Timer Function(Duration, void Function())? later,
+    this.tickEvery = const Duration(seconds: 1),
+    this.settle = const Duration(seconds: 3),
     this.silenceOldAfter = const Duration(milliseconds: 400),
-  });
+  })  : _later = later ?? ((d, cb) => Timer(d, cb)),
+        _interruptions = interruptions,
+        _drift = drift,
+        _mono = monotonicMs ?? _stopwatch(),
+        _periodic = periodic ?? ((d, cb) => Timer.periodic(d, cb));
 
+  static int Function() _stopwatch() {
+    final watch = Stopwatch()..start();
+    return () => watch.elapsedMilliseconds;
+  }
+
+  /// The real player.
   final PlaybackFacade facade;
   final JamSongPlayer songs;
-
-  /// Sends a command to the Jam.
-  final Future<bool> Function(Command command) send;
-
-  /// Where the current song is by the hub's clock.
+  final Future<bool> Function(JamCommand command) send;
   final int Function() positionNowMs;
-
-  /// Tells the person something (a snackbar).
+  final bool Function() clockReady;
   final void Function(String message) notify;
 
-  /// Told when this phone starts and stops getting the Jam's song (a song it
-  /// does not have is fetched first): the player shows it is loading.
+  /// The person's own speed, given back when this phone leaves the Jam.
+  final double Function() ownSpeed;
   final void Function(bool loading)? onLoading;
+  final void Function(bool pausedHere)? onPausedHere;
+  final Stream<JamInterruption>? _interruptions;
+  final DriftController _drift;
+  final int Function() _mono;
+  final Timer Function(Duration, void Function(Timer)) _periodic;
+  final Timer Function(Duration, void Function()) _later;
+  final Duration tickEvery;
 
-  /// When a song is not there within this long, the song before it is stopped:
-  /// the new title must not be played over the old song for the half minute a
-  /// fetch takes (seen on a real phone, 2026-10-17).
+  /// A song that is not there within this long silences the one before it: the next title must not be heard over the old song.
   final Duration silenceOldAfter;
 
-  /// How long snapshots that still show the old state are taken as "an older
-  /// picture of it" after this phone told the player to play or pause.
-  final Duration settleFor;
+  /// After this phone moved the music, how long its player is left alone before it is measured again: a player that has not caught up yet
+  /// must not be moved again and again. Also how long a player may be silent, while this phone should sound, before it is started again
+  /// (then twice as long each time, to eight times).
+  final Duration settle;
 
   /// How close to the end counts as "the song ended".
   static const _endSlack = Duration(milliseconds: 800);
 
-  /// How far off the music may be before it is moved.
-  static const _seekAbove = 1500;
+  final List<StreamSubscription<Object?>> _subs = [];
+  Timer? _ticker;
 
-  /// How many songs after the current one are got ahead of time: a few minutes
-  /// of music, and not a whole queue that may be changed in a minute.
-  static const _preloadAhead = 2;
-
-  /// The songs already asked for, by their place's id in the Jam.
-  final Set<int> _preloaded = {};
-
-  StreamSubscription<Duration>? _positions;
-  StreamSubscription<PlaybackSnapshot>? _snapshots;
-
+  bool _attached = false;
   bool _speaking = false;
-
-  /// This phone does not play in the Jam and has been told to be quiet once.
-  bool _silenced = false;
-  int? _uid;
-  int? _lastRev;
-  Anchor? _lastAnchor;
-  int? _reportedEnd;
-  bool? _expectedPlaying;
-  bool _started = false;
-  bool _aligning = false;
-
-  /// Set when this phone told the player to play or pause: snapshots that still
-  /// show the old state are on their way and are not the person's doing.
-  final Stopwatch _commandedAt = Stopwatch();
-  bool _settling = false;
+  bool _interrupted = false;
+  bool _pausedHere = false;
   bool _loading = false;
-  int _generation = 0;
+  bool _waitingForClock = false;
+  bool _sleepArmed = false;
+  JamSnapshot? _jam;
 
-  /// The last place this phone moved the music to, and when: the hub's own
-  /// confirmation of the same seek, a moment later, must not move it again.
-  int _seekedTo = 0;
-  final Stopwatch _seekedAt = Stopwatch();
+  /// The entry this phone is working on, and the one whose song the player really holds (none while it loads, or when it could not).
+  int? _entry;
+  int? _held;
+  (int, (int, int, bool)?)? _endSent;
+  (int, int, bool)? _anchor;
   Duration _position = Duration.zero;
-  Duration _duration = Duration.zero;
+  int _positionAt = 0;
+  bool _endArmed = false;
+  int _movedAt = -1 << 40;
 
-  /// Starts listening to the player (call once).
+  /// Since when the player has been neither sounding nor loading although this phone should sound, and how often it was started again.
+  int? _quietSince;
+  int _wakes = 0;
+  double _speed = 1;
+  int _generation = 0;
+  RepeatKind _repeatBefore = RepeatKind.off;
+  JamSession? _latest;
+  Future<void> _turn = Future.value();
+
+  /// This phone is silent although it is a speaker: the person's doing (headphones, a sleep timer) or the system's (a call, another app).
+  bool get pausedHere => _pausedHere || _interrupted;
+
   void attach() {
-    _duration = facade.snapshot.duration;
-    _positions = facade.positionStream.listen(_onPosition);
-    _snapshots = facade.snapshots.listen(_onSnapshot);
+    _subs
+      ..add(facade.positionStream.listen(_onPosition))
+      ..add(facade.sleepTimerStream.listen(_onSleepTimer));
+    final interruptions = _interruptions;
+    if (interruptions != null) _subs.add(interruptions.listen(onInterruption));
+    _ticker = _periodic(tickEvery, (_) => tick());
   }
 
   void dispose() {
-    _positions?.cancel();
-    _snapshots?.cancel();
+    _ticker?.cancel();
+    for (final s in _subs) {
+      unawaited(s.cancel());
+    }
+    _subs.clear();
   }
 
-  void _forget() {
-    _uid = null;
-    _lastRev = null;
-    _lastAnchor = null;
-    _reportedEnd = null;
-    _expectedPlaying = null;
-    _started = false;
-    _aligning = false;
-    _settling = false;
-    _setLoading(false);
-    _preloaded.clear();
-    _seekedAt
-      ..stop()
-      ..reset();
-    _generation++;
-    _duration = Duration.zero;
-  }
-
-  /// The Jam changed (or the person left it): do what it now says.
-  Future<void> onSession(JamSession session) async {
-    final state = session.state;
-    final plays = session.iPlay && state != null && !state.ended;
-    if (!plays) {
-      if (_speaking) {
-        _speaking = false;
-        _forget();
-        await facade.pause();
-      }
-      // A phone that listens along does not play: whatever it was playing for
-      // itself must not go on under the Jam. Told once, when it joins.
-      if (session.inJam && state != null && !state.ended) {
-        if (!_silenced) {
-          _silenced = true;
-          await facade.pause();
-        }
-      } else {
-        _silenced = false;
-      }
-      return;
-    }
-    _silenced = false;
-    _speaking = true;
-    final entry = state.current;
-    if (entry == null) {
-      if (_uid != null) {
-        _forget();
-        await facade.pause();
-      }
-      return;
-    }
-    if (state.rev == _lastRev && entry.uid == _uid) {
-      return; // the same state again
-    }
-    _lastRev = state.rev;
-    final anchorMoved = state.anchor != _lastAnchor;
-    _lastAnchor = state.anchor;
-    if (entry.uid != _uid) {
-      await _load(entry, state);
-    } else {
-      await _follow(state, anchorMoved: anchorMoved);
-    }
-    _getComingUp(state);
-  }
-
-  /// Gets the next few songs while this one plays. Not while the current song
-  /// is still being got: the line is slow and the song people are waiting for
-  /// comes first.
-  void _getComingUp(SessionState state) {
-    if (_loading || !_speaking) return;
-    final from = state.index + 1;
-    final to = (state.index + _preloadAhead).clamp(0, state.queue.length - 1);
-    for (var i = from; i <= to; i++) {
-      final next = state.queue[i];
-      if (_preloaded.add(next.uid)) unawaited(songs.preload(next));
-    }
-  }
-
-  Future<void> _load(QueueEntry entry, SessionState state) async {
-    final generation = ++_generation;
-    _uid = entry.uid;
-    _reportedEnd = null;
-    _started = false;
-    _duration = Duration.zero;
-    // While the song loads the player does what it likes (it starts playing the
-    // moment it is ready, whatever the Jam says): that is not the person's doing
-    // and the settling clock must not run out during it (found on the real
-    // server: a slow load of a paused song told the Jam "play").
-    _setLoading(true);
-    // A song that takes more than a blink to get silences the old one.
-    final silence = Timer(silenceOldAfter, () {
-      if (generation == _generation) unawaited(facade.pause());
+  /// The Jam changed, or this phone entered or left it. One change is worked at a time, and always the newest: what arrived while a song
+  /// was being got is applied after it, and what was overtaken is skipped.
+  Future<void> onSession(JamSession session) {
+    _latest = session;
+    return _turn = _turn.then((_) async {
+      final next = _latest;
+      if (next == null) return;
+      _latest = null;
+      await _apply(next);
+    }).catchError((Object error) {
+      Log.warn('jam', 'the speaker could not follow the Jam', error);
     });
+  }
+
+  Future<void> _apply(JamSession session) async {
+    final jam = session.jam;
+    if (!session.inJam || jam == null) {
+      if (_attached) await _release();
+      return;
+    }
+    if (!_attached) {
+      _attached = true;
+      _repeatBefore = facade.snapshot.repeat;
+      // Whatever this phone was playing for itself stops: it is the Jam's phone now. The Jam moves the list, not the player.
+      await facade.yieldPlayback();
+      facade.setRepeat(RepeatKind.off);
+      await _setSpeed(1, always: true);
+    }
+    _jam = jam;
+    if (!session.iSound || jam.current == null) {
+      if (_speaking) await _silence();
+      return;
+    }
+    _speaking = true;
+    final entry = jam.current!;
+    if (entry.entry != _entry) {
+      await _load(entry, jam);
+    } else {
+      await _follow(jam);
+    }
+  }
+
+  Future<void> _release() async {
+    _attached = false;
+    _jam = null;
+    await _silence();
+    _setSilentHere(pausedHere: false, interrupted: false);
+    facade.setRepeat(_repeatBefore);
+    await facade.setSpeed(ownSpeed());
+  }
+
+  /// Not a speaker (any more): the player is given up. `pause` would not do: a player a call has paused starts again when the call ends.
+  Future<void> _silence() async {
+    _generation++;
+    final was = _speaking;
+    _speaking = false;
+    _entry = null;
+    _held = null;
+    _anchor = null;
+    _waitingForClock = false;
+    _awake();
+    _setLoading(false);
+    if (was) await facade.yieldPlayback();
+    if (_speed != 1) await _setSpeed(1);
+  }
+
+  (int, int, bool) _anchorOf(JamSnapshot jam) =>
+      (jam.anchorServerMs, jam.anchorPosMs, jam.playing);
+
+  bool get _mayStart => !_interrupted && !_pausedHere && clockReady();
+
+  Future<void> _load(JamEntry entry, JamSnapshot jam) async {
+    final generation = ++_generation;
+    _entry = entry.entry;
+    _held = null;
+    _endSent = null;
+    _endArmed = false;
+    _awake();
+    _positionIs(Duration.zero);
+    _anchor = _anchorOf(jam);
+    _setLoading(true);
+    // Only while the song is being got: once the new one has the player, giving the player up would take IT away.
+    var reached = false;
+    final silence = _later(silenceOldAfter, () {
+      if (generation == _generation && !reached) {
+        unawaited(facade.yieldPlayback());
+      }
+    });
+    final starts = jam.playing && _mayStart;
     final bool ok;
     try {
-      ok = songs.alreadyPlaying(entry) || await songs.play(entry);
+      ok = await songs.load(entry,
+          at: () => Duration(milliseconds: positionNowMs()),
+          playing: starts,
+          reached: () {
+            reached = true;
+            silence.cancel();
+          });
     } finally {
       silence.cancel();
     }
-    if (generation != _generation) return; // the Jam moved on while it loaded
-    _setLoading(false);
-    _expect(state.playing);
-    if (!ok) {
-      notify('Could not play "${entry.title ?? 'a song'}" on this phone. '
-          'Skipping it.');
-      await send(state.playing ? Ended(entry.uid) : const Next());
+    if (generation != _generation) {
+      if (!_speaking) await facade.yieldPlayback();
       return;
     }
-    if (!state.playing) {
-      await facade.pause();
+    _setLoading(false);
+    if (!ok) {
+      await facade
+          .yieldPlayback(); // whatever the player still holds is not this song
+      notify('This phone has no audio for "${entry.song.title}".');
+      await send(JamCommand.cannot(entry.entry));
+      return;
+    }
+    _held = entry.entry;
+    _waitingForClock = jam.playing && !starts;
+    _movedAt = _mono();
+    unawaited(songs.prepare(jam.queue.skip(jam.index + 1).take(2).toList()));
+  }
+
+  /// The same song: play, pause or a new position.
+  Future<void> _follow(JamSnapshot jam) async {
+    final key = _anchorOf(jam);
+    if (key == _anchor || _loading) return;
+    if (_held == null || _held != _entry) {
+      // This phone could not get the song before: a new start or place is a reason to try again, never to play what it holds instead.
+      await _load(jam.current!, jam);
+      return;
+    }
+    final wasPlaying = _anchor?.$3 ?? false;
+    _anchor = key;
+    _endArmed = false;
+    _awake();
+    if (!jam.playing) {
+      _waitingForClock = false;
+      if (wasPlaying) await facade.yieldPlayback();
+      await facade.setPausedPosition(Duration(milliseconds: jam.anchorPosMs));
+      return;
+    }
+    if (!_mayStart) {
+      _waitingForClock = !_interrupted && !_pausedHere;
+      return;
+    }
+    await _moveAndPlay(play: !wasPlaying || !facade.snapshot.isPlaying);
+  }
+
+  Future<void> _moveAndPlay({required bool play}) async {
+    // No sound before the clock can be trusted: a start (after a call, or back here) waits for it, and the next tick makes it.
+    if (play && !clockReady()) {
+      _waitingForClock = true;
+      return;
+    }
+    _waitingForClock = false;
+    _movedAt = _mono();
+    final target = Duration(milliseconds: positionNowMs());
+    _positionIs(target);
+    if (play) {
+      final generation = _generation;
+      await facade.setPausedPosition(target);
+      // The Jam may have paused or moved on meanwhile: a start that is too late must not be heard.
+      if (generation != _generation ||
+          !(_jam?.playing ?? false) ||
+          !_mayStart) {
+        return;
+      }
+      await facade.play();
     } else {
-      _started = facade.snapshot.isPlaying;
-      // The song may have had to be fetched: by now the Jam's clock is ahead of
-      // the music. Where the music really is wins: the Jam is told.
-      _aligning = true;
+      await facade.seek(target);
     }
   }
 
-  Future<void> _follow(SessionState state, {required bool anchorMoved}) async {
-    if (state.playing != _expectedPlaying) {
-      _expect(state.playing);
-      if (state.playing) {
-        await facade.play();
-      } else {
-        await facade.pause();
-      }
+  bool get _holdsTheSong => _held != null && _held == _jam?.current?.entry;
+
+  /// Where the player is now: what it last said, plus the time since (it says so a few times a second at most, and a measurement against a
+  /// stale position would move a player that is in step).
+  Duration _playerNow() {
+    if (!facade.snapshot.isPlaying) return _position;
+    return _position +
+        Duration(milliseconds: ((_mono() - _positionAt) * _speed).round());
+  }
+
+  void _positionIs(Duration position) {
+    _position = position;
+    _positionAt = _mono();
+  }
+
+  /// Every second: start when the clock is ready, and keep in step.
+  Future<void> tick() async {
+    final jam = _jam;
+    if (!_speaking || _loading || jam == null || !jam.playing) return;
+    if (!_holdsTheSong) return;
+    if (_waitingForClock) {
+      if (_mayStart) await _moveAndPlay(play: true);
+      return;
     }
-    if (anchorMoved) {
-      final hub = positionNowMs();
-      if ((hub - _position.inMilliseconds).abs() > _seekAbove &&
-          !_alreadyMovedThere(hub, state.playing)) {
-        _seekedTo = hub;
-        _seekedAt
-          ..reset()
-          ..start();
-        await facade.seek(Duration(milliseconds: hub));
-      }
+    if (!_mayStart) return;
+    _checkEnd(_position);
+    final snapshot = facade.snapshot;
+    if (snapshot.isLoading) {
+      _quietSince = null;
+      return;
+    }
+    if (!snapshot.isPlaying) {
+      await _wake();
+      return;
+    }
+    _awake();
+    if (_mono() - _movedAt < settle.inMilliseconds) return;
+    final here = _playerNow().inMilliseconds;
+    final target = positionNowMs();
+    final action = _drift.decide(
+        playerMs: here, targetMs: target, speed: _speed, nudge: kJamCan.nudge);
+    Log.debug('jam',
+        'in step: entry=$_held player=${here}ms jam=${target}ms speed=$_speed do=${action.runtimeType}');
+    switch (action) {
+      case SeekTo(:final targetMs):
+        _movedAt = _mono();
+        _positionIs(Duration(milliseconds: targetMs));
+        await facade.seek(Duration(milliseconds: targetMs));
+      case SetSpeed(:final speed):
+        _positionIs(_playerNow());
+        await _setSpeed(speed);
+      case Hold():
+        break;
     }
   }
 
-  /// This phone moved the music to about [hub] a moment ago and the player has
-  /// not caught up yet: the Jam is only confirming it.
-  bool _alreadyMovedThere(int hub, bool playing) {
-    if (!_seekedAt.isRunning ||
-        _seekedAt.elapsed > const Duration(seconds: 8)) {
-      return false;
+  void _awake() {
+    _quietSince = null;
+    _wakes = 0;
+  }
+
+  /// This phone should sound and its player does not, with no call, headphones or timer to say why: whatever stopped it, it is started
+  /// again. Never at the end of a song (the next one is on its way).
+  Future<void> _wake() async {
+    if (_endSent == (_held!, _anchor)) return;
+    final length = facade.snapshot.duration;
+    if (length > Duration.zero &&
+        positionNowMs() >= (length - _endSlack).inMilliseconds) {
+      return;
     }
-    final since = playing ? _seekedAt.elapsedMilliseconds : 0;
-    return (hub - (_seekedTo + since)).abs() <= _seekAbove;
+    final now = _mono();
+    final since = _quietSince ??= now;
+    if (now - since < settle.inMilliseconds << math.min(_wakes, 3)) return;
+    _wakes++;
+    _quietSince = now;
+    Log.info('jam',
+        'this phone is silent while the Jam plays; starting it again (try $_wakes)');
+    await _moveAndPlay(play: true);
+  }
+
+  Future<void> _setSpeed(double speed, {bool always = false}) async {
+    if (!always && (speed - _speed).abs() < 0.0001) return;
+    _speed = speed;
+    await facade.setSpeed(speed);
+  }
+
+  void _onPosition(Duration position) {
+    _positionIs(position);
+    if (_speaking && !_loading && (_jam?.playing ?? false)) _checkEnd(position);
+  }
+
+  /// Says that the song ended, once for each start of it (repeat one starts the same entry again). A position near the end right after this
+  /// phone moved is the player not having moved yet: it counts only once the player has been seen elsewhere, or after the settling time.
+  void _checkEnd(Duration position) {
+    if (!_holdsTheSong) return;
+    final length = facade.snapshot.duration;
+    if (length <= Duration.zero) return;
+    if (position < length - _endSlack) {
+      _endArmed = true;
+      return;
+    }
+    if (!_endArmed && _mono() - _movedAt < settle.inMilliseconds) return;
+    final key = (_held!, _anchor);
+    if (_endSent == key) return;
+    _endSent = key;
+    unawaited(send(JamCommand.ended(_held!)));
+  }
+
+  /// A sleep timer that fired silences this phone, and the next song must not start it again.
+  void _onSleepTimer(SleepTimerStatus status) {
+    final armed = status.mode != SleepTimerMode.off;
+    if (_sleepArmed && !armed && _speaking && !facade.snapshot.isPlaying) {
+      _setSilentHere(pausedHere: true);
+    }
+    _sleepArmed = armed;
+  }
+
+  Future<void> onInterruption(JamInterruption what) async {
+    if (!_attached) return;
+    Log.info('jam', 'this phone: ${what.name}');
+    switch (what) {
+      case JamInterruption.began:
+        // The system has paused the player itself. Another app that takes the sound for good never says that it ended.
+        _setSilentHere(interrupted: true);
+      case JamInterruption.ended:
+        if (!_interrupted) return;
+        _setSilentHere(interrupted: false);
+        if (_speaking && _holdsTheSong && _jam!.playing && !_pausedHere) {
+          await _moveAndPlay(play: true);
+        }
+      case JamInterruption.headphonesGone:
+        if (_speaking) _setSilentHere(pausedHere: true);
+    }
+  }
+
+  /// The way back for a phone that is silent (a call, another app, headphones, a sleep timer): the person asks it to play the Jam again.
+  Future<void> resumeHere() async {
+    if (!pausedHere) return;
+    _setSilentHere(pausedHere: false, interrupted: false);
+    if (_speaking && _holdsTheSong && _jam!.playing) {
+      await _moveAndPlay(play: true);
+    }
+  }
+
+  void _setSilentHere({bool? pausedHere, bool? interrupted}) {
+    final before = this.pausedHere;
+    _pausedHere = pausedHere ?? _pausedHere;
+    _interrupted = interrupted ?? _interrupted;
+    _awake();
+    if (before == this.pausedHere) return;
+    Log.info('jam', 'paused on this phone: ${this.pausedHere}');
+    onPausedHere?.call(this.pausedHere);
   }
 
   void _setLoading(bool value) {
     if (_loading == value) return;
     _loading = value;
     onLoading?.call(value);
-  }
-
-  void _onPosition(Duration position) {
-    _position = position;
-    final uid = _uid;
-    if (!_speaking || uid == null) return;
-    if (_aligning) {
-      _aligning = false;
-      final hub = positionNowMs();
-      if ((hub - position.inMilliseconds).abs() > _seekAbove) {
-        unawaited(send(Seek(position.inMilliseconds)));
-      }
-    }
-    if (_expectedPlaying == false) {
-      return;
-    }
-    if (_duration > Duration.zero &&
-        position >= _duration - _endSlack &&
-        _reportedEnd != uid) {
-      _reportedEnd = uid;
-      unawaited(send(Ended(uid)));
-    }
-  }
-
-  void _expect(bool playing) {
-    _expectedPlaying = playing;
-    _settling = true;
-    _commandedAt
-      ..reset()
-      ..start();
-  }
-
-  void _onSnapshot(PlaybackSnapshot snapshot) {
-    _duration = snapshot.duration;
-    if (!_speaking || _uid == null || _loading || snapshot.isLoading) return;
-    final expected = _expectedPlaying;
-    if (expected == null) return;
-    if (expected && !_started) {
-      // Until the song has really started, "not playing" is loading, not a pause.
-      if (snapshot.isPlaying) {
-        _started = true;
-        _settling = false; // it is playing, as asked
-      }
-      return;
-    }
-    if (_settling) {
-      if (snapshot.isPlaying == expected) {
-        _settling = false; // the player caught up with what was asked
-        return;
-      }
-      if (_commandedAt.elapsed < settleFor) return; // an older picture of it
-      _settling = false;
-    }
-    if (snapshot.isPlaying != expected) {
-      // The person did it on this phone (the lock screen, a headset button).
-      _expectedPlaying = snapshot.isPlaying;
-      unawaited(send(snapshot.isPlaying ? const Play() : const Pause()));
-    }
   }
 }

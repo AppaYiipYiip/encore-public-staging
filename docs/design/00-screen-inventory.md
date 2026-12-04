@@ -66,7 +66,7 @@ A new screen is drawn at **C** and **X** before it is built (**M and T are parke
 
 | ID | Screen | Today | States | Classes | |
 |----|--------|-------|--------|---------|---|
-| S-50 | **Jam** (lobby, in a Jam as host or guest, reconnecting) | `jam_screen.dart` | not in one, lobby, in a Jam, reconnecting, ended, U | C, X, T | |
+| S-50 | **Jam** (lobby, in a Jam as host or guest, reconnecting) (since `P4-02` the code is ten characters, `XXXXX-XXXXX`: the drawn six digits are older, D-43; the QR, the share link and liking from the ended page are still to build) | `jam_screen.dart` | not in one, lobby, in a Jam, reconnecting, ended, U | C, X, T | |
 | S-51 | **People on this server** (nobody has to "add" them; what they share is opt-in, `../03a` US-62) and **Invite someone** (link and QR). Friends on *other* servers appear only when the server allows it (`03` row 5) | `people_screen.dart`, `invite_dialog.dart` | E, loaded, invite made, invite used, O | C, X | |
 | S-52 | **Year in Music** (a designed, shareable sequence) | `year_screen.dart` | L, E (too little listening), the sequence, share | C, X, T | |
 | S-53 | **Friend activity** (later; opt-in, `../03a` US-62) | new (P6) | E, loaded | C, X | |

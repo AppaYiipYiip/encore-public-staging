@@ -14,7 +14,7 @@ if [ -n "$blocked" ]; then
 fi
 
 # 2. The quick gate for code changes.
-if ! printf "%s\n" "$changed" | grep -Eq "^(app/|packages/|tools/|server/)"; then
+if ! printf "%s\n" "$changed" | grep -Eq "^(app/|tools/|server/)"; then
   echo "pre-commit: no code/test/tooling staged - gate skipped"
   exit 0
 fi

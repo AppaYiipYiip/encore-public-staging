@@ -100,6 +100,7 @@ class EncoreApp extends ConsumerWidget {
     // A Jam: this phone plays when it is the speaker, and what the Jam wants
     // the person to read (a refusal, "the Jam is over") is shown wherever they are.
     ref.watch(jamSpeakerProvider);
+    ref.watch(jamMediaSessionProvider);
     ref.listen(jamControllerProvider.select((s) => s.message), (_, message) {
       if (message == null) return;
       _messengerKey.currentState

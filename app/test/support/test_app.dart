@@ -13,6 +13,8 @@ import 'package:encore/data/auth/credential_store.dart';
 import 'package:encore/data/db/app_database.dart';
 import 'package:encore/features/downloads/download_providers.dart';
 import 'package:encore/features/downloads/lyrics_for_downloads.dart';
+import 'package:encore/features/jam/jam_speaker.dart';
+import 'package:encore/features/jam/jam_wiring.dart';
 import 'package:encore/features/player/lyrics_prefetch.dart';
 import 'package:encore/features/player/playback_facade.dart';
 import 'package:encore/features/providers.dart';
@@ -478,6 +480,10 @@ Future<({AppDatabase db, FakePlaybackFacade facade, int serverId})> pumpApp(
         // ordinary widget tests use the fake facade and must not build a
         // platform audio engine just because the app starts it in production.
         playbackSyncProvider.overrideWith((ref) {}),
+        // The same for the Jam's media session wiring, and no platform audio session in a widget test.
+        jamMediaSessionProvider.overrideWith((ref) {}),
+        jamInterruptionsProvider
+            .overrideWithValue(const Stream<JamInterruption>.empty()),
         // No session in UI tests: artwork falls back to gradients/mosaics.
         sessionProvider.overrideWith(
           (ref) => session == null ? Future.value(null) : session(ref),

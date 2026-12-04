@@ -62,11 +62,6 @@ forward ports 80 and 443 to this computer, then `docker compose --profile https 
 
 `docker compose --profile kit up -d` adds `encore-fetch` (see `../encore-fetch`).
 
-## Listening together: a Jam (optional)
-
-Add `hub` to `COMPOSE_PROFILES` in `.env` (for example `funnel,people,hub`) and run `docker compose up -d`. It adds `encore-hub`, which holds shared queues in memory and
-is shown by the Funnel at `/hub`; it needs the Funnel above and an account per person. No setting is needed. In the app: Home, then **Jam**.
-
 ## Measuring what a listener gets away from home
 
 ```sh

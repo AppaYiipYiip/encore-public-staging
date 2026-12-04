@@ -18,6 +18,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/factories.dart';
 import '../support/fake_catalogue.dart';
+import '../support/fake_jam_server.dart';
 import '../support/test_app.dart';
 
 /// Scripted service: each started song walks through [script] one step per
@@ -508,8 +509,8 @@ void main() {
 
     group('in a Jam', () {
       testWidgets(
-          'a tapped song is added to the Jam by name: nothing is fetched here '
-          '(the phone that plays gets it)', (tester) async {
+          'a tapped song is added to the Jam: nothing is fetched here '
+          '(each phone that sounds streams it)', (tester) async {
         final backend = _FakeBackend();
         final s = await open(tester, backend, more: [
           jamControllerProvider.overrideWith(_InAJam.new),
@@ -520,26 +521,6 @@ void main() {
         expect(backend.started, isEmpty, reason: 'no fetch on this phone');
         expect(s.facade.calls, ['streamed(1, start=0)'],
             reason: 'handed to the player, which in a Jam is the Jam player');
-        await closeApp(tester, s.db);
-      });
-
-      testWidgets(
-          'the phone that makes the sound fetches a song of the Jam it does '
-          'not have: it is not added to the Jam again', (tester) async {
-        // Seen on two real phones (2026-10-17): the host's phone, asked to play
-        // a friend's song it did not have, added it to the Jam instead, which
-        // asked it to play it again, 500 times.
-        final backend = _FakeBackend();
-        final s = await open(tester, backend, more: [
-          jamControllerProvider.overrideWith(_InAJam.new),
-        ]);
-
-        await tester.runAsync(() => s.controller.play(_t('1', 'Windowpane'),
-            sourceName: 'Jam', sourceId: 'jam', onThisPhone: true));
-
-        expect(backend.started, isNotEmpty, reason: 'fetched for this phone');
-        expect(s.facade.calls.where((c) => c.startsWith('streamed')), isEmpty,
-            reason: 'nothing is sent to the Jam');
         await closeApp(tester, s.db);
       });
 
@@ -890,11 +871,7 @@ void main() {
 /// A person who is in a Jam.
 class _InAJam extends JamController {
   @override
-  JamSession build() => const JamSession(
-        phase: JamPhase.active,
-        code: 'AB23CD',
-        me: 'owner',
-      );
+  JamSession build() => inJam(snapshot(), code: 'ABCDE-FGHJK');
 }
 
 class _Opened {

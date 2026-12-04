@@ -6,7 +6,6 @@ from __future__ import annotations
 import copy
 import json
 import random
-import re
 from pathlib import Path
 from typing import Any
 
@@ -16,7 +15,6 @@ from encore_server import jam
 
 HERE = Path(__file__).parent
 TABLE = json.loads((HERE / "fixtures" / "jam_cases.json").read_text(encoding="utf-8"))
-OLD_TESTS = HERE.parents[2] / "packages" / "encore_session" / "test" / "reducer_test.dart"
 
 
 def person(name: str) -> dict[str, str]:
@@ -153,20 +151,6 @@ def test_the_table(case: dict[str, Any]) -> None:
         check(before, outcome, what.get("expect", {}), f"step {number} {json.dumps(what)[:120]}")
         invariants(before, outcome.state)
         state = outcome.state
-
-
-def test_every_case_of_the_old_reducer_is_carried_over_or_dropped_with_a_reason() -> None:
-    """The port keeps the rules: each test of the old Dart reducer is named by a case of the table, or listed as dropped and why."""
-    source = OLD_TESTS.read_text(encoding="utf-8")
-    names = []
-    for found in re.finditer(r"\btest\(\s*((?:'(?:[^'\\]|\\.)*'\s*)+),", source):
-        names.append("".join(re.findall(r"'((?:[^'\\]|\\.)*)'", found.group(1))).replace("\\'", "'"))
-    assert len(names) > 40, "the old tests were not read"
-    carried = {name for case in TABLE["cases"] for name in case["old"]}
-    dropped = TABLE["dropped"]
-    assert sorted(set(names) - carried - set(dropped)) == [], "old cases nobody accounts for"
-    assert sorted((carried | set(dropped)) - set(names)) == [], "names that are not old tests"
-    assert all(reason.strip() for reason in dropped.values())
 
 
 def test_a_snapshot_holds_what_a_client_is_sent_and_nothing_else() -> None:

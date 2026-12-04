@@ -428,28 +428,31 @@ class PlaybackEngine implements PlaybackFacade {
   /// not [seek]: it neither touches the audio backend nor emits a deliberate
   /// seek event that PlaybackSync could mirror back to the server.
   @override
-  Future<void> setPausedPosition(Duration position) => _run(() async {
-        if (_disposed || _last.isPlaying) return;
-        final next = position < Duration.zero ? Duration.zero : position;
-        // Where this phone already stands: nothing to move, and a loaded song stays loaded.
-        final here = _loaded ? _backend.position : _resumePosition;
-        if ((next - here).abs() < const Duration(seconds: 1)) return;
-        _persistDebounce?.cancel();
-        // The platform player stands at the old place, in a window that may not hold the new one: drop it, and the next Play loads at the new place.
-        if (_loaded) await _releasePlayer();
-        _resumePosition = next;
-        _lastPosition = next;
-        if (!_positions.isClosed) _positions.add(next);
-        // The position is not part of a snapshot's identity (it ticks), so the paused snapshot is replaced outright: whoever reads `snapshot.position` must see the moved playhead.
-        _last = _build();
-        if (!_snapshots.isClosed) _snapshots.add(_last);
-        await _persistNow();
-      });
+  Future<void> setPausedPosition(Duration position) {
+    final askedAt = _generation;
+    return _run(() async {
+      if (_disposed || _last.isPlaying) return;
+      final next = position < Duration.zero ? Duration.zero : position;
+      // Where this phone already stands: nothing to move, and a loaded song stays loaded.
+      final here = _loaded ? _backend.position : _resumePosition;
+      if ((next - here).abs() < const Duration(seconds: 1)) return;
+      _persistDebounce?.cancel();
+      // The platform player stands at the old place, in a window that may not hold the new one: drop it, and the next Play loads at the new place.
+      if (_loaded) await _releasePlayer(askedAt);
+      _resumePosition = next;
+      _lastPosition = next;
+      if (!_positions.isClosed) _positions.add(next);
+      // The position is not part of a snapshot's identity (it ticks), so the paused snapshot is replaced outright: whoever reads `snapshot.position` must see the moved playhead.
+      _last = _build();
+      if (!_snapshots.isClosed) _snapshots.add(_last);
+      await _persistNow();
+    });
+  }
 
   /// Gives the platform player up, whatever it means to do next (it may be waiting to resume by itself after a phone call): only a new load makes
-  /// sound again.
-  Future<void> _releasePlayer() async {
-    _newGeneration();
+  /// sound again. [askedAt] is [_generation] when this was asked for: what was asked to play since then stands, and is not superseded here.
+  Future<void> _releasePlayer(int askedAt) async {
+    if (askedAt == _generation) _newGeneration();
     await _backend.stop();
     _window = const [];
     _loaded = false;
@@ -462,17 +465,21 @@ class PlaybackEngine implements PlaybackFacade {
     if (_disposed) return;
     // Silence at once, like a pause (a load waiting in the queue may take seconds); then the player is given up, in its turn.
     _intent++;
-    await _pause('another device took over');
-    await _run(() async {
+    final askedAt = _generation;
+    final paused = _pause('another device took over');
+    // Its turn is taken now, not when the player has answered the pause: what is asked of the player after this call must come after the
+    // giving up, or the new song is given up with the old one (walk of the Jam, 4 Dec 2026).
+    final released = _run(() async {
       if (_disposed || !_loaded) return;
       _persistDebounce?.cancel();
       _resumePosition = _backend.position;
       _lastPosition = _resumePosition;
-      await _releasePlayer();
+      await _releasePlayer(askedAt);
       _last = _build();
       if (!_snapshots.isClosed) _snapshots.add(_last);
       await _persistNow();
     });
+    await Future.wait([paused, released]);
   }
 
   /// The library may know the queue's songs under other ids than the queue does: a phone moved onto an Encore server has its rows renamed

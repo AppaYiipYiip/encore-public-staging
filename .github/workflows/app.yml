@@ -7,9 +7,9 @@ name: App
 on:
   push:
     branches: [main]
-    paths: ['app/**', 'packages/**', '.github/workflows/app.yml']
+    paths: ['app/**', '.github/workflows/app.yml']
   pull_request:
-    paths: ['app/**', 'packages/**', '.github/workflows/app.yml']
+    paths: ['app/**', '.github/workflows/app.yml']
   workflow_dispatch:
 
 concurrency:
@@ -50,14 +50,6 @@ jobs:
 
       - name: Performance budgets (tag perf)
         run: flutter test --no-pub --tags perf
-
-      - name: Shared package (format, analyze and test)
-        working-directory: packages/encore_session
-        run: |
-          dart pub get
-          dart format --output=none --set-exit-if-changed lib test
-          dart analyze --fatal-infos
-          dart test
 
   android-debug-build:
     # About 8 minutes a run, a fifth of October's Actions minutes, on every push to every pull request. It proves the app still builds as an APK, which

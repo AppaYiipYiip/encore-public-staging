@@ -52,7 +52,6 @@ merge only when every check has finished, polled by run id, and `main`'s own run
 | | |
 |-|-|
 | App | `app/` (Flutter project root: run `flutter` commands there) |
-| Shared Dart package | `packages/encore_session` |
 | Server | `server/encore_server` (the one server, since task P2-01); `server/legacy/*` are the older services, tested only when their own folder changes (D-44) |
 | Checks | `tools/check.ps1` (`-Quick`, `-Server`, `-Live`) |
 | Emulator driving | `tools/journeys/ui.py` (never tap blind: `dump` first) |

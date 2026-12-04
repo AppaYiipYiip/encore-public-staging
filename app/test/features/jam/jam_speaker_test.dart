@@ -1,590 +1,536 @@
 import 'dart:async';
 
+import 'package:encore/data/jam/jam_models.dart';
+import 'package:encore/data/jam/jam_server.dart';
 import 'package:encore/features/jam/jam_providers.dart';
 import 'package:encore/features/jam/jam_speaker.dart';
 import 'package:encore/features/player/playback_facade.dart';
-import 'package:encore_session/encore_session.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/fake_jam_server.dart';
 import '../../support/test_app.dart';
 
-/// In a Jam one phone plays and everybody else is a remote (docs/30). The phone
-/// that plays does what the Jam says, tells the Jam what really happens (a song
-/// ended, somebody paused it from the lock screen) and says out loud when it
-/// cannot play a song instead of going quiet.
+/// This phone as a speaker of a Jam: it follows the Jam and never moves it; a call or headphones silence only this phone.
 class _Songs implements JamSongPlayer {
-  final List<QueueEntry> played = [];
-  final Set<int> cannot = {};
+  _Songs(this.player);
 
-  /// What the player does while the song loads (the real one starts playing
-  /// the moment the song is ready, whatever the Jam says).
-  void Function()? whileLoading;
+  final FakePlaybackFacade player;
+  final List<String> loads = [];
+  List<String> prepared = [];
+  bool has = true;
 
-  /// The titles this phone is already playing.
-  final Set<String> alreadyOn = {};
-
-  /// When set, getting the song takes until it is completed (a fetch).
+  /// While set, a load waits for it (a slow line), before the player is touched.
   Completer<void>? gate;
 
-  /// The songs this phone was asked to get ahead of time.
-  final List<int> preloaded = [];
+  /// While set, a load waits for it after the new song has the player (a slow start of the sound).
+  Completer<void>? starting;
 
   @override
-  Future<void> preload(QueueEntry entry) async => preloaded.add(entry.uid);
-
-  @override
-  bool alreadyPlaying(QueueEntry entry) => alreadyOn.contains(entry.title);
-
-  @override
-  Future<bool> play(QueueEntry entry) async {
-    played.add(entry);
-    whileLoading?.call();
+  Future<bool> load(JamEntry entry,
+      {required Duration Function() at,
+      required bool playing,
+      void Function()? reached}) async {
+    loads.add('${entry.ref} at=${at().inMilliseconds} playing=$playing');
     await gate?.future;
-    return !cannot.contains(entry.uid);
+    if (!has) return false;
+    reached?.call();
+    await starting?.future;
+    player.emit(PlaybackSnapshot(
+      track: NowPlayingTrack(id: entry.ref, title: entry.song.title),
+      isPlaying: playing,
+      duration: const Duration(seconds: 200),
+    ));
+    return true;
   }
+
+  @override
+  Future<void> prepare(List<JamEntry> entries) async =>
+      prepared = [for (final e in entries) e.ref];
+}
+
+class _Never implements Timer {
+  @override
+  void cancel() {}
+  @override
+  bool get isActive => true;
+  @override
+  int get tick => 0;
+}
+
+class _WithSleep extends FakePlaybackFacade {
+  _WithSleep() : super(const PlaybackSnapshot(repeat: RepeatKind.all));
+
+  /// While set, placing the player waits for it.
+  Completer<void>? placing;
+
+  @override
+  Future<void> setPausedPosition(Duration position) async {
+    await super.setPausedPosition(position);
+    final held = placing;
+    if (held != null) await held.future;
+  }
+
+  final StreamController<SleepTimerStatus> sleeps = StreamController();
+  Future<void> close() => sleeps.close();
+  @override
+  Stream<SleepTimerStatus> get sleepTimerStream => sleeps.stream;
 }
 
 void main() {
-  const owner = Member(id: 'owner', name: 'owner', role: Role.host);
-  const mia = Member(id: 'mia', name: 'mia');
-  QueueEntry song(int uid, {String? title}) => QueueEntry(
-      uid: uid,
-      trackId: 'lib-$uid',
-      addedBy: 'mia',
-      title: title ?? 'Song $uid',
-      artist: 'Raid');
-
-  late FakePlaybackFacade facade;
+  late _WithSleep player;
   late _Songs songs;
-  late List<Command> sent;
+  late List<JamCommand> sent;
   late List<String> said;
-  late List<bool> loads;
-  late int hubPosition;
+  late bool pausedHere;
+  late bool clockReady;
+  late int mono;
+  late int where; // where the Jam says the song is
+  late StreamController<JamInterruption> system;
   late JamSpeaker speaker;
+  late List<void Function()> soon; // what the speaker asked to do shortly
 
   setUp(() {
-    facade = FakePlaybackFacade();
-    songs = _Songs();
+    player = _WithSleep();
+    songs = _Songs(player);
     sent = [];
     said = [];
-    loads = [];
-    hubPosition = 0;
+    pausedHere = false;
+    clockReady = true;
+    mono = 100000;
+    where = 0;
+    system = StreamController();
+    soon = [];
     speaker = JamSpeaker(
-      facade: facade,
+      facade: player,
       songs: songs,
       send: (c) async {
         sent.add(c);
         return true;
       },
-      positionNowMs: () => hubPosition,
+      positionNowMs: () => where,
+      clockReady: () => clockReady,
       notify: said.add,
-      onLoading: loads.add,
-      silenceOldAfter: const Duration(milliseconds: 10),
+      ownSpeed: () => 1.25,
+      onPausedHere: (v) => pausedHere = v,
+      interruptions: system.stream,
+      monotonicMs: () => mono,
+      periodic: (_, __) => _Never(),
+      later: (_, run) {
+        soon.add(run);
+        return _Never();
+      },
     )..attach();
   });
 
-  tearDown(() => speaker.dispose());
-
-  JamSession jam(
-    String me, {
-    List<QueueEntry> queue = const [],
-    int index = 0,
-    bool playing = false,
-    int rev = 1,
-    Anchor anchor = const Anchor(0, 0),
-    String? player,
-    bool ended = false,
-  }) =>
-      JamSession(
-        phase: ended ? JamPhase.ended : JamPhase.active,
-        code: 'AB23CD',
-        me: me,
-        state: SessionState(
-          rev: rev,
-          members: const [owner, mia],
-          queue: queue,
-          index: index,
-          playing: playing,
-          anchor: anchor,
-          playerDeviceId: player,
-        ),
-      );
-
-  Future<void> settle() => pumpEventQueue();
-
-  PlaybackSnapshot playing(bool value, {bool loading = false}) =>
-      PlaybackSnapshot(
-        track: const NowPlayingTrack(id: 'x', title: 'x'),
-        isPlaying: value,
-        isLoading: loading,
-      );
-
-  group('who plays', () {
-    test('the host\'s phone plays the song the Jam is on', () async {
-      await speaker.onSession(jam('owner', queue: [song(1)], playing: true));
-
-      expect(songs.played.single.uid, 1);
-    });
-
-    test(
-        'a friend\'s phone is a remote: it plays nothing, and is only told to '
-        'be quiet once', () async {
-      await speaker.onSession(jam('mia', queue: [song(1)], playing: true));
-      await speaker
-          .onSession(jam('mia', queue: [song(1)], playing: false, rev: 2));
-
-      expect(songs.played, isEmpty);
-      expect(facade.calls, ['pause']);
-    });
-
-    test(
-        'when the host picks a friend\'s phone, the host\'s stops and the friend\'s plays',
-        () async {
-      final start = jam('owner', queue: [song(1)], playing: true);
-      await speaker.onSession(start);
-      facade.calls.clear();
-
-      await speaker.onSession(
-          jam('owner', queue: [song(1)], playing: true, rev: 2, player: 'mia'));
-
-      expect(facade.calls, contains('pause'));
-
-      final friend = JamSpeaker(
-        facade: FakePlaybackFacade(),
-        songs: songs,
-        send: (c) async => true,
-        positionNowMs: () => 0,
-        notify: (_) {},
-      )..attach();
-      addTearDown(friend.dispose);
-      songs.played.clear();
-      await friend.onSession(
-          jam('mia', queue: [song(1)], playing: true, rev: 2, player: 'mia'));
-      expect(songs.played.single.uid, 1);
-    });
+  tearDown(() async {
+    speaker.dispose();
+    await system.close();
+    await player.close();
   });
 
-  group('a Jam begun on a song that is already playing', () {
-    test('keeps that song going: it is adopted, not started again', () async {
-      songs.alreadyOn.add('Song 1');
-      hubPosition = 0;
-      facade.emitPosition(const Duration(seconds: 80)); // 1:20 into it
-      await settle();
+  Future<void> settle() => Future<void>.delayed(Duration.zero);
 
-      await speaker.onSession(jam('owner',
-          queue: [song(1)], playing: true, anchor: const Anchor(0, 0)));
-      facade.emitPosition(const Duration(seconds: 80, milliseconds: 250));
-      await settle();
+  Future<void> shows(JamSnapshot jam) async {
+    await speaker.onSession(inJam(jam));
+    await settle();
+  }
 
-      expect(songs.played, isEmpty, reason: 'nothing was loaded');
-      expect(sent.whereType<Seek>().single.posMs, greaterThan(79000),
-          reason: 'the Jam is told where the music really is');
-    });
+  /// The player says it is at [ms] and some seconds have passed since this phone last moved it.
+  Future<void> at(int ms, {int later = 5000}) async {
+    mono += later;
+    player.emitPosition(Duration(milliseconds: ms));
+    await settle();
+  }
 
-    test('a paused song stays paused', () async {
-      songs.alreadyOn.add('Song 1');
+  Future<void> signal(JamInterruption what) async {
+    system.add(what);
+    await settle();
+  }
 
-      await speaker.onSession(jam('owner', queue: [song(1)], playing: false));
+  JamSnapshot playing({int rev = 1, int anchor = 1, int index = 0}) =>
+      snapshot(rev: rev, playing: true, anchorMs: anchor, index: index);
 
-      expect(songs.played, isEmpty);
-      expect(facade.calls, contains('pause'));
-    });
-
-    test('a different song is loaded as always', () async {
-      songs.alreadyOn.add('Another');
-
-      await speaker.onSession(jam('owner', queue: [song(1)], playing: true));
-
-      expect(songs.played.single.uid, 1);
-    });
+  test(
+      'entering a Jam stops what this phone played and plays the Jam\'s song where the Jam is',
+      () async {
+    where = 5000;
+    await shows(playing());
+    expect(player.calls.take(3), ['yield', 'setRepeat(off)', 'speed(1.0)']);
+    expect(songs.loads, ['sr_1 at=5000 playing=true']);
+    expect(songs.prepared, ['sr_2', 'sr_3']);
+    expect(sent, isEmpty);
   });
 
-  group('a phone that does not play', () {
-    test('goes quiet when it joins: its own music is not played under the Jam',
-        () async {
-      await speaker.onSession(jam('mia', queue: [song(1)], playing: true));
-
-      expect(facade.calls, ['pause']);
-      expect(songs.played, isEmpty);
-    });
-
-    test('only once: it is not paused again at every change of the Jam',
-        () async {
-      await speaker.onSession(jam('mia', queue: [song(1)], playing: true));
-      facade.calls.clear();
-      await speaker.onSession(
-          jam('mia', queue: [song(1), song(2)], playing: true, rev: 2));
-
-      expect(facade.calls, isEmpty);
-    });
-
-    test('and is quiet again after it leaves and joins another', () async {
-      await speaker.onSession(jam('mia', queue: [song(1)], playing: true));
-      await speaker.onSession(const JamSession());
-      facade.calls.clear();
-
-      await speaker.onSession(jam('mia', queue: [song(1)], playing: true));
-
-      expect(facade.calls, ['pause']);
-    });
+  test('a remote makes no sound', () async {
+    await shows(snapshot(
+        playing: true, devices: [device('pn_me', 'dv_me', plays: false)]));
+    expect(songs.loads, isEmpty);
+    expect(player.calls, contains('yield'));
   });
 
-  group('doing what the Jam says', () {
-    test('a song that starts paused is paused', () async {
-      await speaker.onSession(jam('owner', queue: [song(1)], playing: false));
-
-      expect(songs.played.single.uid, 1);
-      expect(facade.calls, contains('pause'));
-    });
-
-    test('the same state twice does not start the song again', () async {
-      final state = jam('owner', queue: [song(1)], playing: true);
-      await speaker.onSession(state);
-      await speaker.onSession(state);
-
-      expect(songs.played, hasLength(1));
-    });
-
-    test('a skip starts the next song', () async {
-      await speaker
-          .onSession(jam('owner', queue: [song(1), song(2)], playing: true));
-      await speaker.onSession(jam('owner',
-          queue: [song(1), song(2)], index: 1, playing: true, rev: 2));
-
-      expect(songs.played.map((e) => e.uid), [1, 2]);
-    });
-
-    test('pause and play in the Jam pause and play here', () async {
-      await speaker
-          .onSession(jam('owner', queue: [song(1)], playing: true, rev: 1));
-      facade.calls.clear();
-
-      await speaker
-          .onSession(jam('owner', queue: [song(1)], playing: false, rev: 2));
-      await speaker
-          .onSession(jam('owner', queue: [song(1)], playing: true, rev: 3));
-
-      expect(facade.calls, ['pause', 'play']);
-    });
-
-    test('somebody seeking in the Jam moves this phone to that place',
-        () async {
-      await speaker
-          .onSession(jam('owner', queue: [song(1)], playing: true, rev: 1));
-      facade.emitPosition(const Duration(seconds: 20));
-      await settle();
-      facade.calls.clear();
-
-      hubPosition = 90000; // somebody dragged the bar to 1:30
-      await speaker.onSession(jam('owner',
-          queue: [song(1)],
-          playing: true,
-          rev: 2,
-          anchor: const Anchor(5000, 90000)));
-
-      expect(facade.calls, contains('seek(90000)'));
-    });
-
-    test(
-        'the Jam confirming the seek a moment later does not move the music '
-        'a second time', () async {
-      // Seen on a real phone (2026-10-17): tapping a line of the lyrics left
-      // three silences before the music was there. The seek is applied the
-      // moment it is sent; the hub's answer arrives while the player is still
-      // finding the place, and used to move it again.
-      await speaker
-          .onSession(jam('owner', queue: [song(1)], playing: true, rev: 1));
-      facade.emitPosition(const Duration(seconds: 20));
-      await settle();
-      facade.calls.clear();
-
-      hubPosition = 90000;
-      await speaker.onSession(jam('owner',
-          queue: [song(1)],
-          playing: true,
-          rev: 2,
-          anchor: const Anchor(5000, 90000)));
-      hubPosition = 90400; // the player has not moved yet: it is still loading
-      await speaker.onSession(jam('owner',
-          queue: [song(1)],
-          playing: true,
-          rev: 3,
-          anchor: const Anchor(5400, 90000)));
-
-      expect(facade.calls.where((c) => c.startsWith('seek')), ['seek(90000)']);
-    });
-
-    test('a pause moves the anchor but not the place: no seek', () async {
-      await speaker
-          .onSession(jam('owner', queue: [song(1)], playing: true, rev: 1));
-      facade.emitPosition(const Duration(seconds: 20));
-      await settle();
-      facade.calls.clear();
-
-      hubPosition = 20400;
-      await speaker.onSession(jam('owner',
-          queue: [song(1)],
-          playing: false,
-          rev: 2,
-          anchor: const Anchor(5000, 20400)));
-
-      expect(facade.calls.where((c) => c.startsWith('seek')), isEmpty);
-    });
-
-    test('an empty queue stops the music', () async {
-      await speaker
-          .onSession(jam('owner', queue: [song(1)], playing: true, rev: 1));
-      facade.calls.clear();
-
-      await speaker.onSession(jam('owner', rev: 2));
-
-      expect(facade.calls, contains('pause'));
-    });
-
-    test('when the Jam is over, the music stops', () async {
-      await speaker
-          .onSession(jam('owner', queue: [song(1)], playing: true, rev: 1));
-      facade.calls.clear();
-
-      await speaker.onSession(
-          jam('owner', queue: [song(1)], playing: true, rev: 5, ended: true));
-
-      expect(facade.calls, contains('pause'));
-    });
+  test('a pause gives the player up; play goes on from the Jam\'s place',
+      () async {
+    await shows(playing());
+    player.calls.clear();
+    await shows(snapshot(rev: 2, anchorMs: 2, posMs: 7000));
+    expect(player.calls, ['yield', 'setPausedPosition(7000)']);
+    player.calls.clear();
+    where = 7500;
+    await shows(playing(rev: 3, anchor: 3));
+    expect(player.calls, ['setPausedPosition(7500)', 'play']);
   });
 
-  group('telling the Jam what really happens', () {
-    test('a song reaching its end is reported once, by its id', () async {
-      await speaker
-          .onSession(jam('owner', queue: [song(7)], playing: true, rev: 1));
-      facade.emit(const PlaybackSnapshot(
-        track: NowPlayingTrack(id: 'x', title: 'x'),
-        isPlaying: true,
-        duration: Duration(minutes: 3),
-      ));
-
-      facade.emitPosition(
-          const Duration(minutes: 2, seconds: 59, milliseconds: 400));
-      facade.emitPosition(
-          const Duration(minutes: 2, seconds: 59, milliseconds: 700));
-      facade.emitPosition(const Duration(minutes: 3));
-      await settle();
-
-      expect(sent.whereType<Ended>().map((e) => e.uid), [7],
-          reason:
-              'one report, however many times the position ticks at the end');
-    });
-
-    test('a song cut short in the middle is not reported', () async {
-      hubPosition = 60000; // the Jam agrees about where the music is
-      await speaker
-          .onSession(jam('owner', queue: [song(7)], playing: true, rev: 1));
-      facade.emit(const PlaybackSnapshot(
-        track: NowPlayingTrack(id: 'x', title: 'x'),
-        isPlaying: true,
-        duration: Duration(minutes: 3),
-      ));
-
-      facade.emitPosition(const Duration(minutes: 1));
-      await settle();
-
-      expect(sent, isEmpty);
-    });
-
-    test('pausing from the lock screen pauses the Jam for everybody', () async {
-      await speaker
-          .onSession(jam('owner', queue: [song(1)], playing: true, rev: 1));
-      facade.emit(playing(true));
-      await settle();
-
-      facade.emit(playing(false)); // the person pressed pause on the phone
-      await settle();
-
-      expect(sent.single, isA<Pause>());
-    });
-
-    test('what the Jam itself did is not sent back to it', () async {
-      await speaker
-          .onSession(jam('owner', queue: [song(1)], playing: true, rev: 1));
-      facade.emit(playing(true));
-      await speaker
-          .onSession(jam('owner', queue: [song(1)], playing: false, rev: 2));
-      facade.emit(playing(false)); // the phone obeying the Jam
-      await settle();
-
-      expect(sent, isEmpty);
-    });
-
-    test(
-        'a song that takes a while to start in a paused Jam does not start the Jam by itself',
-        () async {
-      // Found on the real server, 2026-10-17: a friend pressed Next while the
-      // Jam was paused; the host's phone loaded the song (it starts playing
-      // the moment it is ready, then is paused), and because loading took
-      // longer than the settling window it told the Jam "somebody pressed
-      // play on this phone", so every phone showed the Jam playing while the
-      // host was silent.
-      final slow = JamSpeaker(
-        facade: facade,
-        songs: songs,
-        send: (c) async {
-          sent.add(c);
-          return true;
-        },
-        positionNowMs: () => hubPosition,
-        notify: said.add,
-        settleFor: Duration.zero, // a phone slower than the settling window
-      )..attach();
-      addTearDown(slow.dispose);
-      songs.whileLoading = () => facade.emit(playing(true));
-
-      await slow.onSession(jam('owner', queue: [song(1)], playing: false));
-      facade.emit(playing(false)); // the pause that follows the load
-      await settle();
-
-      expect(sent, isEmpty);
-      expect(facade.calls, contains('pause'));
-    });
-
-    test('a song that is still loading is not a pause', () async {
-      await speaker
-          .onSession(jam('owner', queue: [song(1)], playing: true, rev: 1));
-
-      facade.emit(playing(false, loading: true));
-      await settle();
-
-      expect(sent, isEmpty);
-    });
-
-    test('where the speaker really is wins when a song starts late', () async {
-      // The song had to be fetched: by the time it plays, the Jam's clock is 12 s on.
-      songs = _Songs();
-      hubPosition = 12000;
-      facade.emitPosition(const Duration(milliseconds: 300));
-      await settle();
-
-      await speaker.onSession(jam('owner',
-          queue: [song(1)], playing: true, anchor: const Anchor(0, 0)));
-      facade.emitPosition(const Duration(milliseconds: 400));
-      await settle();
-
-      expect(sent.whereType<Seek>().single.posMs, lessThan(2000),
-          reason: 'the Jam is told where the music really is');
-    });
+  test(
+      'when somebody seeks, this phone goes there; a change that moves nothing does nothing',
+      () async {
+    await shows(playing());
+    player.calls.clear();
+    await shows(playing(rev: 2));
+    expect(player.calls, isEmpty);
+    where = 60000;
+    await shows(playing(rev: 3, anchor: 9));
+    expect(player.calls, ['seek(60000)']);
   });
 
-  group('a song that has to be fetched first', () {
-    // Seen on a real phone (2026-10-17): the Jam moved to a song the phone did
-    // not have; the title changed but the song before it went on playing for
-    // the half minute the fetch took.
-    test(
-        'the old song stops, so the wrong song is not heard under the new '
-        'title', () async {
-      songs.gate = Completer<void>();
-
-      final started =
-          speaker.onSession(jam('owner', queue: [song(1)], playing: true));
-      await Future<void>.delayed(const Duration(milliseconds: 40));
-
-      expect(facade.calls, contains('pause'));
-      songs.gate!.complete();
-      await started;
-    });
-
-    test('a song that starts at once does not pause the old one first',
-        () async {
-      await speaker.onSession(jam('owner', queue: [song(1)], playing: true));
-      await Future<void>.delayed(const Duration(milliseconds: 40));
-
-      expect(facade.calls, isNot(contains('pause')));
-    });
-
-    test('the player is told it is loading, and when it is not any more',
-        () async {
-      songs.gate = Completer<void>();
-
-      final started =
-          speaker.onSession(jam('owner', queue: [song(1)], playing: true));
-      await settle();
-      expect(loads, [true]);
-      songs.gate!.complete();
-      await started;
-
-      expect(loads, [true, false]);
-    });
+  test('the next song is loaded', () async {
+    await shows(playing());
+    await shows(playing(rev: 2, anchor: 2, index: 1));
+    expect(songs.loads.last, 'sr_2 at=0 playing=true');
   });
 
-  group('songs coming up', () {
-    // The owner's idea (2026-10-17): "preload the songs we do not have on the
-    // server but that were added to the Jam".
-    test('the next two are got while the current one plays', () async {
-      await speaker.onSession(jam('owner',
-          queue: [song(1), song(2), song(3), song(4)], playing: true));
-
-      expect(songs.preloaded, [2, 3]);
-    });
-
-    test('each song is asked for once, and a song added later is asked for',
-        () async {
-      await speaker.onSession(
-          jam('owner', queue: [song(1), song(2), song(3)], playing: true));
-      await speaker.onSession(jam('owner',
-          queue: [song(1), song(2), song(3)], playing: true, rev: 2));
-      await speaker.onSession(jam('owner',
-          queue: [song(1), song(2), song(3), song(4)], playing: true, rev: 3));
-      await speaker.onSession(jam('owner',
-          queue: [song(1), song(2), song(3), song(4)],
-          index: 1,
-          playing: true,
-          rev: 4));
-
-      expect(songs.preloaded, [2, 3, 4]);
-    });
-
-    test('nothing is asked for while the current song is still being got',
-        () async {
-      // The line is slow: the song people are waiting for comes first.
-      songs.gate = Completer<void>();
-
-      final started = speaker.onSession(
-          jam('owner', queue: [song(1), song(2), song(3)], playing: true));
-      await settle();
-      expect(songs.preloaded, isEmpty);
-      songs.gate!.complete();
-      await started;
-
-      expect(songs.preloaded, [2, 3]);
-    });
-
-    test('a friend phone, which plays nothing, gets nothing ahead', () async {
-      await speaker.onSession(
-          jam('mia', queue: [song(1), song(2), song(3)], playing: true));
-
-      expect(songs.preloaded, isEmpty);
-    });
+  test('far off, it seeks once and leaves a lagging player alone for a while',
+      () async {
+    await shows(playing());
+    player.calls.clear();
+    where = 2000;
+    await at(1000);
+    await speaker.tick();
+    expect(player.calls, ['seek(2000)']);
+    mono += 1000;
+    await speaker.tick();
+    mono += 1000;
+    await speaker.tick();
+    expect(player.calls, ['seek(2000)'], reason: 'not a run of seeks');
+    mono += 2000;
+    await speaker.tick();
+    expect(player.calls, ['seek(2000)', 'seek(2000)']);
   });
 
-  group('a song that cannot be played', () {
-    test('is said out loud and skipped, not silence', () async {
-      songs.cannot.add(1);
+  test('a little off, it changes speed, and returns to normal once in step',
+      () async {
+    await shows(playing());
+    player.calls.clear();
+    where = 10000;
+    await at(9800);
+    await speaker.tick();
+    expect(player.calls, ['speed(1.02)']);
+    await at(10005);
+    await speaker.tick();
+    expect(player.calls, ['speed(1.02)', 'speed(1.0)']);
+  });
 
-      await speaker.onSession(jam('owner',
-          queue: [song(1, title: 'Sommaire'), song(2)], playing: true));
+  test('the end of a song is told once', () async {
+    await shows(playing());
+    await at(199500);
+    await at(199900);
+    expect(sent.map((c) => c.json), [
+      {'op': 'ended', 'entry': 1}
+    ]);
+  });
 
-      expect(said.single, contains('Sommaire'));
-      expect(sent.whereType<Ended>().single.uid, 1,
-          reason: 'the queue moves on by itself');
-    });
+  test('a song this phone has no audio for is said', () async {
+    songs.has = false;
+    await shows(playing());
+    expect(sent.map((c) => c.json), [
+      {'op': 'cannot', 'entry': 1}
+    ]);
+    expect(said.single, contains('Song 1'));
+  });
 
-    test(
-        'a friend\'s phone says nothing about a song it was never asked to play',
-        () async {
-      songs.cannot.add(1);
+  test('before the clock is known it waits, then starts at the Jam\'s place',
+      () async {
+    clockReady = false;
+    await shows(playing());
+    expect(songs.loads, ['sr_1 at=0 playing=false']);
+    player.calls.clear();
+    await speaker.tick();
+    expect(player.calls, isEmpty);
+    clockReady = true;
+    where = 4000;
+    await speaker.tick();
+    expect(player.calls, ['setPausedPosition(4000)', 'play']);
+  });
 
-      await speaker.onSession(jam('mia', queue: [song(1)], playing: true));
+  test(
+      'a call silences this phone only: nothing is sent, and it comes back where the Jam is',
+      () async {
+    await shows(playing());
+    player.calls.clear();
+    await signal(JamInterruption.began);
+    where = 20000;
+    await at(1000);
+    await speaker.tick();
+    expect(player.calls, isEmpty);
+    where = 30000;
+    await signal(JamInterruption.ended);
+    expect(player.calls, ['setPausedPosition(30000)', 'play']);
+    expect(sent, isEmpty);
+  });
 
-      expect(said, isEmpty);
-      expect(sent, isEmpty);
-    });
+  test('a friend pauses during a call: this phone stays silent after it',
+      () async {
+    await shows(playing());
+    await signal(JamInterruption.began);
+    player.calls.clear();
+    await shows(snapshot(rev: 2, anchorMs: 2, posMs: 9000));
+    expect(player.calls.first, 'yield',
+        reason: 'a pause would not undo what the call paused');
+    await signal(JamInterruption.ended);
+    expect(player.calls, isNot(contains('play')));
+  });
+
+  test('unplugged headphones leave this phone silent until the person says so',
+      () async {
+    await shows(playing());
+    await signal(JamInterruption.headphonesGone);
+    expect(pausedHere, isTrue);
+    expect(sent, isEmpty);
+    await shows(playing(rev: 2, anchor: 2, index: 1));
+    expect(songs.loads.last, 'sr_2 at=0 playing=false',
+        reason: 'the next song does not start it');
+    player.calls.clear();
+    where = 1500;
+    await speaker.resumeHere();
+    expect(pausedHere, isFalse);
+    expect(player.calls, ['setPausedPosition(1500)', 'play']);
+  });
+
+  /// The player holds the Jam's song and is not sounding.
+  void stops() => player.emit(const PlaybackSnapshot(
+      track: NowPlayingTrack(id: 'sr_1', title: 'x'),
+      duration: Duration(seconds: 200)));
+
+  Future<void> after(int ms) async {
+    mono += ms;
+    await speaker.tick();
+  }
+
+  test(
+      'another app that takes the sound for good never says that it ended: the person brings this phone back',
+      () async {
+    await shows(playing());
+    await signal(JamInterruption.began);
+    expect(pausedHere, isTrue);
+    player.calls.clear();
+    where = 4000;
+    await speaker.resumeHere();
+    expect(pausedHere, isFalse);
+    expect(player.calls, ['setPausedPosition(4000)', 'play']);
+  });
+
+  test(
+      'a player that stops although this phone should sound is started again, each time after longer',
+      () async {
+    await shows(playing());
+    stops();
+    player.calls.clear();
+    where = 20000;
+    await after(100);
+    await after(2000);
+    expect(player.calls, isEmpty, reason: 'a moment of silence is left alone');
+    await after(1100);
+    expect(player.calls, ['setPausedPosition(20000)', 'play']);
+    player.calls.clear();
+    await after(3100);
+    expect(player.calls, isEmpty, reason: 'the next try waits twice as long');
+    await after(3000);
+    expect(player.calls, ['setPausedPosition(20000)', 'play']);
+  });
+
+  test('a silent player is left alone during a call and without headphones',
+      () async {
+    await shows(playing());
+    stops();
+    await signal(JamInterruption.began);
+    player.calls.clear();
+    await after(10000);
+    await after(10000);
+    expect(player.calls, isEmpty);
+    await signal(JamInterruption.ended);
+    await signal(JamInterruption.headphonesGone);
+    player.calls.clear();
+    await after(10000);
+    await after(10000);
+    expect(player.calls, isEmpty);
+  });
+
+  test('a player that is silent because the song ended is not started again',
+      () async {
+    await shows(playing());
+    stops();
+    player.emitPosition(const Duration(seconds: 100));
+    await settle();
+    player.emitPosition(const Duration(milliseconds: 199800));
+    await settle();
+    expect(sent, hasLength(1));
+    where = 100000;
+    player.calls.clear();
+    await after(10000);
+    await after(10000);
+    expect(player.calls, isEmpty);
+  });
+
+  test('nor when the Jam is past the end of the song', () async {
+    await shows(playing());
+    stops();
+    where = 200000;
+    player.calls.clear();
+    await after(10000);
+    await after(10000);
+    expect(player.calls, isEmpty);
+  });
+
+  test('a start that a pause overtakes is not heard', () async {
+    await shows(playing());
+    stops();
+    where = 20000;
+    await after(100);
+    player.calls.clear();
+    final held = player.placing = Completer<void>();
+    final waking = after(4000);
+    await settle();
+    final pausing =
+        speaker.onSession(inJam(snapshot(rev: 2, anchorMs: 2, posMs: 21000)));
+    await settle();
+    held.complete();
+    await waking;
+    await pausing;
+    expect(player.calls, isNot(contains('play')));
+  });
+
+  test(
+      'a call that ends while the clock is taken again: the start waits for the clock',
+      () async {
+    await shows(playing());
+    await signal(JamInterruption.began);
+    clockReady = false;
+    player.calls.clear();
+    await signal(JamInterruption.ended);
+    expect(player.calls, isEmpty);
+    clockReady = true;
+    where = 30000;
+    await speaker.tick();
+    expect(player.calls, ['setPausedPosition(30000)', 'play']);
+  });
+
+  test('a sleep timer that fired keeps this phone silent', () async {
+    await shows(playing());
+    player.sleeps.add(const SleepTimerStatus(
+        mode: SleepTimerMode.countdown, remaining: Duration(minutes: 1)));
+    await settle();
+    player.emit(const PlaybackSnapshot());
+    player.sleeps.add(SleepTimerStatus.off);
+    await settle();
+    expect(pausedHere, isTrue);
+  });
+
+  test('a song that takes more than a blink silences the one before it',
+      () async {
+    await shows(playing());
+    player.calls.clear();
+    songs.gate = Completer<void>();
+    final changing =
+        speaker.onSession(inJam(playing(rev: 2, anchor: 2, index: 1)));
+    await settle();
+    soon.last();
+    expect(player.calls, ['yield'],
+        reason: 'the new title is not heard over the old song');
+    songs.gate!.complete();
+    await changing;
+  });
+
+  test('once the new song has the player, a slow start is left alone',
+      () async {
+    songs.starting = Completer<void>();
+    final loading = speaker.onSession(inJam(playing()));
+    await settle();
+    player.calls.clear();
+    for (final run in [...soon]) {
+      run();
+    }
+    expect(player.calls, isNot(contains('yield')),
+        reason: 'giving the player up would take the new song away');
+    songs.starting!.complete();
+    await loading;
+  });
+
+  test(
+      'a song that cannot be got leaves nothing of the old one playing, and only that is said',
+      () async {
+    await shows(playing());
+    player.calls.clear();
+    songs.has = false;
+    await shows(playing(rev: 2, anchor: 2, index: 1));
+    expect(player.calls, ['yield']);
+    await at(199500); // where the old song would end
+    where = 90000;
+    await speaker.tick();
+    expect(player.calls, ['yield']);
+    expect(sent.map((c) => c.json), [
+      {'op': 'cannot', 'entry': 2}
+    ]);
+    songs.has = true;
+    await shows(playing(rev: 3, anchor: 3, index: 1));
+    expect(songs.loads.where((l) => l.startsWith('sr_2')), hasLength(2),
+        reason: 'a new start is another try');
+  });
+
+  test(
+      'with repeat one, every end is told; a position from before the new start is not one',
+      () async {
+    await shows(playing());
+    await at(1000);
+    await at(199500);
+    await shows(playing(rev: 2, anchor: 2));
+    await at(199600, later: 100); // the player has not moved yet
+    expect(sent, hasLength(1));
+    await at(100, later: 500);
+    await at(199700, later: 199000);
+    expect(sent.map((c) => c.json), [
+      {'op': 'ended', 'entry': 1},
+      {'op': 'ended', 'entry': 1}
+    ]);
+  });
+
+  test('how far off it is, is measured from where the player is now', () async {
+    await shows(playing());
+    player.calls.clear();
+    await at(1000);
+    mono += 900; // the player has not said its place since
+    where = 1900;
+    await speaker.tick();
+    expect(player.calls, isEmpty);
+  });
+
+  test('changes are worked one at a time; what was overtaken is skipped',
+      () async {
+    songs.gate = Completer<void>();
+    final first = speaker.onSession(inJam(playing()));
+    await settle();
+    final second =
+        speaker.onSession(inJam(playing(rev: 2, anchor: 2, index: 1)));
+    final third =
+        speaker.onSession(inJam(playing(rev: 3, anchor: 3, index: 2)));
+    songs.gate!.complete();
+    songs.gate = null;
+    await Future.wait([first, second, third]);
+    expect(songs.loads.map((l) => l.split(' ').first), ['sr_1', 'sr_3']);
+  });
+
+  test('leaving gives the person their repeat and speed back', () async {
+    await shows(playing());
+    player.calls.clear();
+    await speaker.onSession(const JamSession());
+    expect(player.calls, ['yield', 'setRepeat(all)', 'speed(1.25)']);
   });
 }
