@@ -63,6 +63,9 @@ class JamSpeaker {
   final PlaybackFacade facade;
   final JamSongPlayer songs;
   final Future<bool> Function(JamCommand command) send;
+
+  /// Where the Jam's clock stands in the current song. Not stopped at the song's listed length: a recording is often longer than its listing,
+  /// and a player that follows a stopped clock is pulled back again and again (B-160).
   final int Function() positionNowMs;
   final bool Function() clockReady;
   final void Function(String message) notify;
@@ -86,8 +89,13 @@ class JamSpeaker {
   /// (then twice as long each time, to eight times).
   final Duration settle;
 
-  /// How close to the end counts as "the song ended".
+  /// How close to the end counts as "the song ended" for a player that has stopped there (a player may stop a little short of its own
+  /// reckoning of the length).
   static const _endSlack = Duration(milliseconds: 800);
+
+  /// How close to the end a player that still sounds must be for the song to be said over: said sooner, the Jam moves on at once and
+  /// everybody loses the rest of it (B-159).
+  static const _endNear = Duration(milliseconds: 100);
 
   /// A player standing this close to the place it is asked for is left where it is: moving it would make it fetch before it sounds.
   static const _near = Duration(seconds: 1);
@@ -114,6 +122,9 @@ class JamSpeaker {
   bool _endArmed = false;
   int _movedAt = -1 << 40;
 
+  /// Waits out the last moment of a song that still sounds.
+  Timer? _atEnd;
+
   /// Since when the player has been neither sounding nor loading although this phone should sound, and how often it was started again.
   int? _quietSince;
   int _wakes = 0;
@@ -137,6 +148,7 @@ class JamSpeaker {
 
   void dispose() {
     _ticker?.cancel();
+    _stopWaitingForTheEnd();
     for (final s in _subs) {
       unawaited(s.cancel());
     }
@@ -220,6 +232,7 @@ class JamSpeaker {
     _held = null;
     _endSent = null;
     _endArmed = false;
+    _stopWaitingForTheEnd();
     _awake();
     _positionIs(Duration.zero);
     _anchor = _anchorOf(jam);
@@ -280,6 +293,7 @@ class JamSpeaker {
     final wasPlaying = _anchor?.$3 ?? false;
     _anchor = key;
     _endArmed = false;
+    _stopWaitingForTheEnd();
     _awake();
     if (!jam.playing) {
       _waitingForClock = false;
@@ -453,8 +467,23 @@ class JamSpeaker {
     if (!_endArmed && _mono() - _movedAt < settle.inMilliseconds) return;
     final key = (_held!, _anchor);
     if (_endSent == key) return;
+    final left = length - position;
+    if (left > _endNear && facade.snapshot.isPlaying) {
+      _atEnd ??= _later(left - _endNear, () {
+        _atEnd = null;
+        if (_speaking && !_loading && (_jam?.playing ?? false)) {
+          _checkEnd(_playerNow());
+        }
+      });
+      return;
+    }
     _endSent = key;
     unawaited(send(JamCommand.ended(_held!)));
+  }
+
+  void _stopWaitingForTheEnd() {
+    _atEnd?.cancel();
+    _atEnd = null;
   }
 
   /// A sleep timer that fired silences this phone, and the next song must not start it again.

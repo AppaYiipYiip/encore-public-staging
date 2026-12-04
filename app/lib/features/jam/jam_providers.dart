@@ -665,12 +665,13 @@ class JamController extends Notifier<JamSession> {
   int serverNowMs() =>
       _clock?.serverNow() ?? DateTime.now().millisecondsSinceEpoch;
 
-  /// Where the current song is right now, never past its end.
+  /// Where the Jam's clock stands in the current song, however long the song is listed: what a player follows.
+  int clockPositionMs() => state.jam?.positionAt(serverNowMs()) ?? 0;
+
+  /// The same, never past the song's listed length: what is shown.
   int positionNowMs() {
-    final jam = state.jam;
-    if (jam == null) return 0;
-    final at = jam.positionAt(serverNowMs());
-    final length = jam.current?.song.durationMs;
+    final at = clockPositionMs();
+    final length = state.jam?.current?.song.durationMs;
     return length != null && at > length ? length : at;
   }
 

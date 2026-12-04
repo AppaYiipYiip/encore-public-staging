@@ -71,6 +71,9 @@ class _Songs implements JamSongPlayer {
   final FakePlaybackFacade player;
   int loads = 0;
 
+  /// How long the recording the player gets really is.
+  Duration length = const Duration(seconds: 200);
+
   @override
   Future<bool> load(JamEntry entry,
       {required Duration Function() at,
@@ -81,7 +84,7 @@ class _Songs implements JamSongPlayer {
     player.emit(PlaybackSnapshot(
         track: NowPlayingTrack(id: entry.ref, title: entry.song.title),
         isPlaying: playing,
-        duration: const Duration(seconds: 200)));
+        duration: length));
     return true;
   }
 
@@ -172,6 +175,37 @@ void main() {
     await changeTo(_Channel(2, isConnected: false));
     expect(now().phase, JamPhase.none);
     expect(player.calls, contains('yield'));
+  });
+
+  test(
+      'a recording longer than the song is listed: the player is left to play on past the listed length (B-160)',
+      () async {
+    // The song is listed with 200 s; this recording of it is 240 s long, and the Jam's clock stands 205 s into it.
+    songs.length = const Duration(seconds: 240);
+    server.now = answerOf(
+        snapshot(rev: 3, playing: true, posMs: 205000, anchorMs: 1000));
+    first.frames.add(LiveEvent('jam.state', {
+      'type': 'jam.state',
+      'state':
+          snapshotJson(rev: 3, playing: true, posMs: 205000, anchorMs: 1000)
+    }));
+    await settle();
+    final from = Stopwatch()..start();
+    player.calls.clear();
+    // The player says its place a few times a second, in step with the Jam, for longer than the speaker leaves a player alone.
+    while (from.elapsedMilliseconds < 4600) {
+      player.emitPosition(Duration(
+          milliseconds: container
+              .read(jamControllerProvider.notifier)
+              .clockPositionMs()
+              .clamp(0, 239000)));
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+    expect(player.calls.where((c) => c.startsWith('seek')), isEmpty,
+        reason: 'nothing pulls it back to the listed length');
+    expect(
+        container.read(jamControllerProvider.notifier).positionNowMs(), 200000,
+        reason: 'what is shown stays within the listed length');
   });
 
   test('signed out: the same', () async {

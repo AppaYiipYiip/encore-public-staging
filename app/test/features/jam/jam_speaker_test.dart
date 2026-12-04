@@ -238,6 +238,52 @@ void main() {
     ]);
   });
 
+  test(
+      'a song that still sounds is said over when its end is reached, not before (B-159)',
+      () async {
+    await shows(playing());
+    await at(1000);
+    await at(199300);
+    expect(sent, isEmpty, reason: 'seven tenths of a second are still to come');
+
+    mono += 400;
+    soon.last();
+    expect(sent, isEmpty, reason: 'not there yet: it goes on waiting');
+    mono += 300;
+    soon.last();
+    expect(sent.map((c) => c.json), [
+      {'op': 'ended', 'entry': 1}
+    ]);
+  });
+
+  test('a player that stops a little short of its reckoned length has ended',
+      () async {
+    await shows(playing());
+    await at(1000);
+    await at(199400);
+    expect(sent, isEmpty);
+
+    player.emit(const PlaybackSnapshot(
+        track: NowPlayingTrack(id: 'sr_1', title: 'Song 1'),
+        duration: Duration(seconds: 200)));
+    await speaker.tick();
+
+    expect(sent.map((c) => c.json), [
+      {'op': 'ended', 'entry': 1}
+    ]);
+  });
+
+  test('a seek away from the end: the end waited for is forgotten', () async {
+    await shows(playing());
+    await at(1000);
+    await at(199300);
+    where = 50000;
+    await shows(playing(rev: 2, anchor: 2));
+    mono += 700;
+    soon.last();
+    expect(sent, isEmpty);
+  });
+
   test('a song this phone has no audio for is said', () async {
     songs.has = false;
     await shows(playing());
@@ -491,12 +537,12 @@ void main() {
       () async {
     await shows(playing());
     await at(1000);
-    await at(199500);
+    await at(199950);
     await shows(playing(rev: 2, anchor: 2));
-    await at(199600, later: 100); // the player has not moved yet
+    await at(199960, later: 100); // the player has not moved yet
     expect(sent, hasLength(1));
     await at(100, later: 500);
-    await at(199700, later: 199000);
+    await at(199970, later: 199000);
     expect(sent.map((c) => c.json), [
       {'op': 'ended', 'entry': 1},
       {'op': 'ended', 'entry': 1}

@@ -26,9 +26,13 @@ AudioServiceConfig mediaServiceConfig({bool leaveForegroundOnPause = true}) =>
       },
     );
 
-/// Tells the running media service whether a pause may leave the foreground (B-156: a speaker of a Jam holds it). audio_service has no call
-/// for this one setting, so what it was started with is sent again with that one changed. **This rests on audio_service 0.18.19**, where
-/// settings sent again only replace the old ones (`AudioServicePlugin.java`, "configure"): an upgrade of the library means reading that again.
+/// Tells the running media service whether a pause may leave the foreground (B-156: a speaker of a Jam holds it). **What holding costs**:
+/// the notification and the library's wake lock (taken with the foreground, given back only with it), also while paused, until the phone
+/// leaves the Jam or the Jam ends (one left unused is ended by the server after 6 h).
+///
+/// audio_service has no call for this one setting, so what it was started with is sent again with that one changed. **This rests on
+/// audio_service 0.18.19**, where settings sent again only replace the old ones (`AudioServicePlugin.java`, "configure"): an upgrade of the
+/// library means reading that again.
 Future<void> sendMediaServiceSettings(bool leaveForegroundOnPause) =>
     AudioServicePlatform.instance.configure(ConfigureRequest(
         config: mediaServiceMessage(mediaServiceConfig(
