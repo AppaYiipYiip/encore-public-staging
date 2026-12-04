@@ -14,7 +14,9 @@ from __future__ import annotations
 
 import json
 import logging
+import threading
 from collections.abc import Callable
+from concurrent.futures import Future
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, Protocol, TypeVar
@@ -84,6 +86,9 @@ class YoutubeSource:
     ) -> None:
         self._pace = pace
         self._remember = remember_video
+        #: The searches under way, by song: whoever asks for a song that is being searched for waits for that search (B-155).
+        self._searching: dict[tuple[str, str | None], Future[list[tuple[str, str, int | None]]]] = {}
+        self._searching_guard = threading.Lock()
         self.verdicts = verdicts
         # A fault injected for a test of the whole app against a misbehaving YouTube (`ENCORE_FAULT`): what it makes up is not an answer about any song, so
         # nothing is remembered and nothing remembered is believed while one is set (a "no_results" would otherwise hold for a week on a test server).
@@ -101,8 +106,32 @@ class YoutubeSource:
         )
 
     def _candidates(self, wanted: Wanted) -> list[tuple[str, str, int | None]]:
+        """The uploads of the song, best first: the one the ref remembers, else a search. **One search per song at a time**: the phones of a Jam
+        ask for a new song at the same moment, and each searched for itself (B-155, measured: three phones, three searches). Whoever asks while it
+        is searched for gets that search's answer, or its refusal."""
         if wanted.video_id:
             return [(wanted.video_id, wanted.title, wanted.duration_s)]
+        song = (wanted.ref_id, wanted.replaces)
+        with self._searching_guard:
+            running = self._searching.get(song)
+            if running is None:
+                mine: Future[list[tuple[str, str, int | None]]] = Future()
+                self._searching[song] = mine
+        if running is not None:
+            return running.result()
+        try:
+            found = self._search(wanted)
+        except BaseException as error:
+            mine.set_exception(error)
+            raise
+        else:
+            mine.set_result(found)
+            return found
+        finally:
+            with self._searching_guard:
+                del self._searching[song]
+
+    def _search(self, wanted: Wanted) -> list[tuple[str, str, int | None]]:
         # The search comes before the extraction, so the rest is obeyed here too: a tap that may not probe makes no search at all (B8).
         if not self.rest.probe_open():
             raise DownloadError("blocked", "YouTube is being given a rest")
