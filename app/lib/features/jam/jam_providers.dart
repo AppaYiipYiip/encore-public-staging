@@ -13,10 +13,13 @@ import '../../data/jam/jam_models.dart';
 import '../../data/jam/jam_server.dart';
 import 'jam_songs.dart';
 
-/// This phone's Encore server, when it is signed in there as a device (a Jam's calls take nothing else).
-final jamApiProvider = FutureProvider<EncoreApi?>((ref) async {
+/// This phone's Encore server (the phone's row of it, and its API), when it is signed in there as a device (a Jam's calls take nothing else).
+final jamApiProvider =
+    FutureProvider<({int server, EncoreApi api})?>((ref) async {
   final session = await ref.watch(sessionProvider.future);
-  return session?.device == null ? null : session?.encoreApi;
+  final api = session?.encoreApi;
+  if (session == null || api == null || session.device == null) return null;
+  return (server: session.server.id, api: api);
 });
 
 /// How soon the server is asked again what it offers, when it could not be asked ([jamAskWait] makes it longer each time).
@@ -29,10 +32,13 @@ Duration jamAskWait(Duration first, int unanswered) =>
 
 /// What is known of the servers asked, kept across the rebuilds of [jamServerProvider].
 class _JamAsked {
-  /// The servers that said they keep Jams. A server does not lose Jam while the app runs, so it is not asked again: no answer (the network
-  /// has just changed) must never turn into "no Jam" in the middle of one.
-  final Expando<bool> keeps = Expando();
-  int unanswered = 0;
+  /// The servers (the phone's rows of them: a session is rebuilt, with a new API, while the server stays the same) that said they keep Jams.
+  /// A server does not lose Jam while the app runs, so it is not asked again: no answer (the network has just changed) must never turn into
+  /// "no Jam" in the middle of one.
+  final Set<int> keeps = {};
+
+  /// Questions in a row that got no answer, by server.
+  final Map<int, int> unanswered = {};
 }
 
 final _jamAskedProvider = Provider<_JamAsked>((ref) => _JamAsked());
@@ -44,24 +50,27 @@ final jamServerProvider = FutureProvider<JamServer?>((ref) async {
   ref.watch(networkKindProvider);
   final first = ref.watch(jamAskAgainProvider);
   final asked = ref.watch(_jamAskedProvider);
-  final api = await ref.watch(jamApiProvider.future);
-  if (api == null) return null;
-  if (asked.keeps[api] ?? false) return EncoreJamServer(api);
+  final here = await ref.watch(jamApiProvider.future);
+  if (here == null) return null;
+  final (:server, :api) = here;
+  if (asked.keeps.contains(server)) return EncoreJamServer(api);
   final result = await api.info();
   if (!ref.mounted) return null;
   final info = result.valueOrNull;
   if (info == null) {
-    final wait = jamAskWait(first, ++asked.unanswered);
+    final unanswered = (asked.unanswered[server] ?? 0) + 1;
+    asked.unanswered[server] = unanswered;
+    final wait = jamAskWait(first, unanswered);
     Log.info('jam',
         'could not ask the server what it offers (${result.failureOrNull?.message}); asking again in ${wait.inSeconds} s');
     final timer = Timer(wait, ref.invalidateSelf);
     ref.onDispose(timer.cancel);
     return null;
   }
-  asked.unanswered = 0;
+  asked.unanswered.remove(server);
   Log.info('jam', 'the server keeps Jams: ${info.hasJam}');
   if (!info.hasJam) return null;
-  asked.keeps[api] = true;
+  asked.keeps.add(server);
   return EncoreJamServer(api);
 });
 

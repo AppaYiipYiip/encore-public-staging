@@ -1,0 +1,9 @@
+{
+ "id": "20261204T031022Z-agent-5e1b",
+ "item": "P4-02",
+ "role": "agent",
+ "by": "lead (Claude Sonnet 5.5, 3 Dec)",
+ "at": "2026-12-04T03:10:22Z",
+ "type": "note",
+ "body": "Follow-up that must land before P4-02 is marked built: a session rebuilt in the middle of a Jam (a server update that changes the API version, an address edit, signing in again) makes a new live channel, so the app forgets the Jam, gives the player up and stays silent for a few seconds until the new channel is up. Proof to add: change the channel while in a Jam; expect no 'yield' and the phone still in the Jam. A plain change of network does not rebuild the session."
+}

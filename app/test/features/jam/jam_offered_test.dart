@@ -33,6 +33,15 @@ class _Flaky implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
+/// How often the session was built again (a new API for the same server).
+class _Rebuilds extends Notifier<int> {
+  @override
+  int build() => 0;
+  void again() => state++;
+}
+
+final _rebuilds = NotifierProvider<_Rebuilds, int>(_Rebuilds.new);
+
 void main() {
   late _Flaky server;
   late ProviderContainer container;
@@ -42,12 +51,17 @@ void main() {
     server = _Flaky();
     network = StreamController<NetworkKind>()..add(NetworkKind.wifi);
     addTearDown(network.close);
-    final api = EncoreApi(
-        dio: Dio()..httpClientAdapter = server,
-        baseUrl: () => Uri.parse('http://home.test:4540'),
-        auth: () => const {});
     container = ProviderContainer(overrides: [
-      jamApiProvider.overrideWith((ref) async => api),
+      jamApiProvider.overrideWith((ref) async {
+        ref.watch(_rebuilds);
+        return (
+          server: 1,
+          api: EncoreApi(
+              dio: Dio()..httpClientAdapter = server,
+              baseUrl: () => Uri.parse('http://home.test:4540'),
+              auth: () => const {}),
+        );
+      }),
       jamAskAgainProvider.overrideWithValue(const Duration(milliseconds: 20)),
       networkKindProvider.overrideWith((ref) => network.stream),
     ]);
@@ -76,6 +90,17 @@ void main() {
     await wait();
     server.down = true;
     network.add(NetworkKind.mobile);
+    await wait();
+    expect(await container.read(jamServerProvider.future), isNotNull);
+    expect(server.asked, 2);
+  });
+
+  test(
+      'a session built again, with a new API, does not forget what its server said',
+      () async {
+    await wait();
+    server.down = true;
+    container.read(_rebuilds.notifier).again();
     await wait();
     expect(await container.read(jamServerProvider.future), isNotNull);
     expect(server.asked, 2);
