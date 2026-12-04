@@ -1,0 +1,9 @@
+{
+ "id": "20261204T193924Z-agent-9b61",
+ "item": "P4-02",
+ "role": "agent",
+ "by": "lead (Claude Sonnet 5.5, 4 Dec)",
+ "at": "2026-12-04T19:39:24Z",
+ "type": "note",
+ "body": "4 Dec, evening: two faults at the end of a Jam song fixed (B-159 the last moments cut, B-160 a recording longer than its listing pulled back) and seen on the Android 10 and 16 emulators with build 177; what the held media service costs (B-156) read from Android: a wake lock while a Jam plays or is paused, given back on leaving or when it ends. Record e14. P4-02 stays todo (ended-page like, QR or share link, volume, browser with two connections)."
+}
