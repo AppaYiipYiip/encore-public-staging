@@ -33,7 +33,7 @@ The server's logs never contain song titles tied to a person (only ids), passwor
 | Route | Home network | Public address (Funnel) |
 |-------|--------------|-------------------------|
 | App API, live channel, streams | ✓ | ✓ |
-| Invite/join, Jam join | ✓ | ✓ |
+| Invite/join, Jam join, the pages their links open (`/encore/join/{code}`, `/encore/jam/{code}`: the Jam's looks nothing up) | ✓ | ✓ |
 | Server-to-server (`/encore/federation/…`) | — | ✓ (only if D-13 allows) |
 | Setup wizard | ✓ with the setup code (`15` §1) | ✗ |
 | Admin site | ✓ | ✗ (reach it remotely only through the Host's own Tailscale, Advanced) |

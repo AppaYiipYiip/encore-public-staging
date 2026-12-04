@@ -329,7 +329,7 @@ The drawn frame (`S-50` ended) with the app's own rows, from the last state the 
   minute. An end the phone learns after it could not hear counts only to where it stopped hearing.
 * "Back to Home" closes the page. The rows show no length of the song (the app's rows never do, D-43).
 
-### P4-02 · The lobby: a share link and a QR code (design, 4 Dec 2026; not built)
+### P4-02 · The lobby: a share link and a QR code (design, 4 Dec 2026; slice 1 built, the rest not)
 
 Drawn (`S-50` lobby): the code, "Share link", "Copy code"; "the QR and the code are the two ways in, the link is the third"; "Nobody else
 has joined yet."
@@ -367,7 +367,8 @@ link on as shared text.
 
 **Opening it in a browser** (Android 12 and later opens a self-hosted link there): `GET` and `HEAD /encore/jam/{code}`, public.
 * **It looks nothing up.** Every code of the right shape gets the same page, so there is nothing to guess against, and a chat app that
-  fetches a preview learns and uses up nothing. A wrong shape gets "not found".
+  fetches a preview learns and uses up nothing. A code of another shape, or a link without a well-formed server key,
+  is not a Jam link: one fixed "not found" page that names nothing.
 * It says: this is a link to a Jam on <server name>; "Open in Encore" (the same `intent://` button as the invitation page); the link to copy
   into Encore; joining needs an account on this server. No person, no song, nothing about the Jam.
 * The invitation page's headers (`join_page.HEADERS`: not cached, no referrer, not indexed, no script), the name escaped, the key repeated

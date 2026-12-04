@@ -6,10 +6,10 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from fastapi import APIRouter, Depends, Request
-from fastapi.responses import JSONResponse
+from fastapi import APIRouter, Depends, Query, Request
+from fastapi.responses import HTMLResponse, JSONResponse, Response
 
-from .. import jam, jam_store, prepare
+from .. import jam, jam_page, jam_store, join_page, prepare
 from ..auth import Principal, bearer_token
 from ..errors import ApiError
 from ..jam_live import tell
@@ -163,3 +163,12 @@ def jam_command(
     tell(services(request).hub, told)
     _make_ready(request, p, told)
     return _answer(place, state, p, code=code)
+
+
+def link_page(code: str, request: Request, key: str | None = Query(None, alias="id")) -> Response:
+    """`GET /encore/jam/{code}`: what a browser shows for a Jam's link. Public. It reads nothing about any Jam (`jam_page.py`), so it has no limit of its own."""
+    if not jam_page.CODE_SHAPE.fullmatch(code) or key is None or not jam_page.KEY_SHAPE.fullmatch(key):
+        return HTMLResponse(jam_page.NOT_A_LINK_PAGE, status_code=404, headers=join_page.HEADERS)
+    origin = join_page.public_origin(request.headers.get("host"), request.headers.get("x-forwarded-proto"), request.url.scheme)
+    page = jam_page.link_page(server_name=services(request).settings.server_name, code=code, key=key, origin=origin)
+    return HTMLResponse(page, headers=join_page.HEADERS)
