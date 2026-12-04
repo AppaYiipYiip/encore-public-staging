@@ -1420,7 +1420,9 @@ A script that took over with a DIFFERENT song did not show the fault on build 16
 | Playing, the server stopped and a drag, started again after 25 s | the seek is given up after 8 s; no error came; carries on by itself |
 | The same with the server stopped 110 s | the stream error came; waits; carries on by itself when the server is back (the wait said "connection", not "server": B-154) |
 
-**Build 173** (`b62533e3`, the same tree as the change that loads a paused Jam song), both emulators: a skip while paused, then play pressed on the Android 10 phone (2): the players change after **60 to 91 ms** (build 171: 0.3 to 0.9 s), the first measurement after it within 47 ms, no correcting seek. In this session the Android 16 emulator did not act on media keys (its own buttons did, and the Android 10 one's keys did) with this computer short of memory; seen once, not explained, to be tried again.
+**Build 173** (`b62533e3`, the same tree as the change that loads a paused Jam song), both emulators: a skip while paused, then play pressed on the Android 10 phone (2): the players change after **60 to 91 ms** (build 171: 0.3 to 0.9 s), the first measurement after it within 47 ms, no correcting seek. In this session the Android 16 emulator did not act on media keys (its own buttons did, and the Android 10 one's keys did) with this computer short of memory (under 1 GB of commit free).
 
-**Not covered:** a real phone; Android 16 for the failure cases; a Jam whose stream fails; joining a paused Jam, and the server wording of B-154, on a phone; more than two phones.
+**Build 173 again, the Android 16 emulator alone** (4 GB free): media keys work outside a Jam and inside one (play, pause, previous, next), so the failure above is put down to the computer's memory (one sighting, not proven). Joining a paused Jam: the song is loaded silently while joining; Play is heard 73 ms after the press, 12 ms off at the first measurement. The host's phone quieted by "Only this phone plays" given to another person's device says "Quiet for now: the Jam plays only on ..." (B-151). The server stopped mid-song with the network up: the player says it waits for the server (B-154) and carries on by itself within seconds of its return.
+
+**Not covered:** a real phone; Android 16 for the offline-drag cases; a Jam whose stream fails; more than two phones.
 
