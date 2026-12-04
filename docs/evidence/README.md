@@ -1330,3 +1330,30 @@ A script that took over with a DIFFERENT song did not show the fault on build 16
 **4. Android 16 and Android 10 together, app build 165:** 14 of 14. "Playing on" on the Android 10 phone after 1.4 s; "Play here" there stopped the Android 16 one within 1.8 s (including finding the button) and went on from the same second; taken back with Play; a call on the Android 10 phone, music started on the other, call ended: it stayed silent; a freshly started app showed "Playing on" after 1.6 s and took nothing.
 
 **Not covered:** real phones; anything audible; Bluetooth; headset and notification buttons; away from home and mobile data; the live channel down in the app (covered by tests only); Android 7 to 9 (`minSdk` is 24).
+
+<a id="e11"></a>
+## e11 · The new server Jam on an installed server (4 Dec 2026; `e` = checked by running; P4-02's server half, NOT the walk: no app uses it yet, one network, no sound)
+
+**Setup.** A test VM installed with `deploy/install.sh`, its image rebuilt there from public `main` `c0a83f9c`; the existing database took migration 29 at start. Two people (the second made by invitation), three signed-in devices, real websockets, run inside the server's container.
+
+**21 of 21 checks passed:**
+
+| Checked | Seen |
+|---|---|
+| Start with two songs; a friend joins by the code typed in lower case without the dash | all three devices were sent the same revision |
+| What is sent | songs described by the server, each with its `origin`; nothing the server keeps to itself |
+| The friend pauses | every device heard it within 3 ms (same machine) |
+| `jam.clock` | offset -0.4 ms, round trip 0.3 ms (same machine) |
+| Playing alone on the host's other device | the host's Jam speaker was silenced and the Jam said so |
+| Removing the friend | told `removed`, nothing more after; a new code did not let them back (404) |
+| A member signs out | that channel closed 4401; the others were sent who is left |
+| A 20 KB frame; a 61st message within a minute | closed 1009; closed 4429 |
+| Six idle hours (the stored time of last use moved back seven hours) | the running server's own watch ended it within its minute, told `idle`; nothing left in the database |
+| A list of 500 songs, 40 changes | a change reached a friend in 39 ms at the middle, 103 ms at worst; a frame is 179 KB |
+| `jam.clock` during those changes (17 samples) | round trip 9.8 ms at the middle, 35 ms at worst |
+| The host leaves | the friend told `host_left` |
+
+**From another machine on the same network:** `docker stop` with two live channels open ended in 0.8 s (remote command included), exit code 0; after the restart the Jam was still there and was sent to a device on connecting.
+
+**Not covered:** any app; two networks or the away-from-home address; anything audible or keeping in step by ear; many members at once; hours of use; a browser.
+
