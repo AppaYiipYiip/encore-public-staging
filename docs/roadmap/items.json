@@ -1295,5 +1295,10 @@
   "kind": "feature",
   "title": "Join a friend's Jam without a server of your own",
   "note": "Split out on 3 Dec 2026 (D-70): after Jam across servers, with its own safety review."
+ },
+ "P4-26": {
+  "kind": "feature",
+  "title": "Jam: motion that shows who is listening, two or many",
+  "note": "Asked by the owner on 4 Dec 2026, for later. Today the Jam page says how many are listening and lists the people with a letter in a circle; nothing moves and nothing changes with the number. The look-and-feel plan (16) already wants everybody's faces around the cover, one shared colour from the song and a short quiet celebration when a Jam starts; none of it is built. To be drawn first."
  }
 }
