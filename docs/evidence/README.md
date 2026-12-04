@@ -1478,3 +1478,22 @@ A press costs one round trip. A new song's first bytes cost two, then the line's
 **Not measured:** two phones of different quality side by side in one Jam; one phone with the song downloaded and one streaming; the live channel moving from the home address to the away address; a slow, uneven line; the silence between two songs; loudness; everything on the new Android; a real phone, a voice call program on it, Bluetooth, a car; Tailscale on a phone (P3-28).
 
 **How the numbers were taken** (so that they can be taken again): "first byte" is the first byte read, not the first block; a press is timed on a connection already open, as the app's is.
+
+### e14, the same day: the pocket and the tunnel on Android 16, before and after the fixes
+
+**Setup.** The Android 16 emulator, the same test server (its code from the head of #220), in a Jam hosted and pressed by a second device over the web API. Build **175** (the first part of the fix: the live channel is held while in a Jam, and made again at once) and build **176** (`b9fc8857`: a speaker's media service also stays through a pause). "Pocket": another app used, screen off; "deep idle": the phone unplugged and Android's deep power saving forced on.
+
+| Case | Build 175 | Build 176 |
+|---|---|---|
+| Playing, in the pocket (deep idle); the host pauses | followed after 87 ms | followed after 19 to 28 ms |
+| Then paused in the pocket for 2 minutes; the host presses play | **not followed**: on pause the app left its foreground service, Android froze it within seconds, and in an earlier run refused to start the service again from behind (`ForegroundServiceStartNotAllowedException`) and muted it | **followed after 20 ms**; service up and app not frozen all along; no refusal |
+| The same with deep idle, 2.5 minutes | not followed (frozen) | **followed after 10 ms** |
+| A Jam joined while paused, then pocketed for 2.5 minutes (deep idle); play | not tried | **followed after 50 ms**; the service was up from the join |
+| The host ends the Jam while the phone is paused in the pocket | not tried | heard; the service is given back |
+| Leaving a paused Jam | not tried | the service is given back |
+| Ordinary play and pause outside a Jam, after all that | not tried | as before: a pause leaves the foreground |
+| All networking off for 31 s, somebody skips meanwhile | **the skipped-to song loading 2 s after the network is back, sounding at 3.8 s** (build 173: 22 s of silence first) | the same code |
+
+On the Android 10 emulator with build 176: playing in the pocket, pause followed in 40 ms; after a minute paused, play in 27 ms (it has neither Android 16 restriction: it shows only that nothing broke).
+
+**Not measured:** a Jam paused for much longer than a few minutes; a real phone and its maker's own power saving; the owner's headset and car.
