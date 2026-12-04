@@ -3375,4 +3375,59 @@ void main() {
       await h.dispose();
     });
   });
+
+  group(
+      'a song loaded to stand paused (B-150), and the wait for a server (B-154)',
+      () {
+    Future<void> settle() => pumpEventQueue(times: 60);
+
+    test('loading it makes no sound, and the start after it is only a start',
+        () async {
+      final h = await Harness.start();
+      await h.engine.restorePausedQueue(
+          [QueueItem.fromTrack(h.tracks.first, uid: 1)],
+          currentIndex: 0,
+          position: const Duration(seconds: 30),
+          shuffle: false,
+          repeat: RepeatKind.off);
+      await h.engine.loadPaused();
+      await settle();
+      expect(h.backend.state.playing, isFalse);
+      expect(h.backend.calls.lastWhere((c) => c.startsWith('setSources')),
+          contains('+30s'));
+      final loads = h.backend.setSourcesCount;
+
+      await h.engine.loadPaused();
+      await h.engine.play();
+      await settle();
+
+      expect(h.backend.state.playing, isTrue);
+      expect(h.backend.setSourcesCount, loads);
+      await h.dispose();
+    });
+
+    test(
+        'a server known to be away is waited for as the server, with a network',
+        () async {
+      final h = await Harness.start();
+      await h.engine.playTracks(h.tracks);
+      await settle();
+      h.network = true;
+      h.reachable = false;
+      h.serverUp = false;
+
+      h.backend.failCurrent();
+      await settle();
+      expect(h.notices.map((n) => n.message),
+          contains('Waiting for your server.'));
+      expect(h.notices.map((n) => n.message),
+          isNot(contains('Waiting for a connection.')));
+
+      h.serverUp = true;
+      await Future<void>.delayed(const Duration(milliseconds: 80));
+      await settle();
+      expect(h.backend.state.playing, isTrue, reason: 'asked again by itself');
+      await h.dispose();
+    });
+  });
 }

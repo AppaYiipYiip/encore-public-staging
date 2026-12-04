@@ -133,6 +133,8 @@ class FakePlaybackFacade implements PlaybackFacade {
   }
 
   @override
+  Future<void> loadPaused() async => calls.add('loadPaused');
+  @override
   Future<void> setPausedPosition(Duration position) async {
     calls.add('setPausedPosition(${position.inMilliseconds})');
     _snapshot = PlaybackSnapshot(

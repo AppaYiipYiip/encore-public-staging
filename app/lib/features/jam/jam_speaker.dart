@@ -259,6 +259,12 @@ class JamSpeaker {
     _held = entry.entry;
     _waitingForClock = jam.playing && !starts;
     _movedAt = _mono();
+    if (!starts) {
+      // Not to sound yet: loaded all the same, so that the start is only a start (B-150).
+      final at = Duration(milliseconds: positionNowMs());
+      await facade.loadPaused();
+      _positionIs(at);
+    }
     unawaited(songs.prepare(jam.queue.skip(jam.index + 1).take(2).toList()));
   }
 

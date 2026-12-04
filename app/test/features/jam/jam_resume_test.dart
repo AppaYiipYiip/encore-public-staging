@@ -86,11 +86,12 @@ void main() {
     await h.dispose();
   });
 
-  Future<void> jam({required bool playing, required int at}) async {
+  Future<void> jam(
+      {required bool playing, required int at, int index = 0}) async {
     where = at;
     rev++;
-    await speaker.onSession(
-        inJam(snapshot(rev: rev, playing: playing, anchorMs: rev, posMs: at)));
+    await speaker.onSession(inJam(snapshot(
+        rev: rev, playing: playing, anchorMs: rev, posMs: at, index: index)));
     await settle();
   }
 
@@ -145,6 +146,43 @@ void main() {
 
     expect(h.backend.state.playing, isTrue);
     expect(loads(), before);
+  });
+
+  test(
+      'a song chosen while the Jam is paused is loaded then: the start is only a start',
+      () async {
+    await playingAt(20000);
+    await jam(playing: false, at: 20100);
+
+    await jam(playing: false, at: 0, index: 1);
+    expect(h.backend.state.playing, isFalse);
+    expect(h.engine.snapshot.track?.id, h.tracks[1].id);
+    final before = loads();
+    h.backend.calls.clear();
+    await jam(playing: true, at: 0, index: 1);
+
+    expect(h.backend.state.playing, isTrue);
+    expect(loads(), before);
+    expect(h.backend.calls.where((c) => c.startsWith('seek')), isEmpty,
+        reason: 'it stands where the Jam starts it');
+  });
+
+  test(
+      'a Jam joined while paused: the song is ready, and silent until it starts',
+      () async {
+    await jam(playing: false, at: 45000);
+    expect(h.backend.state.playing, isFalse);
+    expect(h.backend.sources, isNotEmpty);
+    final before = loads();
+    h.backend.calls.clear();
+
+    await jam(playing: true, at: 45000);
+
+    expect(h.backend.state.playing, isTrue);
+    expect(loads(), before);
+    expect(h.backend.calls.where((c) => c.startsWith('seek')), isEmpty,
+        reason: 'it was loaded where the Jam stands');
+    expect(h.engine.snapshot.position, const Duration(milliseconds: 45000));
   });
 
   test('a call during a paused Jam: nothing sounds when it ends', () async {

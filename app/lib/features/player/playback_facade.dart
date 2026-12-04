@@ -282,6 +282,10 @@ abstract interface class PlaybackFacade {
   /// stopping it, replacing its queue, or announcing a person's seek.
   Future<void> setPausedPosition(Duration position);
 
+  /// Loads the current song into the platform player without playing it, when it is not loaded: the next [play] is then only a start (a
+  /// Jam's song chosen while the Jam is paused, B-150). Never makes sound.
+  Future<void> loadPaused();
+
   /// Another device has taken the one-device lease (P2-09): stop sounding, keep
   /// the place, and let only a new start make sound again. A pause is not
   /// enough: a player that a phone call paused starts again at the call's end,
@@ -372,6 +376,8 @@ class NoopPlaybackFacade implements PlaybackFacade {
       String? context}) async {}
   @override
   Future<void> setPausedPosition(Duration position) async {}
+  @override
+  Future<void> loadPaused() async {}
   @override
   Future<void> yieldPlayback() async {}
   @override
