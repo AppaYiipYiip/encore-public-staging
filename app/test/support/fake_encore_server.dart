@@ -427,6 +427,9 @@ class FakeEncoreServer {
   /// The server answers the move with an error (a test of what the phone does then).
   bool failMigration = false;
 
+  /// How many changes one page of `GET library/changes` carries (the real server: 500); null: all of them.
+  int? changesPageSize;
+
   /// While set, `GET library/changes` fails: a pull that does not come through.
   bool failChanges = false;
   Map<String, Object?> migrationReport = {
@@ -885,7 +888,8 @@ class FakeEncoreServer {
     final fixed = changesAnswer;
     if (fixed != null) return _ok(fixed);
     final since = int.parse(r.param('since') ?? '0');
-    final touched = _log.where((e) => e.seq > since).toList();
+    final after = _log.where((e) => e.seq > since).toList();
+    final touched = after.take(changesPageSize ?? after.length).toList();
     final cursor = touched.isEmpty ? since : touched.last.seq;
     final targets = <String, Set<String>>{};
     for (final e in touched) {
@@ -931,7 +935,7 @@ class FakeEncoreServer {
       'playlists': playlistItems,
       'entries': entryItems,
       'cursor': '$cursor',
-      'more': false,
+      'more': after.length > touched.length,
     });
   }
 

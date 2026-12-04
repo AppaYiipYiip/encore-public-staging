@@ -329,6 +329,21 @@ void main() {
   });
 
   test(
+      'B-145: the playlists of a large library are pages behind its likes: their pins still follow them',
+      () async {
+    await arrange();
+    server.changesPageSize = 1;
+
+    (await upgrade().run()).getOrThrow();
+
+    final pins = {
+      for (final p in await db.select(db.pins).get())
+        '${p.targetType}:${p.targetId}'
+    };
+    expect(pins, contains('playlist:$newPlaylist'));
+  });
+
+  test(
       'a playlist that never reached any server is not thrown away with the old ones',
       () async {
     await arrange();

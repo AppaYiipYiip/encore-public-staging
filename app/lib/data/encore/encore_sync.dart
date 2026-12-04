@@ -217,12 +217,20 @@ class EncoreSync {
     if (await _state.get(movedKey) == null) return 0;
     final fresh = <String,
         String>{}; // the music server's playlist id -> the Encore playlist id
-    final response = await _api.changes(since: '0');
-    for (final p in response.getOrThrow().playlists) {
-      final source = p.sourceId;
-      if (source != null && source.startsWith('nd:')) {
-        fresh[source.substring(3)] = p.id;
+    // The whole list, page by page: a large library's playlists are pages behind the likes that were brought over before them, and an old
+    // playlist whose replacement was not read would be removed with the pins on it (B-145).
+    var cursor = '0';
+    while (true) {
+      final page = (await _api.changes(since: cursor)).getOrThrow();
+      for (final p in page.playlists) {
+        final source = p.sourceId;
+        if (source != null && source.startsWith('nd:')) {
+          fresh[source.substring(3)] = p.id;
+        }
       }
+      final moved = page.cursor != cursor;
+      cursor = page.cursor;
+      if (!page.more || !moved) break;
     }
     var replaced = 0;
     await _db.transaction(() async {
