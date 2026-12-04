@@ -1,0 +1,10 @@
+{
+ "id": "20261204T040027Z-agent-08c5",
+ "item": "P4-02",
+ "role": "agent",
+ "by": "lead (Claude Sonnet 5.5, 3 Dec)",
+ "at": "2026-12-04T04:00:27Z",
+ "type": "note",
+ "body": "Fixed in PR #208: a session rebuilt in the middle of a Jam (server update, address edit, signing in again) keeps the Jam and the sound; the new live channel is listened to and the server asked. Tests: app/test/features/jam/jam_new_channel_test.dart, each shown to fail without its part. Not yet seen on emulators.",
+ "replaces": "20261204T031022Z-agent-5e1b"
+}

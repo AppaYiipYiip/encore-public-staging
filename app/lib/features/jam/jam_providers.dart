@@ -1,128 +1,124 @@
 import 'dart:async';
-import 'dart:math' as math;
 
-import 'package:encore_session/encore_session.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/providers.dart';
 import '../../core/logger.dart';
-import '../../core/network_policy.dart';
 import '../../core/result.dart';
-import '../../data/jam/jam_client.dart';
-import '../instant/instant_controller.dart' show jsonDecodeEndpoints;
-import '../people/people_providers.dart' show peopleAuthProvider;
-import '../providers.dart' show enginePlaybackFacadeProvider;
+import '../../data/encore/encore_api.dart';
+import '../../data/encore/encore_live.dart';
+import '../../data/jam/jam_clock.dart';
+import '../../data/jam/jam_models.dart';
+import '../../data/jam/jam_server.dart';
+import 'jam_songs.dart';
 
-/// The Jam hub's usual port on the home network.
-const int kJamPort = 8703;
+/// This phone's Encore server (the phone's row of it, and its API), when it is signed in there as a device (a Jam's calls take nothing else).
+final jamApiProvider =
+    FutureProvider<({int server, EncoreApi api})?>((ref) async {
+  final session = await ref.watch(sessionProvider.future);
+  final api = session?.encoreApi;
+  if (session == null || api == null || session.device == null) return null;
+  return (server: session.server.id, api: api);
+});
 
-/// Where to look for the Jam hub, most likely first: behind an https address
-/// under `/hub` (the public address has one door, and the hub sits behind it
-/// like the people service does), and on its own port on a home-network
-/// address.
-List<Uri> jamServiceCandidates(Iterable<Uri> serverEndpoints) {
-  final out = <Uri>[];
-  final seen = <String>{};
-  void add(Uri uri) {
-    if (uri.host.isEmpty) return;
-    final text = uri.toString().replaceAll(RegExp(r'/+$'), '');
-    if (seen.add(text)) out.add(Uri.parse(text));
-  }
+/// How soon the server is asked again what it offers, when it could not be asked ([jamAskWait] makes it longer each time).
+final jamAskAgainProvider =
+    Provider<Duration>((ref) => const Duration(seconds: 15));
 
-  final https = [
-    for (final e in serverEndpoints)
-      if (e.scheme == 'https') e,
-  ];
-  for (final endpoint in https) {
-    final basePath = endpoint.path.replaceAll(RegExp(r'/+$'), '');
-    add(Uri(
-      scheme: 'https',
-      host: endpoint.host,
-      port: endpoint.hasPort ? endpoint.port : null,
-      path: '$basePath/hub',
-    ));
-  }
-  for (final endpoint in serverEndpoints) {
-    if (endpoint.scheme == 'https') continue; // its door is /hub, above
-    add(Uri(
-      scheme: isPrivateHost(endpoint.host) ? 'http' : 'https',
-      host: endpoint.host,
-      port: kJamPort,
-    ));
-  }
-  return out;
+/// How long to wait after [unanswered] questions in a row got no answer: [first], then twice that, then four times and no longer.
+Duration jamAskWait(Duration first, int unanswered) =>
+    first * (1 << (unanswered - 1).clamp(0, 2));
+
+/// What is known of the servers asked, kept across the rebuilds of [jamServerProvider].
+class _JamAsked {
+  /// The servers (the phone's rows of them: a session is rebuilt, with a new API, while the server stays the same) that said they keep Jams.
+  /// A server does not lose Jam while the app runs, so it is not asked again: no answer (the network has just changed) must never turn into
+  /// "no Jam" in the middle of one.
+  final Set<int> keeps = {};
+
+  /// Questions in a row that got no answer, by server.
+  final Map<int, int> unanswered = {};
 }
 
-/// Where the Jam hub answers, or `null` (not set up on this server, or not
-/// reachable from this network). Looked at again when the phone changes network.
-final jamServiceProvider = FutureProvider<Uri?>((ref) async {
+final _jamAskedProvider = Provider<_JamAsked>((ref) => _JamAsked());
+
+/// The Jam's calls on the server this phone is on, when it lists the feature `jam` (docs/17). Asked again when the network changes, and
+/// until the server has answered: no answer is not "no Jam" (right after a start, or away from home, the phone may still be trying an
+/// address that does not answer).
+final jamServerProvider = FutureProvider<JamServer?>((ref) async {
   ref.watch(networkKindProvider);
-  final auth = await ref.watch(peopleAuthProvider.future);
-  if (auth == null) return null;
-  final server = await ref.watch(activeServerProvider.future);
-  if (server == null) return null;
-  final List<Uri> endpoints;
-  try {
-    endpoints = [
-      for (final e in jsonDecodeEndpoints(server.endpointsJson)) e.url
-    ];
-  } on FormatException {
-    return null;
-  } on TypeError {
+  final first = ref.watch(jamAskAgainProvider);
+  final asked = ref.watch(_jamAskedProvider);
+  final here = await ref.watch(jamApiProvider.future);
+  if (here == null) return null;
+  final (:server, :api) = here;
+  if (asked.keeps.contains(server)) return EncoreJamServer(api);
+  final result = await api.info();
+  if (!ref.mounted) return null;
+  final info = result.valueOrNull;
+  if (info == null) {
+    final unanswered = (asked.unanswered[server] ?? 0) + 1;
+    asked.unanswered[server] = unanswered;
+    final wait = jamAskWait(first, unanswered);
+    Log.info('jam',
+        'could not ask the server what it offers (${result.failureOrNull?.message}); asking again in ${wait.inSeconds} s');
+    final timer = Timer(wait, ref.invalidateSelf);
+    ref.onDispose(timer.cancel);
     return null;
   }
-  final candidates = jamServiceCandidates(endpoints);
-  final answers = await Future.wait([
-    for (final uri in candidates) JamClient.probe(uri),
-  ]);
-  for (var i = 0; i < candidates.length; i++) {
-    if (answers[i]) {
-      Log.info('jam', 'the Jam hub is at ${candidates[i].host}');
-      return candidates[i];
-    }
-  }
-  Log.info('jam', 'no Jam hub at ${candidates.map((u) => u.host).join(', ')}');
-  return null;
+  asked.unanswered.remove(server);
+  Log.info('jam', 'the server keeps Jams: ${info.hasJam}');
+  if (!info.hasJam) return null;
+  asked.keeps.add(server);
+  return EncoreJamServer(api);
 });
 
-/// The client of the hub, once it is found and somebody is signed in.
-final jamApiProvider = FutureProvider<JamApi?>((ref) async {
-  final uri = await ref.watch(jamServiceProvider.future);
-  final auth = await ref.watch(peopleAuthProvider.future);
-  if (uri == null || auth == null) return null;
-  return JamClient(baseUrl: uri, auth: auth);
+/// The live channel, as the Jam uses it (tests replace it).
+abstract interface class JamChannel {
+  /// The phone's row of the server this channel goes to: a new channel to the same server carries on the same Jam.
+  int get server;
+  Stream<LiveEvent> get events;
+  Stream<bool> get connection;
+  bool get isConnected;
+  bool send(Map<String, Object?> message);
+}
+
+class _LiveJamChannel implements JamChannel {
+  _LiveJamChannel(this._live, this.server);
+  final EncoreLive _live;
+  @override
+  final int server;
+  @override
+  Stream<LiveEvent> get events => _live.events;
+  @override
+  Stream<bool> get connection => _live.connection;
+  @override
+  bool get isConnected => _live.isConnected;
+  @override
+  bool send(Map<String, Object?> message) => _live.send(message);
+}
+
+final jamChannelProvider = Provider<JamChannel?>((ref) {
+  final (live, server) = ref.watch(
+      sessionProvider.select((s) => (s.value?.live, s.value?.server.id)));
+  return live == null || server == null ? null : _LiveJamChannel(live, server);
 });
 
-/// Whether Home offers Jam: only where the server has the hub, or while the person is already in a Jam (so a Jam is never lost from sight
-/// because the network moved). A server without Jam gets no way in: the page behind it would only say it is not there (AUDIT F50, D-33).
-bool jamEntryShown({required bool hubThere, required bool inJam}) =>
-    hubThere || inJam;
+/// This phone's device id on its server, once it has signed in.
+final jamDeviceIdProvider = Provider<String? Function()>(
+    (ref) => () => ref.read(sessionProvider).value?.encoreApi?.deviceId);
 
-/// [jamEntryShown] for the running app. The Jam page reads the same [jamApiProvider], so the chip and the page cannot disagree.
-final jamEntryShownProvider = Provider<bool>((ref) => jamEntryShown(
-      hubThere: ref.watch(jamApiProvider.select((hub) => hub.value != null)),
-      inJam: ref.watch(jamControllerProvider.select((jam) => jam.inJam)),
-    ));
+/// The clock of a Jam over a channel (tests replace it).
+final jamClockProvider =
+    Provider<JamClockSync Function(bool Function(Map<String, Object?>))>(
+        (ref) => (send) => JamClockSync(send: send));
 
-/// How long to wait before listening again after the connection dropped; the
-/// last value repeats.
-final jamBackoffProvider = Provider<List<Duration>>((ref) => const [
-      Duration(seconds: 1),
-      Duration(seconds: 2),
-      Duration(seconds: 4),
-      Duration(seconds: 8),
-      Duration(seconds: 15),
-      Duration(seconds: 30),
-    ]);
+/// How long to wait for the shared clock before starting or joining: after it, the Jam is entered and sound waits for the clock.
+const Duration kJamClockWait = Duration(seconds: 3);
 
-/// How often the hub's clock is asked about while a Jam is on.
-final jamClockEveryProvider =
-    Provider<Duration>((ref) => const Duration(seconds: 60));
-
-/// This phone's clock, in milliseconds (tests replace it).
-final jamNowProvider = Provider<int Function()>(
-    (ref) => () => DateTime.now().millisecondsSinceEpoch);
+/// What this phone can do in a Jam.
+const JamCan kJamCan = JamCan(nudge: true);
 
 enum JamPhase { none, connecting, active, ended }
 
@@ -131,328 +127,456 @@ enum JamPhase { none, connecting, active, ended }
 class JamSession {
   const JamSession({
     this.phase = JamPhase.none,
+    this.jam,
+    this.deviceId,
+    this.you,
     this.code,
-    this.me,
-    this.state,
     this.reconnecting = false,
     this.message,
+    this.why,
   });
 
   final JamPhase phase;
 
-  /// What others type to join.
+  /// The Jam as the server last said it (kept after it ended, for the ended page).
+  final JamSnapshot? jam;
+  final String? deviceId;
+
+  /// This person, as the Jam names them.
+  final JamIdent? you;
+
+  /// What others type to join: known to whoever started it or asked for a new one, and to whoever typed it.
   final String? code;
-  final String? me;
-  final SessionState? state;
 
   /// The connection dropped and the app is listening again.
   final bool reconnecting;
 
-  /// A sentence to show (why something did not work, or that it is over).
+  /// A sentence to show once (why something did not work, or that it is over).
   final String? message;
+  final JamEndReason? why;
 
-  bool get inJam => phase == JamPhase.active;
+  bool get _attached => deviceId != null && jam?.device(deviceId!) != null;
 
-  bool get isHost => state?.member(me ?? '')?.isHost ?? false;
+  /// THIS device is in the Jam.
+  bool get inJam => phase == JamPhase.active && _attached;
 
-  /// The person whose phone plays: the one the host chose, else the host.
-  String? get speakerId {
-    final s = state;
-    if (s == null) return null;
-    final chosen = s.playerDeviceId;
-    if (chosen != null && s.member(chosen) != null) return chosen;
-    for (final m in s.members) {
-      if (m.isHost) return m.id;
+  /// The person is in a Jam on another device.
+  bool get elsewhere => phase == JamPhase.active && !_attached;
+
+  JamMember? get me {
+    final snapshot = jam;
+    if (snapshot == null) return null;
+    for (final m in snapshot.members) {
+      if (m.person == you) return m;
     }
-    return null;
+    return deviceId == null ? null : snapshot.memberWith(deviceId!);
   }
 
-  /// This phone is the one that plays.
-  bool get iPlay => inJam && speakerId == me;
+  JamDevice? get myDevice => deviceId == null ? null : jam?.device(deviceId!);
 
-  JamSession copyWith({
-    JamPhase? phase,
-    Object? code = _keep,
-    Object? me = _keep,
-    Object? state = _keep,
-    bool? reconnecting,
-    Object? message = _keep,
-  }) =>
+  bool get isHost => me?.isHost ?? false;
+
+  /// This phone makes sound in the Jam.
+  bool get iSound => inJam && jam!.sounds(deviceId!);
+
+  JamSession copyWith(
+          {JamSnapshot? jam,
+          bool? reconnecting,
+          Object? message = _keep,
+          Object? code = _keep}) =>
       JamSession(
-        phase: phase ?? this.phase,
+        phase: phase,
+        jam: jam ?? this.jam,
+        deviceId: deviceId,
+        you: you,
         code: identical(code, _keep) ? this.code : code as String?,
-        me: identical(me, _keep) ? this.me : me as String?,
-        state: identical(state, _keep) ? this.state : state as SessionState?,
         reconnecting: reconnecting ?? this.reconnecting,
         message: identical(message, _keep) ? this.message : message as String?,
+        why: why,
       );
 }
 
 const Object _keep = Object();
 
-/// The person's Jam: start or join, hear every change in order, listen again
-/// when the connection drops, say plainly when it is over (docs/30).
+/// The sentence for why a Jam is over for this phone.
+String jamOverSentence(JamEndReason? why) => switch (why) {
+      JamEndReason.removed => 'You were removed from the Jam.',
+      JamEndReason.idle => 'The Jam ended: nobody used it for six hours.',
+      _ => 'The Jam is over.',
+    };
+
+/// Whether Home offers Jam: where the server has it, or while the person is already in one (so a Jam is never lost from sight).
+bool jamEntryShown({required bool serverHasIt, required bool inOne}) =>
+    serverHasIt || inOne;
+
+final jamEntryShownProvider = Provider<bool>((ref) => jamEntryShown(
+      serverHasIt: ref.watch(jamServerProvider.select((s) => s.value != null)),
+      inOne: ref.watch(
+          jamControllerProvider.select((jam) => jam.phase == JamPhase.active)),
+    ));
+
+/// The person's Jam: start or join, show what the server says, send presses, listen again after a drop. It applies no rules of its own
+/// (B-20): the server's state is the only truth.
 class JamController extends Notifier<JamSession> {
-  /// Bumped whenever the Jam is left or ends, so an older listener stops.
-  int _generation = 0;
-  StreamSubscription<JamEvent>? _sub;
-  Completer<void>? _waiting;
-  Timer? _clockTimer;
-  Timer? _warmUp;
-  final ClockEstimator _clock = ClockEstimator();
+  JamClockSync? _clock;
+  JamChannel? _channel;
+  StreamSubscription<LiveEvent>? _events;
+  StreamSubscription<bool>? _connection;
   bool _entering = false;
+  DateTime? _lastLook;
 
   @override
   JamSession build() {
-    ref.onDispose(_stop);
+    _channel = null;
+    _entering = false;
+    // One clock for as long as this controller lives: it asks over whatever channel there is now.
+    final clock = ref
+        .read(jamClockProvider)((message) => _channel?.send(message) ?? false);
+    _clock = clock;
+    ref.onDispose(() {
+      _unhear();
+      clock.stop();
+    });
+    // Listened to, not watched: another channel must not mean another, empty Jam.
+    ref.listen(jamChannelProvider, (_, next) => _changeTo(next));
+    final channel = ref.read(jamChannelProvider);
+    if (channel != null) {
+      _hear(channel);
+      if (channel.isConnected) scheduleMicrotask(refresh);
+    }
     return const JamSession();
   }
 
-  void _stop() {
-    _generation++;
-    _sub?.cancel();
-    _sub = null;
-    final waiting = _waiting;
-    if (waiting != null && !waiting.isCompleted) waiting.complete();
-    _clockTimer?.cancel();
-    _warmUp?.cancel();
-    _clockTimer = null;
-    _warmUp = null;
+  void _hear(JamChannel channel) {
+    _channel = channel;
+    _events = channel.events.listen(_onEvent);
+    _connection = channel.connection.listen(_onConnection);
   }
 
-  /// Starts a Jam; this phone hosts it. A song that is playing becomes the
-  /// Jam's first and goes on playing (a Jam begun in the middle of a song does
-  /// not stop the music).
-  Future<void> start() async {
-    await _enter((api) => api.create());
-    if (state.inJam && state.isHost) await _carryOverSong();
+  void _unhear() {
+    unawaited(_events?.cancel());
+    unawaited(_connection?.cancel());
+    _events = null;
+    _connection = null;
   }
 
-  Future<void> _carryOverSong() async {
-    final snapshot = ref.read(enginePlaybackFacadeProvider).snapshot;
-    final t = snapshot.track;
-    if (t == null) return;
-    // A song of the library keeps its id; one that only the catalogue knows is
-    // asked for by name.
-    final inLibrary =
-        t.albumId != null || t.artistId != null || t.coverArt != null;
-    await send(Add(
-      inLibrary ? t.id : 'cat:${t.id}',
-      at: snapshot.isPlaying ? AddAt.now : AddAt.end,
-      title: t.title,
-      artist: t.artist,
-      album: t.album,
-      durationSec: (t.duration ?? snapshot.duration).inSeconds,
-      imageUrl: t.imageUrl,
-      artistRef: t.catalogueArtistId,
-    ));
+  /// There is another channel, or none. To the SAME server (its session was built again: a server update, an address, signing in again) the
+  /// Jam goes on and the phone keeps sounding while the channel comes up. Another server, or signed out: the Jam is not this one's.
+  void _changeTo(JamChannel? next) {
+    final before = _channel;
+    final same = before != null && next != null && before.server == next.server;
+    _unhear();
+    if (!same) {
+      _channel = null;
+      _entering = false;
+      _clock?.stop();
+      state = const JamSession();
+    }
+    if (next == null) return;
+    _hear(next);
+    if (next.isConnected) {
+      scheduleMicrotask(() => _onConnection(true));
+    } else if (state.phase == JamPhase.active) {
+      state = state.copyWith(reconnecting: true);
+    }
   }
 
-  /// Joins the Jam [code] (as typed: any case, spaces around).
+  // ------------------------------------------------------------ what arrives
+
+  void _onEvent(LiveEvent event) {
+    switch (JamFrame.of(event.type, event.data)) {
+      case final JamClockFrame frame:
+        _clock?.onFrame(frame);
+      case JamStateFrame(:final jam):
+        if (state.phase == JamPhase.active) _apply(jam);
+      case JamEndedFrame(:final id, :final why):
+        if (state.phase == JamPhase.active && state.jam?.id == id) _over(why);
+      case null:
+        if (event.type == 'resync') {
+          unawaited(refresh());
+        } else if ((event.type == 'device.takeover' ||
+                event.type == 'playback.changed') &&
+            !state.inJam) {
+          // The person may have started or joined a Jam on another device (that device is not sent anything of it here).
+          final last = _lastLook;
+          if (last == null ||
+              DateTime.now().difference(last) > const Duration(seconds: 10)) {
+            unawaited(refresh());
+          }
+        }
+    }
+  }
+
+  void _onConnection(bool up) {
+    if (up) {
+      // The server answers now: whatever could not be asked of it before is asked again.
+      if (ref.read(jamServerProvider).value == null) {
+        ref.invalidate(jamServerProvider);
+      }
+      if (state.inJam) _clock?.start();
+      unawaited(refresh());
+    } else if (state.phase == JamPhase.active) {
+      state = state.copyWith(reconnecting: true);
+    }
+  }
+
+  /// A snapshot of the Jam this phone is in: shown when it is newer.
+  void _apply(JamSnapshot jam) {
+    final current = state.jam;
+    if (current == null || current.id != jam.id || jam.rev <= current.rev) {
+      if (state.reconnecting && current?.id == jam.id) {
+        state = state.copyWith(reconnecting: false);
+      }
+      return;
+    }
+    state = state.copyWith(jam: jam, reconnecting: false);
+    _follow();
+  }
+
+  /// What a call, or asking, answered: the one way to move to another Jam.
+  void _take(JamAnswer answer, {String? code}) {
+    final jam = answer.jam;
+    if (jam == null) {
+      if (state.phase == JamPhase.active) _over(null);
+      return;
+    }
+    if (jam.ended) {
+      _over(JamEndReason.hostLeft, last: jam);
+      return;
+    }
+    final same = state.phase == JamPhase.active && state.jam?.id == jam.id;
+    final newest = same && state.jam!.rev > jam.rev ? state.jam! : jam;
+    state = JamSession(
+      phase: JamPhase.active,
+      jam: newest,
+      deviceId: ref.read(jamDeviceIdProvider)(),
+      you: answer.you ?? (same ? state.you : null),
+      code: code ?? answer.code ?? (same ? state.code : null),
+      message: state.message,
+    );
+    _follow();
+  }
+
+  /// The clock runs while this device is in the Jam.
+  void _follow() {
+    final clock = _clock;
+    if (clock == null) return;
+    if (!state.inJam) {
+      clock.stop();
+      return;
+    }
+    clock.playing = state.jam!.playing;
+    if (!clock.isRunning) clock.start();
+  }
+
+  void _over(JamEndReason? why, {JamSnapshot? last}) {
+    _clock?.stop();
+    state = JamSession(
+      phase: JamPhase.ended,
+      jam: last ?? state.jam,
+      deviceId: state.deviceId,
+      you: state.you,
+      why: why,
+      message: jamOverSentence(why),
+    );
+  }
+
+  /// Asks the server which Jam the person is in (after every reconnect, and when told to).
+  Future<void> refresh() async {
+    _lastLook = DateTime.now();
+    final server = await ref.read(jamServerProvider.future);
+    if (server == null || !ref.mounted) return;
+    final result = await server.current();
+    if (!ref.mounted || _entering) return;
+    final answer = result.valueOrNull;
+    if (answer == null) {
+      Log.debug('jam', 'could not ask for the Jam: ${result.failureOrNull}');
+      return;
+    }
+    if (state.reconnecting) state = state.copyWith(reconnecting: false);
+    _take(answer);
+  }
+
+  // ------------------------------------------------------------ what a person does
+
+  /// Starts a Jam this phone hosts, with what it is playing.
+  Future<void> start() => _enter((server) async => server.start(
+      plays: true,
+      ready: true,
+      can: kJamCan,
+      start: await ref.read(jamStartProvider)()));
+
+  /// Joins the Jam [code], however it is typed.
   Future<void> join(String code) {
-    if (code.trim().isEmpty) {
+    final typed = code.trim();
+    if (typed.isEmpty) {
       state = state.copyWith(message: 'Type the Jam\'s code.');
       return Future.value();
     }
-    return _enter((api) => api.join(code));
+    return _enter(
+        (server) => server.join(typed, plays: true, ready: true, can: kJamCan),
+        code: typed.toUpperCase());
+  }
+
+  /// This device joins the Jam the person is in on another one: as a remote unless asked to play.
+  Future<void> attachHere({bool plays = false}) async {
+    final id = state.jam?.id;
+    if (!state.elsewhere || id == null) return;
+    await _enter(
+        (server) => server.attach(id, plays: plays, ready: true, can: kJamCan),
+        fromElsewhere: true);
   }
 
   Future<void> _enter(
-      Future<Result<JamJoined>> Function(JamApi api) call) async {
-    if (_entering || state.phase == JamPhase.active) return;
+    Future<Result<JamAnswer>> Function(JamServer server) call, {
+    String? code,
+    bool fromElsewhere = false,
+  }) async {
+    if (_entering || state.inJam) return;
     _entering = true;
+    final before = state;
     try {
-      _stop();
-      state = const JamSession(phase: JamPhase.connecting);
-      final api = await ref.read(jamApiProvider.future);
-      if (api == null) {
+      if (!fromElsewhere) {
+        state = const JamSession(phase: JamPhase.connecting);
+      }
+      final server = await ref.read(jamServerProvider.future);
+      if (server == null) {
         state = const JamSession(
-            message: 'Your server has no Jam yet. Ask whoever runs it to '
-                'switch it on.');
+            message: 'Your server does not have Jam yet. It needs an update.');
         return;
       }
-      final result = await call(api);
-      final joined = result.valueOrNull;
-      if (joined == null) {
-        state = JamSession(message: result.failureOrNull!.message);
+      // The clock first, so that a Jam joined while it plays can be followed at once.
+      final clock = _clock;
+      if (clock != null) {
+        clock.start();
+        await clock.whenReady(kJamClockWait);
+      }
+      final result = await call(server);
+      if (!ref.mounted) return;
+      final answer = result.valueOrNull;
+      if (answer == null) {
+        clock?.stop();
+        final message = result.failureOrNull!.message;
+        state = fromElsewhere
+            ? before.copyWith(message: message)
+            : JamSession(message: message);
         return;
       }
-      state = JamSession(
-        phase: JamPhase.active,
-        code: joined.code,
-        me: joined.you,
-        state: joined.state,
-      );
-      _listen(api, joined.code);
-      _watchClock(api);
+      state = const JamSession();
+      _take(answer, code: code);
     } finally {
       _entering = false;
     }
   }
 
-  /// What is shown is this phone's guess at what the hub will say to a command
-  /// just sent (see [send]); the hub's own state of that revision replaces it.
-  bool _guessed = false;
-
-  /// Applies a state from the hub unless it is older than what is shown. A guess
-  /// is replaced by the hub's state of the same revision (the hub has the last
-  /// word); a real state is only replaced by a newer one.
-  void _apply(SessionState incoming) {
-    final current = state.state;
-    if (current != null &&
-        (_guessed ? incoming.rev < current.rev : incoming.rev <= current.rev)) {
-      return;
+  /// Sends a press; `true` when the server took it. A press that arrived late changes nothing and is not an error. A network failure is tried
+  /// once more with the same id, so that it can only do one thing.
+  Future<bool> send(JamCommand command) async {
+    final jam = state.jam;
+    if (!state.inJam || jam == null) return false;
+    final server = await ref.read(jamServerProvider.future);
+    if (server == null) return false;
+    final press = server.press(command, baseRev: jam.rev);
+    var result = await server.send(jam.id, press);
+    if (result.failureOrNull is NetworkFailure) {
+      result = await server.send(jam.id, press);
     }
-    _guessed = false;
-    state = state.copyWith(state: incoming, reconnecting: false);
-  }
-
-  void _end(String message) {
-    _stop();
-    state = state.copyWith(
-        phase: JamPhase.ended, reconnecting: false, message: message);
-  }
-
-  void _listen(JamApi api, String code) {
-    final generation = _generation;
-    var attempt = 0;
-
-    Future<void> run() async {
-      while (generation == _generation) {
-        final over = Completer<void>();
-        _waiting = over;
-        var refusal = false;
-        _sub = api.events(code).listen(
-          (event) {
-            if (generation != _generation) return;
-            switch (event) {
-              case JamStateEvent(:final state):
-                attempt = 0;
-                _apply(state);
-                if (state.ended) _end('The Jam is over.');
-              case JamKickedEvent():
-                _end('You were removed from the Jam.');
-              case JamClosedEvent(:final reason, :final dropped):
-                if (!dropped) {
-                  refusal = true;
-                  _end(reason ?? 'The Jam closed.');
-                }
-            }
-          },
-          onDone: () {
-            if (!over.isCompleted) over.complete();
-          },
-        );
-        await over.future;
-        if (generation != _generation || refusal) return;
-        // The stream ended and nothing said why: the network. Listen again; the
-        // hub tells a returning phone the whole state at once.
-        state = state.copyWith(reconnecting: true);
-        final delays = ref.read(jamBackoffProvider);
-        await Future<void>.delayed(
-            delays[math.min(attempt, delays.length - 1)]);
-        attempt++;
-      }
-    }
-
-    unawaited(run());
-  }
-
-  /// Sends one command; `true` when the hub accepted it (the new state is
-  /// shown at once), `false` with the reason in [JamSession.message] when not.
-  Future<bool> send(Command command) async {
-    final code = state.code;
-    if (!state.inJam || code == null) return false;
-    final api = await ref.read(jamApiProvider.future);
-    if (api == null) return false;
-
-    // Show the result at once. The rules are the hub's own (the same code), so
-    // the guess is right unless somebody else's command got there first; the
-    // phone does not wait for a round trip through the internet to move the bar
-    // the person has just dragged.
-    final before = state.state;
-    final me = state.me;
-    SessionState? guess;
-    if (before != null && me != null) {
-      final predicted =
-          reduce(before, command, actorId: me, nowHubMs: hubNowMs());
-      if (predicted.ok && predicted.state != before) {
-        guess = predicted.state;
-        _guessed = true;
-        state = state.copyWith(state: guess);
-      }
-    }
-
-    final result = await api.command(code, command);
-    final accepted = result.valueOrNull;
-    if (accepted == null) {
-      if (guess != null && identical(state.state, guess)) {
-        // The hub did not take it: back to what it last said.
-        _guessed = false;
-        state = state.copyWith(state: before);
-      }
-      state = state.copyWith(message: result.failureOrNull!.message);
+    if (!ref.mounted) return false;
+    final answer = result.valueOrNull;
+    if (answer == null) {
+      final failure = result.failureOrNull!;
+      say(failure.message);
+      if (failure is NotFoundFailure) unawaited(refresh());
       return false;
     }
-    _apply(accepted);
+    if (state.jam?.id == jam.id) _take(answer);
     return true;
   }
 
-  /// Leaves the Jam (the host leaving ends it for everybody).
-  Future<void> leave() async {
-    final code = state.code;
-    final api = await ref.read(jamApiProvider.future);
-    _stop();
-    state = const JamSession();
-    if (code != null && api != null) await api.leave(code);
+  Future<bool> _change(
+      Future<Result<JamAnswer>> Function(JamServer server, String jam)
+          call) async {
+    final id = state.jam?.id;
+    if (!state.inJam || id == null) return false;
+    final server = await ref.read(jamServerProvider.future);
+    if (server == null) return false;
+    final result = await call(server, id);
+    if (!ref.mounted) return false;
+    final answer = result.valueOrNull;
+    if (answer == null) {
+      say(result.failureOrNull!.message);
+      return false;
+    }
+    if (state.jam?.id == id) _take(answer);
+    return true;
   }
 
-  /// Something for the person to read (shown once, then dismissed).
+  /// Whether this phone plays the Jam's music (turning it on turns it off on the person's other device).
+  Future<bool> setPlaysHere(bool plays) =>
+      _change((server, jam) => server.change(jam, plays: plays));
+
+  /// A new code (the host): the old one stops working.
+  Future<void> newCode() async {
+    final jam = state.jam;
+    if (jam == null) return;
+    await send(JamCommand.newCode());
+  }
+
+  /// This device leaves (with the person's last device the person leaves; with the host the Jam ends).
+  Future<void> leave() async {
+    final id = state.jam?.id;
+    final inJam = state.inJam;
+    _clock?.stop();
+    state = const JamSession();
+    if (!inJam || id == null) return;
+    final server = await ref.read(jamServerProvider.future);
+    if (server == null) return;
+    final result = await server.leave(id);
+    if (!ref.mounted) return;
+    final answer = result.valueOrNull;
+    if (answer == null) {
+      state = JamSession(message: result.failureOrNull!.message);
+      unawaited(refresh());
+    } else if (answer.jam != null && !answer.jam!.ended) {
+      _take(answer); // the person is still in it, on another device
+    }
+  }
+
+  /// The host ends the Jam for everybody.
+  Future<void> end() => send(JamCommand.end());
+
+  /// The ended page was read.
+  void close() {
+    if (state.phase == JamPhase.ended) state = const JamSession();
+  }
+
   void say(String message) => state = state.copyWith(message: message);
 
-  /// The message was read.
   void dismissMessage() {
     if (state.message != null) state = state.copyWith(message: null);
   }
 
-  // ----------------------------------------------------------------- clock
+  // ------------------------------------------------------------ the clock
 
-  void _watchClock(JamApi api) {
-    // A few quick samples first so the phone knows the hub's time at once, then
-    // one a minute (a phone's clock drifts, and the network changes).
-    var quick = 0;
-    void next() {
-      _warmUp = Timer(const Duration(milliseconds: 250), () async {
-        await sampleClock();
-        if (++quick < 3) next();
-      });
-    }
+  bool get clockReady => _clock?.isReady ?? false;
 
-    unawaited(sampleClock());
-    next();
-    _clockTimer =
-        Timer.periodic(ref.read(jamClockEveryProvider), (_) => sampleClock());
+  int serverNowMs() =>
+      _clock?.serverNow() ?? DateTime.now().millisecondsSinceEpoch;
+
+  /// Where the current song is right now, never past its end.
+  int positionNowMs() {
+    final jam = state.jam;
+    if (jam == null) return 0;
+    final at = jam.positionAt(serverNowMs());
+    final length = jam.current?.song.durationMs;
+    return length != null && at > length ? length : at;
   }
 
-  /// One question to the hub's clock.
-  Future<void> sampleClock() async {
-    final api = await ref.read(jamApiProvider.future);
-    if (api == null) return;
-    final result = await api.sampleClock();
-    final sample = result.valueOrNull;
-    if (sample != null) _clock.add(sample);
-  }
-
-  /// What time it is at the hub, from this phone's clock and what it learned.
-  int hubNowMs() => _clock.hubNow(ref.read(jamNowProvider)());
-
-  /// Where the current song is right now, by the hub's clock.
-  int positionNowMs() => state.state?.positionAt(hubNowMs()) ?? 0;
+  bool get connected => _channel?.isConnected ?? false;
 }
 
-/// Whether the phone that plays is still getting the Jam's song: a song it does
-/// not have is fetched first. The speaker sets it; the player reads it.
-class JamLoading extends Notifier<bool> {
+/// Whether the phone that plays is still getting the Jam's song.
+class JamFlag extends Notifier<bool> {
   @override
   bool build() => false;
 
@@ -460,7 +584,10 @@ class JamLoading extends Notifier<bool> {
   void set(bool value) => state = value;
 }
 
-final jamLoadingProvider = NotifierProvider<JamLoading, bool>(JamLoading.new);
+final jamLoadingProvider = NotifierProvider<JamFlag, bool>(JamFlag.new);
+
+/// This phone stays silent although the Jam plays (headphones were unplugged); the player offers the way back.
+final jamPausedHereProvider = NotifierProvider<JamFlag, bool>(JamFlag.new);
 
 final jamControllerProvider =
     NotifierProvider<JamController, JamSession>(JamController.new);

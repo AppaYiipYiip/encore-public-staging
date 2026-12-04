@@ -16,7 +16,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fake_encore_server.dart';
-import '../support/fake_jam_api.dart';
+import '../support/fake_jam_server.dart';
 import '../support/fake_people_api.dart';
 import '../support/test_app.dart';
 
@@ -54,8 +54,8 @@ void main() {
     PeopleMe? me,
   }) async {
     final app = await pumpApp(tester, overrides: [
-      jamApiProvider
-          .overrideWith((ref) async => hubThere ? FakeJamApi() : null),
+      jamServerProvider
+          .overrideWith((ref) async => hubThere ? FakeJamServer() : null),
       if (me != null)
         peopleApiProvider.overrideWith((ref) async => FakePeopleApi(me_: me)),
       ...overrides,
@@ -169,7 +169,7 @@ void main() {
   group('several people on this device', () {
     Future<AppDatabase> openWithSara(WidgetTester tester) async {
       final app = await pumpApp(tester, overrides: [
-        jamApiProvider.overrideWith((ref) async => null),
+        jamServerProvider.overrideWith((ref) async => null),
       ]);
       await app.db.into(app.db.servers).insert(ServersCompanion.insert(
             name: 'Home server',

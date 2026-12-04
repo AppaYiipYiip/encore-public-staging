@@ -18,7 +18,7 @@ the tool and fix the line. Rules about *what* to do are in `docs/30-engineering-
 | `flutter build` run through PowerShell reports "failed (exit 1)" when Gradle prints a deprecation warning | Run it from the Bash tool, or check the APK's timestamp, or `aapt2 dump badging` for the version code |
 | Gradle cannot reach Google when the PC picks IPv6 | `./gradlew --stop`, then `JAVA_TOOL_OPTIONS=-Djava.net.preferIPv4Stack=true`, then build |
 | The pre-commit gate takes 2 to 4 minutes and floods output; with three emulators and Gradle running, a commit was killed for memory | Redirect its output and check `git log`; run `./gradlew --stop` first; keep at most two emulators running |
-| The gate rejects unsorted imports and more: a stricter profile (`app/analysis_options_strict.yaml`) applies to `lib/{app,core,data,design,domain,features,playback}` and the matching `test/` folders (and to `packages/encore_session`) | Sort imports (`directives_ordering`; `dart format` does not); await or `unawaited(...)` every Future, cancel subscriptions, close sinks, never `print`, annotate types (strict casts and inference) |
+| The gate rejects unsorted imports and more: a stricter profile (`app/analysis_options_strict.yaml`) applies to `lib/{app,core,data,design,domain,features,playback}` and the matching `test/` folders | Sort imports (`directives_ordering`; `dart format` does not); await or `unawaited(...)` every Future, cancel subscriptions, close sinks, never `print`, annotate types (strict casts and inference) |
 | Docs-only commits skip the gate | That is intended; it is the pre-commit hook's second step |
 
 ## Building and testing

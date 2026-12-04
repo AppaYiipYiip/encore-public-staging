@@ -15,7 +15,7 @@ listings, the fork's own licence (CC BY-NC-SA 4.0), name and 900+ upstream commi
 | Carried over | Became |
 |--------------|--------|
 | The Flutter app: `lib/`, `test/`, `android/`, `assets/`, `drift_schemas/`, `pubspec.*`, the analysis files | `app/` (Android package `app.encore.player`) |
-| `packages/encore_session/` (Jam engine) | `packages/encore_session/` (dormant until Jam returns) |
+| `packages/encore_session/` (Jam engine) | gone with P4-02: the Jam's rules are the server's (`encore_server/jam.py`) |
 | The Python services (fetch, people, admin, quality, recs, hub, the reference kit) | `server/legacy/`, moved into `server/encore_server/` module by module (P2, P3, P4) |
 | The check script, hooks, journeys, profiling scripts | `tools/` |
 | The plan | `docs/` |
@@ -44,8 +44,6 @@ encore/                          one repository, one product
 │  ├─ test/                      unit, widget and golden tests (features/goldens/windows and /linux), architecture_test.dart
 │  ├─ android/                   package app.encore.player, namespace app.encore.player
 │  ├─ assets/  drift_schemas/  pubspec.yaml  analysis_options.yaml  analysis_options_strict.yaml  build.yaml  dart_test.yaml
-├─ packages/
-│  └─ encore_session/            shared Dart (Jam engine, dormant until Jam returns)
 ├─ server/
 │  ├─ encore_server/             the Encore server
 │  │  ├─ encore_server/          ONE Python package: gateway, accounts, library, playback, live, sources/youtube, keeper, imports,

@@ -918,6 +918,26 @@ void main() {
       await h.dispose();
     });
 
+    test(
+        'what is started while the player is still being given up is not given up with it',
+        () async {
+      final h = await Harness.start();
+      await h.engine.playTracks([h.tracks.first]);
+      final answered = h.backend.pauseGate = Completer<void>();
+      final given = h.engine.yieldPlayback();
+      final started = h.engine.playTracks([h.tracks[1]]);
+      await pumpEventQueue();
+      h.backend.pauseGate = null;
+      answered.complete();
+      await Future.wait([given, started]);
+      await pumpEventQueue();
+
+      expect(h.engine.snapshot.track?.id, h.tracks[1].id);
+      expect(h.backend.state.playing, isTrue);
+      expect(h.engine.snapshot.isPlaying, isTrue);
+      await h.dispose();
+    });
+
     test('a remote paused-position update is not a person seek', () async {
       final h = await Harness.start();
       await h.engine.restorePausedQueue(

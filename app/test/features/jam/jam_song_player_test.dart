@@ -1,181 +1,80 @@
-import 'package:encore/core/result.dart';
+import 'package:encore/app/providers.dart';
 import 'package:encore/data/db/app_database.dart';
-import 'package:encore/data/fetch/fetch_client.dart';
-import 'package:encore/features/instant/instant_controller.dart';
-import 'package:encore/features/instant/instant_play.dart';
-import 'package:encore/features/instant/library_resolver.dart';
+import 'package:encore/data/jam/jam_models.dart';
+import 'package:encore/data/repos/library_repository.dart';
 import 'package:encore/features/jam/jam_song_player.dart';
-import 'package:encore/features/providers.dart';
-import 'package:encore_session/encore_session.dart';
+import 'package:encore/features/player/playback_facade.dart';
+import 'package:encore/features/providers.dart'
+    show enginePlaybackFacadeProvider;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/factories.dart';
+import '../../support/fake_jam_server.dart';
 import '../../support/test_app.dart';
 
-/// A song in a Jam is found on the phone that plays by what it IS (title and
-/// artist), because the ids of one person's library mean nothing in another's.
-class _Resolver implements LibraryResolver {
-  _Resolver(this.rows);
-  final Map<String, TrackRow> rows;
-  final List<String> asked = [];
+class _Library implements LibraryRepository {
+  @override
+  Future<TrackRow?> trackOnce(String id) async => trackRow(id);
 
   @override
-  Future<TrackRow?> find(
-      {required String artist, required String title, String? album}) async {
-    asked.add('$artist|$title');
-    return rows[title];
-  }
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-/// A fetch service that only remembers what it was asked for.
-class _Service implements InstantPlayBackend {
-  final List<FetchRequest> started = [];
-
+/// A player that takes what it is given.
+class _Takes extends FakePlaybackFacade {
   @override
-  Future<void> prepare(FetchRequest request) async {}
-
-  @override
-  Future<Result<FetchJob>> start(FetchRequest request) async {
-    started.add(request);
-    return const Ok(FetchJob(id: 'job', state: FetchState.queued));
+  Future<void> playTracks(List<TrackRow> tracks,
+      {int startIndex = 0,
+      String? sourceName,
+      String? sourceId,
+      bool shuffle = false,
+      bool skipUnavailable = false}) async {
+    await super.playTracks(tracks, startIndex: startIndex);
+    final track = tracks[startIndex];
+    emit(PlaybackSnapshot(
+        track: NowPlayingTrack(id: track.id, title: track.title),
+        isPlaying: true));
   }
-
-  @override
-  Future<Result<FetchJob>> status(String id) async =>
-      const Ok(FetchJob(id: 'job', state: FetchState.failed));
-
-  @override
-  Uri? streamUrlFor(FetchRequest request) => null;
-
-  @override
-  Uri? streamUri(FetchJob job) => null;
 }
 
 void main() {
-  late FakePlaybackFacade facade;
+  late FakePlaybackFacade player;
+  late SessionJamSongPlayer songs;
+  late JamEntry entry;
 
-  ProviderContainer open(LibraryResolver? resolver) {
-    facade = FakePlaybackFacade();
+  void using(FakePlaybackFacade facade) {
+    player = facade;
     final container = ProviderContainer(overrides: [
-      enginePlaybackFacadeProvider.overrideWithValue(facade),
-      libraryResolverProvider.overrideWithValue(resolver),
-      // This server has no "play any song".
-      instantPlayServiceProvider.overrideWith((ref) async => null),
+      sessionProvider.overrideWith((ref) async => null),
+      libraryRepositoryProvider.overrideWithValue(_Library()),
+      enginePlaybackFacadeProvider.overrideWithValue(player),
     ]);
     addTearDown(container.dispose);
-    return container;
+    songs = SessionJamSongPlayer(container.read);
+    entry = snapshot(playing: true).current!;
   }
 
-  test('a song in this person\'s library, found by title and artist, is played',
-      () async {
-    final row = trackRow('mine-9', title: 'Sommaire', artist: 'Raid');
-    final container = open(_Resolver({'Sommaire': row}));
-
-    final played = await SessionJamSongPlayer(container.read).play(
-      const QueueEntry(
-          uid: 3,
-          trackId: 'ids-of-somebody-elses-library',
-          addedBy: 'mia',
-          title: 'Sommaire',
-          artist: 'Raid'),
-    );
-
-    expect(played, isTrue);
-    expect(facade.calls.single, startsWith('playTracks(1'));
-    expect(facade.calls.single, contains('source=Jam'));
+  test('a song the player took is loaded, and put where the Jam is', () async {
+    using(_Takes());
+    var reached = 0;
+    expect(
+        await songs.load(entry,
+            at: () => const Duration(seconds: 7),
+            playing: true,
+            reached: () => reached++),
+        isTrue);
+    expect(player.snapshot.track?.id, entry.ref);
+    expect(player.calls.last, 'seek(7000)');
+    expect(reached, 1);
   });
 
-  test('without a title and artist it asks nobody and says it cannot',
+  test(
+      'a player that refuses the song without failing still holds another one: that is not a loaded song',
       () async {
-    final resolver = _Resolver(const {});
-    final container = open(resolver);
-
-    final played = await SessionJamSongPlayer(container.read).play(
-      const QueueEntry(uid: 3, trackId: 'x', addedBy: 'mia'),
-    );
-
-    expect(played, isFalse);
-    expect(facade.calls, isEmpty);
-    expect(resolver.asked, isEmpty);
-  });
-
-  test('a library that has no such song and no way to fetch it says it cannot',
-      () async {
-    final resolver = _Resolver(const {});
-    final container = open(resolver);
-
-    final played = await SessionJamSongPlayer(container.read).play(
-      const QueueEntry(
-          uid: 3,
-          trackId: 'x',
-          addedBy: 'mia',
-          title: 'Nowhere',
-          artist: 'Nobody'),
-    );
-
-    expect(played, isFalse, reason: 'no server to fetch from in this test');
-    expect(resolver.asked, ['Nobody|Nowhere']);
-  });
-
-  group('getting a song ahead of its turn', () {
-    ProviderContainer openWithService(LibraryResolver? resolver, _Service svc) {
-      facade = FakePlaybackFacade();
-      final container = ProviderContainer(overrides: [
-        enginePlaybackFacadeProvider.overrideWithValue(facade),
-        libraryResolverProvider.overrideWithValue(resolver),
-        instantPlayServiceProvider
-            .overrideWith((ref) async => InstantPlayService(
-                  backend: svc,
-                  matcher: null,
-                  loadSong: (id) async => null,
-                  pollEvery: Duration.zero,
-                  timeout: const Duration(milliseconds: 50),
-                  delay: (_) async {},
-                )),
-      ]);
-      addTearDown(container.dispose);
-      return container;
-    }
-
-    const entry = QueueEntry(
-        uid: 4,
-        trackId: 'cat:55',
-        addedBy: 'mia',
-        title: 'Schism',
-        artist: 'Tool',
-        album: 'Lateralus');
-
-    test('a song this phone does not have is fetched, ahead of its turn',
-        () async {
-      final service = _Service();
-      final container = openWithService(_Resolver(const {}), service);
-
-      await SessionJamSongPlayer(container.read).preload(entry);
-
-      expect(service.started.single.title, 'Schism');
-      expect(service.started.single.artist, 'Tool');
-      expect(facade.calls, isEmpty, reason: 'nothing is played');
-    });
-
-    test('a song already in the library is left alone', () async {
-      final service = _Service();
-      final row = trackRow('mine-1', title: 'Schism', artist: 'Tool');
-      final container = openWithService(_Resolver({'Schism': row}), service);
-
-      await SessionJamSongPlayer(container.read).preload(entry);
-
-      expect(service.started, isEmpty);
-    });
-
-    test('a song with no title and artist is not looked for', () async {
-      final service = _Service();
-      final container = openWithService(_Resolver(const {}), service);
-
-      await SessionJamSongPlayer(container.read)
-          .preload(const QueueEntry(uid: 5, trackId: 'x', addedBy: 'mia'));
-
-      expect(service.started, isEmpty);
-    });
+    using(FakePlaybackFacade());
+    expect(await songs.load(entry, at: () => Duration.zero, playing: true),
+        isFalse);
+    expect(player.calls, isNot(contains(startsWith('seek'))));
   });
 }

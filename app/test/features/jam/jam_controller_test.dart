@@ -1,504 +1,285 @@
 import 'dart:async';
 
 import 'package:encore/core/result.dart';
-import 'package:encore/data/jam/jam_client.dart';
+import 'package:encore/data/encore/encore_live.dart';
+import 'package:encore/data/jam/jam_clock.dart';
+import 'package:encore/data/jam/jam_models.dart';
+import 'package:encore/data/jam/jam_server.dart';
 import 'package:encore/features/jam/jam_providers.dart';
-import 'package:encore/features/providers.dart';
-import 'package:encore_session/encore_session.dart';
+import 'package:encore/features/jam/jam_songs.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../support/fake_jam_api.dart';
-import '../../support/test_app.dart';
+import '../../support/fake_jam_server.dart';
 
-/// A person's Jam, as the app lives it (docs/30): start one or join with a code,
-/// hear every change in order, keep going when the network blinks, and be told
-/// plainly when it is over or they were sent away. Nothing here shows a screen:
-/// the screens only read this and press its buttons.
-void main() {
-  late FakeJamApi api;
-  late FakePlaybackFacade engine;
-  late ProviderContainer container;
-  var localNow = 10000;
+/// The live channel: answers the clock at once, and says what the test pushes.
+class _Channel implements JamChannel {
+  @override
+  int get server => 1;
 
-  ProviderContainer open({FakeJamApi? with_, bool hubThere = true}) {
-    api = with_ ?? FakeJamApi();
-    engine = FakePlaybackFacade();
-    container = ProviderContainer(overrides: [
-      enginePlaybackFacadeProvider.overrideWithValue(engine),
-      jamApiProvider.overrideWith((ref) async => hubThere ? api : null),
-      jamBackoffProvider.overrideWithValue(const [Duration(milliseconds: 1)]),
-      jamClockEveryProvider.overrideWithValue(const Duration(days: 1)),
-      jamNowProvider.overrideWithValue(() => localNow),
-    ]);
-    addTearDown(container.dispose);
-    return container;
+  final StreamController<LiveEvent> frames = StreamController.broadcast();
+  final StreamController<bool> up = StreamController.broadcast();
+  int asked = 0;
+
+  /// While set, the server's clock never answers.
+  bool silent = false;
+
+  Future<void> close() async {
+    await frames.close();
+    await up.close();
   }
 
-  JamController jam() => container.read(jamControllerProvider.notifier);
+  @override
+  Stream<LiveEvent> get events => frames.stream;
+  @override
+  Stream<bool> get connection => up.stream;
+  @override
+  bool isConnected = false;
+
+  @override
+  bool send(Map<String, Object?> message) {
+    asked++;
+    if (silent) return true;
+    scheduleMicrotask(() => frames.add(LiveEvent('jam.clock',
+        {'type': 'jam.clock', 't0': message['t0'], 'serverMs': 1000})));
+    return true;
+  }
+}
+
+class _Server extends FakeJamServer {
+  _Server(this.channel);
+
+  final _Channel channel;
+  int askedBeforeStart = 0;
+
+  @override
+  Future<Result<JamAnswer>> start(
+      {required bool plays,
+      required bool ready,
+      required JamCan can,
+      JamStart? start}) {
+    askedBeforeStart = channel.asked;
+    return super.start(plays: plays, ready: ready, can: can, start: start);
+  }
+}
+
+void main() {
+  late _Channel channel;
+  late _Server server;
+  late ProviderContainer container;
+  JamStart? fromPlayer;
+
+  setUp(() {
+    channel = _Channel();
+    server = _Server(channel);
+    fromPlayer = null;
+    container = ProviderContainer(overrides: [
+      jamServerProvider.overrideWith((ref) async => server),
+      jamChannelProvider.overrideWithValue(channel),
+      jamDeviceIdProvider.overrideWithValue(() => 'dv_me'),
+      jamStartProvider.overrideWithValue(() async => fromPlayer),
+      jamClockProvider.overrideWithValue((send) => JamClockSync(
+          send: send,
+          quickEvery: const Duration(milliseconds: 1),
+          every: const Duration(hours: 1))),
+    ]);
+    addTearDown(container.dispose);
+    addTearDown(channel.close);
+    container.listen(jamControllerProvider, (_, __) {});
+  });
+
+  JamController controller() => container.read(jamControllerProvider.notifier);
   JamSession session() => container.read(jamControllerProvider);
+  Future<void> settle() =>
+      Future<void>.delayed(const Duration(milliseconds: 10));
 
-  setUp(() => localNow = 10000);
+  Future<void> push(String type, Map<String, Object?> data) async {
+    channel.frames.add(LiveEvent(type, {'type': type, ...data}));
+    await settle();
+  }
 
-  group('a command shows its result at once, the hub has the last word', () {
-    SessionState playing({int rev = 3, Anchor anchor = const Anchor(0, 0)}) =>
-        SessionState(
-          rev: rev,
-          members: const [
-            Member(id: 'owner', name: 'owner', role: Role.host),
-            Member(id: 'mia', name: 'mia'),
+  Future<void> join({int rev = 1}) async {
+    server.replies.add(Result.ok(answerOf(snapshot(rev: rev))));
+    await controller().join(' abcde-fghjk ');
+  }
+
+  Map<String, Object?> frameOf(
+          {int rev = 2, String id = 'jm_1', bool playing = true}) =>
+      {
+        'state': {
+          'id': id,
+          'rev': rev,
+          'transportRev': 1,
+          'ended': false,
+          'closed': false,
+          'members': [
+            {
+              'person': {'server': 'home', 'id': 'pn_me'},
+              'name': 'Mia',
+              'role': 'host',
+              'devices': [
+                {
+                  'device': {'server': 'home', 'id': 'dv_me'},
+                  'name': 'Phone',
+                  'plays': true,
+                  'ready': true
+                }
+              ]
+            }
           ],
-          queue: const [
-            QueueEntry(uid: 1, trackId: 'a', addedBy: 'mia', title: 'Sommaire'),
-          ],
-          nextUid: 2,
-          playing: true,
-          anchor: anchor,
-        );
+          'queue': <Object?>[],
+          'index': 0,
+          'playing': playing,
+          'anchor': {'serverMs': 1, 'posMs': 0},
+          'repeat': 'off',
+          'output': {'mode': 'everyone'},
+          'volume': 100
+        }
+      };
 
-    Future<void> started(SessionState state) async {
-      await jam().start();
-      api.pushState(state);
-      await Future<void>.delayed(Duration.zero);
-    }
-
-    test('a seek moves the place on this phone before the hub has answered',
-        () async {
-      open();
-      await started(playing());
-      api.commandGate = Completer<void>();
-      api.commandAnswer =
-          Result.ok(playing(rev: 4, anchor: Anchor(localNow, 90000)));
-
-      final done = jam().send(const Seek(90000));
-      await Future<void>.delayed(Duration.zero);
-
-      expect(jam().positionNowMs(), inInclusiveRange(90000, 90100),
-          reason: 'the person dragged the bar: it is there at once');
-      expect(api.commands.last.$2, isA<Seek>(), reason: 'and the hub was told');
-
-      api.commandGate!.complete();
-      expect(await done, isTrue);
-      expect(session().state!.rev, 4,
-          reason: 'then the answer of the hub is the truth');
-    });
-
-    test('pause shows as paused at once', () async {
-      open();
-      await started(playing());
-      api.commandGate = Completer<void>();
-      api.commandAnswer = Result.ok(playing(rev: 4));
-
-      final done = jam().send(const Pause());
-      await Future<void>.delayed(Duration.zero);
-
-      expect(session().state!.playing, isFalse);
-      api.commandGate!.complete();
-      await done;
-    });
-
-    test('what the hub says wins when it differs from the guess', () async {
-      open();
-      await started(playing());
-      api.commandAnswer =
-          Result.ok(playing(rev: 4, anchor: const Anchor(5, 777)));
-
-      await jam().send(const Seek(90000));
-
-      expect(session().state!.anchor, const Anchor(5, 777));
-    });
-
-    test('when the hub refuses, the earlier state comes back and says why',
-        () async {
-      open();
-      final before = playing();
-      await started(before);
-      api.commandAnswer =
-          const Result.err(ServerFailure('Cannot reach the Jam'));
-
-      final accepted = await jam().send(const Pause());
-
-      expect(accepted, isFalse);
-      expect(session().state!.playing, isTrue,
-          reason: 'it was not paused after all');
-      expect(session().message, 'Cannot reach the Jam');
-    });
-
-    test('a command the rules refuse is not guessed at all', () async {
-      open();
-      await started(playing());
-      api.commandAnswer =
-          const Result.err(ServerFailure('only the host can do that'));
-
-      await jam().send(const Kick('owner'));
-
-      expect(session().state!.members, hasLength(2));
-    });
-
-    test('a newer state from the hub is not undone by an older answer',
-        () async {
-      open();
-      await started(playing(rev: 3));
-      api.commandGate = Completer<void>();
-      api.commandAnswer = Result.ok(playing(rev: 4));
-
-      final done = jam().send(const Pause());
-      await Future<void>.delayed(Duration.zero);
-      api.pushState(playing(rev: 6, anchor: const Anchor(1, 5000)));
-      await Future<void>.delayed(Duration.zero);
-      api.commandGate!.complete();
-      await done;
-
-      expect(session().state!.rev, 6);
-    });
+  test('starting asks the clock first, then the server, with what is playing',
+      () async {
+    fromPlayer = const JamStart(refs: ['sr_1'], posMs: 3000, playing: true);
+    server.replies
+        .add(Result.ok(answerOf(snapshot(playing: true), code: 'ABCDE-FGHJK')));
+    await controller().start();
+    expect(server.askedBeforeStart, greaterThanOrEqualTo(3),
+        reason: 'no sound before three clock samples');
+    expect(server.calls, ['start plays=true']);
+    expect(server.startedWith!.refs, ['sr_1']);
+    expect(session().inJam, isTrue);
+    expect(session().isHost, isTrue);
+    expect(session().code, 'ABCDE-FGHJK');
+    expect(controller().clockReady, isTrue);
   });
 
-  group('starting', () {
-    test('a started Jam is active, has a code to share, and I host it',
-        () async {
-      open();
-
-      await jam().start();
-
-      expect(session().phase, JamPhase.active);
-      expect(session().code, 'AB23CD');
-      expect(session().isHost, isTrue);
-      expect(api.listenedTo, ['AB23CD'], reason: 'listening began at once');
-    });
-
-    test('a Jam begun while a song plays starts with that song, still playing',
-        () async {
-      open();
-      engine.emit(samplePlaying());
-
-      await jam().start();
-
-      final add = api.commands.single.$2 as Add;
-      expect((add.title, add.artist, add.album),
-          ('Opening The', 'Periphery', 'The Walk'));
-      expect(add.trackId, 'al3-t1');
-      expect(add.durationSec, 200);
-      expect(add.at, AddAt.now, reason: 'the music was on: the Jam is on');
-    });
-
-    test('a song that was paused goes in paused', () async {
-      open();
-      engine.emit(samplePlaying(isPlaying: false));
-
-      await jam().start();
-
-      expect((api.commands.single.$2 as Add).at, AddAt.end);
-    });
-
-    test('with nothing playing the Jam begins empty', () async {
-      open();
-
-      await jam().start();
-
-      expect(api.commands, isEmpty);
-    });
-
-    test('joining another Jam does not add what this phone was playing',
-        () async {
-      open();
-      engine.emit(samplePlaying());
-
-      await jam().join('ab23cd');
-
-      expect(api.commands, isEmpty);
-    });
-
-    test('a server without Jam says so, instead of doing nothing', () async {
-      open(hubThere: false);
-
-      await jam().start();
-
-      expect(session().phase, JamPhase.none);
-      expect(session().message, contains('no Jam'));
-    });
-
-    test('a hub that refuses says why, in its own words', () async {
-      open();
-      api.createAnswer = const Result.err(
-          ServerFailure('The hub is full. Try again later.', statusCode: 503));
-
-      await jam().start();
-
-      expect(session().phase, JamPhase.none);
-      expect(session().message, 'The hub is full. Try again later.');
-    });
-
-    test('pressing start twice does not start two', () async {
-      open();
-
-      await Future.wait([jam().start(), jam().start()]);
-
-      expect(api.createCalls, 1);
-    });
+  test(
+      'when the channel comes up, a server that could not be asked is asked again',
+      () async {
+    var asked = 0;
+    final late_ = ProviderContainer(overrides: [
+      jamServerProvider
+          .overrideWith((ref) async => ++asked == 1 ? null : server),
+      jamChannelProvider.overrideWithValue(channel),
+      jamDeviceIdProvider.overrideWithValue(() => 'dv_me'),
+    ]);
+    addTearDown(late_.dispose);
+    late_.listen(jamControllerProvider, (_, __) {});
+    late_.listen(jamServerProvider, (_, __) {});
+    await settle();
+    channel.up.add(true);
+    await settle();
+    expect(asked, 2);
+    expect(server.calls, contains('current'));
   });
 
-  group('joining', () {
-    test('a friend joins with the code as typed and is a member', () async {
-      open(with_: FakeJamApi(me: 'mia'));
-
-      await jam().join(' ab23cd ');
-
-      expect(session().phase, JamPhase.active);
-      expect(session().code, 'AB23CD');
-      expect(session().isHost, isFalse);
-      expect(session().state!.members.map((m) => m.id), ['owner', 'mia']);
-    });
-
-    test(
-        'a code that is not there leaves them where they were, with the reason',
-        () async {
-      open();
-      api.joinAnswer = const Result.err(
-          NotFoundFailure('there is no session with that code'));
-
-      await jam().join('ZZZZZZ');
-
-      expect(session().phase, JamPhase.none);
-      expect(session().message, 'there is no session with that code');
-    });
-
-    test('an empty code is not sent at all', () async {
-      open();
-
-      await jam().join('   ');
-
-      expect(api.joinedWith, isEmpty);
-      expect(session().message, contains('code'));
-    });
+  test(
+      'a clock that never answers does not put the song at its start: the phone\'s own clock says roughly where it is',
+      () async {
+    channel.silent = true;
+    server.replies.add(Result.ok(answerOf(snapshot(
+        playing: true,
+        anchorMs: DateTime.now().millisecondsSinceEpoch - 5000))));
+    await controller().join('ABCDE-FGHJK');
+    expect(controller().clockReady, isFalse);
+    expect(controller().positionNowMs(), inInclusiveRange(5000, 60000));
   });
 
-  group('hearing the Jam', () {
-    test('every state from the hub replaces the last, in order', () async {
-      open();
-      await jam().start();
-      final base = session().state!;
+  test('joining shows the code as typed; a wrong code says why', () async {
+    await join();
+    expect(server.calls, ['join abcde-fghjk plays=true']);
+    expect(session().code, 'ABCDE-FGHJK');
 
-      api.pushState(base.copyWith(rev: 2, queue: const [
-        QueueEntry(uid: 1, trackId: 'a', addedBy: 'owner', title: 'One'),
-      ]));
-      await pumpEventQueue();
-      expect(session().state!.queue.single.title, 'One');
-
-      api.pushState(base.copyWith(rev: 3, playing: true));
-      await pumpEventQueue();
-      expect(session().state!.rev, 3);
-      expect(session().state!.playing, isTrue);
-    });
-
-    test('an older or repeated state never undoes a newer one', () async {
-      open();
-      await jam().start();
-      final base = session().state!;
-      api.pushState(base.copyWith(rev: 5, playing: true));
-      await pumpEventQueue();
-
-      api.pushState(base.copyWith(rev: 4, playing: false));
-      api.pushState(base.copyWith(rev: 5, playing: false));
-      await pumpEventQueue();
-
-      expect(session().state!.playing, isTrue);
-      expect(session().state!.rev, 5);
-    });
-
-    test('when the host ends it, everybody is told it is over', () async {
-      open(with_: FakeJamApi(me: 'mia'));
-      await jam().join('AB23CD');
-
-      api.pushState(session().state!.copyWith(rev: 9, ended: true));
-      await pumpEventQueue();
-
-      expect(session().phase, JamPhase.ended);
-      expect(session().message, 'The Jam is over.');
-    });
-
-    test('being sent away says so and does not reconnect', () async {
-      open(with_: FakeJamApi(me: 'mia'));
-      await jam().join('AB23CD');
-
-      api.push(const JamKickedEvent());
-      await api.stream.close();
-      await pumpEventQueue();
-
-      expect(session().phase, JamPhase.ended);
-      expect(session().message, 'You were removed from the Jam.');
-      expect(api.streams, hasLength(1), reason: 'no new connection');
-    });
+    await controller().leave();
+    server.replies.add(const Result.err(NotFoundFailure(
+        'That code does not open a Jam. Ask for the current one.')));
+    await controller().join('AAAAA-AAAAA');
+    expect(session().phase, JamPhase.none);
+    expect(session().message, contains('does not open a Jam'));
   });
 
-  group('a network that blinks', () {
-    test(
-        'a dropped connection is picked up again, and the state is whole again',
-        () async {
-      open();
-      await jam().start();
-
-      await api.drop();
-      await pumpEventQueue();
-      expect(session().reconnecting, isTrue, reason: 'the screen can say so');
-      await Future<void>.delayed(
-          const Duration(milliseconds: 30)); // the backoff
-      await pumpEventQueue();
-      expect(api.streams, hasLength(2), reason: 'it listens again by itself');
-      expect(session().phase, JamPhase.active);
-
-      // The hub tells a returning phone the whole state at once.
-      api.pushState(session().state!.copyWith(rev: 7, playing: true));
-      await pumpEventQueue();
-      expect(session().state!.rev, 7);
-      expect(session().reconnecting, isFalse);
-    });
-
-    test('it says it is reconnecting while it waits', () async {
-      open();
-      await jam().start();
-
-      unawaited(api.drop());
-      await Future<void>.delayed(Duration.zero);
-
-      // Between the drop and the new connection the screen can say so.
-      await pumpEventQueue();
-      expect(session().phase, JamPhase.active);
-    });
-
-    test('a refusal ends it with the reason and does not hammer the hub',
-        () async {
-      open();
-      await jam().start();
-
-      api.push(const JamClosedEvent(reason: 'you are not in this session'));
-      await api.stream.close();
-      await pumpEventQueue();
-
-      expect(session().phase, JamPhase.ended);
-      expect(session().message, 'you are not in this session');
-      expect(api.streams, hasLength(1));
-    });
+  test('newer states are shown; older ones and other Jams are not', () async {
+    await join(rev: 3);
+    await push('jam.state', frameOf(rev: 4));
+    expect((session().jam!.rev, session().jam!.playing), (4, true));
+    await push('jam.state', frameOf(rev: 3, playing: false));
+    await push('jam.state', frameOf(rev: 9, id: 'jm_other', playing: false));
+    expect((session().jam!.id, session().jam!.rev), ('jm_1', 4));
   });
 
-  group('doing things', () {
-    test('a command that is accepted shows its new state at once', () async {
-      open();
-      await jam().start();
-      final after = session().state!.copyWith(rev: 2, playing: true);
-      api.commandAnswer = Result.ok(after);
-
-      final done = await jam().send(const Play());
-
-      expect(done, isTrue);
-      expect(session().state!.playing, isTrue);
-      expect(api.commands.single.$2, isA<Play>());
-      expect(api.commands.single.$1, 'AB23CD');
-    });
-
-    test('a refusal is shown as the rule\'s own sentence and changes nothing',
-        () async {
-      open(with_: FakeJamApi(me: 'mia'));
-      await jam().join('AB23CD');
-      api.commandAnswer =
-          const Result.err(ServerFailure('only the host can do that'));
-      final before = session().state;
-
-      final done = await jam().send(const Kick('owner'));
-
-      expect(done, isFalse);
-      expect(session().message, 'only the host can do that');
-      expect(session().state, same(before));
-    });
-
-    test('nothing is sent when there is no Jam', () async {
-      open();
-
-      final done = await jam().send(const Play());
-
-      expect(done, isFalse);
-      expect(api.commands, isEmpty);
-    });
-
-    test('leaving tells the hub, stops listening, and forgets the Jam',
-        () async {
-      open();
-      await jam().start();
-
-      await jam().leave();
-
-      expect(api.left, ['AB23CD']);
-      expect(session().phase, JamPhase.none);
-      expect(session().code, isNull);
-      expect(session().state, isNull);
-    });
-
-    test('starting a new Jam after one ended works', () async {
-      open();
-      await jam().start();
-      api.pushState(session().state!.copyWith(rev: 9, ended: true));
-      await pumpEventQueue();
-      expect(session().phase, JamPhase.ended);
-
-      await jam().start();
-
-      expect(session().phase, JamPhase.active);
-      expect(api.createCalls, 2);
-    });
+  test('being removed is said, and the Jam is kept for the last page',
+      () async {
+    await join();
+    await push('jam.ended', {'id': 'jm_other', 'why': 'removed'});
+    expect(session().inJam, isTrue);
+    await push('jam.ended', {'id': 'jm_1', 'why': 'removed'});
+    expect(session().phase, JamPhase.ended);
+    expect(session().message, 'You were removed from the Jam.');
+    expect(session().jam, isNotNull);
+    controller().close();
+    expect(session().phase, JamPhase.none);
   });
 
-  test('the speaker\'s phone can tell the person something, once', () async {
-    open();
-    await jam().start();
-
-    jam().say('Could not play "Sommaire" on this phone. Skipping it.');
-    expect(session().message, contains('Sommaire'));
-
-    jam().dismissMessage();
-    expect(session().message, isNull);
+  test('after a drop it says so, asks again, and learns that it is over',
+      () async {
+    await join();
+    channel.up.add(false);
+    await settle();
+    expect(session().reconnecting, isTrue);
+    channel.up.add(true);
+    await settle();
+    expect(server.calls.last, 'current');
+    expect(session().phase, JamPhase.ended);
   });
 
-  group('the hub\'s clock', () {
-    test('a phone knows what time it is at the hub from a few round trips',
-        () async {
-      open();
-      api.clockAnswers = [
-        // sent, received, what the hub said: the hub is 5000 ms ahead
-        const Result.ok(
-            ClockSample(sentMs: 10000, receivedMs: 10040, hubMs: 15020)),
-        const Result.ok(
-            ClockSample(sentMs: 10100, receivedMs: 10130, hubMs: 15115)),
-        const Result.ok(
-            ClockSample(sentMs: 10200, receivedMs: 10240, hubMs: 15220)),
-      ];
-      await jam().start();
-      await jam().sampleClock();
-      await jam().sampleClock();
+  test(
+      'a Jam on the person\'s other device is shown, and this phone can join it as a remote',
+      () async {
+    final elsewhere = snapshot(devices: [device('pn_me', 'dv_other')], rev: 5);
+    server.now = answerOf(elsewhere);
+    await push('device.takeover', {'by': 'dv_other'});
+    expect(session().elsewhere, isTrue);
+    expect(session().me!.devices.single.name, 'Phone dv_other');
+    server.replies.add(Result.ok(answerOf(snapshot(rev: 6, devices: [
+      device('pn_me', 'dv_other'),
+      device('pn_me', 'dv_me', plays: false)
+    ]))));
+    await controller().attachHere();
+    expect(server.calls.last, 'attach jm_1 plays=false');
+    expect(session().inJam, isTrue);
+    expect(session().iSound, isFalse);
+  });
 
-      localNow = 20000;
-      expect(jam().hubNowMs(), closeTo(25000, 20));
-    });
+  test(
+      'a press names the revision on screen; a lost one is sent again with the same id',
+      () async {
+    await join(rev: 7);
+    server.replies.addAll([
+      const Result.err(NetworkFailure('Cannot reach the server')),
+      Result.ok(answerOf(snapshot(rev: 8, playing: true))),
+    ]);
+    expect(await controller().send(JamCommand.play()), isTrue);
+    expect(server.sent.map((p) => (p.operationId, p.baseRev)),
+        [('op-test-1', 7), ('op-test-1', 7)]);
+    expect(session().jam!.rev, 8);
 
-    test('the position of the song now is read from the hub\'s clock',
-        () async {
-      open();
-      api.clockAnswers = [
-        const Result.ok(ClockSample(sentMs: 0, receivedMs: 0, hubMs: 5000)),
-      ];
-      await jam().start();
-      await jam().sampleClock();
-      await jam().sampleClock();
-      await jam().sampleClock();
-      api.pushState(session().state!.copyWith(
-            rev: 2,
-            playing: true,
-            queue: const [QueueEntry(uid: 1, trackId: 'a', addedBy: 'owner')],
-            anchor: const Anchor(
-                5000, 1000), // at hub time 5000 the song was at 1 s
-          ));
-      await pumpEventQueue();
+    server.replies.add(const Result.err(
+        ServerFailure('Only the person who started the Jam can do that.')));
+    expect(await controller().send(JamCommand.newCode()), isFalse);
+    expect(session().message, contains('Only the person'));
+  });
 
-      localNow = 3000; // hub time 8000: three seconds later
-      expect(jam().positionNowMs(), 4000);
-    });
+  test('leaving is leaving, not an end; the host ending it shows the end',
+      () async {
+    await join();
+    await controller().leave();
+    expect(server.calls.last, 'leave jm_1');
+    expect(session().phase, JamPhase.none);
+
+    await join();
+    server.replies.add(Result.ok(answerOf(snapshot(rev: 2, ended: true))));
+    await controller().end();
+    expect(server.sent.last.command.op, 'end');
+    expect(session().phase, JamPhase.ended);
   });
 }

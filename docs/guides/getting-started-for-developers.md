@@ -25,7 +25,6 @@ rules: the rules are in `AGENTS.md` and `docs/30-engineering-guide.md`, and this
 | Path | What |
 |------|------|
 | `app/` | The Flutter project root: run every `flutter` / `dart` command here |
-| `packages/encore_session` | Shared Dart package (sign-in session) |
 | `server/encore_server/` | The one server (`encore_server/` code, `tests/`, `deploy/` = installer and the `encore` command, `pyproject.toml`) |
 | `server/legacy/*` | Older services, tested only when their own folder changes (D-44); do not build on them |
 | `tools/` | `check.ps1` (the one command that proves a change), `env.ps1` (toolchain paths), `check_rows.py` (the state-table ratchet), `journeys/` (drive an emulator), `hooks/` (the pre-commit hook) |

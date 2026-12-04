@@ -347,10 +347,17 @@ class JamSnapshot {
 @immutable
 class JamAnswer {
   const JamAnswer(
-      {required this.jam, required this.attached, this.code, this.serverTime});
+      {required this.jam,
+      required this.attached,
+      this.you,
+      this.code,
+      this.serverTime});
 
   final JamSnapshot? jam;
   final bool attached;
+
+  /// The person who asked.
+  final JamIdent? you;
   final String? code;
   final int? serverTime;
 
@@ -362,6 +369,7 @@ class JamAnswer {
     return JamAnswer(
       jam: jam,
       attached: readBool(map['attached']),
+      you: JamIdent.fromJson(map['you']),
       code: readString(map['code']),
       serverTime: readInt(map['serverTime']),
     );

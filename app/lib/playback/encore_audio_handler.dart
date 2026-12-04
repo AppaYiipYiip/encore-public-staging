@@ -93,6 +93,23 @@ class EncoreAudioHandler extends BaseAudioHandler with SeekHandler {
     _publishQueue(facade.queue);
   }
 
+  /// From now on the media session mirrors and drives [front] (the Jam-aware player), not the engine under it: a press on the lock screen
+  /// or a headset in a Jam is then a press in the Jam. Outside a Jam [front] is the engine unchanged.
+  void driveThrough(PlaybackFacade front) {
+    if (_facade == null || identical(_facade, front)) return;
+    for (final s in _subs) {
+      unawaited(s.cancel());
+    }
+    _subs.clear();
+    _facade = front;
+    _subs
+      ..add(front.snapshots.listen(_publish))
+      ..add(front.queueStream.listen(_publishQueue))
+      ..add(front.positionStream.listen(_maybeResync));
+    _publish(front.snapshot);
+    _publishQueue(front.queue);
+  }
+
   void detach() {
     for (final s in _subs) {
       unawaited(s.cancel());

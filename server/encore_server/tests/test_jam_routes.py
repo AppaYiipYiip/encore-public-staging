@@ -97,6 +97,22 @@ def test_a_friend_joins_with_the_code_however_it_is_typed(client: TestClient) ->
     assert current(client, hers)["jam"]["id"] == made["jam"]["id"]
 
 
+def test_every_answer_says_who_is_asking(client: TestClient) -> None:
+    """A person's device that is not attached must find its person in the Jam, to say where it is ("Your Jam is on <device>")."""
+    phone, hers, spare = (
+        sign_in(client, device="Phone"),
+        sign_in(client, "nina", "Her phone"),
+        sign_in(client, "nina", "Her tablet"),
+    )
+    made = start(client, phone)
+    join(client, hers, made["code"])
+    elsewhere = current(client, spare)
+    nina = client.get(f"{V1}/me", headers=spare).json()["id"]
+    assert elsewhere["attached"] is False and elsewhere["you"]["id"] == nina
+    assert [m["name"] for m in elsewhere["jam"]["members"] if m["person"] == elsewhere["you"]] == ["nina"]
+    assert made["you"] == made["jam"]["members"][0]["person"]
+
+
 def test_every_code_that_lets_nobody_in_answers_the_same(client: TestClient) -> None:
     phone, hers = sign_in(client, device="Phone"), sign_in(client, "nina", "Her phone")
     made = start(client, phone)

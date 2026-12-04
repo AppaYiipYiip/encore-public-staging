@@ -34,10 +34,6 @@ dependencies:
   flutter_secure_storage: ^10.3.1
   connectivity_plus: ^7.0.0
 
-  # --- Devices and Sessions: the rules and state, pure Dart, shared with the server hub ---
-  encore_session:
-    path: ../packages/encore_session
-
   # --- playback and downloads ------------------------------------------------
   just_audio: ^0.9.46
   audio_session: ^0.1.25

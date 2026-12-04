@@ -1,41 +1,41 @@
 import 'dart:async';
 
-import 'package:encore_session/encore_session.dart';
-
 import '../../data/db/app_database.dart';
-import '../../domain/album_names.dart';
+import '../../data/jam/jam_models.dart';
+import '../../data/jam/jam_server.dart';
 import '../../playback/queue_model.dart';
 import '../player/playback_facade.dart';
+import 'jam_songs.dart';
 
-/// The id a Jam's song has on a phone that has no row of it: named by the song,
-/// not by its place in the queue (every Jam counts from 1, so a place names a
-/// different song in the next Jam, and what is kept under the name, such as the
-/// lyrics, belonged to another song). The prefix keeps it from being taken for
-/// a row of this person's library.
-String jamTrackId(QueueEntry entry) => 'jam:${entry.trackId}';
-
-/// What the Jam-aware player needs of the Jam (the app's controller provides
-/// it; tests use a fake).
+/// What the Jam-aware player needs of the Jam (the app's controller provides it; tests use a fake).
 abstract interface class JamLink {
-  /// The person is in a Jam and its state is known.
+  /// THIS device is in a Jam.
   bool get inJam;
 
-  /// This phone is the one that makes the sound.
-  bool get iPlay;
+  /// This phone is one of the ones that make the sound.
+  bool get iSound;
 
-  /// This phone is still getting the song the Jam is on (a song it does not
-  /// have is fetched first); the player shows loading, not the old song.
+  /// This phone is still getting the song the Jam is on; the player shows loading, not the old song.
   bool get loading;
-  SessionState? get state;
+  JamSnapshot? get jam;
 
-  /// Fires whenever the Jam's state, or whether there is one, changes.
+  /// Fires whenever the Jam, or whether there is one, changes.
   Stream<void> get changes;
 
-  /// Where the current song is right now, by the Jam's clock.
+  /// Where the current song is right now, by the server's clock.
   int positionNowMs();
 
-  /// Sends a command; `true` when the Jam accepted it.
-  Future<bool> send(Command command);
+  /// This phone stays silent although the Jam plays (headphones were unplugged, a sleep timer fired).
+  bool get pausedHere;
+
+  /// This phone plays the Jam again.
+  Future<void> resumeHere();
+
+  /// Sends a press; `true` when the server took it.
+  Future<bool> send(JamCommand command);
+
+  /// The server's ids of songs to add; `null` when it cannot be asked.
+  Future<List<String>?> refsFor(List<JamWanted> wanted);
 
   /// Tells the person something (a snackbar).
   void say(String message);
@@ -79,7 +79,7 @@ class JamPlaybackFacade implements PlaybackFacade {
   final _positions = StreamController<Duration>.broadcast();
   Timer? _clock;
 
-  bool get _jam => _link.inJam && _link.state != null;
+  bool get _jam => _link.inJam && _link.jam != null;
 
   Future<void> dispose() async {
     _clock?.cancel();
@@ -106,7 +106,7 @@ class JamPlaybackFacade implements PlaybackFacade {
   /// While a Jam plays, the position comes from the Jam's clock (every phone
   /// shows the same); the rest of the time from the real player.
   void _syncClock() {
-    final running = _jam && (_link.state?.playing ?? false);
+    final running = _jam && (_link.jam?.playing ?? false);
     if (running && _clock == null) {
       _clock = Timer.periodic(const Duration(milliseconds: 250), (_) {
         if (_jam) {
@@ -129,89 +129,98 @@ class JamPlaybackFacade implements PlaybackFacade {
   Stream<PlaybackStateChange> get stateChanges => _engine.stateChanges;
 
   PlaybackSnapshot _jamSnapshot() {
-    final s = _link.state!;
-    final entry = s.current;
+    final jam = _link.jam!;
+    final entry = jam.current;
     const label = 'Jam';
     if (entry == null) {
       return const PlaybackSnapshot(sourceName: label, sourceId: 'jam');
     }
-    // The phone that plays knows the real song (its own library id, its own
-    // cover); everybody else shows what the entry says.
-    final mine = _link.iPlay ? _engineTrackFor(entry) : null;
+    // A phone that sounds knows the real song (its own row, its cover); the others show what the Jam says.
     final engine = _engine.snapshot;
-    final duration = Duration(seconds: entry.durationSec ?? 0);
+    final mine =
+        _link.iSound && engine.track?.id == entry.ref ? engine.track : null;
+    final length = entry.song.durationMs == null
+        ? null
+        : Duration(milliseconds: entry.song.durationMs!);
     return PlaybackSnapshot(
       track: mine ??
           NowPlayingTrack(
-            id: jamTrackId(entry),
-            title: entry.title ?? 'A song',
-            artist: entry.artist,
-            album: entry.album,
-            catalogueArtistId: entry.artistRef,
-            imageUrl: entry.imageUrl,
-            duration: entry.durationSec == null ? null : duration,
+            id: entry.ref,
+            title: entry.song.title,
+            artist: entry.song.artist,
+            album: entry.song.album,
+            duration: length,
           ),
-      isPlaying: s.playing,
-      isLoading: _link.iPlay && (engine.isLoading || _link.loading),
+      isPlaying: jam.playing && !(_link.iSound && _link.pausedHere),
+      isLoading: _link.iSound && (engine.isLoading || _link.loading),
       position: Duration(milliseconds: _link.positionNowMs()),
-      // The real length only when the real player has THIS song: while the
-      // phone is still getting it, the player's length is the old song's.
+      // The real length only when the real player has THIS song.
       duration: mine != null && engine.duration > Duration.zero
           ? engine.duration
-          : duration,
-      queueIndex: s.index,
-      queueLength: s.queue.length,
-      repeat: switch (s.repeat) {
-        Repeat.off => RepeatKind.off,
-        Repeat.all => RepeatKind.all,
-        Repeat.one => RepeatKind.one,
+          : length ?? Duration.zero,
+      queueIndex: jam.index,
+      queueLength: jam.queue.length,
+      repeat: switch (jam.repeat) {
+        JamRepeat.off => RepeatKind.off,
+        JamRepeat.all => RepeatKind.all,
+        JamRepeat.one => RepeatKind.one,
       },
-      hasNext: s.index + 1 < s.queue.length || s.repeat == Repeat.all,
-      hasPrevious: s.index > 0,
+      hasNext: jam.index + 1 < jam.queue.length || jam.repeat == JamRepeat.all,
+      hasPrevious: jam.index > 0,
       sourceName: label,
       sourceId: 'jam',
     );
   }
 
-  NowPlayingTrack? _engineTrackFor(QueueEntry entry) {
-    final track = _engine.snapshot.track;
-    if (track == null) return null;
-    bool same(String? a, String? b) =>
-        (a ?? '').trim().toLowerCase() == (b ?? '').trim().toLowerCase();
-    return same(track.title, entry.title) && same(track.artist, entry.artist)
-        ? track
-        : null;
-  }
-
   // ------------------------------------------------------------- transport
 
-  Future<void> _send(Command command) async {
+  Future<void> _send(JamCommand command) async {
     await _link.send(command);
   }
 
-  @override
-  Future<void> play() => _jam ? _send(const Play()) : _engine.play();
+  /// A command about the song that is on (the server ignores one about a song that is not on any more).
+  Future<void> _onCurrent(JamCommand Function(int entry) command) {
+    final entry = _link.jam?.current?.entry;
+    return entry == null ? Future<void>.value() : _send(command(entry));
+  }
+
+  bool get _silentHere => _link.iSound && _link.pausedHere;
+
+  /// Play on a phone that stayed silent brings this phone back (from the lock screen too); the Jam is only told when it is paused.
+  Future<void> _playHereAgain() async {
+    await _link.resumeHere();
+    if (!(_link.jam?.playing ?? true)) await _send(JamCommand.play());
+  }
 
   @override
-  Future<void> pause() => _jam ? _send(const Pause()) : _engine.pause();
+  Future<void> play() {
+    if (!_jam) return _engine.play();
+    return _silentHere ? _playHereAgain() : _send(JamCommand.play());
+  }
+
+  @override
+  Future<void> pause() => _jam ? _send(JamCommand.pause()) : _engine.pause();
 
   @override
   Future<void> togglePlayPause() {
     if (!_jam) return _engine.togglePlayPause();
-    return _send(_link.state!.playing ? const Pause() : const Play());
+    if (_silentHere) return _playHereAgain();
+    return _send(_link.jam!.playing ? JamCommand.pause() : JamCommand.play());
   }
 
   @override
   Future<void> seek(Duration position) => _jam
-      ? _send(Seek(position.inMilliseconds.clamp(0, 86400000)))
+      ? _onCurrent((entry) =>
+          JamCommand.seek(entry, position.inMilliseconds.clamp(0, 86400000)))
       : _engine.seek(position);
 
   @override
-  Future<void> skipNext() => _jam ? _send(const Next()) : _engine.skipNext();
+  Future<void> skipNext() =>
+      _jam ? _onCurrent(JamCommand.next) : _engine.skipNext();
 
   @override
   Future<void> skipPrevious() =>
-      _jam ? _send(const Previous()) : _engine.skipPrevious();
+      _jam ? _onCurrent(JamCommand.previous) : _engine.skipPrevious();
 
   @override
   void toggleShuffle() {
@@ -222,45 +231,34 @@ class JamPlaybackFacade implements PlaybackFacade {
   @override
   void cycleRepeat() {
     if (!_jam) return _engine.cycleRepeat();
-    final next = switch (_link.state!.repeat) {
-      Repeat.off => Repeat.all,
-      Repeat.all => Repeat.one,
-      Repeat.one => Repeat.off,
+    final next = switch (_link.jam!.repeat) {
+      JamRepeat.off => JamRepeat.all,
+      JamRepeat.all => JamRepeat.one,
+      JamRepeat.one => JamRepeat.off,
     };
-    unawaited(_send(SetRepeat(next)));
+    unawaited(_send(JamCommand.repeat(next)));
   }
 
   @override
   void setRepeat(RepeatKind kind) {
     if (!_jam) return _engine.setRepeat(kind);
-    unawaited(_send(SetRepeat(switch (kind) {
-      RepeatKind.off => Repeat.off,
-      RepeatKind.all => Repeat.all,
-      RepeatKind.one => Repeat.one,
+    unawaited(_send(JamCommand.repeat(switch (kind) {
+      RepeatKind.off => JamRepeat.off,
+      RepeatKind.all => JamRepeat.all,
+      RepeatKind.one => JamRepeat.one,
     })));
   }
 
   // -------------------------------------------------- songs played from anywhere
 
-  Add _addTrack(TrackRow t, AddAt at) => Add(
-        t.id,
-        at: at,
-        title: t.title,
-        artist: t.artist,
-        album: realAlbumName(t.album),
-        durationSec: t.durationSec,
-      );
-
-  Add _addStreamed(StreamedTrack t, AddAt at) => Add(
-        'cat:${t.id}',
-        at: at,
-        title: t.title,
-        artist: t.artist,
-        album: t.album,
-        durationSec: t.duration?.inSeconds,
-        imageUrl: t.imageUrl,
-        artistRef: t.catalogueArtistId,
-      );
+  Future<void> _add(JamWanted wanted, String at) async {
+    final refs = await _link.refsFor([wanted]);
+    if (refs == null || refs.isEmpty) {
+      _link.say('Could not add that song just now. Try again.');
+      return;
+    }
+    await _send(JamCommand.add(refs.first, at));
+  }
 
   @override
   Future<void> playTracks(
@@ -280,10 +278,10 @@ class JamPlaybackFacade implements PlaybackFacade {
           skipUnavailable: skipUnavailable);
     }
     if (tracks.isEmpty) return Future<void>.value();
-    // The song that was tapped plays now, in the Jam. The rest of the album is
-    // not queued for everybody: that is a decision for whoever adds songs.
-    return _send(
-        _addTrack(tracks[startIndex.clamp(0, tracks.length - 1)], AddAt.now));
+    // The song that was tapped plays now, in the Jam. The rest of the album is not queued for everybody: that is a decision for whoever
+    // adds songs.
+    return _add(
+        wantedRow(tracks[startIndex.clamp(0, tracks.length - 1)]), 'now');
   }
 
   @override
@@ -318,21 +316,21 @@ class JamPlaybackFacade implements PlaybackFacade {
           startIndex: startIndex, sourceName: sourceName, sourceId: sourceId);
     }
     if (tracks.isEmpty) return Future<void>.value();
-    return _send(_addStreamed(
-        tracks[startIndex.clamp(0, tracks.length - 1)], AddAt.now));
+    return _add(
+        wantedStreamed(tracks[startIndex.clamp(0, tracks.length - 1)]), 'now');
   }
 
   @override
   Future<void> addToQueue(TrackRow track) =>
-      _jam ? _send(_addTrack(track, AddAt.end)) : _engine.addToQueue(track);
+      _jam ? _add(wantedRow(track), 'end') : _engine.addToQueue(track);
 
   @override
   Future<void> playNext(TrackRow track) =>
-      _jam ? _send(_addTrack(track, AddAt.next)) : _engine.playNext(track);
+      _jam ? _add(wantedRow(track), 'next') : _engine.playNext(track);
 
   @override
   Future<void> addStreamToQueue(StreamedTrack track) => _jam
-      ? _send(_addStreamed(track, AddAt.end))
+      ? _add(wantedStreamed(track), 'end')
       : _engine.addStreamToQueue(track);
 
   // ---------------------------------------------------------------- queue
@@ -340,64 +338,68 @@ class JamPlaybackFacade implements PlaybackFacade {
   @override
   QueueSnapshot get queue {
     if (!_jam) return _engine.queue;
-    final s = _link.state!;
+    final jam = _link.jam!;
     return QueueSnapshot(
       items: [
-        for (final e in s.queue)
+        for (final e in jam.queue)
           QueueItem.streamed(
-            uid: e.uid,
-            id: e.trackId,
-            title: e.title ?? 'A song',
-            // These are the Jam's songs, not rows of this phone's library.
-            uri: Uri.parse('jam:${e.uid}'),
-            artist: e.artist,
-            catalogueArtistId: e.artistRef,
-            album: e.album,
-            imageUrl: e.imageUrl,
-            durationSec: e.durationSec,
+            uid: e.entry,
+            id: e.ref,
+            title: e.song.title,
+            // These are the Jam's places, not the player's own list.
+            uri: Uri.parse('jam:${e.entry}'),
+            artist: e.song.artist,
+            album: e.song.album,
+            durationSec:
+                e.song.durationMs == null ? null : e.song.durationMs! ~/ 1000,
           ),
       ],
-      currentIndex: s.queue.isEmpty ? -1 : s.index,
+      currentIndex: jam.queue.isEmpty ? -1 : jam.index,
     );
   }
 
   @override
   Stream<QueueSnapshot> get queueStream => _queues.stream;
 
-  int? _uidAt(int index) {
-    final q = _link.state?.queue;
-    if (q == null || index < 0 || index >= q.length) return null;
-    return q[index].uid;
+  int? _entryAt(int index) {
+    final queue = _link.jam?.queue;
+    if (queue == null || index < 0 || index >= queue.length) return null;
+    return queue[index].entry;
   }
 
   @override
   Future<void> jumpToQueueIndex(int index) {
     if (!_jam) return _engine.jumpToQueueIndex(index);
-    final uid = _uidAt(index);
-    return uid == null ? Future<void>.value() : _send(Jump(uid));
+    final entry = _entryAt(index);
+    return entry == null ? Future<void>.value() : _send(JamCommand.jump(entry));
   }
 
   @override
   Future<void> removeFromQueue(int index) {
     if (!_jam) return _engine.removeFromQueue(index);
-    final uid = _uidAt(index);
-    return uid == null ? Future<void>.value() : _send(Remove(uid));
+    final entry = _entryAt(index);
+    return entry == null
+        ? Future<void>.value()
+        : _send(JamCommand.remove(entry));
   }
 
   @override
   Future<void> moveInQueue(int from, int to) {
     if (!_jam) return _engine.moveInQueue(from, to);
-    final uid = _uidAt(from);
-    return uid == null ? Future<void>.value() : _send(Move(uid, to));
+    final entry = _entryAt(from);
+    if (entry == null) return Future<void>.value();
+    final others = [
+      for (final e in _link.jam!.queue)
+        if (e.entry != entry) e.entry
+    ];
+    final at = to.clamp(0, others.length);
+    return _send(JamCommand.move(entry, at == 0 ? null : others[at - 1]));
   }
 
   @override
   Future<void> clearUpNext() async {
     if (!_jam) return _engine.clearUpNext();
-    final s = _link.state!;
-    for (final e in s.queue.skip(s.index + 1).toList()) {
-      await _send(Remove(e.uid));
-    }
+    await _onCurrent(JamCommand.clearAfter);
   }
 
   // --------------------------------- the real player's own business (the speaker)
@@ -423,7 +425,11 @@ class JamPlaybackFacade implements PlaybackFacade {
   double get speed => _engine.speed;
 
   @override
-  Future<void> setSpeed(double speed) => _engine.setSpeed(speed);
+  Future<void> setSpeed(double speed) {
+    if (!_jam) return _engine.setSpeed(speed);
+    _link.say('In a Jam the speed keeps everybody in step.');
+    return Future<void>.value();
+  }
 
   @override
   Stream<PlaybackNotice> get notices => _engine.notices;

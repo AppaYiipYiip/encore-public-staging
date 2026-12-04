@@ -103,7 +103,7 @@ A browser, a television and an iPhone come later and must need nothing new from 
 |---|---|---|
 | `POST jams` `{"plays": true, "ready": true, "can": {…}, "start": {"refs": [up to 500], "index": 0, "posMs": 0, "playing": false}?}` | starts a Jam; `start` is exactly what the client says it shows (no reading of the stored playback state, so nothing races) | already in a Jam (named); more than 500 refs |
 | `POST jams/join` `{"code": "…", "plays": true, "ready": true, "can": {…}}` | joins by code | one sentence for unknown, ended, closed, full or removed; a wait after too many tries (429, `retryAfterMs`) |
-| `GET jams/current` | the Jam this **person** is in and whether this device is attached; asked after every reconnect | |
+| `GET jams/current` | the Jam this **person** is in, who is asking (`you`) and whether this device is attached; every Jam answer carries the three; asked after every reconnect | |
 | `POST jams/{jm}/me` · `PUT jams/{jm}/me` `{"plays", "ready", "can"}` · `DELETE jams/{jm}/me` | attach · change · detach this device | not a member |
 | `POST jams/{jm}/commands` `{"operationId", "baseRev", "command": {"op": …}}` | one command; answers the new snapshot | not attached; only the host; no such entry; queue full; this `operationId` was used for something else |
 
@@ -255,9 +255,19 @@ layer. **4b** (app, one step): the switch, and the old hub's parts deleted.
 * **An interruption silences this phone only**, and is read from its own signals (the audio session's interruption begin and end, and
   "becoming noisy"), never from "the engine is not playing" (loading, buffering, a song's end and the speaker's own moves look the same).
   The media session drives the Jam-aware player, not the engine: a press on the lock screen or a headset is a command to the Jam. After a call
-  the phone comes back and seeks to the anchor. After unplugged headphones it stays silent and shows "Paused on this phone" with the way back.
+  the phone comes back and seeks to the anchor. After unplugged headphones it stays silent. While silent for either reason it shows "Paused on
+  this phone" with the way back: another app that takes the sound for good never says that it ended.
   Nothing is sent for either: `ready: false` keeps its one meaning, a device that cannot start sound without a tap (sent for a one-room
   output it would pause the Jam and drop the output to everyone for good).
+* **A speaker that is silent with no signal to say why is started again**, after 3 s and then after 6, 12 and 24 s, never at the end of a
+  song. A song the player refused (no connection, no download) is not a loaded song. The engine gives its player up in the order it was
+  asked: a play asked after `yieldPlayback` is never given up with the old song.
+* **No answer is not "no".** A server that could not be asked whether it keeps Jams is asked again (after 15 s, 30 s, then every minute, and
+  when the network or the live channel changes); one that said yes is not asked again, so a change of network cannot take Jam away.
+* **While the clock samples are taken again** (a reconnect, a new channel) the last estimate tells the time, and the phone's wall clock when
+  there is none or the phone slept since; sound still waits for three samples, also after a call or "Play here again".
+* **A new live channel to the same server carries the Jam on** (a session is built again after a server update, an address edit or signing in
+  again): the phone keeps sounding, the new channel is listened to and the server asked. Another server, or signed out: the Jam is forgotten.
 * **One-device lease:** `PlaybackSync` is suspended while **this device is attached** (not merely while the person is in a Jam). A Jam speaker
   claims nothing itself; losing the lease arrives as `plays: false` in the Jam: one stop, no restart.
 * **The person's other device** is not attached and is sent nothing of the Jam. On `device.takeover` or `playback.changed` it asks
@@ -271,6 +281,8 @@ layer. **4b** (app, one step): the switch, and the old hub's parts deleted.
   playing: the queue's refs (at most 500), index, position, playing.
 * **The ended screen** is drawn from the last state the app held (the server keeps nothing). "Added by" is shown for somebody still in the
   Jam and left out for somebody who has gone.
+* **Built (4 Dec 2026), not walked.** Left out and to be added: liking a song from the ended page (`13` §5), the QR and the share link of the
+  lobby, "On another server" (P4-10). The volume of one room is not built.
 * **Gating:** `info.features` has `jam`; the hub probe is gone. The code field takes the ten characters of the setup alphabet, any case, the
   dash optional (the drawn six digits are older: the app wins, D-43; `S-50` notes updated).
 * **Deleted in the same step:** `packages/encore_session` (protocol and reducer; clock and drift moved), `server/legacy/hub` if nothing ships
@@ -281,6 +293,9 @@ layer. **4b** (app, one step): the switch, and the old hub's parts deleted.
 * **Walk (after 4b, `e`, not the owner's):** Android 16 and Android 10 emulators against a test server on `main`: create and join; a guest
   pauses, seeks, skips; leave and rejoin; remove; the host ends it; one phone's network drops; the same person plays alone on a second device;
   a catalogue song. Positions read from the media session and logs.
+* **Walk so far (4 Dec 2026, builds 167 and 168): started, not finished.** It found what the tests had not: Jam was not offered on a freshly
+  set-up phone, and the phone that started a Jam went silent and stayed silent. Both are fixed with tests that fail without the fix; the fixes
+  have not yet been seen on the emulators.
 
 ## P4-03 — Friend activity — Size M
 * **Order.** Needs: none.

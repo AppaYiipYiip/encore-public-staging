@@ -131,6 +131,43 @@ void main() {
     expect(clock.isReady, isFalse, reason: 'one answer is not three');
   });
 
+  void ready() {
+    clock.start();
+    for (var n = 0; n < 3; n++) {
+      answers(asked.last);
+      fire(clock.quickEvery);
+    }
+    expect(clock.isReady, isTrue);
+  }
+
+  test(
+      'while the samples are taken again the last good estimate tells the time; sound still waits',
+      () {
+    ready();
+    clock.start(); // a reconnect
+    passes(500);
+    expect(clock.isReady, isFalse);
+    expect(clock.serverNow(), closeTo(mono + 900000, 10));
+  });
+
+  test(
+      'a clock that knows nothing of the server, or whose phone slept since, goes by the wall clock',
+      () {
+    clock.start();
+    expect(clock.serverNow(), wall);
+    ready();
+    wall += 60000;
+    expect(clock.serverNow(), wall);
+  });
+
+  test('stopping forgets the estimate: the next Jam may be on another server',
+      () {
+    ready();
+    clock.stop();
+    clock.start();
+    expect(clock.serverNow(), wall);
+  });
+
   test('waiting ends when it is stopped, or after the time given', () async {
     clock.start();
     final stopped = clock.whenReady(const Duration(seconds: 5));

@@ -1,19 +1,19 @@
 import 'dart:async';
 
-import 'package:encore_session/encore_session.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../data/jam/jam_models.dart';
+import '../../data/jam/jam_server.dart';
 import '../../design/tokens.dart';
 import 'add_songs_sheet.dart';
 import 'jam_providers.dart';
+import 'jam_wiring.dart';
 
-/// Jam: listen together (docs/30). One phone plays, everybody in the Jam adds
-/// songs and controls it. Before a Jam it says what it is and offers to start
-/// one or join with a code; inside one it shows the code, who is in it, who
-/// plays, what is queued and by whom.
+/// Jam: listen together (P4-02, design S-50). Everybody who joins hears the same song at the same moment, adds songs and controls it. A
+/// phone can be a remote instead; the host can make one phone the only one that plays.
 class JamScreen extends ConsumerWidget {
   const JamScreen({super.key});
 
@@ -22,17 +22,25 @@ class JamScreen extends ConsumerWidget {
     final jam = ref.watch(jamControllerProvider);
     return Scaffold(
       appBar: AppBar(title: const Text('Jam')),
-      body: jam.inJam ? _InJam(jam: jam) : _Before(jam: jam),
+      body: switch (jam) {
+        _ when jam.inJam => _InJam(session: jam),
+        _ when jam.elsewhere => _Elsewhere(session: jam),
+        _ when jam.phase == JamPhase.ended => _Ended(session: jam),
+        _ => _Before(session: jam),
+      },
     );
   }
 }
 
+const _padding =
+    EdgeInsets.fromLTRB(Space.gutter, Space.sm, Space.gutter, Space.xxl);
+
 // ----------------------------------------------------------------- before
 
 class _Before extends ConsumerStatefulWidget {
-  const _Before({required this.jam});
+  const _Before({required this.session});
 
-  final JamSession jam;
+  final JamSession session;
 
   @override
   ConsumerState<_Before> createState() => _BeforeState();
@@ -47,14 +55,14 @@ class _BeforeState extends ConsumerState<_Before> {
     super.dispose();
   }
 
-  void _join() => unawaited(
-      ref.read(jamControllerProvider.notifier).join(_code.text.trim()));
+  void _join() =>
+      unawaited(ref.read(jamControllerProvider.notifier).join(_code.text));
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final hub = ref.watch(jamApiProvider);
-    final busy = widget.jam.phase == JamPhase.connecting;
+    final server = ref.watch(jamServerProvider);
+    final busy = widget.session.phase == JamPhase.connecting;
     return ListView(
       padding: const EdgeInsets.all(Space.gutter),
       children: [
@@ -64,20 +72,18 @@ class _BeforeState extends ConsumerState<_Before> {
         Text('Listen together', style: context.text.headlineSmall),
         const SizedBox(height: Space.sm),
         Text(
-          'Start a Jam and share its code. One phone plays; everybody in the '
-          'Jam adds songs and controls it.',
+          'Start a Jam and share its code. Everybody in it hears the same song, adds songs and controls the music.',
           style: context.text.bodyMedium,
         ),
-        if (widget.jam.phase == JamPhase.ended) ...[
-          const SizedBox(height: Space.lg),
-          Text('The Jam is over.',
-              style: context.text.titleMedium?.copyWith(color: c.accent)),
-        ],
         const SizedBox(height: Space.xl),
-        if (hub.isLoading)
+        if (server.isLoading)
           const Center(child: CircularProgressIndicator())
-        else if (hub.value == null)
-          _Unavailable()
+        else if (server.value == null)
+          const _Card(children: [
+            Text('Your server does not have Jam yet.'),
+            SizedBox(height: Space.sm),
+            Text('It needs an update: whoever runs it can update Encore.'),
+          ])
         else ...[
           FilledButton.icon(
             onPressed: busy
@@ -97,9 +103,10 @@ class _BeforeState extends ConsumerState<_Before> {
                   controller: _code,
                   textCapitalization: TextCapitalization.characters,
                   autocorrect: false,
-                  maxLength: 6,
+                  maxLength: 11,
                   decoration: const InputDecoration(
                     labelText: 'Jam code',
+                    hintText: 'XXXXX-XXXXX',
                     counterText: '',
                   ),
                   onSubmitted: (_) => _join(),
@@ -118,30 +125,57 @@ class _BeforeState extends ConsumerState<_Before> {
   }
 }
 
-class _Unavailable extends StatelessWidget {
+class _Card extends StatelessWidget {
+  const _Card({required this.children});
+
+  final List<Widget> children;
+
   @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    return Container(
-      padding: const EdgeInsets.all(Space.lg),
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.circular(Radii.card),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('Your server does not have Jam yet.',
-              style: context.text.titleSmall),
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.all(Space.lg),
+        decoration: BoxDecoration(
+          color: context.colors.surface,
+          borderRadius: BorderRadius.circular(Radii.card),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: children,
+        ),
+      );
+}
+
+// ---------------------------------------------------- on another device
+
+class _Elsewhere extends ConsumerWidget {
+  const _Elsewhere({required this.session});
+
+  final JamSession session;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final controller = ref.read(jamControllerProvider.notifier);
+    final other = session.me?.devices.firstOrNull?.name ?? 'another device';
+    return ListView(
+      padding: _padding,
+      children: [
+        _Card(children: [
+          Text('This phone is not in your Jam yet',
+              style: context.text.titleMedium),
           const SizedBox(height: Space.sm),
           Text(
-            'Jam needs a small extra program on the server. Whoever runs it '
-            'can switch it on: the server guide has a step called '
-            '"Listening together".',
-            style: context.text.bodyMedium,
-          ),
-        ],
-      ),
+              'It is on $other. This phone can control it, or play it instead.'),
+        ]),
+        const SizedBox(height: Space.lg),
+        FilledButton(
+          onPressed: () => unawaited(controller.attachHere()),
+          child: const Text('Control it from this phone'),
+        ),
+        const SizedBox(height: Space.sm),
+        OutlinedButton(
+          onPressed: () => unawaited(controller.attachHere(plays: true)),
+          child: const Text('Play it on this phone'),
+        ),
+      ],
     );
   }
 }
@@ -149,73 +183,102 @@ class _Unavailable extends StatelessWidget {
 // ------------------------------------------------------------------ in a Jam
 
 class _InJam extends ConsumerWidget {
-  const _InJam({required this.jam});
+  const _InJam({required this.session});
 
-  final JamSession jam;
+  final JamSession session;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final state = jam.state!;
+    final jam = session.jam!;
     final c = context.colors;
     final controller = ref.read(jamControllerProvider.notifier);
-    final speaker = state.member(jam.speakerId ?? '');
+    final mine = session.myDevice;
+    final host = jam.members.where((m) => m.isHost).firstOrNull;
+    final onlyThis =
+        jam.oneDevice != null && jam.oneDevice?.id == session.deviceId;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(
-          Space.gutter, Space.sm, Space.gutter, Space.xxl),
+      padding: _padding,
       children: [
-        if (jam.reconnecting)
-          Container(
-            margin: const EdgeInsets.only(bottom: Space.md),
-            padding: const EdgeInsets.all(Space.md),
-            decoration: BoxDecoration(
-              color: c.surface,
-              borderRadius: BorderRadius.circular(Radii.card),
+        if (session.reconnecting) ...[
+          const _Card(children: [Text('Reconnecting to the Jam…')]),
+          const SizedBox(height: Space.md),
+        ],
+        if (ref.watch(jamPausedHereProvider)) ...[
+          _Card(children: [
+            const Text('Paused on this phone'),
+            TextButton(
+              onPressed: () =>
+                  unawaited(ref.read(jamSpeakerProvider).resumeHere()),
+              child: const Text('Play here again'),
             ),
-            child: Row(
-              children: [
-                const SizedBox.square(
-                  dimension: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                ),
-                const SizedBox(width: Space.md),
-                Text('Reconnecting...', style: context.text.bodyMedium),
-              ],
-            ),
+          ]),
+          const SizedBox(height: Space.md),
+        ],
+        if (session.code != null)
+          _CodeCard(code: session.code!)
+        else if (session.isHost)
+          OutlinedButton(
+            onPressed: () => unawaited(controller.newCode()),
+            child: const Text('Show a new code'),
           ),
-        _CodeCard(code: jam.code!),
         const SizedBox(height: Space.md),
+        Text('Jam · ${jam.members.length} listening',
+            style: context.text.titleMedium),
         Text(
-          jam.iPlay
-              ? 'Playing on this phone'
-              : 'Playing on ${speaker?.name ?? 'the host'}\'s phone',
+          session.isHost ? 'You are hosting' : 'Hosted by ${host?.name ?? ''}',
           style: context.text.bodyMedium?.copyWith(color: c.onBgMuted),
         ),
         const SizedBox(height: Space.md),
-        _PlayerCard(entry: state.current, queued: state.queue.length),
+        _PlayerCard(jam: jam),
         const SizedBox(height: Space.md),
         FilledButton.icon(
           onPressed: () => unawaited(showAddSongsSheet(context)),
           icon: const Icon(Icons.add_rounded),
           label: const Text('Add songs'),
         ),
-        const SizedBox(height: Space.xl),
+        if (mine != null)
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Play on this phone'),
+            subtitle: mine.plays ? null : const Text('This phone is a remote.'),
+            value: mine.plays,
+            onChanged: (plays) => unawaited(controller.setPlaysHere(plays)),
+          ),
+        if (session.isHost && mine != null)
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Only this phone plays'),
+            subtitle: const Text('For people listening in one room.'),
+            value: onlyThis,
+            onChanged: mine.plays || onlyThis
+                ? (only) => unawaited(controller.send(only
+                    ? JamCommand.onlySounds(mine.device)
+                    : JamCommand.everyoneSounds()))
+                : null,
+          ),
+        const SizedBox(height: Space.lg),
         Text('In this Jam', style: context.text.titleMedium),
         const SizedBox(height: Space.xs),
-        for (final member in state.members)
+        for (final member in jam.members)
           _MemberRow(
             member: member,
-            iAmHost: jam.isHost,
-            isMe: member.id == jam.me,
-            isSpeaker: member.id == jam.speakerId,
-            onSend: controller.send,
+            isMe: member.person == session.me?.person,
+            mayRemove: session.isHost && !member.isHost,
+            onRemove: () =>
+                unawaited(controller.send(JamCommand.kick(member.person))),
           ),
         const SizedBox(height: Space.xl),
-        if (jam.isHost)
+        if (session.isHost) ...[
           OutlinedButton(
             onPressed: () => unawaited(_confirmEnd(context, controller)),
             child: const Text('End Jam for everybody'),
-          )
-        else
+          ),
+          if ((session.me?.devices.length ?? 1) > 1)
+            TextButton(
+              onPressed: () => unawaited(controller.leave()),
+              child: const Text('Leave on this phone'),
+            ),
+        ] else
           OutlinedButton(
             onPressed: () => unawaited(controller.leave()),
             child: const Text('Leave Jam'),
@@ -231,8 +294,7 @@ class _InJam extends ConsumerWidget {
       builder: (context) => AlertDialog(
         title: const Text('End the Jam?'),
         content: const Text(
-            'Everybody is disconnected and the queue is gone. The songs stay '
-            'in everybody\'s libraries.'),
+            'It ends for everybody and the list is gone. The songs stay where they are.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
@@ -245,7 +307,7 @@ class _InJam extends ConsumerWidget {
         ],
       ),
     );
-    if (sure == true) await controller.leave();
+    if (sure == true) await controller.end();
   }
 }
 
@@ -274,8 +336,8 @@ class _CodeCard extends StatelessWidget {
                     style:
                         context.text.labelMedium?.copyWith(color: c.onBgMuted)),
                 Text(code,
-                    style: context.text.headlineMedium?.copyWith(
-                        letterSpacing: 4, fontWeight: FontWeight.w800)),
+                    style: context.text.headlineSmall?.copyWith(
+                        letterSpacing: 2, fontWeight: FontWeight.w800)),
                 const SizedBox(height: Space.xs),
                 Text(
                   'Friends open Encore, tap Jam and type it.',
@@ -290,8 +352,8 @@ class _CodeCard extends StatelessWidget {
             onPressed: () async {
               final messenger = ScaffoldMessenger.of(context);
               await Clipboard.setData(ClipboardData(
-                  text: 'Join my Jam on Encore: open the app, tap Jam on the '
-                      'Home screen and type $code'));
+                  text:
+                      'Join my Jam on Encore: open the app, tap Jam on the Home screen and type $code'));
               messenger
                   .showSnackBar(const SnackBar(content: Text('Code copied.')));
             },
@@ -302,19 +364,18 @@ class _CodeCard extends StatelessWidget {
   }
 }
 
-/// The Jam's song is the person's song: the player at the bottom of every screen
-/// and the full player with its queue are the Jam's (docs/39 F4). This card is
-/// the way in to them.
+/// The Jam's song is the person's song: the player at the bottom of every screen and the full player with its queue are the Jam's
+/// (docs/39 F4). This card is the way in to them.
 class _PlayerCard extends StatelessWidget {
-  const _PlayerCard({required this.entry, required this.queued});
+  const _PlayerCard({required this.jam});
 
-  final QueueEntry? entry;
-  final int queued;
+  final JamSnapshot jam;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final entry = this.entry;
+    final entry = jam.current;
+    final addedBy = entry == null ? null : jam.addedByName(entry);
     return Material(
       color: c.surfaceHigh,
       borderRadius: BorderRadius.circular(Radii.card),
@@ -337,9 +398,7 @@ class _PlayerCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      entry == null
-                          ? 'Nothing playing yet'
-                          : (entry.title ?? 'A song'),
+                      entry == null ? 'Nothing playing yet' : entry.song.title,
                       style: context.text.titleMedium,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -348,8 +407,8 @@ class _PlayerCard extends StatelessWidget {
                       entry == null
                           ? 'Add songs, or play any song: it plays in the Jam.'
                           : [
-                              if (entry.artist != null) entry.artist!,
-                              queued == 1 ? '1 song' : '$queued songs',
+                              if (entry.song.artist != null) entry.song.artist!,
+                              if (addedBy != null) 'Added by $addedBy',
                             ].join(' · '),
                       style:
                           context.text.bodySmall?.copyWith(color: c.onBgMuted),
@@ -370,21 +429,22 @@ class _PlayerCard extends StatelessWidget {
 class _MemberRow extends StatelessWidget {
   const _MemberRow({
     required this.member,
-    required this.iAmHost,
     required this.isMe,
-    required this.isSpeaker,
-    required this.onSend,
+    required this.mayRemove,
+    required this.onRemove,
   });
 
-  final Member member;
-  final bool iAmHost;
+  final JamMember member;
   final bool isMe;
-  final bool isSpeaker;
-  final Future<bool> Function(Command command) onSend;
+  final bool mayRemove;
+  final VoidCallback onRemove;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    final devices = [
+      for (final d in member.devices) d.plays ? d.name : '${d.name} (remote)'
+    ].join(', ');
     return ListTile(
       contentPadding: EdgeInsets.zero,
       leading: CircleAvatar(
@@ -393,30 +453,58 @@ class _MemberRow extends StatelessWidget {
             style: context.text.titleMedium?.copyWith(color: c.onAccent)),
       ),
       title: Text(isMe ? '${member.name} (you)' : member.name),
-      subtitle: isSpeaker ? const Text('Plays the music') : null,
+      subtitle: Text(devices),
       trailing: member.isHost
           ? const Text('Host')
-          : (iAmHost
+          : (mayRemove
               ? PopupMenuButton<String>(
                   tooltip: 'More for ${member.name}',
-                  onSelected: (choice) {
-                    if (choice == 'play') {
-                      unawaited(onSend(Transfer(member.id)));
-                    } else {
-                      unawaited(onSend(Kick(member.id)));
-                    }
-                  },
-                  itemBuilder: (_) => [
-                    if (!isSpeaker)
-                      PopupMenuItem(
-                        value: 'play',
-                        child: Text('Play on ${member.name}\'s phone'),
-                      ),
-                    const PopupMenuItem(
+                  onSelected: (_) => onRemove(),
+                  itemBuilder: (_) => const [
+                    PopupMenuItem(
                         value: 'remove', child: Text('Remove from the Jam')),
                   ],
                 )
               : null),
+    );
+  }
+}
+
+// ------------------------------------------------------------------ ended
+
+class _Ended extends ConsumerWidget {
+  const _Ended({required this.session});
+
+  final JamSession session;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.colors;
+    final queue = session.jam?.queue ?? const <JamEntry>[];
+    return ListView(
+      padding: _padding,
+      children: [
+        const SizedBox(height: Space.lg),
+        Text(jamOverSentence(session.why),
+            style: context.text.titleMedium?.copyWith(color: c.accent)),
+        const SizedBox(height: Space.lg),
+        FilledButton(
+          onPressed: () => ref.read(jamControllerProvider.notifier).close(),
+          child: const Text('Done'),
+        ),
+        if (queue.isNotEmpty) ...[
+          const SizedBox(height: Space.xl),
+          Text('Songs from this Jam', style: context.text.titleSmall),
+          for (final entry in queue)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(entry.song.title,
+                  maxLines: 1, overflow: TextOverflow.ellipsis),
+              subtitle:
+                  entry.song.artist == null ? null : Text(entry.song.artist!),
+            ),
+        ],
+      ],
     );
   }
 }

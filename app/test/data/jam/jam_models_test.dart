@@ -20,6 +20,7 @@ void main() {
 
     final started = JamAnswer.fromJson(answer('started'))!;
     expect(started.attached, isTrue);
+    expect(started.you, started.jam!.members.single.person);
     expect(started.code, 'ABCDE-FGHJK');
     expect(started.serverTime, isNotNull);
     final jam = started.jam!;

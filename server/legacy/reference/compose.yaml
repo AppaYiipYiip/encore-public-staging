@@ -211,7 +211,6 @@ services:
       # The other parts, asked for the one "what can this server do?" answer (GET /people/api/server). A part that is not running
       # is shown as not answering, and the app hides what depends on it.
       FETCH_URL: http://encore-fetch:8701
-      HUB_URL: http://encore-hub:8703
       QUALITY_URL: http://encore-quality:8704
       RECS_URL: http://encore-recs:8705
       # Founding owners besides the music server's administrators (comma-separated names): see .env.example.
@@ -224,31 +223,6 @@ services:
       # Writable: it makes the folder of each person who accepts an invitation (the music server still reads it read-only).
       - ${MUSIC_DIR:?Set MUSIC_DIR in .env to the folder that holds your music}:/music
       - ${DATA_DIR:-./data}/encore-people:/data
-
-  # --- Jam: listening together (docs/30, ADR-080, ADR-095) ---------------------------------------------
-  # Holds the listening sessions in memory and tells every phone the new state. It has no accounts: a phone sends its music-server login
-  # and the hub asks Navidrome. Publishes no port: the Tailscale sidecar reaches it by name and shows it at /hub. Built from source here
-  # (a Dart image at build time only; what runs is one small program in an empty image).
-  encore-hub:
-    profiles: ["hub"]
-    build:
-      context: ../hub
-      additional_contexts:
-        session: ../../../packages/encore_session
-    container_name: encore-hub
-    restart: unless-stopped
-    user: "${PUID:-1000}:${PGID:-1000}"
-    depends_on:
-      navidrome:
-        condition: service_healthy
-    security_opt:
-      - no-new-privileges:true
-    cap_drop:
-      - ALL
-    read_only: true
-    environment:
-      NAVIDROME_URL: http://navidrome:4533
-      PORT: "8703"
 
   # --- Level 1b (advanced): https:// with your own name, ports forwarded in your router -------------
   caddy:

@@ -399,7 +399,7 @@ def static_checks() -> None:
             "the kit must know about the one-library-per-person layout (off by default)"
         return f"image {image}, {len(REFERENCE_ENV)} settings match"
 
-    @check("funnel profile: a Tailscale sidecar that publishes Navidrome, /people, /fetch and /hub and nothing else (docs/33, docs/35, ADR-094, ADR-095)")
+    @check("funnel profile: a Tailscale sidecar that publishes Navidrome, /people and /fetch and nothing else (docs/33, docs/35, ADR-094)")
     def _():
         docker = shutil.which("docker")
         if not docker:
@@ -437,20 +437,18 @@ def static_checks() -> None:
         assert set(sites) == set(serve["AllowFunnel"]) and all(serve["AllowFunnel"].values()), \
             "every published site must be listed in AllowFunnel, and nothing else"
         published = [(path, handler) for site in sites.values() for path, handler in site["Handlers"].items()]
-        # Exactly these three: Navidrome (ADR-083); the people service under /people (ADR-087: the invitation page and the friend-activity
+        # Exactly these: Navidrome (ADR-083); the people service under /people (ADR-087: the invitation page and the friend-activity
         # API, both of which refuse anything without a valid invitation or the music server's own token); and the instant-play service under
-        # /fetch (ADR-094: every route but /api/info needs the music server's token, and a person is limited to a number of songs a day);
-        # and the Jam hub under /hub (ADR-095: every route but /api/info and /api/time needs the music server's token, and wrong logins are
-        # slowed down). A friend who is away from home has no other door to "play any song" or to a Jam.
+        # /fetch (ADR-094: every route but /api/info needs the music server's token, and a person is limited to a number of songs a day).
+        # A friend who is away from home has no other door to "play any song".
         assert sorted(published, key=lambda p: p[0]) == [("/", {"Proxy": "http://navidrome:4533"}),
                                                           ("/fetch", {"Proxy": "http://encore-fetch:8701"}),
-                                                          ("/hub", {"Proxy": "http://encore-hub:8703"}),
                                                           ("/people", {"Proxy": "http://encore-people:8702"})], \
-            f"Funnel may publish Navidrome, /people, /fetch and /hub and nothing else, got {published}"
+            f"Funnel may publish Navidrome, /people and /fetch and nothing else, got {published}"
         assert set(serve["TCP"]) == {"443"}, "only port 443"
         assert ts["healthcheck"]["test"][-1].endswith("/config/healthcheck.sh"), \
             "the health check must be the script that also watches the key's expiry"
-        return f"image {ts['image']}, serve file publishes exactly Navidrome, /people, /fetch and /hub"
+        return f"image {ts['image']}, serve file publishes exactly Navidrome, /people and /fetch"
 
     @check("people profile: the invite and friend-activity service is hardened, publishes no port, and holds the only admin login (docs/35)")
     def _():

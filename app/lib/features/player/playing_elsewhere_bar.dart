@@ -3,10 +3,14 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/navigation.dart';
 import '../../app/playing_elsewhere.dart';
 import '../../design/tokens.dart';
+import '../jam/jam_providers.dart';
 
-/// "Playing on `<name>`" with "Play here" (P2-09, drawing S-36): shown while another of the person's devices is the one playing.
+/// "Playing on `<name>`" with "Play here" (P2-09, drawing S-36): shown while another of the person's devices is the one playing. A person
+/// whose Jam is on another device is told that instead (P4-02): "Play here" would take the sound from the Jam and bring back the song from
+/// before it.
 class PlayingElsewhereBar extends ConsumerWidget {
   const PlayingElsewhereBar(
       {super.key,
@@ -17,8 +21,20 @@ class PlayingElsewhereBar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final jam = ref.watch(jamControllerProvider);
+    if (jam.elsewhere) {
+      final device = jam.me?.devices.firstOrNull?.name ?? 'another device';
+      return _line(context, 'Your Jam is on $device', 'Open Jam',
+          () => Nav.jam(context));
+    }
     final there = ref.watch(playingElsewhereProvider);
     if (there == null) return const SizedBox.shrink();
+    return _line(context, 'Playing on ${there.name}', 'Play here',
+        () => unawaited(there.playHere()));
+  }
+
+  Widget _line(
+      BuildContext context, String text, String action, VoidCallback onTap) {
     final c = context.colors;
     return Padding(
       padding: padding,
@@ -36,16 +52,13 @@ class PlayingElsewhereBar extends ConsumerWidget {
                 const SizedBox(width: Space.sm),
                 Expanded(
                   child: Text(
-                    'Playing on ${there.name}',
+                    text,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: context.text.bodyMedium?.copyWith(color: c.accent),
                   ),
                 ),
-                TextButton(
-                  onPressed: () => unawaited(there.playHere()),
-                  child: const Text('Play here'),
-                ),
+                TextButton(onPressed: onTap, child: Text(action)),
               ],
             ),
           ),

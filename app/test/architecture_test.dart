@@ -56,29 +56,6 @@ void main() {
       );
     });
 
-    test(
-        'the session package is pure Dart: it also runs in the hub and the browser',
-        () {
-      final pubspec =
-          File('../packages/encore_session/pubspec.yaml').readAsStringSync();
-      expect(pubspec, isNot(contains('flutter')),
-          reason:
-              'packages/encore_session must not depend on Flutter (docs/29)');
-      final offenders = <String>[];
-      for (final f in Directory('../packages/encore_session/lib')
-          .listSync(recursive: true)
-          .whereType<File>()) {
-        for (final line in f.readAsLinesSync()) {
-          if (RegExp(
-                  r'''^(import|export)\s+['"](dart:io|dart:ui|package:flutter|package:dio|package:encore)''')
-              .hasMatch(line)) {
-            offenders.add('${f.path}: $line');
-          }
-        }
-      }
-      expect(offenders, isEmpty);
-    });
-
     test('only data/ and the app composition root use dio', () {
       _ratchet(
         rule: 'screens and engines must not talk HTTP directly (docs/23 D3)',
