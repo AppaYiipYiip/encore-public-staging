@@ -89,6 +89,9 @@ class JamSpeaker {
   /// How close to the end counts as "the song ended".
   static const _endSlack = Duration(milliseconds: 800);
 
+  /// A player standing this close to the place it is asked for is left where it is: moving it would make it fetch before it sounds.
+  static const _near = Duration(seconds: 1);
+
   final List<StreamSubscription<Object?>> _subs = [];
   Timer? _ticker;
 
@@ -274,8 +277,8 @@ class JamSpeaker {
     _awake();
     if (!jam.playing) {
       _waitingForClock = false;
-      if (wasPlaying) await facade.yieldPlayback();
-      await facade.setPausedPosition(Duration(milliseconds: jam.anchorPosMs));
+      await _pauseAt(Duration(milliseconds: jam.anchorPosMs),
+          wasPlaying: wasPlaying);
       return;
     }
     if (!_mayStart) {
@@ -283,6 +286,29 @@ class JamSpeaker {
       return;
     }
     await _moveAndPlay(play: !wasPlaying || !facade.snapshot.isPlaying);
+  }
+
+  /// The Jam stands at [at]. The song stays loaded, so that the next start is heard at once (B-150). A player that a call or another app
+  /// holds is given up instead: it may start again by itself when that ends, and a pause does nothing to a player already paused (B-142).
+  Future<void> _pauseAt(Duration at, {required bool wasPlaying}) async {
+    final here = _playerNow();
+    if (_interrupted) {
+      await facade.yieldPlayback();
+    } else if (wasPlaying || facade.snapshot.isPlaying) {
+      // A paused Jam never leaves a player sounding, whatever the phone thought it was doing.
+      await facade.pause();
+    }
+    await _moveTo(at, from: here);
+  }
+
+  /// Moves the player to [target] without ever dropping a song it holds; one that stands within [_near] of it is left where it is.
+  Future<void> _moveTo(Duration target, {required Duration from}) async {
+    if ((target - from).abs() < _near) {
+      _positionIs(from);
+      return;
+    }
+    _positionIs(target);
+    await facade.seek(target);
   }
 
   Future<void> _moveAndPlay({required bool play}) async {
@@ -293,11 +319,11 @@ class JamSpeaker {
     }
     _waitingForClock = false;
     _movedAt = _mono();
+    final from = _playerNow();
     final target = Duration(milliseconds: positionNowMs());
-    _positionIs(target);
     if (play) {
       final generation = _generation;
-      await facade.setPausedPosition(target);
+      await _moveTo(target, from: from);
       // The Jam may have paused or moved on meanwhile: a start that is too late must not be heard.
       if (generation != _generation ||
           !(_jam?.playing ?? false) ||
@@ -306,6 +332,7 @@ class JamSpeaker {
       }
       await facade.play();
     } else {
+      _positionIs(target);
       await facade.seek(target);
     }
   }
@@ -387,6 +414,12 @@ class JamSpeaker {
     _quietSince = now;
     Log.info('jam',
         'this phone is silent while the Jam plays; starting it again (try $_wakes)');
+    // Whatever stopped it, a fresh load is what brings it back: the player it holds has already been asked to play.
+    await facade.yieldPlayback();
+    // A given up player is only told where to load.
+    final at = Duration(milliseconds: positionNowMs());
+    _positionIs(at);
+    await facade.seek(at);
     await _moveAndPlay(play: true);
   }
 
@@ -434,6 +467,9 @@ class JamSpeaker {
       case JamInterruption.began:
         // The system has paused the player itself. Another app that takes the sound for good never says that it ended.
         _setSilentHere(interrupted: true);
+        // In a paused Jam nothing should be sounding, but the call may have found the player still playing (the Jam's pause arriving with
+        // it) and would then start it again when it ends. Given up, it cannot (B-142).
+        if (_speaking && !(_jam?.playing ?? true)) await facade.yieldPlayback();
       case JamInterruption.ended:
         if (!_interrupted) return;
         _setSilentHere(interrupted: false);

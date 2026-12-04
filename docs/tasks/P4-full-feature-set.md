@@ -250,8 +250,13 @@ layer. **4b** (app, one step): the switch, and the old hub's parts deleted.
   250 ms off, it seeks itself, otherwise it changes its speed by at most 2 % (`can.nudge`). While attached the person's speed setting is not
   applied (1.0 plus the nudge); leaving restores it. The engine holds one entry (a queue would move on by itself); the next two are prepared
   (`refs/prepare`) and their addresses fetched ahead.
-* **When the Jam says paused, the speaker gives the player up** (`yieldPlayback`): `pause` does nothing while a call has paused the player,
-  and it would sound again after the call (B-142). Tested: a friend pauses during a call; the phone stays silent afterwards.
+* **When the Jam says paused, the speaker pauses and keeps the song loaded**, so that the next start is heard at once (B-150; a player is
+  moved to a dragged place with a seek, never dropped). **While a call or another app has this phone it gives the player up instead**
+  (`yieldPlayback`): `pause` does nothing to a player the call has already paused, which would sound again after the call (B-142). It does
+  the same when a call arrives in a paused Jam, since the call may have found the player still playing as the pause arrived. This rests on
+  how `just_audio` 0.9.46 keeps its "play again after the interruption" flag (only a pause of a playing player, a play or a stop clears
+  it): an upgrade of the library means checking the model in `fake_audio_backend.dart` again. Tested on the real engine over that model
+  (`jam_resume_test.dart`).
 * **An interruption silences this phone only**, and is read from its own signals (the audio session's interruption begin and end, and
   "becoming noisy"), never from "the engine is not playing" (loading, buffering, a song's end and the speaker's own moves look the same).
   The media session drives the Jam-aware player, not the engine: a press on the lock screen or a headset is a command to the Jam. After a call
@@ -312,7 +317,8 @@ Friends talk in another program (the owner's example: Discord) while one smokes 
 one drives with Android Auto, all in one Jam. What this adds to the Jam's work, none of it done:
 
 * **Speed, measured.** From the press to the change on every other device; targets in US-66. Measured on two emulators on one network (e12):
-  pause and next are inside the target; **play after a pause is not (B-150)**; a dragged position depends on the phone. Still to measure:
+  pause and next are inside the target; play after a pause was not (B-150): fixed and seen at 13 to 20 ms on build 171 (e13), but a skip while paused
+  and then play is still 0.3 to 0.9 s (the open part of B-150); a dragged position depends on the phone. Still to measure:
   two real internet connections, the pressing finger to its own screen (which waits for the server's answer), a song the server has not made
   ready yet.
 * **A voice call in another program on the same phone.** A request to turn the music down is ignored (right). A request for the sound itself

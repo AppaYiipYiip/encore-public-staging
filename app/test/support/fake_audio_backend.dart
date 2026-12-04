@@ -22,6 +22,10 @@ class FakeAudioBackend implements AudioBackend {
   /// When set, [setSources] waits for it: a slow network load (docs/23, B8).
   Completer<void>? setSourcesGate;
 
+  /// When set, [seek] is answered only when it completes. The real player answers a seek when it is ready again: after a failure, never
+  /// (B-153).
+  Completer<void>? seekGate;
+
   /// When set, [pause] returns only when it completes: the platform player is silent at once and answers a moment later.
   Completer<void>? pauseGate;
 
@@ -113,6 +117,7 @@ class FakeAudioBackend implements AudioBackend {
       _setState(BackendState(
           playing: _state.playing, processing: BackendProcessing.ready));
     }
+    await seekGate?.future;
   }
 
   @override
