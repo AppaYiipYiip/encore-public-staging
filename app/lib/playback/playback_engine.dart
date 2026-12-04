@@ -324,7 +324,10 @@ class PlaybackEngine implements PlaybackFacade {
   double _speed = 1;
   bool _disposed = false;
 
-  // Listening accounting (scrobble rules).
+  // Listening accounting (scrobble rules). It belongs to the entry that is being heard ([_heard]), not to wherever the queue's cursor is when it
+  // is closed: a path that moves the queue first (Next without a connection, removing the song that plays) lost the play or gave it to the next
+  // song (B-163).
+  QueueItem? _heard;
   DateTime? _playingSince;
   Duration _listened = Duration.zero;
   bool _nowPlayingSent = false;
@@ -410,6 +413,7 @@ class PlaybackEngine implements PlaybackFacade {
       _serverRetry = null;
       _serverRetries = 0;
       await _backend.stop();
+      _finishItem(); // what was heard until now, before its queue is replaced
       _queue.replacePlayOrder(items,
           currentIndex: currentIndex, shuffle: shuffle);
       _queue.setRepeat(switch (repeat) {
@@ -1047,6 +1051,8 @@ class PlaybackEngine implements PlaybackFacade {
   @override
   Future<void> stopAndClear() => _run(() async {
         _persistDebounce?.cancel();
+        // Closed now, while the account and its server are still there (this is the sign-out's first step).
+        _finishItem();
         _queue.replace(const []);
         _window = const [];
         _loaded = false;
@@ -1419,6 +1425,7 @@ class PlaybackEngine implements PlaybackFacade {
     _loaded = true;
     _resumePosition = Duration.zero;
     _nowPlayingSent = false;
+    _heard = item;
     _listened = Duration.zero;
     _playingSince = _backend.state.playing ? _clock.now() : null;
     await _applyGain(item);
@@ -1510,6 +1517,7 @@ class PlaybackEngine implements PlaybackFacade {
     }
     if (state.playing) {
       _playingSince ??= now;
+      _heard ??= _queue.current;
       if (!_nowPlayingSent && _loaded) {
         _nowPlayingSent = true;
         final item = _queue.current;
@@ -1590,6 +1598,7 @@ class PlaybackEngine implements PlaybackFacade {
       final item = _queue.current;
       if (item != null) {
         _nowPlayingSent = false;
+        _heard = item;
         _listened = Duration.zero;
         _playingSince = _backend.state.playing ? _clock.now() : null;
         await _applyGain(item);
@@ -1854,7 +1863,8 @@ class PlaybackEngine implements PlaybackFacade {
 
   /// Closes the listening accounting of the entry that is ending.
   void _finishItem() {
-    final item = _queue.current;
+    final item = _entryHeard();
+    _heard = null;
     final now = _clock.now();
     if (_playingSince != null) {
       _listened += now.difference(_playingSince!);
@@ -1873,6 +1883,17 @@ class PlaybackEngine implements PlaybackFacade {
     if (listened >= threshold) {
       unawaited(_safePlayed(item, listened));
     }
+  }
+
+  /// The entry whose listening is being counted: as the queue has it now (it may have been given another id meanwhile), or as it was when the
+  /// queue no longer holds it (it was removed). Nothing heard yet: the current one.
+  QueueItem? _entryHeard() {
+    final heard = _heard;
+    if (heard == null) return _queue.current;
+    for (final entry in _queue.items) {
+      if (entry.uid == heard.uid) return entry;
+    }
+    return heard;
   }
 
   Future<void> _safeNowPlaying(QueueItem item) async {

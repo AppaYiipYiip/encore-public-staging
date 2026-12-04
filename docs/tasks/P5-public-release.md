@@ -14,6 +14,8 @@
   sign-in and downloads kept, a build signed only with the old key refused afterwards. Name the cost in the result: by default `apksigner` applies a rotated key from Android 13
   (`--rotation-min-sdk-version 28` uses the older block); a phone below the chosen version still checks the old key, so either the debug key keeps signing for those or the
   oldest supported Android rises. Whatever is chosen, the old key stays needed for the proof: keep `debug.keystore` safe.
+* **No release without the update check (the owner, 4 Dec 2026: no waiting for checks done by hand).** The pipeline attaches no app file that has not passed `N-55`
+  (`N-55-update-check.md`): the new file installed over the previous one keeps the sign-in, the downloads and the play history.
 
 ## P5-02 — In-app update check — Size S
 * **Order.** Needs: P5-01 [i]. Why: the update check reads Encore's own signed Releases, which P5-01's pipeline produces..

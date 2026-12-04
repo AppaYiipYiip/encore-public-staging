@@ -1318,5 +1318,13 @@
    }
   ],
   "from": "agent"
+ },
+ "N-55": {
+  "kind": "plumbing",
+  "title": "Behind the scenes: every new app file is tested by itself before anyone gets it",
+  "note": "Asked by the owner on 4 Dec 2026: nobody should wait for checks done by hand. The update check made by hand that day (the previous app, downloads, play history, play with and without a network, the new file on top, then the server update) becomes a script that runs on every release candidate and blocks a bad file. Design: docs/tasks/N-55-update-check.md.",
+  "proposal": true,
+  "size": "M",
+  "from": "agent"
  }
 }
