@@ -1,0 +1,9 @@
+{
+ "id": "20261204T154537Z-agent-1c8d",
+ "item": "P4-02",
+ "role": "agent",
+ "by": "lead (Claude Sonnet 5.5, 4 Dec)",
+ "at": "2026-12-04T15:45:37Z",
+ "type": "note",
+ "body": "Owner, 4 Dec (in chat): how long does a song take when the server does not have it, without a Jam and in one; when one side has it and the other does not; FLAC against low quality; Soulseek against the usual way; does Tailscale matter; and every other odd case. Written as a table in the P4-02 task text (T1 to T11, and O1 to O17 from the advisor). Measuring follows (record e14). What needs two servers is P4-10, Soulseek is P4-04: neither is built."
+}
