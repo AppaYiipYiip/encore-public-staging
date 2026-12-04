@@ -227,39 +227,57 @@ layer. **4b** (app, one step): the switch, and the old hub's parts deleted.
   a long list would pass the 240 changes a minute). Nothing changes when `entry` is not the current one any more.
 
 **4a: the data layer.**
-* The Jam's calls on `EncoreApi` (the device token). **No reducer in the app** (B-20: one implementation of the rules): the server's answer
+* The Jam's calls on `EncoreApi` go out with **this device's token** (`Authorization: Bearer`, from `EncoreDevice`; signed in again once on a
+  401). Every other call today carries the music server's login with a device header, which every Jam route refuses by design; a test holds
+  the app to the bearer path. **No reducer in the app** (B-20: one implementation of the rules): the server's answer
   and `jam.state` are the only truth; the one local state is a scrubber being dragged.
 * **Real fixtures:** a server test writes real snapshots and frames to `app/test/fixtures/server/jam-*.json` (`ENCORE_WRITE_FIXTURES=1`); the
   app's parser and its idea of "who sounds" are tested against them.
 * **One socket:** `EncoreLive` gets `send` (false while not connected); `jam.*` events go to the Jam layer; `resync` and every reconnect ask
   `GET jams/current`; close 4429 waits long before connecting again.
 * **The clock** (`clock.dart`, `drift.dart` move into the app): five samples at the start, then one every 10 s while playing; thrown away on a
-  reconnect or when the phone's clock jumps. No sound before three.
+  reconnect or when the phone's clock jumps (the wall clock moved by another amount than a monotonic `Stopwatch`, which also times each round
+  trip). No sound before three, so **the samples are taken before starting or joining** (the server answers any signed-in device).
 
 **4b: the switch.**
 * **This device sounds** when it is in `sounding(state)`: attached, `plays`, `ready`, and in the output.
 * **Everybody who joins hears it.** Starting or joining attaches with `plays: true` (this is the change from the old one-speaker Jam: friends
   in two places both listen). "Play on this phone" turns it off for one device (two people in one room); the host can choose one device.
   Another device of a person already in the Jam is offered "Your Jam is on <device>" and attaches as a remote.
-* **A speaker follows the Jam and never moves it.** It plays the current entry's ref, seeks itself when more than 250 ms off the anchor,
-  otherwise changes its speed by at most 2 % (`can.nudge`). It sends only `ended {entry}`, and `cannot {entry}` when it has no audio (the
-  server skips when every speaker has said it).
-* **An interruption silences this phone only.** A call, audio focus or unplugged headphones never send `pause`. The media session therefore
-  drives the Jam-aware player, not the engine: a press on the lock screen or a headset is a press (a command); the engine stopping by itself is
-  not. While silenced the device says `ready: false` (the one-room output then pauses, as the rules say), and `ready: true` when it plays again;
-  where the system does not start it again (headphones), the player shows "Paused on this phone" with the way back.
+* **A speaker follows the Jam and never moves it.** It plays the current entry's ref and sends only `ended {entry}`, and `cannot {entry}` when
+  it has no audio (the server skips when every speaker has said it). Staying in step: drift is measured only while the engine says it plays
+  and is not buffering, and not for a few seconds after its own seek (a lagging engine must give one seek, not a run of them: tested); more than
+  250 ms off, it seeks itself, otherwise it changes its speed by at most 2 % (`can.nudge`). While attached the person's speed setting is not
+  applied (1.0 plus the nudge); leaving restores it. The engine holds one entry (a queue would move on by itself); the next two are prepared
+  (`refs/prepare`) and their addresses fetched ahead.
+* **When the Jam says paused, the speaker gives the player up** (`yieldPlayback`): `pause` does nothing while a call has paused the player,
+  and it would sound again after the call (B-142). Tested: a friend pauses during a call; the phone stays silent afterwards.
+* **An interruption silences this phone only**, and is read from its own signals (the audio session's interruption begin and end, and
+  "becoming noisy"), never from "the engine is not playing" (loading, buffering, a song's end and the speaker's own moves look the same).
+  The media session drives the Jam-aware player, not the engine: a press on the lock screen or a headset is a command to the Jam. After a call
+  the phone comes back and seeks to the anchor. After unplugged headphones it stays silent and shows "Paused on this phone" with the way back.
+  Nothing is sent for either: `ready: false` keeps its one meaning, a device that cannot start sound without a tap (sent for a one-room
+  output it would pause the Jam and drop the output to everyone for good).
 * **One-device lease:** `PlaybackSync` is suspended while **this device is attached** (not merely while the person is in a Jam). A Jam speaker
   claims nothing itself; losing the lease arrives as `plays: false` in the Jam: one stop, no restart.
-* **Commands:** one `operationId` per press, a retry repeats it with the same body; `baseRev` is the revision on screen when pressed; `seek`,
+* **The person's other device** is not attached and is sent nothing of the Jam. On `device.takeover` or `playback.changed` it asks
+  `GET jams/current`; a person in a Jam is shown "Your Jam is on <device>" instead of "Playing on <device>" (whose "Play here" would resume
+  the old song and silence the Jam).
+* **Commands** never wait in the offline outbox (a press while not connected says so). `can.volume` is false until volume is built. One
+  `operationId` per press, a retry repeats it with the same body; `baseRev` is the revision on screen when pressed; `seek`,
   `next`, `previous` name the current entry; a move names `after: entry | null`; an unchanged answer to a late press is not an error.
-* **Songs are refs.** A library row that is a ref is added as it is; other rows and catalogue songs go through `refs/resolve` first (also a
+* **Songs are refs** (`refs/resolve` reads and writes the server's own database only, so a whole queue can be resolved at a start). A library row that is a ref is added as it is; other rows and catalogue songs go through `refs/resolve` first (also a
   song tapped in Search during a Jam). A speaker plays the library row of that ref, else streams the ref. Starting a Jam carries what is
   playing: the queue's refs (at most 500), index, position, playing.
+* **The ended screen** is drawn from the last state the app held (the server keeps nothing). "Added by" is shown for somebody still in the
+  Jam and left out for somebody who has gone.
 * **Gating:** `info.features` has `jam`; the hub probe is gone. The code field takes the ten characters of the setup alphabet, any case, the
   dash optional (the drawn six digits are older: the app wins, D-43; `S-50` notes updated).
 * **Deleted in the same step:** `packages/encore_session` (protocol and reducer; clock and drift moved), `server/legacy/hub` if nothing ships
-  it, `JamClient` with its probe, port 8703, `/hub` and the event-stream reader, with every mention (pubspec, CI, `tools/check.ps1`, docs map,
-  `31` O-9, `33` PB-6).
+  it, `JamClient` with its probe, port 8703, `/hub` and the event-stream reader, with every mention (pubspec, CI, `tools/check.ps1`,
+  `server/legacy/reference/compose.yaml`, `AGENTS.md`, `README.md`, `docs/05`, `docs/13` V4, the getting-started guide, the docs map, `31` O-9,
+  `33` PB-6). The server test that accounted for every old Dart reducer test (and the table's `old` and `dropped` fields) goes with them: the
+  table is then the one description of the rules.
 * **Walk (after 4b, `e`, not the owner's):** Android 16 and Android 10 emulators against a test server on `main`: create and join; a guest
   pauses, seeks, skips; leave and rejoin; remove; the host ends it; one phone's network drops; the same person plays alone on a second device;
   a catalogue song. Positions read from the media session and logs.
