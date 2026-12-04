@@ -1,0 +1,12 @@
+{
+ "id": "20261204T224417Z-agent-dd7a",
+ "item": "P5-02",
+ "role": "agent",
+ "by": "Claude (Sonnet 5.5)",
+ "at": "2026-12-04T22:44:17Z",
+ "type": "note",
+ "body": "You asked (4 Dec) that phones update without anyone being handed files. I moved this and your release key (P5-01) up, just after Jam. Two changes to the plan: (1) your own Encore server will tell your phone and your friends' phones that a new version exists and give them the file; the app will not go to GitHub itself. (2) P5-01 as written costs one reinstall, which means downloading your music again. That is not accepted until Android's key-change feature has been tried on test phones. Nothing for you to do yet; the key step will come with exact steps.",
+ "to": [
+  "owner"
+ ]
+}

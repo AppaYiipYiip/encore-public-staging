@@ -38,6 +38,9 @@ for releases.
 
 ## The one-time cost
 
+**Open since 4 December 2026:** the owner does not accept downloading the music again. Before the key changes, Android's signing-key rotation is to be tried, which may make the
+switch an ordinary update (task P5-01). What follows is the plan as agreed in October.
+
 When builds switch from the laptop's debug key to the real release key, **the owner and his friend reinstall the app once**.
 Playlists, likes and everything else in the library live on the server, so only the phone's downloads need to download again.
 After that, **updates just work, forever**: install the new version over the old one and everything stays.

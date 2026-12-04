@@ -68,139 +68,139 @@ The conditions of the twelve phases the first draft had (history, D-57), and the
 | 2 | P2-08 | Pick up where you left off on another device | M | built | none | 1 to 1 |
 | 3 | P2-09 | One device plays at a time, like Spotify | M | built | P2-08 | 2 to 2 |
 | 4 | P4-02 | Jam: listen together | L | todo | P2-08, P2-09, P3-18*, P3-28, P4-23* | 8 to 13 |
-| 5 | P0-09 | Behind the scenes: one command starts a full test setup on any computer | M | todo | none | 4 to 7 |
-| 6 | P4-03 | See what your friends listen to (only if they agree) | M | todo | none | 5 to 9 |
-| 7 | P4-19 | Start Claude's deep security review of friends on other servers (one command, it costs money) | S | todo | none | 5 to 9 |
-| 8 | P4-09 | Friends on other servers | L | todo | P0-09, P4-03, P4-19 | 10 to 15 |
-| 9 | P4-08 | Behind the scenes: your phone only ever talks to your own server, even for friends' servers | M | todo | P4-09 | 13 to 20 |
-| 10 | P4-10 | Jam across servers, sharing, and shared playlists | L | todo | P4-02, P4-09 | 17 to 26 |
-| 11 | N-19 | Pausing a downloaded song while offline no longer says there is no connection | S | built | none | 10 to 19 |
-| 12 | N-20 | A downloaded song starts playing the moment you tap it, also offline | M | built | none | 10 to 20 |
-| 13 | N-11 | One song is one entry on your phone, not two (fixes missing covers and artist lists) | M | built | none | 10 to 20 |
-| 14 | N-21 | The top search result has the same three buttons as every other song | S | built | none | 10 to 20 |
-| 15 | N-22 | Tapping the open tab again returns to that tab's first page (Home, Search, Your Library) | S | built | none | 10 to 20 |
-| 16 | P1-07 | Search shows one clear best result at the top | M | built | none | 10 to 21 |
-| 17 | N-23 | Search finds the band even when a letter or two is wrong | M | todo | none | 11 to 23 |
-| 18 | P2-25 | Behind the scenes: songs in Arabic, Russian, Korean and Japanese are told apart and found | L | built | none | 12 to 24 |
-| 19 | N-34 | Real albums stop losing songs to "Songs without an album" | L | todo | P2-25 | 14 to 28 |
-| 20 | N-24 | Listen to one artist without picking albums: Play all and Shuffle on an artist | M | built | none | 14 to 28 |
-| 21 | N-25 | Search inside a playlist | M | built | none | 14 to 29 |
-| 22 | N-32 | Find a song inside Liked Songs, as in any playlist | S | built | none | 14 to 29 |
-| 23 | N-26 | Behind the scenes: imported songs are filed under the performer, not the uploading channel | M | todo | none | 15 to 31 |
-| 24 | N-27 | Behind the scenes: songs nobody asked for are cleaned away | M | built | none | 16 to 31 |
-| 25 | N-31 | Behind the scenes: the songs of deleted playlists and old imports are cleaned away too | M | built | none | 16 to 31 |
-| 26 | N-35 | Behind the scenes: the phone drops a song's row when the server removes its last entry | S | built | N-31 | 16 to 32 |
-| 27 | N-38 | Behind the scenes: a retagged song is not downloaded again | M | built | none | 16 to 32 |
-| 28 | N-39 | A download you cancel stays cancelled | M | built | none | 16 to 32 |
-| 29 | N-45 | Behind the scenes: a late answer cannot end a new download attempt | M | built | none | 16 to 33 |
-| 30 | N-40 | A download keeps going after you close the app | L | todo | none | 19 to 37 |
-| 31 | N-42 | The download card tells you when an import stops elsewhere or finishes late | S | todo | none | 19 to 38 |
-| 32 | N-43 | Behind the scenes: an import tells the phone about each saved song | M | built | none | 19 to 38 |
-| 33 | N-44 | Behind the scenes: a wrong song from the artist's channel is not accepted | M | built | P2-25 | 19 to 39 |
-| 34 | N-46 | Behind the scenes: the phone compares names with the same fold | M | built | none | 19 to 39 |
-| 35 | N-47 | Behind the scenes: two songs are merged only on a file the music server still lists | M | built | none | 20 to 39 |
-| 36 | N-48 | Behind the scenes: songs the album pass held back get their album from the artist's discography | M | todo | N-34 | 21 to 41 |
-| 37 | N-49 | Behind the scenes: the encore command no longer goes silent on a stopped server | S | built | none | 21 to 41 |
-| 38 | P1-26 | An imported song without a picture shows YouTube's thumbnail, not a letter | S | built | none | 21 to 41 |
-| 39 | P1-10 | Covers show everywhere, also when you are offline | M | built | P1-26 | 21 to 42 |
-| 40 | P4-24 | One Data saver switch for slow or metered connections | S | built | none | 21 to 42 |
-| 41 | P0-16 | Make GitHub's checks run again (the allowance is used up, so nothing can be merged) | S | todo | none | 21 to 42 |
-| 42 | P1-02 | Playing starts first; size limits only apply when you keep a song | M | built | none | 21 to 42 |
-| 43 | N-14 | Behind the scenes: find why an artist page sometimes waits two seconds | S | todo | none | 22 to 43 |
-| 44 | P1-08 | The player never gets stuck | M | built | none | 22 to 44 |
-| 45 | N-13 | Search marks the songs your server cannot find, and the server remembers it | S | built | none | 22 to 44 |
-| 46 | P1-24 | A Share button on the full player | S | built | P1-22 | 22 to 44 |
-| 47 | P1-17 | Behind the scenes: one "can I reach my server" state in the app instead of eleven | L | built | none | 22 to 45 |
-| 48 | P1-16 | Search says when you are offline (drawn first) | S | built | P1-15, P1-17 | 23 to 45 |
-| 49 | N-17 | After "Rebuild library" your music shows again at once, and "Last sync" tells the truth | S | todo | none | 23 to 46 |
-| 50 | N-10 | Songs by several artists are saved with each artist on its own | M | built | none | 23 to 46 |
-| 51 | N-12 | "Go to artist" in a song's menu offers every artist of the song | S | built | none | 23 to 46 |
-| 52 | N-15 | Artists the music server has no picture for get one | S | built | none | 23 to 46 |
-| 53 | P2-12 | Search and artist pages come from your own server | L | todo | P2-25 | 25 to 50 |
-| 54 | N-33 | Play all of an artist's songs, also for an artist you do not hold | M | todo | P2-12 | 26 to 52 |
-| 55 | N-28 | Behind the scenes: the artist of a channel-only upload comes from the catalogue | M | todo | P2-12 | 27 to 54 |
-| 56 | N-30 | Behind the scenes: catalogue pictures come through your server | M | todo | P2-12 | 28 to 56 |
-| 57 | P2-15 | Your server checks for new releases; the news shows in the app | S | todo | P2-12 | 28 to 56 |
-| 58 | P4-18 | Follow artists, and get told when one releases something | S | todo | P2-15 | 28 to 57 |
-| 59 | P2-26 | Behind the scenes: a short YouTube hiccup no longer fails a song for good | S | built | none | 29 to 57 |
-| 60 | N-16 | Behind the scenes: 40 real searches prove the right song is picked | M | todo | P2-25 | 29 to 59 |
-| 61 | P2-29 | One notification for the whole download while the server is still saving | M | built | none | 30 to 59 |
-| 62 | P2-22 | A download shows where it is: progress, a notification, and why if it stops | M | built | P1-17, P2-29 | 30 to 60 |
-| 63 | P3-01 | Behind the scenes: the whole server is one program | L | built | none | 30 to 61 |
-| 64 | P5-01 | Make your release key (so updates never force a reinstall) | S | todo | none | 30 to 61 |
-| 65 | P1-18 | Check on a real phone: calls, headphones, a full phone and a long pause | M | todo | none | 31 to 63 |
-| 66 | P1-19 | Behind the scenes: every request carries an id so a failure can be followed | S | todo | none | 32 to 63 |
-| 67 | P3-35 | New music shows up in the app within minutes | S | todo | none | 32 to 64 |
-| 68 | P2-28 | An edit that is still waiting is never undone on the screen | S | built | none | 32 to 64 |
-| 69 | P0-13 | Before your first friend: Claude checks everything built so far, like a real user | M | todo | P1-01, P1-02, P1-05, P1-06, P1-08, P1-11, P2-02, P2-03, P3-01, P3-04, P1-15, P1-16, P2-22, P5-01, P1-18, P1-19, P2-25, P2-26, P1-21, P3-35, P2-28, N-16 | 33 to 66 |
-| 70 | P0-14 | Gate 1: you try the app on your own phone | S | todo | P0-13, P5-01, P1-04, P1-10, P1-16, P2-22 | 33 to 66 |
-| 71 | N-18 | Behind the scenes: turning on the away-from-home address also works over a plain ssh session | S | todo | none | 33 to 66 |
-| 72 | P3-26 | Where the server and the app come from while the code is still private (designed first) | S | todo | none | 33 to 67 |
-| 73 | P3-29 | Behind the scenes: server hygiene, so one slow request or one hiccup cannot hurt everyone | L | todo | none | 35 to 71 |
-| 74 | P3-31 | Behind the scenes: split the one big server file into one file per area | M | built | P3-29 | 36 to 71 |
-| 75 | P3-32 | Behind the scenes: a big import no longer makes a friend's small one wait for hours | S | built | none | 36 to 71 |
-| 76 | P3-33 | Behind the scenes: a music disk that is briefly missing no longer wipes the library link | S | built | none | 36 to 72 |
-| 77 | P3-30 | Behind the scenes: set a password key at install, and make backups secret | M | built | none | 36 to 72 |
-| 78 | P3-20 | Add-ons: built in, bring your own, or off (designed on paper first) | M | todo | none | 37 to 74 |
-| 79 | P3-21 | Two doors to the same installation: the button installer and the command (designed on paper first) | M | todo | P3-28, P3-26 | 38 to 76 |
-| 80 | P3-22 | Change the drawn setup pages for the new rules, approved by you | S | todo | P3-20, P3-21 | 38 to 76 |
-| 81 | P3-25 | Behind the scenes: a small helper on the server computer for the buttons and the command | M | todo | P3-21 | 39 to 78 |
-| 82 | P3-27 | Behind the scenes: a release channel that only moves when someone decides | M | todo | P5-01 | 40 to 80 |
-| 83 | P2-24 | Behind the scenes: the app and the server tell each other their versions | S | todo | P3-27 | 40 to 80 |
-| 84 | P2-27 | After a restore, phones and server agree again | M | todo | none | 41 to 82 |
-| 85 | P3-14 | Server updates that undo themselves: a button, and a command | M | todo | P3-25, P3-27, P3-30, P2-24, P2-27 | 42 to 84 |
-| 86 | P3-16 | Reset a forgotten password: a button, and a command | S | todo | P3-25, P3-21 | 42 to 84 |
-| 87 | N-05 | Back up your music files to another place, with a button | S | todo | P3-25, P3-20 | 42 to 85 |
-| 88 | P3-11 | Use a music server you already run (for people who like tinkering) | M | todo | none | 43 to 87 |
-| 89 | P3-23 | Build the button installer | L | todo | P3-21, P3-02, P3-25, P3-27, P3-26 | 45 to 91 |
-| 90 | P3-06 | The setup pages and admin pages in the browser, with a button for everything | L | todo | P3-22, P3-20, P3-25, P3-21 | 48 to 95 |
-| 91 | P3-07 | Proof that a fresh computer installs the server from the guide, also on a slow line | S | todo | P3-02, P3-23 | 48 to 96 |
-| 92 | P3-18 | Gate 2: you install your real server yourself, by clicking | S | todo | P3-05, P3-22, P3-06, P3-23, P3-07, P3-11, P3-25, N-05, P3-16, P3-14, P3-26, P3-29, P3-30, P3-27, P3-33 | 48 to 96 |
-| 93 | P1-20 | Behind the scenes: every word the app shows lives in one place | M | todo | none | 49 to 97 |
-| 94 | P3-03 | Behind the scenes: each phone gets its own key to the server | M | todo | none | 50 to 99 |
-| 95 | P2-14 | Lyrics come from your own server | S | todo | none | 50 to 100 |
-| 96 | P2-23 | Behind the scenes: one written rulebook that every app and the server follow | M | todo | none | 51 to 101 |
-| 97 | P2-20 | Behind the scenes: the app keeps only a device key, not your music server password | L | todo | P2-12, P2-14, P3-03, P2-15* | 53 to 106 |
-| 98 | P2-19 | The app finds your server without typing an address | L | todo | P2-20 | 55 to 110 |
-| 99 | P2-10 | Sign in by invitation, and bring your own music | M | todo | P2-19 | 56 to 111 |
-| 100 | P3-10 | Add a device with a QR code; settings follow you; cancel a lost device | M | todo | P2-19 | 57 to 113 |
-| 101 | P5-07 | The install guide for your friend: how to install the app from GitHub | S | todo | P5-01 | 57 to 114 |
-| 102 | P6-01 | Drawings of the browser version, approved by you before any code | S | todo | none | 57 to 114 |
-| 103 | P6-02 | The browser version: the same app in any desktop browser | L | todo | P6-01, P2-19, P2-23*, P2-20, P2-12, P2-14 | 59 to 119 |
-| 104 | P4-23 | Crossfade between songs, with gapless kept | L | todo | none | 61 to 123 |
-| 105 | P4-12 | Android Auto: browse your music and play by voice from the car screen | S | todo | none | 62 to 123 |
-| 106 | P4-22 | A home-screen widget: what is playing, with play, pause and next | M | todo | none | 63 to 125 |
-| 107 | P4-04 | Optional lossless (CD-quality) audio | L | todo | none | 65 to 129 |
-| 108 | P4-20 | Behind the scenes: choose how suggestions are made, a ready-made engine or our own | S | todo | P2-12 | 65 to 130 |
-| 109 | P4-01 | A Home made for you: suggestions, smart shuffle, radio and "Not for me" | L | todo | P2-12, P4-20, P4-23* | 67 to 134 |
-| 110 | P4-05 | Your Year in Music, from what you really played | S | todo | none | 67 to 134 |
-| 111 | N-54 | Statistics for whoever runs the server: what is played, and how much Jam is used | M | todo | P3-06, P4-05 | 68 to 136 |
-| 112 | P4-07 | Control one device from another, with remote volume | L | todo | P2-08, P2-09, P4-23* | 70 to 140 |
-| 113 | P0-10 | Behind the scenes: check that every library we use may legally be used | S | todo | none | 70 to 141 |
-| 114 | P2-18 | A changed or expired sign-in is handled calmly | M | todo | P3-03 | 71 to 143 |
-| 115 | P3-13 | You set a storage limit and a biggest-song limit; the server says when it is full | M | todo | none | 72 to 144 |
-| 116 | P3-34 | Behind the scenes: the music server's own door stays shut to visitors | M | built | none | 72 to 145 |
-| 117 | P3-15 | Before your first friend: a security check of everything reachable from the internet | M | todo | P3-29, P3-30, P3-34 | 73 to 147 |
-| 118 | P3-19 | Start Claude's deep security review before your first friend (one command, it costs money) | S | todo | P3-15 | 73 to 147 |
-| 119 | P3-24 | Gate 3: you invite your friend and jam with him | S | todo | P3-18, P5-07, P4-02, P6-02, P2-10, P2-19, P3-10, P2-08, P2-09, P4-12, P4-22, P4-23, P4-24, P4-04, P4-01, P2-14, P4-05, P4-07, P3-15, P3-19, P3-26, P3-28, P2-24, P3-29, P3-30, P3-32, P0-10, P2-18, P3-13 | 73 to 147 |
-| 120 | P3-12 | Your friend's first week on your server | M | todo | P3-05, P3-24 | 74 to 148 |
-| 121 | P4-21 | Library polish: search aliases, sort and filter, pins and folders, custom covers | M | todo | none | 75 to 150 |
-| 122 | P2-05 | Importing has a stop button, shows progress and counts correctly | S | todo | none | 75 to 151 |
-| 123 | P2-07 | Behind the scenes: remove leftover old code and a duplicate import screen | S | todo | none | 76 to 151 |
-| 124 | P2-13 | Downloads in the right format; stale files get replaced | M | todo | none | 77 to 153 |
-| 125 | P2-21 | Playlist description and picture; select many songs at once | M | todo | none | 77 to 155 |
-| 126 | P2-06 | Spotify import works beyond 100 songs and brings your Liked Songs | M | todo | none | 78 to 157 |
-| 127 | P2-17 | Imported playlists can follow the original playlist | M | todo | none | 79 to 158 |
-| 128 | P4-15 | Browse, history and playlist details | M | todo | P2-17 | 80 to 160 |
-| 129 | P2-16 | Behind the scenes: your library repairs itself after a restore | M | todo | none | 81 to 162 |
-| 130 | P3-08 | Move the server to another computer, see statistics, and test restores every night | L | todo | P3-14 | 83 to 166 |
-| 131 | P3-09 | Privacy rules tested; export your data; delete your account | M | todo | none | 84 to 168 |
-| 132 | P4-17 | Compare music taste with a friend (only if they agree) | M | todo | P4-09 | 85 to 170 |
-| 133 | P4-14 | "Wrong song?" fix, and editing song details | M | todo | P2-12 | 86 to 171 |
-| 134 | P1-12 | Big text, right-to-left languages and screen readers work | L | todo | P1-20 | 88 to 175 |
-| 135 | P1-14 | Less syncing, so less battery and mobile data | S | todo | none | 88 to 176 |
-| 136 | P4-06 | Before the public release: Claude walks the whole app again like a real user | M | todo | P4-02*, P4-07*, P4-09*, P4-10*, P4-01*, P4-04*, P6-02* | 89 to 178 |
-| 137 | P5-02 | The app checks for updates by itself | S | todo | P5-01 | 89 to 178 |
+| 5 | P5-01 | Make your release key (so updates never force a reinstall) | S | todo | none | 3 to 6 |
+| 6 | P5-02 | The app checks for updates by itself | S | todo | P5-01 | 3 to 6 |
+| 7 | P0-09 | Behind the scenes: one command starts a full test setup on any computer | M | todo | none | 4 to 8 |
+| 8 | P4-03 | See what your friends listen to (only if they agree) | M | todo | none | 5 to 10 |
+| 9 | P4-19 | Start Claude's deep security review of friends on other servers (one command, it costs money) | S | todo | none | 5 to 10 |
+| 10 | P4-09 | Friends on other servers | L | todo | P0-09, P4-03, P4-19 | 10 to 15 |
+| 11 | P4-08 | Behind the scenes: your phone only ever talks to your own server, even for friends' servers | M | todo | P4-09 | 13 to 20 |
+| 12 | P4-10 | Jam across servers, sharing, and shared playlists | L | todo | P4-02, P4-09 | 17 to 26 |
+| 13 | N-19 | Pausing a downloaded song while offline no longer says there is no connection | S | built | none | 10 to 20 |
+| 14 | N-20 | A downloaded song starts playing the moment you tap it, also offline | M | built | none | 10 to 20 |
+| 15 | N-11 | One song is one entry on your phone, not two (fixes missing covers and artist lists) | M | built | none | 10 to 21 |
+| 16 | N-21 | The top search result has the same three buttons as every other song | S | built | none | 10 to 21 |
+| 17 | N-22 | Tapping the open tab again returns to that tab's first page (Home, Search, Your Library) | S | built | none | 11 to 21 |
+| 18 | P1-07 | Search shows one clear best result at the top | M | built | none | 11 to 21 |
+| 19 | N-23 | Search finds the band even when a letter or two is wrong | M | todo | none | 12 to 23 |
+| 20 | P2-25 | Behind the scenes: songs in Arabic, Russian, Korean and Japanese are told apart and found | L | built | none | 12 to 24 |
+| 21 | N-34 | Real albums stop losing songs to "Songs without an album" | L | todo | P2-25 | 14 to 28 |
+| 22 | N-24 | Listen to one artist without picking albums: Play all and Shuffle on an artist | M | built | none | 14 to 29 |
+| 23 | N-25 | Search inside a playlist | M | built | none | 15 to 29 |
+| 24 | N-32 | Find a song inside Liked Songs, as in any playlist | S | built | none | 15 to 29 |
+| 25 | N-26 | Behind the scenes: imported songs are filed under the performer, not the uploading channel | M | todo | none | 16 to 31 |
+| 26 | N-27 | Behind the scenes: songs nobody asked for are cleaned away | M | built | none | 16 to 32 |
+| 27 | N-31 | Behind the scenes: the songs of deleted playlists and old imports are cleaned away too | M | built | none | 16 to 32 |
+| 28 | N-35 | Behind the scenes: the phone drops a song's row when the server removes its last entry | S | built | N-31 | 16 to 32 |
+| 29 | N-38 | Behind the scenes: a retagged song is not downloaded again | M | built | none | 16 to 33 |
+| 30 | N-39 | A download you cancel stays cancelled | M | built | none | 17 to 33 |
+| 31 | N-45 | Behind the scenes: a late answer cannot end a new download attempt | M | built | none | 17 to 34 |
+| 32 | N-40 | A download keeps going after you close the app | L | todo | none | 19 to 38 |
+| 33 | N-42 | The download card tells you when an import stops elsewhere or finishes late | S | todo | none | 19 to 38 |
+| 34 | N-43 | Behind the scenes: an import tells the phone about each saved song | M | built | none | 19 to 39 |
+| 35 | N-44 | Behind the scenes: a wrong song from the artist's channel is not accepted | M | built | P2-25 | 20 to 39 |
+| 36 | N-46 | Behind the scenes: the phone compares names with the same fold | M | built | none | 20 to 40 |
+| 37 | N-47 | Behind the scenes: two songs are merged only on a file the music server still lists | M | built | none | 20 to 40 |
+| 38 | N-48 | Behind the scenes: songs the album pass held back get their album from the artist's discography | M | todo | N-34 | 21 to 42 |
+| 39 | N-49 | Behind the scenes: the encore command no longer goes silent on a stopped server | S | built | none | 21 to 42 |
+| 40 | P1-26 | An imported song without a picture shows YouTube's thumbnail, not a letter | S | built | none | 21 to 42 |
+| 41 | P1-10 | Covers show everywhere, also when you are offline | M | built | P1-26 | 21 to 42 |
+| 42 | P4-24 | One Data saver switch for slow or metered connections | S | built | none | 21 to 43 |
+| 43 | P0-16 | Make GitHub's checks run again (the allowance is used up, so nothing can be merged) | S | todo | none | 21 to 43 |
+| 44 | P1-02 | Playing starts first; size limits only apply when you keep a song | M | built | none | 22 to 43 |
+| 45 | N-14 | Behind the scenes: find why an artist page sometimes waits two seconds | S | todo | none | 22 to 44 |
+| 46 | P1-08 | The player never gets stuck | M | built | none | 22 to 44 |
+| 47 | N-13 | Search marks the songs your server cannot find, and the server remembers it | S | built | none | 22 to 44 |
+| 48 | P1-24 | A Share button on the full player | S | built | P1-22 | 22 to 44 |
+| 49 | P1-17 | Behind the scenes: one "can I reach my server" state in the app instead of eleven | L | built | none | 23 to 45 |
+| 50 | P1-16 | Search says when you are offline (drawn first) | S | built | P1-15, P1-17 | 23 to 46 |
+| 51 | N-17 | After "Rebuild library" your music shows again at once, and "Last sync" tells the truth | S | todo | none | 23 to 46 |
+| 52 | N-10 | Songs by several artists are saved with each artist on its own | M | built | none | 23 to 47 |
+| 53 | N-12 | "Go to artist" in a song's menu offers every artist of the song | S | built | none | 23 to 47 |
+| 54 | N-15 | Artists the music server has no picture for get one | S | built | none | 23 to 47 |
+| 55 | P2-12 | Search and artist pages come from your own server | L | todo | P2-25 | 26 to 51 |
+| 56 | N-33 | Play all of an artist's songs, also for an artist you do not hold | M | todo | P2-12 | 26 to 53 |
+| 57 | N-28 | Behind the scenes: the artist of a channel-only upload comes from the catalogue | M | todo | P2-12 | 27 to 55 |
+| 58 | N-30 | Behind the scenes: catalogue pictures come through your server | M | todo | P2-12 | 28 to 56 |
+| 59 | P2-15 | Your server checks for new releases; the news shows in the app | S | todo | P2-12 | 28 to 57 |
+| 60 | P4-18 | Follow artists, and get told when one releases something | S | todo | P2-15 | 29 to 58 |
+| 61 | P2-26 | Behind the scenes: a short YouTube hiccup no longer fails a song for good | S | built | none | 29 to 58 |
+| 62 | N-16 | Behind the scenes: 40 real searches prove the right song is picked | M | todo | P2-25 | 30 to 59 |
+| 63 | P2-29 | One notification for the whole download while the server is still saving | M | built | none | 30 to 60 |
+| 64 | P2-22 | A download shows where it is: progress, a notification, and why if it stops | M | built | P1-17, P2-29 | 30 to 60 |
+| 65 | P3-01 | Behind the scenes: the whole server is one program | L | built | none | 31 to 61 |
+| 66 | P1-18 | Check on a real phone: calls, headphones, a full phone and a long pause | M | todo | none | 32 to 63 |
+| 67 | P1-19 | Behind the scenes: every request carries an id so a failure can be followed | S | todo | none | 32 to 64 |
+| 68 | P3-35 | New music shows up in the app within minutes | S | todo | none | 32 to 64 |
+| 69 | P2-28 | An edit that is still waiting is never undone on the screen | S | built | none | 32 to 64 |
+| 70 | P0-13 | Before your first friend: Claude checks everything built so far, like a real user | M | todo | P1-01, P1-02, P1-05, P1-06, P1-08, P1-11, P2-02, P2-03, P3-01, P3-04, P1-15, P1-16, P2-22, P5-01, P1-18, P1-19, P2-25, P2-26, P1-21, P3-35, P2-28, N-16 | 33 to 66 |
+| 71 | P0-14 | Gate 1: you try the app on your own phone | S | todo | P0-13, P5-01, P1-04, P1-10, P1-16, P2-22 | 33 to 66 |
+| 72 | N-18 | Behind the scenes: turning on the away-from-home address also works over a plain ssh session | S | todo | none | 33 to 67 |
+| 73 | P3-26 | Where the server and the app come from while the code is still private (designed first) | S | todo | none | 34 to 67 |
+| 74 | P3-29 | Behind the scenes: server hygiene, so one slow request or one hiccup cannot hurt everyone | L | todo | none | 36 to 71 |
+| 75 | P3-31 | Behind the scenes: split the one big server file into one file per area | M | built | P3-29 | 36 to 72 |
+| 76 | P3-32 | Behind the scenes: a big import no longer makes a friend's small one wait for hours | S | built | none | 36 to 72 |
+| 77 | P3-33 | Behind the scenes: a music disk that is briefly missing no longer wipes the library link | S | built | none | 36 to 72 |
+| 78 | P3-30 | Behind the scenes: set a password key at install, and make backups secret | M | built | none | 36 to 73 |
+| 79 | P3-20 | Add-ons: built in, bring your own, or off (designed on paper first) | M | todo | none | 37 to 74 |
+| 80 | P3-21 | Two doors to the same installation: the button installer and the command (designed on paper first) | M | todo | P3-28, P3-26 | 38 to 76 |
+| 81 | P3-22 | Change the drawn setup pages for the new rules, approved by you | S | todo | P3-20, P3-21 | 38 to 77 |
+| 82 | P3-25 | Behind the scenes: a small helper on the server computer for the buttons and the command | M | todo | P3-21 | 39 to 79 |
+| 83 | P3-27 | Behind the scenes: a release channel that only moves when someone decides | M | todo | P5-01 | 40 to 80 |
+| 84 | P2-24 | Behind the scenes: the app and the server tell each other their versions | S | todo | P3-27 | 40 to 81 |
+| 85 | P2-27 | After a restore, phones and server agree again | M | todo | none | 41 to 83 |
+| 86 | P3-14 | Server updates that undo themselves: a button, and a command | M | todo | P3-25, P3-27, P3-30, P2-24, P2-27 | 42 to 84 |
+| 87 | P3-16 | Reset a forgotten password: a button, and a command | S | todo | P3-25, P3-21 | 42 to 85 |
+| 88 | N-05 | Back up your music files to another place, with a button | S | todo | P3-25, P3-20 | 43 to 86 |
+| 89 | P3-11 | Use a music server you already run (for people who like tinkering) | M | todo | none | 44 to 87 |
+| 90 | P3-23 | Build the button installer | L | todo | P3-21, P3-02, P3-25, P3-27, P3-26 | 46 to 91 |
+| 91 | P3-06 | The setup pages and admin pages in the browser, with a button for everything | L | todo | P3-22, P3-20, P3-25, P3-21 | 48 to 96 |
+| 92 | P3-07 | Proof that a fresh computer installs the server from the guide, also on a slow line | S | todo | P3-02, P3-23 | 48 to 96 |
+| 93 | P3-18 | Gate 2: you install your real server yourself, by clicking | S | todo | P3-05, P3-22, P3-06, P3-23, P3-07, P3-11, P3-25, N-05, P3-16, P3-14, P3-26, P3-29, P3-30, P3-27, P3-33 | 48 to 96 |
+| 94 | P1-20 | Behind the scenes: every word the app shows lives in one place | M | todo | none | 49 to 98 |
+| 95 | P3-03 | Behind the scenes: each phone gets its own key to the server | M | todo | none | 50 to 100 |
+| 96 | P2-14 | Lyrics come from your own server | S | todo | none | 50 to 100 |
+| 97 | P2-23 | Behind the scenes: one written rulebook that every app and the server follow | M | todo | none | 51 to 102 |
+| 98 | P2-20 | Behind the scenes: the app keeps only a device key, not your music server password | L | todo | P2-12, P2-14, P3-03, P2-15* | 53 to 106 |
+| 99 | P2-19 | The app finds your server without typing an address | L | todo | P2-20 | 55 to 110 |
+| 100 | P2-10 | Sign in by invitation, and bring your own music | M | todo | P2-19 | 56 to 112 |
+| 101 | P3-10 | Add a device with a QR code; settings follow you; cancel a lost device | M | todo | P2-19 | 57 to 114 |
+| 102 | P5-07 | The install guide for your friend: how to install the app from GitHub | S | todo | P5-01 | 57 to 114 |
+| 103 | P6-01 | Drawings of the browser version, approved by you before any code | S | todo | none | 58 to 115 |
+| 104 | P6-02 | The browser version: the same app in any desktop browser | L | todo | P6-01, P2-19, P2-23*, P2-20, P2-12, P2-14 | 60 to 119 |
+| 105 | P4-23 | Crossfade between songs, with gapless kept | L | todo | none | 62 to 123 |
+| 106 | P4-12 | Android Auto: browse your music and play by voice from the car screen | S | todo | none | 62 to 124 |
+| 107 | P4-22 | A home-screen widget: what is playing, with play, pause and next | M | todo | none | 63 to 126 |
+| 108 | P4-04 | Optional lossless (CD-quality) audio | L | todo | none | 65 to 130 |
+| 109 | P4-20 | Behind the scenes: choose how suggestions are made, a ready-made engine or our own | S | todo | P2-12 | 65 to 130 |
+| 110 | P4-01 | A Home made for you: suggestions, smart shuffle, radio and "Not for me" | L | todo | P2-12, P4-20, P4-23* | 67 to 134 |
+| 111 | P4-05 | Your Year in Music, from what you really played | S | todo | none | 68 to 135 |
+| 112 | N-54 | Statistics for whoever runs the server: what is played, and how much Jam is used | M | todo | P3-06, P4-05 | 68 to 137 |
+| 113 | P4-07 | Control one device from another, with remote volume | L | todo | P2-08, P2-09, P4-23* | 70 to 141 |
+| 114 | P0-10 | Behind the scenes: check that every library we use may legally be used | S | todo | none | 71 to 141 |
+| 115 | P2-18 | A changed or expired sign-in is handled calmly | M | todo | P3-03 | 72 to 143 |
+| 116 | P3-13 | You set a storage limit and a biggest-song limit; the server says when it is full | M | todo | none | 72 to 145 |
+| 117 | P3-34 | Behind the scenes: the music server's own door stays shut to visitors | M | built | none | 73 to 145 |
+| 118 | P3-15 | Before your first friend: a security check of everything reachable from the internet | M | todo | P3-29, P3-30, P3-34 | 74 to 147 |
+| 119 | P3-19 | Start Claude's deep security review before your first friend (one command, it costs money) | S | todo | P3-15 | 74 to 147 |
+| 120 | P3-24 | Gate 3: you invite your friend and jam with him | S | todo | P3-18, P5-07, P4-02, P6-02, P2-10, P2-19, P3-10, P2-08, P2-09, P4-12, P4-22, P4-23, P4-24, P4-04, P4-01, P2-14, P4-05, P4-07, P3-15, P3-19, P3-26, P3-28, P2-24, P3-29, P3-30, P3-32, P0-10, P2-18, P3-13 | 74 to 147 |
+| 121 | P3-12 | Your friend's first week on your server | M | todo | P3-05, P3-24 | 74 to 149 |
+| 122 | P4-21 | Library polish: search aliases, sort and filter, pins and folders, custom covers | M | todo | none | 75 to 151 |
+| 123 | P2-05 | Importing has a stop button, shows progress and counts correctly | S | todo | none | 76 to 151 |
+| 124 | P2-07 | Behind the scenes: remove leftover old code and a duplicate import screen | S | todo | none | 76 to 152 |
+| 125 | P2-13 | Downloads in the right format; stale files get replaced | M | todo | none | 77 to 154 |
+| 126 | P2-21 | Playlist description and picture; select many songs at once | M | todo | none | 78 to 155 |
+| 127 | P2-06 | Spotify import works beyond 100 songs and brings your Liked Songs | M | todo | none | 79 to 157 |
+| 128 | P2-17 | Imported playlists can follow the original playlist | M | todo | none | 79 to 159 |
+| 129 | P4-15 | Browse, history and playlist details | M | todo | P2-17 | 80 to 161 |
+| 130 | P2-16 | Behind the scenes: your library repairs itself after a restore | M | todo | none | 81 to 162 |
+| 131 | P3-08 | Move the server to another computer, see statistics, and test restores every night | L | todo | P3-14 | 83 to 167 |
+| 132 | P3-09 | Privacy rules tested; export your data; delete your account | M | todo | none | 84 to 168 |
+| 133 | P4-17 | Compare music taste with a friend (only if they agree) | M | todo | P4-09 | 85 to 170 |
+| 134 | P4-14 | "Wrong song?" fix, and editing song details | M | todo | P2-12 | 86 to 172 |
+| 135 | P1-12 | Big text, right-to-left languages and screen readers work | L | todo | P1-20 | 88 to 176 |
+| 136 | P1-14 | Less syncing, so less battery and mobile data | S | todo | none | 88 to 177 |
+| 137 | P4-06 | Before the public release: Claude walks the whole app again like a real user | M | todo | P4-02*, P4-07*, P4-09*, P4-10*, P4-01*, P4-04*, P6-02* | 89 to 178 |
 | 138 | P5-03 | Claude tests on many phones, and you use the app without Spotify for 5 days | M+5 | todo | P4-06* | 92 to 183 |
 | 139 | P5-04 | The app opens in under 0.7 seconds | M | todo | none | 92 to 185 |
 | 140 | P5-09 | Start Claude's deep security review before going public (one command, it costs money) | S | todo | P5-03 | 92 to 185 |
