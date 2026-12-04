@@ -1,0 +1,12 @@
+{
+ "id": "20261204T222856Z-agent-a2bb",
+ "item": "P4-02",
+ "role": "agent",
+ "by": "Claude (Sonnet 5.5)",
+ "at": "2026-12-04T22:28:56Z",
+ "type": "note",
+ "body": "Friend test, 4 Dec: the owner's phone is on VM 108 (their real data now: never walk or wipe it). Before the two can try Jam: rehearse the server update on VM 109 (downloads must be adopted, not fetched again), then backup + snapshot + update VM 108, release arm64 APK from main, the friend gets the app and an invitation.",
+ "to": [
+  "owner"
+ ]
+}

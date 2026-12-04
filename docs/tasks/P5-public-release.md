@@ -8,14 +8,24 @@
   `v*`, attaches it with SHA-256 checksums to the GitHub Release, pushes server images. Existing testers (owner, friend) do one
   uninstall/reinstall, announced in the release notes (their library is on the server; downloads re-download).
 * **Acceptance.** `apksigner verify --print-certs` shows the release certificate; a tag produces a Release with APK + notes + images.
+* **Not to be carried out yet (the owner, 4 Dec 2026: no downloading the music again).** The "one uninstall/reinstall" above and in `../12` is not accepted until a way
+  without it has been tried: Android's signing-key rotation (APK Signature Scheme v3; `apksigner rotate` makes a lineage from today's debug key to the release key) should let
+  a release-signed build install over a debug-signed one with all data kept. **Not proven yet.** Prove it first on emulators (a current Android and Android 10): installs over,
+  sign-in and downloads kept, a build signed only with the old key refused afterwards. Name the cost in the result: by default `apksigner` applies a rotated key from Android 13
+  (`--rotation-min-sdk-version 28` uses the older block); a phone below the chosen version still checks the old key, so either the debug key keeps signing for those or the
+  oldest supported Android rises. Whatever is chosen, the old key stays needed for the proof: keep `debug.keystore` safe.
 
 ## P5-02 — In-app update check — Size S
 * **Order.** Needs: P5-01 [i]. Why: the update check reads Encore's own signed Releases, which P5-01's pipeline produces..
 * **Why.** A website-distributed APK has no store updates; YouTube changes make updates urgent sometimes. ADR-018 removed the inherited
   updater (it pointed at the upstream project's releases); this one points at Encore's.
-* **Do.** Once a day (and on Settings → About) read the latest Release; if newer, a quiet card "Update available" → download the APK →
-  Android's installer (`REQUEST_INSTALL_PACKAGES`); never nag more than once a week; a "beta" channel switch for testers.
-* **Acceptance.** From build N, the app finds N+1, installs it in two taps, keeps all data.
+* **The owner, 4 Dec 2026:** users should not have to go through the effort of installing files, and nobody should have to hand one out after each piece of work.
+* **Do (revised 4 Dec 2026: the app reading GitHub itself would break ADR-R38, the app talks only to its own server).** The Encore server learns of a newer release from GitHub
+  (the only channel, D-56), checks its SHA-256 and tells its phones; a quiet card "Update available" (and Settings → About) → the phone fetches the file from its own server →
+  Android's installer (`REQUEST_INSTALL_PACKAGES`); never nag more than once a week; a "beta" switch for testers. A server offers only an app it works with (which release a
+  server follows is P3-27). To measure: whether Android 12 and later lets the app update itself without a question after the first time
+  (`UPDATE_PACKAGES_WITHOUT_USER_ACTION`).
+* **Acceptance.** From build N, the app finds N+1 through its own server, installs it in at most two taps and keeps all data; a friend on that server gets it without being sent a file.
 
 ## P5-03 — Full device matrix and the field test — Size M + 5 days
 * **Order.** Needs: P4-06 [p]. Why: the device matrix and the field test run on the finished feature set, after the whole-app walk..
