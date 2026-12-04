@@ -1,0 +1,9 @@
+{
+ "id": "20261204T051457Z-agent-e35f",
+ "item": "P2-02",
+ "role": "agent",
+ "by": "lead (Claude Sonnet 5.5, 3 Dec)",
+ "at": "2026-12-04T05:14:57Z",
+ "type": "note",
+ "body": "Left after B-140 (visible, not lost): an edit queued by the old plain-server editor in the moment between the move's commit and the session's rebuild, and a playlist made on the phone whose plain create had been parked as failed before the move, keep their old kinds; the Encore delivery cannot read them, so they stay under failed edits (the playlist stays on the phone). The proper fix is to turn plain outbox kinds into Encore ones during the move."
+}
