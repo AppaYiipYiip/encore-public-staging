@@ -1651,6 +1651,64 @@ void main() {
       expect(h.recorder.plays, isEmpty, reason: '40 s of a 200 s track');
       await h.dispose();
     });
+
+    // B-163: without a connection Next looks for a downloaded song first, so the queue had already moved when the listen was closed: the play was
+    // lost, or given to the song that was only starting. Found by the update rehearsal of 4 Dec 2026.
+    test('offline, Next counts the play for the song that was heard', () async {
+      final h = await Harness.start();
+      h.resolver.local.addAll(['t1', 't3']);
+      h.reachable = false;
+      await h.engine.playTracks(h.tracks.sublist(0, 3));
+      h.backend.emitState(const BackendState(
+          playing: true, processing: BackendProcessing.ready));
+      h.clock.advance(const Duration(seconds: 150));
+
+      await h.engine.skipNext();
+      await h.settle();
+
+      expect(h.currentId, 't3');
+      expect(h.recorder.plays.map((p) => p.id), ['t1']);
+      expect(h.recorder.plays.single.listened.inSeconds, 150);
+      await h.dispose();
+    });
+
+    test('offline, what was heard before Next is not added to the next song',
+        () async {
+      final h = await Harness.start();
+      h.resolver.local.addAll(['t1', 't2']);
+      h.reachable = false;
+      await h.engine.playTracks(h.tracks.sublist(0, 2));
+      h.backend.emitState(const BackendState(
+          playing: true, processing: BackendProcessing.ready));
+      h.clock.advance(const Duration(seconds: 150));
+      await h.engine.skipNext();
+      await h.settle();
+      h.clock.advance(const Duration(seconds: 5));
+
+      h.backend.finishCurrent();
+      await h.settle();
+
+      expect(h.recorder.plays.map((p) => p.id), ['t1'],
+          reason: '5 s of t2 is not a play');
+      await h.dispose();
+    });
+
+    // The same fault by another door: the entry that plays is removed from the queue, so the cursor is already on its neighbour.
+    test('removing the song that plays counts the play for that song',
+        () async {
+      final h = await Harness.start();
+      await h.engine.playTracks(h.tracks.sublist(0, 3));
+      h.backend.emitState(const BackendState(
+          playing: true, processing: BackendProcessing.ready));
+      h.clock.advance(const Duration(seconds: 150));
+
+      await h.engine.removeFromQueue(0);
+      await h.settle();
+
+      expect(h.currentId, 't2');
+      expect(h.recorder.plays.map((p) => p.id), ['t1']);
+      await h.dispose();
+    });
   });
 
   group(
