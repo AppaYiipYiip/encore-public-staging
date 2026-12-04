@@ -29,7 +29,7 @@ REPEATS = ("off", "all", "one")
 ADD_AT = ("end", "next", "now")
 #: What changes what plays or where: a press made without having seen the latest such change does nothing.
 PRESSES = frozenset({"play", "pause", "seek", "next", "previous", "jump"})
-HOST_ONLY = frozenset({"output", "setVolume", "kick", "newCode", "closed"})
+HOST_ONLY = frozenset({"output", "setVolume", "kick", "newCode", "closed", "end"})
 
 #: What a client is sent; the rest of the state is the server's own.
 SNAPSHOT_KEYS = (
@@ -686,6 +686,22 @@ def _set_volume(state: State, command: dict[str, Any], who: _Who, now_ms: int) -
     return False
 
 
+def _end(state: State, command: dict[str, Any], who: _Who, now_ms: int) -> bool:
+    """The Jam is over for everybody, whatever devices the host has attached (leaving from one of two only detaches it)."""
+    state["ended"] = True
+    state["playing"] = False
+    return True
+
+
+def _clear_after(state: State, command: dict[str, Any], who: _Who, now_ms: int) -> bool:
+    """Everything after the current song goes: one command, not one for each song of a long list. It names the current entry, so a press made
+    while another song was current changes nothing."""
+    if not _is_current(state, command):
+        return False
+    del state["queue"][state["index"] + 1 :]
+    return False  # what plays, and where, stays
+
+
 def _kick(state: State, command: dict[str, Any], who: _Who, now_ms: int) -> bool:
     target = member(state, _ident(command.get("person")))
     if target is None:
@@ -724,4 +740,6 @@ _COMMANDS: dict[str, Callable[[State, dict[str, Any], _Who, int], bool]] = {
     "kick": _kick,
     "newCode": _new_code,
     "closed": _closed,
+    "end": _end,
+    "clearAfter": _clear_after,
 }
