@@ -119,6 +119,10 @@ final jamChannelProvider = Provider<JamChannel?>((ref) {
       : _LiveJamChannel(session, live, session.server.id);
 });
 
+/// Keeps the phone's media service in the foreground while this phone is a speaker of a Jam (B-156); the app wires it to the media session.
+final jamForegroundProvider =
+    Provider<void Function(bool held)>((ref) => (_) {});
+
 /// While this phone is in a Jam and its channel is down, how often the server is asked about the Jam instead (B-156, B-158): a frame only
 /// makes things faster, and a phone that cannot hear any must still find out.
 final jamDeafAskProvider =
@@ -178,6 +182,9 @@ class JamSession {
 
   /// THIS device is in the Jam.
   bool get inJam => phase == JamPhase.active && _attached;
+
+  /// This device is in it as a speaker, sounding now or not.
+  bool get speaks => inJam && (myDevice?.plays ?? false);
 
   /// The person is in a Jam on another device.
   bool get elsewhere => phase == JamPhase.active && !_attached;
@@ -257,6 +264,9 @@ class JamController extends Notifier<JamSession> {
   /// Asks about the Jam while this phone is in one and the channel is down.
   Timer? _deaf;
 
+  /// Whether the media service was last asked to stay.
+  bool _held = false;
+
   /// One entry for every question about the person's Jam that is on its way: the Jams heard to be over since it was asked.
   final List<Set<String>> _asking = [];
 
@@ -276,6 +286,10 @@ class JamController extends Notifier<JamSession> {
     });
     listenSelf((before, next) {
       if ((before?.inJam ?? false) != next.inJam) _holdTheLine();
+      if (next.speaks != _held) {
+        _held = next.speaks;
+        ref.read(jamForegroundProvider)(_held);
+      }
     });
     // Listened to, not watched: another channel must not mean another, empty Jam.
     ref.listen(jamChannelProvider, (_, next) => _changeTo(next));

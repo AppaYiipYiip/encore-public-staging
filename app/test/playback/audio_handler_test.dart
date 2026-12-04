@@ -96,6 +96,83 @@ void main() {
         reason: 'and the previous song\'s cover is not kept under it');
   });
 
+  group('a speaker of a Jam holds the media service (B-156)', () {
+    late List<String> said;
+    late StreamSubscription<PlaybackState> heard;
+
+    Future<void> send(bool leaveOnPause) async =>
+        said.add(leaveOnPause ? 'a pause may leave' : 'a pause stays');
+
+    Future<void> hold(bool held) async {
+      await handler.holdForeground(held, send);
+      await pumpEventQueue();
+    }
+
+    Future<void> player(bool playing) async {
+      facade.emit(samplePlaying(isPlaying: playing));
+      await pumpEventQueue();
+    }
+
+    setUp(() {
+      said = [];
+      heard = handler.playbackState
+          .skip(1)
+          .listen((s) => said.add(s.playing ? 'playing' : 'paused'));
+    });
+
+    tearDown(() => heard.cancel());
+
+    test(
+        'a paused player is taken into the foreground when the hold begins and let go when it ends',
+        () async {
+      await player(false);
+      said.clear();
+
+      await hold(true);
+      expect(said, ['a pause stays', 'playing', 'paused'],
+          reason: 'the settings first: the pause that follows must not leave');
+      expect(handler.playbackState.value.playing, isFalse);
+
+      said.clear();
+      await player(false);
+      expect(said, ['paused'], reason: 'taken once is taken');
+
+      said.clear();
+      await hold(false);
+      expect(said, ['a pause may leave', 'playing', 'paused']);
+    });
+
+    test('with nothing loaded yet, it is taken when a paused song appears',
+        () async {
+      await hold(true);
+      expect(said, ['a pause stays']);
+
+      await player(false);
+      expect(said, ['a pause stays', 'paused', 'playing', 'paused']);
+    });
+
+    test('a playing player is already there: nothing is said twice', () async {
+      await player(true);
+      said.clear();
+
+      await hold(true);
+      await player(false);
+
+      expect(said, ['a pause stays', 'paused']);
+    });
+
+    test('a service that cannot be told is left as it was', () async {
+      await player(false);
+      said.clear();
+
+      await handler.holdForeground(
+          true, (_) async => throw StateError('no service'));
+      await pumpEventQueue();
+
+      expect(said, isEmpty);
+    });
+  });
+
   test('shows a play button when paused', () async {
     facade.emit(samplePlaying(isPlaying: false));
     await pumpEventQueue();

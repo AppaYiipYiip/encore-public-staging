@@ -38,6 +38,8 @@ dependencies:
   just_audio: ^0.9.46
   audio_session: ^0.1.25
   audio_service: ^0.18.18
+  # Only to send the media service's settings again (a Jam holds the foreground service, `app/media_service.dart`).
+  audio_service_platform_interface: ^0.1.3
   # The type of the streams audio_service hands out (browse-tree change notices).
   rxdart: ^0.28.0
   background_downloader: ^9.6.4

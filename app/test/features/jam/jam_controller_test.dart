@@ -88,11 +88,16 @@ void main() {
   late ProviderContainer container;
   JamStart? fromPlayer;
 
+  /// What the media service was asked, in order.
+  late List<bool> held;
+
   setUp(() {
     channel = _Channel();
     server = _Server(channel);
     fromPlayer = null;
+    held = [];
     container = ProviderContainer(overrides: [
+      jamForegroundProvider.overrideWithValue(held.add),
       jamServerProvider.overrideWith((ref) async => server),
       jamChannelProvider.overrideWithValue(channel),
       jamDeviceIdProvider.overrideWithValue(() => 'dv_me'),
@@ -168,6 +173,24 @@ void main() {
     await settle();
 
     expect(channel.kept, isFalse);
+  });
+
+  test('a speaker of a Jam holds the media service, a remote does not (B-156)',
+      () async {
+    server.replies.add(Result.ok(
+        answerOf(snapshot(devices: [device('pn_me', 'dv_me', plays: false)]))));
+    await controller().join('ABCDE-FGHJK');
+    expect(held, isEmpty, reason: 'a remote makes no sound to keep alive');
+
+    await push('jam.state', {
+      'state': snapshotJson(rev: 2, devices: [device('pn_me', 'dv_me')])
+    });
+    expect(held, [true]);
+
+    server.replies.add(Result.ok(answerOf(null)));
+    await controller().leave();
+    await settle();
+    expect(held, [true, false]);
   });
 
   test(
