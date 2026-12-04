@@ -1494,6 +1494,8 @@ A press costs one round trip. A new song's first bytes cost two, then the line's
 | Ordinary play and pause outside a Jam, after all that | not tried | as before: a pause leaves the foreground |
 | All networking off for 31 s, somebody skips meanwhile | **the skipped-to song loading 2 s after the network is back, sounding at 3.8 s** (build 173: 22 s of silence first) | the same code |
 
+**A song added to the Jam a minute before the skip, after B-157** (server with #220, build 176, the Android 10 emulator): the server made it ready by itself ("prepared in 3.1 s" in its log), and **it sounded 1.5 s after the skip** (5.1 s before; target 1 s, missed by the slow emulator's own loading: the server's first bytes came after 0.2 s), in step within 0.1 s.
+
 On the Android 10 emulator with build 176: playing in the pocket, pause followed in 40 ms; after a minute paused, play in 27 ms (it has neither Android 16 restriction: it shows only that nothing broke).
 
 **Not measured:** a Jam paused for much longer than a few minutes; a real phone and its maker's own power saving; the owner's headset and car.

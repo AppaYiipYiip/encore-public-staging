@@ -1,0 +1,9 @@
+{
+ "id": "20261204T183321Z-agent-98fe",
+ "item": "P4-02",
+ "role": "agent",
+ "by": "lead (Claude Sonnet 5.5, 4 Dec)",
+ "at": "2026-12-04T18:33:21Z",
+ "type": "note",
+ "body": "4 Dec, evening: the faults found by the timing walk are fixed and merged.\nB-156 (a phone in a pocket was deaf to its Jam): fixed in #221. On the Android 16 emulator, paused in a pocket for 2 minutes with deep power saving forced, a play is now followed in 10 ms (before: never).\nB-157 (a song added to a Jam was not made ready): fixed in #220; 1.5 s to sound on the old emulator, 5.1 s before.\nB-158 (22 s of silence after a tunnel): fixed in #221; 3.8 s after the network returns.\nB-155 (every phone searched YouTube for itself): fixed in #218.\nStill open: B-159 (each Jam song loses up to 0.8 s of its end, by reading). Not measured: two phones of different quality side by side (not enough memory for both emulators), downloaded against streaming, a real phone (Discord on the same phone, Bluetooth, car), Tailscale on mobile data (P3-28)."
+}
