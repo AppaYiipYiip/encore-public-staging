@@ -81,6 +81,7 @@ class PlaybackEngine implements PlaybackFacade {
     this.persistEvery = const Duration(seconds: 2),
     this.maxConsecutiveFailures = 3,
     this.loadTimeout = const Duration(seconds: 12),
+    this.seekTimeout = const Duration(seconds: 8),
     PeriodicTimerFactory? periodicTimer,
     bool Function()? moreComing,
     ServerReachability Function()? reachability,
@@ -173,6 +174,14 @@ class PlaybackEngine implements PlaybackFacade {
   /// How long loading a song may take before it is given up. A load whose network went away neither finishes nor fails: without
   /// this limit it held the command queue for good, so every later tap waited behind it and the player looked frozen (E1).
   final Duration loadTimeout;
+
+  /// How long a seek is waited for. The platform player answers a seek only when it is ready again, and after a failure never
+  /// (just_audio 0.9.46: its error does not answer the waiting seek): waiting without a limit held the command queue for good, and nothing
+  /// could be played until the app was started anew (B-153, seen on an emulator: a drag with the network gone).
+  final Duration seekTimeout;
+
+  /// Completed by a failure of the platform player while a seek is waited for: that seek will not be answered.
+  Completer<void>? _seekFailed;
 
   /// How long restoring the queue may spend looking streamed songs up in the library: the player must not wait on a dead network.
   final Duration catalogueLookupBudget;
@@ -806,7 +815,7 @@ class PlaybackEngine implements PlaybackFacade {
         // saved position (docs/23, B34).
         final length = _backend.duration;
         if (length != null && target > length) target = length;
-        await _backend.seek(target);
+        await _seekPlayer(target);
         _lastPosition = target;
         // The person is back inside this song (after the end, or anywhere): it is theirs to play from here, and its next end is a new end.
         // Reset after the backend has moved, so a "completed" the seek itself might echo is still taken for the old end.
@@ -848,7 +857,7 @@ class PlaybackEngine implements PlaybackFacade {
         if (!_queue.skipNext()) {
           // End of the queue: stop on the last track; the next Play starts the list over.
           await _pause('Next on the last song: the list ended');
-          if (_loaded) await _backend.seek(Duration.zero);
+          if (_loaded) await _seekPlayer(Duration.zero);
           _endedQueue = true;
           _emitAll();
           return;
@@ -863,7 +872,7 @@ class PlaybackEngine implements PlaybackFacade {
         final position = _loaded ? _backend.position : _resumePosition;
         if (position > restartThreshold || !_queue.hasPrevious) {
           if (_loaded) {
-            await _backend.seek(Duration.zero);
+            await _seekPlayer(Duration.zero);
             _endedQueue = false;
             _completedSerial = -1; // a restarted song's end is a new end
           } else {
@@ -1431,7 +1440,7 @@ class PlaybackEngine implements PlaybackFacade {
         _window[nextIndex] == item.uid) {
       _trace('skip: seek to window slot $nextIndex');
       _expectedIndex = nextIndex;
-      await _backend.seek(Duration.zero, index: nextIndex);
+      await _seekPlayer(Duration.zero, index: nextIndex);
       if (_mayStartPlaying(autoplay)) await _backend.play();
       // The index event slides the window and applies the loudness plan;
       // show the new track immediately.
@@ -1606,9 +1615,25 @@ class PlaybackEngine implements PlaybackFacade {
       // End of the queue (or nothing ahead can play without a connection): wait on the last track. At a true end the next Play starts
       // the list over; with songs ahead that cannot play now it only plays this one again.
       await _pause('the list ended: nothing ahead can play');
-      if (_loaded) await _backend.seek(Duration.zero);
+      if (_loaded) await _seekPlayer(Duration.zero);
       _endedQueue = !_queue.hasNext;
       _emitAll();
+    }
+  }
+
+  /// Moves the platform player. Returns when it has answered, when it reports a failure, or after [seekTimeout] (see there).
+  Future<void> _seekPlayer(Duration position, {int? index}) async {
+    final failed = _seekFailed = Completer<void>();
+    try {
+      await Future.any<void>([
+        _backend.seek(position, index: index),
+        failed.future,
+      ]).timeout(seekTimeout, onTimeout: () {
+        _trace(
+            'the player did not answer a seek in ${seekTimeout.inSeconds} s');
+      });
+    } finally {
+      if (identical(_seekFailed, failed)) _seekFailed = null;
     }
   }
 
@@ -1618,6 +1643,9 @@ class PlaybackEngine implements PlaybackFacade {
     // or a load that is to play is under way and no pause has been asked for since.
     final wanted =
         _backend.state.playing || (_loadingToPlay > 0 && _opIntent == _intent);
+    // A seek under way is never answered now: what waits for it goes on, and the failure is judged in its turn.
+    final seeking = _seekFailed;
+    if (seeking != null && !seeking.isCompleted) seeking.complete();
     _fire(() async {
       final item = _queue.current;
       if (item == null) return;

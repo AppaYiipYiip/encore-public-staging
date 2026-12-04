@@ -148,6 +148,7 @@ class Harness {
     MemoryPlaybackStateStore? store,
     Map<String, TrackRow>? library,
     Duration loadTimeout = const Duration(seconds: 12),
+    Duration seekTimeout = const Duration(seconds: 8),
     Future<TrackRow?> Function(String artist, String title, String? album)?
         findByName,
     Duration lookupBudget = const Duration(seconds: 4),
@@ -174,6 +175,7 @@ class Harness {
       replayGain: () => h.replayGain,
       moreComing: () => h.moreComing,
       loadTimeout: loadTimeout,
+      seekTimeout: seekTimeout,
       // The harness keeps its four facts and builds the ONE state from them, the way the app does (docs/31 section 2a).
       reachability: () => h.state(),
       recheck: () async {
@@ -3303,6 +3305,73 @@ void main() {
       expect(h.backend.state.playing, isFalse,
           reason: 'the person went to sleep');
       expect(h.engine.snapshot.isPlaying, isFalse);
+      await h.dispose();
+    });
+  });
+
+  group('a seek the platform player never answers (B-153)', () {
+    Future<void> settle() => pumpEventQueue(times: 60);
+
+    test(
+        'a failure during it frees the player; Play goes on from the dragged place',
+        () async {
+      final h = await Harness.start();
+      await h.engine.playTracks(h.tracks);
+      await h.engine.pause();
+      await settle();
+      h.backend.seekGate = Completer<void>(); // never answered
+      final dragged = h.engine.seek(const Duration(seconds: 150));
+      await settle();
+
+      h.backend.failCurrent();
+      await dragged.timeout(const Duration(seconds: 1));
+      await settle();
+      h.backend.seekGate = null;
+      await h.engine.play().timeout(const Duration(seconds: 1));
+      await settle();
+
+      expect(h.backend.state.playing, isTrue);
+      expect(h.backend.calls.lastWhere((c) => c.startsWith('setSources')),
+          contains('+150s'));
+      await h.dispose();
+    });
+
+    test('with no failure either, it is waited for only so long', () async {
+      final h =
+          await Harness.start(seekTimeout: const Duration(milliseconds: 50));
+      await h.engine.playTracks(h.tracks);
+      await settle();
+      h.backend.seekGate = Completer<void>();
+
+      await h.engine
+          .seek(const Duration(seconds: 90))
+          .timeout(const Duration(seconds: 1));
+      h.backend.seekGate = null;
+      await h.engine
+          .seek(const Duration(seconds: 20))
+          .timeout(const Duration(seconds: 1));
+
+      expect(h.backend.position, const Duration(seconds: 20));
+      await h.dispose();
+    });
+
+    test('a Next that moves inside the loaded songs is not held either',
+        () async {
+      final h = await Harness.start();
+      await h.engine.playTracks(h.tracks);
+      await settle();
+      h.backend.seekGate = Completer<void>();
+      final next = h.engine.skipNext();
+      await settle();
+
+      h.backend.failCurrent();
+      await next.timeout(const Duration(seconds: 1));
+      await settle();
+      h.backend.seekGate = null;
+      await h.engine.skipNext().timeout(const Duration(seconds: 1));
+      await settle();
+
+      expect(h.engine.snapshot.track?.id, h.tracks[2].id);
       await h.dispose();
     });
   });
