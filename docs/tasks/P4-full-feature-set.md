@@ -339,7 +339,7 @@ what is built.
 | T1 | A song the server does not have, tapped for the first time by anybody, no Jam | built: search at YouTube, the stream's address, the first bytes, the phone's buffer | server log and first byte; phone `play.tap->playing` | heard in ≤ 3 s | server: first bytes after 2.4 to 2.6 s; on a phone without a Jam not measured (`e14`) |
 | T2 | The same after the server made it ready (next in a queue; asked within about 50 minutes) | built | same | ≤ 1 s | server: first bytes after 0.14 to 0.55 s (`e14`) |
 | T3 | In a Jam: add a song nobody has and skip to it at once | built | press to every phone sounding | ≤ 3 s, all together | **3.9 s on the old Android emulator: misses** (`e14`) |
-| T4 | In a Jam: skip to a song added a while ago (made ready) | built | same | ≤ 1 s | **5.1 s: it was not made ready (B-157)** (`e14`) |
+| T4 | In a Jam: skip to a song added a while ago (made ready) | built | same | ≤ 1 s | 5.1 s, not made ready (B-157), fixed: **1.5 s** on the old Android emulator (`e14`) |
 | T5 | A song the server holds as a file | built | `e13` | ≤ 0.5 s | 0.2 to 0.4 s after a skip (`e12`); 0.7 s for a lossless file (`e14`) |
 | T6 | One phone has the song downloaded, the other streams it (one server) | built | press to each phone sounding | both ≤ 1 s, in step | not measured |
 | T7 | One person's server has the song, the other's does not | **not built (P4-10)**: each home server finds its own source (`13` §5) | with P4-10 | P4-10 acceptance | not possible yet |
