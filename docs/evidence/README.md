@@ -1524,11 +1524,11 @@ On the Android 10 emulator with build 176: playing in the pocket, pause followed
 
 ## e15 · The page of a Jam that is over, on two emulators (4 Dec 2026; `e` = checked by running; P4-02, NOT the walk: one emulator at a time, no real phone, nothing heard by ear)
 
-**Setup.** The test server on main's server code; app build **178** (commit 979194b4, #224). Another person's device hosted over the web API and never sounded; the emulator signed in as a second person and joined by code. The list: three of the server's own files, six songs it did not have.
+**Setup.** The test server on main's server code; app build **178** (commit 979194b4, #224). Another person's device hosted over the web API and never sounded; the emulator signed in as a second person and joined by code. Each emulator was started clean, so the app was new on it. The list: the server's three test files and six songs from the catalogue (not checked beforehand whether the server already held any of them).
 
 | Checked | Android 16 (a phone that sounded) | Android 10 (made a remote after joining) |
 |---|---|---|
-| A skip, then a song added "now" that the server did not have | followed and sounding, within 15 ms of the Jam's place | the list moved on; no sound, as a remote |
+| A skip, then a song added "now" (new to the phone; the server held it from an earlier walk) | followed and sounding; the added song within 15 ms of the Jam's place | skips only: the list moved on, no sound, as a remote |
 | The host ends the Jam | "You listened together for 2 minutes"; the 3 songs reached, none of the 7 after them; the Jam's sound stopped | "for 1 minute"; the 5 songs reached, none after them |
 | Like from "...", on a song | mark; on the server | a song this phone never played: mark; on the server |
 | Swipe left | liked, mark; on the server | a song this phone never played: liked, mark; on the server |
