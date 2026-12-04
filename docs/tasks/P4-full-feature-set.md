@@ -329,6 +329,56 @@ The drawn frame (`S-50` ended) with the app's own rows, from the last state the 
   minute. An end the phone learns after it could not hear counts only to where it stopped hearing.
 * "Back to Home" closes the page. The rows show no length of the song (the app's rows never do, D-43).
 
+### P4-02 · The lobby: a share link and a QR code (design, 4 Dec 2026; not built)
+
+Drawn (`S-50` lobby): the code, "Share link", "Copy code"; "the QR and the code are the two ways in, the link is the third"; "Nobody else
+has joined yet."
+
+**The link:** `<address>/encore/jam/<CODE>?id=<server key>`. The address is chosen as an invitation's is (`EncorePeopleApi.invitationAddress`:
+one that works away from home first); the code as it is shown (`XXXXX-XXXXX`); the key the phone has pinned for its server (`P3-34`,
+ADR-R40). A link without a well-formed key is not a Jam link.
+
+**In the lobby** (the drawn state only; once somebody has joined, the code card and "Share link" stay and no QR is added): shown to whoever
+holds the code, the QR of the link, "Share link" (the system's share sheet with "Join my Jam on Encore: <link>"; with none, the link is
+copied) and "Copy code". Only when the server lists the feature `jam-link` (an older one has no page for the link) and the key is known;
+otherwise the code alone, as now. When the address does not work away from home, say exactly that: inside Encore the link works anywhere (it
+is a key and a code, and opens no connection to the address); only a tap or a scan that goes through the browser needs the address.
+
+**Opening it in the app** (tapped, shared to Encore, or pasted into the "Jam code" field): a parser of its own (`jam_link.dart`), asked
+before the shared text is taken for a playlist to import. The app **never connects to the link's address** for a Jam of its own server and
+**never joins by itself** (a link must not make a phone sound or enter a group):
+* the key is the server this phone is signed in to: the Jam page with the code filled in; the person presses "Join". In a Jam already, the
+  Jam page opens; "leave it first" is said only when the code the phone holds is known and differs;
+* the key is another account saved on this phone: say which server it is and that switching to it comes first;
+* any other key: "That Jam is on another Encore server. Joining it from yours is not possible yet." (`P4-10`: the link already carries the
+  address, the key and the code);
+* nobody signed in: the first screen says that joining needs an account on that server, and to ask the sender for an invitation (a guest
+  without one is `P4-25`);
+* the app just started: wait until the accounts and the server's key are known before deciding;
+* a code that is wrong or over: the server's own answer to "Join", as for a typed one.
+Android: `/encore/jam/` joins both intent filters of the invitations (https and http, any host); `MainActivity` already hands a tapped
+link on as shared text.
+
+**Opening it in a browser** (Android 12 and later opens a self-hosted link there): `GET` and `HEAD /encore/jam/{code}`, public.
+* **It looks nothing up.** Every code of the right shape gets the same page, so there is nothing to guess against, and a chat app that
+  fetches a preview learns and uses up nothing. A wrong shape gets "not found".
+* It says: this is a link to a Jam on <server name>; "Open in Encore" (the same `intent://` button as the invitation page); the link to copy
+  into Encore; joining needs an account on this server. No person, no song, nothing about the Jam.
+* The invitation page's headers (`join_page.HEADERS`: not cached, no referrer, not indexed, no script), the name escaped, the key repeated
+  only when it has a key's shape, the origin taken as that page takes it. **No rate limit of its own**: it does no look-up, and where Docker
+  hides addresses one bucket would be everybody's.
+* The public door lets it through as it does the invitation page (read in the code: Funnel hands on the whole port, `/encore/...` is this
+  server's own, `gateway.py`); register it like `join_page`, outside the API prefix and before the music server's catch-all. The server's
+  access log is off; nothing else may write the path.
+* The server lists `jam-link` in `/info`.
+
+**Accepted:** a Jam link shows the server's address to everyone in the chat it is sent to, and to the chat's preview service. That is wider
+than an invitation, which goes to one person; the host shares it on purpose, and the code in it ends with the Jam.
+
+**Slices:** (1) the server page, the feature and their tests; (2) the app: the lobby, the parser, the opening cases, the manifest; (3) both
+emulators: the link opened with `am start -a android.intent.action.VIEW`, the browser page, the QR read from a screenshot. **Not in this:**
+one room's volume, the browser client, Jams across servers.
+
 ### P4-02 · The voice-call evening (owner, 4 Dec 2026; US-66)
 
 Friends talk in another program (the owner's example: Discord) while one smokes with a phone, one plays a game in front of a television and
