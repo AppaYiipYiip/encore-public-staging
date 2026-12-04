@@ -255,9 +255,15 @@ layer. **4b** (app, one step): the switch, and the old hub's parts deleted.
 * **An interruption silences this phone only**, and is read from its own signals (the audio session's interruption begin and end, and
   "becoming noisy"), never from "the engine is not playing" (loading, buffering, a song's end and the speaker's own moves look the same).
   The media session drives the Jam-aware player, not the engine: a press on the lock screen or a headset is a command to the Jam. After a call
-  the phone comes back and seeks to the anchor. After unplugged headphones it stays silent and shows "Paused on this phone" with the way back.
+  the phone comes back and seeks to the anchor. After unplugged headphones it stays silent. While silent for either reason it shows "Paused on
+  this phone" with the way back: another app that takes the sound for good never says that it ended.
   Nothing is sent for either: `ready: false` keeps its one meaning, a device that cannot start sound without a tap (sent for a one-room
   output it would pause the Jam and drop the output to everyone for good).
+* **A speaker that is silent with no signal to say why is started again**, after 3 s and then after 6, 12 and 24 s, never at the end of a
+  song. A song the player refused (no connection, no download) is not a loaded song. The engine gives its player up in the order it was
+  asked: a play asked after `yieldPlayback` is never given up with the old song.
+* **No answer is not "no".** A server that could not be asked whether it keeps Jams is asked again (after 15 s, 30 s, then every minute, and
+  when the network or the live channel changes); one that said yes is not asked again, so a change of network cannot take Jam away.
 * **One-device lease:** `PlaybackSync` is suspended while **this device is attached** (not merely while the person is in a Jam). A Jam speaker
   claims nothing itself; losing the lease arrives as `plays: false` in the Jam: one stop, no restart.
 * **The person's other device** is not attached and is sent nothing of the Jam. On `device.takeover` or `playback.changed` it asks
@@ -283,6 +289,9 @@ layer. **4b** (app, one step): the switch, and the old hub's parts deleted.
 * **Walk (after 4b, `e`, not the owner's):** Android 16 and Android 10 emulators against a test server on `main`: create and join; a guest
   pauses, seeks, skips; leave and rejoin; remove; the host ends it; one phone's network drops; the same person plays alone on a second device;
   a catalogue song. Positions read from the media session and logs.
+* **Walk so far (4 Dec 2026, builds 167 and 168): started, not finished.** It found what the tests had not: Jam was not offered on a freshly
+  set-up phone, and the phone that started a Jam went silent and stayed silent. Both are fixed with tests that fail without the fix; the fixes
+  have not yet been seen on the emulators.
 
 ## P4-03 — Friend activity — Size M
 * **Order.** Needs: none.

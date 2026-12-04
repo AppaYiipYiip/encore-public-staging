@@ -6,20 +6,63 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/providers.dart';
 import '../../core/logger.dart';
 import '../../core/result.dart';
+import '../../data/encore/encore_api.dart';
 import '../../data/encore/encore_live.dart';
 import '../../data/jam/jam_clock.dart';
 import '../../data/jam/jam_models.dart';
 import '../../data/jam/jam_server.dart';
 import 'jam_songs.dart';
 
-/// The Jam's calls on the server this phone is on, when it lists the feature `jam` (docs/17). Asked again when the network changes.
+/// This phone's Encore server, when it is signed in there as a device (a Jam's calls take nothing else).
+final jamApiProvider = FutureProvider<EncoreApi?>((ref) async {
+  final session = await ref.watch(sessionProvider.future);
+  return session?.device == null ? null : session?.encoreApi;
+});
+
+/// How soon the server is asked again what it offers, when it could not be asked ([jamAskWait] makes it longer each time).
+final jamAskAgainProvider =
+    Provider<Duration>((ref) => const Duration(seconds: 15));
+
+/// How long to wait after [unanswered] questions in a row got no answer: [first], then twice that, then four times and no longer.
+Duration jamAskWait(Duration first, int unanswered) =>
+    first * (1 << (unanswered - 1).clamp(0, 2));
+
+/// What is known of the servers asked, kept across the rebuilds of [jamServerProvider].
+class _JamAsked {
+  /// The servers that said they keep Jams. A server does not lose Jam while the app runs, so it is not asked again: no answer (the network
+  /// has just changed) must never turn into "no Jam" in the middle of one.
+  final Expando<bool> keeps = Expando();
+  int unanswered = 0;
+}
+
+final _jamAskedProvider = Provider<_JamAsked>((ref) => _JamAsked());
+
+/// The Jam's calls on the server this phone is on, when it lists the feature `jam` (docs/17). Asked again when the network changes, and
+/// until the server has answered: no answer is not "no Jam" (right after a start, or away from home, the phone may still be trying an
+/// address that does not answer).
 final jamServerProvider = FutureProvider<JamServer?>((ref) async {
   ref.watch(networkKindProvider);
-  final session = await ref.watch(sessionProvider.future);
-  final api = session?.encoreApi;
-  if (api == null || session?.device == null) return null;
-  final info = (await api.info()).valueOrNull;
-  return info != null && info.hasJam ? EncoreJamServer(api) : null;
+  final first = ref.watch(jamAskAgainProvider);
+  final asked = ref.watch(_jamAskedProvider);
+  final api = await ref.watch(jamApiProvider.future);
+  if (api == null) return null;
+  if (asked.keeps[api] ?? false) return EncoreJamServer(api);
+  final result = await api.info();
+  if (!ref.mounted) return null;
+  final info = result.valueOrNull;
+  if (info == null) {
+    final wait = jamAskWait(first, ++asked.unanswered);
+    Log.info('jam',
+        'could not ask the server what it offers (${result.failureOrNull?.message}); asking again in ${wait.inSeconds} s');
+    final timer = Timer(wait, ref.invalidateSelf);
+    ref.onDispose(timer.cancel);
+    return null;
+  }
+  asked.unanswered = 0;
+  Log.info('jam', 'the server keeps Jams: ${info.hasJam}');
+  if (!info.hasJam) return null;
+  asked.keeps[api] = true;
+  return EncoreJamServer(api);
 });
 
 /// The live channel, as the Jam uses it (tests replace it).
@@ -216,6 +259,10 @@ class JamController extends Notifier<JamSession> {
 
   void _onConnection(bool up) {
     if (up) {
+      // The server answers now: whatever could not be asked of it before is asked again.
+      if (ref.read(jamServerProvider).value == null) {
+        ref.invalidate(jamServerProvider);
+      }
       if (state.inJam) _clock?.start();
       unawaited(refresh());
     } else if (state.phase == JamPhase.active) {

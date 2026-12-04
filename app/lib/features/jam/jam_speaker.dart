@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import '../../core/logger.dart';
 
@@ -14,9 +15,12 @@ enum JamInterruption { began, ended, headphonesGone }
 
 /// Puts a Jam's songs into this phone's player.
 abstract interface class JamSongPlayer {
-  /// Loads the song of [entry] at [at], playing or paused. `false` when this phone has no audio for it.
+  /// Loads the song of [entry] at the place [at] says when it gets to the player, playing or paused. `false` when this phone has no audio
+  /// for it. [reached] is called just before the player is touched: from there on the new song has the player.
   Future<bool> load(JamEntry entry,
-      {required Duration at, required bool playing});
+      {required Duration Function() at,
+      required bool playing,
+      void Function()? reached});
 
   /// Gets songs ready before their turn. Never plays, never fails loudly.
   Future<void> prepare(List<JamEntry> entries);
@@ -78,7 +82,8 @@ class JamSpeaker {
   final Duration silenceOldAfter;
 
   /// After this phone moved the music, how long its player is left alone before it is measured again: a player that has not caught up yet
-  /// must not be moved again and again.
+  /// must not be moved again and again. Also how long a player may be silent, while this phone should sound, before it is started again
+  /// (then twice as long each time, to eight times).
   final Duration settle;
 
   /// How close to the end counts as "the song ended".
@@ -105,13 +110,18 @@ class JamSpeaker {
   int _positionAt = 0;
   bool _endArmed = false;
   int _movedAt = -1 << 40;
+
+  /// Since when the player has been neither sounding nor loading although this phone should sound, and how often it was started again.
+  int? _quietSince;
+  int _wakes = 0;
   double _speed = 1;
   int _generation = 0;
   RepeatKind _repeatBefore = RepeatKind.off;
   JamSession? _latest;
   Future<void> _turn = Future.value();
 
-  bool get pausedHere => _pausedHere;
+  /// This phone is silent although it is a speaker: the person's doing (headphones, a sleep timer) or the system's (a call, another app).
+  bool get pausedHere => _pausedHere || _interrupted;
 
   void attach() {
     _subs
@@ -176,8 +186,7 @@ class JamSpeaker {
     _attached = false;
     _jam = null;
     await _silence();
-    _setPausedHere(false);
-    _interrupted = false;
+    _setSilentHere(pausedHere: false, interrupted: false);
     facade.setRepeat(_repeatBefore);
     await facade.setSpeed(ownSpeed());
   }
@@ -191,6 +200,7 @@ class JamSpeaker {
     _held = null;
     _anchor = null;
     _waitingForClock = false;
+    _awake();
     _setLoading(false);
     if (was) await facade.yieldPlayback();
     if (_speed != 1) await _setSpeed(1);
@@ -207,11 +217,14 @@ class JamSpeaker {
     _held = null;
     _endSent = null;
     _endArmed = false;
+    _awake();
     _positionIs(Duration.zero);
     _anchor = _anchorOf(jam);
     _setLoading(true);
+    // Only while the song is being got: once the new one has the player, giving the player up would take IT away.
+    var reached = false;
     final silence = _later(silenceOldAfter, () {
-      if (generation == _generation && _held == null) {
+      if (generation == _generation && !reached) {
         unawaited(facade.yieldPlayback());
       }
     });
@@ -219,7 +232,12 @@ class JamSpeaker {
     final bool ok;
     try {
       ok = await songs.load(entry,
-          at: Duration(milliseconds: positionNowMs()), playing: starts);
+          at: () => Duration(milliseconds: positionNowMs()),
+          playing: starts,
+          reached: () {
+            reached = true;
+            silence.cancel();
+          });
     } finally {
       silence.cancel();
     }
@@ -253,6 +271,7 @@ class JamSpeaker {
     final wasPlaying = _anchor?.$3 ?? false;
     _anchor = key;
     _endArmed = false;
+    _awake();
     if (!jam.playing) {
       _waitingForClock = false;
       if (wasPlaying) await facade.yieldPlayback();
@@ -272,7 +291,14 @@ class JamSpeaker {
     final target = Duration(milliseconds: positionNowMs());
     _positionIs(target);
     if (play) {
+      final generation = _generation;
       await facade.setPausedPosition(target);
+      // The Jam may have paused or moved on meanwhile: a start that is too late must not be heard.
+      if (generation != _generation ||
+          !(_jam?.playing ?? false) ||
+          !_mayStart) {
+        return;
+      }
       await facade.play();
     } else {
       await facade.seek(target);
@@ -306,7 +332,15 @@ class JamSpeaker {
     if (!_mayStart) return;
     _checkEnd(_position);
     final snapshot = facade.snapshot;
-    if (!snapshot.isPlaying || snapshot.isLoading) return;
+    if (snapshot.isLoading) {
+      _quietSince = null;
+      return;
+    }
+    if (!snapshot.isPlaying) {
+      await _wake();
+      return;
+    }
+    _awake();
     if (_mono() - _movedAt < settle.inMilliseconds) return;
     final here = _playerNow().inMilliseconds;
     final target = positionNowMs();
@@ -325,6 +359,30 @@ class JamSpeaker {
       case Hold():
         break;
     }
+  }
+
+  void _awake() {
+    _quietSince = null;
+    _wakes = 0;
+  }
+
+  /// This phone should sound and its player does not, with no call, headphones or timer to say why: whatever stopped it, it is started
+  /// again. Never at the end of a song (the next one is on its way).
+  Future<void> _wake() async {
+    if (_endSent == (_held!, _anchor)) return;
+    final length = facade.snapshot.duration;
+    if (length > Duration.zero &&
+        positionNowMs() >= (length - _endSlack).inMilliseconds) {
+      return;
+    }
+    final now = _mono();
+    final since = _quietSince ??= now;
+    if (now - since < settle.inMilliseconds << math.min(_wakes, 3)) return;
+    _wakes++;
+    _quietSince = now;
+    Log.info('jam',
+        'this phone is silent while the Jam plays; starting it again (try $_wakes)');
+    await _moveAndPlay(play: true);
   }
 
   Future<void> _setSpeed(double speed, {bool always = false}) async {
@@ -359,7 +417,7 @@ class JamSpeaker {
   void _onSleepTimer(SleepTimerStatus status) {
     final armed = status.mode != SleepTimerMode.off;
     if (_sleepArmed && !armed && _speaking && !facade.snapshot.isPlaying) {
-      _setPausedHere(true);
+      _setSilentHere(pausedHere: true);
     }
     _sleepArmed = armed;
   }
@@ -369,32 +427,36 @@ class JamSpeaker {
     Log.info('jam', 'this phone: ${what.name}');
     switch (what) {
       case JamInterruption.began:
-        _interrupted = true; // the system has paused the player itself
+        // The system has paused the player itself. Another app that takes the sound for good never says that it ended.
+        _setSilentHere(interrupted: true);
       case JamInterruption.ended:
         if (!_interrupted) return;
-        _interrupted = false;
+        _setSilentHere(interrupted: false);
         if (_speaking && _holdsTheSong && _jam!.playing && !_pausedHere) {
           await _moveAndPlay(play: true);
         }
       case JamInterruption.headphonesGone:
-        if (_speaking) _setPausedHere(true);
+        if (_speaking) _setSilentHere(pausedHere: true);
     }
   }
 
-  /// The way back after headphones were unplugged (or a sleep timer): this phone plays the Jam again.
+  /// The way back for a phone that is silent (a call, another app, headphones, a sleep timer): the person asks it to play the Jam again.
   Future<void> resumeHere() async {
-    if (!_pausedHere) return;
-    _setPausedHere(false);
+    if (!pausedHere) return;
+    _setSilentHere(pausedHere: false, interrupted: false);
     if (_speaking && _holdsTheSong && _jam!.playing && _mayStart) {
       await _moveAndPlay(play: true);
     }
   }
 
-  void _setPausedHere(bool value) {
-    if (_pausedHere == value) return;
-    _pausedHere = value;
-    Log.info('jam', 'paused on this phone: $value');
-    onPausedHere?.call(value);
+  void _setSilentHere({bool? pausedHere, bool? interrupted}) {
+    final before = this.pausedHere;
+    _pausedHere = pausedHere ?? _pausedHere;
+    _interrupted = interrupted ?? _interrupted;
+    _awake();
+    if (before == this.pausedHere) return;
+    Log.info('jam', 'paused on this phone: ${this.pausedHere}');
+    onPausedHere?.call(this.pausedHere);
   }
 
   void _setLoading(bool value) {

@@ -146,6 +146,26 @@ void main() {
     expect(controller().clockReady, isTrue);
   });
 
+  test(
+      'when the channel comes up, a server that could not be asked is asked again',
+      () async {
+    var asked = 0;
+    final late_ = ProviderContainer(overrides: [
+      jamServerProvider
+          .overrideWith((ref) async => ++asked == 1 ? null : server),
+      jamChannelProvider.overrideWithValue(channel),
+      jamDeviceIdProvider.overrideWithValue(() => 'dv_me'),
+    ]);
+    addTearDown(late_.dispose);
+    late_.listen(jamControllerProvider, (_, __) {});
+    late_.listen(jamServerProvider, (_, __) {});
+    await settle();
+    channel.up.add(true);
+    await settle();
+    expect(asked, 2);
+    expect(server.calls, contains('current'));
+  });
+
   test('joining shows the code as typed; a wrong code says why', () async {
     await join();
     expect(server.calls, ['join abcde-fghjk plays=true']);

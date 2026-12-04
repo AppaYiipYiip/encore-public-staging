@@ -49,7 +49,9 @@ class SessionJamSongPlayer implements JamSongPlayer {
 
   @override
   Future<bool> load(JamEntry entry,
-      {required Duration at, required bool playing}) async {
+      {required Duration Function() at,
+      required bool playing,
+      void Function()? reached}) async {
     try {
       // A song the server has already said it cannot get is said at once, so that the Jam can go on.
       await _ask([entry.ref]);
@@ -57,14 +59,18 @@ class SessionJamSongPlayer implements JamSongPlayer {
       final row = await _row(entry.ref);
       if (row == null) return false;
       final facade = _read(enginePlaybackFacadeProvider);
+      reached?.call();
       if (playing) {
         await facade.playTracks([row], sourceName: 'Jam', sourceId: 'jam');
-        if (at > const Duration(milliseconds: 500)) await facade.seek(at);
+        // The player may refuse without failing (no connection and no download): it then still holds what it held, which is not this song.
+        if (facade.snapshot.track?.id != row.id) return false;
+        final place = at();
+        if (place > const Duration(milliseconds: 500)) await facade.seek(place);
       } else {
         await facade.restorePausedQueue(
           [QueueItem.fromTrack(row, uid: 1)],
           currentIndex: 0,
-          position: at,
+          position: at(),
           shuffle: false,
           repeat: RepeatKind.off,
           context: 'jam',

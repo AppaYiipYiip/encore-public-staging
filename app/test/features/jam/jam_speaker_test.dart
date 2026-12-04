@@ -19,15 +19,22 @@ class _Songs implements JamSongPlayer {
   List<String> prepared = [];
   bool has = true;
 
-  /// While set, a load waits for it (a slow line).
+  /// While set, a load waits for it (a slow line), before the player is touched.
   Completer<void>? gate;
+
+  /// While set, a load waits for it after the new song has the player (a slow start of the sound).
+  Completer<void>? starting;
 
   @override
   Future<bool> load(JamEntry entry,
-      {required Duration at, required bool playing}) async {
-    loads.add('${entry.ref} at=${at.inMilliseconds} playing=$playing');
+      {required Duration Function() at,
+      required bool playing,
+      void Function()? reached}) async {
+    loads.add('${entry.ref} at=${at().inMilliseconds} playing=$playing');
     await gate?.future;
     if (!has) return false;
+    reached?.call();
+    await starting?.future;
     player.emit(PlaybackSnapshot(
       track: NowPlayingTrack(id: entry.ref, title: entry.song.title),
       isPlaying: playing,
@@ -52,6 +59,17 @@ class _Never implements Timer {
 
 class _WithSleep extends FakePlaybackFacade {
   _WithSleep() : super(const PlaybackSnapshot(repeat: RepeatKind.all));
+
+  /// While set, placing the player waits for it.
+  Completer<void>? placing;
+
+  @override
+  Future<void> setPausedPosition(Duration position) async {
+    await super.setPausedPosition(position);
+    final held = placing;
+    if (held != null) await held.future;
+  }
+
   final StreamController<SleepTimerStatus> sleeps = StreamController();
   Future<void> close() => sleeps.close();
   @override
@@ -287,6 +305,109 @@ void main() {
     expect(player.calls, ['setPausedPosition(1500)', 'play']);
   });
 
+  /// The player holds the Jam's song and is not sounding.
+  void stops() => player.emit(const PlaybackSnapshot(
+      track: NowPlayingTrack(id: 'sr_1', title: 'x'),
+      duration: Duration(seconds: 200)));
+
+  Future<void> after(int ms) async {
+    mono += ms;
+    await speaker.tick();
+  }
+
+  test(
+      'another app that takes the sound for good never says that it ended: the person brings this phone back',
+      () async {
+    await shows(playing());
+    await signal(JamInterruption.began);
+    expect(pausedHere, isTrue);
+    player.calls.clear();
+    where = 4000;
+    await speaker.resumeHere();
+    expect(pausedHere, isFalse);
+    expect(player.calls, ['setPausedPosition(4000)', 'play']);
+  });
+
+  test(
+      'a player that stops although this phone should sound is started again, each time after longer',
+      () async {
+    await shows(playing());
+    stops();
+    player.calls.clear();
+    where = 20000;
+    await after(100);
+    await after(2000);
+    expect(player.calls, isEmpty, reason: 'a moment of silence is left alone');
+    await after(1100);
+    expect(player.calls, ['setPausedPosition(20000)', 'play']);
+    player.calls.clear();
+    await after(3100);
+    expect(player.calls, isEmpty, reason: 'the next try waits twice as long');
+    await after(3000);
+    expect(player.calls, ['setPausedPosition(20000)', 'play']);
+  });
+
+  test('a silent player is left alone during a call and without headphones',
+      () async {
+    await shows(playing());
+    stops();
+    await signal(JamInterruption.began);
+    player.calls.clear();
+    await after(10000);
+    await after(10000);
+    expect(player.calls, isEmpty);
+    await signal(JamInterruption.ended);
+    await signal(JamInterruption.headphonesGone);
+    player.calls.clear();
+    await after(10000);
+    await after(10000);
+    expect(player.calls, isEmpty);
+  });
+
+  test('a player that is silent because the song ended is not started again',
+      () async {
+    await shows(playing());
+    stops();
+    player.emitPosition(const Duration(seconds: 100));
+    await settle();
+    player.emitPosition(const Duration(milliseconds: 199800));
+    await settle();
+    expect(sent, hasLength(1));
+    where = 100000;
+    player.calls.clear();
+    await after(10000);
+    await after(10000);
+    expect(player.calls, isEmpty);
+  });
+
+  test('nor when the Jam is past the end of the song', () async {
+    await shows(playing());
+    stops();
+    where = 200000;
+    player.calls.clear();
+    await after(10000);
+    await after(10000);
+    expect(player.calls, isEmpty);
+  });
+
+  test('a start that a pause overtakes is not heard', () async {
+    await shows(playing());
+    stops();
+    where = 20000;
+    await after(100);
+    player.calls.clear();
+    final held = player.placing = Completer<void>();
+    final waking = after(4000);
+    await settle();
+    final pausing =
+        speaker.onSession(inJam(snapshot(rev: 2, anchorMs: 2, posMs: 21000)));
+    await settle();
+    held.complete();
+    await waking;
+    await pausing;
+    expect(player.calls, isNot(contains('play')));
+  });
+
   test('a sleep timer that fired keeps this phone silent', () async {
     await shows(playing());
     player.sleeps.add(const SleepTimerStatus(
@@ -311,6 +432,21 @@ void main() {
         reason: 'the new title is not heard over the old song');
     songs.gate!.complete();
     await changing;
+  });
+
+  test('once the new song has the player, a slow start is left alone',
+      () async {
+    songs.starting = Completer<void>();
+    final loading = speaker.onSession(inJam(playing()));
+    await settle();
+    player.calls.clear();
+    for (final run in [...soon]) {
+      run();
+    }
+    expect(player.calls, isNot(contains('yield')),
+        reason: 'giving the player up would take the new song away');
+    songs.starting!.complete();
+    await loading;
   });
 
   test(
