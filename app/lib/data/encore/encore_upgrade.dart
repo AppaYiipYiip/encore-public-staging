@@ -316,9 +316,15 @@ UPDATE encore_idmap SET keep = 0 WHERE old != (
     return moved;
   }
 
-  /// The saved queue names songs too: they are moved to their refs, so what was playing is still there after the upgrade.
+  /// The saved queue names songs too, and so does the saved place in the current one: they are moved to their refs, so what was playing is
+  /// still there after the upgrade.
   Future<void> _rekeyQueue(Map<String, String> map) async {
-    const key = 'playback.state';
+    for (final key in const ['playback.state', 'playback.progress']) {
+      await _rekeySaved(key, map);
+    }
+  }
+
+  Future<void> _rekeySaved(String key, Map<String, String> map) async {
     final raw = await _state.get(key);
     if (raw == null) return;
     Object? walk(Object? node) {

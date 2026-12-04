@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:meta/meta.dart';
 
 import '../core/clock.dart';
 import '../core/logger.dart';
@@ -119,7 +120,7 @@ final playbackEngineProvider = FutureProvider<PlaybackEngine?>((ref) async {
     backend: backend,
     resolver: resolver,
     store: DbPlaybackStateStore(SyncStateStore(db, serverId)),
-    lookupTracks: (ids) => _lookupTracks(db, serverId, ids),
+    lookupTracks: (ids) => lookupQueueTracks(db, serverId, ids),
     // A song that was streamed from the catalogue is found again in the library by what it is, when the queue is restored.
     findByName: (artist, title, album) async {
       // The session is made from what is stored on the phone (no network); the library lookup needs it.
@@ -221,6 +222,7 @@ final playbackEngineProvider = FutureProvider<PlaybackEngine?>((ref) async {
 /// this person's devices. It watches the raw engine, not the Jam facade: a Jam
 /// can switch ordinary resume sync off without teaching the engine about Jams.
 final playbackSyncProvider = Provider<void>((ref) {
+  ref.watch(relinkQueueProvider);
   PlaybackSync? sync;
   var disposed = false;
   // A new sync (another server, another player) starts with nothing shown.
@@ -240,7 +242,7 @@ final playbackSyncProvider = Provider<void>((ref) {
       player: engine,
       api: () => session()?.encoreApi,
       liveEvents: () => session()?.live?.events,
-      lookupTracks: (ids) => _lookupTracks(db, serverId, ids),
+      lookupTracks: (ids) => lookupQueueTracks(db, serverId, ids),
       ingest: (song) => EncoreWriter(db, serverId,
               ownerName: session()?.server.username ?? '')
           .upsertRefs([song]),
@@ -270,7 +272,10 @@ final playbackSyncProvider = Provider<void>((ref) {
   });
 });
 
-Future<Map<String, TrackRow>> _lookupTracks(
+/// The library's rows for the ids a queue holds, by the id asked. An id the library has no row for may be a music server's id from before
+/// the phone was moved onto an Encore server: the ref that keeps that file answers for it (B-146).
+@visibleForTesting
+Future<Map<String, TrackRow>> lookupQueueTracks(
   AppDatabase db,
   int serverId,
   List<String> ids,
@@ -285,9 +290,28 @@ Future<Map<String, TrackRow>> _lookupTracks(
     for (final r in rows) {
       result[r.id] = r;
     }
+    final missing = [
+      for (final id in chunk)
+        if (!result.containsKey(id)) id
+    ];
+    if (missing.isEmpty) continue;
+    final renamed = await (db.select(db.tracks)
+          ..where((t) => t.serverId.equals(serverId) & t.fileId.isIn(missing)))
+        .get();
+    for (final r in renamed) {
+      result[r.fileId!] = r;
+    }
   }
   return result;
 }
+
+/// Once this phone is an Encore one, what the player holds under the music server's ids takes the refs' (B-146).
+final relinkQueueProvider = Provider<void>((ref) {
+  final engine = ref.watch(playbackEngineProvider).value;
+  final encore =
+      ref.watch(sessionProvider.select((s) => s.value?.encoreApi != null));
+  if (engine != null && encore) unawaited(engine.relinkSongs());
+});
 
 /// Sends "now playing" to the server and writes finished plays to the local
 /// history + scrobble outbox (works offline; delivered later).

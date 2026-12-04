@@ -436,6 +436,20 @@ class QueueModel {
     return list;
   }
 
+  /// A song the library now knows under another id ([found] answers by the id asked) takes that id, in its place: same entry, same order.
+  /// Whether anything changed. A streamed song with its own address is left alone.
+  bool relink(Map<String, TrackRow> found) {
+    var changed = false;
+    for (var i = 0; i < _items.length; i++) {
+      final item = _items[i];
+      final row = found[item.id];
+      if (item.directUri != null || row == null || row.id == item.id) continue;
+      _items[i] = QueueItem.fromTrack(row, uid: item.uid);
+      changed = true;
+    }
+    return changed;
+  }
+
   // ------------------------------------------------------------ persistence
 
   Map<String, Object?> toJson() => {
