@@ -135,7 +135,9 @@ chilling, I want us all in one Jam, each introducing our own music, and every pr
 * Any mix of devices in the same Jam: one friend on a phone, one on a television (while playing a game), one in a car on Android Auto.
 * A voice call in another program on the same phone does not silence the Jam.
 * State on 4 Dec 2026: phones only (browser and television come after the phone and the server, D-70); Android Auto never tried; the voice
-  call in another program never tried; the press-to-change time not measured (`tasks/P4-full-feature-set.md`, P4-02).
+  call in another program never tried. Measured on two emulators on one network (`evidence` e12): pause and next reach the other phone
+  within 0.1 s; a dragged position is heard within 0.2 to 0.8 s; **play after a pause misses the target** (0.4 to 1.6 s, audit B-150).
+  Never measured over the internet.
 
 **US-62 Friend activity.** As a Listener, I can choose to share what I'm playing with friends on the same server, and see what those
 who share are playing. Off by default; turning it off removes it at once.

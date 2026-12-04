@@ -257,6 +257,13 @@ def _state_frame(state: dict[str, Any]) -> dict[str, Any]:
     return {"type": "jam.state", "state": jam.snapshot(state)}
 
 
+def _why_over(news: News, person: str) -> str:
+    """Why a Jam is over for this person: it ended, or it goes on without them (the host removed them, or they went or were signed out)."""
+    if news.state["ended"]:
+        return news.why
+    return "removed" if news.place.ident(person) in news.state["removed"] else "left"
+
+
 def frames(told: Told) -> list[tuple[str, str | None, dict[str, Any]]]:
     """(person, device, frame) for everything the writes of a transaction changed: the newest state to every attached device; `jam.ended` to
     every person a Jam is over for, with no device named: ALL their devices hear it, because one that is not attached may be offering the Jam
@@ -270,11 +277,7 @@ def frames(told: Told) -> list[tuple[str, str | None, dict[str, Any]]]:
         if shown is not None:
             out.extend((person, device, shown) for person, device in sorted(news.devices & attached))
         for person in sorted(news.persons if state["ended"] else news.persons - members):
-            if state["ended"]:
-                why = news.why
-            else:  # the Jam goes on without them: because the host removed them, or because they went (or were signed out)
-                why = "removed" if news.place.ident(person) in state["removed"] else "left"
-            out.append((person, None, {"type": "jam.ended", "id": jam_id, "why": why}))
+            out.append((person, None, {"type": "jam.ended", "id": jam_id, "why": _why_over(news, person)}))
     return out
 
 

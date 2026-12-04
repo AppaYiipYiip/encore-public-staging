@@ -212,9 +212,16 @@ def test_the_host_ends_the_jam_from_one_of_two_devices(client: TestClient) -> No
 
 @pytest.mark.parametrize(
     ("done_by", "why"),
-    [("my other device ends it", "host_left"), ("the host ends it", "host_left"), ("the host removes me", "removed"), ("I leave", "left")],
+    [
+        ("my other device ends it", "host_left"),
+        ("the host ends it", "host_left"),
+        ("the host removes me", "removed"),
+        ("I leave", "left"),
+    ],
 )
-def test_a_device_that_only_offers_the_jam_is_told_when_it_is_over_for_its_person(client: TestClient, done_by: str, why: str) -> None:
+def test_a_device_that_only_offers_the_jam_is_told_when_it_is_over_for_its_person(
+    client: TestClient, done_by: str, why: str
+) -> None:
     """It is not attached and is sent nothing of the Jam, but it may be showing "Your Jam is on ...": found in the walk of 4 Dec 2026, where
     nothing ever took that back."""
     phone, hers, made = two_in_a_jam(client)
@@ -309,7 +316,9 @@ def test_one_call_that_writes_twice_tells_each_device_once_what_is_true_at_the_e
     states = [frame["state"] for _p, _d, frame in sent if frame["type"] == "jam.state"]
     assert [s["rev"] for s in states] == [after["rev"], after["rev"]]
     assert [d["plays"] for d in after["members"][1]["devices"]] == [False]
-    assert [(device, frame["why"]) for _p, device, frame in sent if frame["type"] == "jam.ended"] == [(None, "left")], "signed out, not removed"
+    assert [(device, frame["why"]) for _p, device, frame in sent if frame["type"] == "jam.ended"] == [(None, "left")], (
+        "signed out, not removed"
+    )
 
 
 # ------------------------------------------------------------------------------------------------ the clock

@@ -1357,3 +1357,39 @@ A script that took over with a DIFFERENT song did not show the fault on build 16
 
 **Not covered:** any app; two networks or the away-from-home address; anything audible or keeping in step by ear; many members at once; hours of use; a browser.
 
+<a id="e12"></a>
+## e12 · The app on the new server Jam, on two emulators (4 Dec 2026; `e` = checked by running; P4-02, NOT the walk: not the release-candidate pair, no real phone, one network, nothing heard by ear)
+
+**Setup.** Android 16 (`sdk_gphone64`, 1080x2400) and Android 10 (720x1280) emulators; test VM 109 installed with `deploy/install.sh`, two people. Two debug builds: **169** (`1743042e`, the head of #208, server `09f09d8`) and **170** (`2f23137f`, the head of #213, server rebuilt from the same). "Sounding" is Android's own list of started players; "in step" is each app's log of its player against the Jam's time, the emulators' clocks measured against the computer (they differ by 108 s).
+
+**Build 169, passed:**
+
+| Walked | Seen |
+|---|---|
+| Fresh sign-in on both | Jam offered at once (builds 167 and 168 had hidden it) |
+| The host starts a Jam while a song plays | keeps sounding (167 and 168: went silent) |
+| A second person joins, code in lower case without the dash | both players started; each a median 5 to 6 ms behind its Jam time; the two within 3 ms of each other |
+| The guest pauses, resumes, drags the position, skips | both follow; within 1, 1, 13 and 27 ms |
+| The headset button for next and play/pause on the host | acts on the Jam |
+| Leave and join again; remove; join after removal; the host ends it | as drawn; refused with "That code does not open a Jam. Ask for the current one." |
+| One phone's network off, a skip meanwhile, on again | "Reconnecting to the Jam", goes on playing what it had; then the new song, 3 ms apart |
+| A phone call on the guest; a second call with the host pausing during it | silent during; back in step after; stays silent when paused meanwhile |
+| A song from the catalogue added by the guest | full length (221 s), both play it, 14 ms apart |
+| The same person's second phone | "Your Jam is on ..."; remote control; "Play on this phone" moves the sound; "Leave on this phone"; a song of their own there stops the Jam on the first once, with no restart in 42 s |
+
+**Build 169, found:** B-148 (a phone offering the Jam was never told it was over); the sheet that adds songs stayed open over an ended Jam; a joiner saw the code without its dash.
+
+**Build 170, passed:** B-148 in four ways (the host ends it; the host removes the person; they leave from their other device; their other device ends it): the offer goes away by itself. The sheet closes and shows "The Jam is over." The joiner's code has its dash. Joining again: both in step. "Only this phone plays": the other phone goes quiet and comes back when it is switched off; **found:** it did not say why it was quiet (B-151).
+
+**Build 170, from a press to the other phone** (media key or a drag; from the pressing app's log line to each phone's player log; clocks good to about 15 ms; audio output, finger and screen not included; one network):
+
+| Press | Players change | Sounding again: Android 16 / Android 10 |
+|---|---|---|
+| Pause (5) | 17 to 33 ms | |
+| Next (4) | 42 to 90 ms | 0.22 to 0.39 s / 0.17 to 0.29 s |
+| Drag the position (4, pressed on the Android 10 phone) | 24 to 40 ms | 0.57 to 0.76 s / 0.11 to 0.19 s |
+| Play after a pause (6) | | **1.28 to 1.60 s / 0.37 to 0.48 s** (B-150: the song is loaded again) |
+
+**Seen and meant:** a Jam goes on playing when no phone sounds in it. **Seen, the emulator's:** the Android 10 emulator logs graphics validation errors (131 in the first journey); the Android 16 one none.
+
+**Not covered:** any real phone or anything heard by ear; two networks or the away-from-home address; Android Auto; a voice call in another program on the same phone; headphones unplugged; more than two phones; hours of use.

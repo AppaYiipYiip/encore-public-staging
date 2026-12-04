@@ -235,6 +235,32 @@ void main() {
     await closeApp(tester, db);
   });
 
+  testWidgets(
+      'a phone quieted because the Jam plays only on one device says so',
+      (tester) async {
+    final theirs = snapshot(
+        devices: [device('pn_nina', 'dv_n'), device('pn_me', 'dv_me')],
+        onlyDevice: 'dv_n');
+    var db = await open(tester, session: inJam(theirs));
+    expect(find.text("Quiet for now: the Jam plays only on Nina's Phone dv_n."),
+        findsOneWidget);
+    await closeApp(tester, db);
+    final other = snapshot(
+        devices: [device('pn_me', 'dv_other'), device('pn_me', 'dv_me')],
+        onlyDevice: 'dv_other');
+    db = await open(tester, session: inJam(other));
+    expect(
+        find.text('Quiet for now: the Jam plays only on your Phone dv_other.'),
+        findsOneWidget);
+    await closeApp(tester, db);
+    final here = snapshot(
+        devices: [device('pn_me', 'dv_me'), device('pn_nina', 'dv_n')],
+        onlyDevice: 'dv_me');
+    db = await open(tester, session: inJam(here));
+    expect(find.textContaining('Quiet for now'), findsNothing);
+    await closeApp(tester, db);
+  });
+
   testWidgets('after it ended: why, and the songs it had', (tester) async {
     final db = await open(tester,
         session: JamSession(

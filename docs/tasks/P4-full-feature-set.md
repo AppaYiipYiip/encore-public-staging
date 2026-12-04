@@ -301,17 +301,20 @@ layer. **4b** (app, one step): the switch, and the old hub's parts deleted.
   emulator against a test server: both faults gone**; players within 3 ms of each other after joining although the emulators' clocks differ
   by 108 s; a call, a headset-button press and a song added from the catalogue behaved. It found one fault (a phone offering "Your Jam is on
   ..." was never told the Jam was over, B-148) and two small ones (the sheet that adds songs stayed open over an ended Jam; a joiner saw the
-  code without its dash). Fixed; the re-walk, the written record and "Only this phone plays" with a second person are still to come. Seen and
-  meant: a Jam goes on playing when no phone sounds in it (a person who plays their own song elsewhere leaves their phones as remotes).
+  code without its dash). Fixed, and **seen fixed on build 170**, where "Only this phone plays" worked but did not tell the quiet phone why
+  (B-151, fixed since, not walked). Press-to-change time measured: play after a pause is too slow (B-150), the next piece of work. The record
+  is `evidence` e12. Seen and meant: a Jam goes on playing when no phone sounds in it (a person who plays their own song elsewhere leaves
+  their phones as remotes).
 
 ### P4-02 · The voice-call evening (owner, 4 Dec 2026; US-66)
 
 Friends talk in another program (the owner's example: Discord) while one smokes with a phone, one plays a game in front of a television and
 one drives with Android Auto, all in one Jam. What this adds to the Jam's work, none of it done:
 
-* **Speed, measured.** From the press to the change on every other device; targets in US-66. Measure on two emulators first (each device's
-  clock against the computer's), then between two real internet connections. Where it is too slow, the known candidates: the presser's own
-  screen waits for the server's answer, and a song the server has not made ready yet.
+* **Speed, measured.** From the press to the change on every other device; targets in US-66. Measured on two emulators on one network (e12):
+  pause and next are inside the target; **play after a pause is not (B-150)**; a dragged position depends on the phone. Still to measure:
+  two real internet connections, the pressing finger to its own screen (which waits for the server's answer), a song the server has not made
+  ready yet.
 * **A voice call in another program on the same phone.** A request to turn the music down is ignored (right). A request for the sound itself
   is treated as a phone call: this phone goes quiet until it ends. Which of the two the common call programs make has to be seen on a real
   phone before anything is changed.

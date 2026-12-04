@@ -30,17 +30,17 @@ def tell(hub: Hub, told: jam_store.Told) -> None:
     for person, device in told.signed_out:
         hub.end(person, device=device)
     shared: dict[int, Shared] = {}
-    for person, device, frame in jam_store.frames(told):
+    for person, to, frame in jam_store.frames(told):  # `to` None: every device of the person but the one that asked
         if frame["type"] == "jam.state":  # large, and the same for everybody: encoded once, here, off the loop
             made = shared.get(id(frame))
             if made is None:
                 made = shared[id(frame)] = Shared(frame)
                 made.text()
             frame = made
-        if device is None:
+        if to is None:
             hub.publish(person, frame, except_device=told.actor)
         else:
-            hub.publish(person, frame, only_device=device)
+            hub.publish(person, frame, only_device=to)
     for person, device, previous, state in told.claims:
         hub.publish(person, {"type": "playback.changed", "state": state}, except_device=device)
         if previous is not None:
