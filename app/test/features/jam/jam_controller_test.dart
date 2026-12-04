@@ -579,6 +579,44 @@ void main() {
     expect(session().together, const Duration(minutes: 15));
   });
 
+  /// The channel drops; [then], it comes back and the server says [answer].
+  Future<void> dropAndReturn(Duration away, JamAnswer answer) async {
+    channel.isConnected = false;
+    channel.up.add(false);
+    await settle();
+    wall.advance(away);
+    server.replies.add(Result.ok(answer));
+    channel.isConnected = true;
+    channel.up.add(true);
+    await settle();
+  }
+
+  test('after a second drop the count stops at the second, not the first',
+      () async {
+    channel.isConnected = true;
+    await joinWith(friends);
+    wall.advance(const Duration(minutes: 10));
+    await dropAndReturn(const Duration(minutes: 2),
+        answerOf(snapshot(rev: 2, devices: friends)));
+    wall.advance(const Duration(minutes: 18));
+    await dropAndReturn(const Duration(hours: 1), answerOf(null));
+    expect(session().together, const Duration(minutes: 30));
+  });
+
+  test(
+      'with the channel down, the count goes to the last answer that said the Jam goes on',
+      () async {
+    await joinWith(friends);
+    wall.advance(const Duration(minutes: 20));
+    server.replies.add(Result.ok(answerOf(snapshot(rev: 2, devices: friends))));
+    await controller().refresh();
+    wall.advance(const Duration(minutes: 40));
+    server.replies.add(Result.ok(answerOf(null)));
+    await controller().refresh();
+    expect(session().phase, JamPhase.ended);
+    expect(session().together, const Duration(minutes: 20));
+  });
+
   test(
       'the songs of an ended Jam are those it played: not the rest of the list',
       () async {

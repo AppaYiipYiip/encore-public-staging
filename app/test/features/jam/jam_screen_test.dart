@@ -5,6 +5,7 @@ import 'package:encore/data/db/app_database.dart';
 import 'package:encore/data/jam/jam_models.dart';
 import 'package:encore/data/jam/jam_server.dart';
 import 'package:encore/features/jam/jam_providers.dart';
+import 'package:encore/features/jam/jam_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -287,8 +288,7 @@ void main() {
     await tester.tap(find.text('Back to Home'));
     await settle(tester);
     expect(did, ['close']);
-    expect(find.text('Songs from this Jam'), findsNothing);
-    expect(find.text('Jam'), findsOneWidget, reason: 'Home offers Jam again');
+    expect(find.byType(JamScreen), findsNothing, reason: 'Home, not the page');
     await closeApp(tester, db);
   });
 

@@ -289,8 +289,8 @@ layer. **4b** (app, one step): the switch, and the old hub's parts deleted.
   playing: the queue's refs (at most 500), index, position, playing.
 * **The ended screen** is drawn from the last state the app held (the server keeps nothing). "Added by" is shown for somebody still in the
   Jam and left out for somebody who has gone.
-* **Built (4 Dec 2026), not walked.** Left out and to be added: liking a song from the ended page (`13` §5), the QR and the share link of the
-  lobby, "On another server" (P4-10). The volume of one room is not built.
+* **Built (4 Dec 2026), not walked.** Left out and to be added: the QR and the share link of the lobby, "On another server" (P4-10). The
+  volume of one room is not built. (Liking from the ended page was left out here and built since: "The ended page", below.)
 * **Gating:** `info.features` has `jam`; the hub probe is gone. The code field takes the ten characters of the setup alphabet, any case, the
   dash optional (the drawn six digits are older: the app wins, D-43; `S-50` notes updated).
 * **Deleted in the same step:** `packages/encore_session` (protocol and reducer; clock and drift moved), `server/legacy/hub` if nothing ships
@@ -310,6 +310,24 @@ layer. **4b** (app, one step): the switch, and the old hub's parts deleted.
   (B-151, fixed since, not walked). Press-to-change time measured: play after a pause is too slow (B-150), the next piece of work. The record
   is `evidence` e12. Seen and meant: a Jam goes on playing when no phone sounds in it (a person who plays their own song elsewhere leaves
   their phones as remotes).
+
+### P4-02 · The ended page: keeping the songs (4 Dec 2026, the lead's design with the advisor; built, not walked)
+
+The drawn frame (`S-50` ended) with the app's own rows, from the last state the phone held; the server gains nothing.
+
+* **Songs listed:** those the Jam played, in the list's order, each once: the entries up to where it stood, and any this phone saw as the
+  current song after that (a Jam that repeats has come round). **Not the rest of the list**: a Jam can start with 500 songs nobody heard.
+  It cannot be exact: a song jumped over is listed, and one played after a repeat came round while this phone could not hear is not. Before
+  this the page listed the whole list.
+* **Liking is not a thing of the Jam.** A row is a song of the app: tap plays it, swipe right adds it to the queue, swipe left likes it, "..."
+  or a long press opens the song's menu, and a liked song carries the mark. A phone that played the song has its row; any other makes it
+  from the server at the first thing done with it, and says so when the server does not give it. A row that had been retired is asked for
+  again (liked as it was, it stayed out of Liked Songs), and an id the server merged since answers as the song that stayed (the speaker
+  takes the same step). A song on another person's server is `P4-10`'s to give a row to (`13` §5).
+* **"You listened together for N minutes":** timed by this phone from the person's own start or join. **Left out when it cannot be true:** the
+  app was started in the middle of the Jam, nobody else was ever in it, it ended because nobody used it for six hours, or it was under a
+  minute. An end the phone learns after it could not hear counts only to where it stopped hearing.
+* "Back to Home" closes the page. The rows show no length of the song (the app's rows never do, D-43).
 
 ### P4-02 · The voice-call evening (owner, 4 Dec 2026; US-66)
 
