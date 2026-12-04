@@ -3198,4 +3198,112 @@ void main() {
       });
     });
   });
+
+  group('a failure while nothing is meant to sound (B-152)', () {
+    Future<void> settle() => pumpEventQueue(times: 60);
+
+    Future<Harness> pausedAt40() async {
+      final h = await Harness.start();
+      await h.engine.playTracks(h.tracks);
+      await h.engine.seek(const Duration(seconds: 40));
+      await h.engine.pause();
+      await settle();
+      return h;
+    }
+
+    test(
+        'a stream that fails while paused starts nothing; Play goes on from there',
+        () async {
+      final h = await pausedAt40();
+      final loads = h.backend.setSourcesCount;
+
+      h.backend.failCurrent();
+      await settle();
+
+      expect(h.backend.state.playing, isFalse);
+      expect(h.backend.setSourcesCount, loads,
+          reason: 'nothing is tried again by itself');
+      expect(h.engine.snapshot.isPlaying, isFalse);
+      expect(h.engine.snapshot.isLoading, isFalse);
+      expect(h.engine.snapshot.track?.id, h.tracks.first.id);
+      expect(h.engine.snapshot.position, const Duration(seconds: 40));
+      expect(h.notices, isEmpty);
+
+      await h.engine.play();
+      await settle();
+      expect(h.backend.state.playing, isTrue);
+      expect(h.backend.calls.lastWhere((c) => c.startsWith('setSources')),
+          contains('+40s'));
+      await h.dispose();
+    });
+
+    test('the network goes while paused and comes back: it stays paused',
+        () async {
+      final h = await pausedAt40();
+      h.reachable = false;
+      h.backend.failCurrent();
+      await settle();
+      h.reachable = true;
+      await h.engine.networkChanged(online: true);
+      await settle();
+      expect(h.backend.state.playing, isFalse);
+      expect(h.engine.snapshot.isPlaying, isFalse);
+      await h.dispose();
+    });
+
+    test(
+        'a song paused while it was loading, whose load then fails, does not start',
+        () async {
+      final h = await Harness.start();
+      final held = h.backend.setSourcesGate = Completer<void>();
+      final started = h.engine.playTracks(h.tracks);
+      await settle();
+      await h.engine.pause();
+      h.backend.failCurrent();
+      h.backend.setSourcesGate = null;
+      held.complete();
+      await started;
+      await settle();
+      expect(h.backend.state.playing, isFalse);
+      expect(h.engine.snapshot.isPlaying, isFalse);
+      await h.dispose();
+    });
+
+    test('a song that fails while it loads to play is still tried again',
+        () async {
+      final h = await Harness.start();
+      final held = h.backend.setSourcesGate = Completer<void>();
+      final started = h.engine.playTracks(h.tracks);
+      await settle();
+      final loads = h.backend.setSourcesCount;
+      h.backend.failCurrent();
+      h.backend.setSourcesGate = null;
+      held.complete();
+      await started;
+      await settle();
+      expect(h.backend.setSourcesCount, loads + 1);
+      expect(h.backend.state.playing, isTrue);
+      await h.dispose();
+    });
+
+    test(
+        'the sleep timer ends the music with no connection: nothing starts when it returns',
+        () async {
+      final h = await Harness.start();
+      await h.engine.setSleepAtEndOfTrack(true);
+      await h.engine.playTracks(h.tracks);
+      await settle();
+      h.reachable = false;
+      h.backend.finishCurrent();
+      await settle();
+      expect(h.backend.state.playing, isFalse);
+      h.reachable = true;
+      await h.engine.networkChanged(online: true);
+      await settle();
+      expect(h.backend.state.playing, isFalse,
+          reason: 'the person went to sleep');
+      expect(h.engine.snapshot.isPlaying, isFalse);
+      await h.dispose();
+    });
+  });
 }

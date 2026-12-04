@@ -1182,13 +1182,14 @@ class PlaybackEngine implements PlaybackFacade {
   }
 
   /// A load that cannot happen now (no connection, or one that never finished): nothing is loaded, the person is told once,
-  /// and the song is tried again by itself when the network returns, or when the person presses play.
+  /// and the song is tried again by itself when the network returns, or when the person presses play. By itself only when the load was to
+  /// play ([toPlay]) and nobody has paused since it was asked for: a song loaded to stand paused never starts on its own (B-152).
   void _waitForConnection(String message,
-      {required bool isError, required Duration position}) {
+      {required bool isError, required Duration position, bool toPlay = true}) {
     _loaded = false;
     _window = const [];
     _resumePosition = position;
-    _waitingSince = _intent;
+    _waitingSince = toPlay ? _opIntent : null;
     _notify(PlaybackNotice(message, isError: isError));
     PerfMonitor.instance.cancel('play.tap->playing');
     PerfMonitor.instance.cancel('play.audible');
@@ -1198,9 +1199,10 @@ class PlaybackEngine implements PlaybackFacade {
   /// The phone has a network and the server does not answer (it restarts, the home Wi-Fi has no internet, the Funnel is down): the song is
   /// not broken. Same as [_waitForConnection], and the server is asked again by itself (after 1, 1, 2, then every 3 s: one small question each time) until it answers, so the
   /// song carries on from where it stopped without the person doing anything. Nothing hops to the next song.
-  void _waitForServer({required Duration position}) {
+  void _waitForServer({required Duration position, bool toPlay = true}) {
     _waitForConnection('Waiting for your server.',
-        isError: false, position: position);
+        isError: false, position: position, toPlay: toPlay);
+    if (!toPlay) return;
     _serverWaitSince = _clock.now();
     _serverRetries = 0;
     _scheduleServerRetry();
@@ -1338,7 +1340,7 @@ class PlaybackEngine implements PlaybackFacade {
       if (_canReach() &&
           (error is ServerNotAnswering || !await _serverAnswers())) {
         await _pause('the server does not answer (resolving the song)');
-        _waitForServer(position: position);
+        _waitForServer(position: position, toPlay: autoplay);
         return;
       }
       _notify(const PlaybackNotice(
@@ -1358,7 +1360,7 @@ class PlaybackEngine implements PlaybackFacade {
     if (!results.first.isLocal && !await _canReachNow()) {
       await _pause('no connection and the song is not downloaded');
       _waitForConnection(_notDownloadedWords(),
-          isError: false, position: position);
+          isError: false, position: position, toPlay: autoplay);
       return;
     }
     // The next song is only queued behind this one when it can play too.
@@ -1392,7 +1394,7 @@ class PlaybackEngine implements PlaybackFacade {
           .timeout(const Duration(seconds: 2), onTimeout: () {})
           .onError((_, __) {}));
       _waitForConnection('Taking too long to load. Check your connection.',
-          isError: true, position: position);
+          isError: true, position: position, toPlay: autoplay);
       return;
     }
     final loadMs = timer.elapsedMilliseconds - resolveMs;
@@ -1612,6 +1614,10 @@ class PlaybackEngine implements PlaybackFacade {
 
   void _onBackendError(BackendError error) {
     final attempt = _loadAttempt;
+    // Whether anybody was meant to be hearing something when it failed, asked now, before anything is done about it: the player is playing,
+    // or a load that is to play is under way and no pause has been asked for since.
+    final wanted =
+        _backend.state.playing || (_loadingToPlay > 0 && _opIntent == _intent);
     _fire(() async {
       final item = _queue.current;
       if (item == null) return;
@@ -1628,6 +1634,10 @@ class PlaybackEngine implements PlaybackFacade {
       if (_handledErrorAttempt == attempt) return;
       _handledErrorAttempt = attempt;
       Log.warn('playback', 'backend error for ${item.id}: ${error.message}');
+      if (!wanted) {
+        await _failedWhileQuiet();
+        return;
+      }
       // The platform player may already have hopped on to the next source by itself and be playing it, or hop in a moment, while the
       // network is being looked at (which can take seconds): hold it, so what is heard is never another song than the one shown (owner,
       // 2026-10-31: the next song plays under the title and cover of the previous one, "all covers"). A retry or a skip starts it again.
@@ -1642,6 +1652,20 @@ class PlaybackEngine implements PlaybackFacade {
         _judgingFailure = false;
       }
     });
+  }
+
+  /// A failure while nothing was meant to sound (the person paused, a call, a paused Jam, the sleep timer): nothing is tried again, waited
+  /// for, skipped or said, and above all nothing starts (B-152). The player is given up where it stood; Play loads the song anew, and is
+  /// judged like any press.
+  Future<void> _failedWhileQuiet() async {
+    final at = _loaded ? _lastPosition : _resumePosition;
+    _persistDebounce?.cancel();
+    await _giveUp(
+        'a failure while nothing was playing: Play loads the song again');
+    _resumePosition = at;
+    _lastPosition = at;
+    _emitAll();
+    await _persistNow();
   }
 
   /// Whether the engine is deciding what a failure means (it may look at the network for seconds): a hop of the platform player meanwhile
