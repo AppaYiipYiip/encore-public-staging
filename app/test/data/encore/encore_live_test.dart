@@ -208,6 +208,37 @@ void main() {
     await until(() => tokenAsked >= 2, what: 'a new token to be asked for');
   });
 
+  test('a message is sent only while the channel is open', () async {
+    final socket = _Socket();
+    offered.add(socket);
+    expect(live.send({'type': 'jam.clock', 't0': 1}), isFalse);
+    live.start();
+    await until(() => socket.sent.isNotEmpty);
+    expect(live.send({'type': 'jam.clock', 't0': 2}), isFalse,
+        reason: 'not before the server says hello');
+    socket.push({'type': 'hello'});
+    await until(() => live.isConnected);
+    expect(live.send({'type': 'jam.clock', 't0': 3}), isTrue);
+    expect(socket.sent.last, {'type': 'jam.clock', 't0': 3});
+    socket.serverCloses();
+    await until(() => !live.isConnected);
+    expect(live.send({'type': 'jam.clock', 't0': 4}), isFalse);
+  });
+
+  test('closed for sending too much, it waits long before coming back',
+      () async {
+    final socket = _Socket();
+    offered.add(socket);
+    live.start();
+    await until(() => opened.length == 1);
+    socket.push({'type': 'hello'});
+    await until(() => live.isConnected);
+    socket.serverCloses(4429);
+    await until(() => waits.isNotEmpty);
+    expect(waits.first.inSeconds, greaterThanOrEqualTo(72));
+    expect(refused, 0, reason: 'the sign-in is good');
+  });
+
   test('with no device sign-in no connection is opened', () async {
     token = null;
     live.start();

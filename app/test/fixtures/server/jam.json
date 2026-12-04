@@ -1,0 +1,1300 @@
+{
+ "answers": {
+  "nothing": {
+   "jam": null,
+   "attached": false,
+   "serverTime": 1700000000000
+  },
+  "started": {
+   "jam": {
+    "id": "jm_00000000000000000000000001",
+    "rev": 1,
+    "transportRev": 1,
+    "ended": false,
+    "closed": false,
+    "members": [
+     {
+      "person": {
+       "server": "server-here",
+       "id": "pn_00000000000000000000000001"
+      },
+      "name": "marwa",
+      "role": "host",
+      "devices": [
+       {
+        "device": {
+         "server": "server-here",
+         "id": "dv_00000000000000000000000001"
+        },
+        "name": "Phone",
+        "plays": true,
+        "ready": true,
+        "can": {
+         "nudge": false,
+         "volume": false
+        }
+       }
+      ]
+     }
+    ],
+    "queue": [
+     {
+      "entry": 1,
+      "ref": "sr_00000000000000000000000001",
+      "addedBy": {
+       "server": "server-here",
+       "id": "pn_00000000000000000000000001"
+      },
+      "song": {
+       "title": "Time",
+       "artists": [
+        "Pink Floyd"
+       ],
+       "album": "In Rainbows",
+       "durationMs": 318000,
+       "isrc": null,
+       "mbid": null,
+       "ytmVideoId": null,
+       "origin": {
+        "server": "server-here",
+        "ref": "sr_00000000000000000000000001"
+       }
+      }
+     },
+     {
+      "entry": 2,
+      "ref": "sr_00000000000000000000000002",
+      "addedBy": {
+       "server": "server-here",
+       "id": "pn_00000000000000000000000001"
+      },
+      "song": {
+       "title": "Get Lucky",
+       "artists": [
+        "Daft Punk"
+       ],
+       "album": "In Rainbows",
+       "durationMs": 318000,
+       "isrc": null,
+       "mbid": null,
+       "ytmVideoId": null,
+       "origin": {
+        "server": "server-here",
+        "ref": "sr_00000000000000000000000002"
+       }
+      }
+     }
+    ],
+    "index": 0,
+    "playing": false,
+    "anchor": {
+     "serverMs": 1700000000000,
+     "posMs": 1000
+    },
+    "repeat": "off",
+    "output": {
+     "mode": "everyone"
+    },
+    "volume": 100
+   },
+   "attached": true,
+   "code": "ABCDE-FGHJK",
+   "serverTime": 1700000000000
+  },
+  "attachedAsRemote": {
+   "jam": {
+    "id": "jm_00000000000000000000000001",
+    "rev": 2,
+    "transportRev": 1,
+    "ended": false,
+    "closed": false,
+    "members": [
+     {
+      "person": {
+       "server": "server-here",
+       "id": "pn_00000000000000000000000001"
+      },
+      "name": "marwa",
+      "role": "host",
+      "devices": [
+       {
+        "device": {
+         "server": "server-here",
+         "id": "dv_00000000000000000000000001"
+        },
+        "name": "Phone",
+        "plays": true,
+        "ready": true,
+        "can": {
+         "nudge": false,
+         "volume": false
+        }
+       },
+       {
+        "device": {
+         "server": "server-here",
+         "id": "dv_00000000000000000000000002"
+        },
+        "name": "Tablet",
+        "plays": false,
+        "ready": true,
+        "can": {
+         "nudge": false,
+         "volume": false
+        }
+       }
+      ]
+     }
+    ],
+    "queue": [
+     {
+      "entry": 1,
+      "ref": "sr_00000000000000000000000001",
+      "addedBy": {
+       "server": "server-here",
+       "id": "pn_00000000000000000000000001"
+      },
+      "song": {
+       "title": "Time",
+       "artists": [
+        "Pink Floyd"
+       ],
+       "album": "In Rainbows",
+       "durationMs": 318000,
+       "isrc": null,
+       "mbid": null,
+       "ytmVideoId": null,
+       "origin": {
+        "server": "server-here",
+        "ref": "sr_00000000000000000000000001"
+       }
+      }
+     },
+     {
+      "entry": 2,
+      "ref": "sr_00000000000000000000000002",
+      "addedBy": {
+       "server": "server-here",
+       "id": "pn_00000000000000000000000001"
+      },
+      "song": {
+       "title": "Get Lucky",
+       "artists": [
+        "Daft Punk"
+       ],
+       "album": "In Rainbows",
+       "durationMs": 318000,
+       "isrc": null,
+       "mbid": null,
+       "ytmVideoId": null,
+       "origin": {
+        "server": "server-here",
+        "ref": "sr_00000000000000000000000002"
+       }
+      }
+     }
+    ],
+    "index": 0,
+    "playing": false,
+    "anchor": {
+     "serverMs": 1700000000000,
+     "posMs": 1000
+    },
+    "repeat": "off",
+    "output": {
+     "mode": "everyone"
+    },
+    "volume": 100
+   },
+   "attached": true,
+   "serverTime": 1700000000000
+  },
+  "joined": {
+   "jam": {
+    "id": "jm_00000000000000000000000001",
+    "rev": 3,
+    "transportRev": 1,
+    "ended": false,
+    "closed": false,
+    "members": [
+     {
+      "person": {
+       "server": "server-here",
+       "id": "pn_00000000000000000000000001"
+      },
+      "name": "marwa",
+      "role": "host",
+      "devices": [
+       {
+        "device": {
+         "server": "server-here",
+         "id": "dv_00000000000000000000000001"
+        },
+        "name": "Phone",
+        "plays": true,
+        "ready": true,
+        "can": {
+         "nudge": false,
+         "volume": false
+        }
+       },
+       {
+        "device": {
+         "server": "server-here",
+         "id": "dv_00000000000000000000000002"
+        },
+        "name": "Tablet",
+        "plays": false,
+        "ready": true,
+        "can": {
+         "nudge": false,
+         "volume": false
+        }
+       }
+      ]
+     },
+     {
+      "person": {
+       "server": "server-here",
+       "id": "pn_00000000000000000000000002"
+      },
+      "name": "nina",
+      "role": "member",
+      "devices": [
+       {
+        "device": {
+         "server": "server-here",
+         "id": "dv_00000000000000000000000003"
+        },
+        "name": "Nina's phone",
+        "plays": true,
+        "ready": true,
+        "can": {
+         "nudge": false,
+         "volume": false
+        }
+       }
+      ]
+     }
+    ],
+    "queue": [
+     {
+      "entry": 1,
+      "ref": "sr_00000000000000000000000001",
+      "addedBy": {
+       "server": "server-here",
+       "id": "pn_00000000000000000000000001"
+      },
+      "song": {
+       "title": "Time",
+       "artists": [
+        "Pink Floyd"
+       ],
+       "album": "In Rainbows",
+       "durationMs": 318000,
+       "isrc": null,
+       "mbid": null,
+       "ytmVideoId": null,
+       "origin": {
+        "server": "server-here",
+        "ref": "sr_00000000000000000000000001"
+       }
+      }
+     },
+     {
+      "entry": 2,
+      "ref": "sr_00000000000000000000000002",
+      "addedBy": {
+       "server": "server-here",
+       "id": "pn_00000000000000000000000001"
+      },
+      "song": {
+       "title": "Get Lucky",
+       "artists": [
+        "Daft Punk"
+       ],
+       "album": "In Rainbows",
+       "durationMs": 318000,
+       "isrc": null,
+       "mbid": null,
+       "ytmVideoId": null,
+       "origin": {
+        "server": "server-here",
+        "ref": "sr_00000000000000000000000002"
+       }
+      }
+     }
+    ],
+    "index": 0,
+    "playing": false,
+    "anchor": {
+     "serverMs": 1700000000000,
+     "posMs": 1000
+    },
+    "repeat": "off",
+    "output": {
+     "mode": "everyone"
+    },
+    "volume": 100
+   },
+   "attached": true,
+   "serverTime": 1700000000000
+  },
+  "latePress": {
+   "jam": {
+    "id": "jm_00000000000000000000000001",
+    "rev": 8,
+    "transportRev": 8,
+    "ended": false,
+    "closed": false,
+    "members": [
+     {
+      "person": {
+       "server": "server-here",
+       "id": "pn_00000000000000000000000001"
+      },
+      "name": "marwa",
+      "role": "host",
+      "devices": [
+       {
+        "device": {
+         "server": "server-here",
+         "id": "dv_00000000000000000000000001"
+        },
+        "name": "Phone",
+        "plays": true,
+        "ready": true,
+        "can": {
+         "nudge": false,
+         "volume": false
+        }
+       },
+       {
+        "device": {
+         "server": "server-here",
+         "id": "dv_00000000000000000000000002"
+        },
+        "name": "Tablet",
+        "plays": false,
+        "ready": true,
+        "can": {
+         "nudge": false,
+         "volume": false
+        }
+       }
+      ]
+     },
+     {
+      "person": {
+       "server": "server-here",
+       "id": "pn_00000000000000000000000002"
+      },
+      "name": "nina",
+      "role": "member",
+      "devices": [
+       {
+        "device": {
+         "server": "server-here",
+         "id": "dv_00000000000000000000000003"
+        },
+        "name": "Nina's phone",
+        "plays": true,
+        "ready": true,
+        "can": {
+         "nudge": false,
+         "volume": false
+        }
+       }
+      ]
+     }
+    ],
+    "queue": [
+     {
+      "entry": 1,
+      "ref": "sr_00000000000000000000000001",
+      "addedBy": {
+       "server": "server-here",
+       "id": "pn_00000000000000000000000001"
+      },
+      "song": {
+       "title": "Time",
+       "artists": [
+        "Pink Floyd"
+       ],
+       "album": "In Rainbows",
+       "durationMs": 318000,
+       "isrc": null,
+       "mbid": null,
+       "ytmVideoId": null,
+       "origin": {
+        "server": "server-here",
+        "ref": "sr_00000000000000000000000001"
+       }
+      }
+     },
+     {
+      "entry": 3,
+      "ref": "sr_00000000000000000000000003",
+      "addedBy": {
+       "server": "server-here",
+       "id": "pn_00000000000000000000000002"
+      },
+      "song": {
+       "title": "Kifak Inta",
+       "artists": [
+        "Fairouz"
+       ],
+       "album": "In Rainbows",
+       "durationMs": 318000,
+       "isrc": null,
+       "mbid": null,
+       "ytmVideoId": null,
+       "origin": {
+        "server": "server-here",
+        "ref": "sr_00000000000000000000000003"
+       }
+      }
+     },
+     {
+      "entry": 2,
+      "ref": "sr_00000000000000000000000002",
+      "addedBy": {
+       "server": "server-here",
+       "id": "pn_00000000000000000000000001"
+      },
+      "song": {
+       "title": "Get Lucky",
+       "artists": [
+        "Daft Punk"
+       ],
+       "album": "In Rainbows",
+       "durationMs": 318000,
+       "isrc": null,
+       "mbid": null,
+       "ytmVideoId": null,
+       "origin": {
+        "server": "server-here",
+        "ref": "sr_00000000000000000000000002"
+       }
+      }
+     }
+    ],
+    "index": 0,
+    "playing": true,
+    "anchor": {
+     "serverMs": 1700000000000,
+     "posMs": 1000
+    },
+    "repeat": "off",
+    "output": {
+     "mode": "one",
+     "device": {
+      "server": "server-here",
+      "id": "dv_00000000000000000000000003"
+     }
+    },
+    "volume": 100
+   },
+   "attached": true,
+   "serverTime": 1700000000000
+  },
+  "onlyTheHost": {
+   "error": {
+    "code": "forbidden",
+    "message": "Only the person who started the Jam can do that.",
+    "retryable": false,
+    "retryAfterMs": null,
+    "details": {}
+   }
+  },
+  "badCode": {
+   "error": {
+    "code": "not_found",
+    "message": "That code does not open a Jam. Ask for the current one.",
+    "retryable": false,
+    "retryAfterMs": null,
+    "details": {}
+   }
+  },
+  "ended": {
+   "jam": {
+    "id": "jm_00000000000000000000000001",
+    "rev": 10,
+    "transportRev": 10,
+    "ended": true,
+    "closed": false,
+    "members": [
+     {
+      "person": {
+       "server": "server-here",
+       "id": "pn_00000000000000000000000001"
+      },
+      "name": "marwa",
+      "role": "host",
+      "devices": [
+       {
+        "device": {
+         "server": "server-here",
+         "id": "dv_00000000000000000000000001"
+        },
+        "name": "Phone",
+        "plays": true,
+        "ready": true,
+        "can": {
+         "nudge": false,
+         "volume": false
+        }
+       },
+       {
+        "device": {
+         "server": "server-here",
+         "id": "dv_00000000000000000000000002"
+        },
+        "name": "Tablet",
+        "plays": false,
+        "ready": true,
+        "can": {
+         "nudge": false,
+         "volume": false
+        }
+       }
+      ]
+     }
+    ],
+    "queue": [
+     {
+      "entry": 1,
+      "ref": "sr_00000000000000000000000001",
+      "addedBy": {
+       "server": "server-here",
+       "id": "pn_00000000000000000000000001"
+      },
+      "song": {
+       "title": "Time",
+       "artists": [
+        "Pink Floyd"
+       ],
+       "album": "In Rainbows",
+       "durationMs": 318000,
+       "isrc": null,
+       "mbid": null,
+       "ytmVideoId": null,
+       "origin": {
+        "server": "server-here",
+        "ref": "sr_00000000000000000000000001"
+       }
+      }
+     },
+     {
+      "entry": 3,
+      "ref": "sr_00000000000000000000000003",
+      "addedBy": {
+       "server": "server-here",
+       "id": "pn_00000000000000000000000002"
+      },
+      "song": {
+       "title": "Kifak Inta",
+       "artists": [
+        "Fairouz"
+       ],
+       "album": "In Rainbows",
+       "durationMs": 318000,
+       "isrc": null,
+       "mbid": null,
+       "ytmVideoId": null,
+       "origin": {
+        "server": "server-here",
+        "ref": "sr_00000000000000000000000003"
+       }
+      }
+     },
+     {
+      "entry": 2,
+      "ref": "sr_00000000000000000000000002",
+      "addedBy": {
+       "server": "server-here",
+       "id": "pn_00000000000000000000000001"
+      },
+      "song": {
+       "title": "Get Lucky",
+       "artists": [
+        "Daft Punk"
+       ],
+       "album": "In Rainbows",
+       "durationMs": 318000,
+       "isrc": null,
+       "mbid": null,
+       "ytmVideoId": null,
+       "origin": {
+        "server": "server-here",
+        "ref": "sr_00000000000000000000000002"
+       }
+      }
+     }
+    ],
+    "index": 0,
+    "playing": false,
+    "anchor": {
+     "serverMs": 1700000000000,
+     "posMs": 2000
+    },
+    "repeat": "off",
+    "output": {
+     "mode": "everyone"
+    },
+    "volume": 100
+   },
+   "attached": true,
+   "serverTime": 1700000000000
+  }
+ },
+ "frames": [
+  {
+   "type": "jam.clock",
+   "t0": 12345.5,
+   "serverMs": 1700000000000
+  },
+  {
+   "type": "jam.state",
+   "state": {
+    "id": "jm_00000000000000000000000001",
+    "rev": 5,
+    "transportRev": 5,
+    "ended": false,
+    "closed": false,
+    "members": [
+     {
+      "person": {
+       "server": "server-here",
+       "id": "pn_00000000000000000000000001"
+      },
+      "name": "marwa",
+      "role": "host",
+      "devices": [
+       {
+        "device": {
+         "server": "server-here",
+         "id": "dv_00000000000000000000000001"
+        },
+        "name": "Phone",
+        "plays": true,
+        "ready": true,
+        "can": {
+         "nudge": false,
+         "volume": false
+        }
+       },
+       {
+        "device": {
+         "server": "server-here",
+         "id": "dv_00000000000000000000000002"
+        },
+        "name": "Tablet",
+        "plays": false,
+        "ready": true,
+        "can": {
+         "nudge": false,
+         "volume": false
+        }
+       }
+      ]
+     },
+     {
+      "person": {
+       "server": "server-here",
+       "id": "pn_00000000000000000000000002"
+      },
+      "name": "nina",
+      "role": "member",
+      "devices": [
+       {
+        "device": {
+         "server": "server-here",
+         "id": "dv_00000000000000000000000003"
+        },
+        "name": "Nina's phone",
+        "plays": true,
+        "ready": true,
+        "can": {
+         "nudge": false,
+         "volume": false
+        }
+       }
+      ]
+     }
+    ],
+    "queue": [
+     {
+      "entry": 1,
+      "ref": "sr_00000000000000000000000001",
+      "addedBy": {
+       "server": "server-here",
+       "id": "pn_00000000000000000000000001"
+      },
+      "song": {
+       "title": "Time",
+       "artists": [
+        "Pink Floyd"
+       ],
+       "album": "In Rainbows",
+       "durationMs": 318000,
+       "isrc": null,
+       "mbid": null,
+       "ytmVideoId": null,
+       "origin": {
+        "server": "server-here",
+        "ref": "sr_00000000000000000000000001"
+       }
+      }
+     },
+     {
+      "entry": 3,
+      "ref": "sr_00000000000000000000000003",
+      "addedBy": {
+       "server": "server-here",
+       "id": "pn_00000000000000000000000002"
+      },
+      "song": {
+       "title": "Kifak Inta",
+       "artists": [
+        "Fairouz"
+       ],
+       "album": "In Rainbows",
+       "durationMs": 318000,
+       "isrc": null,
+       "mbid": null,
+       "ytmVideoId": null,
+       "origin": {
+        "server": "server-here",
+        "ref": "sr_00000000000000000000000003"
+       }
+      }
+     },
+     {
+      "entry": 2,
+      "ref": "sr_00000000000000000000000002",
+      "addedBy": {
+       "server": "server-here",
+       "id": "pn_00000000000000000000000001"
+      },
+      "song": {
+       "title": "Get Lucky",
+       "artists": [
+        "Daft Punk"
+       ],
+       "album": "In Rainbows",
+       "durationMs": 318000,
+       "isrc": null,
+       "mbid": null,
+       "ytmVideoId": null,
+       "origin": {
+        "server": "server-here",
+        "ref": "sr_00000000000000000000000002"
+       }
+      }
+     }
+    ],
+    "index": 0,
+    "playing": true,
+    "anchor": {
+     "serverMs": 1700000000000,
+     "posMs": 1000
+    },
+    "repeat": "off",
+    "output": {
+     "mode": "everyone"
+    },
+    "volume": 100
+   }
+  },
+  {
+   "type": "jam.ended",
+   "id": "jm_00000000000000000000000001",
+   "why": "removed"
+  }
+ ],
+ "snapshots": [
+  {
+   "jam": {
+    "id": "jm_00000000000000000000000001",
+    "rev": 5,
+    "transportRev": 5,
+    "ended": false,
+    "closed": false,
+    "members": [
+     {
+      "person": {
+       "server": "server-here",
+       "id": "pn_00000000000000000000000001"
+      },
+      "name": "marwa",
+      "role": "host",
+      "devices": [
+       {
+        "device": {
+         "server": "server-here",
+         "id": "dv_00000000000000000000000001"
+        },
+        "name": "Phone",
+        "plays": true,
+        "ready": true,
+        "can": {
+         "nudge": false,
+         "volume": false
+        }
+       },
+       {
+        "device": {
+         "server": "server-here",
+         "id": "dv_00000000000000000000000002"
+        },
+        "name": "Tablet",
+        "plays": false,
+        "ready": true,
+        "can": {
+         "nudge": false,
+         "volume": false
+        }
+       }
+      ]
+     },
+     {
+      "person": {
+       "server": "server-here",
+       "id": "pn_00000000000000000000000002"
+      },
+      "name": "nina",
+      "role": "member",
+      "devices": [
+       {
+        "device": {
+         "server": "server-here",
+         "id": "dv_00000000000000000000000003"
+        },
+        "name": "Nina's phone",
+        "plays": true,
+        "ready": true,
+        "can": {
+         "nudge": false,
+         "volume": false
+        }
+       }
+      ]
+     }
+    ],
+    "queue": [
+     {
+      "entry": 1,
+      "ref": "sr_00000000000000000000000001",
+      "addedBy": {
+       "server": "server-here",
+       "id": "pn_00000000000000000000000001"
+      },
+      "song": {
+       "title": "Time",
+       "artists": [
+        "Pink Floyd"
+       ],
+       "album": "In Rainbows",
+       "durationMs": 318000,
+       "isrc": null,
+       "mbid": null,
+       "ytmVideoId": null,
+       "origin": {
+        "server": "server-here",
+        "ref": "sr_00000000000000000000000001"
+       }
+      }
+     },
+     {
+      "entry": 3,
+      "ref": "sr_00000000000000000000000003",
+      "addedBy": {
+       "server": "server-here",
+       "id": "pn_00000000000000000000000002"
+      },
+      "song": {
+       "title": "Kifak Inta",
+       "artists": [
+        "Fairouz"
+       ],
+       "album": "In Rainbows",
+       "durationMs": 318000,
+       "isrc": null,
+       "mbid": null,
+       "ytmVideoId": null,
+       "origin": {
+        "server": "server-here",
+        "ref": "sr_00000000000000000000000003"
+       }
+      }
+     },
+     {
+      "entry": 2,
+      "ref": "sr_00000000000000000000000002",
+      "addedBy": {
+       "server": "server-here",
+       "id": "pn_00000000000000000000000001"
+      },
+      "song": {
+       "title": "Get Lucky",
+       "artists": [
+        "Daft Punk"
+       ],
+       "album": "In Rainbows",
+       "durationMs": 318000,
+       "isrc": null,
+       "mbid": null,
+       "ytmVideoId": null,
+       "origin": {
+        "server": "server-here",
+        "ref": "sr_00000000000000000000000002"
+       }
+      }
+     }
+    ],
+    "index": 0,
+    "playing": true,
+    "anchor": {
+     "serverMs": 1700000000000,
+     "posMs": 1000
+    },
+    "repeat": "off",
+    "output": {
+     "mode": "everyone"
+    },
+    "volume": 100
+   },
+   "sounding": [
+    "dv_00000000000000000000000001",
+    "dv_00000000000000000000000003"
+   ],
+   "later": {
+    "at": 1700000005000,
+    "posMs": 6000
+   }
+  },
+  {
+   "jam": {
+    "id": "jm_00000000000000000000000001",
+    "rev": 6,
+    "transportRev": 5,
+    "ended": false,
+    "closed": false,
+    "members": [
+     {
+      "person": {
+       "server": "server-here",
+       "id": "pn_00000000000000000000000001"
+      },
+      "name": "marwa",
+      "role": "host",
+      "devices": [
+       {
+        "device": {
+         "server": "server-here",
+         "id": "dv_00000000000000000000000001"
+        },
+        "name": "Phone",
+        "plays": true,
+        "ready": true,
+        "can": {
+         "nudge": false,
+         "volume": false
+        }
+       },
+       {
+        "device": {
+         "server": "server-here",
+         "id": "dv_00000000000000000000000002"
+        },
+        "name": "Tablet",
+        "plays": false,
+        "ready": true,
+        "can": {
+         "nudge": false,
+         "volume": false
+        }
+       }
+      ]
+     },
+     {
+      "person": {
+       "server": "server-here",
+       "id": "pn_00000000000000000000000002"
+      },
+      "name": "nina",
+      "role": "member",
+      "devices": [
+       {
+        "device": {
+         "server": "server-here",
+         "id": "dv_00000000000000000000000003"
+        },
+        "name": "Nina's phone",
+        "plays": true,
+        "ready": false,
+        "can": {
+         "nudge": false,
+         "volume": false
+        }
+       }
+      ]
+     }
+    ],
+    "queue": [
+     {
+      "entry": 1,
+      "ref": "sr_00000000000000000000000001",
+      "addedBy": {
+       "server": "server-here",
+       "id": "pn_00000000000000000000000001"
+      },
+      "song": {
+       "title": "Time",
+       "artists": [
+        "Pink Floyd"
+       ],
+       "album": "In Rainbows",
+       "durationMs": 318000,
+       "isrc": null,
+       "mbid": null,
+       "ytmVideoId": null,
+       "origin": {
+        "server": "server-here",
+        "ref": "sr_00000000000000000000000001"
+       }
+      }
+     },
+     {
+      "entry": 3,
+      "ref": "sr_00000000000000000000000003",
+      "addedBy": {
+       "server": "server-here",
+       "id": "pn_00000000000000000000000002"
+      },
+      "song": {
+       "title": "Kifak Inta",
+       "artists": [
+        "Fairouz"
+       ],
+       "album": "In Rainbows",
+       "durationMs": 318000,
+       "isrc": null,
+       "mbid": null,
+       "ytmVideoId": null,
+       "origin": {
+        "server": "server-here",
+        "ref": "sr_00000000000000000000000003"
+       }
+      }
+     },
+     {
+      "entry": 2,
+      "ref": "sr_00000000000000000000000002",
+      "addedBy": {
+       "server": "server-here",
+       "id": "pn_00000000000000000000000001"
+      },
+      "song": {
+       "title": "Get Lucky",
+       "artists": [
+        "Daft Punk"
+       ],
+       "album": "In Rainbows",
+       "durationMs": 318000,
+       "isrc": null,
+       "mbid": null,
+       "ytmVideoId": null,
+       "origin": {
+        "server": "server-here",
+        "ref": "sr_00000000000000000000000002"
+       }
+      }
+     }
+    ],
+    "index": 0,
+    "playing": true,
+    "anchor": {
+     "serverMs": 1700000000000,
+     "posMs": 1000
+    },
+    "repeat": "off",
+    "output": {
+     "mode": "everyone"
+    },
+    "volume": 100
+   },
+   "sounding": [
+    "dv_00000000000000000000000001"
+   ],
+   "later": {
+    "at": 1700000005000,
+    "posMs": 6000
+   }
+  },
+  {
+   "jam": {
+    "id": "jm_00000000000000000000000001",
+    "rev": 8,
+    "transportRev": 8,
+    "ended": false,
+    "closed": false,
+    "members": [
+     {
+      "person": {
+       "server": "server-here",
+       "id": "pn_00000000000000000000000001"
+      },
+      "name": "marwa",
+      "role": "host",
+      "devices": [
+       {
+        "device": {
+         "server": "server-here",
+         "id": "dv_00000000000000000000000001"
+        },
+        "name": "Phone",
+        "plays": true,
+        "ready": true,
+        "can": {
+         "nudge": false,
+         "volume": false
+        }
+       },
+       {
+        "device": {
+         "server": "server-here",
+         "id": "dv_00000000000000000000000002"
+        },
+        "name": "Tablet",
+        "plays": false,
+        "ready": true,
+        "can": {
+         "nudge": false,
+         "volume": false
+        }
+       }
+      ]
+     },
+     {
+      "person": {
+       "server": "server-here",
+       "id": "pn_00000000000000000000000002"
+      },
+      "name": "nina",
+      "role": "member",
+      "devices": [
+       {
+        "device": {
+         "server": "server-here",
+         "id": "dv_00000000000000000000000003"
+        },
+        "name": "Nina's phone",
+        "plays": true,
+        "ready": true,
+        "can": {
+         "nudge": false,
+         "volume": false
+        }
+       }
+      ]
+     }
+    ],
+    "queue": [
+     {
+      "entry": 1,
+      "ref": "sr_00000000000000000000000001",
+      "addedBy": {
+       "server": "server-here",
+       "id": "pn_00000000000000000000000001"
+      },
+      "song": {
+       "title": "Time",
+       "artists": [
+        "Pink Floyd"
+       ],
+       "album": "In Rainbows",
+       "durationMs": 318000,
+       "isrc": null,
+       "mbid": null,
+       "ytmVideoId": null,
+       "origin": {
+        "server": "server-here",
+        "ref": "sr_00000000000000000000000001"
+       }
+      }
+     },
+     {
+      "entry": 3,
+      "ref": "sr_00000000000000000000000003",
+      "addedBy": {
+       "server": "server-here",
+       "id": "pn_00000000000000000000000002"
+      },
+      "song": {
+       "title": "Kifak Inta",
+       "artists": [
+        "Fairouz"
+       ],
+       "album": "In Rainbows",
+       "durationMs": 318000,
+       "isrc": null,
+       "mbid": null,
+       "ytmVideoId": null,
+       "origin": {
+        "server": "server-here",
+        "ref": "sr_00000000000000000000000003"
+       }
+      }
+     },
+     {
+      "entry": 2,
+      "ref": "sr_00000000000000000000000002",
+      "addedBy": {
+       "server": "server-here",
+       "id": "pn_00000000000000000000000001"
+      },
+      "song": {
+       "title": "Get Lucky",
+       "artists": [
+        "Daft Punk"
+       ],
+       "album": "In Rainbows",
+       "durationMs": 318000,
+       "isrc": null,
+       "mbid": null,
+       "ytmVideoId": null,
+       "origin": {
+        "server": "server-here",
+        "ref": "sr_00000000000000000000000002"
+       }
+      }
+     }
+    ],
+    "index": 0,
+    "playing": true,
+    "anchor": {
+     "serverMs": 1700000000000,
+     "posMs": 1000
+    },
+    "repeat": "off",
+    "output": {
+     "mode": "one",
+     "device": {
+      "server": "server-here",
+      "id": "dv_00000000000000000000000003"
+     }
+    },
+    "volume": 100
+   },
+   "sounding": [
+    "dv_00000000000000000000000003"
+   ],
+   "later": {
+    "at": 1700000005000,
+    "posMs": 6000
+   }
+  }
+ ]
+}
