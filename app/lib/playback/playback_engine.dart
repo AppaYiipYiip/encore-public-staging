@@ -433,6 +433,12 @@ class PlaybackEngine implements PlaybackFacade {
     });
   }
 
+  @override
+  Future<void> loadPaused() => _run(() async {
+        if (_disposed || _loaded || _queue.current == null) return;
+        await _loadCurrent(autoplay: false, position: _resumePosition);
+      });
+
   /// A remote heartbeat changed only the paused playhead. This is intentionally
   /// not [seek]: it neither touches the audio backend nor emits a deliberate
   /// seek event that PlaybackSync could mirror back to the server.
@@ -1702,7 +1708,13 @@ class PlaybackEngine implements PlaybackFacade {
 
   Future<void> _judgeFailure(QueueItem item) async {
     if (!await _playable(item)) {
-      // The network is gone, the song is not broken: wait for it, never hop on to the next song.
+      // The network or the server is gone, the song is not broken: wait for it, never hop on to the next song. With a network it is the
+      // server that is waited for, and asked again by itself (PB-F7; B-154).
+      if (_reachability() == ServerReachability.serverAway) {
+        await _pause('the server is away (a failure is judged)');
+        _waitForServer(position: _lastPosition);
+        return;
+      }
       await _pause('no connection (a failure is judged)');
       _waitForConnection('Waiting for a connection.',
           isError: false, position: _lastPosition);

@@ -251,7 +251,7 @@ layer. **4b** (app, one step): the switch, and the old hub's parts deleted.
   applied (1.0 plus the nudge); leaving restores it. The engine holds one entry (a queue would move on by itself); the next two are prepared
   (`refs/prepare`) and their addresses fetched ahead.
 * **When the Jam says paused, the speaker pauses and keeps the song loaded**, so that the next start is heard at once (B-150; a player is
-  moved to a dragged place with a seek, never dropped). **While a call or another app has this phone it gives the player up instead**
+  moved to a dragged place with a seek, never dropped; a song chosen or joined while paused is loaded then, silently). **While a call or another app has this phone it gives the player up instead**
   (`yieldPlayback`): `pause` does nothing to a player the call has already paused, which would sound again after the call (B-142). It does
   the same when a call arrives in a paused Jam, since the call may have found the player still playing as the pause arrived. This rests on
   how `just_audio` 0.9.46 keeps its "play again after the interruption" flag (only a pause of a playing player, a play or a stop clears
