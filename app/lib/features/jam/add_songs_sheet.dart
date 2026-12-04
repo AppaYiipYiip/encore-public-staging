@@ -65,6 +65,13 @@ class _AddSongsSheetState extends ConsumerState<_AddSongsSheet> {
 
   @override
   Widget build(BuildContext context) {
+    // Songs are added to the Jam this phone is in: when that is over (ended, removed, left), so is this sheet.
+    final route = ModalRoute.of(context);
+    ref.listen(jamControllerProvider.select((jam) => jam.inJam), (_, inJam) {
+      if (!inJam && route != null && route.isActive) {
+        Navigator.of(context).removeRoute(route);
+      }
+    });
     final c = context.colors;
     final library = _query.isEmpty
         ? const <TrackRow>[]

@@ -191,6 +191,7 @@ def test_whoever_asked_is_not_told_that_it_is_over_for_them(client: TestClient) 
         assert client.delete(f"{V1}/jams/{jm}/me", headers=tablet).status_code == 200  # the host's last device
         assert friend.heard() == [{"type": "jam.ended", "id": jm, "why": "host_left"}]
         assert remote.heard() == []
+        assert host.heard() == [{"type": "jam.ended", "id": jm, "why": "host_left"}], "it left, and its person's Jam is now over"
 
 
 def test_the_host_ends_the_jam_from_one_of_two_devices(client: TestClient) -> None:
@@ -207,6 +208,48 @@ def test_the_host_ends_the_jam_from_one_of_two_devices(client: TestClient) -> No
         assert friend.heard() == other.heard() == [{"type": "jam.ended", "id": jm, "why": "host_left"}]
         assert host.heard() == [], "it asked"
     assert jams(client) == 0 and current(client, tablet)["jam"] is None
+
+
+@pytest.mark.parametrize(
+    ("done_by", "why"),
+    [
+        ("my other device ends it", "host_left"),
+        ("the host ends it", "host_left"),
+        ("the host removes me", "removed"),
+        ("I leave", "left"),
+    ],
+)
+def test_a_device_that_only_offers_the_jam_is_told_when_it_is_over_for_its_person(
+    client: TestClient, done_by: str, why: str
+) -> None:
+    """It is not attached and is sent nothing of the Jam, but it may be showing "Your Jam is on ...": found in the walk of 4 Dec 2026, where
+    nothing ever took that back."""
+    phone, hers, made = two_in_a_jam(client)
+    mine_host = done_by == "my other device ends it"
+    tablet = sign_in(client, device="Tablet") if mine_host else sign_in(client, "nina", "Her tablet")
+    stranger = sign_in(client, "mia", "Mia's phone")
+    jm = made["jam"]["id"]
+    with ear(client, tablet) as offering, ear(client, stranger) as other:
+        offering.heard(), other.heard()
+        if done_by in ("my other device ends it", "the host ends it"):
+            assert press(client, phone, jm, 99, "end").status_code == 200
+        elif done_by == "the host removes me":
+            assert press(client, phone, jm, 99, "kick", person=ident(current(client, phone)["jam"], 1)).status_code == 200
+        else:
+            assert client.delete(f"{V1}/jams/{jm}/me", headers=hers).status_code == 200
+        assert offering.heard() == [{"type": "jam.ended", "id": jm, "why": why}]
+        assert other.heard() == [], "nothing to somebody who was never in it"
+
+
+def test_a_change_that_leaves_me_in_says_nothing_to_my_device_that_is_not_attached(client: TestClient) -> None:
+    phone, hers, made = two_in_a_jam(client)
+    spare = sign_in(client, "nina", "Her spare")
+    jm = made["jam"]["id"]
+    with ear(client, spare) as offering:
+        offering.heard()
+        assert press(client, phone, jm, 99, "setRepeat", mode="all").status_code == 200
+        assert client.put(f"{V1}/jams/{jm}/me", headers=hers, json={"ready": False}).status_code == 200
+        assert offering.heard() == []
 
 
 def test_a_signed_out_device_is_closed_and_sent_nothing_of_the_jam(client: TestClient) -> None:
@@ -268,12 +311,14 @@ def test_one_call_that_writes_twice_tells_each_device_once_what_is_true_at_the_e
         told = jam_store.claimed_alone(conn, place(client), nina, ids["Her phone"])
     sent = jam_store.frames(told)
     after = current(client, phone)["jam"]
-    to = [(device, frame["type"]) for _person, device, frame in sent]
+    to = [(person, device, frame["type"]) for person, device, frame in sent]
     assert len(to) == len(set(to)) == 3, sent
     states = [frame["state"] for _p, _d, frame in sent if frame["type"] == "jam.state"]
     assert [s["rev"] for s in states] == [after["rev"], after["rev"]]
     assert [d["plays"] for d in after["members"][1]["devices"]] == [False]
-    assert [frame["why"] for _p, _d, frame in sent if frame["type"] == "jam.ended"] == ["removed"]
+    assert [(device, frame["why"]) for _p, device, frame in sent if frame["type"] == "jam.ended"] == [(None, "left")], (
+        "signed out, not removed"
+    )
 
 
 # ------------------------------------------------------------------------------------------------ the clock
@@ -303,29 +348,39 @@ def test_the_clock_is_answered_and_nonsense_is_not(client: TestClient) -> None:
 
 def test_the_clock_is_answered_before_the_device_is_checked(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
     """The answer carries one time of the server: anything it waits for spoils the measurement. One check at a time runs beside it."""
-    release, asked, gave_up = threading.Event(), [], []
+    release, entered, asked, gave_up = threading.Event(), threading.Event(), [], []
     real = jam_live.signed_out_on_the_channel
+    started = live_routes._check_still_signed_in
+    checks: list[int] = []
+
+    def counted(*args: Any) -> Any:
+        checks.append(1)  # counted where a check is made, on the reading task: no thread has to have started
+        return started(*args)
 
     def held(*args: Any) -> bool:
         asked.append(1)
+        entered.set()
         if not release.wait(5):
             gave_up.append(1)
         return real(*args)
 
     monkeypatch.setattr(jam_live, "signed_out_on_the_channel", held)
+    monkeypatch.setattr(live_routes, "_check_still_signed_in", counted)
     monkeypatch.setattr(live_routes, "PING_EVERY_S", 0.5)
     phone = sign_in(client, device="Phone")
     with ear(client, phone) as one:
         one.heard()
         answers = []
-        for n in range(3):
+        for n in range(4):
             one.socket.send_json({"type": "jam.clock", "t0": n})
-        while len(answers) < 3:
+        while len(answers) < 4:
             frame = one.socket.receive_json()
             if frame["type"] == "jam.clock":
                 answers.append(frame["t0"])
-        assert answers == [0, 1, 2] and gave_up == [], "answered while the check was still held"
-        assert len(asked) == 1, "one check at a time"
+        assert answers == [0, 1, 2, 3] and gave_up == [], "answered while the check was still held"
+        assert entered.wait(5), "the check runs beside the answers"
+        # The fourth answer shows that the reading task is past the third message and what it started.
+        assert len(checks) == 1 and len(asked) == 1, "one check at a time"
         sql(client, "UPDATE device SET revoked_at = 1 WHERE id = ?", one.device)
         release.set()
         assert one.until_closed(at_most=8)[0] == 4401

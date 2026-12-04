@@ -24,19 +24,23 @@ log = logging.getLogger("encore_server.jam")
 
 def tell(hub: Hub, told: jam_store.Told) -> None:
     """Sends what a transaction collected. First the channel of whoever was found signed out is closed, so that they are sent nothing more
-    (a command-line tool or a browser's time limit closes no channel by itself); then each Jam's newest state (or its end) to the devices
-    concerned; then each one-device lease that a Jam device took, announced as any other takeover."""
+    (a command-line tool or a browser's time limit closes no channel by itself); then each Jam's newest state to its attached devices and its
+    end to every device of whoever it is over for, except the one that asked; then each one-device lease that a Jam device took, announced as
+    any other takeover."""
     for person, device in told.signed_out:
         hub.end(person, device=device)
     shared: dict[int, Shared] = {}
-    for person, device, frame in jam_store.frames(told):
+    for person, to, frame in jam_store.frames(told):  # `to` None: every device of the person but the one that asked
         if frame["type"] == "jam.state":  # large, and the same for everybody: encoded once, here, off the loop
             made = shared.get(id(frame))
             if made is None:
                 made = shared[id(frame)] = Shared(frame)
                 made.text()
             frame = made
-        hub.publish(person, frame, only_device=device)
+        if to is None:
+            hub.publish(person, frame, except_device=told.actor)
+        else:
+            hub.publish(person, frame, only_device=to)
     for person, device, previous, state in told.claims:
         hub.publish(person, {"type": "playback.changed", "state": state}, except_device=device)
         if previous is not None:

@@ -240,7 +240,10 @@ class _InJam extends ConsumerWidget {
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             title: const Text('Play on this phone'),
-            subtitle: mine.plays ? null : const Text('This phone is a remote.'),
+            subtitle: switch (_quietBecause(jam, mine, session.me?.person)) {
+              final String why => Text(why),
+              null => null,
+            },
             value: mine.plays,
             onChanged: (plays) => unawaited(controller.setPlaysHere(plays)),
           ),
@@ -309,6 +312,19 @@ class _InJam extends ConsumerWidget {
     );
     if (sure == true) await controller.end();
   }
+}
+
+/// Why this phone is quiet in a Jam, said under its switch: it is a remote, or the host chose one device and it is another.
+String? _quietBecause(JamSnapshot jam, JamDevice mine, JamIdent? me) {
+  if (!mine.plays) return 'This phone is a remote.';
+  final one = jam.oneDevice;
+  if (one == null || one == mine.device) return null;
+  final owner = jam.memberWith(one.id);
+  final name = jam.device(one.id)?.name;
+  if (owner == null || name == null) return null;
+  return owner.person == me
+      ? 'Quiet for now: the Jam plays only on your $name.'
+      : "Quiet for now: the Jam plays only on ${owner.name}'s $name.";
 }
 
 class _CodeCard extends StatelessWidget {

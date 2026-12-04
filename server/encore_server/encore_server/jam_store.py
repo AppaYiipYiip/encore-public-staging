@@ -74,6 +74,7 @@ class News:
     devices: set[tuple[str, str]] = field(
         default_factory=set
     )  # (person, device) here, attached before or after any of the writes
+    persons: set[str] = field(default_factory=set)  # the people of this server who were members before or after any of the writes
 
 
 @dataclass
@@ -227,6 +228,12 @@ def _save(
     if after["ended"]:
         news.why = why
     news.devices |= attached_here(place, after) | (set() if before is None else attached_here(place, before))
+    news.persons |= members_here(place, after) | (set() if before is None else members_here(place, before))
+
+
+def members_here(place: Place, state: dict[str, Any]) -> set[str]:
+    """Every member who is a person of this server."""
+    return {m["person"]["id"] for m in state["members"] if m["person"]["server"] == place.server_id}
 
 
 def attached_here(place: Place, state: dict[str, Any]) -> set[tuple[str, str]]:
@@ -250,21 +257,27 @@ def _state_frame(state: dict[str, Any]) -> dict[str, Any]:
     return {"type": "jam.state", "state": jam.snapshot(state)}
 
 
-def frames(told: Told) -> list[tuple[str, str, dict[str, Any]]]:
+def _why_over(news: News, person: str) -> str:
+    """Why a Jam is over for this person: it ended, or it goes on without them (the host removed them, or they went or were signed out)."""
+    if news.state["ended"]:
+        return news.why
+    return "removed" if news.place.ident(person) in news.state["removed"] else "left"
+
+
+def frames(told: Told) -> list[tuple[str, str | None, dict[str, Any]]]:
     """(person, device, frame) for everything the writes of a transaction changed: the newest state to every attached device; `jam.ended` to
-    every device a Jam is over for (`removed`: the person is out and the Jam goes on), never to the device that asked."""
-    out: list[tuple[str, str, dict[str, Any]]] = []
+    every person a Jam is over for, with no device named: ALL their devices hear it, because one that is not attached may be offering the Jam
+    ("Your Jam is on ...") and nothing else would take that back. The device that asked is not told (`jam_live.tell`)."""
+    out: list[tuple[str, str | None, dict[str, Any]]] = []
     for jam_id, news in told.news.items():
         state = news.state
-        members = {m["person"]["id"] for m in state["members"] if m["person"]["server"] == news.place.server_id}
+        members = members_here(news.place, state)
         attached = set() if state["ended"] else attached_here(news.place, state)
         shown = _state_frame(state) if attached else None  # ONE copy of a state, shared by everybody it goes to
-        for person, device in sorted(news.devices):
-            if shown is not None and (person, device) in attached:
-                out.append((person, device, shown))
-            elif device != told.actor and (state["ended"] or person not in members):
-                why = news.why if state["ended"] else "removed"
-                out.append((person, device, {"type": "jam.ended", "id": jam_id, "why": why}))
+        if shown is not None:
+            out.extend((person, device, shown) for person, device in sorted(news.devices & attached))
+        for person in sorted(news.persons if state["ended"] else news.persons - members):
+            out.append((person, None, {"type": "jam.ended", "id": jam_id, "why": _why_over(news, person)}))
     return out
 
 

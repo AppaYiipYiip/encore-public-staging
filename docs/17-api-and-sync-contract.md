@@ -120,8 +120,12 @@ A real response is a fixture: `app/test/fixtures/server/library-changes-with-pur
   {command, rev}`, `device.state {dv, state}`, `import.progress {importId, state, total, matched, unmatched, pending, kept}` (flat, as the server sends it; pinned by `server/encore_server/tests/test_imports.py`; sent when a song of an import has been matched, when an import is stopped **and, from N-43, when a song of it is stored** (the keeper's, or the Host's library scan finding a file for it: `imports/watch.py` recounts the imports that can still change for the people who are listening, only when the feed of file changes or the keep queue moved, and tells only numbers the phone was not told; a server that does this lists `import-kept` in `features[]`. A server WITHOUT that word moves `kept` silently after the matching, so an app that shows it still reads `GET imports` again every few seconds while an import is saving: the app drops that asking only when the word is listed), `keep.progress {groups, youtube, serverTime}` (to the device that watches, `keep/watch`), `jam.state {…}`, `friend.request {…}`,
   `activity {…}`, `server.notice {code, message}`.
 * **A Jam (feature `jam`, built).** To the devices attached to it: `jam.state {state}` (the whole Jam, after every change and once after
-  `hello`) and `jam.ended {id, why}` (`host_left`, `removed`, `idle`). A state is ordered by its `rev`; a client ignores an older one and any of
-  another Jam. After `resync` it asks `GET jams/current`. A device that is signed out is closed (4401) and sent nothing more of the Jam.
+  `hello`). **To every device of a person the Jam is over for, attached or not, except the one that asked:** `jam.ended {id, why}` (`host_left`
+  the Jam ended; `idle` it ended after six unused hours; `removed` the host removed them; `left` they left with their last attached device, or
+  it was signed out, and the Jam goes on). A client attached to it shows why; one that was only offering it stops offering it. A state is
+  ordered by its `rev`; a client ignores an older one and any of another Jam. After `resync` it asks `GET jams/current`; an answer read
+  before a `jam.ended` of the same Jam arrived is asked for again. A device that is signed out is closed (4401) and sent nothing more of the
+  Jam.
 * Messages from the app on the socket: `jam.clock {t0}`, answered `jam.clock {t0, serverMs}` (and `device.state` reports, planned with
   `device.command`). **Every message counts against 60 a minute for one connection; past it the server closes with 4429.** A message over 200
   characters is ignored and no frame over 16 KB is read. Everything else goes through HTTP (one write path, idempotent, easy to retry).

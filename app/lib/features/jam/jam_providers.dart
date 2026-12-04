@@ -202,8 +202,18 @@ const Object _keep = Object();
 String jamOverSentence(JamEndReason? why) => switch (why) {
       JamEndReason.removed => 'You were removed from the Jam.',
       JamEndReason.idle => 'The Jam ended: nobody used it for six hours.',
+      JamEndReason.left => 'You left the Jam.',
       _ => 'The Jam is over.',
     };
+
+/// A typed code the way the server writes it (five, a dash, five), to be shown and passed on; anything else as typed.
+String jamCodeShown(String typed) {
+  final upper = typed.toUpperCase();
+  final bare = upper.replaceAll(RegExp(r'[\s-]'), '');
+  return bare.length == 10
+      ? '${bare.substring(0, 5)}-${bare.substring(5)}'
+      : upper;
+}
 
 /// Whether Home offers Jam: where the server has it, or while the person is already in one (so a Jam is never lost from sight).
 bool jamEntryShown({required bool serverHasIt, required bool inOne}) =>
@@ -224,6 +234,9 @@ class JamController extends Notifier<JamSession> {
   StreamSubscription<bool>? _connection;
   bool _entering = false;
   DateTime? _lastLook;
+
+  /// One entry for every question about the person's Jam that is on its way: the Jams heard to be over since it was asked.
+  final List<Set<String>> _asking = [];
 
   @override
   JamSession build() {
@@ -290,6 +303,9 @@ class JamController extends Notifier<JamSession> {
       case JamStateFrame(:final jam):
         if (state.phase == JamPhase.active) _apply(jam);
       case JamEndedFrame(:final id, :final why):
+        for (final over in _asking) {
+          over.add(id);
+        }
         if (state.phase == JamPhase.active && state.jam?.id == id) _over(why);
       case null:
         if (event.type == 'resync') {
@@ -369,8 +385,14 @@ class JamController extends Notifier<JamSession> {
     if (!clock.isRunning) clock.start();
   }
 
+  /// The Jam is over for this person. A phone that was in it shows the ended page; one that only offered it ("Your Jam is on ...") just
+  /// stops offering it.
   void _over(JamEndReason? why, {JamSnapshot? last}) {
     _clock?.stop();
+    if (state.elsewhere) {
+      state = JamSession(message: state.message);
+      return;
+    }
     state = JamSession(
       phase: JamPhase.ended,
       jam: last ?? state.jam,
@@ -386,13 +408,22 @@ class JamController extends Notifier<JamSession> {
     _lastLook = DateTime.now();
     final server = await ref.read(jamServerProvider.future);
     if (server == null || !ref.mounted) return;
-    final result = await server.current();
+    final over = <String>{};
+    _asking.add(over);
+    final Result<JamAnswer> result;
+    try {
+      result = await server.current();
+    } finally {
+      _asking.remove(over);
+    }
     if (!ref.mounted || _entering) return;
     final answer = result.valueOrNull;
     if (answer == null) {
       Log.debug('jam', 'could not ask for the Jam: ${result.failureOrNull}');
       return;
     }
+    // The answer may have been read before the end that was heard meanwhile: asked again.
+    if (over.contains(answer.jam?.id)) return refresh();
     if (state.reconnecting) state = state.copyWith(reconnecting: false);
     _take(answer);
   }
@@ -415,7 +446,7 @@ class JamController extends Notifier<JamSession> {
     }
     return _enter(
         (server) => server.join(typed, plays: true, ready: true, can: kJamCan),
-        code: typed.toUpperCase());
+        code: jamCodeShown(typed));
   }
 
   /// This device joins the Jam the person is in on another one: as a remote unless asked to play.
@@ -456,10 +487,16 @@ class JamController extends Notifier<JamSession> {
       final answer = result.valueOrNull;
       if (answer == null) {
         clock?.stop();
-        final message = result.failureOrNull!.message;
+        final failure = result.failureOrNull!;
         state = fromElsewhere
-            ? before.copyWith(message: message)
-            : JamSession(message: message);
+            ? before.copyWith(message: failure.message)
+            : JamSession(message: failure.message);
+        // An offer that is refused is out of date: the server is asked what is true.
+        if (fromElsewhere &&
+            (failure is NotFoundFailure ||
+                failure is ServerFailure && failure.code == 'forbidden')) {
+          unawaited(refresh());
+        }
         return;
       }
       state = const JamSession();
@@ -474,6 +511,8 @@ class JamController extends Notifier<JamSession> {
   Future<bool> send(JamCommand command) async {
     final jam = state.jam;
     if (!state.inJam || jam == null) return false;
+    // The moment of the press: what the other phones' player logs are measured from (US-66).
+    Log.debug('jam', 'press ${command.op} rev ${jam.rev}');
     final server = await ref.read(jamServerProvider.future);
     if (server == null) return false;
     final press = server.press(command, baseRev: jam.rev);
