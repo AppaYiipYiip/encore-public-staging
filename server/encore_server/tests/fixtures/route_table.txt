@@ -88,6 +88,7 @@ POST /encore/api/v1/setup/owner setup_owner routes.setup
 GET,HEAD /encore/stream/{ref_id} stream routes.media
 GET,HEAD /encore/cover/{cover_id} cover routes.media
 GET,HEAD /encore/join/{code} join_page routes.people
+GET,HEAD /encore/jam/{code} link_page routes.jam
 GET,HEAD /encore/admin admin_page routes.admin_site
 GET,HEAD /encore/web/{path:path} web_file routes.admin_site
 GET,HEAD /admin short_admin routes.admin_site
