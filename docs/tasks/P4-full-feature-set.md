@@ -328,6 +328,49 @@ one drives with Android Auto, all in one Jam. What this adds to the Jam's work, 
   browse list does during a Jam has never been looked at.
 * **The television** has no app yet (D-70: after the phone and the server); nothing in the Jam's contract may assume a phone.
 
+### P4-02 · How long until it sounds: sources, qualities and networks (the owner's questions, 4 Dec 2026)
+
+The owner asked how long a song takes in each of these cases, and for the odd ones too. **One row per case; a result is a measurement with
+its record, never a guess.** Targets are the lead's proposals (US-66; `07` J-03 for a Next). "Today" says whether the case can happen in
+what is built.
+
+| # | Case | Today | How it is measured | Target | Result |
+|---|---|---|---|---|---|
+| T1 | A song the server does not have, tapped for the first time by anybody, no Jam | built: search at YouTube, the stream's address, the first bytes, the phone's buffer | server log and first byte; phone `play.tap->playing` | heard in ≤ 3 s | to measure |
+| T2 | The same after the server made it ready (next in a queue; asked within about 50 minutes) | built | same | ≤ 1 s | to measure |
+| T3 | In a Jam: add a song nobody has and skip to it at once | built | press to every phone sounding | ≤ 3 s, all together | to measure |
+| T4 | In a Jam: skip to a song added a while ago (made ready) | built | same | ≤ 1 s | to measure |
+| T5 | A song the server holds as a file | built | `e13` | ≤ 0.5 s | 0.2 to 0.4 s after a skip (`e12`) |
+| T6 | One phone has the song downloaded, the other streams it (one server) | built | press to each phone sounding | both ≤ 1 s, in step | to measure |
+| T7 | One person's server has the song, the other's does not | **not built (P4-10)**: each home server finds its own source (`13` §5) | with P4-10 | P4-10 acceptance | not possible yet |
+| T8 | The same song as FLAC for one and low quality for another (one server) | built: each phone streams at its own setting (Wi-Fi default Original, mobile data Opus 160) | server: first byte and rate for FLAC as it is, FLAC to Opus 160 and 48, a kept Opus file; phones: load time and in step | ≤ 1 s, in step | to measure |
+| T9 | Two different copies on two servers (a rip and an upload, a radio edit, a video with an intro) | **not built (P4-10)**; the rule drawn is a length within ±1.5 s (`13` H2), which an intro of the same total length passes | with P4-10 | in step within 0.25 s, or the person is told | not possible yet |
+| T10 | A copy from Soulseek and one from the usual way | a file is a file: only codec, bit rate, length and intro matter. **Getting one from Soulseek is not built (P4-04)** and takes minutes, never inside a Jam's wait | with P4-04 (a quality upgrade swaps the file under a song while a Jam may be playing it) | P4-04 acceptance | not possible yet |
+| T11 | Through Tailscale (the Funnel address) | built; a computer at home measured first bytes 0.2 to 0.4 s and about 7 Mbit/s in all (`e09`). A phone on mobile data was never measured (P3-28, the owner's step) | added delay of 50, 150 and 300 ms round trip on the test server | press to change ≤ 0.7 s away | to measure |
+
+**Odd cases (asked for by the owner; the list is the advisor's).** *Now* can be tried on emulators; *phone* needs a real phone; the rest wait
+for the item named.
+
+| # | Case | Can be tried |
+|---|---|---|
+| O1 | A friend's phone in a pocket: app in the background, screen off for 10 minutes or more, Android's power saving forced on: stays in step, hears presses, keeps the live channel | now |
+| O2 | The system kills the app in the middle of a Jam; opened again it comes back into the Jam, in step | now |
+| O3 | Two phones press Next within a tenth of a second: one skip | now |
+| O4 | Somebody adds 50 songs quickly: the queue's limit, 240 changes a minute, the server's pace at YouTube | now |
+| O5 | Five phones make the same new song ready: one look-up at YouTube, not five | now |
+| O6 | A phone leaves Wi-Fi for mobile data in the middle of a FLAC: the quality is chosen only when a song is loaded, so the data goes on at FLAC | now |
+| O7 | A friend on their own Wi-Fi elsewhere, with an account on this server, streams Original (FLAC) through the Host's upload; several such friends fill it (`e09`: about 7 Mbit/s in all) | now |
+| O8 | The live channel moves from the home address to the away address during a Jam | now |
+| O9 | A slow, uneven line (the clock's samples assume the way there takes as long as the way back); a car in a tunnel: gone for 30 s, back slow | now (added delay) |
+| O10 | A song of a few seconds (the end is noticed within 0.8 s); a two-hour song and a jump near its end | now |
+| O11 | A live or gapless album: the Jam's player holds one song, so there is a gap between songs | now |
+| O12 | One phone plays a file with its loudness levelled, another a YouTube stream: different loudness | now |
+| O13 | A file the phone cannot decode, sent as it is (high-resolution FLAC or ALAC on an old phone): only that phone goes quiet, and says so | now |
+| O14 | The keeper finishes saving a song while a Jam is streaming it: the next load is the file; is the place in it the same | P4-04 / keeper |
+| O15 | A guest's server in another country cannot play the adder's YouTube upload | P4-10 |
+| O16 | A voice call in another program on the same phone (Discord): is the music silenced or turned down; does a Bluetooth headset fall back to call quality; does the call pick the music up | phone |
+| O17 | Bluetooth earbuds or a car add 0.1 to 0.3 s the app cannot see; Android Auto in the car (P4-12) | phone |
+
 ## P4-03 — Friend activity — Size M
 * **Order.** Needs: none.
 * **Why.** US-62.
@@ -345,7 +388,7 @@ one drives with Android Auto, all in one Jam. What this adds to the Jam's work, 
 * **Do.** Module `quality` + an optional compose profile (Lidarr, slskd, Soularr; no published ports; nothing shared to the network);
   admin switch with plain-words risk text; upgrade only kept songs (D-3 rules); attach the better file to the same song ref; keep the
   old file 14 days for a way back.
-* **Acceptance.** On the dev VM (private Soulseek network as before): a kept song is upgraded to FLAC and its likes, playlist places,
+* **Acceptance.** On the dev VM (private Soulseek network as before): a kept song is upgraded to FLAC and its likes, playlist places, **A Jam that is playing the song (T10, O14):** the upgrade does not move anybody's place in it by more than 0.25 s, or it waits until the song is in no live Jam.
   downloads and resume position are unchanged; switching the tier off stops all network activity of the three programs.
 * **D-61.** The lossless sources are an add-on of the model of the add-ons document that P3-20 writes (to be numbered 35): off by default with its plain risk text, switched on by a button or by `encore`, and either run by Encore or pointed at the person's own containers. Do not design a second switch here.
 
@@ -425,7 +468,7 @@ A read-only Codex attack on the design; the blockers were checked by the lead ag
   video id → the other server's Jam-scoped grant, cached only for the Jam, transcoded Opus 96–128);
   the ±1.5 s version rule; per-phone offset reporting; the Host's switch for cross-server Jams. Share a song/playlist as a link
   (resolved on the receiver's server); collaborative playlists with members on the same or other servers.
-* **Acceptance.** J-18 passes; a guest whose own server is offline cannot join and is told why (`13` H3, D-70); a song the guest's server cannot get itself plays through the host's grant; the host's upload use is shown.
+* **Acceptance.** J-18 passes; a guest whose own server is offline cannot join and is told why (`13` H3, D-70); a song the guest's server cannot get itself plays through the host's grant; the host's upload use is shown. **Timing (the owner, 4 Dec 2026; P4-02's table T7, T9, O15):** from a press to the change on a phone of the other server ≤ 0.7 s; a song only the other server has is heard within 3 s of the press; a copy whose length or start does not match the adder's is told apart or the person is told; a song the guest's server cannot get because of its country is said and played through the grant.
 
 ## P4-11 — Tablets and large screens — Size M (un-parked by D-54)
 * **Order.** Needs: P5-06 [p], P6-02 [d], P6-08 [d]. Why: the tablet reuses the large-screen layouts that the browser player (P6-02) builds (D-58); the layouts are drawn first (D-43), which is P6-08; and docs/tasks/P6-later.md says the tablet layouts need "the phone app proven in daily use", which is the public release..
