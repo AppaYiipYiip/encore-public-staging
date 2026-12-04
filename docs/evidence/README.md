@@ -1426,3 +1426,55 @@ A script that took over with a DIFFERENT song did not show the fault on build 16
 
 **Not covered:** a real phone; Android 16 for the offline-drag cases; a Jam whose stream fails; more than two phones.
 
+<a id="e14"></a>
+## e14 · How long until it sounds: the server alone, distance, and the odd cases on an old phone (4 Dec 2026; `e` = checked by running; P4-02, NOT the walk: one emulator at a time, no real phone, nothing heard by ear)
+
+**Setup.** Test server VM 109, on the same network as the measuring computer; server from main `58210f6` (before #218) and then from the head of #218 (`1ceee99`). Server timings are read by the computer over the same signed addresses a phone asks for. The phone is the Android 10 emulator with build **173** (`b62533e3`), in a Jam hosted by a second device over the web API (it never sounds); times run from the moment the command is sent, with the phone's clock measured against the computer.
+
+**The server alone** (time to the first bytes of a song's audio)
+
+| Case | Seen |
+|---|---|
+| A song the server does not have, asked for the first time by anybody | 2.4 and 2.6 s (a third, 3.4 s, ran beside a preparation and is not counted). The server's log: the search about 0.6 s, the stream's address 1.2 to 1.9 s |
+| The same song made ready beforehand, or asked again | 0.14 to 0.55 s |
+| A lossless file (FLAC, about 900 kbit/s) as it is | 0.01 to 0.03 s; 2 MB in 0.05 s |
+| The same made Opus 160 on the way, the first time | 0.11 s (0.5 MB in 0.4 s); again, from the music server's cache, 0.01 s |
+| Made Opus 48, the first time | 0.2 s (0.5 MB in 0.9 s) |
+| A 96 kbit/s MP3 as it is; asked as Opus 160 the first time | 0.02 s; 0.14 s |
+| Three requests at once for a song it does not have | before #218: three searches, 7 look-ups where 3 are needed, all first bytes at 2.9 s (B-155). After: one search, 3 look-ups, 3.6 to 3.8 s (the first search after a restart) |
+
+**Distance** (a delay added on the test server towards the measuring computer only; this stands in for a far friend or a relayed path, it is **not** a Tailscale measurement)
+
+| Added round trip | none | 50 ms | 150 ms | 300 ms |
+|---|---|---|---|---|
+| A press (a Jam request on a connection already open) | 0.003 s | 0.054 s | 0.154 s | 0.304 s |
+| A lossless file, first byte (new connection) | 0.02 s | 0.13 s | 0.31 s | 0.61 s |
+| A lossless file, 2 MB | 0.04 s | 0.49 s | 1.37 s | 2.72 s |
+| A catalogue song already made ready, first byte | 0.14 s | 0.20 s | 0.49 s | 0.70 s |
+| The same, 64 KB | 0.14 s | 0.30 s | 0.79 s | 1.30 s |
+
+A press costs one round trip. A new song's first bytes cost two, then the line's speed.
+
+**The old phone in a Jam**
+
+| Case | Seen |
+|---|---|
+| A song nobody has, added and skipped to at once | the player changes after 0.5 s, **sound after 3.9 s** (target 3 s: missed; the server's first bytes came after 3.1 s); one seek, then in step at 11 s |
+| The same song added 60 s before the skip | **sound after 5.1 s: it had not been made ready** (nothing in the server's log; a fresh look-up at the skip): B-157 |
+| A lossless file at Original quality; another at High (Opus 160) | sound after 0.7 s, then 37 to 40 ms behind the Jam; 0.6 s, then 21 to 23 ms behind |
+| A 24-bit, 192 kHz FLAC | sound after 0.9 s, within 4 ms by 11 s (the emulator's decoder: a real old phone may differ) |
+| In a "pocket": another app used, the screen off, deep idle forced, a song playing; the others pause | **it did not pause.** It played on until Encore was brought to the front, and paused then: B-156 |
+| The app stopped by force in the middle of a Jam, opened again | rejoins by itself; sound about 7 s after opening, in step within about 10 s |
+| Wi-Fi off in the middle of a lossless song, mobile data stays | no break (in step for all 60 s); the rest of the song is fetched as FLAC over mobile data (the music server's log: sent as it is, after the switch); a pause 3 s after the switch was followed in 0.1 s, a play in 24 ms |
+| All networking off for 32 s, somebody skips 17 s in | the song it held played on and ended inside the "tunnel"; **after the network was back the phone stayed silent 22 s** before it learned of the skip, then was in step within 5 s: B-158 |
+| A 5 s song; a 2 hour song and a jump to 1:59:45 | the end is noticed and the next song plays; sound 0.6 s after the start, 0.2 s after the jump, and over into the next song |
+
+**Without a phone** (two devices over the web API): two **Next** at the same moment, five times: one song skipped every time. 60 songs added as fast as one device can: all taken in 1.5 s (25 ms each).
+
+**By calculation, not measured:** at about 900 kbit/s each, some seven friends streaming lossless at once would fill the line measured in `e09` (about 7 Mbit/s in all through the away address), and two of the very high resolution file (about 3.5 Mbit/s). The app chooses quality by Wi-Fi or mobile data, not by whether the phone is at home.
+
+**Seen on the way:** a phone that starts a song in the middle (a join, a late load) begins it from the start and jumps a fraction of a second later.
+
+**Not measured:** two phones of different quality side by side in one Jam; one phone with the song downloaded and one streaming; the live channel moving from the home address to the away address; a slow, uneven line; the silence between two songs; loudness; everything on the new Android; a real phone, a voice call program on it, Bluetooth, a car; Tailscale on a phone (P3-28).
+
+**How the numbers were taken** (so that they can be taken again): "first byte" is the first byte read, not the first block; a press is timed on a connection already open, as the app's is.

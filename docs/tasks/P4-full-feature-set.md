@@ -336,40 +336,40 @@ what is built.
 
 | # | Case | Today | How it is measured | Target | Result |
 |---|---|---|---|---|---|
-| T1 | A song the server does not have, tapped for the first time by anybody, no Jam | built: search at YouTube, the stream's address, the first bytes, the phone's buffer | server log and first byte; phone `play.tap->playing` | heard in ≤ 3 s | to measure |
-| T2 | The same after the server made it ready (next in a queue; asked within about 50 minutes) | built | same | ≤ 1 s | to measure |
-| T3 | In a Jam: add a song nobody has and skip to it at once | built | press to every phone sounding | ≤ 3 s, all together | to measure |
-| T4 | In a Jam: skip to a song added a while ago (made ready) | built | same | ≤ 1 s | to measure |
-| T5 | A song the server holds as a file | built | `e13` | ≤ 0.5 s | 0.2 to 0.4 s after a skip (`e12`) |
-| T6 | One phone has the song downloaded, the other streams it (one server) | built | press to each phone sounding | both ≤ 1 s, in step | to measure |
+| T1 | A song the server does not have, tapped for the first time by anybody, no Jam | built: search at YouTube, the stream's address, the first bytes, the phone's buffer | server log and first byte; phone `play.tap->playing` | heard in ≤ 3 s | server: first bytes after 2.4 to 2.6 s; on a phone without a Jam not measured (`e14`) |
+| T2 | The same after the server made it ready (next in a queue; asked within about 50 minutes) | built | same | ≤ 1 s | server: first bytes after 0.14 to 0.55 s (`e14`) |
+| T3 | In a Jam: add a song nobody has and skip to it at once | built | press to every phone sounding | ≤ 3 s, all together | **3.9 s on the old Android emulator: misses** (`e14`) |
+| T4 | In a Jam: skip to a song added a while ago (made ready) | built | same | ≤ 1 s | **5.1 s: it was not made ready (B-157)** (`e14`) |
+| T5 | A song the server holds as a file | built | `e13` | ≤ 0.5 s | 0.2 to 0.4 s after a skip (`e12`); 0.7 s for a lossless file (`e14`) |
+| T6 | One phone has the song downloaded, the other streams it (one server) | built | press to each phone sounding | both ≤ 1 s, in step | not measured |
 | T7 | One person's server has the song, the other's does not | **not built (P4-10)**: each home server finds its own source (`13` §5) | with P4-10 | P4-10 acceptance | not possible yet |
-| T8 | The same song as FLAC for one and low quality for another (one server) | built: each phone streams at its own setting (Wi-Fi default Original, mobile data Opus 160) | server: first byte and rate for FLAC as it is, FLAC to Opus 160 and 48, a kept Opus file; phones: load time and in step | ≤ 1 s, in step | to measure |
+| T8 | The same song as FLAC for one and low quality for another (one server) | built: each phone streams at its own setting (Wi-Fi default Original, mobile data Opus 160) | server: first byte and rate for FLAC as it is, FLAC to Opus 160 and 48, a kept Opus file; phones: load time and in step | ≤ 1 s, in step | old emulator: as it is 0.7 s, made Opus 160 0.6 s, each within 40 ms of the Jam; side by side not measured (`e14`) |
 | T9 | Two different copies on two servers (a rip and an upload, a radio edit, a video with an intro) | **not built (P4-10)**; the rule drawn is a length within ±1.5 s (`13` H2), which an intro of the same total length passes | with P4-10 | in step within 0.25 s, or the person is told | not possible yet |
 | T10 | A copy from Soulseek and one from the usual way | a file is a file: only codec, bit rate, length and intro matter. **Getting one from Soulseek is not built (P4-04)** and takes minutes, never inside a Jam's wait | with P4-04 (a quality upgrade swaps the file under a song while a Jam may be playing it) | P4-04 acceptance | not possible yet |
-| T11 | Through Tailscale (the Funnel address) | built; a computer at home measured first bytes 0.2 to 0.4 s and about 7 Mbit/s in all (`e09`). A phone on mobile data was never measured (P3-28, the owner's step) | added delay of 50, 150 and 300 ms round trip on the test server | press to change ≤ 0.7 s away | to measure |
+| T11 | Through Tailscale (the Funnel address) | built; a computer at home measured first bytes 0.2 to 0.4 s and about 7 Mbit/s in all (`e09`). A phone on mobile data was never measured (P3-28, the owner's step) | added delay of 50, 150 and 300 ms round trip on the test server | press to change ≤ 0.7 s away | with delay added: a press costs one round trip, a new song's first bytes two (`e14`); Tailscale on a phone not measured |
 
 **Odd cases (asked for by the owner; the list is the advisor's).** *Now* can be tried on emulators; *phone* needs a real phone; the rest wait
 for the item named.
 
-| # | Case | Can be tried |
-|---|---|---|
-| O1 | A friend's phone in a pocket: app in the background, screen off for 10 minutes or more, Android's power saving forced on: stays in step, hears presses, keeps the live channel | now |
-| O2 | The system kills the app in the middle of a Jam; opened again it comes back into the Jam, in step | now |
-| O3 | Two phones press Next within a tenth of a second: one skip | now |
-| O4 | Somebody adds 50 songs quickly: the queue's limit, 240 changes a minute, the server's pace at YouTube | now |
-| O5 | Five phones make the same new song ready: one look-up at YouTube, not five | now |
-| O6 | A phone leaves Wi-Fi for mobile data in the middle of a FLAC: the quality is chosen only when a song is loaded, so the data goes on at FLAC | now |
-| O7 | A friend on their own Wi-Fi elsewhere, with an account on this server, streams Original (FLAC) through the Host's upload; several such friends fill it (`e09`: about 7 Mbit/s in all) | now |
-| O8 | The live channel moves from the home address to the away address during a Jam | now |
-| O9 | A slow, uneven line (the clock's samples assume the way there takes as long as the way back); a car in a tunnel: gone for 30 s, back slow | now (added delay) |
-| O10 | A song of a few seconds (the end is noticed within 0.8 s); a two-hour song and a jump near its end | now |
-| O11 | A live or gapless album: the Jam's player holds one song, so there is a gap between songs | now |
-| O12 | One phone plays a file with its loudness levelled, another a YouTube stream: different loudness | now |
-| O13 | A file the phone cannot decode, sent as it is (high-resolution FLAC or ALAC on an old phone): only that phone goes quiet, and says so | now |
-| O14 | The keeper finishes saving a song while a Jam is streaming it: the next load is the file; is the place in it the same | P4-04 / keeper |
-| O15 | A guest's server in another country cannot play the adder's YouTube upload | P4-10 |
-| O16 | A voice call in another program on the same phone (Discord): is the music silenced or turned down; does a Bluetooth headset fall back to call quality; does the call pick the music up | phone |
-| O17 | Bluetooth earbuds or a car add 0.1 to 0.3 s the app cannot see; Android Auto in the car (P4-12) | phone |
+| # | Case | Can be tried | Seen (`e14`) |
+|---|---|---|---|
+| O1 | A friend's phone in a pocket: app in the background, screen off for 10 minutes or more, Android's power saving forced on: stays in step, hears presses, keeps the live channel | now | **fails: deaf once Encore leaves the screen (B-156)** |
+| O2 | The system kills the app in the middle of a Jam; opened again it comes back into the Jam, in step | now | passes: back in the Jam about 7 s after reopening |
+| O3 | Two phones press Next within a tenth of a second: one skip | now | passes: five double presses, one skip each |
+| O4 | Somebody adds 50 songs quickly: the queue's limit, 240 changes a minute, the server's pace at YouTube | now | passes: 60 adds in 1.5 s, all taken |
+| O5 | Five phones make the same new song ready: one look-up at YouTube, not five | now | failed (a search per phone), fixed (B-155) |
+| O6 | A phone leaves Wi-Fi for mobile data in the middle of a FLAC: the quality is chosen only when a song is loaded, so the data goes on at FLAC | now | no break; the rest comes as FLAC over mobile data; presses still heard |
+| O7 | A friend on their own Wi-Fi elsewhere, with an account on this server, streams Original (FLAC) through the Host's upload; several such friends fill it (`e09`: about 7 Mbit/s in all) | now | not measured; by calculation about seven friends on FLAC fill the line of `e09` |
+| O8 | The live channel moves from the home address to the away address during a Jam | now | not measured (needs an away address) |
+| O9 | A slow, uneven line (the clock's samples assume the way there takes as long as the way back); a car in a tunnel: gone for 30 s, back slow | now (added delay) | tunnel: **22 s deaf after it (B-158)**; slow, uneven line not measured |
+| O10 | A song of a few seconds (the end is noticed within 0.8 s); a two-hour song and a jump near its end | now | passes |
+| O11 | A live or gapless album: the Jam's player holds one song, so there is a gap between songs | now | not measured; by reading, each song's end is also cut (B-159) |
+| O12 | One phone plays a file with its loudness levelled, another a YouTube stream: different loudness | now | not measured (emulators are not heard) |
+| O13 | A file the phone cannot decode, sent as it is (high-resolution FLAC or ALAC on an old phone): only that phone goes quiet, and says so | now | a 24-bit 192 kHz FLAC plays on the old emulator |
+| O14 | The keeper finishes saving a song while a Jam is streaming it: the next load is the file; is the place in it the same | P4-04 / keeper | - |
+| O15 | A guest's server in another country cannot play the adder's YouTube upload | P4-10 | - |
+| O16 | A voice call in another program on the same phone (Discord): is the music silenced or turned down; does a Bluetooth headset fall back to call quality; does the call pick the music up | phone | - |
+| O17 | Bluetooth earbuds or a car add 0.1 to 0.3 s the app cannot see; Android Auto in the car (P4-12) | phone | - |
 
 ## P4-03 — Friend activity — Size M
 * **Order.** Needs: none.

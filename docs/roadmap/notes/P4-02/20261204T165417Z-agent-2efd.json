@@ -1,0 +1,9 @@
+{
+ "id": "20261204T165417Z-agent-2efd",
+ "item": "P4-02",
+ "role": "agent",
+ "by": "lead (Claude Sonnet 5.5, 4 Dec)",
+ "at": "2026-12-04T16:54:17Z",
+ "type": "note",
+ "body": "4 Dec, \"how long until it sounds\" measured (record e14; matrix in the task file).\nServer alone: a song it does not have gives first bytes after 2.4 to 2.6 s, made ready 0.1 to 0.5 s; its own files 0.01 to 0.2 s.\nOld Android in a Jam: brand-new song 3.9 s (target 3 s, missed), lossless file 0.7 s, lower quality 0.6 s. Distance: a press costs one round trip.\nFaults: B-155 a search per phone (fixed, #218). B-156 HIGH: a phone in a pocket (or another app open) hears nothing of its Jam. B-157: a song added to the Jam is not made ready (5.1 s). B-158: 22 s deaf after a tunnel. B-159 (by reading): the end of every Jam song is cut.\nNext: fix B-157, then B-156 with B-158, then check on a new Android too.\nNot possible yet: one server has the song and the other not (P4-10); a Soulseek copy (P4-04). Only a real phone can show: Discord on the same phone, Bluetooth, the car."
+}
