@@ -340,21 +340,27 @@ ADR-R40). A link without a well-formed key is not a Jam link.
 
 **In the lobby** (the drawn state only; once somebody has joined, the code card and "Share link" stay and no QR is added): shown to whoever
 holds the code, the QR of the link, "Share link" (the system's share sheet with "Join my Jam on Encore: <link>"; with none, the link is
-copied) and "Copy code". Only when the server lists the feature `jam-link` (an older one has no page for the link) and the key is known;
+copied) and "Copy code". A phone that does not hold the code (the host after the app was restarted, the host's other device: the server
+keeps only a hash) shows the host "Show a new code", as now, and the new code brings its QR and link; links made before it are refused at
+"Join" with the server's own answer. Link and QR only when the server lists the feature `jam-link` (an older one has no page for the link) and the key is known;
 otherwise the code alone, as now. When the address does not work away from home, say exactly that: inside Encore the link works anywhere (it
 is a key and a code, and opens no connection to the address); only a tap or a scan that goes through the browser needs the address.
 
 **Opening it in the app** (tapped, shared to Encore, or pasted into the "Jam code" field): a parser of its own (`jam_link.dart`), asked
-before the shared text is taken for a playlist to import. The app **never connects to the link's address** for a Jam of its own server and
-**never joins by itself** (a link must not make a phone sound or enter a group):
-* the key is the server this phone is signed in to: the Jam page with the code filled in; the person presses "Join". In a Jam already, the
+before the shared text is taken for a playlist to import. Pasted into the field, the link must be read **before the field's length limit**
+(an input formatter ahead of it: the field takes 11 characters and would cut a link to its first letters): a link of this server becomes
+its code, any other leaves the field as it was and says why. The key is matched against **the keys pinned for the accounts saved on the
+phone** (each account's row holds its server's `serverId`), so nothing is asked of a network and a server that is away decides nothing; the
+app **never connects to the link's address** for a Jam of its own server and **never joins by itself** (a link must not make a phone sound
+or enter a group):
+* the key is the server of the account in use: the Jam page with the code filled in; the person presses "Join". In a Jam already, the
   Jam page opens; "leave it first" is said only when the code the phone holds is known and differs;
 * the key is another account saved on this phone: say which server it is and that switching to it comes first;
 * any other key: "That Jam is on another Encore server. Joining it from yours is not possible yet." (`P4-10`: the link already carries the
   address, the key and the code);
 * nobody signed in: the first screen says that joining needs an account on that server, and to ask the sender for an invitation (a guest
   without one is `P4-25`);
-* the app just started: wait until the accounts and the server's key are known before deciding;
+* the app just started: wait until the saved accounts have been read, as an invitation does;
 * a code that is wrong or over: the server's own answer to "Join", as for a typed one.
 Android: `/encore/jam/` joins both intent filters of the invitations (https and http, any host); `MainActivity` already hands a tapped
 link on as shared text.
@@ -370,7 +376,10 @@ link on as shared text.
 * The public door lets it through as it does the invitation page (read in the code: Funnel hands on the whole port, `/encore/...` is this
   server's own, `gateway.py`); register it like `join_page`, outside the API prefix and before the music server's catch-all. The server's
   access log is off; nothing else may write the path.
-* The server lists `jam-link` in `/info`.
+* The server lists `jam-link` in `/info`; `docs/21` section 3 names the path, in the same change.
+* **Proofs of slice 1:** the page is byte for byte the same for a live code, an ended one and one that never existed, and a look-up put in
+  makes that test fail; no log line holds the path or the code, on a failing request too (the request log writes the route's pattern only,
+  `request_id.py`).
 
 **Accepted:** a Jam link shows the server's address to everyone in the chat it is sent to, and to the chat's preview service. That is wider
 than an invitation, which goes to one person; the host shares it on purpose, and the code in it ends with the Jam.
