@@ -1709,6 +1709,63 @@ void main() {
       expect(h.recorder.plays.map((p) => p.id), ['t1']);
       await h.dispose();
     });
+
+    test('jumping to another queue entry counts the play for the song heard',
+        () async {
+      final h = await Harness.start();
+      await h.engine.playTracks(h.tracks.sublist(0, 3));
+      h.backend.emitState(const BackendState(
+          playing: true, processing: BackendProcessing.ready));
+      h.clock.advance(const Duration(seconds: 150));
+
+      await h.engine.jumpToQueueIndex(2);
+      await h.settle();
+
+      expect(h.currentId, 't3');
+      expect(h.recorder.plays.map((p) => p.id), ['t1']);
+      await h.dispose();
+    });
+
+    // Where the queue is dropped, the listen is closed there and then: left open it would be written later, after a sign-out has taken the
+    // server away.
+    test('stopping and clearing the queue counts the song heard, right then',
+        () async {
+      final h = await Harness.start();
+      await h.engine.playTracks(h.tracks.sublist(0, 3));
+      h.backend.emitState(const BackendState(
+          playing: true, processing: BackendProcessing.ready));
+      h.clock.advance(const Duration(seconds: 150));
+
+      await h.engine.stopAndClear();
+      await h.settle();
+
+      expect(h.recorder.plays.map((p) => p.id), ['t1']);
+      await h.dispose();
+      expect(h.recorder.plays.length, 1, reason: 'and only once');
+    });
+
+    test(
+        'a queue from another device that replaces the playing one counts the song heard, right then',
+        () async {
+      final h = await Harness.start();
+      await h.engine.playTracks(h.tracks.sublist(0, 3));
+      h.backend.emitState(const BackendState(
+          playing: true, processing: BackendProcessing.ready));
+      h.clock.advance(const Duration(seconds: 150));
+
+      await h.engine.restorePausedQueue(
+        [QueueItem.fromTrack(h.tracks[2], uid: 99)],
+        currentIndex: 0,
+        position: Duration.zero,
+        shuffle: false,
+        repeat: RepeatKind.off,
+      );
+      await h.settle();
+
+      expect(h.recorder.plays.map((p) => p.id), ['t1']);
+      await h.dispose();
+      expect(h.recorder.plays.length, 1, reason: 'and only once');
+    });
   });
 
   group(

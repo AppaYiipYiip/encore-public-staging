@@ -413,6 +413,7 @@ class PlaybackEngine implements PlaybackFacade {
       _serverRetry = null;
       _serverRetries = 0;
       await _backend.stop();
+      _finishItem(); // what was heard until now, before its queue is replaced
       _queue.replacePlayOrder(items,
           currentIndex: currentIndex, shuffle: shuffle);
       _queue.setRepeat(switch (repeat) {
@@ -1050,6 +1051,8 @@ class PlaybackEngine implements PlaybackFacade {
   @override
   Future<void> stopAndClear() => _run(() async {
         _persistDebounce?.cancel();
+        // Closed now, while the account and its server are still there (this is the sign-out's first step).
+        _finishItem();
         _queue.replace(const []);
         _window = const [];
         _loaded = false;
