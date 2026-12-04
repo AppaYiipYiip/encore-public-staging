@@ -26,6 +26,7 @@ import 'jam/jam_providers.dart'
         jamControllerProvider,
         jamLoadingProvider,
         jamPausedHereProvider;
+import 'jam/jam_song_player.dart' show jamRowIdsProvider;
 import 'jam/jam_songs.dart';
 import 'jam/jam_wiring.dart' show jamSpeakerProvider;
 import 'player/deferred_playback_facade.dart';
@@ -94,6 +95,10 @@ class _ControllerJamLink implements JamLink {
 
   @override
   JamSnapshot? get jam => _session.jam;
+
+  @override
+  String playerIdOf(String songRef) =>
+      _ref.read(jamRowIdsProvider)[songRef] ?? songRef;
 
   @override
   int positionNowMs() =>

@@ -1,3 +1,5 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../app/providers.dart';
 import '../../core/logger.dart';
 import '../../data/jam/jam_models.dart';
@@ -7,6 +9,10 @@ import '../providers.dart' show enginePlaybackFacadeProvider;
 import 'jam_song_row.dart';
 import 'jam_songs.dart';
 import 'jam_speaker.dart';
+
+/// The id the player has for a Jam's song whose row is not under the Jam's ref (the server has since merged it into another song), by that
+/// ref. Whatever matches the player's song against the Jam's asks here.
+final jamRowIdsProvider = Provider<Map<String, String>>((ref) => {});
 
 /// Puts a Jam's song into this phone's player: the library's row of its ref (a download plays from the phone), else the ref is asked of the
 /// server, given a row, and streamed like any other song.
@@ -43,6 +49,8 @@ class SessionJamSongPlayer implements JamSongPlayer {
       if (_cannot[entry.ref] ?? false) return false;
       final row = await jamSongRow(_read, entry.ref);
       if (row == null) return false;
+      // Noted before the player has it, so that its first word about the song is understood.
+      _read(jamRowIdsProvider)[entry.ref] = row.id;
       final facade = _read(enginePlaybackFacadeProvider);
       reached?.call();
       if (playing) {
@@ -80,9 +88,9 @@ class SessionJamSongPlayer implements JamSongPlayer {
       await _ask(refs);
       for (final ref in refs) {
         if (_cannot[ref] ?? false) continue;
-        if (await jamSongRow(_read, ref) != null) {
-          await session?.streams.forRef(ref);
-        }
+        final row = await jamSongRow(_read, ref);
+        // The address is asked under the id the song will play under.
+        if (row != null) await session?.streams.forRef(row.id);
       }
     } on Object catch (error) {
       // A nicety ahead of time: the song is got when its turn comes.
