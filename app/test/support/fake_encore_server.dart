@@ -426,6 +426,9 @@ class FakeEncoreServer {
 
   /// The server answers the move with an error (a test of what the phone does then).
   bool failMigration = false;
+
+  /// While set, `GET library/changes` fails: a pull that does not come through.
+  bool failChanges = false;
   Map<String, Object?> migrationReport = {
     'likes': 0,
     'albums': 0,
@@ -878,6 +881,7 @@ class FakeEncoreServer {
   }
 
   FakeResponse _changes(RecordedRequest r) {
+    if (failChanges) return _error(500, 'internal');
     final fixed = changesAnswer;
     if (fixed != null) return _ok(fixed);
     final since = int.parse(r.param('since') ?? '0');

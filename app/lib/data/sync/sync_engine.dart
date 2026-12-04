@@ -10,6 +10,7 @@ import '../../core/result.dart';
 import '../api/opensubsonic/models.dart';
 import '../api/opensubsonic/opensubsonic_client.dart';
 import '../db/app_database.dart';
+import '../db/server_capabilities.dart';
 import '../encore/encore_sync.dart';
 import 'db_lease.dart';
 import 'fingerprint.dart';
@@ -279,7 +280,15 @@ class SyncEngine {
   /// outlast a renewal.
   static const Duration leaseTtl = Duration(seconds: 90);
 
-  String get _leaseName => 'sync:$serverId';
+  /// The name of the lease under which one server's library is synced.
+  static String leaseName(int serverId) => 'sync:$serverId';
+
+  String get _leaseName => leaseName(serverId);
+
+  /// An engine made for a plain music server whose profile has become an Encore one since ([profileIsEncoreNow]): nothing of the old way
+  /// is run, probed or refreshed by it.
+  Future<bool> _overtaken() async =>
+      _encore == null && await profileIsEncoreNow(_db, serverId);
 
   /// One sync at a time across BOTH engines of the app (the open screen and
   /// the background job). A field like [_inFlight] only protects one engine
@@ -299,6 +308,7 @@ class SyncEngine {
       return const SyncBusy();
     }
     try {
+      if (await _overtaken()) return const SyncBusy();
       return await _runLeased(reason, force, acceptShrink);
     } finally {
       await _lease.release(_leaseName);
@@ -471,6 +481,7 @@ class SyncEngine {
       await _state.set(SyncStateStore.lastError, failure.message);
       return SyncFailed(failure);
     }
+    await encore.finishMove(); // a phone moved onto this server a moment ago
     await _keepLease();
     await _homeListsPhase();
 
@@ -662,6 +673,7 @@ class SyncEngine {
         return const ProbeBusy();
       }
       try {
+        if (await _overtaken()) return const ProbeBusy();
         final scanResult = await _client.getScanStatus();
         final scanFailure = scanResult.failureOrNull;
         final encore = _encore;
@@ -746,7 +758,8 @@ class SyncEngine {
     }
     // Edits made on this phone and not delivered yet are newer than the
     // server's copy; the outbox delivers them first (ADR-046).
-    if (PlaylistMutations.isLocalId(playlistId) ||
+    if (await _overtaken() ||
+        PlaylistMutations.isLocalId(playlistId) ||
         (await PlaylistMutations.pendingPlaylistIds(_db, serverId))
             .contains(playlistId)) {
       return const Result.ok(null);

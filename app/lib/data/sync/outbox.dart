@@ -10,6 +10,7 @@ import '../../core/result.dart';
 import '../api/opensubsonic/models.dart';
 import '../api/opensubsonic/opensubsonic_client.dart';
 import '../db/app_database.dart';
+import '../db/server_capabilities.dart';
 import '../encore/encore_api.dart';
 import '../encore/encore_delivery.dart';
 import 'db_lease.dart';
@@ -155,6 +156,8 @@ class OutboxProcessor {
       return 0;
     }
     try {
+      // A plain server's delivery on a profile that has become an Encore one: the edits wait for the Encore way of delivering them.
+      if (_encore == null && await profileIsEncoreNow(_db, serverId)) return 0;
       return await _drain();
     } finally {
       await _lease.release(_leaseName);
