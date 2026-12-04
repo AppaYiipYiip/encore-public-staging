@@ -6,10 +6,10 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from fastapi import APIRouter, Depends, Request
-from fastapi.responses import JSONResponse
+from fastapi import APIRouter, Depends, Query, Request
+from fastapi.responses import HTMLResponse, JSONResponse, Response
 
-from .. import jam, jam_store, prepare
+from .. import jam, jam_page, jam_store, join_page, prepare
 from ..auth import Principal, bearer_token
 from ..errors import ApiError
 from ..jam_live import tell
@@ -163,3 +163,15 @@ def jam_command(
     tell(services(request).hub, told)
     _make_ready(request, p, told)
     return _answer(place, state, p, code=code)
+
+
+def link_page(code: str, request: Request, key: str | None = Query(None, alias="id")) -> Response:
+    """`GET /encore/jam/{code}`: what a browser shows for a Jam's link. Public. It reads nothing about any Jam (`jam_page.py`), so it has no limit of its own.
+    The link's key must be this server's own, which `/info` tells anybody: a link made on another server is not a Jam here, and the page must not say it is."""
+    svc = services(request)
+    ours = None if svc.identity is None else svc.identity.server_id
+    if ours is None or key != ours or not jam_page.CODE_SHAPE.fullmatch(code):
+        return HTMLResponse(jam_page.NOT_A_LINK_PAGE, status_code=404, headers=join_page.HEADERS)
+    origin = join_page.public_origin(request.headers.get("host"), request.headers.get("x-forwarded-proto"), request.url.scheme)
+    page = jam_page.link_page(server_name=svc.settings.server_name, code=code, key=ours, origin=origin)
+    return HTMLResponse(page, headers=join_page.HEADERS)

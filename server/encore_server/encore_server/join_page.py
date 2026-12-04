@@ -76,7 +76,8 @@ li{margin:.3rem 0}
 """
 
 
-def _page(title: str, body: str) -> str:
+def shell(title: str, body: str) -> str:
+    """The frame of a page a stranger's browser gets (this one and the Jam link's, `jam_page.py`): its style, and nothing to load or run."""
     return (
         '<!doctype html><html lang="en"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1">'
@@ -86,7 +87,7 @@ def _page(title: str, body: str) -> str:
 
 
 #: The page for every dead code. A constant, so it is byte for byte the same whatever was asked: it names no server, no person and no code.
-DEAD_PAGE = _page(
+DEAD_PAGE = shell(
     "This invitation did not open",
     "<h2>This invitation did not open</h2><p>That invitation is not valid any more. Ask for a new one.</p>",
 )
@@ -159,4 +160,4 @@ def valid_page(
     until = expiry_text(expires_at_ms)
     if until:
         parts.append(f'<p class="muted">This invitation works until {html.escape(until)}.</p>')
-    return _page(f"Join {server_name or 'this server'}", "".join(parts))
+    return shell(f"Join {server_name or 'this server'}", "".join(parts))
