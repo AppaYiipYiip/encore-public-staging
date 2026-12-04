@@ -164,6 +164,33 @@ void main() {
   });
 
   test(
+      'B-156: the live channel is held with the app out of sight only while something needs it',
+      () async {
+    await start(
+        capabilities: {'encore': true},
+        credentialStore: InMemoryCredentialStore());
+    await session.start();
+    final live = session.live!;
+    expect(live.isRunning, isTrue);
+
+    session.onBackground();
+    expect(live.isRunning, isFalse, reason: 'nothing needs it');
+    session.needLiveLine(true);
+    expect(live.isRunning, isTrue, reason: 'a Jam entered while out of sight');
+    session.needLiveLine(false);
+    expect(live.isRunning, isFalse);
+
+    session.onForeground();
+    session.needLiveLine(true);
+    session.onBackground();
+    expect(live.isRunning, isTrue,
+        reason: 'a phone in a pocket goes on hearing its Jam');
+    session.onForeground();
+    session.needLiveLine(false);
+    expect(live.isRunning, isTrue, reason: 'in front it is always held');
+  });
+
+  test(
       'P2-20: in Encore mode a picture is asked for with the cover ticket, never with the music server\'s login',
       () async {
     await start(capabilities: {'encore': true});

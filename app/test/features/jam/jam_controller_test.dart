@@ -24,6 +24,15 @@ class _Channel implements JamChannel {
   /// While set, the server's clock never answers.
   bool silent = false;
 
+  /// What was last asked of [keep], and how often [hurry] was.
+  bool? kept;
+  int hurried = 0;
+
+  @override
+  void keep(bool needed) => kept = needed;
+  @override
+  void hurry() => hurried++;
+
   Future<void> close() async {
     await frames.close();
     await up.close();
@@ -146,6 +155,67 @@ void main() {
           'volume': 100
         }
       };
+
+  test(
+      'in a Jam the channel is kept also with the app out of sight, and let go on leaving (B-156)',
+      () async {
+    expect(channel.kept, isNot(true));
+    await join();
+    expect(channel.kept, isTrue);
+
+    server.replies.add(Result.ok(answerOf(null)));
+    await controller().leave();
+    await settle();
+
+    expect(channel.kept, isFalse);
+  });
+
+  test(
+      'in a Jam with the channel down the server is asked every little while, and its answer hurries the channel (B-156, B-158)',
+      () async {
+    final deaf = ProviderContainer(overrides: [
+      jamServerProvider.overrideWith((ref) async => server),
+      jamChannelProvider.overrideWithValue(channel),
+      jamDeviceIdProvider.overrideWithValue(() => 'dv_me'),
+      jamStartProvider.overrideWithValue(() async => null),
+      jamClockProvider.overrideWithValue((send) => JamClockSync(
+          send: send,
+          quickEvery: const Duration(milliseconds: 1),
+          every: const Duration(hours: 1))),
+      jamDeafAskProvider.overrideWithValue(const Duration(milliseconds: 20)),
+    ]);
+    addTearDown(deaf.dispose);
+    deaf.listen(jamControllerProvider, (_, __) {});
+    server.now = answerOf(snapshot());
+    await deaf.read(jamControllerProvider.notifier).join('ABCDE-FGHJK');
+    server.calls.clear();
+    channel.hurried = 0;
+
+    await Future<void>.delayed(const Duration(milliseconds: 150));
+    expect(server.calls.where((c) => c == 'current').length,
+        greaterThanOrEqualTo(2));
+    expect(channel.hurried, greaterThanOrEqualTo(2));
+
+    channel.isConnected = true;
+    channel.up.add(true);
+    await settle();
+    server.calls.clear();
+    await Future<void>.delayed(const Duration(milliseconds: 80));
+    expect(server.calls, isEmpty,
+        reason: 'with the channel up nothing is asked');
+
+    channel.isConnected = false;
+    channel.up.add(false);
+    await Future<void>.delayed(const Duration(milliseconds: 80));
+    expect(server.calls, contains('current'), reason: 'deaf again');
+
+    server.replies.add(Result.ok(answerOf(null)));
+    await deaf.read(jamControllerProvider.notifier).leave();
+    await settle();
+    server.calls.clear();
+    await Future<void>.delayed(const Duration(milliseconds: 80));
+    expect(server.calls, isEmpty, reason: 'out of the Jam');
+  });
 
   test('starting asks the clock first, then the server, with what is playing',
       () async {

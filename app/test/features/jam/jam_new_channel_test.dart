@@ -39,6 +39,12 @@ class _Channel implements JamChannel {
   @override
   Stream<bool> get connection => up.stream;
 
+  bool? kept;
+  @override
+  void keep(bool needed) => kept = needed;
+  @override
+  void hurry() {}
+
   @override
   bool send(Map<String, Object?> message) {
     clockAsked++;
