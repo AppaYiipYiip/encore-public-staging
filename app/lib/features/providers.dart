@@ -21,8 +21,13 @@ import '../domain/household.dart';
 import '../domain/search_rank.dart' show searchKey;
 import 'jam/jam_facade.dart';
 import 'jam/jam_providers.dart'
-    show JamSession, jamControllerProvider, jamLoadingProvider;
+    show
+        JamSession,
+        jamControllerProvider,
+        jamLoadingProvider,
+        jamPausedHereProvider;
 import 'jam/jam_songs.dart';
+import 'jam/jam_wiring.dart' show jamSpeakerProvider;
 import 'player/deferred_playback_facade.dart';
 import 'player/playback_facade.dart';
 import 'settings/settings_controller.dart';
@@ -55,6 +60,7 @@ final playbackFacadeProvider = Provider<PlaybackFacade>((ref) {
   final changes = StreamController<void>.broadcast();
   ref.listen(jamControllerProvider, (_, __) => changes.add(null));
   ref.listen(jamLoadingProvider, (_, __) => changes.add(null));
+  ref.listen(jamPausedHereProvider, (_, __) => changes.add(null));
   final facade = JamPlaybackFacade(
     engine: ref.watch(enginePlaybackFacadeProvider),
     link: _ControllerJamLink(ref, changes.stream),
@@ -92,6 +98,12 @@ class _ControllerJamLink implements JamLink {
   @override
   int positionNowMs() =>
       _ref.read(jamControllerProvider.notifier).positionNowMs();
+
+  @override
+  bool get pausedHere => _ref.read(jamPausedHereProvider);
+
+  @override
+  Future<void> resumeHere() => _ref.read(jamSpeakerProvider).resumeHere();
 
   @override
   Future<bool> send(JamCommand command) =>

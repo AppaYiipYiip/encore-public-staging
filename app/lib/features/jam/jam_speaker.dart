@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import '../../core/logger.dart';
+
 import '../../data/jam/jam_clock.dart';
 import '../../data/jam/jam_models.dart';
 import '../../data/jam/jam_server.dart';
@@ -38,9 +40,12 @@ class JamSpeaker {
     DriftController drift = const DriftController(),
     int Function()? monotonicMs,
     Timer Function(Duration, void Function(Timer))? periodic,
+    Timer Function(Duration, void Function())? later,
     this.tickEvery = const Duration(seconds: 1),
     this.settle = const Duration(seconds: 3),
-  })  : _interruptions = interruptions,
+    this.silenceOldAfter = const Duration(milliseconds: 400),
+  })  : _later = later ?? ((d, cb) => Timer(d, cb)),
+        _interruptions = interruptions,
         _drift = drift,
         _mono = monotonicMs ?? _stopwatch(),
         _periodic = periodic ?? ((d, cb) => Timer.periodic(d, cb));
@@ -66,7 +71,11 @@ class JamSpeaker {
   final DriftController _drift;
   final int Function() _mono;
   final Timer Function(Duration, void Function(Timer)) _periodic;
+  final Timer Function(Duration, void Function()) _later;
   final Duration tickEvery;
+
+  /// A song that is not there within this long silences the one before it: the next title must not be heard over the old song.
+  final Duration silenceOldAfter;
 
   /// After this phone moved the music, how long its player is left alone before it is measured again: a player that has not caught up yet
   /// must not be moved again and again.
@@ -86,14 +95,21 @@ class JamSpeaker {
   bool _waitingForClock = false;
   bool _sleepArmed = false;
   JamSnapshot? _jam;
+
+  /// The entry this phone is working on, and the one whose song the player really holds (none while it loads, or when it could not).
   int? _entry;
-  int? _endSent;
+  int? _held;
+  (int, (int, int, bool)?)? _endSent;
   (int, int, bool)? _anchor;
   Duration _position = Duration.zero;
+  int _positionAt = 0;
+  bool _endArmed = false;
   int _movedAt = -1 << 40;
   double _speed = 1;
   int _generation = 0;
   RepeatKind _repeatBefore = RepeatKind.off;
+  JamSession? _latest;
+  Future<void> _turn = Future.value();
 
   bool get pausedHere => _pausedHere;
 
@@ -114,8 +130,21 @@ class JamSpeaker {
     _subs.clear();
   }
 
-  /// The Jam changed, or this phone entered or left it.
-  Future<void> onSession(JamSession session) async {
+  /// The Jam changed, or this phone entered or left it. One change is worked at a time, and always the newest: what arrived while a song
+  /// was being got is applied after it, and what was overtaken is skipped.
+  Future<void> onSession(JamSession session) {
+    _latest = session;
+    return _turn = _turn.then((_) async {
+      final next = _latest;
+      if (next == null) return;
+      _latest = null;
+      await _apply(next);
+    }).catchError((Object error) {
+      Log.warn('jam', 'the speaker could not follow the Jam', error);
+    });
+  }
+
+  Future<void> _apply(JamSession session) async {
     final jam = session.jam;
     if (!session.inJam || jam == null) {
       if (_attached) await _release();
@@ -159,6 +188,7 @@ class JamSpeaker {
     final was = _speaking;
     _speaking = false;
     _entry = null;
+    _held = null;
     _anchor = null;
     _waitingForClock = false;
     _setLoading(false);
@@ -174,38 +204,55 @@ class JamSpeaker {
   Future<void> _load(JamEntry entry, JamSnapshot jam) async {
     final generation = ++_generation;
     _entry = entry.entry;
+    _held = null;
     _endSent = null;
-    _position = Duration.zero;
+    _endArmed = false;
+    _positionIs(Duration.zero);
     _anchor = _anchorOf(jam);
     _setLoading(true);
+    final silence = _later(silenceOldAfter, () {
+      if (generation == _generation && _held == null) {
+        unawaited(facade.yieldPlayback());
+      }
+    });
     final starts = jam.playing && _mayStart;
-    final ok = await songs.load(entry,
-        at: Duration(milliseconds: positionNowMs()), playing: starts);
-    if (generation != _generation) return; // the Jam moved on while it loaded
+    final bool ok;
+    try {
+      ok = await songs.load(entry,
+          at: Duration(milliseconds: positionNowMs()), playing: starts);
+    } finally {
+      silence.cancel();
+    }
+    if (generation != _generation) {
+      if (!_speaking) await facade.yieldPlayback();
+      return;
+    }
     _setLoading(false);
     if (!ok) {
+      await facade
+          .yieldPlayback(); // whatever the player still holds is not this song
       notify('This phone has no audio for "${entry.song.title}".');
       await send(JamCommand.cannot(entry.entry));
       return;
     }
+    _held = entry.entry;
     _waitingForClock = jam.playing && !starts;
     _movedAt = _mono();
-    final queue = _jam?.queue ?? jam.queue;
-    final after = (_jam?.index ?? jam.index) + 1;
-    unawaited(songs.prepare(queue.skip(after).take(2).toList()));
-    // The Jam may have changed while the song was got.
-    final latest = _jam;
-    if (latest != null && latest.current?.entry == entry.entry) {
-      await _follow(latest);
-    }
+    unawaited(songs.prepare(jam.queue.skip(jam.index + 1).take(2).toList()));
   }
 
   /// The same song: play, pause or a new position.
   Future<void> _follow(JamSnapshot jam) async {
     final key = _anchorOf(jam);
     if (key == _anchor || _loading) return;
+    if (_held == null || _held != _entry) {
+      // This phone could not get the song before: a new start or place is a reason to try again, never to play what it holds instead.
+      await _load(jam.current!, jam);
+      return;
+    }
     final wasPlaying = _anchor?.$3 ?? false;
     _anchor = key;
+    _endArmed = false;
     if (!jam.playing) {
       _waitingForClock = false;
       if (wasPlaying) await facade.yieldPlayback();
@@ -223,6 +270,7 @@ class JamSpeaker {
     _waitingForClock = false;
     _movedAt = _mono();
     final target = Duration(milliseconds: positionNowMs());
+    _positionIs(target);
     if (play) {
       await facade.setPausedPosition(target);
       await facade.play();
@@ -231,27 +279,48 @@ class JamSpeaker {
     }
   }
 
+  bool get _holdsTheSong => _held != null && _held == _jam?.current?.entry;
+
+  /// Where the player is now: what it last said, plus the time since (it says so a few times a second at most, and a measurement against a
+  /// stale position would move a player that is in step).
+  Duration _playerNow() {
+    if (!facade.snapshot.isPlaying) return _position;
+    return _position +
+        Duration(milliseconds: ((_mono() - _positionAt) * _speed).round());
+  }
+
+  void _positionIs(Duration position) {
+    _position = position;
+    _positionAt = _mono();
+  }
+
   /// Every second: start when the clock is ready, and keep in step.
   Future<void> tick() async {
     final jam = _jam;
     if (!_speaking || _loading || jam == null || !jam.playing) return;
+    if (!_holdsTheSong) return;
     if (_waitingForClock) {
       if (_mayStart) await _moveAndPlay(play: true);
       return;
     }
     if (!_mayStart) return;
+    _checkEnd(_position);
     final snapshot = facade.snapshot;
     if (!snapshot.isPlaying || snapshot.isLoading) return;
     if (_mono() - _movedAt < settle.inMilliseconds) return;
-    switch (_drift.decide(
-        playerMs: _position.inMilliseconds,
-        targetMs: positionNowMs(),
-        speed: _speed,
-        nudge: kJamCan.nudge)) {
+    final here = _playerNow().inMilliseconds;
+    final target = positionNowMs();
+    final action = _drift.decide(
+        playerMs: here, targetMs: target, speed: _speed, nudge: kJamCan.nudge);
+    Log.debug('jam',
+        'in step: entry=$_held player=${here}ms jam=${target}ms speed=$_speed do=${action.runtimeType}');
+    switch (action) {
       case SeekTo(:final targetMs):
         _movedAt = _mono();
+        _positionIs(Duration(milliseconds: targetMs));
         await facade.seek(Duration(milliseconds: targetMs));
       case SetSpeed(:final speed):
+        _positionIs(_playerNow());
         await _setSpeed(speed);
       case Hold():
         break;
@@ -265,23 +334,25 @@ class JamSpeaker {
   }
 
   void _onPosition(Duration position) {
-    _position = position;
-    final jam = _jam;
-    final entry = _entry;
-    if (!_speaking ||
-        _loading ||
-        jam == null ||
-        entry == null ||
-        !jam.playing) {
+    _positionIs(position);
+    if (_speaking && !_loading && (_jam?.playing ?? false)) _checkEnd(position);
+  }
+
+  /// Says that the song ended, once for each start of it (repeat one starts the same entry again). A position near the end right after this
+  /// phone moved is the player not having moved yet: it counts only once the player has been seen elsewhere, or after the settling time.
+  void _checkEnd(Duration position) {
+    if (!_holdsTheSong) return;
+    final length = facade.snapshot.duration;
+    if (length <= Duration.zero) return;
+    if (position < length - _endSlack) {
+      _endArmed = true;
       return;
     }
-    final length = facade.snapshot.duration;
-    if (length > Duration.zero &&
-        position >= length - _endSlack &&
-        _endSent != entry) {
-      _endSent = entry;
-      unawaited(send(JamCommand.ended(entry)));
-    }
+    if (!_endArmed && _mono() - _movedAt < settle.inMilliseconds) return;
+    final key = (_held!, _anchor);
+    if (_endSent == key) return;
+    _endSent = key;
+    unawaited(send(JamCommand.ended(_held!)));
   }
 
   /// A sleep timer that fired silences this phone, and the next song must not start it again.
@@ -295,13 +366,14 @@ class JamSpeaker {
 
   Future<void> onInterruption(JamInterruption what) async {
     if (!_attached) return;
+    Log.info('jam', 'this phone: ${what.name}');
     switch (what) {
       case JamInterruption.began:
         _interrupted = true; // the system has paused the player itself
       case JamInterruption.ended:
         if (!_interrupted) return;
         _interrupted = false;
-        if (_speaking && (_jam?.playing ?? false) && !_pausedHere) {
+        if (_speaking && _holdsTheSong && _jam!.playing && !_pausedHere) {
           await _moveAndPlay(play: true);
         }
       case JamInterruption.headphonesGone:
@@ -313,7 +385,7 @@ class JamSpeaker {
   Future<void> resumeHere() async {
     if (!_pausedHere) return;
     _setPausedHere(false);
-    if (_speaking && (_jam?.playing ?? false) && _mayStart) {
+    if (_speaking && _holdsTheSong && _jam!.playing && _mayStart) {
       await _moveAndPlay(play: true);
     }
   }
@@ -321,6 +393,7 @@ class JamSpeaker {
   void _setPausedHere(bool value) {
     if (_pausedHere == value) return;
     _pausedHere = value;
+    Log.info('jam', 'paused on this phone: $value');
     onPausedHere?.call(value);
   }
 

@@ -19,10 +19,14 @@ class _Songs implements JamSongPlayer {
   List<String> prepared = [];
   bool has = true;
 
+  /// While set, a load waits for it (a slow line).
+  Completer<void>? gate;
+
   @override
   Future<bool> load(JamEntry entry,
       {required Duration at, required bool playing}) async {
     loads.add('${entry.ref} at=${at.inMilliseconds} playing=$playing');
+    await gate?.future;
     if (!has) return false;
     player.emit(PlaybackSnapshot(
       track: NowPlayingTrack(id: entry.ref, title: entry.song.title),
@@ -65,6 +69,7 @@ void main() {
   late int where; // where the Jam says the song is
   late StreamController<JamInterruption> system;
   late JamSpeaker speaker;
+  late List<void Function()> soon; // what the speaker asked to do shortly
 
   setUp(() {
     player = _WithSleep();
@@ -76,6 +81,7 @@ void main() {
     mono = 100000;
     where = 0;
     system = StreamController();
+    soon = [];
     speaker = JamSpeaker(
       facade: player,
       songs: songs,
@@ -91,6 +97,10 @@ void main() {
       interruptions: system.stream,
       monotonicMs: () => mono,
       periodic: (_, __) => _Never(),
+      later: (_, run) {
+        soon.add(run);
+        return _Never();
+      },
     )..attach();
   });
 
@@ -286,6 +296,84 @@ void main() {
     player.sleeps.add(SleepTimerStatus.off);
     await settle();
     expect(pausedHere, isTrue);
+  });
+
+  test('a song that takes more than a blink silences the one before it',
+      () async {
+    await shows(playing());
+    player.calls.clear();
+    songs.gate = Completer<void>();
+    final changing =
+        speaker.onSession(inJam(playing(rev: 2, anchor: 2, index: 1)));
+    await settle();
+    soon.last();
+    expect(player.calls, ['yield'],
+        reason: 'the new title is not heard over the old song');
+    songs.gate!.complete();
+    await changing;
+  });
+
+  test(
+      'a song that cannot be got leaves nothing of the old one playing, and only that is said',
+      () async {
+    await shows(playing());
+    player.calls.clear();
+    songs.has = false;
+    await shows(playing(rev: 2, anchor: 2, index: 1));
+    expect(player.calls, ['yield']);
+    await at(199500); // where the old song would end
+    where = 90000;
+    await speaker.tick();
+    expect(player.calls, ['yield']);
+    expect(sent.map((c) => c.json), [
+      {'op': 'cannot', 'entry': 2}
+    ]);
+    songs.has = true;
+    await shows(playing(rev: 3, anchor: 3, index: 1));
+    expect(songs.loads.where((l) => l.startsWith('sr_2')), hasLength(2),
+        reason: 'a new start is another try');
+  });
+
+  test(
+      'with repeat one, every end is told; a position from before the new start is not one',
+      () async {
+    await shows(playing());
+    await at(1000);
+    await at(199500);
+    await shows(playing(rev: 2, anchor: 2));
+    await at(199600, later: 100); // the player has not moved yet
+    expect(sent, hasLength(1));
+    await at(100, later: 500);
+    await at(199700, later: 199000);
+    expect(sent.map((c) => c.json), [
+      {'op': 'ended', 'entry': 1},
+      {'op': 'ended', 'entry': 1}
+    ]);
+  });
+
+  test('how far off it is, is measured from where the player is now', () async {
+    await shows(playing());
+    player.calls.clear();
+    await at(1000);
+    mono += 900; // the player has not said its place since
+    where = 1900;
+    await speaker.tick();
+    expect(player.calls, isEmpty);
+  });
+
+  test('changes are worked one at a time; what was overtaken is skipped',
+      () async {
+    songs.gate = Completer<void>();
+    final first = speaker.onSession(inJam(playing()));
+    await settle();
+    final second =
+        speaker.onSession(inJam(playing(rev: 2, anchor: 2, index: 1)));
+    final third =
+        speaker.onSession(inJam(playing(rev: 3, anchor: 3, index: 2)));
+    songs.gate!.complete();
+    songs.gate = null;
+    await Future.wait([first, second, third]);
+    expect(songs.loads.map((l) => l.split(' ').first), ['sr_1', 'sr_3']);
   });
 
   test('leaving gives the person their repeat and speed back', () async {

@@ -16,6 +16,23 @@ class SessionJamSongPlayer implements JamSongPlayer {
 
   final Reader _read;
 
+  /// Whether the server said it cannot get a song, by ref: asked while the song before it plays.
+  final Map<String, bool> _cannot = {};
+
+  Future<void> _ask(List<String> refs) async {
+    final api = (await _read(sessionProvider.future))?.encoreApi;
+    final unknown = [
+      for (final r in refs)
+        if (!_cannot.containsKey(r)) r
+    ];
+    if (api == null || unknown.isEmpty) return;
+    final known = (await api.unavailableByIds(unknown)).valueOrNull;
+    if (known == null || known.length != unknown.length) return;
+    for (var i = 0; i < unknown.length; i++) {
+      _cannot[unknown[i]] = known[i] != null;
+    }
+  }
+
   Future<TrackRow?> _row(String ref) async {
     final here = await _read(libraryRepositoryProvider)?.trackOnce(ref);
     if (here != null) return here;
@@ -34,12 +51,9 @@ class SessionJamSongPlayer implements JamSongPlayer {
   Future<bool> load(JamEntry entry,
       {required Duration at, required bool playing}) async {
     try {
-      final api = (await _read(sessionProvider.future))?.encoreApi;
       // A song the server has already said it cannot get is said at once, so that the Jam can go on.
-      final known = (await api?.unavailableByIds([entry.ref]))?.valueOrNull;
-      if (known != null && known.isNotEmpty && known.first != null) {
-        return false;
-      }
+      await _ask([entry.ref]);
+      if (_cannot[entry.ref] ?? false) return false;
       final row = await _row(entry.ref);
       if (row == null) return false;
       final facade = _read(enginePlaybackFacadeProvider);
@@ -63,10 +77,23 @@ class SessionJamSongPlayer implements JamSongPlayer {
     }
   }
 
+  /// What the next songs need is done while this one plays: the server readies them, their rows are made and their addresses fetched, so
+  /// that the change of song is short.
   @override
   Future<void> prepare(List<JamEntry> entries) async {
     if (entries.isEmpty) return;
-    final api = _read(sessionProvider).value?.encoreApi;
-    await api?.prepare([for (final e in entries.take(3)) e.ref]);
+    final refs = [for (final e in entries.take(3)) e.ref];
+    try {
+      final session = await _read(sessionProvider.future);
+      await session?.encoreApi?.prepare(refs);
+      await _ask(refs);
+      for (final ref in refs) {
+        if (_cannot[ref] ?? false) continue;
+        if (await _row(ref) != null) await session?.streams.forRef(ref);
+      }
+    } on Object catch (error) {
+      // A nicety ahead of time: the song is got when its turn comes.
+      Log.debug('jam', 'getting the next songs ready failed: $error');
+    }
   }
 }

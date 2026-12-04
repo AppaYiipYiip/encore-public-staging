@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:encore/app/playing_elsewhere.dart';
 import 'package:encore/data/db/app_database.dart';
 import 'package:encore/data/jam/jam_models.dart';
 import 'package:encore/data/jam/jam_server.dart';
@@ -45,6 +46,16 @@ class _Shows extends JamController {
   @override
   Future<void> attachHere({bool plays = false}) async =>
       did.add('attach $plays');
+}
+
+class _Elsewhere extends PlayingElsewhereNotifier {
+  _Elsewhere(this.take);
+
+  final void Function() take;
+
+  @override
+  ElsewhereOnScreen? build() =>
+      ElsewhereOnScreen(name: 'Tablet', playHere: () async => take());
 }
 
 void main() {
@@ -167,12 +178,35 @@ void main() {
     final db = await open(tester,
         session: JamSession(
             phase: JamPhase.active, jam: jam, deviceId: 'dv_me', you: kMe));
-    expect(find.text('Your Jam is on Phone dv_other'), findsOneWidget);
+    expect(find.textContaining('It is on Phone dv_other'), findsOneWidget);
     await tester.tap(find.text('Play it on this phone'));
     await tester.tap(find.text('Control it from this phone'));
     await settle(tester);
     expect(did, ['attach true', 'attach false']);
     await closeApp(tester, db);
+  });
+
+  testWidgets(
+      'a person whose Jam is elsewhere is never offered to take the sound from it',
+      (tester) async {
+    var taken = 0;
+    final jam = snapshot(devices: [device('pn_me', 'dv_other')]);
+    final app = await pumpApp(tester, size: const Size(390, 1800), overrides: [
+      jamServerProvider.overrideWith((ref) async => FakeJamServer()),
+      jamControllerProvider.overrideWith(() => _Shows(
+          JamSession(
+              phase: JamPhase.active, jam: jam, deviceId: 'dv_me', you: kMe),
+          did)),
+      playingElsewhereProvider.overrideWith(() => _Elsewhere(() => taken++)),
+    ]);
+    await settle(tester);
+    expect(find.text('Your Jam is on Phone dv_other'), findsOneWidget);
+    expect(find.text('Play here'), findsNothing);
+    await tester.tap(find.text('Open Jam'));
+    await settle(tester);
+    expect(find.text('Control it from this phone'), findsOneWidget);
+    expect(taken, 0);
+    await closeApp(tester, app.db);
   });
 
   testWidgets('after it ended: why, and the songs it had', (tester) async {

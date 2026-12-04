@@ -25,6 +25,12 @@ abstract interface class JamLink {
   /// Where the current song is right now, by the server's clock.
   int positionNowMs();
 
+  /// This phone stays silent although the Jam plays (headphones were unplugged, a sleep timer fired).
+  bool get pausedHere;
+
+  /// This phone plays the Jam again.
+  Future<void> resumeHere();
+
   /// Sends a press; `true` when the server took it.
   Future<bool> send(JamCommand command);
 
@@ -145,7 +151,7 @@ class JamPlaybackFacade implements PlaybackFacade {
             album: entry.song.album,
             duration: length,
           ),
-      isPlaying: jam.playing,
+      isPlaying: jam.playing && !(_link.iSound && _link.pausedHere),
       isLoading: _link.iSound && (engine.isLoading || _link.loading),
       position: Duration(milliseconds: _link.positionNowMs()),
       // The real length only when the real player has THIS song.
@@ -178,8 +184,19 @@ class JamPlaybackFacade implements PlaybackFacade {
     return entry == null ? Future<void>.value() : _send(command(entry));
   }
 
+  bool get _silentHere => _link.iSound && _link.pausedHere;
+
+  /// Play on a phone that stayed silent brings this phone back (from the lock screen too); the Jam is only told when it is paused.
+  Future<void> _playHereAgain() async {
+    await _link.resumeHere();
+    if (!(_link.jam?.playing ?? true)) await _send(JamCommand.play());
+  }
+
   @override
-  Future<void> play() => _jam ? _send(JamCommand.play()) : _engine.play();
+  Future<void> play() {
+    if (!_jam) return _engine.play();
+    return _silentHere ? _playHereAgain() : _send(JamCommand.play());
+  }
 
   @override
   Future<void> pause() => _jam ? _send(JamCommand.pause()) : _engine.pause();
@@ -187,6 +204,7 @@ class JamPlaybackFacade implements PlaybackFacade {
   @override
   Future<void> togglePlayPause() {
     if (!_jam) return _engine.togglePlayPause();
+    if (_silentHere) return _playHereAgain();
     return _send(_link.jam!.playing ? JamCommand.pause() : JamCommand.play());
   }
 

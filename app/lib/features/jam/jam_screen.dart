@@ -159,9 +159,11 @@ class _Elsewhere extends ConsumerWidget {
       padding: _padding,
       children: [
         _Card(children: [
-          Text('Your Jam is on $other', style: context.text.titleMedium),
+          Text('This phone is not in your Jam yet',
+              style: context.text.titleMedium),
           const SizedBox(height: Space.sm),
-          const Text('This phone can control it, or play it instead.'),
+          Text(
+              'It is on $other. This phone can control it, or play it instead.'),
         ]),
         const SizedBox(height: Space.lg),
         FilledButton(

@@ -34,6 +34,16 @@ class _Link implements JamLink {
   @override
   int positionNowMs() => 42000;
   @override
+  bool pausedHere = false;
+  int resumed = 0;
+
+  @override
+  Future<void> resumeHere() async {
+    resumed++;
+    pausedHere = false;
+  }
+
+  @override
   Future<bool> send(JamCommand command) async {
     sent.add(command.json);
     return true;
@@ -160,6 +170,25 @@ void main() {
     link.inJam = false;
     await handler.pause();
     expect(engine.calls, ['pause']);
+  });
+
+  test(
+      'on a phone that stayed silent, Play brings it back, from the lock screen too',
+      () async {
+    enter();
+    link.pausedHere = true;
+    expect(facade.snapshot.isPlaying, isFalse);
+    await facade.play();
+    expect(link.resumed, 1);
+    expect(link.sent, isEmpty,
+        reason: 'the Jam plays already: nothing to tell it');
+    enter(playing: false);
+    link.pausedHere = true;
+    await facade.togglePlayPause();
+    expect(link.resumed, 2);
+    expect(link.sent, [
+      {'op': 'play'}
+    ]);
   });
 
   test('a song of the library that is a ref goes in as it is', () async {
