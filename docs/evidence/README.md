@@ -1520,4 +1520,4 @@ On the Android 10 emulator with build 176: playing in the pocket, pause followed
 | 15 s after joining a paused Jam | yes | held |
 | 12 s after the host ended that paused Jam | no | given back |
 
-**Seen on the way:** the Android 16 emulator's sound stalls under its own load (underruns in its log) and the phone corrects it with a jump every few seconds; the Android 10 one stayed within tens of milliseconds. **Not measured:** the silence between two songs; a real phone; a song whose player cannot tell its length.
+**Seen on the way:** on the Android 16 emulator, heavily loaded, the sound stalled every few seconds (underruns in its log) and the phone jumped to catch up; the Android 10 one mostly stayed within tens of milliseconds. The build before was not compared on Android 16. **Not measured:** the silence between two songs; a real phone; a song whose player cannot tell its length; two speakers whose copies differ in length (the first to say a song ended moves everybody, `jam.py` `_ended`: by reading, the longer copy is then cut).
