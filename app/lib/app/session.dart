@@ -13,6 +13,7 @@ import '../core/server_url.dart';
 import '../data/api/opensubsonic/opensubsonic_client.dart';
 import '../data/auth/credential_store.dart';
 import '../data/db/app_database.dart';
+import '../data/db/server_capabilities.dart';
 import '../data/encore/encore_api.dart';
 import '../data/encore/encore_device.dart';
 import '../data/encore/encore_live.dart';
@@ -31,6 +32,8 @@ import '../data/sync/sync_engine.dart';
 import '../data/sync/sync_scheduler.dart';
 import '../data/sync/sync_state_store.dart';
 import '../domain/server_reachability.dart' show ServerFinding;
+
+export '../data/db/server_capabilities.dart' show serverCapabilities;
 
 /// Where the move onto an Encore server stands (shown on Home while it runs, and when it could not finish).
 class UpgradeStatus {
@@ -52,16 +55,6 @@ class UpgradeStatus {
 
   /// Why it could not finish, in words for the person; it is tried again.
   final String? failure;
-}
-
-/// The capabilities saved with a server profile (what a "Test & continue" and later looks learned about it).
-Map<String, dynamic> serverCapabilities(ServerRow server) {
-  try {
-    final decoded = jsonDecode(server.capabilitiesJson);
-    return decoded is Map ? decoded.cast<String, dynamic>() : const {};
-  } on FormatException {
-    return const {};
-  }
 }
 
 /// The addresses the server told this phone about (`GET /encore/api/v1/server`), kept with what the phone learned about the server.
@@ -338,6 +331,7 @@ class ServerSession {
       api: encore,
       serverId: server.id,
       ownerName: server.username,
+      clock: clock,
       pendingEdits: () async {
         await outbox.flush();
         // Edits that are parked as failed would never be sent: only the waiting ones hold the move back.
@@ -609,16 +603,16 @@ class ServerSession {
         syncTheOldWay();
         return;
       }
-      // An Encore server: move this phone onto it.
+      // An Encore server: move this phone onto it. The profile becomes an Encore one in the same step as the rows become refs.
       _status(const UpgradeStatus.running('Getting ready'));
-      final result = await _upgradeRunner.run(
+      final result = await _upgradeRunner.move(
+        becomeEncore: () => _markEncore(info),
         onStep: (step) => _status(UpgradeStatus.running(step)),
       );
       if (_disposed) return;
       switch (result) {
         case Ok():
           _status(const UpgradeStatus.idle());
-          await _markEncore(info);
           // `detecting` stays on: the session is rebuilt in Encore mode by the change of the server's profile, and a tap that is waiting must
           // not see "not an Encore server" in between.
           return;

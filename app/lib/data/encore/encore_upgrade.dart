@@ -1,10 +1,14 @@
 import 'dart:convert';
 
 import 'package:drift/drift.dart';
+import 'package:meta/meta.dart';
 
+import '../../core/clock.dart';
 import '../../core/logger.dart';
 import '../../core/result.dart';
 import '../db/app_database.dart';
+import '../sync/db_lease.dart';
+import '../sync/sync_engine.dart';
 import '../sync/sync_state_store.dart';
 import 'encore_api.dart';
 import 'encore_sync.dart';
@@ -32,6 +36,15 @@ class UpgradeReport {
   final int likesOnServer;
   final int playlistsOnServer;
 
+  UpgradeReport withReplaced(int playlists) => UpgradeReport(
+        songsMoved: songsMoved,
+        songsResolved: songsResolved,
+        songsDropped: songsDropped,
+        playlistsReplaced: playlists,
+        likesOnServer: likesOnServer,
+        playlistsOnServer: playlistsOnServer,
+      );
+
   @override
   String toString() =>
       'moved $songsMoved songs (+$songsResolved by name, $songsDropped dropped), $playlistsReplaced playlists, server now has $likesOnServer likes and $playlistsOnServer playlists';
@@ -44,12 +57,16 @@ class UpgradeReport {
 /// server's id is only where the file is. The steps are written so that stopping in the middle (the app is killed, the line drops) and
 /// running again is safe; the person's own work is never deleted until the new copy of it is in place.
 ///
+/// There is ONE point of no return, the end of step 4 ([move]): the rows become refs and the phone becomes an Encore phone in one
+/// transaction. Refs behind a plain session play nothing, and a sync the old way would put the old rows back and retire every ref (B-140).
+/// Before that point nothing on the phone has changed; step 5 is the Encore way of syncing, retried by it until done.
+///
 /// 1. nothing may be waiting to be sent the old way (it would name ids that are about to change);
 /// 2. the Encore server reads the person's stars and playlists from the music server as them and keeps them (`POST /migrate/navidrome`);
 /// 3. the server's list of files says which ref each music-server id became;
 /// 4. every row of the phone that names a song is moved to that ref id: the songs, playlist entries, downloads, history, lyrics, single-song
 ///    pins and the saved queue; a song the server did not know by its file is found by what it is called;
-/// 5. the person's library is pulled; the old playlists are replaced by the server's (the pins on them move too).
+/// 5. the person's library is pulled; the old playlists are replaced by the server's, the pins on them move too ([EncoreSync.finishMove]).
 class EncoreUpgrade {
   EncoreUpgrade({
     required AppDatabase db,
@@ -57,12 +74,16 @@ class EncoreUpgrade {
     required this.serverId,
     required String ownerName,
     required this.pendingEdits,
-  })  : _db = db,
+    this.waitForSync = const Duration(minutes: 2),
+    Clock clock = const SystemClock(),
+  })  : _clock = clock,
+        _db = db,
         _api = api,
         _sync = EncoreSync(
             db: db, api: api, serverId: serverId, ownerName: ownerName),
         _state = SyncStateStore(db, serverId);
 
+  final Clock _clock;
   final AppDatabase _db;
   final EncoreApi _api;
   final EncoreSync _sync;
@@ -72,17 +93,21 @@ class EncoreUpgrade {
   /// How many edits still wait to be sent the old way (after one more try to send them).
   final Future<int> Function() pendingEdits;
 
-  static const doneKey = 'encoreUpgradeDone';
+  /// How long the point of no return waits for a sync that is running (here or in the background job) before it gives up for now.
+  final Duration waitForSync;
+
+  static const doneKey = EncoreSync.doneKey;
 
   Future<bool> isDone() async => (await _state.get(doneKey)) == '1';
 
-  Future<Result<UpgradeReport>> run({void Function(String step)? onStep}) =>
+  /// Steps 1 to 4. [becomeEncore] writes what makes this profile an Encore one, in the SAME transaction as the move of the rows: both happen
+  /// or neither does. What is left (step 5) is the first work of the Encore way of syncing.
+  Future<Result<UpgradeReport>> move(
+          {required Future<void> Function() becomeEncore,
+          void Function(String step)? onStep}) =>
       guard(() async {
         onStep?.call('Checking that nothing is waiting to be sent');
-        if (await pendingEdits() > 0) {
-          throw const NetworkFailure(
-              'Some of your changes have not reached the server yet. Connect and try again.');
-        }
+        if (await pendingEdits() > 0) throw const NetworkFailure(_unsent);
 
         onStep?.call('Bringing your likes and playlists over');
         final migrated = (await _api.migrateFromNavidrome()).getOrThrow();
@@ -94,26 +119,72 @@ class EncoreUpgrade {
         final resolved = await _resolveUnmapped(map);
 
         onStep?.call('Updating this phone');
-        final moved = await _rekey(map, fileIds);
-        final dropped = await _dropUnused();
-
-        onStep?.call('Getting your library');
-        await _sync.reset();
-        (await _sync.pull()).getOrThrow();
-        final replaced = await _replaceLegacyPlaylists();
-
-        await _state.set(doneKey, '1');
+        var moved = 0;
+        var dropped = 0;
+        await _whileNothingSyncs(() => _db.transaction(() async {
+              // Asked again here, where nothing can be queued any more: an edit made while the songs were being matched names ids that are
+              // about to change, and would be lost. Nothing is moved; the next try sends it first.
+              if (await _waiting() > 0) throw const NetworkFailure(_unsent);
+              moved = await _rekey(map, fileIds);
+              dropped = await _dropUnused();
+              await _sync.reset();
+              await _state.set(EncoreSync.movedKey, '1');
+              await becomeEncore();
+            }));
         final report = UpgradeReport(
           songsMoved: moved,
           songsResolved: resolved,
           songsDropped: dropped,
-          playlistsReplaced: replaced,
           likesOnServer: migrated.likes,
           playlistsOnServer: migrated.playlists,
         );
         Log.info('encore-upgrade', '$report');
         return report;
       });
+
+  static const _unsent =
+      'Some of your changes have not reached the server yet. Connect and try again.';
+
+  /// Edits of this server that still wait to be sent, without trying to send them.
+  Future<int> _waiting() async {
+    final count = _db.outbox.id.count();
+    final query = _db.selectOnly(_db.outbox)
+      ..addColumns([count])
+      ..where(_db.outbox.serverId.equals(serverId) &
+          _db.outbox.status.equals('pending'));
+    return (await query.getSingle()).read(count) ?? 0;
+  }
+
+  /// The whole move at once, step 5 included, as the app does it across the two sessions.
+  @visibleForTesting
+  Future<Result<UpgradeReport>> run({void Function(String step)? onStep}) =>
+      guard(() async {
+        final report = (await move(becomeEncore: () async {}, onStep: onStep))
+            .getOrThrow();
+        (await _sync.pull()).getOrThrow();
+        return report.withReplaced(await _sync.finishMove());
+      });
+
+  /// A sync the old way that is running would write old rows into what is being moved: its lease is waited for and held meanwhile.
+  Future<void> _whileNothingSyncs(Future<void> Function() body) async {
+    final lease = DbLease(_db, clock: _clock);
+    final name = SyncEngine.leaseName(serverId);
+    const pause = Duration(milliseconds: 200);
+    var waited = Duration.zero;
+    while (!await lease.tryAcquire(name, ttl: SyncEngine.leaseTtl)) {
+      if (waited >= waitForSync) {
+        throw const NetworkFailure(
+            'Your library is still being checked. This is tried again shortly.');
+      }
+      await Future<void>.delayed(pause);
+      waited += pause;
+    }
+    try {
+      await body();
+    } finally {
+      await lease.release(name);
+    }
+  }
 
   // ------------------------------------------------------------------ 3: which ref each music-server id became
 
@@ -274,55 +345,5 @@ UPDATE encore_idmap SET keep = 0 WHERE old != (
     await _db.customStatement(
         'DELETE FROM tracks WHERE server_id = $serverId AND is_ref = 0');
     return before.read<int>('n');
-  }
-
-  // ------------------------------------------------------------------ 5: the playlists
-
-  /// After the server's playlists arrived: the old ones go, and what pointed at an old playlist (a download pin) points at its replacement.
-  Future<int> _replaceLegacyPlaylists() async {
-    final fresh = <String,
-        String>{}; // the music server's playlist id -> the Encore playlist id
-    final response = await _api.changes(since: '0');
-    for (final p in response.getOrThrow().playlists) {
-      final source = p.sourceId;
-      if (source != null && source.startsWith('nd:')) {
-        fresh[source.substring(3)] = p.id;
-      }
-    }
-    var replaced = 0;
-    await _db.transaction(() async {
-      // Playlists of the old kind: their ids are the music server's, not `pl_...`.
-      final old = await _db.customSelect(
-        "SELECT id FROM playlists WHERE server_id = ?1 AND id NOT GLOB 'pl_*'",
-        variables: [Variable<int>(serverId)],
-        readsFrom: {_db.playlists},
-      ).get();
-      for (final row in old) {
-        final id = row.read<String>('id');
-        final replacement = fresh[id];
-        if (replacement != null) {
-          await _db.customStatement(
-            "UPDATE OR IGNORE pins SET target_id = ? WHERE server_id = ? AND target_type = 'playlist' AND target_id = ?",
-            [replacement, serverId, id],
-          );
-          replaced++;
-        }
-        await (_db.delete(_db.playlistEntries)
-              ..where(
-                  (e) => e.serverId.equals(serverId) & e.playlistId.equals(id)))
-            .go();
-        await (_db.delete(_db.playlists)
-              ..where((t) => t.serverId.equals(serverId) & t.id.equals(id)))
-            .go();
-      }
-      await (_db.delete(_db.playlistAliases)
-            ..where((a) => a.serverId.equals(serverId)))
-          .go();
-      await _db.customStatement(
-        "DELETE FROM pins WHERE server_id = ? AND target_type = 'playlist' AND target_id NOT GLOB 'pl_*'",
-        [serverId],
-      );
-    });
-    return replaced;
   }
 }
