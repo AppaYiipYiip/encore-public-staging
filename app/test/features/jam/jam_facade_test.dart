@@ -21,6 +21,8 @@ class _Link implements JamLink {
   bool iSound = true;
   @override
   bool loading = false;
+  @override
+  String playerIdOf(String songRef) => songRef;
   final StreamController<void> changed = StreamController.broadcast();
   final List<Map<String, Object?>> sent = [];
   final List<JamWanted> wanted = [];

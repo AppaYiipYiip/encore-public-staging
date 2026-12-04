@@ -1,13 +1,18 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../app/providers.dart';
 import '../../core/logger.dart';
-import '../../data/db/app_database.dart';
-import '../../data/encore/encore_writer.dart';
 import '../../data/jam/jam_models.dart';
 import '../../playback/queue_model.dart';
 import '../player/playback_facade.dart';
 import '../providers.dart' show enginePlaybackFacadeProvider;
+import 'jam_song_row.dart';
 import 'jam_songs.dart';
 import 'jam_speaker.dart';
+
+/// The id the player has for a Jam's song whose row is not under the Jam's ref (the server has since merged it into another song), by that
+/// ref. Whatever matches the player's song against the Jam's asks here.
+final jamRowIdsProvider = Provider<Map<String, String>>((ref) => {});
 
 /// Puts a Jam's song into this phone's player: the library's row of its ref (a download plays from the phone), else the ref is asked of the
 /// server, given a row, and streamed like any other song.
@@ -33,20 +38,6 @@ class SessionJamSongPlayer implements JamSongPlayer {
     }
   }
 
-  Future<TrackRow?> _row(String ref) async {
-    final here = await _read(libraryRepositoryProvider)?.trackOnce(ref);
-    if (here != null) return here;
-    final session = await _read(sessionProvider.future);
-    final api = session?.encoreApi;
-    if (session == null || api == null) return null;
-    final found = (await api.ref(ref)).valueOrNull;
-    if (found == null) return null;
-    await EncoreWriter(_read(databaseProvider), session.server.id,
-            ownerName: session.server.username)
-        .upsertRefs([found]);
-    return _read(libraryRepositoryProvider)?.trackOnce(ref);
-  }
-
   @override
   Future<bool> load(JamEntry entry,
       {required Duration Function() at,
@@ -56,8 +47,10 @@ class SessionJamSongPlayer implements JamSongPlayer {
       // A song the server has already said it cannot get is said at once, so that the Jam can go on.
       await _ask([entry.ref]);
       if (_cannot[entry.ref] ?? false) return false;
-      final row = await _row(entry.ref);
+      final row = await jamSongRow(_read, entry.ref);
       if (row == null) return false;
+      // Noted before the player has it, so that its first word about the song is understood.
+      _read(jamRowIdsProvider)[entry.ref] = row.id;
       final facade = _read(enginePlaybackFacadeProvider);
       reached?.call();
       if (playing) {
@@ -95,7 +88,9 @@ class SessionJamSongPlayer implements JamSongPlayer {
       await _ask(refs);
       for (final ref in refs) {
         if (_cannot[ref] ?? false) continue;
-        if (await _row(ref) != null) await session?.streams.forRef(ref);
+        final row = await jamSongRow(_read, ref);
+        // The address is asked under the id the song will play under.
+        if (row != null) await session?.streams.forRef(row.id);
       }
     } on Object catch (error) {
       // A nicety ahead of time: the song is got when its turn comes.

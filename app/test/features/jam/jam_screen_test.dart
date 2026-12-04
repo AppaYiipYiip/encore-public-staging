@@ -5,6 +5,7 @@ import 'package:encore/data/db/app_database.dart';
 import 'package:encore/data/jam/jam_models.dart';
 import 'package:encore/data/jam/jam_server.dart';
 import 'package:encore/features/jam/jam_providers.dart';
+import 'package:encore/features/jam/jam_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -34,6 +35,12 @@ class _Shows extends JamController {
   Future<void> join(String code) async => did.add('join $code');
   @override
   Future<void> leave() async => did.add('leave');
+  @override
+  void close() {
+    did.add('close');
+    state = const JamSession();
+  }
+
   @override
   Future<void> end() async => did.add('end');
   @override
@@ -261,14 +268,41 @@ void main() {
     await closeApp(tester, db);
   });
 
-  testWidgets('after it ended: why, and the songs it had', (tester) async {
+  testWidgets(
+      'a Jam that is over says how long it was shared, lists what it played, and goes Home',
+      (tester) async {
     final db = await open(tester,
         session: JamSession(
-            phase: JamPhase.ended, jam: snapshot(), why: JamEndReason.idle));
+            phase: JamPhase.ended,
+            jam: snapshot(index: 1),
+            why: JamEndReason.hostLeft,
+            together: const Duration(minutes: 48)));
+    expect(find.text('The Jam is over.'), findsOneWidget);
+    expect(find.text('You listened together for 48 minutes.'), findsOneWidget);
+    expect(find.text('Songs from this Jam'), findsOneWidget);
+    expect(find.text('Song 1'), findsOneWidget);
+    expect(find.text('Song 2'), findsOneWidget);
+    expect(find.text('Song 3'), findsNothing, reason: 'it never came');
+    expect(find.textContaining('Like the songs you want to keep.'),
+        findsOneWidget);
+    await tester.tap(find.text('Back to Home'));
+    await settle(tester);
+    expect(did, ['close']);
+    expect(find.byType(JamScreen), findsNothing, reason: 'Home, not the page');
+    await closeApp(tester, db);
+  });
+
+  testWidgets('after it ended: why, and the songs it played', (tester) async {
+    final db = await open(tester,
+        session: JamSession(
+            phase: JamPhase.ended,
+            jam: snapshot(index: 2),
+            why: JamEndReason.idle));
     expect(find.text('The Jam ended: nobody used it for six hours.'),
         findsOneWidget);
     expect(find.text('Songs from this Jam'), findsOneWidget);
     expect(find.text('Song 3'), findsOneWidget);
+    expect(find.textContaining('You listened together'), findsNothing);
     await closeApp(tester, db);
   });
 }

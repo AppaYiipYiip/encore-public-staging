@@ -1521,3 +1521,23 @@ On the Android 10 emulator with build 176: playing in the pocket, pause followed
 | 12 s after the host ended that paused Jam | no | given back |
 
 **Seen on the way:** on the Android 16 emulator, heavily loaded, the sound stalled every few seconds (underruns in its log) and the phone jumped to catch up; the Android 10 one mostly stayed within tens of milliseconds. The build before was not compared on Android 16. **Not measured:** the silence between two songs; a real phone; a song whose player cannot tell its length; two speakers whose copies differ in length (the first to say a song ended moves everybody, `jam.py` `_ended`: by reading, the longer copy is then cut).
+
+## e15 · The page of a Jam that is over, on two emulators (4 Dec 2026; `e` = checked by running; P4-02, NOT the walk: one emulator at a time, no real phone, nothing heard by ear)
+
+**Setup.** The test server on main's server code; app build **178** (commit 979194b4, #224). Another person's device hosted over the web API and never sounded; the emulator signed in as a second person and joined by code. Each emulator was started clean, so the app was new on it. The list: the server's three test files and six songs from the catalogue (not checked beforehand whether the server already held any of them).
+
+| Checked | Android 16 (a phone that sounded) | Android 10 (made a remote after joining) |
+|---|---|---|
+| A skip, then a song added "now" (new to the phone; the server held it from an earlier walk) | followed and sounding; the added song within 15 ms of the Jam's place | skips only: the list moved on, no sound, as a remote |
+| The host ends the Jam | "You listened together for 2 minutes"; the 3 songs reached, none of the 7 after them; the Jam's sound stopped | "for 1 minute"; the 5 songs reached, none after them |
+| Like from "...", on a song | mark; on the server | a song this phone never played: mark; on the server |
+| Swipe left | liked, mark; on the server | a song this phone never played: liked, mark; on the server |
+| Swipe right | not tried | "Added to queue" |
+| Tap a row | not tried | it plays |
+| "Back to Home" | Home; Liked Songs held both songs | Home |
+| The app killed and opened again in the middle of a Jam, then the Jam ended | back in the Jam by itself and in step; the page has **no** "listened together"; the one song reached | not tried |
+
+Afterwards the four songs liked on these pages were on the server as that person's likes, each with a file the server holds (not checked whether it held any of them before the like).
+
+**Checked by tests only:** a Jam that repeats and came round, an end learned after the phone could not hear, a Jam nobody else came to, the end for want of use, a song the server has merged into another, a song the server does not give.
+

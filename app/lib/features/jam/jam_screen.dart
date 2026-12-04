@@ -9,6 +9,7 @@ import '../../data/jam/jam_models.dart';
 import '../../data/jam/jam_server.dart';
 import '../../design/tokens.dart';
 import 'add_songs_sheet.dart';
+import 'jam_ended.dart';
 import 'jam_providers.dart';
 import 'jam_wiring.dart';
 
@@ -25,7 +26,7 @@ class JamScreen extends ConsumerWidget {
       body: switch (jam) {
         _ when jam.inJam => _InJam(session: jam),
         _ when jam.elsewhere => _Elsewhere(session: jam),
-        _ when jam.phase == JamPhase.ended => _Ended(session: jam),
+        _ when jam.phase == JamPhase.ended => JamEndedPage(session: jam),
         _ => _Before(session: jam),
       },
     );
@@ -482,45 +483,6 @@ class _MemberRow extends StatelessWidget {
                   ],
                 )
               : null),
-    );
-  }
-}
-
-// ------------------------------------------------------------------ ended
-
-class _Ended extends ConsumerWidget {
-  const _Ended({required this.session});
-
-  final JamSession session;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final c = context.colors;
-    final queue = session.jam?.queue ?? const <JamEntry>[];
-    return ListView(
-      padding: _padding,
-      children: [
-        const SizedBox(height: Space.lg),
-        Text(jamOverSentence(session.why),
-            style: context.text.titleMedium?.copyWith(color: c.accent)),
-        const SizedBox(height: Space.lg),
-        FilledButton(
-          onPressed: () => ref.read(jamControllerProvider.notifier).close(),
-          child: const Text('Done'),
-        ),
-        if (queue.isNotEmpty) ...[
-          const SizedBox(height: Space.xl),
-          Text('Songs from this Jam', style: context.text.titleSmall),
-          for (final entry in queue)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(entry.song.title,
-                  maxLines: 1, overflow: TextOverflow.ellipsis),
-              subtitle:
-                  entry.song.artist == null ? null : Text(entry.song.artist!),
-            ),
-        ],
-      ],
     );
   }
 }

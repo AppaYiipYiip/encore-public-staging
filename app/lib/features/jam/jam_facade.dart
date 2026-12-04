@@ -19,6 +19,9 @@ abstract interface class JamLink {
   bool get loading;
   JamSnapshot? get jam;
 
+  /// The id this phone's player has for the Jam's song [songRef]: the ref itself, unless the server has merged it into another song.
+  String playerIdOf(String songRef);
+
   /// Fires whenever the Jam, or whether there is one, changes.
   Stream<void> get changes;
 
@@ -137,8 +140,9 @@ class JamPlaybackFacade implements PlaybackFacade {
     }
     // A phone that sounds knows the real song (its own row, its cover); the others show what the Jam says.
     final engine = _engine.snapshot;
-    final mine =
-        _link.iSound && engine.track?.id == entry.ref ? engine.track : null;
+    final mine = _link.iSound && engine.track?.id == _link.playerIdOf(entry.ref)
+        ? engine.track
+        : null;
     final length = entry.song.durationMs == null
         ? null
         : Duration(milliseconds: entry.song.durationMs!);
