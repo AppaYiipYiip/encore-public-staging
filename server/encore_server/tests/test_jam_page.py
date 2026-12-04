@@ -64,11 +64,15 @@ def test_the_server_says_it_has_the_page(rig: Rig) -> None:
     assert "jam-link" in rig.client.get(f"{V1}/info").json()["features"]
 
 
-def test_a_live_an_ended_and_a_never_made_code_get_the_very_same_page(rig: Rig, tmp_path: Path, verifier: FakeVerifier, music: RecordingMusicServer) -> None:
+def test_a_live_an_ended_and_a_never_made_code_get_the_very_same_page(
+    rig: Rig, tmp_path: Path, verifier: FakeVerifier, music: RecordingMusicServer
+) -> None:
     phone, made = begin(rig)
     code = made["code"]
     live = rig.client.get(link(code))
-    assert rig.client.delete(f"{V1}/jams/{made['jam']['id']}/me", headers=phone).status_code == 200, "the host leaves: the Jam is over"
+    assert rig.client.delete(f"{V1}/jams/{made['jam']['id']}/me", headers=phone).status_code == 200, (
+        "the host leaves: the Jam is over"
+    )
     ended = rig.client.get(link(code))
     others = make_rig(tmp_path / "other", verifier, music, server_name="Our music")
     never = next(others).client.get(link(code))

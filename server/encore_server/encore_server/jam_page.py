@@ -44,6 +44,8 @@ def link_page(*, server_name: str, code: str, key: str, origin: tuple[str, str] 
             '<p>Or copy this link and paste it in Encore, in the "Jam code" box:</p>'
             f'<p class="box">{html.escape(f"{proto}://{host}{path}")}</p>'
         )
-    parts.append(f"<p>To join you need an account on {name}. If you have none, ask whoever sent you this link for an invitation.</p>")
+    parts.append(
+        f"<p>To join you need an account on {name}. If you have none, ask whoever sent you this link for an invitation.</p>"
+    )
     parts.append('<p class="muted">This page cannot tell whether the Jam is still on. Encore says so when you press Join.</p>')
     return join_page.shell(f"A Jam on {server_name or 'this server'}", "".join(parts))
