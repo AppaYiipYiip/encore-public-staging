@@ -2,13 +2,42 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/providers.dart';
+import '../../app/session.dart';
 import '../../data/db/app_database.dart';
+import '../../data/encore/encore_models.dart';
 import '../instant/song_marks.dart';
+import '../player/playback_facade.dart';
 import '../providers.dart';
 import 'widgets.dart';
 
+void _toast(BuildContext context, String message) {
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(message)));
+}
+
+/// What a swipe to the right on a song does. A song the server already knows it cannot get is not added to a queue it would fail in: the
+/// swipe says why (N-13, B-128).
+void swipeSongToQueue(BuildContext context, PlaybackFacade facade,
+    TrackRow track, EncoreUnavailable? mark) {
+  if (mark != null) {
+    _toast(context, mark.sentence);
+    return;
+  }
+  facade.addToQueue(track);
+  _toast(context, 'Added to queue');
+}
+
+/// What a swipe to the left on a song does: like or unlike (local-first, queued for the server).
+void swipeSongLike(
+    BuildContext context, ServerSession session, TrackRow track) {
+  final liked = track.starredAtMs != null;
+  session.mutations.setTrackStarred(track.id, !liked);
+  _toast(context, liked ? 'Removed from Liked Songs' : 'Added to Liked Songs');
+}
+
 /// Wires [SwipeActions] to a track: swipe right = add to queue, swipe left =
-/// like / unlike (local-first, queued for the server).
+/// like / unlike.
 class TrackSwipe extends ConsumerWidget {
   const TrackSwipe({
     super.key,
@@ -28,35 +57,16 @@ class TrackSwipe extends ConsumerWidget {
     final facade = ref.watch(playbackFacadeProvider);
     final session = ref.watch(sessionProvider).value;
     final liked = track.starredAtMs != null;
-    // A song the server already knows it cannot get is not added to a queue it would fail in: the swipe says why (N-13, B-128).
     final mark = ref.watch(libraryMarkProvider(track.markKey));
-
-    void toast(String message) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(message)));
-    }
 
     return SwipeActions(
       id: '${track.id}-$index',
       rightLabel: 'Add to queue',
       leftLabel: liked ? 'Unlike' : 'Like',
       leftIcon: liked ? Icons.heart_broken_rounded : Icons.favorite_rounded,
-      onSwipeRight: () {
-        if (mark != null) {
-          toast(mark.sentence);
-          return;
-        }
-        facade.addToQueue(track);
-        toast('Added to queue');
-      },
-      onSwipeLeft: session == null
-          ? null
-          : () {
-              session.mutations.setTrackStarred(track.id, !liked);
-              toast(
-                  liked ? 'Removed from Liked Songs' : 'Added to Liked Songs');
-            },
+      onSwipeRight: () => swipeSongToQueue(context, facade, track, mark),
+      onSwipeLeft:
+          session == null ? null : () => swipeSongLike(context, session, track),
       child: child,
     );
   }

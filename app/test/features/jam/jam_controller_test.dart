@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:encore/app/providers.dart';
+import 'package:encore/core/clock.dart';
 import 'package:encore/core/result.dart';
 import 'package:encore/data/encore/encore_live.dart';
 import 'package:encore/data/jam/jam_clock.dart';
@@ -87,6 +89,7 @@ void main() {
   late _Server server;
   late ProviderContainer container;
   JamStart? fromPlayer;
+  late FakeClock wall;
 
   /// What the media service was asked, in order.
   late List<bool> held;
@@ -95,8 +98,10 @@ void main() {
     channel = _Channel();
     server = _Server(channel);
     fromPlayer = null;
+    wall = FakeClock();
     held = [];
     container = ProviderContainer(overrides: [
+      clockProvider.overrideWithValue(wall),
       jamForegroundProvider.overrideWithValue(held.add),
       jamServerProvider.overrideWith((ref) async => server),
       jamChannelProvider.overrideWithValue(channel),
@@ -469,5 +474,146 @@ void main() {
     await controller().end();
     expect(server.sent.last.command.op, 'end');
     expect(session().phase, JamPhase.ended);
+  });
+
+  // ------------------------------------------------------------ the ended page
+
+  final friends = [device('pn_me', 'dv_me'), device('pn_nina', 'dv_n')];
+
+  Future<void> joinWith(List<TestDevice> devices) async {
+    server.replies.add(Result.ok(answerOf(snapshot(devices: devices))));
+    await controller().join('ABCDE-FGHJK');
+  }
+
+  Future<void> endedNow([String why = 'host_left']) =>
+      push('jam.ended', {'id': 'jm_1', 'why': why});
+
+  List<String> playedTitles() =>
+      [for (final e in session().played) e.song.title];
+
+  test('the ended page knows how long the Jam was shared', () async {
+    await joinWith(friends);
+    wall.advance(const Duration(minutes: 48));
+    await endedNow();
+    expect(session().phase, JamPhase.ended);
+    expect(session().together, const Duration(minutes: 48));
+    expect(jamTogetherSentence(session().together!),
+        'You listened together for 48 minutes.');
+    controller().dismissMessage();
+    expect(session().together, const Duration(minutes: 48),
+        reason: 'closing the sentence that popped up loses nothing');
+  });
+
+  test('how long is said in hours and minutes', () {
+    String said(int minutes) =>
+        jamTogetherSentence(Duration(minutes: minutes, seconds: 30));
+    expect(said(1), 'You listened together for 1 minute.');
+    expect(said(60), 'You listened together for 1 hour.');
+    expect(said(121), 'You listened together for 2 hours 1 minute.');
+  });
+
+  test('nothing is said of a Jam nobody else came to', () async {
+    await join();
+    wall.advance(const Duration(minutes: 20));
+    await endedNow();
+    expect(session().together, isNull);
+  });
+
+  test('nothing is said of the hours of a Jam that ended for want of use',
+      () async {
+    await joinWith(friends);
+    wall.advance(const Duration(hours: 6));
+    await endedNow('idle');
+    expect(session().together, isNull);
+  });
+
+  test('nothing is said under a minute', () async {
+    await joinWith(friends);
+    wall.advance(const Duration(seconds: 59));
+    await endedNow();
+    expect(session().together, isNull);
+  });
+
+  test(
+      'a Jam found again after the app was started in the middle of it: how long is not known',
+      () async {
+    server.replies.add(Result.ok(answerOf(snapshot(devices: friends))));
+    await controller().refresh();
+    expect(session().inJam, isTrue);
+    wall.advance(const Duration(minutes: 20));
+    await endedNow();
+    expect(session().together, isNull);
+  });
+
+  test(
+      'an end learned after the phone could not hear counts only to where it stopped hearing',
+      () async {
+    channel.isConnected = true;
+    await joinWith(friends);
+    wall.advance(const Duration(minutes: 10));
+    channel.isConnected = false;
+    channel.up.add(false);
+    await settle();
+    wall.advance(const Duration(hours: 2));
+    server.replies.add(Result.ok(answerOf(null)));
+    channel.isConnected = true;
+    channel.up.add(true);
+    await settle();
+    expect(session().phase, JamPhase.ended);
+    expect(session().together, const Duration(minutes: 10));
+  });
+
+  test('a phone that heard the Jam again counts on', () async {
+    channel.isConnected = true;
+    await joinWith(friends);
+    channel.isConnected = false;
+    channel.up.add(false);
+    await settle();
+    wall.advance(const Duration(minutes: 10));
+    server.replies.add(Result.ok(answerOf(snapshot(rev: 2, devices: friends))));
+    channel.isConnected = true;
+    channel.up.add(true);
+    await settle();
+    wall.advance(const Duration(minutes: 5));
+    await endedNow();
+    expect(session().together, const Duration(minutes: 15));
+  });
+
+  test(
+      'the songs of an ended Jam are those it played: not the rest of the list',
+      () async {
+    await joinWith(friends);
+    await push('jam.state',
+        {'state': snapshotJson(rev: 2, index: 1, devices: friends)});
+    await endedNow();
+    expect(playedTitles(), ['Song 1', 'Song 2']);
+  });
+
+  test(
+      'in a Jam that repeats, a song played before it came round again stays listed',
+      () async {
+    await joinWith(friends);
+    for (final (rev, index) in [(2, 2), (3, 0)]) {
+      await push('jam.state', {
+        'state': snapshotJson(
+            rev: rev, index: index, repeat: 'all', devices: friends)
+      });
+    }
+    await endedNow();
+    expect(playedTitles(), ['Song 1', 'Song 3'],
+        reason: 'the second was never the song here');
+  });
+
+  test('nothing of one Jam shows on the ended page of the next', () async {
+    await joinWith(friends);
+    await push('jam.state',
+        {'state': snapshotJson(rev: 2, index: 2, devices: friends)});
+    await endedNow();
+    controller().close();
+    await join();
+    wall.advance(const Duration(minutes: 3));
+    await endedNow();
+    expect(playedTitles(), ['Song 1']);
+    expect(session().together, isNull, reason: 'nobody else was in this one');
   });
 }

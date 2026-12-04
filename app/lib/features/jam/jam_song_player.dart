@@ -1,11 +1,10 @@
 import '../../app/providers.dart';
 import '../../core/logger.dart';
-import '../../data/db/app_database.dart';
-import '../../data/encore/encore_writer.dart';
 import '../../data/jam/jam_models.dart';
 import '../../playback/queue_model.dart';
 import '../player/playback_facade.dart';
 import '../providers.dart' show enginePlaybackFacadeProvider;
+import 'jam_song_row.dart';
 import 'jam_songs.dart';
 import 'jam_speaker.dart';
 
@@ -33,20 +32,6 @@ class SessionJamSongPlayer implements JamSongPlayer {
     }
   }
 
-  Future<TrackRow?> _row(String ref) async {
-    final here = await _read(libraryRepositoryProvider)?.trackOnce(ref);
-    if (here != null) return here;
-    final session = await _read(sessionProvider.future);
-    final api = session?.encoreApi;
-    if (session == null || api == null) return null;
-    final found = (await api.ref(ref)).valueOrNull;
-    if (found == null) return null;
-    await EncoreWriter(_read(databaseProvider), session.server.id,
-            ownerName: session.server.username)
-        .upsertRefs([found]);
-    return _read(libraryRepositoryProvider)?.trackOnce(ref);
-  }
-
   @override
   Future<bool> load(JamEntry entry,
       {required Duration Function() at,
@@ -56,7 +41,7 @@ class SessionJamSongPlayer implements JamSongPlayer {
       // A song the server has already said it cannot get is said at once, so that the Jam can go on.
       await _ask([entry.ref]);
       if (_cannot[entry.ref] ?? false) return false;
-      final row = await _row(entry.ref);
+      final row = await jamSongRow(_read, entry.ref);
       if (row == null) return false;
       final facade = _read(enginePlaybackFacadeProvider);
       reached?.call();
@@ -95,7 +80,9 @@ class SessionJamSongPlayer implements JamSongPlayer {
       await _ask(refs);
       for (final ref in refs) {
         if (_cannot[ref] ?? false) continue;
-        if (await _row(ref) != null) await session?.streams.forRef(ref);
+        if (await jamSongRow(_read, ref) != null) {
+          await session?.streams.forRef(ref);
+        }
       }
     } on Object catch (error) {
       // A nicety ahead of time: the song is got when its turn comes.

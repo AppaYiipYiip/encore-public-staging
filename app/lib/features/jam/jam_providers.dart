@@ -12,6 +12,7 @@ import '../../data/encore/encore_live.dart';
 import '../../data/jam/jam_clock.dart';
 import '../../data/jam/jam_models.dart';
 import '../../data/jam/jam_server.dart';
+import '../common/format.dart';
 import 'jam_songs.dart';
 
 /// This phone's Encore server (the phone's row of it, and its API), when it is signed in there as a device (a Jam's calls take nothing else).
@@ -157,6 +158,8 @@ class JamSession {
     this.reconnecting = false,
     this.message,
     this.why,
+    this.wasCurrent = const {},
+    this.together,
   });
 
   final JamPhase phase;
@@ -177,6 +180,26 @@ class JamSession {
   /// A sentence to show once (why something did not work, or that it is over).
   final String? message;
   final JamEndReason? why;
+
+  /// On the ended page: the entries this phone saw as the Jam's current song.
+  final Set<int> wasCurrent;
+
+  /// On the ended page: how long this phone was in the Jam with somebody else, when that can be said.
+  final Duration? together;
+
+  /// The songs of a Jam that is over, in the list's order, each once: up to where the Jam stood, and any this phone saw as the current song
+  /// after that (a Jam that repeats has been past its end). What was never reached is not listed: a Jam can start with 500 songs.
+  List<JamEntry> get played {
+    final snapshot = jam;
+    if (snapshot == null) return const [];
+    final listed = <String>{};
+    return [
+      for (final (at, entry) in snapshot.queue.indexed)
+        if ((at <= snapshot.index || wasCurrent.contains(entry.entry)) &&
+            listed.add(entry.ref))
+          entry
+    ];
+  }
 
   bool get _attached => deviceId != null && jam?.device(deviceId!) != null;
 
@@ -219,6 +242,8 @@ class JamSession {
         reconnecting: reconnecting ?? this.reconnecting,
         message: identical(message, _keep) ? this.message : message as String?,
         why: why,
+        wasCurrent: wasCurrent,
+        together: together,
       );
 }
 
@@ -231,6 +256,16 @@ String jamOverSentence(JamEndReason? why) => switch (why) {
       JamEndReason.left => 'You left the Jam.',
       _ => 'The Jam is over.',
     };
+
+/// How long a Jam was shared, as the ended page says it (a minute or more).
+String jamTogetherSentence(Duration together) {
+  final minutes = together.inMinutes;
+  final parts = [
+    if (minutes >= 60) plural(minutes ~/ 60, 'hour'),
+    if (minutes % 60 != 0) plural(minutes % 60, 'minute'),
+  ];
+  return 'You listened together for ${parts.join(' ')}.';
+}
 
 /// A typed code the way the server writes it (five, a dash, five), to be shown and passed on; anything else as typed.
 String jamCodeShown(String typed) {
@@ -269,6 +304,18 @@ class JamController extends Notifier<JamSession> {
 
   /// One entry for every question about the person's Jam that is on its way: the Jams heard to be over since it was asked.
   final List<Set<String>> _asking = [];
+
+  /// The entries that were the current song while this phone was in the Jam it follows.
+  final Set<int> _wasCurrent = {};
+
+  /// When the person started or joined that Jam on this phone; null for one found again after the app was started in the middle of it.
+  DateTime? _since;
+
+  /// Somebody else was in it at some time.
+  bool _company = false;
+
+  /// While this phone is in the Jam and cannot hear it: since when. An end learned afterwards may have come at any time since.
+  DateTime? _unheardSince;
 
   @override
   JamSession build() {
@@ -351,7 +398,10 @@ class JamController extends Notifier<JamSession> {
         for (final over in _asking) {
           over.add(id);
         }
-        if (state.phase == JamPhase.active && state.jam?.id == id) _over(why);
+        if (state.phase == JamPhase.active && state.jam?.id == id) {
+          _unheardSince = null; // heard as it happened
+          _over(why);
+        }
       case null:
         if (event.type == 'resync') {
           unawaited(refresh());
@@ -374,6 +424,7 @@ class JamController extends Notifier<JamSession> {
     final inJam = state.inJam;
     channel?.keep(inJam);
     if (inJam && !(channel?.isConnected ?? false)) {
+      _unheardSince ??= _now();
       _deaf ??= Timer.periodic(
           ref.read(jamDeafAskProvider), (_) => unawaited(refresh()));
     } else {
@@ -406,7 +457,37 @@ class JamController extends Notifier<JamSession> {
       return;
     }
     state = state.copyWith(jam: jam, reconnecting: false);
+    _unheardSince = null;
+    _note();
     _follow();
+  }
+
+  DateTime _now() => ref.read(clockProvider).now();
+
+  /// What the ended page will need of the Jam, noted while this phone is in it.
+  void _note() {
+    final jam = state.jam;
+    if (!state.inJam || jam == null) return;
+    final current = jam.current;
+    if (current != null) _wasCurrent.add(current.entry);
+    if (jam.members.length > 1) _company = true;
+  }
+
+  /// Another Jam, or this one entered anew: nothing noted before is about it.
+  void _forget() {
+    _wasCurrent.clear();
+    _since = null;
+    _company = false;
+    _unheardSince = null;
+  }
+
+  /// How long this phone was in the Jam with somebody else; null when that cannot be said truthfully: the app was started in the middle of
+  /// it, nobody else came, it ended because nobody used it (the six hours were not listened), or it was under a minute.
+  Duration? _together(JamEndReason? why) {
+    final since = _since;
+    if (since == null || !_company || why == JamEndReason.idle) return null;
+    final long = (_unheardSince ?? _now()).difference(since);
+    return long.inMinutes < 1 ? null : long;
   }
 
   /// What a call, or asking, answered: the one way to move to another Jam.
@@ -422,6 +503,7 @@ class JamController extends Notifier<JamSession> {
     }
     final same = state.phase == JamPhase.active && state.jam?.id == jam.id;
     final newest = same && state.jam!.rev > jam.rev ? state.jam! : jam;
+    if (!same) _forget();
     state = JamSession(
       phase: JamPhase.active,
       jam: newest,
@@ -430,6 +512,10 @@ class JamController extends Notifier<JamSession> {
       code: code ?? answer.code ?? (same ? state.code : null),
       message: state.message,
     );
+    // The server has just said the Jam goes on.
+    _unheardSince =
+        state.inJam && !(_channel?.isConnected ?? false) ? _now() : null;
+    _note();
     _follow();
   }
 
@@ -460,6 +546,8 @@ class JamController extends Notifier<JamSession> {
       you: state.you,
       why: why,
       message: jamOverSentence(why),
+      wasCurrent: Set.unmodifiable(_wasCurrent),
+      together: _together(why),
     );
   }
 
@@ -562,8 +650,10 @@ class JamController extends Notifier<JamSession> {
         }
         return;
       }
+      _forget();
       state = const JamSession();
       _take(answer, code: code);
+      if (state.inJam) _since = _now();
     } finally {
       _entering = false;
     }
