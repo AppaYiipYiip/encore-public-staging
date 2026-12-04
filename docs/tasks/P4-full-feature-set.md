@@ -311,7 +311,7 @@ layer. **4b** (app, one step): the switch, and the old hub's parts deleted.
   is `evidence` e12. Seen and meant: a Jam goes on playing when no phone sounds in it (a person who plays their own song elsewhere leaves
   their phones as remotes).
 
-### P4-02 · The ended page: keeping the songs (4 Dec 2026, the lead's design with the advisor; built, not walked)
+### P4-02 · The ended page: keeping the songs (4 Dec 2026, the lead's design with the advisor; built, not walked; checked on emulators, `evidence` e15)
 
 The drawn frame (`S-50` ended) with the app's own rows, from the last state the phone held; the server gains nothing.
 
