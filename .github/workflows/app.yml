@@ -51,12 +51,6 @@ jobs:
       - name: Performance budgets (tag perf)
         run: flutter test --no-pub --tags perf
 
-        run: |
-          dart pub get
-          dart format --output=none --set-exit-if-changed lib test
-          dart analyze --fatal-infos
-          dart test
-
   android-debug-build:
     # About 8 minutes a run, a fifth of October's Actions minutes, on every push to every pull request. It proves the app still builds as an APK, which
     # only a change to the Android side or to a dependency can break and which `main` and a manual run still check (D-44).
