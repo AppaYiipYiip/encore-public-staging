@@ -655,6 +655,9 @@ class EncoreInfo {
   /// because of what it says about a holder.
   bool get hasPlaybackClaim => features.contains('playback-claim');
 
+  /// The server keeps Jams itself (docs/17, feature `jam`).
+  bool get hasJam => features.contains('jam');
+
   /// The server keeps songs of its own and tells a phone how it goes (`keep/progress`, `keep/watch`, `keep/retry`).
   bool get hasKeep => features.contains('keep');
 

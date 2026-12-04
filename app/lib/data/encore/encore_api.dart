@@ -34,6 +34,12 @@ class EncoreApi {
   /// This device's id on the server (`dv_...`), once signed in: lets the server tell a change made here from one made elsewhere.
   String? deviceId;
 
+  /// This device's own sign-in, for the calls that accept nothing else (the Jam's, docs/17): set once the session has an `EncoreDevice`.
+  Future<String?> Function()? deviceToken;
+
+  /// The server no longer knows that token: it is forgotten, so that the next [deviceToken] signs in again.
+  Future<void> Function()? deviceRefused;
+
   static const String _prefix = '/encore/api/v1';
 
   Uri _uri(String path, [Map<String, Object?> query = const {}]) {
@@ -191,6 +197,62 @@ class EncoreApi {
   /// device can be ended this way.
   Future<Result<void>> logout() =>
       guard(() async => _send('POST', '/auth/logout'));
+
+  // ------------------------------------------------------------------ calls made as this device
+
+  /// A call made as THIS DEVICE (`Authorization: Bearer`), without the music server's login. A token the server no longer knows is
+  /// replaced and the call made once more. A refusal that is about the Jam ("only the host", "join first": `forbidden`) is a
+  /// [ServerFailure] with that code, not a reason to ask for the password.
+  Future<Result<Map<String, dynamic>>> asDevice(String method, String path,
+          {Object? body}) =>
+      guard(() async {
+        for (var again = false;; again = true) {
+          final token = await deviceToken?.call();
+          if (token == null || token.isEmpty) {
+            throw const NetworkFailure(
+                'This phone could not sign in to the server just now. Try again.');
+          }
+          final base = _baseUrl();
+          try {
+            final response = await _dio.requestUri<Object?>(
+              Uri(
+                scheme: base.scheme,
+                host: base.host,
+                port: base.hasPort ? base.port : null,
+                path:
+                    '${base.path.replaceAll(RegExp(r'/+$'), '')}$_prefix$path',
+              ),
+              data: body,
+              options: Options(
+                method: method,
+                headers: {'Authorization': 'Bearer $token'},
+                contentType: body == null ? null : Headers.jsonContentType,
+              ),
+            );
+            final parsed = readMap(response.data);
+            if (parsed == null) {
+              throw const ServerFailure(
+                  'The server sent an answer the app cannot read');
+            }
+            return parsed;
+          } on DioException catch (e) {
+            final error = readMap(readMap(e.response?.data)?['error']);
+            final code = readString(error?['code']);
+            if (code == 'unauthorized' && !again && deviceRefused != null) {
+              await deviceRefused!();
+              continue;
+            }
+            if (code == 'forbidden') {
+              throw ServerFailure(
+                  readString(error?['message']) ?? 'That is not allowed.',
+                  statusCode: 403,
+                  code: code,
+                  cause: e);
+            }
+            throw _failure(e);
+          }
+        }
+      });
 
   // ------------------------------------------------------------------ songs
 

@@ -75,6 +75,7 @@ class EncoreLive {
     this.helloWithin = const Duration(seconds: 10),
     this.firstRetry = const Duration(seconds: 1),
     this.longestRetry = const Duration(seconds: 30),
+    this.tooMuchRetry = const Duration(minutes: 2),
   })  : _baseUrl = baseUrl,
         _deviceToken = deviceToken,
         _tokenRefused = tokenRefused,
@@ -96,6 +97,10 @@ class EncoreLive {
   final Duration firstRetry;
   final Duration longestRetry;
 
+  /// How long to wait after the server closed the channel for sending too much (4429): coming straight back would be sending more.
+  final Duration tooMuchRetry;
+  bool _toldTooMuch = false;
+
   final StreamController<LiveEvent> _events = StreamController.broadcast();
   final StreamController<bool> _connection = StreamController.broadcast();
   bool _connected = false;
@@ -110,6 +115,20 @@ class EncoreLive {
   Stream<bool> get connection => _connection.stream;
 
   bool get isConnected => _connected;
+
+  /// Sends one message to the server (the Jam's clock is the only one there is); `false` when the channel is not open. Nothing is kept for
+  /// later: a message of the clock is worth nothing late.
+  bool send(Map<String, Object?> message) {
+    final socket = _socket;
+    if (!_connected || socket == null) return false;
+    try {
+      socket.send(jsonEncode(message));
+      return true;
+    } on Object catch (error) {
+      Log.debug('encore-live', 'could not send: ${error.runtimeType}');
+      return false;
+    }
+  }
 
   /// `ws://host/encore/live` for an `http://host` address (`wss` for `https`), keeping any path in front of it.
   static Uri socketUri(Uri base) {
@@ -155,6 +174,10 @@ class EncoreLive {
       final reached = await _oneConnection(generation);
       if (!_running || generation != _generation) return;
       if (reached) pause = firstRetry;
+      if (_toldTooMuch) {
+        _toldTooMuch = false;
+        pause = tooMuchRetry;
+      }
       // Jitter, so a server that restarts is not met by every phone in the same second.
       final wait = Duration(
           milliseconds:
@@ -230,6 +253,11 @@ class EncoreLive {
       await sub.cancel();
       if (identical(_socket, socket)) _socket = null;
       _setConnected(false);
+    }
+    if (socket.closeCode == 4429) {
+      Log.warn(
+          'encore-live', 'the server closed the channel for sending too much');
+      _toldTooMuch = true;
     }
     if (socket.closeCode == 4401) {
       // The server does not know this device any more (it was removed, or the server was set up again): sign in afresh next time.
