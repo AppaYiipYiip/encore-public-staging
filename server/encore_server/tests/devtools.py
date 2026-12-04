@@ -7,7 +7,6 @@ import base64
 import json
 import os
 import shutil
-import socket
 import subprocess
 import tempfile
 import time
@@ -47,20 +46,16 @@ def find_browser() -> str | None:
     return next((p for p in WINDOWS if Path(p).exists()), None)
 
 
-def free_port() -> int:
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        return int(s.getsockname()[1])
-
-
 class Browser:
     def __init__(self, executable: str, size: tuple[int, int] = (1180, 800)) -> None:
         self.executable = executable
         self.size = size
         self.logs: list[str] = []
         self._id = 0
-        self.port = free_port()
         self.profile = tempfile.mkdtemp(prefix="encore-browser-")
+
+    #: How long a browser is given to open its debugging door: the first start on a busy runner takes many seconds.
+    START_SECONDS = 60.0
 
     def __enter__(self) -> Browser:
         flags = [
@@ -73,31 +68,46 @@ class Browser:
         ]
         if os.environ.get("CI"):
             flags.append("--no-sandbox")  # a container's user may not be allowed the sandbox
-        self.proc = subprocess.Popen(
-            [
-                self.executable,
-                *flags,
-                f"--user-data-dir={self.profile}",
-                f"--remote-debugging-port={self.port}",
-                f"--window-size={self.size[0]},{self.size[1]}",
-                "about:blank",
-            ],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-        )
-        target: dict[str, Any] | None = None
-        for _ in range(80):
-            try:
-                pages = json.load(urllib.request.urlopen(f"http://127.0.0.1:{self.port}/json", timeout=2))
-                target = next(p for p in pages if p.get("type") == "page")
-                break
-            except Exception:
-                time.sleep(0.25)
-        assert target is not None, "the browser did not start"
+        said = Path(self.profile) / "stderr.txt"
+        with said.open("wb") as errors:
+            # Port 0: the browser takes a free one itself and writes it into its profile. A port picked here could be taken before it binds.
+            self.proc = subprocess.Popen(
+                [
+                    self.executable,
+                    *flags,
+                    f"--user-data-dir={self.profile}",
+                    "--remote-debugging-port=0",
+                    f"--window-size={self.size[0]},{self.size[1]}",
+                    "about:blank",
+                ],
+                stdout=subprocess.DEVNULL,
+                stderr=errors,
+            )
+        target = self._page(time.monotonic() + self.START_SECONDS)
+        if target is None:
+            ended = self.proc.poll()
+            how = "still running" if ended is None else f"ended with {ended}"
+            words = said.read_text(errors="replace")[-2000:]
+            self.proc.kill()
+            self.proc.wait(timeout=10)
+            shutil.rmtree(self.profile, ignore_errors=True)
+            raise AssertionError(f"the browser did not start ({how}); it said:\n{words}")
         self.ws = connect(target["webSocketDebuggerUrl"], max_size=50_000_000)
         for method in ("Page.enable", "Runtime.enable", "Log.enable"):
             self.call(method)
         return self
+
+    def _page(self, until: float) -> dict[str, Any] | None:
+        """The browser's first page, once it answers; `None` when it ended or did not answer in time."""
+        door = Path(self.profile) / "DevToolsActivePort"
+        while time.monotonic() < until and self.proc.poll() is None:
+            try:
+                port = int(door.read_text().split()[0])
+                pages = json.load(urllib.request.urlopen(f"http://127.0.0.1:{port}/json", timeout=2))
+                return next(dict(p) for p in pages if p.get("type") == "page")
+            except (OSError, ValueError, IndexError, StopIteration):
+                time.sleep(0.25)
+        return None
 
     def __exit__(self, *exc: object) -> None:
         try:

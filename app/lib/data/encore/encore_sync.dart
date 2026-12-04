@@ -1,3 +1,5 @@
+import 'package:drift/drift.dart';
+
 import '../../core/clock.dart';
 import '../../core/logger.dart';
 import '../../core/result.dart';
@@ -67,6 +69,12 @@ class EncoreSync {
   final SyncStateStore _state;
   final int serverId;
   final int pageLimit;
+
+  /// Set from the moment a phone that talked to a plain music server has its rows moved onto the server's refs until [finishMove] ran.
+  static const movedKey = 'encoreUpgradeMoved';
+
+  /// Set when the move onto an Encore server is complete.
+  static const doneKey = 'encoreUpgradeDone';
 
   static const filesCursor = 'encoreFilesCursor';
 
@@ -200,5 +208,60 @@ class EncoreSync {
     // Retiring a row twice changes nothing, so reading all of the tombstones again is safe.
     await _state.set(goneCursor, null);
     await _state.set(changesCursor, null);
+  }
+
+  /// What is left of the move onto an Encore server once the rows are refs and the person's library has been pulled: the old playlists give
+  /// way to the server's, and what pointed at an old playlist (a download pin) points at its replacement. Nothing to do on any other phone.
+  /// Returns how many were replaced.
+  Future<int> finishMove() async {
+    if (await _state.get(movedKey) == null) return 0;
+    final fresh = <String,
+        String>{}; // the music server's playlist id -> the Encore playlist id
+    final response = await _api.changes(since: '0');
+    for (final p in response.getOrThrow().playlists) {
+      final source = p.sourceId;
+      if (source != null && source.startsWith('nd:')) {
+        fresh[source.substring(3)] = p.id;
+      }
+    }
+    var replaced = 0;
+    await _db.transaction(() async {
+      // Playlists of the old kind: their ids are the music server's, not `pl_...`. One made on this phone that never reached any server
+      // (`local-...`) is the person's only copy and stays.
+      final old = await _db.customSelect(
+        "SELECT id FROM playlists WHERE server_id = ?1 AND id NOT GLOB 'pl_*' AND id NOT GLOB 'local-*'",
+        variables: [Variable<int>(serverId)],
+        readsFrom: {_db.playlists},
+      ).get();
+      for (final row in old) {
+        final id = row.read<String>('id');
+        final replacement = fresh[id];
+        if (replacement != null) {
+          await _db.customStatement(
+            "UPDATE OR IGNORE pins SET target_id = ? WHERE server_id = ? AND target_type = 'playlist' AND target_id = ?",
+            [replacement, serverId, id],
+          );
+          replaced++;
+        }
+        await (_db.delete(_db.playlistEntries)
+              ..where(
+                  (e) => e.serverId.equals(serverId) & e.playlistId.equals(id)))
+            .go();
+        await (_db.delete(_db.playlists)
+              ..where((t) => t.serverId.equals(serverId) & t.id.equals(id)))
+            .go();
+      }
+      await (_db.delete(_db.playlistAliases)
+            ..where((a) => a.serverId.equals(serverId)))
+          .go();
+      await _db.customStatement(
+        "DELETE FROM pins WHERE server_id = ? AND target_type = 'playlist' AND target_id NOT GLOB 'pl_*' AND target_id NOT GLOB 'local-*'",
+        [serverId],
+      );
+      await _state.set(doneKey, '1');
+      await _state.set(movedKey, null);
+    });
+    Log.info('encore-upgrade', 'finished: $replaced playlists replaced');
+    return replaced;
   }
 }

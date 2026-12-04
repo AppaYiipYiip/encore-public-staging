@@ -6,7 +6,10 @@ import 'package:drift/native.dart';
 import 'package:encore/core/result.dart';
 import 'package:encore/data/db/app_database.dart';
 import 'package:encore/data/encore/encore_api.dart';
+import 'package:encore/data/encore/encore_sync.dart';
 import 'package:encore/data/encore/encore_upgrade.dart';
+import 'package:encore/data/sync/db_lease.dart';
+import 'package:encore/data/sync/sync_engine.dart';
 import 'package:encore/data/sync/sync_state_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -39,12 +42,14 @@ void main() {
 
   tearDown(() => db.close());
 
-  EncoreUpgrade upgrade() => EncoreUpgrade(
-      db: db,
-      api: api,
-      serverId: serverId,
-      ownerName: 'tester',
-      pendingEdits: () async => pending);
+  EncoreUpgrade upgrade({Duration waitForSync = const Duration(seconds: 20)}) =>
+      EncoreUpgrade(
+          db: db,
+          api: api,
+          serverId: serverId,
+          ownerName: 'tester',
+          pendingEdits: () async => pending,
+          waitForSync: waitForSync);
 
   Future<void> legacySong(String id, String title,
           {bool starred = false, String? albumId = 'al-1'}) =>
@@ -287,6 +292,82 @@ void main() {
     server.online = true;
     (await upgrade().run()).getOrThrow();
     expect(await track('nd-a'), isNull);
+  });
+
+  test('B-140: if the phone cannot become an Encore one, not one row has moved',
+      () async {
+    final refs = await arrange();
+
+    final result = await upgrade()
+        .move(becomeEncore: () async => throw StateError('cannot be written'));
+
+    expect(result.isErr, isTrue);
+    expect(await track('nd-a'), isNotNull);
+    expect(await track(refs.a), isNull);
+    expect((await db.select(db.downloads).get()).single.trackId, 'nd-b');
+    expect(await SyncStateStore(db, serverId).get(EncoreSync.movedKey), isNull);
+  });
+
+  test(
+      'B-140: an edit made while the songs were being matched holds the move back, and nothing is changed',
+      () async {
+    final refs = await arrange();
+    final running = DbLease(db, owner: 'the background job');
+    expect(await running.tryAcquire(SyncEngine.leaseName(serverId)), isTrue);
+    final moving = upgrade().move(becomeEncore: () async {});
+    await Future<void>.delayed(const Duration(milliseconds: 500));
+    await db.into(db.outbox).insert(OutboxCompanion.insert(
+        serverId: serverId,
+        kind: 'playlist.create',
+        payloadJson: '{"name":"New","songIds":["nd-a"],"localId":"local-1"}',
+        createdAtMs: 1));
+    await running.release(SyncEngine.leaseName(serverId));
+
+    expect((await moving).isErr, isTrue);
+    expect(await track('nd-a'), isNotNull);
+    expect(await track(refs.a), isNull);
+  });
+
+  test(
+      'a playlist that never reached any server is not thrown away with the old ones',
+      () async {
+    await arrange();
+    await db.into(db.playlists).insert(PlaylistsCompanion.insert(
+        serverId: serverId, id: 'local-1', name: 'Only on this phone'));
+
+    (await upgrade().run()).getOrThrow();
+
+    expect((await db.select(db.playlists).get()).map((p) => p.id).toSet(),
+        {newPlaylist, 'local-1'});
+  });
+
+  test('B-140: the move waits for a sync that is running, then makes its step',
+      () async {
+    final refs = await arrange();
+    final running = DbLease(db, owner: 'the background job');
+    expect(await running.tryAcquire(SyncEngine.leaseName(serverId)), isTrue);
+
+    var became = false;
+    final moving = upgrade().move(becomeEncore: () async => became = true);
+    await Future<void>.delayed(const Duration(milliseconds: 700));
+    expect((became, await track('nd-a') != null), (false, true));
+
+    await running.release(SyncEngine.leaseName(serverId));
+    expect((await moving).isOk, isTrue);
+    expect((became, await track(refs.a) != null), (true, true));
+  });
+
+  test('B-140: a sync that does not end: the move gives up and changes nothing',
+      () async {
+    await arrange();
+    final running = DbLease(db, owner: 'the background job');
+    expect(await running.tryAcquire(SyncEngine.leaseName(serverId)), isTrue);
+
+    final result = await upgrade(waitForSync: const Duration(milliseconds: 400))
+        .move(becomeEncore: () async {});
+
+    expect(result.isErr, isTrue);
+    expect(await track('nd-a'), isNotNull);
   });
 
   test('running it again after it finished changes nothing', () async {
