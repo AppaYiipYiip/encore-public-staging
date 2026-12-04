@@ -269,6 +269,9 @@ class ServerSession {
         password: password,
         appVersion: appVersion,
       );
+      encore
+        ..deviceToken = device.token
+        ..deviceRefused = device.forget;
       live = EncoreLive(
         baseUrl: () => endpoints.currentUrl,
         deviceToken: device.token,

@@ -1,0 +1,88 @@
+[
+ {
+  "op": "play"
+ },
+ {
+  "op": "pause"
+ },
+ {
+  "op": "seek",
+  "entry": 2,
+  "posMs": 1000
+ },
+ {
+  "op": "next",
+  "entry": 2
+ },
+ {
+  "op": "previous",
+  "entry": 2
+ },
+ {
+  "op": "jump",
+  "entry": 3
+ },
+ {
+  "op": "add",
+  "ref": "sr_9",
+  "at": "next"
+ },
+ {
+  "op": "remove",
+  "entry": 3
+ },
+ {
+  "op": "clearAfter",
+  "entry": 2
+ },
+ {
+  "op": "move",
+  "entry": 4,
+  "after": null
+ },
+ {
+  "op": "setRepeat",
+  "mode": "all"
+ },
+ {
+  "op": "ended",
+  "entry": 2
+ },
+ {
+  "op": "cannot",
+  "entry": 2
+ },
+ {
+  "op": "output",
+  "output": {
+   "mode": "one",
+   "device": {
+    "server": "home",
+    "id": "dv_friend"
+   }
+  }
+ },
+ {
+  "op": "output",
+  "output": {
+   "mode": "everyone"
+  }
+ },
+ {
+  "op": "kick",
+  "person": {
+   "server": "home",
+   "id": "pn_friend"
+  }
+ },
+ {
+  "op": "newCode"
+ },
+ {
+  "op": "closed",
+  "closed": true
+ },
+ {
+  "op": "end"
+ }
+]
