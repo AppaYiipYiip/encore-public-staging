@@ -286,6 +286,11 @@ class JamSpeaker {
   }
 
   Future<void> _moveAndPlay({required bool play}) async {
+    // No sound before the clock can be trusted: a start (after a call, or back here) waits for it, and the next tick makes it.
+    if (play && !clockReady()) {
+      _waitingForClock = true;
+      return;
+    }
     _waitingForClock = false;
     _movedAt = _mono();
     final target = Duration(milliseconds: positionNowMs());
@@ -444,7 +449,7 @@ class JamSpeaker {
   Future<void> resumeHere() async {
     if (!pausedHere) return;
     _setSilentHere(pausedHere: false, interrupted: false);
-    if (_speaking && _holdsTheSong && _jam!.playing && _mayStart) {
+    if (_speaking && _holdsTheSong && _jam!.playing) {
       await _moveAndPlay(play: true);
     }
   }

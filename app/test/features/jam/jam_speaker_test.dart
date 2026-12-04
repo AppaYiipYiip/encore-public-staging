@@ -408,6 +408,21 @@ void main() {
     expect(player.calls, isNot(contains('play')));
   });
 
+  test(
+      'a call that ends while the clock is taken again: the start waits for the clock',
+      () async {
+    await shows(playing());
+    await signal(JamInterruption.began);
+    clockReady = false;
+    player.calls.clear();
+    await signal(JamInterruption.ended);
+    expect(player.calls, isEmpty);
+    clockReady = true;
+    where = 30000;
+    await speaker.tick();
+    expect(player.calls, ['setPausedPosition(30000)', 'play']);
+  });
+
   test('a sleep timer that fired keeps this phone silent', () async {
     await shows(playing());
     player.sleeps.add(const SleepTimerStatus(

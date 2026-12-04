@@ -101,6 +101,10 @@ class JamClockSync {
   final int jumpMs;
 
   final ClockEstimator _estimator = ClockEstimator();
+
+  /// The last estimate that could be trusted, and how far apart the two clocks stood then: what the time is told by while the samples are
+  /// taken again (a reconnect empties them). Sound never starts by it ([isReady]).
+  ({int offsetMs, int wallAhead})? _kept;
   final Set<int> _asked = {};
   final List<Completer<bool>> _waiting = [];
   Timer? _quick;
@@ -121,9 +125,18 @@ class JamClockSync {
     return _estimator.isReady;
   }
 
-  /// The server's time now, as well as it is known.
+  /// The server's time now, as well as it is known: by the samples; while they are taken again, by the last estimate if the two clocks have
+  /// not parted since; knowing nothing of the server, by this phone's wall clock (never by the monotonic one, which counts from the start).
   int serverNow() {
     _noticeJump();
+    if (!_estimator.isReady) {
+      final kept = _kept;
+      if (kept != null &&
+          ((_wall() - _mono()) - kept.wallAhead).abs() <= jumpMs) {
+        return _mono() + kept.offsetMs;
+      }
+      if (_estimator.sampleCount == 0) return _wall();
+    }
     return _estimator.serverNow(_mono());
   }
 
@@ -141,6 +154,7 @@ class JamClockSync {
     _slow?.cancel();
     _asked.clear();
     _estimator.reset();
+    _kept = null; // the next Jam may be on another server
     _settle(false);
   }
 
@@ -161,7 +175,10 @@ class JamClockSync {
     if (_noticeJump()) return;
     _estimator.add(ClockSample(
         sentMs: frame.t0, receivedMs: _mono(), serverMs: frame.serverMs));
-    if (_estimator.isReady) _settle(true);
+    if (_estimator.isReady) {
+      _kept = (offsetMs: _estimator.offsetMs, wallAhead: _wall() - _mono());
+      _settle(true);
+    }
   }
 
   void _settle(bool ready) {

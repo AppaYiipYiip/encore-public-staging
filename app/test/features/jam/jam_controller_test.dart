@@ -21,6 +21,9 @@ class _Channel implements JamChannel {
   final StreamController<bool> up = StreamController.broadcast();
   int asked = 0;
 
+  /// While set, the server's clock never answers.
+  bool silent = false;
+
   Future<void> close() async {
     await frames.close();
     await up.close();
@@ -36,6 +39,7 @@ class _Channel implements JamChannel {
   @override
   bool send(Map<String, Object?> message) {
     asked++;
+    if (silent) return true;
     scheduleMicrotask(() => frames.add(LiveEvent('jam.clock',
         {'type': 'jam.clock', 't0': message['t0'], 'serverMs': 1000})));
     return true;
@@ -167,6 +171,18 @@ void main() {
     await settle();
     expect(asked, 2);
     expect(server.calls, contains('current'));
+  });
+
+  test(
+      'a clock that never answers does not put the song at its start: the phone\'s own clock says roughly where it is',
+      () async {
+    channel.silent = true;
+    server.replies.add(Result.ok(answerOf(snapshot(
+        playing: true,
+        anchorMs: DateTime.now().millisecondsSinceEpoch - 5000))));
+    await controller().join('ABCDE-FGHJK');
+    expect(controller().clockReady, isFalse);
+    expect(controller().positionNowMs(), inInclusiveRange(5000, 60000));
   });
 
   test('joining shows the code as typed; a wrong code says why', () async {

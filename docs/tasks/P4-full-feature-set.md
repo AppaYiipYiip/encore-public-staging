@@ -264,6 +264,8 @@ layer. **4b** (app, one step): the switch, and the old hub's parts deleted.
   asked: a play asked after `yieldPlayback` is never given up with the old song.
 * **No answer is not "no".** A server that could not be asked whether it keeps Jams is asked again (after 15 s, 30 s, then every minute, and
   when the network or the live channel changes); one that said yes is not asked again, so a change of network cannot take Jam away.
+* **While the clock samples are taken again** (a reconnect, a new channel) the last estimate tells the time, and the phone's wall clock when
+  there is none or the phone slept since; sound still waits for three samples, also after a call or "Play here again".
 * **A new live channel to the same server carries the Jam on** (a session is built again after a server update, an address edit or signing in
   again): the phone keeps sounding, the new channel is listened to and the server asked. Another server, or signed out: the Jam is forgotten.
 * **One-device lease:** `PlaybackSync` is suspended while **this device is attached** (not merely while the person is in a Jam). A Jam speaker
