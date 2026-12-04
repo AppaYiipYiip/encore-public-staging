@@ -17,9 +17,10 @@ because a burst of requests is what got the owner's home address refused for hou
 from __future__ import annotations
 
 import logging
+import sqlite3
 import time
 from collections import deque
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from typing import Any, Protocol
 
 from . import refs
@@ -34,6 +35,21 @@ log = logging.getLogger("encore_server.prepare")
 #: How many songs the server prepares in an hour. A person listening in order prepares about one song a song played (the second one ahead was prepared
 #: when the one before it started); skipping fast prepares more, and the pacer already spaces the asking, so this is only the last stop.
 PER_HOUR = 40
+
+
+class Queue(Protocol):
+    def submit(self, kind: str, ref: str, person: str | None, *, conn: sqlite3.Connection | None = None) -> str: ...
+
+
+def ask(queue: Queue, conn: sqlite3.Connection, ref_ids: Iterable[str], person: str) -> int:
+    """Queues [ref_ids] to be made ready for [person], each song once (songs merged into another, N-11, as the survivor); one nobody knows is left
+    out. How many were taken."""
+    taken = 0
+    for ref_id in dict.fromkeys(refs.canonical_many(conn, list(ref_ids)).values()):
+        if refs.ref_exists(conn, ref_id):
+            queue.submit("prepare", ref_id, person, conn=conn)
+            taken += 1
+    return taken
 
 
 class Source(Protocol):
