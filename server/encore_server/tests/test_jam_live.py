@@ -184,6 +184,22 @@ def test_whoever_asked_is_not_told_that_it_is_over_for_them(client: TestClient) 
         assert remote.heard() == []
 
 
+def test_the_host_ends_the_jam_from_one_of_two_devices(client: TestClient) -> None:
+    phone, hers, made = two_in_a_jam(client)
+    tablet = sign_in(client, device="Tablet")
+    jm = made["jam"]["id"]
+    assert client.post(f"{V1}/jams/{jm}/me", headers=tablet, json=REMOTE).status_code == 200
+    assert press(client, hers, jm, 99, "end").status_code == 403, "only the host"
+    with ear(client, phone) as host, ear(client, tablet) as other, ear(client, hers) as friend:
+        for one in (host, other, friend):
+            one.heard()
+        answer = press(client, phone, jm, 99, "end", key="op-00000002")
+        assert answer.status_code == 200 and answer.json()["jam"]["ended"] is True
+        assert friend.heard() == other.heard() == [{"type": "jam.ended", "id": jm, "why": "host_left"}]
+        assert host.heard() == [], "it asked"
+    assert jams(client) == 0 and current(client, tablet)["jam"] is None
+
+
 def test_a_signed_out_device_is_closed_and_sent_nothing_of_the_jam(client: TestClient) -> None:
     phone, hers, _made = two_in_a_jam(client)
     spare = sign_in(client, "nina", "Her spare")

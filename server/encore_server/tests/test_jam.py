@@ -347,10 +347,13 @@ def random_step(r: random.Random, state: dict[str, Any], now: int) -> dict[str, 
             "setVolume",
             "kick",
             "closed",
+            "clearAfter",
         ]
     )
+    if r.random() < 0.005:  # rarely: it is the end of the sequence's Jam
+        op = "end"
     do: dict[str, Any] = {"op": op}
-    if op in ("seek", "next", "previous", "jump", "remove", "move", "ended", "cannot"):
+    if op in ("seek", "next", "previous", "jump", "remove", "move", "ended", "cannot", "clearAfter"):
         do["entry"] = entry
     if op == "seek":
         do["posMs"] = r.randint(0, 250_000)
