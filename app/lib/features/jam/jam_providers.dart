@@ -76,6 +76,8 @@ final jamServerProvider = FutureProvider<JamServer?>((ref) async {
 
 /// The live channel, as the Jam uses it (tests replace it).
 abstract interface class JamChannel {
+  /// The phone's row of the server this channel goes to: a new channel to the same server carries on the same Jam.
+  int get server;
   Stream<LiveEvent> get events;
   Stream<bool> get connection;
   bool get isConnected;
@@ -83,8 +85,10 @@ abstract interface class JamChannel {
 }
 
 class _LiveJamChannel implements JamChannel {
-  _LiveJamChannel(this._live);
+  _LiveJamChannel(this._live, this.server);
   final EncoreLive _live;
+  @override
+  final int server;
   @override
   Stream<LiveEvent> get events => _live.events;
   @override
@@ -96,8 +100,9 @@ class _LiveJamChannel implements JamChannel {
 }
 
 final jamChannelProvider = Provider<JamChannel?>((ref) {
-  final live = ref.watch(sessionProvider.select((s) => s.value?.live));
-  return live == null ? null : _LiveJamChannel(live);
+  final (live, server) = ref.watch(
+      sessionProvider.select((s) => (s.value?.live, s.value?.server.id)));
+  return live == null || server == null ? null : _LiveJamChannel(live, server);
 });
 
 /// This phone's device id on its server, once it has signed in.
@@ -215,29 +220,65 @@ final jamEntryShownProvider = Provider<bool>((ref) => jamEntryShown(
 class JamController extends Notifier<JamSession> {
   JamClockSync? _clock;
   JamChannel? _channel;
+  StreamSubscription<LiveEvent>? _events;
+  StreamSubscription<bool>? _connection;
   bool _entering = false;
   DateTime? _lastLook;
 
   @override
   JamSession build() {
-    final channel = ref.watch(jamChannelProvider);
-    _channel = channel;
+    _channel = null;
     _entering = false;
-    if (channel == null) {
-      _clock = null;
-      return const JamSession();
-    }
-    final clock = ref.read(jamClockProvider)(channel.send);
+    // One clock for as long as this controller lives: it asks over whatever channel there is now.
+    final clock = ref
+        .read(jamClockProvider)((message) => _channel?.send(message) ?? false);
     _clock = clock;
-    final events = channel.events.listen(_onEvent);
-    final connection = channel.connection.listen(_onConnection);
     ref.onDispose(() {
-      unawaited(events.cancel());
-      unawaited(connection.cancel());
+      _unhear();
       clock.stop();
     });
-    if (channel.isConnected) scheduleMicrotask(refresh);
+    // Listened to, not watched: another channel must not mean another, empty Jam.
+    ref.listen(jamChannelProvider, (_, next) => _changeTo(next));
+    final channel = ref.read(jamChannelProvider);
+    if (channel != null) {
+      _hear(channel);
+      if (channel.isConnected) scheduleMicrotask(refresh);
+    }
     return const JamSession();
+  }
+
+  void _hear(JamChannel channel) {
+    _channel = channel;
+    _events = channel.events.listen(_onEvent);
+    _connection = channel.connection.listen(_onConnection);
+  }
+
+  void _unhear() {
+    unawaited(_events?.cancel());
+    unawaited(_connection?.cancel());
+    _events = null;
+    _connection = null;
+  }
+
+  /// There is another channel, or none. To the SAME server (its session was built again: a server update, an address, signing in again) the
+  /// Jam goes on and the phone keeps sounding while the channel comes up. Another server, or signed out: the Jam is not this one's.
+  void _changeTo(JamChannel? next) {
+    final before = _channel;
+    final same = before != null && next != null && before.server == next.server;
+    _unhear();
+    if (!same) {
+      _channel = null;
+      _entering = false;
+      _clock?.stop();
+      state = const JamSession();
+    }
+    if (next == null) return;
+    _hear(next);
+    if (next.isConnected) {
+      scheduleMicrotask(() => _onConnection(true));
+    } else if (state.phase == JamPhase.active) {
+      state = state.copyWith(reconnecting: true);
+    }
   }
 
   // ------------------------------------------------------------ what arrives

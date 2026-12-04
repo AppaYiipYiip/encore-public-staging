@@ -14,8 +14,34 @@ TestDevice device(String person, String id,
         {bool plays = true, bool ready = true}) =>
     (person: person, id: id, plays: plays, ready: ready);
 
+/// A snapshot read from what the server sends ([snapshotJson]).
+JamSnapshot snapshot(
+        {int rev = 1,
+        bool playing = false,
+        int index = 0,
+        int anchorMs = 0,
+        int posMs = 0,
+        String id = 'jm_1',
+        bool ended = false,
+        List<TestDevice>? devices,
+        List<int> entries = const [1, 2, 3],
+        String? onlyDevice,
+        String repeat = 'off'}) =>
+    JamSnapshot.fromJson(snapshotJson(
+        id: id,
+        rev: rev,
+        playing: playing,
+        index: index,
+        anchorMs: anchorMs,
+        posMs: posMs,
+        ended: ended,
+        devices: devices,
+        entries: entries,
+        onlyDevice: onlyDevice,
+        repeat: repeat))!;
+
 /// A snapshot as the server sends it. The first device's person hosts.
-JamSnapshot snapshot({
+Map<String, Object?> snapshotJson({
   String id = 'jm_1',
   int rev = 1,
   bool playing = false,
@@ -33,7 +59,7 @@ JamSnapshot snapshot({
   for (final d in all) {
     if (!people.contains(d.person)) people.add(d.person);
   }
-  return JamSnapshot.fromJson({
+  return {
     'id': id,
     'rev': rev,
     'transportRev': 1,
@@ -82,7 +108,7 @@ JamSnapshot snapshot({
             'device': {'server': 'home', 'id': onlyDevice}
           },
     'volume': 100,
-  })!;
+  };
 }
 
 JamAnswer answerOf(JamSnapshot? jam, {String? code}) => JamAnswer(

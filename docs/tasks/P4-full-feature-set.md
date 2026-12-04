@@ -264,6 +264,8 @@ layer. **4b** (app, one step): the switch, and the old hub's parts deleted.
   asked: a play asked after `yieldPlayback` is never given up with the old song.
 * **No answer is not "no".** A server that could not be asked whether it keeps Jams is asked again (after 15 s, 30 s, then every minute, and
   when the network or the live channel changes); one that said yes is not asked again, so a change of network cannot take Jam away.
+* **A new live channel to the same server carries the Jam on** (a session is built again after a server update, an address edit or signing in
+  again): the phone keeps sounding, the new channel is listened to and the server asked. Another server, or signed out: the Jam is forgotten.
 * **One-device lease:** `PlaybackSync` is suspended while **this device is attached** (not merely while the person is in a Jam). A Jam speaker
   claims nothing itself; losing the lease arrives as `plays: false` in the Jam: one stop, no restart.
 * **The person's other device** is not attached and is sent nothing of the Jam. On `device.takeover` or `playback.changed` it asks

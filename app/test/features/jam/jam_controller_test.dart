@@ -14,6 +14,9 @@ import '../../support/fake_jam_server.dart';
 
 /// The live channel: answers the clock at once, and says what the test pushes.
 class _Channel implements JamChannel {
+  @override
+  int get server => 1;
+
   final StreamController<LiveEvent> frames = StreamController.broadcast();
   final StreamController<bool> up = StreamController.broadcast();
   int asked = 0;
