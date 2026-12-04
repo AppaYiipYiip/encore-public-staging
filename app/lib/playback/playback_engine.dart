@@ -482,6 +482,22 @@ class PlaybackEngine implements PlaybackFacade {
     await Future.wait([paused, released]);
   }
 
+  /// The library may know the queue's songs under other ids than the queue does: a phone moved onto an Encore server has its rows renamed
+  /// while the player holds them (B-146). Asks the library again and takes the new ids in place: the song that is sounding goes on, and
+  /// everything resolved, saved or counted from now on names the new ids.
+  Future<void> relinkSongs() => _run(() async {
+        if (_disposed) return;
+        final ids = [
+          for (final i in _queue.items)
+            if (i.directUri == null) i.id
+        ];
+        if (ids.isEmpty || !_queue.relink(await _lookupTracks(ids))) return;
+        // The same entries under new ids: entries are compared by their place in the queue, so the queue is said again.
+        _lastQueue = QueueSnapshot.empty;
+        _emitAll();
+        await _persistNow();
+      });
+
   Future<void> _restoreSaved() async {
     final saved = await _store.load();
     if (saved == null) return;
@@ -499,7 +515,10 @@ class PlaybackEngine implements PlaybackFacade {
     var resume = Duration(milliseconds: saved.positionMs);
     final progress = await _store.loadProgress();
     final current = _queue.current;
-    if (progress != null && current != null && progress.itemId == current.id) {
+    if (progress != null &&
+        current != null &&
+        (progress.itemId == current.id ||
+            tracks[progress.itemId]?.id == current.id)) {
       resume = Duration(milliseconds: progress.positionMs);
     }
     _resumePosition = resume;
