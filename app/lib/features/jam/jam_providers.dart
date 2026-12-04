@@ -511,6 +511,8 @@ class JamController extends Notifier<JamSession> {
   Future<bool> send(JamCommand command) async {
     final jam = state.jam;
     if (!state.inJam || jam == null) return false;
+    // The moment of the press: what the other phones' player logs are measured from (US-66).
+    Log.debug('jam', 'press ${command.op} rev ${jam.rev}');
     final server = await ref.read(jamServerProvider.future);
     if (server == null) return false;
     final press = server.press(command, baseRev: jam.rev);
