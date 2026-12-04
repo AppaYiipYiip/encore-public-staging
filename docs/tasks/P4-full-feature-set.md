@@ -362,8 +362,8 @@ for the item named.
 | O7 | A friend on their own Wi-Fi elsewhere, with an account on this server, streams Original (FLAC) through the Host's upload; several such friends fill it (`e09`: about 7 Mbit/s in all) | now | not measured; by calculation about seven friends on FLAC fill the line of `e09` |
 | O8 | The live channel moves from the home address to the away address during a Jam | now | not measured (needs an away address) |
 | O9 | A slow, uneven line (the clock's samples assume the way there takes as long as the way back); a car in a tunnel: gone for 30 s, back slow | now (added delay) | tunnel: 22 s deaf after it (B-158), **fixed**: sound 3.8 s after the network; slow, uneven line not measured |
-| O10 | A song of a few seconds (the end is noticed within 0.8 s); a two-hour song and a jump near its end | now | passes |
-| O11 | A live or gapless album: the Jam's player holds one song, so there is a gap between songs | now | not measured; by reading, each song's end is also cut (B-159) |
+| O10 | A song of a few seconds; a two-hour song and a jump near its end | now | passes; a speaker now says a song ended within 0.1 s of its own end (B-159: the 5 s file after 4.9 to 5.2 s, `e14`) |
+| O11 | A live or gapless album: the Jam's player holds one song, so there is a gap between songs | now | the gap is not measured; each song's end was cut too, fixed (B-159, `e14`) |
 | O12 | One phone plays a file with its loudness levelled, another a YouTube stream: different loudness | now | not measured (emulators are not heard) |
 | O13 | A file the phone cannot decode, sent as it is (high-resolution FLAC or ALAC on an old phone): only that phone goes quiet, and says so | now | a 24-bit 192 kHz FLAC plays on the old emulator |
 | O14 | The keeper finishes saving a song while a Jam is streaming it: the next load is the file; is the place in it the same | P4-04 / keeper | - |

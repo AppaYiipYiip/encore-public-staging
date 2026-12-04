@@ -56,7 +56,7 @@ final jamSpeakerProvider = Provider<JamSpeaker>((ref) {
     facade: ref.watch(enginePlaybackFacadeProvider),
     songs: ref.watch(jamSongPlayerProvider),
     send: controller.send,
-    positionNowMs: controller.positionNowMs,
+    positionNowMs: controller.clockPositionMs,
     clockReady: () => controller.clockReady,
     notify: controller.say,
     ownSpeed: () => ref.read(settingsProvider).playbackSpeed,

@@ -1499,3 +1499,25 @@ A press costs one round trip. A new song's first bytes cost two, then the line's
 On the Android 10 emulator with build 176: playing in the pocket, pause followed in 40 ms; after a minute paused, play in 27 ms (it has neither Android 16 restriction: it shows only that nothing broke).
 
 **Not measured:** a Jam paused for much longer than a few minutes; a real phone and its maker's own power saving; the owner's headset and car.
+
+### e14, the same day: the end of a song (B-159, B-160), and what holding the media service costs (B-156)
+
+**Setup.** The same test server; one emulator at a time, in a Jam hosted over the web API. **Before** is build **176** on the Android 10 emulator, **after** is build **177** (the fix) on the Android 10 and the Android 16 emulator. Test server songs: a 5.0 s file; a catalogue song whose recording is 3.5 s longer than listed (327.0 s listed, 330.5 s of audio); one 1.9 s shorter (208.0 s listed, 206.1 s).
+
+| Case | Before (build 176) | After (build 177) |
+|---|---|---|
+| The 5.0 s file: "ended" said, after the song began on the Jam's clock | 4.24 to 4.42 s (four times) | 4.91 to 5.11 s (Android 10, six times); 4.98 to 5.20 s (Android 16, four times) |
+| The longer recording, near its end | played 1 s past the listed length, was **pulled back to it**, then "ended" | **no pull-back**; Android 10: at 327.3, 328.2, 329.2, 330.2 s, "ended" 0.2 s before its player reported the end; Android 16: "ended" at about 330 s |
+| The shorter recording, at its end | not tried | on both, the Jam moved on at the recording's own end (about 206 s); no line of the app starting it again |
+
+**What the held media service costs (B-156), Android 16, build 177, read from Android itself** (`dumpsys power`, `dumpsys activity services`):
+
+| State | Media service in the foreground | The library's wake lock |
+|---|---|---|
+| In a Jam, playing | yes | held |
+| In a Jam, paused 20 s | yes | held |
+| 12 s after leaving that paused Jam | no | given back |
+| 15 s after joining a paused Jam | yes | held |
+| 12 s after the host ended that paused Jam | no | given back |
+
+**Seen on the way:** on the Android 16 emulator, heavily loaded, the sound stalled every few seconds (underruns in its log) and the phone jumped to catch up; the Android 10 one mostly stayed within tens of milliseconds. The build before was not compared on Android 16. **Not measured:** the silence between two songs; a real phone; a song whose player cannot tell its length; two speakers whose copies differ in length (the first to say a song ended moves everybody, `jam.py` `_ended`: by reading, the longer copy is then cut).
