@@ -100,11 +100,11 @@ class CliTests(unittest.TestCase):
         self.assertEqual(code, 0)
         body = rn.thread(rn.read_all(self.root)[0], "P1-02")[1]["body"]
         self.assertIn("'quotes' and $dollars.", body)                              # stdin: no shell quoting trouble
-        code, out, _ = self.run_cli("start", "P1-02", "--doing", "the second thing", "--role", "agent", "--by", "Claude")
+        code, out, _ = self.run_cli("start", "P1-01", "--doing", "the first thing", "--role", "agent", "--by", "Claude")      # the top item: D-74 refuses one below it
         self.assertEqual(code, 0)
-        self.assertEqual(self.run_cli("update", "P1-02", "--by", "Claude", "--state", "half way")[0], 0)
+        self.assertEqual(self.run_cli("update", "P1-01", "--by", "Claude", "--state", "half way")[0], 0)
         self.assertIn("half way", self.run_cli("working")[1])
-        self.assertEqual(self.run_cli("done", "P1-02", "--by", "Claude", "--result", "merged in #1")[0], 0)
+        self.assertEqual(self.run_cli("done", "P1-01", "--by", "Claude", "--result", "merged in #1")[0], 0)
         self.assertIn("done", self.run_cli("working")[1])
 
     def test_a_refusal_is_plain_and_exits_with_2(self) -> None:
@@ -112,9 +112,9 @@ class CliTests(unittest.TestCase):
         self.assertEqual((code, "not an item of the plan" in err), (2, True))
         code, _, err = self.run_cli("note", "P1-02", "key ghp_" + "e" * 36, "--role", "agent", "--by", "Claude")
         self.assertEqual((code, "GitHub token" in err), (2, True))
-        code, _, err = self.run_cli("start", "P1-02", "--doing", "x", "--state", "token ghp_" + "f" * 36, "--role", "agent", "--by", "Claude")
+        code, _, err = self.run_cli("start", "P1-01", "--doing", "x", "--state", "token ghp_" + "f" * 36, "--role", "agent", "--by", "Claude")
         self.assertEqual((code, "GitHub token" in err), (2, True))
-        code, _, err = self.run_cli("start", "P1-02", "--doing", "x", "--role", "agent")                       # no --by and no ROADMAP_BY
+        code, _, err = self.run_cli("start", "P1-01", "--doing", "x", "--role", "agent")                       # no --by and no ROADMAP_BY
         self.assertEqual((code, "who you are" in err), (2, True))
 
 

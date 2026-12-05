@@ -193,6 +193,22 @@ def state_of(p: Plan, tid: str) -> str:
     return p.status.get(tid, {}).get("state", "todo")
 
 
+def waits_on_owner(p: Plan, tid: str) -> bool:
+    """Is the only step left the owner's: a pink item, or one built by us whose mark names what he has to do (`mark ... built --owner-step`)?"""
+    if p.items.get(tid, {}).get("kind") == "owner":
+        return True
+    return state_of(p, tid) == "built" and bool(p.status.get(tid, {}).get("owner_step"))
+
+
+def blockers(p: Plan, tid: str, together: set[str] | None = None) -> list[str]:
+    """The owner's rule (D-74, 5 Dec 2026: "update the roadmap to not move to something before the things before and fixed"): what must be done and fixed before
+    work on [tid] starts. Everything above it in the plan (for an item of Later, all of Now) that is not walked, except what waits only for the owner and what
+    is taken up in the same breath ([together]). An item that left the lists (walked) or is in neither has none."""
+    now_, later = flat_ids(p.order), flat_ids(p.later)
+    above = now_[: now_.index(tid)] if tid in now_ else (now_ if tid in later else [])
+    return [t for t in above if t not in (together or set()) and state_of(p, t) != "walked" and not waits_on_owner(p, t)]
+
+
 def evidence_of(p: Plan, tid: str) -> str:
     if tid in p.owner_done and p.status.get(tid, {}).get("state") != "walked":
         c = p.owner_checks[tid]
@@ -235,6 +251,8 @@ def validate(p: Plan) -> tuple[list[str], list[str]]:
             err.append(f"status.json: {t} has state {s.get('state')!r} (use one of {', '.join(STATES)})")
         if s.get("state") == "walked" and not s.get("evidence"):
             err.append(f"status.json: {t} is walked but names no evidence (a record in docs/evidence, a pull request, a measurement)")
+        if s.get("owner_step") and s.get("state") != "built":
+            err.append(f"status.json: {t} names an owner's step but is not built")
         if t not in known:
             err.append(f"status.json: {t} is not a task")
     # every id once: in the order, or walked, never both, never twice
@@ -636,7 +654,7 @@ def _write_status(root: Path, status: dict) -> None:
     os.replace(tmp, d / "status.json")
 
 
-def mark(root: Path, item: str, state: str, evidence: str = "", by: str = "", now: str | None = None) -> dict:
+def mark(root: Path, item: str, state: str, evidence: str = "", by: str = "", now: str | None = None, owner_step: str = "") -> dict:
     """`roadmap.py mark`: the ONE writer of status.json, run by an agent in the PR of the work. Keeps the files consistent in one step: walked takes the item out of
     order.json; built or todo puts it back at the top if it is missing (a reopened item is urgent). `walked` refuses an evidence that names no record, and cites the
     owner's own check when there is one. New entries carry `at` and `by`, so a report of the owner's made after that time reopens the item."""
@@ -651,13 +669,18 @@ def mark(root: Path, item: str, state: str, evidence: str = "", by: str = "", no
         raise rn.NoteError("walked needs its proof: name the record, the pull request or the measurement in a sentence (--evidence \"...\"). Nothing is walked on a say-so")
     if rn.looks_secret(evidence):
         raise rn.NoteError(f"this looks like {rn.looks_secret(evidence)}; nothing secret goes in the plan files")
+    owner_step = (owner_step or "").strip()
+    if owner_step and state != "built":
+        raise rn.NoteError("--owner-step goes with built only: it says that the one step left is the owner's, and which")
+    if owner_step and (len(owner_step) < 12 or rn.looks_secret(owner_step)):
+        raise rn.NoteError("say in a sentence what the owner has to do (nothing secret)")
     chk = p.owner_checks.get(item)
     if state == "walked" and chk:
         evidence += f" | you checked it on {chk['at'][:10]} (note {chk['id']})"
     if not refresh_roadmap(p, root)[0]:                                 # refuse BEFORE writing anything: a state without its lists is what CI's Hygiene job rejects
         raise rn.NoteError(f"{ROADMAP}: the markers `{BEGIN}` ... `{END}` are missing, so the generated lists cannot be kept in step; nothing was changed")
     status = _json(root / PLAN / "status.json", {})
-    status[item] = {"state": state, "evidence": evidence, "at": now or _now_iso(), "by": (by or "Claude").strip()[:60]}
+    status[item] = {"state": state, "evidence": evidence, "at": now or _now_iso(), "by": (by or "Claude").strip()[:60], **({"owner_step": owner_step} if owner_step else {})}
     _write_status(root, status)
     order, later = flat_ids(p.order), flat_ids(p.later)
     if state == "walked":
