@@ -369,4 +369,65 @@ void main() {
     await pumpEventQueue();
     expect(handler.mediaItem.value, isNull);
   });
+
+  group('a press that is on its way (B-177, P2-09 rule 10d)', () {
+    Future<void> show({bool playing = false, required bool pressed}) async {
+      facade.emit(samplePlaying(isPlaying: playing, isStartPressed: pressed));
+      await pumpEventQueue();
+    }
+
+    test(
+        'is said as playing and buffering, which is what makes the phone a foreground service',
+        () async {
+      await show(pressed: true);
+      final state = handler.playbackState.value;
+      expect(state.playing, isTrue);
+      expect(state.processingState, AudioProcessingState.buffering);
+      expect(state.controls[1].action, MediaAction.pause);
+    });
+
+    test('and taken back when the press is over', () async {
+      await show(pressed: true);
+      await show(pressed: false);
+      final state = handler.playbackState.value;
+      expect(state.playing, isFalse);
+      expect(state.processingState, AudioProcessingState.ready);
+      expect(state.controls[1].action, MediaAction.play);
+    });
+
+    test('a place found meanwhile does not take it back', () async {
+      await show(pressed: true);
+      facade.emitPosition(const Duration(seconds: 90));
+      await pumpEventQueue();
+      final state = handler.playbackState.value;
+      expect(state.updatePosition, const Duration(seconds: 90));
+      expect(state.playing, isTrue);
+    });
+
+    test('a second headset key during it stays a Play', () async {
+      await show(pressed: true);
+      await handler.click();
+      expect(facade.calls, ['play']);
+    });
+
+    test('the headset key of a playing player still pauses', () async {
+      await show(playing: true, pressed: false);
+      await handler.click();
+      expect(facade.calls, ['pause']);
+    });
+
+    test('a Jam that holds the foreground is not upset by it', () async {
+      Future<void> send(bool leaveOnPause) async {}
+      await show(pressed: false);
+      await handler.holdForeground(true, send);
+      await pumpEventQueue();
+      final said = <bool>[];
+      final heard =
+          handler.playbackState.skip(1).listen((s) => said.add(s.playing));
+      addTearDown(heard.cancel);
+      await show(pressed: true);
+      await show(pressed: false);
+      expect(said, [true, false]);
+    });
+  });
 }

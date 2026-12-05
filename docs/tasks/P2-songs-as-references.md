@@ -477,6 +477,36 @@ artist when a later description disagrees:* the ref is the identity; a repair is
      - Proof: tests that fail without it: e19 row 14 through the app's own providers; the other device paused meanwhile; the line back
        before the player tries; "playing, not ready" is not sound; nothing happened elsewhere: it plays. Then e19 rows 12 to 14 again.
      **As built (5 Dec):** tests, then two emulators (`evidence/README.md#e20`); not a pass.
+  10d. **A person's press to play makes the app's media service a foreground service at once, before the music is there (B-177, 5 Dec 2026).**
+     Source: as rule 10a. Before it (e19 rows 11, 12, an Android 10 emulator in forced deep idle): the library takes the foreground only
+     when the media session turns to "playing" (`audio_service` 0.18.19, `AudioService.java` `setState` → `enterPlayingState`: foreground
+     service and wake lock), and the app said "playing" only when the platform player did (`encore_audio_handler.dart` `_publish`). The
+     app's log shows `playing false, loading` for the whole 12 s of the load. So the phone could not be a foreground service until it
+     played, it could not play without the load, and Android 10 in deep idle gave it no network until it was one. That a foreground
+     service has the network there was seen: e19 row 4, the playing phone was stopped 0.08 to 0.19 s after the other one's press. Android
+     12 and later let the app that receives a media key through by themselves (e19). Android 7 to 9 and 11 were not run.
+     Required:
+     - **While a press to play is under way the media session says "playing" and "buffering".** A press: a Play, a song or list chosen,
+       or a Next, Previous or row of the queue that is to start the music, made by a person (the app, the notification, a headset, a
+       car), from the moment it is made until the player has made music of it, a pause or the music taken over ends it, or the player
+       gives it up. **Not a press:** a try the player makes by itself (after a wait, after the music ran out), a load that is to stand
+       paused (B-152, PB-F23), and a wait for the network, the server or a song still to come. Those would keep the phone awake as long
+       as they last, and from Android 12 may not start a foreground service from behind.
+     - **It is said before the server is asked** (10b). Nothing waits for it: no sleep and no longer limit. Whether the question leaves
+       before Android has opened the network is measured on the walk; if 10b's 2 s run out there, that is a fault to design for.
+     - **When the press ends without sound** (the load limit, the server away, a pause) the session says "not playing" again: the service
+       leaves the foreground, and the notification stays and can be swiped away, as after any pause. A Jam that holds the foreground
+       (B-156) keeps it.
+     - **The app's own buttons do not change:** they read the player, which shows the loading sign.
+     - **A second headset key during a press stays a Play.** The library takes a headset's key as Pause whenever the session says
+       "playing", and hands Play, Pause and the single button over as the same key (B-174): while a press is under way and the player
+       does not say "playing" itself, that key is taken as Play, as before this rule. The Pause of the notification and of a car's own
+       controls pauses and ends the press. B-174 stays open.
+     - Proof: tests that fail without it: a press under way reports playing and buffering, and does so before the server is asked; a try
+       the player makes by itself, a load that is to stand paused and a wait do not; a press given up or paused goes back to not playing;
+       a second headset key during a press does not pause. Then on Android 10 with deep idle forced: e19 rows 11 and 12 again, with the
+       service's foreground state read before and after, and the times of the key, of Android letting the app through and of the question
+       leaving. On Android 16: e19 rows 7 to 10 and e20 row 1 again.
   11. In a Jam this item neither claims nor yields (the Jam holds the lease: the contract, `P4-02`). **Server half built (`P4-02` slice
       2a), app half open (slice 4):** the server's new Jam takes the lease for every device that becomes a speaker of it, but the app still
       runs the old Jam, which takes none, so a person playing alone on one device while their other device sounds in a Jam hears both

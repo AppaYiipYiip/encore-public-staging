@@ -290,12 +290,40 @@ class PlaybackEngine implements PlaybackFacade {
   Future<T> _aboutToPlay<T>(Future<T> Function() command) {
     _loadingToPlay++;
     _tapsPending++;
+    _pressBegins(_intent);
     _emitAll();
     return command().whenComplete(() {
       _loadingToPlay--;
       _tapsPending--;
+      _presses--;
       if (!_disposed) _emitAll();
     });
+  }
+
+  /// A person's press that is on its way to music (P2-09 rule 10d, B-177): the intent it was made under, and how many of their commands
+  /// are still open for it. While it lasts the media service says "playing", which is what makes the phone a foreground service and so
+  /// lets it reach its server before the music is there. A pause or the music taken over moves [_intent] past it; otherwise it is over
+  /// when the command is, which is also where a load given up and left to wait ends. A try the player makes by itself is none.
+  int _pressFor = -1;
+  int _presses = 0;
+  bool get _pressUnderWay => _presses > 0 && _pressFor == _intent;
+
+  void _pressBegins(int intent) {
+    _presses++;
+    // A press that waited its turn behind a pause is none, and must not take a newer one's place.
+    if (intent == _intent) _pressFor = intent;
+  }
+
+  /// Runs [work], which the press of [intent] makes in order to make music.
+  Future<T> _pressed<T>(int intent, Future<T> Function() work) async {
+    _pressBegins(intent);
+    _emitSnapshot();
+    try {
+      return await work();
+    } finally {
+      _presses--;
+      if (!_disposed) _emitSnapshot();
+    }
   }
 
   /// Taps on a song that the engine has not finished with ([_aboutToPlay]): what the snapshot's `isLoading` says besides the backend's own state.
@@ -497,8 +525,10 @@ class PlaybackEngine implements PlaybackFacade {
   Future<void> yieldPlayback() async {
     if (_disposed) return;
     // Silence at once, like a pause (a load waiting in the queue may take seconds); then the player is given up, in its turn.
+    final pressed = _pressUnderWay;
     _intent++;
     _endWait();
+    if (pressed) _emitSnapshot();
     final askedAt = _generation;
     final paused = _pause('another device took over');
     // Its turn is taken now, not when the player has answered the pause: what is asked of the player after this call must come after the
@@ -743,6 +773,12 @@ class PlaybackEngine implements PlaybackFacade {
     final waiting = _asking;
     // Pressed again while the question is on its way: it is still that one Play (unless a pause came between).
     if (waiting != null && waiting.intent == _intent) return waiting.done;
+    if (_sounding) return _run(_playNow);
+    // Said before the server is asked (rule 10d): on some phones the question cannot leave until the phone has heard it.
+    return _pressed(_intent, _playPressed);
+  }
+
+  Future<void> _playPressed() {
     final current = _queue.current;
     // P2-09 rule 10b: who may know better where the music is, asked before any sound and outside the command queue (what is found is
     // put in by this player, and a pause pressed meanwhile must act at once). Not while sounding or about to, nor with the server away:
@@ -875,7 +911,9 @@ class PlaybackEngine implements PlaybackFacade {
   @override
   Future<void> pause() async {
     if (_disposed) return;
+    final pressed = _pressUnderWay;
     _intent++;
+    if (pressed) _emitSnapshot();
     await _pause('the person paused');
   }
 
@@ -961,14 +999,16 @@ class PlaybackEngine implements PlaybackFacade {
         if (hadNext && !_canReach()) {
           // Without a connection only downloaded songs can play: Next goes to the next one of those, or does nothing at all. A downloaded song
           // is taken before the server is looked at (N-20: [_playable]).
-          if (!await _stepToPlayable(_queue.skipNext)) {
-            _notify(const PlaybackNotice(
-                'The next songs are not downloaded. Connect to play them.'));
-            return;
-          }
-          _personStarts();
-          _finishItem();
-          await _advanceTo(autoplay: true);
+          await _pressed(_opIntent, () async {
+            if (!await _stepToPlayable(_queue.skipNext)) {
+              _notify(const PlaybackNotice(
+                  'The next songs are not downloaded. Connect to play them.'));
+              return;
+            }
+            _personStarts();
+            _finishItem();
+            await _advanceTo(autoplay: true);
+          });
           return;
         }
         _finishItem();
@@ -981,7 +1021,7 @@ class PlaybackEngine implements PlaybackFacade {
           return;
         }
         _personStarts();
-        await _advanceTo(autoplay: true);
+        await _pressed(_opIntent, () => _advanceTo(autoplay: true));
       });
 
   @override
@@ -1005,7 +1045,7 @@ class PlaybackEngine implements PlaybackFacade {
           _audibleBySkip = true;
           PerfMonitor.instance.begin('play.audible');
           _trace('previous: rebuild the window');
-          await _loadCurrent(autoplay: true);
+          await _pressed(_opIntent, () => _loadCurrent(autoplay: true));
         }
       });
 
@@ -1057,7 +1097,7 @@ class PlaybackEngine implements PlaybackFacade {
         _queue.addToEnd(_queue.itemFor(track));
         if (wasEmpty) {
           _personStarts();
-          await _loadCurrent(autoplay: true);
+          await _pressed(_opIntent, () => _loadCurrent(autoplay: true));
         } else {
           await _syncWindowTail();
           await _startWaitedForNext();
@@ -1083,7 +1123,7 @@ class PlaybackEngine implements PlaybackFacade {
         ));
         if (wasEmpty) {
           _personStarts();
-          await _loadCurrent(autoplay: true);
+          await _pressed(_opIntent, () => _loadCurrent(autoplay: true));
         } else {
           await _syncWindowTail();
           await _startWaitedForNext();
@@ -1132,7 +1172,7 @@ class PlaybackEngine implements PlaybackFacade {
         _queue.playNext(_queue.itemFor(track));
         if (wasEmpty) {
           _personStarts();
-          await _loadCurrent(autoplay: true);
+          await _pressed(_opIntent, () => _loadCurrent(autoplay: true));
         } else {
           await _syncWindowTail();
         }
@@ -1145,7 +1185,7 @@ class PlaybackEngine implements PlaybackFacade {
         if (!_queue.jumpTo(index)) return;
         _personStarts();
         _finishItem();
-        await _advanceTo(autoplay: true);
+        await _pressed(_opIntent, () => _advanceTo(autoplay: true));
       });
 
   @override
@@ -2184,6 +2224,7 @@ class PlaybackEngine implements PlaybackFacade {
           state.processing == BackendProcessing.buffering ||
           _tapsPending > 0,
       isAudible: _running,
+      isStartPressed: _pressUnderWay,
       position: _loaded ? _backend.position : _resumePosition,
       duration: duration,
       queueIndex: _queue.cursor,
