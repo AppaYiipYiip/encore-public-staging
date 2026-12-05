@@ -4102,6 +4102,105 @@ void main() {
       await h.dispose();
     });
 
+    for (final from in ['a quiet player', 'a paused player']) {
+      test('from $from the press lasts until the player says it plays',
+          () async {
+        final h =
+            from == 'a quiet player' ? await quiet() : await Harness.start();
+        if (from == 'a paused player') {
+          await h.engine.playTracks(h.tracks.sublist(0, 3));
+          await h.engine.pause();
+        }
+        await settle();
+        final handler = EncoreAudioHandler()..attach(h.engine);
+        addTearDown(handler.detach);
+        await settle();
+        final session = <bool>[];
+        final heard =
+            handler.playbackState.skip(1).listen((s) => session.add(s.playing));
+        addTearDown(heard.cancel);
+        final answer = h.backend.playAnswer = Completer<void>();
+        await h.engine.play();
+        await settle();
+        expect(session, isNotEmpty);
+        expect(session, everyElement(isTrue));
+        answer.complete();
+        await settle();
+        expect(h.engine.snapshot.isPlaying, isTrue);
+        expect(h.engine.snapshot.isStartPressed, isFalse);
+        expect(session, everyElement(isTrue));
+        await h.dispose();
+      });
+    }
+
+    test('a player that fails before it says it plays ends the press',
+        () async {
+      final h = await quiet();
+      final answer = h.backend.playAnswer = Completer<void>();
+      await h.engine.play();
+      await settle();
+      expect(h.engine.snapshot.isStartPressed, isTrue);
+      h
+        ..reachable = false
+        ..serverUp = false
+        ..network = true;
+      h.backend.failCurrent();
+      await settle();
+      expect(h.engine.snapshot.isStartPressed, isFalse);
+      expect(h.engine.snapshot.isPlaying, isFalse);
+      expect(answer.isCompleted, isFalse);
+      await h.dispose();
+    });
+
+    for (final how in ['paused', 'taken over', 'given another place']) {
+      test('a start the player has not answered is over once it is $how',
+          () async {
+        final h = await quiet();
+        h.backend.playAnswer = Completer<void>();
+        await h.engine.play();
+        await settle();
+        expect(h.engine.snapshot.isStartPressed, isTrue);
+        switch (how) {
+          case 'paused':
+            await h.engine.pause();
+          case 'taken over':
+            await h.engine.yieldPlayback();
+          default:
+            await h.engine.setPausedPosition(const Duration(seconds: 45));
+        }
+        await settle();
+        expect(h.engine.snapshot.isStartPressed, isFalse);
+        await h.dispose();
+      });
+    }
+
+    for (final how in ['heard after the command', 'playing already']) {
+      test('a pause the player makes by itself is not hidden, once it was $how',
+          () async {
+        final Harness h;
+        if (how == 'playing already') {
+          h = await Harness.start();
+          await h.engine.playTracks(h.tracks.sublist(0, 3));
+          await settle();
+          h.backend.playAnswer = Completer<void>(); // no second word comes
+          await h.engine.skipNext();
+        } else {
+          h = await quiet();
+          final answer = h.backend.playAnswer = Completer<void>();
+          await h.engine.play();
+          await settle();
+          answer.complete();
+        }
+        await settle();
+        expect(h.engine.snapshot.isStartPressed, isFalse);
+        h.backend.beginInterruption();
+        await settle();
+        expect(h.engine.snapshot.isPlaying, isFalse);
+        expect(h.engine.snapshot.isStartPressed, isFalse);
+        await h.dispose();
+      });
+    }
+
     test('a load that is given up ends the press, and the wait is none',
         () async {
       final h = await quiet(loadTimeout: const Duration(milliseconds: 20));

@@ -309,7 +309,20 @@ class PlaybackEngine implements PlaybackFacade {
   /// when the command is, which is also where a load given up and left to wait ends. A try the player makes by itself is none.
   int _pressFor = -1;
   int _presses = 0;
-  bool get _pressUnderWay => _presses > 0 && _pressFor == _intent;
+  bool get _pressUnderWay =>
+      _pressFor == _intent && (_presses > 0 || _startAwaited == _intent);
+
+  /// The intent under which a press told the player to play and has not heard yet that it does ([_startPlayer]); -1 when none. The
+  /// player's word comes after the call that told it, and often after the command that made it: a press that ended in between would
+  /// take the foreground away and back.
+  int _startAwaited = -1;
+
+  /// Tells the player to play.
+  Future<void> _startPlayer() async {
+    if (_pressUnderWay) _startAwaited = _intent;
+    await _backend.play();
+    if (_backend.state.playing) _startAwaited = -1;
+  }
 
   void _pressBegins(int intent) {
     _presses++;
@@ -516,6 +529,7 @@ class PlaybackEngine implements PlaybackFacade {
   /// sound again. [askedAt] is [_generation] when this was asked for: what was asked to play since then stands, and is not superseded here.
   Future<void> _releasePlayer(int askedAt) async {
     if (askedAt == _generation) _newGeneration();
+    _startAwaited = -1;
     await _backend.stop();
     _window = const [];
     _loaded = false;
@@ -830,7 +844,7 @@ class PlaybackEngine implements PlaybackFacade {
       _emitAll();
       _schedulePersist();
     } else {
-      await _backend.play();
+      await _startPlayer();
       // The same load plays on: when it ends, that is a new end. Reset only here, in the operations a person makes, never from the
       // backend's own events: pausing a finished player re-announces "completed", and handling that again would pause -> completed ->
       // pause for ever.
@@ -960,6 +974,7 @@ class PlaybackEngine implements PlaybackFacade {
   /// Pauses the platform player and says why (see [_trace]).
   Future<void> _pause(String why) {
     _trace('pause: $why');
+    _startAwaited = -1; // a player that is paused will not say it plays
     return _backend.pause();
   }
 
@@ -1250,6 +1265,7 @@ class PlaybackEngine implements PlaybackFacade {
         _queue.replace(const []);
         _window = const [];
         _loaded = false;
+        _startAwaited = -1;
         _resumePosition = Duration.zero;
         await _backend.stop();
         _emitAll();
@@ -1464,6 +1480,7 @@ class PlaybackEngine implements PlaybackFacade {
       {required bool isError, required Duration position, bool toPlay = true}) {
     _loaded = false;
     _window = const [];
+    _startAwaited = -1;
     _keepPlace(position);
     _waitingSince = toPlay ? _opIntent : null;
     _waits++;
@@ -1699,7 +1716,7 @@ class PlaybackEngine implements PlaybackFacade {
     _playingSince = _running ? _clock.now() : null;
     await _applyGain(item);
     await _backend.setSpeed(_speed);
-    if (_mayStartPlaying(autoplay)) await _backend.play();
+    if (_mayStartPlaying(autoplay)) await _startPlayer();
     PerfMonitor.instance.note('load ${item.id} resolve=${resolveMs}ms '
         'setSources=${loadMs}ms total=${timer.elapsedMilliseconds}ms');
     _handOverTheNextSongs();
@@ -1724,7 +1741,7 @@ class PlaybackEngine implements PlaybackFacade {
       _expectedIndex = nextIndex;
       _lastPosition = Duration.zero;
       await _seekPlayer(Duration.zero, index: nextIndex);
-      if (_mayStartPlaying(autoplay)) await _backend.play();
+      if (_mayStartPlaying(autoplay)) await _startPlayer();
       // The index event slides the window and applies the loudness plan;
       // show the new track immediately.
       _emitAll();
@@ -1793,6 +1810,7 @@ class PlaybackEngine implements PlaybackFacade {
           'platform player: playing ${state.playing}, ${state.processing.name}');
     }
     if (state.playing) {
+      _startAwaited = -1; // heard: from here on the player speaks for itself
       if (!_nowPlayingSent && _loaded) {
         _nowPlayingSent = true;
         final item = _queue.current;
