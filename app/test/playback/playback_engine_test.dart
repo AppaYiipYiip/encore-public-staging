@@ -3486,6 +3486,150 @@ void main() {
     });
   });
 
+  group(
+      'a start made after a wait is asked about first (B-176, P2-09 rule 10c)',
+      () {
+    Future<void> settle() => pumpEventQueue(times: 60);
+
+    /// A song that lost the network in the middle: it waits, and the network is back.
+    Future<Harness> waitingWithTheNetworkBack() async {
+      final h = await Harness.start();
+      await h.engine.playTracks(h.tracks.sublist(0, 3));
+      h.reachable = false;
+      h.backend.failCurrent();
+      await settle();
+      h.reachable = true;
+      return h;
+    }
+
+    test('told the start is over, nothing is loaded and nothing waits any more',
+        () async {
+      final h = await waitingWithTheNetworkBack();
+      final asked = <String>[];
+      h.engine.askBeforeTryingAgain = (song, here) async {
+        asked.add(song);
+        return const TryAgain.over();
+      };
+      final loads = h.backend.setSourcesCount;
+      expect(h.engine.startOnItsWay, isTrue);
+
+      await h.engine.networkChanged(online: true);
+      await h.engine.networkChanged(online: true);
+      await settle();
+
+      expect(asked, ['t1'], reason: 'the second return finds nothing waiting');
+      expect(h.backend.setSourcesCount, loads);
+      expect(h.backend.state.playing, isFalse);
+      expect(h.engine.startOnItsWay, isFalse);
+      await h.dispose();
+    });
+
+    test('while nobody can say it keeps waiting and asks again', () async {
+      final h = await waitingWithTheNetworkBack();
+      var asked = 0;
+      h.engine.askBeforeTryingAgain = (song, here) async =>
+          ++asked < 3 ? const TryAgain.notYet() : const TryAgain.go();
+      final loads = h.backend.setSourcesCount;
+
+      await h.engine.networkChanged(online: true);
+      expect(h.backend.setSourcesCount, loads);
+      expect(h.engine.startOnItsWay, isTrue);
+      await Future<void>.delayed(const Duration(milliseconds: 120));
+      await settle();
+
+      expect(asked, 3);
+      expect(h.backend.setSourcesCount, loads + 1);
+      expect(h.backend.state.playing, isTrue);
+      await h.dispose();
+    });
+
+    test('told to go on from a place found elsewhere, it starts there',
+        () async {
+      final h = await waitingWithTheNetworkBack();
+      h.engine.askBeforeTryingAgain = (song, here) async =>
+          const TryAgain.go(FoundListening(Duration(seconds: 77)));
+
+      await h.engine.networkChanged(online: true);
+      await settle();
+
+      expect(h.backend.state.playing, isTrue);
+      expect(h.backend.calls.lastWhere((c) => c.startsWith('setSources')),
+          contains('+77s'));
+      await h.dispose();
+    });
+
+    for (final meanwhile in ['pause', 'play', 'another return']) {
+      test('what happens while the question is open stands: $meanwhile',
+          () async {
+        final h = await waitingWithTheNetworkBack();
+        final answer = Completer<TryAgain>();
+        h.engine.askBeforeTryingAgain = (song, here) => answer.future;
+        final loads = h.backend.setSourcesCount;
+        final first = h.engine.networkChanged(online: true);
+        Future<void>? second;
+        if (meanwhile == 'pause') await h.engine.pause();
+        if (meanwhile == 'play') await h.engine.play();
+        if (meanwhile == 'another return') {
+          second = h.engine.networkChanged(online: true);
+        }
+        await settle();
+
+        answer.complete(const TryAgain.go());
+        await first;
+        await second;
+        await settle();
+
+        expect(h.backend.setSourcesCount,
+            meanwhile == 'pause' ? loads : loads + 1);
+        expect(h.backend.state.playing, meanwhile != 'pause');
+        await h.dispose();
+      });
+    }
+
+    test('a Next whose song arrives after the music ran out is asked about too',
+        () async {
+      for (final told in [const TryAgain.over(), const TryAgain.go()]) {
+        final h = await Harness.start();
+        h.moreComing = true;
+        await h.engine.playTracks(h.tracks.sublist(0, 1));
+        await h.engine.skipNext();
+        h.backend.emitState(const BackendState(
+            playing: false, processing: BackendProcessing.ready));
+        var asked = 0;
+        h.engine.askBeforeTryingAgain = (song, here) async {
+          asked++;
+          return told;
+        };
+
+        await h.engine.addToQueue(h.tracks[1]);
+        await settle();
+
+        expect(asked, 1);
+        expect(h.currentId, told.answer == TryAgainAnswer.go ? 't2' : 't1');
+        await h.dispose();
+      }
+    });
+
+    test('a player that only means to play has not sounded', () async {
+      final h = await Harness.start();
+      await h.engine.playTracks(h.tracks);
+      await settle();
+      expect(h.engine.snapshot.isAudible, isTrue);
+      for (final processing in [
+        BackendProcessing.idle,
+        BackendProcessing.loading,
+        BackendProcessing.buffering
+      ]) {
+        h.backend
+            .emitState(BackendState(playing: true, processing: processing));
+        await settle();
+        expect(h.engine.snapshot.isPlaying, isTrue);
+        expect(h.engine.snapshot.isAudible, isFalse, reason: processing.name);
+      }
+      await h.dispose();
+    });
+  });
+
   group('a failure while nothing is meant to sound (B-152)', () {
     Future<void> settle() => pumpEventQueue(times: 60);
 

@@ -424,10 +424,7 @@ class PlaybackEngine implements PlaybackFacade {
     String? context,
   }) async {
     _persistDebounce?.cancel();
-    _waitingSince = null;
-    _serverRetry?.cancel();
-    _serverRetry = null;
-    _serverRetries = 0;
+    _endWait();
     await _backend.stop();
     _finishItem(); // what was heard until now, before its queue is replaced
     _queue.replacePlayOrder(items,
@@ -501,6 +498,7 @@ class PlaybackEngine implements PlaybackFacade {
     if (_disposed) return;
     // Silence at once, like a pause (a load waiting in the queue may take seconds); then the player is given up, in its turn.
     _intent++;
+    _endWait();
     final askedAt = _generation;
     final paused = _pause('another device took over');
     // Its turn is taken now, not when the player has answered the pause: what is asked of the player after this call must come after the
@@ -1098,6 +1096,32 @@ class PlaybackEngine implements PlaybackFacade {
     final since = _nextWaitingSince;
     _nextWaitingSince = null;
     if (since == null || since != _intent || !_moreComing()) return;
+    final ask = _askBeforeTryingAgain;
+    final item = _queue.current;
+    if (!_sounding && ask != null && item != null) {
+      // The music ran out while it waited: this is a start made after a wait (P2-09 rule 10c). Asked outside the command queue.
+      _nextWaitingSince = since;
+      unawaited(_askThenNext(since, ask, item.id));
+      return;
+    }
+    await _skipToArrived();
+  }
+
+  Future<void> _askThenNext(
+      int since, AskBeforeTryingAgain ask, String songId) async {
+    final told = await ask(songId, _here);
+    // Nobody could say: it keeps waiting, and the next song that arrives asks again.
+    if (_disposed || told.answer == TryAgainAnswer.notYet) return;
+    await _run(() async {
+      if (_nextWaitingSince != since) return;
+      _nextWaitingSince = null;
+      if (told.answer == TryAgainAnswer.go && since == _intent) {
+        await _skipToArrived();
+      }
+    });
+  }
+
+  Future<void> _skipToArrived() async {
     _finishItem();
     if (_queue.skipNext()) await _advanceTo(autoplay: true);
   }
@@ -1234,19 +1258,71 @@ class PlaybackEngine implements PlaybackFacade {
 
   // -------------------------------------------------- no connection
 
-  /// The network came back (or went): a song that was waiting for it plays now, unless the person has stopped the music or asked
-  /// for something else since.
+  AskBeforeTryingAgain? _askBeforeTryingAgain;
+
+  @override
+  set askBeforeTryingAgain(AskBeforeTryingAgain? ask) =>
+      _askBeforeTryingAgain = ask;
+
+  @override
+  bool get startOnItsWay =>
+      _sounding ||
+      _tapsPending > 0 ||
+      (_loadingToPlay > 0 && _opIntent == _intent) ||
+      (_waitingSince != null && _waitingSince == _intent) ||
+      (_nextWaitingSince != null && _nextWaitingSince == _intent);
+
+  /// Counts the waits, so that an answer that comes late is not taken for a newer wait's.
+  int _waits = 0;
+
+  void _endWait() {
+    _waitingSince = null;
+    _serverRetry?.cancel();
+    _serverRetry = null;
+    _serverRetries = 0;
+  }
+
+  /// The network came back (or went): a song that was waiting for it is tried again, unless the person has stopped the music or asked
+  /// for something else since, or their other device has had the music meanwhile (P2-09 rule 10c, B-176).
   Future<void> networkChanged({required bool online}) async {
     if (!online) return;
     final waiting = _waitingSince;
     if (waiting == null) return;
-    _waitingSince = null;
     _serverRetry?.cancel();
-    _serverRetries = 0;
-    if (waiting != _intent || _queue.current == null) return;
+    final item = _queue.current;
+    if (waiting != _intent || item == null || _loaded) {
+      _endWait();
+      return;
+    }
     try {
+      FoundListening? found;
+      final ask = _askBeforeTryingAgain;
+      if (ask != null) {
+        // Asked outside the command queue: the answer may have this player given up, and a pause or a press must act meanwhile.
+        final wait = _waits;
+        final told = await ask(item.id, _here);
+        // A press, a pause or another load meanwhile: whatever that did stands.
+        if (_disposed ||
+            wait != _waits ||
+            _waitingSince != waiting ||
+            waiting != _intent) {
+          return;
+        }
+        if (told.answer == TryAgainAnswer.notYet) {
+          _scheduleServerRetry();
+          return;
+        }
+        if (told.answer == TryAgainAnswer.over) {
+          _endWait();
+          _emitAll();
+          return;
+        }
+        found = told.found;
+      }
+      _endWait();
       await _run(() async {
         if (_loaded || waiting != _intent) return;
+        if (found != null) await _takeUp(found);
         await _loadCurrent(autoplay: true, position: _resumePosition);
       });
     } on Object catch (error) {
@@ -1330,6 +1406,8 @@ class PlaybackEngine implements PlaybackFacade {
     _window = const [];
     _resumePosition = position;
     _waitingSince = toPlay ? _opIntent : null;
+    _waits++;
+    _serverWaitSince = null;
     _notify(PlaybackNotice(message, isError: isError));
     PerfMonitor.instance.cancel('play.tap->playing');
     PerfMonitor.instance.cancel('play.audible');
@@ -1351,7 +1429,7 @@ class PlaybackEngine implements PlaybackFacade {
   void _scheduleServerRetry() {
     _serverRetry?.cancel();
     if (_disposed) return;
-    final waited = _clock.now().difference(_serverWaitSince ?? _clock.now());
+    final waited = _clock.now().difference(_serverWaitSince ??= _clock.now());
     if (waited > const Duration(minutes: 10)) return;
     final delays = serverRetryDelays;
     final wait = waited > const Duration(minutes: 2)
@@ -1452,6 +1530,8 @@ class PlaybackEngine implements PlaybackFacade {
     Duration position = Duration.zero,
     int? generation,
   }) async {
+    // A new load takes the place of whatever waited; when it cannot be made it waits itself.
+    _waitingSince = null;
     final item = _queue.current;
     if (item == null) {
       await _backend.stop();
@@ -2103,6 +2183,7 @@ class PlaybackEngine implements PlaybackFacade {
       isLoading: state.processing == BackendProcessing.loading ||
           state.processing == BackendProcessing.buffering ||
           _tapsPending > 0,
+      isAudible: _running,
       position: _loaded ? _backend.position : _resumePosition,
       duration: duration,
       queueIndex: _queue.cursor,

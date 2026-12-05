@@ -398,7 +398,8 @@ artist when a later description disagrees:* the ref is the identity; a repair is
 * **The phone.**
   6. The player itself says when a person started playback (play, play these songs, skip while paused, the notification and headset
      buttons, "Play here"). An automatic start (the platform player resuming after an interruption, the retry when the server is back)
-     is not a person: it claims with the age of the last person start, and if refused it is paused again. The age is measured on the wall
+     is not a person: it claims with the age of the last person start, and if refused it is paused again. A start that has not sounded
+     is claimed at the press (10b); after an attempt without an answer it is held back (rule 10c). The age is measured on the wall
      clock and on a steady one, and the longer of the two counts, so a clock that was set back cannot pass for a press; the same holds for
      an edit kept while out of reach, which in any case never overrides a device that is playing now.
   7. A person's start claims in the sync's turn queue; the answer's `rev` is remembered before the first write. No device id yet
@@ -447,6 +448,35 @@ artist when a later description disagrees:* the ref is the identity; a repair is
      on its way (the question open, or its song loading), what is read is learnt but never put into the player; a claim kept for any
      other reason changes nothing about reading. Each outcome writes one line in the log (no song names). Checked on emulators 5 Dec (`evidence/README.md#e19`): holds on
      Android 16 and on Android 10 outside deep idle; B-176 and B-177 remain.
+  10c. **A start the player tries again by itself never takes the music from a device that has had it since (B-176, 5 Dec 2026).**
+     Source: as rule 8a. Before it (e19 rows 13, 14): a Play that could not load waits for the connection or the server and is tried
+     again by itself (docs/33 PB-F7, B-152) with no limit of age, and its kept claim carries the age of that press, which beats a
+     listening started earlier: 67 and 99 s later the phone started by itself, stopped the device that had played all along and wrote
+     its old place over it. Required:
+     - **Sounded** means audio has run (the platform player playing **and** ready, what the listening clock counts, B-165). The playing
+       flag and the media session are not enough: in row 14 both said "playing" for a moment with nothing sounding. Wherever the sync
+       means "it has sounded", it reads this.
+     - **A start whose claim got no answer, or could not be sent (no network, no device id), and that has not sounded is held back:**
+       no claim and no write of it is sent by the sync itself, and nothing of it is kept across a restart. It is settled by sound (then
+       rules 2 and 6), by the player's try again (below), or by its end: paused, given up or replaced, and then nothing of it is sent.
+     - **Every start the player makes by itself after a wait asks first** (the try again when the network or the server is back; a Next
+       whose song arrives after the music ran out). One read of the shared state, one decision. **Over:** another device holds the
+       music and either plays now (rule 5) or has written since this phone last sounded for the start, or since the press if it never
+       sounded (both as ages: this phone's own clocks against `serverTime − updatedAt`, never one clock against the other): nothing
+       sounds, nothing is claimed or written, what was kept is dropped, the wait ends and the player shows that device's song and place
+       ("Playing on <name>" with Play here while it plays). Otherwise it goes on. It claims (rule 6's age) when a claim is owed: it
+       does not hold the music, or the server never answered for this start; a refused claim is **over** too. A holder with nothing
+       owed carries on without one (a lost connection in the middle of a song). It goes on from the server's newer place if anything
+       was said past what this phone knew (what wins: 10b). While the state cannot be read, or a claim gets no answer, it keeps
+       waiting and asks again; it never sounds on a guess.
+     - **When nothing happened elsewhere it still plays, however long it waited** (docs/33 PB-F7): the person asked for this and
+       nothing newer has been said anywhere. No time limit is set here.
+     - A new press is a new start (10b). A start that sounded without the server (a downloaded song) and is claimed later goes as
+       rules 2 and 6 say. A platform player that resumes by itself after a phone call has sounded: rule 6's age and rule 8 cover it. A
+       server without `playback-claim`: as before.
+     - Proof: tests that fail without it: e19 row 14 through the app's own providers; the other device paused meanwhile; the line back
+       before the player tries; "playing, not ready" is not sound; nothing happened elsewhere: it plays. Then e19 rows 12 to 14 again.
+     **As built (5 Dec):** tests only; not yet checked on devices.
   11. In a Jam this item neither claims nor yields (the Jam holds the lease: the contract, `P4-02`). **Server half built (`P4-02` slice
       2a), app half open (slice 4):** the server's new Jam takes the lease for every device that becomes a speaker of it, but the app still
       runs the old Jam, which takes none, so a person playing alone on one device while their other device sounds in a Jam hears both

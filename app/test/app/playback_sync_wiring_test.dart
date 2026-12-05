@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
+import 'package:encore/app/connection.dart';
 import 'package:encore/app/playback_providers.dart';
 import 'package:encore/app/providers.dart';
 import 'package:encore/app/session.dart';
@@ -21,6 +24,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fake_audio_backend.dart';
 import '../support/fake_encore_server.dart';
+import '../support/reachability.dart';
 
 /// P2-09 rules 8a and 10b (B-175 and B-171, the checks of 5 Dec 2026): the wiring the app itself uses, from its providers to a real
 /// session and player. A phone that sounds keeps its live channel when the app leaves the screen; a Play on a phone whose channel is
@@ -33,10 +37,31 @@ class _Streams implements SourceResolver {
       uid: item.uid, uri: Uri.parse('https://srv/stream?id=${item.id}'));
 }
 
+/// The phone's own way to the server, which a test can close (the person's other device keeps its own).
+class _Link implements HttpClientAdapter {
+  _Link(this.inner);
+
+  final HttpClientAdapter inner;
+  bool open = true;
+
+  @override
+  Future<ResponseBody> fetch(RequestOptions options,
+      Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
+    if (!open) {
+      throw DioException.connectionError(
+          requestOptions: options, reason: 'the way is closed');
+    }
+    return inner.fetch(options, requestStream, cancelFuture);
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
 /// The app's playback wiring around a signed-in phone and a fake server.
 class _App {
   _App._(this.db, this.serverId, this.encore, this.session, this.backend,
-      this.engine, this.container, this.song);
+      this.engine, this.container, this.song, this.link, this._reach);
 
   final AppDatabase db;
   final int serverId;
@@ -46,8 +71,20 @@ class _App {
   final PlaybackEngine engine;
   final ProviderContainer container;
   final String song;
+  final _Link link;
+  final List<ServerReachability> _reach;
 
-  static Future<_App> start({Future<void> Function(_App app)? before}) async {
+  /// What the app has just found out about reaching its server.
+  Future<void> reach(ServerReachability found) async {
+    _reach[0] = found;
+    container.invalidate(serverReachabilityProvider);
+    container.read(serverReachabilityProvider);
+    await pumpEventQueue(times: 50);
+  }
+
+  static Future<_App> start(
+      {Future<void> Function(_App app)? before,
+      Duration loadTimeout = const Duration(seconds: 12)}) async {
     final db = AppDatabase(NativeDatabase.memory());
     final serverId = await db.into(db.servers).insert(ServersCompanion.insert(
         name: 'Home',
@@ -65,29 +102,40 @@ class _App {
     final store = InMemoryCredentialStore();
     await store.writeSecret(
         'encore.device.$serverId', EncoreDevice.encode('ed_saved', 'dv_phone'));
+    final link = _Link(encore.adapter);
     final session = await ServerSession.create(
         verifyAddresses: false,
         db: db,
         server: server,
         password: 'x',
         credentialStore: store,
-        dio: Dio()..httpClientAdapter = encore.adapter);
+        dio: Dio()..httpClientAdapter = link);
     await session.start();
     final backend = FakeAudioBackend();
+    final reach = [ServerReachability.ok];
     final engine = PlaybackEngine(
         backend: backend,
         resolver: _Streams(),
         store: DbPlaybackStateStore(SyncStateStore(db, serverId)),
-        lookupTracks: (ids) => lookupQueueTracks(db, serverId, ids));
+        lookupTracks: (ids) => lookupQueueTracks(db, serverId, ids),
+        loadTimeout: loadTimeout,
+        reachability: () => reach[0],
+        recheck: () async => reach[0]);
     final container = ProviderContainer(overrides: [
       databaseProvider.overrideWithValue(db),
       activeServerIdProvider.overrideWith((ref) => Stream.value(serverId)),
-      playbackEngineProvider.overrideWith((ref) async => engine),
+      serverReachabilityProvider
+          .overrideWith(() => ReachabilityFrom(() => reach[0])),
+      playbackEngineProvider.overrideWith((ref) async {
+        ref.listen(serverReachabilityProvider, (_, __) {});
+        tryWhatWaitedWhenTheServerIsBack(ref, engine);
+        return engine;
+      }),
       sessionProvider.overrideWith((ref) async => session),
       relinkQueueProvider.overrideWith((ref) {}),
     ]);
-    final app =
-        _App._(db, serverId, encore, session, backend, engine, container, song);
+    final app = _App._(db, serverId, encore, session, backend, engine,
+        container, song, link, reach);
     addTearDown(() async {
       container.dispose();
       await engine.dispose();
@@ -114,7 +162,15 @@ class _App {
   }
 
   /// The person's tablet takes the music and says, paused, where it is.
-  Future<void> tabletPausesOn(String ref, int positionMs) async {
+  Future<void> tabletPausesOn(String ref, int positionMs) =>
+      _tablet(ref, positionMs, playing: false);
+
+  /// The person's tablet takes the music and plays.
+  Future<void> tabletPlaysOn(String ref, int positionMs) =>
+      _tablet(ref, positionMs, playing: true);
+
+  Future<void> _tablet(String ref, int positionMs,
+      {required bool playing}) async {
     final tablet = EncoreApi(
         dio: Dio()..httpClientAdapter = encore.adapter,
         baseUrl: () => Uri.parse('http://home.test:4540'),
@@ -129,7 +185,7 @@ class _App {
         context: 'playlist:evening',
         shuffle: false,
         repeat: 'off',
-        playing: false,
+        playing: playing,
         rev: claim.state.rev,
         updatedAt: 0));
   }
@@ -178,6 +234,111 @@ void main() {
     expect(app.encore.playbackWrites[writes]['ref'], other);
     expect(app.encore.playbackWrites[writes]['positionMs'], 30000);
     expect(app.encore.playbackState['ref'], other);
+    expect(app.encore.playbackState['activeDevice'], 'dv_phone');
+  });
+
+  /// e19 row 14: a headset Play on a phone whose way to the server is closed (it does not know yet), never heard; the tablet then has the
+  /// music; the way opens again.
+  for (final tabletPlaying in [true, false]) {
+    test(
+        'B-176: a Play that never sounded is over once the tablet has had the music since '
+        '(${tabletPlaying ? 'it plays' : 'it paused'}): nothing sounds, nothing is claimed or written',
+        () async {
+      final app = await _App.start(
+          before: (app) => app.tabletPausesOn(app.song, 60000),
+          loadTimeout: const Duration(milliseconds: 100));
+      app.link.open = false;
+      app.backend.setSourcesGate = Completer<void>();
+      unawaited(app.engine.play());
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      await pumpEventQueue(times: 200);
+      expect(app.engine.snapshot.isPlaying, isFalse);
+      await app.reach(ServerReachability.serverAway);
+      final other =
+          await _App.addSong(app.db, app.serverId, app.encore, 'Other song');
+      if (tabletPlaying) {
+        await app.tabletPlaysOn(other, 30000);
+      } else {
+        await app.tabletPausesOn(other, 30000);
+      }
+      app.encore.clockMs += 5;
+      final claims = app.encore.claims.length;
+      final writes = app.encore.playbackWrites.length;
+      final calls = app.backend.calls.length;
+
+      app.link.open = true;
+      app.backend.setSourcesGate = null;
+      await app.reach(ServerReachability.ok);
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      await pumpEventQueue(times: 200);
+
+      expect(app.backend.calls.skip(calls), isNot(contains('play')));
+      expect(app.engine.snapshot.isPlaying, isFalse);
+      expect(app.encore.claims.skip(claims), isEmpty);
+      expect(app.encore.playbackWrites.skip(writes), isEmpty);
+      expect(app.encore.playbackState['activeDevice'], 'dv_tablet');
+      expect(app.encore.playbackState['ref'], other);
+      expect(app.engine.snapshot.track?.id, other);
+      expect(app.engine.snapshot.position.inSeconds, 30);
+    });
+  }
+
+  test(
+      'B-176: a phone that holds the music and loses its server in the middle of a song carries on when it is back',
+      () async {
+    final app = await _App.start();
+    await app.engine.playTracks([
+      await (app.db.select(app.db.tracks)..where((t) => t.id.equals(app.song)))
+          .getSingle()
+    ]);
+    await pumpEventQueue(times: 200);
+    await app.engine.seek(const Duration(seconds: 40));
+    await pumpEventQueue(times: 200);
+    expect(app.encore.playbackState['activeDevice'], 'dv_phone');
+
+    app.link.open = false;
+    await app.reach(ServerReachability.serverAway);
+    app.backend.failCurrent();
+    await pumpEventQueue(times: 200);
+    expect(app.engine.snapshot.isPlaying, isFalse);
+    final claims = app.encore.claims.length;
+    app.link.open = true;
+    await app.reach(ServerReachability.ok);
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    await pumpEventQueue(times: 200);
+
+    expect(app.engine.snapshot.isPlaying, isTrue);
+    expect(app.backend.calls.lastWhere((c) => c.startsWith('setSources')),
+        contains('+40s'));
+    expect(app.encore.claims, hasLength(claims));
+    expect(app.encore.playbackState['activeDevice'], 'dv_phone');
+    expect(app.encore.playbackState['playing'], isTrue);
+  });
+
+  test(
+      'B-176: where nothing happened elsewhere, the Play that waited still plays when the server is back',
+      () async {
+    final app = await _App.start(
+        before: (app) => app.tabletPausesOn(app.song, 60000),
+        loadTimeout: const Duration(milliseconds: 100));
+    // The tablet paused a minute before the press (the fake server's clock stands still by itself).
+    app.encore.clockMs += 60000;
+    app.link.open = false;
+    app.backend.setSourcesGate = Completer<void>();
+    unawaited(app.engine.play());
+    await Future<void>.delayed(const Duration(milliseconds: 400));
+    await pumpEventQueue(times: 200);
+    await app.reach(ServerReachability.serverAway);
+
+    app.link.open = true;
+    app.backend.setSourcesGate = null;
+    await app.reach(ServerReachability.ok);
+    await Future<void>.delayed(const Duration(milliseconds: 400));
+    await pumpEventQueue(times: 200);
+
+    expect(app.engine.snapshot.isPlaying, isTrue);
+    expect(app.engine.snapshot.track?.id, app.song);
+    expect(app.backend.position.inSeconds, 60);
     expect(app.encore.playbackState['activeDevice'], 'dv_phone');
   });
 }

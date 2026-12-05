@@ -52,6 +52,20 @@ final audioHandlerProvider = Provider<Future<EncoreAudioHandler>>(
 int prepareAheadSongs({required bool dataSaverInForce}) =>
     dataSaverInForce ? 1 : 2;
 
+/// A song that waited for the connection or for its server is tried again the moment the state leaves "away" (the network is back, the
+/// server answers again; the engine also asks by itself every few seconds while it waits, so this only makes it quicker). What the try may
+/// do is the engine's and the playback sync's to say (P2-09 rule 10c). Its own function, so that the wiring tests run it.
+void tryWhatWaitedWhenTheServerIsBack(Ref ref, PlaybackEngine engine) {
+  ref.listen(
+    serverReachabilityProvider,
+    (previous, next) {
+      if ((previous?.isAway ?? false) && !next.isAway) {
+        unawaited(engine.networkChanged(online: true));
+      }
+    },
+  );
+}
+
 /// The playback engine for the configured server.
 ///
 /// Depends on the server *id* only: a server row that is merely updated must
@@ -188,16 +202,7 @@ final playbackEngineProvider = FutureProvider<PlaybackEngine?>((ref) async {
   );
   await engine.restore();
   unawaited(backend.warmUp());
-  // A song that waited for the connection or for its server plays by itself the moment the state leaves "away" (the network is back, the server
-  // answers again; the engine also asks by itself every few seconds while it waits, so this only makes it quicker).
-  ref.listen(
-    serverReachabilityProvider,
-    (previous, next) {
-      if ((previous?.isAway ?? false) && !next.isAway) {
-        unawaited(engine.networkChanged(online: true));
-      }
-    },
-  );
+  tryWhatWaitedWhenTheServerIsBack(ref, engine);
   // The preferred speed applies to everything, including after a restart.
   unawaited(engine.setSpeed(ref.read(settingsProvider).playbackSpeed));
   ref.listen(

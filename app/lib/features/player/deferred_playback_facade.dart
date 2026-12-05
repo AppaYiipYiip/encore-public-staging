@@ -150,6 +150,11 @@ class DeferredPlaybackFacade implements PlaybackFacade {
   set askBeforePlay(AskBeforePlay? ask) =>
       unawaited(_ready.then((f) => f.askBeforePlay = ask));
   @override
+  set askBeforeTryingAgain(AskBeforeTryingAgain? ask) =>
+      unawaited(_ready.then((f) => f.askBeforeTryingAgain = ask));
+  @override
+  bool get startOnItsWay => _inner?.startOnItsWay ?? false;
+  @override
   Future<void> loadPaused() async => (await _ready).loadPaused();
   @override
   Future<void> yieldPlayback() async => (await _ready).yieldPlayback();
