@@ -305,8 +305,9 @@ class PlaybackEngine implements PlaybackFacade {
 
   /// A person's press that is on its way to music (P2-09 rule 10d, B-177): the intent it was made under, and how many of their commands
   /// are still open for it. While it lasts the media service says "playing", which is what makes the phone a foreground service and so
-  /// lets it reach its server before the music is there. A pause or the music taken over moves [_intent] past it; otherwise it is over
-  /// when the command is, which is also where a load given up and left to wait ends. A try the player makes by itself is none.
+  /// lets it reach its server before the music is there. A pause or the music taken over moves [_intent] past it. Otherwise it is over
+  /// when its command is (which is also where a load given up and left to wait ends), or, when it told the player to play, once the
+  /// player says it does ([_startPlayer]). A try the player makes by itself is none.
   int _pressFor = -1;
   int _presses = 0;
   bool get _pressUnderWay =>
