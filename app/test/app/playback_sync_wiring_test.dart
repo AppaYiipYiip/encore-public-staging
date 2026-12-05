@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:audio_service/audio_service.dart';
 import 'package:dio/dio.dart';
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
@@ -14,6 +15,8 @@ import 'package:encore/data/encore/encore_api.dart';
 import 'package:encore/data/encore/encore_device.dart';
 import 'package:encore/data/encore/encore_models.dart';
 import 'package:encore/data/sync/sync_state_store.dart';
+import 'package:encore/features/providers.dart';
+import 'package:encore/playback/encore_audio_handler.dart';
 import 'package:encore/playback/audio_backend.dart';
 import 'package:encore/playback/playback_engine.dart';
 import 'package:encore/playback/playback_state_store.dart';
@@ -340,5 +343,67 @@ void main() {
     expect(app.engine.snapshot.track?.id, app.song);
     expect(app.backend.position.inSeconds, 60);
     expect(app.encore.playbackState['activeDevice'], 'dv_phone');
+  });
+
+  test(
+      "B-177: with its song still loading, a Play on a quiet phone is said to Android as playing, through the app's own providers",
+      () async {
+    final app =
+        await _App.start(before: (app) => app.tabletPausesOn(app.song, 60000));
+    final front = app.container.read(playbackFacadeProvider);
+    await pumpEventQueue(times: 100);
+    final handler = EncoreAudioHandler()..attach(app.engine);
+    handler.driveThrough(front);
+    addTearDown(handler.detach);
+    await pumpEventQueue(times: 100);
+    expect(handler.playbackState.value.playing, isFalse);
+    final load = app.backend.setSourcesGate = Completer<void>();
+
+    unawaited(handler.play());
+    await pumpEventQueue(times: 200);
+
+    expect(handler.playbackState.value.playing, isTrue);
+    expect(handler.playbackState.value.processingState,
+        AudioProcessingState.buffering);
+    expect(app.engine.snapshot.isPlaying, isFalse);
+    app.backend.setSourcesGate = null;
+    load.complete();
+    await pumpEventQueue(times: 200);
+    expect(app.engine.snapshot.isPlaying, isTrue);
+    expect(handler.playbackState.value.playing, isTrue);
+  });
+
+  test(
+      "B-177: a song chosen from the queue is never written at the old song's place while it loads",
+      () async {
+    final app = await _App.start();
+    final other =
+        await _App.addSong(app.db, app.serverId, app.encore, 'Other song');
+    final third =
+        await _App.addSong(app.db, app.serverId, app.encore, 'Third song');
+    Future<TrackRow> row(String id) =>
+        (app.db.select(app.db.tracks)..where((t) => t.id.equals(id)))
+            .getSingle();
+    await app.engine
+        .playTracks([await row(app.song), await row(other), await row(third)]);
+    await pumpEventQueue(times: 200);
+    app.backend.emitPosition(const Duration(seconds: 90));
+    await pumpEventQueue(times: 50);
+    final writes = app.encore.playbackWrites.length;
+    final load = app.backend.setSourcesGate = Completer<void>();
+
+    final chosen = app.engine.jumpToQueueIndex(2);
+    await pumpEventQueue(times: 200);
+    app.backend.setSourcesGate = null;
+    load.complete();
+    await chosen;
+    await pumpEventQueue(times: 200);
+
+    final after = app.encore.playbackWrites.sublist(writes);
+    expect(after.where((w) => w['ref'] == third), isNotEmpty);
+    expect(
+        after.where(
+            (w) => w['ref'] == third && (w['positionMs'] as int) >= 89000),
+        isEmpty);
   });
 }

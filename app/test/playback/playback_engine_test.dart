@@ -27,6 +27,9 @@ class FakeResolver implements SourceResolver {
   /// The server does not answer: the address of a song that is not a file cannot be made (the real resolver throws this).
   bool serverAway = false;
 
+  /// The address cannot be made for another reason: nothing waits for it.
+  bool broken = false;
+
   @override
   Future<bool> isOnPhone(QueueItem item) async =>
       item.directUri == null && local.contains(item.id);
@@ -38,6 +41,7 @@ class FakeResolver implements SourceResolver {
     if (direct != null) return AudioSourceSpec(uid: item.uid, uri: direct);
     final isLocal = local.contains(item.id);
     if (serverAway && !isLocal) throw const ServerNotAnswering();
+    if (broken && !isLocal) throw StateError('no address');
     return AudioSourceSpec(
       uid: item.uid,
       uri: isLocal
@@ -3989,6 +3993,112 @@ void main() {
       expect(seen.where((s) => !s.isPlaying).map((s) => s.isStartPressed),
           everyElement(isTrue));
       expect(h.backend.state.playing, isTrue);
+      await h.dispose();
+    });
+
+    for (final move in [
+      'Next',
+      'a row of the queue',
+      'Previous',
+      'Next after a take-over'
+    ]) {
+      test('$move: the new song is never said at the old song\u2019s place',
+          () async {
+        final h = await Harness.start();
+        final back = move == 'Previous';
+        await h.engine
+            .playTracks(h.tracks.sublist(0, 3), startIndex: back ? 1 : 0);
+        final place = Duration(seconds: back ? 2 : 90);
+        h.backend.emitPosition(place);
+        if (move == 'Next after a take-over') await h.engine.yieldPlayback();
+        await settle();
+        final old = h.currentId;
+        final seen = <PlaybackSnapshot>[];
+        final heard = h.engine.snapshots.listen(seen.add);
+        addTearDown(heard.cancel);
+        switch (move) {
+          case 'a row of the queue':
+            await h.engine.jumpToQueueIndex(2);
+          case 'Previous':
+            await h.engine.skipPrevious();
+          default:
+            await h.engine.skipNext();
+        }
+        await settle();
+        expect(h.currentId, isNot(old));
+        expect(seen.where((s) => s.track?.id != old && s.position == place),
+            isEmpty);
+        await h.dispose();
+      });
+    }
+
+    test(
+        'while the next song loads, the saved place is its own, not the old one’s',
+        () async {
+      final h = await Harness.start();
+      await h.engine.playTracks(h.tracks.sublist(0, 3));
+      h.backend.emitPosition(const Duration(seconds: 90));
+      await settle();
+      final load = h.backend.setSourcesGate = Completer<void>();
+      final chosen = h.engine.jumpToQueueIndex(2);
+      await settle();
+      h.engine.toggleShuffle();
+      await h.engine.pause();
+      await settle();
+      expect(h.engine.snapshot.position, Duration.zero);
+      h.backend.setSourcesGate = null;
+      load.complete();
+      await chosen;
+      await settle();
+      expect(h.store.progress!.itemId, h.currentId);
+      expect(h.store.progress!.positionMs, 0);
+      await h.dispose();
+    });
+
+    test(
+        'a next song that fails while loading is not tried again at the old place',
+        () async {
+      final h = await Harness.start();
+      await h.engine.playTracks(h.tracks.sublist(0, 3));
+      h.backend.emitPosition(const Duration(seconds: 90));
+      await settle();
+      final load = h.backend.setSourcesGate = Completer<void>();
+      final chosen = h.engine.jumpToQueueIndex(2);
+      await settle();
+      h.backend.calls.clear();
+      h.backend.failCurrent();
+      await settle();
+      h.backend.setSourcesGate = null;
+      load.complete();
+      await chosen;
+      await settle();
+      final loads = h.backend.calls.where((c) => c.startsWith('setSources'));
+      expect(loads, isNotEmpty);
+      expect(loads.where((c) => c.contains('+90s')), isEmpty);
+      await h.dispose();
+    });
+
+    test(
+        'after a take-over, a Next that could not be made does not start the new song at the old place',
+        () async {
+      final h = await Harness.start();
+      await h.engine.playTracks(h.tracks.sublist(0, 3));
+      h.backend.emitPosition(const Duration(seconds: 90));
+      await h.engine.yieldPlayback();
+      await settle();
+      final old = h.currentId;
+      h.resolver.broken = true;
+      await h.engine.skipNext();
+      await settle();
+      expect(h.currentId, isNot(old));
+      expect(h.engine.snapshot.position, Duration.zero);
+      h.resolver.broken = false;
+      h.backend.calls.clear();
+      await h.engine.play();
+      await settle();
+      final loads = h.backend.calls.where((c) => c.startsWith('setSources'));
+      expect(loads, isNotEmpty);
+      expect(loads.where((c) => c.contains('+90s')), isEmpty);
       await h.dispose();
     });
 

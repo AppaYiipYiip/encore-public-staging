@@ -120,10 +120,19 @@ class FakeAudioBackend implements AudioBackend {
     await seekGate?.future;
   }
 
+  /// When set, the player says "playing" only once this completes: the real player's word comes later than its call returns.
+  Completer<void>? playAnswer;
+
   @override
   Future<void> play() async {
     calls.add('play');
-    _setState(BackendState(playing: true, processing: _state.processing));
+    final later = playAnswer;
+    if (later == null) {
+      _setState(BackendState(playing: true, processing: _state.processing));
+      return;
+    }
+    unawaited(later.future.then((_) =>
+        _setState(BackendState(playing: true, processing: _state.processing))));
   }
 
   /// What just_audio 0.9.46 does around a phone call: the call pauses a playing player and remembers to play again; its pause() does
