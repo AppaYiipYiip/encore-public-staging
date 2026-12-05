@@ -175,19 +175,44 @@ void main() {
 
     session.onBackground();
     expect(live.isRunning, isFalse, reason: 'nothing needs it');
-    session.needLiveLine(true);
+    session.needLiveLine(LineNeed.jam, true);
     expect(live.isRunning, isTrue, reason: 'a Jam entered while out of sight');
-    session.needLiveLine(false);
+    session.needLiveLine(LineNeed.jam, false);
     expect(live.isRunning, isFalse);
 
     session.onForeground();
-    session.needLiveLine(true);
+    session.needLiveLine(LineNeed.jam, true);
     session.onBackground();
     expect(live.isRunning, isTrue,
         reason: 'a phone in a pocket goes on hearing its Jam');
     session.onForeground();
-    session.needLiveLine(false);
+    session.needLiveLine(LineNeed.jam, false);
     expect(live.isRunning, isTrue, reason: 'in front it is always held');
+  });
+
+  test(
+      'B-175: the sound\'s hold and a Jam\'s are each their own: out of sight the channel stays while either wants it',
+      () async {
+    await start(
+        capabilities: {'encore': true},
+        credentialStore: InMemoryCredentialStore());
+    await session.start();
+    final live = session.live!;
+
+    session.needLiveLine(LineNeed.sound, true);
+    session.onBackground();
+    expect(live.isRunning, isTrue,
+        reason: 'a phone that sounds goes on hearing');
+    session.needLiveLine(LineNeed.jam, true);
+    session.needLiveLine(LineNeed.sound, false);
+    expect(live.isRunning, isTrue, reason: 'the Jam still wants it');
+    session.needLiveLine(LineNeed.sound, true);
+    session.needLiveLine(LineNeed.jam, false);
+    expect(live.isRunning, isTrue, reason: 'the sound still wants it');
+    session.needLiveLine(LineNeed.sound, false);
+    expect(live.isRunning, isFalse, reason: 'nobody wants it');
+    session.needLiveLine(LineNeed.sound, true);
+    expect(live.isRunning, isTrue, reason: 'sound that begins out of sight');
   });
 
   test(

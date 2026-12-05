@@ -110,7 +110,7 @@ class _Listening {
   Future<void> beat(int n) async {
     player.emitPosition(Duration(seconds: 15 * n));
     await _drain();
-    timers.last.fire();
+    timers.beats.last.fire();
     await _drain();
   }
 
@@ -136,9 +136,15 @@ class _ManualTimer implements Timer {
   @override
   int get tick => 0;
 
-  void fire() {
-    if (!_cancelled) _callback();
+  void fire({bool evenIfCancelled = false}) {
+    if (!_cancelled || evenIfCancelled) _callback();
   }
+}
+
+extension on List<_ManualTimer> {
+  /// The fifteen-second heartbeats asked for (a sounding phone also has its five-second look at the live channel).
+  Iterable<_ManualTimer> get beats =>
+      where((t) => t.duration == const Duration(seconds: 15));
 }
 
 PlaybackSync _sync({
@@ -153,6 +159,8 @@ PlaybackSync _sync({
   bool Function()? suspended,
   Future<Map<String, TrackRow>> Function(List<String> ids)? lookupTracks,
   Future<void> Function(EncoreRef ref)? ingest,
+  void Function(bool sounding)? holdLine,
+  bool Function()? lineUp,
 }) =>
     PlaybackSync(
       player: player,
@@ -165,6 +173,8 @@ PlaybackSync _sync({
       nowMs: nowMs ?? (() => 1790000000000),
       steadyMs: steadyMs ?? nowMs ?? (() => 1790000000000),
       suspended: suspended ?? (() => false),
+      holdLine: holdLine ?? (_) {},
+      lineUp: lineUp ?? (() => true),
       timer: (duration, callback) {
         final timer = _ManualTimer(duration, callback);
         timers?.add(timer);
@@ -191,6 +201,12 @@ class _Phone {
   /// This phone's wall clock and steady clock, in a box so a test can let time pass (or set the wall clock back).
   final List<int> now;
 
+  /// Every time the sync asked for the live channel to be held, or let it go.
+  late final List<bool> holds;
+
+  /// Whether the live channel is connected, as the sync is told.
+  late final List<bool> line;
+
   static Future<_Phone> start({
     bool oneDeviceRules = true,
     String? device = 'dv_phone',
@@ -207,7 +223,11 @@ class _Phone {
     final events = StreamController<LiveEvent>.broadcast();
     final timers = <_ManualTimer>[];
     final now = [5000000, 5000000];
+    final holds = <bool>[];
+    final line = [true];
     final sync = _sync(
+      holdLine: holds.add,
+      lineUp: () => line[0],
       player: player,
       api: api,
       revisions: MemoryPlaybackRevisionStore(),
@@ -219,8 +239,20 @@ class _Phone {
     );
     await sync.start();
     await _drain();
-    return _Phone._(
-        server, song, other, api, player, events, timers, sync, now);
+    return _Phone._(server, song, other, api, player, events, timers, sync, now)
+      ..holds = holds
+      ..line = line;
+  }
+
+  /// The five seconds of a phone whose channel is down go by.
+  Future<void> fiveSeconds() async {
+    for (final timer in [...timers]) {
+      if (timer.duration == const Duration(seconds: 5) && timer.isActive) {
+        timer.cancel();
+        timer.fire(evenIfCancelled: true);
+      }
+    }
+    await _drain();
   }
 
   /// Time passes on the phone and on the server alike.
@@ -500,6 +532,82 @@ void main() {
       expect(sync.elsewhere.value?.name, 'Tablet');
       await sync.dispose();
       await events.close();
+    });
+
+    test(
+        'B-175: while this phone sounds it asks for the live channel to be held, and lets it go when the sound stops',
+        () async {
+      final phone = await _Phone.start();
+      expect(phone.holds.where((held) => held), isEmpty, reason: 'quiet');
+
+      await phone.pressPlay();
+      expect(phone.holds.last, isTrue);
+      await phone.tabletTakes();
+      phone.player.emit(_snapshot(phone.song));
+      await _drain();
+
+      expect(phone.holds.last, isFalse, reason: 'taken over: quiet again');
+      await phone.pressPlay();
+      expect(phone.holds.last, isTrue);
+      await phone.close();
+      expect(phone.holds.last, isFalse, reason: 'the layer is gone');
+    });
+
+    test(
+        'B-175: with the live channel down a sounding phone learns of a takeover by reading, within five seconds, and writes nothing',
+        () async {
+      final phone = await _Phone.start();
+      await phone.pressPlay();
+      phone.line[0] = false;
+      await phone.tabletTakes(heard: false);
+      final writes = phone.server.playbackWrites.length;
+      expect(phone.pauses, 0);
+
+      await phone.fiveSeconds();
+
+      expect(phone.pauses, 1);
+      expect(phone.sync.elsewhere.value?.name, 'Tablet');
+      expect(phone.server.playbackWrites, hasLength(writes));
+      expect(phone.server.playbackState['activeDevice'], 'dv_tablet');
+      await phone.close();
+    });
+
+    test(
+        'B-175: with the channel down and nobody else, the read changes nothing: no pause, and the heartbeat goes on writing',
+        () async {
+      final phone = await _Phone.start();
+      await phone.pressPlay();
+      phone.line[0] = false;
+      final writes = phone.server.playbackWrites.length;
+      final reads = phone.server.playbackReads;
+
+      await phone.fiveSeconds();
+
+      expect(phone.server.playbackReads, reads + 1);
+      expect(phone.pauses, 0);
+      expect(phone.server.playbackWrites, hasLength(writes),
+          reason: 'a read, never a write');
+
+      await phone.beat(20);
+
+      expect(phone.server.playbackWrites, hasLength(writes + 1));
+      expect(phone.server.playbackState['positionMs'], 20000);
+      expect(phone.server.playbackState['playing'], isTrue);
+      expect(phone.pauses, 0);
+      await phone.close();
+    });
+
+    test('B-175: with the channel connected nothing is read every five seconds',
+        () async {
+      final phone = await _Phone.start();
+      await phone.pressPlay();
+      final reads = phone.server.playbackReads;
+
+      await phone.fiveSeconds();
+
+      expect(phone.server.playbackReads, reads);
+      expect(phone.pauses, 0);
+      await phone.close();
     });
 
     test('with the live channel down the next heartbeat stops this phone',
@@ -1069,11 +1177,11 @@ void main() {
       timers: timers,
     );
     await sync.start();
-    timers.single.fire();
+    timers.beats.single.fire();
     await _drain();
     player.emitPosition(const Duration(seconds: 15));
     await _drain();
-    timers.last.fire();
+    timers.beats.last.fire();
     await _drain();
 
     expect(server.playbackWrites, hasLength(3),
@@ -1273,7 +1381,7 @@ void main() {
         .where((r) => r.method == 'GET' && r.uri.path.endsWith('/playback'))
         .length;
     final readsAtStart = reads();
-    timers.single.fire();
+    timers.beats.single.fire();
     await _drain();
     events.add(LiveEvent('playback.changed', {'state': server.playbackState}));
     await _drain();
@@ -1282,7 +1390,7 @@ void main() {
 
     playing.emitPosition(const Duration(seconds: 30));
     await _drain();
-    timers.last.fire();
+    timers.beats.last.fire();
     await _drain();
     events.add(LiveEvent('playback.changed', {'state': server.playbackState}));
     await _drain();
@@ -1316,7 +1424,7 @@ void main() {
     );
     await sync.start();
     await _drain();
-    expect(timers.single.duration, const Duration(seconds: 15));
+    expect(timers.beats, hasLength(1));
     expect(server.playbackWrites.single['playing'], isTrue,
         reason: 'sound at start-up takes the lease and says so (P2-09)');
     server.playbackWrites.clear();
@@ -1345,7 +1453,7 @@ void main() {
         reason: 'one claim, at the start; the holder asks no more (P2-09)');
     expect(server.playbackWrites, hasLength(4),
         reason: 'the new holder says at once what plays here');
-    timers.last.fire();
+    timers.beats.last.fire();
     await _drain();
     expect(server.playbackWrites.last['positionMs'], 21000,
         reason: 'only the current playhead is sent on the periodic write');
@@ -1376,7 +1484,7 @@ void main() {
 
     await sync.start();
     await _drain();
-    timers.single.fire();
+    timers.beats.single.fire();
     await _drain();
 
     expect(player.snapshot.track?.id, 'local');

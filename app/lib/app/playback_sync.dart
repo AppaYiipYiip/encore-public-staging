@@ -102,7 +102,12 @@ class PlaybackSync {
     bool Function() suspended = _notSuspended,
     int Function() nowMs = _systemNowMs,
     int Function() steadyMs = _systemSteadyMs,
-  })  : _player = player,
+    void Function(bool sounding) holdLine = _noLine,
+    bool Function() lineUp = _lineIsUp,
+    this.deafAsk = const Duration(seconds: 5),
+  })  : _holdLine = holdLine,
+        _lineUp = lineUp,
+        _player = player,
         _api = api,
         _liveEvents = liveEvents,
         _lookupTracks = lookupTracks,
@@ -114,11 +119,18 @@ class PlaybackSync {
         _steadyMs = steadyMs;
 
   static bool _notSuspended() => false;
+  static void _noLine(bool sounding) {}
+  static bool _lineIsUp() => true;
   static int _systemNowMs() => DateTime.now().millisecondsSinceEpoch;
   static final Stopwatch _sinceStart = Stopwatch()..start();
   static int _systemSteadyMs() => _sinceStart.elapsedMilliseconds;
 
   final PlaybackFacade _player;
+  final void Function(bool sounding) _holdLine;
+  final bool Function() _lineUp;
+
+  /// How often a sounding phone whose live channel is not connected reads the shared state (rule 8a).
+  final Duration deafAsk;
   final EncoreApi? Function() _api;
   final Stream<LiveEvent>? Function() _liveEvents;
   final Future<Map<String, TrackRow>> Function(List<String> ids) _lookupTracks;
@@ -247,6 +259,8 @@ class PlaybackSync {
     _liveSubscription = null;
     if (_disposed || !_started) return;
     if (!identical(_api(), _claimsOf)) _forgetLease();
+    // Another session, maybe: whoever is there now is told again what this phone wants.
+    _holds = null;
     if (_api() == null) {
       _followPlaying(_player.snapshot);
       return;
@@ -379,23 +393,7 @@ class PlaybackSync {
     // Another device has taken the lease while this one sounds: stop at once.
     // Waiting for a turn could mean waiting out a write stuck on a bad link,
     // with two devices playing all that time (N6: two seconds).
-    final me = _me;
-    final sounding = _player.snapshot.isPlaying;
-    if (me != null &&
-        remote.activeDevice != null &&
-        remote.activeDevice != me &&
-        remote.rev > _revision &&
-        !_claimWanted &&
-        !_settlingAfterJam &&
-        (sounding || _holder == me)) {
-      _noteHolder(remote, live: true);
-      unawaited(_yield());
-      if (sounding) {
-        // Heard and acted on: what is still on its way with an older revision is old news.
-        unawaited(_remember(remote.rev, persist: false));
-        return;
-      }
-    }
+    if (_stopIfTakenOver(remote, live: true)) return;
     // Judged in its turn: by then this phone's own write is answered, and its
     // own frame is old news.
     unawaited(_inTurn(() async {
@@ -410,6 +408,28 @@ class PlaybackSync {
         await _receiveRemote(remote, api, live: true);
       }
     }));
+  }
+
+  /// Another device has taken the lease from this one, sounding or quiet: give the music up now. True when this phone was sounding: that
+  /// word has been acted on and nothing more is to be done with it.
+  bool _stopIfTakenOver(EncorePlaybackState remote, {bool live = false}) {
+    final me = _me;
+    final sounding = _player.snapshot.isPlaying;
+    if (me == null ||
+        remote.activeDevice == null ||
+        remote.activeDevice == me ||
+        remote.rev <= _revision ||
+        _claimWanted ||
+        _settlingAfterJam ||
+        !(sounding || _holder == me)) {
+      return false;
+    }
+    _noteHolder(remote, live: live);
+    unawaited(_yield());
+    if (!sounding) return false;
+    // Heard and acted on: what is still on its way with an older revision is old news.
+    unawaited(_remember(remote.rev, persist: false));
+    return true;
   }
 
   Future<void> _receiveRemote(
@@ -840,7 +860,63 @@ class PlaybackSync {
     return true;
   }
 
+  /// What was last asked of [_holdLine]; null before anything was asked (or after the session changed: the new one is told).
+  bool? _holds;
+  Timer? _deafTimer;
+  bool _asking = false;
+
+  /// Rule 8a (B-175): while this phone sounds its live channel is held, out of sight too, and while that channel is not connected the
+  /// shared state is read every [deafAsk].
+  void _followSound(PlaybackSnapshot snapshot) {
+    final sounding = !_disposed && _api() != null && snapshot.isPlaying;
+    if (sounding != _holds) {
+      _holds = sounding;
+      _holdLine(sounding);
+    }
+    if (!sounding || _suspended()) {
+      _deafTimer?.cancel();
+      _deafTimer = null;
+      return;
+    }
+    _deafTimer ??= _timer(deafAsk, _deafTick);
+  }
+
+  void _deafTick() {
+    _deafTimer = null;
+    if (_disposed ||
+        _suspended() ||
+        _api() == null ||
+        !_player.snapshot.isPlaying) {
+      return;
+    }
+    if (!_lineUp()) unawaited(_askWhileDeaf());
+    _deafTimer = _timer(deafAsk, _deafTick);
+  }
+
+  /// A read and never a write, outside the turn queue: a write stuck on a bad link must not keep this phone sounding. Only a takeover is
+  /// taken from the answer; everything else waits for the ordinary turns.
+  Future<void> _askWhileDeaf() async {
+    final api = _api();
+    if (api == null || _asking || _claims != true) return;
+    _asking = true;
+    try {
+      final remote = (await api.playback()).valueOrNull;
+      if (remote == null ||
+          _disposed ||
+          _suspended() ||
+          !identical(api, _api())) {
+        return;
+      }
+      _stopIfTakenOver(remote);
+    } on Object catch (error) {
+      Log.warn('playback-sync', 'asking who plays failed', error);
+    } finally {
+      _asking = false;
+    }
+  }
+
   void _followPlaying(PlaybackSnapshot snapshot) {
+    _followSound(snapshot);
     if (!_suspended() &&
         !_settlingAfterJam &&
         !(_leaseElsewhere && !_claimWanted) &&
@@ -1180,6 +1256,9 @@ class PlaybackSync {
     if (_started) _player.placeElsewhere = null;
     _elsewhereExpiry?.cancel();
     _heartbeat?.cancel();
+    _deafTimer?.cancel();
+    if (_holds ?? false) _holdLine(false);
+    _holds = false;
     await _liveSubscription?.cancel();
     for (final subscription in _subscriptions) {
       await subscription.cancel();

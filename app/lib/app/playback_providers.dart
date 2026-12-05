@@ -243,6 +243,9 @@ final playbackSyncProvider = Provider<void>((ref) {
     if (disposed || engine == null || serverId == null) return;
     final db = ref.read(databaseProvider);
     ServerSession? session() => ref.read(sessionProvider).value;
+    // The session that was asked to hold its live channel while this phone sounds: letting go names that one, also when this layer is
+    // already being taken down (no ref may be read then).
+    ServerSession? lined;
     sync = PlaybackSync(
       player: engine,
       api: () => session()?.encoreApi,
@@ -253,6 +256,15 @@ final playbackSyncProvider = Provider<void>((ref) {
           .upsertRefs([song]),
       revisions: DbPlaybackRevisionStore(SyncStateStore(db, serverId)),
       suspended: () => ref.read(jamControllerProvider).inJam,
+      holdLine: (sounding) {
+        final now = sounding ? session() : null;
+        if (!identical(lined, now)) {
+          lined?.needLiveLine(LineNeed.sound, false);
+        }
+        lined = now;
+        now?.needLiveLine(LineNeed.sound, true);
+      },
+      lineUp: () => session()?.live?.isConnected ?? false,
     );
     showElsewhere(sync!, ref.read(playingElsewhereProvider.notifier),
         stopped: () => disposed);
