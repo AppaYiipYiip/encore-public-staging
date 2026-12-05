@@ -1594,3 +1594,46 @@ stopped for low memory.
 live channel down the other phone pauses within 15 s" (tests only); a real phone; sound by ear. Neither `P2-08` nor `P2-09` is walked:
 B-171 is inside their own steps. Rows 4, 6, 8 and 9 (8 with the other phone playing) are walked again on a build with the fix.
 
+<a id="e18"></a>
+## e18 · The same checks after the fix, and the phone that is out of sight (5 Dec 2026; `e` = checked by running; P2-08, P2-09; NOT a pass: `P2-09` is not walked)
+
+**Setup.** Server image `sha-9805c26` on the spare test machine (no server file differs from the app's commit); app build 181 (x64, main
+`8a46b74e`, with `#235`), installed fresh on emulators with Android 16 (A) and Android 10 (B). A reached the server through a small
+pass-through that could cut only the live channel. Proof is the media session, Android's own list of audio players and pictures; **no sound
+was heard**, nothing away from home, no real phone. Songs of one album, streamed by the phones; whether each is a file on the server was not
+checked this time. "Headset Play" is an injected media key, not a tap on the notification. "Holder" is the phone that is playing.
+
+| # | Step | Got | Verdict |
+|---|------|-----|---------|
+| 1 | The big Play on quiet A while B plays (both on screen) | A from 39.8, music at 40.0; B stopped 0.23 s after the press (B's own clock) | pass |
+| 2 | "Play here", and the big Play, with the holder on screen, four times | from the present place within 0.2 s; holder stopped after 0.23 to 0.35 s | pass |
+| 2a | A quiet phone out of sight for about 10 s while the holder only played on; headset Play on it | from 49.0, music at 48.9 | pass, only because the holder neither paused nor changed song (see below) |
+| 3 | The same takeover read from Android's list of audio players, both directions | the new phone's player started 1.3 s and 1.9 s after the press, the old one stopped after 0.2 s and 0.3 s | pass |
+| 4 | Headset Play on the phone taken over 0.6 s before | from 83.8, music at 83.6 | pass |
+| 5 | Two different people play at once for over a minute; one pauses and resumes | neither stopped the other; no "Playing on" on either | pass |
+| 6 | Holder on screen, pressed just after its 15 s write, twice | stopped after 0.16 s and 0.16 s | pass |
+| 7 | **Holder out of sight (another screen in front), pressed just after its write, twice** | **it played on 15.35 s and 15.3 s, both phones sounding** | **fault B-175** |
+| 8 | Holder out of sight, pressed just before its write, seven times | stopped after 1.58, 1.90, 2.22, 1.65, 1.56, 1.75, 1.62 s: each time its own write, which happened to come soon, told it | B-175 |
+| 9 | The holder's live channel cut (six refusals seen), pressed just after its write | it stopped after 14.94 s, at its next write; the channel allowed again, it came back within 8 s and showed "Playing on ..." and "Play here" | inside 15 s by 0.06 s |
+| 10 | **A quiet phone out of sight for 70 s while the other plays, then headset Play on it** | **it started at 245.9, the music was at 318.6 (72.7 s back), and it wrote its old place back; the other phone paused there** | **B-171 remains** |
+| 11 | A separate Play key sent to a phone that is playing | it paused | **fault B-174** |
+| 12 | A separate Pause key sent to a paused phone | **it started playing and took the music from the account** | **fault B-174** |
+
+**Why, read in the code.** When the app leaves the screen it closes its live channel unless a Jam asks for it (`session.dart`
+`onBackground`, `needLiveLine`, B-156). So a holder out of sight hears no "somebody else plays now" and learns it from its next 15 s write
+(rows 7, 8); a quiet phone out of sight hears nothing about where the music is, after 45 s its last word no longer counts, and nothing asks
+the server before it sounds (row 10). **The 45 s are not the limit of that fault:** from the moment it is out of sight a quiet phone only
+carries its last word forward, which is wrong as soon as the holder pauses, jumps or changes song (not run here; row 2a is the one case
+where carrying it forward is right). Rows 11 and 12: `audio_service` 0.18.19 turns the separate Play and Pause keys into a "media button
+click", which toggles (`AudioService.java` about lines 966 to 981; `audio_service.dart` `onClick`); the app does not change that.
+
+**What this changes in `e17`.** Its row 9 time (2.4 s) was a holder out of sight, so the same fault. Its row 8 passed by luck: the phone
+was sent out of sight in the same instant the other paused, showed the other's last write (159.5) and not its pause (160.4), and the write
+happened to be under a second old.
+
+**A requirement and the design do not fit.** `P2-09` says that with the live channel down the other phone pauses within 15 s, and the
+design learns it from a write every 15 s: the write's own round trip comes on top (row 9 passed by 0.06 s; row 7 took 15.35 s with the
+channel closed by the app itself). Not changed here.
+
+**What this entry does NOT cover:** away from home (`P2-08` acceptance, X-7); a real phone, a car or a Bluetooth device; sound by ear; the
+screen off or deep sleep (here another screen was in front).
