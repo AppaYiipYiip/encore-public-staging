@@ -1589,6 +1589,91 @@ void main() {
     });
   });
 
+  group(
+      'Play on a waiting song that is not downloaded, without a connection (B-164)',
+      () {
+    Future<Harness> waiting() async {
+      final h = await Harness.start();
+      // As the app comes back after a restart: the song is shown, nothing is loaded.
+      await h.engine.restorePausedQueue(
+        [QueueItem.fromTrack(h.tracks.first, uid: 99)],
+        currentIndex: 0,
+        position: const Duration(seconds: 10),
+        shuffle: false,
+        repeat: RepeatKind.off,
+        context: 'playlist:rock',
+      );
+      h.reachable = false; // flight mode
+      h.resolver.serverAway =
+          true; // the real resolver: no address of the server can prove itself
+      return h;
+    }
+
+    test('says that the song is not downloaded, every time Play is pressed',
+        () async {
+      final h = await waiting();
+
+      await h.engine.togglePlayPause();
+      await h.settle();
+      await h.engine.togglePlayPause();
+      await h.settle();
+
+      expect(h.notices.map((n) => n.message), [
+        'Not downloaded. Connect to play it.',
+        'Not downloaded. Connect to play it.'
+      ]);
+      expect(h.resolver.resolveCount, 0,
+          reason:
+              'with no network nothing waits for an address that cannot be made');
+      expect(h.backend.state.playing, isFalse);
+      expect(h.currentId, 't1', reason: 'nothing hops to another song');
+      await h.dispose();
+    });
+
+    test(
+        'and the song plays from where it stopped, by itself, once the connection is back',
+        () async {
+      final h = await waiting();
+      await h.engine.togglePlayPause();
+      await h.settle();
+
+      h.reachable = true;
+      h.resolver.serverAway = false;
+      await h.engine.networkChanged(online: true);
+      await h.settle();
+
+      expect(h.backend.state.playing, isTrue);
+      expect(h.backend.position, const Duration(seconds: 10));
+      await h.dispose();
+    });
+
+    test(
+        'with a network and a silent server it names the server, and a server that answers after all is used',
+        () async {
+      final h = await waiting();
+      h.network = true;
+      h.serverUp = false;
+
+      await h.engine.togglePlayPause();
+      await h.settle();
+
+      expect(h.notices.map((n) => n.message),
+          ["Not downloaded. Can't reach your server."]);
+      expect(h.resolver.resolveCount, 0);
+
+      h.serverUp = true;
+      h.resolver.serverAway = false;
+      h.clock.advance(const Duration(
+          seconds:
+              30)); // the engine asks again: a look that found nobody is not repeated for a few seconds
+      await h.engine.togglePlayPause();
+      await h.settle();
+
+      expect(h.backend.state.playing, isTrue);
+      await h.dispose();
+    });
+  });
+
   group('listening record', () {
     test('half the track is a play; "now playing" is sent once', () async {
       final h = await Harness.start();
@@ -1636,6 +1721,91 @@ void main() {
       h.clock.advance(const Duration(seconds: 12));
       await h.engine.skipNext();
       expect(h.recorder.plays, isEmpty);
+      await h.dispose();
+    });
+
+    // B-165: a song loaded again in the middle started its listening time over, and one that failed half-way was moved past without being counted.
+    test(
+        'a song that waited for the connection keeps what was heard before it broke; the wait and the loading do not count',
+        () async {
+      final h = await Harness.start();
+      await h.engine.playTracks(h.tracks.sublist(0, 2));
+      h.clock.advance(const Duration(seconds: 60));
+      h.reachable = false;
+      h.backend.failCurrent();
+      await h.settle();
+      expect(h.backend.state.playing, isFalse, reason: 'it waits');
+      h.clock.advance(const Duration(minutes: 20)); // underground
+
+      h.reachable = true;
+      h.backend.setSourcesGate = Completer<void>();
+      final resumed = h.engine.networkChanged(online: true);
+      await h.settle();
+      h.backend.emitState(const BackendState(
+          playing: true, processing: BackendProcessing.loading));
+      h.clock.advance(const Duration(seconds: 9)); // a slow load
+      h.backend.setSourcesGate!.complete();
+      h.backend.setSourcesGate = null;
+      await resumed;
+      await h.settle();
+      h.clock.advance(const Duration(seconds: 50));
+      await h.engine.skipNext();
+
+      expect(h.recorder.plays.map((p) => (p.id, p.listened.inSeconds)),
+          [('t1', 110)],
+          reason: '60 s before and 50 s after, of a 200 s song');
+      await h.dispose();
+    });
+
+    test(
+        'a song that fails half-way, is tried again and fails for good is counted for what was heard',
+        () async {
+      final h = await Harness.start();
+      await h.engine.playTracks(h.tracks.sublist(0, 2));
+      h.clock.advance(const Duration(seconds: 120));
+      h.backend.failCurrent(); // tried once more, quietly
+      await h.settle();
+      expect(h.currentId, 't1');
+      h.backend.failCurrent(); // and given up
+      await h.settle();
+
+      expect(h.currentId, 't2');
+      expect(h.recorder.plays.map((p) => (p.id, p.listened.inSeconds)),
+          [('t1', 120)]);
+      await h.dispose();
+    });
+
+    test(
+        'the same when it was the last song: the player gives up and the listen is not lost',
+        () async {
+      final h = await Harness.start();
+      await h.engine.playTracks(h.tracks.sublist(0, 1));
+      h.clock.advance(const Duration(seconds: 120));
+      h.backend.failCurrent();
+      await h.settle();
+      h.backend.failCurrent();
+      await h.settle();
+
+      expect(h.recorder.plays.map((p) => (p.id, p.listened.inSeconds)),
+          [('t1', 120)]);
+      await h.dispose();
+    });
+
+    test('time spent buffering in the middle of a song is not listening',
+        () async {
+      final h = await Harness.start();
+      await h.engine.playTracks(h.tracks.sublist(0, 2));
+      h.clock.advance(const Duration(seconds: 60));
+      h.backend.emitState(const BackendState(
+          playing: true, processing: BackendProcessing.buffering));
+      h.clock.advance(const Duration(minutes: 5));
+      h.backend.emitState(const BackendState(
+          playing: true, processing: BackendProcessing.ready));
+      h.clock.advance(const Duration(seconds: 20));
+      await h.engine.skipNext();
+
+      expect(h.recorder.plays, isEmpty,
+          reason: '80 s of a 200 s song, however long the line was gone');
       await h.dispose();
     });
 

@@ -81,7 +81,7 @@ class EncoreApp extends ConsumerWidget {
     ref.watch(activityPublisherProvider);
     // A song that cannot be played, or playback that stopped, is shown.
     ref.listen(playbackNoticesProvider, (_, next) {
-      final notice = next.value;
+      final notice = next.value?.notice;
       if (notice == null) return;
       _messengerKey.currentState
         ?..hideCurrentSnackBar()
