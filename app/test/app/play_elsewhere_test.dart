@@ -45,11 +45,14 @@ void main() {
   late int serverId;
   late int now;
 
+  /// How the phone reaches the server; a test may put one without a device id in its place.
+  late EncoreApi phone;
+
   /// Whether the live channel is connected, and the two-second limits of the questions asked before a Play (rule 10b).
   late bool lineUp;
   late List<void Function()> deadlines;
 
-  EncoreApi api(String device) => EncoreApi(
+  EncoreApi api(String? device) => EncoreApi(
         dio: Dio()..httpClientAdapter = server.adapter,
         baseUrl: () => Uri.parse('http://home.test:4540'),
         auth: () => {'u': 'tester', 't': 'tok', 's': 'salt'},
@@ -117,7 +120,7 @@ void main() {
     now = 5000000;
     lineUp = true;
     deadlines = [];
-    final phone = api('dv_phone');
+    phone = api('dv_phone');
     sync = PlaybackSync(
       player: player,
       api: () => phone,
@@ -486,6 +489,10 @@ void main() {
 
     expect(player.snapshot.isPlaying, isFalse);
     expect(backend.calls, isNot(contains('play')));
+    // It shows where the music had got to, and the others are not told this phone is playing.
+    expect(player.snapshot.position.inSeconds, 80);
+    expect(server.playbackState['playing'], isFalse);
+    expect(storedSeconds(), 80);
   });
 
   test('the headset key twice while asked: the second press means pause',
@@ -531,6 +538,27 @@ void main() {
 
     expect(player.snapshot.isPlaying, isTrue);
     expect(backend.position.inSeconds, 60);
+  });
+
+  test(
+      'while a claim cannot be made yet, a write still learns the newer revision and gets through',
+      () async {
+    phone = api(null);
+    await openedWhileTheTabletPlays(playing: false);
+    await player.play();
+    await settle();
+    await player.pause();
+    await settle();
+    await tabletPlays(positionMs: 90000, playing: false);
+    later(const Duration(seconds: 5));
+    int puts() => server.calls['PUT /encore/api/v1/playback'] ?? 0;
+    final before = puts();
+
+    await player.seek(const Duration(seconds: 30));
+    await settle();
+
+    expect(puts() - before, lessThanOrEqualTo(2));
+    expect(storedSeconds(), 30);
   });
 
   test('with the live channel connected nobody is asked before the sound',

@@ -329,8 +329,6 @@ class PlaybackSync {
     if (!_started || _disposed || _suspended() || _api() == null) {
       return Future.value();
     }
-    // A claim still wanted goes first: until it is answered nothing read replaces what this player holds.
-    _queueClaim();
     final running = _refreshing;
     if (running != null) {
       return force ? running.then((_) => refresh(force: true)) : running;
@@ -493,9 +491,12 @@ class PlaybackSync {
       }
       return;
     }
-    // A person has started playback here and the claim is unanswered (rules 7 and 10b): nothing read meanwhile replaces what they hear
-    // or are about to hear. The revision is left as it was, so the claim's answer still counts it as news.
-    if (_claimWanted && !_settlingAfterJam) return;
+    // A Play asked about before it sounds is on its way (rule 10b): what is read meanwhile is learnt, never put into the player. It
+    // would drop the waiting Play, or move the song that is loading.
+    if (_askedPlayUnderWay && !_settlingAfterJam) {
+      await _remember(remote.rev, persist: false);
+      return;
+    }
     if (_pendingAtMs != null) {
       // This is the server state against which a retained local snapshot is
       // about to be retried, so it is the queue the next PUT may omit.
@@ -609,8 +610,16 @@ class PlaybackSync {
     _startedAtSteady = _steadyMs();
   }
 
-  /// A Play that waits for the claim's answer before it sounds.
+  /// A Play that waits for the claim's answer before it sounds, kept until its song has loaded.
   _Question? _question;
+
+  /// Whether such a Play is still on its way to sound: the question open, or its song loading.
+  bool get _askedPlayUnderWay {
+    final question = _question;
+    return question != null &&
+        (!question.answered ||
+            (_player.snapshot.isLoading && !_player.snapshot.isPlaying));
+  }
 
   /// P2-09 rule 10b (B-171): a person's Play on this quiet phone while its live channel is not connected, so what it last heard of the
   /// other devices may be long wrong. The start is noted and claimed now, and what the answer says the listening has become is handed to
@@ -628,7 +637,7 @@ class PlaybackSync {
     _noteStart();
     _claimWanted = true;
     _question?.answer(null);
-    final question = _Question(songId, here);
+    final question = _Question(songId, here, _revision);
     _question = question;
     final limit = _timer(askWait, () {
       if (question.answered) return;
@@ -708,7 +717,6 @@ class PlaybackSync {
       _logQuiet('claiming playback', why);
       return;
     }
-    final revisionBefore = _revision;
     final heardAtMs = _nowMs();
     final heardAtSteady = _steadyMs();
     await _remember(claim.state.rev);
@@ -729,9 +737,7 @@ class PlaybackSync {
     final question = _question;
     if (question != null && !question.answered) {
       final found = await _carriedOn(claim.state, api, question,
-          revisionBefore: revisionBefore,
-          heardAtMs: heardAtMs,
-          heardAtSteady: heardAtSteady);
+          heardAtMs: heardAtMs, heardAtSteady: heardAtSteady);
       if (!question.answered) {
         Log.info(
             'playback-sync',
@@ -752,13 +758,12 @@ class PlaybackSync {
     EncorePlaybackState state,
     EncoreApi api,
     _Question question, {
-    required int revisionBefore,
     required int heardAtMs,
     required int heardAtSteady,
   }) async {
-    // A claim raises the revision by one: anything more is somebody's word since this phone last heard.
+    // A claim raises the revision by one: anything more is somebody's word since this phone last heard, as of the press.
     if (state.ref == null ||
-        state.rev <= revisionBefore + 1 ||
+        state.rev <= question.revision + 1 ||
         _isWhatWeSent(state)) {
       return null;
     }
@@ -946,6 +951,10 @@ class PlaybackSync {
     final previous = _lastSnapshot;
     _lastSnapshot = snapshot;
     _position = snapshot.position;
+    // An asked Play is over once its song has loaded, or it was given up.
+    if (_question != null && _question!.answered && !snapshot.isLoading) {
+      _question = null;
+    }
     _followPlaying(snapshot);
     if (_settlingAfterJam) {
       if (!_applyingRemote && !snapshot.isPlaying) {
@@ -1427,12 +1436,14 @@ class PlaybackSync {
   }
 }
 
-/// A Play waiting for the claim's answer (P2-09 rule 10b): which song the quiet player held, and where.
+/// A Play waiting for the claim's answer (P2-09 rule 10b): which song the quiet player held, where, and the revision this phone
+/// knew when it was pressed.
 class _Question {
-  _Question(this.songId, this.here);
+  _Question(this.songId, this.here, this.revision);
 
   final String songId;
   final Duration here;
+  final int revision;
   final Completer<FoundListening?> _answer = Completer<FoundListening?>();
 
   Future<FoundListening?> get future => _answer.future;
