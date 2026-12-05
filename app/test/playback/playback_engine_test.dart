@@ -4055,6 +4055,66 @@ void main() {
       await h.dispose();
     });
 
+    test('while the next song loads, the old song’s ticking is nobody’s news',
+        () async {
+      final h = await Harness.start();
+      await h.engine.playTracks(h.tracks.sublist(0, 3));
+      h.backend.emitPosition(const Duration(seconds: 90));
+      await settle();
+      final handler = EncoreAudioHandler()..attach(h.engine);
+      addTearDown(handler.detach);
+      await settle();
+      final ticks = <Duration>[];
+      final said = <Duration>[];
+      final heard = h.engine.positionStream.listen(ticks.add);
+      final shown = handler.playbackState
+          .skip(1)
+          .listen((s) => said.add(s.updatePosition));
+      addTearDown(heard.cancel);
+      addTearDown(shown.cancel);
+      final load = h.backend.setSourcesGate = Completer<void>();
+      final chosen = h.engine.jumpToQueueIndex(2);
+      await settle();
+      // The old song sounds on until the new one is there.
+      h.backend.emitPosition(const Duration(seconds: 91));
+      await settle();
+      expect(h.currentId, h.tracks[2].id);
+      expect(ticks, isEmpty);
+      expect(said.where((p) => p >= const Duration(seconds: 89)), isEmpty);
+      h.backend.setSourcesGate = null;
+      load.complete();
+      await chosen;
+      await settle();
+      h.backend.emitPosition(const Duration(seconds: 1));
+      await settle();
+      expect(ticks, [const Duration(seconds: 1)]);
+      await h.dispose();
+    });
+
+    test(
+        'after a start of the app and the songs taking their new ids, Play goes on at the saved place',
+        () async {
+      final store = MemoryPlaybackStateStore();
+      final h = await Harness.start(store: store);
+      await h.engine.playTracks(h.tracks, startIndex: 2);
+      h.backend.emitPosition(const Duration(seconds: 42));
+      await h.engine.pause();
+      await settle();
+      final library = {for (final t in h.tracks) t.id: t};
+      final again = await Harness.start(store: store, library: library);
+      await again.engine.restore();
+      library['t3'] = trackRow('ref3');
+      await again.engine.relinkSongs();
+      await settle();
+      expect(again.currentId, 'ref3');
+      expect(again.engine.snapshot.position, const Duration(seconds: 42));
+      await again.engine.play();
+      await settle();
+      expect(again.backend.position, const Duration(seconds: 42));
+      await h.dispose();
+      await again.dispose();
+    });
+
     test(
         'a next song that fails while loading is not tried again at the old place',
         () async {

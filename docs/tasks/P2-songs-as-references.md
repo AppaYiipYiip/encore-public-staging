@@ -495,7 +495,7 @@ artist when a later description disagrees:* the ref is the identity; a repair is
        foreground service from behind. **A press in a Jam is not in this rule:** the phone that sounds there already holds the
        foreground (B-156), and the others make no sound.
      - **The early word never carries a wrong place.** Between a Next and the player having moved, nothing the app says, saves or
-       writes pairs the new song with the old song's place (B-179).
+       writes pairs the new song with the old song's place, the ticking of a song that still sounds included (B-179).
      - **It is said before the server is asked** (10b). Nothing waits for it: no sleep and no longer limit. Whether the question leaves
        before Android has opened the network is measured on the walk; if 10b's 2 s run out there, that is a fault to design for.
      - **When the press ends without sound** (the load limit, the server away, a pause) the session says "not playing" again: the service

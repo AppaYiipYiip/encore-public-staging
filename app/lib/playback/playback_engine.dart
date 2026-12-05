@@ -2127,8 +2127,10 @@ class PlaybackEngine implements PlaybackFacade {
   }
 
   void _onPosition(Duration position) {
-    // What the player says while it still stands on another song than the current one is not a place in the current one.
-    if (!_loaded || _playerOnCurrent) _lastPosition = position;
+    // While the player still stands on another song than the current one (a Next has moved the queue, the new song is not there yet and
+    // the old one may sound on), what it says is no place in the current song: nobody is told it, and nothing is saved or timed by it.
+    if (_loaded && !_playerOnCurrent) return;
+    _lastPosition = position;
     // What the person waits for ends when the music is really moving: the position has passed 200 ms while the player plays (P1-06; the span
     // `play.tap->playing` ends earlier, when the player only says it plays).
     if (position > const Duration(milliseconds: 200) &&
