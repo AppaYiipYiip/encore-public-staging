@@ -43,6 +43,34 @@ and activity).
   the speaker over, a catalogue song in the Jam, a network drop on one phone.
 * **Audit B-20.** The app's Jam client targets the old hub on port 8703, which the shipped product does not run, and the Encore server has no Jam module. Decide first where the hub lives (the protocol, reducer and clock of `packages/encore_session` ported to the server, or the existing Dart hub run behind the server's own websocket); two implementations of one protocol must never exist at once.
 
+### P4-02 · Requirements (the owner, 5 Dec 2026; D-75, D-76)
+
+Spotify's side was read on 5 December 2026: [its support page on Jam](https://support.spotify.com/us/article/jam/) and
+[the Jam announcement](https://newsroom.spotify.com/2023-09-26/spotify-jam-personalized-collaborative-listening-session-free-premium-users/).
+The owner's screenshots may be older than that. Spotify publishes neither what happens to the host's own queue when a Jam starts nor what
+a tap on a song does inside one; one of the screenshots shows "Next from:" a playlist inside a Jam, so on R1 the owner asks for something
+else than Spotify appears to do. **No Jam code for these before the owner has been shown them (promised 5 December).** "Today" was read in
+the code, not walked.
+
+| # | Must | From | Today | Already there, to be used | Proof |
+|---|------|------|-------|---------------------------|-------|
+| R1 | A new Jam is its own empty list. Nothing of my queue, playlist or current song goes into it; my own music pauses and nothing plays until somebody adds a song | D-76 ("the jam session should be separate and clear"); the pause is our reading of it | A new Jam gets up to 500 songs of what is playing, with the place (`features/jam/jam_songs.dart` `jamStartFromPlayer`). The server takes a Jam without them | the Jam page's Start button | A playlist plays, I start a Jam: both phones show an empty list and my song stops (B-170) |
+| R2 | My own queue is left alone and is back, paused at my place, when I leave or the Jam ends | US-61; D-76 | In the code yes, when the server answers: during a Jam the phone writes nothing of its own play state and takes it back from the server afterwards (`app/playback_sync.dart` `onSuspensionChanged`; test "a Jam suspends resume sync then settles when it ends"). Never watched on a phone. Not covered: leaving while the server does not answer; opening the app offline after a Jam (the phone's own store holds the Jam's song); a person the server holds nothing for | resume on another device (P2-08) | Playlist at song 5, start a Jam, play three Jam songs, leave: song 5, same place, paused. Again offline at the moment of leaving, and with the app closed and opened offline |
+| R3 | Songs are added with the app's one Search and Library. "Add songs" opens it, marked "Adding to the Jam"; a tap there adds to the end of the Jam's list and replaces nothing | D-76 ("we already own a entire search page"); adding to the end is our proposal, and what the old sheet did | A second search of its own (`features/jam/add_songs_sheet.dart`) | the Search tab and the Library | "Add songs" lands on Search; adding never changes the song that plays; the second search is gone (B-169) |
+| R4 | In a Jam every way of adding says the Jam: "Add to Jam queue", "Play next in the Jam", afterwards "Added to the Jam"; also the swipe, and whole albums and playlists | D-76 ("there was only add to queue . it should be different right ?") | The same words as outside (`features/common/track_menu.dart`, `collection_menu.dart`, `track_swipe.dart`). In a Jam they do add to the Jam; nothing says so | the existing menus | A widget test for each place, in and out of a Jam; seen on a phone (B-168) |
+| R5 | "Start a Jam" in the three dots of a song, an album and a playlist | Spotify's support page. What such a Jam starts with is **asked of the owner**; recommended: with what I pressed it on, while the plain button starts empty (R1) | Not there: only the Jam page's button | the existing menus; `start` of `POST jams` | From a playlist's three dots: the Jam holds that playlist and nothing else |
+| R6 | The host can switch off "Let others change what's playing": guests then only add songs | Spotify's support page | Not there: every member controls; only output, volume, remove, new code, closing and end are the host's (`jam.py` `HOST_ONLY`) | the Jam page's switches | Switched off: a guest's pause, skip and drag are refused in words, adding works; server tests and two phones |
+| R7 | Every song in the Jam's list shows who added it | Spotify's announcement | Only the song that plays, on the Jam page (`features/jam/jam_screen.dart`); the queue names nobody | the queue sheet | Two people add a song each: both names in the list |
+| R8 | The Jam page shows what plays, what comes next and who added it, Add songs, invite, the people, leave or end | the owner's screenshot of Spotify (may be old); our proposal | The code, a card for the playing song, the people, leave or end. What comes next is behind the player | drawing S-50, changed first | Widget test; walked |
+| R9 | Invite with a link and a QR code | Spotify's support page | A code to type or copy. The server's page for a link is built; the app's half is not written | the lobby design below | the lobby design's checks |
+| R10 | Joining asks where the sound comes from: this phone too, or only control | Spotify's support page (join in person or remote) | Joining always plays on this phone; changed afterwards by a switch | the "Play on this phone" switch | Join and choose "only control": this phone stays silent |
+
+Kept as it is: a tap on a song while in a Jam (outside R3) plays that one song now for everybody (R6 limits who may); removing one person,
+leaving, ending. Not taken from Spotify: asking for a Jam in messages (we have none), listening activity in messages, starting by holding
+phones together, automatic Jams on speakers, removing everybody without ending.
+
+Order inside P4-02: R2 is checked in the P2-08 and P2-09 walk; then the faults B-168 to B-170 (R4, R3, R1); then R5 to R10.
+
 ### P4-02 · Where the Jam lives (audit B-20; the one-page comparison, 3 Dec 2026)
 
 Drafted by a read-only Codex research pass over `main` 9d50338; the claims marked (read) were checked by the lead.
@@ -538,6 +566,7 @@ A read-only Codex attack on the design; the blockers were checked by the lead ag
 
 ## P4-10 — Jam across servers, sharing, collaborative playlists — Size L
 * **Order.** Needs: P4-02 [d], P4-09 [d].
+* **Playlists both can edit** among people of one server come first, as N-56 (D-76); this item adds members on other servers.
 * **Why.** Owner: "jam with him songs I have on my server, he has on his server, none of us have". US-73, U5, U6, `../13` §5, H2–H4,
   H7, H9, H24.
 * **Do.** A guest's home server joins the Jam on the host's server (server-to-server; a Jam code is enough, no friendship needed) and

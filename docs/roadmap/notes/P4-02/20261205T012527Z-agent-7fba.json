@@ -1,0 +1,12 @@
+{
+ "id": "20261205T012527Z-agent-7fba",
+ "item": "P4-02",
+ "role": "agent",
+ "by": "Claude (Sonnet 5.5)",
+ "at": "2026-12-05T01:25:27Z",
+ "type": "note",
+ "body": "The owner, 5 Dec 2026: one search (no second one in the Jam), the menus must say Jam, a Jam starts separate and empty and my own queue stays mine. Written as requirements R1 to R10 in the task (faults B-168 to B-170). No Jam code for them before you have been shown the list. One question for you: if you press Start a Jam on a playlist's three dots, should that Jam start with that playlist? (recommended: yes)",
+ "to": [
+  "owner"
+ ]
+}

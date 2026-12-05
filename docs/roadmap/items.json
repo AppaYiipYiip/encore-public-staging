@@ -1326,5 +1326,13 @@
   "proposal": true,
   "size": "M",
   "from": "agent"
+ },
+ "N-56": {
+  "kind": "feature",
+  "title": "Playlists you and a friend on your server both add to",
+  "note": "Asked by the owner on 5 Dec 2026. Before this it was only planned together with friends on other servers (P4-10), far down. Requirements: docs/tasks/N-56-shared-playlists.md.",
+  "proposal": true,
+  "size": "M",
+  "from": "agent"
  }
 }
