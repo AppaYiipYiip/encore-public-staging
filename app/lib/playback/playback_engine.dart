@@ -1202,6 +1202,15 @@ class PlaybackEngine implements PlaybackFacade {
     return false;
   }
 
+  /// The song under the cursor is not a file and no server is in reach: the player stands still, says so, and the song waits for the
+  /// connection.
+  Future<void> _waitForNotDownloaded(
+      {required Duration position, required bool toPlay}) async {
+    await _pause('no connection and the song is not downloaded');
+    _waitForConnection(_notDownloadedWords(),
+        isError: false, position: position, toPlay: toPlay);
+  }
+
   /// A load that cannot happen now (no connection, or one that never finished): nothing is loaded, the person is told once,
   /// and the song is tried again by itself when the network returns, or when the person presses play. By itself only when the load was to
   /// play ([toPlay]) and nobody has paused since it was asked for: a song loaded to stand paused never starts on its own (B-152).
@@ -1343,6 +1352,13 @@ class PlaybackEngine implements PlaybackFacade {
     }
     _loadAttempt++;
     final timer = Stopwatch()..start();
+    // A song that is not a file needs the server. With none in reach, that is said before any address is asked for: offline the asking
+    // itself fails, which said the wrong thing and left the song not waiting for the connection (B-164).
+    if (!await _playable(item)) {
+      if (generation != null && generation != _generation) return;
+      await _waitForNotDownloaded(position: position, toPlay: autoplay);
+      return;
+    }
     final next = _loopOne || _sleepAtEnd ? null : _queue.peekNext;
     final List<AudioSourceSpec> results;
     try {
@@ -1379,9 +1395,7 @@ class PlaybackEngine implements PlaybackFacade {
 
     // Without a connection a song that is not downloaded cannot play: say so at once, instead of trying and hopping on.
     if (!results.first.isLocal && !await _canReachNow()) {
-      await _pause('no connection and the song is not downloaded');
-      _waitForConnection(_notDownloadedWords(),
-          isError: false, position: position, toPlay: autoplay);
+      await _waitForNotDownloaded(position: position, toPlay: autoplay);
       return;
     }
     // The next song is only queued behind this one when it can play too.
@@ -1425,9 +1439,12 @@ class PlaybackEngine implements PlaybackFacade {
     _loaded = true;
     _resumePosition = Duration.zero;
     _nowPlayingSent = false;
+    // The same entry loaded again (a lost connection, an error, Play after the player was given up) keeps what was heard of it: only
+    // [_finishItem] ends a listen (B-165).
+    _stopListeningClock();
+    if (_heard?.uid != item.uid) _listened = Duration.zero;
     _heard = item;
-    _listened = Duration.zero;
-    _playingSince = _backend.state.playing ? _clock.now() : null;
+    _playingSince = _running ? _clock.now() : null;
     await _applyGain(item);
     await _backend.setSpeed(_speed);
     if (_mayStartPlaying(autoplay)) await _backend.play();
@@ -1509,15 +1526,20 @@ class PlaybackEngine implements PlaybackFacade {
   BackendState? _tracedState;
 
   void _onBackendState(BackendState state) {
-    final now = _clock.now();
+    final wasPlaying = _tracedState?.playing ?? false;
+    // Listening is counted only while audio runs: not while a song loads or buffers, not after an error and not at its end (B-165).
+    if (_isRunning(state)) {
+      _playingSince ??= _clock.now();
+      _heard ??= _queue.current;
+    } else {
+      _stopListeningClock();
+    }
     if (_tracedState != state) {
       _tracedState = state;
       _trace(
           'platform player: playing ${state.playing}, ${state.processing.name}');
     }
     if (state.playing) {
-      _playingSince ??= now;
-      _heard ??= _queue.current;
       if (!_nowPlayingSent && _loaded) {
         _nowPlayingSent = true;
         final item = _queue.current;
@@ -1534,9 +1556,7 @@ class PlaybackEngine implements PlaybackFacade {
           PerfMonitor.instance.end('play.tap->playing', detail: item?.title);
         }
       }
-    } else if (_playingSince != null) {
-      _listened += now.difference(_playingSince!);
-      _playingSince = null;
+    } else if (wasPlaying) {
       _schedulePersist(immediate: true);
     }
     if (state.processing == BackendProcessing.completed && _loaded) {
@@ -1600,7 +1620,7 @@ class PlaybackEngine implements PlaybackFacade {
         _nowPlayingSent = false;
         _heard = item;
         _listened = Duration.zero;
-        _playingSince = _backend.state.playing ? _clock.now() : null;
+        _playingSince = _running ? _clock.now() : null;
         await _applyGain(item);
       }
       await _syncWindowTail();
@@ -1773,6 +1793,7 @@ class PlaybackEngine implements PlaybackFacade {
   /// The song failed for good (or its retry did): say so, with the reason when there is one, and go on to the next song, or give up when there is
   /// none or several have failed in a row.
   Future<void> _failed(QueueItem item, {String? why}) async {
+    _finishItem(); // what was heard of it counts, whatever comes next (B-165)
     _consecutiveFailures++;
     _notify(PlaybackNotice(
         why == null
@@ -1861,15 +1882,25 @@ class PlaybackEngine implements PlaybackFacade {
 
   // ------------------------------------------------------------ bookkeeping
 
+  static bool _isRunning(BackendState state) =>
+      state.playing && state.processing == BackendProcessing.ready;
+
+  /// Whether audio is running now: what the listening clock counts.
+  bool get _running => _isRunning(_backend.state);
+
+  /// Adds what has sounded up to now to the listen, and stands the clock still.
+  void _stopListeningClock() {
+    final since = _playingSince;
+    if (since == null) return;
+    _listened += _clock.now().difference(since);
+    _playingSince = null;
+  }
+
   /// Closes the listening accounting of the entry that is ending.
   void _finishItem() {
     final item = _entryHeard();
     _heard = null;
-    final now = _clock.now();
-    if (_playingSince != null) {
-      _listened += now.difference(_playingSince!);
-      _playingSince = null;
-    }
+    _stopListeningClock();
     final listened = _listened;
     _listened = Duration.zero;
     if (item == null || _recorder == null) return;

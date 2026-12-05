@@ -128,8 +128,16 @@ class _ControllerJamLink implements JamLink {
 /// What the engine tells the person: a song that cannot be played, playback
 /// that stopped after several failures. Shown by the app as a snackbar; nothing
 /// listened to it before, so a failure looked like nothing happening (B9).
-final playbackNoticesProvider = StreamProvider<PlaybackNotice>(
-  (ref) => ref.watch(playbackFacadeProvider).notices,
+/// One saying of a [PlaybackNotice]. Equal to nothing but itself: the same words said twice are shown twice. A provider tells its
+/// listeners only of a value that differs from the last one, so the second "Can't reach your server" showed nothing (B-164).
+class SaidNotice {
+  SaidNotice(this.notice);
+
+  final PlaybackNotice notice;
+}
+
+final playbackNoticesProvider = StreamProvider<SaidNotice>(
+  (ref) => ref.watch(playbackFacadeProvider).notices.map(SaidNotice.new),
 );
 
 final playbackSnapshotProvider = StreamProvider<PlaybackSnapshot>((ref) async* {
