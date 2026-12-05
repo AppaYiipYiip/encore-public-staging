@@ -33,4 +33,6 @@ Not taken now: reactions on songs in a shared playlist
 
 ## 4. Where it sits
 
-In Now, right after `P4-02` (placed by the advisor, 5 December, D-59). `P4-10` keeps members on other servers and builds on this.
+In Now, right after `P0-09`, at the head of the block for a friend that the owner moved up on 3 December (D-68): behind the Jam and
+behind the work he moved up on 4 December (placed by the advisor, 5 December, D-59). `P4-10` keeps members on other servers and builds on
+this.

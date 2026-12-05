@@ -68,11 +68,11 @@ The conditions of the twelve phases the first draft had (history, D-57), and the
 | 2 | P2-08 | Pick up where you left off on another device | M | built | none | 1 to 1 |
 | 3 | P2-09 | One device plays at a time, like Spotify | M | built | P2-08 | 2 to 2 |
 | 4 | P4-02 | Jam: listen together | L | todo | P2-08, P2-09, P3-18*, P3-28, P4-23* | 8 to 13 |
-| 5 | N-56 | Playlists you and a friend on your server both add to | M | todo | none | 3 to 7 |
-| 6 | N-55 | Behind the scenes: every new app file is tested by itself before anyone gets it | M | todo | none | 4 to 9 |
-| 7 | P5-01 | Make your release key (so updates never force a reinstall) | S | todo | none | 4 to 9 |
-| 8 | P5-02 | The app checks for updates by itself | S | todo | P5-01 | 5 to 9 |
-| 9 | P0-09 | Behind the scenes: anyone can start helping from GitHub alone (written setup, then one command for a full test setup) | M | todo | none | 6 to 11 |
+| 5 | N-55 | Behind the scenes: every new app file is tested by itself before anyone gets it | M | todo | none | 3 to 7 |
+| 6 | P5-01 | Make your release key (so updates never force a reinstall) | S | todo | none | 3 to 7 |
+| 7 | P5-02 | The app checks for updates by itself | S | todo | P5-01 | 4 to 8 |
+| 8 | P0-09 | Behind the scenes: anyone can start helping from GitHub alone (written setup, then one command for a full test setup) | M | todo | none | 5 to 9 |
+| 9 | N-56 | Playlists you and a friend on your server both add to | M | todo | none | 6 to 11 |
 | 10 | P4-03 | See what your friends listen to (only if they agree) | M | todo | none | 6 to 13 |
 | 11 | P4-19 | Start Claude's deep security review of friends on other servers (one command, it costs money) | S | todo | none | 6 to 13 |
 | 12 | P4-09 | Friends on other servers | L | todo | P0-09, P4-03, P4-19 | 10 to 17 |

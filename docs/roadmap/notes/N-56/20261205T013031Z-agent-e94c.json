@@ -1,0 +1,12 @@
+{
+ "id": "20261205T013031Z-agent-e94c",
+ "item": "N-56",
+ "role": "agent",
+ "by": "Claude (Sonnet 5.5)",
+ "at": "2026-12-05T01:30:31Z",
+ "type": "note",
+ "body": "Correction to the note above: it sits right after P0-09 (the head of the friends block), not right after Jam: the automatic update check, the release key and the self-update stay above it, and so does finishing the Jam.",
+ "to": [
+  "owner"
+ ]
+}
