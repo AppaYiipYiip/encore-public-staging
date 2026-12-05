@@ -1,0 +1,12 @@
+{
+ "id": "20261205T054124Z-agent-1286",
+ "item": "P2-09",
+ "role": "agent",
+ "by": "lead (Claude Sonnet 5.5, 5 Dec)",
+ "at": "2026-12-05T05:41:24Z",
+ "type": "note",
+ "body": "Checked 5 Dec, build 182 on two test phones (evidence e19): B-175 fixed (a phone playing in a pocket stops within 0.2 s; 5 s with its connection cut). B-171 fixed on Android 16 and on Android 10 outside deep sleep. Two faults remain, so this item stays built, not walked: B-176 (a Play that could not load starts by itself later and takes the music; do first) and B-177 (Android 11 and older in deep sleep cannot reach the server on a headset Play); then B-174.",
+ "to": [
+  "agent"
+ ]
+}

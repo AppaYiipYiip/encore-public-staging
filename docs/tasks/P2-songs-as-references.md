@@ -445,7 +445,8 @@ artist when a later description disagrees:* the ref is the identity; a repair is
      the server was never told (a seek made while another device was known to be playing), or one chosen during the wait; words kept
      while out of reach win only when newer than the server's. With the server known to be away there is no wait. While such a Play is
      on its way (the question open, or its song loading), what is read is learnt but never put into the player; a claim kept for any
-     other reason changes nothing about reading. Each outcome writes one line in the log (no song names).
+     other reason changes nothing about reading. Each outcome writes one line in the log (no song names). Checked on emulators 5 Dec (`evidence/README.md#e19`): holds on
+     Android 16 and on Android 10 outside deep idle; B-176 and B-177 remain.
   11. In a Jam this item neither claims nor yields (the Jam holds the lease: the contract, `P4-02`). **Server half built (`P4-02` slice
       2a), app half open (slice 4):** the server's new Jam takes the lease for every device that becomes a speaker of it, but the app still
       runs the old Jam, which takes none, so a person playing alone on one device while their other device sounds in a Jam hears both
