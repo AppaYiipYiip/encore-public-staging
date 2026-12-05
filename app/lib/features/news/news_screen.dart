@@ -130,6 +130,7 @@ class _NewsRow extends StatelessWidget {
           '${item.body ?? ''} $when',
       button: place != null,
       excludeSemantics: true,
+      onTap: place == null ? null : () => context.push(place),
       child: InkWell(
         onTap: place == null ? null : () => context.push(place),
         child: ConstrainedBox(

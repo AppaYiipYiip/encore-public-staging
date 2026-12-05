@@ -78,6 +78,7 @@ class RequestChip extends ConsumerWidget {
         button: onTap != null,
         label: '$label: ${album ?? artist}',
         excludeSemantics: true,
+        onTap: onTap,
         child: Material(
           color: filled ? c.accent : Colors.transparent,
           shape: StadiumBorder(

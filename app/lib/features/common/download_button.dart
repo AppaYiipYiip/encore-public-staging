@@ -162,6 +162,7 @@ class DownloadButton extends ConsumerWidget {
       button: true,
       label: label,
       excludeSemantics: true,
+      onTap: () => _onTap(context, ref, state),
       child: InkResponse(
         radius: size,
         onTap: () => _onTap(context, ref, state),

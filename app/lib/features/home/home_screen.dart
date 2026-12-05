@@ -224,6 +224,7 @@ class _Header extends ConsumerWidget {
                 button: true,
                 label: 'Your account',
                 excludeSemantics: true,
+                onTap: () => Scaffold.of(context).openDrawer(),
                 child: InkWell(
                   customBorder: const CircleBorder(),
                   // The drawer of S-27 (D-34): who is listening, and one row per place. It was Settings (one person) or Who's listening (several).

@@ -264,6 +264,8 @@ class _TopResult extends ConsumerWidget {
       label: 'Top result: $kind, $title${artist == null ? '' : ', $artist'}'
           '${mark == null ? '' : ', $kNotAvailableWords'}',
       excludeSemantics: true,
+      onTap: () => _open(context, ref, hit, onOpen),
+      onLongPress: onMore,
       child: Material(
         color: c.surfaceHigh,
         child: InkWell(
