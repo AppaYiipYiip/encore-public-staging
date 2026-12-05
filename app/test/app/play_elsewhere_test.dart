@@ -186,6 +186,22 @@ void main() {
     expect(storedSeconds(), 70);
   });
 
+  test(
+      'right after a takeover, before the new holder has written, Play counts from when the old place was written',
+      () async {
+    await openedWhileTheTabletPlays();
+    later(const Duration(seconds: 14));
+    // A claim moves no place: the live word of it still names the old write, and carries no time of its own.
+    await api('dv_laptop').claimPlayback(Duration.zero);
+    events.add(LiveEvent('playback.changed', {'state': server.playbackState}));
+    await settle();
+
+    await player.play();
+    await settle();
+
+    expect(backend.position.inSeconds, 74);
+  });
+
   test('a place the person chose on the quiet phone is kept', () async {
     await openedWhileTheTabletPlays();
     await player.seek(const Duration(seconds: 20));

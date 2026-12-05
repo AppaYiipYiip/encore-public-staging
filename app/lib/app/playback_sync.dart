@@ -676,10 +676,11 @@ class PlaybackSync {
     _heartbeat = null;
     _elsewhereExpiry?.cancel();
     _elsewhereExpiry = _timer(left, _hideElsewhere);
-    final now = remote.serverTime;
-    _heardAgeMs = now == null
-        ? 0
-        : (now - remote.updatedAt).clamp(0, holderFreshFor.inMilliseconds);
+    // How long ago the place was written. A live word carries no time of its own: it was just made. One made by a claim still names the
+    // place the holder before wrote, at least as old as the time from that write to the claim. A write older than a holder is believed
+    // says nothing about where the music is now.
+    final age = (remote.serverTime ?? remote.activeSince) - remote.updatedAt;
+    _heardAgeMs = age > 0 && age < holderFreshFor.inMilliseconds ? age : 0;
     _heardAtMs = _nowMs();
     _heardAtSteady = _steadyMs();
     // A quiet player already standing where this word puts the song holds a copy of it, whoever put it there.

@@ -1586,7 +1586,7 @@ stopped for low memory.
 | 11 | End the Jam, server reachable | own song back, paused at 63.7 | pass; the little player's progress line showed empty until Play (**B-173**) |
 | 12 | Second Jam; the server container stopped; "End Jam for everybody" | "Cannot reach the server", the Jam goes on; a host on one device has no other way out (**B-172**) | **fault** |
 | 13 | The app closed and opened while the server was still away | it showed the Jam's song, paused; not the own music | part of B-172 |
-| 14 | The server back, nothing pressed | the phone was in the Jam again and sounding, as `P4-02` case O2 intends | as designed |
+| 14 | The server back, nothing pressed | the phone was in the Jam again and **sounding by itself, although "End Jam" had been pressed twice** while the server was away (coming back into a Jam is `P4-02` case O2; the forgotten End is part of B-172) | part of B-172 |
 | 15 | End the Jam then | own song back, paused at 71.9; the progress line kept the Jam's place (87 % for 28 %) until the app was reopened (**B-173**) | pass; fault B-173 |
 | 16 | The server away; the app closed and opened after that finished Jam | own song, paused at 71.9, line right | pass |
 
