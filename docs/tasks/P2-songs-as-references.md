@@ -447,7 +447,7 @@ artist when a later description disagrees:* the ref is the identity; a repair is
      while out of reach win only when newer than the server's. With the server known to be away there is no wait. While such a Play is
      on its way (the question open, or its song loading), what is read is learnt but never put into the player; a claim kept for any
      other reason changes nothing about reading. Each outcome writes one line in the log (no song names). Checked on emulators 5 Dec (`evidence/README.md#e19`): holds on
-     Android 16 and on Android 10 outside deep idle; B-176 and B-177 remain.
+     Android 16 and on Android 10 outside deep idle; B-177 remains (B-176: `#e20`).
   10c. **A start the player tries again by itself never takes the music from a device that has had it since (B-176, 5 Dec 2026).**
      Source: as rule 8a. Before it (e19 rows 13, 14): a Play that could not load waits for the connection or the server and is tried
      again by itself (docs/33 PB-F7, B-152) with no limit of age, and its kept claim carries the age of that press, which beats a
@@ -476,7 +476,7 @@ artist when a later description disagrees:* the ref is the identity; a repair is
        server without `playback-claim`: as before.
      - Proof: tests that fail without it: e19 row 14 through the app's own providers; the other device paused meanwhile; the line back
        before the player tries; "playing, not ready" is not sound; nothing happened elsewhere: it plays. Then e19 rows 12 to 14 again.
-     **As built (5 Dec):** tests only; not yet checked on devices.
+     **As built (5 Dec):** tests, then two emulators (`evidence/README.md#e20`); not a pass.
   11. In a Jam this item neither claims nor yields (the Jam holds the lease: the contract, `P4-02`). **Server half built (`P4-02` slice
       2a), app half open (slice 4):** the server's new Jam takes the lease for every device that becomes a speaker of it, but the app still
       runs the old Jam, which takes none, so a person playing alone on one device while their other device sounds in a Jam hears both
