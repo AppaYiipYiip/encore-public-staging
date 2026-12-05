@@ -1637,3 +1637,50 @@ channel closed by the app itself). Not changed here.
 
 **What this entry does NOT cover:** away from home (`P2-08` acceptance, X-7); a real phone, a car or a Bluetooth device; sound by ear; the
 screen off or deep sleep (here another screen was in front).
+
+<a id="e19"></a>
+## e19 · Both fixes on devices, and two faults they do not reach (5 Dec 2026; `e` = checked by running; P2-08, P2-09; NOT a pass: `P2-09` is not walked)
+
+**Setup.** Server image `sha-9805c26` on the spare test machine (no server file differs from the app's commit); app build 182 (x64, main
+`878a05e4`, with `#237` and `#238`), installed fresh on emulators with Android 16 (A) and Android 10 (B), the same person. A reached the
+server through a small pass-through that could cut only the live channel, or the whole way. Proof is the media session, the app's own log
+(its Diagnostics screen) and Android's own network records (`dumpsys netpolicy`). **No sound was heard**, no real phone, nothing away from
+home. "In a pocket": another screen in front, screen off, `dumpsys battery unplug`, and "deep idle" where Android's deep idle was also
+forced. A headset key to a phone whose screen is off is sent to Android's media session service (`cmd media_session dispatch play`; on
+Android 10 `media dispatch play`): `input keyevent` is thrown away there, which made one first try worthless. "Holder" is the phone that is
+playing.
+
+| # | Step | Got | Verdict |
+|---|------|-----|---------|
+| 1 | Pause, then Play, on screen on A | paused 14.4 (B followed); sounding again within 0.1 s; the app did not ask the server first (its channel was connected) | pass |
+| 2 | Play on screen on the quiet B while A plays | B from 55.9, music at 55.7; A stopped 0.17 s after the press | pass |
+| 3 | A holder in a pocket (deep idle), B presses just after A's write, 3 runs | A stopped 0.18, 0.17, 0.17 s | pass (`e18` row 7: 15.35 s) |
+| 4 | The same with B the holder in the pocket, 3 runs | B stopped 0.19, 0.08, 0.15 s | pass |
+| 5 | A's live channel cut, A on screen, B takes the music just after A's write, 2 runs | A stopped 4.87 and 4.96 s | pass (`e18` row 9: 14.94 s) |
+| 6 | The same with A in a pocket (deep idle), 2 runs | A stopped 5.34 and 5.39 s | pass |
+| 7 | Quiet A in a pocket (deep idle) 70 s while B plays; headset Play on A | A asked first ("going on from what the server holds"), sounding after 2.8 s, 0.4 s from the music; B paused 0.3 s after the press | pass (`e18` row 10: 72.7 s back) |
+| 8 | The same, B paused 20 s before the press | A started at that pause, 0.1 s off | pass |
+| 9 | The same, B had started another song | A started that song, 0.3 s off | pass |
+| 10 | Quiet B in a pocket **without** deep idle, 70 s while A plays; headset Play on B | asked first; sounding after 0.5 s, 0.2 s from the music | pass |
+| 11 | Nobody plays anywhere; B in deep idle; headset Play on B | no answer in 2 s; its song was still loaded, so it sounded then, from its own place | plays, after a wait that could not succeed |
+| 12 | **Quiet B in deep idle while A plays; headset Play on B** | **no answer in 2 s; "loading took longer than 12 s; giving up for now"; "no endpoint reachable"; B never started** | **fault B-177** |
+| 13 | **Nothing more pressed after row 12** | **67 s after the press, 0.1 s after the app came to the front, B started by itself from its old place (104.3; the music was near 220), took the music and wrote the old place back** | **fault B-176** |
+| 14 | **A in a pocket, its whole way to the server closed; headset Play; open again 60 s later** | **never sounded; 99 s after the press, 0.1 s after the app came to the front, A started by itself, its old song; B, playing another song, was stopped and overwritten** | **fault B-176, also on Android 16** |
+
+**Why row 12, from Android's own records.** On Android 16, at the key: "temp-power-save whitelist ... changed to: true;
+reason=MEDIA_SESSION_CALLBACK", so the app may use the network at once, and about 3 s later it is a foreground service and stays allowed. On
+Android 10: deep idle on, "blocked by power restrictions" for the app; at the key nothing changes; still blocked 20 s later. The allowance
+for the app that receives a media key is in AOSP from Android 12
+([android12-release MediaSessionRecord](https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/android12-release/services/core/java/com/android/server/media/MediaSessionRecord.java),
+`sendMediaButton`), and not in
+[android11-release](https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/android11-release/services/core/java/com/android/server/media/MediaSessionRecord.java)
+or in
+[android10-release MediaSessionService](https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/android10-release/services/core/java/com/android/server/media/MediaSessionService.java).
+
+**Why rows 13 and 14, read in the code.** `playback_engine.dart` `networkChanged(online: true)` loads and plays whatever has waited for a
+connection since a Play, with no age limit and without asking who plays now; only a newer pause or another request cancels it.
+
+**Seen, not judged:** on Android 16 in a pocket, key to sound is 2.8 to 3.0 s (the server answers at once; the stream then loads about 2 s).
+
+**What this entry does NOT cover:** away from home (`P2-08` acceptance, X-7); a real phone, a car or a Bluetooth device; sound by ear;
+Android 7 to 9 and 11 to 15 (only 10 and 16 were run); deep idle reached by lying still (here it was forced); downloaded songs in deep idle.
