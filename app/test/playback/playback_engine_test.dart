@@ -4212,6 +4212,20 @@ void main() {
       await h.dispose();
     });
 
+    test(
+        'a Play the phone refuses, because a call has the sound, ends the press',
+        () async {
+      final h = await quiet();
+      final handler = EncoreAudioHandler()..attach(h.engine);
+      addTearDown(handler.detach);
+      h.backend.refusePlay = true;
+      await h.engine.play();
+      await settle();
+      expect(h.engine.snapshot.isStartPressed, isFalse);
+      expect(handler.playbackState.value.playing, isFalse);
+      await h.dispose();
+    });
+
     for (final how in ['paused', 'taken over', 'given another place']) {
       test('a start the player has not answered is over once it is $how',
           () async {

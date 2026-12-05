@@ -123,9 +123,19 @@ class FakeAudioBackend implements AudioBackend {
   /// When set, the player says "playing" only once this completes: the real player's word comes later than its call returns.
   Completer<void>? playAnswer;
 
+  /// A call has the sound: like just_audio 0.9.46 `play()`, the player says "playing" at once and takes it back when the phone refuses
+  /// to give it the sound.
+  bool refusePlay = false;
+
   @override
   Future<void> play() async {
     calls.add('play');
+    if (refusePlay) {
+      _setState(BackendState(playing: true, processing: _state.processing));
+      unawaited(Future<void>(() => _setState(
+          BackendState(playing: false, processing: _state.processing))));
+      return;
+    }
     final later = playAnswer;
     if (later == null) {
       _setState(BackendState(playing: true, processing: _state.processing));
