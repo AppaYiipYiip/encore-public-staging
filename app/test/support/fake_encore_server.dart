@@ -130,6 +130,7 @@ class FakeEncoreServer {
       {}; // playlist -> entries (all, with deleted)
   final List<Map<String, Object?>> plays = [];
   final List<Map<String, Object?>> playbackWrites = [];
+  int playbackReads = 0;
   final List<List<String>> lookupAsked = [];
   bool playbackHasServerTime = true;
 
@@ -334,7 +335,10 @@ class FakeEncoreServer {
   /// The shared playback row, with the same revision rule as the Python
   /// server. Tests use it as another device without any real network.
   FakeResponse _playback(RecordedRequest request) {
-    if (request.method == 'GET') return _playbackOk({'state': playbackState});
+    if (request.method == 'GET') {
+      playbackReads++;
+      return _playbackOk({'state': playbackState});
+    }
     final body = jsonDecode(request.body) as Map;
     final revision = body['rev'];
     if (revision is! int || revision != playbackState['rev']) {

@@ -68,6 +68,15 @@ List<ServerEndpoint> learnedAddresses(ServerRow server) {
   ];
 }
 
+/// Why the live channel is wanted while the app is not in front. Each reason holds it on its own: letting one go keeps the others'.
+enum LineNeed {
+  /// This phone is in a Jam: what the others press reaches it only over the channel (B-156).
+  jam,
+
+  /// This phone is sounding: it must hear at once that another device has taken the music (P2-09 rule 8a, B-175).
+  sound,
+}
+
 /// Everything that talks to one server, assembled once and shared.
 ///
 /// The UI never *waits* for a session: catalogue screens read the local
@@ -561,9 +570,9 @@ class ServerSession {
     live.start();
   }
 
-  /// Whether the app is in front, and whether something needs the live channel even when it is not.
+  /// Whether the app is in front, and who wants the live channel even when it is not.
   bool _inFront = true;
-  bool _lineNeeded = false;
+  final Set<LineNeed> _lineNeeds = {};
 
   /// The app came to the front: check at once and listen to the server again.
   void onForeground() {
@@ -576,20 +585,25 @@ class ServerSession {
     }
   }
 
-  /// The app went to the background: nothing is checked and no connection is held (the battery, and Android would cut it anyway), unless the
-  /// live channel is [needed][needLiveLine].
+  /// The app went to the background: nothing is checked and no connection is held (the battery, and Android would cut it anyway), unless
+  /// somebody [wants][needLiveLine] the live channel.
   void onBackground() {
     _inFront = false;
     scheduler.onBackground();
-    if (!_lineNeeded) unawaited(live?.stop());
+    if (_lineNeeds.isEmpty) unawaited(live?.stop());
   }
 
-  /// The server's word is needed also while the app is not in front: this phone is in a Jam, where what the others press reaches it only
-  /// over the live channel (B-156). A phone in a pocket, or showing another app, was deaf to its Jam.
-  void needLiveLine(bool needed) {
-    _lineNeeded = needed;
-    if (!_encoreMode || _inFront || _disposed) return;
+  /// The server's word is needed also while the app is not in front: in a Jam, what the others press reaches this phone only over the live
+  /// channel (B-156), and a phone that sounds must hear at once that another device has taken the music (B-175). A phone in a pocket was
+  /// deaf to both. Each reason holds the channel on its own.
+  void needLiveLine(LineNeed why, bool needed) {
     if (needed) {
+      _lineNeeds.add(why);
+    } else {
+      _lineNeeds.remove(why);
+    }
+    if (!_encoreMode || _inFront || _disposed) return;
+    if (_lineNeeds.isNotEmpty) {
       _startLive();
     } else {
       unawaited(live?.stop());

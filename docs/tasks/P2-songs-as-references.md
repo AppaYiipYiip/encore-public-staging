@@ -408,6 +408,14 @@ artist when a later description disagrees:* the ref is the identity; a repair is
      lease from this phone while it is quiet): stop **and give the platform player up**, keeping the place. A pause is not enough: a
      player that a phone call paused starts again at the call's end (B-142). **The forced pause writes nothing:** the rule is "the lease is known to be elsewhere", never a time window,
      because on a real phone the paused snapshot can arrive after `pause()` has returned.
+  8a. **A device that sounds hears a takeover, on screen or not (B-175, 5 Dec 2026).** Source: the owner, above: not listening on two
+     devices at once. Before it (e18): out of sight the live channel was closed unless a Jam held it, and the phone played on until its
+     next write (15.35 s). Required: while this phone plays, its live channel is held out of sight too. Every reason holds it on its own
+     (a Jam, this phone's sound), so letting one go never drops another; the sound's hold goes when the sound stops (pause, taken over,
+     the end). While it sounds and the channel is not connected, the phone reads the shared state every 5 s, a read and never a write
+     (rule 8: any answer naming another holder stops it), so the 15 s of a cut channel holds with room; the 15 s write stays. Reuse:
+     `needLiveLine` (B-156). Proof: tests that fail without it; J-09's "pauses within 2 s" with the other phone out of sight, also with
+     the screen off and Android's deep idle forced, on Android 10 and 16; a cut channel within 15 s.
   9. **The holder always wins a conflict:** a `409` or a frame that names this phone as holder only gives it the new `rev`; it writes
      again and its heartbeat never stops. While another device holds the lease and is playing (rule 5), this phone's own pauses, seeks and
      queue edits stay local, and its Play is a claim, not a write.
@@ -422,6 +430,16 @@ artist when a later description disagrees:* the ref is the identity; a repair is
      first write carries that place; a seek made on the quiet device, or another song chosen, wins. Reuse: the computation of `playHere`,
      in one function. Proof: a test that fails without it (holder writes P, 14 s pass, Play: starts at P + 14, the server then holds it),
      one that a person's own seek is kept, and e17 rows 4, 6 and 9 walked again.
+  10b. **Play on a quiet device whose word is not live asks the server before it sounds (B-171, second half; 5 Dec 2026).** Source: as
+     10a. Before it (e18 row 10): out of sight a phone hears nothing; Play carried its last word forward (wrong as soon as the holder
+     paused, jumped or changed song) and after 45 s used its own old place, 72.7 s back, and wrote it back. Required: when a person
+     presses Play while the channel is not connected, the person's start is noted first (rule 6), then the claim, whose answer carries
+     the state and `serverTime`; its song and place go into the player; then it sounds. Waiting one round trip is chosen over starting
+     and jumping (a stream loaded at the old place and then moved loads twice, and its first sound is wrong). The whole wait, the turn
+     queue included, is at most 2 s; with no answer in time or no network the phone plays what it holds (offline always plays). The
+     first write carries the server's place. A place or a song the person chose here wins. Proof: tests that fail without it (channel
+     down, the holder paused: Play starts at the pause; the holder on another song: that song; the first write carries it; no answer:
+     it plays its own at once); e18 row 10 again with Android 16's screen off and deep idle forced.
   11. In a Jam this item neither claims nor yields (the Jam holds the lease: the contract, `P4-02`). **Server half built (`P4-02` slice
       2a), app half open (slice 4):** the server's new Jam takes the lease for every device that becomes a speaker of it, but the app still
       runs the old Jam, which takes none, so a person playing alone on one device while their other device sounds in a Jam hears both

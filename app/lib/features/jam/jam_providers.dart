@@ -107,7 +107,7 @@ class _LiveJamChannel implements JamChannel {
   @override
   bool send(Map<String, Object?> message) => _live.send(message);
   @override
-  void keep(bool needed) => _session.needLiveLine(needed);
+  void keep(bool needed) => _session.needLiveLine(LineNeed.jam, needed);
   @override
   void hurry() => _live.hurry();
 }
