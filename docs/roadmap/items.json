@@ -21,7 +21,7 @@
  },
  "P0-09": {
   "kind": "plumbing",
-  "title": "Behind the scenes: one command starts a full test setup on any computer",
+  "title": "Behind the scenes: anyone can start helping from GitHub alone (written setup, then one command for a full test setup)",
   "note": ""
  },
  "P0-10": {

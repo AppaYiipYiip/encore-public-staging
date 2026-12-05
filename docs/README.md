@@ -101,6 +101,7 @@ Kinds: `entry`, `truth`, `decision`, `plan`, `history`, `evidence`, `guide`, `re
 |------|------|------------|--------|
 | `.github/pull_request_template.md` | meta | What a pull request says | keep |
 | `AGENTS.md` | entry | The rules for everyone who changes the repository (read first) | keep |
+| `CONTRIBUTING.md` | entry | How somebody from outside contributes: fork, draft pull request, what never goes in, the words to give a coding agent. The set-up steps are in `docs/guides/getting-started-for-developers.md` | keep |
 | `CHANGELOG.md` | record | What changed for a person, newest first | keep |
 | `CLAUDE.md` | entry | A pointer to AGENTS.md | keep |
 | `PRIVACY.md` | policy | The privacy statement | keep |
