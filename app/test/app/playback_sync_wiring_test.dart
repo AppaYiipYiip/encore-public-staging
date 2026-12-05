@@ -284,6 +284,38 @@ void main() {
   }
 
   test(
+      'B-176: a phone that holds the music and loses its server in the middle of a song carries on when it is back',
+      () async {
+    final app = await _App.start();
+    await app.engine.playTracks([
+      await (app.db.select(app.db.tracks)..where((t) => t.id.equals(app.song)))
+          .getSingle()
+    ]);
+    await pumpEventQueue(times: 200);
+    await app.engine.seek(const Duration(seconds: 40));
+    await pumpEventQueue(times: 200);
+    expect(app.encore.playbackState['activeDevice'], 'dv_phone');
+
+    app.link.open = false;
+    await app.reach(ServerReachability.serverAway);
+    app.backend.failCurrent();
+    await pumpEventQueue(times: 200);
+    expect(app.engine.snapshot.isPlaying, isFalse);
+    final claims = app.encore.claims.length;
+    app.link.open = true;
+    await app.reach(ServerReachability.ok);
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    await pumpEventQueue(times: 200);
+
+    expect(app.engine.snapshot.isPlaying, isTrue);
+    expect(app.backend.calls.lastWhere((c) => c.startsWith('setSources')),
+        contains('+40s'));
+    expect(app.encore.claims, hasLength(claims));
+    expect(app.encore.playbackState['activeDevice'], 'dv_phone');
+    expect(app.encore.playbackState['playing'], isTrue);
+  });
+
+  test(
       'B-176: where nothing happened elsewhere, the Play that waited still plays when the server is back',
       () async {
     final app = await _App.start(

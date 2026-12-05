@@ -714,40 +714,48 @@ class PlaybackSync {
         told = const TryAgain.over();
         return;
       }
-      final startedAt = _startedAtMs;
-      final result = await api.claimPlayback(_startAge());
-      if (_disposed || _suspended()) return;
-      final claim = result.valueOrNull;
-      if (claim == null) {
-        if (_refusesForGood(result.failureOrNull)) {
-          _claimWanted = false;
-          told = const TryAgain.go();
-        }
-        _logQuiet('claiming before trying again', result.failureOrNull);
-        return;
-      }
-      final heardAtMs = _nowMs();
-      final heardAtSteady = _steadyMs();
-      // A new press meanwhile stands, and has its own claim.
-      if (_startedAtMs != startedAt) return;
+      final readAtMs = _nowMs();
+      final readAtSteady = _steadyMs();
       final known = _knownRevision;
-      await _remember(claim.state.rev);
-      _claimWanted = false;
-      _unanswered = false;
-      if (!claim.claimed) {
-        await _giveStartUp(claim.state, api);
-        told = const TryAgain.over();
-        return;
+      var latest = remote;
+      // A claim only where one is owed: this phone does not hold the music, or the server never answered for this start. A holder that
+      // carries on after a lost connection says nothing new.
+      if (_claimWanted || remote.activeDevice != me) {
+        final startedAt = _startedAtMs;
+        final result = await api.claimPlayback(_startAge());
+        if (_disposed || _suspended()) return;
+        final claim = result.valueOrNull;
+        if (claim == null) {
+          if (_refusesForGood(result.failureOrNull)) {
+            _claimWanted = false;
+            told = const TryAgain.go();
+          }
+          _logQuiet('claiming before trying again', result.failureOrNull);
+          return;
+        }
+        // A new press meanwhile stands, and has its own claim.
+        if (_startedAtMs != startedAt) return;
+        _claimWanted = false;
+        _unanswered = false;
+        latest = claim.state;
+        if (!claim.claimed) {
+          await _remember(latest.rev);
+          await _giveStartUp(latest, api);
+          told = const TryAgain.over();
+          return;
+        }
       }
-      _noteHolder(claim.state);
-      _confirmedQueueIds = List<String>.of(claim.state.queue);
+      await _remember(latest.rev);
+      _noteHolder(latest);
+      _confirmedQueueIds = List<String>.of(latest.queue);
       _needsLocalAction = false;
       // What a start that never sounded said about itself is not kept.
       if (_unheard) _clearPending();
+      // From what was read before any claim: every revision past what this phone knew is somebody's word.
       final found = await _carriedOn(
-          claim.state, api, _Question(songId, here, known),
-          heardAtMs: heardAtMs, heardAtSteady: heardAtSteady);
-      _knownRevision = claim.state.rev;
+          remote, api, _Question(songId, here, known),
+          claims: 0, heardAtMs: readAtMs, heardAtSteady: readAtSteady);
+      _knownRevision = latest.rev;
       _followPlaying(_player.snapshot);
       Log.info(
           'playback-sync',
@@ -964,12 +972,14 @@ class PlaybackSync {
     EncorePlaybackState state,
     EncoreApi api,
     _Question question, {
+    int claims = 1,
     required int heardAtMs,
     required int heardAtSteady,
   }) async {
-    // A claim raises the revision by one: anything more is somebody's word since this phone last heard, as of the press.
+    // A claim raises the revision by one ([claims]; none where [state] was read without one): anything more is somebody's word since
+    // this phone last heard, as of the press.
     if (state.ref == null ||
-        state.rev <= question.revision + 1 ||
+        state.rev <= question.revision + claims ||
         _isWhatWeSent(state)) {
       return null;
     }

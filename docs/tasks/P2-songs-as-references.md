@@ -464,9 +464,11 @@ artist when a later description disagrees:* the ref is the identity; a repair is
        music and either plays now (rule 5) or has written since this phone last sounded for the start, or since the press if it never
        sounded (both as ages: this phone's own clocks against `serverTime − updatedAt`, never one clock against the other): nothing
        sounds, nothing is claimed or written, what was kept is dropped, the wait ends and the player shows that device's song and place
-       ("Playing on <name>" with Play here while it plays). Otherwise the phone claims (rule 6's age) and a refused claim is **over**
-       too; claimed, it goes on, from the server's newer place if there is one (what wins: 10b). While the state cannot be read, or the
-       claim gets no answer, it keeps waiting and asks again; it never sounds on a guess.
+       ("Playing on <name>" with Play here while it plays). Otherwise it goes on. It claims (rule 6's age) when a claim is owed: it
+       does not hold the music, or the server never answered for this start; a refused claim is **over** too. A holder with nothing
+       owed carries on without one (a lost connection in the middle of a song). It goes on from the server's newer place if anything
+       was said past what this phone knew (what wins: 10b). While the state cannot be read, or a claim gets no answer, it keeps
+       waiting and asks again; it never sounds on a guess.
      - **When nothing happened elsewhere it still plays, however long it waited** (docs/33 PB-F7): the person asked for this and
        nothing newer has been said anywhere. No time limit is set here.
      - A new press is a new start (10b). A start that sounded without the server (a downloaded song) and is claimed later goes as

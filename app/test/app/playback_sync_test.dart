@@ -405,6 +405,52 @@ void main() {
       await phone.close();
     });
 
+    /// A phone that holds the music and plays, then loses its server in the middle of the song.
+    Future<void> lostMidSong(_Phone phone) async {
+      await phone.pressPlay();
+      phone.server.online = false;
+      phone.later(const Duration(seconds: 1));
+      phone.player
+          .emit(_snapshot(phone.song, position: const Duration(seconds: 40)));
+      await _drain();
+      phone.later(const Duration(seconds: 1));
+      phone.server.online = true;
+    }
+
+    test(
+        'a holder that carries on after a lost connection claims nothing again',
+        () async {
+      final phone = await _Phone.start();
+      await lostMidSong(phone);
+      final claims = phone.server.claims.length;
+
+      final told = await tryAgain(phone);
+
+      expect(told.answer, TryAgainAnswer.go);
+      expect(told.found, isNull);
+      expect(phone.server.claims, hasLength(claims));
+      expect(phone.server.playbackState['activeDevice'], 'dv_phone');
+      expect(phone.pauses, 0);
+      await phone.close();
+    });
+
+    test('what a quiet device changed while the holder was away is taken',
+        () async {
+      final phone = await _Phone.start();
+      await lostMidSong(phone);
+      await _apiFor(phone.server, device: 'dv_tablet').putPlayback(_state(
+          phone.song,
+          rev: phone.server.playbackState['rev'] as int,
+          positionMs: 100000));
+      phone.later(const Duration(seconds: 5));
+
+      final told = await tryAgain(phone);
+
+      expect(told.answer, TryAgainAnswer.go);
+      expect(told.found?.position, const Duration(seconds: 100));
+      await phone.close();
+    });
+
     test('a wall clock set back while it waited changes nothing', () async {
       final phone = await _Phone.start();
       await unheardPress(phone);
