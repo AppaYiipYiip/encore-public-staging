@@ -1,0 +1,9 @@
+{
+ "id": "20261205T012200Z-agent-6913",
+ "item": "P0-09",
+ "role": "agent",
+ "by": "Claude (Sonnet 5.5)",
+ "at": "2026-12-05T01:22:00Z",
+ "type": "note",
+ "body": "The owner, 5 Dec 2026: the setup a contributor needs belongs on GitHub for everyone, and on the roadmap. First slice done in this change: CONTRIBUTING.md and the setup guide (the old one named the private repository). Owed: a first run on a computer with nothing installed, audit B-167 (the commit gate on Linux/macOS), then the one command itself."
+}

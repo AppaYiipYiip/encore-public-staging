@@ -29,7 +29,7 @@ rules: the rules are in `AGENTS.md` and `docs/30-engineering-guide.md`, and this
 | `server/legacy/*` | Older services, tested only when their own folder changes (D-44); do not build on them |
 | `tools/` | `check.ps1` (the one command that proves a change), `env.ps1` (toolchain paths), `check_rows.py` (the state-table ratchet), `journeys/` (drive an emulator), `hooks/` (the pre-commit hook) |
 | `docs/` | The plan and the source of truth. Start at `docs/README.md` |
-| `docs/tasks/` | One file per phase with the task list; `history/README.md#audit` lists what is still open; `RELEASE-CANDIDATE.md` says what "passed" means |
+| `docs/tasks/` | One file per phase with the task list; `AUDIT-BUILT-2026-11-05.md` lists the faults found in what is built; `RELEASE-CANDIDATE.md` says what "passed" means |
 | `docs/guides/` | How-tos: this page, `install-test.md` (install on a fresh machine), `dev-gotchas.md` (traps met on this project), `friend.md` |
 | `docs/evidence/` | Measurements and walk records, one file each (`c01`…), written when something is proved |
 | `.github/workflows/` | `app.yml`, `server.yml`, `docs.yml`, `goldens.yml`, `server-image.yml` (builds and publishes the server image) |
@@ -39,8 +39,9 @@ rules: the rules are in `AGENTS.md` and `docs/30-engineering-guide.md`, and this
 The project is developed on Windows with PowerShell 5.1; CI runs on Linux, and `.github/workflows/app.yml` and `server.yml` are the exact
 commands it runs. **The helper scripts (`tools/*.ps1`) and the pre-commit hook need Windows PowerShell**: on Linux or macOS you can run
 CI's commands directly, but the hook cannot run there yet (audit B-167). What follows is for a Windows computer with nothing installed for
-this project. Plan for about 30 GB of free disk. With less than 16 GB of memory, do not build the app while an emulator runs. Keep the
-tools under `C:\dev` (`tools/env.ps1` expects them there). Install from these sources and do not upgrade any version.
+this project. Plan for about 30 GB of free disk. With less than 16 GB of memory, do not build the app while an emulator runs. Put
+Flutter and the Android SDK under `C:\dev` (`tools/env.ps1` expects them there); the JDK may stay where its installer puts it, as long
+as `JAVA_HOME` points to it. Install from these sources and do not upgrade any version.
 
 | Tool | Version | How to get it | Why |
 |------|---------|---------------|-----|
@@ -113,7 +114,7 @@ The repository is named `encore-public-staging` for now. When it is renamed, Git
 ## 5. How a change goes (the short version of `docs/06` and `AGENTS.md`)
 
 0. **From outside the project:** read `CONTRIBUTING.md`: work from your own fork, open a draft pull request, a maintainer merges.
-1. **Find the task** in `docs/tasks/` (open items: `history/README.md#audit`). One task, one branch: `task/<id>-<slug>` (docs-only changes: `docs/<slug>`).
+1. **Find the task** in `docs/tasks/` (faults in what is built: `docs/tasks/AUDIT-BUILT-2026-11-05.md`). One task, one branch: `task/<id>-<slug>` (docs-only changes: `docs/<slug>`).
 2. **Answer the ten questions** in `docs/30-engineering-guide.md` §0 before writing code. If you cannot, stop and ask.
 3. **Test first, with the change.** Never weaken a test to make it pass; a skipped test needs an issue number. For a bug fix, make the
    test fail on the old code first (the project checks its own tests this way: break the code on purpose and see the test go red).

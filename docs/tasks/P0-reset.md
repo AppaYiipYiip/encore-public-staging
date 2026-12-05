@@ -55,6 +55,10 @@ Goal: a clean, safe, honest repository and process. Read `../05` first (where it
   listed), `tools/emulators/create A B C D E` and `profile <X>` from configs in the repo, `tools/fixtures/refresh` (recorded outside-service
   answers, ≤ 50 spaced calls). The VM and two-server environments come with P3-07 and P4-09.
 * **Acceptance.** A fresh clone runs `tools/env/stack up` and the unit + integration suites against it with no manual step.
+* **First slice: the setup written down for anybody (the owner, 5 Dec 2026, when a friend's coding agent was to help: "infromations like
+  these should be on github for all people wanting to work on the project.").** `CONTRIBUTING.md` and
+  `../guides/getting-started-for-developers.md` sections 3 and 4. Owed: a run on a Windows computer with nothing installed (the first
+  outside contributor's), and the pre-commit gate on Linux and macOS (audit B-167).
 
 ## P0-10 — Licence inventory and checks — Size S
 * **Order.** Needs: none.
