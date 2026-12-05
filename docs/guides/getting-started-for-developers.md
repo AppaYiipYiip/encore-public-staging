@@ -36,55 +36,90 @@ rules: the rules are in `AGENTS.md` and `docs/30-engineering-guide.md`, and this
 
 ## 3. What you need
 
-The project is developed on Windows with PowerShell 5.1; CI runs on Linux. `tools/env.ps1` puts the toolchain on the path (it expects
-`C:\dev\flutter`, `C:\dev\jdk`, `C:\dev\android-sdk`; change the paths if yours differ).
+The project is developed on Windows with PowerShell 5.1; CI runs on Linux, and `.github/workflows/app.yml` and `server.yml` are the exact
+commands it runs. **The helper scripts (`tools/*.ps1`) and the pre-commit hook need Windows PowerShell**: on Linux or macOS you can run
+CI's commands directly, but the hook cannot run there yet (audit B-167). What follows is for a Windows computer with nothing installed for
+this project. Plan for about 30 GB of free disk. With less than 16 GB of memory, do not build the app while an emulator runs. Keep the
+tools under `C:\dev` (`tools/env.ps1` expects them there). Install from these sources and do not upgrade any version.
 
-| Tool | Version | Why |
-|------|---------|-----|
-| Flutter | 3.47.7 (the version CI uses; `flutter-version` in `.github/workflows/app.yml`) | the app |
-| JDK | 17 or newer (CI uses 17) | the Android build |
-| Android SDK + an emulator | any recent API level; the project's emulators are named in `docs/06` §8 | running the app |
-| Python | **3.12, exactly** (the song keys are pinned to Unicode 15.0.0 = Python 3.12 = the server image: the server refuses to start, and the tests refuse to run, on 3.13; `uv python install 3.12` gets it) | the server |
-| Docker | any recent | the integration tests and a real install |
-| `gh` (GitHub CLI) | recent | PRs, and the installer's sign-in while the image is private |
+| Tool | Version | How to get it | Why |
+|------|---------|---------------|-----|
+| Git | recent | `winget install --id Git.Git -e`, then `git config --global core.longpaths true` | the code |
+| `gh` (GitHub CLI) | recent | `winget install --id GitHub.cli -e`, then `gh auth login` (a free GitHub account) | your fork and pull requests |
+| Flutter | **3.47.7** (the version CI uses; `flutter-version` in `app.yml`) | unzip [flutter_windows_3.47.7-stable.zip](https://storage.googleapis.com/flutter_infra_release/releases/stable/windows/flutter_windows_3.47.7-stable.zip) (about 2 GB) so that `C:\dev\flutter\bin\flutter.bat` exists | the app |
+| JDK | 17 or newer (CI uses 17) | `winget install --id EclipseAdoptium.Temurin.17.JDK -e`; set your user variable `JAVA_HOME` to it | the Android build |
+| Android SDK | platform 36, build-tools 36.0.0, NDK 28.2.13676358, CMake 3.22.1 | "Command line tools only" from <https://developer.android.com/studio>, unpacked so that `C:\dev\android-sdk\cmdline-tools\latest\bin\sdkmanager.bat` exists; the rest below. Android Studio itself is optional | the Android build, the emulator |
+| Python | **3.12, exactly** (the song keys are pinned to Unicode 15.0.0 = Python 3.12 = the server image: the server refuses to start, and the tests refuse to run, on 3.13) | `winget install --id astral-sh.uv -e`, then `uv python install 3.12` | the server |
+| Docker Desktop | recent | `winget install --id Docker.DockerDesktop -e` (administrator, a restart, its own licence) | only for the integration tests and for running a server |
 
-The repository and the server image are **private** for now (decision D-49): you need a GitHub login that can read them.
+Gradle, the Android Gradle plugin and Kotlin are downloaded by the first build.
+
+```powershell
+cd C:\dev\android-sdk\cmdline-tools\latest\bin
+.\sdkmanager.bat "platform-tools" "platforms/android-36" "build-tools/36.0.0" "ndk/28.2.13676358" "cmake/3.22.1" "emulator" "system-images/android-36/google_apis/x86_64"
+[Environment]::SetEnvironmentVariable('ANDROID_HOME', 'C:\dev\android-sdk', 'User')
+[Environment]::SetEnvironmentVariable('ANDROID_SDK_ROOT', 'C:\dev\android-sdk', 'User')
+C:\dev\flutter\bin\flutter.bat config --android-sdk C:\dev\android-sdk
+C:\dev\flutter\bin\flutter.bat doctor --android-licenses          # read the licences and accept them yourself
+.\avdmanager.bat create avd -n encore_api36 -k "system-images;android-36;google_apis;x86_64" -d pixel_6
+```
+
+* The emulator needs virtualisation: the Windows feature "Windows Hypervisor Platform", with virtualisation enabled in the computer's
+  firmware. A real Android phone with USB debugging works too. Android Auto is only needed for work on the car screen.
+* If Flutter says plugins need symlink support, turn on Developer Mode (Windows Settings, search "developer").
+* **The repository is public; the ready-made server image is not yet.** To run a server you build it from the source: CI's job
+  `install-e2e` in `server.yml` shows how.
 
 ## 4. Your first hour
 
 ```powershell
-git clone https://github.com/AppaYiipYiip/encore.git ; cd encore
+cd C:\dev
+gh repo fork AppaYiipYiip/encore-public-staging --clone ; cd encore-public-staging
+gh api user --jq '"\(.id)+\(.login)@users.noreply.github.com"'      # your GitHub no-reply address: the repository is public
+git config user.email "<that address>"
 git config core.hooksPath tools/hooks          # the pre-commit hook runs the quick gate on code commits
 . .\tools\env.ps1                              # toolchain on the path (dot-source it)
 
-# the app and the shared package: generate code, format, analyze, every test
-.\tools\check.ps1                              # first run (a few minutes); later: .\tools\check.ps1 -Quick
+# the app: generate code, format, analyze, every test
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\check.ps1     # the first run is slow; later: add -Quick (it skips folders)
 
-# the server (from server/encore_server)
+# the server
 cd server\encore_server
-py -3.12 -m venv .venv ; .\.venv\Scripts\Activate.ps1      # Python 3.12 EXACTLY: any other makes the server and the tests refuse (docs/guides/dev-gotchas.md)
-pip install -e ".[youtube,dev]"
-ruff check . ; ruff format --check . ; mypy encore_server ; pytest      # exactly what CI runs
+uv venv --python 3.12 .venv ; .\.venv\Scripts\Activate.ps1
+uv pip install -e ".[youtube,dev]"
+ruff check . ; ruff format --check . ; mypy encore_server ; pytest      # what CI runs (check.ps1 -Server runs only the legacy services)
+
+# build the app and try it on the emulator
+cd ..\..
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\clean-flutter.ps1     # before every APK build
+cd app ; flutter build apk --debug --target-platform android-x64
+adb install -r build\app\outputs\flutter-apk\app-debug.apk
 ```
+
+The repository is named `encore-public-staging` for now. When it is renamed, GitHub redirects this address to the new one.
 
 * The Drift code (`app_database.g.dart`) is not committed: `check.ps1` generates it (`dart run build_runner build --delete-conflicting-outputs`).
 * `pytest` is configured with `pythonpath = ["."]` so it works from any folder; the tests use fakes and do not need Docker or the internet.
   The integration suite does need Docker: `docker compose -f tests/integration/compose.yaml up --build --abort-on-container-exit --exit-code-from tests`.
 * **Golden (screen picture) files are only ever updated by the `goldens` workflow**, never from a developer's machine: the pictures differ
-  between Windows and Linux. See `docs/guides/dev-gotchas.md`.
-* To see the whole thing as a user does, install the server on a spare machine or VM by `docs/guides/install-test.md` (about 10 minutes) and
-  point the app (emulator or phone) at the address the installer prints. `server/encore_server/compose.dev.yaml` is older: its header describes
-  the setup of the first weeks, so check it before relying on it.
+  between Windows and Linux. If they fail only on your computer, say so in your pull request. See `docs/guides/dev-gotchas.md`.
+* To see the whole thing as a user does you need a running server (above) and the app pointed at its address.
+  `docs/guides/install-test.md` installs from the published image, which only the maintainers can fetch today.
+  `server/encore_server/compose.dev.yaml` is older: its header describes the setup of the first weeks, so check it before relying on it.
+* How far these steps are proven: CI runs the tests on a clean Linux machine on every change, and the versions above are those of a
+  Windows PC that builds the app. A Windows computer with nothing installed has not been tried: if a step is wrong, fixing this page is a
+  good first pull request.
 
 ## 5. How a change goes (the short version of `docs/06` and `AGENTS.md`)
 
+0. **From outside the project:** read `CONTRIBUTING.md`: work from your own fork, open a draft pull request, a maintainer merges.
 1. **Find the task** in `docs/tasks/` (open items: `history/README.md#audit`). One task, one branch: `task/<id>-<slug>` (docs-only changes: `docs/<slug>`).
 2. **Answer the ten questions** in `docs/30-engineering-guide.md` §0 before writing code. If you cannot, stop and ask.
 3. **Test first, with the change.** Never weaken a test to make it pass; a skipped test needs an issue number. For a bug fix, make the
    test fail on the old code first (the project checks its own tests this way: break the code on purpose and see the test go red).
 4. **Small commits**, message `area: what changed for a person`. Push at least every hour. Open a **draft PR on the first push**.
 5. **CI** must be green on the PR: the job names are in the workflows; wait for every check and poll them by run id, do not assume.
-6. **Merge** by squash, pinned to the head commit you reviewed (`gh pr merge N --squash --match-head-commit <sha>`), never with `--admin`,
+6. **Merge** (maintainers) by squash, pinned to the head commit you reviewed (`gh pr merge N --squash --match-head-commit <sha>`), never with `--admin`,
    and only after a second pair of eyes (never the author) has re-run the acceptance criteria. After the merge, `main`'s own run must be
    green before the next step.
 7. **"Passed" has a strict meaning**: a row of the plan passes only when walked as a person on the release-candidate pair (the published

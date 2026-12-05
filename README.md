@@ -12,8 +12,8 @@ love on your own disk, and lets your family and friends listen too. No subscript
 * Plays your own music files from your own server (powered by [Navidrome](https://www.navidrome.org)).
 * Plays songs you don't have yet, in about two seconds, and keeps the ones you save.
 * Brings your playlists over from Spotify or YouTube Music in seconds.
-* Resume a song at the same second on another device, and control one device from another (planned: the server already keeps the playback state, the app does not offer it yet).
-* Listen together with friends (Jam), also with friends who run their own Encore server (planned: the old Jam is not on the new server yet).
+* Picks up a song at the same second on another device, and one device plays at a time (built, still being proven). Controlling one device from another is planned.
+* Listen together with friends on your server (Jam: built, still being proven and being changed); with friends who run their own Encore server it is planned.
 * Works away from home without opening router ports (Tailscale Funnel: proved once on a test server, see `docs/evidence/c05`; not yet from a phone on mobile data).
 
 ## How it is organised
@@ -27,8 +27,8 @@ love on your own disk, and lets your family and friends listen too. No subscript
 
 ## Working on Encore
 
-Read [`AGENTS.md`](AGENTS.md) (it applies to people and to coding agents alike), then pick a task in [`docs/tasks/`](docs/tasks).
-Run the checks before every commit: `powershell tools/check.ps1 -Quick` (add `-Server` for the server suites).
+Read [`CONTRIBUTING.md`](CONTRIBUTING.md): setting up a computer, how a change goes, and what to give a coding agent. The rules for
+everyone who changes the repository, people and coding agents alike, are in [`AGENTS.md`](AGENTS.md).
 
 ## About this repository
 
