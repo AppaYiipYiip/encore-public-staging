@@ -80,6 +80,9 @@ enum PlaybackStateChange {
   /// back, at the end of a song): a start the person made takes the music from
   /// their other devices, an automatic one must not (P2-09).
   startedByPerson,
+
+  /// The same, for a Play that was asked about before it sounded ([AskBeforePlay]): whoever was asked noted the person's start then.
+  startedAfterAsking,
 }
 
 /// A whole song streamed from the catalogue (the server finds it and plays it), queued without being in the library yet.
@@ -245,6 +248,35 @@ class PlaybackNotice {
 /// (P2-09 rule 10a). Null: play it from [here].
 typedef PlaceElsewhere = Duration? Function(String songId, Duration here);
 
+/// What a person's Play goes on with, found on the server (P2-09 rule 10b): the place and, when this player holds another song or
+/// another list, that list.
+@immutable
+class FoundListening {
+  const FoundListening(
+    this.position, {
+    this.list,
+    this.index = 0,
+    this.shuffle = false,
+    this.repeat = RepeatKind.off,
+    this.context,
+  });
+
+  final Duration position;
+
+  /// Null: the player holds the right song and list already, only the place is new. [index] and the rest belong to a [list].
+  final List<QueueItem>? list;
+  final int index;
+  final bool shuffle;
+  final RepeatKind repeat;
+  final String? context;
+}
+
+/// Asked on a person's [PlaybackFacade.play] while nothing sounds here, before it does (P2-09 rule 10b). Null: there is nobody to ask,
+/// play at once. Otherwise the player waits for the answer, which never fails and is bounded by whoever gives it; null in it: play what
+/// is here.
+typedef AskBeforePlay = Future<FoundListening?>? Function(
+    String songId, Duration here);
+
 /// The UI's only dependency on the playback engine (ADR-012). The legacy
 /// `PlayerProvider` implements it today; the engine can be refactored behind
 /// this seam without touching screens.
@@ -289,6 +321,9 @@ abstract interface class PlaybackFacade {
   /// Asked on a person's [play] while nothing sounds here, so that every Play (a button, the notification, a headset) goes on where
   /// the music is when it is going on on another of the person's devices.
   set placeElsewhere(PlaceElsewhere? place);
+
+  /// Who is asked before a person's Play sounds on this quiet player, when what it last heard of the other devices may be old.
+  set askBeforePlay(AskBeforePlay? ask);
 
   /// Loads the current song into the platform player without playing it, when it is not loaded: the next [play] is then only a start (a
   /// Jam's song chosen while the Jam is paused, B-150). Never makes sound.
@@ -386,6 +421,8 @@ class NoopPlaybackFacade implements PlaybackFacade {
   Future<void> setPausedPosition(Duration position) async {}
   @override
   set placeElsewhere(PlaceElsewhere? place) {}
+  @override
+  set askBeforePlay(AskBeforePlay? ask) {}
   @override
   Future<void> loadPaused() async {}
   @override

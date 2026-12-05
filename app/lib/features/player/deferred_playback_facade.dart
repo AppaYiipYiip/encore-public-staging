@@ -147,6 +147,9 @@ class DeferredPlaybackFacade implements PlaybackFacade {
   set placeElsewhere(PlaceElsewhere? place) =>
       unawaited(_ready.then((f) => f.placeElsewhere = place));
   @override
+  set askBeforePlay(AskBeforePlay? ask) =>
+      unawaited(_ready.then((f) => f.askBeforePlay = ask));
+  @override
   Future<void> loadPaused() async => (await _ready).loadPaused();
   @override
   Future<void> yieldPlayback() async => (await _ready).yieldPlayback();

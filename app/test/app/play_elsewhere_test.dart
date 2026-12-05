@@ -21,8 +21,9 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/fake_audio_backend.dart';
 import '../support/fake_encore_server.dart';
 
-/// P2-09 rule 10a (B-171, the check of 5 Dec 2026): the real player and the real sync, a phone that is quiet while the person's tablet
-/// plays. Every Play the person makes on the phone goes on where the music is, not where the phone's copy of it was last put.
+/// P2-09 rules 10a and 10b (B-171, the checks of 5 Dec 2026): the real player and the real sync, a phone that is quiet while the person's
+/// tablet plays. Every Play the person makes on the phone goes on where the music is, not where the phone's copy of it was last put; a
+/// phone that is not hearing the live channel asks the server before it sounds.
 class _Streams implements SourceResolver {
   @override
   Future<bool> isOnPhone(QueueItem item) async => false;
@@ -43,6 +44,10 @@ void main() {
   late String song;
   late int serverId;
   late int now;
+
+  /// Whether the live channel is connected, and the two-second limits of the questions asked before a Play (rule 10b).
+  late bool lineUp;
+  late List<void Function()> deadlines;
 
   EncoreApi api(String device) => EncoreApi(
         dio: Dio()..httpClientAdapter = server.adapter,
@@ -110,6 +115,8 @@ void main() {
         lookupTracks: (ids) => lookupQueueTracks(db, serverId, ids));
     events = StreamController<LiveEvent>.broadcast();
     now = 5000000;
+    lineUp = true;
+    deadlines = [];
     final phone = api('dv_phone');
     sync = PlaybackSync(
       player: player,
@@ -121,6 +128,18 @@ void main() {
       nowMs: () => now,
       steadyMs: () => now,
       suspended: () => false,
+      lineUp: () => lineUp,
+      timer: (after, then) {
+        if (after != const Duration(seconds: 2)) return Timer(after, then);
+        // Held for the test to fire: no test waits two real seconds.
+        final held = Timer(const Duration(hours: 1), () {});
+        deadlines.add(() {
+          if (!held.isActive) return;
+          held.cancel();
+          then();
+        });
+        return held;
+      },
     );
   });
 
@@ -235,5 +254,297 @@ void main() {
     await settle();
 
     expect(backend.position.inSeconds, 199);
+  });
+
+  // Rule 10b (B-171, the second half): out of sight the live channel is closed, so what this phone last heard may be long wrong.
+
+  /// A phone that showed the tablet's song and then stopped hearing anything.
+  Future<void> deafAfterOpening() async {
+    await openedWhileTheTabletPlays();
+    lineUp = false;
+  }
+
+  int claimsOfThePhone() =>
+      server.claims.where((c) => c.device == 'dv_phone').length;
+
+  /// What this phone wrote after the first [before] writes the server took.
+  Map<String, Object?> firstWriteAfter(int before) =>
+      server.playbackWrites[before];
+
+  Future<String> anotherSong() async {
+    final other = server.addRef('Other song', 'The Comets');
+    await db.into(db.tracks).insert(TracksCompanion.insert(
+        serverId: serverId,
+        id: other,
+        title: 'Other song',
+        artist: const Value('The Comets'),
+        durationSec: const Value(200)));
+    return other;
+  }
+
+  Future<void> tabletMovesOnTo(String other,
+      {required int positionMs, bool playing = true}) async {
+    final tablet = api('dv_tablet');
+    final claim = (await tablet.claimPlayback(Duration.zero)).valueOrNull!;
+    await tablet.putPlayback(EncorePlaybackState(
+        ref: other,
+        positionMs: positionMs,
+        queue: [song, other],
+        index: 1,
+        context: 'playlist:evening',
+        shuffle: false,
+        repeat: 'off',
+        playing: playing,
+        rev: claim.state.rev,
+        updatedAt: 0));
+  }
+
+  test('unheard: the other device paused since, so Play starts at its pause',
+      () async {
+    await deafAfterOpening();
+    await tabletPlays(positionMs: 80000, playing: false);
+    later(const Duration(minutes: 3));
+    final writes = server.playbackWrites.length;
+
+    await player.play();
+    await settle();
+
+    expect(backend.position.inSeconds, 80);
+    expect(player.snapshot.isPlaying, isTrue);
+    expect(claimsOfThePhone(), 1);
+    expect((firstWriteAfter(writes)['positionMs']! as int) ~/ 1000, 80,
+        reason: 'the first thing said carries the server\'s place');
+    expect(storedSeconds(), 80);
+  });
+
+  test('unheard: still playing there, so Play goes on from where it has got to',
+      () async {
+    await deafAfterOpening();
+    await tabletPlays(positionMs: 70000);
+    later(const Duration(seconds: 12));
+
+    await player.togglePlayPause();
+    await settle();
+
+    expect(backend.position.inSeconds, 82);
+    expect(storedSeconds(), 82);
+  });
+
+  test('unheard: a holder silent for ten minutes is not counted on', () async {
+    await deafAfterOpening();
+    await tabletPlays(positionMs: 70000);
+    later(const Duration(minutes: 10));
+
+    await player.play();
+    await settle();
+
+    expect(backend.position.inSeconds, 70);
+  });
+
+  test('unheard: the other device went on to another song, so Play plays that',
+      () async {
+    final other = await anotherSong();
+    await deafAfterOpening();
+    await tabletMovesOnTo(other, positionMs: 30000);
+    later(const Duration(seconds: 5));
+    final writes = server.playbackWrites.length;
+
+    await player.play();
+    await settle();
+
+    expect(player.snapshot.track?.id, other);
+    expect(player.snapshot.isPlaying, isTrue);
+    expect(backend.position.inSeconds, 35);
+    expect(firstWriteAfter(writes)['ref'], other);
+    expect((firstWriteAfter(writes)['positionMs']! as int) ~/ 1000, 35);
+  });
+
+  test('unheard, but nothing happened elsewhere: this phone\'s pause stands',
+      () async {
+    await sync.start();
+    await player.playTracks([
+      (await (db.select(db.tracks)..where((t) => t.id.equals(song)))
+          .getSingle())
+    ]);
+    await settle();
+    await player.seek(const Duration(seconds: 25));
+    await player.pause();
+    await settle();
+    lineUp = false;
+    later(const Duration(minutes: 3));
+
+    await player.play();
+    await settle();
+
+    expect(backend.position.inSeconds, 25);
+    expect(player.snapshot.isPlaying, isTrue);
+  });
+
+  test('unheard: this phone\'s own pause, then the other device went on',
+      () async {
+    // Shown the tablet's minute first, then taken over and paused here, further on.
+    await openedWhileTheTabletPlays();
+    await player.play();
+    await settle();
+    await player.seek(const Duration(seconds: 100));
+    await player.pause();
+    await settle();
+    lineUp = false;
+    later(const Duration(minutes: 3));
+    await tabletPlays(positionMs: 130000, playing: false);
+    later(const Duration(seconds: 5));
+
+    await player.play();
+    await settle();
+
+    expect(backend.position.inSeconds, 130);
+    expect(storedSeconds(), 130);
+  });
+
+  test('unheard: a place the person chose on the quiet phone is still kept',
+      () async {
+    await deafAfterOpening();
+    await tabletPlays(positionMs: 80000);
+    await player.seek(const Duration(seconds: 20));
+    await settle();
+    later(const Duration(seconds: 5));
+
+    await player.play();
+    await settle();
+
+    expect(backend.position.inSeconds, 20);
+  });
+
+  test(
+      'no answer in time: it plays what it holds, and the late answer moves nothing',
+      () async {
+    await deafAfterOpening();
+    await tabletPlays(positionMs: 80000, playing: false);
+    server.claimGate = Completer<void>();
+
+    final pressed = player.play();
+    await settle();
+    expect(player.snapshot.isPlaying, isFalse, reason: 'it asks first');
+    expect(player.snapshot.isLoading, isTrue);
+    deadlines.single();
+    await pressed;
+    await settle();
+    expect(player.snapshot.isPlaying, isTrue);
+    expect(backend.position.inSeconds, 60);
+
+    server.claimGate!.complete();
+    server.claimGate = null;
+    await settle();
+
+    expect(backend.position.inSeconds, 60);
+    expect(player.snapshot.isPlaying, isTrue);
+    expect(server.playbackState['activeDevice'], 'dv_phone');
+    expect(storedSeconds(), 60);
+  });
+
+  test(
+      'a read stuck ahead of the question: the wait is still bounded, and its late answer replaces nothing while the song loads',
+      () async {
+    final other = await anotherSong();
+    await deafAfterOpening();
+    await tabletMovesOnTo(other, positionMs: 80000, playing: false);
+    server.playbackGate = Completer<void>();
+    unawaited(sync.refresh());
+    await settle();
+    backend.setSourcesGate = Completer<void>();
+
+    final pressed = player.play();
+    await settle();
+    deadlines.single();
+    await settle();
+    // The read's answer arrives while the song is still loading.
+    server.playbackGate!.complete();
+    server.playbackGate = null;
+    await settle();
+    backend.setSourcesGate!.complete();
+    backend.setSourcesGate = null;
+    await pressed;
+    await settle();
+
+    expect(player.snapshot.isPlaying, isTrue);
+    expect(player.snapshot.track?.id, song);
+    expect(backend.position.inSeconds, 60);
+    expect(claimsOfThePhone(), 1);
+  });
+
+  test('a pause pressed while the server is asked: it stays quiet', () async {
+    await deafAfterOpening();
+    await tabletPlays(positionMs: 80000);
+    server.claimGate = Completer<void>();
+
+    final pressed = player.play();
+    await settle();
+    await player.pause();
+    server.claimGate!.complete();
+    await pressed;
+    await settle();
+
+    expect(player.snapshot.isPlaying, isFalse);
+    expect(backend.calls, isNot(contains('play')));
+  });
+
+  test('the headset key twice while asked: the second press means pause',
+      () async {
+    await deafAfterOpening();
+    await tabletPlays(positionMs: 80000);
+    server.claimGate = Completer<void>();
+
+    final first = player.togglePlayPause();
+    await settle();
+    await player.togglePlayPause();
+    server.claimGate!.complete();
+    await first;
+    await settle();
+
+    expect(player.snapshot.isPlaying, isFalse);
+    expect(claimsOfThePhone(), 1);
+  });
+
+  test('Play twice while asked: one question, one start', () async {
+    await deafAfterOpening();
+    await tabletPlays(positionMs: 80000, playing: false);
+    server.claimGate = Completer<void>();
+
+    final first = player.play();
+    await settle();
+    final second = player.play();
+    await settle();
+    server.claimGate!.complete();
+    await Future.wait([first, second]);
+    await settle();
+
+    expect(backend.position.inSeconds, 80);
+    expect(claimsOfThePhone(), 1);
+  });
+
+  test('with the server out of reach it plays at once', () async {
+    await deafAfterOpening();
+    server.online = false;
+
+    await player.play();
+    await settle();
+
+    expect(player.snapshot.isPlaying, isTrue);
+    expect(backend.position.inSeconds, 60);
+  });
+
+  test('with the live channel connected nobody is asked before the sound',
+      () async {
+    await openedWhileTheTabletPlays();
+    server.claimGate = Completer<void>();
+
+    await player.play();
+    await settle();
+
+    expect(player.snapshot.isPlaying, isTrue);
+    expect(deadlines, isEmpty);
+    server.claimGate!.complete();
+    server.claimGate = null;
+    await settle();
   });
 }

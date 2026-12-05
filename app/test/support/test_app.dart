@@ -134,8 +134,11 @@ class FakePlaybackFacade implements PlaybackFacade {
 
   /// Who was last asked to say where a song stands elsewhere (the real player asks it on a Play).
   PlaceElsewhere? asksElsewhere;
+  AskBeforePlay? asksBeforePlay;
   @override
   set placeElsewhere(PlaceElsewhere? place) => asksElsewhere = place;
+  @override
+  set askBeforePlay(AskBeforePlay? ask) => asksBeforePlay = ask;
   @override
   Future<void> loadPaused() async => calls.add('loadPaused');
   @override

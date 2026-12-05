@@ -105,6 +105,7 @@ class PlaybackSync {
     void Function(bool sounding) holdLine = _noLine,
     bool Function() lineUp = _lineIsUp,
     this.deafAsk = const Duration(seconds: 5),
+    this.askWait = const Duration(seconds: 2),
   })  : _holdLine = holdLine,
         _lineUp = lineUp,
         _player = player,
@@ -131,6 +132,9 @@ class PlaybackSync {
 
   /// How often a sounding phone whose live channel is not connected reads the shared state (rule 8a).
   final Duration deafAsk;
+
+  /// The longest a person's Play waits for the server before it sounds, the turn queue included (rule 10b).
+  final Duration askWait;
   final EncoreApi? Function() _api;
   final Stream<LiveEvent>? Function() _liveEvents;
   final Future<Map<String, TrackRow>> Function(List<String> ids) _lookupTracks;
@@ -225,6 +229,7 @@ class PlaybackSync {
     _position = _lastSnapshot!.position;
     _rememberQueue(_player.queue);
     _player.placeElsewhere = _placeElsewhere;
+    _player.askBeforePlay = _askBeforePlay;
     _subscriptions
       ..add(_player.snapshots.listen(_onSnapshot))
       // Position ticks are kept locally. They do not write by themselves: the
@@ -238,6 +243,8 @@ class PlaybackSync {
             _requestWrite(localAction: true);
           case PlaybackStateChange.startedByPerson:
             _personStarted();
+          case PlaybackStateChange.startedAfterAsking:
+            _askedPlayStarted();
         }
       }));
     _followPlaying(_lastSnapshot!);
@@ -322,6 +329,8 @@ class PlaybackSync {
     if (!_started || _disposed || _suspended() || _api() == null) {
       return Future.value();
     }
+    // A claim still wanted goes first: until it is answered nothing read replaces what this player holds.
+    _queueClaim();
     final running = _refreshing;
     if (running != null) {
       return force ? running.then((_) => refresh(force: true)) : running;
@@ -476,6 +485,7 @@ class PlaybackSync {
       _confirmedQueueIds = List<String>.of(remote.queue);
       await _remember(remote.rev);
       _needsLocalAction = false;
+      _noteAgreed(remote);
       if (identical(_pending, _sent)) {
         _clearPending();
       } else if (!_writing) {
@@ -483,6 +493,9 @@ class PlaybackSync {
       }
       return;
     }
+    // A person has started playback here and the claim is unanswered (rules 7 and 10b): nothing read meanwhile replaces what they hear
+    // or are about to hear. The revision is left as it was, so the claim's answer still counts it as news.
+    if (_claimWanted && !_settlingAfterJam) return;
     if (_pendingAtMs != null) {
       // This is the server state against which a retained local snapshot is
       // about to be retried, so it is the queue the next PUT may omit.
@@ -596,6 +609,50 @@ class PlaybackSync {
     _startedAtSteady = _steadyMs();
   }
 
+  /// A Play that waits for the claim's answer before it sounds.
+  _Question? _question;
+
+  /// P2-09 rule 10b (B-171): a person's Play on this quiet phone while its live channel is not connected, so what it last heard of the
+  /// other devices may be long wrong. The start is noted and claimed now, and what the answer says the listening has become is handed to
+  /// the player before it sounds. Never longer than [askWait], the turn queue included: then the phone plays what it holds.
+  Future<FoundListening?>? _askBeforePlay(String songId, Duration here) {
+    if (_disposed ||
+        !_started ||
+        _suspended() ||
+        _settlingAfterJam ||
+        _api() == null ||
+        _claims == false ||
+        _lineUp()) {
+      return null;
+    }
+    _noteStart();
+    _claimWanted = true;
+    _question?.answer(null);
+    final question = _Question(songId, here);
+    _question = question;
+    final limit = _timer(askWait, () {
+      if (question.answered) return;
+      Log.info('playback-sync',
+          'asked before playing: no answer in time, playing what this phone holds');
+      question.answer(null);
+    });
+    unawaited(_inTurn(_claimNow).whenComplete(() {
+      limit.cancel();
+      question.answer(null);
+    }));
+    return question.future;
+  }
+
+  /// The player's word that a Play asked about is under way (or was paused before it sounded): its start is claimed already, or the
+  /// claim is still on its way.
+  void _askedPlayStarted() {
+    if (_disposed || !_started || _suspended() || _api() == null) return;
+    if (_claimWanted || _holdingHere) _hideElsewhere();
+    _queueClaim();
+    // The first thing said after the answer: it carries the place the player was given.
+    if (_holdingHere) _requestWrite(localAction: true);
+  }
+
   /// How long ago a moment was that this phone noted with both its clocks, or null when that cannot be told. The wall clock can be set back or
   /// forward; the steady one cannot, but it stands still while the phone sleeps. The longer of the two is the careful answer: something that
   /// looks older takes nothing from anybody. A wall clock now before the moment itself, with no steady one to help, tells nothing.
@@ -651,6 +708,9 @@ class PlaybackSync {
       _logQuiet('claiming playback', why);
       return;
     }
+    final revisionBefore = _revision;
+    final heardAtMs = _nowMs();
+    final heardAtSteady = _steadyMs();
     await _remember(claim.state.rev);
     if (_startedAtMs != startedAt) {
       // Play was pressed again while the question was on its way.
@@ -666,7 +726,83 @@ class PlaybackSync {
     }
     _needsLocalAction = false;
     _followPlaying(_player.snapshot);
+    final question = _question;
+    if (question != null && !question.answered) {
+      final found = await _carriedOn(claim.state, api, question,
+          revisionBefore: revisionBefore,
+          heardAtMs: heardAtMs,
+          heardAtSteady: heardAtSteady);
+      if (!question.answered) {
+        Log.info(
+            'playback-sync',
+            found == null
+                ? 'asked before playing: nothing newer there'
+                : 'asked before playing: going on from what the server holds');
+        // Nothing is written yet: the first word is the player's, once it holds what was found.
+        question.answer(found);
+        return;
+      }
+    }
     _requestWrite(localAction: true);
+  }
+
+  /// What the claim's answer says the listening has become elsewhere, as something the player can take. Null: what this player holds
+  /// stands (nothing was said there since this phone last heard, or the person chose a song or a place here).
+  Future<FoundListening?> _carriedOn(
+    EncorePlaybackState state,
+    EncoreApi api,
+    _Question question, {
+    required int revisionBefore,
+    required int heardAtMs,
+    required int heardAtSteady,
+  }) async {
+    // A claim raises the revision by one: anything more is somebody's word since this phone last heard.
+    if (state.ref == null ||
+        state.rev <= revisionBefore + 1 ||
+        _isWhatWeSent(state)) {
+      return null;
+    }
+    if (_pendingAtMs != null) {
+      // Words kept here while out of reach: the newer of the two.
+      if (_localPendingIsNewer(state)) return null;
+    } else {
+      final placed = _placed;
+      if (placed != null &&
+          (placed.ref != question.songId ||
+              (question.here - placed.at).abs() > _samePlace)) {
+        return null;
+      }
+    }
+    final shape = _shapeOf(state);
+    List<QueueItem>? list;
+    final List<QueueItem> shown;
+    if (_samePausedShape(state, shape.ids, shape.index)) {
+      shown = _player.queue.items;
+    } else {
+      list = await _itemsOf(state, api, shape.ids);
+      if (list == null) return null;
+      shown = list;
+    }
+    final length = shape.index >= 0 && shape.index < shown.length
+        ? shown[shape.index].durationSec
+        : null;
+    // As in [_noteHolder]: a write older than a holder is believed says nothing about where the music is now. (Not [_freshFor]: the
+    // claim has just set `activeSince`.)
+    final now = state.serverTime;
+    final age = now == null ? -1 : now - state.updatedAt;
+    final goingOn =
+        state.playing && age >= 0 && age < holderFreshFor.inMilliseconds;
+    final at = goingOn
+        ? _placeAfter(state.positionMs,
+            age + (_ageSince(heardAtMs, heardAtSteady) ?? 0), length)
+        : state.positionMs;
+    if (_pendingAtMs != null) _clearPending();
+    return FoundListening(Duration(milliseconds: at),
+        list: list,
+        index: shape.index,
+        shuffle: state.shuffle,
+        repeat: _repeatOf(state),
+        context: state.context);
   }
 
   /// Another device has the music: stop here. Nothing is written, now or when the paused snapshot arrives (see [_leaseElsewhere]).
@@ -775,6 +911,14 @@ class PlaybackSync {
     final here = _player.snapshot;
     final song = here.track?.id;
     _placed = song == null ? null : (ref: song, at: here.position);
+  }
+
+  /// The server holds where this quiet player stands: what comes from elsewhere later is measured against this (rules 10a and 10b).
+  void _noteAgreed(EncorePlaybackState said) {
+    final here = _player.snapshot;
+    final song = said.ref;
+    if (here.isPlaying || song == null || here.track?.id != song) return;
+    _placed = (ref: song, at: Duration(milliseconds: said.positionMs));
   }
 
   /// Rule 10a (B-171): a person's Play on this phone, quiet and still holding the song another device is playing, goes on where that has
@@ -1020,6 +1164,7 @@ class PlaybackSync {
             }
             await _remember(write.state.rev);
             _needsLocalAction = false;
+            _noteAgreed(pending);
           }
           if (identical(_pending, pending)) _clearPending();
           continue;
@@ -1038,25 +1183,39 @@ class PlaybackSync {
     EncoreApi api, {
     bool allowWhilePlaying = false,
   }) async {
-    if (_disposed ||
+    bool blocked() =>
+        _disposed ||
         _suspended() ||
-        (_player.snapshot.isPlaying && !allowWhilePlaying)) {
-      return false;
-    }
-    final ids = List<String>.of(state.queue);
-    var index = state.index;
-    final ref = state.ref;
-    if (ref != null && !ids.contains(ref)) {
-      ids.insert(0, ref);
-      index = 0;
-    }
+        (_player.snapshot.isPlaying && !allowWhilePlaying);
+    if (blocked()) return false;
     // The other device has nothing to show (its queue was cleared, or never filled): that is no reason to empty this phone's.
-    if (ref == null) return true;
-
-    if (_samePausedShape(state, ids, index)) {
+    if (state.ref == null) return true;
+    final shape = _shapeOf(state);
+    if (_samePausedShape(state, shape.ids, shape.index)) {
       return _movePausedPosition(state);
     }
+    final items = await _itemsOf(state, api, shape.ids);
+    if (items == null || blocked()) return false;
+    return _replacePaused(items, state, currentIndex: shape.index);
+  }
 
+  /// The shared list with its current song in it.
+  static ({List<String> ids, int index}) _shapeOf(EncorePlaybackState state) {
+    final ids = List<String>.of(state.queue);
+    final ref = state.ref;
+    if (ref == null || ids.contains(ref)) return (ids: ids, index: state.index);
+    ids.insert(0, ref);
+    return (ids: ids, index: 0);
+  }
+
+  /// The shared list [ids] as the player's entries, asking the server about the songs this phone does not know. Null when the current
+  /// song cannot be told.
+  Future<List<QueueItem>?> _itemsOf(
+    EncorePlaybackState state,
+    EncoreApi api,
+    List<String> ids,
+  ) async {
+    final ref = state.ref!;
     var tracks = await _lookupTracks(ids);
     final missing = [
       for (final id in ids)
@@ -1098,7 +1257,7 @@ class PlaybackSync {
       currentRef = result.valueOrNull;
       if (currentRef == null) {
         _logQuiet('reading the saved song', result.failureOrNull);
-        return false;
+        return null;
       }
       try {
         await _ingest(currentRef);
@@ -1107,11 +1266,6 @@ class PlaybackSync {
         Log.warn(
             'playback-sync', 'could not save the saved song locally', error);
       }
-    }
-    if (_disposed ||
-        _suspended() ||
-        (_player.snapshot.isPlaying && !allowWhilePlaying)) {
-      return false;
     }
 
     final items = <QueueItem>[];
@@ -1132,7 +1286,7 @@ class PlaybackSync {
       items
           .add(QueueItem(uid: i + 1, id: id, title: 'A song', remoteRef: true));
     }
-    return _replacePaused(items, state, currentIndex: index);
+    return items;
   }
 
   bool _samePausedShape(
@@ -1168,6 +1322,13 @@ class PlaybackSync {
     }
   }
 
+  static RepeatKind _repeatOf(EncorePlaybackState state) =>
+      switch (state.repeat) {
+        'all' => RepeatKind.all,
+        'one' => RepeatKind.one,
+        _ => RepeatKind.off,
+      };
+
   QueueItem _itemFromRef(EncoreRef ref, {required int uid}) => QueueItem(
         uid: uid,
         id: ref.id,
@@ -1190,11 +1351,7 @@ class PlaybackSync {
           currentIndex: currentIndex,
           position: Duration(milliseconds: state.positionMs),
           shuffle: state.shuffle,
-          repeat: switch (state.repeat) {
-            'all' => RepeatKind.all,
-            'one' => RepeatKind.one,
-            _ => RepeatKind.off,
-          },
+          repeat: _repeatOf(state),
           context: state.context);
       _lastSnapshot = _player.snapshot;
       _position = _lastSnapshot!.position;
@@ -1253,7 +1410,11 @@ class PlaybackSync {
 
   Future<void> dispose() async {
     _disposed = true;
-    if (_started) _player.placeElsewhere = null;
+    if (_started) {
+      _player.placeElsewhere = null;
+      _player.askBeforePlay = null;
+    }
+    _question?.answer(null);
     _elsewhereExpiry?.cancel();
     _heartbeat?.cancel();
     _deafTimer?.cancel();
@@ -1263,5 +1424,22 @@ class PlaybackSync {
     for (final subscription in _subscriptions) {
       await subscription.cancel();
     }
+  }
+}
+
+/// A Play waiting for the claim's answer (P2-09 rule 10b): which song the quiet player held, and where.
+class _Question {
+  _Question(this.songId, this.here);
+
+  final String songId;
+  final Duration here;
+  final Completer<FoundListening?> _answer = Completer<FoundListening?>();
+
+  Future<FoundListening?> get future => _answer.future;
+  bool get answered => _answer.isCompleted;
+
+  /// The first answer counts.
+  void answer(FoundListening? found) {
+    if (!_answer.isCompleted) _answer.complete(found);
   }
 }
