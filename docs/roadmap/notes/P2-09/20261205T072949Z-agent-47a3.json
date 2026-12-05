@@ -1,0 +1,9 @@
+{
+ "id": "20261205T072949Z-agent-47a3",
+ "item": "P2-09",
+ "role": "agent",
+ "by": "lead (Claude Sonnet 5.5, 5 Dec)",
+ "at": "2026-12-05T07:29:49Z",
+ "type": "note",
+ "body": "5 Dec: the late-start fix (B-176, #240) was tried on two test emulators with build 183 and the spare test server: the phone that could not reach the server stayed quiet once the other phone had played, and a phone alone still played when the server came back (docs/evidence e20). Not a pass for this item. On Android 10 the retry was set off by a network change, not by opening the app. Still open here: B-177 (Android 11 and older in deep sleep, next, requirement first), B-174, and the new small B-178 (a replaced load's abort counted against the new one)."
+}

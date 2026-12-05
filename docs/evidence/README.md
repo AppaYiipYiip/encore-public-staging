@@ -1684,3 +1684,34 @@ connection since a Play, with no age limit and without asking who plays now; onl
 
 **What this entry does NOT cover:** away from home (`P2-08` acceptance, X-7); a real phone, a car or a Bluetooth device; sound by ear;
 Android 7 to 9 and 11 to 15 (only 10 and 16 were run); deep idle reached by lying still (here it was forced); downloaded songs in deep idle.
+
+<a id="e20"></a>
+## e20 · A start made after a wait asks first: on devices (5 Dec 2026; `e` = checked by running; P2-09 rule 10c, B-176; NOT a pass: `P2-09` is not walked)
+
+**Setup.** App build 183 (x64, main `ef59b21f`, with `#240`), installed fresh on emulators with Android 16 (A) and Android 10 (B), the same
+person. Server image `sha-9805c26` on the spare test machine (no server file differs between that commit and the app's). A reached the server
+through the pass-through of `e19`, which can cut the whole way and writes down every request; B reached it directly. Proof is the media
+session, the app's own log (its Diagnostics screen) and the pass-through's request lines. **No sound was heard**, no real phone, nothing away
+from home. "In a pocket", "deep idle" and "holder" as in `e19`.
+
+| # | Step | Got | Verdict |
+|---|------|-----|---------|
+| 1 | A in a pocket (deep idle), its whole way to the server closed; headset Play; open again 60 s later (`e19` row 14) | never sounded. When the screen was woken, 15 s after the reopen: "not trying again: another device has had the music since". **No claim and no playback write from A** after the reopen. B played on | pass |
+| 2 | Quiet B in deep idle while A plays; headset Play on B; about a minute later the app to the front (`e19` rows 12, 13) | never sounded (the load was given up after 12 s). **The app coming to the front did not make it try again**: this time nothing had found the server away on B (no "no endpoint reachable" before it). B stayed on its own song and showed "Playing on ..." and "Play here" | no start; the trigger of `e19` did not come back |
+| 3 | Then B's network off for 10 s and on again, 4 min after the press | "not trying again: another device has had the music since"; B then followed A's writes; A was never taken over | pass |
+| 4 | A holds the music and plays; its whole way closed; it plays out what it has; open again 10 s after it stopped; nobody else does anything | cut 22 s into a 330 s song, played out to 257.3 s and paused ("the server is away"). About 2 s after the reopen: "trying again: nothing newer elsewhere"; sounding again 3.8 s after the reopen, at 257.4. **No claim from A** after the reopen; its writes went on. (A first run was cut later in the song and ran past its end: the wait was then for the next load; sounding after 2.5 s, no claim.) | pass |
+| 5 | The same, but B presses Play while A waits | A stayed quiet (45 s, and 12 s more with the app in front); "not trying again: another device has had the music since"; no claim and no write from A after the reopen; B played on | pass |
+| 6 | Nobody plays (B paused before); Play on A while its way is closed; open again 60 s later | quiet while the way was closed; after the reopen `GET playback`, claim, `GET`; "trying again: nothing newer elsewhere"; sounding steadily about 6 s after the reopen (`B-178`) | pass (`PB-F7` holds) |
+
+**What the "no claim" verdicts rest on.** For A (Android 16): the pass-through's own lines. For B (Android 10) only indirectly: A was never
+taken over and played on; the server's access log does not list the playback routes.
+
+**Seen.** A load given up after 12 s ("Taking too long to load") has no retry of its own: it waits for a change of the network or of the
+server's reach. In row 2 that did not come for 4 minutes, and meanwhile B kept its own song in the player instead of following A's. In row 6
+the old load's "Connection aborted" was counted against the load that replaced it (`B-178`).
+
+**What this entry does NOT cover:** on Android 10 the trigger of `e19` (the app coming to the front after the server had been found away) did
+not come back, so rule 10c was seen there only through a change of network; through the server's reach it was seen on Android 16 (row 1). Not
+met: a seek made while a held-back start waits, followed by a pause (read in the code: it is never written). Not walked: a start paused while
+nothing was meant to sound (`PB-F23`). Not covered either: away from home, a real phone, a car or Bluetooth, sound by ear, Android 7 to 9 and
+11 to 15, deep idle reached by lying still (here it was forced), downloaded songs.
