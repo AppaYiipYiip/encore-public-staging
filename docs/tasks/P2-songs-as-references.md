@@ -413,6 +413,15 @@ artist when a later description disagrees:* the ref is the identity; a repair is
      queue edits stay local, and its Play is a claim, not a write.
   10. The screen shows "Playing on <name>" with **Play here**, which claims and plays that listening at its present place:
       `positionMs + (serverTime − updatedAt)` while it was playing, never past the end of the song.
+  10a. **Every Play a person makes on a quiet device while another plays means the same (D-75; B-171, 5 Dec 2026).** Source: the owner,
+     `P2-08`: "pause at x:xx, continue at x:xx on the same or another device". Before it (e17): only "Play here" worked out the present place
+     (`playback_sync.dart` `playHere`); every other Play (the big button, the mini player, the notification, a headset) resumes the copy of
+     the last write, up to 15 s old, and writes it back. A claim moves no place (rule 3), so the live word of a claim names the old
+     holder's place: it is counted from the time of that write to the claim. Required: when the quiet device still holds the song of the listening elsewhere and
+     the person has not moved the place themselves, Play starts at `positionMs + (serverTime − updatedAt)`, never past the end, and the
+     first write carries that place; a seek made on the quiet device, or another song chosen, wins. Reuse: the computation of `playHere`,
+     in one function. Proof: a test that fails without it (holder writes P, 14 s pass, Play: starts at P + 14, the server then holds it),
+     one that a person's own seek is kept, and e17 rows 4, 6 and 9 walked again.
   11. In a Jam this item neither claims nor yields (the Jam holds the lease: the contract, `P4-02`). **Server half built (`P4-02` slice
       2a), app half open (slice 4):** the server's new Jam takes the lease for every device that becomes a speaker of it, but the app still
       runs the old Jam, which takes none, so a person playing alone on one device while their other device sounds in a Jam hears both

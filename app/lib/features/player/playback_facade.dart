@@ -241,6 +241,10 @@ class PlaybackNotice {
   final bool isError;
 }
 
+/// Where the song [songId], held quiet by this player at [here], has got to on the person's other device where it is playing now
+/// (P2-09 rule 10a). Null: play it from [here].
+typedef PlaceElsewhere = Duration? Function(String songId, Duration here);
+
 /// The UI's only dependency on the playback engine (ADR-012). The legacy
 /// `PlayerProvider` implements it today; the engine can be refactored behind
 /// this seam without touching screens.
@@ -281,6 +285,10 @@ abstract interface class PlaybackFacade {
   /// Moves an already-paused queue to a remote resume position without
   /// stopping it, replacing its queue, or announcing a person's seek.
   Future<void> setPausedPosition(Duration position);
+
+  /// Asked on a person's [play] while nothing sounds here, so that every Play (a button, the notification, a headset) goes on where
+  /// the music is when it is going on on another of the person's devices.
+  set placeElsewhere(PlaceElsewhere? place);
 
   /// Loads the current song into the platform player without playing it, when it is not loaded: the next [play] is then only a start (a
   /// Jam's song chosen while the Jam is paused, B-150). Never makes sound.
@@ -376,6 +384,8 @@ class NoopPlaybackFacade implements PlaybackFacade {
       String? context}) async {}
   @override
   Future<void> setPausedPosition(Duration position) async {}
+  @override
+  set placeElsewhere(PlaceElsewhere? place) {}
   @override
   Future<void> loadPaused() async {}
   @override

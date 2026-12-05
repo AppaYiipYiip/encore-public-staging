@@ -1556,3 +1556,41 @@ service (`curl --data-binary`, `speed.cloudflare.com/__up`), not through the awa
 **What it shows, and what it does not.** Two runs say the line can carry more than the about 7.5 Mbit/s measured through the away address
 in `e09`; one run was below that figure. The two entries are two days apart, and each run here is one stream: this does not say whether the
 home upload or Funnel is the ceiling. That needs both measured at the same hour, several times (owed).
+
+<a id="e17"></a>
+## e17 · Resume on another device and one device at a time, on two emulators and the pair's images (5 Dec 2026; `e` = checked by running; P2-08, P2-09, P4-02 R2; NOT the final walk)
+
+**Setup.** Server image `sha-9805c26` (= `:main`; no server file differs from the app's commit) on the spare test machine, updated with
+`encore update`. App build 180 (x64, main `97a41c9c`), installed fresh on emulators with Android 16 (A) and Android 10 (B), both signed in
+as the same person. Proof is the media session's state and position and pictures; **no sound was heard** (emulators without audio),
+**nothing away from home** (the spare machine has no public address). The screens were recorded for rows 1 to 7; the recorder was then
+stopped for low memory.
+
+| # | Step | Expected | Got | Verdict |
+|---|------|----------|-----|---------|
+| 1 | A plays a song of the library, pauses at 1:54.2; B is open | B follows | B showed it paused at 114.2 | pass |
+| 2 | B closed and opened again | paused at 1:54.2 | 114.2 | pass |
+| 3 | Play on B | sound at 114.2 within 1 s; A shows "Playing on B" | playing 0.8 s after the press, from 114.196; A: "Playing on ..." and "Play here" | pass |
+| 4 | The big Play on A while B plays (B at 138.2) | B stops within 2 s and shows "Playing on A"; A goes on from there | B stopped after 0.6 s and showed it; **A started at 128.9, 9.7 s back** | **fault B-171** |
+| 5 | "Play here" on B while A plays a streamed song | the present place; A stops | A stopped after 0.3 s at 97.57; B playing after 1.2 s from 97.50 | pass |
+| 6 | The big Play on A while B plays, just before B's 15 s write | from where the music is | B at 141.4; **A started at 127.5, 13.9 s back, and B then showed 127.5: the shared place moved back** | **fault B-171** |
+| 7 | The streamed song: A paused at 144.7, B closed and opened, Play | paused at 144.7, sound there | 144.7; playing after 0.9 s from 144.74; A stayed paused | pass |
+| 8 | A in the background, B plays on and pauses at 160.4; the headset/notification Play on A | sound at the new place | A showed 159.5 and played from there after 1.9 s | pass (within 1 s) |
+| 9 | The headset/notification Play on the quiet B while A plays (A at 55.4, B showing 42.3) | from where the music is; A stops within 2 s | **B started at 42.4, 13 s back**; A was seen stopped only after 2.4 s (read less than 1 s apart; to be timed again) | **fault B-171** |
+
+**A Jam and the person's own music (B, same server).**
+
+| # | Step | Got | Verdict |
+|---|------|-----|---------|
+| 10 | Own music paused at 63.7; start a Jam | the Jam began with the own song (B-170, known) | known |
+| 11 | End the Jam, server reachable | own song back, paused at 63.7 | pass; the little player's progress line showed empty until Play (**B-173**) |
+| 12 | Second Jam; the server container stopped; "End Jam for everybody" | "Cannot reach the server", the Jam goes on; a host on one device has no other way out (**B-172**) | **fault** |
+| 13 | The app closed and opened while the server was still away | it showed the Jam's song, paused; not the own music | part of B-172 |
+| 14 | The server back, nothing pressed | the phone was in the Jam again and **sounding by itself, although "End Jam" had been pressed twice** while the server was away (coming back into a Jam is `P4-02` case O2; the forgotten End is part of B-172) | part of B-172 |
+| 15 | End the Jam then | own song back, paused at 71.9; the progress line kept the Jam's place (87 % for 28 %) until the app was reopened (**B-173**) | pass; fault B-173 |
+| 16 | The server away; the app closed and opened after that finished Jam | own song, paused at 71.9, line right | pass |
+
+**What this entry does NOT cover:** away from home (`P2-08` acceptance, X-7); two different people not touching each other, and "with the
+live channel down the other phone pauses within 15 s" (tests only); a real phone; sound by ear. Neither `P2-08` nor `P2-09` is walked:
+B-171 is inside their own steps. Rows 4, 6, 8 and 9 (8 with the other phone playing) are walked again on a build with the fix.
+
