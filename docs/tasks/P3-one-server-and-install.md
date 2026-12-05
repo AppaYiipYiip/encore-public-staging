@@ -284,6 +284,8 @@ installer and a browser wizard that a person who never used Docker can follow. R
   30 minutes of live connection, two listeners at the Jam bitrate, the limits written down. The sign-in this item waited for is done.
 * **Size.** S.
 * **State 3 Dec 2026.** Measured through the public address from a PC (`evidence/README.md#e09`): two listeners and the live connection for 31 minutes, no failure, no stall, no drop; about 7.5 Mbit/s for the whole path. Still owed, and the reason this item stays open: the same from a phone on mobile data (the owner), and which of the home upload and Funnel is the ceiling.
+* **State 5 Dec 2026.** The home upload measured on its own (`evidence/README.md#e16`): 16.5, 16.6 and 6.2 Mbit/s, which does not name the
+  ceiling. The one step left that needs the owner: the same from a phone on mobile data. ADR-083 is not moved until then.
 
 ## P3-29 — Server hygiene, so one slow request cannot freeze everyone — Size L
 * **Order.** Needs: none. Why: audit B-10, B-18, B-19 (measured at 20 phones: some plain reads waited up to 12 s because signing in takes the database write lock; a slow music server froze the owner's read for 2.8 s), B-12, B-13, B-14. The owner's scale is 1 to 20 people or more.

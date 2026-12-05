@@ -1,0 +1,9 @@
+{
+ "id": "20261205T012527Z-agent-c7a4",
+ "item": "P5-01",
+ "role": "agent",
+ "by": "Claude (Sonnet 5.5)",
+ "at": "2026-12-05T01:25:27Z",
+ "type": "note",
+ "body": "The owner asked why the app file is 75 MB: it holds the app for three processor types. One file per type belongs in this release work; the version numbering is decided before the first one leaves (task text)."
+}

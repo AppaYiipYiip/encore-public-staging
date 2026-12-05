@@ -1541,3 +1541,18 @@ Afterwards the four songs liked on these pages were on the server as that person
 
 **Checked by tests only:** a Jam that repeats and came round, an end learned after the phone could not hear, a Jam nobody else came to, the end for want of use, a song the server has merged into another, a song the server does not give.
 
+<a id="e16"></a>
+## e16 · The home upload on its own, measured from a PC (5 Dec 2026; `e` = checked by running; P3-28)
+
+**How.** From a PC on the same home network as the test server of `e09`: three uploads of 20 MB, one after another, to a public speed-test
+service (`curl --data-binary`, `speed.cloudflare.com/__up`), not through the away address.
+
+| Run | Mbit/s |
+|-----|--------|
+| 1 | 16.5 |
+| 2 | 16.6 |
+| 3 | 6.2 |
+
+**What it shows, and what it does not.** Two runs say the line can carry more than the about 7.5 Mbit/s measured through the away address
+in `e09`; one run was below that figure. The two entries are two days apart, and each run here is one stream: this does not say whether the
+home upload or Funnel is the ceiling. That needs both measured at the same hour, several times (owed).

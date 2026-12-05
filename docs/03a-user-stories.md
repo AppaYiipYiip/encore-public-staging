@@ -126,7 +126,8 @@ what I play either.
 * A new person gets useful rows after their first import or ~20 plays.
 
 **US-61 Jam.** As a Listener, I want to listen together with friends: start a Jam, share a code/QR, everyone adds songs and controls
-playback like Spotify's Jam; the Jam uses my normal player and queue; leaving the Jam returns me to my own queue.
+playback like Spotify's Jam; the Jam uses my normal player and has its own list: nothing of my queue goes into it unless I add it
+(D-76); songs are added with the app's one Search; leaving the Jam returns me to my own queue.
 
 **US-66 Jam while we talk or play (owner, 4 Dec 2026).** As a Listener on a voice call with friends in another program, gaming or just
 chilling, I want us all in one Jam, each introducing our own music, and every press to reach everybody about as fast as our voices do.
