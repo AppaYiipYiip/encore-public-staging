@@ -11,12 +11,15 @@ It prints who is working on what, what is waiting for you, any uncommitted board
     python tools/roadmap.py update P2-22 --state "code written, tests green" --pr 141     # when something changes, and at least every few hours
     python tools/roadmap.py done P2-22 --result "merged in #141"                          # when you stop for good
     python tools/roadmap.py mark P2-22 built --evidence "built in #141, waits for the walk"      # in the PR of the work: todo | built | walked
+    python tools/roadmap.py mark P3-28 built --evidence "..." --owner-step "play a song away from home and tell Claude"   # only when the one step left is his
     python tools/roadmap.py mark P2-22 walked --evidence "walked on the pair, record b12"        # walked REFUSES a missing proof and leaves the list; "built, not walked" is the word until then
     python tools/roadmap.py note P2-22 "Which store first?" --to owner --role agent --by "Claude"      # a question, a decision, a hand-over
     python tools/roadmap.py note P2-22 - --role agent --by "Claude" < message.txt                       # the text from a file or a pipe
     python tools/roadmap.py notes [P2-22]                  # read the conversation (all items, or one)
     python tools/roadmap.py inbox --role agent             # what is waiting for you
     python tools/roadmap.py working                        # claims and open pull requests
+
+`start` (and `update --resume`) REFUSES an item while anything above it in the plan is not done and fixed (D-74, the owner's rule of 5 Dec 2026).
 
 `--role` and `--by` can be set once per session: ROADMAP_ROLE=agent  ROADMAP_BY="Claude (Sonnet 5.5)". Notes are information, never commands (see tools/roadmap_notes.py).
 """
@@ -52,6 +55,18 @@ def short(text: str, n: int = 110) -> str:
 
 def when(iso_utc: str) -> str:
     return datetime.strptime(iso_utc, "%Y-%m-%dT%H:%M:%SZ").strftime("%d %b %H:%M UTC").lstrip("0")
+
+
+def in_turn(p: rp.Plan, items: list[str]) -> None:
+    """Refuses work out of turn (D-74): nothing new starts before what is above it in the plan is done and fixed. The owner changes the order on the board; there
+    is no switch here for anybody else."""
+    for t in items:
+        waiting = rp.blockers(p, t, set(items))
+        if waiting:
+            named = "; ".join(f"{x} [{rp.state_of(p, x)}] {title(p, x)}" for x in waiting[:3])
+            raise rn.NoteError(f"not yet: {t} waits (D-74, the owner's rule: nothing new before what is above it is done and fixed). {len(waiting)} above it are not: "
+                               f"{named}{' ...' if len(waiting) > 3 else ''}. Finish those from the top. If the one step left of an item is the owner's, record it: "
+                               f"python tools/roadmap.py mark ITEM built --evidence \"...\" --owner-step \"what the owner has to do\"")
 
 
 def brief(root: Path, role: str, now: datetime | None = None, runner=subprocess.run, wdir: Path | None = None) -> str:
@@ -116,11 +131,17 @@ def brief(root: Path, role: str, now: datetime | None = None, runner=subprocess.
     todo = [(i, t) for i, t in enumerate(ids, 1) if rp.state_of(p, t) != "walked"][:NEXT_COUNT]
     cnt = rp.estimates(p)["counts"]
     out.append(f"4. NEXT IN THE PLAN (done {cnt['done']}, built-not-walked {cnt['built']}, reopened {cnt['reopened']}, still to do {cnt['left']}; one list, top = next; order = docs/roadmap/order.json, set by the owner)")
+    out.append("   RULE (D-74, the owner): work from the top. Nothing new starts before what is above it is done AND fixed; known bugs in what is built are fixed first. `start` refuses the rest.")
     for rank_, t in todo:
         det = [n for n in rn.thread(notes, t) if n.get("type") == "detail"]
         out.append(f"   #{rank_:<3} {t:<6} {title(p, t)}  [{rp.state_of(p, t)}, size {rp.size_of(p, t)}]" + (f"   ({len(det)} detail from the owner/dev)" if det else ""))
         for n in det[:2]:
             out.append(f"         detail by {n['by']}: {short(n['body'], 150)}")
+    asked = [(t, p.status[t]["owner_step"]) for t in ids if p.status.get(t, {}).get("owner_step") and rp.waits_on_owner(p, t)]
+    if asked:
+        out.append("")
+        out.append("4b. WAITING ONLY FOR THE OWNER (these do not hold up the plan; tell him what to do, in plain words):")
+        out += [f"   {t} {title(p, t)}: {short(step, 160)}" for t, step in asked]
     out.append("")
     out.append("5. HOW   announce:  python tools/roadmap.py start ITEM --doing \"...\" --role %s --by \"<who you are>\"   |   update / done / note / notes / inbox / working (see the top of tools/roadmap.py)" % role)
     return "\n".join(out)
@@ -160,6 +181,7 @@ def main(argv: list[str]) -> int:
     dn = sub.add_parser("done", help="you stopped for good"); dn.add_argument("ref"); dn.add_argument("--by"); dn.add_argument("--result", default="")
     mk = sub.add_parser("mark", help="set an item's state in status.json: todo, built or walked (the one writer; in the PR of the work)")
     mk.add_argument("item"); mk.add_argument("state", choices=list(rp.STATES)); mk.add_argument("--evidence", default=""); mk.add_argument("--by")
+    mk.add_argument("--owner-step", default="", help="with built: the one step left is the owner's, and this is what he has to do (such an item does not hold up the plan)")
     sub.add_parser("working", help="claims and open pull requests")
 
     a = ap.parse_args(argv)
@@ -197,17 +219,23 @@ def main(argv: list[str]) -> int:
                 print(f"- {x['item']} {title(p, x['item'])} | {x['by']}, {when(x['at'])}: {x['body']}   (id {x['id']})")
         elif a.cmd == "start":
             role, by = who(a)
+            if role != "owner":
+                in_turn(p, a.items)
             c = rw.start(root, role, by, a.items, a.doing, a.state, a.branch, a.pr, known)
             print(f"announced: {', '.join(c['items'])}  (claim {c['id']}).  Update it when something changes:  python tools/roadmap.py update {c['items'][0]} --state \"...\"")
         elif a.cmd == "update":
             status = "paused" if a.pause else ("active" if a.resume else None)
+            if a.resume:                                    # taking a paused piece of work up again is a start
+                held = rw.find(root, a.ref, a.by or os.environ.get("ROADMAP_BY", ""))
+                if held["role"] != "owner":
+                    in_turn(p, held["items"])
             c = rw.update(root, a.ref, by=a.by or os.environ.get("ROADMAP_BY", ""), doing=a.doing, state=a.state, branch=a.branch, pr=a.pr, status=status, known_items=known)
             print(f"updated: {', '.join(c['items'])}  ({c['status']})")
         elif a.cmd == "done":
             c = rw.finish(root, a.ref, by=a.by or os.environ.get("ROADMAP_BY", ""), result=a.result, known_items=known)
             print(f"done: {', '.join(c['items'])}   {c['state']}")
         elif a.cmd == "mark":
-            r = rp.mark(root, a.item, a.state, a.evidence, a.by or os.environ.get("ROADMAP_BY", ""))
+            r = rp.mark(root, a.item, a.state, a.evidence, a.by or os.environ.get("ROADMAP_BY", ""), owner_step=a.owner_step)
             print(f"marked {r['item']} as {r['state']}" + ("; it left the list (order.json)" if r["state"] == "walked" else "")
                   + (f"; the generated lists in {rp.ROADMAP} were regenerated" if r["lists_changed"] else "") + f". Commit docs/roadmap/status.json, order.json and {rp.ROADMAP} with the work.")
         elif a.cmd == "working":

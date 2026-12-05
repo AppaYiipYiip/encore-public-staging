@@ -59,6 +59,7 @@ python tools/roadmap.py update P2-22 --state "code written, tests green" --pr 14
 python tools/roadmap.py done P2-22 --result "merged in #141"                          # when you stop for good
 ```
 
+* **In turn only (D-74):** `start` and `update --resume` refuse an item while anything above it in the plan is not walked, except what waits only for the owner (a pink item, or one marked `built --owner-step "..."`); the owner is never refused.
 * The page **shows** these claims to the owner; nobody types them there. A claim is **information, not a lock**: two sessions can pick the same item, but they see each other first.
 * A claim nobody touched for **8 hours** shows as "may have stopped" (a usage limit looks exactly like that). The next session checks the branch before taking over, so `--state` should say where the work really is.
 * Claims live inside `.git` (the git common directory), so **every worktree on one computer sees them at once**; they are not pushed. A developer on another computer opens a **draft PR early**, on a branch named `task/<ITEM>-short-name`; `brief` lists open PRs in their own section (an open draft nobody is touching is not "working now").
