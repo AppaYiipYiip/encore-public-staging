@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 
@@ -201,6 +202,22 @@ class PlaybackSync {
   /// A claim still to be made, or waiting for its answer. Nothing pauses this phone meanwhile: the answer decides.
   bool _claimWanted = false;
   bool _claimQueued = false;
+
+  /// The person's last start has not been heard here ([PlaybackSnapshot.isAudible]).
+  bool _unheard = false;
+
+  /// A claim for that start got no answer, or could not be sent.
+  bool _unanswered = false;
+
+  /// When this phone last sounded, by both its clocks.
+  int? _soundedAtMs;
+  int? _soundedAtSteady;
+
+  /// Whether the player has sounded since its playing flag last went down.
+  bool _soundRun = false;
+
+  /// The newest revision whose words this phone knows as its own or has taken, since the person's last start.
+  int _knownRevision = 0;
   EncorePlaybackState? _pending;
   int? _pendingAtMs;
 
@@ -230,6 +247,8 @@ class PlaybackSync {
     _rememberQueue(_player.queue);
     _player.placeElsewhere = _placeElsewhere;
     _player.askBeforePlay = _askBeforePlay;
+    _player.askBeforeTryingAgain = _askBeforeTryingAgain;
+    _soundRun = _lastSnapshot!.isAudible;
     _subscriptions
       ..add(_player.snapshots.listen(_onSnapshot))
       // Position ticks are kept locally. They do not write by themselves: the
@@ -251,6 +270,7 @@ class PlaybackSync {
     // Sound already, before this layer was up: the person pressed Play in the app's first seconds. It is theirs, not somebody else's.
     if (_lastSnapshot!.isPlaying && !_suspended()) {
       _noteStart();
+      _unheard = !_lastSnapshot!.isAudible;
       _claimWanted = true;
     }
     await onSessionChanged();
@@ -491,9 +511,9 @@ class PlaybackSync {
       }
       return;
     }
-    // A Play asked about before it sounds is on its way (rule 10b): what is read meanwhile is learnt, never put into the player. It
-    // would drop the waiting Play, or move the song that is loading.
-    if (_askedPlayUnderWay && !_settlingAfterJam) {
+    // A Play asked about before it sounds is on its way (rule 10b), or a start that got no answer still waits (rule 10c): what is read
+    // meanwhile is learnt, never put into the player. It would drop the waiting Play, or move the song that is loading.
+    if ((_askedPlayUnderWay || _holdingBack()) && !_settlingAfterJam) {
       await _remember(remote.rev, persist: false);
       return;
     }
@@ -540,6 +560,7 @@ class PlaybackSync {
     if (applied) {
       _settlingAfterJam = false;
       _needsLocalAction = false;
+      _knownRevision = remote.rev;
       await _remember(remote.rev);
     } else if (_player.snapshot.isPlaying && !settlingAfterJam) {
       await _remember(remote.rev, persist: false);
@@ -608,7 +629,186 @@ class PlaybackSync {
   void _noteStart() {
     _startedAtMs = _nowMs();
     _startedAtSteady = _steadyMs();
+    _unheard = true;
+    _unanswered = false;
+    _knownRevision = _revision;
   }
+
+  /// What the player shows about sound. True when sound has just begun: the playing flag alone also says it for a player that only
+  /// means to (rule 10c).
+  bool _noteSound(PlaybackSnapshot? previous, PlaybackSnapshot snapshot) {
+    final audible = snapshot.isAudible;
+    if (audible || (previous?.isAudible ?? false)) {
+      _soundedAtMs = _nowMs();
+      _soundedAtSteady = _steadyMs();
+    }
+    // Another song that is not sounding yet: whatever sounded before it was not it.
+    if (!audible && previous?.track?.id != snapshot.track?.id) _unheard = true;
+    final began = audible && !_soundRun;
+    if (audible) {
+      _soundRun = true;
+      if (_unheard) {
+        _unheard = false;
+        // A claim that was held back goes now: this phone has sounded (rules 2 and 6).
+        if (_claimWanted) _queueClaim();
+        unawaited(_saveStored());
+      }
+    } else if (!snapshot.isPlaying) {
+      _soundRun = false;
+    }
+    return began;
+  }
+
+  /// P2-09 rule 10c: a start whose claim got no answer and that has not sounded is held back. Nothing of it is sent from here: it is
+  /// settled by sound, by the player's try again, or by its end (paused, given up, replaced), which drops it.
+  bool _holdingBack() {
+    if (!_claimWanted || !_unanswered || !_unheard) return false;
+    if (_player.startOnItsWay) return true;
+    Log.info('playback-sync',
+        'a start that never sounded is over: nothing of it is sent');
+    _claimWanted = false;
+    _unanswered = false;
+    _clearPending();
+    return false;
+  }
+
+  Future<TryAgain>? _judging;
+
+  /// P2-09 rule 10c (B-176): the player is about to make by itself a start it had to wait with. One read and one decision, for the
+  /// claim and the sound alike.
+  Future<TryAgain> _askBeforeTryingAgain(String songId, Duration here) {
+    if (_disposed ||
+        !_started ||
+        _suspended() ||
+        _api() == null ||
+        _claims == false) {
+      return Future.value(const TryAgain.go());
+    }
+    return _judging ??= _judge(songId, here).whenComplete(() {
+      _judging = null;
+    });
+  }
+
+  Future<TryAgain> _judge(String songId, Duration here) async {
+    var told = const TryAgain.notYet();
+    await _inTurn(() async {
+      final api = _api();
+      if (api == null || _suspended()) return;
+      final supported = await _supportsClaim(api);
+      if (supported == false) {
+        _claimWanted = false;
+        told = const TryAgain.go();
+        return;
+      }
+      final me = api.deviceId;
+      if (supported == null || me == null) return;
+      final read = await api.playback();
+      final remote = read.valueOrNull;
+      if (remote == null) {
+        _logQuiet('asking before trying again', read.failureOrNull);
+        return;
+      }
+      if (_disposed || _suspended()) return;
+      if (_anotherHasHadIt(remote, me)) {
+        await _giveStartUp(remote, api);
+        told = const TryAgain.over();
+        return;
+      }
+      final startedAt = _startedAtMs;
+      final result = await api.claimPlayback(_startAge());
+      if (_disposed || _suspended()) return;
+      final claim = result.valueOrNull;
+      if (claim == null) {
+        if (_refusesForGood(result.failureOrNull)) {
+          _claimWanted = false;
+          told = const TryAgain.go();
+        }
+        _logQuiet('claiming before trying again', result.failureOrNull);
+        return;
+      }
+      final heardAtMs = _nowMs();
+      final heardAtSteady = _steadyMs();
+      // A new press meanwhile stands, and has its own claim.
+      if (_startedAtMs != startedAt) return;
+      final known = _knownRevision;
+      await _remember(claim.state.rev);
+      _claimWanted = false;
+      _unanswered = false;
+      if (!claim.claimed) {
+        await _giveStartUp(claim.state, api);
+        told = const TryAgain.over();
+        return;
+      }
+      _noteHolder(claim.state);
+      _confirmedQueueIds = List<String>.of(claim.state.queue);
+      _needsLocalAction = false;
+      // What a start that never sounded said about itself is not kept.
+      if (_unheard) _clearPending();
+      final found = await _carriedOn(
+          claim.state, api, _Question(songId, here, known),
+          heardAtMs: heardAtMs, heardAtSteady: heardAtSteady);
+      _knownRevision = claim.state.rev;
+      _followPlaying(_player.snapshot);
+      Log.info(
+          'playback-sync',
+          found == null
+              ? 'trying again: nothing newer elsewhere'
+              : 'trying again: going on from what the server holds');
+      told = TryAgain.go(found);
+    });
+    return told;
+  }
+
+  /// Whether another device has had the music since this phone last sounded, or since the press when its start never did: it holds the
+  /// lease and either plays now or has written since. Both as ages: this phone's own clocks against the server's own.
+  bool _anotherHasHadIt(EncorePlaybackState remote, String me) {
+    final holder = remote.activeDevice;
+    if (holder == null || holder == me) return false;
+    if (_freshFor(remote) != null) return true;
+    final now = remote.serverTime;
+    final press = _startedAtMs;
+    final sound = _soundedAtMs;
+    final ages = [
+      if (press != null) _ageSince(press, _startedAtSteady),
+      if (sound != null) _ageSince(sound, _soundedAtSteady),
+    ].whereType<int>();
+    // Where it cannot be told, quiet is the careful answer.
+    if (now == null || ages.isEmpty) return true;
+    return now - remote.updatedAt < ages.reduce(min);
+  }
+
+  /// Rule 10c: the start is over. Nothing of it is said; the player is given up and shows what is there.
+  Future<void> _giveStartUp(EncorePlaybackState remote, EncoreApi api) async {
+    Log.info('playback-sync',
+        'not trying again: another device has had the music since');
+    _unanswered = false;
+    _unheard = false;
+    _noteHolder(remote);
+    await _yield();
+    if (await _applyRemote(remote, api)) {
+      _knownRevision = remote.rev;
+      await _remember(remote.rev);
+      _needsLocalAction = false;
+      _noteHolder(remote);
+    }
+  }
+
+  /// How old the person's start is, as a claim says it. A start nobody noted is as old as can be.
+  Duration _startAge() {
+    final startedAt = _startedAtMs;
+    // The server gives the lease to the newest start. A player that came back by itself says how long ago the person last wanted it.
+    final since =
+        startedAt == null ? null : _ageSince(startedAt, _startedAtSteady);
+    return since == null
+        ? const Duration(days: 365)
+        : Duration(milliseconds: since.clamp(0, 1 << 53));
+  }
+
+  /// A definite no (this device is not signed in there, no such call): nothing to wait for. Out of reach or struggling is not one.
+  static bool _refusesForGood(AppFailure? why) =>
+      why is NotFoundFailure ||
+      why is AuthFailure ||
+      (why is ServerFailure && why.code == 'validation');
 
   /// A Play that waits for the claim's answer before it sounds, kept until its song has loaded.
   _Question? _question;
@@ -691,28 +891,27 @@ class PlaybackSync {
     final api = _api();
     if (!_claimWanted || api == null || _suspended()) return;
     final supported = await _supportsClaim(api);
-    if (supported == null || api.deviceId == null) return;
+    if (supported == null || api.deviceId == null) {
+      _noteUnanswered();
+      return;
+    }
     if (!supported) {
       _claimWanted = false;
       return;
     }
+    // Rule 10c: a start held back is not claimed from here, and one that is over is dropped.
+    if (_holdingBack() || !_claimWanted) return;
     final startedAt = _startedAtMs;
-    // The server gives the lease to the newest start. A player that came back by itself says how long ago the person last wanted it.
-    final since =
-        startedAt == null ? null : _ageSince(startedAt, _startedAtSteady);
-    final age = since == null
-        ? const Duration(days: 365)
-        : Duration(milliseconds: since.clamp(0, 1 << 53));
-    final result = await api.claimPlayback(age);
+    final result = await api.claimPlayback(_startAge());
     if (_disposed || _suspended()) return;
     final claim = result.valueOrNull;
     if (claim == null) {
       final why = result.failureOrNull;
-      // A definite no (this device is not signed in there, no such call): nothing to wait for. Out of reach or struggling: kept.
-      if (why is NotFoundFailure ||
-          why is AuthFailure ||
-          (why is ServerFailure && why.code == 'validation')) {
+      // A definite no: nothing to wait for. Otherwise it is kept.
+      if (_refusesForGood(why)) {
         _claimWanted = false;
+      } else if (_startedAtMs == startedAt) {
+        _noteUnanswered();
       }
       _logQuiet('claiming playback', why);
       return;
@@ -726,6 +925,8 @@ class PlaybackSync {
       return;
     }
     _claimWanted = false;
+    _unanswered = false;
+    _knownRevision = claim.state.rev;
     _confirmedQueueIds = List<String>.of(claim.state.queue);
     _noteHolder(claim.state);
     if (!claim.claimed) {
@@ -750,6 +951,11 @@ class PlaybackSync {
       }
     }
     _requestWrite(localAction: true);
+  }
+
+  void _noteUnanswered() {
+    _unanswered = true;
+    unawaited(_saveStored());
   }
 
   /// What the claim's answer says the listening has become elsewhere, as something the player can take. Null: what this player holds
@@ -951,6 +1157,7 @@ class PlaybackSync {
     final previous = _lastSnapshot;
     _lastSnapshot = snapshot;
     _position = snapshot.position;
+    final soundBegan = _noteSound(previous, snapshot);
     // An asked Play is over once its song has loaded, or it was given up.
     if (_question != null && _question!.answered && !snapshot.isLoading) {
       _question = null;
@@ -965,7 +1172,7 @@ class PlaybackSync {
     if (_applyingRemote || previous == null) return;
     final trackChanged = previous.track?.id != snapshot.track?.id;
     final paused = previous.isPlaying && !snapshot.isPlaying;
-    final started = !previous.isPlaying && snapshot.isPlaying;
+    final started = soundBegan;
     // Sound without the lease (the player came back by itself after a phone call or a server away): ask for it, with the age of the
     // person's last start.
     if (started &&
@@ -1151,7 +1358,7 @@ class PlaybackSync {
       while (!_disposed && conflicts <= _maxConflicts) {
         if (_suspended()) return;
         final pending = _pending;
-        if (pending == null) return;
+        if (pending == null || _holdingBack()) return;
         final api = _api();
         if (api == null) return;
         _sent = pending;
@@ -1167,6 +1374,7 @@ class PlaybackSync {
         if (!write.conflicted) {
           // An answer older than what has been heard since (a takeover while this write waited) changes nothing.
           if (write.state.rev >= _revision) {
+            _knownRevision = write.state.rev;
             _confirmedQueueIds = List<String>.of(write.state.queue);
             if (_me != null && _holder != write.state.activeDevice) {
               _noteHolder(write.state);
@@ -1393,9 +1601,10 @@ class PlaybackSync {
   /// Serialising writes prevents a successful request from clearing its marker
   /// before an earlier asynchronous save has recorded it.
   Future<void> _saveStored() {
+    // What a start that has not sounded says is not kept across a restart: the start does not survive it (rule 10c).
     final state = PlaybackStoredState(
       revision: _revision,
-      pendingAtMs: _pendingAtMs,
+      pendingAtMs: _claimWanted && _unheard ? null : _pendingAtMs,
     );
     _storeWrites = _storeWrites.then((_) async {
       try {
@@ -1422,6 +1631,7 @@ class PlaybackSync {
     if (_started) {
       _player.placeElsewhere = null;
       _player.askBeforePlay = null;
+      _player.askBeforeTryingAgain = null;
     }
     _question?.answer(null);
     _elsewhereExpiry?.cancel();

@@ -132,9 +132,16 @@ class PlaybackSnapshot {
     this.hasPrevious = false,
     this.sourceName,
     this.sourceId,
-  });
+    bool? isAudible,
+  }) : _audible = isAudible;
 
   static const PlaybackSnapshot idle = PlaybackSnapshot();
+
+  final bool? _audible;
+
+  /// Whether audio is running now (the platform player playing and ready, what the listening clock counts). [isPlaying] is also true
+  /// while it only means to: a player that is loading, or one that never got its song.
+  bool get isAudible => _audible ?? (isPlaying && !isLoading);
 
   final NowPlayingTrack? track;
   final bool isPlaying;
@@ -163,6 +170,7 @@ class PlaybackSnapshot {
       other.track == track &&
       other.isPlaying == isPlaying &&
       other.isLoading == isLoading &&
+      other.isAudible == isAudible &&
       other.duration == duration &&
       other.queueIndex == queueIndex &&
       other.queueLength == queueLength &&
@@ -178,6 +186,7 @@ class PlaybackSnapshot {
       track,
       isPlaying,
       isLoading,
+      isAudible,
       duration,
       queueIndex,
       queueLength,
@@ -271,6 +280,37 @@ class FoundListening {
   final String? context;
 }
 
+/// What a start the player wants to make by itself, after a wait, is told (P2-09 rule 10c).
+enum TryAgainAnswer {
+  /// Go on.
+  go,
+
+  /// Nobody could say who has the music: keep waiting and ask again.
+  notYet,
+
+  /// Another device has had the music since: nothing sounds, and the wait is over.
+  over,
+}
+
+@immutable
+class TryAgain {
+  /// Go on: from [found] when the listening has moved on elsewhere, else from what the player holds.
+  const TryAgain.go([this.found]) : answer = TryAgainAnswer.go;
+  const TryAgain.notYet()
+      : answer = TryAgainAnswer.notYet,
+        found = null;
+  const TryAgain.over()
+      : answer = TryAgainAnswer.over,
+        found = null;
+
+  final TryAgainAnswer answer;
+  final FoundListening? found;
+}
+
+/// Asked before the player makes by itself a start it had to wait with: the song [songId], held at [here].
+typedef AskBeforeTryingAgain = Future<TryAgain> Function(
+    String songId, Duration here);
+
 /// Asked on a person's [PlaybackFacade.play] while nothing sounds here, before it does (P2-09 rule 10b). Null: there is nobody to ask,
 /// play at once. Otherwise the player waits for the answer, which never fails and is bounded by whoever gives it; null in it: play what
 /// is here.
@@ -324,6 +364,14 @@ abstract interface class PlaybackFacade {
 
   /// Who is asked before a person's Play sounds on this quiet player, when what it last heard of the other devices may be old.
   set askBeforePlay(AskBeforePlay? ask);
+
+  /// Who is asked before the player makes by itself a start it had to wait with (the network or the server back, a Next whose song has
+  /// arrived after the music ran out).
+  set askBeforeTryingAgain(AskBeforeTryingAgain? ask);
+
+  /// Whether a start is still on its way to sound: loading, buffering, or waiting for the network, the server or the song. False once it
+  /// was paused, given up or replaced.
+  bool get startOnItsWay;
 
   /// Loads the current song into the platform player without playing it, when it is not loaded: the next [play] is then only a start (a
   /// Jam's song chosen while the Jam is paused, B-150). Never makes sound.
@@ -423,6 +471,10 @@ class NoopPlaybackFacade implements PlaybackFacade {
   set placeElsewhere(PlaceElsewhere? place) {}
   @override
   set askBeforePlay(AskBeforePlay? ask) {}
+  @override
+  set askBeforeTryingAgain(AskBeforeTryingAgain? ask) {}
+  @override
+  bool get startOnItsWay => false;
   @override
   Future<void> loadPaused() async {}
   @override

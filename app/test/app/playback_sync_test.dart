@@ -302,6 +302,212 @@ class _Phone {
 }
 
 void main() {
+  group('P2-09 rule 10c: a start the player makes after a wait (B-176)', () {
+    PlaybackSnapshot meaning(String id) => PlaybackSnapshot(
+        track: NowPlayingTrack(id: id, title: id, artist: 'Artist'),
+        isPlaying: true,
+        isAudible: false,
+        queueIndex: 0,
+        queueLength: 1);
+
+    /// A Play on a phone cut off from its server that never sounds: the flag says playing for a moment, then the player waits.
+    Future<void> unheardPress(_Phone phone) async {
+      phone.server.online = false;
+      phone.player.emitStateChange(PlaybackStateChange.startedByPerson);
+      phone.player.emit(meaning(phone.song));
+      await _drain();
+      phone.player.emit(_snapshot(phone.song));
+      await _drain();
+    }
+
+    Future<TryAgain> tryAgain(_Phone phone) =>
+        phone.player.asksBeforeTrying!(phone.song, Duration.zero);
+
+    Iterable<Object> claimsOf(_Phone phone) =>
+        phone.server.claims.where((c) => c.device == 'dv_phone');
+
+    Iterable<Object> writesSince(_Phone phone, int writes) =>
+        phone.server.playbackWrites.skip(writes);
+
+    test(
+        'the line back before the player tries: nothing is claimed or written by the sync itself, and the try is over',
+        () async {
+      final phone = await _Phone.start();
+      await unheardPress(phone);
+      phone.server.online = true;
+      phone.later(const Duration(seconds: 30));
+      await phone.tabletTakes(heard: false);
+      phone.later(const Duration(seconds: 30));
+      final writes = phone.server.playbackWrites.length;
+
+      phone.events.add(const LiveEvent('hello', {}));
+      await _drain();
+      await phone.sync.refresh();
+      await _drain();
+      expect(claimsOf(phone), isEmpty);
+      expect(writesSince(phone, writes), isEmpty);
+
+      final told = await tryAgain(phone);
+      await _drain();
+      expect(told.answer, TryAgainAnswer.over);
+      expect(claimsOf(phone), isEmpty);
+      expect(writesSince(phone, writes), isEmpty);
+      expect(phone.pauses, greaterThan(0));
+      expect(phone.server.playbackState['activeDevice'], 'dv_tablet');
+      expect(phone.server.playbackState['ref'], phone.other);
+      await phone.close();
+    });
+
+    test('the other device has only paused since the press: over too',
+        () async {
+      final phone = await _Phone.start();
+      await unheardPress(phone);
+      phone.server.online = true;
+      phone.later(const Duration(seconds: 10));
+      await phone.tabletTakes(playing: false, heard: false);
+      phone.later(const Duration(seconds: 50));
+
+      expect((await tryAgain(phone)).answer, TryAgainAnswer.over);
+      expect(claimsOf(phone), isEmpty);
+      await phone.close();
+    });
+
+    test('the other device paused before the press: it goes on from there',
+        () async {
+      final phone = await _Phone.start();
+      await phone.tabletTakes(playing: false, positionMs: 30000, heard: false);
+      phone.later(const Duration(seconds: 60));
+      await unheardPress(phone);
+      phone.server.online = true;
+      phone.later(const Duration(seconds: 5));
+
+      final told = await tryAgain(phone);
+
+      expect(told.answer, TryAgainAnswer.go);
+      expect(told.found?.position, const Duration(seconds: 30));
+      expect(told.found?.list?.single.id, phone.other);
+      expect(phone.server.claims.last.startedAgoMs, 5000);
+      expect(phone.server.playbackState['activeDevice'], 'dv_phone');
+      await phone.close();
+    });
+
+    test('nothing said anywhere: it goes on, however long it waited', () async {
+      final phone = await _Phone.start();
+      await unheardPress(phone);
+      phone.server.online = true;
+      phone.later(const Duration(hours: 3));
+
+      final told = await tryAgain(phone);
+
+      expect(told.answer, TryAgainAnswer.go);
+      expect(told.found, isNull);
+      expect(phone.server.playbackState['activeDevice'], 'dv_phone');
+      await phone.close();
+    });
+
+    test('a wall clock set back while it waited changes nothing', () async {
+      final phone = await _Phone.start();
+      await unheardPress(phone);
+      phone.server.online = true;
+      phone.later(const Duration(seconds: 10));
+      await phone.tabletTakes(playing: false, heard: false);
+      phone.later(const Duration(seconds: 50));
+      phone.now[0] -= const Duration(minutes: 10).inMilliseconds;
+
+      expect((await tryAgain(phone)).answer, TryAgainAnswer.over);
+      await phone.close();
+    });
+
+    test('while the state cannot be read it neither goes nor claims', () async {
+      final phone = await _Phone.start();
+      await unheardPress(phone);
+
+      expect((await tryAgain(phone)).answer, TryAgainAnswer.notYet);
+      expect(claimsOf(phone), isEmpty);
+      await phone.close();
+    });
+
+    test('a newer start the server refuses it for is over', () async {
+      final phone = await _Phone.start();
+      await phone.tabletTakes(playing: false, heard: false);
+      phone.later(const Duration(seconds: 60));
+      await unheardPress(phone);
+      phone.server.online = true;
+      phone.later(const Duration(seconds: 10));
+      // The tablet's person pressed Play since and has said nothing yet.
+      await _apiFor(phone.server, device: 'dv_tablet')
+          .claimPlayback(const Duration(seconds: 1));
+      final writes = phone.server.playbackWrites.length;
+
+      expect((await tryAgain(phone)).answer, TryAgainAnswer.over);
+      await _drain();
+      expect(writesSince(phone, writes), isEmpty);
+      expect(phone.server.playbackState['activeDevice'], 'dv_tablet');
+      await phone.close();
+    });
+
+    test(
+        'a start that was paused or given up sends nothing, and the phone says things again afterwards',
+        () async {
+      final phone = await _Phone.start();
+      await unheardPress(phone);
+      phone.player.onItsWay = false;
+      phone.server.online = true;
+      final writes = phone.server.playbackWrites.length;
+
+      phone.events.add(const LiveEvent('hello', {}));
+      await _drain();
+      expect(claimsOf(phone), isEmpty);
+      expect(writesSince(phone, writes), isEmpty);
+
+      phone.player.emitStateChange(PlaybackStateChange.seeked);
+      await _drain();
+      expect(writesSince(phone, writes), isNotEmpty);
+      expect(claimsOf(phone), isEmpty);
+      await phone.close();
+    });
+
+    test('a start that sounds after all is claimed at once', () async {
+      final phone = await _Phone.start();
+      await unheardPress(phone);
+      phone.server.online = true;
+      phone.later(const Duration(seconds: 8));
+
+      phone.player.emit(_snapshot(phone.song, playing: true));
+      await _drain();
+
+      expect(phone.server.claims.single.startedAgoMs, 8000);
+      expect(phone.server.playbackState['activeDevice'], 'dv_phone');
+      await phone.close();
+    });
+
+    test('nothing of a start that never sounded is kept across a restart',
+        () async {
+      final server = FakeEncoreServer()
+        ..clockMs = 10000000
+        ..hasPlaybackClaim = true;
+      final song = server.addRef('Phone song', 'The Comets');
+      final player = FakePlaybackFacade(_snapshot(song));
+      player.queueState = QueueSnapshot(items: [_item(song)], currentIndex: 0);
+      final revisions = MemoryPlaybackRevisionStore();
+      final sync =
+          _sync(player: player, api: _apiFor(server), revisions: revisions);
+      await sync.start();
+      await _drain();
+      server.online = false;
+
+      player.emitStateChange(PlaybackStateChange.startedByPerson);
+      player.emit(meaning(song));
+      await _drain();
+      player.emit(_snapshot(song));
+      player.emitStateChange(PlaybackStateChange.seeked);
+      await _drain();
+
+      expect(revisions.pendingAtMs, isNull);
+      await sync.dispose();
+    });
+  });
+
   group('P2-09: one device at a time', () {
     test('a person\'s start claims, and the holder says it plays', () async {
       final phone = await _Phone.start();

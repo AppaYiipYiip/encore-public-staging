@@ -139,6 +139,14 @@ class FakePlaybackFacade implements PlaybackFacade {
   set placeElsewhere(PlaceElsewhere? place) => asksElsewhere = place;
   @override
   set askBeforePlay(AskBeforePlay? ask) => asksBeforePlay = ask;
+  AskBeforeTryingAgain? asksBeforeTrying;
+  @override
+  set askBeforeTryingAgain(AskBeforeTryingAgain? ask) => asksBeforeTrying = ask;
+
+  /// Whether the real player would still be loading or waiting for a start that has not sounded.
+  bool onItsWay = true;
+  @override
+  bool get startOnItsWay => onItsWay;
   @override
   Future<void> loadPaused() async => calls.add('loadPaused');
   @override
