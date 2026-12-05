@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'fake_http.dart';
@@ -33,8 +34,14 @@ class FakeEncoreServer {
     _handlers['/encore/api/v1/library/changes'] = _changes;
     _handlers['/encore/api/v1/library/files'] = _files;
     _handlers['/encore/api/v1/plays'] = _plays;
-    _handlers['/encore/api/v1/playback'] = _playback;
-    _handlers['/encore/api/v1/playback/claim'] = _claim;
+    _handlers['/encore/api/v1/playback'] = (r) async {
+      await playbackGate?.future;
+      return _playback(r);
+    };
+    _handlers['/encore/api/v1/playback/claim'] = (r) async {
+      await claimGate?.future;
+      return _claim(r);
+    };
     _handlers['/encore/api/v1/me/plays'] = _myPlays;
     _handlers['/encore/api/v1/migrate/navidrome'] = (r) {
       migrations++;
@@ -131,6 +138,10 @@ class FakeEncoreServer {
   final List<Map<String, Object?>> plays = [];
   final List<Map<String, Object?>> playbackWrites = [];
   int playbackReads = 0;
+
+  /// Holds back the answer to a claim, or to a read or write of the shared state, until completed (a slow link).
+  Completer<void>? claimGate;
+  Completer<void>? playbackGate;
   final List<List<String>> lookupAsked = [];
   bool playbackHasServerTime = true;
 

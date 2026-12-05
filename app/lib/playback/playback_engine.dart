@@ -406,35 +406,52 @@ class PlaybackEngine implements PlaybackFacade {
     String? context,
   }) {
     _newGeneration();
-    return _run(() async {
-      _persistDebounce?.cancel();
-      _waitingSince = null;
-      _serverRetry?.cancel();
-      _serverRetry = null;
-      _serverRetries = 0;
-      await _backend.stop();
-      _finishItem(); // what was heard until now, before its queue is replaced
-      _queue.replacePlayOrder(items,
-          currentIndex: currentIndex, shuffle: shuffle);
-      _queue.setRepeat(switch (repeat) {
-        RepeatKind.off => QueueRepeat.off,
-        RepeatKind.all => QueueRepeat.all,
-        RepeatKind.one => QueueRepeat.one,
-      });
-      _window = const [];
-      _loaded = false;
-      _lastIndex = null;
-      _expectedIndex = null;
-      _resumePosition = position < Duration.zero ? Duration.zero : position;
-      _lastPosition = _resumePosition;
-      _sourceName = null;
-      _sourceId = context;
-      _endedQueue = false;
-      _consecutiveFailures = 0;
-      _retried.clear();
-      _emitAll();
-      await _persistNow();
+    return _run(() => _replaceQueue(items,
+        currentIndex: currentIndex,
+        position: position,
+        shuffle: shuffle,
+        repeat: repeat,
+        context: context));
+  }
+
+  /// Puts another queue into the player, quiet. Only from inside [_run].
+  Future<void> _replaceQueue(
+    List<QueueItem> items, {
+    required int currentIndex,
+    required Duration position,
+    required bool shuffle,
+    required RepeatKind repeat,
+    String? context,
+  }) async {
+    _persistDebounce?.cancel();
+    _waitingSince = null;
+    _serverRetry?.cancel();
+    _serverRetry = null;
+    _serverRetries = 0;
+    await _backend.stop();
+    _finishItem(); // what was heard until now, before its queue is replaced
+    _queue.replacePlayOrder(items,
+        currentIndex: currentIndex, shuffle: shuffle);
+    _queue.setRepeat(switch (repeat) {
+      RepeatKind.off => QueueRepeat.off,
+      RepeatKind.all => QueueRepeat.all,
+      RepeatKind.one => QueueRepeat.one,
     });
+    _window = const [];
+    _loaded = false;
+    _lastIndex = null;
+    _expectedIndex = null;
+    _resumePosition = position < Duration.zero ? Duration.zero : position;
+    _lastPosition = _resumePosition;
+    _sourceName = null;
+    _sourceId = context;
+    _endedQueue = false;
+    _consecutiveFailures = 0;
+    _retried.clear();
+    // The place before the queue: whoever hears of the new queue already knows where it stands.
+    if (!_positions.isClosed) _positions.add(_resumePosition);
+    _emitAll();
+    await _persistNow();
   }
 
   @override
@@ -724,34 +741,111 @@ class PlaybackEngine implements PlaybackFacade {
   }
 
   @override
-  Future<void> play() => _run(() async {
-        if (_queue.current == null) return;
-        await _takeUpPlaceElsewhere();
-        _personStarts();
-        if (!_loaded) {
-          // A person pressing Play after the engine gave up asks again: the song gets its retry back.
-          _consecutiveFailures = 0;
-          _retried.remove(_queue.current!.uid);
-          await _loadCurrent(autoplay: true, position: _resumePosition);
-        } else if (_endedQueue) {
-          // The list is over and the player waits on its last song. Play starts it again from the first song, same source and same shuffle
-          // setting, at every entry point (the album page, the mini player, the lock screen, a headset): this is the one place they all reach.
-          // If songs were added after the end, the first of those is what comes next instead.
-          _endedQueue = false;
-          if (!_queue.skipNext()) _queue.jumpTo(0);
-          _consecutiveFailures = 0;
-          _retried.clear();
-          await _loadCurrent(autoplay: true);
-          _emitAll();
-          _schedulePersist();
-        } else {
-          await _backend.play();
-          // The same load plays on: when it ends, that is a new end. Reset only here, in the operations a person makes, never from the
-          // backend's own events: pausing a finished player re-announces "completed", and handling that again would pause -> completed ->
-          // pause for ever.
-          _completedSerial = -1;
-        }
-      });
+  Future<void> play() {
+    final waiting = _asking;
+    // Pressed again while the question is on its way: it is still that one Play (unless a pause came between).
+    if (waiting != null && waiting.intent == _intent) return waiting.done;
+    final current = _queue.current;
+    // P2-09 rule 10b: who may know better where the music is, asked before any sound and outside the command queue (what is found is
+    // put in by this player, and a pause pressed meanwhile must act at once). Not while sounding or about to, nor with the server away:
+    // downloaded songs play at once offline.
+    final answer =
+        current == null || _sounding || _loadingToPlay > 0 || !_canReach()
+            ? null
+            : _askBeforePlay?.call(current.id, _here);
+    if (answer == null) return _run(_playNow);
+    final press = _Press(_intent, _generation, current!.uid, _here, _uids);
+    final done = _aboutToPlay(() async {
+      final found = await answer;
+      await _run(() => _playNow(press: press, found: found));
+    });
+    _asking = (done: done, intent: press.intent);
+    return done.whenComplete(() {
+      if (identical(_asking?.done, done)) _asking = null;
+    });
+  }
+
+  Future<void> _playNow({_Press? press, FoundListening? found}) async {
+    // Another thing chosen to play while the question was on its way stands.
+    if (press != null && press.generation != _generation) return;
+    if (_queue.current == null) return;
+    if (found != null && press != null && _asPressed(press)) {
+      await _takeUp(found);
+    } else {
+      await _takeUpPlaceElsewhere();
+    }
+    _personStarts(askedFirst: press != null);
+    // A pause pressed while the question was on its way: the player shows what was found, and stays quiet.
+    if (press != null && press.intent != _intent) return;
+    if (!_loaded) {
+      // A person pressing Play after the engine gave up asks again: the song gets its retry back.
+      _consecutiveFailures = 0;
+      _retried.remove(_queue.current!.uid);
+      await _loadCurrent(autoplay: true, position: _resumePosition);
+    } else if (_endedQueue) {
+      // The list is over and the player waits on its last song. Play starts it again from the first song, same source and same shuffle
+      // setting, at every entry point (the album page, the mini player, the lock screen, a headset): this is the one place they all reach.
+      // If songs were added after the end, the first of those is what comes next instead.
+      _endedQueue = false;
+      if (!_queue.skipNext()) _queue.jumpTo(0);
+      _consecutiveFailures = 0;
+      _retried.clear();
+      await _loadCurrent(autoplay: true);
+      _emitAll();
+      _schedulePersist();
+    } else {
+      await _backend.play();
+      // The same load plays on: when it ends, that is a new end. Reset only here, in the operations a person makes, never from the
+      // backend's own events: pausing a finished player re-announces "completed", and handling that again would pause -> completed ->
+      // pause for ever.
+      _completedSerial = -1;
+    }
+  }
+
+  AskBeforePlay? _askBeforePlay;
+
+  @override
+  set askBeforePlay(AskBeforePlay? ask) => _askBeforePlay = ask;
+
+  /// A Play waiting for the answer to its question, and the pauses counted when it was pressed.
+  ({Future<void> done, int intent})? _asking;
+
+  /// Where the current song stands.
+  Duration get _here => _loaded ? _backend.position : _resumePosition;
+
+  List<int> get _uids => [for (final item in _queue.ordered) item.uid];
+
+  /// Whether the player still holds what it held at [press]: a song or a place the person chose while the question was on its way
+  /// stands.
+  bool _asPressed(_Press press) =>
+      _queue.current?.uid == press.uid &&
+      (_here - press.at).abs() <= const Duration(milliseconds: 1500) &&
+      listEquals(_uids, press.uids);
+
+  /// Puts into the quiet player what was found on the server, before it sounds.
+  Future<void> _takeUp(FoundListening found) async {
+    final list = found.list;
+    if (list == null) {
+      if ((found.position - _here).abs() < const Duration(seconds: 1)) return;
+      await _goOnFrom(found.position);
+      return;
+    }
+    await _replaceQueue(list,
+        currentIndex: found.index,
+        position: found.position,
+        shuffle: found.shuffle,
+        repeat: found.repeat,
+        context: found.context);
+  }
+
+  /// The quiet player's next Play starts the current song at [there].
+  Future<void> _goOnFrom(Duration there) async {
+    if (_loaded) await _releasePlayer(_generation);
+    _endedQueue = false;
+    _resumePosition = there;
+    _lastPosition = there;
+    if (!_positions.isClosed) _positions.add(there);
+  }
 
   PlaceElsewhere? _placeElsewhere;
 
@@ -762,20 +856,16 @@ class PlaybackEngine implements PlaybackFacade {
   /// player's copy of it was last put (P2-09 rule 10a, B-171). Here, because every Play ends here: a button, the notification, a headset.
   Future<void> _takeUpPlaceElsewhere() async {
     if (_sounding) return;
-    final here = _loaded ? _backend.position : _resumePosition;
-    final there = _placeElsewhere?.call(_queue.current!.id, here);
-    if (there == null) return;
-    if (_loaded) await _releasePlayer(_generation);
-    _endedQueue = false;
-    _resumePosition = there;
-    _lastPosition = there;
-    if (!_positions.isClosed) _positions.add(there);
+    final there = _placeElsewhere?.call(_queue.current!.id, _here);
+    if (there != null) await _goOnFrom(there);
   }
 
   /// Said by every operation a person makes that is about to sound, and by nothing the player does on its own (P2-09).
-  void _personStarts() {
+  void _personStarts({bool askedFirst = false}) {
     if (!_stateChanges.isClosed) {
-      _stateChanges.add(PlaybackStateChange.startedByPerson);
+      _stateChanges.add(askedFirst
+          ? PlaybackStateChange.startedAfterAsking
+          : PlaybackStateChange.startedByPerson);
     }
   }
 
@@ -2105,4 +2195,15 @@ class PlaybackEngine implements PlaybackFacade {
 
   @visibleForTesting
   QueueModel get debugQueue => _queue;
+}
+
+/// What the player held when a person pressed a Play that is asked about first (P2-09 rule 10b).
+class _Press {
+  _Press(this.intent, this.generation, this.uid, this.at, this.uids);
+
+  final int intent;
+  final int generation;
+  final int uid;
+  final Duration at;
+  final List<int> uids;
 }

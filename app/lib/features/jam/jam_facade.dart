@@ -308,6 +308,8 @@ class JamPlaybackFacade implements PlaybackFacade {
   @override
   set placeElsewhere(PlaceElsewhere? place) => _engine.placeElsewhere = place;
   @override
+  set askBeforePlay(AskBeforePlay? ask) => _engine.askBeforePlay = ask;
+  @override
   Future<void> loadPaused() => _engine.loadPaused();
   @override
   Future<void> yieldPlayback() => _engine.yieldPlayback();
