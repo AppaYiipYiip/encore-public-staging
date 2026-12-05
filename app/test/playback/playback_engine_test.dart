@@ -27,6 +27,9 @@ class FakeResolver implements SourceResolver {
   /// The server does not answer: the address of a song that is not a file cannot be made (the real resolver throws this).
   bool serverAway = false;
 
+  /// The address cannot be made for another reason: nothing waits for it.
+  bool broken = false;
+
   @override
   Future<bool> isOnPhone(QueueItem item) async =>
       item.directUri == null && local.contains(item.id);
@@ -38,6 +41,7 @@ class FakeResolver implements SourceResolver {
     if (direct != null) return AudioSourceSpec(uid: item.uid, uri: direct);
     final isLocal = local.contains(item.id);
     if (serverAway && !isLocal) throw const ServerNotAnswering();
+    if (broken && !isLocal) throw StateError('no address');
     return AudioSourceSpec(
       uid: item.uid,
       uri: isLocal
@@ -3856,6 +3860,485 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 80));
       await settle();
       expect(h.backend.state.playing, isTrue, reason: 'asked again by itself');
+      await h.dispose();
+    });
+  });
+
+  group(
+      'a person\'s press is said while it is on its way (B-177, P2-09 rule 10d)',
+      () {
+    Future<void> settle() => pumpEventQueue(times: 60);
+
+    /// A player whose music another device has taken: it holds its list, nothing is loaded.
+    Future<Harness> quiet(
+        {Duration loadTimeout = const Duration(seconds: 12)}) async {
+      final h = await Harness.start(loadTimeout: loadTimeout);
+      await h.engine.playTracks(h.tracks.sublist(0, 3));
+      await h.engine.yieldPlayback();
+      await settle();
+      expect(h.engine.snapshot.isStartPressed, isFalse);
+      return h;
+    }
+
+    List<bool> said(Harness h) {
+      final seen = <bool>[];
+      final heard =
+          h.engine.snapshots.listen((s) => seen.add(s.isStartPressed));
+      addTearDown(heard.cancel);
+      return seen;
+    }
+
+    test('a chosen list: from the tap until the music is made', () async {
+      final h = await Harness.start();
+      h.backend.setSourcesGate = Completer<void>();
+      final tapped = h.engine.playTracks(h.tracks);
+      expect(h.engine.snapshot.isStartPressed, isTrue);
+      await settle();
+      expect(h.engine.snapshot.isStartPressed, isTrue);
+      expect(h.engine.snapshot.isPlaying, isFalse,
+          reason: 'the app itself reads the player');
+      h.backend.setSourcesGate!.complete();
+      await tapped;
+      await settle();
+      expect(h.engine.snapshot.isPlaying, isTrue);
+      expect(h.engine.snapshot.isStartPressed, isFalse);
+      await h.dispose();
+    });
+
+    test(
+        'Play on a quiet player: said before the server is asked, and while it loads',
+        () async {
+      final h = await quiet();
+      bool? whenAsked;
+      final answer = Completer<FoundListening?>();
+      h.engine.askBeforePlay = (song, here) {
+        whenAsked = h.engine.snapshot.isStartPressed;
+        return answer.future;
+      };
+      h.backend.setSourcesGate = Completer<void>();
+      final pressed = h.engine.play();
+      expect(whenAsked, isTrue);
+      answer.complete(null);
+      await settle();
+      expect(h.engine.snapshot.isStartPressed, isTrue,
+          reason: 'the song is still loading');
+      h.backend.setSourcesGate!.complete();
+      await pressed;
+      await settle();
+      expect(h.engine.snapshot.isStartPressed, isFalse);
+      expect(h.backend.state.playing, isTrue);
+      await h.dispose();
+    });
+
+    for (final press in ['Play', 'Next', 'a row of the queue']) {
+      test('$press on a quiet player with nobody to ask', () async {
+        final h = await quiet();
+        h.backend.setSourcesGate = Completer<void>();
+        final pressed = switch (press) {
+          'Play' => h.engine.play(),
+          'Next' => h.engine.skipNext(),
+          _ => h.engine.jumpToQueueIndex(2),
+        };
+        await settle();
+        expect(h.engine.snapshot.isStartPressed, isTrue);
+        h.backend.setSourcesGate!.complete();
+        await pressed;
+        await settle();
+        expect(h.engine.snapshot.isStartPressed, isFalse);
+        expect(h.backend.state.playing, isTrue);
+        await h.dispose();
+      });
+    }
+
+    for (final end in ['paused', 'the music taken over']) {
+      test('a press that is $end is over at once', () async {
+        final h = await quiet();
+        h.backend.setSourcesGate = Completer<void>();
+        final pressed = h.engine.play();
+        await settle();
+        expect(h.engine.snapshot.isStartPressed, isTrue);
+        final ended =
+            end == 'paused' ? h.engine.pause() : h.engine.yieldPlayback();
+        expect(h.engine.snapshot.isStartPressed, isFalse);
+        h.backend.setSourcesGate!.complete();
+        await ended;
+        await pressed;
+        await settle();
+        expect(h.engine.snapshot.isStartPressed, isFalse);
+        expect(h.backend.state.playing, isFalse);
+        await h.dispose();
+      });
+    }
+
+    test(
+        "an older press that waited its turn does not take a newer one's place",
+        () async {
+      final h = await quiet();
+      final first = h.backend.setSourcesGate = Completer<void>();
+      final loading = h.engine.jumpToQueueIndex(1);
+      await settle();
+      final older = h.engine.skipNext();
+      await h.engine.pause();
+      final newer = h.engine.play();
+      expect(h.engine.snapshot.isStartPressed, isTrue);
+      final seen = <PlaybackSnapshot>[];
+      final heard = h.engine.snapshots.listen(seen.add);
+      addTearDown(heard.cancel);
+      first.complete();
+      h.backend.setSourcesGate = null;
+      await loading;
+      await older;
+      await newer;
+      await settle();
+      expect(seen.where((s) => !s.isPlaying).map((s) => s.isStartPressed),
+          everyElement(isTrue));
+      expect(h.backend.state.playing, isTrue);
+      await h.dispose();
+    });
+
+    for (final move in [
+      'Next',
+      'a row of the queue',
+      'Previous',
+      'Next after a take-over'
+    ]) {
+      test('$move: the new song is never said at the old song\u2019s place',
+          () async {
+        final h = await Harness.start();
+        final back = move == 'Previous';
+        await h.engine
+            .playTracks(h.tracks.sublist(0, 3), startIndex: back ? 1 : 0);
+        final place = Duration(seconds: back ? 2 : 90);
+        h.backend.emitPosition(place);
+        if (move == 'Next after a take-over') await h.engine.yieldPlayback();
+        await settle();
+        final old = h.currentId;
+        final seen = <PlaybackSnapshot>[];
+        final heard = h.engine.snapshots.listen(seen.add);
+        addTearDown(heard.cancel);
+        switch (move) {
+          case 'a row of the queue':
+            await h.engine.jumpToQueueIndex(2);
+          case 'Previous':
+            await h.engine.skipPrevious();
+          default:
+            await h.engine.skipNext();
+        }
+        await settle();
+        expect(h.currentId, isNot(old));
+        expect(seen.where((s) => s.track?.id != old && s.position == place),
+            isEmpty);
+        await h.dispose();
+      });
+    }
+
+    test(
+        'while the next song loads, the saved place is its own, not the old one’s',
+        () async {
+      final h = await Harness.start();
+      await h.engine.playTracks(h.tracks.sublist(0, 3));
+      h.backend.emitPosition(const Duration(seconds: 90));
+      await settle();
+      final load = h.backend.setSourcesGate = Completer<void>();
+      final chosen = h.engine.jumpToQueueIndex(2);
+      await settle();
+      h.engine.toggleShuffle();
+      await h.engine.pause();
+      await settle();
+      expect(h.engine.snapshot.position, Duration.zero);
+      h.backend.setSourcesGate = null;
+      load.complete();
+      await chosen;
+      await settle();
+      expect(h.store.progress!.itemId, h.currentId);
+      expect(h.store.progress!.positionMs, 0);
+      await h.dispose();
+    });
+
+    test('while the next song loads, the old song’s ticking is nobody’s news',
+        () async {
+      final h = await Harness.start();
+      await h.engine.playTracks(h.tracks.sublist(0, 3));
+      h.backend.emitPosition(const Duration(seconds: 90));
+      await settle();
+      final handler = EncoreAudioHandler()..attach(h.engine);
+      addTearDown(handler.detach);
+      await settle();
+      final ticks = <Duration>[];
+      final said = <Duration>[];
+      final heard = h.engine.positionStream.listen(ticks.add);
+      final shown = handler.playbackState
+          .skip(1)
+          .listen((s) => said.add(s.updatePosition));
+      addTearDown(heard.cancel);
+      addTearDown(shown.cancel);
+      final load = h.backend.setSourcesGate = Completer<void>();
+      final chosen = h.engine.jumpToQueueIndex(2);
+      await settle();
+      // The old song sounds on until the new one is there.
+      h.backend.emitPosition(const Duration(seconds: 91));
+      await settle();
+      expect(h.currentId, h.tracks[2].id);
+      expect(ticks, isEmpty);
+      expect(said.where((p) => p >= const Duration(seconds: 89)), isEmpty);
+      h.backend.setSourcesGate = null;
+      load.complete();
+      await chosen;
+      await settle();
+      h.backend.emitPosition(const Duration(seconds: 1));
+      await settle();
+      expect(ticks, [const Duration(seconds: 1)]);
+      await h.dispose();
+    });
+
+    test(
+        'after a start of the app and the songs taking their new ids, Play goes on at the saved place',
+        () async {
+      final store = MemoryPlaybackStateStore();
+      final h = await Harness.start(store: store);
+      await h.engine.playTracks(h.tracks, startIndex: 2);
+      h.backend.emitPosition(const Duration(seconds: 42));
+      await h.engine.pause();
+      await settle();
+      final library = {for (final t in h.tracks) t.id: t};
+      final again = await Harness.start(store: store, library: library);
+      await again.engine.restore();
+      library['t3'] = trackRow('ref3');
+      await again.engine.relinkSongs();
+      await settle();
+      expect(again.currentId, 'ref3');
+      expect(again.engine.snapshot.position, const Duration(seconds: 42));
+      await again.engine.play();
+      await settle();
+      expect(again.backend.position, const Duration(seconds: 42));
+      await h.dispose();
+      await again.dispose();
+    });
+
+    test(
+        'a next song that fails while loading is not tried again at the old place',
+        () async {
+      final h = await Harness.start();
+      await h.engine.playTracks(h.tracks.sublist(0, 3));
+      h.backend.emitPosition(const Duration(seconds: 90));
+      await settle();
+      final load = h.backend.setSourcesGate = Completer<void>();
+      final chosen = h.engine.jumpToQueueIndex(2);
+      await settle();
+      h.backend.calls.clear();
+      h.backend.failCurrent();
+      await settle();
+      h.backend.setSourcesGate = null;
+      load.complete();
+      await chosen;
+      await settle();
+      final loads = h.backend.calls.where((c) => c.startsWith('setSources'));
+      expect(loads, isNotEmpty);
+      expect(loads.where((c) => c.contains('+90s')), isEmpty);
+      await h.dispose();
+    });
+
+    test(
+        'after a take-over, a Next that could not be made does not start the new song at the old place',
+        () async {
+      final h = await Harness.start();
+      await h.engine.playTracks(h.tracks.sublist(0, 3));
+      h.backend.emitPosition(const Duration(seconds: 90));
+      await h.engine.yieldPlayback();
+      await settle();
+      final old = h.currentId;
+      h.resolver.broken = true;
+      await h.engine.skipNext();
+      await settle();
+      expect(h.currentId, isNot(old));
+      expect(h.engine.snapshot.position, Duration.zero);
+      h.resolver.broken = false;
+      h.backend.calls.clear();
+      await h.engine.play();
+      await settle();
+      final loads = h.backend.calls.where((c) => c.startsWith('setSources'));
+      expect(loads, isNotEmpty);
+      expect(loads.where((c) => c.contains('+90s')), isEmpty);
+      await h.dispose();
+    });
+
+    for (final from in ['a quiet player', 'a paused player']) {
+      test('from $from the press lasts until the player says it plays',
+          () async {
+        final h =
+            from == 'a quiet player' ? await quiet() : await Harness.start();
+        if (from == 'a paused player') {
+          await h.engine.playTracks(h.tracks.sublist(0, 3));
+          await h.engine.pause();
+        }
+        await settle();
+        final handler = EncoreAudioHandler()..attach(h.engine);
+        addTearDown(handler.detach);
+        await settle();
+        final session = <bool>[];
+        final heard =
+            handler.playbackState.skip(1).listen((s) => session.add(s.playing));
+        addTearDown(heard.cancel);
+        final answer = h.backend.playAnswer = Completer<void>();
+        await h.engine.play();
+        await settle();
+        expect(session, isNotEmpty);
+        expect(session, everyElement(isTrue));
+        answer.complete();
+        await settle();
+        expect(h.engine.snapshot.isPlaying, isTrue);
+        expect(h.engine.snapshot.isStartPressed, isFalse);
+        expect(session, everyElement(isTrue));
+        await h.dispose();
+      });
+    }
+
+    test('a player that fails before it says it plays ends the press',
+        () async {
+      final h = await quiet();
+      final answer = h.backend.playAnswer = Completer<void>();
+      await h.engine.play();
+      await settle();
+      expect(h.engine.snapshot.isStartPressed, isTrue);
+      h
+        ..reachable = false
+        ..serverUp = false
+        ..network = true;
+      h.backend.failCurrent();
+      await settle();
+      expect(h.engine.snapshot.isStartPressed, isFalse);
+      expect(h.engine.snapshot.isPlaying, isFalse);
+      expect(answer.isCompleted, isFalse);
+      await h.dispose();
+    });
+
+    test(
+        'a Play the phone refuses, because a call has the sound, ends the press',
+        () async {
+      final h = await quiet();
+      final handler = EncoreAudioHandler()..attach(h.engine);
+      addTearDown(handler.detach);
+      h.backend.refusePlay = true;
+      await h.engine.play();
+      await settle();
+      expect(h.engine.snapshot.isStartPressed, isFalse);
+      expect(handler.playbackState.value.playing, isFalse);
+      await h.dispose();
+    });
+
+    for (final how in ['paused', 'taken over', 'given another place']) {
+      test('a start the player has not answered is over once it is $how',
+          () async {
+        final h = await quiet();
+        h.backend.playAnswer = Completer<void>();
+        await h.engine.play();
+        await settle();
+        expect(h.engine.snapshot.isStartPressed, isTrue);
+        switch (how) {
+          case 'paused':
+            await h.engine.pause();
+          case 'taken over':
+            await h.engine.yieldPlayback();
+          default:
+            await h.engine.setPausedPosition(const Duration(seconds: 45));
+        }
+        await settle();
+        expect(h.engine.snapshot.isStartPressed, isFalse);
+        await h.dispose();
+      });
+    }
+
+    for (final how in ['heard after the command', 'playing already']) {
+      test('a pause the player makes by itself is not hidden, once it was $how',
+          () async {
+        final Harness h;
+        if (how == 'playing already') {
+          h = await Harness.start();
+          await h.engine.playTracks(h.tracks.sublist(0, 3));
+          await settle();
+          h.backend.playAnswer = Completer<void>(); // no second word comes
+          await h.engine.skipNext();
+        } else {
+          h = await quiet();
+          final answer = h.backend.playAnswer = Completer<void>();
+          await h.engine.play();
+          await settle();
+          answer.complete();
+        }
+        await settle();
+        expect(h.engine.snapshot.isStartPressed, isFalse);
+        h.backend.beginInterruption();
+        await settle();
+        expect(h.engine.snapshot.isPlaying, isFalse);
+        expect(h.engine.snapshot.isStartPressed, isFalse);
+        await h.dispose();
+      });
+    }
+
+    test('a load that is given up ends the press, and the wait is none',
+        () async {
+      final h = await quiet(loadTimeout: const Duration(milliseconds: 20));
+      h.backend.setSourcesGate = Completer<void>();
+      final seen = said(h);
+      await h.engine.play();
+      await settle();
+      expect(seen.first, isTrue);
+      expect(seen.last, isFalse);
+      expect(h.engine.startOnItsWay, isTrue, reason: 'it waits');
+      await h.dispose();
+    });
+
+    test('a try the player makes by itself is no press', () async {
+      final h = await Harness.start();
+      await h.engine.playTracks(h.tracks.sublist(0, 3));
+      h.reachable = false;
+      h.backend.failCurrent();
+      await settle();
+      h.reachable = true;
+      final seen = said(h);
+      h.backend.setSourcesGate = Completer<void>();
+      final tried = h.engine.networkChanged(online: true);
+      await settle();
+      expect(h.engine.snapshot.isStartPressed, isFalse);
+      h.backend.setSourcesGate!.complete();
+      await tried;
+      await settle();
+      expect(seen, everyElement(isFalse));
+      expect(h.backend.state.playing, isTrue);
+      await h.dispose();
+    });
+
+    test(
+        'a Next whose song is still to come, and one on the last song, are none',
+        () async {
+      for (final more in [true, false]) {
+        final h = await Harness.start();
+        h.moreComing = more;
+        await h.engine.playTracks(h.tracks.sublist(0, 1));
+        await h.engine.pause();
+        await settle();
+        final seen = said(h);
+        await h.engine.skipNext();
+        await settle();
+        expect(seen, everyElement(isFalse), reason: 'more coming: $more');
+        await h.dispose();
+      }
+    });
+
+    test('a queue put back, to stand paused, is no press', () async {
+      final h = await Harness.start();
+      await h.engine.playTracks(h.tracks.sublist(0, 3));
+      final items = [...h.engine.debugQueue.items];
+      await h.engine.yieldPlayback();
+      await settle();
+      final seen = said(h);
+      await h.engine.restorePausedQueue(items,
+          currentIndex: 1,
+          position: const Duration(seconds: 30),
+          shuffle: false,
+          repeat: RepeatKind.off);
+      await settle();
+      expect(seen, everyElement(isFalse));
       await h.dispose();
     });
   });

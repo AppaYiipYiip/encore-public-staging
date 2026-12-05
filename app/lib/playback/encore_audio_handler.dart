@@ -77,6 +77,10 @@ class EncoreAudioHandler extends BaseAudioHandler with SeekHandler {
 
   /// Whether the library has taken the foreground since the hold began: it takes it only when playing begins.
   bool _taken = false;
+
+  /// A person's press is on its way and the player does not say "playing" yet (P2-09 rule 10d, B-177): the media session says it for it,
+  /// because that is what makes this service a foreground one, and an older Android lets a sleeping phone reach its server only then.
+  bool _pressed = false;
   Future<void> _holding = Future.value();
 
   /// [send] tells the library whether a pause may leave the foreground. One change at a time.
@@ -206,6 +210,8 @@ class EncoreAudioHandler extends BaseAudioHandler with SeekHandler {
 
   void _publish(PlaybackSnapshot s) {
     final track = s.track;
+    _pressed = track != null && s.isStartPressed && !s.isPlaying;
+    final playing = s.isPlaying || _pressed;
     if (track == null) {
       mediaItem.add(null);
       playbackState.add(PlaybackState(
@@ -247,7 +253,7 @@ class EncoreAudioHandler extends BaseAudioHandler with SeekHandler {
     playbackState.add(PlaybackState(
       controls: [
         MediaControl.skipToPrevious,
-        s.isPlaying ? MediaControl.pause : MediaControl.play,
+        playing ? MediaControl.pause : MediaControl.play,
         MediaControl.skipToNext,
       ],
       systemActions: const {
@@ -257,10 +263,10 @@ class EncoreAudioHandler extends BaseAudioHandler with SeekHandler {
         MediaAction.playPause,
       },
       androidCompactActionIndices: const [0, 1, 2],
-      processingState: s.isLoading
+      processingState: s.isLoading || _pressed
           ? AudioProcessingState.buffering
           : AudioProcessingState.ready,
-      playing: s.isPlaying,
+      playing: playing,
       updatePosition: s.position,
       bufferedPosition: s.position,
       speed: _facade?.speed ?? 1,
@@ -314,46 +320,26 @@ class EncoreAudioHandler extends BaseAudioHandler with SeekHandler {
     final s = facade.snapshot;
     if (!s.isPlaying) {
       if ((position - _reportedPosition).abs() > const Duration(seconds: 1)) {
-        _publish(PlaybackSnapshot(
-          track: s.track,
-          isPlaying: s.isPlaying,
-          isLoading: s.isLoading,
-          position: position,
-          duration: s.duration,
-          queueIndex: s.queueIndex,
-          queueLength: s.queueLength,
-          shuffle: s.shuffle,
-          repeat: s.repeat,
-          hasNext: s.hasNext,
-          hasPrevious: s.hasPrevious,
-          sourceName: s.sourceName,
-          sourceId: s.sourceId,
-        ));
+        _publish(s.atPosition(position));
       }
       return;
     }
     final elapsed = DateTime.now().difference(_reportedAt);
     final expected = _reportedPosition + elapsed * (facade.speed);
     if ((position - expected).abs() > const Duration(milliseconds: 1500)) {
-      _publish(PlaybackSnapshot(
-        track: s.track,
-        isPlaying: s.isPlaying,
-        isLoading: s.isLoading,
-        position: position,
-        duration: s.duration,
-        queueIndex: s.queueIndex,
-        queueLength: s.queueLength,
-        shuffle: s.shuffle,
-        repeat: s.repeat,
-        hasNext: s.hasNext,
-        hasPrevious: s.hasPrevious,
-        sourceName: s.sourceName,
-        sourceId: s.sourceId,
-      ));
+      _publish(s.atPosition(position));
     }
   }
 
   // -------------------------------------------------------------- commands
+
+  /// A headset's key. The library takes it as Pause whenever the session says "playing", and hands Play, Pause and the single button over
+  /// as one (B-174): while a press is on its way that "playing" is only there to keep the phone awake, so the key stays a Play.
+  @override
+  Future<void> click([MediaButton button = MediaButton.media]) {
+    if (button == MediaButton.media && _pressed) return play();
+    return super.click(button);
+  }
 
   @override
   Future<void> play() async => _facade?.play();

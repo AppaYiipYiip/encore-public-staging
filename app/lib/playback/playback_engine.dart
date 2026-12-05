@@ -250,6 +250,9 @@ class PlaybackEngine implements PlaybackFacade {
   /// while nothing is loaded).
   Duration _resumePosition = Duration.zero;
 
+  /// The queue entry [_resumePosition] is a place in ([_keepPlace]).
+  int? _resumeUid;
+
   int _generation = 0;
 
   /// Completed when a newer "play this" request arrives: a load still in progress is of no interest then, and must not hold the
@@ -290,12 +293,54 @@ class PlaybackEngine implements PlaybackFacade {
   Future<T> _aboutToPlay<T>(Future<T> Function() command) {
     _loadingToPlay++;
     _tapsPending++;
+    _pressBegins(_intent);
     _emitAll();
     return command().whenComplete(() {
       _loadingToPlay--;
       _tapsPending--;
+      _presses--;
       if (!_disposed) _emitAll();
     });
+  }
+
+  /// A person's press that is on its way to music (P2-09 rule 10d, B-177): the intent it was made under, and how many of their commands
+  /// are still open for it. While it lasts the media service says "playing", which is what makes the phone a foreground service and so
+  /// lets it reach its server before the music is there. A pause or the music taken over moves [_intent] past it. Otherwise it is over
+  /// when its command is (which is also where a load given up and left to wait ends), or, when it told the player to play, once the
+  /// player says it does ([_startPlayer]). A try the player makes by itself is none.
+  int _pressFor = -1;
+  int _presses = 0;
+  bool get _pressUnderWay =>
+      _pressFor == _intent && (_presses > 0 || _startAwaited == _intent);
+
+  /// The intent under which a press told the player to play and has not heard yet that it does ([_startPlayer]); -1 when none. The
+  /// player's word comes after the call that told it, and often after the command that made it: a press that ended in between would
+  /// take the foreground away and back.
+  int _startAwaited = -1;
+
+  /// Tells the player to play.
+  Future<void> _startPlayer() async {
+    if (_pressUnderWay) _startAwaited = _intent;
+    await _backend.play();
+    if (_backend.state.playing) _startAwaited = -1;
+  }
+
+  void _pressBegins(int intent) {
+    _presses++;
+    // A press that waited its turn behind a pause is none, and must not take a newer one's place.
+    if (intent == _intent) _pressFor = intent;
+  }
+
+  /// Runs [work], which the press of [intent] makes in order to make music.
+  Future<T> _pressed<T>(int intent, Future<T> Function() work) async {
+    _pressBegins(intent);
+    _emitSnapshot();
+    try {
+      return await work();
+    } finally {
+      _presses--;
+      if (!_disposed) _emitSnapshot();
+    }
   }
 
   /// Taps on a song that the engine has not finished with ([_aboutToPlay]): what the snapshot's `isLoading` says besides the backend's own state.
@@ -438,7 +483,7 @@ class PlaybackEngine implements PlaybackFacade {
     _loaded = false;
     _lastIndex = null;
     _expectedIndex = null;
-    _resumePosition = position < Duration.zero ? Duration.zero : position;
+    _keepPlace(position < Duration.zero ? Duration.zero : position);
     _lastPosition = _resumePosition;
     _sourceName = null;
     _sourceId = context;
@@ -454,7 +499,7 @@ class PlaybackEngine implements PlaybackFacade {
   @override
   Future<void> loadPaused() => _run(() async {
         if (_disposed || _loaded || _queue.current == null) return;
-        await _loadCurrent(autoplay: false, position: _resumePosition);
+        await _loadCurrent(autoplay: false, position: _here);
       });
 
   /// A remote heartbeat changed only the paused playhead. This is intentionally
@@ -467,12 +512,11 @@ class PlaybackEngine implements PlaybackFacade {
       if (_disposed || _last.isPlaying) return;
       final next = position < Duration.zero ? Duration.zero : position;
       // Where this phone already stands: nothing to move, and a loaded song stays loaded.
-      final here = _loaded ? _backend.position : _resumePosition;
-      if ((next - here).abs() < const Duration(seconds: 1)) return;
+      if ((next - _here).abs() < const Duration(seconds: 1)) return;
       _persistDebounce?.cancel();
       // The platform player stands at the old place, in a window that may not hold the new one: drop it, and the next Play loads at the new place.
       if (_loaded) await _releasePlayer(askedAt);
-      _resumePosition = next;
+      _keepPlace(next);
       _lastPosition = next;
       if (!_positions.isClosed) _positions.add(next);
       // The position is not part of a snapshot's identity (it ticks), so the paused snapshot is replaced outright: whoever reads `snapshot.position` must see the moved playhead.
@@ -486,6 +530,7 @@ class PlaybackEngine implements PlaybackFacade {
   /// sound again. [askedAt] is [_generation] when this was asked for: what was asked to play since then stands, and is not superseded here.
   Future<void> _releasePlayer(int askedAt) async {
     if (askedAt == _generation) _newGeneration();
+    _startAwaited = -1;
     await _backend.stop();
     _window = const [];
     _loaded = false;
@@ -497,8 +542,10 @@ class PlaybackEngine implements PlaybackFacade {
   Future<void> yieldPlayback() async {
     if (_disposed) return;
     // Silence at once, like a pause (a load waiting in the queue may take seconds); then the player is given up, in its turn.
+    final pressed = _pressUnderWay;
     _intent++;
     _endWait();
+    if (pressed) _emitSnapshot();
     final askedAt = _generation;
     final paused = _pause('another device took over');
     // Its turn is taken now, not when the player has answered the pause: what is asked of the player after this call must come after the
@@ -506,7 +553,7 @@ class PlaybackEngine implements PlaybackFacade {
     final released = _run(() async {
       if (_disposed || !_loaded) return;
       _persistDebounce?.cancel();
-      _resumePosition = _backend.position;
+      _keepPlace(_here);
       _lastPosition = _resumePosition;
       await _releasePlayer(askedAt);
       _last = _build();
@@ -555,7 +602,7 @@ class PlaybackEngine implements PlaybackFacade {
             tracks[progress.itemId]?.id == current.id)) {
       resume = Duration(milliseconds: progress.positionMs);
     }
-    _resumePosition = resume;
+    _keepPlace(resume);
     _loaded = false;
     _emitAll();
   }
@@ -743,6 +790,12 @@ class PlaybackEngine implements PlaybackFacade {
     final waiting = _asking;
     // Pressed again while the question is on its way: it is still that one Play (unless a pause came between).
     if (waiting != null && waiting.intent == _intent) return waiting.done;
+    if (_sounding) return _run(_playNow);
+    // Said before the server is asked (rule 10d): on some phones the question cannot leave until the phone has heard it.
+    return _pressed(_intent, _playPressed);
+  }
+
+  Future<void> _playPressed() {
     final current = _queue.current;
     // P2-09 rule 10b: who may know better where the music is, asked before any sound and outside the command queue (what is found is
     // put in by this player, and a pause pressed meanwhile must act at once). Not while sounding or about to, nor with the server away:
@@ -779,7 +832,7 @@ class PlaybackEngine implements PlaybackFacade {
       // A person pressing Play after the engine gave up asks again: the song gets its retry back.
       _consecutiveFailures = 0;
       _retried.remove(_queue.current!.uid);
-      await _loadCurrent(autoplay: true, position: _resumePosition);
+      await _loadCurrent(autoplay: true, position: _here);
     } else if (_endedQueue) {
       // The list is over and the player waits on its last song. Play starts it again from the first song, same source and same shuffle
       // setting, at every entry point (the album page, the mini player, the lock screen, a headset): this is the one place they all reach.
@@ -792,7 +845,7 @@ class PlaybackEngine implements PlaybackFacade {
       _emitAll();
       _schedulePersist();
     } else {
-      await _backend.play();
+      await _startPlayer();
       // The same load plays on: when it ends, that is a new end. Reset only here, in the operations a person makes, never from the
       // backend's own events: pausing a finished player re-announces "completed", and handling that again would pause -> completed ->
       // pause for ever.
@@ -808,8 +861,27 @@ class PlaybackEngine implements PlaybackFacade {
   /// A Play waiting for the answer to its question, and the pauses counted when it was pressed.
   ({Future<void> done, int intent})? _asking;
 
-  /// Where the current song stands.
-  Duration get _here => _loaded ? _backend.position : _resumePosition;
+  /// Whether the player stands on the entry that is current: not between a Next, which moves the queue first, and the player having moved.
+  bool get _playerOnCurrent {
+    final index = _lastIndex;
+    return index != null &&
+        index < _window.length &&
+        _window[index] == _queue.current?.uid;
+  }
+
+  /// Where the current song stands. A place is a song's own: the player's counts only while the player stands on that song, and the one
+  /// kept for a quiet player only for the entry it was kept for. Anything else is the start. (Found with B-177: a Next said, saved and
+  /// could write the new song at the old song's place.)
+  Duration get _here {
+    if (_loaded) return _playerOnCurrent ? _backend.position : Duration.zero;
+    return _resumeUid == _queue.current?.uid ? _resumePosition : Duration.zero;
+  }
+
+  /// Keeps [at] as the quiet player's place in the entry that is current now.
+  void _keepPlace(Duration at) {
+    _resumePosition = at;
+    _resumeUid = _queue.current?.uid;
+  }
 
   List<int> get _uids => [for (final item in _queue.ordered) item.uid];
 
@@ -840,7 +912,7 @@ class PlaybackEngine implements PlaybackFacade {
   Future<void> _goOnFrom(Duration there) async {
     if (_loaded) await _releasePlayer(_generation);
     _endedQueue = false;
-    _resumePosition = there;
+    _keepPlace(there);
     _lastPosition = there;
     if (!_positions.isClosed) _positions.add(there);
   }
@@ -875,7 +947,9 @@ class PlaybackEngine implements PlaybackFacade {
   @override
   Future<void> pause() async {
     if (_disposed) return;
+    final pressed = _pressUnderWay;
     _intent++;
+    if (pressed) _emitSnapshot();
     await _pause('the person paused');
   }
 
@@ -901,6 +975,7 @@ class PlaybackEngine implements PlaybackFacade {
   /// Pauses the platform player and says why (see [_trace]).
   Future<void> _pause(String why) {
     _trace('pause: $why');
+    _startAwaited = -1; // a player that is paused will not say it plays
     return _backend.pause();
   }
 
@@ -918,7 +993,7 @@ class PlaybackEngine implements PlaybackFacade {
   Future<void> seek(Duration position) => _run(() async {
         var target = position < Duration.zero ? Duration.zero : position;
         if (!_loaded) {
-          _resumePosition = target;
+          _keepPlace(target);
           _lastPosition = target;
           _positions.add(target);
           _emitSnapshot();
@@ -961,14 +1036,16 @@ class PlaybackEngine implements PlaybackFacade {
         if (hadNext && !_canReach()) {
           // Without a connection only downloaded songs can play: Next goes to the next one of those, or does nothing at all. A downloaded song
           // is taken before the server is looked at (N-20: [_playable]).
-          if (!await _stepToPlayable(_queue.skipNext)) {
-            _notify(const PlaybackNotice(
-                'The next songs are not downloaded. Connect to play them.'));
-            return;
-          }
-          _personStarts();
-          _finishItem();
-          await _advanceTo(autoplay: true);
+          await _pressed(_opIntent, () async {
+            if (!await _stepToPlayable(_queue.skipNext)) {
+              _notify(const PlaybackNotice(
+                  'The next songs are not downloaded. Connect to play them.'));
+              return;
+            }
+            _personStarts();
+            _finishItem();
+            await _advanceTo(autoplay: true);
+          });
           return;
         }
         _finishItem();
@@ -981,20 +1058,19 @@ class PlaybackEngine implements PlaybackFacade {
           return;
         }
         _personStarts();
-        await _advanceTo(autoplay: true);
+        await _pressed(_opIntent, () => _advanceTo(autoplay: true));
       });
 
   @override
   Future<void> skipPrevious() => _run(() async {
         if (_queue.current == null) return;
-        final position = _loaded ? _backend.position : _resumePosition;
-        if (position > restartThreshold || !_queue.hasPrevious) {
+        if (_here > restartThreshold || !_queue.hasPrevious) {
           if (_loaded) {
             await _seekPlayer(Duration.zero);
             _endedQueue = false;
             _completedSerial = -1; // a restarted song's end is a new end
           } else {
-            _resumePosition = Duration.zero;
+            _keepPlace(Duration.zero);
           }
           _emitSnapshot();
           return;
@@ -1005,7 +1081,7 @@ class PlaybackEngine implements PlaybackFacade {
           _audibleBySkip = true;
           PerfMonitor.instance.begin('play.audible');
           _trace('previous: rebuild the window');
-          await _loadCurrent(autoplay: true);
+          await _pressed(_opIntent, () => _loadCurrent(autoplay: true));
         }
       });
 
@@ -1057,7 +1133,7 @@ class PlaybackEngine implements PlaybackFacade {
         _queue.addToEnd(_queue.itemFor(track));
         if (wasEmpty) {
           _personStarts();
-          await _loadCurrent(autoplay: true);
+          await _pressed(_opIntent, () => _loadCurrent(autoplay: true));
         } else {
           await _syncWindowTail();
           await _startWaitedForNext();
@@ -1083,7 +1159,7 @@ class PlaybackEngine implements PlaybackFacade {
         ));
         if (wasEmpty) {
           _personStarts();
-          await _loadCurrent(autoplay: true);
+          await _pressed(_opIntent, () => _loadCurrent(autoplay: true));
         } else {
           await _syncWindowTail();
           await _startWaitedForNext();
@@ -1132,7 +1208,7 @@ class PlaybackEngine implements PlaybackFacade {
         _queue.playNext(_queue.itemFor(track));
         if (wasEmpty) {
           _personStarts();
-          await _loadCurrent(autoplay: true);
+          await _pressed(_opIntent, () => _loadCurrent(autoplay: true));
         } else {
           await _syncWindowTail();
         }
@@ -1145,7 +1221,7 @@ class PlaybackEngine implements PlaybackFacade {
         if (!_queue.jumpTo(index)) return;
         _personStarts();
         _finishItem();
-        await _advanceTo(autoplay: true);
+        await _pressed(_opIntent, () => _advanceTo(autoplay: true));
       });
 
   @override
@@ -1190,6 +1266,7 @@ class PlaybackEngine implements PlaybackFacade {
         _queue.replace(const []);
         _window = const [];
         _loaded = false;
+        _startAwaited = -1;
         _resumePosition = Duration.zero;
         await _backend.stop();
         _emitAll();
@@ -1323,7 +1400,7 @@ class PlaybackEngine implements PlaybackFacade {
       await _run(() async {
         if (_loaded || waiting != _intent) return;
         if (found != null) await _takeUp(found);
-        await _loadCurrent(autoplay: true, position: _resumePosition);
+        await _loadCurrent(autoplay: true, position: _here);
       });
     } on Object catch (error) {
       Log.warn('playback',
@@ -1404,7 +1481,8 @@ class PlaybackEngine implements PlaybackFacade {
       {required bool isError, required Duration position, bool toPlay = true}) {
     _loaded = false;
     _window = const [];
-    _resumePosition = position;
+    _startAwaited = -1;
+    _keepPlace(position);
     _waitingSince = toPlay ? _opIntent : null;
     _waits++;
     _serverWaitSince = null;
@@ -1541,6 +1619,8 @@ class PlaybackEngine implements PlaybackFacade {
       return;
     }
     _loadAttempt++;
+    // Where a failure of this load tries again: where this load was to start, until the player stands on the song and says more.
+    _lastPosition = position;
     final timer = Stopwatch()..start();
     // A song that is not a file needs the server. With none in reach, that is said before any address is asked for: offline the asking
     // itself fails, which said the wrong thing and left the song not waiting for the connection (B-164).
@@ -1637,7 +1717,7 @@ class PlaybackEngine implements PlaybackFacade {
     _playingSince = _running ? _clock.now() : null;
     await _applyGain(item);
     await _backend.setSpeed(_speed);
-    if (_mayStartPlaying(autoplay)) await _backend.play();
+    if (_mayStartPlaying(autoplay)) await _startPlayer();
     PerfMonitor.instance.note('load ${item.id} resolve=${resolveMs}ms '
         'setSources=${loadMs}ms total=${timer.elapsedMilliseconds}ms');
     _handOverTheNextSongs();
@@ -1660,8 +1740,9 @@ class PlaybackEngine implements PlaybackFacade {
         _window[nextIndex] == item.uid) {
       _trace('skip: seek to window slot $nextIndex');
       _expectedIndex = nextIndex;
+      _lastPosition = Duration.zero;
       await _seekPlayer(Duration.zero, index: nextIndex);
-      if (_mayStartPlaying(autoplay)) await _backend.play();
+      if (_mayStartPlaying(autoplay)) await _startPlayer();
       // The index event slides the window and applies the loudness plan;
       // show the new track immediately.
       _emitAll();
@@ -1730,6 +1811,7 @@ class PlaybackEngine implements PlaybackFacade {
           'platform player: playing ${state.playing}, ${state.processing.name}');
     }
     if (state.playing) {
+      _startAwaited = -1; // heard: from here on the player speaks for itself
       if (!_nowPlayingSent && _loaded) {
         _nowPlayingSent = true;
         final item = _queue.current;
@@ -1796,6 +1878,7 @@ class PlaybackEngine implements PlaybackFacade {
         _trace('the platform player went on by itself: the queue follows');
         _finishItem();
         _lastIndex = index;
+        _lastPosition = Duration.zero;
         if (!_queue.advanceAuto()) {
           _emitAll();
           return;
@@ -1911,11 +1994,11 @@ class PlaybackEngine implements PlaybackFacade {
   /// for, skipped or said, and above all nothing starts (B-152). The player is given up where it stood; Play loads the song anew, and is
   /// judged like any press.
   Future<void> _failedWhileQuiet() async {
-    final at = _loaded ? _lastPosition : _resumePosition;
+    final at = _loaded ? _lastPosition : _here;
     _persistDebounce?.cancel();
     await _giveUp(
         'a failure while nothing was playing: Play loads the song again');
-    _resumePosition = at;
+    _keepPlace(at);
     _lastPosition = at;
     _emitAll();
     await _persistNow();
@@ -2044,6 +2127,9 @@ class PlaybackEngine implements PlaybackFacade {
   }
 
   void _onPosition(Duration position) {
+    // While the player still stands on another song than the current one (a Next has moved the queue, the new song is not there yet and
+    // the old one may sound on), what it says is no place in the current song: nobody is told it, and nothing is saved or timed by it.
+    if (_loaded && !_playerOnCurrent) return;
     _lastPosition = position;
     // What the person waits for ends when the music is really moving: the position has passed 200 ms while the player plays (P1-06; the span
     // `play.tap->playing` ends earlier, when the player only says it plays).
@@ -2184,7 +2270,8 @@ class PlaybackEngine implements PlaybackFacade {
           state.processing == BackendProcessing.buffering ||
           _tapsPending > 0,
       isAudible: _running,
-      position: _loaded ? _backend.position : _resumePosition,
+      isStartPressed: _pressUnderWay,
+      position: _here,
       duration: duration,
       queueIndex: _queue.cursor,
       queueLength: _queue.length,
@@ -2239,7 +2326,7 @@ class PlaybackEngine implements PlaybackFacade {
       await _store.clear();
       return;
     }
-    final position = _loaded ? _backend.position : _resumePosition;
+    final position = _here;
     try {
       await _store.save(PersistedPlayback(
         queue: _queue.toJson(),
@@ -2262,7 +2349,7 @@ class PlaybackEngine implements PlaybackFacade {
     _lastPersist = _clock.now();
     final current = _queue.current;
     if (current == null) return;
-    final position = _loaded ? _backend.position : _resumePosition;
+    final position = _here;
     try {
       await _store.saveProgress(PlaybackProgress(
           itemId: current.id, positionMs: position.inMilliseconds));

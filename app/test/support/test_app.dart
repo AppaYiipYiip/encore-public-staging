@@ -538,7 +538,10 @@ Future<void> settle(WidgetTester tester) async {
   }
 }
 
-PlaybackSnapshot samplePlaying({bool isPlaying = true}) => PlaybackSnapshot(
+PlaybackSnapshot samplePlaying(
+        {bool isPlaying = true, bool isStartPressed = false}) =>
+    PlaybackSnapshot(
+      isStartPressed: isStartPressed,
       track: const NowPlayingTrack(
         id: 'al3-t1',
         title: 'Opening The',

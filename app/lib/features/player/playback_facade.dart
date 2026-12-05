@@ -133,6 +133,7 @@ class PlaybackSnapshot {
     this.sourceName,
     this.sourceId,
     bool? isAudible,
+    this.isStartPressed = false,
   }) : _audible = isAudible;
 
   static const PlaybackSnapshot idle = PlaybackSnapshot();
@@ -164,6 +165,29 @@ class PlaybackSnapshot {
 
   bool get hasTrack => track != null;
 
+  /// A person's press is on its way to music and has not been given up (P2-09 rule 10d, B-177). Read by the media session only: the
+  /// app's own buttons read [isPlaying] and [isLoading].
+  final bool isStartPressed;
+
+  /// The same state at another [position].
+  PlaybackSnapshot atPosition(Duration position) => PlaybackSnapshot(
+        track: track,
+        isPlaying: isPlaying,
+        isLoading: isLoading,
+        position: position,
+        duration: duration,
+        queueIndex: queueIndex,
+        queueLength: queueLength,
+        shuffle: shuffle,
+        repeat: repeat,
+        hasNext: hasNext,
+        hasPrevious: hasPrevious,
+        sourceName: sourceName,
+        sourceId: sourceId,
+        isAudible: _audible,
+        isStartPressed: isStartPressed,
+      );
+
   @override
   bool operator ==(Object other) =>
       other is PlaybackSnapshot &&
@@ -179,7 +203,8 @@ class PlaybackSnapshot {
       other.hasNext == hasNext &&
       other.hasPrevious == hasPrevious &&
       other.sourceName == sourceName &&
-      other.sourceId == sourceId;
+      other.sourceId == sourceId &&
+      other.isStartPressed == isStartPressed;
 
   @override
   int get hashCode => Object.hash(
@@ -195,7 +220,8 @@ class PlaybackSnapshot {
       hasNext,
       hasPrevious,
       sourceName,
-      sourceId);
+      sourceId,
+      isStartPressed);
 }
 
 /// The queue as the UI shows it (play order, including what already played).
