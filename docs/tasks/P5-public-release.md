@@ -17,7 +17,8 @@
 * **The app file's size (the owner, 5 Dec 2026: "why is the apk 75mb ?").** Build 179's file is 78.9 million bytes (75 MB as Windows
   counts) and holds the app three times, once for each processor type: x86_64 27.3 (emulators, some Chromebooks), arm64 25.6, 32-bit ARM
   23.6; everything else about 2.2. A phone uses one. The release attaches one file per processor type
-  (`flutter build apk --split-per-abi`) beside the all-in-one: about 28 for a modern phone (added up from the file, not yet built).
+  (`flutter build apk --split-per-abi`) beside the all-in-one: about 28 for a modern phone (added up from the file). A file for one type was built for a test on 5 December
+  (`--target-platform android-x64`, main 97a41c9c): 29.9 million bytes; `--split-per-abi` itself not yet tried.
   **The version numbers are decided before the first split file leaves**, or a phone later refuses a file as a downgrade: Flutter numbers a
   split file `type x 1000 + build` (`FlutterPlugin.kt`, `versionCodeOverride`), so a phone that took one could never take the all-in-one
   again. Build with the Gradle property `force-version-code-ignoring-abi=true`, so every file of one build has the same number. Proof: the
