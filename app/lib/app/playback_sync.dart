@@ -159,6 +159,18 @@ class PlaybackSync {
   final ValueNotifier<PlayingElsewhere?> elsewhere = ValueNotifier(null);
   Timer? _elsewhereExpiry;
 
+  /// How old the holder's word in [elsewhere] already was when it came, and when it came, by both of this phone's clocks.
+  int _heardAgeMs = 0;
+  int _heardAtMs = 0;
+  int _heardAtSteady = 0;
+
+  /// The song and place the quiet player was last left at by this layer (a state put into it, or the music given up): what tells that
+  /// place from one the person chose here.
+  ({String ref, Duration at})? _placed;
+
+  /// Two places this close are the same one: the player does not move for less than a second.
+  static const Duration _samePlace = Duration(milliseconds: 1500);
+
   /// Whether this server has the one-device rules; null until it said.
   bool? _claims;
   EncoreApi? _claimsOf;
@@ -200,6 +212,7 @@ class PlaybackSync {
     _lastSnapshot = _player.snapshot;
     _position = _lastSnapshot!.position;
     _rememberQueue(_player.queue);
+    _player.placeElsewhere = _placeElsewhere;
     _subscriptions
       ..add(_player.snapshots.listen(_onSnapshot))
       // Position ticks are kept locally. They do not write by themselves: the
@@ -646,6 +659,7 @@ class PlaybackSync {
     try {
       // Also when already quiet: a phone call may have paused it, and it would start again by itself when the call ends (B-142).
       await _player.yieldPlayback();
+      _notePlaced();
     } on Object catch (error) {
       Log.warn('playback-sync', 'could not stop for the other device', error);
     }
@@ -662,6 +676,20 @@ class PlaybackSync {
     _heartbeat = null;
     _elsewhereExpiry?.cancel();
     _elsewhereExpiry = _timer(left, _hideElsewhere);
+    final now = remote.serverTime;
+    _heardAgeMs = now == null
+        ? 0
+        : (now - remote.updatedAt).clamp(0, holderFreshFor.inMilliseconds);
+    _heardAtMs = _nowMs();
+    _heardAtSteady = _steadyMs();
+    // A quiet player already standing where this word puts the song holds a copy of it, whoever put it there.
+    final here = _player.snapshot;
+    if (!here.isPlaying &&
+        here.track?.id == remote.ref &&
+        (here.position - Duration(milliseconds: remote.positionMs)).abs() <=
+            _samePlace) {
+      _notePlaced();
+    }
     elsewhere.value = PlayingElsewhere(
         name: remote.activeDeviceName ?? 'another device', state: remote);
   }
@@ -696,19 +724,57 @@ class PlaybackSync {
       var at = remote.positionMs;
       final now = remote.serverTime;
       if (_freshFor(remote) != null && now != null) {
-        at += (now - remote.updatedAt).clamp(0, holderFreshFor.inMilliseconds);
         final length =
             (await _lookupTracks([remote.ref!]))[remote.ref]?.durationSec;
-        if (length != null && length > 0 && at > length * 1000 - 1000) {
-          at = (length * 1000 - 1000).clamp(0, 1 << 53);
-        }
+        at = _placeAfter(at, now - remote.updatedAt, length);
       }
       ready = await _applyRemote(remote.atPosition(at), api,
           allowWhilePlaying: true);
-      if (ready) await _remember(remote.rev);
+      if (ready) {
+        await _remember(remote.rev);
+        // The place has just been read and put in the player: an older word still on show must not move it again.
+        _hideElsewhere();
+      }
     });
     // A person's start: the player says so, and that claims.
     if (ready) await _player.play();
+  }
+
+  /// Where a listening saved at [positionMs] has got to [elapsedMs] later: never counted past the time a holder is believed, never past
+  /// the end of a song of [lengthSec].
+  static int _placeAfter(int positionMs, int elapsedMs, int? lengthSec) {
+    final at = positionMs + elapsedMs.clamp(0, holderFreshFor.inMilliseconds);
+    if (lengthSec == null || lengthSec <= 0 || at <= lengthSec * 1000 - 1000) {
+      return at;
+    }
+    return (lengthSec * 1000 - 1000).clamp(0, 1 << 53);
+  }
+
+  void _notePlaced() {
+    final here = _player.snapshot;
+    final song = here.track?.id;
+    _placed = song == null ? null : (ref: song, at: here.position);
+  }
+
+  /// Rule 10a (B-171): a person's Play on this phone, quiet and still holding the song another device is playing, goes on where that has
+  /// got to. Null where this is not our copy of that listening: nothing plays elsewhere, another song, or the person moved the place here.
+  Duration? _placeElsewhere(String songId, Duration here) {
+    final there = elsewhere.value?.state;
+    final placed = _placed;
+    if (_disposed || _suspended() || there == null || placed == null) {
+      return null;
+    }
+    if (there.ref != songId || placed.ref != songId) return null;
+    if ((here - placed.at).abs() > _samePlace) return null;
+    final queue = _player.queue;
+    final index = queue.currentIndex;
+    final length = index >= 0 && index < queue.items.length
+        ? queue.items[index].durationSec
+        : null;
+    final since = _ageSince(_heardAtMs, _heardAtSteady) ?? 0;
+    return Duration(
+        milliseconds:
+            _placeAfter(there.positionMs, _heardAgeMs + since, length));
   }
 
   void _onSnapshot(PlaybackSnapshot snapshot) {
@@ -1015,6 +1081,7 @@ class PlaybackSync {
       await _player.setPausedPosition(Duration(milliseconds: state.positionMs));
       _lastSnapshot = _player.snapshot;
       _position = _lastSnapshot!.position;
+      _notePlaced();
       return true;
     } on Object catch (error) {
       Log.warn('playback-sync', 'could not move the saved playhead', error);
@@ -1055,6 +1122,7 @@ class PlaybackSync {
       _lastSnapshot = _player.snapshot;
       _position = _lastSnapshot!.position;
       _rememberQueue(_player.queue);
+      _notePlaced();
       return true;
     } on Object catch (error) {
       Log.warn(
@@ -1108,6 +1176,7 @@ class PlaybackSync {
 
   Future<void> dispose() async {
     _disposed = true;
+    if (_started) _player.placeElsewhere = null;
     _elsewhereExpiry?.cancel();
     _heartbeat?.cancel();
     await _liveSubscription?.cancel();

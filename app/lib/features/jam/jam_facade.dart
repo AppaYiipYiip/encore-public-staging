@@ -306,6 +306,8 @@ class JamPlaybackFacade implements PlaybackFacade {
   Future<void> setPausedPosition(Duration position) =>
       _engine.setPausedPosition(position);
   @override
+  set placeElsewhere(PlaceElsewhere? place) => _engine.placeElsewhere = place;
+  @override
   Future<void> loadPaused() => _engine.loadPaused();
   @override
   Future<void> yieldPlayback() => _engine.yieldPlayback();

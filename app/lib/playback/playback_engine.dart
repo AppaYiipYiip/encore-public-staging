@@ -726,6 +726,7 @@ class PlaybackEngine implements PlaybackFacade {
   @override
   Future<void> play() => _run(() async {
         if (_queue.current == null) return;
+        await _takeUpPlaceElsewhere();
         _personStarts();
         if (!_loaded) {
           // A person pressing Play after the engine gave up asks again: the song gets its retry back.
@@ -751,6 +752,25 @@ class PlaybackEngine implements PlaybackFacade {
           _completedSerial = -1;
         }
       });
+
+  PlaceElsewhere? _placeElsewhere;
+
+  @override
+  set placeElsewhere(PlaceElsewhere? place) => _placeElsewhere = place;
+
+  /// A person's Play on a quiet player whose song is going on on another of their devices goes on where the music is, not where this
+  /// player's copy of it was last put (P2-09 rule 10a, B-171). Here, because every Play ends here: a button, the notification, a headset.
+  Future<void> _takeUpPlaceElsewhere() async {
+    if (_sounding) return;
+    final here = _loaded ? _backend.position : _resumePosition;
+    final there = _placeElsewhere?.call(_queue.current!.id, here);
+    if (there == null) return;
+    if (_loaded) await _releasePlayer(_generation);
+    _endedQueue = false;
+    _resumePosition = there;
+    _lastPosition = there;
+    if (!_positions.isClosed) _positions.add(there);
+  }
 
   /// Said by every operation a person makes that is about to sound, and by nothing the player does on its own (P2-09).
   void _personStarts() {
