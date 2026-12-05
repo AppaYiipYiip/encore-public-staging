@@ -488,10 +488,14 @@ artist when a later description disagrees:* the ref is the identity; a repair is
      Required:
      - **While a press to play is under way the media session says "playing" and "buffering".** A press: a Play, a song or list chosen,
        or a Next, Previous or row of the queue that is to start the music, made by a person (the app, the notification, a headset, a
-       car), from the moment it is made until the player has made music of it, a pause or the music taken over ends it, or the player
-       gives it up. **Not a press:** a try the player makes by itself (after a wait, after the music ran out), a load that is to stand
-       paused (B-152, PB-F23), and a wait for the network, the server or a song still to come. Those would keep the phone awake as long
-       as they last, and from Android 12 may not start a foreground service from behind.
+       car), from the moment it is made until the player **says** it plays (its word comes after the command that told it to), a pause
+       or the music taken over ends it, or the player gives it up or puts it to wait. No timer. **Not a press:** a try the player makes
+       by itself (after a wait, after the music ran out), a load that is to stand paused (B-152, PB-F23), and a wait for the network,
+       the server or a song still to come. Those would keep the phone awake as long as they last, and from Android 12 may not start a
+       foreground service from behind. **A press in a Jam is not in this rule:** the phone that sounds there already holds the
+       foreground (B-156), and the others make no sound.
+     - **The early word never carries a wrong place.** Between a Next and the player having moved, nothing the app says, saves or
+       writes pairs the new song with the old song's place (B-179).
      - **It is said before the server is asked** (10b). Nothing waits for it: no sleep and no longer limit. Whether the question leaves
        before Android has opened the network is measured on the walk; if 10b's 2 s run out there, that is a fault to design for.
      - **When the press ends without sound** (the load limit, the server away, a pause) the session says "not playing" again: the service
@@ -500,13 +504,17 @@ artist when a later description disagrees:* the ref is the identity; a repair is
      - **The app's own buttons do not change:** they read the player, which shows the loading sign.
      - **A second headset key during a press stays a Play.** The library takes a headset's key as Pause whenever the session says
        "playing", and hands Play, Pause and the single button over as the same key (B-174): while a press is under way and the player
-       does not say "playing" itself, that key is taken as Play, as before this rule. The Pause of the notification and of a car's own
-       controls pauses and ends the press. B-174 stays open.
-     - Proof: tests that fail without it: a press under way reports playing and buffering, and does so before the server is asked; a try
-       the player makes by itself, a load that is to stand paused and a wait do not; a press given up or paused goes back to not playing;
-       a second headset key during a press does not pause. Then on Android 10 with deep idle forced: e19 rows 11 and 12 again, with the
-       service's foreground state read before and after, and the times of the key, of Android letting the app through and of the question
-       leaving. On Android 16: e19 rows 7 to 10 and e20 row 1 again.
+       does not say "playing" itself, that key is taken as Play, as before this rule. The Pause of the notification and of Android Auto
+       (the session's own controls) pauses and ends the press. A Bluetooth device's Pause key arrives the headset's way (read in the
+       library's code, not tried with one), so during a press it too is taken as Play. B-174 stays open.
+     - Proof: tests that fail without it: a press under way reports playing and buffering, does so before the server is asked, through
+       the app's own providers, and until the player says it plays; a press given up, paused or taken over goes back to not playing, and
+       a pause the player makes by itself afterwards is said; a second headset key during a press does not pause; no snapshot, saved
+       place, retry or server write pairs a new song with the old song's place. Kept as guards: a try the player makes by itself, a
+       load that is to stand paused and a wait are no press. Then on Android 10 with deep idle forced: e19 rows 11 and 12 again, with
+       the service's foreground state read before and after, and the times of the key, of Android letting the app through and of the
+       question leaving. On Android 16: e19 rows 7 to 10 and e20 row 1 again.
+     - **As built (5 Dec):** tests only; not yet checked on devices.
   11. In a Jam this item neither claims nor yields (the Jam holds the lease: the contract, `P4-02`). **Server half built (`P4-02` slice
       2a), app half open (slice 4):** the server's new Jam takes the lease for every device that becomes a speaker of it, but the app still
       runs the old Jam, which takes none, so a person playing alone on one device while their other device sounds in a Jam hears both
