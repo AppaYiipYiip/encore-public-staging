@@ -29,6 +29,7 @@ class OutputChip extends ConsumerWidget {
       button: true,
       label: 'Sound plays on ${info.name}. Choose where to play',
       excludeSemantics: true,
+      onTap: () => unawaited(showDevicesSheet(context)),
       child: InkWell(
         borderRadius: BorderRadius.circular(Radii.card),
         onTap: () => unawaited(showDevicesSheet(context)),

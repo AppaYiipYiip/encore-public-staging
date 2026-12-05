@@ -461,6 +461,10 @@ class _Transport extends StatelessWidget {
                 button: true,
                 label: snapshot.isPlaying ? 'Pause' : 'Play',
                 excludeSemantics: true,
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  facade.togglePlayPause();
+                },
                 child: Material(
                   color: c.onBg,
                   shape: const CircleBorder(),

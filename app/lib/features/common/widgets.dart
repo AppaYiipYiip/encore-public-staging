@@ -92,6 +92,8 @@ class MediaCard extends StatelessWidget {
       button: true,
       label: subtitle == null ? title : '$title, $subtitle',
       excludeSemantics: true,
+      onTap: onTap,
+      onLongPress: onLongPress,
       child: InkWell(
         onTap: onTap,
         onLongPress: onLongPress,
@@ -321,6 +323,8 @@ class TrackTile extends StatelessWidget {
           '${available ? '' : ', not downloaded'}'
           '${marked ? ', $kNotAvailableWords' : ''}',
       excludeSemantics: true,
+      onTap: onTap,
+      onLongPress: onMore,
       child: Opacity(
         opacity: available ? 1 : 0.45,
         child: InkWell(
@@ -361,17 +365,18 @@ class PlayButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    final press = onPressed == null
+        ? null
+        : () {
+            HapticFeedback.selectionClick();
+            onPressed!();
+          };
     final button = Material(
       color: filled ? c.accent : Colors.transparent,
       shape: const CircleBorder(),
       child: InkWell(
         customBorder: const CircleBorder(),
-        onTap: onPressed == null
-            ? null
-            : () {
-                HapticFeedback.selectionClick();
-                onPressed!();
-              },
+        onTap: press,
         child: SizedBox.square(
           dimension: size,
           child: Icon(
@@ -387,6 +392,8 @@ class PlayButton extends StatelessWidget {
       enabled: onPressed != null,
       label: isPlaying ? 'Pause' : 'Play',
       excludeSemantics: true,
+      // The label replaces everything under it, the press included: it is given here again, or a screen reader cannot press (B-166).
+      onTap: press,
       // A Play that cannot play (an empty playlist) must not look like the one that can (Q2).
       child: onPressed == null ? Opacity(opacity: 0.38, child: button) : button,
     );

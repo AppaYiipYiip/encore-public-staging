@@ -49,6 +49,9 @@ class ReleaseTile extends StatelessWidget {
       label: '${album.title}, $subtitle'
           '${release.owned ? ', in your library' : ''}',
       excludeSemantics: true,
+      onTap: () => release.owned
+          ? Nav.album(context, release.libraryAlbumId!)
+          : Nav.catalogueAlbum(context, album),
       child: InkWell(
         onTap: () => release.owned
             ? Nav.album(context, release.libraryAlbumId!)
@@ -192,6 +195,8 @@ class CatalogueTrackTile extends StatelessWidget {
           '${working ? ', ${status!.label}' : ''}'
           '${mark == null ? '' : ', $kNotAvailableWords'}',
       excludeSemantics: true,
+      onTap: working ? null : onTap,
+      onLongPress: onLongPress,
       child: Opacity(
         opacity: 1,
         child: InkWell(

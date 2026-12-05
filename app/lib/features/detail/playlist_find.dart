@@ -41,6 +41,7 @@ class PlaylistFindField extends StatelessWidget {
       button: true,
       label: words.field,
       excludeSemantics: true,
+      onTap: onTap,
       child: Material(
         color: c.onBg.withValues(alpha: 0.10),
         borderRadius: shape,

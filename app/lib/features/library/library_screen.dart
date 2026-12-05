@@ -614,6 +614,7 @@ class _ListEntry extends ConsumerWidget {
                       ? () => unawaited(entry.openMenu(context, ref))
                       : null,
                   excludeSemantics: true,
+                  onTap: () => entry.open(context, offline: offline),
                   child: InkWell(
                     onTap: () => entry.open(context, offline: offline),
                     onLongPress: entry.hasMenu
@@ -707,6 +708,9 @@ class _GridEntry extends ConsumerWidget {
       button: true,
       label: '${entry.title}, ${line.subtitle}',
       excludeSemantics: true,
+      onTap: () => entry.open(context, offline: offline),
+      onLongPress:
+          entry.hasMenu ? () => unawaited(entry.openMenu(context, ref)) : null,
       child: Opacity(
         opacity: line.usable ? 1 : 0.45,
         child: InkWell(

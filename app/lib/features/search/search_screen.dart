@@ -300,6 +300,7 @@ class _GenreTile extends StatelessWidget {
       button: true,
       label: 'Genre $name',
       excludeSemantics: true,
+      onTap: onTap,
       child: Material(
         color: color,
         borderRadius: BorderRadius.circular(Radii.card),
