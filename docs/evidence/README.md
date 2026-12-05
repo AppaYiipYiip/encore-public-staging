@@ -1606,7 +1606,8 @@ checked this time. "Headset Play" is an injected media key, not a tap on the not
 | # | Step | Got | Verdict |
 |---|------|-----|---------|
 | 1 | The big Play on quiet A while B plays (both on screen) | A from 39.8, music at 40.0; B stopped 0.23 s after the press (B's own clock) | pass |
-| 2 | "Play here", and the big Play, with the holder on screen, four times | from the present place within 0.2 s; holder stopped after 0.27 to 0.35 s | pass |
+| 2 | "Play here", and the big Play, with the holder on screen, four times | from the present place within 0.2 s; holder stopped after 0.23 to 0.35 s | pass |
+| 2a | A quiet phone out of sight for about 10 s while the holder only played on; headset Play on it | from 49.0, music at 48.9 | pass, only because the holder neither paused nor changed song (see below) |
 | 3 | The same takeover read from Android's list of audio players, both directions | the new phone's player started 1.3 s and 1.9 s after the press, the old one stopped after 0.2 s and 0.3 s | pass |
 | 4 | Headset Play on the phone taken over 0.6 s before | from 83.8, music at 83.6 | pass |
 | 5 | Two different people play at once for over a minute; one pauses and resumes | neither stopped the other; no "Playing on" on either | pass |
@@ -1621,11 +1622,14 @@ checked this time. "Headset Play" is an injected media key, not a tap on the not
 **Why, read in the code.** When the app leaves the screen it closes its live channel unless a Jam asks for it (`session.dart`
 `onBackground`, `needLiveLine`, B-156). So a holder out of sight hears no "somebody else plays now" and learns it from its next 15 s write
 (rows 7, 8); a quiet phone out of sight hears nothing about where the music is, after 45 s its last word no longer counts, and nothing asks
-the server before it sounds (row 10). Rows 11 and 12: `audio_service` 0.18.19 turns the separate Play and Pause keys into a "media button
+the server before it sounds (row 10). **The 45 s are not the limit of that fault:** from the moment it is out of sight a quiet phone only
+carries its last word forward, which is wrong as soon as the holder pauses, jumps or changes song (not run here; row 2a is the one case
+where carrying it forward is right). Rows 11 and 12: `audio_service` 0.18.19 turns the separate Play and Pause keys into a "media button
 click", which toggles (`AudioService.java` about lines 966 to 981; `audio_service.dart` `onClick`); the app does not change that.
 
-**What this changes in `e17`.** Its row 9 time (2.4 s) was a holder out of sight, so the same fault. Its row 8 passed because the phone
-had been quiet for well under 45 s.
+**What this changes in `e17`.** Its row 9 time (2.4 s) was a holder out of sight, so the same fault. Its row 8 passed by luck: the phone
+was sent out of sight in the same instant the other paused, showed the other's last write (159.5) and not its pause (160.4), and the write
+happened to be under a second old.
 
 **A requirement and the design do not fit.** `P2-09` says that with the live channel down the other phone pauses within 15 s, and the
 design learns it from a write every 15 s: the write's own round trip comes on top (row 9 passed by 0.06 s; row 7 took 15.35 s with the
