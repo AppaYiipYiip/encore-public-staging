@@ -1,0 +1,12 @@
+{
+ "id": "20261205T033507Z-agent-61a6",
+ "item": "P2-09",
+ "role": "agent",
+ "by": "lead (Claude Sonnet 5.5, 5 Dec)",
+ "at": "2026-12-05T03:35:07Z",
+ "type": "note",
+ "body": "Checked again 5 Dec on two test phones, build 181 (e18): with both phones on screen it works (the other stops in under half a second; Play goes on from the present place). NOT walked: a phone that is playing out of sight goes on up to 15 s (B-175); a quiet one out of sight for over 45 s starts from its old place and writes it back (B-171, open again); a separate Pause key from a car or earphone starts the music (B-174). These come first (D-74).",
+ "to": [
+  "agent"
+ ]
+}
