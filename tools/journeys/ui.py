@@ -15,8 +15,9 @@
 import os, re, subprocess, sys, tempfile, time
 import xml.etree.ElementTree as ET
 
-ADB = r"C:\dev\android-sdk\platform-tools\adb.exe"
-DEV = ["-s", os.environ.get("ANDROID_SERIAL", "emulator-5556")]
+# A build runner or another machine names its own adb (N-55); this PC keeps its path.
+ADB = os.environ.get("ENCORE_ADB") or (r"C:\dev\android-sdk\platform-tools\adb.exe" if os.name == "nt" else "adb")
+DEV =["-s", os.environ.get("ANDROID_SERIAL", "emulator-5556")]
 SHOTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "shots")
 
 
@@ -103,4 +104,5 @@ def main():
         print(__doc__)
 
 
-main()
+if __name__ == "__main__":  # `tools/update_check/phone.py` imports the screen reading (N-55)
+    main()
