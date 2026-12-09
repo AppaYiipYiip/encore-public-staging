@@ -239,24 +239,76 @@
 <tr><td>A-2 (decision)</td><td>The format of the shared clock message and the start-time rule</td><td>Written with A-1</td><td>REQ-GRP-05, 10</td></tr>
 </table>
 <p>A spike is an experiment, not the feature. It is built on a branch, measured, thrown away or kept as the start of the feature, and its results are stored in <code>docs/evidence</code>. It is analysis, so it is allowed under the coding freeze (D-77) once the owner has approved this page's direction; until then the measurements are only specified.</p>
+<h3>Drawings of the other states (each is the part of the screen that changes)</h3>
+<div class="frames">
+<figure class="fig">
+<div class="phone" style="height:290px"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico">‹</span><span class="t">Nearby speaker</span><span class="ico">⋮</span></div><div class="ph-card" style="border-left:3px solid var(--e-accent);font-size:12px"><b>Encore needs to see phones near you.</b><div style='color:var(--e-on-muted);margin-top:3px'>Allow Nearby devices so Encore can find and connect to phones around you. Nothing is sent to the internet.</div></div><div class="ph-btn">Allow</div><div class="ph-btn alt">Not now</div></div>
+<figcaption><b>Drawing G-5 · Needs a permission.</b> One sentence per permission, then the button; after a refusal, a button to the setting. <em>REQ-GRP-14</em></figcaption>
+<ol class="pinlist"></ol>
+</figure>
+<figure class="fig">
+<div class="phone" style="height:250px"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico">‹</span><span class="t">Nearby speaker</span><span class="ico">⋮</span></div><div class="ph-card" style="border-left:3px solid #ff8a8a;font-size:12px"><b>Bluetooth is off.</b><div style='color:var(--e-on-muted);margin-top:3px'>Turn it on to find phones near you. Wi-Fi is needed too.</div></div><div class="ph-btn">Turn on Bluetooth</div></div>
+<figcaption><b>Drawing G-6 · Bluetooth or Wi-Fi is off.</b> The same shape for Wi-Fi. <em>REQ-GRP-14</em></figcaption>
+<ol class="pinlist"></ol>
+</figure>
+<figure class="fig">
+<div class="phone" style="height:250px"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico">‹</span><span class="t">Nearby speaker</span><span class="ico">⋮</span></div><div class="ph-card" style="border-left:3px solid #ff8a8a;font-size:12px"><b>This phone cannot start or join a nearby speaker.</b><div style='color:var(--e-on-muted);margin-top:3px'>It needs Google's Play services. Phones on the same Wi-Fi or hotspot can still join.</div></div><div class="ph-btn alt">Use a Wi-Fi or hotspot instead</div></div>
+<figcaption><b>Drawing G-7 · This phone cannot do it.</b> Says why; the second line and button exist only when the hotspot transport is built. <em>REQ-GRP-15</em></figcaption>
+<ol class="pinlist"></ol>
+</figure>
+<figure class="fig">
+<div class="phone" style="height:250px"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico">‹</span><span class="t">Nearby speaker</span><span class="ico">⋮</span></div><div class="ph-sub">Asking Sara's speaker…</div><div class="ph-card" style="border-left:3px solid var(--e-accent);font-size:12px"><b>Waiting for Sara…</b><div style='color:var(--e-on-muted);margin-top:3px'>She sees your name and picture and decides.</div></div><div class="ph-btn alt">Cancel</div></div>
+<figcaption><b>Drawing G-8 · Waiting to be let in.</b>  <em>REQ-GRP-04</em></figcaption>
+<ol class="pinlist"></ol>
+</figure>
+<figure class="fig">
+<div class="phone" style="height:230px"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico">‹</span><span class="t">Nearby speaker</span><span class="ico">⋮</span></div><div class="ph-card" style="border-left:3px solid #ff8a8a;font-size:12px"><b>Sara did not let you in.</b></div><div class="ph-btn">Look for another speaker</div></div>
+<figcaption><b>Drawing G-9 · Refused.</b> Said once; nothing was received. <em>REQ-GRP-04</em></figcaption>
+<ol class="pinlist"></ol>
+</figure>
+<figure class="fig">
+<div class="phone" style="height:240px"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico">‹</span><span class="t">Sara's speaker</span><span class="ico">⋮</span></div><div class="ph-card"><div style="display:flex;gap:9px;align-items:center"><div class="ph-cover"></div><div><div style="font-weight:700">Getting the song from Sara…</div><div style="font-size:11px;color:var(--e-on-muted)">60 %. It starts together with the others.</div></div></div></div></div>
+<figcaption><b>Drawing G-10 · Receiving the first song.</b> A guest waits for the file; the song starts everywhere at once. <em>REQ-GRP-08</em></figcaption>
+<ol class="pinlist"></ol>
+</figure>
+<figure class="fig">
+<div class="phone" style="height:330px"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico">‹</span><span class="t">Sara's speaker</span><span class="ico">⋮</span></div><div class="ph-head">Phones</div><div class="ph-row "><div class="ph-cover"></div><div class="tx"><div class="a">Mia</div><div class="b">In time</div></div><span class="m"></span></div><div class="ph-row grey"><div class="ph-cover"></div><div class="tx"><div class="a">Karim</div><div class="b">Out of reach · trying to rejoin</div></div><span class="m"></span></div><div class="ph-card" style="border-left:3px solid var(--e-accent);font-size:12px">Guest side of Karim's phone: silence, and "Trying to rejoin…" under the song.</div></div>
+<figcaption><b>Drawing G-11 · A phone dropped (host's list).</b> Karim's phone is marked; the group goes on. <em>REQ-GRP-10</em></figcaption>
+<ol class="pinlist"></ol>
+</figure>
+<figure class="fig">
+<div class="phone" style="height:240px"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico">‹</span><span class="t">Sara's speaker</span><span class="ico">⋮</span></div><div class="ph-card" style="border-left:3px solid #ff8a8a;font-size:12px"><b>The speaker is full.</b><div style='color:var(--e-on-muted);margin-top:3px'>Eight phones is the most. Nina can try again when one leaves.</div></div></div>
+<figcaption><b>Drawing G-12 · The group is full (the ninth phone).</b> Said to the host and to the phone that asked; the others are not disturbed. <em>REQ-GRP-13</em></figcaption>
+<ol class="pinlist"></ol>
+</figure>
+<figure class="fig">
+<div class="phone" style="height:240px"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico">‹</span><span class="t">Sara's speaker</span><span class="ico">⋮</span></div><div class="ph-card" style="border-left:3px solid #ff8a8a;font-size:12px"><b>Sara has no internet.</b><div style='color:var(--e-on-muted);margin-top:3px'>The next song is not downloaded, so the speaker plays what it has.</div></div></div>
+<figcaption><b>Drawing G-13 · The host's internet is lost while a streamed song is next.</b>  <em>REQ-GRP-06, 08</em></figcaption>
+<ol class="pinlist"></ol>
+</figure>
+<figure class="fig">
+<div class="phone" style="height:290px"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico">‹</span><span class="t">Nearby speaker</span><span class="ico">⋮</span></div><div class="ph-card" style="border-left:3px solid var(--e-accent);font-size:12px"><b>The speaker ended.</b><div style='color:var(--e-on-muted);margin-top:3px'>The songs were removed from this phone.</div></div><div class="ph-btn">Start a speaker</div><div class="ph-btn alt">Join a speaker nearby</div></div>
+<figcaption><b>Drawing G-14 · Ended.</b> Everyone is back at the start page. <em>REQ-GRP-07</em></figcaption>
+<ol class="pinlist"></ol>
+</figure>
+</div>
 <h2>7. State table</h2>
 <div class="tablewrap"><table><tr><th>State</th><th>What the person sees</th><th>Requirement</th><th>Drawn</th></tr>
 <tr><td>Not started</td><td>G-2</td><td>REQ-GRP-02, 03</td><td>G-2</td></tr>
-<tr><td>Needs a permission</td><td>one sentence per permission and a button to the setting</td><td>REQ-GRP-14</td><td>hole</td></tr>
-<tr><td>Bluetooth or Wi-Fi is off</td><td>"Turn on Bluetooth" / "Turn on Wi-Fi" with a button</td><td>REQ-GRP-14</td><td>hole</td></tr>
-<tr><td>This phone cannot do it (no Play services, no radio)</td><td>"This phone cannot start or join a nearby speaker" and, if the second transport exists, the hotspot way</td><td>REQ-GRP-15</td><td>hole</td></tr>
+<tr><td>Needs a permission</td><td>one sentence per permission and a button to the setting</td><td>REQ-GRP-14</td><td>G-5</td></tr>
+<tr><td>Bluetooth or Wi-Fi is off</td><td>"Turn on Bluetooth" / "Turn on Wi-Fi" with a button</td><td>REQ-GRP-14</td><td>G-6</td></tr>
+<tr><td>This phone cannot do it (no Play services, no radio)</td><td>"This phone cannot start or join a nearby speaker" and, if the second transport exists, the hotspot way</td><td>REQ-GRP-15</td><td>G-7</td></tr>
 <tr><td>Looking for hosts</td><td>G-4 top; "No phone found yet. Is the host's screen open?" after 20 s</td><td>REQ-GRP-03</td><td>G-4</td></tr>
-<tr><td>Waiting to be let in</td><td>"Waiting for Sara…", Cancel</td><td>REQ-GRP-04</td><td>hole</td></tr>
-<tr><td>Refused</td><td>"Sara did not let you in", once</td><td>REQ-GRP-04</td><td>hole</td></tr>
-<tr><td>Receiving the first song</td><td>"Getting the song from Sara… 60 %"</td><td>REQ-GRP-08</td><td>hole</td></tr>
+<tr><td>Waiting to be let in</td><td>"Waiting for Sara…", Cancel</td><td>REQ-GRP-04</td><td>G-8</td></tr>
+<tr><td>Refused</td><td>"Sara did not let you in", once</td><td>REQ-GRP-04</td><td>G-9</td></tr>
+<tr><td>Receiving the first song</td><td>"Getting the song from Sara… 60 %"</td><td>REQ-GRP-08</td><td>G-10</td></tr>
 <tr><td>Playing in a group (host)</td><td>G-3</td><td>REQ-GRP-05, 09</td><td>G-3</td></tr>
 <tr><td>Playing in a group (guest)</td><td>the ordinary player with the line "Nearby speaker · Sara · 4 phones"; G-4 for the delay</td><td>REQ-GRP-05, 11</td><td>G-4</td></tr>
-<tr><td>A phone dropped</td><td>"Karim's phone is out of reach" on the host; silence and "Trying to rejoin…" on the guest</td><td>REQ-GRP-10</td><td>hole</td></tr>
-<tr><td>The group is full</td><td>"The speaker is full" for the ninth</td><td>REQ-GRP-13</td><td>hole</td></tr>
-<tr><td>The host's internet is lost while a streamed song is next</td><td>"Sara has no internet: the next song is not downloaded"; the group plays what it has</td><td>REQ-GRP-06, 08</td><td>hole</td></tr>
-<tr><td>Ended</td><td>everyone returns to S-55 not started; "The speaker ended. The songs were removed from this phone."</td><td>REQ-GRP-07</td><td>hole</td></tr>
+<tr><td>A phone dropped</td><td>"Karim's phone is out of reach" on the host; silence and "Trying to rejoin…" on the guest</td><td>REQ-GRP-10</td><td>G-11</td></tr>
+<tr><td>The group is full</td><td>"The speaker is full" for the ninth</td><td>REQ-GRP-13</td><td>G-12</td></tr>
+<tr><td>The host's internet is lost while a streamed song is next</td><td>"Sara has no internet: the next song is not downloaded"; the group plays what it has</td><td>REQ-GRP-06, 08</td><td>G-13</td></tr>
+<tr><td>Ended</td><td>everyone returns to S-55 not started; "The speaker ended. The songs were removed from this phone."</td><td>REQ-GRP-07</td><td>G-14</td></tr>
 </table></div>
-<div class="callout "><p><strong>Holes:</strong> ten states have no drawing yet. They are drawn before this page is offered for approval as a whole.</p></div>
 <h2>8. Test cases owed</h2>
 <table><tr><th>Test</th><th>Proves</th><th>How</th></tr>
 <tr><td>TC-GRP-01</td><td>REQ-GRP-01</td><td>Inspection of Home and the player; walk</td></tr>

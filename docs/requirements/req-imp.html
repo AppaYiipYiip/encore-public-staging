@@ -101,13 +101,26 @@
 <dt>Acceptance</dt><dd><p>The existing tests stay green and one walk of the screens on the release candidate finds each control working as before.</p></dd>
 <dt>Verification</dt><dd><p>Existing tests + walk., <code>TC-IMP-08</code></p></dd>
 </dl></div>
+<h3>Drawings of the other states (each is the part of the screen that changes)</h3>
+<div class="frames">
+<figure class="fig">
+<div class="phone" style="height:260px"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico">‹</span><span class="t">Requests</span><span class="ico"></span></div><div class="ph-card" style="border-left:3px solid var(--e-accent);font-size:12px"><b>Connect your download service</b><div style='color:var(--e-on-muted);margin-top:3px'>Looking for it next to your music server…</div></div><div class="ph-btn alt">I don't have one</div></div>
+<figcaption><b>Drawing M-1 · The download service sheet: finding.</b>  <em>REQ-IMP-05</em></figcaption>
+<ol class="pinlist"></ol>
+</figure>
+<figure class="fig">
+<div class="phone" style="height:300px"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico">‹</span><span class="t">Requests</span><span class="ico"></span></div><div class="ph-card" style="border-left:3px solid var(--e-accent);font-size:12px"><b>Found one.</b> Sign in to connect it.</div><div class="ph-card">Username<br>Password</div><div class="ph-btn">Sign in</div></div>
+<figcaption><b>Drawing M-2 · The download service sheet: found, signing in.</b> A typed address and its check follow the same shape. <em>REQ-IMP-05</em></figcaption>
+<ol class="pinlist"></ol>
+</figure>
+</div>
 <h2>4. State table</h2>
 <div class="tablewrap"><table><tr><th>State</th><th>What the person sees</th><th>Requirement</th><th>Drawn</th></tr>
 <tr><td>Import: every state of S-60</td><td>existing drawings of S-60</td><td>REQ-IMP-02, 07</td><td>linked</td></tr>
 <tr><td>Imported playlist: D, saved, a song not found, failed</td><td>existing drawings of S-20</td><td>REQ-IMP-03</td><td>linked</td></tr>
 <tr><td>Requests: E, sent, D, done, refused</td><td>existing drawings of S-61</td><td>REQ-IMP-04</td><td>linked</td></tr>
 <tr><td>Bring your music: Z, three ways per source, skipped</td><td>existing drawings of S-06</td><td>REQ-IMP-01</td><td>linked</td></tr>
-<tr><td>The download service sheet: finding, found, typed, signing in</td><td>not drawn</td><td>REQ-IMP-05</td><td>hole</td></tr>
+<tr><td>The download service sheet: finding, found, typed, signing in</td><td>not drawn</td><td>REQ-IMP-05</td><td>M-1, M-2</td></tr>
 </table></div>
 <h2>5. Test cases owed</h2>
 <table><tr><th>Test</th><th>Proves</th><th>How</th></tr>

@@ -122,6 +122,14 @@
 <dt>Acceptance</dt><dd><p>The existing tests stay green and one walk of the screens on the release candidate finds each control working as before.</p></dd>
 <dt>Verification</dt><dd><p>Existing tests + walk., <code>TC-BRW-10</code></p></dd>
 </dl></div>
+<h3>Drawings of the other states (each is the part of the screen that changes)</h3>
+<div class="frames">
+<figure class="fig">
+<div class="phone" style="height:330px"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico"></span><span class="t">Home</span><span class="ico"></span></div><div class="ph-head">Friends</div><div class="ph-row cur"><div class="ph-cover"></div><div class="tx"><div class="a">Sara</div><div class="b">Sunflower · now</div></div><span class="m"></span></div><div class="ph-row "><div class="ph-cover"></div><div class="tx"><div class="a">Karim</div><div class="b">Last played 2 h ago</div></div><span class="m"></span></div><div class="ph-card" style="border-left:3px solid var(--e-accent);font-size:12px">Only friends who chose to share appear; the shelf is absent when there are none.</div></div>
+<figcaption><b>Drawing B-1 · The Friends shelf on Home.</b>  <em>REQ-BRW-03</em></figcaption>
+<ol class="pinlist"></ol>
+</figure>
+</div>
 <h2>4. State table</h2>
 <div class="tablewrap"><table><tr><th>State</th><th>What the person sees</th><th>Requirement</th><th>Drawn</th></tr>
 <tr><td>Home: every state of S-10</td><td>existing drawings of S-10</td><td>REQ-BRW-01</td><td>linked</td></tr>
@@ -129,7 +137,7 @@
 <tr><td>Artist: every state</td><td>existing drawings of S-19</td><td>REQ-BRW-05</td><td>linked</td></tr>
 <tr><td>Genre, discography, recently played, credits</td><td>existing drawings of S-13, S-21, S-23, S-25</td><td>REQ-BRW-06 to 09</td><td>linked</td></tr>
 <tr><td>What's new: empty / loaded / a notification that no longer applies</td><td>existing drawings of S-24; the invitation card is J-6</td><td>REQ-BRW-08</td><td>linked</td></tr>
-<tr><td>The Friends shelf</td><td>not drawn</td><td>REQ-BRW-03</td><td>hole</td></tr>
+<tr><td>The Friends shelf</td><td>not drawn</td><td>REQ-BRW-03</td><td>B-1</td></tr>
 </table></div>
 <h2>5. Test cases owed</h2>
 <table><tr><th>Test</th><th>Proves</th><th>How</th></tr>

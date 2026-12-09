@@ -145,6 +145,29 @@
 <dt>Acceptance</dt><dd><p>The existing tests stay green and one walk of the screens on the release candidate finds each control working as before.</p></dd>
 <dt>Verification</dt><dd><p>Existing tests + walk., <code>TC-ONB-12</code></p></dd>
 </dl></div>
+<h3>Drawings of the other states (each is the part of the screen that changes)</h3>
+<div class="frames">
+<figure class="fig">
+<div class="phone" style="height:250px"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico"></span><span class="t">Library</span><span class="ico"></span></div><div class="ph-card" style="border-left:3px solid var(--e-accent);font-size:12px"><b>No server found.</b><div style='color:var(--e-on-muted);margin-top:3px'>This phone is not connected to a server yet.</div></div><div class="ph-btn">Connect to a server</div></div>
+<figcaption><b>Drawing O-1 · Nothing to show: no server found.</b>  <em>REQ-ONB-10</em></figcaption>
+<ol class="pinlist"></ol>
+</figure>
+<figure class="fig">
+<div class="phone" style="height:250px"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico"></span><span class="t">Library</span><span class="ico"></span></div><div class="ph-card" style="border-left:3px solid #ff8a8a;font-size:12px"><b>Your server is not answering.</b><div style='color:var(--e-on-muted);margin-top:3px'>Downloaded songs still play.</div></div><div class="ph-btn">Check your server</div></div>
+<figcaption><b>Drawing O-2 · Nothing to show: the server is away.</b>  <em>REQ-ONB-10</em></figcaption>
+<ol class="pinlist"></ol>
+</figure>
+<figure class="fig">
+<div class="phone" style="height:250px"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico"></span><span class="t">Library</span><span class="ico"></span></div><div class="ph-card" style="border-left:3px solid var(--e-accent);font-size:12px"><b>Getting your library for the first time…</b><div style='color:var(--e-on-muted);margin-top:3px'>It takes a minute for a big library.</div></div><div class="ph-btn alt">Try again</div></div>
+<figcaption><b>Drawing O-3 · Nothing to show: the first sync has not finished.</b> Shown after 3 seconds. <em>REQ-ONB-10</em></figcaption>
+<ol class="pinlist"></ol>
+</figure>
+<figure class="fig">
+<div class="phone" style="height:290px"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico"></span><span class="t">Library</span><span class="ico"></span></div><div class="ph-card" style="border-left:3px solid #ff8a8a;font-size:12px"><b>This phone could not read its saved music.</b><div style='color:var(--e-on-muted);margin-top:3px'>Your music is safe on your server.</div></div><div class="ph-btn">Rebuild from the server</div><div class="ph-btn alt">Details</div></div>
+<figcaption><b>Drawing O-4 · Nothing to show: the phone's data could not be read.</b>  <em>REQ-ONB-10</em></figcaption>
+<ol class="pinlist"></ol>
+</figure>
+</div>
 <h2>5. State table</h2>
 <div class="tablewrap"><table><tr><th>State</th><th>What the person sees</th><th>Requirement</th><th>Drawn</th></tr>
 <tr><td>Welcome: searching / found one / found several / found none / scanning / pairing code / typed address</td><td>existing drawings of S-01</td><td>REQ-ONB-01</td><td>linked</td></tr>
@@ -152,9 +175,8 @@
 <tr><td>Sign in / sign in again: every state</td><td>existing drawings of S-03, S-04</td><td>REQ-ONB-03, 04</td><td>linked</td></tr>
 <tr><td>Pick a server: one / two / a server away</td><td>existing drawings of S-07</td><td>REQ-ONB-05</td><td>linked</td></tr>
 <tr><td>Connection strip: every outage</td><td>existing drawings of S-90</td><td>REQ-ONB-06</td><td>linked</td></tr>
-<tr><td>Nothing to show: four causes</td><td>not drawn</td><td>REQ-ONB-10</td><td>hole</td></tr>
+<tr><td>Nothing to show: four causes</td><td>not drawn</td><td>REQ-ONB-10</td><td>O-1 to O-4</td></tr>
 </table></div>
-<div class="callout "><p><strong>Holes:</strong> the four sentences of REQ-ONB-10 are not drawn; they are drawn before ONB is offered for approval.</p></div>
 <h2>6. Test cases owed</h2>
 <table><tr><th>Test</th><th>Proves</th><th>How</th></tr>
 <tr><td>TC-ONB-01 to 09, 11</td><td>REQ-ONB-01 to 09, 11</td><td>Existing tests plus a fresh-install walk of every state in the inventory on profiles A and B</td></tr>

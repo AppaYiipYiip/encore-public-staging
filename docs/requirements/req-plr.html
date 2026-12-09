@@ -34,13 +34,13 @@
 <div class="frames">
 <figure class="fig">
 <div class="phone"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico"></span><span class="t">Library</span><span class="ico"></span></div><div class="ph-row "><div class="ph-cover"></div><div class="tx"><div class="a">Liked Songs</div><div class="b">312 songs</div></div><span class="m"></span></div><div class="ph-row "><div class="ph-cover"></div><div class="tx"><div class="a">Road trip</div><div class="b">42 songs</div></div><span class="m"></span></div><div class="ph-row "><div class="ph-cover"></div><div class="tx"><div class="a">Late night</div><div class="b">31 songs</div></div><span class="m"></span></div><div class="ph-row "><div class="ph-cover"></div><div class="tx"><div class="a">Gym</div><div class="b">20 songs</div></div><span class="m"></span></div><div style="height:250px"></div><div class="ph-mini" style="position:relative;border:1px solid #5a2a2a"><b class="pin" style="left:-6px;top:-12px">1</b><div><div style="font-weight:700;font-size:12px">The player did not start</div><div style="font-size:11px;color:var(--e-on-muted)">Your music is still here. Tap Try again.</div></div><span style="color:var(--e-accent);font-weight:700;font-size:12px;position:relative">Try again<b class="pin" style="right:-6px;top:-14px">2</b></span></div><div class="ph-nav"><span>Home</span><span>Search</span><b>Library</b></div></div>
-<figcaption><b>Drawing P-1 · The player did not start (S-30), over a library that is still there.</b></figcaption>
+<figcaption><b>Drawing PL-1 · The player did not start (S-30), over a library that is still there.</b></figcaption>
 <ol class="pinlist"><li><b>1</b>One calm sentence; the songs and playlists stay. <em>REQ-PLR-01, 03</em></li><li><b>2</b>Try again restarts the player without closing the app. <em>REQ-PLR-02</em></li></ol>
 </figure>
 
 <figure class="fig">
 <div class="phone"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico">⌄</span><span class="t">Now playing</span><span class="ico">⋮</span></div><div style="margin:26px auto 8px;width:200px;height:200px;background:#1b1b20;border-radius:8px"></div><div style="text-align:center;font-weight:800;font-size:15px">Sunflower</div><div style="text-align:center;font-size:12px;color:var(--e-on-muted)">Post Malone</div><div class="ph-card" style="position:relative;border:1px solid #5a2a2a"><b class="pin" style="right:-4px;top:-8px">3</b><b>The player did not start.</b><div style="font-size:11px;color:var(--e-on-muted);margin-top:3px">Nothing was lost. Try again, or open Details to see what went wrong.</div><div style="display:flex;gap:10px;margin-top:8px"><span class="ph-chip on">Try again</span><span class="ph-chip" style="position:relative"><b class="pin" style="right:-4px;top:-12px">4</b>Details</span></div></div></div>
-<figcaption><b>Drawing P-2 · The same state on Now playing (S-31).</b></figcaption>
+<figcaption><b>Drawing PL-2 · The same state on Now playing (S-31).</b></figcaption>
 <ol class="pinlist"><li><b>3</b>Says it, says nothing was lost, offers the way forward. <em>REQ-PLR-01, 02</em></li><li><b>4</b>Details opens Diagnostics (Settings, About) with the startup log; no password in it. <em>REQ-PLR-02</em></li></ol>
 </figure>
 </div>
@@ -65,7 +65,7 @@
 <tr><td><strong>Share</strong></td><td>Opens the system's sharing; "This phone could not open sharing" if it cannot</td><td>S-37</td><td>REQ-PLR-11</td><td><span class="pill s-exists">EXISTS</span></td></tr>
 <tr><td><strong>Queue</strong></td><td>Opens the queue (S-33)</td><td>S-33</td><td>REQ-PLR-07</td><td><span class="pill s-exists">EXISTS</span></td></tr>
 <tr><td><strong>The Lyrics card</strong></td><td>Always there, the same size in every state; a tap opens S-32</td><td>S-32</td><td>REQ-PLR-06</td><td><span class="pill s-exists">EXISTS</span></td></tr>
-<tr><td><strong>The failure card of P-2 (Try again, Details)</strong></td><td>Shown only when the engine did not start</td><td>Diagnostics</td><td>REQ-PLR-01, 02</td><td><span class="pill s-missing">MISSING</span></td></tr>
+<tr><td><strong>The failure card of PL-2 (Try again, Details)</strong></td><td>Shown only when the engine did not start</td><td>Diagnostics</td><td>REQ-PLR-01, 02</td><td><span class="pill s-missing">MISSING</span></td></tr>
 </table></div>
 <h3>S-32 Lyrics, S-33 Queue, S-35 Sleep timer and Equalizer</h3>
 <div class="tablewrap"><table class="controls">
@@ -90,7 +90,7 @@
 <dl>
 <dt>Source</dt><dd><p>The owner, 9 Dec 2026: "it doesnt show any songs or anything and askss me to close th eapp and re open it , like wtf"; REQ-NFR-14.</p></dd>
 <dt>Today</dt><dd><p><span class="pill s-wrong">WRONG</span> (read, on the owner's word, build 179) "Playback is not available right now. Close the app and open it again." in <code>deferred_playback_facade.dart</code>; no way forward on the screen. Main (<code>935cef1a</code>) still has the sentence.</p></dd>
-<dt>Acceptance</dt><dd><p>With the engine's start made to fail once, the mini player and Now playing show the sentence of drawing P-1 / P-2; the text "close the app" appears nowhere in the app's strings (a search of the source finds none).</p></dd>
+<dt>Acceptance</dt><dd><p>With the engine's start made to fail once, the mini player and Now playing show the sentence of drawing PL-1 / PL-2; the text "close the app" appears nowhere in the app's strings (a search of the source finds none).</p></dd>
 <dt>Verification</dt><dd><p>Test (TC-PLR-01) + inspection (search of the strings) + walk.</p></dd>
 </dl></div>
 <div class="req" id="REQ-PLR-02"><header><span class="id">REQ-PLR-02</span><span class="title">A player that did not start is retried and can be retried</span><span class="pill m-must">MUST</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
@@ -99,7 +99,7 @@
 <dt>Why</dt><dd><p>The need is the owner's (a dead end, "like wtf"). Three tries and one second are the advisor's; the log and Details reuse Diagnostics (S-74). If the cause is found, it is fixed at the source as well; this card is the second layer that stays correct afterwards (the project's standing rule).</p></dd>
 <dt>Reuse check</dt><dd><p>Diagnostics already shows recent app activity without passwords; the facade already has a place for the notice.</p></dd>
 <dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) one start, no retry, no button (<code>_startFailed</code>); a log line is written (<code>Log.error</code>) but Diagnostics does not name it.</p></dd>
-<dt>Acceptance</dt><dd><p>TC-PLR-02: with the engine made to fail on its first two starts, the player comes up on the third with no notice; with three failures the P-1 card shows, Try again starts it when the cause is gone; the log has three entries with the error.</p></dd>
+<dt>Acceptance</dt><dd><p>TC-PLR-02: with the engine made to fail on its first two starts, the player comes up on the third with no notice; with three failures the PL-1 card shows, Try again starts it when the cause is gone; the log has three entries with the error.</p></dd>
 <dt>Verification</dt><dd><p>Test (the facade with an injected failing engine) + walk with the failure injected., <code>TC-PLR-02</code></p></dd>
 </dl></div>
 <div class="req" id="REQ-PLR-03"><header><span class="id">REQ-PLR-03</span><span class="title">A failed player never hides the songs</span><span class="pill m-must">MUST</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
@@ -190,19 +190,27 @@
 <dt>Acceptance</dt><dd><p>The existing tests stay green and one walk of the screens on the release candidate finds each control working as before.</p></dd>
 <dt>Verification</dt><dd><p>Existing tests + walk., <code>TC-PLR-13</code></p></dd>
 </dl></div>
+<h3>Drawings of the other states (each is the part of the screen that changes)</h3>
+<div class="frames">
+<figure class="fig">
+<div class="phone" style="height:360px"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico"></span><span class="t">Library</span><span class="ico"></span></div><div class="ph-row "><div class="ph-cover"></div><div class="tx"><div class="a">Liked Songs</div><div class="b">312 songs</div></div><span class="m"></span></div><div class="ph-row "><div class="ph-cover"></div><div class="tx"><div class="a">Road trip</div><div class="b">42 songs</div></div><span class="m"></span></div><div class="ph-row "><div class="ph-cover"></div><div class="tx"><div class="a">Late night</div><div class="b">31 songs</div></div><span class="m"></span></div><div class="ph-card" style="border-left:3px solid var(--e-accent);font-size:12px">The first second after opening: the lists are there from the phone; the player is not shown until it has something to play, and nothing spins.</div></div>
+<figcaption><b>Drawing PL-3 · The player is starting.</b>  <em>REQ-PLR-03</em></figcaption>
+<ol class="pinlist"></ol>
+</figure>
+</div>
 <h2>6. State table</h2>
 <div class="tablewrap"><table><tr><th>State</th><th>What the person sees</th><th>Requirement</th><th>Drawn</th></tr>
 <tr><td>Mini player: playing, paused, buffering</td><td><a href="../design/directions/screens-player-together-and-more.html">S-30 in the existing drawings</a></td><td>REQ-PLR-04</td><td>linked</td></tr>
 <tr><td>Mini player: waiting for the server / cannot play / another device plays</td><td><a href="../design/directions/screens-player-together-and-more.html">S-30 in the existing drawings</a></td><td>REQ-PLR-04</td><td>linked</td></tr>
-<tr><td>The player did not start</td><td>P-1, P-2</td><td>REQ-PLR-01, 02</td><td>P-1, P-2</td></tr>
-<tr><td>The player is starting (first second after opening)</td><td>the mini player is absent until there is something to play; no spinner on the library</td><td>REQ-PLR-03</td><td>hole</td></tr>
-<tr><td>Retrying by itself (three tries)</td><td>nothing shown unless the third fails</td><td>REQ-PLR-02</td><td>hole</td></tr>
+<tr><td>The player did not start</td><td>PL-1, PL-2</td><td>REQ-PLR-01, 02</td><td>PL-1, PL-2</td></tr>
+<tr><td>The player is starting (first second after opening)</td><td>the mini player is absent until there is something to play; no spinner on the library</td><td>REQ-PLR-03</td><td>PL-3</td></tr>
+<tr><td>Retrying by itself (three tries)</td><td>nothing shown unless the third fails</td><td>REQ-PLR-02</td><td>none: nothing is shown</td></tr>
 <tr><td>Now playing: every state of S-31</td><td><a href="../design/directions/screens-player-together-and-more.html">S-31 in the existing drawings</a></td><td>REQ-PLR-05</td><td>linked</td></tr>
 <tr><td>Lyrics: synced / plain / none / offline</td><td><a href="../design/directions/screens-player-together-and-more.html">S-32 in the existing drawings</a></td><td>REQ-PLR-06</td><td>linked</td></tr>
 <tr><td>Queue: empty / loaded / a song not ready / reordering</td><td><a href="../design/directions/screens-player-together-and-more.html">S-33 in the existing drawings</a></td><td>REQ-PLR-07</td><td>linked</td></tr>
 <tr><td>Song menu: loaded / no playlists / offline / a song the server cannot get</td><td><a href="../design/directions/screens-player-together-and-more.html">S-34 in the existing drawings</a></td><td>REQ-PLR-08</td><td>linked</td></tr>
 <tr><td>Sleep timer, Equalizer</td><td><a href="../design/directions/screens-player-together-and-more.html">S-35 in the existing drawings</a></td><td>REQ-PLR-09</td><td>linked</td></tr>
-<tr><td>Devices: one device / several / one unreachable / take over</td><td>the first is built; the others wait for P4-07</td><td>REQ-PLR-10</td><td>hole</td></tr>
+<tr><td>Devices: one device / several / one unreachable / take over</td><td>the first is built; the others wait for P4-07</td><td>REQ-PLR-10</td><td>later (P4-07)</td></tr>
 <tr><td>Share: loaded / offline</td><td><a href="../design/directions/screens-player-together-and-more.html">S-37 in the existing drawings</a></td><td>REQ-PLR-11</td><td>linked</td></tr>
 <tr><td>Lock screen: playing / paused / buffering / cannot play</td><td>platform; drawn in the S-94 notes</td><td>REQ-PLR-12</td><td>linked</td></tr>
 </table></div>

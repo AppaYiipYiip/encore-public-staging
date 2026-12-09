@@ -200,6 +200,14 @@
 <dt>Acceptance</dt><dd><p>The existing tests stay green and one walk of the screens on the release candidate finds each control working as before.</p></dd>
 <dt>Verification</dt><dd><p>Existing tests + walk., <code>TC-DLD-12</code></p></dd>
 </dl></div>
+<h3>Drawings of the other states (each is the part of the screen that changes)</h3>
+<div class="frames">
+<figure class="fig">
+<div class="phone" style="height:330px"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico">‹</span><span class="t">Downloaded</span><span class="ico">⋮</span></div><div class="ph-row "><div class="ph-cover"></div><div class="tx"><div class="a">Road trip</div><div class="b">14 of 14 on this phone</div></div><span class="m">✓</span></div><div class="ph-row "><div class="ph-cover"></div><div class="tx"><div class="a">Gym</div><div class="b">20 of 20 on this phone</div></div><span class="m">✓</span></div><div class="ph-card" style="border-left:3px solid var(--e-accent);font-size:12px">Cannot be downloaded · 0. Songs that needed a YouTube sign-in were fetched when the Host switched it on.</div></div>
+<figcaption><b>Drawing D-5 · The Host switched the YouTube sign-in on.</b> The age-check songs are retried once and leave the group. <em>REQ-DLD-05</em></figcaption>
+<ol class="pinlist"></ol>
+</figure>
+</div>
 <h2>7. State table</h2>
 <div class="tablewrap"><table><tr><th>State</th><th>What the person sees</th><th>Requirement</th><th>Drawn</th></tr>
 <tr><td>No downloads</td><td>the empty state as built</td><td>REQ-DLD-07</td><td>S-16</td></tr>
@@ -207,7 +215,7 @@
 <tr><td>Some songs cannot be had</td><td>D-3 group; the playlist's line says how many are on the phone</td><td>REQ-DLD-03</td><td>D-3</td></tr>
 <tr><td>A notice after downloads end</td><td>D-2 (one, grouped)</td><td>REQ-DLD-01</td><td>D-2</td></tr>
 <tr><td>Opening the app</td><td>nothing posted about the past</td><td>REQ-DLD-02</td><td>D-2</td></tr>
-<tr><td>Age-restricted songs and the Host has switched the sign-in on</td><td>the group does not list them any more</td><td>REQ-DLD-05</td><td>hole</td></tr>
+<tr><td>Age-restricted songs and the Host has switched the sign-in on</td><td>the group does not list them any more</td><td>REQ-DLD-05</td><td>D-5</td></tr>
 <tr><td>The server cannot be reached</td><td>the lines stay; the dated card says what the server had</td><td>REQ-DLD-08</td><td>S-95</td></tr>
 <tr><td>Notifications refused</td><td>no card; the lines in the app say everything</td><td>REQ-DLD-11</td><td>S-92</td></tr>
 </table></div>

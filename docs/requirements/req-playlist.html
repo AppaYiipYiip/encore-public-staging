@@ -328,6 +328,14 @@
 <dt>Verification</dt><dd><p>Test (server route rules) + two-account walk, <code>TC-PLY-15</code>.</p></dd>
 </dl></div>
 
+<h3>Drawings of the other states (each is the part of the screen that changes)</h3>
+<div class="frames">
+<figure class="fig">
+<div class="phone" style="height:330px"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico">‹</span><span class="t">Road trip</span><span class="ico">⋮</span></div><div class="ph-card" style="border-left:3px solid #ff8a8a;font-size:12px"><b>Your change was not saved.</b><div style='color:var(--e-on-muted);margin-top:3px'>The server turned it down. The list shows what the server has.</div></div><div class="ph-btn alt">Try again</div><div class="ph-row "><div class="ph-cover"></div><div class="tx"><div class="a">Sunflower</div><div class="b">Post Malone</div></div><span class="m"></span></div></div>
+<figcaption><b>Drawing P-4 · An edit was refused.</b> Words; the list returns to the server's truth. <em>REQ-LST-09</em></figcaption>
+<ol class="pinlist"></ol>
+</figure>
+</div>
 <h2>5. State table: every state the page can be in</h2>
 <p>The letters are those of <code>docs/design/00-screen-inventory.md</code>. A cell that says "hole" is a state with no written requirement yet.</p>
 <div class="tablewrap"><table>
@@ -339,7 +347,7 @@
 <tr><td>O · offline</td><td>grey "Not downloaded" rows</td><td>REQ-PLY-11</td><td>S-17 (old drawing)</td></tr>
 <tr><td>U · server does not answer</td><td>the connection strip; the phone's own copy still shows</td><td>REQ-NFR-17</td><td>S-90</td></tr>
 <tr><td>X · error</td><td>sentence + Try again</td><td>REQ-PLY-10</td><td>hole: not drawn</td></tr>
-<tr><td>C · an edit was refused</td><td>words; the list returns to the server's truth</td><td><code>docs/34</code>; hole: no REQ yet</td><td>hole</td></tr>
+<tr><td>C · an edit was refused</td><td>words; the list returns to the server's truth</td><td>REQ-LST-09</td><td>P-4</td></tr>
 <tr><td>Editing (remove, re-order, sort)</td><td>menu items; drag handles in Custom order</td><td>REQ-PLY-07, 12, 13</td><td>hole: not drawn</td></tr>
 <tr><td>Download in progress / stopped</td><td>stage line under the meta line; Resume</td><td>REQ-PLY-01 (P2-22, N-39)</td><td>S-17 (old drawing)</td></tr>
 <tr><td>In a Jam</td><td>every add/tap acts on the Jam</td><td>REQ-JAM-04, 05</td><td>see Jam page</td></tr>
@@ -366,6 +374,15 @@
 <tr><td>TC-PLY-01 to 11</td><td>REQ-PLY-01 to 11</td><td>Widget tests and goldens on profiles A and B, plus one walk per state</td></tr>
 <tr><td>TC-PLY-12, 13</td><td>REQ-PLY-12, 13</td><td>To be written after question 2</td></tr>
 </table>
+<div class="req" id="REQ-LST-09"><header><span class="id">REQ-LST-09</span><span class="title">A refused edit says so and the list returns to the server's truth</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">When the server turns down a change to a playlist (a rename, a removal, a reorder), the list shall say so in one plain sentence, offer Try again, and show what the server has, never keep showing the refused change.</div>
+<dl>
+<dt>Source</dt><dd><p><code>docs/34</code> (conflicts and offline edits).</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) failed edits are listed and can be retried or let go (<code>failed_edits.dart</code>, REQ-ONB-07); that the list itself returns to the server's truth was not walked.</p></dd>
+<dt>Acceptance</dt><dd><p>Refuse a rename on a test server: the page shows the sentence and the old name; Try again re-sends; Let it go drops it.</p></dd>
+<dt>Verification</dt><dd><p>Test + walk., <code>TC-LST-09</code></p></dd>
+</dl></div>
+
 <h2>Appendix: controls the code has today</h2>
 <div class="req" id="REQ-LST-08"><header><span class="id">REQ-LST-08</span><span class="title">The other controls of these screens stay as built</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
 <div class="stmt">Every control of the screens listed under "Other controls found in the code" shall keep doing what it does today; none is added, removed or reworded unless a card above says so.</div>

@@ -256,20 +256,57 @@
 <dt>Acceptance</dt><dd><p>The existing tests stay green and one walk of the screens on the release candidate finds each control working as before.</p></dd>
 <dt>Verification</dt><dd><p>Existing tests + walk., <code>TC-SOC-17</code></p></dd>
 </dl></div>
+<h3>Drawings of the other states (each is the part of the screen that changes)</h3>
+<div class="frames">
+<figure class="fig">
+<div class="phone" style="height:290px"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico">‹</span><span class="t">Friends</span><span class="ico">⋮</span></div><div style="padding:26px 22px;text-align:center"><div style="font-weight:800;font-size:14px">Add a friend</div><div style="color:var(--e-on-muted);margin-top:6px">Friends can see what you choose to share, and join your Jam without a code.</div></div><div class="ph-btn">Add a friend</div></div>
+<figcaption><b>Drawing F-5 · Friends: empty.</b>  <em>REQ-SOC-04</em></figcaption>
+<ol class="pinlist"></ol>
+</figure>
+<figure class="fig">
+<div class="phone" style="height:300px"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico">‹</span><span class="t">Friends</span><span class="ico">⋮</span></div><div class="ph-card" style="border-left:3px solid var(--e-accent);font-size:12px">You're offline. Showing your friends as of the last sync.</div><div class="ph-row "><div class="ph-cover"></div><div class="tx"><div class="a">Sara</div><div class="b">Last seen: Sunflower</div></div><span class="m"></span></div><div class="ph-row "><div class="ph-cover"></div><div class="tx"><div class="a">Mia</div><div class="b">On another server</div></div><span class="m"></span></div></div>
+<figcaption><b>Drawing F-6 · Friends: offline.</b> The last known list; a friend on another server is shown as last known. <em>REQ-SOC-04, REQ-NFR-15</em></figcaption>
+<ol class="pinlist"></ol>
+</figure>
+<figure class="fig">
+<div class="phone" style="height:330px"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico">‹</span><span class="t"></span><span class="ico">⋮</span></div><div class="ph-hero"><div style="width:70px;height:70px;border-radius:50%;background:#6b3b5b;display:grid;place-items:center;font-weight:800;font-size:29px;flex:none">M</div><div class="ph-h1">Mia</div></div><div class="ph-card" style="border-left:3px solid #ff8a8a;font-size:12px">Mia's server cannot be reached. You are still friends; nothing is lost.</div><div class="ph-btn alt">Try again</div></div>
+<figcaption><b>Drawing F-7 · A friend's server cannot be reached.</b>  <em>REQ-SOC-07</em></figcaption>
+<ol class="pinlist"></ol>
+</figure>
+<figure class="fig">
+<div class="phone" style="height:330px"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico">‹</span><span class="t">Add a friend</span><span class="ico">⋮</span></div><div class="ph-row "><div class="ph-cover"></div><div class="tx"><div class="a">Nina</div><div class="b">Waiting for Nina to accept</div></div><span class="m">Cancel</span></div><div class="ph-row "><div class="ph-cover"></div><div class="tx"><div class="a">Karim</div><div class="b">Accepted. You are friends.</div></div><span class="m">✓</span></div><div class="ph-row grey"><div class="ph-cover"></div><div class="tx"><div class="a">Dan</div><div class="b">Dan declined.</div></div><span class="m"></span></div><div class="ph-row grey"><div class="ph-cover"></div><div class="tx"><div class="a">Lea</div><div class="b">The code expired. Show a new one.</div></div><span class="m">New code</span></div></div>
+<figcaption><b>Drawing F-8 · Add a friend: waiting, accepted, refused, expired.</b> One line each, with what to do next. <em>REQ-SOC-03</em></figcaption>
+<ol class="pinlist"></ol>
+</figure>
+<figure class="fig">
+<div class="phone" style="height:350px"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico">‹</span><span class="t"></span><span class="ico">⋮</span></div><div class="ph-hero"><div style="width:70px;height:70px;border-radius:50%;background:#4b6b3b;display:grid;place-items:center;font-weight:800;font-size:29px;flex:none">R</div><div class="ph-h1">Ravi</div><div class="ph-sub">On this server</div></div><div style="display:flex;justify-content:center"><span class="ph-chip on">Add friend</span></div><div class="ph-head">Shared with everyone on this server</div><div class="ph-row "><div class="ph-cover"></div><div class="tx"><div class="a">Workout mix</div><div class="b">18 songs</div></div><span class="m"></span></div></div>
+<figcaption><b>Drawing F-9 · Profile: a person on this server who is not a friend.</b> Picture, name, Add friend, and only what is set to Everyone. <em>REQ-SOC-02, 06</em></figcaption>
+<ol class="pinlist"></ol>
+</figure>
+<figure class="fig">
+<div class="phone" style="height:400px"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico">‹</span><span class="t"></span><span class="ico">⋮</span></div><div class="ph-hero"><div style="width:70px;height:70px;border-radius:50%;background:#6b4b3b;display:grid;place-items:center;font-weight:800;font-size:29px;flex:none">S</div><div class="ph-h1">Sara</div></div><div class="ph-head">Playlists</div><div class="ph-row grey"><div class="ph-cover"></div><div class="tx"><div class="a"></div><div class="b"></div></div><span class="m"></span></div><div class="ph-row grey"><div class="ph-cover"></div><div class="tx"><div class="a"></div><div class="b"></div></div><span class="m"></span></div><div class="ph-card" style="border-left:3px solid #ff8a8a;font-size:12px">Could not load Sara's playlists.</div><div class="ph-btn alt">Try again</div></div>
+<figcaption><b>Drawing F-10 · Profile: loading, then failed.</b> The header is at once from the phone; the sections are grey rows while loading; one sentence and Try again if it fails. <em>REQ-SOC-05</em></figcaption>
+<ol class="pinlist"></ol>
+</figure>
+<figure class="fig">
+<div class="phone" style="height:270px"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico">‹</span><span class="t">Add a friend</span><span class="ico">⋮</span></div><div class="ph-card" style="border-left:3px solid #ff8a8a;font-size:12px"><b>This server only.</b><div style='color:var(--e-on-muted);margin-top:3px'>Connections between servers are switched off by whoever runs it. You can still add people on this server.</div></div><div class="ph-btn">Show people on this server</div></div>
+<figcaption><b>Drawing F-11 · The Host switched connections between servers off.</b>  <em>REQ-SOC-12</em></figcaption>
+<ol class="pinlist"></ol>
+</figure>
+</div>
 <h2>5. State table</h2>
 <div class="tablewrap"><table><tr><th>State</th><th>What the person sees</th><th>Requirement</th><th>Drawn</th></tr>
-<tr><td>Friends: empty</td><td>"Add a friend" with one sentence on what friends can do</td><td>REQ-SOC-04</td><td>hole</td></tr>
+<tr><td>Friends: empty</td><td>"Add a friend" with one sentence on what friends can do</td><td>REQ-SOC-04</td><td>F-5</td></tr>
 <tr><td>Friends: loaded</td><td>F-1</td><td>REQ-SOC-04</td><td>F-1</td></tr>
-<tr><td>Friends: offline</td><td>the last known list; a note that it is from the last sync</td><td>REQ-SOC-04, REQ-NFR-15</td><td>hole</td></tr>
-<tr><td>A friend's server cannot be reached</td><td>the friend stays in the list; "Mia's server cannot be reached" on their profile; nothing is lost</td><td>REQ-SOC-07</td><td>hole</td></tr>
-<tr><td>Add a friend: waiting, accepted, refused, expired</td><td>one line each, with what to do next</td><td>REQ-SOC-03</td><td>hole</td></tr>
+<tr><td>Friends: offline</td><td>the last known list; a note that it is from the last sync</td><td>REQ-SOC-04, REQ-NFR-15</td><td>F-6</td></tr>
+<tr><td>A friend's server cannot be reached</td><td>the friend stays in the list; "Mia's server cannot be reached" on their profile; nothing is lost</td><td>REQ-SOC-07</td><td>F-7</td></tr>
+<tr><td>Add a friend: waiting, accepted, refused, expired</td><td>one line each, with what to do next</td><td>REQ-SOC-03</td><td>F-8</td></tr>
 <tr><td>Profile: a friend</td><td>F-2</td><td>REQ-SOC-05, 06</td><td>F-2</td></tr>
-<tr><td>Profile: someone on this server who is not a friend</td><td>picture, name, Add friend, and content set to Everyone</td><td>REQ-SOC-02, 06</td><td>hole</td></tr>
+<tr><td>Profile: someone on this server who is not a friend</td><td>picture, name, Add friend, and content set to Everyone</td><td>REQ-SOC-02, 06</td><td>F-9</td></tr>
 <tr><td>Profile: everything private</td><td>picture, name, locks, the sentence of F-2 pin 6</td><td>REQ-SOC-06</td><td>F-2</td></tr>
-<tr><td>Profile: loading / failed</td><td>header from the local database at once; sections as grey rows; one sentence and Retry on failure</td><td>REQ-SOC-05</td><td>hole</td></tr>
-<tr><td>The Host switched connections between servers off</td><td>"This server only" in Add a friend, with who can change that</td><td>REQ-SOC-12</td><td>hole</td></tr>
+<tr><td>Profile: loading / failed</td><td>header from the local database at once; sections as grey rows; one sentence and Retry on failure</td><td>REQ-SOC-05</td><td>F-10</td></tr>
+<tr><td>The Host switched connections between servers off</td><td>"This server only" in Add a friend, with who can change that</td><td>REQ-SOC-12</td><td>F-11</td></tr>
 </table></div>
-<div class="callout "><p><strong>Holes:</strong> several states have no drawing. They are drawn before this page is offered for approval as a whole.</p></div>
 <h2>6. Test cases owed</h2>
 <table><tr><th>Test</th><th>Proves</th><th>How</th></tr>
 <tr><td>TC-SOC-01 to 04</td><td>REQ-SOC-01 to 04</td><td>Server rules tests; two-account walk on one server; a two-server rig with two test servers</td></tr>
@@ -282,7 +319,7 @@
 <tr><td>TC-SOC-15, 16</td><td>REQ-SOC-15, 16</td><td>Later; inspection against a podcast fixture</td></tr>
 </table>
 <h2>Other controls found in the code, kept as built</h2>
-<p>12 more controls are in the code of this area's screens and are not changed by any card above. They are listed here so that none is forgotten; <a href="#REQ-SOC-17">REQ-SOC-17</a> keeps them as they are, and a control a person finds missing from this list is a hole to report. </p>
+<p>11 more controls are in the code of this area's screens and are not changed by any card above. They are listed here so that none is forgotten; <a href="#REQ-SOC-17">REQ-SOC-17</a> keeps them as they are, and a control a person finds missing from this list is a hole to report. </p>
 <div class="tablewrap"><table><tr><th>File : line</th><th>Screen</th><th>Kind</th><th>Words (<code>{…}</code> = filled in from data)</th><th>Requirement</th></tr>
 <tr><td><code>invite_dialog.dart:113</code></td><td>S-51</td><td>dialog</td><td>Send them this link. They choose their own name and password. Each link works once.</td><td><a href="#REQ-SOC-17">REQ-SOC-17</a></td></tr>
 <tr><td><code>invite_dialog.dart:157</code></td><td>S-51</td><td>button</td><td>Create invitation link</td><td><a href="#REQ-SOC-17">REQ-SOC-17</a></td></tr>
@@ -295,7 +332,6 @@
 <tr><td><code>people_screen.dart:74</code></td><td>S-51</td><td>dialog</td><td>Owners can invite people, change who may invite and remove people. Only do this for someone you trust as much as yourself.</td><td><a href="#REQ-SOC-17">REQ-SOC-17</a></td></tr>
 <tr><td><code>people_screen.dart:97</code></td><td>S-51</td><td>dialog</td><td>{…}&#x27;s account, playlists and likes are deleted from the server. The music files stay where they are. Invitations they made stop working; the people they invited stay.</td><td><a href="#REQ-SOC-17">REQ-SOC-17</a></td></tr>
 <tr><td><code>people_screen.dart:141</code></td><td>S-51</td><td>menu item</td><td>Send a link. They choose their own name and password.</td><td><a href="#REQ-SOC-17">REQ-SOC-17</a></td></tr>
-<tr><td><code>people_screen.dart:173</code></td><td>S-51</td><td>button</td><td>Try again</td><td><a href="#REQ-SOC-17">REQ-SOC-17</a></td></tr>
 </table></div>
 </main></div>
 <script src="req.js"></script>
