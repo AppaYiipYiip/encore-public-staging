@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Encore requirements: how a requirement is written</title>
+<link rel="stylesheet" href="req.css">
+</head>
+<body>
+<div class="layout"><main>
+<p class="small"><a href="index.html">Baseline</a> › Phase 2: Analysis</p>
+<h1>How a requirement is written, approved and changed</h1>
+<p class="lead">Every page of this baseline uses the same record. If a sentence about the product is not in this form, it is not a requirement and nobody may build from it.</p>
+<div class="banner"><strong>DRAFT 0.1 · 9 Dec 2026.</strong> Drafted by the working agent (Claude Sonnet 5.5) on the owner's order of 9 Dec 2026 and reviewed once by the advisor (the stronger model) before it was shown. The owner asked that the advisor do this work: the advisor has reviewed these pages but has not written them, and the owner may ask the advisor to rewrite any page. Nothing in the baseline is approved until the owner says so and the page records it.</div>
+
+<h2 id="findings">1. Why this page exists: what was found</h2>
+<p>The owner's complaint (9 Dec 2026) is that results keep having to be corrected because the requirement was not understood or was never strict, so the easiest path was taken. This is what the advisor found in the repository when asking why. Each line was checked in the files, today.</p>
+<div class="tablewrap"><table>
+<tr><th>#</th><th>Finding</th><th>Where</th><th>What it let happen</th></tr>
+<tr><td>F1</td><td>The code says its speed budgets are in <code>docs/00-requirements.md</code>. That file does not exist and has no history in this repository.</td><td><code>app/lib/core/perf.dart</code>, <code>app/lib/data/db/search_dao.dart</code>, <code>app/test/data/perf/db_perf_test.dart</code></td><td>Scrolling a long playlist has no written target. A slow list cannot fail a test, so nobody was asked to fix it.</td></tr>
+<tr><td>F2</td><td>The only text about list speed is one "hidden risk" row (H21, "very large libraries") and one finding about a spinner. Neither gives a frames-per-second or a list size.</td><td><code>docs/14</code> H21, <code>docs/01</code> E7</td><td>"Smooth scrolling" was a feeling, not a requirement.</td></tr>
+<tr><td>F3</td><td>Decision D-43 (31 Oct 2026) says: where a screen already exists, <em>the built screen is the reference</em> and the drawings are history.</td><td><code>docs/10</code> D-43, <code>docs/design/README.md</code></td><td>Whatever was built first became the specification. A design could never say "this is wrong".</td></tr>
+<tr><td>F4</td><td>The Jam's requirements (R1 to R10) exist only as a table inside a task file of over 700 lines. They have no drawing, no approval and numbers that restart in every task file. Four days later the second search page they forbid (<code>add_songs_sheet.dart</code>) is still in the app.</td><td><code>docs/tasks/P4-full-feature-set.md</code> line 46; <code>app/lib/features/jam/add_songs_sheet.dart</code></td><td>The owner could not see what they were being asked to approve, so nothing could be approved or checked.</td></tr>
+<tr><td>F5</td><td>D-75 (5 Dec 2026) already requires "hard written requirements" and says itself: "a written rule: no tool checks it yet".</td><td><code>docs/10</code> D-75</td><td>The rule existed on paper and was not enforced. This baseline adds the gate that enforces it (page 4).</td></tr>
+<tr><td>F6</td><td>A process already existed on paper: "No feature work without a story", "Definition of Ready: story + acceptance criteria with numbers + test plan". Stories (<code>03a</code>) have acceptance text but no stable requirement ids, no screen drawing per requirement and no test per requirement.</td><td><code>docs/06</code> section 1, <code>docs/03a</code></td><td>Nothing could be traced from what was asked to what was built to how it was tested.</td></tr>
+<tr><td>F7</td><td>The tool that measures scrolling says its budgets are in <code>docs/36</code> section 4. That section is the admin API; it holds no budget. The folder it writes results to (<code>docs/resource-samples</code>) does not exist, so no result was ever kept. It can scroll Home and the Library but has no scenario for a playlist.</td><td><code>tools/journeys/perf_session.py</code></td><td>The one tool that could have caught slow scrolling had nothing to hold it against and kept nothing.</td></tr>
+</table></div>
+<div class="callout"><p><strong>What this means.</strong> The existing documents hold a lot of good content (38 stories, 55 screen entries, 76 decisions, 48 architecture decisions). The problem is not that nothing was written. It is that nothing was <em>binding</em>, <em>measurable</em> and <em>visible to the owner</em>. This baseline does not replace those documents. It cites them by id and makes the parts that matter binding.</p></div>
+
+<h2>2. The one rule</h2>
+<div class="gate"><h4>No code for a feature, or for a change in how something behaves, unless an APPROVED requirement in this baseline asks for it.</h4>
+<p>A requirement is approved only by the owner, in their own words, recorded on its page with the date. The advisor owns and reviews; the owner approves; implementers build exactly what is approved and nothing else; testers check exactly what is approved. Recorded as decision D-77 in <code>docs/10</code>.</p></div>
+
+<h2>3. The life of a requirement</h2>
+<div class="flow">
+<span class="box">DRAFT<br><span class="small">drafted and reviewed, with its source</span></span><span class="arr">→</span>
+<span class="box">IN REVIEW<br><span class="small">owner is shown the page</span></span><span class="arr">→</span>
+<span class="box yes">APPROVED<br><span class="small">owner's words + date on the page</span></span><span class="arr">→</span>
+<span class="box">IMPLEMENTED<br><span class="small">built, merged: still "not walked"</span></span><span class="arr">→</span>
+<span class="box yes">VERIFIED<br><span class="small">walked on the test pair, record linked</span></span>
+</div>
+<ul>
+<li><strong>DRAFT</strong>: text may change freely. Nobody builds from it.</li>
+<li><strong>APPROVED</strong>: text is frozen. It changes only through a change request (section 7).</li>
+<li><strong>IMPLEMENTED</strong> is never the end. The word "done" is used only for <strong>VERIFIED</strong>, which means the acceptance in the requirement was run on the test pair and the record is linked from the traceability page.</li>
+<li>A requirement can also be <strong>WITHDRAWN</strong> (kept, struck through, with the reason). Ids are never reused.</li>
+</ul>
+
+<h2>4. The record: every field, and what it must contain</h2>
+<div class="tablewrap"><table>
+<tr><th style="width:150px">Field</th><th>What it is</th><th>Rule</th></tr>
+<tr><td><strong>ID</strong></td><td><code>REQ-&lt;AREA&gt;-&lt;nn&gt;</code>, for example <code>REQ-LST-03</code>. Areas are listed on the <a href="02-coverage.html">coverage page</a>.</td><td>Never reused, never renumbered. The number is the same in the design, the code comment, the test name and the board.</td></tr>
+<tr><td><strong>Statement</strong></td><td>One sentence: "The app <em>shall</em> …", "The server <em>shall</em> …".</td><td>A stranger reading only this sentence can say pass or fail. Forbidden without a number and a setup: fast, smooth, instant, easy, simple, intuitive, quickly, responsive, many.</td></tr>
+<tr><td><strong>Priority</strong></td><td><span class="pill m-must">MUST</span> the product is wrong without it · <span class="pill m-should">SHOULD</span> expected, can ship one release late · <span class="pill m-could">COULD</span> only if cheap.</td><td>Set by the advisor, changed by the owner.</td></tr>
+<tr><td><strong>Source</strong></td><td>Where the requirement comes from. Exactly one of four tags (section 5).</td><td>A requirement with no source is deleted, not "assumed". <strong>If any number or rule in the statement is the advisor's, the tag is PROPOSAL</strong>, and the owner's related words are quoted under Why, so a need the owner stated is never hidden behind a number they did not.</td></tr>
+<tr><td><strong>Why</strong></td><td>The person's reason, in plain words.</td><td>If the reason cannot be said in one sentence the requirement is two requirements.</td></tr>
+<tr><td><strong>Today</strong></td><td>What the app or server does now: <span class="pill s-exists">EXISTS</span> <span class="pill s-partial">PARTIAL</span> <span class="pill s-missing">MISSING</span> <span class="pill s-wrong">WRONG</span> <span class="pill s-unknown">UNKNOWN</span>, with <code>file:line</code> and the date it was read. "Read" is not "walked": say which.</td><td><span class="pill s-unknown">UNKNOWN</span> is a valid answer and creates a measurement task. Guessing is not.</td></tr>
+<tr><td><strong>Reuse check</strong></td><td>Which screen, widget, route or server operation we already own that does this.</td><td>A second thing beside an existing one is a fault (D-75). The check is written before the design.</td></tr>
+<tr><td><strong>Acceptance</strong></td><td>"Given / when / then" with the numbers and the setup (device profile, list size, network, server).</td><td>A result is written <code>p50 / p95 / max, n runs, setup, build</code>. One run is an anecdote (<code>docs/07</code> section 3).</td></tr>
+<tr><td><strong>Verification</strong></td><td>How it is proved: <strong>Test</strong> (automated), <strong>Demonstration</strong> (a person walks it and records it), <strong>Inspection</strong> (read the code or the document), <strong>Analysis</strong> (a measurement or a calculation). Plus the test case id <code>TC-&lt;AREA&gt;-&lt;nn&gt;</code>.</td><td>No requirement is approved without a verification method. A requirement that can only be checked by "the owner tries it" is not a requirement (standing rule 3: the owner is not the tester).</td></tr>
+<tr><td><strong>Screens</strong></td><td>The screen ids it touches (<code>S-nn</code>, <code>W-nn</code>) and the pin number in the drawing.</td><td>A requirement that changes a screen is not approved until the drawing is.</td></tr>
+<tr><td><strong>Status</strong></td><td>DRAFT / IN REVIEW / APPROVED / IMPLEMENTED / VERIFIED / WITHDRAWN, with the date and, for APPROVED, the owner's words.</td><td>Only the advisor edits it, and only to record what the owner said.</td></tr>
+</table></div>
+
+<h2>5. The four source tags</h2>
+<p>This is the part of D-75 that was missed before. Every requirement carries exactly one tag, so the owner can see at a glance which ones are their words and which ones are only the advisor's proposal.</p>
+<div class="tablewrap"><table>
+<tr><th style="width:130px">Tag</th><th>Meaning</th><th>What the page must show</th></tr>
+<tr><td><span class="pill p-owner">OWNER</span></td><td>The owner said it.</td><td>Their words quoted, with the date. Not paraphrased.</td></tr>
+<tr><td><span class="pill p-ref">REFERENCE</span></td><td>The reference product (Spotify, mostly) publishes it today.</td><td>The link, the date it was read, and what the page does <em>not</em> say. Old screenshots are not a source (the owner, 5 Dec 2026).</td></tr>
+<tr><td><span class="pill p-carried">CARRIED</span></td><td>Already written and decided in an existing document, restated here in testable form.</td><td>The citation (<code>D-nn</code>, <code>US-nn</code>, <code>S-nn</code>, <code>docs/nn §</code>). The owner is shown it again because the old wording was never approved in this form.</td></tr>
+<tr><td><span class="pill p-prop">PROPOSAL</span></td><td>The advisor's own suggestion, because nobody has said anything and a number or a rule is needed.</td><td>The reasoning, and the word PROPOSAL on the line. These are the lines the owner is asked about first.</td></tr>
+</table></div>
+<div class="callout warn"><p><strong>Never a source:</strong> "the code does it". The code is evidence for the <em>Today</em> field only. A behaviour that exists in the app but in no requirement is not protected by that fact; it is listed as a finding and the owner decides.</p></div>
+
+<h2>6. Rules for writing the statements</h2>
+<ol>
+<li><strong>What, not how.</strong> The requirement says what a person sees or what the system guarantees. How it is built belongs to the design (phase 3). "The list shall not drop frames" is a requirement; "use <code>itemExtent</code>" is design.</li>
+<li><strong>One thing per requirement.</strong> "and" in a statement is a warning.</li>
+<li><strong>A number and a setup for everything measurable</strong>, named from the reference setups in <code>docs/07</code> section 2 and the device profiles in section 4. Numbers that nobody gave are marked PROPOSAL and say what they were derived from.</li>
+<li><strong>Every state is a requirement.</strong> Loading, empty, offline, error, partly loaded, in progress: the letters of <code>docs/design/00-screen-inventory.md</code> (L, E, Z, O, U, W, X, P, S, D, B, C). A screen with a state that is not written has a hole, and the hole is where the bugs live.</li>
+<li><strong>Plain words on screens.</strong> The exact text a person reads is part of the requirement (the app already forbids jargon on listener screens: <code>AGENTS.md</code>).</li>
+<li><strong>Reuse before new.</strong> If the requirement could be met by an existing screen, the requirement says which one. A new screen needs the sentence "no existing screen can do this because …".</li>
+<li><strong>Client-neutral.</strong> A requirement that the server must meet is written so a browser or a TV could also meet it (ADR-R38, D-69, D-70). Phone-only wording is allowed only for things that are about the phone (back button, notification shade).</li>
+</ol>
+
+<h2>7. Change control after approval</h2>
+<p>An approved requirement is a contract between the owner and everyone who builds. It changes only like this:</p>
+<ol>
+<li>Anyone (agent, developer, owner) writes a <strong>change request</strong> as a board note on the requirement id: what is wrong, the evidence, the proposed new text, what else it touches (screens, tests, other requirements).</li>
+<li>The advisor writes or reviews the new text as a new DRAFT beside the old one and says what it costs.</li>
+<li>The owner approves or refuses in their own words. Approved changes bump the baseline version (1.0 → 1.1) and appear in the change list on the index page.</li>
+<li>Only then may code change. A reviewer who finds the code differs from the requirement files a defect against the <em>code</em>, never silently edits the requirement.</li>
+</ol>
+<div class="callout"><p><strong>One narrow exception, the advisor's proposal and yours to overrule:</strong> a fault that loses or corrupts the owner's real data, or exposes a secret, may be fixed before its requirement is written, because waiting costs more than the fix. The fix is announced on the board first, is as small as it can be, and the requirement is written within the same week. Nothing else is exempt.</p></div>
+
+<h2>8. How the owner approves, without reading everything</h2>
+<ul>
+<li>Each area page starts with a <strong>"Questions only you can answer"</strong> box: the PROPOSAL lines and every real choice, each with the advisor's recommendation. Answering those is most of the work.</li>
+<li>Approval is by page: "approved", or "approved except REQ-JAM-05 and REQ-JAM-09". The advisor records the date and the words.</li>
+<li>The owner never has to run anything or check anything. Verification is done by the agents (D-59, "the owner is not the tester").</li>
+</ul>
+
+<h2>9. Glossary</h2>
+<div class="tablewrap"><table>
+<tr><th>Word</th><th>Meaning in this baseline</th></tr>
+<tr><td>Baseline</td><td>The set of APPROVED pages at a version number. "Baseline 1.0" is the first one the owner approves whole.</td></tr>
+<tr><td>Area</td><td>A group of screens and server parts that belong together (playlists, Jam, search …). Listed on the coverage page.</td></tr>
+<tr><td>Gate</td><td>A check that must pass before the next phase starts (page 4 of the index).</td></tr>
+<tr><td>Walked</td><td>A person (or an agent acting as one) used the finished feature on the release-candidate pair and recorded expected, got and verdict (<code>docs/07</code> section 12).</td></tr>
+<tr><td>Release-candidate pair</td><td>The published server image installed as a stranger would, plus the app file built from the same commit.</td></tr>
+<tr><td>Frame budget</td><td>The time one screen refresh may take: 16.7 ms at 60 Hz, 8.3 ms at 120 Hz.</td></tr>
+<tr><td>Jank frame</td><td>A frame whose work took longer than its budget, as the app's own <code>PerfMonitor</code> counts it (<code>app/lib/core/perf.dart</code>).</td></tr>
+</table></div>
+</main></div>
+<script src="req.js"></script>
+</body>
+</html>

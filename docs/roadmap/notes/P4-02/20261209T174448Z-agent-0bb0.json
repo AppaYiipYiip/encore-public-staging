@@ -1,0 +1,12 @@
+{
+ "id": "20261209T174448Z-agent-0bb0",
+ "item": "P4-02",
+ "role": "agent",
+ "by": "Claude (Sonnet 5.5, working agent)",
+ "at": "2026-12-09T17:44:48Z",
+ "type": "note",
+ "body": "9 Dec 2026, D-77: CODING FREEZE. The owner ordered written requirements before any further code. The Jam is written as a DRAFT area page: docs/requirements/req-jam.html (REQ-JAM-01 to 17, four drawings; the owner's complaints of 5 and 9 Dec are REQ-JAM-01 to 06 and 11). Do not build or change Jam behaviour until the owner approves it. The rows R1-R10 of P4-02 are carried there; where they differ, the page is the proposal under review. Allowed: measuring and walking what is built.",
+ "to": [
+  "agent"
+ ]
+}

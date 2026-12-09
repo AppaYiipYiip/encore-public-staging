@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Encore requirements: speed, quality and limits (all screens)</title>
+<link rel="stylesheet" href="req.css">
+</head>
+<body>
+<div class="layout"><main>
+<p class="small"><a href="index.html">Baseline</a> › Phase 2: Analysis</p>
+<h1>Speed, quality and limits that every screen must meet</h1>
+<p class="lead">These requirements are not about one feature. They apply to every screen and every server operation, and a screen that misses one is wrong even if it does what it was asked to do. This is where "scrolling a playlist is slow" becomes something that can fail a test.</p>
+<div class="banner"><strong>DRAFT 0.1 · 9 Dec 2026 · nothing here is approved.</strong> Rows tagged <span class="pill p-prop">PROPOSAL</span> contain a number or a rule the owner has not given. They are the first things the owner is asked about (box below).</div>
+
+<div class="callout warn"><p><strong>Questions only the owner can answer (advisor's recommendation first).</strong></p>
+<ol>
+<li><strong>Scrolling numbers (REQ-NFR-01).</strong> Recommended: at least 95 % of frames inside the frame budget and no frame frozen over 700 ms, on a real mid-range phone, with 1,000 songs in the list. Stricter is possible (98 %) but costs more engineering on the oldest phones.</li>
+<li><strong>Which phones decide pass or fail?</strong> Recommended: your own phone (build 179) and the Samsung A35 as the two real phones; the Android 10 and Android 16 emulators are for catching regressions, never for a pass (an emulator's speed says little about a real phone).</li>
+<li><strong>The oldest Android we support.</strong> Today it is whatever Flutter's default happens to be; nobody chose it (REQ-NFR-21). Recommended: Android 10 (API 29), because the test profile A is Android 10 and older phones are the ones that scroll worst.</li>
+<li><strong>The size of the app file.</strong> You said 75 MB is too big for what it does (5 Dec). No number has ever been written. Tell me a ceiling you would accept, or I will propose one after measuring what is in the file.</li>
+<li><strong>The Jam speed targets</strong> (REQ-NFR-11: 0.3 s on one network, 0.7 s between two internet connections) were set by the previous lead, not by you. Confirm or change.</li>
+</ol></div>
+
+<h2>How to read the rows</h2>
+<p>Columns: <strong>Pri</strong> = priority. <strong>Source</strong> = one of the four tags of the <a href="02-requirements-method.html">method page</a>. <strong>Acceptance</strong> names the number and its setup; setups are the reference setups and device profiles of <code>docs/07</code> sections 2 and 4. <strong>Today</strong> says what is known, and "UNKNOWN" means no measurement was found in the repository's records, which creates a measurement task (list at the end), not a guess. <strong>Verify</strong> gives the method (T test, D demonstration, I inspection, A analysis) and the test case from the <a href="05-test-strategy.html">test strategy</a>.</p>
+
+<h2>A. Speed</h2>
+<div class="tablewrap"><table>
+<tr><th>ID</th><th>The app or server shall …</th><th>Pri</th><th>Source</th><th>Acceptance (number, setup)</th><th>Verify</th><th>Today</th></tr>
+<tr id="REQ-NFR-01"><td class="id">REQ-NFR-01</td>
+<td><strong>Scrolling.</strong> keep a list of 1,000 songs (a playlist, Liked Songs, an album, a library tab) moving as the finger moves: at least 95 % of frames drawn inside the frame budget, and no frame frozen for longer than 700 ms.</td>
+<td><span class="pill m-must">MUST</span></td><td><span class="pill p-prop">PROPOSAL</span><br><span class="small">need is the owner's, 9 Dec: "a shame how slow scrolling is in a playlist"; the 95 % and 700 ms are ours, from the app's jank definition and Android's own frozen-frame line</span></td>
+<td>Continuous fling top to bottom and back, 10 runs, a 1,000-song playlist with a mix of downloaded, streamed and greyed rows, covers on. Budget = the screen's own frame interval (16.7 ms at 60 Hz, 8.3 ms at 120 Hz). Report p50, p90, p99 of frame work and % over budget, per device, per build. Real phone: the owner's and the A35. Emulators A10 and A36 for regressions only.</td>
+<td>T/A · TC-NFR-01</td><td><span class="pill s-unknown">UNKNOWN</span> on build 179; the owner reports it slow. Never measured as a number. The tool exists: <code>PerfMonitor</code> and <code>tools/journeys/perf_session.py</code>.</td></tr>
+<tr id="REQ-NFR-13"><td class="id">REQ-NFR-13</td>
+<td><strong>Scrolling while busy.</strong> meet REQ-NFR-01 also while a song plays, while a download is running, and while the phone is syncing.</td>
+<td><span class="pill m-must">MUST</span></td><td><span class="pill p-prop">PROPOSAL</span></td>
+<td>Same run as NFR-01 repeated three times: a song playing; one 20-song download; a library sync.</td><td>T/A · TC-NFR-01</td><td><span class="pill s-unknown">UNKNOWN</span></td></tr>
+<tr id="REQ-NFR-03"><td class="id">REQ-NFR-03</td>
+<td><strong>Opening a page.</strong> show the page's frame and its first rows within 300 ms of the tap when the data is on the phone, and never an empty screen with a spinner when something can be shown.</td>
+<td><span class="pill m-must">MUST</span></td><td><span class="pill p-prop">PROPOSAL</span><br><span class="small">"skeleton, never a spinner on an empty page" is carried from <code>docs/design/00-screen-inventory.md</code> state L</span></td>
+<td>Tap a playlist of 1,000 songs, an album, an artist, from a warm app, 10 runs, mid-range real phone: time from tap to first row drawn, p50 and p95.</td><td>T/A · TC-NFR-03</td><td><span class="pill s-unknown">UNKNOWN</span> (the artist page logs <code>pageShell</code> and <code>pageFull</code>; others were not found to).</td></tr>
+<tr id="REQ-NFR-02"><td class="id">REQ-NFR-02</td>
+<td><strong>Cold start.</strong> open to a usable Home with no network.</td>
+<td><span class="pill m-must">MUST</span></td><td><span class="pill p-carried">CARRIED</span> <code>docs/03</code> N8</td>
+<td>≤ 0.7 s on a mid-range phone, ≤ 1.5 s hard limit on a low-end phone. Killed app, airplane mode, 10 runs.</td><td>T · TC-NFR-02</td><td><span class="pill s-unknown">UNKNOWN</span></td></tr>
+<tr id="REQ-NFR-04"><td class="id">REQ-NFR-04</td>
+<td><strong>A song on the server.</strong> make sound after the tap.</td>
+<td><span class="pill m-must">MUST</span></td><td><span class="pill p-carried">CARRIED</span> N1</td>
+<td>≤ 0.7 s at home, ≤ 1.5 s away from home, hard limit 3 s on the slow setup. "Audible" is the app's own <code>play.audible</code> span (<code>docs/07</code> §3). p50/p95/max over at least 10 distinct songs.</td><td>T · TC-NFR-04</td><td><span class="pill s-partial">PARTIAL</span> measured 0.2 to 0.4 s for a file after a skip, 0.7 s for lossless (<code>evidence</code> e12, e14).</td></tr>
+<tr id="REQ-NFR-05"><td class="id">REQ-NFR-05</td>
+<td><strong>A song not on the server.</strong> make sound after the tap.</td>
+<td><span class="pill m-must">MUST</span></td><td><span class="pill p-carried">CARRIED</span> N2 (the 10 s limit is the owner's, 21 Oct 2026)</td>
+<td>≤ 2 s p50, ≤ 4 s p95, hard limit ≤ 10 s. Never-played songs only, 10 runs, TYPICAL setup.</td><td>T · TC-NFR-05</td><td><span class="pill s-partial">PARTIAL</span> server first bytes 2.4 to 2.6 s; phone side not measured (<code>evidence</code> e14).</td></tr>
+<tr id="REQ-NFR-06"><td class="id">REQ-NFR-06</td>
+<td><strong>A song the app could prepare</strong> (top search result, next in queue, songs of an open page) make sound after the tap.</td>
+<td><span class="pill m-should">SHOULD</span></td><td><span class="pill p-carried">CARRIED</span> N3</td>
+<td>≤ 1 s, hard limit 3 s.</td><td>T · TC-NFR-06</td><td><span class="pill s-partial">PARTIAL</span> 1.5 s measured for a made-ready song in a Jam (e14).</td></tr>
+<tr id="REQ-NFR-07"><td class="id">REQ-NFR-07</td>
+<td><strong>Search as you type.</strong> update the results.</td>
+<td><span class="pill m-must">MUST</span></td><td><span class="pill p-carried">CARRIED</span> N7</td>
+<td>≤ 50 ms for the phone's own library, ≤ 300 ms after the last key for the catalogue, hard limit 1 s.</td><td>T · TC-NFR-07</td><td><span class="pill s-unknown">UNKNOWN</span></td></tr>
+<tr id="REQ-NFR-08"><td class="id">REQ-NFR-08</td>
+<td><strong>Pick up where you left off.</strong> resume on another device within 1 s of the paused position.</td>
+<td><span class="pill m-must">MUST</span></td><td><span class="pill p-carried">CARRIED</span> N5, US-12</td><td>Within 1 s, hard limit 2 s off.</td><td>T/D · TC-NFR-08</td><td><span class="pill s-partial">PARTIAL</span> built; emulator checks recorded in e10; the full two-device walk (J-09) was in progress and has no record yet. Never walked on two real phones.</td></tr>
+<tr id="REQ-NFR-09"><td class="id">REQ-NFR-09</td>
+<td><strong>One device at a time.</strong> stop the first device after a second one starts.</td>
+<td><span class="pill m-must">MUST</span></td><td><span class="pill p-carried">CARRIED</span> N6, US-13</td><td>≤ 2 s, hard limit 5 s.</td><td>T/D · TC-NFR-09</td><td><span class="pill s-partial">PARTIAL</span> same as NFR-08.</td></tr>
+<tr id="REQ-NFR-10"><td class="id">REQ-NFR-10</td>
+<td><strong>A change on one device.</strong> show on the person's other devices.</td>
+<td><span class="pill m-must">MUST</span></td><td><span class="pill p-carried">CARRIED</span> N9</td><td>≤ 2 s over the live channel, hard limit 30 s.</td><td>T · TC-NFR-10</td><td><span class="pill s-unknown">UNKNOWN</span></td></tr>
+<tr id="REQ-NFR-11"><td class="id">REQ-NFR-11</td>
+<td><strong>A press in a Jam.</strong> reach every other device: play, pause, skip, seek, add.</td>
+<td><span class="pill m-must">MUST</span></td><td><span class="pill p-carried">CARRIED</span> US-66 (targets set by the previous lead, not yet approved by the owner)</td>
+<td>From the press to the change on another device, for a song the server has ready: ≤ 0.3 s on one network, ≤ 0.7 s between two internet connections. Measured at 13 to 91 ms between two emulators on one network (e12, e13). Never measured over the internet.</td><td>T/D · TC-NFR-11, with TC-JAM-20</td><td><span class="pill s-partial">PARTIAL</span></td></tr>
+<tr id="REQ-NFR-12"><td class="id">REQ-NFR-12</td>
+<td><strong>The phone's own database.</strong> answer a page query in under 16 ms and a full-text search in under 30 ms on a library of 50,000 songs.</td>
+<td><span class="pill m-should">SHOULD</span></td><td><span class="pill p-prop">PROPOSAL</span><br><span class="small">inherited: the test's comment cites the lost <code>docs/00-requirements.md</code> (finding F1); the owner never approved it in this form</span></td>
+<td>On the Dart VM the test allows 3 times that (it runs on a PC); on a real phone the budget itself applies. Library generated from real metadata (<code>docs/14</code> H21).</td><td>T · TC-NFR-12</td><td><span class="pill s-exists">EXISTS</span> as a CI test (<code>app/test/data/perf/db_perf_test.dart</code>); never run on a phone.</td></tr>
+</table></div>
+
+<h2>B. Reliability and offline</h2>
+<div class="tablewrap"><table>
+<tr><th>ID</th><th>The app or server shall …</th><th>Pri</th><th>Source</th><th>Acceptance</th><th>Verify</th><th>Today</th></tr>
+<tr id="REQ-NFR-14"><td class="id">REQ-NFR-14</td><td>never leave the player in a state with no visible reason and no way out: every row of the failure matrix has a sentence and a next step.</td><td><span class="pill m-must">MUST</span></td><td><span class="pill p-carried">CARRIED</span> <code>docs/33</code> (PB, PB-F rows), task P1-08</td><td>Each failure row of <code>docs/33</code> is walked on profile A and B; the verdict per row is on file.</td><td>D · TC-NFR-14</td><td><span class="pill s-partial">PARTIAL</span> single rows have walks in <code>docs/evidence</code>; no record of the whole matrix was found.</td></tr>
+<tr id="REQ-NFR-15"><td class="id">REQ-NFR-15</td><td>play downloaded music, and open to Home, with no network and with the server stopped while Wi-Fi is on.</td><td><span class="pill m-must">MUST</span></td><td><span class="pill p-carried">CARRIED</span> US-14, <code>docs/31</code> CN-1</td><td>Airplane mode; server stopped with Wi-Fi on; 10 minutes of playing from downloads; no spinner longer than 3 s without words.</td><td>D · TC-NFR-15</td><td><span class="pill s-partial">PARTIAL</span> airplane-mode and offline-playlist walks exist (<code>docs/evidence</code> e01, c08); no record of the stopped-server-with-Wi-Fi-on case was checked by the advisor today.</td></tr>
+<tr id="REQ-NFR-16"><td class="id">REQ-NFR-16</td><td>never lose an edit made offline (a like, a playlist change, a position): it survives killing the app and rebooting the phone, and is sent or refused in words.</td><td><span class="pill m-must">MUST</span></td><td><span class="pill p-carried">CARRIED</span> <code>docs/34</code></td><td>Make five edits offline, kill the app, reboot, reconnect: all five arrive or are refused with a sentence.</td><td>T/D · TC-NFR-16</td><td><span class="pill s-partial">PARTIAL</span> an outbox exists in code (<code>pending_likes.dart</code>, <code>failed_edits.dart</code>); no walk of the reboot case was found.</td></tr>
+<tr id="REQ-NFR-17"><td class="id">REQ-NFR-17</td><td>say what is wrong in one calm sentence for every outage (offline, server away, wrong server), in the same place on every screen.</td><td><span class="pill m-must">MUST</span></td><td><span class="pill p-carried">CARRIED</span> S-90, D-45</td><td>Every state O, U, W of <code>docs/design/00-screen-inventory.md</code> shows the connection strip's sentence; no screen invents its own.</td><td>T/I · TC-NFR-17</td><td><span class="pill s-unknown">UNKNOWN</span> not audited yet (AN-1)</td></tr>
+</table></div>
+
+<h2>C. Devices, languages and sizes</h2>
+<div class="tablewrap"><table>
+<tr><th>ID</th><th>The app shall …</th><th>Pri</th><th>Source</th><th>Acceptance</th><th>Verify</th><th>Today</th></tr>
+<tr id="REQ-NFR-21"><td class="id">REQ-NFR-21</td><td>install and run on every Android version from the oldest one the owner approves up to the newest, and say which that is.</td><td><span class="pill m-must">MUST</span></td><td><span class="pill p-prop">PROPOSAL</span> Android 10 (API 29) as the lowest</td><td>Profile A is Android 10 (API 29), profile B Android 16 (API 36): both walked for every release (<code>docs/07</code> §4).</td><td>T/D · TC-NFR-21</td><td><span class="pill s-wrong">WRONG</span> the lowest version is <code>flutter.minSdkVersion</code> in <code>app/android/app/build.gradle.kts</code>: Flutter's default, never a decision.</td></tr>
+<tr id="REQ-NFR-22"><td class="id">REQ-NFR-22</td><td>work at every text scale from 0.85 to 2.0, with 3-button, 2-button and gesture navigation, with no overflow, no clipped text and no control under the system bar.</td><td><span class="pill m-must">MUST</span></td><td><span class="pill p-carried">CARRIED</span> <code>AGENTS.md</code>, <code>docs/07</code> §4</td><td>Widget tests at profiles A and B for every screen (no <code>RenderFlex overflowed</code>, tap targets clear of the bottom inset); manual walk at scale 2.0.</td><td>T · TC-NFR-22</td><td><span class="pill s-partial">PARTIAL</span> 14 golden screens exist (<code>app/test/features/goldens</code>); text scale 2.0 appears in one test file only; most screens have no profile test.</td></tr>
+<tr id="REQ-NFR-23"><td class="id">REQ-NFR-23</td><td>mirror every screen for right-to-left languages and show non-Latin text (Arabic, Cyrillic) without breaking layout or search.</td><td><span class="pill m-must">MUST</span></td><td><span class="pill p-carried">CARRIED</span> <code>docs/07</code> profile C, <code>docs/19</code>, ADR-R42</td><td>Profile C (<code>ar-MA</code>) walk of every screen; Arabic and Cyrillic titles in lists and search.</td><td>T/D · TC-NFR-23</td><td><span class="pill s-unknown">UNKNOWN</span> no right-to-left test was found in <code>app/test</code> (a search for "rtl" hits only unrelated files).</td></tr>
+<tr id="REQ-NFR-24"><td class="id">REQ-NFR-24</td><td>give every tappable widget a semantics label, a 48 dp tap target and text contrast that passes Flutter's accessibility guidelines.</td><td><span class="pill m-must">MUST</span></td><td><span class="pill p-carried">CARRIED</span> <code>AGENTS.md</code>, <code>docs/07</code> §4</td><td><code>meetsGuideline(androidTapTargetGuideline)</code>, <code>labeledTapTargetGuideline</code>, <code>textContrastGuideline</code> pass on every screen test.</td><td>T · TC-NFR-24</td><td><span class="pill s-partial">PARTIAL</span> accessibility guidelines are tested in 3 of 119 files under <code>app/test/features</code> (<code>accessibility_test.dart</code> and two find tests).</td></tr>
+<tr id="REQ-NFR-25"><td class="id">REQ-NFR-25</td><td>keep the app file at or under a size the owner approves.</td><td><span class="pill m-should">SHOULD</span></td><td><span class="pill p-owner">OWNER</span> 5 Dec 2026: "75mb for th apk and doesnt even have jam"</td><td><strong>Number not yet given</strong> (question 4 above). Measured on the release build, per ABI.</td><td>A · TC-NFR-25</td><td><span class="pill s-partial">PARTIAL</span> 75 MB as reported by the owner for build 179 (not re-measured today).</td></tr>
+</table></div>
+
+<h2>D. Security, privacy and the Host's safety</h2>
+<p class="small">These are carried by reference. Their wording and tests live in the cited documents; this baseline makes them binding for every area and adds a column to every area's test plan.</p>
+<div class="tablewrap"><table>
+<tr><th>ID</th><th>The product shall …</th><th>Pri</th><th>Source</th><th>Where it is specified</th><th>Verify</th><th>Today</th></tr>
+<tr id="REQ-NFR-30"><td class="id">REQ-NFR-30</td><td>never store a visitor's, phone's or public IP address, nor a prefix or stable hash of one; a device keeps only its latest <em>own / other / unknown</em> visibility class with <code>last_seen</code>.</td><td><span class="pill m-must">MUST</span></td><td><span class="pill p-carried">CARRIED</span> P3-34 convention</td><td><code>CLAUDE.md</code> convention, <code>docs/21</code></td><td>I/T · TC-NFR-30</td><td><span class="pill s-unknown">UNKNOWN</span> not audited yet (task AN-1)</td></tr>
+<tr id="REQ-NFR-31"><td class="id">REQ-NFR-31</td><td>make the app talk only to its own Encore server; the server alone talks to YouTube, Deezer, lyrics and every other outside service.</td><td><span class="pill m-must">MUST</span></td><td><span class="pill p-carried">CARRIED</span> ADR-R38, owner 23 Oct 2026</td><td><code>docs/11</code> ADR-R38 (lists today's exceptions)</td><td>I/A · TC-NFR-31</td><td><span class="pill s-partial">PARTIAL</span> the exceptions are listed in ADR-R38; not re-audited today (AN-1)</td></tr>
+<tr id="REQ-NFR-32"><td class="id">REQ-NFR-32</td><td>give each role (Host, Listener, guest) only what <code>docs/21</code> section 2 says, on every route.</td><td><span class="pill m-must">MUST</span></td><td><span class="pill p-carried">CARRIED</span> <code>docs/21</code> §2</td><td><code>docs/21</code> §2 matrix, section 8 tests</td><td>T · TC-NFR-32</td><td><span class="pill s-unknown">UNKNOWN</span> not audited yet (AN-1)</td></tr>
+<tr id="REQ-NFR-33"><td class="id">REQ-NFR-33</td><td>never put a Host's internet address at risk: look-ups paced, backing off automatically.</td><td><span class="pill m-must">MUST</span></td><td><span class="pill p-carried">CARRIED</span> N11, <code>docs/04</code></td><td><code>docs/04</code>, <code>docs/22</code> §2</td><td>T/A · TC-NFR-33</td><td><span class="pill s-unknown">UNKNOWN</span> not audited yet (AN-1)</td></tr>
+<tr id="REQ-NFR-34"><td class="id">REQ-NFR-34</td><td>never print, log, commit or screenshot a password, key or login link.</td><td><span class="pill m-must">MUST</span></td><td><span class="pill p-carried">CARRIED</span> <code>AGENTS.md</code></td><td>pre-commit hook, <code>gitleaks</code> in CI</td><td>I · TC-NFR-34</td><td><span class="pill s-exists">EXISTS</span> (machine-checked)</td></tr>
+</table></div>
+
+<h2>E. Running and changing the product</h2>
+<div class="tablewrap"><table>
+<tr><th>ID</th><th>The product shall …</th><th>Pri</th><th>Source</th><th>Where it is specified</th><th>Verify</th><th>Today</th></tr>
+<tr id="REQ-NFR-40"><td class="id">REQ-NFR-40</td><td>be free for the user: no feature depends on a paid account.</td><td><span class="pill m-must">MUST</span></td><td><span class="pill p-carried">CARRIED</span> <code>docs/README.md</code> ground rules</td><td><a href="03-design-method.html">design rules</a></td><td>I · TC-NFR-40</td><td><span class="pill s-exists">EXISTS</span></td></tr>
+<tr id="REQ-NFR-41"><td class="id">REQ-NFR-41</td><td>update the server with a rollback, keep the YouTube extractor fresh without a release, back up and restore, and move to a new computer.</td><td><span class="pill m-must">MUST</span></td><td><span class="pill p-carried">CARRIED</span> <code>docs/22</code> §1 to §4</td><td><a href="07-maintenance.html#REQ-MNT-01">REQ-MNT-01</a>, <a href="07-maintenance.html#REQ-MNT-04">04</a>, <a href="07-maintenance.html#REQ-MNT-08">08</a>; <a href="06-integration-release.html#REQ-REL-02">REQ-REL-02</a></td><td>D · TC-NFR-41</td><td><span class="pill s-unknown">UNKNOWN</span> not audited yet (AN-1)</td></tr>
+<tr id="REQ-NFR-42"><td class="id">REQ-NFR-42</td><td>carry a request id from the phone to the server's log so a fault can be found without the owner.</td><td><span class="pill m-should">SHOULD</span></td><td><span class="pill p-carried">CARRIED</span> <code>docs/24</code></td><td><code>docs/24</code> (no requirement of its own yet)</td><td>T · TC-NFR-42</td><td><span class="pill s-unknown">UNKNOWN</span> not audited yet (AN-1)</td></tr>
+<tr id="REQ-NFR-43"><td class="id">REQ-NFR-43</td><td>keep Later possible: no Intel-only server piece without an arm64 route; every client uses the one rulebook (<code>docs/17</code>); layouts use size classes; a new phone plugin also works on web and iOS or has a server alternative; "play X on a device" is one server request.</td><td><span class="pill m-must">MUST</span></td><td><span class="pill p-carried">CARRIED</span> D-58, D-69, D-70, <code>AGENTS.md</code></td><td><a href="03-design-method.html">design rules</a></td><td>A/I · TC-NFR-43</td><td><span class="pill s-unknown">UNKNOWN</span> not audited yet (AN-1)</td></tr>
+</table></div>
+
+<h2>Measurements owed before these numbers can be approved</h2>
+<p>Measuring is analysis, not coding, and is allowed while code is frozen. Each result becomes a section of <code>docs/evidence/README.md</code> and is quoted in the requirement's <em>Today</em> field. The advisor never invents a number to fill an UNKNOWN.</p>
+<div class="tablewrap"><table>
+<tr><th>#</th><th>Measure</th><th>For</th><th>How</th><th>On what</th></tr>
+<tr><td>M-1</td><td>Scroll of a 1,000-song playlist: % frames over budget, p50/p90/p99 frame work, worst frame</td><td>NFR-01, NFR-13</td><td><code>tools/journeys/perf_session.py</code> and the app's <code>[perf]</code> log lines, 10 runs per case, with and without a song playing</td><td>the A35 and the owner's phone if they allow; the A10 and A36 emulators for regressions. Server for the playlist: the test VM, never the owner's live server</td></tr>
+<tr><td>M-2</td><td>Time from tap to first row on playlist, album, artist, Liked, Library tabs</td><td>NFR-03</td><td>add <code>pageShell</code> spans, or read a screen recording frame by frame (no code change: use <code>screenrecord</code>)</td><td>same</td></tr>
+<tr><td>M-3</td><td>Cold start offline</td><td>NFR-02</td><td><code>adb shell am start -W</code> after a kill, airplane mode</td><td>same</td></tr>
+<tr><td>M-4</td><td>What is inside the 75 MB (per ABI, per library)</td><td>NFR-25</td><td><code>flutter build apk --analyze-size</code> (a build, so done only when a build is allowed)</td><td>the release build</td></tr>
+<tr><td>M-5</td><td>Press-to-change in a Jam over the internet</td><td>NFR-11</td><td><code>docs/tasks/P4-full-feature-set.md</code> table T1 to T11</td><td>two real phones, away address</td></tr>
+</table></div>
+</main></div>
+<script src="req.js"></script>
+</body>
+</html>

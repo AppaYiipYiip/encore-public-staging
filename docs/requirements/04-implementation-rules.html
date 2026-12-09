@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Encore requirements: 4 Implementation rules</title>
+<link rel="stylesheet" href="req.css">
+</head>
+<body>
+<div class="layout"><main>
+<p class="small"><a href="index.html">Baseline</a> › Phase 4</p>
+<h1>4 · Implementation rules</h1>
+<p class="lead">How code is allowed to be written once requirements and designs are approved: what must be true before a line is written, what every change must cite, how a reviewer checks it against the requirements, and how the rule is made impossible to skip.</p>
+<div class="banner"><strong>DRAFT 0.1 · 9 Dec 2026.</strong> Builds on <code>AGENTS.md</code>, <code>docs/06</code> and <code>docs/30</code>, which stay in force. This page adds what they lacked: the link between a change and an approved requirement, and a check for it.</div>
+
+<h2>1. Before a line is written (entry criteria)</h2>
+<div class="gate"><ul>
+<li>Every requirement the change implements is <strong>APPROVED</strong> (<a href="02-requirements-method.html">method</a>), and its area has passed <strong>G3</strong> (design approved, test cases written).</li>
+<li>The task names the requirement ids. A task with none is not started; a problem found on the way is a change request or a board note, not extra work.</li>
+<li>The branch is <code>task/&lt;area&gt;-&lt;slug&gt;</code>, one task per branch, a draft pull request on the first push (<code>docs/06</code> section 2).</li>
+<li>The owner's live server is not part of it: development and walks use emulators and the test servers (<a href="06-integration-release.html">release</a>).</li>
+</ul></div>
+
+<h2>2. What every change cites</h2>
+<table>
+<tr><th>Where</th><th>Rule</th><th>Example</th></tr>
+<tr><td>Pull request description</td><td>A field <strong>"Requirements"</strong> lists every id implemented, and the field <strong>"Not asked for"</strong> must say "nothing", or list each behaviour added that no requirement asks for (it is then removed or becomes a change request before merge).</td><td><code>REQ-JAM-04, REQ-JAM-05</code></td></tr>
+<tr><td>Commit message</td><td>Body names the ids: <code>Refs REQ-JAM-04</code>.</td><td><code>jam: Add songs opens Search (REQ-JAM-04)</code></td></tr>
+<tr><td>Code</td><td>The place that makes the behaviour carries a one-line comment with the id, so a reader can go from code to requirement. Not on every line: on the entry point of the behaviour.</td><td><code>// REQ-JAM-05: a tap adds at the end</code></td></tr>
+<tr><td>Tests</td><td>A test's name or group starts with the id of the requirement it proves, so the traceability page can find it. A test proves the <em>acceptance</em> of its requirement, not the implementation.</td><td><code>test('REQ-JAM-05 a tap adds at the end and plays nothing', ...)</code></td></tr>
+<tr><td>Board</td><td>The item is marked <em>built</em> in the same pull request (<code>roadmap.py mark</code>), never <em>walked</em> by the author.</td><td></td></tr>
+</table>
+
+<h2>3. While building</h2>
+<ul>
+<li><strong>Build exactly the approved text.</strong> If the requirement is wrong or ambiguous, stop and file a change request (method section 7). Do not choose the easier reading. This is the whole point.</li>
+<li><strong>Measure what you claim.</strong> Every number in an acceptance is measured and written in the pull request with its setup. "Tests pass" is not "it works".</li>
+<li><strong>Release builds for speed.</strong> A debug build is several times slower; never judge or report speed from one.</li>
+<li><strong>Never weaken a test</strong> to make it pass; a skipped test needs a board item.</li>
+<li><strong>Reuse.</strong> The reuse check of the design is binding: a second implementation of something that exists is a defect.</li>
+<li><strong>Standing rule (the owner's): no easy choice that costs the future.</strong> The proper answer is engineered first; a stop-gap says what it costs later and has a removal trigger and a task (<code>docs/30</code>).</li>
+<li>Before every commit: <code>tools/check.ps1 -Quick</code> (note: it runs no server tests and no app feature tests, as recorded on 4 Dec 2026; run those by hand). Before an APK build: <code>tools/clean-flutter.ps1</code>.</li>
+</ul>
+
+<h2>4. Review (gate G4)</h2>
+<p>The reviewer is never the author, has a fresh context, and is given the requirement pages, the design, the test cases and the diff. The review is a comparison in <strong>two directions</strong>:</p>
+<div class="two">
+<div class="card"><h4>Every requirement → behaviour</h4><p>For each id in the pull request: where is it built, which test proves it, did the reviewer run the acceptance? A requirement with no behaviour is a defect in the pull request.</p></div>
+<div class="card"><h4>Every behaviour → requirement</h4><p>For each visible change in the diff (a new button, a changed word, a new request, a new state): which requirement asks for it? A behaviour with no requirement is removed, or becomes a change request. This is the check that was never made.</p></div>
+</div>
+<p>Plus the checks of <code>docs/06</code> section 4: swallowed errors, jargon on listener screens, missing semantics labels, unbounded text, unhandled offline or slow states, secrets in logs, a test that would pass if the feature were broken.</p>
+<p>A change from outside (a contributor, another agent) is <strong>read whole before anything of it is run</strong>, above all <code>.github/</code>, <code>tools/hooks</code>, <code>tools/check.ps1</code> and tests that start programs or reach the network (the owner, 5 Dec 2026).</p>
+
+<h2>5. Gate G4: implementation is complete when</h2>
+<div class="gate"><ul>
+<li>Every requirement of the pull request is built and cited in code and tests.</li>
+<li>The reviewer found no behaviour without a requirement and no requirement without behaviour, in writing.</li>
+<li>All checks have <em>finished</em>, polled by run id, on the pull request's head commit (a timeout is not a result) and the main branch's own run is green before the next step.</li>
+<li>The pull request's measurements name their setups.</li>
+</ul></div>
+<p>Merge is not "done". The requirements become <strong>IMPLEMENTED</strong>, and the next phase decides VERIFIED (<a href="05-test-strategy.html">testing</a>).</p>
+
+<h2>6. Making the rule impossible to skip (proposal, a task after approval)</h2>
+<p>D-75 said of itself: "a written rule: no tool checks it yet". A rule nobody checks is the cause of this baseline, so enforcement is part of it. <strong>PROPOSAL</strong>, to be built as tooling (not product code) once the owner approves this page:</p>
+<table>
+<tr><th>Check</th><th>What it does</th><th>Where</th></tr>
+<tr><td>E1 Requirement ids</td><td>Fails a pull request that changes <code>app/lib</code> or <code>server/encore_server</code> unless its description lists at least one requirement id, and every id listed exists in <code>docs/requirements</code> and is APPROVED or later.</td><td>A workflow beside the Hygiene check; the PR template gains the "Requirements" and "Not asked for" fields</td></tr>
+<tr><td>E2 Lint of the pages</td><td>Runs <code>docs/requirements/check.py</code>: every requirement has one source tag, a status, an acceptance, a verification; ids are unique; every screen of the inventory is on the coverage page; no reference to a missing requirement.</td><td>The Hygiene workflow</td></tr>
+<tr><td>E3 Dangling references</td><td>Fails when code or tests cite a document that does not exist (the missing <code>docs/00-requirements.md</code> would have been caught).</td><td><code>tools/check_docs.py</code> (extend its "mentions" rule to source files)</td></tr>
+<tr><td>E4 Performance ratchet</td><td>A recorded performance baseline per list screen; a pull request that makes it more than 10 % worse fails.</td><td>The performance protocol of <a href="05-test-strategy.html">testing</a>, once M-1 exists</td></tr>
+</table>
+<p class="small">This is the "ratchet" of <code>docs/30</code> section 5: a rule is only a rule when a machine says no.</p>
+
+<h2>7. The freeze, in practice (D-77)</h2>
+<table>
+<tr><th>Thing in flight on 9 Dec 2026</th><th>What happens</th></tr>
+<tr><td>Board claims: the resume and one-device walk (P2-08, P2-09), the automatic update check (N-55)</td><td>Paused with their branches kept. Each gets a board note "paused: requirements baseline first". Walking what is already built is analysis and may continue, but is recorded as measurement, and any fault it finds becomes a requirement or a change request before it is fixed (except the narrow exception below).</td></tr>
+<tr><td>Open bugs in what is built (<code>docs/tasks/AUDIT-BUILT-2026-11-05.md</code>, the Jam faults B-168 to B-170)</td><td>Each is written as a requirement of its area first (the Jam ones already are: REQ-JAM-01, 04, 06), approved, designed, then fixed under these rules.</td></tr>
+<tr><td>Faults that lose or corrupt the owner's real data, or expose a secret</td><td><strong>Narrow exception</strong> (advisor's proposal, yours to overrule): fixed first, as small as possible, announced on the board before the first commit, requirement written the same week.</td></tr>
+<tr><td>Tooling, documentation, this baseline, the checks of section 6</td><td>Not product behaviour: allowed.</td></tr>
+</table>
+</main></div>
+<script src="req.js"></script>
+</body>
+</html>

@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Encore requirements: every area and screen</title>
+<link rel="stylesheet" href="req.css">
+</head>
+<body>
+<div class="layout"><main>
+<p class="small"><a href="index.html">Baseline</a> › Phase 2: Analysis</p>
+<h1>Every area and every screen: what is written</h1>
+<p class="lead">The whole product on one page: 13 areas, 66 screens and pages (55 phone screens <code>S-nn</code>, 11 pages of the server <code>W-nn</code>), and for each whether a requirements page exists. This page is the check against forgetting: <code>python docs/requirements/check.py</code> fails if a screen of <code>docs/design/00-screen-inventory.md</code> is missing here.</p>
+<div class="banner"><strong>DRAFT 0.1 · 9 Dec 2026.</strong> Two areas are written as drafts. Eleven are not written. "Built or not" comes from the inventory's "Today" column and was not re-checked screen by screen; where an area page is written, its own "Today" lines were read in the code.</div>
+
+<h2>1. The areas</h2>
+<div class="tablewrap"><table>
+<tr><th>Order</th><th>Area</th><th>Covers</th><th>Stories</th><th>Existing material to carry over</th><th>Complaint on record</th><th>Requirements page</th></tr>
+<tr><td class="num">1</td><td><strong>Lists and playlists</strong><br><code>LST</code></td><td>Liked Songs, playlist, album lists, create; the list engine all lists share</td><td>US-11, US-20, US-21</td><td><code>docs/03a</code>, <code>docs/design/00-screen-inventory.md</code>, N-13, N-25, N-56</td><td>Slow scrolling in a playlist (owner, 9 Dec 2026)</td><td><span class="pill p-draft">DRAFT 0.1</span><br><a href="req-playlist.html">LST: written</a></td></tr>
+<tr><td class="num">2</td><td><strong>Jam</strong><br><code>JAM</code></td><td>Listening together, adding music, the Jam page and its link</td><td>US-61, US-66, US-73</td><td><code>docs/13</code>, <code>docs/tasks/P4-full-feature-set.md</code> (P4-02), D-69, D-70, D-76</td><td>The way music is added to a Jam; the personal queue entering the Jam; menus saying "queue" (owner, 5 and 9 Dec 2026)</td><td><span class="pill p-draft">DRAFT 0.1</span><br><a href="req-jam.html">JAM: written</a></td></tr>
+<tr><td class="num">3</td><td><strong>Player</strong><br><code>PLR</code></td><td>Mini player, now playing, lyrics, queue, song menu, sleep timer, devices, share, lock screen and car</td><td>US-12, US-13, US-15, US-16, US-70, US-71, US-76</td><td><code>docs/33</code>, <code>docs/13</code>, <code>docs/23</code></td><td>—</td><td><span class="pill s-missing">NOT WRITTEN</span><br>—</td></tr>
+<tr><td class="num">4</td><td><strong>Search</strong><br><code>SRC</code></td><td>Search and results, ranking, filters, offline search</td><td>US-10</td><td><code>docs/19</code></td><td>—</td><td><span class="pill s-missing">NOT WRITTEN</span><br>—</td></tr>
+<tr><td class="num">5</td><td><strong>First run, connecting and messages</strong><br><code>ONB</code></td><td>Welcome, joining, signing in, the connection strip and every outage message, permissions, update needed</td><td>US-01 to US-05</td><td><code>docs/31</code>, <code>docs/15</code>, <code>docs/32</code></td><td>—</td><td><span class="pill s-missing">NOT WRITTEN</span><br>—</td></tr>
+<tr><td class="num">6</td><td><strong>Accounts, people and invitations</strong><br><code>ACC</code></td><td>Profiles on one phone, the profile menu, the account, people and household</td><td>US-03, US-04, US-40, US-41, US-74</td><td><code>docs/32</code>, <code>docs/21</code></td><td>—</td><td><span class="pill s-missing">NOT WRITTEN</span><br>—</td></tr>
+<tr><td class="num">7</td><td><strong>Downloads and offline</strong><br><code>DLD</code></td><td>The downloaded list, download notifications and sheets, storage</td><td>US-14, US-22, US-63</td><td><code>docs/23</code>, <code>docs/33</code>, P2-22</td><td>—</td><td><span class="pill s-missing">NOT WRITTEN</span><br>—</td></tr>
+<tr><td class="num">8</td><td><strong>Home, browse and library</strong><br><code>BRW</code></td><td>Home, genre pages, your library, artist page, discography, recently played, news, credits</td><td>US-60</td><td><code>docs/20</code></td><td>—</td><td><span class="pill s-missing">NOT WRITTEN</span><br>—</td></tr>
+<tr><td class="num">9</td><td><strong>Import and requests</strong><br><code>IMP</code></td><td>Bring your music, imported playlists, import, requests</td><td>US-05, US-30, US-31</td><td><code>docs/23</code>, <code>docs/19</code></td><td>—</td><td><span class="pill s-missing">NOT WRITTEN</span><br>—</td></tr>
+<tr><td class="num">10</td><td><strong>The Host&#x27;s pages and the installer</strong><br><code>HST</code></td><td>Installer wizard, the admin pages, the join page, the reset page, the Jam link page is in JAM</td><td>US-01, US-02, US-40, US-42, US-50 to US-52</td><td><code>docs/15</code>, <code>docs/36</code>, <code>docs/22</code></td><td>—</td><td><span class="pill s-missing">NOT WRITTEN</span><br>—</td></tr>
+<tr><td class="num">11</td><td><strong>Social: profiles, friends, Year in Music, taste match</strong><br><code>SOC</code></td><td>A person's profile, people on this server, Year in Music, friend activity, taste match</td><td>US-62, US-64, US-65, US-72</td><td><code>docs/13</code>, <code>docs/20</code></td><td>—</td><td><span class="pill s-missing">NOT WRITTEN</span><br>—</td></tr>
+<tr><td class="num">12</td><td><strong>Settings and about</strong><br><code>SET</code></td><td>Settings and its pages, your server, about and diagnostics, language and accessibility</td><td>—</td><td><code>docs/35</code>, <code>docs/16</code></td><td>—</td><td><span class="pill s-missing">NOT WRITTEN</span><br>—</td></tr>
+<tr><td class="num">13</td><td><strong>Server platform (no screens)</strong><br><code>SRV</code></td><td>The API and live channel, data model and migration, security and roles, the YouTube source, keeping songs, operations</td><td>all</td><td><code>docs/17</code>, <code>docs/18</code>, <code>docs/21</code>, <code>docs/22</code>, <code>docs/24</code></td><td>—</td><td><span class="pill s-missing">NOT WRITTEN</span><br>—</td></tr>
+</table></div>
+<p class="small">"Complaint on record" lists only what the owner has said in words that are quoted in the repository or in this baseline. An empty cell does not mean nothing is wrong: the register <code>docs/tasks/AUDIT-BUILT-2026-11-05.md</code> holds the findings of what is built (B-nn).</p>
+<div class="callout warn"><p><strong>Cross-area rule (gate G3).</strong> An area may not pass design approval while it changes a screen that belongs to another area, unless the changed parts of that screen (states, words, drawing) are specified, either on its own page or first in the other area. This is why six screens below carry a "Cross-area" line: the Jam changes them, and they are owned by areas that are written later. It stops a screen from being changed by an area that never drew it, which is how the second search in the Jam (B-169) happened.</p></div>
+<h2>2. Every screen and page</h2>
+<p>Titles are the inventory's. "Built?" is the inventory's own word for whether a screen exists (<em>not built</em> = "new" or "not built" there). The state letters to draw for each screen are in the inventory; this baseline draws every one of them when the screen's area is written.</p>
+<div class="tablewrap"><table><tr><th>ID</th><th>Screen or page</th><th>Area</th><th>Built?</th><th>Requirements</th></tr>
+<tr><td class="id">S-01</td><td>Welcome: find my server</td><td><code>ONB</code></td><td><span class="pill s-exists">built</span></td><td><span class="pill s-missing">NOT WRITTEN</span></td></tr>
+<tr><td class="id">S-02</td><td>Join an invitation</td><td><code>ONB</code></td><td><span class="pill s-exists">built</span></td><td><span class="pill s-missing">NOT WRITTEN</span></td></tr>
+<tr><td class="id">S-03</td><td>Sign in</td><td><code>ONB</code></td><td><span class="pill s-exists">built</span></td><td><span class="pill s-missing">NOT WRITTEN</span></td></tr>
+<tr><td class="id">S-04</td><td>Sign in again</td><td><code>ONB</code></td><td><span class="pill s-exists">built</span></td><td><span class="pill s-missing">NOT WRITTEN</span></td></tr>
+<tr><td class="id">S-05</td><td>Who is listening (profiles)</td><td><code>ACC</code></td><td><span class="pill s-exists">built</span></td><td><span class="pill s-missing">NOT WRITTEN</span></td></tr>
+<tr><td class="id">S-06</td><td>Bring your music</td><td><code>IMP</code></td><td><span class="pill s-missing">not built</span></td><td><span class="pill s-missing">NOT WRITTEN</span></td></tr>
+<tr><td class="id">S-07</td><td>Pick a server</td><td><code>ONB</code></td><td><span class="pill s-missing">not built</span></td><td><span class="pill s-missing">NOT WRITTEN</span></td></tr>
+<tr><td class="id">S-08</td><td>Sign in on a TV with a code</td><td><code>ONB</code></td><td><span class="pill s-missing">not built</span></td><td><span class="pill s-missing">NOT WRITTEN</span></td></tr>
+<tr><td class="id">S-10</td><td>Home</td><td><code>BRW</code></td><td><span class="pill s-exists">built</span></td><td><span class="pill s-missing">NOT WRITTEN</span></td></tr>
+<tr><td class="id">S-11</td><td>Search</td><td><code>SRC</code></td><td><span class="pill s-exists">built</span></td><td><span class="pill s-missing">NOT WRITTEN</span><br><span class="small"><strong>Cross-area:</strong> Jam changes this screen: the "Adding to the Jam" bar (REQ-JAM-04). Specify its states and words before JAM passes G3.</span></td></tr>
+<tr><td class="id">S-12</td><td>Search results</td><td><code>SRC</code></td><td><span class="pill s-exists">built</span></td><td><span class="pill s-missing">NOT WRITTEN</span><br><span class="small"><strong>Cross-area:</strong> Jam changes this screen: a tap adds to the end with a tick (REQ-JAM-04, 05). Specify before JAM passes G3.</span></td></tr>
+<tr><td class="id">S-13</td><td>Genre or mood page</td><td><code>BRW</code></td><td><span class="pill s-exists">built</span></td><td><span class="pill s-missing">NOT WRITTEN</span></td></tr>
+<tr><td class="id">S-14</td><td>Your Library</td><td><code>BRW</code></td><td><span class="pill s-exists">built</span></td><td><span class="pill s-missing">NOT WRITTEN</span></td></tr>
+<tr><td class="id">S-15</td><td>Liked Songs</td><td><code>LST</code></td><td><span class="pill s-exists">built</span></td><td><a href="req-playlist.html">LST: draft</a> (list part: REQ-LST)</td></tr>
+<tr><td class="id">S-16</td><td>Downloaded</td><td><code>DLD</code></td><td><span class="pill s-exists">built</span></td><td><span class="pill s-missing">NOT WRITTEN</span></td></tr>
+<tr><td class="id">S-17</td><td>Playlist</td><td><code>LST</code></td><td><span class="pill s-exists">built</span></td><td><a href="req-playlist.html">LST: draft</a> (REQ-PLY)<br><span class="small"><strong>Cross-area:</strong> Menu words in a Jam: REQ-JAM-06.</span></td></tr>
+<tr><td class="id">S-18</td><td>Album</td><td><code>LST</code></td><td><span class="pill s-exists">built</span></td><td><a href="req-playlist.html">LST: draft</a> (list part: REQ-LST)<br><span class="small"><strong>Cross-area:</strong> Menu words in a Jam: REQ-JAM-06.</span></td></tr>
+<tr><td class="id">S-19</td><td>Artist</td><td><code>BRW</code></td><td><span class="pill s-exists">built</span></td><td><span class="pill s-missing">NOT WRITTEN</span></td></tr>
+<tr><td class="id">S-20</td><td>Imported playlist</td><td><code>IMP</code></td><td><span class="pill s-exists">built</span></td><td><span class="pill s-missing">NOT WRITTEN</span></td></tr>
+<tr><td class="id">S-21</td><td>Discography / Show all</td><td><code>BRW</code></td><td><span class="pill s-missing">not built</span></td><td><span class="pill s-missing">NOT WRITTEN</span></td></tr>
+<tr><td class="id">S-22</td><td>Create (the + menu, new playlist)</td><td><code>LST</code></td><td><span class="pill s-missing">not built</span></td><td><a href="req-playlist.html">LST: draft</a></td></tr>
+<tr><td class="id">S-23</td><td>Recently played</td><td><code>BRW</code></td><td><span class="pill s-missing">not built</span></td><td><span class="pill s-missing">NOT WRITTEN</span></td></tr>
+<tr><td class="id">S-24</td><td>What&#x27;s new (the news channel)</td><td><code>BRW</code></td><td><span class="pill s-exists">built</span></td><td><span class="pill s-missing">NOT WRITTEN</span></td></tr>
+<tr><td class="id">S-25</td><td>Song credits</td><td><code>BRW</code></td><td><span class="pill s-missing">not built</span></td><td><span class="pill s-missing">NOT WRITTEN</span></td></tr>
+<tr><td class="id">S-26</td><td>A person&#x27;s profile</td><td><code>SOC</code></td><td><span class="pill s-missing">not built</span></td><td><span class="pill s-missing">NOT WRITTEN</span></td></tr>
+<tr><td class="id">S-27</td><td>The profile menu</td><td><code>ACC</code></td><td><span class="pill s-exists">built</span></td><td><span class="pill s-missing">NOT WRITTEN</span></td></tr>
+<tr><td class="id">S-28</td><td>Your account / edit profile</td><td><code>ACC</code></td><td><span class="pill s-missing">not built</span></td><td><span class="pill s-missing">NOT WRITTEN</span></td></tr>
+<tr><td class="id">S-30</td><td>Mini player</td><td><code>PLR</code></td><td><span class="pill s-exists">built</span></td><td><span class="pill s-missing">NOT WRITTEN</span></td></tr>
+<tr><td class="id">S-31</td><td>Now playing</td><td><code>PLR</code></td><td><span class="pill s-exists">built</span></td><td><span class="pill s-missing">NOT WRITTEN</span></td></tr>
+<tr><td class="id">S-32</td><td>Lyrics</td><td><code>PLR</code></td><td><span class="pill s-exists">built</span></td><td><span class="pill s-missing">NOT WRITTEN</span></td></tr>
+<tr><td class="id">S-33</td><td>Queue</td><td><code>PLR</code></td><td><span class="pill s-exists">built</span></td><td><span class="pill s-missing">NOT WRITTEN</span><br><span class="small"><strong>Cross-area:</strong> Jam changes this screen: the queue says "the Jam" inside one (REQ-JAM-06). Specify before JAM passes G3.</span></td></tr>
+<tr><td class="id">S-34</td><td>Song menu and Add to playlist</td><td><code>PLR</code></td><td><span class="pill s-exists">built</span></td><td><span class="pill s-missing">NOT WRITTEN</span> (the Jam wording only: REQ-JAM-06)<br><span class="small"><strong>Cross-area:</strong> Jam changes the words of this menu (REQ-JAM-06). Specify before JAM passes G3.</span></td></tr>
+<tr><td class="id">S-35</td><td>Sleep timer and equalizer</td><td><code>PLR</code></td><td><span class="pill s-exists">built</span></td><td><span class="pill s-missing">NOT WRITTEN</span></td></tr>
+<tr><td class="id">S-36</td><td>Devices: play here, play there</td><td><code>PLR</code></td><td><span class="pill s-missing">not built</span></td><td><span class="pill s-missing">NOT WRITTEN</span></td></tr>
+<tr><td class="id">S-37</td><td>Share</td><td><code>PLR</code></td><td><span class="pill s-exists">built</span></td><td><span class="pill s-missing">NOT WRITTEN</span></td></tr>
+<tr><td class="id">S-50</td><td>Jam</td><td><code>JAM</code></td><td><span class="pill s-exists">built</span></td><td><a href="req-jam.html">JAM: draft</a> (REQ-JAM)</td></tr>
+<tr><td class="id">S-51</td><td>People on this server</td><td><code>SOC</code></td><td><span class="pill s-exists">built</span></td><td><span class="pill s-missing">NOT WRITTEN</span></td></tr>
+<tr><td class="id">S-52</td><td>Year in Music</td><td><code>SOC</code></td><td><span class="pill s-exists">built</span></td><td><span class="pill s-missing">NOT WRITTEN</span></td></tr>
+<tr><td class="id">S-53</td><td>Friend activity</td><td><code>SOC</code></td><td><span class="pill s-missing">not built</span></td><td><span class="pill s-missing">NOT WRITTEN</span></td></tr>
+<tr><td class="id">S-54</td><td>Taste match</td><td><code>SOC</code></td><td><span class="pill s-missing">not built</span></td><td><span class="pill s-missing">NOT WRITTEN</span></td></tr>
+<tr><td class="id">S-60</td><td>Import</td><td><code>IMP</code></td><td><span class="pill s-exists">built</span></td><td><span class="pill s-missing">NOT WRITTEN</span></td></tr>
+<tr><td class="id">S-61</td><td>Requests</td><td><code>IMP</code></td><td><span class="pill s-exists">built</span></td><td><span class="pill s-missing">NOT WRITTEN</span></td></tr>
+<tr><td class="id">S-70</td><td>Settings</td><td><code>SET</code></td><td><span class="pill s-exists">built</span></td><td><span class="pill s-missing">NOT WRITTEN</span></td></tr>
+<tr><td class="id">S-71</td><td>Your server</td><td><code>SET</code></td><td><span class="pill s-exists">built</span></td><td><span class="pill s-missing">NOT WRITTEN</span></td></tr>
+<tr><td class="id">S-72</td><td>The settings pages</td><td><code>SET</code></td><td><span class="pill s-exists">built</span></td><td><span class="pill s-missing">NOT WRITTEN</span></td></tr>
+<tr><td class="id">S-73</td><td>People and household</td><td><code>ACC</code></td><td><span class="pill s-exists">built</span></td><td><span class="pill s-missing">NOT WRITTEN</span></td></tr>
+<tr><td class="id">S-74</td><td>About and diagnostics</td><td><code>SET</code></td><td><span class="pill s-exists">built</span></td><td><span class="pill s-missing">NOT WRITTEN</span></td></tr>
+<tr><td class="id">S-75</td><td>Language and accessibility options</td><td><code>SET</code></td><td><span class="pill s-missing">not built</span></td><td><span class="pill s-missing">NOT WRITTEN</span></td></tr>
+<tr><td class="id">S-90</td><td>Connection strip (every outage)</td><td><code>ONB</code></td><td><span class="pill s-exists">built</span></td><td><span class="pill s-missing">NOT WRITTEN</span></td></tr>
+<tr><td class="id">S-91</td><td>Failed edits</td><td><code>ONB</code></td><td><span class="pill s-exists">built</span></td><td><span class="pill s-missing">NOT WRITTEN</span></td></tr>
+<tr><td class="id">S-92</td><td>A permission is needed</td><td><code>ONB</code></td><td><span class="pill s-exists">built</span></td><td><span class="pill s-missing">NOT WRITTEN</span></td></tr>
+<tr><td class="id">S-93</td><td>Update needed</td><td><code>ONB</code></td><td><span class="pill s-exists">built</span></td><td><span class="pill s-missing">NOT WRITTEN</span></td></tr>
+<tr><td class="id">S-94</td><td>Lock screen, notification and car</td><td><code>PLR</code></td><td><span class="pill s-exists">built</span></td><td><span class="pill s-missing">NOT WRITTEN</span></td></tr>
+<tr><td class="id">S-95</td><td>A download&#x27;s notification</td><td><code>DLD</code></td><td><span class="pill s-exists">built</span></td><td><span class="pill s-missing">NOT WRITTEN</span></td></tr>
+<tr><td class="id">S-96</td><td>A download&#x27;s sheet and removal question</td><td><code>DLD</code></td><td><span class="pill s-exists">built</span></td><td><span class="pill s-missing">NOT WRITTEN</span></td></tr>
+<tr><td class="id">W-01</td><td>Installer wizard</td><td><code>HST</code></td><td><span class="pill s-exists">built</span></td><td><span class="pill s-missing">NOT WRITTEN</span></td></tr>
+<tr><td class="id">W-02</td><td>Admin: health</td><td><code>HST</code></td><td><span class="pill s-exists">built</span></td><td><span class="pill s-missing">NOT WRITTEN</span></td></tr>
+<tr><td class="id">W-03</td><td>Admin: people and invitations</td><td><code>HST</code></td><td><span class="pill s-exists">built</span></td><td><span class="pill s-missing">NOT WRITTEN</span></td></tr>
+<tr><td class="id">W-04</td><td>Admin: library, away from home, backups, updates</td><td><code>HST</code></td><td><span class="pill s-exists">built</span></td><td><span class="pill s-missing">NOT WRITTEN</span></td></tr>
+<tr><td class="id">W-05</td><td>Join page for a person without the app</td><td><code>HST</code></td><td><span class="pill s-exists">built</span></td><td><span class="pill s-missing">NOT WRITTEN</span></td></tr>
+<tr><td class="id">W-06</td><td>The web player (parked)</td><td><code>HST</code></td><td><span class="pill s-missing">not built</span></td><td><span class="pill s-missing">NOT WRITTEN</span></td></tr>
+<tr><td class="id">W-07</td><td>Admin: settings</td><td><code>HST</code></td><td><span class="pill s-exists">built</span></td><td><span class="pill s-missing">NOT WRITTEN</span></td></tr>
+<tr><td class="id">W-08</td><td>Admin: logs and diagnostics</td><td><code>HST</code></td><td><span class="pill s-exists">built</span></td><td><span class="pill s-missing">NOT WRITTEN</span></td></tr>
+<tr><td class="id">W-09</td><td>Admin: the pages the new rules change</td><td><code>HST</code></td><td><span class="pill s-missing">not built</span></td><td><span class="pill s-missing">NOT WRITTEN</span></td></tr>
+<tr><td class="id">W-10</td><td>Password reset page</td><td><code>HST</code></td><td><span class="pill s-missing">not built</span></td><td><span class="pill s-missing">NOT WRITTEN</span></td></tr>
+<tr><td class="id">W-11</td><td>Jam link page</td><td><code>JAM</code></td><td><span class="pill s-exists">built</span></td><td><a href="req-jam.html">JAM: draft</a></td></tr>
+</table></div>
+<h2>3. What is not on any screen but still needs requirements</h2>
+<ul>
+<li>Server behaviour with no screen of its own: the YouTube source and its pacing, keeping songs, the live channel, backups, updates (area <code>SRV</code>).</li>
+<li>Android's own surfaces: the lock screen, the notification shade, Android Auto (S-94, area <code>PLR</code>).</li>
+<li>The words: every sentence a person reads is a requirement of its screen (a copy deck per area, written with the drawings).</li>
+<li>Things only the later clients need (browser, television, iPhone): kept possible by REQ-NFR-43, not specified yet.</li>
+</ul>
+</main></div>
+<script src="req.js"></script>
+</body>
+</html>

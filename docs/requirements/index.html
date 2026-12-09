@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Encore requirements baseline: start here</title>
+<link rel="stylesheet" href="req.css">
+</head>
+<body>
+<div class="layout"><main>
+<h1>Encore requirements baseline</h1>
+<p class="lead">The written, visual, numbered description of what Encore must be: what each screen looks like, what each option does and why, how fast it must be, how it is tested, released and kept alive. Product code is built from these pages and checked against them. Nothing else is a requirement.</p>
+<div class="banner"><strong>DRAFT 0.1 · 9 Dec 2026 · nothing in this baseline is approved yet.</strong> Drafted by the working agent (Claude Sonnet 5.5) on the owner's order the same day and reviewed once by the advisor, the stronger model. The owner asked that the advisor do the work: the advisor has reviewed these pages but has not written them, and can be asked to rewrite any page. The order: <em>"from know on, we wont code anything untill we have written planning, analysis, design, testing and integration requirements and stuff, how its going to be maintained, then we implement and do proper testings based on what we agreed on. this must be done by the advisor !"</em> Recorded as decision D-77 (<code>docs/10</code>).</div>
+
+<h2>1. What you are looking at, in one minute</h2>
+<ul>
+<li>The project worked in short loops: build, show, fix. Requirements were prose scattered through 38 documents, often without numbers, drawings or tests, so the easiest reading was built. <a href="02-requirements-method.html#findings">The page "how a requirement is written"</a> lists seven findings that show it.</li>
+<li>This baseline goes back to phases: <strong>plan → analyse → design → implement → test → integrate and release → maintain</strong>, with a gate between phases and the owner's approval at the gates that are theirs.</li>
+<li>Everything is HTML so it can be <em>seen</em>: drawings of every state of a screen, tables of exact words and numbers, and a requirement number that is the same in the drawing, the code, the test and the board.</li>
+<li>The advisor owns and reviews the baseline; the owner approves in their own words; the agents build and test; nobody changes an approved requirement except by a recorded change request.</li>
+</ul>
+
+<h2>2. The phases and their gates</h2>
+<div class="flow">
+<span class="box">1 Planning</span><span class="arr">▸</span><span class="box yes">G1</span><span class="arr">▸</span>
+<span class="box">2 Analysis<br><span class="small">requirements</span></span><span class="arr">▸</span><span class="box yes">G2</span><span class="arr">▸</span>
+<span class="box">3 Design</span><span class="arr">▸</span><span class="box yes">G3</span><span class="arr">▸</span>
+<span class="box">4 Implementation</span><span class="arr">▸</span><span class="box yes">G4</span><span class="arr">▸</span>
+<span class="box">5 Testing</span><span class="arr">▸</span><span class="box yes">G5</span><span class="arr">▸</span>
+<span class="box">6 Integration and release</span><span class="arr">▸</span><span class="box yes">G6</span><span class="arr">▸</span>
+<span class="box">7 Maintenance</span>
+</div>
+<div class="tablewrap"><table>
+<tr><th>Phase</th><th>Produces</th><th>Page</th><th>Gate: it may not pass until …</th><th>Who decides</th></tr>
+<tr><td><strong>1 Planning</strong></td><td>Vision, scope, constraints, risks, roles, the order the areas are written and built</td><td><a href="01-planning.html">01-planning</a></td><td><strong>G1</strong> the scope of the first public version and the order of the areas are approved</td><td>Owner</td></tr>
+<tr><td><strong>2 Analysis</strong></td><td>Numbered requirements per area (what, why, source, today, acceptance, test); the global speed and quality limits; the list of every area and screen</td><td><a href="02-requirements-method.html">method</a>, <a href="02-nfr.html">limits</a>, <a href="02-coverage.html">coverage</a>, area pages</td><td><strong>G2</strong> every MUST requirement of the area is APPROVED; every UNKNOWN has a measurement task; no requirement without a source</td><td>Owner (words recorded)</td></tr>
+<tr><td><strong>3 Design</strong></td><td>A drawing of every state; the exact words; reuse check; the architecture note; the test cases written <em>before</em> the code</td><td><a href="03-design-method.html">03-design</a>, area pages</td><td><strong>G3</strong> drawings approved; every requirement has a test case; no new screen where an existing one can do it; every screen the area changes in another area is specified</td><td>Owner (drawings), advisor (architecture)</td></tr>
+<tr><td><strong>4 Implementation</strong></td><td>Code that does what was approved, and nothing more</td><td><a href="04-implementation-rules.html">04-implementation</a></td><td><strong>G4</strong> every requirement of the pull request is built; a reviewer who is not the author found no behaviour without a requirement and no requirement without behaviour</td><td>Reviewer</td></tr>
+<tr><td><strong>5 Testing</strong></td><td>Test results on the release-candidate pair, with records</td><td><a href="05-test-strategy.html">05-testing</a></td><td><strong>G5</strong> every acceptance was run and recorded; no open S1 or S2 defect; every number measured on its setup</td><td>Advisor (agents run it)</td></tr>
+<tr><td><strong>6 Integration and release</strong></td><td>The app file and the server image the owner gets, the way back, the data migration</td><td><a href="06-integration-release.html">06-release</a></td><td><strong>G6</strong> the release candidate was walked; the migration was rehearsed on a copy with a backup; the way back was tried</td><td>Owner receives; advisor approves</td></tr>
+<tr><td><strong>7 Maintenance</strong></td><td>Updates, keeping YouTube working, backups, support, upkeep of this baseline</td><td><a href="07-maintenance.html">07-maintenance</a></td><td>Reviewed at every release</td><td>Advisor</td></tr>
+</table></div>
+
+<div class="callout"><p><strong>One decision made for the owner, yours to overrule:</strong> the phases run <em>area by area</em> after the whole-product pages (planning, global limits, design rules) are approved. An "area" is a group of screens and server parts (playlists, Jam, search, player, first run …: <a href="02-coverage.html">13 areas</a>). No area is coded before <em>its own</em> requirements, drawings and test cases are approved; the others keep waiting. Why: writing all 66 screens before any code can start would stop everything for weeks, and the Jam, which a friend is waiting for, would come after the pages nobody is asking about. If you want zero code until every area is written, say so and it is done.</p></div>
+
+<h2>3. The coding freeze (D-77)</h2>
+<div class="two">
+<div class="card"><h4>Stopped</h4>
+<ul>
+<li>Any new feature, and any change in how something behaves, in the app or the server.</li>
+<li>Fixing a bug by changing behaviour that no requirement describes yet. (It is first written as a requirement, then fixed.)</li>
+<li>New board items being started. Claims already open on the board are <em>paused</em>, with their branches kept.</li>
+</ul></div>
+<div class="card"><h4>Allowed and encouraged</h4>
+<ul>
+<li>Writing and reviewing these pages.</li>
+<li>Measuring and walking what is built (measurements M-1 to M-5 on the <a href="02-nfr.html">limits page</a>): analysis, not coding.</li>
+<li>Reading the code to fill "Today".</li>
+<li><strong>One narrow exception</strong> (advisor's proposal, yours to overrule): a fault that loses or corrupts the owner's real data, or exposes a secret, may be fixed first, as small as possible, announced on the board, with its requirement written within the week.</li>
+</ul></div>
+</div>
+
+<h2>4. How to review this in twenty minutes</h2>
+<ol>
+<li>Open <a href="req-jam.html">Jam</a> and <a href="req-playlist.html">Playlists and long lists</a>, the two areas you named. Look at the drawings, then read only the orange box "Questions only the owner can answer" at the top of each.</li>
+<li>Open <a href="02-nfr.html">Speed, quality and limits</a>. Read its orange box.</li>
+<li>Tell the advisor: <em>approved</em>, or <em>approved except …</em>, or what is wrong with the <em>format</em> (that matters most now: after your word on the format, the other eleven areas are written the same way).</li>
+</ol>
+
+<h2>5. Pages and their state</h2>
+<div class="tablewrap"><table>
+<tr><th>Page</th><th>What it is</th><th>Written</th><th>Approved</th></tr>
+<tr><td><a href="01-planning.html">01 Planning</a></td><td>Vision, scope, constraints, risks, order of work</td><td><span class="pill p-draft">DRAFT 0.1</span></td><td>—</td></tr>
+<tr><td><a href="02-requirements-method.html">02 How a requirement is written</a></td><td>The record, the four source tags, change control</td><td><span class="pill p-draft">DRAFT 0.1</span></td><td>—</td></tr>
+<tr><td><a href="02-nfr.html">02 Speed, quality and limits</a></td><td>31 requirements (REQ-NFR, five groups), with the measurements owed</td><td><span class="pill p-draft">DRAFT 0.1</span></td><td>—</td></tr>
+<tr><td><a href="02-coverage.html">02 Every area and screen</a></td><td>All 66 screens and pages in 13 areas, and what is written for each</td><td><span class="pill p-draft">DRAFT 0.1</span></td><td>—</td></tr>
+<tr><td><a href="req-playlist.html">Area: playlists and long lists</a></td><td>REQ-LST-01 to 06, REQ-PLY-01 to 13, three drawings</td><td><span class="pill p-draft">DRAFT 0.1</span></td><td>—</td></tr>
+<tr><td><a href="req-jam.html">Area: Jam</a></td><td>REQ-JAM-01 to 17, four drawings</td><td><span class="pill p-draft">DRAFT 0.1</span></td><td>—</td></tr>
+<tr><td><a href="03-design-method.html">03 Design</a></td><td>How a screen is specified, the rules, the system picture</td><td><span class="pill p-draft">DRAFT 0.1</span></td><td>—</td></tr>
+<tr><td><a href="04-implementation-rules.html">04 Implementation</a></td><td>Entry and exit, how code cites requirements, how it is enforced</td><td><span class="pill p-draft">DRAFT 0.1</span></td><td>—</td></tr>
+<tr><td><a href="05-test-strategy.html">05 Testing</a></td><td>Levels, the performance protocol, devices, defects, evidence</td><td><span class="pill p-draft">DRAFT 0.1</span></td><td>—</td></tr>
+<tr><td><a href="06-integration-release.html">06 Integration and release</a></td><td>Environments, release candidate, rollout, the way back, REQ-REL-01 to 08</td><td><span class="pill p-draft">DRAFT 0.1</span></td><td>—</td></tr>
+<tr><td><a href="07-maintenance.html">07 Maintenance</a></td><td>What decays, who looks after it, how, REQ-MNT-01 to 14</td><td><span class="pill p-draft">DRAFT 0.1</span></td><td>—</td></tr>
+<tr><td><a href="traceability.html">Traceability</a></td><td>Every requirement: source, screens, test, state (generated)</td><td><span class="pill p-draft">GENERATED</span></td><td>—</td></tr>
+</table></div>
+<p class="small">The eleven other areas (home and browse, search, player, first run and messages, accounts, social, downloads, import, settings, the Host's pages and the server platform) are listed on the <a href="02-coverage.html">coverage page</a> as <span class="pill s-missing">NOT WRITTEN</span>. They are written in the order set in <a href="01-planning.html">planning</a>.</p>
+
+<h2>6. Approvals (filled in by the advisor, from the owner's words)</h2>
+<table>
+<tr><th>Page or requirement</th><th>Approved on</th><th>The owner's words</th></tr>
+<tr><td colspan="3" class="small">None yet.</td></tr>
+</table>
+
+<h2>7. Change list of this baseline</h2>
+<table>
+<tr><th>Version</th><th>Date</th><th>What</th></tr>
+<tr><td>0.1</td><td>9 Dec 2026</td><td>First draft: the method, limits, planning, design, implementation, testing, release and maintenance pages, and the two areas the owner named (lists, Jam). Nothing approved.</td></tr>
+</table>
+
+<h2>8. For a new collaborator</h2>
+<ol>
+<li>Read this page, then <a href="01-planning.html">planning</a> (what Encore is for and who) and <a href="02-requirements-method.html">the method</a>.</li>
+<li>Pick an area page, look at its drawings, read its requirements. Each says what a person sees and how it is proved.</li>
+<li>To build something: the requirement must be APPROVED and its design approved (<a href="04-implementation-rules.html">implementation rules</a>). Practical set-up: <code>docs/guides/getting-started-for-developers.md</code> and <code>CONTRIBUTING.md</code>.</li>
+<li>Found something wrong in a requirement? File a change request as a board note on its id; never edit an approved page.</li>
+</ol>
+<p class="small">Checks for these pages: <code>python docs/requirements/check.py</code> (lints every requirement, makes sure every screen of the inventory is on the coverage page, rebuilds the traceability page).</p>
+</main></div>
+<script src="req.js"></script>
+</body>
+</html>
