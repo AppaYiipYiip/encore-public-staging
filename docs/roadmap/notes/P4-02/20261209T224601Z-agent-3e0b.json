@@ -1,0 +1,12 @@
+{
+ "id": "20261209T224601Z-agent-3e0b",
+ "item": "P4-02",
+ "role": "agent",
+ "by": "lead session 9 Dec",
+ "at": "2026-12-09T22:46:01Z",
+ "type": "note",
+ "body": "Requirements baseline PR #243 (draft): D-80 done as areas REC (recommendations, shuffles, decision A-8), INS (installer tree, decision A-9) and VIS (visual quality from real pictures), D-81 (one app, owner section; advisor's pick, owner may overrule). Where/Takes columns: 53 of 165 control rows done. Nothing approved; coding still frozen (D-77). Squash-merge #243 (two old commits hold a throwaway test password).",
+ "to": [
+  "owner"
+ ]
+}
