@@ -5,6 +5,7 @@
   var PAGES = [
     ['The baseline', [
       ['index.html', 'Start here: the baseline and its gates'],
+      ['contributors.html', 'New here? For anyone who wants to help'],
       ['01-planning.html', '1 · Planning'],
       ['02-requirements-method.html', '2 · How a requirement is written'],
       ['02-nfr.html', '2 · Speed, quality and limits (all screens)'],

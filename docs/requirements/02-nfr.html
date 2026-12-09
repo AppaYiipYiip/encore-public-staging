@@ -30,13 +30,13 @@
 <tr><th>ID</th><th>The app or server shall …</th><th>Pri</th><th>Source</th><th>Acceptance (number, setup)</th><th>Verify</th><th>Today</th></tr>
 <tr id="REQ-NFR-01"><td class="id">REQ-NFR-01</td>
 <td><strong>Scrolling.</strong> keep a list of 1,000 songs (a playlist, Liked Songs, an album, a library tab) moving as the finger moves: at least 95 % of frames drawn inside the frame budget, and no frame frozen for longer than 700 ms.</td>
-<td><span class="pill m-must">MUST</span></td><td><span class="pill p-prop">PROPOSAL</span><br><span class="small">need is the owner's, 9 Dec: "a shame how slow scrolling is in a playlist"; the 95 % and 700 ms are ours, from the app's jank definition and Android's own frozen-frame line</span></td>
+<td><span class="pill m-must">MUST</span></td><td><span class="pill p-prop">PROPOSAL</span><br><span class="small">need is the owner's, 9 Dec: "a shame how slow scrolling is in a playlist"; the 95 % and 700 ms are ours, from the app's jank definition and Android's own frozen-frame line. <b>How this compares (read 9 Dec 2026, <a href="08-research.html#R-01">R-01</a>, <a href="08-research.html#R-02">R-02</a>):</b> Google calls an app bad when more than 50 % of its frames take over 16 ms, or more than 0.1 % take over 700 ms. Encore's 95 % is a far higher bar than Google's line, chosen because the owner calls today's scroll slow; it is a target to be confirmed after M-1 and M-10, not a published standard. No scroll figure for Spotify, Apple Music, Jellyfin or Plex was found.</span></td>
 <td>Continuous fling top to bottom and back, 10 runs, a 1,000-song playlist with a mix of downloaded, streamed and greyed rows, covers on. Budget = the screen's own frame interval (16.7 ms at 60 Hz, 8.3 ms at 120 Hz). Report p50, p90, p99 of frame work and % over budget, per device, per build. Real phone: the owner's and the A35. Emulators A10 and A36 for regressions only.</td>
 <td>T/A · TC-NFR-01</td><td><span class="pill s-unknown">UNKNOWN</span> on build 179; the owner reports it slow. Never measured as a number. The tool exists: <code>PerfMonitor</code> and <code>tools/journeys/perf_session.py</code>.</td></tr>
 <tr id="REQ-NFR-13"><td class="id">REQ-NFR-13</td>
 <td><strong>Scrolling while busy.</strong> meet REQ-NFR-01 also while a song plays, while a download is running, and while the phone is syncing.</td>
 <td><span class="pill m-must">MUST</span></td><td><span class="pill p-prop">PROPOSAL</span></td>
-<td>Same run as NFR-01 repeated three times: a song playing; one 20-song download; a library sync.</td><td>T/A · TC-NFR-01</td><td><span class="pill s-unknown">UNKNOWN</span></td></tr>
+<td>Same run as NFR-01 repeated three times: a song playing; one 20-song download; a library sync. This is the run that matters most to the owner's complaint, which came from a real playlist with the app in use.</td><td>T/A · TC-NFR-01</td><td><span class="pill s-unknown">UNKNOWN</span></td></tr>
 <tr id="REQ-NFR-03"><td class="id">REQ-NFR-03</td>
 <td><strong>Opening a page.</strong> show the page's frame and its first rows within 300 ms of the tap when the data is on the phone, and never an empty screen with a spinner when something can be shown.</td>
 <td><span class="pill m-must">MUST</span></td><td><span class="pill p-prop">PROPOSAL</span><br><span class="small">"skeleton, never a spinner on an empty page" is carried from <code>docs/design/00-screen-inventory.md</code> state L</span></td>
@@ -44,7 +44,7 @@
 <tr id="REQ-NFR-02"><td class="id">REQ-NFR-02</td>
 <td><strong>Cold start.</strong> open to a usable Home with no network.</td>
 <td><span class="pill m-must">MUST</span></td><td><span class="pill p-carried">CARRIED</span> <code>docs/03</code> N8</td>
-<td>≤ 0.7 s on a mid-range phone, ≤ 1.5 s hard limit on a low-end phone. Killed app, airplane mode, 10 runs.</td><td>T · TC-NFR-02</td><td><span class="pill s-unknown">UNKNOWN</span></td></tr>
+<td>≤ 0.7 s on a mid-range phone, ≤ 1.5 s hard limit on a low-end phone. Killed app, airplane mode, 10 runs. <b>How this compares (<a href="08-research.html#R-01">R-01</a>):</b> Google counts a cold start of 5 s or more as slow. The 0.7 s and 1.5 s are Encore's own (<code>docs/03</code> N8), not derived from any competitor's measured start-up: none was found.</td><td>T · TC-NFR-02</td><td><span class="pill s-unknown">UNKNOWN</span></td></tr>
 <tr id="REQ-NFR-04"><td class="id">REQ-NFR-04</td>
 <td><strong>A song on the server.</strong> make sound after the tap.</td>
 <td><span class="pill m-must">MUST</span></td><td><span class="pill p-carried">CARRIED</span> N1</td>
@@ -132,6 +132,8 @@
 <tr><td>M-7</td><td>Transfer rate of a 4 MB song between two phones, whether the host keeps its Wi-Fi internet while the group runs, how many guests the link carries, battery cost of ten minutes</td><td>GRP-06, 08, 13, 17</td><td>the same spike; a stopwatch; the phones' battery readings</td><td>the same</td></tr>
 <tr><td>M-8</td><td>Where a received file ends up and whether the app can keep it private</td><td>GRP-07</td><td>inspect the receiving phone's storage after a transfer</td><td>the same</td></tr>
 <tr><td>M-9</td><td>Time for search results to update as the person types, library first</td><td>NFR-07, SRC-01</td><td>a recording read frame by frame, or a timing span (no code change)</td><td>same as M-1</td></tr>
+<tr><td>M-10</td><td>The same scroll in open-source players, for a comparison of numbers instead of opinions</td><td>NFR-01, 13</td><td>the same fling on the same emulator in an open-source player against a public demo server, read with <code>dumpsys gfxinfo</code>; <b>first check that such a server exists and may be used</b> (<a href="08-research.html#unread">not yet checked</a>)</td><td>the emulators A10 and A36</td></tr>
+<tr><td>M-11</td><td>A stranger's install: minutes from "I have a spare computer" to a signed-in phone, for Encore and for Jellyfin on a clean machine</td><td>HST-02, ONB</td><td>a stopwatch and a screen recording on a clean VM that is not VM 108</td><td>a fresh VM</td></tr>
 </table></div>
 </main></div>
 <script src="req.js"></script>

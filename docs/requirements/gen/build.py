@@ -9,9 +9,9 @@ import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-AREAS = ["soc", "grp", "dld", "plr", "src", "onb", "acc", "brw", "imp", "set", "hst", "srv", "clt", "research", "architecture"]
+AREAS = ["soc", "grp", "dld", "plr", "src", "onb", "acc", "brw", "imp", "set", "hst", "srv", "clt", "research", "architecture", "contributors"]
 for a in AREAS:
-    subprocess.run([sys.executable, os.path.join(HERE, (f"area_{a}.py" if a not in ("research", "architecture") else f"{a}.py"))], check=True, cwd=HERE)
+    subprocess.run([sys.executable, os.path.join(HERE, (f"area_{a}.py" if a not in ("research", "architecture", "contributors") else f"{a}.py"))], check=True, cwd=HERE)
 subprocess.run([sys.executable, os.path.join(HERE, "cov.py")], check=True, cwd=HERE)
 subprocess.run([sys.executable, os.path.join(HERE, "atlas.py")], check=True, cwd=HERE)
 subprocess.run([sys.executable, os.path.join(HERE, "ranges.py")], check=True, cwd=HERE)

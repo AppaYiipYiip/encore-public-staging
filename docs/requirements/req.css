@@ -229,3 +229,6 @@ svg.dg .st, svg.dg .nt { font-size: 11px; fill: var(--muted); }
 svg.dg .mt { font-size: 11.5px; }
 svg.dg .zt { font-weight: 700; font-size: 12px; fill: var(--muted); }
 table.matrix td, table.matrix th { vertical-align: top; font-size: 13px; }
+
+span.shotbox { display: inline-block; vertical-align: top; width: 150px; margin: 4px 6px 4px 0; }
+span.shotbox img.shot { width: 150px; height: auto; border: 1px solid var(--line); border-radius: 6px; }

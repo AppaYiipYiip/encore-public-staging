@@ -71,6 +71,22 @@ def area_drawings(page_name):
     return out
 
 
+
+def shot_html(path, sid):
+    """One picture with its caption: where it came from is part of the caption, so nobody mistakes a test picture for a walk."""
+    fn = os.path.basename(path)
+    state = fn.split("--")[1].rsplit(".", 1)[0]
+    if state.startswith("golden-"):
+        kind, label = "from the app's own test (the real screen code, made-up songs)", state[len("golden-"):]
+    elif state.startswith("emu-"):
+        kind, label = "from an emulator on a clean test server", state[len("emu-"):]
+    else:
+        kind, label = "source not recorded", state
+    label = label.replace("-", " ")
+    return (f'<span class="shotbox"><a href="atlas-shots/{fn}"><img class="shot" loading="lazy" src="atlas-shots/{fn}" '
+            f'alt="{sid}: {html.escape(label)}"></a><br><span class="small"><b>{html.escape(label)}</b><br>{kind}</span></span>')
+
+
 def shots_for(sid):
     return sorted(glob.glob(os.path.join(SHOTS, f"{sid}--*.webp")) + glob.glob(os.path.join(SHOTS, f"{sid}--*.png")))
 
@@ -126,7 +142,7 @@ def build():
             sh = shots_for(sid)
             if sh:
                 totals["shots"] += len(sh)
-                cell = " ".join(f'<a href="atlas-shots/{os.path.basename(x)}"><img class="shot" loading="lazy" src="atlas-shots/{os.path.basename(x)}" alt="{sid} {os.path.basename(x).split("--")[1].rsplit(".", 1)[0]}"></a>' for x in sh)
+                cell = " ".join(shot_html(x, sid) for x in sh)
             else:
                 cell = '<span class="pill s-missing">not captured yet</span>'
                 totals["no_shot"] += 1
@@ -149,7 +165,7 @@ def build():
     page("atlas.html", "all screens, with pictures", "All screens, with pictures", "All screens, with pictures",
          "Where every screen of the app, the Host's pages and the installer is drawn, and what the app really shows today.",
          "<strong>Built from the inventory, the old design files and the screenshots by <code>gen/atlas.py</code>; nothing is typed by hand.</strong> "
-         "The screenshots are taken from a clean test server with test accounts only, never from the owner's own data.",
+         "A picture is either <b>from the app's own test</b> (the real screen code drawn with made-up songs; the test fails if the screen changes, so it is the app as built, but nobody has walked it) or <b>from an emulator on a clean test server</b>. Never from anybody's real library or account. A screen with no picture says so: nothing is faked.",
          "".join(body))
     print("atlas written:", summary)
 
