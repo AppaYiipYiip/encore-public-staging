@@ -154,15 +154,15 @@ def _pill(txt, bg="#fff", fg="#000"):
 
 
 y1 = phone(_yc("linear-gradient(160deg,#1d6b4f,#0e1a2b)", _segs(10, 1),
-    '<div style="position:absolute;right:14px;top:22px;font-size:15px">' + pin(1, "right:-6px;top:-8px") + '×</div>',
+    '<div style="position:absolute;right:14px;top:22px;font-size:15px">' + pin(1, "right:26px;top:-8px") + '×</div>',
     '<div style="margin-top:58px;font-size:12px;opacity:.8">Your year in Maple Street</div><div style="font-size:54px;font-weight:900;line-height:1">2026</div>',
     '<div style="margin-top:16px;font-size:20px;font-weight:800">You listened for 42 minutes</div><div style="font-size:12px;opacity:.85;margin-top:4px">12 plays · 3 songs · 3 artists</div>',
     '<div style="position:absolute;left:16px;right:16px;bottom:14px">' + pin(2, "right:-4px;top:-18px") + '<span style="font-size:10px;opacity:.8">This month · </span><b style="font-size:10px">2026</b><span style="font-size:10px;opacity:.8"> · All time</span><div style="font-size:10px;opacity:.7;margin-top:6px">Tap to begin</div></div>'))
 y2 = phone(_yc("linear-gradient(160deg,#6b4b1d,#2b1a0e)", _segs(10, 3),
     '<div style="margin-top:26px;font-size:12px;opacity:.85">Your top artist</div>',
-    '<div style="width:118px;height:118px;border-radius:50%;background:#8f5a2b;display:grid;place-items:center;font-size:40px;font-weight:900;margin:12px 0;box-shadow:0 6px 20px rgba(0,0,0,.4)">O</div>',
-    '<div style="font-size:24px;font-weight:900">Opeth</div><div style="font-size:12px;opacity:.85">22 minutes · 6 plays</div>',
-    '<div style="position:relative">' + pin(3, "left:150px;top:2px") + _pill("▶ Play Echoes Ghost") + '</div>'))
+    '<div style="width:118px;height:118px;border-radius:50%;background:#8f5a2b;display:grid;place-items:center;font-size:40px;font-weight:900;margin:12px 0;box-shadow:0 6px 20px rgba(0,0,0,.4)">MP</div>',
+    '<div style="font-size:24px;font-weight:900">Marlow Park</div><div style="font-size:12px;opacity:.85">22 minutes · 6 plays</div>',
+    '<div style="position:relative">' + pin(3, "left:150px;top:2px") + _pill("▶ Play Dawn Signal") + '</div>'))
 y3 = phone(_yc("linear-gradient(160deg,#2b1d6b,#0e0e2b)", _segs(10, 6),
     '<div style="margin-top:26px;font-size:12px;opacity:.85">Your listener type</div><div style="font-size:30px;font-weight:900;line-height:1.1;margin-top:4px">You are a Night Owl</div>',
     '<div style="margin-top:8px;font-size:12px;opacity:.9">42 % of your listening was between 10 pm and 4 am</div>',
@@ -171,7 +171,7 @@ y3 = phone(_yc("linear-gradient(160deg,#2b1d6b,#0e0e2b)", _segs(10, 6),
     + '</div><div style="display:flex;justify-content:space-between;font-size:9px;opacity:.7;margin-top:3px"><span>12 am</span><span>6 am</span><span>12 pm</span><span>6 pm</span></div>'))
 y4 = phone(_yc("#101018", _segs(10, 10),
     '<div style="margin-top:14px;background:linear-gradient(160deg,#1d6b4f,#0e1a2b);border-radius:14px;padding:16px;height:196px;position:relative">' + pin(5, "right:-6px;top:-8px") +
-    '<div style="font-size:10px;opacity:.8">My 2026 in music</div><div style="font-size:15px;font-weight:900;margin-top:6px">1 Echoes Ghost<br>2 Opening Kodama<br>3 Opening The</div><div style="font-size:11px;margin-top:10px;opacity:.9">Top artist · Opeth<br>42 minutes · a Night Owl</div></div>',
+    '<div style="font-size:10px;opacity:.8">My 2026 in music</div><div style="font-size:15px;font-weight:900;margin-top:6px">1 Dawn Signal<br>2 Salt Wind<br>3 Paper Moon</div><div style="font-size:11px;margin-top:10px;opacity:.9">Top artist · Marlow Park<br>42 minutes · a Night Owl</div></div>',
     '<div style="display:flex;gap:8px;margin-top:14px;position:relative">' + pin(6, "right:-4px;top:-6px") + _pill("Share image") + _pill("Save", "#2c2c33", "#fff") + '</div>'))
 b.append(h3("Year in Music as cards (new, D-82)"))
 b.append(frames([

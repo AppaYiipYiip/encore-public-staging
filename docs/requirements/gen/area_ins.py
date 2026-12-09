@@ -99,24 +99,25 @@ def _card(icon, name, state, note=""):
 
 
 _grid = ('<div style="display:grid;grid-template-columns:repeat(6,1fr);gap:7px;position:relative">'
-         + _card("♪", "Your music", "on", "included")
-         + _card("⌂", "Away from home", "on", "Tailscale")
          + _card("▶", "Songs from YouTube", "on", "")
-         + _card("18", "Age-restricted songs", "risk", "off · risk")
-         + _card("⇅", "Songs from Soulseek", "risk", "off · risk")
          + _card("◉", "Pictures and search", "on", "")
-         + _card("♫", "Lyrics", "on", "")
-         + _card("✦", "Suggestions", "on", "")
+         + _card("◫", "Real albums", "risk", "off · risk")
+         + _card("♪", "The music server", "on", "")
+         + _card("▤", "Its web page", "risk", "off · risk")
+         + _card("⇅", "Songs from Soulseek", "risk", "off · risk")
+         + _card("⌂", "Away from home", "on", "Tailscale")
          + _card("⛁", "Backups", "on", "nightly")
          + _card("☍", "Friends on other servers", "grey", "later")
          + _card("↻", "Update at night", "off", "off")
-         + _card("▤", "Music server page", "risk", "off · risk")
-         + '</div>')
+         + _card("♫", "Lyrics", "on", "")
+         + _card("✦", "Suggestions", "on", "")
+         + _card("18", "Age-restricted songs", "grey", "decision pending")
+         + pin(1, "left:33%;top:-9px") + '</div>')
 ins_pick = browser("encore.local/install", ["1 Basics", "2 What you want", "3 Installing", "4 Ready"], "2 What you want",
     '<div style="font-size:16px;font-weight:800">What do you want Encore to do?</div>'
     '<div style="font-size:10.5px;color:#9a9aa3;margin:3px 0 9px">Switch on what you want. You can change any of it later. A <span style="color:#e8a33a">!</span> means it needs your attention first.</div>'
     + _grid +
-    '<div style="position:relative;margin-top:8px;font-size:10px;color:#9a9aa3">' + pin(1, "left:-6px;top:-4px") + 'Away from home needs a free Tailscale account you sign in to once. Age-restricted songs and Soulseek are off until you read what they involve.</div>'
+    '<div style="position:relative;margin-top:8px;font-size:10px;color:#9a9aa3">' + 'Away from home needs a free Tailscale account you sign in to once. Songs from Soulseek, real albums and the music server’s page are off until you read what they involve.</div>'
     '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;position:relative">' + pin(2, "left:80px;top:-10px") +
     '<span class="abtn" style="margin:0;background:#2a2a30;color:#fff">Go back</span><span style="font-size:10px;color:#9a9aa3">About 6 minutes · 2.1 GB</span><span class="abtn" style="margin:0">Continue →</span></div>')
 
@@ -137,7 +138,7 @@ ins_run = browser("encore.local/install", ["1 Basics", "2 What you want", "3 Ins
 
 b.append(h3("New drawings (D-82)"))
 b.append(frames([
-    figure(ins_pick, "<b>Drawing INS-D1 · Choose what you want (the installer's page 2).</b> Drawn in Encore's own style after the owner's example, a grid of cards switched on or off.", [
+    figure(ins_pick, "<b>Drawing INS-D1 · Choose what you want (the installer's page 2).</b> Drawn in Encore's own style after the owner's example, a grid of cards switched on or off: the twelve add-ons of docs/35 and, greyed until decision A-10, age-restricted songs. The figures are examples.", [
         (1, "On, off and greyed cards; a ! on the ones that carry a risk, which open their text first and are never switched on by one tap. <em>REQ-INS-16</em>"),
         (2, "Go back and Continue; one line says what the choice costs in time and space. <em>REQ-INS-16</em>")]),
     figure(ins_run, "<b>Drawing INS-D2 · Installing, in real stages.</b> The page of step 3.", [
@@ -269,7 +270,7 @@ b.append(O("REQ-INS-15", "During installation the person picks what they want, a
     "The owner (D-82), with a picture of a game-emulator installer (a grid of icon cards, some greyed, Go Back and Continue): \"i image it like a checkbox during installtion ... where you select what you want installed, play from outside, play from youtube , play +18 from youtube, play from sldks and shit like that\".",
     reuse="<code>docs/35</code> (the add-ons are the cards); the wizard drawings of <code>docs/15</code>."))
 b.append(P("REQ-INS-16", "The cards, their states and the rules of a risky card", "MUST",
-    "The cards shall be the add-ons of <code>docs/35</code> (songs from YouTube, pictures and search, real albums, the music server, the music server's web page, songs from Soulseek, away from home, backups, friends on other servers, update at night, lyrics, suggestions) and, if A-10 is taken up, age-restricted songs. Each shows an icon, a name and one line, a switch, and an i that opens its text. A card that carries a risk (Soulseek, age-restricted songs, the music server's web page, real albums) opens its risk text first and is switched on only by an explicit Yes: <b>a tap alone never turns a risk on</b> (<code>docs/35</code> rule 1). A card that cannot work here is greyed with the reason in words (\"Needs an amd64 machine\", \"Needs Away from home\", \"Not built yet\", \"Cannot be found on this kind of install\", REQ-ONB-14); a card that needs another switches it on and says so. Defaults are the add-ons' own. One line under the grid says what the choice costs (\"About 6 minutes, 2.1 GB\"). The cards are the same as the command's <code>--with</code> and <code>--without</code> words and the admin's Add-ons page: one switch, two doors (P4-04, D-61). A Raspberry Pi, a Windows laptop, a virtual machine and a container get the same screen.",
+    "The cards shall be the twelve add-ons of <code>docs/35</code> (songs from YouTube, pictures and search, real albums, the music server, the music server's web page, songs from Soulseek, away from home, backups, friends on other servers, update at night, lyrics, suggestions) and a thirteenth, age-restricted songs, greyed with \"decision pending\" until A-10 is decided. Each shows an icon, a name and one line, a switch, and an i that opens its text. A card that carries a risk (Soulseek, age-restricted songs, the music server's web page, real albums) opens its risk text first and is switched on only by an explicit Yes: <b>a tap alone never turns a risk on</b> (<code>docs/35</code> rule 1). A card that cannot work here is greyed with the reason in words (\"Needs an amd64 machine\", \"Needs Away from home\", \"Not built yet\", \"Cannot be found on this kind of install\", REQ-ONB-14); a card that needs another switches it on and says so. Defaults are the add-ons' own. One line under the grid says what the choice costs (\"About 6 minutes, 2.1 GB\"). The cards are the same as the command's <code>--with</code> and <code>--without</code> words and the admin's Add-ons page: one switch, two doors (P4-04, D-61). A Raspberry Pi, a Windows laptop, a virtual machine and a container get the same screen.",
     "MISSING", "(read) no picker exists; the twelve add-ons are in <code>docs/35</code> with their defaults; several are not built (lossless, federation, auto-update, suggestions), which makes their cards greyed today.",
     "TC-INS-16: on each platform's image the grid lists the same twelve cards in the same order; the greyed ones carry a reason; a risky card cannot be switched on by one tap; the flags, the admin and the picker show the same states afterwards; the cost line is within 30 % of the measured time (M-14).",
     "A walk on each platform and a state comparison, <code>TC-INS-16</code>.",
@@ -290,7 +291,7 @@ b.append(P("REQ-INS-18", "Real stages, a small motion on the current one, an hon
     why="A progress animation that is not tied to work lies, which is why the stages are real; the 10 s, the 30 % and the Stop rule are REQ-NFR-18's and ours; the reduced-motion rule is REQ-NFR-28.",
     reuse="REQ-NFR-18 class J; the installer's own log."))
 b.append(P("REQ-INS-19", "Soulseek: what it asks of you is said before the yes", "MUST",
-    "The risk text of Soulseek shall say, in plain words and before the switch can be turned on: that an account is needed, made with a user name and password, and that Soulseek's terms require a user to be at least 18; that Soulseek's own pages state no rule that a person must share to download, but that slskd, the program Encore runs, puts a person who shares less than one folder with one file into a low-priority group by default (in its own example one upload slot at 100 KiB/s and small daily and weekly limits) and that individual users also refuse people who share nothing, so downloads can be slower, queued or refused; that Encore therefore asks one question with three answers: <b>Share nothing</b> (the default; downloads may be slower), <b>Share one folder I choose</b> (read-only) and <b>Share my whole library</b> (read-only), and what each means for the person's own legal position (Soulseek's rules: share and download only what the law allows where you live); that the real network may find nothing for an obscure album; and that one switch stops all of its network activity. Nothing is shared unless the person picks a folder, and the answer can be changed later in the admin.",
+    "The risk text of Soulseek shall say, in plain words and before the switch can be turned on: that an account is needed, made with a user name and password, and that Soulseek's terms require a user to be at least 18; that Soulseek's own pages state no rule that a person must share to download, but that slskd, the program Encore runs, puts a person who shares less than one folder with one file into a low-priority group by default (in its own example one upload slot at 100 KiB/s and small daily and weekly limits) and that individual users also refuse people who share nothing, so downloads can be slower, queued or refused; that Encore therefore asks one question with three answers: <b>Share nothing</b> (the default; downloads may be slower), <b>Share one folder I choose</b> (read-only) and <b>Share my whole library</b> (read-only), and what each means for the person's own legal position (Soulseek's rules: share and download only what the law allows where you live); that the real network may find nothing for an obscure album; and that one switch stops all of its network activity. Nothing is shared unless the person picks one of the two sharing answers, and the answer can be changed later in the admin.",
     "MISSING", "(read) the add-on is a grey \"later\" line. The facts are from slskd's configuration page (<a href=\"08-research.html#R-35\">R-35</a>: a user who shares fewer than the threshold, by default one directory with one file, is a leecher; the figures are the page's own example block and the page is inconsistent about the priority) and Soulseek's own pages (<a href=\"08-research.html#R-36\">R-36</a>: registration with a user name and a password, 18 or older, no stated sharing rule, share and download only what the law allows); the forum reports of users banning non-sharers are anecdotal and are not used as fact.",
     "TC-INS-19: the text appears before the switch can be turned on; each of the three answers sets exactly the slskd sharing setting it names (nothing, one folder, the library) and the page says what is shared now; switching it off stops all of the set's network activity (a traffic capture).",
     "A walk with a read of slskd's settings and a capture, <code>TC-INS-19</code>.",
