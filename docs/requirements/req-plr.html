@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Encore requirements: Player (REQ-PLR)</title>
+<link rel="stylesheet" href="req.css">
+</head>
+<body>
+<div class="layout"><main>
+<p class="small"><a href="index.html">Baseline</a> › Written areas › Player</p>
+<h1>Player: mini player, now playing, queue, devices</h1>
+<p class="lead">The mini player, Now playing, lyrics, the queue, the song menu, the sleep timer and equalizer, devices, share and the lock screen. Written from the owner's report of 9 Dec 2026 (a dead end that asks to close the app) and the inventory's specification of each screen, which is carried.</p>
+<div class="banner"><strong>DRAFT 0.1 · 9 Dec 2026 · nothing here is approved.</strong> Screens: <code>S-30</code> to <code>S-37</code> and <code>S-94</code>. Code read on <code>main</code> 935cef1a; the owner reported on build 179 (<code>9805c26</code>). "Today" means read in the code, not walked.</div>
+<div class="callout warn"><p><strong>Decided for you by the advisor. Nothing here needs an answer now: say at your review if you disagree.</strong> These stay tagged PROPOSAL until you have said yes.</p>
+<ol>
+<li><strong>The app never tells a person to close it and open it again.</strong> The words today are "Playback is not available right now. Close the app and open it again." (<code>deferred_playback_facade.dart</code>). Written as WRONG on the owner's word and on the code: the player's one start is tried once and the failure is kept until the app is closed. The new rule is a sentence and a way forward that a person can press (REQ-PLR-01, 02).</li>
+<li><strong>One part failing must not blank the others.</strong> A player that did not start leaves the songs, the playlists and Home exactly as they are (REQ-PLR-03). "It doesn't show any songs or anything" has a second, separate cause that is <strong>not found</strong>; it is written as an owed investigation (section 2) and the first-run area (ONB) owns its sentence.</li>
+<li><strong>Everything else on these screens is carried as built</strong> (mini player, Now playing, lyrics, queue, song menu, sleep timer and equalizer, devices, share, lock screen and car): the inventory and <code>docs/33</code> already specify them state by state, and the drawings exist (linked in section 3). They are listed here with a card each so that the baseline holds them, not because the owner has complained.</li>
+<li><strong>Starting speed and scrolling are not repeated here</strong>: REQ-NFR-04 to 06 (a press makes sound), REQ-NFR-01 and 13 (scrolling) and REQ-LST-07 (a fixed slowness stays fixed) own them.</li>
+</ol></div>
+<h2>1. What the owner said, and what exists</h2>
+<div class="callout "><p>The owner, 9 Dec 2026 (second message): <em>"sometimes  when i open the app it doesnt show any songs or anything and askss me to close th eapp and re open it , like wtf"</em> (build 179, <code>9805c26</code>)</p></div>
+<table><tr><th>Report</th><th>Today (read in the code, not walked)</th></tr>
+<tr><td>The app asks to be closed and opened again</td><td><span class="pill s-wrong">WRONG</span> <code>DeferredPlaybackFacade._startFailed</code> (<code>features/player/deferred_playback_facade.dart</code>) shows "Playback is not available right now. Close the app and open it again." when the audio engine's one start throws, and from then on every command goes to a silent stand-in: there is no second try and no button. What made the engine fail to start is <strong>UNKNOWN</strong>: the provider that builds it (<code>playbackEngineProvider</code>) waits for the active server, the audio handler, the library browser and more, and any of them failing gives this message.</td></tr>
+<tr><td>Sometimes it shows no songs or anything</td><td><span class="pill s-unknown">UNKNOWN</span> not found. The player failing does not by itself blank the library (the facade lets the screens start first). Causes still open: no active server found at start (the engine and the screens both read <code>activeServerIdProvider</code>), the first sync not finished, a database that did not open. Owed: reproduce on a copy of the owner's data (never on VM 108) and read the startup log.</td></tr>
+</table>
+<p><strong>What changed since the owner's build.</strong> The owner reported on build 179, <code>9805c26</code>. <code>main</code> is <code>935cef1a</code>, 15 commits later: #235, #237, #238, #240 and #242 changed playback start and takeover (B-171, B-175, B-176, B-177, B-179), and #231 offline Play (B-164, B-165). They touch <code>deferred_playback_facade.dart</code> and <code>playback_providers.dart</code> for other faults. <strong>Whether any of them changed this failure is not established</strong>; the first step is to reproduce it on <code>main</code> and on build 179.</p>
+<h2>2. The dead end, as it is today (read)</h2>
+<ul><li>The engine is created once by <code>playbackEngineProvider</code>, behind <code>DeferredPlaybackFacade</code>, so that the screens can open at once (startup budget R-03/R-07).</li><li>If that future fails, <code>_startFailed</code> logs it, puts a stand-in (<code>NoopPlaybackFacade</code>) in place for good and posts the one notice. Nothing retries it; nothing offers a button; the notice is the only trace a person sees, and it names no cause.</li><li>A cold start after a long time, a start while Android has just killed the app's audio service, a database still being opened and a server that is not yet known are all places this can happen. <strong>None of these is proven to be the cause.</strong></li><li>The rule it breaks is already written: REQ-NFR-14 (never leave the player in a state with no visible reason and no way out).</li></ul>
+<div class="callout "><p><strong>What must be done first (a task, not a fix):</strong> (1) a test that makes the engine's start throw once and shows today's player staying silent for good (TC-PLR-02); (2) a reproduction attempt of "no songs" on a copy of the owner's data with the startup log kept (TC-PLR-03). A change is made only after the first fails on <code>main</code>.</p></div>
+<h2>3. What the person sees (drawings)</h2>
+<p>The states of these screens that this page does not change are already drawn, with their states, in <a href="../design/directions/screens-player-together-and-more.html">screens-player-together-and-more.html</a> (S-30 to S-37) and, for the lock screen, in the same file; they stay as the reference. Drawn below are the states this page changes.</p>
+<div class="frames">
+<figure class="fig">
+<div class="phone"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico"></span><span class="t">Library</span><span class="ico"></span></div><div class="ph-row "><div class="ph-cover"></div><div class="tx"><div class="a">Liked Songs</div><div class="b">312 songs</div></div><span class="m"></span></div><div class="ph-row "><div class="ph-cover"></div><div class="tx"><div class="a">Road trip</div><div class="b">42 songs</div></div><span class="m"></span></div><div class="ph-row "><div class="ph-cover"></div><div class="tx"><div class="a">Late night</div><div class="b">31 songs</div></div><span class="m"></span></div><div class="ph-row "><div class="ph-cover"></div><div class="tx"><div class="a">Gym</div><div class="b">20 songs</div></div><span class="m"></span></div><div style="height:250px"></div><div class="ph-mini" style="position:relative;border:1px solid #5a2a2a"><b class="pin" style="left:-6px;top:-12px">1</b><div><div style="font-weight:700;font-size:12px">The player did not start</div><div style="font-size:11px;color:var(--e-on-muted)">Your music is still here. Tap Try again.</div></div><span style="color:var(--e-accent);font-weight:700;font-size:12px;position:relative">Try again<b class="pin" style="right:-6px;top:-14px">2</b></span></div><div class="ph-nav"><span>Home</span><span>Search</span><b>Library</b></div></div>
+<figcaption><b>Drawing P-1 · The player did not start (S-30), over a library that is still there.</b></figcaption>
+<ol class="pinlist"><li><b>1</b>One calm sentence; the songs and playlists stay. <em>REQ-PLR-01, 03</em></li><li><b>2</b>Try again restarts the player without closing the app. <em>REQ-PLR-02</em></li></ol>
+</figure>
+
+<figure class="fig">
+<div class="phone"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico">⌄</span><span class="t">Now playing</span><span class="ico">⋮</span></div><div style="margin:26px auto 8px;width:200px;height:200px;background:#1b1b20;border-radius:8px"></div><div style="text-align:center;font-weight:800;font-size:15px">Sunflower</div><div style="text-align:center;font-size:12px;color:var(--e-on-muted)">Post Malone</div><div class="ph-card" style="position:relative;border:1px solid #5a2a2a"><b class="pin" style="right:-4px;top:-8px">3</b><b>The player did not start.</b><div style="font-size:11px;color:var(--e-on-muted);margin-top:3px">Nothing was lost. Try again, or open Details to see what went wrong.</div><div style="display:flex;gap:10px;margin-top:8px"><span class="ph-chip on">Try again</span><span class="ph-chip" style="position:relative"><b class="pin" style="right:-4px;top:-12px">4</b>Details</span></div></div></div>
+<figcaption><b>Drawing P-2 · The same state on Now playing (S-31).</b></figcaption>
+<ol class="pinlist"><li><b>3</b>Says it, says nothing was lost, offers the way forward. <em>REQ-PLR-01, 02</em></li><li><b>4</b>Details opens Diagnostics (Settings, About) with the startup log; no password in it. <em>REQ-PLR-02</em></li></ol>
+</figure>
+</div>
+<h2>4. Every control</h2>
+<h3>S-30 Mini player</h3>
+<div class="tablewrap"><table class="controls">
+<tr><th>Control</th><th>What it does</th><th>Leads to / changes</th><th>Requirement</th><th>Today</th></tr>
+<tr><td><strong>The mini player (cover, title, play / pause, next; tap to open Now playing)</strong></td><td>Shows what plays; play and pause; opens S-31; states: playing, paused, buffering, waiting for the server, cannot play (one plain sentence), another device plays</td><td>S-31</td><td>REQ-PLR-04</td><td><span class="pill s-exists">EXISTS</span></td></tr>
+<tr><td><strong>The line "The player did not start" and Try again</strong></td><td>Shown only when the engine did not start; Try again restarts it</td><td>The normal mini player</td><td>REQ-PLR-01, 02</td><td><span class="pill s-missing">MISSING</span></td></tr>
+<tr><td><strong>"Nearby speaker · 4 phones" line</strong></td><td>Shown only while a nearby group runs; opens S-55</td><td>S-55</td><td>REQ-GRP-01</td><td><span class="pill s-missing">MISSING</span></td></tr>
+<tr><td><strong>Dismiss (connection strip)</strong></td><td>Hides the strip until the state changes</td><td>S-90</td><td>REQ-PLR-04</td><td><span class="pill s-exists">EXISTS</span></td></tr>
+</table></div>
+<h3>S-31 Now playing</h3>
+<div class="tablewrap"><table class="controls">
+<tr><th>Control</th><th>What it does</th><th>Leads to / changes</th><th>Requirement</th><th>Today</th></tr>
+<tr><td><strong>Close player (down chevron)</strong></td><td>Returns to where the person was</td><td>—</td><td>REQ-PLR-05</td><td><span class="pill s-exists">EXISTS</span></td></tr>
+<tr><td><strong>PLAYING FROM &lt;source&gt;</strong></td><td>Names the playlist, album or search the song came from; a tap opens it</td><td>The source</td><td>REQ-PLR-05</td><td><span class="pill s-exists">EXISTS</span></td></tr>
+<tr><td><strong>More options (⋮)</strong></td><td>Opens the song menu (S-34)</td><td>S-34</td><td>REQ-PLR-05</td><td><span class="pill s-exists">EXISTS</span></td></tr>
+<tr><td><strong>Cover, title, artist, heart, scrubber with times</strong></td><td>As Spotify's mobile Now playing; the heart likes; the scrubber seeks</td><td>—</td><td>REQ-PLR-05</td><td><span class="pill s-exists">EXISTS</span></td></tr>
+<tr><td><strong>Shuffle, Previous, big Play / Pause, Next, Repeat</strong></td><td>Control playback</td><td>—</td><td>REQ-PLR-05</td><td><span class="pill s-exists">EXISTS</span></td></tr>
+<tr><td><strong>Where the sound goes (chip: "Sound plays on …")</strong></td><td>Opens the Devices sheet (S-36)</td><td>S-36</td><td>REQ-PLR-10</td><td><span class="pill s-exists">EXISTS</span></td></tr>
+<tr><td><strong>Share</strong></td><td>Opens the system's sharing; "This phone could not open sharing" if it cannot</td><td>S-37</td><td>REQ-PLR-11</td><td><span class="pill s-exists">EXISTS</span></td></tr>
+<tr><td><strong>Queue</strong></td><td>Opens the queue (S-33)</td><td>S-33</td><td>REQ-PLR-07</td><td><span class="pill s-exists">EXISTS</span></td></tr>
+<tr><td><strong>The Lyrics card</strong></td><td>Always there, the same size in every state; a tap opens S-32</td><td>S-32</td><td>REQ-PLR-06</td><td><span class="pill s-exists">EXISTS</span></td></tr>
+<tr><td><strong>The failure card of P-2 (Try again, Details)</strong></td><td>Shown only when the engine did not start</td><td>Diagnostics</td><td>REQ-PLR-01, 02</td><td><span class="pill s-missing">MISSING</span></td></tr>
+</table></div>
+<h3>S-32 Lyrics, S-33 Queue, S-35 Sleep timer and Equalizer</h3>
+<div class="tablewrap"><table class="controls">
+<tr><th>Control</th><th>What it does</th><th>Leads to / changes</th><th>Requirement</th><th>Today</th></tr>
+<tr><td><strong>Close lyrics, Previous, Next (lyrics)</strong></td><td>As on Now playing; the lyrics scroll in time when synced</td><td>—</td><td>REQ-PLR-06</td><td><span class="pill s-exists">EXISTS</span></td></tr>
+<tr><td><strong>Queue: Save, Clear, reorder, remove, recommended-song sparkle and remove</strong></td><td>Save makes a playlist from the queue; Clear empties it; headers say where songs come from ("Next in queue", "Next from &lt;playlist&gt;")</td><td>—</td><td>REQ-PLR-07</td><td><span class="pill s-exists">EXISTS</span></td></tr>
+<tr><td><strong>Sleep timer sheet (off, on, a value)</strong></td><td>Stops playback after the chosen time</td><td>—</td><td>REQ-PLR-09</td><td><span class="pill s-exists">EXISTS</span></td></tr>
+<tr><td><strong>Equalizer: bands, Reset to flat</strong></td><td>Changes the sound; Reset returns every band to flat</td><td>—</td><td>REQ-PLR-09</td><td><span class="pill s-exists">EXISTS</span></td></tr>
+</table></div>
+<h3>S-34 Song menu and Add to playlist, S-36 Devices, S-37 Share</h3>
+<div class="tablewrap"><table class="controls">
+<tr><th>Control</th><th>What it does</th><th>Leads to / changes</th><th>Requirement</th><th>Today</th></tr>
+<tr><td><strong>Add to Liked Songs, Add to playlist, Play next, Add to queue, Go to album, Go to artist, Credits, Share, Download, Remove from this playlist</strong></td><td>The song menu; for a song the server cannot get, its line says "Not available on your server" and Play next / Add to queue / Download say the server's sentence when tapped</td><td>—</td><td>REQ-PLR-08</td><td><span class="pill s-exists">EXISTS</span></td></tr>
+<tr><td><strong>Add to playlist: New playlist, Playlist name, Cancel</strong></td><td>Makes a playlist and adds the song</td><td>—</td><td>REQ-PLR-08</td><td><span class="pill s-exists">EXISTS</span></td></tr>
+<tr><td><strong>Delete playlist? Cancel, Delete</strong></td><td>Asks before deleting; the songs stay</td><td>—</td><td>REQ-PLR-08</td><td><span class="pill s-exists">EXISTS</span></td></tr>
+<tr><td><strong>Devices: "The sound is playing here", "Choose another sound output", "Another phone or a browser"</strong></td><td>The first is a note; the second opens Android's own list; the third says "not built yet" until P4-07</td><td>—</td><td>REQ-PLR-10</td><td><span class="pill s-partial">PARTIAL</span></td></tr>
+<tr><td><strong>Share what I'm listening to</strong></td><td>Becomes the setting "What I am listening to" (REQ-SOC-06, 08); the item stays as a shortcut</td><td>S-28 (privacy)</td><td>REQ-PLR-11</td><td><span class="pill s-exists">EXISTS</span></td></tr>
+</table></div>
+<h2>5. Requirements</h2>
+<div class="req" id="REQ-PLR-01"><header><span class="id">REQ-PLR-01</span><span class="title">No dead end: never "close the app and open it again"</span><span class="pill m-must">MUST</span><span class="pill p-owner">OWNER</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">When playback cannot start or has failed, the app shall say so in one plain sentence, shall say that nothing was lost, and shall give the person a way forward that they can press; it shall never tell a person to close the app and open it again.</div>
+<dl>
+<dt>Source</dt><dd><p>The owner, 9 Dec 2026: "it doesnt show any songs or anything and askss me to close th eapp and re open it , like wtf"; REQ-NFR-14.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-wrong">WRONG</span> (read, on the owner's word, build 179) "Playback is not available right now. Close the app and open it again." in <code>deferred_playback_facade.dart</code>; no way forward on the screen. Main (<code>935cef1a</code>) still has the sentence.</p></dd>
+<dt>Acceptance</dt><dd><p>With the engine's start made to fail once, the mini player and Now playing show the sentence of drawing P-1 / P-2; the text "close the app" appears nowhere in the app's strings (a search of the source finds none).</p></dd>
+<dt>Verification</dt><dd><p>Test (TC-PLR-01) + inspection (search of the strings) + walk.</p></dd>
+</dl></div>
+<div class="req" id="REQ-PLR-02"><header><span class="id">REQ-PLR-02</span><span class="title">A player that did not start is retried and can be retried</span><span class="pill m-must">MUST</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">The app shall try to start the player again by itself up to three times, one second apart, before it shows the failure; the failure shall carry a Try again button that restarts the player without closing the app, and Details that opens Diagnostics with the startup log; every failed start shall be written to that log.</div>
+<dl>
+<dt>Why</dt><dd><p>The need is the owner's (a dead end, "like wtf"). Three tries and one second are the advisor's; the log and Details reuse Diagnostics (S-74). If the cause is found, it is fixed at the source as well; this card is the second layer that stays correct afterwards (the project's standing rule).</p></dd>
+<dt>Reuse check</dt><dd><p>Diagnostics already shows recent app activity without passwords; the facade already has a place for the notice.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) one start, no retry, no button (<code>_startFailed</code>); a log line is written (<code>Log.error</code>) but Diagnostics does not name it.</p></dd>
+<dt>Acceptance</dt><dd><p>TC-PLR-02: with the engine made to fail on its first two starts, the player comes up on the third with no notice; with three failures the P-1 card shows, Try again starts it when the cause is gone; the log has three entries with the error.</p></dd>
+<dt>Verification</dt><dd><p>Test (the facade with an injected failing engine) + walk with the failure injected., <code>TC-PLR-02</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-PLR-03"><header><span class="id">REQ-PLR-03</span><span class="title">A failed player never hides the songs</span><span class="pill m-must">MUST</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">A failure of the player, the engine or one sync shall not blank, hide or disable the library, the playlists, Home or search; each screen shall show what is on the phone and say what is wrong only in its own place.</div>
+<dl>
+<dt>Why</dt><dd><p>The owner's "it doesnt show any songs or anything" (9 Dec 2026); the cause is not found, so the rule is stated as an outcome. REQ-NFR-02, 03 and 15 say the same for start-up and offline; this card names the player.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read) the facade lets the screens start before the engine; the reason for an empty library at start is UNKNOWN (section 1), so this is not proven either way.</p></dd>
+<dt>Acceptance</dt><dd><p>With the engine failing and the server stopped, the library and a playlist open from the database with their songs; with the database holding songs, no screen shows "no songs" (TC-PLR-03).</p></dd>
+<dt>Verification</dt><dd><p>Test + walk on a copy of the owner's data., <code>TC-PLR-03</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-PLR-04"><header><span class="id">REQ-PLR-04</span><span class="title">The mini player and the connection strip keep their states</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">The mini player shall keep its states (playing, paused, buffering, waiting for the server, cannot play with one plain sentence, another device plays) and the connection strip its words, as the inventory and docs/33 specify.</div>
+<dl>
+<dt>Source</dt><dd><p><code>docs/design/00-screen-inventory.md</code> S-30; <code>docs/33</code>.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) <code>mini_player.dart</code>, <code>connection_banner.dart</code>; not walked.</p></dd>
+<dt>Acceptance</dt><dd><p>The existing widget tests and the drawn states of S-30.</p></dd>
+<dt>Verification</dt><dd><p>Existing tests + walk of each state., <code>TC-PLR-04</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-PLR-05"><header><span class="id">REQ-PLR-05</span><span class="title">Now playing is Spotify's layout</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">Now playing shall keep the layout the inventory specifies (down chevron, Playing from, a large cover, title and artist left, heart right, scrubber with times, shuffle, previous, big play, next, repeat, the sound-output chip, Share and Queue, and the Lyrics card of constant size under them).</div>
+<dl>
+<dt>Source</dt><dd><p><code>docs/design/00-screen-inventory.md</code> S-31 (P1-22 to P1-25; D-66); owner's Spotify-copy rule of 24 Oct 2026.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) <code>now_playing_screen.dart</code>; not walked in this baseline.</p></dd>
+<dt>Acceptance</dt><dd><p>The existing golden and widget tests; the drawings of S-31.</p></dd>
+<dt>Verification</dt><dd><p>Existing tests + walk., <code>TC-PLR-05</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-PLR-06"><header><span class="id">REQ-PLR-06</span><span class="title">Lyrics keep their states</span><span class="pill m-should">SHOULD</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">Lyrics shall keep their states: looking, synced, plain (not synced), none for this song, offline.</div>
+<dl>
+<dt>Source</dt><dd><p><code>docs/design/00-screen-inventory.md</code> S-32.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) <code>lyrics_screen.dart</code>.</p></dd>
+<dt>Acceptance</dt><dd><p>The existing tests.</p></dd>
+<dt>Verification</dt><dd><p>Existing tests., <code>TC-PLR-06</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-PLR-07"><header><span class="id">REQ-PLR-07</span><span class="title">The queue says where songs come from</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">The queue shall keep its sections ("Now playing", "Next in queue", "Next from &lt;source&gt;", recommendations when the server has them), reorder, remove and Save; inside a Jam its words are those of REQ-JAM-06.</div>
+<dl>
+<dt>Source</dt><dd><p><code>docs/design/00-screen-inventory.md</code> S-33.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) <code>queue_sheet.dart</code>; the Jam wording is MISSING until REQ-JAM-06 is built.</p></dd>
+<dt>Acceptance</dt><dd><p>The existing tests; the Jam rows are tested under TC-JAM-06.</p></dd>
+<dt>Verification</dt><dd><p>Existing tests., <code>TC-PLR-07</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-PLR-08"><header><span class="id">REQ-PLR-08</span><span class="title">The song menu keeps what it does, and says what cannot be had</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">The song menu shall keep its items; for a song the server cannot get its line shall say "Not available on your server", and the items that need the song shall say the server's sentence when tapped.</div>
+<dl>
+<dt>Source</dt><dd><p><code>docs/design/00-screen-inventory.md</code> S-34 (drawn 14 Nov 2026).</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) <code>track_menu.dart</code>, <code>playlist_actions.dart</code> (N-13, B-128).</p></dd>
+<dt>Acceptance</dt><dd><p>The existing tests.</p></dd>
+<dt>Verification</dt><dd><p>Existing tests + walk with an unavailable song., <code>TC-PLR-08</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-PLR-09"><header><span class="id">REQ-PLR-09</span><span class="title">Sleep timer and equalizer stay</span><span class="pill m-should">SHOULD</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">The sleep timer (off, on, a value) and the equalizer (bands, Reset to flat) shall stay as built; Speed stays out of the player (D-23).</div>
+<dl>
+<dt>Source</dt><dd><p><code>docs/design/00-screen-inventory.md</code> S-35; D-23.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) <code>sleep_timer_sheet.dart</code>, <code>equalizer_screen.dart</code>.</p></dd>
+<dt>Acceptance</dt><dd><p>The existing tests.</p></dd>
+<dt>Verification</dt><dd><p>Existing tests., <code>TC-PLR-09</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-PLR-10"><header><span class="id">REQ-PLR-10</span><span class="title">Devices: here and elsewhere</span><span class="pill m-should">SHOULD</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">The Devices sheet shall keep its present words (this phone, Android's own list one tap away) and say that other devices are not built yet until they are (P4-07).</div>
+<dl>
+<dt>Source</dt><dd><p><code>docs/design/00-screen-inventory.md</code> S-36; D-66, P1-25.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read) <code>output_row.dart</code>; "your other devices" says it is not built.</p></dd>
+<dt>Acceptance</dt><dd><p>The existing tests; the sentence is checked by a copy review.</p></dd>
+<dt>Verification</dt><dd><p>Existing tests + inspection., <code>TC-PLR-10</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-PLR-11"><header><span class="id">REQ-PLR-11</span><span class="title">Share stays; what I'm listening to moves to privacy</span><span class="pill m-should">SHOULD</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">Share shall keep opening the system's sharing; "Share what I'm listening to" shall become the setting of REQ-SOC-06 and stay as a shortcut to it.</div>
+<dl>
+<dt>Source</dt><dd><p><code>docs/design/00-screen-inventory.md</code> S-37; D-78.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) <code>share_listening_tile.dart</code>; the setting is MISSING.</p></dd>
+<dt>Acceptance</dt><dd><p>The existing tests; the shortcut is tested under TC-SOC-08.</p></dd>
+<dt>Verification</dt><dd><p>Existing tests., <code>TC-PLR-11</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-PLR-12"><header><span class="id">REQ-PLR-12</span><span class="title">The lock screen, notification and car keep their states</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">The lock-screen card, the notification and the car's browse tree shall keep their states (playing, paused, buffering, cannot play).</div>
+<dl>
+<dt>Source</dt><dd><p><code>docs/design/00-screen-inventory.md</code> S-94.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) <code>encore_audio_handler.dart</code>; not walked in a car.</p></dd>
+<dt>Acceptance</dt><dd><p>The existing tests; a walk with Android Auto's desktop head unit or a real car.</p></dd>
+<dt>Verification</dt><dd><p>Existing tests + walk., <code>TC-PLR-12</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-PLR-13"><header><span class="id">REQ-PLR-13</span><span class="title">The other controls of these screens stay as built</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">Every control of the screens listed under "Other controls found in the code" shall keep doing what it does today; none is added, removed or reworded unless a card above says so.</div>
+<dl>
+<dt>Source</dt><dd><p>Built earlier under the plan's own items; carried unchanged by the baseline.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) the controls are in the code; see the list.</p></dd>
+<dt>Acceptance</dt><dd><p>The existing tests stay green and one walk of the screens on the release candidate finds each control working as before.</p></dd>
+<dt>Verification</dt><dd><p>Existing tests + walk., <code>TC-PLR-13</code></p></dd>
+</dl></div>
+<h2>6. State table</h2>
+<div class="tablewrap"><table><tr><th>State</th><th>What the person sees</th><th>Requirement</th><th>Drawn</th></tr>
+<tr><td>Mini player: playing, paused, buffering</td><td><a href="../design/directions/screens-player-together-and-more.html">S-30 in the existing drawings</a></td><td>REQ-PLR-04</td><td>linked</td></tr>
+<tr><td>Mini player: waiting for the server / cannot play / another device plays</td><td><a href="../design/directions/screens-player-together-and-more.html">S-30 in the existing drawings</a></td><td>REQ-PLR-04</td><td>linked</td></tr>
+<tr><td>The player did not start</td><td>P-1, P-2</td><td>REQ-PLR-01, 02</td><td>P-1, P-2</td></tr>
+<tr><td>The player is starting (first second after opening)</td><td>the mini player is absent until there is something to play; no spinner on the library</td><td>REQ-PLR-03</td><td>hole</td></tr>
+<tr><td>Retrying by itself (three tries)</td><td>nothing shown unless the third fails</td><td>REQ-PLR-02</td><td>hole</td></tr>
+<tr><td>Now playing: every state of S-31</td><td><a href="../design/directions/screens-player-together-and-more.html">S-31 in the existing drawings</a></td><td>REQ-PLR-05</td><td>linked</td></tr>
+<tr><td>Lyrics: synced / plain / none / offline</td><td><a href="../design/directions/screens-player-together-and-more.html">S-32 in the existing drawings</a></td><td>REQ-PLR-06</td><td>linked</td></tr>
+<tr><td>Queue: empty / loaded / a song not ready / reordering</td><td><a href="../design/directions/screens-player-together-and-more.html">S-33 in the existing drawings</a></td><td>REQ-PLR-07</td><td>linked</td></tr>
+<tr><td>Song menu: loaded / no playlists / offline / a song the server cannot get</td><td><a href="../design/directions/screens-player-together-and-more.html">S-34 in the existing drawings</a></td><td>REQ-PLR-08</td><td>linked</td></tr>
+<tr><td>Sleep timer, Equalizer</td><td><a href="../design/directions/screens-player-together-and-more.html">S-35 in the existing drawings</a></td><td>REQ-PLR-09</td><td>linked</td></tr>
+<tr><td>Devices: one device / several / one unreachable / take over</td><td>the first is built; the others wait for P4-07</td><td>REQ-PLR-10</td><td>hole</td></tr>
+<tr><td>Share: loaded / offline</td><td><a href="../design/directions/screens-player-together-and-more.html">S-37 in the existing drawings</a></td><td>REQ-PLR-11</td><td>linked</td></tr>
+<tr><td>Lock screen: playing / paused / buffering / cannot play</td><td>platform; drawn in the S-94 notes</td><td>REQ-PLR-12</td><td>linked</td></tr>
+</table></div>
+<div class="callout "><p><strong>"linked"</strong> means the state is already drawn in the existing design file and is unchanged by this page; <strong>"hole"</strong> means it is not drawn. The existing file is history until the owner approves (D-77), so a linked state is approved only with this page.</p></div>
+<h2>7. Test cases owed</h2>
+<table><tr><th>Test</th><th>Proves</th><th>How</th></tr>
+<tr><td>TC-PLR-01</td><td>REQ-PLR-01</td><td>Failing-engine test; a search of the source for the old sentence; walk</td></tr>
+<tr><td>TC-PLR-02</td><td>REQ-PLR-02</td><td>Facade test with an engine that fails twice, then three times; Diagnostics shows the log</td></tr>
+<tr><td>TC-PLR-03</td><td>REQ-PLR-03</td><td>Database-with-songs test with the engine failing and the server stopped; reproduction attempt of "no songs" on a copy of the owner's data</td></tr>
+<tr><td>TC-PLR-04 to 12</td><td>REQ-PLR-04 to 12</td><td>Existing tests; one walk of every state on the release candidate on profile A and B</td></tr>
+</table>
+<h2>Other controls found in the code, kept as built</h2>
+<p>10 more controls are in the code of this area's screens and are not changed by any card above. They are listed here so that none is forgotten; <a href="#REQ-PLR-13">REQ-PLR-13</a> keeps them as they are, and a control a person finds missing from this list is a hole to report. </p>
+<div class="tablewrap"><table><tr><th>File : line</th><th>Screen</th><th>Kind</th><th>Words (<code>{…}</code> = filled in from data)</th><th>Requirement</th></tr>
+<tr><td><code>lyrics_screen.dart:165</code></td><td>S-32</td><td>button</td><td>Nothing is playing</td><td><a href="#REQ-PLR-13">REQ-PLR-13</a></td></tr>
+<tr><td><code>now_playing_screen.dart:57</code></td><td>S-31</td><td>button</td><td>Nothing is playing</td><td><a href="#REQ-PLR-13">REQ-PLR-13</a></td></tr>
+<tr><td><code>now_playing_screen.dart:547</code></td><td>S-31</td><td>message</td><td>This phone could not open sharing.</td><td><a href="#REQ-PLR-13">REQ-PLR-13</a></td></tr>
+<tr><td><code>output_row.dart:30</code></td><td>S-36</td><td>chip</td><td>Sound plays on {…}. Choose where to play</td><td><a href="#REQ-PLR-13">REQ-PLR-13</a></td></tr>
+<tr><td><code>output_row.dart:108</code></td><td>S-36</td><td>menu item</td><td>Opens Android&#x27;s own list (speaker, headphones, Bluetooth). It changes the sound of the whole phone, not only Encore.</td><td><a href="#REQ-PLR-13">REQ-PLR-13</a></td></tr>
+<tr><td><code>output_row.dart:116</code></td><td>S-36</td><td>message</td><td>This phone cannot open its list from here. Use the sound controls in Android&#x27;s quick settings.</td><td><a href="#REQ-PLR-13">REQ-PLR-13</a></td></tr>
+<tr><td><code>output_row.dart:132</code></td><td>S-36</td><td>menu item</td><td>Playing on your other devices from here is not built yet.</td><td><a href="#REQ-PLR-13">REQ-PLR-13</a></td></tr>
+<tr><td><code>playlist_actions.dart:269</code></td><td>S-34</td><td>dialog</td><td>&quot;{…}&quot; will be removed from your library and from the server. The songs themselves stay.</td><td><a href="#REQ-PLR-13">REQ-PLR-13</a></td></tr>
+<tr><td><code>track_menu.dart:236</code></td><td>S-34</td><td>message</td><td>Downloaded</td><td><a href="#REQ-PLR-13">REQ-PLR-13</a></td></tr>
+<tr><td><code>track_menu.dart:237</code></td><td>S-34</td><td>message</td><td>It is on this phone with its playlist or album.</td><td><a href="#REQ-PLR-13">REQ-PLR-13</a></td></tr>
+</table></div>
+</main></div>
+<script src="req.js"></script>
+</body>
+</html>
