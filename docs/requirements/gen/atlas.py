@@ -78,8 +78,10 @@ def shot_html(path, sid):
     state = fn.split("--")[1].rsplit(".", 1)[0]
     if state.startswith("golden-"):
         kind, label = "from the app's own test (the real screen code, made-up songs)", state[len("golden-"):]
+    elif state.startswith("web-"):
+        kind, label = "from a browser on a clean test server", state[len("web-"):]
     elif state.startswith("emu-"):
-        kind, label = "from an emulator on a clean test server", state[len("emu-"):]
+        kind, label = "from an emulator on a clean test server, build 183 (ef59b21f), made-up library", state[len("emu-"):]
     else:
         kind, label = "source not recorded", state
     label = label.replace("-", " ")
