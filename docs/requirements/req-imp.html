@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Encore requirements: Import and requests (REQ-IMP)</title>
+<link rel="stylesheet" href="req.css">
+</head>
+<body>
+<div class="layout"><main>
+<p class="small"><a href="index.html">Baseline</a> › Written areas › Import and requests</p>
+<h1>Bring your music, import, imported playlists and requests</h1>
+<p class="lead">Bringing music from Spotify or YouTube Music, the Import page, imported playlists, requests, and connecting the server's download service. Carried from the inventory and D-67.</p>
+<div class="banner"><strong>DRAFT 0.1 · 9 Dec 2026 · nothing here is approved.</strong> Screens: <code>S-06</code>, <code>S-20</code>, <code>S-60</code>, <code>S-61</code>. "Today" means the code was read for controls, not walked.</div>
+<div class="callout warn"><p><strong>Decided for you by the advisor. Nothing here needs an answer now: say at your review if you disagree.</strong> These stay tagged PROPOSAL until you have said yes.</p>
+<ol>
+<li><strong>Importing and requesting are carried from the inventory and the earlier decisions</strong>; the owner has not complained about them in the words quoted in this baseline. D-67 is the owner's own number for speed: a 200-song YouTube Music playlist imported in 8 min 40 s at a 1.5 s pace in the test, and the pace is 3 to 8 s (4 by default, about 13 minutes) so that YouTube is not stressed.</li>
+<li><strong>The "connect your download service" sheet is here</strong>, not under downloads: it connects the server's request service (Lidarr-style) and is reached from Requests.</li>
+<li><strong>The "no change for 30 minutes" sentence is a PROPOSAL</strong> of the lead (decision D1, 17 Nov 2026), not confirmed by the owner; it is carried as drawn and tagged as such.</li>
+<li><strong>Bring your music (S-06)</strong> is part of first run in the plan (US-05) and does not exist yet.</li>
+</ol></div>
+<h2>1. The screens</h2>
+<div class="tablewrap"><table><tr><th>Screen</th><th>States the inventory lists</th><th>Already drawn (design files)</th><th>This page changes</th></tr>
+<tr><td class="id">S-06</td><td><strong>Bring your music (from Spotify, from YouTube Music, skip)</strong><br><span class="small">Z, three ways per source, skipped</span></td><td><a href="../design/directions/screens-first-run-and-settings.html">first-run-and-settings</a>: 8 frames</td><td>nothing: kept as drawn</td></tr>
+<tr><td class="id">S-20</td><td><strong>Imported playlist (progress per song)</strong><br><span class="small">D, saved, a song that could not be found, failed</span></td><td><a href="../design/directions/screens-library-and-browse.html">library-and-browse</a>: 8 frames</td><td>nothing: kept as drawn</td></tr>
+<tr><td class="id">S-60</td><td><strong>Import (Spotify, YouTube Music, paste a link, a file)</strong><br><span class="small">Z, link recognised, D, done, a list that cannot be read, X, no change for 30 minutes (drawn 17 Nov 2026, N-42, PROPOSED, the lead's decision D1: one plain sentence under the counts, "No change for 30 minutes. Your server may still be working.", told here and by no card; the Stop of the built tile of Your imports is drawn beside it)</span></td><td><a href="../design/directions/screens-player-together-and-more.html">player-together-and-more</a>: 13 frames</td><td>nothing: kept as drawn</td></tr>
+<tr><td class="id">S-61</td><td><strong>Requests (ask for music the server does not have)</strong><br><span class="small">E, sent, D, done, refused</span></td><td><a href="../design/directions/screens-player-together-and-more.html">player-together-and-more</a>: 10 frames</td><td>nothing: kept as drawn</td></tr>
+</table></div>
+<h2>2. Every control</h2>
+<div class="tablewrap"><table class="controls">
+<tr><th>Control</th><th>What it does</th><th>Leads to / changes</th><th>Requirement</th><th>Today</th></tr>
+<tr><td><strong>Import: Spotify, YouTube Music, paste a link, a file</strong></td><td>Starts an import of a playlist or of liked songs; shows counts as it goes</td><td>S-20</td><td>REQ-IMP-02</td><td><span class="pill s-exists">EXISTS</span></td></tr>
+<tr><td><strong>Your imports: Stop, Open</strong></td><td>Stops a running import; opens the imported playlist</td><td>S-20</td><td>REQ-IMP-02, 03</td><td><span class="pill s-exists">EXISTS</span></td></tr>
+<tr><td><strong>Imported playlist: progress per song, a song that could not be found, failed</strong></td><td>Shows each song's state</td><td>—</td><td>REQ-IMP-03</td><td><span class="pill s-exists">EXISTS</span></td></tr>
+<tr><td><strong>Requests: Request, ask by name</strong></td><td>Asks the server's request service for music it does not have; shows sent, done, refused</td><td>—</td><td>REQ-IMP-04</td><td><span class="pill s-exists">EXISTS</span></td></tr>
+<tr><td><strong>Connect your download service sheet: Connect, Use another address, Search my network, Type the address, Check and connect, Sign in, I don't have one, Cancel</strong></td><td>Finds the request service next to the server or takes its address, and signs in</td><td>S-61</td><td>REQ-IMP-05</td><td><span class="pill s-exists">EXISTS</span></td></tr>
+<tr><td><strong>Bring your music: Spotify, YouTube Music, Skip (new)</strong></td><td>Offers the three ways at the end of first run</td><td>S-60</td><td>REQ-IMP-01</td><td><span class="pill s-missing">MISSING</span></td></tr>
+</table></div>
+<h2>3. Requirements</h2>
+<div class="req" id="REQ-IMP-01"><header><span class="id">REQ-IMP-01</span><span class="title">Bring your music at the end of first run</span><span class="pill m-should">SHOULD</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">After a person's first sign-in, the app shall offer three ways to bring music from Spotify or YouTube Music (a link, a file, the person's account) and a Skip, once.</div>
+<dl>
+<dt>Source</dt><dd><p>inventory S-06; US-05.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) the screen does not exist (inventory: new, US-05).</p></dd>
+<dt>Acceptance</dt><dd><p>First run offers it once; Skip ends it; it never appears again unprompted.</p></dd>
+<dt>Verification</dt><dd><p>Walk., <code>TC-IMP-01</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-IMP-02"><header><span class="id">REQ-IMP-02</span><span class="title">Import a playlist or liked songs</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">A person shall be able to import a playlist from Spotify or YouTube Music by link or file, see counts as it runs, stop it, and find it again in Your imports; the states are zero, link recognised, running, done, a list that cannot be read.</div>
+<dl>
+<dt>Source</dt><dd><p>inventory S-60; <code>docs/23</code>.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) the file exists and its controls are listed below; the inventory calls the screen built; not walked.</p></dd>
+<dt>Acceptance</dt><dd><p>A 200-song public playlist imports; every state is reached.</p></dd>
+<dt>Verification</dt><dd><p>Walk + existing tests., <code>TC-IMP-02</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-IMP-03"><header><span class="id">REQ-IMP-03</span><span class="title">An imported playlist shows its songs and what could not be found</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">The imported playlist shall show progress per song, mark a song that could not be found, and say when an import failed.</div>
+<dl>
+<dt>Source</dt><dd><p>inventory S-20.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) the file exists and its controls are listed below; the inventory calls the screen built; not walked.</p></dd>
+<dt>Acceptance</dt><dd><p>A list with one unmatched song shows it marked; a failed import says so.</p></dd>
+<dt>Verification</dt><dd><p>Walk., <code>TC-IMP-03</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-IMP-04"><header><span class="id">REQ-IMP-04</span><span class="title">Request music the server does not have</span><span class="pill m-should">SHOULD</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">A person shall be able to ask for music by name or by pressing Request; the screen shows sent, done and refused; an arrived request is announced once.</div>
+<dl>
+<dt>Source</dt><dd><p>inventory S-61.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) the file exists and its controls are listed below; the inventory calls the screen built; not walked.</p></dd>
+<dt>Acceptance</dt><dd><p>A request goes through each state.</p></dd>
+<dt>Verification</dt><dd><p>Walk., <code>TC-IMP-04</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-IMP-05"><header><span class="id">REQ-IMP-05</span><span class="title">Connect a download service</span><span class="pill m-could">COULD</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">The Requests page shall let a person connect the server's download service by finding it next to the server or typing its address and signing in; "I don't have one" ends the sheet.</div>
+<dl>
+<dt>Source</dt><dd><p>inventory S-61 (the sheet's file is not named there).</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) <code>download_service_sheet.dart</code>.</p></dd>
+<dt>Acceptance</dt><dd><p>Each path of the sheet reaches a connected state or a sentence.</p></dd>
+<dt>Verification</dt><dd><p>Walk., <code>TC-IMP-05</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-IMP-06"><header><span class="id">REQ-IMP-06</span><span class="title">An import runs at the pace the Host chose</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">A 200-song YouTube Music playlist shall import in about 10 minutes at a 3 s pace and about 13 at the default 4 s, with none failed and no refusal by YouTube, while the person keeps using the app.</div>
+<dl>
+<dt>Source</dt><dd><p>D-67 (the owner's own numbers).</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> measured 7 Nov 2026 by the lead (D-67): 8 min 40 s at a 1.5 s pace, none failed; the shipped default is 4 s.</p></dd>
+<dt>Acceptance</dt><dd><p>Re-measured on the release candidate with the default pace.</p></dd>
+<dt>Verification</dt><dd><p>Measurement., <code>TC-IMP-06</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-IMP-07"><header><span class="id">REQ-IMP-07</span><span class="title">An import that stopped changing says so once</span><span class="pill m-should">SHOULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">An import with no change for 30 minutes shall say "No change for 30 minutes. Your server may still be working." under the counts, once, and by no notification.</div>
+<dl>
+<dt>Why</dt><dd><p>The lead's proposal of 17 Nov 2026 (N-42), not confirmed by the owner.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read) drawn 17 Nov 2026 and proposed by the lead (decision D1); the built code was not checked.</p></dd>
+<dt>Acceptance</dt><dd><p>A stalled import shows the sentence and no notification; the Stop beside it works.</p></dd>
+<dt>Verification</dt><dd><p>Test + walk., <code>TC-IMP-07</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-IMP-08"><header><span class="id">REQ-IMP-08</span><span class="title">The other controls of these screens stay as built</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">Every control of the screens listed under "Other controls found in the code" shall keep doing what it does today; none is added, removed or reworded unless a card above says so.</div>
+<dl>
+<dt>Source</dt><dd><p>Built earlier under the plan's own items; carried unchanged by the baseline.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) the controls are in the code; see the list.</p></dd>
+<dt>Acceptance</dt><dd><p>The existing tests stay green and one walk of the screens on the release candidate finds each control working as before.</p></dd>
+<dt>Verification</dt><dd><p>Existing tests + walk., <code>TC-IMP-08</code></p></dd>
+</dl></div>
+<h2>4. State table</h2>
+<div class="tablewrap"><table><tr><th>State</th><th>What the person sees</th><th>Requirement</th><th>Drawn</th></tr>
+<tr><td>Import: every state of S-60</td><td>existing drawings of S-60</td><td>REQ-IMP-02, 07</td><td>linked</td></tr>
+<tr><td>Imported playlist: D, saved, a song not found, failed</td><td>existing drawings of S-20</td><td>REQ-IMP-03</td><td>linked</td></tr>
+<tr><td>Requests: E, sent, D, done, refused</td><td>existing drawings of S-61</td><td>REQ-IMP-04</td><td>linked</td></tr>
+<tr><td>Bring your music: Z, three ways per source, skipped</td><td>existing drawings of S-06</td><td>REQ-IMP-01</td><td>linked</td></tr>
+<tr><td>The download service sheet: finding, found, typed, signing in</td><td>not drawn</td><td>REQ-IMP-05</td><td>hole</td></tr>
+</table></div>
+<h2>5. Test cases owed</h2>
+<table><tr><th>Test</th><th>Proves</th><th>How</th></tr>
+<tr><td>TC-IMP-01 to 05</td><td>REQ-IMP-01 to 05</td><td>Existing tests plus a walk on profiles A and B</td></tr>
+<tr><td>TC-IMP-06</td><td>REQ-IMP-06</td><td>A timed import of a real 200-song public playlist (the owner said on 14 Nov 2026 that the YouTube look-up budget is not a concern for walks)</td></tr>
+<tr><td>TC-IMP-07</td><td>REQ-IMP-07</td><td>A stalled import on a test server</td></tr>
+</table>
+<h2>Other controls found in the code, kept as built</h2>
+<p>48 more controls are in the code of this area's screens and are not changed by any card above. They are listed here so that none is forgotten; <a href="#REQ-IMP-08">REQ-IMP-08</a> keeps them as they are, and a control a person finds missing from this list is a hole to report. </p>
+<div class="tablewrap"><table><tr><th>File : line</th><th>Screen</th><th>Kind</th><th>Words (<code>{…}</code> = filled in from data)</th><th>Requirement</th></tr>
+<tr><td><code>adding_music_help.dart:126</code></td><td>S-06</td><td>tooltip</td><td>More options</td><td><a href="#REQ-IMP-08">REQ-IMP-08</a></td></tr>
+<tr><td><code>adding_music_help.dart:143</code></td><td>S-06</td><td>menu item</td><td>Ask for better quality</td><td><a href="#REQ-IMP-08">REQ-IMP-08</a></td></tr>
+<tr><td><code>adding_music_help.dart:144</code></td><td>S-06</td><td>menu item</td><td>The original files. Can take days.</td><td><a href="#REQ-IMP-08">REQ-IMP-08</a></td></tr>
+<tr><td><code>adding_music_help.dart:152</code></td><td>S-06</td><td>menu item</td><td>How does this work?</td><td><a href="#REQ-IMP-08">REQ-IMP-08</a></td></tr>
+<tr><td><code>download_service_sheet.dart:442</code></td><td>S-61</td><td>button</td><td>Signing in...</td><td><a href="#REQ-IMP-08">REQ-IMP-08</a></td></tr>
+<tr><td><code>encore_import_screen.dart:262</code></td><td>S-60</td><td>tooltip</td><td>Paste from clipboard</td><td><a href="#REQ-IMP-08">REQ-IMP-08</a></td></tr>
+<tr><td><code>encore_import_screen.dart:329</code></td><td>S-60</td><td>button</td><td>Choose a file</td><td><a href="#REQ-IMP-08">REQ-IMP-08</a></td></tr>
+<tr><td><code>import_card.dart:65</code></td><td>S-60</td><td>tooltip</td><td>Got it</td><td><a href="#REQ-IMP-08">REQ-IMP-08</a></td></tr>
+<tr><td><code>import_card.dart:163</code></td><td>S-60</td><td>button</td><td>Open playlist</td><td><a href="#REQ-IMP-08">REQ-IMP-08</a></td></tr>
+<tr><td><code>import_card.dart:168</code></td><td>S-60</td><td>button</td><td>Open liked songs</td><td><a href="#REQ-IMP-08">REQ-IMP-08</a></td></tr>
+<tr><td><code>import_card.dart:184</code></td><td>S-60</td><td>dialog</td><td>Stop this import?</td><td><a href="#REQ-IMP-08">REQ-IMP-08</a></td></tr>
+<tr><td><code>import_card.dart:191</code></td><td>S-60</td><td>button</td><td>Keep going</td><td><a href="#REQ-IMP-08">REQ-IMP-08</a></td></tr>
+<tr><td><code>import_card.dart:225</code></td><td>S-60</td><td>menu item</td><td>The list is not available right now.</td><td><a href="#REQ-IMP-08">REQ-IMP-08</a></td></tr>
+<tr><td><code>import_screen.dart:59</code></td><td>S-60</td><td>menu item</td><td>Your server&#x27;s song service needs an update</td><td><a href="#REQ-IMP-08">REQ-IMP-08</a></td></tr>
+<tr><td><code>import_screen.dart:60</code></td><td>S-60</td><td>menu item</td><td>Importing a playlist needs a newer version of it. Ask whoever runs the server to update it, then come back here.</td><td><a href="#REQ-IMP-08">REQ-IMP-08</a></td></tr>
+<tr><td><code>import_screen.dart:374</code></td><td>S-60</td><td>tooltip</td><td>Paste from clipboard</td><td><a href="#REQ-IMP-08">REQ-IMP-08</a></td></tr>
+<tr><td><code>import_screen.dart:538</code></td><td>S-60</td><td>button</td><td>Choose another file</td><td><a href="#REQ-IMP-08">REQ-IMP-08</a></td></tr>
+<tr><td><code>import_screen.dart:616</code></td><td>S-60</td><td>button</td><td>Make a playlist</td><td><a href="#REQ-IMP-08">REQ-IMP-08</a></td></tr>
+<tr><td><code>import_screen.dart:617</code></td><td>S-60</td><td>button</td><td>Like every song</td><td><a href="#REQ-IMP-08">REQ-IMP-08</a></td></tr>
+<tr><td><code>import_screen.dart:663</code></td><td>S-60</td><td>button</td><td>Choose another link</td><td><a href="#REQ-IMP-08">REQ-IMP-08</a></td></tr>
+<tr><td><code>import_screen.dart:210</code></td><td>S-60</td><td>menu item</td><td>Adding music is switched off</td><td><a href="#REQ-IMP-08">REQ-IMP-08</a></td></tr>
+<tr><td><code>import_screen.dart:211</code></td><td>S-60</td><td>menu item</td><td>You said your server has no download service. Switch it back on if that changed.</td><td><a href="#REQ-IMP-08">REQ-IMP-08</a></td></tr>
+<tr><td><code>import_screen.dart:219</code></td><td>S-60</td><td>button</td><td>Switch on</td><td><a href="#REQ-IMP-08">REQ-IMP-08</a></td></tr>
+<tr><td><code>import_screen.dart:225</code></td><td>S-60</td><td>menu item</td><td>Your server needs its download service</td><td><a href="#REQ-IMP-08">REQ-IMP-08</a></td></tr>
+<tr><td><code>import_screen.dart:226</code></td><td>S-60</td><td>menu item</td><td>Your music server only plays what it already has. The download service is the part that finds and downloads new music - Encore sends it your links. Connect it once; Encore looks for it for you.</td><td><a href="#REQ-IMP-08">REQ-IMP-08</a></td></tr>
+<tr><td><code>import_screen.dart:252</code></td><td>S-60</td><td>tooltip</td><td>Paste from clipboard</td><td><a href="#REQ-IMP-08">REQ-IMP-08</a></td></tr>
+<tr><td><code>import_screen.dart:338</code></td><td>S-60</td><td>menu item</td><td>Nothing imported yet</td><td><a href="#REQ-IMP-08">REQ-IMP-08</a></td></tr>
+<tr><td><code>import_screen.dart:339</code></td><td>S-60</td><td>menu item</td><td>Playlists you import show up here with their progress.</td><td><a href="#REQ-IMP-08">REQ-IMP-08</a></td></tr>
+<tr><td><code>import_screen.dart:373</code></td><td>S-60</td><td>dialog</td><td>Remove this import?</td><td><a href="#REQ-IMP-08">REQ-IMP-08</a></td></tr>
+<tr><td><code>import_screen.dart:374</code></td><td>S-60</td><td>dialog</td><td>&quot;{…}&quot; stops being tracked. Songs already on your server stay.</td><td><a href="#REQ-IMP-08">REQ-IMP-08</a></td></tr>
+<tr><td><code>import_screen.dart:544</code></td><td>S-60</td><td>tooltip</td><td>Remove import</td><td><a href="#REQ-IMP-08">REQ-IMP-08</a></td></tr>
+<tr><td><code>import_screen.dart:589</code></td><td>S-60</td><td>message</td><td>Could not find them in the music catalogue.</td><td><a href="#REQ-IMP-08">REQ-IMP-08</a></td></tr>
+<tr><td><code>import_screen.dart:640</code></td><td>S-60</td><td>tooltip</td><td>Stop tracking {…}</td><td><a href="#REQ-IMP-08">REQ-IMP-08</a></td></tr>
+<tr><td><code>imported_playlist_screen.dart:58</code></td><td>S-20</td><td>button</td><td>Try again</td><td><a href="#REQ-IMP-08">REQ-IMP-08</a></td></tr>
+<tr><td><code>imported_playlist_screen.dart:145</code></td><td>S-20</td><td>button</td><td>Open in library</td><td><a href="#REQ-IMP-08">REQ-IMP-08</a></td></tr>
+<tr><td><code>imported_playlist_screen.dart:241</code></td><td>S-20</td><td>menu item</td><td>Don&#x27;t import this song</td><td><a href="#REQ-IMP-08">REQ-IMP-08</a></td></tr>
+<tr><td><code>imported_playlist_screen.dart:242</code></td><td>S-20</td><td>menu item</td><td>It will not be fetched and will not be in the playlist.</td><td><a href="#REQ-IMP-08">REQ-IMP-08</a></td></tr>
+<tr><td><code>imported_playlist_screen.dart:260</code></td><td>S-20</td><td>menu item</td><td>Being fetched right now</td><td><a href="#REQ-IMP-08">REQ-IMP-08</a></td></tr>
+<tr><td><code>imported_playlist_screen.dart:261</code></td><td>S-20</td><td>menu item</td><td>When it has arrived, take it off the playlist in your library.</td><td><a href="#REQ-IMP-08">REQ-IMP-08</a></td></tr>
+<tr><td><code>imported_playlist_screen.dart:267</code></td><td>S-20</td><td>menu item</td><td>To take it off the playlist</td><td><a href="#REQ-IMP-08">REQ-IMP-08</a></td></tr>
+<tr><td><code>imported_playlist_screen.dart:268</code></td><td>S-20</td><td>menu item</td><td>Open the playlist in your library, tap the three dots on the song, then &quot;Remove from this playlist&quot;.</td><td><a href="#REQ-IMP-08">REQ-IMP-08</a></td></tr>
+<tr><td><code>imported_playlist_screen.dart:274</code></td><td>S-20</td><td>menu item</td><td>Open the playlist in your library</td><td><a href="#REQ-IMP-08">REQ-IMP-08</a></td></tr>
+<tr><td><code>request_ui.dart:47</code></td><td>S-61</td><td>message</td><td>Couldn&#x27;t request: {…}</td><td><a href="#REQ-IMP-08">REQ-IMP-08</a></td></tr>
+<tr><td><code>requests_screen.dart:91</code></td><td>S-61</td><td>menu item</td><td>Show Request and Import</td><td><a href="#REQ-IMP-08">REQ-IMP-08</a></td></tr>
+<tr><td><code>requests_screen.dart:92</code></td><td>S-61</td><td>menu item</td><td>Switch off if your server has no download service; the rest of the app is unchanged.</td><td><a href="#REQ-IMP-08">REQ-IMP-08</a></td></tr>
+<tr><td><code>requests_screen.dart:101</code></td><td>S-61</td><td>menu item</td><td>Test connection</td><td><a href="#REQ-IMP-08">REQ-IMP-08</a></td></tr>
+<tr><td><code>requests_screen.dart:129</code></td><td>S-61</td><td>menu item</td><td>Nothing requested yet</td><td><a href="#REQ-IMP-08">REQ-IMP-08</a></td></tr>
+<tr><td><code>requests_screen.dart:130</code></td><td>S-61</td><td>menu item</td><td>Search for an artist or album you do not own.</td><td><a href="#REQ-IMP-08">REQ-IMP-08</a></td></tr>
+</table></div>
+</main></div>
+<script src="req.js"></script>
+</body>
+</html>

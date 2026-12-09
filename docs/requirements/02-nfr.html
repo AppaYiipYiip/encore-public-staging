@@ -128,6 +128,10 @@
 <tr><td>M-3</td><td>Cold start offline</td><td>NFR-02</td><td><code>adb shell am start -W</code> after a kill, airplane mode</td><td>same</td></tr>
 <tr><td>M-4</td><td>What is inside the 75 MB (per ABI, per library)</td><td>NFR-25</td><td><code>flutter build apk --analyze-size</code> (a build, so done only when a build is allowed)</td><td>the release build</td></tr>
 <tr><td>M-5</td><td>Press-to-change in a Jam over the internet</td><td>NFR-11</td><td><code>docs/tasks/P4-full-feature-set.md</code> table T1 to T11</td><td>two real phones, away address</td></tr>
+<tr><td>M-6</td><td>How tightly three real phones can be kept in step by a nearby speaker (REQ-GRP-05, 11), with and without Bluetooth earbuds on a guest</td><td>GRP-05, 11</td><td>a spike on a branch; a recording of all phones at once; 20 points over a 4-minute song; results in <code>docs/evidence</code></td><td>the owner's phone and two other real phones</td></tr>
+<tr><td>M-7</td><td>Transfer rate of a 4 MB song between two phones, whether the host keeps its Wi-Fi internet while the group runs, how many guests the link carries, battery cost of ten minutes</td><td>GRP-06, 08, 13, 17</td><td>the same spike; a stopwatch; the phones' battery readings</td><td>the same</td></tr>
+<tr><td>M-8</td><td>Where a received file ends up and whether the app can keep it private</td><td>GRP-07</td><td>inspect the receiving phone's storage after a transfer</td><td>the same</td></tr>
+<tr><td>M-9</td><td>Time for search results to update as the person types, library first</td><td>NFR-07, SRC-01</td><td>a recording read frame by frame, or a timing span (no code change)</td><td>same as M-1</td></tr>
 </table></div>
 </main></div>
 <script src="req.js"></script>

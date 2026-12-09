@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Encore requirements: Settings and about (REQ-SET)</title>
+<link rel="stylesheet" href="req.css">
+</head>
+<body>
+<div class="layout"><main>
+<p class="small"><a href="index.html">Baseline</a> › Written areas › Settings</p>
+<h1>Settings, Your server and About</h1>
+<p class="lead">The Settings list and each page, Your server, About and diagnostics, and the later Language and Accessibility pages. Carried from the inventory; two rows are added by other areas.</p>
+<div class="banner"><strong>DRAFT 0.1 · 9 Dec 2026 · nothing here is approved.</strong> Screens: <code>S-70</code> to <code>S-72</code>, <code>S-74</code>, <code>S-75</code>. "Today" means the code was read for controls, not walked.</div>
+<div class="callout warn"><p><strong>Decided for you by the advisor. Nothing here needs an answer now: say at your review if you disagree.</strong> These stay tagged PROPOSAL until you have said yes.</p>
+<ol>
+<li><strong>Settings is carried from the inventory</strong>: the list, Your server, the pages (the sections of Spotify's own settings, made smaller), About and diagnostics, and later Language and Accessibility. The owner has not complained about them in the words quoted in this baseline.</li>
+<li><strong>Two rows are added by other areas</strong>: "Nearby speaker" (REQ-GRP-01; drawing G-1) and the privacy settings of SOC (REQ-SOC-06; drawing F-4, listed under "Privacy and social"). The settings that belong to downloads (quality, Wi-Fi only, storage limit, remove all) are carried by DLD (REQ-DLD-09, 10).</li>
+<li><strong>Notifications are opt-in and few</strong>: at most two phone categories, both off by default (D-48 d), one of them "Jam invitations"; the card in REQ-DLD-13 adds one for download results.</li>
+<li><strong>Diagnostics never shows a password</strong> (REQ-NFR-34) and is where "Details" of REQ-PLR-02 leads.</li>
+</ol></div>
+<h2>1. The screens</h2>
+<div class="tablewrap"><table><tr><th>Screen</th><th>States the inventory lists</th><th>Already drawn (design files)</th><th>This page changes</th></tr>
+<tr><td class="id">S-70</td><td><strong>Settings (the list)</strong><br><span class="small">loaded, the server card in each of O/U/W</span></td><td><a href="../design/directions/screens-first-run-and-settings.html">first-run-and-settings</a>: 12 frames</td><td>A "Nearby speaker" row (REQ-GRP-01).</td></tr>
+<tr><td class="id">S-71</td><td><strong>Your server, with the personality of the Welcome pages: a hero card (name, colour, a small illustration, one sentence of status), "How this </strong><br><span class="small">Working, O, U, W, checking, learned addresses (31 O-8)</span></td><td><a href="../design/directions/a-cover-led.html">a-cover-led</a>: 27 frames</td><td>nothing: kept as drawn</td></tr>
+<tr><td class="id">S-72</td><td><strong>The settings pages, each drawn with these contents (the sections of Spotify's own settings, made smaller): Playback (crossfade, gapless, aut</strong><br><span class="small">each: loaded, a value changed, a value the server refuses</span></td><td><a href="../design/directions/screens-first-run-and-settings.html">first-run-and-settings</a>: 26 frames</td><td>The Privacy and social page holds the settings of REQ-SOC-06; Notifications gains REQ-DLD-13; Downloads and storage is DLD's.</td></tr>
+<tr><td class="id">S-74</td><td><strong>About and diagnostics</strong><br><span class="small">loaded, a log copied</span></td><td><a href="../design/directions/screens-first-run-and-settings.html">first-run-and-settings</a>: 2 frames</td><td>The startup log is reachable from the player's Details (REQ-PLR-02).</td></tr>
+<tr><td class="id">S-75</td><td><strong>Language and Accessibility options</strong><br><span class="small">drawn once the owner asks; the layouts already allow them</span></td><td><a href="../design/directions/screens-first-run-and-settings.html">first-run-and-settings</a>: 2 frames</td><td>nothing: kept as drawn</td></tr>
+</table></div>
+<h2>2. Every control</h2>
+<div class="tablewrap"><table class="controls">
+<tr><th>Control</th><th>What it does</th><th>Leads to / changes</th><th>Requirement</th><th>Today</th></tr>
+<tr><td><strong>Search settings</strong></td><td>Finds a settings page by its words (including "data saver", "mobile data", "metered")</td><td>S-72</td><td>REQ-SET-01</td><td><span class="pill s-exists">EXISTS</span></td></tr>
+<tr><td><strong>The server card (working, offline, server away, another server)</strong></td><td>Shows the state in one sentence; opens Your server</td><td>S-71</td><td>REQ-SET-02</td><td><span class="pill s-exists">EXISTS</span></td></tr>
+<tr><td><strong>Your server: how this phone reaches it (At home, Away), each address checks itself, no test button, learned addresses</strong></td><td>Shows and edits addresses</td><td>—</td><td>REQ-SET-02</td><td><span class="pill s-exists">EXISTS</span></td></tr>
+<tr><td><strong>Playback: crossfade, gapless, autoplay, volume levelling, equalizer, mono audio, offline mode, streaming quality per network, Data saver</strong></td><td>Changes how the player behaves; Data saver is a cap that never overwrites the person's own choices</td><td>—</td><td>REQ-SET-03</td><td><span class="pill s-exists">EXISTS</span></td></tr>
+<tr><td><strong>Library and sync: Songs in your library, Last sync, Sync while the app is closed, Sync now, Rebuild library, "Play adds a song to my library"</strong></td><td>Controls syncing and repairing the local library</td><td>—</td><td>REQ-SET-04</td><td><span class="pill s-exists">EXISTS</span></td></tr>
+<tr><td><strong>Appearance: True black background; Lyrics: Text size, Keep screen on</strong></td><td>Display options</td><td>—</td><td>REQ-SET-05</td><td><span class="pill s-exists">EXISTS</span></td></tr>
+<tr><td><strong>Notifications (two opt-in categories; download results, new)</strong></td><td>Switch categories on; Android's permission is asked only then</td><td>—</td><td>REQ-SET-06, REQ-DLD-13</td><td><span class="pill s-partial">PARTIAL</span></td></tr>
+<tr><td><strong>Privacy and social (new settings of SOC)</strong></td><td>Who can see what; private listening; taste match</td><td>S-28</td><td>REQ-SET-07, REQ-SOC-06</td><td><span class="pill s-partial">PARTIAL</span></td></tr>
+<tr><td><strong>Nearby speaker (new row)</strong></td><td>Opens S-55</td><td>S-55</td><td>REQ-GRP-01</td><td><span class="pill s-missing">MISSING</span></td></tr>
+<tr><td><strong>About and credits: Version, Open-source licences, Diagnostics (recent app activity, no passwords)</strong></td><td>Shows versions and licences; Diagnostics shows the log and copies it</td><td>—</td><td>REQ-SET-08</td><td><span class="pill s-exists">EXISTS</span></td></tr>
+<tr><td><strong>Language and Accessibility options (later)</strong></td><td>Not built</td><td>—</td><td>REQ-SET-09</td><td><span class="pill s-missing">MISSING</span></td></tr>
+</table></div>
+<h2>3. Requirements</h2>
+<div class="req" id="REQ-SET-01"><header><span class="id">REQ-SET-01</span><span class="title">Settings is a list with a search</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">Settings shall be a list of pages with a search field, a server card at the top and the account rows (Switch user, Sign out), as drawn.</div>
+<dl>
+<dt>Source</dt><dd><p>inventory S-70; D-61.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) the file exists and its controls are listed below; the inventory calls the screen built; not walked.</p></dd>
+<dt>Acceptance</dt><dd><p>Search for "data saver" finds Playback; the server card shows each connection state.</p></dd>
+<dt>Verification</dt><dd><p>Walk + existing tests., <code>TC-SET-01</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-SET-02"><header><span class="id">REQ-SET-02</span><span class="title">Your server shows how this phone reaches it</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">Your server shall show a hero card with the server's name and one sentence of status, "How this phone reaches it" with an address for home and one for away, each checking itself when the page opens, with no test button.</div>
+<dl>
+<dt>Source</dt><dd><p>inventory S-71; <code>docs/31</code> O-8; F40.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) the file exists and its controls are listed below; the inventory calls the screen built; not walked.</p></dd>
+<dt>Acceptance</dt><dd><p>Each address shows its own answer within 5 s; learned addresses are listed.</p></dd>
+<dt>Verification</dt><dd><p>Walk., <code>TC-SET-02</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-SET-03"><header><span class="id">REQ-SET-03</span><span class="title">Playback settings, with Data saver as a cap</span><span class="pill m-should">SHOULD</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">Playback shall hold crossfade, gapless, autoplay, volume levelling, equalizer, mono audio, offline mode and streaming quality per network; Data saver shall be one switch that only limits quality, new downloads, pictures and how far ahead songs are prepared while the phone is on mobile data, and shall never overwrite the person's own choices.</div>
+<dl>
+<dt>Source</dt><dd><p>inventory S-72 (P4-24).</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) the file exists and its controls are listed below; the inventory calls the screen built; not walked.</p></dd>
+<dt>Acceptance</dt><dd><p>With Data saver on and the phone on Wi-Fi nothing is limited and the page says so; on mobile data the four things change and the person's choices come back when it is switched off.</p></dd>
+<dt>Verification</dt><dd><p>Walk + existing tests., <code>TC-SET-03</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-SET-04"><header><span class="id">REQ-SET-04</span><span class="title">Library and sync</span><span class="pill m-should">SHOULD</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">Library and sync shall let a person see the number of songs and the last sync, sync now, sync while the app is closed (only on a network and never on a low battery), rebuild the library from the server, and choose whether Play adds a song to the library.</div>
+<dl>
+<dt>Source</dt><dd><p>inventory S-72; P1-14.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) the file exists and its controls are listed below; the inventory calls the screen built; not walked.</p></dd>
+<dt>Acceptance</dt><dd><p>Each control does what its sentence says; Rebuild asks first.</p></dd>
+<dt>Verification</dt><dd><p>Walk., <code>TC-SET-04</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-SET-05"><header><span class="id">REQ-SET-05</span><span class="title">Appearance and lyrics options</span><span class="pill m-could">COULD</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">Appearance (theme, true black, text size) and the lyrics options (text size, keep the screen on while lyrics are open) shall stay as built.</div>
+<dl>
+<dt>Source</dt><dd><p>inventory S-72.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) the file exists and its controls are listed below; the inventory calls the screen built; not walked.</p></dd>
+<dt>Acceptance</dt><dd><p>The existing tests.</p></dd>
+<dt>Verification</dt><dd><p>Existing tests., <code>TC-SET-05</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-SET-06"><header><span class="id">REQ-SET-06</span><span class="title">Notifications: few, opt-in, off by default</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">Notifications shall hold at most two opt-in phone categories, both off, one sentence each; Android's permission shall be asked only when one is switched on.</div>
+<dl>
+<dt>Source</dt><dd><p>inventory S-72; D-48 (d); ADR-R44.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read) the app has switches for new music, releases, imports and requests (<code>alertsImports</code> and others); the inventory says three switches trimmed to two (D-48 d); whether the code matches was not checked.</p></dd>
+<dt>Acceptance</dt><dd><p>A fresh install posts no notification except the download card the person started; each category appears with its sentence.</p></dd>
+<dt>Verification</dt><dd><p>Walk + tests., <code>TC-SET-06</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-SET-07"><header><span class="id">REQ-SET-07</span><span class="title">Privacy and social settings</span><span class="pill m-should">SHOULD</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">Privacy and social shall hold private listening, the visibility settings of REQ-SOC-06 and taste match, all opt-in.</div>
+<dl>
+<dt>Source</dt><dd><p>inventory S-72; D-78.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read) private listening exists; the others are MISSING (REQ-SOC-06, 15).</p></dd>
+<dt>Acceptance</dt><dd><p>See REQ-SOC-06.</p></dd>
+<dt>Verification</dt><dd><p>Test + walk., <code>TC-SET-07</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-SET-08"><header><span class="id">REQ-SET-08</span><span class="title">About and diagnostics</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">About shall show the version, the open-source licences and Diagnostics, which shows recent app activity, copies it, and never contains a password, key or login link.</div>
+<dl>
+<dt>Source</dt><dd><p>inventory S-74; REQ-NFR-34.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) <code>diagnostics_screen.dart</code>, <code>settings_screens.dart</code>.</p></dd>
+<dt>Acceptance</dt><dd><p>A log with a sign-in in it shows no password; Copy works.</p></dd>
+<dt>Verification</dt><dd><p>Existing tests + inspection., <code>TC-SET-08</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-SET-09"><header><span class="id">REQ-SET-09</span><span class="title">Language and accessibility options (later)</span><span class="pill m-could">COULD</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">A Language page and Accessibility options shall be added when the owner asks; the layouts already allow them.</div>
+<dl>
+<dt>Source</dt><dd><p>inventory S-75.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) later (<code>docs/tasks/P6-later.md</code>).</p></dd>
+<dt>Acceptance</dt><dd><p>Drawn first, then built.</p></dd>
+<dt>Verification</dt><dd><p>Later., <code>TC-SET-09</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-SET-10"><header><span class="id">REQ-SET-10</span><span class="title">The other controls of these screens stay as built</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">Every control of the screens listed under "Other controls found in the code" shall keep doing what it does today; none is added, removed or reworded unless a card above says so.</div>
+<dl>
+<dt>Source</dt><dd><p>Built earlier under the plan's own items; carried unchanged by the baseline.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) the controls are in the code; see the list.</p></dd>
+<dt>Acceptance</dt><dd><p>The existing tests stay green and one walk of the screens on the release candidate finds each control working as before.</p></dd>
+<dt>Verification</dt><dd><p>Existing tests + walk., <code>TC-SET-10</code></p></dd>
+</dl></div>
+<h2>4. State table</h2>
+<div class="tablewrap"><table><tr><th>State</th><th>What the person sees</th><th>Requirement</th><th>Drawn</th></tr>
+<tr><td>Settings: loaded; the server card in each connection state</td><td>existing drawings of S-70</td><td>REQ-SET-01</td><td>linked</td></tr>
+<tr><td>Your server: working, offline, server away, another server, checking, learned addresses</td><td>existing drawings of S-71</td><td>REQ-SET-02</td><td>linked</td></tr>
+<tr><td>Each settings page: loaded, a value changed, a value the server refuses</td><td>existing drawings of S-72</td><td>REQ-SET-03 to 07</td><td>linked</td></tr>
+<tr><td>About and diagnostics: loaded, a log copied</td><td>existing drawings of S-74</td><td>REQ-SET-08</td><td>linked</td></tr>
+<tr><td>The Nearby speaker row</td><td>G-1</td><td>REQ-GRP-01</td><td>G-1</td></tr>
+</table></div>
+<h2>5. Test cases owed</h2>
+<table><tr><th>Test</th><th>Proves</th><th>How</th></tr>
+<tr><td>TC-SET-01 to 08</td><td>REQ-SET-01 to 08</td><td>Existing tests plus a walk of every page on profiles A and B</td></tr>
+<tr><td>TC-SET-09</td><td>REQ-SET-09</td><td>Later</td></tr>
+<tr><td>TC-SET-10</td><td>REQ-SET-10</td><td>Existing tests</td></tr>
+</table>
+<h2>Other controls found in the code, kept as built</h2>
+<p>61 more controls are in the code of this area's screens and are not changed by any card above. They are listed here so that none is forgotten; <a href="#REQ-SET-10">REQ-SET-10</a> keeps them as they are, and a control a person finds missing from this list is a hole to report. </p>
+<div class="tablewrap"><table><tr><th>File : line</th><th>Screen</th><th>Kind</th><th>Words (<code>{…}</code> = filled in from data)</th><th>Requirement</th></tr>
+<tr><td><code>diagnostics_screen.dart:134</code></td><td>S-74</td><td>tooltip</td><td>Run a background sync pass now</td><td><a href="#REQ-SET-10">REQ-SET-10</a></td></tr>
+<tr><td><code>diagnostics_screen.dart:140</code></td><td>S-74</td><td>message</td><td>Background sync pass requested</td><td><a href="#REQ-SET-10">REQ-SET-10</a></td></tr>
+<tr><td><code>diagnostics_screen.dart:145</code></td><td>S-74</td><td>tooltip</td><td>Send a test notification</td><td><a href="#REQ-SET-10">REQ-SET-10</a></td></tr>
+<tr><td><code>diagnostics_screen.dart:167</code></td><td>S-74</td><td>tooltip</td><td>Copy report</td><td><a href="#REQ-SET-10">REQ-SET-10</a></td></tr>
+<tr><td><code>diagnostics_screen.dart:173</code></td><td>S-74</td><td>message</td><td>Report copied</td><td><a href="#REQ-SET-10">REQ-SET-10</a></td></tr>
+<tr><td><code>diagnostics_screen.dart:184</code></td><td>S-74</td><td>menu item</td><td>Show a performance counter</td><td><a href="#REQ-SET-10">REQ-SET-10</a></td></tr>
+<tr><td><code>diagnostics_screen.dart:185</code></td><td>S-74</td><td>menu item</td><td>Frames per second, how long a frame takes to build and to draw, memory and CPU, on top of every screen. For finding slow spots; leave it off for daily use.</td><td><a href="#REQ-SET-10">REQ-SET-10</a></td></tr>
+<tr><td><code>encore_play_section.dart:45</code></td><td>S-72</td><td>menu item</td><td>Songs your server does not have yet will not play until this is switched on.</td><td><a href="#REQ-SET-10">REQ-SET-10</a></td></tr>
+<tr><td><code>encore_play_section.dart:53</code></td><td>S-72</td><td>menu item</td><td>Asking your server...</td><td><a href="#REQ-SET-10">REQ-SET-10</a></td></tr>
+<tr><td><code>encore_play_section.dart:61</code></td><td>S-72</td><td>menu item</td><td>Taking a short rest</td><td><a href="#REQ-SET-10">REQ-SET-10</a></td></tr>
+<tr><td><code>encore_play_section.dart:62</code></td><td>S-72</td><td>menu item</td><td>The web asked your server to slow down. Songs it already has play as usual; new ones wait {…}.</td><td><a href="#REQ-SET-10">REQ-SET-10</a></td></tr>
+<tr><td><code>encore_play_section.dart:70</code></td><td>S-72</td><td>menu item</td><td>Not available on this server</td><td><a href="#REQ-SET-10">REQ-SET-10</a></td></tr>
+<tr><td><code>encore_play_section.dart:71</code></td><td>S-72</td><td>menu item</td><td>Your server plays what it already has. Whoever looks after it can switch on songs from the web.</td><td><a href="#REQ-SET-10">REQ-SET-10</a></td></tr>
+<tr><td><code>encore_play_section.dart:78</code></td><td>S-72</td><td>menu item</td><td>Tap any song in search or on an artist page and it plays in seconds. Playing does not save it: songs you like or download are kept on your server.</td><td><a href="#REQ-SET-10">REQ-SET-10</a></td></tr>
+<tr><td><code>encore_play_section.dart:90</code></td><td>S-72</td><td>menu item</td><td>Play songs your server does not have</td><td><a href="#REQ-SET-10">REQ-SET-10</a></td></tr>
+<tr><td><code>encore_play_section.dart:91</code></td><td>S-72</td><td>menu item</td><td>They are fetched from the web as you play them. Nothing new to set up on the phone.</td><td><a href="#REQ-SET-10">REQ-SET-10</a></td></tr>
+<tr><td><code>encore_play_section.dart:104</code></td><td>S-72</td><td>menu item</td><td>Your server did not answer</td><td><a href="#REQ-SET-10">REQ-SET-10</a></td></tr>
+<tr><td><code>playback_settings_screen.dart:56</code></td><td>S-72</td><td>menu item</td><td>Presets and 5-band control.</td><td><a href="#REQ-SET-10">REQ-SET-10</a></td></tr>
+<tr><td><code>playback_settings_screen.dart:62</code></td><td>S-72</td><td>menu item</td><td>Makes loud and quiet songs play at a similar volume (ReplayGain).</td><td><a href="#REQ-SET-10">REQ-SET-10</a></td></tr>
+<tr><td><code>playback_settings_screen.dart:87</code></td><td>S-72</td><td>menu item</td><td>Quiet places</td><td><a href="#REQ-SET-10">REQ-SET-10</a></td></tr>
+<tr><td><code>playback_settings_screen.dart:88</code></td><td>S-72</td><td>menu item</td><td>Also make quiet songs louder. Can sound harsh; the volume buttons on your phone are the usual way.</td><td><a href="#REQ-SET-10">REQ-SET-10</a></td></tr>
+<tr><td><code>server_addresses.dart:77</code></td><td>S-71</td><td>message</td><td>Sign in again to check the addresses.</td><td><a href="#REQ-SET-10">REQ-SET-10</a></td></tr>
+<tr><td><code>server_addresses.dart:136</code></td><td>S-71</td><td>dialog</td><td>Remove &quot;{…}&quot;?</td><td><a href="#REQ-SET-10">REQ-SET-10</a></td></tr>
+<tr><td><code>server_addresses.dart:137</code></td><td>S-71</td><td>dialog</td><td>{…} Encore will stop trying this address. Your music and playlists stay.</td><td><a href="#REQ-SET-10">REQ-SET-10</a></td></tr>
+<tr><td><code>server_addresses.dart:142</code></td><td>S-71</td><td>button</td><td>Cancel</td><td><a href="#REQ-SET-10">REQ-SET-10</a></td></tr>
+<tr><td><code>server_addresses.dart:248</code></td><td>S-71</td><td>menu item</td><td>Add an address</td><td><a href="#REQ-SET-10">REQ-SET-10</a></td></tr>
+<tr><td><code>server_addresses.dart:249</code></td><td>S-71</td><td>menu item</td><td>For example the name Tailscale gives your server, to reach it away from home.</td><td><a href="#REQ-SET-10">REQ-SET-10</a></td></tr>
+<tr><td><code>server_addresses.dart:300</code></td><td>S-71</td><td>dialog</td><td>Add an address</td><td><a href="#REQ-SET-10">REQ-SET-10</a></td></tr>
+<tr><td><code>server_addresses.dart:335</code></td><td>S-71</td><td>button</td><td>Cancel</td><td><a href="#REQ-SET-10">REQ-SET-10</a></td></tr>
+<tr><td><code>settings_screens.dart:191</code></td><td>S-70</td><td>menu item</td><td>Somebody else listens on this device.</td><td><a href="#REQ-SET-10">REQ-SET-10</a></td></tr>
+<tr><td><code>settings_screens.dart:199</code></td><td>S-70</td><td>menu item</td><td>Signed in as {…}</td><td><a href="#REQ-SET-10">REQ-SET-10</a></td></tr>
+<tr><td><code>settings_screens.dart:385</code></td><td>S-72</td><td>menu item</td><td>While the lyrics screen is open.</td><td><a href="#REQ-SET-10">REQ-SET-10</a></td></tr>
+<tr><td><code>settings_screens.dart:432</code></td><td>S-72</td><td>menu item</td><td>Last attempt did not finish</td><td><a href="#REQ-SET-10">REQ-SET-10</a></td></tr>
+<tr><td><code>settings_screens.dart:438</code></td><td>S-72</td><td>menu item</td><td>{…} - only on a network, never on a low battery.</td><td><a href="#REQ-SET-10">REQ-SET-10</a></td></tr>
+<tr><td><code>settings_screens.dart:471</code></td><td>S-72</td><td>menu item</td><td>Check the server for changes.</td><td><a href="#REQ-SET-10">REQ-SET-10</a></td></tr>
+<tr><td><code>settings_screens.dart:478</code></td><td>S-72</td><td>menu item</td><td>Re-read everything from the server. Use if something looks off.</td><td><a href="#REQ-SET-10">REQ-SET-10</a></td></tr>
+<tr><td><code>settings_screens.dart:709</code></td><td>S-74</td><td>menu item</td><td>The free software Encore is built with.</td><td><a href="#REQ-SET-10">REQ-SET-10</a></td></tr>
+<tr><td><code>settings_screens.dart:719</code></td><td>S-74</td><td>menu item</td><td>Recent app activity (no passwords).</td><td><a href="#REQ-SET-10">REQ-SET-10</a></td></tr>
+<tr><td><code>your_server_screen.dart:92</code></td><td>S-71</td><td>menu item</td><td>Library {…} Play, sync, offline copies and playlists need only this.</td><td><a href="#REQ-SET-10">REQ-SET-10</a></td></tr>
+<tr><td><code>your_server_screen.dart:108</code></td><td>S-71</td><td>menu item</td><td>Request and Import are hidden because you said your server has no download service.</td><td><a href="#REQ-SET-10">REQ-SET-10</a></td></tr>
+<tr><td><code>your_server_screen.dart:116</code></td><td>S-71</td><td>button</td><td>Switch on</td><td><a href="#REQ-SET-10">REQ-SET-10</a></td></tr>
+<tr><td><code>your_server_screen.dart:124</code></td><td>S-71</td><td>menu item</td><td>Not set up</td><td><a href="#REQ-SET-10">REQ-SET-10</a></td></tr>
+<tr><td><code>your_server_screen.dart:125</code></td><td>S-71</td><td>menu item</td><td>Your server plays what it already has. A download service finds and downloads new music, so Request and Import work. Encore looks for it next to your music server.</td><td><a href="#REQ-SET-10">REQ-SET-10</a></td></tr>
+<tr><td><code>your_server_screen.dart:134</code></td><td>S-71</td><td>button</td><td>Find it</td><td><a href="#REQ-SET-10">REQ-SET-10</a></td></tr>
+<tr><td><code>your_server_screen.dart:207</code></td><td>S-71</td><td>menu item</td><td>Songs your server does not have yet will not play until this is switched on.</td><td><a href="#REQ-SET-10">REQ-SET-10</a></td></tr>
+<tr><td><code>your_server_screen.dart:215</code></td><td>S-71</td><td>menu item</td><td>Looking next to your music server...</td><td><a href="#REQ-SET-10">REQ-SET-10</a></td></tr>
+<tr><td><code>your_server_screen.dart:222</code></td><td>S-71</td><td>menu item</td><td>Ready - {…}:{…}</td><td><a href="#REQ-SET-10">REQ-SET-10</a></td></tr>
+<tr><td><code>your_server_screen.dart:223</code></td><td>S-71</td><td>menu item</td><td>Tap any song in search or on an artist page: your server gets it from the web, adds it to your library at the best quality YouTube has (not lossless) and it plays in seconds.</td><td><a href="#REQ-SET-10">REQ-SET-10</a></td></tr>
+<tr><td><code>your_server_screen.dart:239</code></td><td>S-71</td><td>menu item</td><td>Play songs your server does not have</td><td><a href="#REQ-SET-10">REQ-SET-10</a></td></tr>
+<tr><td><code>your_server_screen.dart:240</code></td><td>S-71</td><td>menu item</td><td>Needs the encore-fetch service on your server (see docs/19-instant-play.md). It signs in with your music login; nothing new to set up on the phone.</td><td><a href="#REQ-SET-10">REQ-SET-10</a></td></tr>
+<tr><td><code>your_server_screen.dart:254</code></td><td>S-71</td><td>menu item</td><td>Not found</td><td><a href="#REQ-SET-10">REQ-SET-10</a></td></tr>
+<tr><td><code>your_server_screen.dart:255</code></td><td>S-71</td><td>menu item</td><td>No instant-play service answers next to your music server. Songs your server already has still play.</td><td><a href="#REQ-SET-10">REQ-SET-10</a></td></tr>
+<tr><td><code>your_server_screen.dart:261</code></td><td>S-71</td><td>button</td><td>Look again</td><td><a href="#REQ-SET-10">REQ-SET-10</a></td></tr>
+<tr><td><code>your_server_screen.dart:265</code></td><td>S-71</td><td>button</td><td>Type</td><td><a href="#REQ-SET-10">REQ-SET-10</a></td></tr>
+<tr><td><code>your_server_screen.dart:278</code></td><td>S-71</td><td>dialog</td><td>Instant-play address</td><td><a href="#REQ-SET-10">REQ-SET-10</a></td></tr>
+<tr><td><code>your_server_screen.dart:288</code></td><td>S-71</td><td>button</td><td>Cancel</td><td><a href="#REQ-SET-10">REQ-SET-10</a></td></tr>
+<tr><td><code>your_server_screen.dart:303</code></td><td>S-71</td><td>message</td><td>That is not an address.</td><td><a href="#REQ-SET-10">REQ-SET-10</a></td></tr>
+<tr><td><code>your_server_screen.dart:310</code></td><td>S-71</td><td>message</td><td>Nothing that plays songs answers at {…}:{…}.</td><td><a href="#REQ-SET-10">REQ-SET-10</a></td></tr>
+<tr><td><code>your_server_screen.dart:365</code></td><td>S-71</td><td>menu item</td><td>Connected - {…}</td><td><a href="#REQ-SET-10">REQ-SET-10</a></td></tr>
+<tr><td><code>your_server_screen.dart:367</code></td><td>S-71</td><td>menu item</td><td>Signed in as ${widget.user ??</td><td><a href="#REQ-SET-10">REQ-SET-10</a></td></tr>
+<tr><td><code>your_server_screen.dart:380</code></td><td>S-71</td><td>menu item</td><td>Test connection</td><td><a href="#REQ-SET-10">REQ-SET-10</a></td></tr>
+</table></div>
+</main></div>
+<script src="req.js"></script>
+</body>
+</html>

@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Encore requirements: The Host's pages and the installer (REQ-HST)</title>
+<link rel="stylesheet" href="req.css">
+</head>
+<body>
+<div class="layout"><main>
+<p class="small"><a href="index.html">Baseline</a> › Written areas › The Host's pages</p>
+<h1>The installer wizard and the Host's admin pages</h1>
+<p class="lead">The installer, the admin pages (health, people, library, backups, updates, settings, logs), the join page and the reset page. PC-only. Carried from <code>docs/15</code>, <code>36</code> and the inventory.</p>
+<div class="banner"><strong>DRAFT 0.1 · 9 Dec 2026 · nothing here is approved.</strong> Pages: <code>W-01</code> to <code>W-10</code> (<code>W-11</code> belongs to the Jam). "Today" means the code was read for controls, not walked.</div>
+<div class="callout warn"><p><strong>Decided for you by the advisor. Nothing here needs an answer now: say at your review if you disagree.</strong> These stay tagged PROPOSAL until you have said yes.</p>
+<ol>
+<li><strong>The Host's pages are carried from <code>docs/15</code>, <code>36</code> and the inventory</strong>; the owner has not complained about them in the words quoted in this baseline. They are PC-only (D-18): every drawing of them is a browser page, never a phone screen.</li>
+<li><strong>Every Host action is a button AND a command, built once</strong> (D-61, <code>docs/36</code>): a table test makes the two doors equal. This is the rule that the new Host settings of other areas (REQ-DLD-05, REQ-SOC-12) must follow.</li>
+<li><strong>W-09 (the pages the new rules change) and W-10 (password reset) are drawn and not built.</strong> They stay MISSING until approved.</li>
+<li><strong>Two rows are added by other areas</strong>: the optional YouTube account under Advanced (REQ-DLD-05; drawing D-4) and the switch "Friends on other servers" (REQ-SOC-12), which is the Host's level of the three levels of consent.</li>
+</ol></div>
+<h2>1. The screens</h2>
+<div class="tablewrap"><table><tr><th>Screen</th><th>States the inventory lists</th><th>Already drawn (design files)</th><th>This page changes</th></tr>
+<tr><td class="id">W-01</td><td><strong>Installer wizard (15 section 2: name and password, music folder, measuring, away from home, "all set")</strong><br><span class="small">each page: Z, working, done, a step that failed with what to do</span></td><td><a href="../design/directions/screens-server-and-browser.html">server-and-browser</a>: 36 frames</td><td>nothing: kept as drawn</td></tr>
+<tr><td class="id">W-02</td><td><strong>Admin: health (YouTube working, disk, last backup, version, yt-dlp updated, how Encore sees visitors)</strong><br><span class="small">all good, a warning (key expires in 14 days or two signed-in devices reached Encore through its own address), a failure, too early to tell (fewer than two safe device observations)</span></td><td><a href="../design/directions/screens-server-and-browser.html">server-and-browser</a>: 3 frames</td><td>nothing: kept as drawn</td></tr>
+<tr><td class="id">W-03</td><td><strong>Admin: people and invitations</strong><br><span class="small">E, loaded, invite made, removing with a reason</span></td><td><a href="../design/directions/screens-server-and-browser.html">server-and-browser</a>: 6 frames</td><td>nothing: kept as drawn</td></tr>
+<tr><td class="id">W-04</td><td><strong>Admin: library, away from home, backups, updates</strong><br><span class="small">each: loaded, working, failed</span></td><td><a href="../design/directions/screens-server-and-browser.html">server-and-browser</a>: 12 frames</td><td>nothing: kept as drawn</td></tr>
+<tr><td class="id">W-05</td><td><strong>Join page for a person without the app (/encore/join/&lt;code&gt;)</strong><br><span class="small">valid, used, expired, the app is not installed (download), the app opens</span></td><td><a href="../design/directions/screens-server-and-browser.html">server-and-browser</a>: 4 frames</td><td>Its sibling W-11 (the Jam link page) is written by JAM (REQ-JAM-09).</td></tr>
+<tr><td class="id">W-06</td><td><strong>The web player (everything in S-10 to S-52 at class X)</strong><br><span class="small">as the app</span></td><td><a href="../design/directions/screens-server-and-browser.html">server-and-browser</a>: 1 frames</td><td>nothing: kept as drawn</td></tr>
+<tr><td class="id">W-07</td><td><strong>Admin: settings (the server's name and colour, the feature switches the app follows: "Friends on other servers", recommendations, the qualit</strong><br><span class="small">loaded, a switch changed, a switch the server cannot honour (said in words)</span></td><td><a href="../design/directions/screens-server-and-browser.html">server-and-browser</a>: 3 frames</td><td>Advanced · YouTube account (REQ-DLD-05; D-4) and the switch "Friends on other servers" (REQ-SOC-12).</td></tr>
+<tr><td class="id">W-08</td><td><strong>Admin: logs and diagnostics (what the server has been saying, a copy to send to somebody, the versions)</strong><br><span class="small">loaded, empty, a long log</span></td><td><a href="../design/directions/screens-server-and-browser.html">server-and-browser</a>: 3 frames</td><td>nothing: kept as drawn</td></tr>
+<tr><td class="id">W-09</td><td><strong>Admin: the pages the new rules change (drawn 26 Nov 2026, P3-22; D-61, 35, 36): Backups locked with Restore as a button, the question before</strong><br><span class="small">each frame is one state, see its caption</span></td><td><a href="../design/directions/screens-server-and-browser.html">server-and-browser</a>: 11 frames</td><td>nothing: kept as drawn</td></tr>
+<tr><td class="id">W-10</td><td><strong>Password reset page (drawn 26 Nov 2026, P3-22): the page the drawn password link opens; the server's reset (AC-6, AC-24) has no client today</strong><br><span class="small">a valid link, done (a dead link is W-05's identical page)</span></td><td><a href="../design/directions/screens-server-and-browser.html">server-and-browser</a>: 2 frames</td><td>nothing: kept as drawn</td></tr>
+</table></div>
+<h2>2. Every control</h2>
+<div class="tablewrap"><table class="controls">
+<tr><th>Control</th><th>What it does</th><th>Leads to / changes</th><th>Requirement</th><th>Today</th></tr>
+<tr><td><strong>Installer wizard: name and password, music folder, measuring, away from home, all set</strong></td><td>Sets the server up once; the same installation as the `encore` command makes</td><td>W-02</td><td>REQ-HST-02</td><td><span class="pill s-exists">EXISTS</span></td></tr>
+<tr><td><strong>Health: YouTube working, disk, last backup, version, yt-dlp updated, how Encore sees visitors</strong></td><td>Shows the server's condition; a warning or failure says what to do</td><td>W-04</td><td>REQ-HST-03</td><td><span class="pill s-exists">EXISTS</span></td></tr>
+<tr><td><strong>People and invitations: invite, revoke, remove with a reason</strong></td><td>Manages accounts and one-use invitation links</td><td>—</td><td>REQ-HST-04</td><td><span class="pill s-exists">EXISTS</span></td></tr>
+<tr><td><strong>Library, Away from home, Backups, Updates</strong></td><td>Each page: loaded, working, failed; Restore and Update are buttons with a question first</td><td>—</td><td>REQ-HST-05</td><td><span class="pill s-partial">PARTIAL</span></td></tr>
+<tr><td><strong>Settings: name and colour, feature switches, YouTube state, Advanced · YouTube account (new), Friends on other servers (new)</strong></td><td>Changes what the app follows; says in words when a switch cannot be honoured</td><td>—</td><td>REQ-HST-06, REQ-DLD-05, REQ-SOC-12</td><td><span class="pill s-partial">PARTIAL</span></td></tr>
+<tr><td><strong>Logs and diagnostics: a copy to send, the versions</strong></td><td>Shows what the server has been saying; never a secret</td><td>—</td><td>REQ-HST-07</td><td><span class="pill s-exists">EXISTS</span></td></tr>
+<tr><td><strong>Join page: valid, used, expired, app not installed, app opens</strong></td><td>What a browser shows for an invitation link</td><td>—</td><td>REQ-HST-08</td><td><span class="pill s-exists">EXISTS</span></td></tr>
+<tr><td><strong>Password reset page</strong></td><td>A link opens a page that sets a new password</td><td>—</td><td>REQ-HST-09</td><td><span class="pill s-missing">MISSING</span></td></tr>
+</table></div>
+<h2>3. Requirements</h2>
+<div class="req" id="REQ-HST-01"><header><span class="id">REQ-HST-01</span><span class="title">Every Host action is a button and a command</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">Every action a Host can take shall be one operation in the server with two doors, a button on a page and an `encore` command, and a test shall fail when a door is missing or the two disagree.</div>
+<dl>
+<dt>Source</dt><dd><p>D-61; <code>docs/36</code> section 1.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read) operations live in <code>server/encore_server/encore_server/ops/</code>; the table test is specified in <code>docs/36</code> section 1; whether it covers every operation was not checked.</p></dd>
+<dt>Acceptance</dt><dd><p>For every operation the route and the command give the same result, the same audit line and the same refusal sentences on a fake helper.</p></dd>
+<dt>Verification</dt><dd><p>Test., <code>TC-HST-01</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-HST-02"><header><span class="id">REQ-HST-02</span><span class="title">The installer wizard</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">The wizard shall take a person without a terminal from nothing to a working server through the pages name and password, music folder, measuring, away from home, and all set; a step that fails shall say what to do; it shall be closed against a takeover during first run.</div>
+<dl>
+<dt>Source</dt><dd><p>inventory W-01; <code>docs/15</code> section 2; <code>docs/36</code> (H36).</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) the file exists and its controls are listed below; the inventory calls the screen built; not walked.</p></dd>
+<dt>Acceptance</dt><dd><p>A clean install walks every page; a failed step shows its sentence; a second person cannot take over a half-finished setup.</p></dd>
+<dt>Verification</dt><dd><p>Walk (install-e2e) + tests., <code>TC-HST-02</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-HST-03"><header><span class="id">REQ-HST-03</span><span class="title">Health says what is wrong and what to do</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">The health page shall show YouTube working, disk, last backup, version, the extractor's freshness and how Encore sees visitors, with a state for all good, a warning, a failure and too early to tell.</div>
+<dl>
+<dt>Source</dt><dd><p>inventory W-02; D-45; P3-34.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) the file exists and its controls are listed below; the inventory calls the screen built; not walked.</p></dd>
+<dt>Acceptance</dt><dd><p>Each state is reached on a test server.</p></dd>
+<dt>Verification</dt><dd><p>Walk., <code>TC-HST-03</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-HST-04"><header><span class="id">REQ-HST-04</span><span class="title">People and invitations</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">The Host shall see every account, invite with a one-use link (a guest, another owner, or someone who can invite), revoke an invitation, and remove a person with a reason that says what is deleted and what stays.</div>
+<dl>
+<dt>Source</dt><dd><p>inventory W-03; <code>docs/21</code>; REQ-SOC-13.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) the file exists and its controls are listed below; the inventory calls the screen built; not walked.</p></dd>
+<dt>Acceptance</dt><dd><p>An invitation is made, used once, and refused the second time; removing a person deletes their account, playlists and likes and leaves the files.</p></dd>
+<dt>Verification</dt><dd><p>Walk + tests., <code>TC-HST-04</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-HST-05"><header><span class="id">REQ-HST-05</span><span class="title">Library, away from home, backups and updates</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">These pages shall let the Host scan the library, set how the phone reaches the server from outside, back up and restore, and update, each as a button with its question first and its progress in words; Restore and Update shall be disabled with a reason when they cannot run.</div>
+<dl>
+<dt>Source</dt><dd><p>inventory W-04, W-09; <code>docs/22</code>, <code>docs/35</code>, <code>docs/36</code>.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read) the pages are built; W-09 shows the new rules (Restore as a button, Updates with an Update button, the add-on list) and is marked not built.</p></dd>
+<dt>Acceptance</dt><dd><p>Each page in each state; the new W-09 states after approval.</p></dd>
+<dt>Verification</dt><dd><p>Walk + tests., <code>TC-HST-05</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-HST-06"><header><span class="id">REQ-HST-06</span><span class="title">Settings: the switches the app follows</span><span class="pill m-should">SHOULD</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">The Host's settings page shall hold the server's name and colour and the feature switches the app follows; a switch the server cannot honour shall say so in words.</div>
+<dl>
+<dt>Source</dt><dd><p>inventory W-07; <code>docs/35</code>.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) the file exists and its controls are listed below; the inventory calls the screen built; not walked.</p></dd>
+<dt>Acceptance</dt><dd><p>A switch is changed and the app follows it within 10 s; an unhonourable switch says why.</p></dd>
+<dt>Verification</dt><dd><p>Walk + test., <code>TC-HST-06</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-HST-07"><header><span class="id">REQ-HST-07</span><span class="title">Logs and diagnostics</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">The logs page shall show what the server has been saying, let the Host copy it to send to somebody, and show the versions; it shall never show a password, key or login link.</div>
+<dl>
+<dt>Source</dt><dd><p>inventory W-08; REQ-NFR-34, 42.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) the file exists and its controls are listed below; the inventory calls the screen built; not walked.</p></dd>
+<dt>Acceptance</dt><dd><p>A log with a sign-in in it shows no secret.</p></dd>
+<dt>Verification</dt><dd><p>Test + inspection., <code>TC-HST-07</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-HST-08"><header><span class="id">REQ-HST-08</span><span class="title">The join page</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">A browser that opens an invitation link shall show what to do in each case: valid, used, expired, the app is not installed (download it), the app opens.</div>
+<dl>
+<dt>Source</dt><dd><p>inventory W-05.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) the file exists and its controls are listed below; the inventory calls the screen built; not walked.</p></dd>
+<dt>Acceptance</dt><dd><p>Each case is reached with a test invitation.</p></dd>
+<dt>Verification</dt><dd><p>Walk., <code>TC-HST-08</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-HST-09"><header><span class="id">REQ-HST-09</span><span class="title">The password reset page</span><span class="pill m-should">SHOULD</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">A drawn password link shall open a page that sets a new password and says when the link is dead; the server's reset exists and has no client today.</div>
+<dl>
+<dt>Source</dt><dd><p>inventory W-10; <code>docs/36</code> section 6 (P3-16); <code>docs/32</code> AC-6, AC-24.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) the page does not exist (inventory W-10).</p></dd>
+<dt>Acceptance</dt><dd><p>A valid link sets a password; a dead link shows W-05's page.</p></dd>
+<dt>Verification</dt><dd><p>Test + walk., <code>TC-HST-09</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-HST-10"><header><span class="id">REQ-HST-10</span><span class="title">The web player is parked</span><span class="pill m-could">COULD</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">A browser player shall later offer everything of S-10 to S-52 at class X, using the one server rulebook; nothing in this baseline builds it.</div>
+<dl>
+<dt>Source</dt><dd><p>inventory W-06; REQ-NFR-43.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) parked (P6, ADR-R42).</p></dd>
+<dt>Acceptance</dt><dd><p>Not before it is un-parked.</p></dd>
+<dt>Verification</dt><dd><p>Later., <code>TC-HST-10</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-HST-11"><header><span class="id">REQ-HST-11</span><span class="title">The other controls of these screens stay as built</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">Every control of the screens listed under "Other controls found in the code" shall keep doing what it does today; none is added, removed or reworded unless a card above says so.</div>
+<dl>
+<dt>Source</dt><dd><p>Built earlier under the plan's own items; carried unchanged by the baseline.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) the controls are in the code; see the list.</p></dd>
+<dt>Acceptance</dt><dd><p>The existing tests stay green and one walk of the screens on the release candidate finds each control working as before.</p></dd>
+<dt>Verification</dt><dd><p>Existing tests + walk., <code>TC-HST-11</code></p></dd>
+</dl></div>
+<h2>4. State table</h2>
+<div class="tablewrap"><table><tr><th>State</th><th>What the person sees</th><th>Requirement</th><th>Drawn</th></tr>
+<tr><td>Installer: each page, working, done, a failed step</td><td>existing drawings of W-01</td><td>REQ-HST-02</td><td>linked</td></tr>
+<tr><td>Health: all good / warning / failure / too early to tell</td><td>existing drawings of W-02</td><td>REQ-HST-03</td><td>linked</td></tr>
+<tr><td>People: empty / loaded / invite made / removing</td><td>existing drawings of W-03</td><td>REQ-HST-04</td><td>linked</td></tr>
+<tr><td>Library, away from home, backups, updates: loaded / working / failed</td><td>existing drawings of W-04, W-09</td><td>REQ-HST-05</td><td>linked</td></tr>
+<tr><td>Settings: loaded / changed / cannot be honoured</td><td>existing drawings of W-07; the YouTube row is D-4</td><td>REQ-HST-06</td><td>linked</td></tr>
+<tr><td>Logs: loaded / empty / long</td><td>existing drawings of W-08</td><td>REQ-HST-07</td><td>linked</td></tr>
+<tr><td>Join page: valid / used / expired / not installed / app opens</td><td>existing drawings of W-05</td><td>REQ-HST-08</td><td>linked</td></tr>
+<tr><td>Password reset: valid link / done</td><td>existing drawings of W-10</td><td>REQ-HST-09</td><td>linked</td></tr>
+</table></div>
+<h2>5. Test cases owed</h2>
+<table><tr><th>Test</th><th>Proves</th><th>How</th></tr>
+<tr><td>TC-HST-01</td><td>REQ-HST-01</td><td>The table test over every operation (route against command)</td></tr>
+<tr><td>TC-HST-02</td><td>REQ-HST-02</td><td>install-e2e on a clean machine</td></tr>
+<tr><td>TC-HST-03 to 08</td><td>REQ-HST-03 to 08</td><td>Existing tests plus a walk of each page in a PC browser</td></tr>
+<tr><td>TC-HST-09, 10</td><td>REQ-HST-09, 10</td><td>After approval; later</td></tr>
+</table>
+<h2>Other controls found in the code, kept as built</h2>
+<p>16 more controls are in the code of this area's screens and are not changed by any card above. They are listed here so that none is forgotten; <a href="#REQ-HST-11">REQ-HST-11</a> keeps them as they are, and a control a person finds missing from this list is a hole to report. </p>
+<div class="tablewrap"><table><tr><th>File : line</th><th>Screen</th><th>Kind</th><th>Words (<code>{…}</code> = filled in from data)</th><th>Requirement</th></tr>
+<tr><td><code>admin.js:20</code></td><td>W-02</td><td>button</td><td>Sign in</td><td><a href="#REQ-HST-11">REQ-HST-11</a></td></tr>
+<tr><td><code>admin.js:62</code></td><td>W-02</td><td>button</td><td>Sign out</td><td><a href="#REQ-HST-11">REQ-HST-11</a></td></tr>
+<tr><td><code>away.js:113</code></td><td>W-04</td><td>button</td><td>Turn off</td><td><a href="#REQ-HST-11">REQ-HST-11</a></td></tr>
+<tr><td><code>away.js:114</code></td><td>W-04</td><td>button</td><td>Turn on</td><td><a href="#REQ-HST-11">REQ-HST-11</a></td></tr>
+<tr><td><code>backups.js:56</code></td><td>W-04</td><td>button</td><td>Back up now</td><td><a href="#REQ-HST-11">REQ-HST-11</a></td></tr>
+<tr><td><code>people.js:21</code></td><td>W-03</td><td>button</td><td>Copy link</td><td><a href="#REQ-HST-11">REQ-HST-11</a></td></tr>
+<tr><td><code>people.js:121</code></td><td>W-03</td><td>button</td><td>More about {…}</td><td><a href="#REQ-HST-11">REQ-HST-11</a></td></tr>
+<tr><td><code>people.js:127</code></td><td>W-03</td><td>button</td><td>Unlock {…}</td><td><a href="#REQ-HST-11">REQ-HST-11</a></td></tr>
+<tr><td><code>people.js:183</code></td><td>W-03</td><td>button</td><td>Invite someone</td><td><a href="#REQ-HST-11">REQ-HST-11</a></td></tr>
+<tr><td><code>people.js:205</code></td><td>W-03</td><td>button</td><td>Unlock {…}</td><td><a href="#REQ-HST-11">REQ-HST-11</a></td></tr>
+<tr><td><code>people.js:239</code></td><td>W-03</td><td>button</td><td>Cancel the invitation</td><td><a href="#REQ-HST-11">REQ-HST-11</a></td></tr>
+<tr><td><code>setup.js:19</code></td><td>W-01</td><td>link</td><td>Sign in</td><td><a href="#REQ-HST-11">REQ-HST-11</a></td></tr>
+<tr><td><code>setup.js:26</code></td><td>W-01</td><td>button</td><td>Continue</td><td><a href="#REQ-HST-11">REQ-HST-11</a></td></tr>
+<tr><td><code>setup.js:51</code></td><td>W-01</td><td>button</td><td>Continue to the admin pages</td><td><a href="#REQ-HST-11">REQ-HST-11</a></td></tr>
+<tr><td><code>setup.js:52</code></td><td>W-01</td><td>button</td><td>Print this page</td><td><a href="#REQ-HST-11">REQ-HST-11</a></td></tr>
+<tr><td><code>setup.js:88</code></td><td>W-01</td><td>button</td><td>Create my account</td><td><a href="#REQ-HST-11">REQ-HST-11</a></td></tr>
+</table></div>
+</main></div>
+<script src="req.js"></script>
+</body>
+</html>

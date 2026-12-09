@@ -183,6 +183,15 @@
 <table><tr><th>#</th><th>Decision</th><th>Options read so far</th><th>Decides</th></tr>
 <tr><td>A-3</td><td>How the Host signs in to YouTube, if REQ-DLD-05 is approved</td><td>(a) a cookies file the Host places in the server's data folder (technical, Host-only, no screen); (b) a browser sign-in run by the server (removed before: needed access to Docker and a 1.2 GB browser); (c) no sign-in, and age-restricted songs are filled from another source the Host already has (the library, Soulseek: IMP). Not compared further: nothing is built before approval.</td><td>REQ-DLD-05 and its page</td></tr>
 </table>
+<div class="req" id="REQ-DLD-13"><header><span class="id">REQ-DLD-13</span><span class="title">The download notices can be switched off</span><span class="pill m-should">SHOULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">Settings, Notifications shall let a person switch off the notices about downloads that end or fail, separately from the progress card; the default for the notice about songs that cannot be downloaded shall be off after the first one has been shown.</div>
+<dl>
+<dt>Why</dt><dd><p>The owner's complaint about repeated notices (9 Dec 2026) is answered by REQ-DLD-01 and 02; a switch is the advisor's second layer so that a person who still finds them noisy can silence them. The default is the advisor's.</p></dd>
+<dt>Reuse check</dt><dd><p>Settings, Notifications already holds the opt-in categories (inventory S-72).</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) the notices are posted whenever Android's permission is granted; the switches found in the code are for new music, releases, imports and requests (<code>alertsImports</code> and others), none for download results. The design rule ADR-R44 (nothing of the news channel reaches the notification shade unless the person switched it on) is about the bell, and S-95's cards are a separate design.</p></dd>
+<dt>Acceptance</dt><dd><p>Switch the setting off: a download that ends with a failed song posts no notice; the Downloaded list still shows it; with it on and the first notice shown, the next failure of the same songs posts nothing.</p></dd>
+<dt>Verification</dt><dd><p>Test + walk., <code>TC-DLD-13</code></p></dd>
+</dl></div>
 <div class="req" id="REQ-DLD-12"><header><span class="id">REQ-DLD-12</span><span class="title">The other controls of these screens stay as built</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
 <div class="stmt">Every control of the screens listed under "Other controls found in the code" shall keep doing what it does today; none is added, removed or reworded unless a card above says so.</div>
 <dl>
@@ -209,6 +218,7 @@
 <tr><td>TC-DLD-03, 04</td><td>REQ-DLD-03, 04</td><td>Server log check of no background retry; copy review; walk with one song of each reason</td></tr>
 <tr><td>TC-DLD-05</td><td>REQ-DLD-05</td><td>Test server with a spare account: on, retry, off, stored sign-in removed; owed after decision A-3</td></tr>
 <tr><td>TC-DLD-06 to 11</td><td>REQ-DLD-06 to 11</td><td>Existing tests plus one walk on the release candidate</td></tr>
+<tr><td>TC-DLD-13</td><td>REQ-DLD-13</td><td>Presenter test with the setting off and on; walk</td></tr>
 </table>
 <h2>Other controls found in the code, kept as built</h2>
 <p>2 more controls are in the code of this area's screens and are not changed by any card above. They are listed here so that none is forgotten; <a href="#REQ-DLD-12">REQ-DLD-12</a> keeps them as they are, and a control a person finds missing from this list is a hole to report. </p>

@@ -47,13 +47,13 @@
 <ul>
 <li><strong>Server:</strong> one install, a setup wizard in the browser, the music server beside it, optional away-from-home access, people and invitations (link and QR), the YouTube source, keeping saved songs, imports, playback state with one device at a time, live updates, the Host's admin pages.</li>
 <li><strong>Android app:</strong> sign in by invitation, Home, Search, Library, player and queue, lyrics, likes and playlists, downloads, resume anywhere, import, settings, Year in Music, Android Auto, lock screen, update check.</li>
-<li><strong>Also (owner, 21 Oct):</strong> per-person recommendations, <strong>Jam</strong> (also with people on other servers), friend activity, friends on other servers, control of your other devices, the quality tier.</li>
+<li><strong>Also (owner, 21 Oct):</strong> per-person recommendations, <strong>Jam</strong> (also with people on other servers), friend activity, <strong>friends on other servers with private and public profiles and playlists and a profile picture</strong> (D-78), Jam invitations to friends without a code, a <strong>nearby speaker</strong> (phones merged into one speaker, no internet needed; a proposal whose feasibility is not proven), control of your other devices, the quality tier.</li>
 </ul></div>
 <div class="card"><h4>Not in the first version</h4>
 <ul>
-<li><strong>Later:</strong> iOS, a web and desktop client (the server API is built for it), casting, podcasts, languages beyond English, a flashable image.</li>
+<li><strong>Later:</strong> iOS, a web and desktop client (the server API is built for it), casting, audiobooks and podcasts (kept possible: nothing in a profile, playlist or activity assumes every item is a song, REQ-NFR-43), languages beyond English, a flashable image.</li>
 <li><strong>Parked:</strong> tablet-specific layouts, television (D-18, D-48a, D-70).</li>
-<li><strong>Never by default:</strong> a Google account inside the server, torrents, any paid service, a cloud relay run by the project, sending anyone's listening data off their server.</li>
+<li><strong>Never by default:</strong> a Google account inside the server, torrents, any paid service, a cloud relay run by the project, sending anyone's listening data off their server (except what a person chose to share with a connected friend: REQ-SOC-06, 07).</li>
 </ul></div>
 </div>
 
@@ -107,19 +107,20 @@
 <p>Decided by the advisor on the owner's behalf (yours to overrule), from what hurts most and from what a friend needs:</p>
 <div class="tablewrap"><table>
 <tr><th>#</th><th>Area (code)</th><th>Why now</th><th>Friend build?</th><th>Written</th></tr>
-<tr><td>1</td><td>Lists and playlists (LST, PLY)</td><td>The owner's scrolling complaint; the engine every list shares</td><td>yes</td><td><span class="pill p-draft">DRAFT 0.1</span></td></tr>
-<tr><td>2</td><td>Jam (JAM)</td><td>The owner's adding-music complaint; the friend build needs it</td><td>yes</td><td><span class="pill p-draft">DRAFT 0.1</span></td></tr>
-<tr><td>3</td><td>Player: mini, now playing, queue, devices, lock screen (PLR)</td><td>Jam and resume sit on it; the queue is where Jam wording shows</td><td>yes</td><td><span class="pill s-missing">NOT WRITTEN</span></td></tr>
-<tr><td>4</td><td>Search (SRC)</td><td>"Add songs" is Search; the first thing a friend does</td><td>yes</td><td><span class="pill s-missing">NOT WRITTEN</span></td></tr>
-<tr><td>5</td><td>First run, connecting and messages (ONB)</td><td>A friend must get in and understand an outage</td><td>yes</td><td><span class="pill s-missing">NOT WRITTEN</span></td></tr>
-<tr><td>6</td><td>Accounts, people and invitations (ACC)</td><td>A friend joins through an invitation</td><td>yes</td><td><span class="pill s-missing">NOT WRITTEN</span></td></tr>
-<tr><td>7</td><td>Downloads and offline (DLD)</td><td>Core promise</td><td>after</td><td><span class="pill s-missing">NOT WRITTEN</span></td></tr>
-<tr><td>8</td><td>Home, browse and library (BRW)</td><td>Needs search and player first</td><td>after</td><td><span class="pill s-missing">NOT WRITTEN</span></td></tr>
-<tr><td>9</td><td>Import and requests (IMP)</td><td>Spotify import in 5 s</td><td>after</td><td><span class="pill s-missing">NOT WRITTEN</span></td></tr>
-<tr><td>10</td><td>The Host's pages and the installer (HST)</td><td>Second persona; the install gate</td><td>after</td><td><span class="pill s-missing">NOT WRITTEN</span></td></tr>
-<tr><td>11</td><td>Social: profiles, friends, Year in Music, taste match (SOC)</td><td>In the first version, last</td><td>after</td><td><span class="pill s-missing">NOT WRITTEN</span></td></tr>
-<tr><td>12</td><td>Settings and about (SET)</td><td>Collects options the others create</td><td>after</td><td><span class="pill s-missing">NOT WRITTEN</span></td></tr>
-<tr><td>13</td><td>Server platform: API, sync, data, security, operations (SRV)</td><td>No screens; written alongside each area that needs a server operation, completed last</td><td>alongside</td><td><span class="pill s-missing">NOT WRITTEN</span></td></tr>
+<tr><td>1</td><td><a href="req-playlist.html">Lists and playlists (LST, PLY)</a></td><td>The owner's scrolling complaint; the engine every list shares</td><td>yes</td><td><span class="pill p-draft">DRAFT 0.1</span></td></tr>
+<tr><td>2</td><td><a href="req-jam.html">Jam (JAM)</a></td><td>The owner's adding-music complaint; friends are invited from the app; the friend build needs it</td><td>yes</td><td><span class="pill p-draft">DRAFT 0.1</span></td></tr>
+<tr><td>3</td><td><a href="req-plr.html">Player: mini, now playing, queue, devices, lock screen (PLR)</a></td><td>The owner's dead-end report; Jam and resume sit on it</td><td>yes</td><td><span class="pill p-draft">DRAFT 0.1</span></td></tr>
+<tr><td>4</td><td><a href="req-src.html">Search (SRC)</a></td><td>"Add songs" is Search; the first thing a friend does</td><td>yes</td><td><span class="pill p-draft">DRAFT 0.1</span></td></tr>
+<tr><td>5</td><td><a href="req-onb.html">First run, connecting and messages (ONB)</a></td><td>A friend must get in and understand an outage; the app never shows nothing without a reason</td><td>yes</td><td><span class="pill p-draft">DRAFT 0.1</span></td></tr>
+<tr><td>6</td><td><a href="req-acc.html">Accounts, people and invitations (ACC)</a></td><td>A friend joins through an invitation</td><td>yes</td><td><span class="pill p-draft">DRAFT 0.1</span></td></tr>
+<tr><td>7</td><td><a href="req-soc.html">Friends, profiles and social (SOC)</a></td><td>The owner's friends and private-profile request (D-78)</td><td>yes</td><td><span class="pill p-draft">DRAFT 0.1</span></td></tr>
+<tr><td>8</td><td><a href="req-dld.html">Downloads and offline (DLD)</a></td><td>Core promise; the owner's notification and age-restricted reports</td><td>yes</td><td><span class="pill p-draft">DRAFT 0.1</span></td></tr>
+<tr><td>9</td><td><a href="req-grp.html">Nearby speaker (GRP)</a></td><td>The owner's niche request; feasibility measurements first</td><td>after</td><td><span class="pill p-draft">DRAFT 0.1</span></td></tr>
+<tr><td>10</td><td><a href="req-brw.html">Home, browse and library (BRW)</a></td><td>Needs search and player first</td><td>after</td><td><span class="pill p-draft">DRAFT 0.1</span></td></tr>
+<tr><td>11</td><td><a href="req-imp.html">Import and requests (IMP)</a></td><td>Spotify import in 5 s</td><td>after</td><td><span class="pill p-draft">DRAFT 0.1</span></td></tr>
+<tr><td>12</td><td><a href="req-hst.html">The Host's pages and the installer (HST)</a></td><td>Second persona; the install gate</td><td>after</td><td><span class="pill p-draft">DRAFT 0.1</span></td></tr>
+<tr><td>13</td><td><a href="req-set.html">Settings and about (SET)</a></td><td>Collects options the others create</td><td>after</td><td><span class="pill p-draft">DRAFT 0.1</span></td></tr>
+<tr><td>14</td><td><a href="req-srv.html">Server platform: API, sync, data, security, operations (SRV)</a></td><td>No screens; written alongside each area that needs a server operation</td><td>alongside</td><td><span class="pill p-draft">DRAFT 0.1</span></td></tr>
 </table></div>
 <p class="small">The board (<code>docs/roadmap</code>) is re-ordered to match once the owner approves this order. Until then it is unchanged and its claims are paused.</p>
 </main></div>
