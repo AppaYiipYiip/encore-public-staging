@@ -95,7 +95,7 @@ cross = {
     'S-24': 'Jam invitations arrive here (REQ-JAM-18; drawing J-6). Specify before BRW passes G3.',
     'S-51': 'Friends: the list of people gains Add friend (REQ-SOC-02); owner controls are kept (REQ-SOC-13).',
     'S-10': 'Suggestions add shelves: Made for you, Because you play, Rediscover, Not in your library yet (REQ-REC-07; drawing REC-2). Specify before BRW passes G3. Visual quality: Home must never be half empty (REQ-VIS-02; drawing V-1).',
-    'S-31': 'Suggestions change the shuffle button: three states, a sparkle badge on a suggestion (REQ-REC-10, 12). Specify before PLR passes G3. Visual quality: the lyrics card must not run off the screen (REQ-VIS-06).',
+    'S-31': 'Suggestions change the shuffle button: three states, a sparkle badge on a suggestion (REQ-REC-10, 12, 26). Specify before PLR passes G3. Visual quality: the lyrics card was looked at and kept as the design the owner chose (REQ-VIS-06).',
     'S-72': 'Suggestions add the shuffle style, Smart Shuffle and the Suggestions controls to Playback and Privacy (REQ-REC-10 to 12, 17; drawing REC-4). Specify before SET passes G3.',
     'S-19': 'Visual quality: the artist page gains Popular and fills its page (REQ-VIS-05).',
     'S-01': 'Visual quality: lead with one way in (REQ-VIS-10).',

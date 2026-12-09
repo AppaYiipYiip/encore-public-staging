@@ -2,7 +2,7 @@ from carry import *
 
 b = []
 b.append(decided([
-    "<strong>The owner called this the most important thing not yet built</strong> (D-80: \"a recommendation system ... since we have different type of shuffles just like in spotify but we dont have it ready yet. lets design it\"). It was designed once in <code>docs/20</code> (the signals, the rows, the cost, the privacy, how to know it is good) and promised in D-2 and D-4 (a recommendation profile per person). Nothing of it is built: the add-on <code>recommendations</code> is a stub that always says off, and the shuffle button is a plain random order on the phone.",
+    "<strong>The owner called this \"very important\" and not yet built</strong> (D-80: \"a recommendation system ... since we have different type of shuffles just like in spotify but we dont have it ready yet. lets design it\"). It was designed once in <code>docs/20</code> (the signals, the rows, the cost, the privacy, how to know it is good) and promised in D-2 and D-4 (a recommendation profile per person). Nothing of it is built: the add-on <code>recommendations</code> is a stub that always says off, and the shuffle button is a plain random order on the phone.",
     "<strong>What this page adds to <code>docs/20</code> is what it left open.</strong> (1) Its candidates come from Deezer and ListenBrainz, but a Host may switch the catalogue off (<code>ENCORE_CATALOGUE=0</code>, ADR-R47): suggestions must still work from the library alone (REQ-REC-04, 05). (2) \"Every suggestion is playable\" assumed YouTube: what a suggestion is when only owned files, Soulseek or nothing else exist is written out (REQ-REC-06). (3) The kinds of shuffle are spelled out exactly, with what the button does, what the person sees in the queue and what one tap does (REQ-REC-10 to 13), after reading Spotify's own pages (<a href=\"08-research.html#R-25\">R-25</a>). (4) Search and suggestions are on the server, because the phone still asks an outside service for search itself (REQ-REC-01).",
     "<strong>Carried, not redone:</strong> the weights, the two time scales, the rows, the cost, the privacy rule (never what other people on this server play) and the way to know the result is good are <code>docs/20</code>'s and are marked CARRIED with its section. Numbers the advisor added are PROPOSAL.",
     "<strong>No new screens.</strong> Suggestions live on screens that exist: Home (S-10), Now playing (S-31), the queue (S-33), the song menu (S-34), the playlist page (S-17) and the settings pages (S-72). Their owners are BRW, PLR, LST and SET; this page says what changes on each (the coverage page lists them as cross-area).",
@@ -159,13 +159,13 @@ b.append(P("REQ-REC-09", "A mix is a page like a playlist, with a cover, a name 
     "The owner asked for a visually appealing app (D-80); a collage is the usual answer. The generated name and 2 by 2 cover are ours; Spotify's own are not copied.",
     reuse="The playlist screen S-17 (<code>features/library</code>); the lettered, tinted tile the app uses for a missing cover."))
 b.append(h3("Shuffle: what the button does"))
-b.append(O("REQ-REC-10", "The shuffle button has Spotify's kinds of shuffle: off, shuffle and Smart Shuffle", "MUST",
-    "The shuffle button shall step through three states with one tap each, in this order: <b>off</b> (the list plays in its order), <b>shuffle</b> (a random order, in the style the person chose, REQ-REC-11) and <b>Smart Shuffle</b> (shuffle with marked suggestions mixed in, REQ-REC-12); the button shows the state by its icon and a one-line message names it each time (\"Smart Shuffle is on\"); when suggestions are off for the person or the Host (REQ-REC-17, 23) the button has two states and Smart Shuffle is not offered. A state set on a list is kept for that list until the person changes it.",
-    "PARTIAL", "(read) <code>playback/queue_model.dart</code> has a boolean shuffle (on or off; the order is a random permutation, <code>_shuffled</code>); the button and the media-session shuffle mode exist; there is no third state and no style. Not walked.",
-    "A person taps the button three times on a playlist of 20 songs: the order is the list's, then random, then random with marked suggestions; the third tap is absent when suggestions are off; the same on Now playing (Z9) and on a list's action row (Z6).",
+b.append(O("REQ-REC-10", "The app has more than one kind of shuffle, as Spotify's does: shuffle and Smart Shuffle", "MUST",
+    "The app shall offer shuffle in more than one kind: a plain shuffle and a Smart Shuffle that mixes suggestions into what is playing; the person shall be able to tell which one is on. How the button steps through them is REQ-REC-26.",
+    "PARTIAL", "(read) <code>playback/queue_model.dart</code> has a boolean shuffle (on or off; the order is a random permutation, <code>_shuffled</code>); the button and the media-session shuffle mode exist; there is no Smart Shuffle and no style. Not walked.",
+    "A person can switch from a plain shuffle to a Smart Shuffle on a playlist and can see which is on.",
     "Walk on the emulator + a handler test of the media-session shuffle mode, <code>TC-REC-10</code>.",
-    "The owner (D-80): \"we have different type of shuffles just like in spotify\". Spotify's support page gives the same cycle: off, shuffle, Smart Shuffle, and says Smart Shuffle is for playlists and Liked Songs (<a href=\"08-research.html#R-25\">R-25</a>); Encore's cycle is the same.",
-    reuse="Spotify's shuffle cycle (R-25); the queue model."))
+    "The owner (D-80): \"we have different type of shuffles just like in spotify but we dont have it ready yet\". Spotify's kinds are in its own support page: shuffle, two styles and Smart Shuffle (<a href=\"08-research.html#R-25\">R-25</a>).",
+    reuse="Spotify's shuffle kinds (R-25); the queue model."))
 b.append(P("REQ-REC-11", "Two styles of shuffle: Fewer repeats (the default) and Standard", "SHOULD",
     "Shuffle shall come in two styles chosen under Settings, Playback: <b>Standard</b> (every song has the same chance and nothing is remembered: today's behaviour) and <b>Fewer repeats</b> (the default: the phone makes five random orders of the list and keeps the one with the best freshness score, where a song the person played in the last 7 days counts against an order the earlier it is placed). The rule is written once and every client repeats it (REQ-CLT-01); it uses the play history the phone already holds so it works offline.",
     "MISSING", "(read) only the standard random order exists.",
@@ -214,7 +214,7 @@ b.append(P("REQ-REC-17", "The person can see, undo, reset and turn off what sugg
     "MISSING", "(read) Private listening exists and keeps a play out of the history (real picture of Settings, Privacy & your music, build 183); the rest does not.",
     "Each of the four works on the emulator; after Reset the Home shelves are those of a new person; after Show suggestions off nothing is requested from <code>recs/*</code> (server log).",
     "Walk on the emulator + a route test, <code>TC-REC-17</code>.",
-    "A person must be able to steer and undo what a system learns about them; Spotify's support pages show a Smart Shuffle switch and its newsroom a taste profile one can exclude plays from (<a href=\"08-research.html#R-25\">R-25</a>, search summary). The four controls are ours.",
+    "A person must be able to steer and undo what a system learns about them; Spotify's support page shows a switch for Smart Shuffle (<a href=\"08-research.html#R-25\">R-25</a>) and, from a search summary of its newsroom, a taste profile that lets a person exclude plays (<a href=\"08-research.html#R-34\">R-34</a>). The four controls are ours.",
     reuse="Settings, Privacy & your music (S-72)."))
 b.append(P("REQ-REC-18", "A person with five plays, and a library with none", "MUST",
     "A person with fewer than 20 plays shall get shelves made from the first-run picks (<code>docs/20</code>: +2 per picked artist), the person's liked songs and the library's most played artists, labelled \"Just starting out: the more you listen, the better this gets\"; a server with nobody's plays shall still show \"Start with something\" built from the library's artists, with no empty shelf and no spinner.",
@@ -274,6 +274,14 @@ b.append(C("REQ-REC-25", "How we know it is good", "SHOULD",
     "<code>docs/20</code> section 6; the 20 % is ours.",
     reuse="<code>docs/20</code> section 6."))
 
+b.append(P("REQ-REC-26", "How the shuffle button steps: off, shuffle, Smart Shuffle, one tap each", "MUST",
+    "The shuffle button shall step through three states with one tap each, in this order: <b>off</b> (the list plays in its order), <b>shuffle</b> (a random order in the style chosen, REQ-REC-11) and <b>Smart Shuffle</b> (shuffle with marked suggestions, REQ-REC-12); the icon shows the state and a one-line message names it each time (\"Smart Shuffle is on\"); when suggestions are off for the person or the Host (REQ-REC-17, 23) the button has two states; a state set on a list is kept for that list until the person changes it; the same button, with the same states, is on Now playing (Z9) and on the action row of a list (Z6).",
+    "PARTIAL", "(read) the button exists with two states (see REQ-REC-10).",
+    "A person taps the button three times on a playlist of 20 songs: the order is the list's, then random, then random with marked suggestions; the third tap is absent when suggestions are off; the state of a list is the same when the person comes back to it.",
+    "Walk on the emulator, <code>TC-REC-26</code>.",
+    "Spotify's support page gives this cycle (off, shuffle, Smart Shuffle) and says Smart Shuffle is for playlists and Liked Songs (<a href=\"08-research.html#R-25\">R-25</a>); the messages, the per-list memory and the two-state fallback are ours.",
+    reuse="Spotify's cycle (R-25); the shuffle button of the app."))
+
 # ------------------------------------------------------------------ the button table
 b.append(h3("The shuffle button, state by state"))
 b.append('<div class="tablewrap">' + table(["State", "Icon", "What plays", "The message", "Needs the server?"], [
@@ -286,8 +294,8 @@ b.append('<div class="tablewrap">' + table(["State", "Icon", "What plays", "The 
 b.append(h2("4. Every control that suggestions add or change", "controls"))
 b.append(p("Zones and classes are the rules of <a href=\"02-nfr.html#rules\">REQ-NFR-18 and 19</a>. Screens are the other areas'; this table says what is added to them."))
 b.append(controls([
-    K("Shuffle button (three states)", "Z9", "Steps off, shuffle, Smart Shuffle and shows the state.", "I", "Re-orders the queue; names the state in one line.", "REQ-REC-10", "PARTIAL"),
-    K("Shuffle button on a list's action row", "Z6", "The same button, on a playlist, album or Liked Songs page.", "I", "Starts the list in that state.", "REQ-REC-10", "PARTIAL"),
+    K("Shuffle button (three states)", "Z9", "Steps off, shuffle, Smart Shuffle and shows the state.", "I", "Re-orders the queue; names the state in one line.", "REQ-REC-10, 26", "PARTIAL"),
+    K("Shuffle button on a list's action row", "Z6", "The same button, on a playlist, album or Liked Songs page.", "I", "Starts the list in that state.", "REQ-REC-10, 26", "PARTIAL"),
     K("Sparkle badge and reason on a suggestion", "Z5", "Marks a suggestion in the queue, on Now playing and in the notification.", "I", "Nothing: it is a label.", "REQ-REC-08, 12", "MISSING"),
     K("Add to &lt;the list&gt; on a suggestion", "Z5", "Keeps the suggestion in the list that is playing.", "I", "Adds it; the mark goes; the change is sent behind it.", "REQ-REC-12", "MISSING"),
     K("Not for me on a suggestion or a row", "Z10", "Takes the song or artist out and teaches the profile.", "I", "Removes it now; shows Undo for 5 s.", "REQ-REC-16", "MISSING"),
@@ -317,7 +325,7 @@ b.append(tests([
     ("TC-REC-02, 03", "REQ-REC-02, 03", "Unit tests on made-up histories"),
     ("TC-REC-04, 05, 06", "REQ-REC-04, 05, 06", "A run on a test server with each source and add-on switched on and off"),
     ("TC-REC-07, 08, 09", "REQ-REC-07, 08, 09", "Unit tests + a picture of each shelf and the mix page"),
-    ("TC-REC-10 to 13", "REQ-REC-10 to 13", "Walks on the emulator, a statistical test for the style, a handler test"),
+    ("TC-REC-10 to 13, 26", "REQ-REC-10 to 13, 26", "Walks on the emulator, a statistical test for the style, a handler test"),
     ("TC-REC-14, 15, 16, 17", "REQ-REC-14 to 17", "Route tests and walks"),
     ("TC-REC-18 to 23", "REQ-REC-18 to 23", "Walks on the rig, a capture of outbound requests, M-13, a stopped-server run"),
     ("TC-REC-24, 25", "REQ-REC-24, 25", "M-15 and a listening test; the offline hit-rate script"),

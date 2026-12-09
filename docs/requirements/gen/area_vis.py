@@ -8,7 +8,7 @@ def pic(fn, label, w=190):
 
 b = []
 b.append(decided([
-    "<strong>The owner's words (D-80):</strong> \"i do expect a visually appealing app and server\"; \"you may think you are done but im sure your missing details ... things to improve, buttons and how they act, where a button is\". Until now the baseline described screens from drawings and from reading the code. With real pictures from a running app (the <a href=\"atlas.html\">atlas</a>) it is possible, for the first time, to see what looks unfinished.",
+    "<strong>The owner's words (D-80):</strong> \"i do expect a visually appealing app and server\"; \"you may think you re done but im sure your missing details / requirements, things to improve, buttons and how they act, how long something takes to do something,  where a button is and stuff\". Until now the baseline described screens from drawings and from reading the code. With real pictures from a running app (the <a href=\"atlas.html\">atlas</a>) it is possible, for the first time, to see what looks unfinished.",
     "<strong>This page is a design review of those pictures.</strong> Each finding is tied to a picture in the atlas, says what is wrong in plain words, and is written as a requirement with, for the main ones, a drawing of what to do instead. The pictures are from build 183 on an emulator with a small made-up library and from a browser on a clean test server; a bigger real library will fill some of the empty places, which is itself a finding (a first impression is made on a small library).",
     "<strong>It owns no screens.</strong> The fixes land on screens owned by BRW, PLR, SRC, ONB and HST; the coverage page lists them as cross-area. Nothing here changes how anything behaves (D-77): it is paper until approved.",
     "<strong>What this page does not do:</strong> choose a new look. The app's look is Spotify's familiar one (the owner's rule, <code>docs/16</code>); the findings are about what is unfinished inside that look.",
@@ -54,9 +54,9 @@ b.append(p("One row per finding. The picture is the evidence; click it for the f
 b.append('<div class="tablewrap">' + table(["Picture", "What looks unfinished", "Where to look", "Requirement"], [
     (pic("S-10--emu-home.webp", "Home, build 183", 150), "After \"New on the server\" the page ends and about a third of the screen is empty; the greeting row, two chips and a lone Liked Songs tile float; the only shelf is what everybody added.", "Below the three tiles", "REQ-VIS-02"),
     (pic("S-14--emu-your-library-with-content.webp", "Your Library", 150) + pic("S-18--emu-album.webp", "An album", 150), "Home gives three albums three colours (green, blue, purple), but the Library, the album page, the song rows and the mini player show every album as the same green tile, and the artist Marlow Park is drawn as a round \"SL\" (the letters of the album), so the same thing has a different colour and different letters in different places.", "The three rows of the library and the cover of the album", "REQ-VIS-03"),
-    (pic("S-11--emu-search-start.webp", "Search, Browse all", 150), "Fourteen fixed, saturated genre tiles whatever the library holds: a person with no Metal still sees Metal, and a tap leads to an empty page.", "The tile grid", "REQ-VIS-04"),
+    (pic("S-11--emu-search-start.webp", "Search, Browse all", 150), "Fourteen fixed, saturated genre tiles whatever the library holds; the rig library's songs are tagged Indie and Electronic and neither is a tile (Electro is the nearest). Whether a tap on a tile with no songs opens an empty page was not tried.", "The tile grid", "REQ-VIS-04"),
     (pic("S-19--emu-artist.webp", "An artist", 150), "Between the round picture and \"Discography\" there is only \"1 album\"; no popular songs, nothing about the artist; the lower half is empty.", "Below the Play button", "REQ-VIS-05"),
-    (pic("S-31--emu-now-playing-playing.webp", "Now playing", 150), "The Lyrics card is cut off by the bottom edge and, when there are no lyrics, is a tall card that says so in one line.", "The bottom of the screen", "REQ-VIS-06"),
+    (pic("S-31--emu-now-playing-playing.webp", "Now playing", 150), "Looked at and kept: the Lyrics card peeks over the bottom edge and is tall when empty, which is the owner's own rule (one height in every state, P1-23) and the page scrolls.", "The bottom of the screen", "REQ-VIS-06"),
     (pic("S-18--emu-album.webp", "An album, scrolled to the top", 150), "The last visible song row ends under the tab bar; whether the list can be scrolled far enough to clear the mini player was not checked.", "The fifth row", "REQ-VIS-07"),
     (pic("W-02--web-admin-home.webp", "Admin Home (a browser)", 230), "Nine rows of small grey text with a dot; a warning (\"Admin buttons: not installed\") looks like any other row; it reads as a log, not as a page that tells you what to do.", "The whole list", "REQ-VIS-08"),
     (pic("W-01--web-first-run-create-owner.webp", "First run (a browser)", 230), "A bare form in a narrow column on an empty page: no brand, no \"Step n of 9\", no explanation of what comes next.", "The whole page", "REQ-VIS-09"),
@@ -81,11 +81,11 @@ b.append(frames([
 # ------------------------------------------------------------------ 3. requirements
 b.append(h2("3. Requirements", "requirements"))
 b.append(O("REQ-VIS-01", "The app and the server's pages shall be visually appealing, and finished", "MUST",
-    "Every screen of the app and every page of the server shall look finished: no empty block where content should be, no clipped text, no control smaller than 48 dp, text with at least 4.5 to 1 contrast, one visual language across the app and the web pages, and no page that reads as a log; before an area is approved every one of its screens shall have a real picture that was looked at against this list.",
-    "UNKNOWN", "(read) 54 real pictures of 29 screens exist (the <a href=\"atlas.html\">atlas</a>); the list of nine findings below comes from looking at them; 22 built screens have no picture yet.",
-    "For each screen of an area, its picture passes the list above and the owner, looking at the pictures, does not name another thing that looks unfinished.",
-    "Review of the pictures at the area's approval (gate G3), <code>TC-VIS-01</code>.",
-    "The owner (D-80): \"i do expect a visually appealing app and server\". The list is a way to check the sentence; the 48 dp is Android's touch size and the 4.5 to 1 is the accessibility guideline for normal text.",
+    "Every screen of the app and every page of the server shall look finished and appealing, in one visual language across the app and the web pages: nothing that looks unfinished, and no page that reads as a log.",
+    "UNKNOWN", "(read) 54 real pictures of 29 screens existed when this was written (the <a href=\"atlas.html\">atlas</a>); the nine findings below come from looking at them; the built screens without a picture have not been looked at.",
+    "The owner, looking at the picture of each screen at its area's review, does not name anything that looks unfinished.",
+    "The owner's review of the pictures at each area's approval (gate G3), <code>TC-VIS-01</code>.",
+    "The owner (D-80): \"i do expect a visually appealing app and server\"; \"im sure your missing details\".",
     reuse="The atlas; <code>docs/16</code> (look and feel)."))
 b.append(P("REQ-VIS-02", "Home is never half empty", "SHOULD",
     "Home shall fill its first screen: shortcuts as a grid of the person's most used lists with Liked Songs first; then the shelves of REQ-REC-07 and Recently played; with a small library or a new person, fewer shelves, and the page shall end on one closing sentence (\"That is everything for now. Play a few songs and this page fills.\") and never on blank space; no shelf shall be empty.",
@@ -103,10 +103,10 @@ b.append(P("REQ-VIS-03", "A missing cover gets its own colour, the same everywhe
     reuse="The tinted tile of the app; the cover finder, which fetches real pictures (<code>cover_finder.py</code>)."))
 b.append(P("REQ-VIS-04", "Browse all shows what the library has", "SHOULD",
     "Search's Browse all shall show first the genres and moods the library actually holds, each with its count (\"Rock · 42 songs\"), then, after a line, the rest only if the catalogue is on; a tile that leads to nothing shall not be shown.",
-    "WRONG", "(seen, build 183, S-11) fourteen fixed genre tiles appear on a server whose library has none of most of them.",
+    "WRONG", "(seen, build 183, S-11) fourteen fixed genre tiles appear; the rig library is tagged Indie and Electronic (<code>make_music.py</code>), neither of which is a tile. Not tried: a tap on a tile with no songs.",
     "On the rig's library the first tiles are the genres of its songs with counts, and no tile opens an empty page.",
     "A picture and a walk, <code>TC-VIS-04</code>.",
-    "The finding is the picture's; a tile that opens an empty page is the one thing the owner complained about elsewhere (a dead end, D-77).",
+    "The finding is the picture's; a tile that opens an empty page would be a dead end, which the owner has complained about elsewhere (D-77); whether that happens must be tried.",
     reuse="REQ-SRC; the genre page S-13."))
 b.append(P("REQ-VIS-05", "An artist page has the artist's popular songs and fills its page", "SHOULD",
     "The artist page (S-19) shall show, below Play and Shuffle, Popular (up to five songs, by the person's plays and the server's), then Discography, then, when known, Appears on and a short About; with one album the page shall not leave more than 15 % empty.",
@@ -115,13 +115,13 @@ b.append(P("REQ-VIS-05", "An artist page has the artist's popular songs and fill
     "A picture, <code>TC-VIS-05</code>.",
     "The finding is the picture's; Popular on an artist page is what Spotify's artist page has (<code>docs/16</code>).",
     reuse="The artist page; REQ-REC-07."))
-b.append(P("REQ-VIS-06", "The lyrics card on Now playing never runs off the screen and is one line when there are none", "MUST",
-    "On Now playing the lyrics card shall be fully on the screen above the system bar at every height of phone (it shall scroll with the page, not be cut by its edge), and when the song has no lyrics it shall be one line high (\"No lyrics for this song\") or absent.",
-    "WRONG", "(seen, build 183, S-31 on a 2400 by 1080 emulator) the card is cut by the bottom edge and, with no lyrics, is a tall empty card.",
-    "On a 5-inch and a 6.7-inch phone and with the font at 130 %, the card is whole; with no lyrics it is at most 56 dp high.",
-    "A golden picture at three sizes and one font scale, <code>TC-VIS-06</code>.",
-    "The finding is the picture's; the 56 dp and the three sizes are ours.",
-    reuse="Lyrics S-32; the player's golden tests."))
+b.append(C("REQ-VIS-06", "The lyrics card keeps one height in every state, and the page scrolls: looked at and kept", "SHOULD",
+    "The lyrics card on Now playing shall keep the same height whether the song has lyrics, is looking for them or has none, so that going from one song to the next does not make the page jump, and shall peek over the bottom edge of a page that scrolls.",
+    "EXISTS", "(read) <code>now_playing_screen.dart</code>: <code>kLyricsCardHeight = 188</code>, \"the same in every state\", chosen by the owner on 7 Nov 2026 (P1-23); the page is a <code>SingleChildScrollView</code>. The real picture (build 183, S-31) shows the card cut by the bottom edge and tall with one line in it: that is this design, not a fault. Not walked: whether the page scrolls far enough to show the card whole on the shortest phones.",
+    "On a 5-inch phone and at 130 % font the page scrolls until the card is whole; the card's height does not change between a song with lyrics and one without.",
+    "A golden picture at two sizes, <code>TC-VIS-06</code>.",
+    "The code comment records the owner's rule (P1-23). The finding first written on this page, \"the card is cut off\", was withdrawn after the code was read.",
+    reuse="P1-23; the player's golden tests."))
 b.append(P("REQ-VIS-07", "The last row of a list can always be scrolled clear of the mini player", "MUST",
     "Every list shall end with space equal to the mini player's height and the tab bar's, so that the last row can be brought fully into view while a song plays.",
     "UNKNOWN", "(seen, build 183, S-18) the fifth song row is cut by the tab bar in the picture; not checked by scrolling to the end.",
@@ -150,13 +150,13 @@ b.append(P("REQ-VIS-10", "The Welcome page leads with one way in", "COULD",
     "A walk and a picture, <code>TC-VIS-10</code>.",
     "The finding is the picture's; the order follows the owner's join flow (an invitation is the usual way in, D-69).",
     reuse="REQ-ONB; the Welcome page S-01."))
-b.append(P("REQ-VIS-11", "Every screen is looked at, at four sizes, before its area is approved", "SHOULD",
-    "Before an area passes design approval, a picture of each of its screens shall be taken on a small phone, a large phone, with the font at 130 %, and in the light theme if one exists, and checked against REQ-VIS-01.",
+b.append(P("REQ-VIS-11", "Every screen is checked against one list, at four sizes, before its area is approved", "SHOULD",
+    "Before an area passes design approval, a picture of each of its screens shall be taken on a small phone, a large phone, with the font at 130 % and in the light theme if one exists, and checked against this list: no empty block where content should be; no clipped text (except a card that is meant to peek at the edge of a page that scrolls); no control smaller than 48 dp wide or tall; text with at least 4.5 to 1 contrast against its background; the same kind of control in the same zone (REQ-NFR-19); no page that reads as a log.",
     "MISSING", "(read) the golden tests render the real screens at one size; the emulator pictures are one size.",
-    "The four pictures of each screen exist in the atlas folder or in a linked evidence folder.",
+    "The four pictures of each screen exist in the atlas folder or a linked evidence folder, each with its list ticked or its finding written.",
     "Inspection, <code>TC-VIS-11</code>.",
-    "The cut-off lyrics card and the clipped row show that one size hides faults.",
-    reuse="The golden tests; the rig."))
+    "Looking at the pictures showed faults that one size hides, and a fault that is a design (the lyrics card, REQ-VIS-06) is easy to mistake for a bug without the list. The 48 dp is Android's touch size and the 4.5 to 1 is the accessibility guideline for normal text; the four sizes are ours.",
+    reuse="The golden tests; the rig; REQ-NFR-19."))
 b.append(h2("4. Test cases owed", "tests"))
 b.append(tests([
     ("TC-VIS-01, 11", "REQ-VIS-01, 11", "A review of the pictures at each area's approval"),
