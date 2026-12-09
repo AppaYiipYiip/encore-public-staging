@@ -53,40 +53,49 @@ b.append(frames([
 ]))
 
 b.append(h2("4. Every control"))
+b.append(p("Where each control is, and how long it takes, is read from the real pictures of build 183 (<a href=\"atlas.html\">atlas</a>: S-30, S-31, S-32, S-33, S-34, S-35) and from the code. The zone codes and the classes I, L, S and J are those of REQ-NFR-18 and 19; the times are the classes' limits, not measurements (M-13 to M-15 are not run)."))
 b.append(h3("S-30 Mini player"))
 b.append(controls([
-    ("The mini player (cover, title, play / pause, next; tap to open Now playing)", "Shows what plays; play and pause; opens S-31; states: playing, paused, buffering, waiting for the server, cannot play (one plain sentence), another device plays", "S-31", "REQ-PLR-04", "EXISTS"),
-    ("The line \"The player did not start\" and Try again", "Shown only when the engine did not start; Try again restarts it", "The normal mini player", "REQ-PLR-01, 02", "MISSING"),
-    ("\"Nearby speaker · 4 phones\" line", "Shown only while a nearby group runs; opens S-55", "S-55", "REQ-GRP-01", "MISSING"),
-    ("Dismiss (connection strip)", "Hides the strip until the state changes", "S-90", "REQ-PLR-04", "EXISTS"),
+    K("Mini player: its body (cover, title), tap or swipe up", "Z7", "Opens Now playing; the song is not interrupted", "I", "S-31", "REQ-PLR-04", "EXISTS"),
+    K("Mini player: the pause / play button at its right end", "Z7", "Pauses or resumes; the picture shows this one button and no Next button", "I", "—", "REQ-PLR-04", "EXISTS"),
+    K("Mini player: swipe left for the next song, swipe right for the previous", "Z7", "Skips with a short buzz and the mini player stays; <b>no button shows that this exists</b>, so a person who looks for Next on the mini player finds none (code: <code>mini_player.dart</code>, <code>Dismissible</code>)", "S the next song starts within 2 s at home unless it is downloaded; many quick swipes are B-106", "—", "REQ-PLR-04", "PARTIAL"),
+    K("The line \"The player did not start\" and Try again", "Z7", "Shown only when the engine did not start; Try again restarts it", "L", "The normal mini player", "REQ-PLR-01, 02", "MISSING"),
+    K("\"Nearby speaker · 4 phones\" line", "Z7", "Shown only while a nearby group runs; opens S-55", "I", "S-55", "REQ-GRP-01", "MISSING"),
+    K("Dismiss (connection strip)", "Z7", "Hides the strip until the state changes", "I", "S-90", "REQ-PLR-04", "EXISTS"),
 ]))
 b.append(h3("S-31 Now playing"))
 b.append(controls([
-    ("Close player (down chevron)", "Returns to where the person was", "—", "REQ-PLR-05", "EXISTS"),
-    ("PLAYING FROM &lt;source&gt;", "Names the playlist, album or search the song came from; a tap opens it", "The source", "REQ-PLR-05", "EXISTS"),
-    ("More options (⋮)", "Opens the song menu (S-34)", "S-34", "REQ-PLR-05", "EXISTS"),
-    ("Cover, title, artist, heart, scrubber with times", "As Spotify's mobile Now playing; the heart likes; the scrubber seeks", "—", "REQ-PLR-05", "EXISTS"),
-    ("Shuffle, Previous, big Play / Pause, Next, Repeat", "Control playback", "—", "REQ-PLR-05", "EXISTS"),
-    ("Where the sound goes (chip: \"Sound plays on …\")", "Opens the Devices sheet (S-36)", "S-36", "REQ-PLR-10", "EXISTS"),
-    ("Share", "Opens the system's sharing; \"This phone could not open sharing\" if it cannot", "S-37", "REQ-PLR-11", "EXISTS"),
-    ("Queue", "Opens the queue (S-33)", "S-33", "REQ-PLR-07", "EXISTS"),
-    ("The Lyrics card", "Always there, the same size in every state; a tap opens S-32", "S-32", "REQ-PLR-06", "EXISTS"),
-    ("The failure card of PL-2 (Try again, Details)", "Shown only when the engine did not start", "Diagnostics", "REQ-PLR-01, 02", "MISSING"),
+    K("Close player (down chevron)", "Z1", "Returns to where the person was", "I", "—", "REQ-PLR-05", "EXISTS"),
+    K("PLAYING FROM &lt;source&gt;", "Z2", "Names the playlist, album or search the song came from; a tap opens it", "L from the phone's copy; S for a search", "The source", "REQ-PLR-05", "EXISTS"),
+    K("More options (three dots)", "Z3", "Opens the song menu (S-34)", "I", "S-34", "REQ-PLR-05", "EXISTS"),
+    K("The heart, right of the title", "Z4", "Likes or unlikes; the heart changes at once and the server is told afterwards (pending likes)", "I", "—", "REQ-PLR-05", "EXISTS"),
+    K("Scrubber with times", "Z9", "Seeks", "S the knob follows the finger at once; the sound resumes within 2 s at home for a song that is not downloaded", "—", "REQ-PLR-05", "EXISTS"),
+    K("Shuffle (left end of the transport row) and Repeat (right end)", "Z9", "Change the order and the repeat state; the icon shows the state", "I", "—", "REQ-PLR-05, REQ-REC-10, 26", "EXISTS"),
+    K("Previous and Next", "Z9", "Go to the neighbouring song", "S within 2 s at home unless the song is downloaded", "—", "REQ-PLR-05", "EXISTS"),
+    K("Big Play / Pause (centre of the transport row)", "Z9", "Plays or pauses", "I", "—", "REQ-PLR-05", "EXISTS"),
+    K("Where the sound goes (green chip, \"This phone\", left under the transport row)", "Z9", "Opens the Devices sheet (S-36)", "I", "S-36", "REQ-PLR-10", "EXISTS"),
+    K("Share (icon, right under the transport row)", "Z9", "Opens the system's sharing; \"This phone could not open sharing\" if it cannot", "L", "S-37", "REQ-PLR-11", "EXISTS"),
+    K("Queue (icon, at the right end of that row)", "Z9", "Opens the queue (S-33)", "L", "S-33", "REQ-PLR-07", "EXISTS"),
+    K("The Lyrics card (bottom of the page; it peeks over the edge and the page scrolls, REQ-VIS-06)", "Z4", "Always there, the same size in every state; a tap opens S-32", "I the screen opens; the lines inside come from the server, already asked for ahead of time (\"Looking for lyrics...\" while they load)", "S-32", "REQ-PLR-06", "EXISTS"),
+    K("The failure card of PL-2 (Try again, Details)", "Z4", "Shown only when the engine did not start", "L", "Diagnostics", "REQ-PLR-01, 02", "MISSING"),
 ]))
 b.append(h3("S-32 Lyrics, S-33 Queue, S-35 Sleep timer and Equalizer"))
 b.append(controls([
-    ("Close lyrics, Previous, Next (lyrics)", "As on Now playing; the lyrics scroll in time when synced", "—", "REQ-PLR-06", "EXISTS"),
-    ("Queue: Save, Clear, reorder, remove, recommended-song sparkle and remove", "Save makes a playlist from the queue; Clear empties it; headers say where songs come from (\"Next in queue\", \"Next from &lt;playlist&gt;\")", "—", "REQ-PLR-07", "EXISTS"),
-    ("Sleep timer sheet (off, on, a value)", "Stops playback after the chosen time", "—", "REQ-PLR-09", "EXISTS"),
-    ("Equalizer: bands, Reset to flat", "Changes the sound; Reset returns every band to flat", "—", "REQ-PLR-09", "EXISTS"),
+    K("Close lyrics (down chevron, top left)", "Z1", "Returns to Now playing", "I", "S-31", "REQ-PLR-06", "EXISTS"),
+    K("Lyrics: scrubber, Previous, Play / Pause, Next (bottom of the screen)", "Z9", "As on Now playing; the lyrics scroll in time when synced", "S for Previous and Next; I for the rest", "—", "REQ-PLR-06", "EXISTS"),
+    K("Queue: Save (top right of the sheet's title row)", "Z10", "Makes a playlist from the queue", "L the playlist exists on the phone at once and is sent to the server afterwards", "A new playlist", "REQ-PLR-07", "EXISTS"),
+    K("Queue: Clear (next to Save)", "Z10", "Empties \"Next up\"; whether it asks first or can be undone was not tried", "I", "—", "REQ-PLR-07", "EXISTS"),
+    K("Queue: the two-bar handle at the end of a row, remove, the sparkle on a recommended song", "Z5", "Reorders by dragging; removes; the headers say where songs come from (\"Now playing\", \"Next up\", \"Next from &lt;playlist&gt;\")", "I", "—", "REQ-PLR-07", "EXISTS"),
+    K("Sleep timer sheet: 5, 10, 15, 30, 45, 60 minutes, End of this song", "Z10", "Stops playback after the chosen time; the song menu's entry then reads \"Sleep timer (time left)\"; the picture shows no Off row while no timer runs", "I", "—", "REQ-PLR-09", "EXISTS"),
+    K("Equalizer: bands, Reset to flat (no picture yet; the zone is a guess to be read off one)", "Z10", "Changes the sound; Reset returns every band to flat", "I", "—", "REQ-PLR-09", "EXISTS"),
 ]))
 b.append(h3("S-34 Song menu and Add to playlist, S-36 Devices, S-37 Share"))
 b.append(controls([
-    ("Add to Liked Songs, Add to playlist, Play next, Add to queue, Go to album, Go to artist, Credits, Share, Download, Remove from this playlist", "The song menu; for a song the server cannot get, its line says \"Not available on your server\" and Play next / Add to queue / Download say the server's sentence when tapped", "—", "REQ-PLR-08", "EXISTS"),
-    ("Add to playlist: New playlist, Playlist name, Cancel", "Makes a playlist and adds the song", "—", "REQ-PLR-08", "EXISTS"),
-    ("Delete playlist? Cancel, Delete", "Asks before deleting; the songs stay", "—", "REQ-PLR-08", "EXISTS"),
-    ("Devices: \"The sound is playing here\", \"Choose another sound output\", \"Another phone or a browser\"", "The first is a note; the second opens Android's own list; the third says \"not built yet\" until P4-07", "—", "REQ-PLR-10", "PARTIAL"),
-    ("Share what I'm listening to", "Becomes the setting \"What I am listening to\" (REQ-SOC-06, 08); the item stays as a shortcut", "S-28 (privacy)", "REQ-PLR-11", "EXISTS"),
+    K("Song menu rows, in the order of the picture: Add to Liked Songs, Add to playlist, Download, Play next, Add to queue, Go to album, Go to artist, Sleep timer", "Z10", "Each acts on the song at once; for a song the server cannot get, its line says \"Not available on your server\" and Play next / Add to queue / Download say the server's sentence when tapped. <b>The picture ends at Sleep timer; Credits, Share and Remove from this playlist (listed in the earlier version of this table) were not in it</b>: whether the sheet scrolls or those rows belong to other screens was not checked", "I the row acts; S the server's sentence for a song it cannot get", "—", "REQ-PLR-08", "EXISTS"),
+    K("Add to playlist: New playlist, Playlist name, Cancel", "Z11", "Makes a playlist and adds the song", "L", "—", "REQ-PLR-08", "EXISTS"),
+    K("Delete playlist? Cancel, Delete", "Z11", "Asks before deleting; the songs stay", "I", "—", "REQ-PLR-08", "EXISTS"),
+    K("Devices: \"The sound is playing here\", \"Choose another sound output\", \"Another phone or a browser\"", "Z10", "The first is a note; the second opens Android's own list; the third says \"not built yet\" until P4-07", "I", "—", "REQ-PLR-10", "PARTIAL"),
+    K("Share what I'm listening to", "Z10", "Becomes the setting \"What I am listening to\" (REQ-SOC-06, 08); the item stays as a shortcut", "I", "S-28 (privacy)", "REQ-PLR-11", "EXISTS"),
 ]))
 
 b.append(h2("5. Requirements"))
