@@ -11,7 +11,13 @@ def fill(b, element_id, value):
     b.js(f"(()=>{{const e=document.getElementById({json.dumps(element_id)});e.focus();e.value={json.dumps(value)};e.dispatchEvent(new Event('input',{{bubbles:true}}));}})()")
 
 
-def sign_in(b, user="riley", password="Maple-demo-2026"):
+def rig_password():
+    """The throwaway password of the rig accounts: kept in a file outside the repository (see rotate_pw.py)."""
+    return open("C:/dev/encore-shots-rig/pw.txt", encoding="utf-8").read().strip()
+
+
+def sign_in(b, user="riley", password=None):
+    password = password or rig_password()
     b.go(BASE + "/encore/admin")
     b.pump(0.8)
     fill(b, "user", user)
