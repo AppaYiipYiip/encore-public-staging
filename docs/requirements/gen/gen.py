@@ -46,8 +46,34 @@ def req(rid, title, prio, src, stmt, today, accept, verify, why=None, source=Non
     return "\n".join(parts) + "\n"
 
 
+ZONES = {"Z1": "top bar, left", "Z2": "top bar, title", "Z3": "top bar, right", "Z4": "the page", "Z5": "end of a row", "Z6": "action row under a cover",
+         "Z7": "mini player", "Z8": "tab bar", "Z9": "player transport", "Z10": "bottom sheet", "Z11": "dialog or snackbar"}
+CLASSES = {"I": "Instant", "L": "On the phone", "S": "Asks the server", "J": "Long job"}
+
+
+def K(control, zone, does, takes, leads, reqs, today):
+    """A control row with the two columns REQ-NFR-18 and 19 ask for: zone Z1..Z11 and class I, L, S or J (check.py enforces them)."""
+    assert zone in ZONES and takes[0] in CLASSES, (control, zone, takes)
+    return {"control": control, "zone": zone, "does": does, "takes": takes, "leads": leads, "reqs": reqs, "today": today}
+
+
+def _controls_zoned(rows):
+    out = ['<div class="tablewrap"><table class="controls">']
+    out.append("<tr><th>Control</th><th>Where</th><th>What it does</th><th>Takes</th><th>Leads to / changes</th><th>Requirement</th><th>Today</th></tr>")
+    for r in rows:
+        takes = r["takes"]
+        cls = takes[0]
+        extra = takes[1:].strip()
+        out.append(f'<tr><td><strong>{r["control"]}</strong></td><td><span class="zn">{r["zone"]}</span> {ZONES[r["zone"]]}</td><td>{r["does"]}</td>'
+                   f'<td><span class="zn">{cls}</span> {CLASSES[cls]}{" · " + extra if extra else ""}</td><td>{r["leads"]}</td><td>{r["reqs"]}</td><td>{today_pill(r["today"])}</td></tr>')
+    out.append("</table></div>")
+    return "\n".join(out) + "\n"
+
+
 def controls(rows, caption=None):
-    """rows: (control, what it does, where it leads / what changes, requirement ids, today STATE, kept?)."""
+    """rows: (control, what it does, where it leads / what changes, requirement ids, today STATE, kept?), or K(...) rows with Where and Takes."""
+    if rows and isinstance(rows[0], dict):
+        return _controls_zoned(rows)
     out = ['<div class="tablewrap"><table class="controls">']
     out.append("<tr><th>Control</th><th>What it does</th><th>Leads to / changes</th><th>Requirement</th><th>Today</th></tr>")
     for r in rows:
@@ -169,7 +195,7 @@ def frames(figs):
 # ---------- page
 _CLIENT_PAGE = {"req-playlist.html": "LST", "req-jam.html": "JAM", "req-plr.html": "PLR", "req-src.html": "SRC", "req-onb.html": "ONB", "req-acc.html": "ACC",
                 "req-soc.html": "SOC", "req-dld.html": "DLD", "req-grp.html": "GRP", "req-brw.html": "BRW", "req-imp.html": "IMP", "req-hst.html": "HST",
-                "req-set.html": "SET", "req-srv.html": "SRV", "req-clt.html": "CLT"}
+                "req-set.html": "SET", "req-srv.html": "SRV", "req-clt.html": "CLT", "req-rec.html": "REC", "req-ins.html": "INS"}
 
 
 def page(fname, title, crumb, h1, lead, banner_text, body):

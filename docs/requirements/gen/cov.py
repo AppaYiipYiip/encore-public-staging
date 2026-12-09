@@ -63,6 +63,8 @@ areas = [
 ('HST', "The Host's pages and the installer", 'Installer wizard, the admin pages, the join page, the reset page', 'US-01, US-02, US-40, US-42, US-50 to US-52', '<code>docs/15</code>, <code>docs/36</code>, <code>docs/22</code>', '—'),
 ('SET', 'Settings and about', 'Settings and its pages, your server, about and diagnostics, language and accessibility', '—', '<code>docs/35</code>, <code>docs/16</code>', '—'),
 ('SRV', 'Server platform (no screens)', 'The API and live channel, data model and migration, security and roles, the YouTube source, keeping songs, operations', 'all', '<code>docs/17</code>, <code>docs/18</code>, <code>docs/21</code>, <code>docs/22</code>, <code>docs/24</code>', '—'),
+('REC', 'Suggestions, radio and shuffle (no screens of its own)', 'Home shelves, mixes, radio, Smart Shuffle and the kinds of shuffle, search and suggestions on the server, Not for me, and the controls over them', 'US-60', '<code>docs/20</code>, <code>docs/35</code>, <code>docs/17</code> (recs)', 'A recommendation system and the kinds of shuffle Spotify has (owner, 9 Dec 2026, D-80)'),
+('INS', 'Installing Encore (no screens of its own)', 'The installer in both doors, where it runs (Linux, a virtual machine, Windows, a Raspberry Pi), what the person already has (a folder, Navidrome, Plex), Soulseek set up for them, lossless first', 'US-01, US-02', '<code>docs/15</code>, <code>docs/35</code>, <code>docs/36</code>, D-61', 'A quick simple visual installer; slskd is too hard for most people; a Windows laptop, a Raspberry Pi, a VM; an existing Navidrome or Plex (owner, 9 Dec 2026, D-80)'),
 ('CLT', 'Other clients and voice (no screens)', 'The one contract for a browser, an iOS app, Android TV, voice assistants and other music players: design for them, not building for them', 'new (owner, 9 Dec 2026, D-79)', '<code>docs/04</code> section 8 (ADR-R38), <code>docs/17</code>', '—'),
 ]
 PAGE = {'LST': 'req-playlist.html', 'JAM': 'req-jam.html'}
@@ -80,9 +82,9 @@ def pill(ok):
 cross = {
     'S-11': 'Jam changes this screen: the "Adding to the Jam" bar (REQ-JAM-04). Specify its states and words before JAM passes G3.',
     'S-12': 'Jam changes this screen: a tap adds to the end with a tick (REQ-JAM-04, 05). Specify before JAM passes G3.',
-    'S-33': 'Jam changes this screen: the queue says "the Jam" inside one (REQ-JAM-06). Specify before JAM passes G3.',
-    'S-34': 'Jam changes the words of this menu (REQ-JAM-06). Specify before JAM passes G3.',
-    'S-17': 'Menu words in a Jam: REQ-JAM-06. Visibility and picture: REQ-PLY-14, 15. A read-only mode for a playlist a friend shared: REQ-SOC-09.',
+    'S-33': 'Jam changes this screen: the queue says "the Jam" inside one (REQ-JAM-06). Specify before JAM passes G3. Suggestions add the sparkle badge, Add to the list and Not for me on a suggestion (REQ-REC-12, 16; drawing REC-1).',
+    'S-34': 'Jam changes the words of this menu (REQ-JAM-06). Specify before JAM passes G3. Suggestions add Go to radio and Not for me to this menu (REQ-REC-14, 16).',
+    'S-17': 'Menu words in a Jam: REQ-JAM-06. Visibility and picture: REQ-PLY-14, 15. A read-only mode for a playlist a friend shared: REQ-SOC-09. A mix opens as a read-only kind of this page (REQ-REC-09; drawing REC-3).',
     'S-18': 'Menu words in a Jam: REQ-JAM-06.',
     'S-57': 'The Jam invitation picks friends from this screen (REQ-JAM-18).',
     'S-28': 'Social changes this screen: the profile picture and the "Who can see" rows (REQ-SOC-06, 10, 12; drawing F-4). Specify before ACC passes G3.',
@@ -91,6 +93,9 @@ cross = {
     'W-07': 'Downloads adds an Advanced row for the YouTube account (REQ-DLD-05; drawing D-4). Specify before HST passes G3.',
     'S-24': 'Jam invitations arrive here (REQ-JAM-18; drawing J-6). Specify before BRW passes G3.',
     'S-51': 'Friends: the list of people gains Add friend (REQ-SOC-02); owner controls are kept (REQ-SOC-13).',
+    'S-10': 'Suggestions add shelves: Made for you, Because you play, Rediscover, Not in your library yet (REQ-REC-07; drawing REC-2). Specify before BRW passes G3.',
+    'S-31': 'Suggestions change the shuffle button: three states, a sparkle badge on a suggestion (REQ-REC-10, 12). Specify before PLR passes G3.',
+    'S-72': 'Suggestions add the shuffle style, Smart Shuffle and the Suggestions controls to Playback and Privacy (REQ-REC-10 to 12, 17; drawing REC-4). Specify before SET passes G3.',
     'S-26': 'Written by SOC (REQ-SOC-05, 06).',
 }
 out = [f'''<!DOCTYPE html>

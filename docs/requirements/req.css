@@ -232,3 +232,6 @@ table.matrix td, table.matrix th { vertical-align: top; font-size: 13px; }
 
 span.shotbox { display: inline-block; vertical-align: top; width: 150px; margin: 4px 6px 4px 0; }
 span.shotbox img.shot { width: 150px; height: auto; border: 1px solid var(--line); border-radius: 6px; }
+
+/* where and how long (REQ-NFR-18, 19): the zone and the response class of a control */
+.zn{display:inline-block;min-width:1.7em;padding:0 .35em;margin-right:.25em;border-radius:4px;background:#243b30;color:#9fe3b9;font:600 11px/1.6 ui-monospace,Menlo,Consolas,monospace;text-align:center}

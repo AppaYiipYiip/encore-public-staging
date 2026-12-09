@@ -61,6 +61,8 @@ b.append('<div class="tablewrap">' + table(["Area", "In the app", "In the server
     ("IMP import and requests", "<code>features/import</code>, <code>features/requests</code>", "<code>imports/</code>, <code>routes/imports.py</code>", "same"),
     ("HST the Host's pages", "(web pages, not the app)", "<code>routes/admin_site.py</code>, <code>routes/setup.py</code>, <code>web/</code>, <code>host_settings.py</code>, <code>health.py</code>, <code>backup.py</code>", "same"),
     ("SET settings", "<code>features/settings</code>", "<code>host_settings.py</code>", "same"),
+    ("REC suggestions and shuffle", "<code>features/home</code>, <code>playback/queue_model.dart</code>, <code>features/settings</code>", "<code>addons/recommendations.py</code>, <code>catalogue.py</code>; the routes <code>recs/*</code> do not exist yet", "same"),
+    ("INS installing", "(not in the app)", "<code>deploy/install.sh</code>, <code>deploy/encore</code>, <code>deploy/compose.yaml</code>, <code>routes/setup.py</code>, <code>owner_setup.py</code>", "same"),
     ("SRV, CLT", "<code>data</code>, <code>core</code>", "<code>api.py</code>, <code>db.py</code>, <code>routes/</code>, <code>migrations/</code>", "same"),
 ]) + "</div>")
 b.append(p("The map is a first guide. An area's requirement cards say exactly which files they read (look for <code>(read)</code> in the Today line). If a name here is wrong, the folder wins."))

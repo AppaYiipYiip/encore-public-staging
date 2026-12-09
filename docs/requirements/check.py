@@ -105,6 +105,43 @@ def parse_rows(page, src):
     return out
 
 
+STRICT_PAGES = {"req-rec.html", "req-ins.html"}  # new areas: no control may lack its zone and class (REQ-NFR-18, 19)
+BASELINE = os.path.join(HERE, "controls-where-baseline.json")
+
+
+def zone_ratchet(pages):
+    """Every row of a control table names a zone (Z1..Z11) and a response class (I, L, S, J) (REQ-NFR-18, 19).
+
+    A ratchet, not a switch: the older area pages still have rows without them, counted per page in controls-where-baseline.json;
+    the count of a page may only go down (lower the number with `--write-baseline` when you fill rows), a strict page may have none missing.
+    """
+    import json
+    missing = {}
+    total = 0
+    for name in pages:
+        s = read(name)
+        n = 0
+        for table in re.findall(r'<table class="controls">(.*?)</table>', s, re.S):
+            for tr in re.findall(r"<tr>(.*?)</tr>", table, re.S)[1:]:
+                total += 1
+                if not (re.search(r"\bZ(?:[1-9]|1[01])\b", tr) and re.search(r'<span class="zn">[ILSJ]</span>', tr)):
+                    n += 1
+        if n:
+            missing[name] = n
+    if "--write-baseline" in sys.argv:
+        with open(BASELINE, "w", encoding="utf-8", newline="\n") as f:
+            json.dump(missing, f, indent=1, sort_keys=True)
+            f.write("\n")
+    base = json.load(open(BASELINE, encoding="utf-8")) if os.path.exists(BASELINE) else {}
+    for name, n in sorted(missing.items()):
+        if name in STRICT_PAGES:
+            bad(name, None, f"{n} control(s) without a zone and a class (REQ-NFR-18, 19): use K(...) rows")
+        elif n > base.get(name, 0):
+            bad(name, None, f"{n} controls lack a zone and a class, the baseline allows {base.get(name, 0)}: new rows must use K(...) (REQ-NFR-18, 19)")
+    done = total - sum(missing.values())
+    print(f"controls with a zone and a class: {done} of {total} (the rest are in the baseline and may only go down)")
+
+
 def main():
     check_only = "--check" in sys.argv
     pages = sorted(f for f in os.listdir(HERE) if f.endswith(".html"))
@@ -266,6 +303,8 @@ def main():
     else:
         with open(path, "w", encoding="utf-8", newline="\n") as f:
             f.write(new)
+
+    zone_ratchet(pages)
 
     print(f"{len(reqs)} requirements in {len(areas)} areas; {len(screens)} screens in the inventory")
     if problems:

@@ -32,7 +32,9 @@
       ['req-hst.html', '12 · The Host's pages and installer (HST)'],
       ['req-set.html', '13 · Settings and about (SET)'],
       ['req-srv.html', '14 · Server platform (SRV)'],
-      ['req-clt.html', '15 · Other clients and voice (CLT)']
+      ['req-clt.html', '15 · Other clients and voice (CLT)'],
+      ['req-rec.html', '16 · Suggestions and shuffle (REC)'],
+      ['req-ins.html', '17 · Installing Encore (INS)']
     ]],
     ['The other phases', [
       ['03-design-method.html', '3 · Design: how a screen is specified'],

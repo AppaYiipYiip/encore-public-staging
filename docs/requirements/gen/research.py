@@ -121,6 +121,42 @@ SRC = [
      "Finamp (a Jellyfin music player): offline downloads are its main feature, with transcoded downloads to save space; a store review reports that covers are not kept in offline mode.",
      "A project page and one review.",
      "REQ-DLD-03, REQ-NFR-15"),
+    ("R-25", "official", "https://support.spotify.com/us/article/shuffle-play/ (read in full) and https://newsroom.spotify.com/2025-11-13/shuffle-update-fewer-repeats/ (read in full; dated 13 Nov 2025)",
+     "Spotify's shuffle: off plays in order; on plays randomly. Premium chooses a shuffle style: <em>Fewer repeats</em> (the new default; it remembers what was recently played and picks \"the best option from multiple random sequences based on a freshness score\") or <em>Standard</em> (every track an equal chance, repeats possible). <em>Smart Shuffle</em> is a separate switch that mixes in recommendations \"that match the vibe\", each marked with a badge next to the artist name; the shuffle button cycles off, shuffle, Smart Shuffle; Smart Shuffle is for playlists and Liked Songs; on mobile free accounts it is always on; Premium turns it off under Settings, Playback, \"Include Smart Shuffle in play modes\". Both free and premium can tap a song while shuffling to play it next without reshuffling.",
+     "First-hand and in full. <strong>The pages do not state</strong> the share of recommended songs, a minimum playlist size, or what the listener can do with a recommended song; the freshness formula and look-back window are not given (the support page points to an engineering post that was not read). A search summary said one in three for playlists over 15 songs; that was not on the page and is not used.",
+     "REQ-REC-10 to 13"),
+    ("R-26", "official, from a search summary", "https://www.navidrome.org/docs/usage/integration/external-services/ and https://www.navidrome.org/docs/developers/subsonic-api/",
+     "Navidrome's similarity comes from \"agents\": ListenBrainz is on by default (similar artists, top songs, similar songs); Last.fm is optional (a key); Instant Mix uses Last.fm when a key is set and falls back to Deezer; the Subsonic calls <code>getSimilarSongs</code> and <code>getSimilarSongs2</code> take a song, album, artist or playlist and, when the outside services give too few, add songs from the library. An open issue on v0.64.2 says one fallback is skipped when the track-level lookup is empty. A plugin (AudioMuse-AI) can supply audio-based similarity.",
+     "Read from a search summary, not the pages. Whether the issue is fixed was not checked.",
+     "REQ-REC-04, 05, 24"),
+    ("R-27", "official and community, from search summaries", "https://www.plex.tv/plexamp/ and https://forums.plex.tv/t/sonic-analysis-never-starts-dj-track-radio-and-similar-artists-unavailable-macos-plex-pass/940141",
+     "Plexamp's sonic features (Sonic Adventure, sonically similar tracks, radios, Guest DJ) run on the person's own server from a neural-network analysis of each file; they are a paid feature; users report a first analysis of a large library taking days to weeks and features silently unavailable while analysis has not started. Library Radio weighs Last.fm popularity, the person's star ratings and when a track was last played.",
+     "Search summaries of vendor and forum pages; the days-to-weeks is user-reported, not Plex's figure.",
+     "REQ-REC-24; M-15"),
+    ("R-28", "article", "https://www.nngroup.com/articles/response-times-3-important-limits/",
+     "The three response-time limits (Jakob Nielsen, NN/G): about 0.1 s feels like direct manipulation; about 1 s keeps the flow of thought and a longer wait needs a sign that work is going on; about 10 s is the limit of attention, beyond it a percent-done indicator and a way to stop. NN/G's own note: the figures are long-standing guidance, not new research.",
+     "Read from a search summary; the figures are well known and old.",
+     "REQ-NFR-18 (the response classes)"),
+    ("R-29", "official, from a search summary", "https://github.com/slskd/slskd/blob/master/docs/docker.md and https://github.com/slskd/slskd/blob/master/docs/config.md",
+     "slskd (the Soulseek client that runs as a service): the only required setting is the Soulseek username and password (<code>SLSKD_SLSK_USERNAME</code>, <code>SLSKD_SLSK_PASSWORD</code>); its own web page ships with the login slskd / slskd and the guide advises changing it; it listens on 5030 (web page), 5031 (secure web page) and 50300 (the Soulseek network, default); forwarding 50300 on the router \"improves connectivity\"; the basic container setup <strong>has no shared folders</strong> (sharing is switched on by mounting a folder and naming it in <code>SLSKD_SHARED_DIR</code>); run it with a fixed user id or downloaded files belong to root.",
+     "Read from a search summary of the official pages, not the pages. The summary did not say what a fresh install shares if nothing is set; the same summary says it found no built-in default share.",
+     "REQ-INS-09, 10, 11"),
+    ("R-30", "official, from a search summary", "https://docs.docker.com/subscription/desktop-license/ and https://docs.docker.com/desktop/setup/install/windows-install/",
+     "Docker Desktop is free for personal use, education, non-commercial open source and companies with fewer than 250 employees and under 10 million US dollars a year; larger ones pay. On Windows it needs WSL 2 (version 2.1.5 or later), Windows 11 Pro, Enterprise or Education 23H2 or later in the supported list, a 64-bit processor with second-level address translation, 8 GB of memory and virtualisation switched on in the firmware; the page says Windows Home and Education editions run Linux containers only.",
+     "A search summary of the official pages; whether Windows 11 Home is supported today was not settled by it. The terms change; the day of the install is the day to check.",
+     "REQ-INS-05"),
+    ("R-31", "forum threads, from a search summary", "https://groups.google.com/g/soulseek-discussion/c/ZecI5IY7dfM",
+     "On Soulseek a closed listening port limits who can connect to you and gives fewer search results, but downloads usually still work because the client can connect out to a reachable peer; automatic forwarding (UPnP) can fail without saying so; a carrier-grade address translation (CGNAT) makes forwarding impossible; a VPN without forwarding keeps the port closed.",
+     "Forum posts, mixed, some old; <strong>not</strong> a statement from the Soulseek project. It supports \"works, but worse\", not a number.",
+     "REQ-INS-10"),
+    ("R-32", "forum threads and project pages, from a search summary", "https://forums.plex.tv/t/exporting-music-playlists/812992 and https://github.com/evolve700/PlexPlaylistExport",
+     "Plex has no built-in way to export a music playlist to a file; playlists, ratings and play counts live in the Plex database (a song is referred to by an id that changes on a new server); community tools export playlists to M3U, which carry the list of songs and nothing else (no ratings, no play counts). The music files themselves are ordinary files in a folder.",
+     "Forum threads from 2020 to 2024, so newer versions may differ; a user reports re-import no longer works, unconfirmed.",
+     "REQ-INS-07"),
+    ("R-33", "official, from a search summary", "https://www.navidrome.org/docs/usage/admin/cli/pls/",
+     "Navidrome lists, exports and imports M3U playlists with its <code>pls</code> command and imports M3U files it finds in the library while scanning, matching each entry to a library song.",
+     "A search summary of the official page; how entries are matched when the folder is mounted at a different path was not read.",
+     "REQ-INS-07, 08"),
 ]
 rows = []
 for sid, kind, url, says, limits, feeds in SRC:
@@ -159,6 +195,12 @@ areas = [
     ("CLT (other clients, voice)", "OpenSubsonic and its clients, Android Assistant, Siri, Alexa, Android TV (R-11, R-14 to R-17)",
      "Android voice already runs through the media session; Siri needs an iOS app first; Alexa needs a public HTTPS address, request signing and account linking, and certification. A client-neutral API (Encore's own, ADR-R38) is the thing every other client needs; an OpenSubsonic-compatible door would let existing third-party players play the library, but they would have no friends or Jam.",
      "No iOS or TV build is planned: this is design for them, not building for them (D-79).", "REQ-CLT-01 to 08; A-5, A-6"),
+    ("REC (suggestions and shuffle)", "Spotify's shuffle and Smart Shuffle, Navidrome's similarity agents, Plexamp's sonic features (R-25, R-26, R-27)",
+     "Three modes with one button that cycles (off, shuffle, Smart Shuffle); two shuffle styles, one that remembers what was recently played; a badge on every suggestion; a switch to turn suggestions off; the music server's own similar-songs call as a source that needs no catalogue; audio analysis as a later, optional, measured step.",
+     "Spotify's accounts and tiers (Encore has none), a vendor's secret ratios (the pages give none), and a first analysis that takes days (R-27) before anyone has measured it here.", "REQ-REC-01 to 25; M-13, M-15"),
+    ("INS (installer, where it runs, what the person has)", "slskd, Docker Desktop, Soulseek's own port problem, a move from Plex, Navidrome's playlist import (R-29 to R-33, with R-23)",
+     "slskd needs only a Soulseek login and ships with a default web login and no shared folders; the Windows route is Docker Desktop on WSL 2 with its licence and edition limits; a closed port works but worse; Plex's files are ordinary files and its playlists leave only as M3U lists; Navidrome imports M3U.",
+     "Opening the router, switching sharing on without a yes, and any promise to move Plex ratings or play counts: no way out was found for them.", "REQ-INS-01 to 14; M-14"),
 ]
 b.append('<div class="tablewrap">' + table(["Area", "References", "What Encore takes", "What it does not take", "Requirement"], areas) + "</div>")
 
@@ -180,6 +222,9 @@ b.append(ul([
     "<b>Delivery of notifications.</b> REQ-SRV-12 and decision A-4: the three families and their costs, with the advisor's pick.",
     "<b>Other clients and voice.</b> A new area, CLT (REQ-CLT-01 to 08), and a <b>Clients</b> row on every area page: what the server contract gives a browser, an iOS app, an Android TV app and a voice assistant (see <a href=\"09-architecture.html#clients\">09-architecture</a>).",
     "<b>New measurements.</b> M-10: run the same scroll on the same emulator in open-source players against a public demo server (<code>dumpsys gfxinfo</code>), if such a server exists and may be used; M-11: time a stranger-style install of Encore and of Jellyfin on a clean machine.",
+    "<b>Suggestions and shuffle (D-80).</b> A new area, REC (REQ-REC-01 to 25): the carried design of <code>docs/20</code> plus the gaps found (suggestions with the catalogue off, what a suggestion is when nothing can play it, the exact modes of shuffle, search and suggestions on the server); measurements M-13 and M-15.",
+    "<b>Installing (D-80).</b> A new area, INS (REQ-INS-01 to 14): one decision tree, where Encore runs (Linux, a virtual machine, a Windows laptop, a Raspberry Pi), what the person already has (a music folder, a Navidrome, Plex), which sources (YouTube, Soulseek through slskd that the installer sets up after a plain yes, lossless first with its cost shown), the same default on the button and the command for every branch; measurement M-14.",
+    "<b>How long and where (D-80).</b> REQ-NFR-18 (four response classes: instant, on the phone, asks the server, a long job) and REQ-NFR-19 (eleven zones and the touch size): every control table names a zone and a class, and the lint enforces it as a ratchet.",
 ]))
 
 b.append(h2("6. Not read, and not known", "unread"))
@@ -190,6 +235,8 @@ b.append(ul([
     "<b>Siri entitlements, Alexa Music Skill rules and Android Assistant extras keys</b> were not read; the CLT cards say so.",
     "<b>Competitor install times</b> and <b>competitor scroll numbers</b> do not exist in anything read; M-10 and M-11 would create them.",
     "<b>Whether a public demo server of an open-source player may be used for M-10</b> was not checked and must be before any run.",
+    "<b>Spotify's Smart Shuffle ratio</b> and what a listener can do with a recommended song are not on the pages read (R-25); the engineering post on the freshness score was not read.",
+    "<b>slskd, Docker Desktop, Soulseek ports, Plex and Navidrome playlist moves</b> (R-29 to R-33) are known from search summaries of the official pages, not the pages; <b>how a Soulseek account is made</b>, <b>what other Soulseek users do to a person who shares nothing</b> and <b>whether Windows 11 Home runs Docker Desktop today</b> were not settled and the INS cards say UNKNOWN.",
 ]))
 b.append(p("The earlier measurements and surveys are in <a href=\"../09-research-and-measurements.md\">docs/09</a>; the nearby-speaker feasibility notes are on <a href=\"req-grp.html\">req-grp</a>."))
 
