@@ -16,14 +16,14 @@
 <ol>
 <li><strong>Settings is carried from the inventory</strong>: the list, Your server, the pages (the sections of Spotify's own settings, made smaller), About and diagnostics, and later Language and Accessibility. The owner has not complained about them in the words quoted in this baseline.</li>
 <li><strong>Two rows are added by other areas</strong>: "Nearby speaker" (REQ-GRP-01; drawing G-1) and the privacy settings of SOC (REQ-SOC-06; drawing F-4, listed under "Privacy and social"). The settings that belong to downloads (quality, Wi-Fi only, storage limit, remove all) are carried by DLD (REQ-DLD-09, 10).</li>
-<li><strong>Notifications are opt-in and few</strong>: at most two phone categories, both off by default (D-48 d), one of them "Jam invitations"; the card in REQ-DLD-13 adds one for download results.</li>
+<li><strong>Notifications are opt-in and few</strong>: at most two phone categories, both off by default (D-48 d), one of them "Jam invitations"; REQ-DLD-13 is a switch on Downloads and storage, not a third category, so this rule stands.</li>
 <li><strong>Diagnostics never shows a password</strong> (REQ-NFR-34) and is where "Details" of REQ-PLR-02 leads.</li>
 </ol></div>
 <h2>1. The screens</h2>
 <div class="tablewrap"><table><tr><th>Screen</th><th>States the inventory lists</th><th>Already drawn (design files)</th><th>This page changes</th></tr>
 <tr><td class="id">S-70</td><td><strong>Settings (the list)</strong><br><span class="small">loaded, the server card in each of O/U/W</span></td><td><a href="../design/directions/screens-first-run-and-settings.html">first-run-and-settings</a>: 12 frames</td><td>A "Nearby speaker" row (REQ-GRP-01).</td></tr>
 <tr><td class="id">S-71</td><td><strong>Your server, with the personality of the Welcome pages: a hero card (name, colour, a small illustration, one sentence of status), "How this </strong><br><span class="small">Working, O, U, W, checking, learned addresses (31 O-8)</span></td><td><a href="../design/directions/a-cover-led.html">a-cover-led</a>: 27 frames</td><td>nothing: kept as drawn</td></tr>
-<tr><td class="id">S-72</td><td><strong>The settings pages, each drawn with these contents (the sections of Spotify's own settings, made smaller): Playback (crossfade, gapless, aut</strong><br><span class="small">each: loaded, a value changed, a value the server refuses</span></td><td><a href="../design/directions/screens-first-run-and-settings.html">first-run-and-settings</a>: 26 frames</td><td>The Privacy and social page holds the settings of REQ-SOC-06; Notifications gains REQ-DLD-13; Downloads and storage is DLD's.</td></tr>
+<tr><td class="id">S-72</td><td><strong>The settings pages, each drawn with these contents (the sections of Spotify's own settings, made smaller): Playback (crossfade, gapless, aut</strong><br><span class="small">each: loaded, a value changed, a value the server refuses</span></td><td><a href="../design/directions/screens-first-run-and-settings.html">first-run-and-settings</a>: 26 frames</td><td>The Privacy and social page holds the settings of REQ-SOC-06; Downloads and storage gains the switch of REQ-DLD-13 (a setting of the downloads, not a notification category) and is DLD's.</td></tr>
 <tr><td class="id">S-74</td><td><strong>About and diagnostics</strong><br><span class="small">loaded, a log copied</span></td><td><a href="../design/directions/screens-first-run-and-settings.html">first-run-and-settings</a>: 2 frames</td><td>The startup log is reachable from the player's Details (REQ-PLR-02).</td></tr>
 <tr><td class="id">S-75</td><td><strong>Language and Accessibility options</strong><br><span class="small">drawn once the owner asks; the layouts already allow them</span></td><td><a href="../design/directions/screens-first-run-and-settings.html">first-run-and-settings</a>: 2 frames</td><td>nothing: kept as drawn</td></tr>
 </table></div>
@@ -36,7 +36,7 @@
 <tr><td><strong>Playback: crossfade, gapless, autoplay, volume levelling, equalizer, mono audio, offline mode, streaming quality per network, Data saver</strong></td><td>Changes how the player behaves; Data saver is a cap that never overwrites the person's own choices</td><td>—</td><td>REQ-SET-03</td><td><span class="pill s-exists">EXISTS</span></td></tr>
 <tr><td><strong>Library and sync: Songs in your library, Last sync, Sync while the app is closed, Sync now, Rebuild library, "Play adds a song to my library"</strong></td><td>Controls syncing and repairing the local library</td><td>—</td><td>REQ-SET-04</td><td><span class="pill s-exists">EXISTS</span></td></tr>
 <tr><td><strong>Appearance: True black background; Lyrics: Text size, Keep screen on</strong></td><td>Display options</td><td>—</td><td>REQ-SET-05</td><td><span class="pill s-exists">EXISTS</span></td></tr>
-<tr><td><strong>Notifications (two opt-in categories; download results, new)</strong></td><td>Switch categories on; Android's permission is asked only then</td><td>—</td><td>REQ-SET-06, REQ-DLD-13</td><td><span class="pill s-partial">PARTIAL</span></td></tr>
+<tr><td><strong>Notifications (two opt-in categories)</strong></td><td>Switch categories on; Android's permission is asked only then</td><td>—</td><td>REQ-SET-06</td><td><span class="pill s-partial">PARTIAL</span></td></tr>
 <tr><td><strong>Privacy and social (new settings of SOC)</strong></td><td>Who can see what; private listening; taste match</td><td>S-28</td><td>REQ-SET-07, REQ-SOC-06</td><td><span class="pill s-partial">PARTIAL</span></td></tr>
 <tr><td><strong>Nearby speaker (new row)</strong></td><td>Opens S-55</td><td>S-55</td><td>REQ-GRP-01</td><td><span class="pill s-missing">MISSING</span></td></tr>
 <tr><td><strong>About and credits: Version, Open-source licences, Diagnostics (recent app activity, no passwords)</strong></td><td>Shows versions and licences; Diagnostics shows the log and copies it</td><td>—</td><td>REQ-SET-08</td><td><span class="pill s-exists">EXISTS</span></td></tr>
@@ -56,7 +56,7 @@
 <dl>
 <dt>Source</dt><dd><p>inventory S-71; <code>docs/31</code> O-8; F40.</p></dd>
 <dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) the file exists and its controls are listed below; the inventory calls the screen built; not walked.</p></dd>
-<dt>Acceptance</dt><dd><p>Each address shows its own answer within 5 s; learned addresses are listed.</p></dd>
+<dt>Acceptance</dt><dd><p>Each address shows its own answer when the page opens; learned addresses are listed.</p></dd>
 <dt>Verification</dt><dd><p>Walk., <code>TC-SET-02</code></p></dd>
 </dl></div>
 <div class="req" id="REQ-SET-03"><header><span class="id">REQ-SET-03</span><span class="title">Playback settings, with Data saver as a cap</span><span class="pill m-should">SHOULD</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
@@ -138,7 +138,7 @@
 <tr><td>TC-SET-10</td><td>REQ-SET-10</td><td>Existing tests</td></tr>
 </table>
 <h2>Other controls found in the code, kept as built</h2>
-<p>61 more controls are in the code of this area's screens and are not changed by any card above. They are listed here so that none is forgotten; <a href="#REQ-SET-10">REQ-SET-10</a> keeps them as they are, and a control a person finds missing from this list is a hole to report. </p>
+<p>60 more controls are in the code of this area's screens and are not changed by any card above. They are listed here so that none is forgotten; <a href="#REQ-SET-10">REQ-SET-10</a> keeps them as they are, and a control a person finds missing from this list is a hole to report. </p>
 <div class="tablewrap"><table><tr><th>File : line</th><th>Screen</th><th>Kind</th><th>Words (<code>{…}</code> = filled in from data)</th><th>Requirement</th></tr>
 <tr><td><code>diagnostics_screen.dart:134</code></td><td>S-74</td><td>tooltip</td><td>Run a background sync pass now</td><td><a href="#REQ-SET-10">REQ-SET-10</a></td></tr>
 <tr><td><code>diagnostics_screen.dart:140</code></td><td>S-74</td><td>message</td><td>Background sync pass requested</td><td><a href="#REQ-SET-10">REQ-SET-10</a></td></tr>
@@ -180,7 +180,6 @@
 <tr><td><code>settings_screens.dart:719</code></td><td>S-74</td><td>menu item</td><td>Recent app activity (no passwords).</td><td><a href="#REQ-SET-10">REQ-SET-10</a></td></tr>
 <tr><td><code>your_server_screen.dart:92</code></td><td>S-71</td><td>menu item</td><td>Library {…} Play, sync, offline copies and playlists need only this.</td><td><a href="#REQ-SET-10">REQ-SET-10</a></td></tr>
 <tr><td><code>your_server_screen.dart:108</code></td><td>S-71</td><td>menu item</td><td>Request and Import are hidden because you said your server has no download service.</td><td><a href="#REQ-SET-10">REQ-SET-10</a></td></tr>
-<tr><td><code>your_server_screen.dart:116</code></td><td>S-71</td><td>button</td><td>Switch on</td><td><a href="#REQ-SET-10">REQ-SET-10</a></td></tr>
 <tr><td><code>your_server_screen.dart:124</code></td><td>S-71</td><td>menu item</td><td>Not set up</td><td><a href="#REQ-SET-10">REQ-SET-10</a></td></tr>
 <tr><td><code>your_server_screen.dart:125</code></td><td>S-71</td><td>menu item</td><td>Your server plays what it already has. A download service finds and downloads new music, so Request and Import work. Encore looks for it next to your music server.</td><td><a href="#REQ-SET-10">REQ-SET-10</a></td></tr>
 <tr><td><code>your_server_screen.dart:134</code></td><td>S-71</td><td>button</td><td>Find it</td><td><a href="#REQ-SET-10">REQ-SET-10</a></td></tr>

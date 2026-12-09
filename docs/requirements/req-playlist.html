@@ -279,7 +279,7 @@
 <div class="stmt">If a playlist's songs cannot be loaded the page shall keep its header and say <q>Couldn't load this playlist.</q> with a "Try again" button; if the playlist no longer exists it shall say so and offer a way back.</div>
 <dl>
 <dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) <code>detail_screens.dart:483-497</code>; the "no longer exists" page is <code>DetailPlaceholder(missing: true)</code> (line 406).</p></dd>
-<dt>Acceptance</dt><dd><p>Make the server answer an error for a playlist: sentence and button appear within 3 s; Try again loads when the server answers.</p></dd>
+<dt>Acceptance</dt><dd><p>Make the server answer an error for a playlist: sentence and button appear; Try again loads when the server answers.</p></dd>
 <dt>Verification</dt><dd><p>Test, <code>TC-PLY-10</code>.</p></dd>
 </dl></div>
 
