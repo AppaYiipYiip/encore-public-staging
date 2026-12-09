@@ -63,6 +63,7 @@ areas = [
 ('HST', "The Host's pages and the installer", 'Installer wizard, the admin pages, the join page, the reset page', 'US-01, US-02, US-40, US-42, US-50 to US-52', '<code>docs/15</code>, <code>docs/36</code>, <code>docs/22</code>', '—'),
 ('SET', 'Settings and about', 'Settings and its pages, your server, about and diagnostics, language and accessibility', '—', '<code>docs/35</code>, <code>docs/16</code>', '—'),
 ('SRV', 'Server platform (no screens)', 'The API and live channel, data model and migration, security and roles, the YouTube source, keeping songs, operations', 'all', '<code>docs/17</code>, <code>docs/18</code>, <code>docs/21</code>, <code>docs/22</code>, <code>docs/24</code>', '—'),
+('CLT', 'Other clients and voice (no screens)', 'The one contract for a browser, an iOS app, Android TV, voice assistants and other music players: design for them, not building for them', 'new (owner, 9 Dec 2026, D-79)', '<code>docs/04</code> section 8 (ADR-R38), <code>docs/17</code>', '—'),
 ]
 PAGE = {'LST': 'req-playlist.html', 'JAM': 'req-jam.html'}
 for a in areas:

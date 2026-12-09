@@ -1,4 +1,5 @@
 from carry import *
+import cards_new
 
 b = []
 b.append(decided([
@@ -56,11 +57,15 @@ b.append(P("REQ-SRV-11", "Profile pictures are stored small", "SHOULD",
     "MISSING", "(read) no route.",
     "A 12 MB photo uploaded: the stored file is at most 100 KB; deleting the account deletes the picture.", "Test.",
     "Supports REQ-SOC-10; the numbers are the advisor's."))
+b.append(cards_new.srv_cards())
 b.append(h2("2. State and test table"))
 b.append(tests([
     ("TC-SRV-01 to 04, 06 to 08", "REQ-SRV-01 to 04, 06 to 08", "Existing server tests (152 test files under <code>server/encore_server</code> at the time of writing) plus the checks named in each card"),
     ("TC-SRV-05, 09, 10, 11", "REQ-SRV-05, 09, 10, 11", "New route and rig tests, owed with the areas SOC, JAM and GRP"),
+    ("TC-SRV-12", "REQ-SRV-12", "Server test, two-phone walk with one phone closed, and a capture of the wake message (decision A-4 first)"),
 ]))
+b.append(h2("3. Decision owed (A-4)"))
+b.append(table(["#", "Decision", "Options read so far", "Decides"], [cards_new.A4]))
 page("req-srv.html", "Server platform (REQ-SRV)", "Server platform",
      "The server: API, live channel, data, security, sources and operations",
      "What the server must do so that every screen's requirement can be met. No screens. Mostly carried from the existing documents; the new server work follows from the owner's friends and profiles requests.",

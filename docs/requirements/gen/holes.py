@@ -45,6 +45,10 @@ SOC = block([
                "Drawing F-9 · Profile: a person on this server who is not a friend.", "Picture, name, Add friend, and only what is set to Everyone.", "REQ-SOC-02, 06"),
     stateframe(short(H(""), '<div class="ph-hero">' + circle_avatar("S", 70, "#6b4b3b") + '<div class="ph-h1">Sara</div></div>', head("Playlists"), row("", "", "grey", ""), row("", "", "grey", ""), WARN("Could not load Sara's playlists."), btn("Try again", True), h=400),
                "Drawing F-10 · Profile: loading, then failed.", "The header is at once from the phone; the sections are grey rows while loading; one sentence and Try again if it fails.", "REQ-SOC-05"),
+    stateframe(short(H("Sara"), sheet("Mute Sara", [("For 5 minutes", ""), ("For an hour", ""), ("Until I unmute", "")]), h=300),
+               "Drawing F-12 · Mute a friend: the sheet.", "Three durations, the owner's own; nothing else is offered.", "REQ-SOC-18"),
+    stateframe(short(H("Muted friends"), row("Sara", "Muted until 3:40 pm", "", "Unmute"), row("Karim", "Muted until I unmute", "", "Unmute"), NOTE("Sara's invitation to a Jam is waiting in your invitations. No notification was shown."), h=330),
+               "Drawing F-13 · The list of muted friends.", "Who and until when; an invitation from a muted friend waits quietly and nobody is told.", "REQ-SOC-19"),
     stateframe(short(H("Add a friend"), WARN("<b>This server only.</b><div style='color:var(--e-on-muted);margin-top:3px'>Connections between servers are switched off by whoever runs it. You can still add people on this server.</div>"), btn("Show people on this server"), h=270),
                "Drawing F-11 · The Host switched connections between servers off.", "", "REQ-SOC-12"),
 ])

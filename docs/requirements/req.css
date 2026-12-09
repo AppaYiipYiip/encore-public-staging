@@ -200,3 +200,32 @@ td.id{white-space:nowrap}
 a.chip { display: inline-block; padding: 3px 10px; border: 1px solid var(--line, #dfe4e1); border-radius: 999px; font-size: 12px; text-decoration: none; }
 a.chip:hover { background: var(--hover, #eef3f0); }
 img.shot { width: 110px; height: auto; border: 1px solid var(--line, #dfe4e1); border-radius: 8px; margin: 4px 4px 0 0; vertical-align: top; }
+
+/* clients row (D-79) */
+.pill.c-ready { color: #0b5a2b; background: #e3f5ea; border-color: #9fd6b3; }
+.pill.c-work  { color: #7a3d00; background: #fff0dc; border-color: #e8bd85; }
+.pill.c-own   { color: #1f3f7a; background: #e4ecfb; border-color: #a9bfe9; }
+.pill.c-no    { color: #444;    background: #ececf0; border-color: #c9c9d2; }
+
+/* diagrams of 09-architecture.html (inline SVG, drawn by gen/architecture.py) */
+figure.dgfig { margin: 14px 0 6px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); overflow-x: auto; }
+figure.dgfig figcaption { font-size: 13px; margin-top: 4px; }
+svg.dg { width: 100%; height: auto; min-width: 640px; display: block; font-family: system-ui, "Segoe UI", sans-serif; }
+svg.dg .b { fill: var(--soft); stroke: var(--line); stroke-width: 1; }
+svg.dg .b-acc { fill: var(--accent-soft); stroke: var(--accent); }
+svg.dg .b-info { fill: var(--info-soft); stroke: var(--info); }
+svg.dg .b-warn { fill: var(--warn-soft); stroke: var(--warn); }
+svg.dg .b-dash { fill: var(--paper); stroke: var(--muted); stroke-dasharray: 5 3; }
+svg.dg .zone { fill: none; stroke: var(--line); stroke-width: 1.5; }
+svg.dg .zone2 { fill: var(--soft); stroke: var(--line); stroke-width: 1; }
+svg.dg .note { fill: var(--warn-soft); stroke: var(--warn); stroke-width: 1; }
+svg.dg .ln { stroke: var(--ink); stroke-width: 1.4; fill: none; }
+svg.dg .ln.dash { stroke-dasharray: 5 4; }
+svg.dg .ll { stroke: var(--line); stroke-width: 1; stroke-dasharray: 3 4; }
+svg.dg .ah { fill: var(--ink); }
+svg.dg text { fill: var(--ink); font-size: 12px; }
+svg.dg .bt { font-weight: 700; font-size: 12px; }
+svg.dg .st, svg.dg .nt { font-size: 11px; fill: var(--muted); }
+svg.dg .mt { font-size: 11.5px; }
+svg.dg .zt { font-weight: 700; font-size: 12px; fill: var(--muted); }
+table.matrix td, table.matrix th { vertical-align: top; font-size: 13px; }

@@ -1,4 +1,5 @@
 from gen import *
+import cards_new
 
 Q3 = ("ok here is something better, lets have the possiblity to have friends on the app, same server or not, we can access their profile, add them as friends, "
       "friends can be invited into jam they either accept or decline but invite them without that stupid code, that can be left for none friends invite. "
@@ -94,7 +95,7 @@ b.append(controls([
     ("A request: ✓ and ✕", "Accept or decline; accepting makes the link on both servers", "The friend moves to the list; the sender is told", "REQ-SOC-04", "MISSING"),
     ("Search your friends", "Narrows the list as the person types (names only; works offline)", "The list", "REQ-SOC-04", "MISSING"),
     ("A friend's row", "Opens the friend's profile", "S-26", "REQ-SOC-05", "MISSING"),
-    ("A friend's ⋮", "Remove friend; Block; Mute what they play", "A question before Remove; Block hides them and refuses requests", "REQ-SOC-11", "MISSING"),
+    ("A friend's ⋮", "Remove friend; Block; Mute (5 minutes, an hour, for good)", "A question before Remove; Block hides them and refuses requests; Mute opens a sheet of three durations and keeps their invitations quiet", "REQ-SOC-11, 18, 19", "MISSING"),
     ("\"Who can see what\"", "Opens the profile's visibility settings", "S-28 (privacy rows)", "REQ-SOC-06", "MISSING"),
 ]))
 b.append(h3("S-58 Add a friend (new)"))
@@ -241,6 +242,7 @@ b.append(req("REQ-SOC-16", "Not every item is a song", "SHOULD", "OWNER",
     source="The owner, 9 Dec 2026: \"maybe in the future we can have audiobooks or podcasts or idk\". The same rule is in REQ-NFR-43."))
 
 import asbuilt
+b.append(cards_new.soc_cards())
 b.append(asbuilt.kept_card("SOC", 17, "friends, profile and social screens"))
 import holes
 b.append(holes.SOC)
@@ -256,6 +258,7 @@ b.append(states([
     ("Profile: everything private", "picture, name, locks, the sentence of F-2 pin 6", "REQ-SOC-06", "F-2"),
     ("Profile: loading / failed", "header from the local database at once; sections as grey rows; one sentence and Retry on failure", "REQ-SOC-05", "F-10"),
     ("The Host switched connections between servers off", "\"This server only\" in Add a friend, with who can change that", "REQ-SOC-12", "F-11"),
+    ("Mute a friend: the sheet; the list of muted friends", "three durations; who is muted and until when, with Unmute; invitations from a muted friend wait quietly", "REQ-SOC-18, 19", "F-12, F-13"),
 ]))
 
 b.append(h2("6. Test cases owed"))
@@ -268,6 +271,8 @@ b.append(tests([
     ("TC-SOC-11, 12", "REQ-SOC-11, 12", "Walk; server log inspection"),
     ("TC-SOC-13, 14", "REQ-SOC-13, 14", "Existing tests plus one walk on the release candidate"),
     ("TC-SOC-15, 16", "REQ-SOC-15, 16", "Later; inspection against a podcast fixture"),
+    ("TC-SOC-18, 19", "REQ-SOC-18, 19", "Server rules test of the mute clock and of its being per person on every device + two-phone walk"),
+    ("TC-SOC-20", "REQ-SOC-20", "Two-server rig plus a third server"),
 ]))
 
 b.append(asbuilt.appendix("SOC", "".join(b), "REQ-SOC-17"))

@@ -21,6 +21,8 @@
 <li><strong>The queue.</strong> Spotify says the host can change the order and remove songs; it does not say what guests may do. <em>Decided:</em> anyone may add; anyone may remove <em>their own</em> songs; the host may remove or move any.</li>
 <li><strong>The speed targets</strong> (REQ-JAM-15 and REQ-NFR-11), set earlier by the lead. <em>Decided:</em> kept until measured over the internet.</li>
 </ol></div>
+<h3 id="clients">Other clients (D-79: design for them, not build for them)</h3><div class="tablewrap"><table><tr><th>Browser</th><th>iOS</th><th>Android TV</th><th>Voice assistant</th></tr><tr><td><span class="pill c-ready">ready</span> The live channel is a WebSocket, which a browser speaks. The clock correction is client logic every client must repeat (REQ-JAM-15).</td><td><span class="pill c-own">own</span> Same channel; the invitation link today names the Android package (join_page.py, jam_page.py), so each platform needs its own "Open in Encore".</td><td><span class="pill c-own">own</span> Can listen and press; typing a code is replaced by a code shown on the screen and entered on a phone.</td><td><span class="pill c-no">no</span> A voice assistant does not run a Jam; it can start the Jam's playback on a device (REQ-CLT-05).</td></tr></table></div>
+<p class="small"><b>ready</b>: the server's contract already carries it. <b>work</b>: contract or server work first. <b>own</b>: the client does it itself. <b>no</b>: does not apply there. A reading of the documents and the code listing, not walked. The whole matrix: <a href="09-architecture.html#clients">09-architecture</a>.</p>
 
 <div class="callout"><p><strong>What the owner said of the Jam as it is (9 Dec 2026):</strong> "and the jam session is basically at alpha". And of adding music (5 Dec): "its so stupid we built a new way of searching of songs in jam while we have the real search page already built in". This page is the answer: nothing in it is built until the owner has approved it, and then it is built, walked on two phones and measured before the Jam is called done. Friends are invited without a code: "friends can be invited into jam they either accept or decline but invite them without that stupid code, that can be left for none friends invite" (9 Dec, third message).</p></div>
 
@@ -399,6 +401,11 @@
 <figcaption><b>Drawing J-15 · A friend declined.</b> Said once to the host, in the page, never as a notification. <em>REQ-JAM-18</em></figcaption>
 <ol class="pinlist"></ol>
 </figure>
+<figure class="fig" id="dr-J-16">
+<div class="phone" style="height:250px"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div style="padding:8px 10px;font-size:12px;color:var(--e-on-muted)">Notifications</div><div class="ph-card" style="font-size:12px"><b>Encore · Jam invitation</b><div style="margin-top:3px">Sara invited you to a Jam.</div><div style="display:flex;gap:18px;margin-top:8px;font-weight:700;color:var(--e-accent)"><span>ACCEPT</span><span>DECLINE</span></div></div><div class="ph-card" style="font-size:12px;opacity:.6">After the Jam has ended: <b>This Jam has ended.</b></div></div>
+<figcaption><b>Drawing J-16 · The invitation notification (app closed).</b> Who, the two buttons, once per invitation; after the Jam ended it says so. <em>REQ-JAM-22, 23</em></figcaption>
+<ol class="pinlist"></ol>
+</figure>
 </div>
 <h2>5. State table: every state of the Jam screens</h2>
 <div class="tablewrap"><table>
@@ -419,6 +426,7 @@
 <tr><td>Inviting friends</td><td>the sheet of J-5: friends ticked, Invite, or share a code</td><td>REQ-JAM-18</td><td>J-5</td></tr>
 <tr><td>An invitation received</td><td>the card of J-6 with Accept and Decline; a sheet when the app is open</td><td>REQ-JAM-18</td><td>J-6</td></tr>
 <tr><td>An invitation whose Jam has ended</td><td>"This Jam has ended", nothing to press</td><td>REQ-JAM-18</td><td>J-6</td></tr>
+<tr><td>The invitation notification (the app is closed)</td><td>who, Accept, Decline; once per invitation; says so when the Jam has ended</td><td>REQ-JAM-22, 23</td><td>J-16</td></tr>
 <tr><td>A friend declined</td><td>"Mia declined" once, to the host</td><td>REQ-JAM-18</td><td>J-15</td></tr>
 <tr><td>Ended</td><td>the songs the Jam played, as songs of the app</td><td>REQ-JAM-14</td><td>S-50 (ended page)</td></tr>
 </table></div>
@@ -435,6 +443,9 @@
 <tr><td>TC-JAM-20, 21</td><td>REQ-JAM-15, 16</td><td>Timed runs on real phones over two connections; a call app on the same phone</td></tr>
 <tr><td>TC-JAM-18</td><td>REQ-JAM-18</td><td>Server test (invitation event, ended Jam, not-a-friend refused) + two-phone walk + a walk across two servers</td></tr>
 <tr><td>TC-JAM-22</td><td>REQ-JAM-17</td><td>Inspection of the route table against <code>docs/17</code></td></tr>
+<tr><td>TC-JAM-23, 24</td><td>REQ-JAM-20, 21</td><td>Server rules test (501st song, 33rd person) + walk of the four plain-words states</td></tr>
+<tr><td>TC-JAM-25, 26</td><td>REQ-JAM-22, 23</td><td>Server test of the invitation event + two-phone walk with one phone closed + widget test of the words</td></tr>
+<tr><td>TC-JAM-27</td><td>REQ-JAM-24</td><td>Test rig: direct, Funnel, a proxy without WebSocket upgrade</td></tr>
 </table>
 <div class="req" id="REQ-JAM-20"><header><span class="id">REQ-JAM-20</span><span class="title">The Jam's limits are said in words</span><span class="pill m-should">SHOULD</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
 <div class="stmt">A Jam shall keep the limits the server has today (500 songs, 32 people, 8 devices of one person), and a refused add shall say so in one sentence and lose nothing.</div>
@@ -442,7 +453,7 @@
 <dt>Source</dt><dd><p><code>server/encore_server/encore_server/jam.py</code> and <code>jam_store.py</code> (the limits are the code's, not the advisor's).</p></dd>
 <dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read) <code>jam.py</code> holds MAX_QUEUE = 500, MAX_PEOPLE = 32, MAX_DEVICES = 8 and the server answers "The Jam's list is full."; a limit on changes per minute is mentioned in the task file and was not found in the Jam code read.</p></dd>
 <dt>Acceptance</dt><dd><p>Add the 501st song: one sentence, the list unchanged, the song still wherever it came from. Join as the 33rd person: a sentence saying the Jam is full.</p></dd>
-<dt>Verification</dt><dd><p>Test (server) + walk., <code>TC-JAM-20</code></p></dd>
+<dt>Verification</dt><dd><p>Test (server) + walk., <code>TC-JAM-23</code></p></dd>
 </dl></div>
 
 <div class="req" id="REQ-JAM-21"><header><span class="id">REQ-JAM-21</span><span class="title">The Jam says where it is, in plain words</span><span class="pill m-should">SHOULD</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
@@ -451,9 +462,34 @@
 <dt>Source</dt><dd><p><code>features/jam/jam_screen.dart</code>; drawn here because the old design never drew them.</p></dd>
 <dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) <code>jam_screen.dart</code> holds "Your server does not have Jam yet.", "Reconnecting to the Jam…", "Control it from this phone", "Play it on this phone", "Play here again"; not walked.</p></dd>
 <dt>Acceptance</dt><dd><p>Each of the four states is reached once and matches drawings J-7, J-9, J-10 and J-11.</p></dd>
-<dt>Verification</dt><dd><p>Walk + existing tests., <code>TC-JAM-21</code></p></dd>
+<dt>Verification</dt><dd><p>Walk + existing tests., <code>TC-JAM-24</code></p></dd>
 </dl></div>
 
+<div class="req" id="REQ-JAM-22"><header><span class="id">REQ-JAM-22</span><span class="title">A friend's invitation reaches me when the app is closed</span><span class="pill m-must">MUST</span><span class="pill p-owner">OWNER</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">When a friend invites a person to a Jam and that person is not in the app, the invitation shall reach them as a notification on their phone.</div>
+<dl>
+<dt>Source</dt><dd><p>The owner, 9 Dec 2026 (fifth message): "i think it would be nice if im not on the app, and someone invites me in for a jam, to be able to receive a notification".</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) the list of notification kinds in <code>notifications.py</code> has a <code>jam</code> kind and nothing creates one (only <code>accounts.py</code> and the imports service send notices; REQ-SRV-09); <code>docs/23</code> section 4 says an invitation to someone who is not online waits until they open Encore. The owner's request of 9 Dec 2026 amends that. How a message reaches a closed app is decision A-4 (REQ-SRV-12).</p></dd>
+<dt>Acceptance</dt><dd><p>Phone B is closed (swiped away, screen off). Friend A invites B to a Jam: B's phone shows one notification that says who invited and to what; opening it lands on the invitation. With the notification switched off nothing shows and the invitation waits in the app.</p></dd>
+<dt>Verification</dt><dd><p>Walk on two phones, one of them closed + server test of the event, <code>TC-JAM-25</code>., <code>TC-JAM-22</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-JAM-23"><header><span class="id">REQ-JAM-23</span><span class="title">The invitation notification says who, offers Accept and Decline, and is asked for once</span><span class="pill m-should">SHOULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">The notification shall name the friend and the Jam, offer Accept and Decline (Accept opens the Jam; Decline tells the host "declined" as REQ-JAM-18 says), say so if the Jam has already ended, appear once for each invitation, and belong to the category "Jam invitations" of D-48 d, which stays off until the person has been asked once, in the app, and said yes.</div>
+<dl>
+<dt>Why</dt><dd><p>The owner asked for the notification (REQ-JAM-22). Naming who, the two buttons, "once for each invitation" and "asked once" are the advisor's; the category and its being off by default are D-48 d.</p></dd>
+<dt>Reuse check</dt><dd><p>The "Jam invitations" category of D-48 d; the declined event of REQ-JAM-18.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) no such notification exists; the category "Jam invitations" is named in D-48 d and in the inventory (S-72) and is not built.</p></dd>
+<dt>Acceptance</dt><dd><p>Invite B twice from A: B gets two notifications, one each; Decline shows "declined" to A; Accept opens the Jam; an invitation for an ended Jam says "this Jam has ended"; a fresh install shows the one question before any such notification, and a No keeps it off.</p></dd>
+<dt>Verification</dt><dd><p>Walk on two phones + widget test of the notification's words, <code>TC-JAM-26</code>., <code>TC-JAM-23</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-JAM-24"><header><span class="id">REQ-JAM-24</span><span class="title">A Jam works through the ways a server is reached</span><span class="pill m-must">MUST</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">A Jam shall keep its live channel and its clock when the server is reached directly, through Tailscale Funnel, and through a reverse proxy that allows WebSocket upgrades; when the channel cannot be kept open the Jam page shall say so in one sentence and never leave a person in a Jam that does nothing.</div>
+<dl>
+<dt>Why</dt><dd><p>Jellyfin's SyncPlay users report failing behind a reverse proxy until WebSocket support was switched on, and behind a CDN proxy until it was turned off (<a href="08-research.html#R-07">R-07</a>). A self-hosted Jam meets the same exposures; the rule and the three runs are the advisor's.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-unknown">UNKNOWN</span> (read) <code>docs/04</code> section 9 names websockets through Funnel as experiment X-7; nothing found here says it was run for the Jam, and no test runs a proxy that drops the upgrade.</p></dd>
+<dt>Acceptance</dt><dd><p>Three runs on a test server: direct, through Funnel, through a proxy with the upgrade headers removed. The first two keep the Jam in time; the third shows the sentence within one reconnect attempt and the app plays on alone.</p></dd>
+<dt>Verification</dt><dd><p>Test rig + walk, <code>TC-JAM-27</code>., <code>TC-JAM-24</code></p></dd>
+</dl></div>
 <h2>Appendix: controls the code has today</h2>
 <div class="req" id="REQ-JAM-19"><header><span class="id">REQ-JAM-19</span><span class="title">The other controls of these screens stay as built</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
 <div class="stmt">Every control of the screens listed under "Other controls found in the code" shall keep doing what it does today; none is added, removed or reworded unless a card above says so.</div>

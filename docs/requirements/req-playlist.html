@@ -20,6 +20,8 @@
 <li><strong>Biggest playlist</strong> (REQ-LST-06): <em>Decided: 10,000 songs</em>, the size of a large Liked Songs (docs/14 H21).</li>
 <li><strong>While songs load</strong> (REQ-PLY-08): <em>Decided:</em> the page shows its name, cover and count at once and grey placeholder rows, as Spotify does; today the page shows one spinner in the middle.</li>
 </ol></div>
+<h3 id="clients">Other clients (D-79: design for them, not build for them)</h3><div class="tablewrap"><table><tr><th>Browser</th><th>iOS</th><th>Android TV</th><th>Voice assistant</th></tr><tr><td><span class="pill c-ready">ready</span> The lists come from the API; a browser lists them the same way. Scrolling is the client's own job.</td><td><span class="pill c-ready">ready</span> Same API. Needs its own scrolling profile (the Android numbers say nothing about iOS).</td><td><span class="pill c-own">own</span> Same data; every row needs a focus state and D-pad paging, not a swipe.</td><td><span class="pill c-ready">ready</span> "Play my playlist X": the name is looked up through search, not through the list screen.</td></tr></table></div>
+<p class="small"><b>ready</b>: the server's contract already carries it. <b>work</b>: contract or server work first. <b>own</b>: the client does it itself. <b>no</b>: does not apply there. A reading of the documents and the code listing, not walked. The whole matrix: <a href="09-architecture.html#clients">09-architecture</a>.</p>
 
 <h2>1. Scope</h2>
 <div class="two">

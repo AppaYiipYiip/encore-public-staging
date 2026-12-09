@@ -167,7 +167,20 @@ def frames(figs):
 
 
 # ---------- page
+_CLIENT_PAGE = {"req-playlist.html": "LST", "req-jam.html": "JAM", "req-plr.html": "PLR", "req-src.html": "SRC", "req-onb.html": "ONB", "req-acc.html": "ACC",
+                "req-soc.html": "SOC", "req-dld.html": "DLD", "req-grp.html": "GRP", "req-brw.html": "BRW", "req-imp.html": "IMP", "req-hst.html": "HST",
+                "req-set.html": "SET", "req-srv.html": "SRV", "req-clt.html": "CLT"}
+
+
 def page(fname, title, crumb, h1, lead, banner_text, body):
+    code = _CLIENT_PAGE.get(fname)
+    if code:
+        from clients import clients_html
+        mark = "</ol></div>" + chr(10)          # the end of the first Decided box
+        i = body.find(mark)
+        if i >= 0:
+            i += len(mark)
+            body = body[:i] + clients_html(code) + body[i:]
     head_ = f'''<!DOCTYPE html>
 <html lang="en">
 <head>

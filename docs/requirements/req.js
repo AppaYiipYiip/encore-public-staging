@@ -8,13 +8,15 @@
       ['01-planning.html', '1 · Planning'],
       ['02-requirements-method.html', '2 · How a requirement is written'],
       ['02-nfr.html', '2 · Speed, quality and limits (all screens)'],
-      ['02-coverage.html', '2 · Every area and screen: what is written']
+      ['02-coverage.html', '2 · Every area and screen: what is written'],
+      ['08-research.html', '2 · Research: what the competition does'],
+      ['09-architecture.html', '3 · Technical design and diagrams']
     ]],
     ['See every screen', [
       ['atlas.html', 'All screens, with pictures (start here to look)'],
       ['controls-asbuilt.html', 'Every control the code has today']
     ]],
-    ['The 14 areas (analysis + design)', [
+    ['The 15 areas (analysis + design)', [
       ['req-playlist.html', '1 · Lists and playlists (LST)'],
       ['req-jam.html', '2 · Jam (JAM)'],
       ['req-plr.html', '3 · Player (PLR)'],
@@ -28,7 +30,8 @@
       ['req-imp.html', '11 · Import and requests (IMP)'],
       ['req-hst.html', '12 · The Host's pages and installer (HST)'],
       ['req-set.html', '13 · Settings and about (SET)'],
-      ['req-srv.html', '14 · Server platform (SRV)']
+      ['req-srv.html', '14 · Server platform (SRV)'],
+      ['req-clt.html', '15 · Other clients and voice (CLT)']
     ]],
     ['The other phases', [
       ['03-design-method.html', '3 · Design: how a screen is specified'],

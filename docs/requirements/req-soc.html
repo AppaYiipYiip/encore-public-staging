@@ -21,6 +21,8 @@
 <li><strong>A Jam invitation</strong> goes to friends inside the app, with Accept and Decline (REQ-JAM-18); the code stays for people who are not friends.</li>
 <li><strong>Audiobooks and podcasts</strong> are Later (<code>docs/03</code>). They change nothing here except one rule, written into REQ-NFR-43: a profile, a playlist and a friend's activity must not assume that every item is a song.</li>
 </ol></div>
+<h3 id="clients">Other clients (D-79: design for them, not build for them)</h3><div class="tablewrap"><table><tr><th>Browser</th><th>iOS</th><th>Android TV</th><th>Voice assistant</th></tr><tr><td><span class="pill c-ready">ready</span> Profiles, friends and visibility are server routes (REQ-SRV-05, 09, 10); a browser shows them.</td><td><span class="pill c-ready">ready</span> Same routes; a push for an invitation needs the delivery decision A-4.</td><td><span class="pill c-own">own</span> Read-only profiles are enough on a TV.</td><td><span class="pill c-no">no</span> Not applicable.</td></tr></table></div>
+<p class="small"><b>ready</b>: the server's contract already carries it. <b>work</b>: contract or server work first. <b>own</b>: the client does it itself. <b>no</b>: does not apply there. A reading of the documents and the code listing, not walked. The whole matrix: <a href="09-architecture.html#clients">09-architecture</a>.</p>
 <h2>1. What the owner said, and what exists</h2>
 <div class="callout "><p>The owner, 9 Dec 2026 (third message): <em>"ok here is something better, lets have the possiblity to have friends on the app, same server or not, we can access their profile, add them as friends, friends can be invited into jam they either accept or decline but invite them without that stupid code, that can be left for none friends invite. i can access a prifile see what they listen to and shit like that, but also profiles can be private like you can still see them just private content, some playlists private others public,  friends even if they are in different servers . i can have a profile picture and shit like that. edit the image of a plyslits and things like that. maybe in the future we can have audiobooks or podcasts or idk"</em></p></div>
 <table><tr><th>Wish</th><th>Today (read in the code, not walked)</th></tr>
@@ -67,7 +69,7 @@
 <tr><td><strong>A request: ✓ and ✕</strong></td><td>Accept or decline; accepting makes the link on both servers</td><td>The friend moves to the list; the sender is told</td><td>REQ-SOC-04</td><td><span class="pill s-missing">MISSING</span></td></tr>
 <tr><td><strong>Search your friends</strong></td><td>Narrows the list as the person types (names only; works offline)</td><td>The list</td><td>REQ-SOC-04</td><td><span class="pill s-missing">MISSING</span></td></tr>
 <tr><td><strong>A friend's row</strong></td><td>Opens the friend's profile</td><td>S-26</td><td>REQ-SOC-05</td><td><span class="pill s-missing">MISSING</span></td></tr>
-<tr><td><strong>A friend's ⋮</strong></td><td>Remove friend; Block; Mute what they play</td><td>A question before Remove; Block hides them and refuses requests</td><td>REQ-SOC-11</td><td><span class="pill s-missing">MISSING</span></td></tr>
+<tr><td><strong>A friend's ⋮</strong></td><td>Remove friend; Block; Mute (5 minutes, an hour, for good)</td><td>A question before Remove; Block hides them and refuses requests; Mute opens a sheet of three durations and keeps their invitations quiet</td><td>REQ-SOC-11, 18, 19</td><td><span class="pill s-missing">MISSING</span></td></tr>
 <tr><td><strong>"Who can see what"</strong></td><td>Opens the profile's visibility settings</td><td>S-28 (privacy rows)</td><td>REQ-SOC-06</td><td><span class="pill s-missing">MISSING</span></td></tr>
 </table></div>
 <h3>S-58 Add a friend (new)</h3>
@@ -248,6 +250,30 @@
 <dt>Acceptance</dt><dd><p>Inspection of the profile and playlist data shapes against a podcast episode fixture: it can be listed and shown with a different label.</p></dd>
 <dt>Verification</dt><dd><p>Inspection., <code>TC-SOC-16</code></p></dd>
 </dl></div>
+<div class="req" id="REQ-SOC-18"><header><span class="id">REQ-SOC-18</span><span class="title">A friend can be muted for 5 minutes, an hour or for good</span><span class="pill m-must">MUST</span><span class="pill p-owner">OWNER</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">A person shall be able to mute a friend for 5 minutes, for an hour, or for good (until they unmute them), because a friend can spam them with invitations.</div>
+<dl>
+<dt>Source</dt><dd><p>The owner, 9 Dec 2026 (fifth message): "the ability to mute a friend if they are spammers, mute for 5min, an hour , forever idk man".</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) the friend's menu in the design offers Remove and Block; no mute exists in the code or the inventory.</p></dd>
+<dt>Acceptance</dt><dd><p>From a friend's menu choose Mute: a sheet offers 5 minutes, an hour, for good. Choose 5 minutes; the friend invites to a Jam; no notification is shown; after 5 minutes the next invitation notifies again. Choose for good; restart the app: still muted; Unmute in the list of muted friends ends it.</p></dd>
+<dt>Verification</dt><dd><p>Walk on two phones + server test of the clock, <code>TC-SOC-18</code>.</p></dd>
+</dl></div>
+<div class="req" id="REQ-SOC-19"><header><span class="id">REQ-SOC-19</span><span class="title">What a mute does, and where it is kept</span><span class="pill m-must">MUST</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">A mute shall be kept on the server, so that it holds on every device and every client of the person; while it lasts, the muted friend's invitations and notices shall make no sound, notification or badge and shall wait quietly in the person's invitations list, where they expire as they would anyway; the friend shall not be told; a mute shall not end the friendship (that is Remove), hide the person from the friend or stop the friend seeing what the person shares (that is Block).</div>
+<dl>
+<dt>Why</dt><dd><p>The owner asked to be able to mute (REQ-SOC-18). Keeping it on the server (so it follows the person to a browser or a television later, D-79), letting the invitation wait rather than vanish, not telling the friend, and the line between mute, Remove and Block are the advisor's. WhatsApp mutes for 8 hours, 1 week or always and keeps the messages (<a href="08-research.html#R-18">R-18</a>); Discord has a duration list (<a href="08-research.html#R-19">R-19</a>): the owner's three durations are used and no other is added.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) nothing exists.</p></dd>
+<dt>Acceptance</dt><dd><p>Mute a friend on phone 1; the friend invites; phone 2 of the same person shows no notification either; the invitation is in the list on both; the friend's own screens show no difference from before.</p></dd>
+<dt>Verification</dt><dd><p>Server rules test + two-phone walk, <code>TC-SOC-19</code>.</p></dd>
+</dl></div>
+<div class="req" id="REQ-SOC-20"><header><span class="id">REQ-SOC-20</span><span class="title">A Host can allow only chosen servers</span><span class="pill m-could">COULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">A Host who has switched connections between servers on (REQ-SOC-12) shall be able to restrict them to a list of servers they name, and to see which servers their people are connected to.</div>
+<dl>
+<dt>Why</dt><dd><p>Funkwhale, which federates music servers, gives its admins an on-off switch and an allow-list (<a href="08-research.html#R-09">R-09</a>). A Host who wants friends across servers but not with the world needs the list; whether it is wanted at all is for the owner to say, hence COULD.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) the design of <code>docs/13</code> section 4 has an on-off switch only.</p></dd>
+<dt>Acceptance</dt><dd><p>With a list of one server: a friend request from a server not on the list is refused with a sentence; one from the listed server goes through; removing a server from the list cuts its friendships at once.</p></dd>
+<dt>Verification</dt><dd><p>Test (two-server rig + a third server)., <code>TC-SOC-20</code></p></dd>
+</dl></div>
 <div class="req" id="REQ-SOC-17"><header><span class="id">REQ-SOC-17</span><span class="title">The other controls of these screens stay as built</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
 <div class="stmt">Every control of the screens listed under "Other controls found in the code" shall keep doing what it does today; none is added, removed or reworded unless a card above says so.</div>
 <dl>
@@ -288,6 +314,16 @@
 <figcaption><b>Drawing F-10 · Profile: loading, then failed.</b> The header is at once from the phone; the sections are grey rows while loading; one sentence and Try again if it fails. <em>REQ-SOC-05</em></figcaption>
 <ol class="pinlist"></ol>
 </figure>
+<figure class="fig" id="dr-F-12">
+<div class="phone" style="height:300px"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico">‹</span><span class="t">Sara</span><span class="ico">⋮</span></div><div class="ph-sheet"><div class="grab"></div>Mute Sara<div class="opt ">For 5 minutes</div><div class="opt ">For an hour</div><div class="opt ">Until I unmute</div></div></div>
+<figcaption><b>Drawing F-12 · Mute a friend: the sheet.</b> Three durations, the owner's own; nothing else is offered. <em>REQ-SOC-18</em></figcaption>
+<ol class="pinlist"></ol>
+</figure>
+<figure class="fig" id="dr-F-13">
+<div class="phone" style="height:330px"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico">‹</span><span class="t">Muted friends</span><span class="ico">⋮</span></div><div class="ph-row "><div class="ph-cover"></div><div class="tx"><div class="a">Sara</div><div class="b">Muted until 3:40 pm</div></div><span class="m">Unmute</span></div><div class="ph-row "><div class="ph-cover"></div><div class="tx"><div class="a">Karim</div><div class="b">Muted until I unmute</div></div><span class="m">Unmute</span></div><div class="ph-card" style="border-left:3px solid var(--e-accent);font-size:12px">Sara's invitation to a Jam is waiting in your invitations. No notification was shown.</div></div>
+<figcaption><b>Drawing F-13 · The list of muted friends.</b> Who and until when; an invitation from a muted friend waits quietly and nobody is told. <em>REQ-SOC-19</em></figcaption>
+<ol class="pinlist"></ol>
+</figure>
 <figure class="fig" id="dr-F-11">
 <div class="phone" style="height:270px"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico">‹</span><span class="t">Add a friend</span><span class="ico">⋮</span></div><div class="ph-card" style="border-left:3px solid #ff8a8a;font-size:12px"><b>This server only.</b><div style='color:var(--e-on-muted);margin-top:3px'>Connections between servers are switched off by whoever runs it. You can still add people on this server.</div></div><div class="ph-btn">Show people on this server</div></div>
 <figcaption><b>Drawing F-11 · The Host switched connections between servers off.</b>  <em>REQ-SOC-12</em></figcaption>
@@ -306,6 +342,7 @@
 <tr><td>Profile: everything private</td><td>picture, name, locks, the sentence of F-2 pin 6</td><td>REQ-SOC-06</td><td>F-2</td></tr>
 <tr><td>Profile: loading / failed</td><td>header from the local database at once; sections as grey rows; one sentence and Retry on failure</td><td>REQ-SOC-05</td><td>F-10</td></tr>
 <tr><td>The Host switched connections between servers off</td><td>"This server only" in Add a friend, with who can change that</td><td>REQ-SOC-12</td><td>F-11</td></tr>
+<tr><td>Mute a friend: the sheet; the list of muted friends</td><td>three durations; who is muted and until when, with Unmute; invitations from a muted friend wait quietly</td><td>REQ-SOC-18, 19</td><td>F-12, F-13</td></tr>
 </table></div>
 <h2>6. Test cases owed</h2>
 <table><tr><th>Test</th><th>Proves</th><th>How</th></tr>
@@ -317,6 +354,8 @@
 <tr><td>TC-SOC-11, 12</td><td>REQ-SOC-11, 12</td><td>Walk; server log inspection</td></tr>
 <tr><td>TC-SOC-13, 14</td><td>REQ-SOC-13, 14</td><td>Existing tests plus one walk on the release candidate</td></tr>
 <tr><td>TC-SOC-15, 16</td><td>REQ-SOC-15, 16</td><td>Later; inspection against a podcast fixture</td></tr>
+<tr><td>TC-SOC-18, 19</td><td>REQ-SOC-18, 19</td><td>Server rules test of the mute clock and of its being per person on every device + two-phone walk</td></tr>
+<tr><td>TC-SOC-20</td><td>REQ-SOC-20</td><td>Two-server rig plus a third server</td></tr>
 </table>
 <h2>Other controls found in the code, kept as built</h2>
 <p>11 more controls are in the code of this area's screens and are not changed by any card above. They are listed here so that none is forgotten; <a href="#REQ-SOC-17">REQ-SOC-17</a> keeps them as they are, and a control a person finds missing from this list is a hole to report. </p>
