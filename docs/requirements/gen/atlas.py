@@ -110,7 +110,7 @@ def build():
     body = []
     body.append('<h2>How to read this page</h2>\n<ul>\n'
                 '<li><strong>One row per screen.</strong> The row says what the screen is called, which file draws it today, and where its pictures are. Click an area to jump to it.</li>\n'
-                '<li><strong>Today</strong> is a real screenshot of the app as built, taken on an emulator against a clean test server: it is the one-to-one copy, not a redrawing. A cell that says <em>not captured yet</em> means no screenshot exists yet for that state, and the row says so rather than hiding it.</li>\n'
+                '<li><strong>Today</strong> is a picture of the app as built, the one-to-one copy, not a redrawing. Each picture says where it came from: <em>from the app\'s own test</em> (the real screen code with made-up songs) or <em>from an emulator on a clean test server</em>. A cell that says <em>built, not captured yet</em> means the screen exists and nobody has taken its picture yet; <em>not built</em> means there is nothing to take. The page says so rather than hiding it.</li>\n'
                 '<li><strong>Old drawing</strong> opens the design file the project used before this baseline, on that exact screen and state (one link per state). Those drawings are older than the app in places: <em>where the drawing and a screenshot differ, the requirement card of the area says which one is the target</em> (the earlier rule "the app wins" was replaced by D-77).</li>\n'
                 '<li><strong>Requirement drawings</strong> are the pictures on the area page, drawn only for what a requirement changes or adds (the number is the figure\'s name, for example J-7).</li>\n'
                 '</ul>\n')
@@ -144,8 +144,13 @@ def build():
                 totals["shots"] += len(sh)
                 cell = " ".join(shot_html(x, sid) for x in sh)
             else:
-                cell = '<span class="pill s-missing">not captured yet</span>'
-                totals["no_shot"] += 1
+                notbuilt = src.strip().lower().startswith("new") or "not built" in src.lower()[:60]
+                if notbuilt:
+                    cell = '<span class="pill s-unknown">not built: nothing to capture</span>'
+                    totals["no_shot_notbuilt"] += 1
+                else:
+                    cell = '<span class="pill s-missing">built, not captured yet</span>'
+                    totals["no_shot_built"] += 1
             od = drawn.get(sid)
             if od:
                 links = []
@@ -160,7 +165,8 @@ def build():
                         f'<td>{oldcell}</td><td><span class="small">{html.escape(states)}</span></td></tr>\n')
         body.append("</table></div>\n")
     summary = (f'{totals["drawn"] + totals["no_old"]} screens: {totals["drawn"]} have an old drawing, {totals["no_old"]} do not; '
-               f'{totals["shots"]} screenshots of the app are in this page, {totals["no_shot"]} screens have none yet.')
+               f'{totals["shots"]} pictures of the app as built are in this page (for {len(set(os.path.basename(x).split("--")[0] for x in glob.glob(os.path.join(SHOTS, "*--*"))))} screens); '
+               f'of the screens with no picture, {totals["no_shot_built"]} are built and not captured yet, and {totals["no_shot_notbuilt"]} are not built, so there is nothing to capture.')
     body.insert(1, f'<div class="callout"><p><strong>Counts (rebuilt every time):</strong> {summary}</p></div>\n')
     page("atlas.html", "all screens, with pictures", "All screens, with pictures", "All screens, with pictures",
          "Where every screen of the app, the Host's pages and the installer is drawn, and what the app really shows today.",

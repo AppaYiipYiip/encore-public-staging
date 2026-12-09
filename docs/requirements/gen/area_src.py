@@ -62,7 +62,7 @@ b.append(P("REQ-SRC-08", "Search has an adding mode, and no second search", "MUS
     "Search shall be able to run in an adding mode, started by a caller (the Jam), that shows the bar of drawing J-2 and changes what a tap on a result does as REQ-JAM-05 says; no other screen shall contain a search field of its own.",
     "MISSING", "(read) the Jam builds its own (<code>add_songs_sheet.dart</code>, 186 lines).",
     "Inspection: <code>features/jam</code> has no search field; the Jam's \"Add songs\" opens the Search tab in adding mode; a Cyrillic or Arabic query behaves as outside a Jam.",
-    "Inspection + test (TC-JAM-04).",
+    "Inspection + test; the test is shared with REQ-JAM-04 (one test case proves both: <code>TC-JAM-04</code>), the inspection is <code>TC-SRC-08</code>.",
     "The owner, 5 Dec 2026: \"its so stupid we built a new way of searching of songs in jam while we have the real search page already built in\". The mode flag, as the way to meet it, is the advisor's."))
 b.append(C("REQ-SRC-09", "Filter chips on the results", "COULD",
     "The results page shall keep its filter chips (for example \"In your library\"); more chips may be added later without changing the page.",
