@@ -91,6 +91,15 @@ b.append(P("REQ-ACC-13", "The owner is told when the server needs them", "SHOULD
     "Walk on the rig, <code>TC-ACC-13</code>.",
     "A spare laptop or a Pi sleeps, loses power and runs out of disk more than a rack server (REQ-INS-05, 06); the owner is the only person who can fix it and may not look at an admin page for weeks. The thresholds are ours.",
     reuse="<code>notifications.py</code> and the bell (S-24)."))
+
+b.append(P("REQ-ACC-14", "Away from home is a button, in the admin and in the invitation", "SHOULD",
+    "Setting up the address that works outside the house (Tailscale Funnel) shall be doable from the admin pages by one button, \"Set up away from home\", that does what <code>encore funnel on</code> does and says each step (sign in to Tailscale once, wait for the address, test it from outside) with an estimate; the invitation dialog's note shall link to it; the command stays the second door and both end in the same state (D-61).",
+    "MISSING", "(read) the admin page and the wizard page for the add-on <code>away</code> are drawn and not built (<code>docs/35</code>); the invitation dialog tells the owner to type the command on the server computer.",
+    "From a clean server, one button ends in a working away address within about 3 minutes (class J, with \"about N minutes\" and a Stop), the page shows the address and a test from outside, and the command and the button end in the same state.",
+    "A walk on the rig and a state comparison, <code>TC-ACC-14</code>.",
+    "D-61 (a button and a command are equal doors) and the owner's (D-82) question about the \"tailscale stuff\" in an invitation; the steps are Tailscale's own and were not read; the three-minute estimate is ours until measured (M-14).",
+    reuse="Add-on <code>away</code>; the admin Away page (W-0x); <code>encore funnel</code>."))
+
 b.append(controls([
     K("Server status card on Your server", "Z4", "Shows six health lines and what to do about any that needs the owner.", "S", "Cached lines with their time when the server is away.", "REQ-ACC-10", "MISSING"),
     K("Pause keeping songs and imports", "Z4", "Stops the server's keeping and importing for everybody until resumed.", "S owed: a live pause", "The jobs wait; the web admin shows the pause; Undo for 5 s.", "REQ-ACC-11", "MISSING"),
@@ -112,6 +121,7 @@ b.append(h2("5. Test cases owed"))
 b.append(tests([
     ("TC-ACC-01 to 06", "REQ-ACC-01 to 06", "Existing tests plus a two-profile, two-device walk on profiles A and B"),
     ("TC-ACC-07", "REQ-ACC-07", "Later"),
+    ("TC-ACC-14", "REQ-ACC-14", "A walk on the rig: the button and the command end in the same state"),
 ]))
 b.append(asbuilt.appendix("ACC", "".join(b), "REQ-ACC-08"))
 page("req-acc.html", "Accounts, people and invitations (REQ-ACC)", "Accounts",

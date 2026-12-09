@@ -62,6 +62,15 @@
 </div>
 <h2 id="requirements">3. Requirements</h2>
 <h3>The shape of it</h3>
+<h3>Blocking and not liking (new, D-82)</h3>
+<div class="tablewrap"><table class="controls">
+<tr><th>Control</th><th>Where</th><th>What it does</th><th>Takes</th><th>Leads to / changes</th><th>Requirement</th><th>Today</th></tr>
+<tr><td><strong>Don't play this artist (the artist page's three dots)</strong></td><td><span class="zn">Z3</span> top bar, right</td><td>Blocks the artist for this account, says what it did and shows Undo for 5 s</td><td><span class="zn">I</span> Instant · the page shows the Blocked banner at once; the server is told behind it and, if it cannot be, the banner says so and tries again</td><td>The artist page with a banner; Settings, Suggestions, Blocked artists</td><td>REQ-REC-27, 28</td><td><span class="pill s-missing">MISSING</span></td></tr>
+<tr><td><strong>Don't play this artist (a song's menu)</strong></td><td><span class="zn">Z10</span> bottom sheet</td><td>The same, from any song</td><td><span class="zn">I</span> Instant</td><td>—</td><td>REQ-REC-27, 28</td><td><span class="pill s-missing">MISSING</span></td></tr>
+<tr><td><strong>The banner on a blocked artist's page: Unblock</strong></td><td><span class="zn">Z4</span> the page</td><td>Removes the block; suggestions that were hidden come back at the next run</td><td><span class="zn">I</span> Instant</td><td>The artist page</td><td>REQ-REC-28</td><td><span class="pill s-missing">MISSING</span></td></tr>
+<tr><td><strong>Settings, Suggestions, Blocked artists: Unblock</strong></td><td><span class="zn">Z4</span> the page</td><td>Lists every blocked artist with Unblock; empty says so</td><td><span class="zn">S</span> Asks the server · 2 s home / 4 s away to load; Unblock is I</td><td>—</td><td>REQ-REC-28</td><td><span class="pill s-missing">MISSING</span></td></tr>
+<tr><td><strong>A greyed row "Blocked": Play anyway</strong></td><td><span class="zn">Z5</span> end of a row</td><td>Plays that one song once, on purpose</td><td><span class="zn">S</span> Asks the server · within 2 s at home unless downloaded</td><td>S-31</td><td>REQ-REC-28</td><td><span class="pill s-missing">MISSING</span></td></tr>
+</table></div>
 <div class="req" id="REQ-REC-01"><header><span class="id">REQ-REC-01</span><span class="title">Search and suggestions are made on the server</span><span class="pill m-must">MUST</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
 <div class="stmt">Search, suggestions, mixes and radio shall be made by the person's own Encore server and sent to the app as lists; the app shall never ask an outside music service for them itself, so that a browser or a television client gets the same answers (ADR-R38).</div>
 <dl>
@@ -301,6 +310,24 @@
 <dt>Acceptance</dt><dd><p>A person taps the button three times on a playlist of 20 songs: the order is the list's, then random, then random with marked suggestions; the third tap is absent when suggestions are off; the state of a list is the same when the person comes back to it.</p></dd>
 <dt>Verification</dt><dd><p>Walk on the emulator, <code>TC-REC-26</code>.</p></dd>
 </dl></div>
+<div class="req" id="REQ-REC-27"><header><span class="id">REQ-REC-27</span><span class="title">A person can block an artist for their own account and say they do not like a suggestion</span><span class="pill m-must">MUST</span><span class="pill p-owner">OWNER</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">A person shall be able to block an artist for their own account, so that artist is no longer suggested to them, and to say about any suggestion that they do not like it; neither changes anything for another person.</div>
+<dl>
+<dt>Source</dt><dd><p>The owner (D-82): "i would imagine blocking an artist for my account to be a thing, or having something recommended that i dont like".</p></dd>
+<dt>Reuse check</dt><dd><p>REQ-REC-16 (Not for me); <code>docs/20</code> section 1 (minus 10 for the song and hide the artist).</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) nothing exists: no block, no hidden artist and no Not for me (REQ-REC-16) in <code>app/lib</code> or the server; <code>recs/feedback</code> is planned (<code>docs/17</code>).</p></dd>
+<dt>Acceptance</dt><dd><p>A person blocks an artist from the artist page and from a song's menu: none of that artist's songs appear in any shelf, mix, radio or Smart Shuffle on the next run nor in the current queue; another person's suggestions are unchanged; Undo works for 5 s; the blocked list is in Settings with Unblock; Not for me is on every suggestion.</p></dd>
+<dt>Verification</dt><dd><p>A walk with two accounts and a test of the next run, <code>TC-REC-27</code>.</p></dd>
+</dl></div>
+<div class="req" id="REQ-REC-28"><header><span class="id">REQ-REC-28</span><span class="title">Block, case by case: where it is set, what it does, how it is undone</span><span class="pill m-must">MUST</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">Block shall be set from the artist page (the three dots), from a song's menu and from the Not for me sheet, and undone with Undo for 5 s, with Unblock on the artist's banner and from Settings, Suggestions, Blocked artists. It shall mean: <b>never</b> in suggestions, shuffle, Smart Shuffle, radio, Made for you or New from artists; in a list the person plays (an album, a playlist, Liked Songs) a blocked artist's songs are shown greyed as Blocked and are skipped by Play, Next and shuffle, with Play anyway on the row; a song the person taps on purpose elsewhere plays; search still finds the artist and marks it; downloads, Liked Songs and Year in Music are unchanged; <b>in a Jam the queue is shared, so the block does not change what plays for everybody</b>: the person's phone says so once and they can leave, and nothing is skipped silently. The block lives on the server so it follows the person to every device.</div>
+<dl>
+<dt>Why</dt><dd><p>Spotify's feature is reported to leak (playlists, recommendations, devices), so every case is written down to be checkable. Skipping in the person's own lists (rather than playing them) is the advisor's pick because a block that still plays the artist is the complaint; the owner may overrule it and choose "play but mark". The Jam rule follows from the queue being shared (<code>docs/33</code>).</p></dd>
+<dt>Reuse check</dt><dd><p>REQ-REC-16; the Undo snackbar; the suggestion pass filter; Settings, Suggestions (REQ-REC-17).</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) nothing exists. Spotify's mobile app has Don't play this artist in the artist page's menu; staff say it stops the artist being played but songs can still appear in playlists and recommendations, and users report it is not reliable or synced across devices (<a href="08-research.html#R-43">R-43</a>: forum posts and press, from a search summary).</p></dd>
+<dt>Acceptance</dt><dd><p>TC-REC-28: with an artist blocked, a 20-song playlist of which 4 are the artist's plays 16 songs through Play, Next and shuffle and shows 4 greyed rows; a radio, a mix and Smart Shuffle of 50 songs contain none; the same account on a second phone shows the block within 10 s; in a Jam the block changes nothing and the note appears once; Unblock brings the songs back to the next suggestion run.</p></dd>
+<dt>Verification</dt><dd><p>A walk with two phones and a Jam, a test of the filter in the suggestion pass, <code>TC-REC-28</code>.</p></dd>
+</dl></div>
 <h3>The shuffle button, state by state</h3>
 <div class="tablewrap"><table><tr><th>State</th><th>Icon</th><th>What plays</th><th>The message</th><th>Needs the server?</th></tr>
 <tr><td>Off</td><td>crossed arrows, grey</td><td>The list in its order.</td><td>"Shuffle is off"</td><td>No</td></tr>
@@ -343,6 +370,7 @@
 <tr><td>TC-REC-14, 15, 16, 17</td><td>REQ-REC-14 to 17</td><td>Route tests and walks</td></tr>
 <tr><td>TC-REC-18 to 23</td><td>REQ-REC-18 to 23</td><td>Walks on the rig, a capture of outbound requests, M-13, a stopped-server run</td></tr>
 <tr><td>TC-REC-24, 25</td><td>REQ-REC-24, 25</td><td>M-15 and a listening test; the offline hit-rate script</td></tr>
+<tr><td>TC-REC-27, 28</td><td>REQ-REC-27, 28</td><td>A walk with two accounts and a Jam; a test of the filter in the suggestion pass</td></tr>
 </table>
 </main></div>
 <script src="req.js"></script>

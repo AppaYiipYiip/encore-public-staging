@@ -134,8 +134,67 @@ b.append(h3("S-53 Friend activity, S-52 Year in Music, S-54 Taste match"))
 b.append(controls([
     ("The Friends shelf on Home", "Shows friends who share, with what they are playing; a tap opens the profile", "S-26", "REQ-SOC-08", "PARTIAL"),
     ("Share what I'm listening to (menu item)", "Becomes the setting \"What I am listening to\" (REQ-SOC-06); the menu item stays as a shortcut", "—", "REQ-SOC-08", "EXISTS"),
-    ("Year in Music: Top songs, artists, albums, genres, busiest day, longest streak, when you listen, new to you, first and latest", "Kept as is; the person's own only", "—", "REQ-SOC-14", "EXISTS"),
+    ("Year in Music: Top songs, artists, albums, genres, busiest day, longest streak, when you listen, new to you, first and latest", "The figures are kept and stay the person's own; their look becomes the cards of REQ-SOC-22 (picture S-52 is a plain list)", "—", "REQ-SOC-14, 21, 22", "PARTIAL"),
     ("Taste match (later)", "Opt-in on both sides; what two people both like", "—", "REQ-SOC-15", "MISSING"),
+]))
+
+
+# ---------------------------------------------------------------- Year in Music as cards (D-82)
+def _yc(bg, *inner):
+    return ('<div style="height:640px;background:' + bg + ';padding:12px 16px;position:relative;color:#fff">' + "".join(inner) + '</div>')
+
+
+def _segs(n, on):
+    return ('<div style="display:flex;gap:3px;margin-bottom:10px">' + "".join(
+        f'<div style="flex:1;height:3px;border-radius:2px;background:{"#fff" if i < on else "rgba(255,255,255,.3)"}"></div>' for i in range(n)) + '</div>')
+
+
+def _pill(txt, bg="#fff", fg="#000"):
+    return f'<div style="display:inline-block;background:{bg};color:{fg};border-radius:18px;padding:6px 14px;font-weight:800;font-size:11px;margin-top:10px">{txt}</div>'
+
+
+y1 = phone(_yc("linear-gradient(160deg,#1d6b4f,#0e1a2b)", _segs(10, 1),
+    '<div style="position:absolute;right:14px;top:22px;font-size:15px">' + pin(1, "right:-6px;top:-8px") + '×</div>',
+    '<div style="margin-top:58px;font-size:12px;opacity:.8">Your year in Maple Street</div><div style="font-size:54px;font-weight:900;line-height:1">2026</div>',
+    '<div style="margin-top:16px;font-size:20px;font-weight:800">You listened for 42 minutes</div><div style="font-size:12px;opacity:.85;margin-top:4px">12 plays · 3 songs · 3 artists</div>',
+    '<div style="position:absolute;left:16px;right:16px;bottom:14px">' + pin(2, "right:-4px;top:-18px") + '<span style="font-size:10px;opacity:.8">This month · </span><b style="font-size:10px">2026</b><span style="font-size:10px;opacity:.8"> · All time</span><div style="font-size:10px;opacity:.7;margin-top:6px">Tap to begin</div></div>'))
+y2 = phone(_yc("linear-gradient(160deg,#6b4b1d,#2b1a0e)", _segs(10, 3),
+    '<div style="margin-top:26px;font-size:12px;opacity:.85">Your top artist</div>',
+    '<div style="width:118px;height:118px;border-radius:50%;background:#8f5a2b;display:grid;place-items:center;font-size:40px;font-weight:900;margin:12px 0;box-shadow:0 6px 20px rgba(0,0,0,.4)">O</div>',
+    '<div style="font-size:24px;font-weight:900">Opeth</div><div style="font-size:12px;opacity:.85">22 minutes · 6 plays</div>',
+    '<div style="position:relative">' + pin(3, "left:150px;top:2px") + _pill("▶ Play Echoes Ghost") + '</div>'))
+y3 = phone(_yc("linear-gradient(160deg,#2b1d6b,#0e0e2b)", _segs(10, 6),
+    '<div style="margin-top:26px;font-size:12px;opacity:.85">Your listener type</div><div style="font-size:30px;font-weight:900;line-height:1.1;margin-top:4px">You are a Night Owl</div>',
+    '<div style="margin-top:8px;font-size:12px;opacity:.9">42 % of your listening was between 10 pm and 4 am</div>',
+    '<div style="display:flex;align-items:flex-end;gap:5px;height:110px;margin-top:18px;position:relative">' + pin(4, "right:-6px;top:-10px") + "".join(
+        f'<div style="flex:1;height:{h}px;background:{"#19E68C" if h > 60 else "rgba(255,255,255,.35)"};border-radius:3px 3px 0 0"></div>' for h in (6, 4, 4, 8, 14, 22, 30, 24, 14, 10, 26, 52, 96, 64, 40, 20))
+    + '</div><div style="display:flex;justify-content:space-between;font-size:9px;opacity:.7;margin-top:3px"><span>12 am</span><span>6 am</span><span>12 pm</span><span>6 pm</span></div>'))
+y4 = phone(_yc("#101018", _segs(10, 10),
+    '<div style="margin-top:14px;background:linear-gradient(160deg,#1d6b4f,#0e1a2b);border-radius:14px;padding:16px;height:196px;position:relative">' + pin(5, "right:-6px;top:-8px") +
+    '<div style="font-size:10px;opacity:.8">My 2026 in music</div><div style="font-size:15px;font-weight:900;margin-top:6px">1 Echoes Ghost<br>2 Opening Kodama<br>3 Opening The</div><div style="font-size:11px;margin-top:10px;opacity:.9">Top artist · Opeth<br>42 minutes · a Night Owl</div></div>',
+    '<div style="display:flex;gap:8px;margin-top:14px;position:relative">' + pin(6, "right:-4px;top:-6px") + _pill("Share image") + _pill("Save", "#2c2c33", "#fff") + '</div>'))
+b.append(h3("Year in Music as cards (new, D-82)"))
+b.append(frames([
+    figure(y1, "<b>Drawing SOC-D1 · The first card (S-52).</b> Opened from the Home card.", [
+        (1, "A progress bar with one segment per card and a close button; the card never advances by itself. <em>REQ-SOC-22</em>"),
+        (2, "The three periods stay; the person's own listening only. <em>REQ-SOC-14, 22</em>")]),
+    figure(y2, "<b>Drawing SOC-D2 · A top-artist card.</b> Colour taken from the cover.", [
+        (3, "A Play button plays the whole song, never a 30-second clip (D-64). <em>REQ-SOC-22</em>")]),
+    figure(y3, "<b>Drawing SOC-D3 · The listener-type card.</b> The figures the built page already has.", [
+        (4, "The when-you-listen chart, larger and in colour, with its hours named. <em>REQ-SOC-22</em>")]),
+    figure(y4, "<b>Drawing SOC-D4 · The closing card.</b> One image to share.", [
+        (5, "The image is made on the phone and holds only the year and the person's own figures: no address, no account name, nobody else. <em>REQ-SOC-22</em>"),
+        (6, "Share opens the system's sharing; Save keeps the image on the phone. <em>REQ-SOC-22</em>")]),
+]))
+b.append(controls([
+    K("Close (×, top right)", "Z3", "Leaves Year in Music and returns to Home", "I", "Home", "REQ-SOC-22", "MISSING"),
+    K("The progress bar (one segment per card)", "Z2", "Shows where the person is; it is not pressed", "I", "—", "REQ-SOC-22", "MISSING"),
+    K("Tap the right side of a card / the left side", "Z4", "Next card / previous card; a swipe does the same; a card never advances by itself", "I", "The next or previous card", "REQ-SOC-22", "MISSING"),
+    K("Hold a card", "Z4", "Holds still while pressed and shows nothing new", "I", "—", "REQ-SOC-22", "MISSING"),
+    K("The period (This month, the year, All time) on the first card", "Z4", "Changes the figures; each period is computed on the phone from the history", "L", "The same cards", "REQ-SOC-22", "MISSING"),
+    K("Play (a card's song)", "Z6", "Plays the whole song and shows the mini player", "S within 2 s at home unless downloaded", "S-31", "REQ-SOC-22", "MISSING"),
+    K("Share image (closing card)", "Z6", "Makes one image on the phone and opens the system's sharing", "L the image in under 1 s", "System share", "REQ-SOC-22", "MISSING"),
+    K("Save (closing card)", "Z6", "Keeps the image on the phone and says where", "L", "—", "REQ-SOC-22", "MISSING"),
 ]))
 
 b.append(h2("4. Requirements"))
@@ -222,12 +281,27 @@ b.append(req("REQ-SOC-13", "Inviting people to a server and managing them is kep
     "The existing tests stay green and the same journeys are walked once on the release candidate.",
     "Walk + existing tests.",
     source="Built in #60 and later; carried unchanged."))
-b.append(req("REQ-SOC-14", "Year in Music is kept", "SHOULD", "CARRIED",
-    "Year in Music shall stay as built: a person's own listening only, from their own history, including songs played from YouTube.",
+b.append(req("REQ-SOC-14", "Year in Music keeps its figures and its privacy rule", "SHOULD", "CARRIED",
+    "Year in Music shall keep what it counts and whose it is: a person's own listening only, from their own history, including songs played from YouTube; how it looks is REQ-SOC-21 and 22.",
     ("EXISTS", "(read) <code>year_screen.dart</code>."),
     "The existing screen with a real year of history; empty, loading and failed states as built.",
     "Walk.",
     source="US-64."))
+
+b.append(req("REQ-SOC-21", "Year in Music is designed as an experience, not a list", "MUST", "OWNER",
+    "Year in Music shall be a designed, visually appealing experience in the manner of Spotify's yearly recap, not a list of figures: full-screen cards one after another, each with one idea, big type and colour taken from the person's own covers.",
+    ("PARTIAL", "(read, picture S-52) built as one scrolling list with the figures under plain headings; the Home card announces it; no cards, no motion, nothing to share; letter tiles stand in for covers. The figures themselves are right and kept."),
+    "The owner, looking at the drawings SOC-D1 to D4 and then at the built cards on the rig, does not name anything that looks unfinished; the person's own figures are the same on the cards as in the old list.",
+    "The owner's review at the area's approval, <code>TC-SOC-21</code>.",
+    source="The owner (D-82): \"your year in music not yet designed ?\". Spotify's own recap is \"bigger than ever with more layers, stories, and connection\" (R-44, press summary of the newsroom)."))
+b.append(req("REQ-SOC-22", "The cards, how they move, and what they share", "SHOULD", "PROPOSAL",
+    "The cards shall be: (1) the year and the minutes listened; (2) the top song with its cover; (3) the top artist; (4) the top five albums; (5) the top genres; (6) the listener type with the hours chart; (7) the busiest day and the longest streak; (8) new to you; (9) the first and latest song of the year; (10) a closing card with Share. A tap on the right side or a swipe goes to the next card, the left side goes back, a hold keeps it still, × leaves; <b>a card never advances by itself</b>; the three periods (this month, the year, all time) stay; only the person's own listening is used and no friend is named (REQ-SOC-14); a card with a song has a Play button that plays the <b>whole song</b>, never a 30-second clip (D-64); a card can be shared as an image made on the phone that holds the year, the person's own figures and covers (or the generated tiles of REQ-VIS-03) and <b>never</b> a server address, an account name or another person's data; with Android's remove-animations on, cards change without movement; with TalkBack on, each card reads its figures as one sentence and still does not advance by itself.",
+    ("MISSING", "(read) the built page has the figures of cards 1 to 9 as list sections (<code>year_screen.dart</code>); no card view, no share, no reduced-motion handling (<code>disableAnimations</code> is not used anywhere in <code>app/lib</code>)."),
+    "TC-SOC-22: with 500 plays all ten cards appear and their figures equal the old list's; a card shares an image of 1080 by 1350 pixels whose metadata and pixels hold no address and no name but the person's chosen display name; Play plays the whole song (the no-preview test stays green); with animations removed nothing moves; with TalkBack on a card is read whole and does not advance by itself.",
+    "A walk on the rig, a golden picture per card, a read of the shared image's metadata, <code>TC-SOC-22</code>.",
+    why="The cards, the sequence and the no-auto-advance rule are the advisor's (a screen that moves on its own cannot be read by everybody, REQ-NFR-27); the share image carries nothing private because a shared picture is outside anyone's control (P3-34 spirit). Spotify's recap also has a quiz, a race of the top artists, a listening age, listening styles (\"clubs\") and a party that compares friends (<a href=\"08-research.html#R-44\">R-44</a>, press summary): the quiz and the artist race may come later as COULD; the age is left out (press called it divisive) and clubs and the party are the Taste match (S-54) by another name, which friends opt into.",
+    reuse="The built figures (<code>year_screen.dart</code>); REQ-VIS-03 (generated covers); the no-preview test."))
+
 b.append(req("REQ-SOC-15", "Taste match", "COULD", "CARRIED",
     "Two people who both opt in shall be able to see what they both like; either shall be able to withdraw, and then nothing is shown at once.",
     ("MISSING", "(read) not built."),
@@ -273,6 +347,7 @@ b.append(tests([
     ("TC-SOC-15, 16", "REQ-SOC-15, 16", "Later; inspection against a podcast fixture"),
     ("TC-SOC-18, 19", "REQ-SOC-18, 19", "Server rules test of the mute clock and of its being per person on every device + two-phone walk"),
     ("TC-SOC-20", "REQ-SOC-20", "Two-server rig plus a third server"),
+    ("TC-SOC-21, 22", "REQ-SOC-21, 22", "The owner's review; a walk, golden pictures per card, a check of the shared image"),
 ]))
 
 b.append(asbuilt.appendix("SOC", "".join(b), "REQ-SOC-17"))

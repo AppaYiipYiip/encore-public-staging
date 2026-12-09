@@ -141,6 +141,15 @@
 <dt>Acceptance</dt><dd><p>Stopping the rig's music server makes one entry appear on the owner's phone within 5 minutes and none on a member's; the entry clears itself when it works again.</p></dd>
 <dt>Verification</dt><dd><p>Walk on the rig, <code>TC-ACC-13</code>.</p></dd>
 </dl></div>
+<div class="req" id="REQ-ACC-14"><header><span class="id">REQ-ACC-14</span><span class="title">Away from home is a button, in the admin and in the invitation</span><span class="pill m-should">SHOULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">Setting up the address that works outside the house (Tailscale Funnel) shall be doable from the admin pages by one button, "Set up away from home", that does what <code>encore funnel on</code> does and says each step (sign in to Tailscale once, wait for the address, test it from outside) with an estimate; the invitation dialog's note shall link to it; the command stays the second door and both end in the same state (D-61).</div>
+<dl>
+<dt>Why</dt><dd><p>D-61 (a button and a command are equal doors) and the owner's (D-82) question about the "tailscale stuff" in an invitation; the steps are Tailscale's own and were not read; the three-minute estimate is ours until measured (M-14).</p></dd>
+<dt>Reuse check</dt><dd><p>Add-on <code>away</code>; the admin Away page (W-0x); <code>encore funnel</code>.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) the admin page and the wizard page for the add-on <code>away</code> are drawn and not built (<code>docs/35</code>); the invitation dialog tells the owner to type the command on the server computer.</p></dd>
+<dt>Acceptance</dt><dd><p>From a clean server, one button ends in a working away address within about 3 minutes (class J, with "about N minutes" and a Stop), the page shows the address and a test from outside, and the command and the button end in the same state.</p></dd>
+<dt>Verification</dt><dd><p>A walk on the rig and a state comparison, <code>TC-ACC-14</code>.</p></dd>
+</dl></div>
 <div class="tablewrap"><table class="controls">
 <tr><th>Control</th><th>Where</th><th>What it does</th><th>Takes</th><th>Leads to / changes</th><th>Requirement</th><th>Today</th></tr>
 <tr><td><strong>Server status card on Your server</strong></td><td><span class="zn">Z4</span> the page</td><td>Shows six health lines and what to do about any that needs the owner.</td><td><span class="zn">S</span> Asks the server</td><td>Cached lines with their time when the server is away.</td><td>REQ-ACC-10</td><td><span class="pill s-missing">MISSING</span></td></tr>
@@ -176,6 +185,7 @@
 <table><tr><th>Test</th><th>Proves</th><th>How</th></tr>
 <tr><td>TC-ACC-01 to 06</td><td>REQ-ACC-01 to 06</td><td>Existing tests plus a two-profile, two-device walk on profiles A and B</td></tr>
 <tr><td>TC-ACC-07</td><td>REQ-ACC-07</td><td>Later</td></tr>
+<tr><td>TC-ACC-14</td><td>REQ-ACC-14</td><td>A walk on the rig: the button and the command end in the same state</td></tr>
 </table>
 <h2>Other controls found in the code, kept as built</h2>
 <p>7 more controls are in the code of this area's screens and are not changed by any card above. They are listed here so that none is forgotten; <a href="#REQ-ACC-08">REQ-ACC-08</a> keeps them as they are, and a control a person finds missing from this list is a hole to report. </p>

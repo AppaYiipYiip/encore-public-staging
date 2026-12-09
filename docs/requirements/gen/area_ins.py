@@ -7,7 +7,7 @@ b.append(decided([
     "<strong>Most of it was already on paper, in four documents, and is carried here, not redone:</strong> the pages of the install and first run (<code>docs/15</code>), the add-on model with its three states and its plain risk text (<code>docs/35</code>), the two doors and the button installer with the ready-made server image (<code>docs/36</code> section 5, P3-21 and P3-23), and the rule that every Host action is a button and a command (D-61). What those left open, and this page fills, is listed in section 2.",
     "<strong>Where the roadmap and the owner's wish disagree, this page designs now and leaves the build order alone.</strong> D-58 puts the Raspberry Pi (ARM) and other machines in Later; the owner now expects a spare Windows laptop and a Raspberry Pi to work. The pattern is D-79's: design for it now, do not build for it before its turn. Today the script refuses any computer that is not 64-bit Intel or AMD, in a sentence (<code>install.sh</code>).",
     "<strong>The rule for Soulseek, from <code>docs/35</code> rule 1 and the owner's \"do their job for them\":</strong> the installer does all the work of setting slskd up, but it never switches on sharing, and never opens the router, without a plain sentence and a yes. Doing the person's job means doing the setting up, not deciding the legal and privacy question for them.",
-    "<strong>One decision, in two questions, is owed (A-9, section 6):</strong> what the Soulseek source is for (upgrading songs already kept, as P4-04 has it, or also a new source for songs the person asks for), and whether it keeps the three programs the old design named (slskd, Lidarr and Soularr) or Encore asks slskd directly and drops the other two. It does not block the rest. Two settings (what is shared by default, and where the person's Soulseek account comes from) are the advisor's picks written as PROPOSAL; the owner can overrule them at the review.",
+    "<strong>Two decisions are owed (A-9 in three questions, and A-10; section 6):</strong> what the Soulseek source is for (upgrading songs already kept, as P4-04 has it, or also a new source for songs the person asks for), and whether it keeps the three programs the old design named (slskd, Lidarr and Soularr) or Encore asks slskd directly and drops the other two. A-10 is whether age-restricted YouTube songs (the owner's \"play +18 from youtube\") are offered at all. It does not block the rest. Two settings (what is shared by default, and where the person's Soulseek account comes from) are the advisor's picks written as PROPOSAL; the owner can overrule them at the review.",
 ]))
 
 # ------------------------------------------------------------------ the tree
@@ -84,6 +84,78 @@ b.append('<div class="tablewrap">' + table(["Place", "What the installer does", 
 # ------------------------------------------------------------------ requirements
 b.append(h2("4. Requirements", "requirements"))
 b.append(h3("The tree and the doors"))
+
+# ---------------------------------------------------------------- new drawings (D-82)
+def _card(icon, name, state, note=""):
+    on = state == "on"
+    grey = state == "grey"
+    border = "#19E68C" if on else ("#3a3a44" if not grey else "#2a2a30")
+    op = "0.42" if grey else "1"
+    badge = ('<span style="position:absolute;right:4px;top:3px;color:#19E68C;font-size:11px">✓</span>' if on else
+             ('<span style="position:absolute;right:4px;top:3px;color:#e8a33a;font-size:11px">!</span>' if state == "risk" else ""))
+    return (f'<div style="position:relative;opacity:{op};background:#17171d;border:2px solid {border};border-radius:9px;padding:7px 4px 5px;text-align:center;min-height:62px">'
+            f'{badge}<div style="font-size:19px;line-height:1.1">{icon}</div><div style="font-size:8.5px;font-weight:700;margin-top:3px;line-height:1.15">{name}</div>'
+            f'<div style="font-size:7.5px;color:#9a9aa3;margin-top:2px">{note}</div></div>')
+
+
+_grid = ('<div style="display:grid;grid-template-columns:repeat(6,1fr);gap:7px;position:relative">'
+         + _card("♪", "Your music", "on", "included")
+         + _card("⌂", "Away from home", "on", "Tailscale")
+         + _card("▶", "Songs from YouTube", "on", "")
+         + _card("18", "Age-restricted songs", "risk", "off · risk")
+         + _card("⇅", "Songs from Soulseek", "risk", "off · risk")
+         + _card("◉", "Pictures and search", "on", "")
+         + _card("♫", "Lyrics", "on", "")
+         + _card("✦", "Suggestions", "on", "")
+         + _card("⛁", "Backups", "on", "nightly")
+         + _card("☍", "Friends on other servers", "grey", "later")
+         + _card("↻", "Update at night", "off", "off")
+         + _card("▤", "Music server page", "risk", "off · risk")
+         + '</div>')
+ins_pick = browser("encore.local/install", ["1 Basics", "2 What you want", "3 Installing", "4 Ready"], "2 What you want",
+    '<div style="font-size:16px;font-weight:800">What do you want Encore to do?</div>'
+    '<div style="font-size:10.5px;color:#9a9aa3;margin:3px 0 9px">Switch on what you want. You can change any of it later. A <span style="color:#e8a33a">!</span> means it needs your attention first.</div>'
+    + _grid +
+    '<div style="position:relative;margin-top:8px;font-size:10px;color:#9a9aa3">' + pin(1, "left:-6px;top:-4px") + 'Away from home needs a free Tailscale account you sign in to once. Age-restricted songs and Soulseek are off until you read what they involve.</div>'
+    '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;position:relative">' + pin(2, "left:80px;top:-10px") +
+    '<span class="abtn" style="margin:0;background:#2a2a30;color:#fff">Go back</span><span style="font-size:10px;color:#9a9aa3">About 6 minutes · 2.1 GB</span><span class="abtn" style="margin:0">Continue →</span></div>')
+
+
+def _stage(mark, txt, note="", col="#9a9aa3"):
+    return (f'<div style="display:flex;gap:9px;align-items:center;padding:6px 0;border-bottom:1px solid #26262c"><span style="width:16px;text-align:center;color:{col};font-weight:800">{mark}</span>'
+            f'<span style="flex:1;font-size:11.5px;color:{"#fff" if col != "#9a9aa3" else "#9a9aa3"}">{txt}</span><span style="font-size:10px;color:#9a9aa3">{note}</span></div>')
+
+
+ins_run = browser("encore.local/install", ["1 Basics", "2 What you want", "3 Installing", "4 Ready"], "3 Installing",
+    '<div style="font-size:16px;font-weight:800">Setting up your server</div><div style="font-size:10.5px;color:#9a9aa3;margin:3px 0 8px">About 5 minutes left. You can close this page; the installation goes on.</div>'
+    '<div style="position:relative">' + pin(3, "right:110px;top:66px") +
+    _stage("✓", "Checking this computer", "4 s", "#19E68C") + _stage("✓", "Getting Encore", "1.2 GB", "#19E68C") +
+    _stage("◐", "Setting up your music server", "about 3 minutes", "#19E68C") + _stage("○", "Setting up Away from home", "") + _stage("○", "Opening your first-run page", "") + '</div>'
+    '<div style="height:7px;background:#26262c;border-radius:4px;margin:12px 0 4px;position:relative">' + pin(4, "right:-4px;top:-8px") + '<div style="width:46%;height:7px;background:#19E68C;border-radius:4px"></div></div>'
+    '<div style="font-size:10px;color:#9a9aa3">Unpacking the library files: 46 %</div>'
+    '<div style="display:flex;gap:8px;margin-top:10px;position:relative">' + pin(5, "right:-4px;top:-6px") + '<span class="abtn" style="margin:0;background:#2a2a30;color:#fff">Stop</span><span class="abtn" style="margin:0">Keep going in the background</span></div>')
+
+b.append(h3("New drawings (D-82)"))
+b.append(frames([
+    figure(ins_pick, "<b>Drawing INS-D1 · Choose what you want (the installer's page 2).</b> Drawn in Encore's own style after the owner's example, a grid of cards switched on or off.", [
+        (1, "On, off and greyed cards; a ! on the ones that carry a risk, which open their text first and are never switched on by one tap. <em>REQ-INS-16</em>"),
+        (2, "Go back and Continue; one line says what the choice costs in time and space. <em>REQ-INS-16</em>")]),
+    figure(ins_run, "<b>Drawing INS-D2 · Installing, in real stages.</b> The page of step 3.", [
+        (3, "A small motion on the stage that is running; a state on each; an honest estimate. <em>REQ-INS-18</em>"),
+        (4, "A percent only when it is known. <em>REQ-INS-18</em>"),
+        (5, "Stop where it is safe; the installation can go on with the page closed. <em>REQ-INS-18</em>")]),
+]))
+b.append(controls([
+    K("A card (safe add-on): tap anywhere on it", "Z4", "Switches it on or off; a card it needs is switched on with it and says so", "I", "—", "REQ-INS-16", "MISSING"),
+    K("A card with a risk: tap", "Z4", "Opens its text first; it is switched on only by Yes, turn it on", "I", "Its risk text", "REQ-INS-16, 19", "MISSING"),
+    K("The i on a card", "Z5", "Opens what the add-on does, what it costs and what leaves the house", "I", "A text", "REQ-INS-16", "MISSING"),
+    K("Go back", "Z4", "Returns to page 1; nothing chosen is lost", "I", "Page 1", "REQ-INS-16", "MISSING"),
+    K("Continue", "Z4", "Shows the summary and starts the installation", "L the summary is computed on the page", "Installing", "REQ-INS-16", "MISSING"),
+    K("Stop (installing)", "Z4", "Stops at the next safe point and says what is half done", "S", "A stopped page with Start again", "REQ-INS-18", "MISSING"),
+    K("Keep going in the background", "Z4", "Lets the page be closed; the installation continues and the result is on the first-run page", "I", "—", "REQ-INS-18", "MISSING"),
+    K("Try again (a failed stage)", "Z4", "Runs that stage again; shows the log", "J", "The same stage", "REQ-INS-18", "MISSING"),
+]))
+
 b.append(P("REQ-INS-01", "One decision tree, every branch resumable and skippable", "MUST",
     "The installer, in either door, shall ask its questions in the order of diagram INS-1, with a sensible answer already chosen for each so that Continue always works; every question except where it runs shall be skippable and answerable later from the admin pages; and closing the page or the terminal, or losing power, shall leave an installation that continues from the last finished step when the installer is run again.",
     "PARTIAL", "(read) the eight-page wizard is drawn (<code>docs/15</code>, W-01) and the first-run routes exist (<code>routes/setup.py</code>); <code>install.sh</code> says running it again is safe. The questions about Soulseek, Plex and an existing Navidrome are not in it. Not walked.",
@@ -188,6 +260,50 @@ b.append(C("REQ-INS-14", "Updating, removing and moving use the same two doors",
     reuse="<code>docs/22</code>; <code>docs/36</code> section 1."))
 
 # ------------------------------------------------------------------ the questions table
+
+b.append(O("REQ-INS-15", "During installation the person picks what they want, as cards they switch on or off", "MUST",
+    "The installer shall have a screen where the person selects what they want installed, as a grid of cards they switch on or off (playing away from home, songs from YouTube, age-restricted songs from YouTube, songs from Soulseek and the like), with Go back and Continue, in the browser installer and, as the same list, in the terminal installer.",
+    "MISSING", "(read) the wizard pages for songs you do not have and for friends on other servers are drawn and not built; <code>install.sh</code> takes flags (<code>--yes --owner --music-dir --port</code> and so on) and has no choice of add-ons; the add-ons exist as settings (<code>docs/35</code>).",
+    "In the browser and in the terminal the same twelve cards appear; each is on, off or greyed with a reason; Continue shows exactly what will be installed; after the installation the admin page shows the same states.",
+    "A walk of both installers on a clean machine, <code>TC-INS-15</code>.",
+    "The owner (D-82), with a picture of a game-emulator installer (a grid of icon cards, some greyed, Go Back and Continue): \"i image it like a checkbox during installtion ... where you select what you want installed, play from outside, play from youtube , play +18 from youtube, play from sldks and shit like that\".",
+    reuse="<code>docs/35</code> (the add-ons are the cards); the wizard drawings of <code>docs/15</code>."))
+b.append(P("REQ-INS-16", "The cards, their states and the rules of a risky card", "MUST",
+    "The cards shall be the add-ons of <code>docs/35</code> (songs from YouTube, pictures and search, real albums, the music server, the music server's web page, songs from Soulseek, away from home, backups, friends on other servers, update at night, lyrics, suggestions) and, if A-10 is taken up, age-restricted songs. Each shows an icon, a name and one line, a switch, and an i that opens its text. A card that carries a risk (Soulseek, age-restricted songs, the music server's web page, real albums) opens its risk text first and is switched on only by an explicit Yes: <b>a tap alone never turns a risk on</b> (<code>docs/35</code> rule 1). A card that cannot work here is greyed with the reason in words (\"Needs an amd64 machine\", \"Needs Away from home\", \"Not built yet\", \"Cannot be found on this kind of install\", REQ-ONB-14); a card that needs another switches it on and says so. Defaults are the add-ons' own. One line under the grid says what the choice costs (\"About 6 minutes, 2.1 GB\"). The cards are the same as the command's <code>--with</code> and <code>--without</code> words and the admin's Add-ons page: one switch, two doors (P4-04, D-61). A Raspberry Pi, a Windows laptop, a virtual machine and a container get the same screen.",
+    "MISSING", "(read) no picker exists; the twelve add-ons are in <code>docs/35</code> with their defaults; several are not built (lossless, federation, auto-update, suggestions), which makes their cards greyed today.",
+    "TC-INS-16: on each platform's image the grid lists the same twelve cards in the same order; the greyed ones carry a reason; a risky card cannot be switched on by one tap; the flags, the admin and the picker show the same states afterwards; the cost line is within 30 % of the measured time (M-14).",
+    "A walk on each platform and a state comparison, <code>TC-INS-16</code>.",
+    why="The list is <code>docs/35</code>'s. The states, the rule that a tap never turns on a risk and the cost line are the advisor's (rule 1 of the add-on model). The grid follows the idea of the example the owner showed and is drawn again in Encore's own style: the example is a third party's screen and is not copied.",
+    reuse="<code>docs/35</code>; the add-on manifest (<code>addons/model.py</code>); P4-04's switch."))
+b.append(O("REQ-INS-17", "Installing is shown with nice animations", "SHOULD",
+    "While the server installs, the page shall be pleasant to watch: motion that shows work is going on.",
+    "MISSING", "(read) <code>install.sh</code> prints lines to a terminal; the page that watches an installation is drawn and not built.",
+    "The owner, watching the installation of the rig, does not call it plain.",
+    "The owner's review, <code>TC-INS-17</code>.",
+    "The owner (D-82): \"maybe we could have some nice anymations when server side installing\".",
+    reuse="<code>docs/15</code> (the wizard); REQ-NFR-18 class J."))
+b.append(P("REQ-INS-18", "Real stages, a small motion on the current one, an honest time", "SHOULD",
+    "While installing, the page shall list the real stages in order (checking the computer, getting Encore, setting up the music server, each chosen add-on, opening the first-run page), each with a state (done, now, waiting), a small motion on the current one, one sentence of what it is doing, a percent only when one is known, \"about N minutes\" after the first 10 s (class J), a Stop where stopping is safe and Keep going in the background; it shall never show a bar that moves when nothing is being done; with the browser's reduced-motion setting on the motion is replaced by text; a failed stage says which, in a sentence, with Try again and the log; the terminal installer shows the same stages as lines.",
+    "MISSING", "(read) nothing of this exists.",
+    "TC-INS-18: each stage appears in the order the installer starts it (the log's times match the page's within 2 s); at the half-way point the estimate is within 30 % of the remaining time on the runs of M-14; with reduced motion nothing animates; a failed stage shows its sentence.",
+    "A walk with a stage made to fail, <code>TC-INS-18</code>.",
+    why="A progress animation that is not tied to work lies, which is why the stages are real; the 10 s, the 30 % and the Stop rule are REQ-NFR-18's and ours; the reduced-motion rule is REQ-NFR-28.",
+    reuse="REQ-NFR-18 class J; the installer's own log."))
+b.append(P("REQ-INS-19", "Soulseek: what it asks of you is said before the yes", "MUST",
+    "The risk text of Soulseek shall say, in plain words and before the switch can be turned on: that an account is needed, made with a user name and password, and that Soulseek's terms require a user to be at least 18; that Soulseek's own pages state no rule that a person must share to download, but that slskd, the program Encore runs, puts a person who shares less than one folder with one file into a low-priority group by default (in its own example one upload slot at 100 KiB/s and small daily and weekly limits) and that individual users also refuse people who share nothing, so downloads can be slower, queued or refused; that Encore therefore asks one question with three answers: <b>Share nothing</b> (the default; downloads may be slower), <b>Share one folder I choose</b> (read-only) and <b>Share my whole library</b> (read-only), and what each means for the person's own legal position (Soulseek's rules: share and download only what the law allows where you live); that the real network may find nothing for an obscure album; and that one switch stops all of its network activity. Nothing is shared unless the person picks a folder, and the answer can be changed later in the admin.",
+    "MISSING", "(read) the add-on is a grey \"later\" line. The facts are from slskd's configuration page (<a href=\"08-research.html#R-35\">R-35</a>: a user who shares fewer than the threshold, by default one directory with one file, is a leecher; the figures are the page's own example block and the page is inconsistent about the priority) and Soulseek's own pages (<a href=\"08-research.html#R-36\">R-36</a>: registration with a user name and a password, 18 or older, no stated sharing rule, share and download only what the law allows); the forum reports of users banning non-sharers are anecdotal and are not used as fact.",
+    "TC-INS-19: the text appears before the switch can be turned on; each of the three answers sets exactly the slskd sharing setting it names (nothing, one folder, the library) and the page says what is shared now; switching it off stops all of the set's network activity (a traffic capture).",
+    "A walk with a read of slskd's settings and a capture, <code>TC-INS-19</code>.",
+    why="The owner (D-82): \"i would assume soulseek has requirements like yourself hosting something or some wouldnt share with you\". The three answers and the default of sharing nothing are the advisor's (the add-on is risky and off until the person says yes, <code>docs/35</code> rule 1); decision A-9, third question. How a Soulseek account is made beyond the user name and password was not found on an official page.",
+    reuse="<code>docs/35</code> rule 1; slskd's <code>shares</code> and <code>groups</code> settings."))
+b.append(P("REQ-INS-20", "Age-restricted songs from YouTube, if decision A-10 takes them up", "COULD",
+    "If A-10 is taken up, the add-on Age-restricted songs shall be off by default, carry a risk text, and work only with a cookies file the Host provides from a throwaway account (never the Host's own Google account), exported in a private window the way yt-dlp's wiki describes (<a href=\"08-research.html#R-37\">R-37</a>); Encore shall keep it on the server computer only, never log it, never send it to a phone, and show its age and when it stops working; the Host shall choose whether members may use it, off by default for members because a member may be a minor; a song that is age-restricted and not allowed shall say \"This song is age-restricted on YouTube\" and offer another copy; the background pace of D-67 applies, with a gap of 5 to 10 seconds between downloads as the wiki recommends.",
+    "MISSING", "(read) D-67 says no Google sign-in for now; <code>docs/02</code> Q5 allows a cookies file only as an Advanced, at-your-own-risk setting, not in the interface; one of 189 songs failed in the earlier test because it was age-restricted (<code>docs/09</code>). yt-dlp's wiki says cookies from an account are needed for age-restricted videos, that using an account risks it being banned, that a throwaway account is advised, that cookies rotate in open tabs and that OAuth sign-in no longer works (R-37).",
+    "Not testable until A-10 is decided; then a test with a throwaway account of an age-restricted song, a check that the cookies file is not in any log, backup or response, and a member's account refused by default.",
+    "A walk with a throwaway account, <code>TC-INS-20</code>.",
+    why="The owner (D-82) asked for \"play +18 from youtube\". It conflicts with D-67 and with docs/02 Q5, so it is written as decision A-10 and not as an ordinary card; the owner may also have meant a filter for explicit songs, which is a different thing and is not designed.",
+    reuse="D-67's pace; the add-on <code>youtube</code>."))
+
 b.append(h2("5. Every question the installer asks, with the same default on both doors", "questions"))
 b.append(p("This is the table REQ-INS-02 tests. Flag names are PROPOSAL (the ones that exist today are marked)."))
 b.append('<div class="tablewrap">' + table(["Question (plain words)", "Page of the buttons", "Flag of the command", "Default", "Needs a yes first?"], [
@@ -207,10 +323,13 @@ b.append('<div class="tablewrap">' + table(["Question (plain words)", "Page of t
 ]) + "</div>")
 
 # ------------------------------------------------------------------ decision
-b.append(h2("6. Decision owed (A-9)", "decisions"))
+b.append(h2("6. Decisions owed (A-9, A-10)", "decisions"))
 b.append(table(["#", "Decision", "Options read so far", "Decides"], [
-    ["A-9", "Two questions on the Soulseek source (REQ-INS-09). First: is it an upgrade tier for songs already kept (P4-04 as written: a better file attached to the same song) or also a new source for songs the person asks for that are not in the library yet? Second: does it keep Lidarr and Soularr, or does Encore ask slskd directly?",
-     "(a) <strong>Keep the three programs</strong>, as P4-04 designed and proved on a private network, the trigger being Encore adding the album to Lidarr's wanted list (a refresh alone took 8.5 minutes for a large artist, so a request is a long job with an estimate, class J): nothing new to write, but three containers, a 1.6 GB image, Lidarr's metadata service as a single point of failure and its slow refresh, and a set the installer must wire together. (b) <strong>Encore's request queue talks to slskd's own interface</strong> (a search, a pick by quality, a download): one program, no Lidarr, a smaller install, and a better fit for choosing FLAC (REQ-INS-11); but it is new code to write and keep. <strong>Advisor's pick: first question, the upgrade of kept songs as P4-04 has it, and the new source for requests once that works (the owner's words, songs from slskd or any other source, fit both); second question, (a) for the first version because it is proven, (b) as the later simplification</strong>; the installer's one switch hides the difference from the person either way.",
+    ["A-9", "Three questions on the Soulseek source (REQ-INS-09, 19). First: is it an upgrade tier for songs already kept (P4-04 as written: a better file attached to the same song) or also a new source for songs the person asks for that are not in the library yet? Second: does it keep Lidarr and Soularr, or does Encore ask slskd directly? Third: what does the installer do about sharing (REQ-INS-19): share nothing, share one folder the person picks, or share the library?",
+     "(a) <strong>Keep the three programs</strong>, as P4-04 designed and proved on a private network, the trigger being Encore adding the album to Lidarr's wanted list (a refresh alone took 8.5 minutes for a large artist, so a request is a long job with an estimate, class J): nothing new to write, but three containers, a 1.6 GB image, Lidarr's metadata service as a single point of failure and its slow refresh, and a set the installer must wire together. (b) <strong>Encore's request queue talks to slskd's own interface</strong> (a search, a pick by quality, a download): one program, no Lidarr, a smaller install, and a better fit for choosing FLAC (REQ-INS-11); but it is new code to write and keep. <strong>Advisor's pick: first question, the upgrade of kept songs as P4-04 has it, and the new source for requests once that works (the owner's words, songs from slskd or any other source, fit both); second question, (a) for the first version because it is proven, (b) as the later simplification. Third question: (a) share nothing, the default: downloads may be slower, because slskd's default puts a person who shares less than one folder with one file in a low-priority group (R-35) and Soulseek's pages state no sharing rule (R-36); (b) share one folder the person picks, read-only; (c) share the library, read-only. Advisor's pick: (a) as the default, with (b) offered in plain words</strong>; the installer's one switch hides the difference from the person either way.",
+     "The owner"],
+    ["A-10", "Age-restricted songs from YouTube (the owner: play +18 from youtube) (REQ-INS-20).",
+     "yt-dlp's wiki says cookies of a signed-in account are needed for age-restricted videos and that using an account risks its ban; it advises a throwaway account (R-37). It conflicts with D-67 (no Google sign-in for now) and docs/02 Q5 (cookies only as an Advanced, at-your-own-risk setting). (a) <strong>Not offered</strong>: the song says it is age-restricted and the person finds another copy (Soulseek, their own files); nothing is at risk. (b) <strong>An add-on, off by default</strong>: the Host pastes the cookies of a throwaway account, with the risk text, a per-person switch that is off for members. (c) As (b) with a guided export in the installer. <strong>Advisor's pick: (a) for the first version, (b) later; the card is greyed with the reason in the meantime.</strong>",
      "The owner"],
 ]))
 
@@ -223,6 +342,7 @@ b.append(tests([
     ("TC-INS-07, 08", "REQ-INS-07, 08", "Walks with a made-up Plex library and a second Navidrome on the rig"),
     ("TC-INS-09, 10, 11", "REQ-INS-09, 10, 11", "Walks with a test Soulseek account; a closed-port network; a fake result list and a real FLAC folder"),
     ("TC-INS-12, 13, 14", "REQ-INS-12, 13, 14", "Five test servers; every wall triggered on purpose; the button and command compared for update, removal and move"),
+    ("TC-INS-15 to 20", "REQ-INS-15 to 20", "Walks of both installers on each platform; a traffic capture; the owner's review of the animation"),
 ]))
 page("req-ins.html", "Installing Encore (REQ-INS)", "Installing Encore",
      "Installing Encore: where it runs, what the person already has, which sources",

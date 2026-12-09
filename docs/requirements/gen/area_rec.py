@@ -93,6 +93,16 @@ b.append(frames([
 # ------------------------------------------------------------------ 3. requirements
 b.append(h2("3. Requirements", "requirements"))
 b.append(h3("The shape of it"))
+
+b.append(h3("Blocking and not liking (new, D-82)"))
+b.append(controls([
+    K("Don't play this artist (the artist page's three dots)", "Z3", "Blocks the artist for this account, says what it did and shows Undo for 5 s", "I the page shows the Blocked banner at once; the server is told behind it and, if it cannot be, the banner says so and tries again", "The artist page with a banner; Settings, Suggestions, Blocked artists", "REQ-REC-27, 28", "MISSING"),
+    K("Don't play this artist (a song's menu)", "Z10", "The same, from any song", "I", "—", "REQ-REC-27, 28", "MISSING"),
+    K("The banner on a blocked artist's page: Unblock", "Z4", "Removes the block; suggestions that were hidden come back at the next run", "I", "The artist page", "REQ-REC-28", "MISSING"),
+    K("Settings, Suggestions, Blocked artists: Unblock", "Z4", "Lists every blocked artist with Unblock; empty says so", "S 2 s home / 4 s away to load; Unblock is I", "—", "REQ-REC-28", "MISSING"),
+    K("A greyed row \"Blocked\": Play anyway", "Z5", "Plays that one song once, on purpose", "S within 2 s at home unless downloaded", "S-31", "REQ-REC-28", "MISSING"),
+]))
+
 b.append(P("REQ-REC-01", "Search and suggestions are made on the server", "MUST",
     "Search, suggestions, mixes and radio shall be made by the person's own Encore server and sent to the app as lists; the app shall never ask an outside music service for them itself, so that a browser or a television client gets the same answers (ADR-R38).",
     "WRONG", "(seen on build 183, 9 Dec 2026, an emulator on a clean test server with the catalogue and YouTube switched off on the server) the app's search returned real-world songs and artists while the server logged no catalogue request: the phone asked an outside service itself. <code>docs/17</code> lists <code>recs/home</code>, <code>recs/radio</code> and <code>recs/feedback</code> as planned and none exists. The destination of the phone's request was not captured.",
@@ -283,6 +293,22 @@ b.append(P("REQ-REC-26", "How the shuffle button steps: off, shuffle, Smart Shuf
     reuse="Spotify's cycle (R-25); the shuffle button of the app."))
 
 # ------------------------------------------------------------------ the button table
+
+b.append(O("REQ-REC-27", "A person can block an artist for their own account and say they do not like a suggestion", "MUST",
+    "A person shall be able to block an artist for their own account, so that artist is no longer suggested to them, and to say about any suggestion that they do not like it; neither changes anything for another person.",
+    "MISSING", "(read) nothing exists: no block, no hidden artist and no Not for me (REQ-REC-16) in <code>app/lib</code> or the server; <code>recs/feedback</code> is planned (<code>docs/17</code>).",
+    "A person blocks an artist from the artist page and from a song's menu: none of that artist's songs appear in any shelf, mix, radio or Smart Shuffle on the next run nor in the current queue; another person's suggestions are unchanged; Undo works for 5 s; the blocked list is in Settings with Unblock; Not for me is on every suggestion.",
+    "A walk with two accounts and a test of the next run, <code>TC-REC-27</code>.",
+    "The owner (D-82): \"i would imagine blocking an artist for my account to be a thing, or having something recommended that i dont like\".",
+    reuse="REQ-REC-16 (Not for me); <code>docs/20</code> section 1 (minus 10 for the song and hide the artist)."))
+b.append(P("REQ-REC-28", "Block, case by case: where it is set, what it does, how it is undone", "MUST",
+    "Block shall be set from the artist page (the three dots), from a song's menu and from the Not for me sheet, and undone with Undo for 5 s, with Unblock on the artist's banner and from Settings, Suggestions, Blocked artists. It shall mean: <b>never</b> in suggestions, shuffle, Smart Shuffle, radio, Made for you or New from artists; in a list the person plays (an album, a playlist, Liked Songs) a blocked artist's songs are shown greyed as Blocked and are skipped by Play, Next and shuffle, with Play anyway on the row; a song the person taps on purpose elsewhere plays; search still finds the artist and marks it; downloads, Liked Songs and Year in Music are unchanged; <b>in a Jam the queue is shared, so the block does not change what plays for everybody</b>: the person's phone says so once and they can leave, and nothing is skipped silently. The block lives on the server so it follows the person to every device.",
+    "MISSING", "(read) nothing exists. Spotify's mobile app has Don't play this artist in the artist page's menu; staff say it stops the artist being played but songs can still appear in playlists and recommendations, and users report it is not reliable or synced across devices (<a href=\"08-research.html#R-43\">R-43</a>: forum posts and press, from a search summary).",
+    "TC-REC-28: with an artist blocked, a 20-song playlist of which 4 are the artist's plays 16 songs through Play, Next and shuffle and shows 4 greyed rows; a radio, a mix and Smart Shuffle of 50 songs contain none; the same account on a second phone shows the block within 10 s; in a Jam the block changes nothing and the note appears once; Unblock brings the songs back to the next suggestion run.",
+    "A walk with two phones and a Jam, a test of the filter in the suggestion pass, <code>TC-REC-28</code>.",
+    why="Spotify's feature is reported to leak (playlists, recommendations, devices), so every case is written down to be checkable. Skipping in the person's own lists (rather than playing them) is the advisor's pick because a block that still plays the artist is the complaint; the owner may overrule it and choose \"play but mark\". The Jam rule follows from the queue being shared (<code>docs/33</code>).",
+    reuse="REQ-REC-16; the Undo snackbar; the suggestion pass filter; Settings, Suggestions (REQ-REC-17)."))
+
 b.append(h3("The shuffle button, state by state"))
 b.append('<div class="tablewrap">' + table(["State", "Icon", "What plays", "The message", "Needs the server?"], [
     ("Off", "crossed arrows, grey", "The list in its order.", "\"Shuffle is off\"", "No"),
@@ -329,6 +355,7 @@ b.append(tests([
     ("TC-REC-14, 15, 16, 17", "REQ-REC-14 to 17", "Route tests and walks"),
     ("TC-REC-18 to 23", "REQ-REC-18 to 23", "Walks on the rig, a capture of outbound requests, M-13, a stopped-server run"),
     ("TC-REC-24, 25", "REQ-REC-24, 25", "M-15 and a listening test; the offline hit-rate script"),
+    ("TC-REC-27, 28", "REQ-REC-27, 28", "A walk with two accounts and a Jam; a test of the filter in the suggestion pass"),
 ]))
 page("req-rec.html", "Suggestions and shuffle (REQ-REC)", "Suggestions and shuffle",
      "Suggestions, radio and the kinds of shuffle",
