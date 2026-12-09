@@ -56,7 +56,7 @@
 </div>
 <h2 id="requirements">3. Requirements</h2>
 <div class="req" id="REQ-VIS-01"><header><span class="id">REQ-VIS-01</span><span class="title">The app and the server's pages shall be visually appealing, and finished</span><span class="pill m-must">MUST</span><span class="pill p-owner">OWNER</span><span class="pill p-draft">DRAFT</span></header>
-<div class="stmt">Every screen of the app and every page of the server shall look finished and appealing, in one visual language across the app and the web pages: nothing that looks unfinished, and no page that reads as a log.</div>
+<div class="stmt">Every screen of the app and every page of the server shall look finished and appealing: nothing that looks unfinished.</div>
 <dl>
 <dt>Source</dt><dd><p>The owner (D-80): "i do expect a visually appealing app and server"; "im sure your missing details".</p></dd>
 <dt>Reuse check</dt><dd><p>The atlas; <code>docs/16</code> (look and feel).</p></dd>
@@ -146,7 +146,7 @@
 <dt>Verification</dt><dd><p>A walk and a picture, <code>TC-VIS-10</code>.</p></dd>
 </dl></div>
 <div class="req" id="REQ-VIS-11"><header><span class="id">REQ-VIS-11</span><span class="title">Every screen is checked against one list, at four sizes, before its area is approved</span><span class="pill m-should">SHOULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
-<div class="stmt">Before an area passes design approval, a picture of each of its screens shall be taken on a small phone, a large phone, with the font at 130 % and in the light theme if one exists, and checked against this list: no empty block where content should be; no clipped text (except a card that is meant to peek at the edge of a page that scrolls); no control smaller than 48 dp wide or tall; text with at least 4.5 to 1 contrast against its background; the same kind of control in the same zone (REQ-NFR-19); no page that reads as a log.</div>
+<div class="stmt">Before an area passes design approval, a picture of each of its screens shall be taken on a small phone, a large phone, with the font at 130 % and in the light theme if one exists, and checked against this list: no empty block where content should be; no clipped text (except a card that is meant to peek at the edge of a page that scrolls); no control smaller than 48 dp wide or tall; text with at least 4.5 to 1 contrast against its background; the same kind of control in the same zone (REQ-NFR-19); one visual language across the app and the server's web pages (the same colours, type and card shapes); no page that reads as a log.</div>
 <dl>
 <dt>Why</dt><dd><p>Looking at the pictures showed faults that one size hides, and a fault that is a design (the lyrics card, REQ-VIS-06) is easy to mistake for a bug without the list. The 48 dp is Android's touch size and the 4.5 to 1 is the accessibility guideline for normal text; the four sizes are ours.</p></dd>
 <dt>Reuse check</dt><dd><p>The golden tests; the rig; REQ-NFR-19.</p></dd>

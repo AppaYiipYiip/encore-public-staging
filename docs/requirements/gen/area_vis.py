@@ -81,7 +81,7 @@ b.append(frames([
 # ------------------------------------------------------------------ 3. requirements
 b.append(h2("3. Requirements", "requirements"))
 b.append(O("REQ-VIS-01", "The app and the server's pages shall be visually appealing, and finished", "MUST",
-    "Every screen of the app and every page of the server shall look finished and appealing, in one visual language across the app and the web pages: nothing that looks unfinished, and no page that reads as a log.",
+    "Every screen of the app and every page of the server shall look finished and appealing: nothing that looks unfinished.",
     "UNKNOWN", "(read) 54 real pictures of 29 screens existed when this was written (the <a href=\"atlas.html\">atlas</a>); the nine findings below come from looking at them; the built screens without a picture have not been looked at.",
     "The owner, looking at the picture of each screen at its area's review, does not name anything that looks unfinished.",
     "The owner's review of the pictures at each area's approval (gate G3), <code>TC-VIS-01</code>.",
@@ -151,7 +151,7 @@ b.append(P("REQ-VIS-10", "The Welcome page leads with one way in", "COULD",
     "The finding is the picture's; the order follows the owner's join flow (an invitation is the usual way in, D-69).",
     reuse="REQ-ONB; the Welcome page S-01."))
 b.append(P("REQ-VIS-11", "Every screen is checked against one list, at four sizes, before its area is approved", "SHOULD",
-    "Before an area passes design approval, a picture of each of its screens shall be taken on a small phone, a large phone, with the font at 130 % and in the light theme if one exists, and checked against this list: no empty block where content should be; no clipped text (except a card that is meant to peek at the edge of a page that scrolls); no control smaller than 48 dp wide or tall; text with at least 4.5 to 1 contrast against its background; the same kind of control in the same zone (REQ-NFR-19); no page that reads as a log.",
+    "Before an area passes design approval, a picture of each of its screens shall be taken on a small phone, a large phone, with the font at 130 % and in the light theme if one exists, and checked against this list: no empty block where content should be; no clipped text (except a card that is meant to peek at the edge of a page that scrolls); no control smaller than 48 dp wide or tall; text with at least 4.5 to 1 contrast against its background; the same kind of control in the same zone (REQ-NFR-19); one visual language across the app and the server's web pages (the same colours, type and card shapes); no page that reads as a log.",
     "MISSING", "(read) the golden tests render the real screens at one size; the emulator pictures are one size.",
     "The four pictures of each screen exist in the atlas folder or a linked evidence folder, each with its list ticked or its finding written.",
     "Inspection, <code>TC-VIS-11</code>.",

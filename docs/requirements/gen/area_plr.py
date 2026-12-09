@@ -58,7 +58,7 @@ b.append(h3("S-30 Mini player"))
 b.append(controls([
     K("Mini player: its body (cover, title), tap or swipe up", "Z7", "Opens Now playing; the song is not interrupted", "I", "S-31", "REQ-PLR-04", "EXISTS"),
     K("Mini player: the pause / play button at its right end", "Z7", "Pauses or resumes; the picture shows this one button and no Next button", "I", "—", "REQ-PLR-04", "EXISTS"),
-    K("Mini player: swipe left for the next song, swipe right for the previous", "Z7", "Skips with a short buzz and the mini player stays; <b>no button shows that this exists</b>, so a person who looks for Next on the mini player finds none (code: <code>mini_player.dart</code>, <code>Dismissible</code>)", "S the next song starts within 2 s at home unless it is downloaded; many quick swipes are B-106", "—", "REQ-PLR-04", "PARTIAL"),
+    K("Mini player: swipe left for the next song, swipe right for the previous", "Z7", "Skips with a short buzz and the mini player stays; the mini player has no Next button, which is also how the old drawing (S-30) draws it (the pause button only); skipping by swipe is in the code (<code>mini_player.dart</code>) and is not shown anywhere on screen", "S the next song starts within 2 s at home unless it is downloaded; many quick swipes are B-106", "—", "REQ-PLR-04", "EXISTS"),
     K("The line \"The player did not start\" and Try again", "Z7", "Shown only when the engine did not start; Try again restarts it", "L", "The normal mini player", "REQ-PLR-01, 02", "MISSING"),
     K("\"Nearby speaker · 4 phones\" line", "Z7", "Shown only while a nearby group runs; opens S-55", "I", "S-55", "REQ-GRP-01", "MISSING"),
     K("Dismiss (connection strip)", "Z7", "Hides the strip until the state changes", "I", "S-90", "REQ-PLR-04", "EXISTS"),
@@ -87,11 +87,16 @@ b.append(controls([
     K("Queue: Clear (next to Save)", "Z10", "Empties \"Next up\"; whether it asks first or can be undone was not tried", "I", "—", "REQ-PLR-07", "EXISTS"),
     K("Queue: the two-bar handle at the end of a row, remove, the sparkle on a recommended song", "Z5", "Reorders by dragging; removes; the headers say where songs come from (\"Now playing\", \"Next up\", \"Next from &lt;playlist&gt;\")", "I", "—", "REQ-PLR-07", "EXISTS"),
     K("Sleep timer sheet: 5, 10, 15, 30, 45, 60 minutes, End of this song", "Z10", "Stops playback after the chosen time; the song menu's entry then reads \"Sleep timer (time left)\"; the picture shows no Off row while no timer runs", "I", "—", "REQ-PLR-09", "EXISTS"),
-    K("Equalizer: bands, Reset to flat (no picture yet; the zone is a guess to be read off one)", "Z10", "Changes the sound; Reset returns every band to flat", "I", "—", "REQ-PLR-09", "EXISTS"),
+]))
+b.append(p("<b>The Equalizer has no picture yet</b>, so where it is and how long it takes are not written (a zone is never guessed):"))
+b.append(controls([
+    ("Equalizer: bands, Reset to flat", "Changes the sound; Reset returns every band to flat", "—", "REQ-PLR-09", "EXISTS"),
 ]))
 b.append(h3("S-34 Song menu and Add to playlist, S-36 Devices, S-37 Share"))
 b.append(controls([
-    K("Song menu rows, in the order of the picture: Add to Liked Songs, Add to playlist, Download, Play next, Add to queue, Go to album, Go to artist, Sleep timer", "Z10", "Each acts on the song at once; for a song the server cannot get, its line says \"Not available on your server\" and Play next / Add to queue / Download say the server's sentence when tapped. <b>The picture ends at Sleep timer; Credits, Share and Remove from this playlist (listed in the earlier version of this table) were not in it</b>: whether the sheet scrolls or those rows belong to other screens was not checked", "I the row acts; S the server's sentence for a song it cannot get", "—", "REQ-PLR-08", "EXISTS"),
+    K("Song menu rows, in the order of the picture: Add to Liked Songs, Add to playlist, Download, Play next, Add to queue, Go to album, Go to artist", "Z10", "Each acts on the song at once; for a song the server cannot get, its line says \"Not available on your server\" and Play next / Add to queue / Download say the server's sentence when tapped. One widget serves every list and Now playing (<code>common/track_menu.dart</code>)", "I the row acts; S the server's sentence for a song it cannot get", "—", "REQ-PLR-08", "EXISTS"),
+    K("Song menu, only when opened from Now playing: Sleep timer (reads \"Sleep timer (time left)\" while one runs)", "Z10", "Opens the sleep timer sheet (S-35); the picture of the menu from Now playing ends with it", "I", "S-35", "REQ-PLR-09", "EXISTS"),
+    K("Song menu, only when opened from a playlist: Remove from this playlist", "Z10", "Removes the song from that playlist only; the song is not deleted (the code has no confirmation; whether Undo is offered was not tried)", "L the row leaves the list at once and the server is told afterwards", "—", "REQ-PLR-08", "EXISTS"),
     K("Add to playlist: New playlist, Playlist name, Cancel", "Z11", "Makes a playlist and adds the song", "L", "—", "REQ-PLR-08", "EXISTS"),
     K("Delete playlist? Cancel, Delete", "Z11", "Asks before deleting; the songs stay", "I", "—", "REQ-PLR-08", "EXISTS"),
     K("Devices: \"The sound is playing here\", \"Choose another sound output\", \"Another phone or a browser\"", "Z10", "The first is a note; the second opens Android's own list; the third says \"not built yet\" until P4-07", "I", "—", "REQ-PLR-10", "PARTIAL"),
