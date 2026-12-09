@@ -290,7 +290,7 @@ b.append(req("REQ-SOC-14", "Year in Music keeps its figures and its privacy rule
 
 b.append(req("REQ-SOC-21", "Year in Music is designed as an experience, not a list", "MUST", "OWNER",
     "Year in Music shall be a designed, visually appealing experience in the manner of Spotify's yearly recap, not a list of figures: full-screen cards one after another, each with one idea, big type and colour taken from the person's own covers.",
-    ("PARTIAL", "(read, picture S-52) built as one scrolling list with the figures under plain headings; the Home card announces it; no cards, no motion, nothing to share; letter tiles stand in for covers. The figures themselves are right and kept."),
+    ("PARTIAL", "(read, picture S-52) built as one scrolling list with the figures under plain headings; the Home card announces it; no cards, no motion, nothing to share; the covers in the picture are the test library's made-up tiles. The figures themselves are right and kept."),
     "The owner, looking at the drawings SOC-D1 to D4 and then at the built cards on the rig, does not name anything that looks unfinished; the person's own figures are the same on the cards as in the old list.",
     "The owner's review at the area's approval, <code>TC-SOC-21</code>.",
     source="The owner (D-82): \"your year in music not yet designed ?\". Spotify's own recap is \"bigger than ever with more layers, stories, and connection\" (R-44, press summary of the newsroom)."))

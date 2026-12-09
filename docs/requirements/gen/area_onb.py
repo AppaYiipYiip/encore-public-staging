@@ -54,7 +54,7 @@ ph_found = phone(
     '<div style="padding:12px 14px;position:relative">' + pin(3, "right:12px;top:6px") + '<div style="font-size:12px;font-weight:700;border-top:1px solid #2c2c33;padding-top:10px">Other ways to connect ⌄</div>'
     '<div style="font-size:11px;color:var(--e-on-muted);margin-top:4px">Scan an invitation · paste a link · type an address</div></div>')
 ph_invite = phone(top("Invite someone", "×", ""),
-    '<div class="ph-card" style="margin:8px 12px;padding:10px;font-size:11px;word-break:break-all">http://192.168.1.20:8080/join/7K3-9QX…</div>',
+    '<div class="ph-card" style="margin:8px 12px;padding:10px;font-size:11px;word-break:break-all">http://192.168.1.23:4540/encore/join/7K3-9QX…</div>',
     '<div style="padding:6px 14px;font-size:11px;position:relative">' + pin(4, "right:12px;top:-4px") + '<b>This link only works on your home Wi-Fi.</b><br><span style="color:var(--e-on-muted)">A friend who is away from home cannot open it. Your server needs an internet address.</span></div>',
     '<div style="padding:0 14px;position:relative">' + pin(5, "right:12px;top:-2px") + _btn("Set up away from home") + '<div style="font-size:10px;color:var(--e-on-muted);margin-top:6px;text-align:center">About 3 minutes · you sign in to Tailscale once · your friend installs nothing</div></div>',
     '<div style="padding:10px 14px;font-size:11px;color:var(--e-on-muted)">The command <code style="background:#26262c;color:#fff;padding:1px 5px;border-radius:4px">encore funnel on</code> does the same.</div>')
