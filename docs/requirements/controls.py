@@ -127,13 +127,42 @@ EXTRA = {
     "download_status.dart": ["S-16", "S-96"], "import_card.dart": ["S-60", "S-20"],
     "imported_playlist_screen.dart": ["S-20"], "tap_play.dart": [], "add_songs_sheet.dart": ["S-50"],
     "news_screen.dart": ["S-24"], "notifications_screen.dart": ["S-24"], "friends_shelf.dart": ["S-51", "S-53"],
-    "output_row.dart": ["S-36", "S-50"], "scrubber.dart": ["S-31"], "download_service_sheet.dart": ["S-96"],
+    "output_row.dart": ["S-36", "S-50"], "scrubber.dart": ["S-31"], "download_service_sheet.dart": ["S-61"],
     "request_ui.dart": ["S-61"], "requests_screen.dart": ["S-61"], "data_saver_line.dart": ["S-72"],
     "encore_play_section.dart": ["S-72"], "invite_someone.dart": ["S-51"], "playback_settings_screen.dart": ["S-72"],
     "sign_out.dart": ["S-27", "S-28"],
     "admin.html": ["W-02"], "admin.js": ["W-02"], "home.js": ["W-02"], "people.js": ["W-03"], "away.js": ["W-04"],
     "backups.js": ["W-04"], "setup.html": ["W-01"], "setup.js": ["W-01"],
 }
+
+
+# A file that holds several screens' controls: line ranges (inclusive) -> the screen the control belongs to. The FIRST screen of a file (or the
+# item's own) is the one whose area page must account for the control (check.py).
+OVERRIDES = {
+    "settings_screens.dart": [(1, 323, ["S-70"]), (324, 517, ["S-72"]), (518, 699, ["S-96"]), (700, 10**6, ["S-74"])],
+}
+
+
+#: The kinds a person presses or answers. check.py fails when a written area page does not account for one of these in its screens.
+BUTTONLIKE = ("button", "menu item", "tooltip", "chip", "link", "dialog", "message")
+
+
+def norm(s):
+    return re.sub(r"\s+", " ", s.replace("\u2019", "'").replace("\u2026", "...")).strip().lower()
+
+
+def key_of(text):
+    """The longest literal stretch of a control's words (placeholders and interpolations cut out), lower case; None when there is none."""
+    t = re.sub(r"\$\{[^}]*(\}|$)|\$\w+|\{[^}]*\}", "|", text)
+    parts = [norm(p) for p in t.split("|")]
+    parts = [p for p in parts if len(p) >= 4]
+    return max(parts, key=len) if parts else None
+
+
+def primary(row, item):
+    """The screen whose area page must account for the control: the item's own, else the first screen of its file."""
+    ids = item.get("screens") or row["screens"]
+    return ids[0] if ids else None
 
 
 def screens_of_files():
@@ -176,7 +205,17 @@ def build():
             continue
         base = os.path.basename(p)
         folder = rel.split("/")[3] if rel.startswith("app/lib/features/") else "admin site"
-        rows.append({"file": rel, "feature": folder, "screens": fmap.get(base, []), "decided": base in fmap, "items": items})
+        file_screens = list(fmap.get(base, []))
+        for lo, hi, ids in OVERRIDES.get(base, []):
+            for it in items:
+                if lo <= it["line"] <= hi:
+                    it["screens"] = ids
+            for i in ids:
+                if i not in file_screens:
+                    file_screens.append(i)
+        if base in OVERRIDES:
+            file_screens = [i for i in file_screens if any(i in ids for _, _, ids in OVERRIDES[base])]
+        rows.append({"file": rel, "feature": folder, "screens": file_screens, "decided": base in fmap or base in OVERRIDES, "items": items})
     return rows
 
 

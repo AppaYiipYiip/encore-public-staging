@@ -11,13 +11,13 @@
 <p class="small"><a href="index.html">Baseline</a> › Written areas › Downloads and offline</p>
 <h1>Downloads and offline</h1>
 <p class="lead">The Downloaded list, the notifications about downloads, the songs that cannot be downloaded and why, and the optional YouTube sign-in. Written from the owner's report of 9 Dec 2026 and the code of main 935cef1a.</p>
-<div class="banner"><strong>DRAFT 0.1 · 9 Dec 2026 · nothing here is approved.</strong> Screens: <code>S-16</code>, <code>S-95</code>, <code>S-96</code>, and one row of <code>W-07</code> (owned by HST). The cause of the notification defect is <strong>UNKNOWN</strong>: this page names a suspect and a test, not a fix.</div>
+<div class="banner"><strong>DRAFT 0.1 · 9 Dec 2026 · nothing here is approved.</strong> Screens: <code>S-16</code>, <code>S-95</code>, <code>S-96</code>, and one row of <code>W-07</code> (owned by HST). The settings in &quot;Downloads &amp; storage&quot; are listed here because they belong to downloads; the rest of Settings is area SET. The cause of the notification defect is <strong>UNKNOWN</strong>: this page names a suspect and a test, not a fix.</div>
 <div class="callout warn"><p><strong>Decided for you by the advisor. Nothing here needs an answer now: say at your review if you disagree.</strong> These stay tagged PROPOSAL until you have said yes.</p>
 <ol>
 <li><strong>The notification defect is written as WRONG on the owner's word, with the cause UNKNOWN.</strong> The page names the leading suspect, which is read in the code and not proven, and requires a test that fails on today's code before any fix (section 2).</li>
 <li><strong>A notice is about something that happened, once.</strong> A person is told at most once about each song that cannot be downloaded, in one notice for all playlists, and never again just because the app was opened (REQ-DLD-01, 02).</li>
 <li><strong>Songs that cannot be downloaded are named, grouped by reason, and left alone</strong> in the Downloaded list, with the reason in plain words and what a person can do (REQ-DLD-03, 04). They are not retried by the app on its own.</li>
-<li><strong>Age-restricted songs and the Google sign-in.</strong> D-67 decided: no Google sign-in by default; an opt-in sign-in with a throwaway account "comes back, as an Advanced option" if it is needed. The owner now reports it is needed (age-restricted songs fail). <em>Decided:</em> the option is written as a requirement (REQ-DLD-05): off by default, in the Host's pages under Advanced, with the risk said in words; nothing changes for a Host who never turns it on. This agrees with the planning page's "never by default: a Google account inside the server" because opt-in is not default.</li>
+<li><strong>Age-restricted songs and a YouTube sign-in.</strong> What the records say: D-20 (no YouTube sign-in in v1 and none in the wizard; "revisit only if X-1 or real use shows refusals hurting someone"), D-65 (the risk to a Host's own account) and D-67 (the sign-in comes back as an opt-in Advanced option with a throwaway account <em>if YouTube starts refusing the server's address</em>). The server keeps age-restricted as its own reason (<code>missing.py</code>) in anticipation of such an option. <em>Decided (yours to overrule):</em> the owner's report is "real use" in D-20's sense, although it is not D-67's trigger; the option is written as an opt-in, off by default, in the Host's Advanced pages, with the risk said in words, and <strong>the way the sign-in is made is not decided</strong> (decision A-3 below: nobody should have to hand a cookie file to a program, and the earlier in-page sign-in was removed because it needed access to Docker and a 1.2 GB browser). Nothing changes for a Host who never turns it on. The planning page's "never by default: a Google account inside the server" still holds, because opt-in is not default.</li>
 <li><strong>Nothing in this area is built until the owner approves it.</strong> The notification defect is the one thing a narrow exception to the coding freeze could cover if it were found to be damaging data; it is not (it is noise), so it waits.</li>
 </ol></div>
 <h2>1. What the owner said, and what exists</h2>
@@ -50,10 +50,10 @@
 <ol class="pinlist"><li><b>4</b>Each playlist's line says how many are on the phone. <em>REQ-DLD-07</em></li><li><b>5</b>The group names the reason in plain words and where the songs are. <em>REQ-DLD-03, 04</em></li><li><b>6</b>Retry is the person's choice, never automatic. <em>REQ-DLD-06</em></li></ol>
 </figure>
 
-<figure class="fig">
-<div class="phone"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico">‹</span><span class="t">Settings · Music sources</span><span class="ico"></span></div><div class="ph-head">YouTube</div><div class="ph-row "><div class="ph-cover"></div><div class="tx"><div class="a">Pace of background requests</div><div class="b">4 seconds</div></div><span class="m">›</span></div><div class="ph-row "><b class="pin" style="right:-2px;top:-6px">7</b><div class="ph-cover"></div><div class="tx"><div class="a">Advanced · YouTube account</div><div class="b">Off</div></div><span class="m">›</span></div><div class="ph-card" style="font-size:11px;color:var(--e-on-muted);position:relative"><b class="pin" style="right:-4px;top:-8px">8</b><b style="color:var(--e-on)">Only for age-restricted songs.</b> Use a spare YouTube account, never your own. YouTube can refuse or close an account used by a program. Encore keeps the sign-in on your server only. Switching this on retries the age-restricted songs once.</div><div class="ph-btn"><b class="pin" style="left:-2px;top:-8px">9</b>Sign in with a spare account</div></div>
-<figcaption><b>Drawing D-4 · The Host's pages: the optional YouTube account (W-07).</b> Off by default, in words that say the risk.</figcaption>
-<ol class="pinlist"><li><b>7</b>Advanced, Off. <em>REQ-DLD-05</em></li><li><b>8</b>The risk, said plainly, before anything is entered. <em>REQ-DLD-05</em></li><li><b>9</b>A spare account only. <em>REQ-DLD-05</em></li></ol>
+<figure class="fig wide">
+<div class="browser"><div class="bar"><i></i><i></i><i></i><span class="url">your-server/admin/settings</span></div><div class="side"><div>Health</div><div>People</div><div>Library</div><div class="on">Settings</div><div>Logs</div></div><div class="main"><h4>Music sources</h4><div class="rowx"><div>Pace of background requests<small>The average gap between requests to YouTube</small></div><div>4 seconds</div></div><div class="rowx"><div>Advanced · YouTube account<small>Off</small><b class="pin" style="left:-2px;top:-6px">7</b></div><div>Change</div></div><div class="note"><b class="pin" style="right:-4px;top:-8px">8</b><b style="color:#EDEDEF">Only for age-restricted songs.</b> Use a spare YouTube account, never your own: YouTube can refuse or close an account that a program uses. The sign-in stays on this server. Switching it on retries the age-restricted songs once.</div><div class="abtn">Continue<b class="pin" style="right:-10px;top:-8px">9</b></div> <span style="color:#9a9aa3;font-size:11px">how the sign-in is made: decision A-3, not drawn</span></div><div style="clear:both"></div></div>
+<figcaption><b>Drawing D-4 · The Host's page in a browser (W-07, PC only): the optional YouTube account.</b> Off by default, in words that say the risk. The sign-in step itself is not drawn because its mechanism is not decided (A-3).</figcaption>
+<ol class="pinlist"><li><b>7</b>Advanced, Off. <em>REQ-DLD-05</em></li><li><b>8</b>The risk, said plainly, before anything is entered. <em>REQ-DLD-05</em></li><li><b>9</b>Continues to the sign-in step, whose mechanism is owed (A-3). <em>REQ-DLD-05</em></li></ol>
 </figure>
 </div>
 <p>Existing drawings: S-16 in <code>docs/design/directions/screens-library-and-browse.html</code>, S-95 in <code>screens-first-run-and-settings.html</code> (every state of the cards: starting, running, dated, result). They stay valid for everything this page does not change; D-2 to D-4 above are the changed parts.</p>
@@ -80,19 +80,18 @@
 <div class="tablewrap"><table class="controls">
 <tr><th>Control</th><th>What it does</th><th>Leads to / changes</th><th>Requirement</th><th>Today</th></tr>
 <tr><td><strong>Remove download (tooltip) / Remove all downloads? Cancel, Remove</strong></td><td>Asks before removing; says how many songs and that the songs stay on the server</td><td>Back to the list</td><td>REQ-DLD-10</td><td><span class="pill s-exists">EXISTS</span></td></tr>
-<tr><td><strong>Download over Wi-Fi only; Storage limit; Quality (Settings)</strong></td><td>Control when, how much and at what quality songs are kept on the phone; downloads pause when the limit is reached</td><td>Kept as built</td><td>REQ-DLD-09</td><td><span class="pill s-exists">EXISTS</span></td></tr>
-<tr><td><strong>Connect your download service sheet (Connect, Use another address, Search my network, Type the address, Check and connect, Sign in)</strong></td><td>Connects the server's request service; belongs to IMP (requests), kept as built</td><td>—</td><td>REQ-IMP</td><td><span class="pill s-exists">EXISTS</span></td></tr>
+<tr><td><strong>Downloads &amp; storage in Settings: Quality, Download over Wi-Fi only, Storage limit, Remove all downloads</strong></td><td>Control when, how much and at what quality songs are kept on the phone; downloads pause when the limit is reached</td><td>Kept as built</td><td>REQ-DLD-09</td><td><span class="pill s-exists">EXISTS</span></td></tr>
 </table></div>
 <h3>W-07 The Host's settings: the new Advanced row</h3>
 <div class="tablewrap"><table class="controls">
 <tr><th>Control</th><th>What it does</th><th>Leads to / changes</th><th>Requirement</th><th>Today</th></tr>
-<tr><td><strong>Advanced · YouTube account</strong></td><td>Opens the page that says the risk, and lets the Host sign in with a spare account; sign-out removes it from the server</td><td>The page of D-4</td><td>REQ-DLD-05</td><td><span class="pill s-missing">MISSING</span></td></tr>
+<tr><td><strong>Advanced · YouTube account</strong></td><td>Opens the page that says the risk; the sign-in step is decision A-3; switching it off removes the stored sign-in from the server</td><td>The page of D-4</td><td>REQ-DLD-05</td><td><span class="pill s-missing">MISSING</span></td></tr>
 </table></div>
 <h2>5. Requirements</h2>
-<div class="req" id="REQ-DLD-01"><header><span class="id">REQ-DLD-01</span><span class="title">One notice for all playlists, with a reason</span><span class="pill m-must">MUST</span><span class="pill p-owner">OWNER</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-DLD-01"><header><span class="id">REQ-DLD-01</span><span class="title">One notice for all playlists, with a reason</span><span class="pill m-must">MUST</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
 <div class="stmt">When songs cannot be downloaded the app shall tell the person with one notice for all playlists, naming how many songs and why in one sentence, never one notice per playlist.</div>
 <dl>
-<dt>Source</dt><dd><p>The owner, 9 Dec 2026: "each time i open the phone i get a notification per playlists that has a missing song. lets say i have 5 playlists i would get 5 notifications".</p></dd>
+<dt>Why</dt><dd><p>The owner, 9 Dec 2026: "each time i open the phone i get a notification per playlists that has a missing song. lets say i have 5 playlists i would get 5 notifications". The complaint is the owner's; one grouped notice as the answer is the advisor's.</p></dd>
 <dt>Reuse check</dt><dd><p>The one id of the running card (<code>kRunningCardId</code>) shows the pattern; the result card keeps the grouping rule of imports (<code>alerts_service.dart</code>, one id for all).</p></dd>
 <dt>Today</dt><dd><p><span class="pill s-wrong">WRONG</span> (read, on the owner's word) one result card per playlist job: <code>resultCardId</code> gives each job its own id. Cause of the repetition: UNKNOWN (section 2).</p></dd>
 <dt>Acceptance</dt><dd><p>Five playlists, each with one song the server cannot get: after a download of all five, exactly one notice exists in the shade; its text names 5 songs, the reason, and tapping it opens the Downloaded list.</p></dd>
@@ -101,8 +100,7 @@
 <div class="req" id="REQ-DLD-02"><header><span class="id">REQ-DLD-02</span><span class="title">Opening the app posts nothing about the past</span><span class="pill m-must">MUST</span><span class="pill p-owner">OWNER</span><span class="pill p-draft">DRAFT</span></header>
 <div class="stmt">A notice shall be posted only for an end that happened since the last time the person was told, and starting or opening the app shall by itself post no notice about downloads, however many playlists have a song that cannot be had.</div>
 <dl>
-<dt>Source</dt><dd><p>The owner, 9 Dec 2026: "each time i open the phone".</p></dd>
-<dt>Why</dt><dd><p>The rule is derived from the owner's words; the test shape is the advisor's.</p></dd>
+<dt>Source</dt><dd><p>The owner, 9 Dec 2026: "each time i open the phone i get a notification per playlists that has a missing song".</p></dd>
 <dt>Today</dt><dd><p><span class="pill s-wrong">WRONG</span> (read, on the owner's word) a notice appears at every start; the leading suspect is a start-up look that reads a settled job as running and then as over (section 2). Not proven.</p></dd>
 <dt>Acceptance</dt><dd><p>TC-DLD-02: a cold start of the app on a database with five playlists that each have one unavailable song, ten starts in a row: the number of notices posted after the first start is 0, and the first start posts at most the one notice of REQ-DLD-01. The test is shown to fail on <code>main</code> 935cef1a before any change.</p></dd>
 <dt>Verification</dt><dd><p>Unit test of the presenter on a cold-start sequence + walk with ten starts., <code>TC-DLD-02</code></p></dd>
@@ -125,12 +123,12 @@
 <dt>Verification</dt><dd><p>Inspection + walk., <code>TC-DLD-04</code></p></dd>
 </dl></div>
 <div class="req" id="REQ-DLD-05"><header><span class="id">REQ-DLD-05</span><span class="title">An optional YouTube sign-in for age-restricted songs</span><span class="pill m-should">SHOULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
-<div class="stmt">The Host shall be able to sign in to YouTube with a spare account, under Advanced, off by default; the page shall say the risk in words before anything is entered; the sign-in shall be kept only on the server; switching it on shall retry the age-restricted songs once; switching it off shall remove it.</div>
+<div class="stmt">The Host shall be able to switch on a YouTube sign-in for age-restricted songs, under Advanced, off by default; the page shall say the risk in words before anything is entered; the sign-in shall be kept only on the server; switching it on shall retry the age-restricted songs once; switching it off shall remove it. How the sign-in is made is decision A-3 and is not fixed here.</div>
 <dl>
-<dt>Why</dt><dd><p>The owner reports age-restricted songs failing and no Google sign-in; D-67 promised exactly this option if needed. It is a SHOULD and a PROPOSAL because it carries a risk to an account, and the owner may reject it. <strong>Open question for the owner:</strong> is a spare-account sign-in acceptable at all, given D-65 and D-67?</p></dd>
-<dt>Reuse check</dt><dd><p>The Host's settings page (W-07) and the extractor's cookies hook.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read) D-67 left a cookie hook in the extractor; there is no setting and no page.</p></dd>
-<dt>Acceptance</dt><dd><p>A server with it off behaves as today; with it on, an age-restricted test song downloads; sign-out removes the stored sign-in (checked on disk and in a backup); the page shows the risk text before the sign-in field.</p></dd>
+<dt>Why</dt><dd><p>The owner's report of 9 Dec 2026 (age-restricted songs fail with no Google sign-in). D-67 anticipated an opt-in sign-in but for a different trigger (YouTube refusing the address), and D-20 and D-65 argue against it by default; this card makes it an opt-in Advanced option. <strong>Cost stated:</strong> the Host's spare account can be refused or closed by YouTube; and every way of signing in found so far has a cost (a cookies file is something nobody should be asked to hand to a program; the earlier in-page sign-in needed access to Docker and a 1.2 GB browser). The advisor's default is: off, a spare account only, opt-in.</p></dd>
+<dt>Reuse check</dt><dd><p>The Host's settings page (W-07), the extractor's cookies hook and the separate reason in <code>missing.py</code>.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read) <code>missing.py</code> keeps age-restricted as a reason of its own in anticipation of this option (D-67); the extractor has a cookies-file hook; no setting, page or sign-in step exists.</p></dd>
+<dt>Acceptance</dt><dd><p>A server with it off behaves as today; with it on, an age-restricted test song downloads; switching it off removes the stored sign-in (checked on disk and in a backup); the page shows the risk text before any field.</p></dd>
 <dt>Verification</dt><dd><p>Test + walk on a test server with a spare account., <code>TC-DLD-05</code></p></dd>
 </dl></div>
 <div class="req" id="REQ-DLD-06"><header><span class="id">REQ-DLD-06</span><span class="title">Retry is the person's choice</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
@@ -181,7 +179,19 @@
 <dt>Acceptance</dt><dd><p>Walk on Android 12 and 16.</p></dd>
 <dt>Verification</dt><dd><p>Walk., <code>TC-DLD-11</code></p></dd>
 </dl></div>
-<h2>6. State table</h2>
+<h2>6. Decision owed (A-3)</h2>
+<table><tr><th>#</th><th>Decision</th><th>Options read so far</th><th>Decides</th></tr>
+<tr><td>A-3</td><td>How the Host signs in to YouTube, if REQ-DLD-05 is approved</td><td>(a) a cookies file the Host places in the server's data folder (technical, Host-only, no screen); (b) a browser sign-in run by the server (removed before: needed access to Docker and a 1.2 GB browser); (c) no sign-in, and age-restricted songs are filled from another source the Host already has (the library, Soulseek: IMP). Not compared further: nothing is built before approval.</td><td>REQ-DLD-05 and its page</td></tr>
+</table>
+<div class="req" id="REQ-DLD-12"><header><span class="id">REQ-DLD-12</span><span class="title">The other controls of these screens stay as built</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">Every control of the screens listed under "Other controls found in the code" shall keep doing what it does today; none is added, removed or reworded unless a card above says so.</div>
+<dl>
+<dt>Source</dt><dd><p>Built earlier under the plan's own items; carried unchanged by the baseline.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) the controls are in the code; see the list.</p></dd>
+<dt>Acceptance</dt><dd><p>The existing tests stay green and one walk of the screens on the release candidate finds each control working as before.</p></dd>
+<dt>Verification</dt><dd><p>Existing tests + walk., <code>TC-DLD-12</code></p></dd>
+</dl></div>
+<h2>7. State table</h2>
 <div class="tablewrap"><table><tr><th>State</th><th>What the person sees</th><th>Requirement</th><th>Drawn</th></tr>
 <tr><td>No downloads</td><td>the empty state as built</td><td>REQ-DLD-07</td><td>S-16</td></tr>
 <tr><td>Downloading</td><td>line with the bar; one running card</td><td>REQ-DLD-07, 08</td><td>S-16, S-95</td></tr>
@@ -192,14 +202,20 @@
 <tr><td>The server cannot be reached</td><td>the lines stay; the dated card says what the server had</td><td>REQ-DLD-08</td><td>S-95</td></tr>
 <tr><td>Notifications refused</td><td>no card; the lines in the app say everything</td><td>REQ-DLD-11</td><td>S-92</td></tr>
 </table></div>
-<h2>7. Test cases owed</h2>
+<h2>8. Test cases owed</h2>
 <table><tr><th>Test</th><th>Proves</th><th>How</th></tr>
 <tr><td>TC-DLD-01</td><td>REQ-DLD-01</td><td>Presenter unit test: five playlists, one unavailable song each, one notice</td></tr>
 <tr><td>TC-DLD-02</td><td>REQ-DLD-02</td><td>Cold-start sequence test (fails on main 935cef1a first), then ten starts on a real phone</td></tr>
 <tr><td>TC-DLD-03, 04</td><td>REQ-DLD-03, 04</td><td>Server log check of no background retry; copy review; walk with one song of each reason</td></tr>
-<tr><td>TC-DLD-05</td><td>REQ-DLD-05</td><td>Test server with a spare account: on, retry, off, stored sign-in removed</td></tr>
+<tr><td>TC-DLD-05</td><td>REQ-DLD-05</td><td>Test server with a spare account: on, retry, off, stored sign-in removed; owed after decision A-3</td></tr>
 <tr><td>TC-DLD-06 to 11</td><td>REQ-DLD-06 to 11</td><td>Existing tests plus one walk on the release candidate</td></tr>
 </table>
+<h2>Other controls found in the code, kept as built</h2>
+<p>2 more controls are in the code of this area's screens and are not changed by any card above. They are listed here so that none is forgotten; <a href="#REQ-DLD-12">REQ-DLD-12</a> keeps them as they are, and a control a person finds missing from this list is a hole to report. </p>
+<div class="tablewrap"><table><tr><th>File : line</th><th>Screen</th><th>Kind</th><th>Words (<code>{…}</code> = filled in from data)</th><th>Requirement</th></tr>
+<tr><td><code>settings_screens.dart:535</code></td><td>S-96</td><td>menu item</td><td>Avoid using mobile data for downloads.</td><td><a href="#REQ-DLD-12">REQ-DLD-12</a></td></tr>
+<tr><td><code>settings_screens.dart:555</code></td><td>S-96</td><td>menu item</td><td>{…} - downloads pause when it is reached.</td><td><a href="#REQ-DLD-12">REQ-DLD-12</a></td></tr>
+</table></div>
 </main></div>
 <script src="req.js"></script>
 </body>

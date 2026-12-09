@@ -388,6 +388,31 @@
 <tr><td>TC-JAM-18</td><td>REQ-JAM-18</td><td>Server test (invitation event, ended Jam, not-a-friend refused) + two-phone walk + a walk across two servers</td></tr>
 <tr><td>TC-JAM-22</td><td>REQ-JAM-17</td><td>Inspection of the route table against <code>docs/17</code></td></tr>
 </table>
+<h2>Appendix: controls the code has today</h2>
+<div class="req" id="REQ-JAM-19"><header><span class="id">REQ-JAM-19</span><span class="title">The other controls of these screens stay as built</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">Every control of the screens listed under "Other controls found in the code" shall keep doing what it does today; none is added, removed or reworded unless a card above says so.</div>
+<dl>
+<dt>Source</dt><dd><p>Built earlier under the plan's own items; carried unchanged by the baseline.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) the controls are in the code; see the list.</p></dd>
+<dt>Acceptance</dt><dd><p>The existing tests stay green and one walk of the screens on the release candidate finds each control working as before.</p></dd>
+<dt>Verification</dt><dd><p>Existing tests + walk., <code>TC-JAM-19</code></p></dd>
+</dl></div>
+
+<h2>Other controls found in the code, kept as built</h2>
+<p>11 more controls are in the code of this area's screens and are not changed by any card above. They are listed here so that none is forgotten; <a href="#REQ-JAM-19">REQ-JAM-19</a> keeps them as they are, and a control a person finds missing from this list is a hole to report. </p>
+<div class="tablewrap"><table><tr><th>File : line</th><th>Screen</th><th>Kind</th><th>Words (<code>{…}</code> = filled in from data)</th><th>Requirement</th></tr>
+<tr><td><code>jam_ended.dart:90</code></td><td>S-50</td><td>button</td><td>Back to Home</td><td><a href="#REQ-JAM-19">REQ-JAM-19</a></td></tr>
+<tr><td><code>jam_screen.dart:98</code></td><td>S-50</td><td>button</td><td>Or join one</td><td><a href="#REQ-JAM-19">REQ-JAM-19</a></td></tr>
+<tr><td><code>jam_screen.dart:223</code></td><td>S-50</td><td>button</td><td>Show a new code</td><td><a href="#REQ-JAM-19">REQ-JAM-19</a></td></tr>
+<tr><td><code>jam_screen.dart:254</code></td><td>S-50</td><td>menu item</td><td>Only this phone plays</td><td><a href="#REQ-JAM-19">REQ-JAM-19</a></td></tr>
+<tr><td><code>jam_screen.dart:255</code></td><td>S-50</td><td>menu item</td><td>For people listening in one room.</td><td><a href="#REQ-JAM-19">REQ-JAM-19</a></td></tr>
+<tr><td><code>jam_screen.dart:283</code></td><td>S-50</td><td>button</td><td>Leave on this phone</td><td><a href="#REQ-JAM-19">REQ-JAM-19</a></td></tr>
+<tr><td><code>jam_screen.dart:305</code></td><td>S-50</td><td>button</td><td>Cancel</td><td><a href="#REQ-JAM-19">REQ-JAM-19</a></td></tr>
+<tr><td><code>jam_screen.dart:367</code></td><td>S-50</td><td>tooltip</td><td>Copy the code</td><td><a href="#REQ-JAM-19">REQ-JAM-19</a></td></tr>
+<tr><td><code>jam_screen.dart:375</code></td><td>S-50</td><td>message</td><td>Code copied.</td><td><a href="#REQ-JAM-19">REQ-JAM-19</a></td></tr>
+<tr><td><code>jam_screen.dart:478</code></td><td>S-50</td><td>tooltip</td><td>More for {…}</td><td><a href="#REQ-JAM-19">REQ-JAM-19</a></td></tr>
+<tr><td><code>jam_screen.dart:482</code></td><td>S-50</td><td>menu item</td><td>Remove from the Jam</td><td><a href="#REQ-JAM-19">REQ-JAM-19</a></td></tr>
+</table></div>
 </main></div>
 <script src="req.js"></script>
 </body>

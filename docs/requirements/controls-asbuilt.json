@@ -2231,7 +2231,7 @@
    }
   ],
   "screens": [
-   "S-96"
+   "S-61"
   ]
  },
  {
@@ -3047,221 +3047,353 @@
    {
     "kind": "text",
     "line": 139,
+    "screens": [
+     "S-70"
+    ],
     "text": "Settings"
    },
    {
     "kind": "text",
     "line": 148,
+    "screens": [
+     "S-70"
+    ],
     "text": "Search settings"
    },
    {
     "kind": "text",
     "line": 182,
+    "screens": [
+     "S-70"
+    ],
     "text": "No settings match \"{…}\""
    },
    {
     "kind": "menu item",
     "line": 190,
+    "screens": [
+     "S-70"
+    ],
     "text": "Switch user"
    },
    {
     "kind": "menu item",
     "line": 191,
+    "screens": [
+     "S-70"
+    ],
     "text": "Somebody else listens on this device."
    },
    {
     "kind": "menu item",
     "line": 198,
+    "screens": [
+     "S-70"
+    ],
     "text": "Sign out"
    },
    {
     "kind": "menu item",
     "line": 199,
+    "screens": [
+     "S-70"
+    ],
     "text": "Signed in as {…}"
    },
    {
     "kind": "text",
     "line": 324,
+    "screens": [
+     "S-72"
+    ],
     "text": "Appearance"
    },
    {
     "kind": "menu item",
     "line": 348,
+    "screens": [
+     "S-72"
+    ],
     "text": "True black background"
    },
    {
     "kind": "text",
     "line": 368,
+    "screens": [
+     "S-72"
+    ],
     "text": "Lyrics"
    },
    {
     "kind": "menu item",
     "line": 372,
+    "screens": [
+     "S-72"
+    ],
     "text": "Text size"
    },
    {
     "kind": "menu item",
     "line": 384,
+    "screens": [
+     "S-72"
+    ],
     "text": "Keep screen on"
    },
    {
     "kind": "menu item",
     "line": 385,
+    "screens": [
+     "S-72"
+    ],
     "text": "While the lyrics screen is open."
    },
    {
     "kind": "text",
     "line": 403,
+    "screens": [
+     "S-72"
+    ],
     "text": "Library & sync"
    },
    {
     "kind": "menu item",
     "line": 411,
+    "screens": [
+     "S-72"
+    ],
     "text": "Songs in your library"
    },
    {
     "kind": "menu item",
     "line": 415,
+    "screens": [
+     "S-72"
+    ],
     "text": "Last sync"
    },
    {
     "kind": "menu item",
     "line": 432,
+    "screens": [
+     "S-72"
+    ],
     "text": "Last attempt did not finish"
    },
    {
     "kind": "menu item",
     "line": 437,
+    "screens": [
+     "S-72"
+    ],
     "text": "Sync while the app is closed"
    },
    {
     "kind": "menu item",
     "line": 438,
+    "screens": [
+     "S-72"
+    ],
     "text": "{…} - only on a network, never on a low battery."
    },
    {
     "kind": "dialog",
     "line": 447,
+    "screens": [
+     "S-72"
+    ],
     "text": "Sync while the app is closed"
    },
    {
     "kind": "menu item",
     "line": 470,
+    "screens": [
+     "S-72"
+    ],
     "text": "Sync now"
    },
    {
     "kind": "menu item",
     "line": 471,
+    "screens": [
+     "S-72"
+    ],
     "text": "Check the server for changes."
    },
    {
     "kind": "menu item",
     "line": 477,
+    "screens": [
+     "S-72"
+    ],
     "text": "Rebuild library"
    },
    {
     "kind": "menu item",
     "line": 478,
+    "screens": [
+     "S-72"
+    ],
     "text": "Re-read everything from the server. Use if something looks off."
    },
    {
     "kind": "text",
     "line": 518,
+    "screens": [
+     "S-96"
+    ],
     "text": "Downloads & storage"
    },
    {
     "kind": "text",
     "line": 525,
+    "screens": [
+     "S-96"
+    ],
     "text": "Quality"
    },
    {
     "kind": "menu item",
     "line": 534,
+    "screens": [
+     "S-96"
+    ],
     "text": "Download over Wi-Fi only"
    },
    {
     "kind": "menu item",
     "line": 535,
+    "screens": [
+     "S-96"
+    ],
     "text": "Avoid using mobile data for downloads."
    },
    {
     "kind": "menu item",
     "line": 554,
+    "screens": [
+     "S-96"
+    ],
     "text": "Storage limit"
    },
    {
     "kind": "menu item",
     "line": 555,
+    "screens": [
+     "S-96"
+    ],
     "text": "{…} - downloads pause when it is reached."
    },
    {
     "kind": "tooltip",
     "line": 581,
+    "screens": [
+     "S-96"
+    ],
     "text": "Remove download"
    },
    {
     "kind": "dialog",
     "line": 618,
+    "screens": [
+     "S-96"
+    ],
     "text": "Remove all downloads?"
    },
    {
     "kind": "dialog",
     "line": 619,
+    "screens": [
+     "S-96"
+    ],
     "text": "{…} ${entries.length == 1 ?"
    },
    {
     "kind": "button",
     "line": 627,
+    "screens": [
+     "S-96"
+    ],
     "text": "Cancel"
    },
    {
     "kind": "button",
     "line": 631,
+    "screens": [
+     "S-96"
+    ],
     "text": "Remove"
    },
    {
     "kind": "text",
     "line": 654,
+    "screens": [
+     "S-96"
+    ],
     "text": "Remove all downloads"
    },
    {
     "kind": "dialog",
     "line": 679,
+    "screens": [
+     "S-96"
+    ],
     "text": "Storage limit"
    },
    {
     "kind": "text",
     "line": 700,
+    "screens": [
+     "S-74"
+    ],
     "text": "About & credits"
    },
    {
     "kind": "menu item",
     "line": 704,
+    "screens": [
+     "S-74"
+    ],
     "text": "Version {…}"
    },
    {
     "kind": "menu item",
     "line": 708,
+    "screens": [
+     "S-74"
+    ],
     "text": "Open-source licences"
    },
    {
     "kind": "menu item",
     "line": 709,
+    "screens": [
+     "S-74"
+    ],
     "text": "The free software Encore is built with."
    },
    {
     "kind": "menu item",
     "line": 718,
+    "screens": [
+     "S-74"
+    ],
     "text": "Diagnostics"
    },
    {
     "kind": "menu item",
     "line": 719,
+    "screens": [
+     "S-74"
+    ],
     "text": "Recent app activity (no passwords)."
    }
   ],
   "screens": [
-   "S-96"
+   "S-96",
+   "S-70",
+   "S-72",
+   "S-74"
   ]
  },
  {

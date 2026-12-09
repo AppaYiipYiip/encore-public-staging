@@ -120,7 +120,7 @@
 <dl>
 <dt>Source</dt><dd><p>The owner, 9 Dec 2026: "add them as friends"; <code>docs/13</code> section 4: "nothing happens until two people <em>both</em> agree".</p></dd>
 <dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read) the design exists (<code>docs/13</code> section 4, US-72); there is no friend link in the server or the app.</p></dd>
-<dt>Acceptance</dt><dd><p>Ask, accept: both lists show the other; remove on one side: the other's list loses the person and their profile content disappears on the next sync (within 10 s while online).</p></dd>
+<dt>Acceptance</dt><dd><p>Ask, accept: both lists show the other; remove on one side: the other's list loses the person and their profile content disappears on the next sync.</p></dd>
 <dt>Verification</dt><dd><p>Test (server rules) + two-account walk., <code>TC-SOC-01</code></p></dd>
 </dl></div>
 <div class="req" id="REQ-SOC-02"><header><span class="id">REQ-SOC-02</span><span class="title">People on my server can be asked in one tap</span><span class="pill m-should">SHOULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
@@ -132,10 +132,10 @@
 <dt>Acceptance</dt><dd><p>A non-owner opens People: sees names and pictures of everyone, nothing else; taps Add friend; the other gets the request within 5 s. The 5 s is the advisor's.</p></dd>
 <dt>Verification</dt><dd><p>Test + two-phone walk., <code>TC-SOC-02</code></p></dd>
 </dl></div>
-<div class="req" id="REQ-SOC-03"><header><span class="id">REQ-SOC-03</span><span class="title">A friend on another server is added with a code</span><span class="pill m-must">MUST</span><span class="pill p-owner">OWNER</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-SOC-03"><header><span class="id">REQ-SOC-03</span><span class="title">A friend on another server is added with a code</span><span class="pill m-must">MUST</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
 <div class="stmt">A person shall be able to add a friend on another Encore server by showing a one-time QR code or link and scanning or opening the other's; both shall accept; nobody shall be able to find a person on another server by name, and when a server does not allow it or cannot be reached the screen shall say so in words.</div>
 <dl>
-<dt>Source</dt><dd><p>The owner, 9 Dec 2026: "friends even if they are in different servers"; US-72; <code>docs/13</code> section 4 (consent at three levels, keys pinned, no directory).</p></dd>
+<dt>Why</dt><dd><p>The need is the owner's, 9 Dec 2026: "friends even if they are in different servers". The code and its one-day life are the advisor's, from <code>docs/13</code> section 4 (consent at three levels, keys pinned, no directory) and US-72.</p></dd>
 <dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) no code between servers exists.</p></dd>
 <dt>Acceptance</dt><dd><p>Two test servers: scan, both accept, both lists show the friend within 10 s; with one server's setting off the screen says "Your friend's server is not connected to other servers"; a code used twice or after a day is refused. The one day is the advisor's.</p></dd>
 <dt>Verification</dt><dd><p>Test (two-server rig) + walk., <code>TC-SOC-03</code></p></dd>
@@ -156,11 +156,10 @@
 <dt>Acceptance</dt><dd><p>Open a friend's profile: header and the content set to Friends show; open a person on the same server who is not a friend: header and content set to Everyone on this server show; a stranger on another server is never shown.</p></dd>
 <dt>Verification</dt><dd><p>Test + walk with three accounts., <code>TC-SOC-05</code></p></dd>
 </dl></div>
-<div class="req" id="REQ-SOC-06"><header><span class="id">REQ-SOC-06</span><span class="title">Private content, still visible profile</span><span class="pill m-must">MUST</span><span class="pill p-owner">OWNER</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-SOC-06"><header><span class="id">REQ-SOC-06</span><span class="title">Private content, still visible profile</span><span class="pill m-must">MUST</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
 <div class="stmt">Each person shall have one setting for each of: what I am listening to, what I played recently, my top artists, and, per playlist, who can see it; each shall be Only me, Friends, or Everyone on this server; everything shall start as Only me; the profile's picture and name shall always be shown to people who can reach the person; private content shall be shown as private (a lock), never as if it were absent.</div>
 <dl>
-<dt>Source</dt><dd><p>The owner, 9 Dec 2026: "profiles can be private like you can still see them just private content, some playlists private others public".</p></dd>
-<dt>Why</dt><dd><p>The default (Only me) is the advisor's, because a person must never find out afterwards that something was shared.</p></dd>
+<dt>Why</dt><dd><p>The owner, 9 Dec 2026: "profiles can be private like you can still see them just private content, some playlists private others public". The three levels and the default (Only me) are the advisor's, because a person must never find out afterwards that something was shared.</p></dd>
 <dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) no visibility setting exists.</p></dd>
 <dt>Acceptance</dt><dd><p>A new account: a friend sees picture and name and "keeps this private" for every section. Set playlists to Friends: the friend sees them within one sync; set one back: it goes. Never visible to a non-friend in any state.</p></dd>
 <dt>Verification</dt><dd><p>Test (every route that returns profile content, per role) + walk., <code>TC-SOC-06</code></p></dd>
@@ -174,10 +173,10 @@
 <dt>Acceptance</dt><dd><p>On two test servers: set one playlist to Friends and one to Only me; the friend lists exactly one; remove the friend: the list is refused by the server at once.</p></dd>
 <dt>Verification</dt><dd><p>Test (two-server rig; route tests)., <code>TC-SOC-07</code></p></dd>
 </dl></div>
-<div class="req" id="REQ-SOC-08"><header><span class="id">REQ-SOC-08</span><span class="title">What a friend is listening to</span><span class="pill m-should">SHOULD</span><span class="pill p-owner">OWNER</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-SOC-08"><header><span class="id">REQ-SOC-08</span><span class="title">What a friend is listening to</span><span class="pill m-should">SHOULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
 <div class="stmt">A friend's profile and the Friends shelf shall show the song a friend is playing now, or played last, only when that friend set "What I am listening to" to Friends; a tap on the song shall play it for the viewer.</div>
 <dl>
-<dt>Source</dt><dd><p>The owner, 9 Dec 2026: "see what they listen to".</p></dd>
+<dt>Why</dt><dd><p>The owner, 9 Dec 2026: "see what they listen to". The 10 s is the advisor's.</p></dd>
 <dt>Reuse check</dt><dd><p>The Friends shelf (<code>friends_shelf.dart</code>) is kept and re-pointed at the new setting.</p></dd>
 <dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read) the Friends shelf and the share menu item exist and use the older people service; they do not follow the new setting.</p></dd>
 <dt>Acceptance</dt><dd><p>A friend with the setting on is shown within 10 s of a song starting; switching it off removes them within 10 s; a friend with it off never appears. The 10 s is the advisor's.</p></dd>
@@ -189,7 +188,7 @@
 <dt>Why</dt><dd><p><code>docs/13</code> section 5 and decision D-16 already forbid copying files between servers; the read-only page and Save a copy are the advisor's.</p></dd>
 <dt>Reuse check</dt><dd><p>S-17 (the playlist screen) in a read-only mode, not a new screen.</p></dd>
 <dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) not built.</p></dd>
-<dt>Acceptance</dt><dd><p>Open Sara's Road trip: play it with the viewer's server stopped from Sara's: songs play from the viewer's server or its sources; "Save a copy" creates a playlist of the viewer's own.</p></dd>
+<dt>Acceptance</dt><dd><p>Open Sara's Road trip from a phone on another server and press Play: the songs play from the viewer's own server or its sources, with Sara's server switched off; no audio file is requested from Sara's server (its log shows none); "Save a copy" creates a playlist of the viewer's own.</p></dd>
 <dt>Verification</dt><dd><p>Test + walk across two servers., <code>TC-SOC-09</code></p></dd>
 </dl></div>
 <div class="req" id="REQ-SOC-10"><header><span class="id">REQ-SOC-10</span><span class="title">A profile picture</span><span class="pill m-should">SHOULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
@@ -249,6 +248,14 @@
 <dt>Acceptance</dt><dd><p>Inspection of the profile and playlist data shapes against a podcast episode fixture: it can be listed and shown with a different label.</p></dd>
 <dt>Verification</dt><dd><p>Inspection., <code>TC-SOC-16</code></p></dd>
 </dl></div>
+<div class="req" id="REQ-SOC-17"><header><span class="id">REQ-SOC-17</span><span class="title">The other controls of these screens stay as built</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">Every control of the screens listed under "Other controls found in the code" shall keep doing what it does today; none is added, removed or reworded unless a card above says so.</div>
+<dl>
+<dt>Source</dt><dd><p>Built earlier under the plan's own items; carried unchanged by the baseline.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) the controls are in the code; see the list.</p></dd>
+<dt>Acceptance</dt><dd><p>The existing tests stay green and one walk of the screens on the release candidate finds each control working as before.</p></dd>
+<dt>Verification</dt><dd><p>Existing tests + walk., <code>TC-SOC-17</code></p></dd>
+</dl></div>
 <h2>5. State table</h2>
 <div class="tablewrap"><table><tr><th>State</th><th>What the person sees</th><th>Requirement</th><th>Drawn</th></tr>
 <tr><td>Friends: empty</td><td>"Add a friend" with one sentence on what friends can do</td><td>REQ-SOC-04</td><td>hole</td></tr>
@@ -274,6 +281,22 @@
 <tr><td>TC-SOC-13, 14</td><td>REQ-SOC-13, 14</td><td>Existing tests plus one walk on the release candidate</td></tr>
 <tr><td>TC-SOC-15, 16</td><td>REQ-SOC-15, 16</td><td>Later; inspection against a podcast fixture</td></tr>
 </table>
+<h2>Other controls found in the code, kept as built</h2>
+<p>12 more controls are in the code of this area's screens and are not changed by any card above. They are listed here so that none is forgotten; <a href="#REQ-SOC-17">REQ-SOC-17</a> keeps them as they are, and a control a person finds missing from this list is a hole to report. </p>
+<div class="tablewrap"><table><tr><th>File : line</th><th>Screen</th><th>Kind</th><th>Words (<code>{…}</code> = filled in from data)</th><th>Requirement</th></tr>
+<tr><td><code>invite_dialog.dart:113</code></td><td>S-51</td><td>dialog</td><td>Send them this link. They choose their own name and password. Each link works once.</td><td><a href="#REQ-SOC-17">REQ-SOC-17</a></td></tr>
+<tr><td><code>invite_dialog.dart:157</code></td><td>S-51</td><td>button</td><td>Create invitation link</td><td><a href="#REQ-SOC-17">REQ-SOC-17</a></td></tr>
+<tr><td><code>invite_dialog.dart:277</code></td><td>S-51</td><td>message</td><td>Link copied.</td><td><a href="#REQ-SOC-17">REQ-SOC-17</a></td></tr>
+<tr><td><code>invite_dialog.dart:292</code></td><td>S-51</td><td>message</td><td>Could not open sharing. Copy the link instead.</td><td><a href="#REQ-SOC-17">REQ-SOC-17</a></td></tr>
+<tr><td><code>invite_someone.dart:93</code></td><td>S-51</td><td>menu item</td><td>Who is on this server, and who may invite.</td><td><a href="#REQ-SOC-17">REQ-SOC-17</a></td></tr>
+<tr><td><code>invite_someone.dart:118</code></td><td>S-51</td><td>dialog</td><td>For someone who already has an account on your server. They paste this link in the app and type their own username and password.</td><td><a href="#REQ-SOC-17">REQ-SOC-17</a></td></tr>
+<tr><td><code>invite_someone.dart:152</code></td><td>S-51</td><td>message</td><td>Link copied.</td><td><a href="#REQ-SOC-17">REQ-SOC-17</a></td></tr>
+<tr><td><code>people_screen.dart:73</code></td><td>S-51</td><td>dialog</td><td>Make {…} an owner?</td><td><a href="#REQ-SOC-17">REQ-SOC-17</a></td></tr>
+<tr><td><code>people_screen.dart:74</code></td><td>S-51</td><td>dialog</td><td>Owners can invite people, change who may invite and remove people. Only do this for someone you trust as much as yourself.</td><td><a href="#REQ-SOC-17">REQ-SOC-17</a></td></tr>
+<tr><td><code>people_screen.dart:97</code></td><td>S-51</td><td>dialog</td><td>{…}&#x27;s account, playlists and likes are deleted from the server. The music files stay where they are. Invitations they made stop working; the people they invited stay.</td><td><a href="#REQ-SOC-17">REQ-SOC-17</a></td></tr>
+<tr><td><code>people_screen.dart:141</code></td><td>S-51</td><td>menu item</td><td>Send a link. They choose their own name and password.</td><td><a href="#REQ-SOC-17">REQ-SOC-17</a></td></tr>
+<tr><td><code>people_screen.dart:173</code></td><td>S-51</td><td>button</td><td>Try again</td><td><a href="#REQ-SOC-17">REQ-SOC-17</a></td></tr>
+</table></div>
 </main></div>
 <script src="req.js"></script>
 </body>

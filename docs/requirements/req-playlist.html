@@ -366,6 +366,32 @@
 <tr><td>TC-PLY-01 to 11</td><td>REQ-PLY-01 to 11</td><td>Widget tests and goldens on profiles A and B, plus one walk per state</td></tr>
 <tr><td>TC-PLY-12, 13</td><td>REQ-PLY-12, 13</td><td>To be written after question 2</td></tr>
 </table>
+<h2>Appendix: controls the code has today</h2>
+<div class="req" id="REQ-LST-08"><header><span class="id">REQ-LST-08</span><span class="title">The other controls of these screens stay as built</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">Every control of the screens listed under "Other controls found in the code" shall keep doing what it does today; none is added, removed or reworded unless a card above says so.</div>
+<dl>
+<dt>Source</dt><dd><p>Built earlier under the plan's own items; carried unchanged by the baseline.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) the controls are in the code; see the list.</p></dd>
+<dt>Acceptance</dt><dd><p>The existing tests stay green and one walk of the screens on the release candidate finds each control working as before.</p></dd>
+<dt>Verification</dt><dd><p>Existing tests + walk., <code>TC-LST-08</code></p></dd>
+</dl></div>
+
+<h2>Other controls found in the code, kept as built</h2>
+<p>12 more controls are in the code of this area's screens and are not changed by any card above. They are listed here so that none is forgotten; <a href="#REQ-LST-08">REQ-LST-08</a> keeps them as they are, and a control a person finds missing from this list is a hole to report. </p>
+<div class="tablewrap"><table><tr><th>File : line</th><th>Screen</th><th>Kind</th><th>Words (<code>{…}</code> = filled in from data)</th><th>Requirement</th></tr>
+<tr><td><code>catalogue_screens.dart:74</code></td><td>S-18</td><td>chip</td><td>Adding {…} of {…}</td><td><a href="#REQ-LST-08">REQ-LST-08</a></td></tr>
+<tr><td><code>catalogue_screens.dart:83</code></td><td>S-18</td><td>button</td><td>Add to library</td><td><a href="#REQ-LST-08">REQ-LST-08</a></td></tr>
+<tr><td><code>catalogue_screens.dart:102</code></td><td>S-18</td><td>chip</td><td>Adding to your library</td><td><a href="#REQ-LST-08">REQ-LST-08</a></td></tr>
+<tr><td><code>catalogue_screens.dart:121</code></td><td>S-18</td><td>message</td><td>Add to library</td><td><a href="#REQ-LST-08">REQ-LST-08</a></td></tr>
+<tr><td><code>catalogue_screens.dart:160</code></td><td>S-18</td><td>tooltip</td><td>Download {…} for offline listening</td><td><a href="#REQ-LST-08">REQ-LST-08</a></td></tr>
+<tr><td><code>catalogue_screens.dart:208</code></td><td>S-18</td><td>message</td><td>Getting {…} - it will download to this phone when it is in your library.</td><td><a href="#REQ-LST-08">REQ-LST-08</a></td></tr>
+<tr><td><code>catalogue_screens.dart:220</code></td><td>S-18</td><td>message</td><td>Downloading {…} for offline listening</td><td><a href="#REQ-LST-08">REQ-LST-08</a></td></tr>
+<tr><td><code>collection_menu.dart:100</code></td><td>S-17</td><td>menu item</td><td>Play next</td><td><a href="#REQ-LST-08">REQ-LST-08</a></td></tr>
+<tr><td><code>collection_menu.dart:105</code></td><td>S-17</td><td>menu item</td><td>Add to queue</td><td><a href="#REQ-LST-08">REQ-LST-08</a></td></tr>
+<tr><td><code>collection_menu.dart:125</code></td><td>S-17</td><td>menu item</td><td>Rename playlist</td><td><a href="#REQ-LST-08">REQ-LST-08</a></td></tr>
+<tr><td><code>collection_menu.dart:134</code></td><td>S-17</td><td>menu item</td><td>Delete playlist</td><td><a href="#REQ-LST-08">REQ-LST-08</a></td></tr>
+<tr><td><code>collection_menu.dart:146</code></td><td>S-17</td><td>menu item</td><td>Go to artist</td><td><a href="#REQ-LST-08">REQ-LST-08</a></td></tr>
+</table></div>
 </main></div>
 <script src="req.js"></script>
 </body>

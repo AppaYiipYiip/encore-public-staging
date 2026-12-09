@@ -93,27 +93,26 @@
 <tr><td><strong>"Nearby speaker · 4 phones" and a Stop control</strong></td><td>Shows that this phone is in a group; tapping opens S-55</td><td>S-55</td><td>REQ-GRP-01</td><td><span class="pill s-missing">MISSING</span></td></tr>
 </table></div>
 <h2>5. Requirements</h2>
-<div class="req" id="REQ-GRP-01"><header><span class="id">REQ-GRP-01</span><span class="title">A nearby speaker is reached from Settings, never from Home</span><span class="pill m-must">MUST</span><span class="pill p-owner">OWNER</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-GRP-01"><header><span class="id">REQ-GRP-01</span><span class="title">A nearby speaker is reached from Settings, never from Home</span><span class="pill m-must">MUST</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
 <div class="stmt">The nearby speaker shall be started and joined only from S-55, which is opened from a row in Settings; no shelf, card or button on Home shall offer it; while a group runs, the mini player shall show one line naming it and the number of phones, which opens S-55.</div>
 <dl>
-<dt>Source</dt><dd><p>The owner, 9 Dec 2026: "this shouldnt be in the homepage, it s a niche requirement".</p></dd>
+<dt>Why</dt><dd><p>The owner, 9 Dec 2026: "this shouldnt be in the homepage, it s a niche requirement". Settings as the place, and the mini-player line, are the advisor's.</p></dd>
 <dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) nothing exists.</p></dd>
 <dt>Acceptance</dt><dd><p>Inspection of Home and the player for any entry (none); Settings has the row; with a group running the mini player shows the line and a tap opens S-55.</p></dd>
 <dt>Verification</dt><dd><p>Inspection + demonstration., <code>TC-GRP-01</code></p></dd>
 </dl></div>
-<div class="req" id="REQ-GRP-02"><header><span class="id">REQ-GRP-02</span><span class="title">Start a speaker</span><span class="pill m-must">MUST</span><span class="pill p-owner">OWNER</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-GRP-02"><header><span class="id">REQ-GRP-02</span><span class="title">Start a speaker</span><span class="pill m-must">MUST</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
 <div class="stmt">A person shall be able to start a speaker from their phone; their phone shall then be the host, visible to phones nearby under a session name (their profile name by default, which they can change) for as long as S-55 is open on it.</div>
 <dl>
-<dt>Source</dt><dd><p>The owner, 9 Dec 2026: "it should be able to pick up these profiles are near you, merge into one speaker".</p></dd>
-<dt>Why</dt><dd><p>Visible only while the screen is open is the advisor's rule, for privacy and battery.</p></dd>
+<dt>Why</dt><dd><p>The owner, 9 Dec 2026: "it should be able to pick up these profiles are near you, merge into one speaker". The numbers, and "visible only while the screen is open", are the advisor's, for privacy and battery.</p></dd>
 <dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) nothing exists.</p></dd>
 <dt>Acceptance</dt><dd><p>Start: a second phone within 10 m lists it within 10 s (the numbers are the advisor's); leave S-55 or lock the screen for a minute: the host is no longer visible (a new phone does not list it) but the group that exists goes on.</p></dd>
 <dt>Verification</dt><dd><p>Demonstration on two real phones., <code>TC-GRP-02</code></p></dd>
 </dl></div>
-<div class="req" id="REQ-GRP-03"><header><span class="id">REQ-GRP-03</span><span class="title">Find and join a speaker nearby</span><span class="pill m-must">MUST</span><span class="pill p-owner">OWNER</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-GRP-03"><header><span class="id">REQ-GRP-03</span><span class="title">Find and join a speaker nearby</span><span class="pill m-must">MUST</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
 <div class="stmt">A person shall be able to look for hosts near them, see each host's session name (and mark it if the host is a friend), and ask to join; the looking phone shall not itself be visible.</div>
 <dl>
-<dt>Source</dt><dd><p>The owner, 9 Dec 2026: "friends or no, it should be able to pick up these profiles are near you".</p></dd>
+<dt>Why</dt><dd><p>The owner, 9 Dec 2026: "friends or no, it should be able to pick up these profiles are near you". That the looking phone is itself invisible is the advisor's.</p></dd>
 <dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) nothing exists.</p></dd>
 <dt>Acceptance</dt><dd><p>Three phones: two hosts and a guest: the guest lists both and joins either; a friend host shows the friend mark; the looking guest is not listed by anyone.</p></dd>
 <dt>Verification</dt><dd><p>Demonstration., <code>TC-GRP-03</code></p></dd>

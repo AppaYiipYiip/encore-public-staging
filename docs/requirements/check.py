@@ -72,6 +72,7 @@ def parse_cards(page, src):
         today = [TODAYS[c] for c in pills(dts.get("Today", "")) if c in TODAYS]
         ver = dts.get("Verification", "")
         out.append(dict(id=rid, page=page, title=title_of(head), prio=prio, source=src_tags,
+                        full=text_of(re.sub(r"<dt>Source</dt><dd>.*?</dd>", "", body, flags=re.S)),  # the owner's own words may name the advisor
                         status=status, today=today,
                         has_acc=bool(text_of(dts.get("Acceptance", "")).strip()),
                         has_ver=bool(text_of(ver).strip()),
@@ -92,7 +93,7 @@ def parse_rows(page, src):
         p_src = pills(cells[3])
         p_today = pills(cells[6])
         title = text_of(cells[1]).strip()
-        out.append(dict(id=rid, page=page, title=title[:110],
+        out.append(dict(id=rid, page=page, title=title[:110], full=text_of(body),
                         prio=[PRIOS[c] for c in pills(cells[2]) if c in PRIOS],
                         source=[SOURCES[c] for c in p_src if c in SOURCES],
                         status=["DRAFT"],  # table pages carry one banner; approvals are on index.html
@@ -126,6 +127,9 @@ def main():
             bad(r["page"], rid, "needs exactly one priority (MUST/SHOULD/COULD)")
         if len(r["source"]) != 1:
             bad(r["page"], rid, f"needs exactly one source tag, has {r['source']}")
+        if r["source"] == ["OWNER"] and "advisor" in r["full"].lower():
+            bad(r["page"], rid, "tagged OWNER but the text mentions the advisor: a number or rule the advisor chose makes it PROPOSAL "
+                "(split it: an OWNER core and a PROPOSAL detail), see 02-requirements-method.html")
         if len(r["status"]) != 1:
             bad(r["page"], rid, "needs exactly one status pill")
         if len(r["today"]) < 1:
@@ -180,6 +184,34 @@ def main():
     for sid in set(re.findall(r'<td class="id">((?:S|W)-\d+)</td>', cov)):
         if sid not in screens:
             bad("02-coverage.html", sid, "coverage lists a screen the inventory does not have")
+
+    # --- every control of the code is accounted for on the page of the area that owns its screen (once that page is written)
+    import importlib.util, json
+    spec = importlib.util.spec_from_file_location("controls", os.path.join(HERE, "controls.py"))
+    ctl = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(ctl)
+    asbuilt = json.loads(read("controls-asbuilt.json"))
+    area_of, page_of = {}, {}
+    for sid, area, href in re.findall(r'<td class="id">((?:S|W)-\d+)</td>.*?<td><code>([A-Z]+)</code></td>.*?<td>.*?(?:<a href="(req-[\w-]+\.html)">)?', cov):
+        area_of[sid] = area
+    for tr in re.findall(r"<tr>.*?</tr>", cov, re.S):
+        m1 = re.search(r'<td class="num">\d+</td><td><strong>.*?</strong><br><code>([A-Z]+)</code></td>', tr, re.S)
+        m2 = re.search(r'<a href="(req-[\w-]+\.html)">', tr)
+        if m1 and m2:
+            page_of[m1.group(1)] = m2.group(1)
+    page_text = {a: ctl.norm(text_of(read(h))) for a, h in page_of.items()}
+    unaccounted = 0
+    for row in asbuilt:
+        for it in row["items"]:
+            if it["kind"] not in ctl.BUTTONLIKE:
+                continue
+            sid = ctl.primary(row, it)
+            area = area_of.get(sid)
+            key = ctl.key_of(it["text"])
+            if area in page_text and key and key not in page_text[area]:
+                unaccounted += 1
+                bad(page_of[area], f'{row["file"].split("/")[-1]}:{it["line"]}',
+                    f'control not accounted for on the page of area {area} (screen {sid}): "{it["text"][:70]}" -- add it to the controls table or the kept-as-built list')
 
     # --- traceability page
     order = ["NFR", "LST", "PLY", "JAM", "REL", "MNT"]  # the order of the planning page; unknown areas last
