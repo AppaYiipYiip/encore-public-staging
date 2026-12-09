@@ -32,13 +32,13 @@
 <h2>3. What the person sees (drawings)</h2>
 <p>The states of these screens that this page does not change are already drawn, with their states, in <a href="../design/directions/screens-player-together-and-more.html">screens-player-together-and-more.html</a> (S-30 to S-37) and, for the lock screen, in the same file; they stay as the reference. Drawn below are the states this page changes.</p>
 <div class="frames">
-<figure class="fig">
+<figure class="fig" id="dr-PL-1">
 <div class="phone"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico"></span><span class="t">Library</span><span class="ico"></span></div><div class="ph-row "><div class="ph-cover"></div><div class="tx"><div class="a">Liked Songs</div><div class="b">312 songs</div></div><span class="m"></span></div><div class="ph-row "><div class="ph-cover"></div><div class="tx"><div class="a">Road trip</div><div class="b">42 songs</div></div><span class="m"></span></div><div class="ph-row "><div class="ph-cover"></div><div class="tx"><div class="a">Late night</div><div class="b">31 songs</div></div><span class="m"></span></div><div class="ph-row "><div class="ph-cover"></div><div class="tx"><div class="a">Gym</div><div class="b">20 songs</div></div><span class="m"></span></div><div style="height:250px"></div><div class="ph-mini" style="position:relative;border:1px solid #5a2a2a"><b class="pin" style="left:-6px;top:-12px">1</b><div><div style="font-weight:700;font-size:12px">The player did not start</div><div style="font-size:11px;color:var(--e-on-muted)">Your music is still here. Tap Try again.</div></div><span style="color:var(--e-accent);font-weight:700;font-size:12px;position:relative">Try again<b class="pin" style="right:-6px;top:-14px">2</b></span></div><div class="ph-nav"><span>Home</span><span>Search</span><b>Library</b></div></div>
 <figcaption><b>Drawing PL-1 · The player did not start (S-30), over a library that is still there.</b></figcaption>
 <ol class="pinlist"><li><b>1</b>One calm sentence; the songs and playlists stay. <em>REQ-PLR-01, 03</em></li><li><b>2</b>Try again restarts the player without closing the app. <em>REQ-PLR-02</em></li></ol>
 </figure>
 
-<figure class="fig">
+<figure class="fig" id="dr-PL-2">
 <div class="phone"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico">⌄</span><span class="t">Now playing</span><span class="ico">⋮</span></div><div style="margin:26px auto 8px;width:200px;height:200px;background:#1b1b20;border-radius:8px"></div><div style="text-align:center;font-weight:800;font-size:15px">Sunflower</div><div style="text-align:center;font-size:12px;color:var(--e-on-muted)">Post Malone</div><div class="ph-card" style="position:relative;border:1px solid #5a2a2a"><b class="pin" style="right:-4px;top:-8px">3</b><b>The player did not start.</b><div style="font-size:11px;color:var(--e-on-muted);margin-top:3px">Nothing was lost. Try again, or open Details to see what went wrong.</div><div style="display:flex;gap:10px;margin-top:8px"><span class="ph-chip on">Try again</span><span class="ph-chip" style="position:relative"><b class="pin" style="right:-4px;top:-12px">4</b>Details</span></div></div></div>
 <figcaption><b>Drawing PL-2 · The same state on Now playing (S-31).</b></figcaption>
 <ol class="pinlist"><li><b>3</b>Says it, says nothing was lost, offers the way forward. <em>REQ-PLR-01, 02</em></li><li><b>4</b>Details opens Diagnostics (Settings, About) with the startup log; no password in it. <em>REQ-PLR-02</em></li></ol>
@@ -192,7 +192,7 @@
 </dl></div>
 <h3>Drawings of the other states (each is the part of the screen that changes)</h3>
 <div class="frames">
-<figure class="fig">
+<figure class="fig" id="dr-PL-3">
 <div class="phone" style="height:360px"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico"></span><span class="t">Library</span><span class="ico"></span></div><div class="ph-row "><div class="ph-cover"></div><div class="tx"><div class="a">Liked Songs</div><div class="b">312 songs</div></div><span class="m"></span></div><div class="ph-row "><div class="ph-cover"></div><div class="tx"><div class="a">Road trip</div><div class="b">42 songs</div></div><span class="m"></span></div><div class="ph-row "><div class="ph-cover"></div><div class="tx"><div class="a">Late night</div><div class="b">31 songs</div></div><span class="m"></span></div><div class="ph-card" style="border-left:3px solid var(--e-accent);font-size:12px">The first second after opening: the lists are there from the phone; the player is not shown until it has something to play, and nothing spins.</div></div>
 <figcaption><b>Drawing PL-3 · The player is starting.</b>  <em>REQ-PLR-03</em></figcaption>
 <ol class="pinlist"></ol>

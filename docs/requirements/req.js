@@ -10,9 +10,25 @@
       ['02-nfr.html', '2 · Speed, quality and limits (all screens)'],
       ['02-coverage.html', '2 · Every area and screen: what is written']
     ]],
-    ['Written areas (analysis + design)', [
-      ['req-playlist.html', 'Playlists and long lists (REQ-LST)'],
-      ['req-jam.html', 'Jam: adding music and the Jam page (REQ-JAM)']
+    ['See every screen', [
+      ['atlas.html', 'All screens, with pictures (start here to look)'],
+      ['controls-asbuilt.html', 'Every control the code has today']
+    ]],
+    ['The 14 areas (analysis + design)', [
+      ['req-playlist.html', '1 · Lists and playlists (LST)'],
+      ['req-jam.html', '2 · Jam (JAM)'],
+      ['req-plr.html', '3 · Player (PLR)'],
+      ['req-src.html', '4 · Search (SRC)'],
+      ['req-onb.html', '5 · First run, connecting, messages (ONB)'],
+      ['req-acc.html', '6 · Accounts and people (ACC)'],
+      ['req-soc.html', '7 · Friends, profiles, social (SOC)'],
+      ['req-dld.html', '8 · Downloads and offline (DLD)'],
+      ['req-grp.html', '9 · Nearby speaker (GRP)'],
+      ['req-brw.html', '10 · Home, browse, library (BRW)'],
+      ['req-imp.html', '11 · Import and requests (IMP)'],
+      ['req-hst.html', '12 · The Host's pages and installer (HST)'],
+      ['req-set.html', '13 · Settings and about (SET)'],
+      ['req-srv.html', '14 · Server platform (SRV)']
     ]],
     ['The other phases', [
       ['03-design-method.html', '3 · Design: how a screen is specified'],

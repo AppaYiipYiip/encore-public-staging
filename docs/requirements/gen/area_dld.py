@@ -1,0 +1,216 @@
+from carry import *
+
+QD = ("some songs fial to download because i mnot loged in with a google accoutn in the server and they are agre restirected however each time i open the phone i get a notification per playlists that has a missing song. lets say i have 5 playlists i would get 5 notifications")
+
+b = []
+b.append(decided([
+    "<strong>The notification defect is written as WRONG on the owner's word, with the cause UNKNOWN.</strong> The page names the leading suspect, which is read in the code and not proven, and requires a test that fails on today's code before any fix (section 2).",
+    "<strong>A notice is about something that happened, once.</strong> A person is told at most once about each song that cannot be downloaded, in one notice for all playlists, and never again just because the app was opened (REQ-DLD-01, 02).",
+    "<strong>Songs that cannot be downloaded are named, grouped by reason, and left alone</strong> in the Downloaded list, with the reason in plain words and what a person can do (REQ-DLD-03, 04). They are not retried by the app on its own.",
+    "<strong>Age-restricted songs and a YouTube sign-in.</strong> What the records say: D-20 (no YouTube sign-in in v1 and none in the wizard; \"revisit only if X-1 or real use shows refusals hurting someone\"), D-65 (the risk to a Host's own account) and D-67 (the sign-in comes back as an opt-in Advanced option with a throwaway account <em>if YouTube starts refusing the server's address</em>). The server keeps age-restricted as its own reason (<code>missing.py</code>) in anticipation of such an option. <em>Decided (yours to overrule):</em> the owner's report is \"real use\" in D-20's sense, although it is not D-67's trigger; the option is written as an opt-in, off by default, in the Host's Advanced pages, with the risk said in words, and <strong>the way the sign-in is made is not decided</strong> (decision A-3 below: nobody should have to hand a cookie file to a program, and the earlier in-page sign-in was removed because it needed access to Docker and a 1.2 GB browser). Nothing changes for a Host who never turns it on. The planning page's \"never by default: a Google account inside the server\" still holds, because opt-in is not default.",
+    "<strong>Nothing in this area is built until the owner approves it.</strong> The notification defect is the one thing a narrow exception to the coding freeze could cover if it were found to be damaging data; it is not (it is noise), so it waits.",
+]))
+
+b.append(h2("1. What the owner said, and what exists"))
+b.append(callout('The owner, 9 Dec 2026 (second message): <em>"' + QD + '"</em>'))
+b.append(table(["Report", "Today (read in the code, not walked)"], [
+    ["Songs fail to download because the server has no Google sign-in and they are age restricted", pill("s-partial", "PARTIAL") + " the server answers \"age_restricted\" as a reason of its own and remembers it for 7 days (<code>missing.py</code>, N-13); the phone shows \"N did not come\" on the job's line and a Retry button (<code>download_status.dart</code>). A sign-in option for the server was deferred in D-67 and does not exist as a setting (the cookie hook is in the extractor)."],
+    ["A notification per playlist that has a missing song, each time the app is opened", pill("s-wrong", "WRONG") + " on the owner's word; <strong>cause UNKNOWN</strong>. See section 2."],
+]))
+
+b.append(h2("2. The notification defect: what the code does, and the leading suspect"))
+b.append(p("Read on <code>main</code> 935cef1a. <strong>This is a reading, not a proof.</strong>"))
+b.append(ul([
+    "Every download of a playlist is a <em>job</em> with its own key (<code>download_card_jobs.dart</code>). The presenter (<code>download_card_presenter.dart</code>) posts a <em>result card</em> whenever a job was <em>running</em> at one look and is <em>over</em> at the next (<code>resultsBetween</code>, <code>download_card.dart</code>). A job that ends with songs the server could not get is in the phase <em>partly</em> and its card says \"&lt;name&gt;: N songs did not come\" (<code>didNotComeTitle</code>).",
+    "A result card's id is derived from the job's key (<code>resultCardId</code>): one id per playlist, so <strong>five playlists give five cards</strong>, which is what the owner counted.",
+    "<strong>Leading suspect:</strong> at every start of the app the jobs are built again from the database and the server's status. If, for a moment, a playlist with a missing song reads as <em>running</em> before its status has loaded, and then as <em>over</em> (<code>stuck</code> becomes <em>partly</em>), the presenter sees \"was running, is over\" and posts the card, for every such playlist, every time the app starts. This fits \"each time I open the phone\" and \"5 playlists, 5 notifications\".",
+    "Not the cause: the grouped import alert (one id for all imports, <code>alerts_service.dart</code>) and the one-card-per-job <em>running</em> card (one fixed id). The new-music, release, import and request alerts each have one fixed id (4101 to 4104), and the end-of-import card has one (7301).",
+    "Not established: whether the first look really passes through a running state; whether anything starts a job again at each launch (the server has no background retry of missing songs, <code>missing.py</code>).",
+]))
+b.append(callout("<strong>What must be done first (a task, not a fix):</strong> a test that feeds the presenter the first two looks of a cold start with five playlists, each with one song the server cannot get, and fails today if five cards are posted (TC-DLD-02). Only after it fails is a change made; it is shown to fail without the change (the project's rule for a proof-test).", ""))
+
+b.append(h2("3. What the person sees (drawings)"))
+ph_wrong = phone(top("", "", ""),
+    '<div style="padding:10px 12px;font-size:12px;font-weight:700">Notifications</div>',
+    card('<div style="font-size:11px;color:var(--e-on-muted)">Encore · Downloads</div><div style="font-weight:700;font-size:12px">"Road trip": 1 song did not come</div><div style="font-size:11px;color:var(--e-on-muted)">13 of 14 are on this phone</div>'),
+    card('<div style="font-size:11px;color:var(--e-on-muted)">Encore · Downloads</div><div style="font-weight:700;font-size:12px">"Late night": 1 song did not come</div><div style="font-size:11px;color:var(--e-on-muted)">30 of 31 are on this phone</div>'),
+    card('<div style="font-size:11px;color:var(--e-on-muted)">Encore · Downloads</div><div style="font-weight:700;font-size:12px">"Gym": 1 song did not come</div><div style="font-size:11px;color:var(--e-on-muted)">19 of 20 are on this phone</div>'),
+    '<div class="ph-card" style="font-size:11px;color:#ff8a8a;position:relative">' + pin(1, "right:-4px;top:-8px") + 'Today, on every start of the app: one card for every playlist with a missing song. This is the defect.</div>')
+ph_right = phone(top("", "", ""),
+    '<div style="padding:10px 12px;font-size:12px;font-weight:700">Notifications</div>',
+    card('<div style="font-size:11px;color:var(--e-on-muted)">Encore · Downloads</div><div style="font-weight:700;font-size:12px">2 songs cannot be downloaded</div><div style="font-size:11px;color:var(--e-on-muted)">YouTube asks for an age check · in 3 playlists. Tap to see which.</div>' + pin(2, "right:6px;top:6px")),
+    '<div class="ph-card" style="font-size:11px;color:var(--e-on-muted);position:relative">' + pin(3, "right:-4px;top:-8px") + 'Once, for the songs a person has not been told about. Opening the app again posts nothing.</div>')
+ph_list = phone(top("Downloaded", "‹", "⋮"),
+    row("Road trip", "13 of 14 on this phone", "", "✓", pin(4, "right:-2px;top:-6px")),
+    row("Late night", "30 of 31 on this phone", "", "✓"),
+    row("Gym", "19 of 20 on this phone", "", "✓"),
+    '<div style="padding:10px 12px 2px;font-weight:700;font-size:12.5px;position:relative">' + pin(5, "right:6px;top:6px") + 'Cannot be downloaded · 2</div>',
+    '<div style="padding:0 12px;font-size:11px;color:var(--e-on-muted)">YouTube asks for an age check, and this server has no YouTube sign-in. The songs stay in your playlists and play only where they can be found.</div>',
+    row("Song title A", "Age check · in Road trip", "grey", ""),
+    row("Song title B", "Age check · in Gym and Late night", "grey", ""),
+    btn("Retry the songs that did not come", True, pin(6, "left:-2px;top:-8px")),
+    nav(2))
+ph_host = browser("your-server/admin/settings", ["Health", "People", "Library", "Settings", "Logs"], "Settings",
+    '<h4>Music sources</h4>',
+    '<div class="rowx"><div>Pace of background requests<small>The average gap between requests to YouTube</small></div><div>4 seconds</div></div>',
+    '<div class="rowx"><div>Advanced · YouTube account<small>Off</small>' + pin(7, "left:-2px;top:-6px") + '</div><div>Change</div></div>',
+    '<div class="note">' + pin(8, "right:-4px;top:-8px") + '<b style="color:#EDEDEF">Only for age-restricted songs.</b> Use a spare YouTube account, never your own: YouTube can refuse or close an account that a program uses. The sign-in stays on this server. Switching it on forgets the age-check refusals the server remembers, so the next tap or download tries those songs again.</div>',
+    '<div class="abtn">Continue' + pin(9, "right:-10px;top:-8px") + '</div> <span style="color:#9a9aa3;font-size:11px">how the sign-in is made: decision A-3, not drawn</span>')
+b.append(frames([
+    figure(ph_wrong, "<b>Drawing D-1 · What the owner reports (S-95).</b> Today's behaviour, drawn so it is agreed what is wrong.", [(1, "One card per playlist, on every start. <em>REQ-DLD-01</em>")]),
+    figure(ph_right, "<b>Drawing D-2 · What it should be (S-95).</b>", [
+        (2, "One notice for all playlists, with the reason. <em>REQ-DLD-01, 04</em>"),
+        (3, "Posted once for what is new; nothing on later starts. <em>REQ-DLD-02</em>")]),
+    figure(ph_list, "<b>Drawing D-3 · Downloaded (S-16): a group for what cannot be had.</b>", [
+        (4, "Each playlist's line says how many are on the phone. <em>REQ-DLD-07</em>"),
+        (5, "The group names the reason in plain words and where the songs are. <em>REQ-DLD-03, 04</em>"),
+        (6, "Retry is the person's choice, never automatic. <em>REQ-DLD-06</em>")]),
+    figure(ph_host, "<b>Drawing D-4 · The Host's page in a browser (W-07, PC only): the optional YouTube account.</b> Off by default, in words that say the risk. The sign-in step itself is not drawn because its mechanism is not decided (A-3).", [
+        (7, "Advanced, Off. <em>REQ-DLD-05</em>"),
+        (8, "The risk, said plainly, before anything is entered. <em>REQ-DLD-05</em>"),
+        (9, "Continues to the sign-in step, whose mechanism is owed (A-3). <em>REQ-DLD-05</em>")]),
+]))
+b.append(p("Existing drawings: S-16 in <code>docs/design/directions/screens-library-and-browse.html</code>, S-95 in <code>screens-first-run-and-settings.html</code> (every state of the cards: starting, running, dated, result). They stay valid for everything this page does not change; D-2 to D-4 above are the changed parts."))
+
+b.append(h2("4. Every control"))
+b.append(h3("S-16 Downloaded and its lines (built)"))
+b.append(controls([
+    ("A download's line", "Shows the name, how many songs are on the phone out of the total, and its state (starting, running, stopped, ready, did not come)", "Opens the playlist", "REQ-DLD-07", "EXISTS"),
+    ("Stop / Stop the download", "Stops the phone's copy for that download; what is kept stays", "The line says it is stopped", "REQ-DLD-07", "EXISTS"),
+    ("Resume / Resume the download", "Starts the stopped copy again", "The line runs", "REQ-DLD-07", "EXISTS"),
+    ("Retry / Retry the songs that did not come", "Asks the server again for the songs it failed to get and the phone again for the files it could not take; never stands alone", "The line runs", "REQ-DLD-06", "EXISTS"),
+    ("\"and N more\"", "Shows how many songs are not listed", "—", "REQ-DLD-07", "EXISTS"),
+    ("Try again now (song menu)", "Retries one song now instead of waiting for the back-off", "The song line", "REQ-DLD-06", "EXISTS"),
+    ("Cannot be downloaded (new group)", "Lists songs that cannot be had, grouped by reason, with the sentence of REQ-DLD-04", "Kept; no automatic retry", "REQ-DLD-03, 04", "MISSING"),
+]))
+b.append(h3("S-95 The download notification (built)"))
+b.append(controls([
+    ("The running card", "One card on one id, refreshed in place; the live words in the app, the dated words outside it", "Opens Downloaded", "REQ-DLD-08", "EXISTS"),
+    ("A result card (ready / did not come / stopped)", "Posted when a download ends while the app watches; <strong>changes</strong>: one notice for all playlists, only for what is new (REQ-DLD-01, 02)", "Opens Downloaded", "REQ-DLD-01, 02", "WRONG"),
+    ("The notification permission prompt: Allow / Not now", "Asks once, in words, why", "The system's permission page", "REQ-DLD-11", "EXISTS"),
+]))
+b.append(h3("S-96 The download sheet and the removal question (built)"))
+b.append(controls([
+    ("Remove download (tooltip) / Remove all downloads? Cancel, Remove", "Asks before removing; says how many songs and that the songs stay on the server", "Back to the list", "REQ-DLD-10", "EXISTS"),
+    ("Downloads &amp; storage in Settings: Quality, Download over Wi-Fi only, Storage limit, Remove all downloads", "Control when, how much and at what quality songs are kept on the phone; downloads pause when the limit is reached", "Kept as built", "REQ-DLD-09", "EXISTS"),
+]))
+b.append(h3("W-07 The Host's settings: the new Advanced row"))
+b.append(controls([
+    ("Advanced · YouTube account", "Opens the page that says the risk; the sign-in step is decision A-3; switching it off removes the stored sign-in from the server", "The page of D-4", "REQ-DLD-05", "MISSING"),
+]))
+
+b.append(h2("5. Requirements"))
+b.append(req("REQ-DLD-01", "One notice for all playlists, with a reason", "MUST", "PROPOSAL",
+    "When songs cannot be downloaded the app shall tell the person with one notice for all playlists, naming how many songs and why in one sentence, never one notice per playlist.",
+    ("WRONG", "(read, on the owner's word) one result card per playlist job: <code>resultCardId</code> gives each job its own id. Cause of the repetition: UNKNOWN (section 2)."),
+    "Five playlists, each with one song the server cannot get: after a download of all five, exactly one notice exists in the shade; its text names 5 songs, the reason, and tapping it opens the Downloaded list.",
+    "Unit test of the presenter (TC-DLD-01) + walk on the release candidate.",
+    why="The owner, 9 Dec 2026: \"each time i open the phone i get a notification per playlists that has a missing song. lets say i have 5 playlists i would get 5 notifications\". The complaint is the owner's; one grouped notice as the answer is the advisor's.",
+    reuse="The one id of the running card (<code>kRunningCardId</code>) shows the pattern; the result card keeps the grouping rule of imports (<code>alerts_service.dart</code>, one id for all)."))
+b.append(req("REQ-DLD-02", "Starting the app posts nothing about the past", "MUST", "OWNER",
+    "A notice shall be posted only for an end that happened since the last time the person was told, and any start of the app's code, with the screen open or without it (the person opening the phone, a background job, the media service), shall by itself post no notice about downloads, however many playlists have a song that cannot be had.",
+    ("WRONG", "(read, on the owner's word) a notice appears at every start; the leading suspect is a start-up look that reads a settled job as running and then as over (section 2). Not proven. The presenter is built where the app widget is built (<code>app.dart</code>), so every start of the app's code runs it; the background sync job (<code>runBackgroundSync</code>) does not build it. Whether the media service can start the app's code without a screen was not found out and is <strong>UNKNOWN</strong>; the requirement and test cover both."),
+    "TC-DLD-02: a cold start of the app (once with the screen, once as a media-service start without it) on a database with five playlists that each have one unavailable song, ten starts in a row: the number of notices posted after the first start is 0, and the first start posts at most the one notice of REQ-DLD-01. The test is shown to fail on <code>main</code> 935cef1a before any change.",
+    "Unit test of the presenter on a cold-start sequence + walk with ten starts.",
+    source="The owner, 9 Dec 2026: \"each time i open the phone i get a notification per playlists that has a missing song\"."))
+b.append(req("REQ-DLD-03", "Songs that cannot be downloaded are listed, with a reason, and left alone", "MUST", "PROPOSAL",
+    "Songs the server cannot get shall be listed in a group in Downloaded, grouped by reason (age check, removed from the source, not found), each with the playlists it is in; the app shall not retry them on its own; the server's seven-day memory stays.",
+    ("PARTIAL", "(read) the server remembers the reason for seven days (<code>missing.py</code>) and the job's line shows \"N did not come\"; no list of the songs by reason exists."),
+    "With songs of each reason: the group shows three sub-lists with the right words; opening the app and waiting 10 minutes sends no request to the server for them (server log).",
+    "Test + walk.",
+    why="The owner reports the failure and the repeated notices; a place that says what and why is the advisor's way to stop both. The 7 days is carried from N-13.",
+    reuse="<code>missing.py</code> already stores the reason; S-16 already has a place for the line."))
+b.append(req("REQ-DLD-04", "Say it in plain words, and say what can be done", "MUST", "PROPOSAL",
+    "Each reason shall have one sentence of its own: for an age check, that YouTube asks for an age check and this server has no YouTube sign-in; for removed, that the upload is gone; for not found, that nothing acceptable matched; each shall say what the person can do (nothing, Retry, or ask the Host).",
+    ("PARTIAL", "(read) the server's messages exist per reason (<code>sources/youtube/stream.py</code>, <code>MESSAGES</code>); the phone shows its own line."),
+    "A copy review of the three sentences; a walk with one song of each reason.",
+    "Inspection + walk.",
+    why="The owner's complaint is partly that the person cannot tell why; the words are the advisor's."))
+b.append(req("REQ-DLD-05", "An optional YouTube sign-in for age-restricted songs", "SHOULD", "PROPOSAL",
+    "The Host shall be able to switch on a YouTube sign-in for age-restricted songs, under Advanced, off by default; the page shall say the risk in words before anything is entered; the sign-in shall be kept only on the server; switching it on shall clear the age-restricted refusals the server has remembered, so that the next tap or the next download tries those songs again (there is no background retry: REQ-SRV-06); switching it off shall remove it. How the sign-in is made is decision A-3 and is not fixed here.",
+    ("PARTIAL", "(read) <code>missing.py</code> keeps age-restricted as a reason of its own in anticipation of this option (D-67); the extractor has a cookies-file hook; no setting, page or sign-in step exists."),
+    "A server with it off behaves as today; with it on, an age-restricted test song downloads; switching it off removes the stored sign-in (checked on disk and in a backup); the page shows the risk text before any field.",
+    "Test + walk on a test server with a spare account.",
+    why="The owner's report of 9 Dec 2026 (age-restricted songs fail with no Google sign-in). D-67 anticipated an opt-in sign-in but for a different trigger (YouTube refusing the address), and D-20 and D-65 argue against it by default; this card makes it an opt-in Advanced option. <strong>Cost stated:</strong> the Host's spare account can be refused or closed by YouTube; and every way of signing in found so far has a cost (a cookies file is something nobody should be asked to hand to a program; the earlier in-page sign-in needed access to Docker and a 1.2 GB browser). The advisor's default is: off, a spare account only, opt-in.",
+    reuse="The Host's settings page (W-07), the extractor's cookies hook and the separate reason in <code>missing.py</code>."))
+b.append(req("REQ-DLD-06", "Retry is the person's choice", "MUST", "CARRIED",
+    "Retrying a song or a download shall happen only when the person presses Retry or Try again now, and Retry shall appear only where there is something to retry.",
+    ("EXISTS", "(read) <code>download_status.dart</code>."),
+    "The existing tests stay green.",
+    "Walk + existing tests.",
+    source="The owner, 7 Nov 2026 (in the code comment of <code>download_status.dart</code>): a Retry that stands alone with nothing failed is a bug."))
+b.append(req("REQ-DLD-07", "The Downloaded list stays as built", "MUST", "CARRIED",
+    "The list of downloads, its lines, Stop, Resume and the line words shall stay as built.",
+    ("EXISTS", "(read) <code>download_status.dart</code>, <code>download_providers.dart</code>."),
+    "The existing tests and drawings.",
+    "Walk.",
+    source="Built under P2-22 and later; the drawings S-16."))
+b.append(req("REQ-DLD-08", "One running card on one id", "MUST", "CARRIED",
+    "While downloads run there shall be one running card, refreshed in place, live in the app and dated outside it.",
+    ("EXISTS", "(read) <code>download_card_presenter.dart</code>."),
+    "The existing presenter tests.",
+    "Existing tests.",
+    source="P2-29; the owner's \"no notification\" complaint of 6 Nov 2026 shaped the dated card."))
+b.append(req("REQ-DLD-09", "Wi-Fi only, storage limit and quality stay", "SHOULD", "CARRIED",
+    "The settings that keep downloads to Wi-Fi, to a storage limit and to a quality shall stay as built.",
+    ("EXISTS", "(read) <code>settings_screens.dart</code>."),
+    "Walk.",
+    "Walk.",
+    source="Built earlier."))
+b.append(req("REQ-DLD-10", "Removing a download asks first", "MUST", "CARRIED",
+    "Removing one download or all of them shall ask, say how many songs, and say that the songs stay on the server.",
+    ("EXISTS", "(read) <code>settings_screens.dart</code>."),
+    "Walk.",
+    "Walk.",
+    source="Built earlier."))
+b.append(req("REQ-DLD-11", "The notification permission is asked once, in words", "MUST", "CARRIED",
+    "The app shall ask for the notification permission once, say why, and work (showing state in the app) when it is refused.",
+    ("EXISTS", "(read) <code>download_notifications_prompt.dart</code>."),
+    "Walk on Android 12 and 16.",
+    "Walk.",
+    source="S-92."))
+
+b.append(h2("6. Decision owed (A-3)"))
+b.append(table(["#", "Decision", "Options read so far", "Decides"], [
+    ["A-3", "How the Host signs in to YouTube, if REQ-DLD-05 is approved", "(a) a cookies file the Host places in the server's data folder (technical, Host-only, no screen); (b) a browser sign-in run by the server (removed before: needed access to Docker and a 1.2 GB browser); (c) no sign-in, and age-restricted songs are filled from another source the Host already has (the library, Soulseek: IMP). Not compared further: nothing is built before approval.", "REQ-DLD-05 and its page"],
+]))
+b.append(P("REQ-DLD-13", "The notice about songs that cannot be downloaded can be switched off", "SHOULD",
+    "Settings, Downloads and storage shall hold one switch for the notice about songs that could not be downloaded (not a notification category: D-48 d is not touched), separately from the progress card; the default for that notice shall be off after the first one has been shown.",
+    "MISSING", "(read) the notices are posted whenever Android's permission is granted; the switches found in the code are for new music, releases, imports and requests (<code>alertsImports</code> and others), none for download results. The design rule ADR-R44 (nothing of the news channel reaches the notification shade unless the person switched it on) is about the bell, and S-95's cards are a separate design.",
+    "Switch the setting off: a download that ends with a failed song posts no notice; the Downloaded list still shows it; with it on and the first notice shown, the next failure of the same songs posts nothing.",
+    "Test + walk.",
+    "The owner's complaint about repeated notices (9 Dec 2026) is answered by REQ-DLD-01 and 02; a switch is the advisor's second layer so that a person who still finds them noisy can silence them. The default is the advisor's.",
+    reuse="Settings, Downloads and storage (inventory S-72) already holds the downloads' own switches."))
+import asbuilt
+b.append(asbuilt.kept_card("DLD", 12, "downloads screens"))
+import holes
+b.append(holes.DLD)
+b.append(h2("7. State table"))
+b.append(states([
+    ("No downloads", "the empty state as built", "REQ-DLD-07", "S-16"),
+    ("Downloading", "line with the bar; one running card", "REQ-DLD-07, 08", "S-16, S-95"),
+    ("Some songs cannot be had", "D-3 group; the playlist's line says how many are on the phone", "REQ-DLD-03", "D-3"),
+    ("A notice after downloads end", "D-2 (one, grouped)", "REQ-DLD-01", "D-2"),
+    ("Opening the app", "nothing posted about the past", "REQ-DLD-02", "D-2"),
+    ("Age-restricted songs and the Host has switched the sign-in on", "the refusals are forgotten: the songs are tried again at the next tap or download, and leave the group when they arrive", "REQ-DLD-05", "D-5"),
+    ("The server cannot be reached", "the lines stay; the dated card says what the server had", "REQ-DLD-08", "S-95"),
+    ("Notifications refused", "no card; the lines in the app say everything", "REQ-DLD-11", "S-92"),
+]))
+
+b.append(h2("8. Test cases owed"))
+b.append(tests([
+    ("TC-DLD-01", "REQ-DLD-01", "Presenter unit test: five playlists, one unavailable song each, one notice"),
+    ("TC-DLD-02", "REQ-DLD-02", "Cold-start sequence test (fails on main 935cef1a first), then ten starts on a real phone"),
+    ("TC-DLD-03, 04", "REQ-DLD-03, 04", "Server log check of no background retry; copy review; walk with one song of each reason"),
+    ("TC-DLD-05", "REQ-DLD-05", "Test server with a spare account: on (the remembered age-restricted refusals are cleared), the next tap retries, off (stored sign-in removed); owed after decision A-3"),
+    ("TC-DLD-06 to 11", "REQ-DLD-06 to 11", "Existing tests plus one walk on the release candidate"),
+    ("TC-DLD-13", "REQ-DLD-13", "Presenter test with the setting off and on; walk"),
+]))
+
+b.append(asbuilt.appendix("DLD", "".join(b), "REQ-DLD-12"))
+page("req-dld.html", "Downloads and offline (REQ-DLD)", "Downloads and offline",
+     "Downloads and offline",
+     "The Downloaded list, the notifications about downloads, the songs that cannot be downloaded and why, and the optional YouTube sign-in. Written from the owner's report of 9 Dec 2026 and the code of main 935cef1a.",
+     "<strong>DRAFT 0.1 · 9 Dec 2026 · nothing here is approved.</strong> Screens: <code>S-16</code>, <code>S-95</code>, <code>S-96</code>, and one row of <code>W-07</code> (owned by HST). The settings in &quot;Downloads &amp; storage&quot; are listed here because they belong to downloads; the rest of Settings is area SET. The cause of the notification defect is <strong>UNKNOWN</strong>: this page names a suspect and a test, not a fix.",
+     "".join(b))
+print("dld written")
