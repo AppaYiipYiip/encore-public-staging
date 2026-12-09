@@ -55,6 +55,50 @@ b.append(C("REQ-ACC-07", "Deleting my account", "COULD",
     "A person shall later be able to delete their account and everything the server holds for them, after an explicit question.",
     "MISSING", "(read) not built; later.",
     "Deleting removes the account, its playlists, likes and history from the server, and says so.", "Later; test.", "<code>docs/21</code> section 6."))
+b.append(h3("The owner's view of the same app (decision D-81, advisor's pick written for the owner to overrule)"))
+b.append(P("REQ-ACC-09", "One app for everybody; the owner role adds a section and members never see it", "SHOULD",
+    "There shall be one app, not an administrator's app and a listener's app: a person whose role is owner sees the extra section of REQ-ACC-10 to 13 inside it, and a member sees none of it and cannot reach it by a link; every owner action the app offers shall call the same server routes the web admin pages call (REQ-CLT-01, <code>docs/36</code> section 1), and the server shall refuse it from a member with a sentence.",
+    "PARTIAL", "(read) the app already has one build and already branches on the role: the profile menu shows an extra row only to an owner (<code>you_drawer.dart</code>), the invitation dialog and the people page change for an owner (<code>invite_dialog.dart</code>, <code>people_screen.dart</code>); the role comes from <code>me.isOwner</code> in <code>encore_people.dart</code>. The real pictures of a member (build 183) show no owner row. A picture of the owner's view is not taken yet (the atlas says so).",
+    "A member and an owner sign in on two emulators: the owner sees the section and the member does not; a member who calls an owner route with a hand-made request gets the refusal sentence; the route list shows each owner action served by one route for both the app and the web pages.",
+    "Walk with two accounts + a route table test, <code>TC-ACC-09</code>.",
+    "The owner asked whether the admin and the listener app should differ and said an admin \"would have more informations, can switch up things in the server quickly\" (D-80). One build keeps one thing to test, to sign and to update on every phone; the people who need the extra are the same people who already carry the app. The two builds option was not chosen because every owner is also a listener.",
+    reuse="<code>you_drawer.dart</code> and <code>people_screen.dart</code> already branch on the role."))
+b.append(P("REQ-ACC-10", "The owner sees the server's health on Your server", "SHOULD",
+    "For an owner, Your server (S-71) shall open with a status card of one line per thing, each with a state (working, needs you, not working) and, when it needs the owner, the one thing to do: the music server; songs from the web (YouTube); free disk space and about how many songs fit; the last backup; the version and whether an update exists; how many people and devices are signed in. The lines shall come from the same <code>admin/health</code> route as the web admin's Home (W-02), be cached with the time they were read, and be shown within the class S time (REQ-NFR-18).",
+    "MISSING", "(read) Your server today shows the server's name, the addresses with a timing, the switch for songs the server does not have and the lyrics source (real picture of a member, build 183); no health line. The web admin Home shows nine such lines (real picture, build 183, a browser); its route exists.",
+    "On an owner's phone the card shows the six lines within 2 s on the home network; stopping the music server on the rig turns its line to not working within one minute and says what to do; the same lines are on the web Home.",
+    "Walk on the rig + a route test, <code>TC-ACC-10</code>.",
+    "The owner expects \"more informations\" for an admin (D-80). Reusing <code>admin/health</code> costs no second implementation; the six lines are the ones the web Home already shows.",
+    reuse="<code>admin/health</code> and the web admin Home (W-02)."))
+b.append(P("REQ-ACC-11", "A few quick, reversible switches for the owner", "SHOULD",
+    "Under the status card an owner shall have switches for the things that can be undone at once and apply without a restart: pause or resume keeping songs and imports for everybody; songs from the web on or off; suggestions on or off (REQ-REC-23); and <b>Invite someone</b> (which exists). Each switch shall say what it does to other people before it is changed (\"5 people will no longer be able to play songs from the web\") and show Undo for 5 seconds. A switch of an add-on whose manifest says it needs a restart is not here: it stays on the web admin (REQ-ACC-12).",
+    "PARTIAL", "(read) Invite someone exists for owners (<code>invite_someone.dart</code>, <code>invite_dialog.dart</code>); the other switches are not in the app; the add-on settings that apply live are listed in the manifest (<code>docs/35</code> section 3, <code>live</code>).",
+    "Each switch changes the server in under 2 s (class S), is mirrored on the web admin on its next refresh, and its Undo puts it back.",
+    "Walk with two accounts, <code>TC-ACC-11</code>.",
+    "\"Switch up things in the server quickly\" (D-80). The list is limited to what is reversible, so a slip of a thumb costs nothing; the people-count sentence is ours.",
+    reuse="The add-on manifest's <code>live</code> field (<code>docs/35</code>)."))
+b.append(P("REQ-ACC-12", "Anything destructive or slow stays on the web admin, one tap away", "MUST",
+    "Restoring a backup, updating, switching on an add-on that carries a risk text (Soulseek), setting up the address for away from home, backups, logs and removing a person shall stay on the web admin pages (W-02 to W-09), reached from the owner's section by <b>Open the admin pages</b>, which opens the browser at the server's address (the home address on the home network, the away address otherwise); a member does not see the link.",
+    "MISSING", "(read) the link does not exist; the admin pages exist and are reached by typing an address; the Backups page as built says that a restore \"is a command on the server computer and never a button\" (real picture, build 183), which differs from <code>docs/36</code> and the drawing W-09 (Restore as a button after a question): that is a finding against the build, written on the HST page.",
+    "The link opens the admin sign-in page in the phone's browser on the home network and on the away address, and is absent for a member.",
+    "Walk, <code>TC-ACC-12</code>.",
+    "D-18 says the admin is PC-only. A keyboard, a large screen and a copy-paste of a recovery key suit the risky jobs, and every one of them is also a command (D-61); the app gains the quick, reversible part only (D-81).",
+    reuse="D-18; D-61; <code>docs/36</code>."))
+b.append(P("REQ-ACC-13", "The owner is told when the server needs them", "SHOULD",
+    "A person with the owner role shall get an entry in the bell, and a phone notification only if they switched owner notices on, when: the music server is not answering; songs from the web stopped working; free disk space is below the larger of 5 GB and 5 %; a backup failed or none was made for 3 days; an update exists; a new person joined by an invitation (exists). The notices shall be a new kind sent only to owners, shall say what to do in a sentence, and shall carry no secret, address or file name.",
+    "PARTIAL", "(read) the notification kinds today are release, jam, invite_used and import_done (<code>notifications.py</code>); only accounts and the import service send; nothing sends a health notice.",
+    "Stopping the rig's music server makes one entry appear on the owner's phone within 5 minutes and none on a member's; the entry clears itself when it works again.",
+    "Walk on the rig, <code>TC-ACC-13</code>.",
+    "A spare laptop or a Pi sleeps, loses power and runs out of disk more than a rack server (REQ-INS-05, 06); the owner is the only person who can fix it and may not look at an admin page for weeks. The thresholds are ours.",
+    reuse="<code>notifications.py</code> and the bell (S-24)."))
+b.append(controls([
+    K("Server status card on Your server", "Z4", "Shows six health lines and what to do about any that needs the owner.", "S", "Cached lines with their time when the server is away.", "REQ-ACC-10", "MISSING"),
+    K("Pause keeping songs and imports", "Z4", "Stops the server's keeping and importing for everybody until resumed.", "I", "The jobs wait; the web admin shows the pause; Undo for 5 s.", "REQ-ACC-11", "MISSING"),
+    K("Songs from the web, on or off", "Z4", "Turns YouTube use on or off for everybody.", "I", "Says first how many people it affects; Undo for 5 s.", "REQ-ACC-11", "PARTIAL"),
+    K("Invite someone", "Z4", "Makes a link that works once, for one person.", "S", "The invitation dialog (exists).", "REQ-ACC-11", "EXISTS"),
+    K("Open the admin pages", "Z4", "Opens the web admin in the phone's browser.", "L", "The browser, at the home address or the away address.", "REQ-ACC-12", "MISSING"),
+    K("An owner notice in the bell", "Z3", "Tells the owner the server needs them, with the one thing to do.", "I", "Opens What's new at that entry.", "REQ-ACC-13", "MISSING"),
+]))
 b.append(asbuilt.kept_card("ACC", 8, "account screens"))
 import holes
 b.append(holes.ACC)

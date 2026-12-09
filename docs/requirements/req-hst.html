@@ -83,7 +83,7 @@
 <div class="stmt">These pages shall let the Host scan the library, set how the phone reaches the server from outside, back up and restore, and update, each as a button with its question first and its progress in words; Restore and Update shall be disabled with a reason when they cannot run.</div>
 <dl>
 <dt>Source</dt><dd><p>inventory W-04, W-09; <code>docs/22</code>, <code>docs/35</code>, <code>docs/36</code>.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read) the pages are built; W-09 shows the new rules (Restore as a button, Updates with an Update button, the add-on list) and is marked not built.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read) the pages are built; W-09 shows the new rules (Restore as a button, Updates with an Update button, the add-on list) and is marked not built. <strong>Seen on build 183 (a browser on a clean test server, 9 Dec 2026, W-04 Backups):</strong> the page offers Back up now but says "This page cannot make a backup yet" until a helper is installed on the server computer (<code>sudo encore helper install</code>), and says that a restore "is a command on the server computer and never a button"; that is the older rule and differs from W-09 and D-61. The same server's Home page lists nine status lines as plain text with no state colour beyond a small dot (see REQ-VIS-08).</p></dd>
 <dt>Acceptance</dt><dd><p>Each page in each state; the new W-09 states after approval.</p></dd>
 <dt>Verification</dt><dd><p>Walk + tests., <code>TC-HST-05</code></p></dd>
 </dl></div>
@@ -154,13 +154,12 @@
 <tr><td>TC-HST-09, 10</td><td>REQ-HST-09, 10</td><td>After approval; later</td></tr>
 </table>
 <h2>Other controls found in the code, kept as built</h2>
-<p>16 more controls are in the code of this area's screens and are not changed by any card above. They are listed here so that none is forgotten; <a href="#REQ-HST-11">REQ-HST-11</a> keeps them as they are, and a control a person finds missing from this list is a hole to report. </p>
+<p>15 more controls are in the code of this area's screens and are not changed by any card above. They are listed here so that none is forgotten; <a href="#REQ-HST-11">REQ-HST-11</a> keeps them as they are, and a control a person finds missing from this list is a hole to report. </p>
 <div class="tablewrap"><table><tr><th>File : line</th><th>Screen</th><th>Kind</th><th>Words (<code>{…}</code> = filled in from data)</th><th>Requirement</th></tr>
 <tr><td><code>admin.js:20</code></td><td>W-02</td><td>button</td><td>Sign in</td><td><a href="#REQ-HST-11">REQ-HST-11</a></td></tr>
 <tr><td><code>admin.js:62</code></td><td>W-02</td><td>button</td><td>Sign out</td><td><a href="#REQ-HST-11">REQ-HST-11</a></td></tr>
 <tr><td><code>away.js:113</code></td><td>W-04</td><td>button</td><td>Turn off</td><td><a href="#REQ-HST-11">REQ-HST-11</a></td></tr>
 <tr><td><code>away.js:114</code></td><td>W-04</td><td>button</td><td>Turn on</td><td><a href="#REQ-HST-11">REQ-HST-11</a></td></tr>
-<tr><td><code>backups.js:56</code></td><td>W-04</td><td>button</td><td>Back up now</td><td><a href="#REQ-HST-11">REQ-HST-11</a></td></tr>
 <tr><td><code>people.js:21</code></td><td>W-03</td><td>button</td><td>Copy link</td><td><a href="#REQ-HST-11">REQ-HST-11</a></td></tr>
 <tr><td><code>people.js:121</code></td><td>W-03</td><td>button</td><td>More about {…}</td><td><a href="#REQ-HST-11">REQ-HST-11</a></td></tr>
 <tr><td><code>people.js:127</code></td><td>W-03</td><td>button</td><td>Unlock {…}</td><td><a href="#REQ-HST-11">REQ-HST-11</a></td></tr>

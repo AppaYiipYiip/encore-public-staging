@@ -195,7 +195,7 @@ def frames(figs):
 # ---------- page
 _CLIENT_PAGE = {"req-playlist.html": "LST", "req-jam.html": "JAM", "req-plr.html": "PLR", "req-src.html": "SRC", "req-onb.html": "ONB", "req-acc.html": "ACC",
                 "req-soc.html": "SOC", "req-dld.html": "DLD", "req-grp.html": "GRP", "req-brw.html": "BRW", "req-imp.html": "IMP", "req-hst.html": "HST",
-                "req-set.html": "SET", "req-srv.html": "SRV", "req-clt.html": "CLT", "req-rec.html": "REC", "req-ins.html": "INS"}
+                "req-set.html": "SET", "req-srv.html": "SRV", "req-clt.html": "CLT", "req-rec.html": "REC", "req-ins.html": "INS", "req-vis.html": "VIS"}
 
 
 def page(fname, title, crumb, h1, lead, banner_text, body):

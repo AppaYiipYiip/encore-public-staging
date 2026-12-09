@@ -95,6 +95,61 @@
 <dt>Acceptance</dt><dd><p>Deleting removes the account, its playlists, likes and history from the server, and says so.</p></dd>
 <dt>Verification</dt><dd><p>Later; test., <code>TC-ACC-07</code></p></dd>
 </dl></div>
+<h3>The owner's view of the same app (decision D-81, advisor's pick written for the owner to overrule)</h3>
+<div class="req" id="REQ-ACC-09"><header><span class="id">REQ-ACC-09</span><span class="title">One app for everybody; the owner role adds a section and members never see it</span><span class="pill m-should">SHOULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">There shall be one app, not an administrator's app and a listener's app: a person whose role is owner sees the extra section of REQ-ACC-10 to 13 inside it, and a member sees none of it and cannot reach it by a link; every owner action the app offers shall call the same server routes the web admin pages call (REQ-CLT-01, <code>docs/36</code> section 1), and the server shall refuse it from a member with a sentence.</div>
+<dl>
+<dt>Why</dt><dd><p>The owner asked whether the admin and the listener app should differ and said an admin "would have more informations, can switch up things in the server quickly" (D-80). One build keeps one thing to test, to sign and to update on every phone; the people who need the extra are the same people who already carry the app. The two builds option was not chosen because every owner is also a listener.</p></dd>
+<dt>Reuse check</dt><dd><p><code>you_drawer.dart</code> and <code>people_screen.dart</code> already branch on the role.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read) the app already has one build and already branches on the role: the profile menu shows an extra row only to an owner (<code>you_drawer.dart</code>), the invitation dialog and the people page change for an owner (<code>invite_dialog.dart</code>, <code>people_screen.dart</code>); the role comes from <code>me.isOwner</code> in <code>encore_people.dart</code>. The real pictures of a member (build 183) show no owner row. A picture of the owner's view is not taken yet (the atlas says so).</p></dd>
+<dt>Acceptance</dt><dd><p>A member and an owner sign in on two emulators: the owner sees the section and the member does not; a member who calls an owner route with a hand-made request gets the refusal sentence; the route list shows each owner action served by one route for both the app and the web pages.</p></dd>
+<dt>Verification</dt><dd><p>Walk with two accounts + a route table test, <code>TC-ACC-09</code>.</p></dd>
+</dl></div>
+<div class="req" id="REQ-ACC-10"><header><span class="id">REQ-ACC-10</span><span class="title">The owner sees the server's health on Your server</span><span class="pill m-should">SHOULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">For an owner, Your server (S-71) shall open with a status card of one line per thing, each with a state (working, needs you, not working) and, when it needs the owner, the one thing to do: the music server; songs from the web (YouTube); free disk space and about how many songs fit; the last backup; the version and whether an update exists; how many people and devices are signed in. The lines shall come from the same <code>admin/health</code> route as the web admin's Home (W-02), be cached with the time they were read, and be shown within the class S time (REQ-NFR-18).</div>
+<dl>
+<dt>Why</dt><dd><p>The owner expects "more informations" for an admin (D-80). Reusing <code>admin/health</code> costs no second implementation; the six lines are the ones the web Home already shows.</p></dd>
+<dt>Reuse check</dt><dd><p><code>admin/health</code> and the web admin Home (W-02).</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) Your server today shows the server's name, the addresses with a timing, the switch for songs the server does not have and the lyrics source (real picture of a member, build 183); no health line. The web admin Home shows nine such lines (real picture, build 183, a browser); its route exists.</p></dd>
+<dt>Acceptance</dt><dd><p>On an owner's phone the card shows the six lines within 2 s on the home network; stopping the music server on the rig turns its line to not working within one minute and says what to do; the same lines are on the web Home.</p></dd>
+<dt>Verification</dt><dd><p>Walk on the rig + a route test, <code>TC-ACC-10</code>.</p></dd>
+</dl></div>
+<div class="req" id="REQ-ACC-11"><header><span class="id">REQ-ACC-11</span><span class="title">A few quick, reversible switches for the owner</span><span class="pill m-should">SHOULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">Under the status card an owner shall have switches for the things that can be undone at once and apply without a restart: pause or resume keeping songs and imports for everybody; songs from the web on or off; suggestions on or off (REQ-REC-23); and <b>Invite someone</b> (which exists). Each switch shall say what it does to other people before it is changed ("5 people will no longer be able to play songs from the web") and show Undo for 5 seconds. A switch of an add-on whose manifest says it needs a restart is not here: it stays on the web admin (REQ-ACC-12).</div>
+<dl>
+<dt>Why</dt><dd><p>"Switch up things in the server quickly" (D-80). The list is limited to what is reversible, so a slip of a thumb costs nothing; the people-count sentence is ours.</p></dd>
+<dt>Reuse check</dt><dd><p>The add-on manifest's <code>live</code> field (<code>docs/35</code>).</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read) Invite someone exists for owners (<code>invite_someone.dart</code>, <code>invite_dialog.dart</code>); the other switches are not in the app; the add-on settings that apply live are listed in the manifest (<code>docs/35</code> section 3, <code>live</code>).</p></dd>
+<dt>Acceptance</dt><dd><p>Each switch changes the server in under 2 s (class S), is mirrored on the web admin on its next refresh, and its Undo puts it back.</p></dd>
+<dt>Verification</dt><dd><p>Walk with two accounts, <code>TC-ACC-11</code>.</p></dd>
+</dl></div>
+<div class="req" id="REQ-ACC-12"><header><span class="id">REQ-ACC-12</span><span class="title">Anything destructive or slow stays on the web admin, one tap away</span><span class="pill m-must">MUST</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">Restoring a backup, updating, switching on an add-on that carries a risk text (Soulseek), setting up the address for away from home, backups, logs and removing a person shall stay on the web admin pages (W-02 to W-09), reached from the owner's section by <b>Open the admin pages</b>, which opens the browser at the server's address (the home address on the home network, the away address otherwise); a member does not see the link.</div>
+<dl>
+<dt>Why</dt><dd><p>D-18 says the admin is PC-only. A keyboard, a large screen and a copy-paste of a recovery key suit the risky jobs, and every one of them is also a command (D-61); the app gains the quick, reversible part only (D-81).</p></dd>
+<dt>Reuse check</dt><dd><p>D-18; D-61; <code>docs/36</code>.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) the link does not exist; the admin pages exist and are reached by typing an address; the Backups page as built says that a restore "is a command on the server computer and never a button" (real picture, build 183), which differs from <code>docs/36</code> and the drawing W-09 (Restore as a button after a question): that is a finding against the build, written on the HST page.</p></dd>
+<dt>Acceptance</dt><dd><p>The link opens the admin sign-in page in the phone's browser on the home network and on the away address, and is absent for a member.</p></dd>
+<dt>Verification</dt><dd><p>Walk, <code>TC-ACC-12</code>.</p></dd>
+</dl></div>
+<div class="req" id="REQ-ACC-13"><header><span class="id">REQ-ACC-13</span><span class="title">The owner is told when the server needs them</span><span class="pill m-should">SHOULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">A person with the owner role shall get an entry in the bell, and a phone notification only if they switched owner notices on, when: the music server is not answering; songs from the web stopped working; free disk space is below the larger of 5 GB and 5 %; a backup failed or none was made for 3 days; an update exists; a new person joined by an invitation (exists). The notices shall be a new kind sent only to owners, shall say what to do in a sentence, and shall carry no secret, address or file name.</div>
+<dl>
+<dt>Why</dt><dd><p>A spare laptop or a Pi sleeps, loses power and runs out of disk more than a rack server (REQ-INS-05, 06); the owner is the only person who can fix it and may not look at an admin page for weeks. The thresholds are ours.</p></dd>
+<dt>Reuse check</dt><dd><p><code>notifications.py</code> and the bell (S-24).</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read) the notification kinds today are release, jam, invite_used and import_done (<code>notifications.py</code>); only accounts and the import service send; nothing sends a health notice.</p></dd>
+<dt>Acceptance</dt><dd><p>Stopping the rig's music server makes one entry appear on the owner's phone within 5 minutes and none on a member's; the entry clears itself when it works again.</p></dd>
+<dt>Verification</dt><dd><p>Walk on the rig, <code>TC-ACC-13</code>.</p></dd>
+</dl></div>
+<div class="tablewrap"><table class="controls">
+<tr><th>Control</th><th>Where</th><th>What it does</th><th>Takes</th><th>Leads to / changes</th><th>Requirement</th><th>Today</th></tr>
+<tr><td><strong>Server status card on Your server</strong></td><td><span class="zn">Z4</span> the page</td><td>Shows six health lines and what to do about any that needs the owner.</td><td><span class="zn">S</span> Asks the server</td><td>Cached lines with their time when the server is away.</td><td>REQ-ACC-10</td><td><span class="pill s-missing">MISSING</span></td></tr>
+<tr><td><strong>Pause keeping songs and imports</strong></td><td><span class="zn">Z4</span> the page</td><td>Stops the server's keeping and importing for everybody until resumed.</td><td><span class="zn">I</span> Instant</td><td>The jobs wait; the web admin shows the pause; Undo for 5 s.</td><td>REQ-ACC-11</td><td><span class="pill s-missing">MISSING</span></td></tr>
+<tr><td><strong>Songs from the web, on or off</strong></td><td><span class="zn">Z4</span> the page</td><td>Turns YouTube use on or off for everybody.</td><td><span class="zn">I</span> Instant</td><td>Says first how many people it affects; Undo for 5 s.</td><td>REQ-ACC-11</td><td><span class="pill s-partial">PARTIAL</span></td></tr>
+<tr><td><strong>Invite someone</strong></td><td><span class="zn">Z4</span> the page</td><td>Makes a link that works once, for one person.</td><td><span class="zn">S</span> Asks the server</td><td>The invitation dialog (exists).</td><td>REQ-ACC-11</td><td><span class="pill s-exists">EXISTS</span></td></tr>
+<tr><td><strong>Open the admin pages</strong></td><td><span class="zn">Z4</span> the page</td><td>Opens the web admin in the phone's browser.</td><td><span class="zn">L</span> On the phone</td><td>The browser, at the home address or the away address.</td><td>REQ-ACC-12</td><td><span class="pill s-missing">MISSING</span></td></tr>
+<tr><td><strong>An owner notice in the bell</strong></td><td><span class="zn">Z3</span> top bar, right</td><td>Tells the owner the server needs them, with the one thing to do.</td><td><span class="zn">I</span> Instant</td><td>Opens What's new at that entry.</td><td>REQ-ACC-13</td><td><span class="pill s-missing">MISSING</span></td></tr>
+</table></div>
 <div class="req" id="REQ-ACC-08"><header><span class="id">REQ-ACC-08</span><span class="title">The other controls of these screens stay as built</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
 <div class="stmt">Every control of the screens listed under "Other controls found in the code" shall keep doing what it does today; none is added, removed or reworded unless a card above says so.</div>
 <dl>
@@ -124,12 +179,11 @@
 <tr><td>TC-ACC-07</td><td>REQ-ACC-07</td><td>Later</td></tr>
 </table>
 <h2>Other controls found in the code, kept as built</h2>
-<p>8 more controls are in the code of this area's screens and are not changed by any card above. They are listed here so that none is forgotten; <a href="#REQ-ACC-08">REQ-ACC-08</a> keeps them as they are, and a control a person finds missing from this list is a hole to report. </p>
+<p>7 more controls are in the code of this area's screens and are not changed by any card above. They are listed here so that none is forgotten; <a href="#REQ-ACC-08">REQ-ACC-08</a> keeps them as they are, and a control a person finds missing from this list is a hole to report. </p>
 <div class="tablewrap"><table><tr><th>File : line</th><th>Screen</th><th>Kind</th><th>Words (<code>{…}</code> = filled in from data)</th><th>Requirement</th></tr>
 <tr><td><code>household_settings_screen.dart:31</code></td><td>S-73</td><td>menu item</td><td>What everybody added recently, at the bottom of Home. New releases from artists you play always show.</td><td><a href="#REQ-ACC-08">REQ-ACC-08</a></td></tr>
 <tr><td><code>household_settings_screen.dart:40</code></td><td>S-73</td><td>menu item</td><td>Nothing you play is added to your history, counted as a play or shown as &quot;now playing&quot; to the others on the server.</td><td><a href="#REQ-ACC-08">REQ-ACC-08</a></td></tr>
 <tr><td><code>household_settings_screen.dart:51</code></td><td>S-73</td><td>menu item</td><td>Likes, ratings, play history and playlists belong to this account. If several people share one login they share all of that - ask whoever runs the server for your own account.</td><td><a href="#REQ-ACC-08">REQ-ACC-08</a></td></tr>
-<tr><td><code>profiles_screen.dart:29</code></td><td>S-05</td><td>tooltip</td><td>Back</td><td><a href="#REQ-ACC-08">REQ-ACC-08</a></td></tr>
 <tr><td><code>profiles_screen.dart:61</code></td><td>S-05</td><td>menu item</td><td>Sign in, or join with an invitation.</td><td><a href="#REQ-ACC-08">REQ-ACC-08</a></td></tr>
 <tr><td><code>sign_out.dart:77</code></td><td>S-27</td><td>dialog</td><td>Sign out of {…}?</td><td><a href="#REQ-ACC-08">REQ-ACC-08</a></td></tr>
 <tr><td><code>sign_out.dart:82</code></td><td>S-27</td><td>dialog</td><td>Your music and playlists stay on your server.</td><td><a href="#REQ-ACC-08">REQ-ACC-08</a></td></tr>
