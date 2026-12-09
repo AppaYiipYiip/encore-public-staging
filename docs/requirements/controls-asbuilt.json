@@ -1,0 +1,4108 @@
+[
+ {
+  "decided": true,
+  "feature": "auth",
+  "file": "app/lib/features/auth/login_problem.dart",
+  "items": [
+   {
+    "kind": "text",
+    "line": 89,
+    "text": "Sign in again"
+   },
+   {
+    "kind": "text",
+    "line": 92,
+    "text": "Your server did not accept the saved password. Your music, downloads and playlists on this phone are kept."
+   },
+   {
+    "kind": "text",
+    "line": 166,
+    "text": "Sign in again"
+   },
+   {
+    "kind": "text",
+    "line": 181,
+    "text": "Sign in with the new one. Your music, playlists, downloads and the song you were listening to stay as they are."
+   },
+   {
+    "kind": "text",
+    "line": 188,
+    "text": "Username"
+   },
+   {
+    "kind": "text",
+    "line": 201,
+    "text": "Password"
+   },
+   {
+    "kind": "button",
+    "line": 214,
+    "text": "Sign in"
+   },
+   {
+    "kind": "button",
+    "line": 219,
+    "text": "Use a different account"
+   }
+  ],
+  "screens": [
+   "S-03",
+   "S-04"
+  ]
+ },
+ {
+  "decided": true,
+  "feature": "catalogue",
+  "file": "app/lib/features/catalogue/adding_music_help.dart",
+  "items": [
+   {
+    "kind": "text",
+    "line": 78,
+    "text": "How adding music works"
+   },
+   {
+    "kind": "tooltip",
+    "line": 126,
+    "text": "More options"
+   },
+   {
+    "kind": "menu item",
+    "line": 143,
+    "text": "Ask for better quality"
+   },
+   {
+    "kind": "menu item",
+    "line": 144,
+    "text": "The original files. Can take days."
+   },
+   {
+    "kind": "menu item",
+    "line": 152,
+    "text": "How does this work?"
+   }
+  ],
+  "screens": [
+   "S-06",
+   "S-60"
+  ]
+ },
+ {
+  "decided": true,
+  "feature": "catalogue",
+  "file": "app/lib/features/catalogue/artist_sections.dart",
+  "items": [
+   {
+    "kind": "text",
+    "line": 30,
+    "text": "Nothing to show right now"
+   },
+   {
+    "kind": "text",
+    "line": 76,
+    "text": "Popular"
+   },
+   {
+    "kind": "text",
+    "line": 94,
+    "text": "No popular songs yet"
+   },
+   {
+    "kind": "text",
+    "line": 143,
+    "text": "Albums"
+   },
+   {
+    "kind": "text",
+    "line": 145,
+    "text": "Singles and EPs"
+   },
+   {
+    "kind": "text",
+    "line": 149,
+    "text": "Compilations"
+   }
+  ],
+  "screens": [
+   "S-19",
+   "S-21"
+  ]
+ },
+ {
+  "decided": true,
+  "feature": "catalogue",
+  "file": "app/lib/features/catalogue/catalogue_screens.dart",
+  "items": [
+   {
+    "kind": "chip",
+    "line": 65,
+    "text": "In your library"
+   },
+   {
+    "kind": "chip",
+    "line": 74,
+    "text": "Adding {…} of {…}"
+   },
+   {
+    "kind": "button",
+    "line": 83,
+    "text": "Add to library"
+   },
+   {
+    "kind": "chip",
+    "line": 93,
+    "text": "In your library"
+   },
+   {
+    "kind": "chip",
+    "line": 102,
+    "text": "Adding to your library"
+   },
+   {
+    "kind": "message",
+    "line": 121,
+    "text": "Add to library"
+   },
+   {
+    "kind": "tooltip",
+    "line": 160,
+    "text": "Download {…} for offline listening"
+   },
+   {
+    "kind": "message",
+    "line": 208,
+    "text": "Getting {…} - it will download to this phone when it is in your library."
+   },
+   {
+    "kind": "message",
+    "line": 220,
+    "text": "Downloading {…} for offline listening"
+   },
+   {
+    "kind": "text",
+    "line": 248,
+    "text": "How does this work?"
+   },
+   {
+    "kind": "text",
+    "line": 278,
+    "text": "Couldn't load this release"
+   }
+  ],
+  "screens": [
+   "S-18",
+   "S-19",
+   "S-21"
+  ]
+ },
+ {
+  "decided": true,
+  "feature": "catalogue",
+  "file": "app/lib/features/catalogue/catalogue_widgets.dart",
+  "items": [
+   {
+    "kind": "text",
+    "line": 49,
+    "text": "{…}, {…}${release.owned ?"
+   },
+   {
+    "kind": "accessibility label",
+    "line": 91,
+    "text": "In library"
+   },
+   {
+    "kind": "accessibility label",
+    "line": 158,
+    "text": "In your library"
+   },
+   {
+    "kind": "accessibility label",
+    "line": 161,
+    "text": "Failed"
+   },
+   {
+    "kind": "text",
+    "line": 194,
+    "text": "{…}, {…}, play${working ?"
+   }
+  ],
+  "screens": [
+   "S-18",
+   "S-19",
+   "S-21"
+  ]
+ },
+ {
+  "decided": true,
+  "feature": "catalogue",
+  "file": "app/lib/features/catalogue/genre_screen.dart",
+  "items": [
+   {
+    "kind": "text",
+    "line": 80,
+    "text": "Top songs"
+   },
+   {
+    "kind": "text",
+    "line": 104,
+    "text": "Top artists"
+   },
+   {
+    "kind": "text",
+    "line": 120,
+    "text": "Artist"
+   },
+   {
+    "kind": "text",
+    "line": 129,
+    "text": "Top albums"
+   },
+   {
+    "kind": "text",
+    "line": 152,
+    "text": "Could not load this genre"
+   }
+  ],
+  "screens": [
+   "S-13"
+  ]
+ },
+ {
+  "decided": true,
+  "feature": "common",
+  "file": "app/lib/features/common/collection_menu.dart",
+  "items": [
+   {
+    "kind": "menu item",
+    "line": 100,
+    "text": "Play next"
+   },
+   {
+    "kind": "menu item",
+    "line": 105,
+    "text": "Add to queue"
+   },
+   {
+    "kind": "menu item",
+    "line": 112,
+    "text": "Add to playlist"
+   },
+   {
+    "kind": "menu item",
+    "line": 125,
+    "text": "Rename playlist"
+   },
+   {
+    "kind": "menu item",
+    "line": 134,
+    "text": "Delete playlist"
+   },
+   {
+    "kind": "menu item",
+    "line": 146,
+    "text": "Go to artist"
+   }
+  ],
+  "screens": [
+   "S-17",
+   "S-18"
+  ]
+ },
+ {
+  "decided": true,
+  "feature": "common",
+  "file": "app/lib/features/common/connection_banner.dart",
+  "items": [
+   {
+    "kind": "tooltip",
+    "line": 80,
+    "text": "Dismiss"
+   }
+  ],
+  "screens": [
+   "S-30",
+   "S-90"
+  ]
+ },
+ {
+  "decided": true,
+  "feature": "common",
+  "file": "app/lib/features/common/download_button.dart",
+  "items": [
+   {
+    "kind": "menu item",
+    "line": 379,
+    "text": "Try again now"
+   }
+  ],
+  "screens": [
+   "S-96"
+  ]
+ },
+ {
+  "decided": true,
+  "feature": "common",
+  "file": "app/lib/features/common/open_artist.dart",
+  "items": [
+   {
+    "kind": "message",
+    "line": 56,
+    "text": "Could not find {…}"
+   }
+  ],
+  "screens": []
+ },
+ {
+  "decided": true,
+  "feature": "common",
+  "file": "app/lib/features/common/playlist_actions.dart",
+  "items": [
+   {
+    "kind": "dialog",
+    "line": 89,
+    "text": "Playlist name"
+   },
+   {
+    "kind": "button",
+    "line": 95,
+    "text": "Cancel"
+   },
+   {
+    "kind": "text",
+    "line": 214,
+    "text": "Add to playlist"
+   },
+   {
+    "kind": "menu item",
+    "line": 226,
+    "text": "New playlist"
+   },
+   {
+    "kind": "dialog",
+    "line": 268,
+    "text": "Delete playlist?"
+   },
+   {
+    "kind": "dialog",
+    "line": 269,
+    "text": "\"{…}\" will be removed from your library and from the server. The songs themselves stay."
+   },
+   {
+    "kind": "button",
+    "line": 274,
+    "text": "Cancel"
+   },
+   {
+    "kind": "button",
+    "line": 278,
+    "text": "Delete"
+   },
+   {
+    "kind": "text",
+    "line": 298,
+    "text": "Rename playlist"
+   }
+  ],
+  "screens": [
+   "S-34"
+  ]
+ },
+ {
+  "decided": true,
+  "feature": "common",
+  "file": "app/lib/features/common/track_menu.dart",
+  "items": [
+   {
+    "kind": "message",
+    "line": 205,
+    "text": "Add to playlist"
+   },
+   {
+    "kind": "text",
+    "line": 218,
+    "text": "Remove download"
+   },
+   {
+    "kind": "message",
+    "line": 236,
+    "text": "Downloaded"
+   },
+   {
+    "kind": "message",
+    "line": 237,
+    "text": "It is on this phone with its playlist or album."
+   },
+   {
+    "kind": "text",
+    "line": 244,
+    "text": "Download"
+   },
+   {
+    "kind": "message",
+    "line": 263,
+    "text": "Remove from this playlist"
+   },
+   {
+    "kind": "message",
+    "line": 277,
+    "text": "Play next"
+   },
+   {
+    "kind": "message",
+    "line": 291,
+    "text": "Add to queue"
+   },
+   {
+    "kind": "message",
+    "line": 306,
+    "text": "Go to album"
+   },
+   {
+    "kind": "text",
+    "line": 316,
+    "text": "Go to {…}"
+   },
+   {
+    "kind": "text",
+    "line": 324,
+    "text": "Go to artist"
+   }
+  ],
+  "screens": [
+   "S-34"
+  ]
+ },
+ {
+  "decided": true,
+  "feature": "common",
+  "file": "app/lib/features/common/widgets.dart",
+  "items": [
+   {
+    "kind": "tooltip",
+    "line": 180,
+    "text": "More options"
+   },
+   {
+    "kind": "button",
+    "line": 322,
+    "text": "{…}, {…}${available ? :"
+   },
+   {
+    "kind": "button",
+    "line": 515,
+    "text": "This {…} is not on this phone"
+   }
+  ],
+  "screens": [
+   "S-12",
+   "S-15",
+   "S-17",
+   "S-18",
+   "S-23"
+  ]
+ },
+ {
+  "decided": true,
+  "feature": "detail",
+  "file": "app/lib/features/detail/detail_screens.dart",
+  "items": [
+   {
+    "kind": "tooltip",
+    "line": 84,
+    "text": "More options"
+   },
+   {
+    "kind": "text",
+    "line": 333,
+    "text": "Not in your library"
+   },
+   {
+    "kind": "text",
+    "line": 488,
+    "text": "Couldn't load this playlist."
+   },
+   {
+    "kind": "button",
+    "line": 493,
+    "text": "Try again"
+   },
+   {
+    "kind": "text",
+    "line": 693,
+    "text": "Discography"
+   },
+   {
+    "kind": "text",
+    "line": 839,
+    "text": "Liked Songs"
+   },
+   {
+    "kind": "text",
+    "line": 872,
+    "text": "Songs you like appear here"
+   },
+   {
+    "kind": "text",
+    "line": 931,
+    "text": "Downloaded"
+   },
+   {
+    "kind": "text",
+    "line": 962,
+    "text": "Nothing downloaded yet"
+   },
+   {
+    "kind": "text",
+    "line": 993,
+    "text": "Nothing here yet"
+   }
+  ],
+  "screens": [
+   "S-15",
+   "S-17",
+   "S-18",
+   "S-19"
+  ]
+ },
+ {
+  "decided": true,
+  "feature": "detail",
+  "file": "app/lib/features/detail/playlist_find.dart",
+  "items": [
+   {
+    "kind": "tooltip",
+    "line": 108,
+    "text": "Back"
+   },
+   {
+    "kind": "tooltip",
+    "line": 130,
+    "text": "Clear"
+   }
+  ],
+  "screens": [
+   "S-15",
+   "S-17"
+  ]
+ },
+ {
+  "decided": true,
+  "feature": "downloads",
+  "file": "app/lib/features/downloads/download_notifications_prompt.dart",
+  "items": [
+   {
+    "kind": "message",
+    "line": 63,
+    "text": "Download"
+   },
+   {
+    "kind": "button",
+    "line": 107,
+    "text": "Allow"
+   },
+   {
+    "kind": "button",
+    "line": 115,
+    "text": "Not now"
+   }
+  ],
+  "screens": [
+   "S-92",
+   "S-95"
+  ]
+ },
+ {
+  "decided": true,
+  "feature": "downloads",
+  "file": "app/lib/features/downloads/download_providers.dart",
+  "items": [
+   {
+    "kind": "text",
+    "line": 213,
+    "text": "Liked Songs"
+   }
+  ],
+  "screens": [
+   "S-16",
+   "S-96"
+  ]
+ },
+ {
+  "decided": true,
+  "feature": "downloads",
+  "file": "app/lib/features/downloads/download_status.dart",
+  "items": [
+   {
+    "kind": "text",
+    "line": 186,
+    "text": "${line.failed == 1 ?"
+   },
+   {
+    "kind": "button",
+    "line": 203,
+    "text": "Stop the download"
+   },
+   {
+    "kind": "button",
+    "line": 205,
+    "text": "Stop"
+   },
+   {
+    "kind": "button",
+    "line": 213,
+    "text": "Resume the download"
+   },
+   {
+    "kind": "button",
+    "line": 215,
+    "text": "Resume"
+   },
+   {
+    "kind": "button",
+    "line": 223,
+    "text": "Retry the songs that did not come"
+   },
+   {
+    "kind": "button",
+    "line": 225,
+    "text": "Retry"
+   },
+   {
+    "kind": "text",
+    "line": 235,
+    "text": "and {…} more"
+   }
+  ],
+  "screens": [
+   "S-16",
+   "S-96"
+  ]
+ },
+ {
+  "decided": true,
+  "feature": "home",
+  "file": "app/lib/features/home/home_screen.dart",
+  "items": [
+   {
+    "kind": "text",
+    "line": 225,
+    "text": "Your account"
+   },
+   {
+    "kind": "tooltip",
+    "line": 270,
+    "text": "Settings"
+   },
+   {
+    "kind": "chip",
+    "line": 289,
+    "text": "Jam"
+   },
+   {
+    "kind": "text",
+    "line": 336,
+    "text": "Your Year in Music"
+   },
+   {
+    "kind": "text",
+    "line": 338,
+    "text": "Your minutes, favourites and listener type"
+   },
+   {
+    "kind": "text",
+    "line": 573,
+    "text": "Getting your music ready"
+   },
+   {
+    "kind": "button",
+    "line": 634,
+    "text": "Search for a song"
+   },
+   {
+    "kind": "button",
+    "line": 640,
+    "text": "Import a playlist or artist"
+   },
+   {
+    "kind": "button",
+    "line": 646,
+    "text": "Import a playlist or artist"
+   },
+   {
+    "kind": "button",
+    "line": 652,
+    "text": "Search and request"
+   },
+   {
+    "kind": "button",
+    "line": 659,
+    "text": "What does my server need?"
+   },
+   {
+    "kind": "button",
+    "line": 668,
+    "text": "Your library will show up here"
+   },
+   {
+    "kind": "text",
+    "line": 700,
+    "text": "Downloaded"
+   },
+   {
+    "kind": "text",
+    "line": 704,
+    "text": "Plays offline"
+   }
+  ],
+  "screens": [
+   "S-10"
+  ]
+ },
+ {
+  "decided": true,
+  "feature": "home",
+  "file": "app/lib/features/home/you_drawer.dart",
+  "items": [
+   {
+    "kind": "text",
+    "line": 56,
+    "text": "Who's listening"
+   },
+   {
+    "kind": "menu item",
+    "line": 74,
+    "text": "Add someone"
+   },
+   {
+    "kind": "menu item",
+    "line": 84,
+    "text": "What's new"
+   },
+   {
+    "kind": "menu item",
+    "line": 86,
+    "text": "{…} new"
+   },
+   {
+    "kind": "menu item",
+    "line": 96,
+    "text": "People"
+   },
+   {
+    "kind": "menu item",
+    "line": 104,
+    "text": "Jam"
+   },
+   {
+    "kind": "menu item",
+    "line": 110,
+    "text": "Settings"
+   },
+   {
+    "kind": "menu item",
+    "line": 117,
+    "text": "Your server"
+   },
+   {
+    "kind": "menu item",
+    "line": 118,
+    "text": "{…} · ${reachable ?"
+   },
+   {
+    "kind": "menu item",
+    "line": 127,
+    "text": "Add account"
+   },
+   {
+    "kind": "menu item",
+    "line": 135,
+    "text": "Sign out"
+   },
+   {
+    "kind": "accessibility label",
+    "line": 200,
+    "text": "Active"
+   }
+  ],
+  "screens": [
+   "S-27"
+  ]
+ },
+ {
+  "decided": true,
+  "feature": "import",
+  "file": "app/lib/features/import/encore_import_screen.dart",
+  "items": [
+   {
+    "kind": "text",
+    "line": 235,
+    "text": "Import music"
+   },
+   {
+    "kind": "text",
+    "line": 260,
+    "text": "Spotify or YouTube Music playlist link"
+   },
+   {
+    "kind": "tooltip",
+    "line": 262,
+    "text": "Paste from clipboard"
+   },
+   {
+    "kind": "text",
+    "line": 312,
+    "text": "For a long playlist, or all your liked songs: choose the file Spotify sends you (\"Download your data\", the .zip works as it is), a CSV from Exportify, or the songs file from Google Takeout."
+   },
+   {
+    "kind": "button",
+    "line": 329,
+    "text": "Choose a file"
+   },
+   {
+    "kind": "button",
+    "line": 406,
+    "text": "Stop"
+   }
+  ],
+  "screens": [
+   "S-60"
+  ]
+ },
+ {
+  "decided": true,
+  "feature": "import",
+  "file": "app/lib/features/import/import_card.dart",
+  "items": [
+   {
+    "kind": "tooltip",
+    "line": 65,
+    "text": "Got it"
+   },
+   {
+    "kind": "button",
+    "line": 163,
+    "text": "Open playlist"
+   },
+   {
+    "kind": "button",
+    "line": 168,
+    "text": "Open liked songs"
+   },
+   {
+    "kind": "button",
+    "line": 173,
+    "text": "Stop"
+   },
+   {
+    "kind": "dialog",
+    "line": 184,
+    "text": "Stop this import?"
+   },
+   {
+    "kind": "dialog",
+    "line": 185,
+    "text": "The ${plural(job.added,"
+   },
+   {
+    "kind": "button",
+    "line": 191,
+    "text": "Keep going"
+   },
+   {
+    "kind": "button",
+    "line": 195,
+    "text": "Stop"
+   },
+   {
+    "kind": "text",
+    "line": 220,
+    "text": "Songs that could not be added"
+   },
+   {
+    "kind": "menu item",
+    "line": 225,
+    "text": "The list is not available right now."
+   },
+   {
+    "kind": "menu item",
+    "line": 230,
+    "text": "{…}${song.message.isEmpty ? :"
+   },
+   {
+    "kind": "text",
+    "line": 289,
+    "text": "Importing {…} playlists: {…} of ${plural(total,"
+   }
+  ],
+  "screens": [
+   "S-60",
+   "S-20"
+  ]
+ },
+ {
+  "decided": true,
+  "feature": "import",
+  "file": "app/lib/features/import/import_screen.dart",
+  "items": [
+   {
+    "kind": "text",
+    "line": 49,
+    "text": "Import music"
+   },
+   {
+    "kind": "text",
+    "line": 55,
+    "text": "Import music"
+   },
+   {
+    "kind": "menu item",
+    "line": 59,
+    "text": "Your server's song service needs an update"
+   },
+   {
+    "kind": "menu item",
+    "line": 60,
+    "text": "Importing a playlist needs a newer version of it. Ask whoever runs the server to update it, then come back here."
+   },
+   {
+    "kind": "text",
+    "line": 335,
+    "text": "Import music"
+   },
+   {
+    "kind": "text",
+    "line": 372,
+    "text": "Spotify or YouTube Music playlist link"
+   },
+   {
+    "kind": "tooltip",
+    "line": 374,
+    "text": "Paste from clipboard"
+   },
+   {
+    "kind": "text",
+    "line": 423,
+    "text": "For a long playlist, or all your liked songs: choose the file Spotify sends you (\"Download your data\", the .zip works as it is), a CSV from Exportify, or the songs file from Google Takeout."
+   },
+   {
+    "kind": "text",
+    "line": 441,
+    "text": "Choose a file"
+   },
+   {
+    "kind": "text",
+    "line": 487,
+    "text": "${plural(_fileEntries.length,"
+   },
+   {
+    "kind": "text",
+    "line": 490,
+    "text": "Tick what to bring over. Each one is fetched in turn, the first one first."
+   },
+   {
+    "kind": "text",
+    "line": 512,
+    "text": "${plural(_fileEntries[i].tracks.length,"
+   },
+   {
+    "kind": "button",
+    "line": 538,
+    "text": "Choose another file"
+   },
+   {
+    "kind": "text",
+    "line": 552,
+    "text": "{…} ${readable.kind == ImportKind.spotifyAlbum ?"
+   },
+   {
+    "kind": "text",
+    "line": 584,
+    "text": "${plural(count,"
+   },
+   {
+    "kind": "text",
+    "line": 610,
+    "text": "Playlist name"
+   },
+   {
+    "kind": "button",
+    "line": 616,
+    "text": "Make a playlist"
+   },
+   {
+    "kind": "button",
+    "line": 617,
+    "text": "Like every song"
+   },
+   {
+    "kind": "text",
+    "line": 635,
+    "text": "and {…} more"
+   },
+   {
+    "kind": "button",
+    "line": 663,
+    "text": "Choose another link"
+   }
+  ],
+  "screens": [
+   "S-60"
+  ]
+ },
+ {
+  "decided": true,
+  "feature": "import",
+  "file": "app/lib/features/import/imported_playlist_screen.dart",
+  "items": [
+   {
+    "kind": "text",
+    "line": 50,
+    "text": "The playlist could not be loaded."
+   },
+   {
+    "kind": "button",
+    "line": 58,
+    "text": "Try again"
+   },
+   {
+    "kind": "button",
+    "line": 145,
+    "text": "Open in library"
+   },
+   {
+    "kind": "menu item",
+    "line": 241,
+    "text": "Don't import this song"
+   },
+   {
+    "kind": "menu item",
+    "line": 242,
+    "text": "It will not be fetched and will not be in the playlist."
+   },
+   {
+    "kind": "menu item",
+    "line": 260,
+    "text": "Being fetched right now"
+   },
+   {
+    "kind": "menu item",
+    "line": 261,
+    "text": "When it has arrived, take it off the playlist in your library."
+   },
+   {
+    "kind": "menu item",
+    "line": 267,
+    "text": "To take it off the playlist"
+   },
+   {
+    "kind": "menu item",
+    "line": 268,
+    "text": "Open the playlist in your library, tap the three dots on the song, then \"Remove from this playlist\"."
+   },
+   {
+    "kind": "menu item",
+    "line": 274,
+    "text": "Open the playlist in your library"
+   }
+  ],
+  "screens": [
+   "S-20"
+  ]
+ },
+ {
+  "decided": true,
+  "feature": "instant",
+  "file": "app/lib/features/instant/tap_play.dart",
+  "items": [
+   {
+    "kind": "message",
+    "line": 60,
+    "text": "Getting ready…"
+   }
+  ],
+  "screens": []
+ },
+ {
+  "decided": true,
+  "feature": "jam",
+  "file": "app/lib/features/jam/add_songs_sheet.dart",
+  "items": [
+   {
+    "kind": "text",
+    "line": 94,
+    "text": "Add songs to the Jam"
+   },
+   {
+    "kind": "text",
+    "line": 103,
+    "text": "Search songs"
+   },
+   {
+    "kind": "text",
+    "line": 115,
+    "text": "No songs found for \"{…}\"."
+   }
+  ],
+  "screens": [
+   "S-50"
+  ]
+ },
+ {
+  "decided": true,
+  "feature": "jam",
+  "file": "app/lib/features/jam/jam_ended.dart",
+  "items": [
+   {
+    "kind": "text",
+    "line": 62,
+    "text": "Songs from this Jam"
+   },
+   {
+    "kind": "text",
+    "line": 79,
+    "text": "Like the songs you want to keep. They are saved in your library."
+   },
+   {
+    "kind": "button",
+    "line": 90,
+    "text": "Back to Home"
+   },
+   {
+    "kind": "accessibility label",
+    "line": 210,
+    "text": "Liked"
+   }
+  ],
+  "screens": [
+   "S-50"
+  ]
+ },
+ {
+  "decided": true,
+  "feature": "jam",
+  "file": "app/lib/features/jam/jam_screen.dart",
+  "items": [
+   {
+    "kind": "text",
+    "line": 25,
+    "text": "Jam"
+   },
+   {
+    "kind": "text",
+    "line": 73,
+    "text": "Listen together"
+   },
+   {
+    "kind": "text",
+    "line": 75,
+    "text": "Start a Jam and share its code. Everybody in it hears the same song, adds songs and controls the music."
+   },
+   {
+    "kind": "text",
+    "line": 84,
+    "text": "Your server does not have Jam yet."
+   },
+   {
+    "kind": "text",
+    "line": 86,
+    "text": "It needs an update: whoever runs it can update Encore."
+   },
+   {
+    "kind": "button",
+    "line": 95,
+    "text": "Start a Jam"
+   },
+   {
+    "kind": "button",
+    "line": 98,
+    "text": "Or join one"
+   },
+   {
+    "kind": "text",
+    "line": 109,
+    "text": "Jam code"
+   },
+   {
+    "kind": "text",
+    "line": 110,
+    "text": "XXXXX-XXXXX"
+   },
+   {
+    "kind": "button",
+    "line": 119,
+    "text": "Join"
+   },
+   {
+    "kind": "text",
+    "line": 163,
+    "text": "This phone is not in your Jam yet"
+   },
+   {
+    "kind": "text",
+    "line": 166,
+    "text": "It is on {…} This phone can control it, or play it instead."
+   },
+   {
+    "kind": "button",
+    "line": 172,
+    "text": "Control it from this phone"
+   },
+   {
+    "kind": "button",
+    "line": 177,
+    "text": "Play it on this phone"
+   },
+   {
+    "kind": "text",
+    "line": 204,
+    "text": "Reconnecting to the Jam…"
+   },
+   {
+    "kind": "text",
+    "line": 209,
+    "text": "Paused on this phone"
+   },
+   {
+    "kind": "button",
+    "line": 213,
+    "text": "Play here again"
+   },
+   {
+    "kind": "button",
+    "line": 223,
+    "text": "Show a new code"
+   },
+   {
+    "kind": "button",
+    "line": 226,
+    "text": "Jam · {…} listening"
+   },
+   {
+    "kind": "button",
+    "line": 238,
+    "text": "Add songs"
+   },
+   {
+    "kind": "menu item",
+    "line": 243,
+    "text": "Play on this phone"
+   },
+   {
+    "kind": "menu item",
+    "line": 254,
+    "text": "Only this phone plays"
+   },
+   {
+    "kind": "menu item",
+    "line": 255,
+    "text": "For people listening in one room."
+   },
+   {
+    "kind": "text",
+    "line": 264,
+    "text": "In this Jam"
+   },
+   {
+    "kind": "button",
+    "line": 278,
+    "text": "End Jam for everybody"
+   },
+   {
+    "kind": "button",
+    "line": 283,
+    "text": "Leave on this phone"
+   },
+   {
+    "kind": "button",
+    "line": 288,
+    "text": "Leave Jam"
+   },
+   {
+    "kind": "dialog",
+    "line": 299,
+    "text": "End the Jam?"
+   },
+   {
+    "kind": "dialog",
+    "line": 300,
+    "text": "It ends for everybody and the list is gone. The songs stay where they are."
+   },
+   {
+    "kind": "button",
+    "line": 305,
+    "text": "Cancel"
+   },
+   {
+    "kind": "button",
+    "line": 309,
+    "text": "End Jam"
+   },
+   {
+    "kind": "text",
+    "line": 352,
+    "text": "Jam code"
+   },
+   {
+    "kind": "text",
+    "line": 359,
+    "text": "Friends open Encore, tap Jam and type it."
+   },
+   {
+    "kind": "tooltip",
+    "line": 367,
+    "text": "Copy the code"
+   },
+   {
+    "kind": "message",
+    "line": 375,
+    "text": "Code copied."
+   },
+   {
+    "kind": "menu item",
+    "line": 475,
+    "text": "Host"
+   },
+   {
+    "kind": "tooltip",
+    "line": 478,
+    "text": "More for {…}"
+   },
+   {
+    "kind": "menu item",
+    "line": 482,
+    "text": "Remove from the Jam"
+   }
+  ],
+  "screens": [
+   "S-50"
+  ]
+ },
+ {
+  "decided": true,
+  "feature": "library",
+  "file": "app/lib/features/library/library_screen.dart",
+  "items": [
+   {
+    "kind": "text",
+    "line": 174,
+    "text": "Your Library"
+   },
+   {
+    "kind": "tooltip",
+    "line": 177,
+    "text": "Search"
+   },
+   {
+    "kind": "tooltip",
+    "line": 182,
+    "text": "Create"
+   },
+   {
+    "kind": "menu item",
+    "line": 289,
+    "text": "New playlist"
+   },
+   {
+    "kind": "menu item",
+    "line": 290,
+    "text": "Start empty and add songs as you go."
+   },
+   {
+    "kind": "menu item",
+    "line": 298,
+    "text": "Import from Spotify or YouTube Music"
+   },
+   {
+    "kind": "menu item",
+    "line": 299,
+    "text": "Paste a playlist or artist link."
+   },
+   {
+    "kind": "tooltip",
+    "line": 674,
+    "text": "More options for {…}"
+   },
+   {
+    "kind": "text",
+    "line": 799,
+    "text": "Nothing of yours yet"
+   },
+   {
+    "kind": "text",
+    "line": 801,
+    "text": "Search for a song and tap it, like it, or bring a playlist over from Spotify or YouTube Music: it shows up here. The server has more music of other people, one tap away."
+   },
+   {
+    "kind": "button",
+    "line": 813,
+    "text": "Search for a song"
+   },
+   {
+    "kind": "button",
+    "line": 819,
+    "text": "Browse the whole server"
+   },
+   {
+    "kind": "text",
+    "line": 845,
+    "text": "Nothing downloaded yet"
+   },
+   {
+    "kind": "text",
+    "line": 847,
+    "text": "Open a playlist or an album and tap the download arrow: it is kept on this phone, so it plays on the road, at the gym, anywhere without a connection."
+   },
+   {
+    "kind": "menu item",
+    "line": 870,
+    "text": "${plural(songs,"
+   }
+  ],
+  "screens": [
+   "S-14"
+  ]
+ },
+ {
+  "decided": true,
+  "feature": "news",
+  "file": "app/lib/features/news/news_screen.dart",
+  "items": [
+   {
+    "kind": "text",
+    "line": 48,
+    "text": "What's new"
+   },
+   {
+    "kind": "text",
+    "line": 129,
+    "text": "${fresh ?"
+   }
+  ],
+  "screens": [
+   "S-24"
+  ]
+ },
+ {
+  "decided": true,
+  "feature": "onboarding",
+  "file": "app/lib/features/onboarding/connect_screen.dart",
+  "items": [
+   {
+    "kind": "text",
+    "line": 27,
+    "text": "New here? What is a music server?"
+   },
+   {
+    "kind": "text",
+    "line": 32,
+    "text": "Encore plays music from a server: a small computer at home (or in the cloud) that keeps the music, like a private Spotify. You, or someone you know, runs it, and they will give you three things: an address, a username and a password. Your login stays on this phone. Encore only ever sends it to your own server. Want to run one yourself? It takes about fifteen minutes - Navidrome is the server Encore is tested with, and any server that speaks the Subsonic protocol works."
+   },
+   {
+    "kind": "message",
+    "line": 109,
+    "text": "No setup link found. Copy the message you were sent, then tap here again."
+   },
+   {
+    "kind": "text",
+    "line": 219,
+    "text": "Welcome to {…}"
+   },
+   {
+    "kind": "text",
+    "line": 222,
+    "text": "Your music, from your own server."
+   },
+   {
+    "kind": "text",
+    "line": 225,
+    "text": "Ask whoever set it up for the address, your username and your password."
+   },
+   {
+    "kind": "button",
+    "line": 236,
+    "text": "Got a setup link? Paste it"
+   },
+   {
+    "kind": "text",
+    "line": 247,
+    "text": "Server address"
+   },
+   {
+    "kind": "text",
+    "line": 260,
+    "text": "Username"
+   },
+   {
+    "kind": "text",
+    "line": 273,
+    "text": "Password"
+   },
+   {
+    "kind": "text",
+    "line": 288,
+    "text": "Second address"
+   },
+   {
+    "kind": "text",
+    "line": 295,
+    "text": "Address when away from home"
+   },
+   {
+    "kind": "text",
+    "line": 304,
+    "text": "Name (optional)"
+   },
+   {
+    "kind": "button",
+    "line": 313,
+    "text": "Add another address (for when you are away from home)"
+   },
+   {
+    "kind": "text",
+    "line": 346,
+    "text": "Connect"
+   }
+  ],
+  "screens": [
+   "S-01",
+   "S-03"
+  ]
+ },
+ {
+  "decided": true,
+  "feature": "onboarding",
+  "file": "app/lib/features/onboarding/join_screen.dart",
+  "items": [
+   {
+    "kind": "text",
+    "line": 243,
+    "text": "Join {…}"
+   },
+   {
+    "kind": "text",
+    "line": 245,
+    "text": "{…} invited you. Choose a username and a password: that is all."
+   },
+   {
+    "kind": "text",
+    "line": 259,
+    "text": "Username"
+   },
+   {
+    "kind": "text",
+    "line": 271,
+    "text": "Password"
+   },
+   {
+    "kind": "text",
+    "line": 310,
+    "text": "Join"
+   },
+   {
+    "kind": "button",
+    "line": 315,
+    "text": "I already have an account"
+   },
+   {
+    "kind": "text",
+    "line": 361,
+    "text": "This invitation did not open"
+   },
+   {
+    "kind": "button",
+    "line": 372,
+    "text": "Try again"
+   },
+   {
+    "kind": "button",
+    "line": 376,
+    "text": "I already have an account"
+   }
+  ],
+  "screens": [
+   "S-02"
+  ]
+ },
+ {
+  "decided": true,
+  "feature": "people",
+  "file": "app/lib/features/people/friends_shelf.dart",
+  "items": [
+   {
+    "kind": "text",
+    "line": 14,
+    "text": "Friends"
+   },
+   {
+    "kind": "text",
+    "line": 41,
+    "text": "{…}, ${friend.isPlaying ?"
+   }
+  ],
+  "screens": [
+   "S-51",
+   "S-53"
+  ]
+ },
+ {
+  "decided": true,
+  "feature": "people",
+  "file": "app/lib/features/people/invite_dialog.dart",
+  "items": [
+   {
+    "kind": "dialog",
+    "line": 107,
+    "text": "Invite someone"
+   },
+   {
+    "kind": "dialog",
+    "line": 113,
+    "text": "Send them this link. They choose their own name and password. Each link works once."
+   },
+   {
+    "kind": "text",
+    "line": 120,
+    "text": "They will be"
+   },
+   {
+    "kind": "button",
+    "line": 126,
+    "text": "A guest"
+   },
+   {
+    "kind": "button",
+    "line": 129,
+    "text": "Another owner"
+   },
+   {
+    "kind": "button",
+    "line": 133,
+    "text": "Someone who can invite"
+   },
+   {
+    "kind": "button",
+    "line": 157,
+    "text": "Create invitation link"
+   },
+   {
+    "kind": "text",
+    "line": 170,
+    "text": "Valid until {…}, for one person."
+   },
+   {
+    "kind": "text",
+    "line": 188,
+    "text": "This link only works on your home Wi-Fi."
+   },
+   {
+    "kind": "text",
+    "line": 196,
+    "text": "A friend who is away from home cannot open it. To invite them, your server needs an internet address."
+   },
+   {
+    "kind": "text",
+    "line": 229,
+    "text": "Or let them scan this with their camera."
+   },
+   {
+    "kind": "text",
+    "line": 242,
+    "text": "Invitations"
+   },
+   {
+    "kind": "button",
+    "line": 255,
+    "text": "Revoke"
+   },
+   {
+    "kind": "button",
+    "line": 267,
+    "text": "Close"
+   },
+   {
+    "kind": "message",
+    "line": 277,
+    "text": "Link copied."
+   },
+   {
+    "kind": "message",
+    "line": 281,
+    "text": "Copy link"
+   },
+   {
+    "kind": "message",
+    "line": 292,
+    "text": "Could not open sharing. Copy the link instead."
+   },
+   {
+    "kind": "message",
+    "line": 296,
+    "text": "Share"
+   }
+  ],
+  "screens": [
+   "S-51"
+  ]
+ },
+ {
+  "decided": true,
+  "feature": "people",
+  "file": "app/lib/features/people/people_screen.dart",
+  "items": [
+   {
+    "kind": "dialog",
+    "line": 73,
+    "text": "Make {…} an owner?"
+   },
+   {
+    "kind": "dialog",
+    "line": 74,
+    "text": "Owners can invite people, change who may invite and remove people. Only do this for someone you trust as much as yourself."
+   },
+   {
+    "kind": "button",
+    "line": 81,
+    "text": "Cancel"
+   },
+   {
+    "kind": "button",
+    "line": 85,
+    "text": "Make owner"
+   },
+   {
+    "kind": "dialog",
+    "line": 96,
+    "text": "Remove {…}?"
+   },
+   {
+    "kind": "dialog",
+    "line": 97,
+    "text": "{…}'s account, playlists and likes are deleted from the server. The music files stay where they are. Invitations they made stop working; the people they invited stay."
+   },
+   {
+    "kind": "button",
+    "line": 104,
+    "text": "Cancel"
+   },
+   {
+    "kind": "button",
+    "line": 110,
+    "text": "Remove"
+   },
+   {
+    "kind": "button",
+    "line": 121,
+    "text": "People"
+   },
+   {
+    "kind": "menu item",
+    "line": 140,
+    "text": "Invite someone"
+   },
+   {
+    "kind": "menu item",
+    "line": 141,
+    "text": "Send a link. They choose their own name and password."
+   },
+   {
+    "kind": "button",
+    "line": 173,
+    "text": "Try again"
+   },
+   {
+    "kind": "tooltip",
+    "line": 232,
+    "text": "Change {…}"
+   },
+   {
+    "kind": "menu item",
+    "line": 252,
+    "text": "Remove from server"
+   }
+  ],
+  "screens": [
+   "S-51"
+  ]
+ },
+ {
+  "decided": true,
+  "feature": "people",
+  "file": "app/lib/features/people/share_listening_tile.dart",
+  "items": [
+   {
+    "kind": "menu item",
+    "line": 24,
+    "text": "Share what I'm listening to"
+   }
+  ],
+  "screens": [
+   "S-37"
+  ]
+ },
+ {
+  "decided": true,
+  "feature": "player",
+  "file": "app/lib/features/player/lyrics_screen.dart",
+  "items": [
+   {
+    "kind": "tooltip",
+    "line": 158,
+    "text": "Close"
+   },
+   {
+    "kind": "button",
+    "line": 165,
+    "text": "Nothing is playing"
+   },
+   {
+    "kind": "tooltip",
+    "line": 303,
+    "text": "Close lyrics"
+   },
+   {
+    "kind": "tooltip",
+    "line": 354,
+    "text": "Previous"
+   },
+   {
+    "kind": "tooltip",
+    "line": 367,
+    "text": "Next"
+   },
+   {
+    "kind": "text",
+    "line": 500,
+    "text": "No lyrics for this song"
+   }
+  ],
+  "screens": [
+   "S-32"
+  ]
+ },
+ {
+  "decided": true,
+  "feature": "player",
+  "file": "app/lib/features/player/mini_player.dart",
+  "items": [
+   {
+    "kind": "text",
+    "line": 59,
+    "text": "Now playing: {…}, {…}. Open player"
+   }
+  ],
+  "screens": [
+   "S-30"
+  ]
+ },
+ {
+  "decided": true,
+  "feature": "player",
+  "file": "app/lib/features/player/now_playing_screen.dart",
+  "items": [
+   {
+    "kind": "tooltip",
+    "line": 50,
+    "text": "Close"
+   },
+   {
+    "kind": "button",
+    "line": 57,
+    "text": "Nothing is playing"
+   },
+   {
+    "kind": "tooltip",
+    "line": 238,
+    "text": "Close player"
+   },
+   {
+    "kind": "button",
+    "line": 245,
+    "text": "PLAYING FROM"
+   },
+   {
+    "kind": "tooltip",
+    "line": 258,
+    "text": "More options"
+   },
+   {
+    "kind": "tooltip",
+    "line": 446,
+    "text": "Previous"
+   },
+   {
+    "kind": "tooltip",
+    "line": 491,
+    "text": "Next"
+   },
+   {
+    "kind": "tooltip",
+    "line": 527,
+    "text": "Share"
+   },
+   {
+    "kind": "tooltip",
+    "line": 532,
+    "text": "Queue"
+   },
+   {
+    "kind": "message",
+    "line": 547,
+    "text": "This phone could not open sharing."
+   },
+   {
+    "kind": "accessibility label",
+    "line": 664,
+    "text": "Share these lyrics"
+   }
+  ],
+  "screens": [
+   "S-31"
+  ]
+ },
+ {
+  "decided": true,
+  "feature": "player",
+  "file": "app/lib/features/player/output_row.dart",
+  "items": [
+   {
+    "kind": "chip",
+    "line": 30,
+    "text": "Sound plays on {…}. Choose where to play"
+   },
+   {
+    "kind": "text",
+    "line": 86,
+    "text": "Play on"
+   },
+   {
+    "kind": "text",
+    "line": 91,
+    "text": "THIS PHONE"
+   },
+   {
+    "kind": "menu item",
+    "line": 101,
+    "text": "The sound is playing here"
+   },
+   {
+    "kind": "menu item",
+    "line": 107,
+    "text": "Choose another sound output"
+   },
+   {
+    "kind": "menu item",
+    "line": 108,
+    "text": "Opens Android's own list (speaker, headphones, Bluetooth). It changes the sound of the whole phone, not only Encore."
+   },
+   {
+    "kind": "message",
+    "line": 116,
+    "text": "This phone cannot open its list from here. Use the sound controls in Android's quick settings."
+   },
+   {
+    "kind": "message",
+    "line": 124,
+    "text": "YOUR OTHER DEVICES"
+   },
+   {
+    "kind": "menu item",
+    "line": 131,
+    "text": "Another phone or a browser"
+   },
+   {
+    "kind": "menu item",
+    "line": 132,
+    "text": "Playing on your other devices from here is not built yet."
+   }
+  ],
+  "screens": [
+   "S-36",
+   "S-50"
+  ]
+ },
+ {
+  "decided": true,
+  "feature": "player",
+  "file": "app/lib/features/player/queue_sheet.dart",
+  "items": [
+   {
+    "kind": "text",
+    "line": 63,
+    "text": "Queue"
+   },
+   {
+    "kind": "button",
+    "line": 75,
+    "text": "Save"
+   },
+   {
+    "kind": "button",
+    "line": 80,
+    "text": "Clear"
+   },
+   {
+    "kind": "text",
+    "line": 97,
+    "text": "Add songs with the three-dot menu or swipe a song to the right."
+   }
+  ],
+  "screens": [
+   "S-33"
+  ]
+ },
+ {
+  "decided": true,
+  "feature": "player",
+  "file": "app/lib/features/player/scrubber.dart",
+  "items": [
+   {
+    "kind": "text",
+    "line": 40,
+    "text": "Seek"
+   }
+  ],
+  "screens": [
+   "S-31"
+  ]
+ },
+ {
+  "decided": true,
+  "feature": "player",
+  "file": "app/lib/features/player/sleep_timer_sheet.dart",
+  "items": [
+   {
+    "kind": "text",
+    "line": 70,
+    "text": "Sleep timer"
+   },
+   {
+    "kind": "text",
+    "line": 75,
+    "text": "Music stops in {…}."
+   }
+  ],
+  "screens": [
+   "S-35"
+  ]
+ },
+ {
+  "decided": true,
+  "feature": "player",
+  "file": "app/lib/features/player/speed_sheet.dart",
+  "items": [
+   {
+    "kind": "text",
+    "line": 58,
+    "text": "Playback speed"
+   },
+   {
+    "kind": "text",
+    "line": 60,
+    "text": "Pitch stays the same. Applies to everything you play."
+   }
+  ],
+  "screens": [
+   "S-35"
+  ]
+ },
+ {
+  "decided": true,
+  "feature": "profiles",
+  "file": "app/lib/features/profiles/profiles_screen.dart",
+  "items": [
+   {
+    "kind": "text",
+    "line": 25,
+    "text": "Who's listening?"
+   },
+   {
+    "kind": "tooltip",
+    "line": 29,
+    "text": "Back"
+   },
+   {
+    "kind": "text",
+    "line": 40,
+    "text": "Each person has their own library, playlists and downloads on this device. Switching does not sign anybody out."
+   },
+   {
+    "kind": "menu item",
+    "line": 60,
+    "text": "Add someone"
+   },
+   {
+    "kind": "menu item",
+    "line": 61,
+    "text": "Sign in, or join with an invitation."
+   },
+   {
+    "kind": "tooltip",
+    "line": 109,
+    "text": "More about {…}"
+   },
+   {
+    "kind": "menu item",
+    "line": 113,
+    "text": "Remove from this device"
+   }
+  ],
+  "screens": [
+   "S-05"
+  ]
+ },
+ {
+  "decided": true,
+  "feature": "requests",
+  "file": "app/lib/features/requests/download_service_sheet.dart",
+  "items": [
+   {
+    "kind": "text",
+    "line": 272,
+    "text": "Connect your download service"
+   },
+   {
+    "kind": "text",
+    "line": 275,
+    "text": "Your music server plays what it already has. The download service is the part of your server that finds and downloads new music, so Request and Import can bring it in."
+   },
+   {
+    "kind": "button",
+    "line": 288,
+    "text": "I don't have one"
+   },
+   {
+    "kind": "text",
+    "line": 316,
+    "text": "Looking for it next to your music server..."
+   },
+   {
+    "kind": "button",
+    "line": 343,
+    "text": "Connect"
+   },
+   {
+    "kind": "button",
+    "line": 350,
+    "text": "Use another address"
+   },
+   {
+    "kind": "button",
+    "line": 376,
+    "text": "Search my network"
+   },
+   {
+    "kind": "button",
+    "line": 380,
+    "text": "Type the address"
+   },
+   {
+    "kind": "button",
+    "line": 406,
+    "text": "Cancel"
+   },
+   {
+    "kind": "text",
+    "line": 419,
+    "text": "Address"
+   },
+   {
+    "kind": "button",
+    "line": 430,
+    "text": "Check and connect"
+   },
+   {
+    "kind": "button",
+    "line": 442,
+    "text": "Signing in..."
+   },
+   {
+    "kind": "text",
+    "line": 452,
+    "text": "Username"
+   },
+   {
+    "kind": "text",
+    "line": 457,
+    "text": "Password"
+   },
+   {
+    "kind": "button",
+    "line": 467,
+    "text": "Sign in"
+   }
+  ],
+  "screens": [
+   "S-96"
+  ]
+ },
+ {
+  "decided": true,
+  "feature": "requests",
+  "file": "app/lib/features/requests/request_ui.dart",
+  "items": [
+   {
+    "kind": "message",
+    "line": 47,
+    "text": "Couldn't request: {…}"
+   },
+   {
+    "kind": "text",
+    "line": 124,
+    "text": "Request"
+   },
+   {
+    "kind": "text",
+    "line": 126,
+    "text": "Sending"
+   },
+   {
+    "kind": "text",
+    "line": 129,
+    "text": "Requested"
+   },
+   {
+    "kind": "text",
+    "line": 135,
+    "text": "In your library"
+   },
+   {
+    "kind": "text",
+    "line": 141,
+    "text": "Retry"
+   },
+   {
+    "kind": "text",
+    "line": 147,
+    "text": "Request"
+   }
+  ],
+  "screens": [
+   "S-61"
+  ]
+ },
+ {
+  "decided": true,
+  "feature": "search",
+  "file": "app/lib/features/search/search_results.dart",
+  "items": [
+   {
+    "kind": "text",
+    "line": 76,
+    "text": "Couldn't search"
+   },
+   {
+    "kind": "text",
+    "line": 131,
+    "text": "No results for \"{…}\""
+   },
+   {
+    "kind": "text",
+    "line": 141,
+    "text": "Songs"
+   },
+   {
+    "kind": "text",
+    "line": 146,
+    "text": "Artists"
+   },
+   {
+    "kind": "text",
+    "line": 151,
+    "text": "Albums"
+   },
+   {
+    "kind": "text",
+    "line": 264,
+    "text": "Top result: {…}, {…}${artist == null ? :"
+   },
+   {
+    "kind": "text",
+    "line": 288,
+    "text": "Top result"
+   },
+   {
+    "kind": "chip",
+    "line": 646,
+    "text": "In your library"
+   }
+  ],
+  "screens": [
+   "S-12"
+  ]
+ },
+ {
+  "decided": true,
+  "feature": "search",
+  "file": "app/lib/features/search/search_screen.dart",
+  "items": [
+   {
+    "kind": "text",
+    "line": 124,
+    "text": "Search"
+   },
+   {
+    "kind": "tooltip",
+    "line": 142,
+    "text": "Clear"
+   },
+   {
+    "kind": "text",
+    "line": 214,
+    "text": "Recent searches"
+   },
+   {
+    "kind": "button",
+    "line": 219,
+    "text": "Clear"
+   },
+   {
+    "kind": "menu item",
+    "line": 236,
+    "text": "Browse all"
+   },
+   {
+    "kind": "text",
+    "line": 258,
+    "text": "In your library"
+   },
+   {
+    "kind": "text",
+    "line": 301,
+    "text": "Genre {…}"
+   }
+  ],
+  "screens": [
+   "S-11"
+  ]
+ },
+ {
+  "decided": true,
+  "feature": "settings",
+  "file": "app/lib/features/settings/data_saver_line.dart",
+  "items": [
+   {
+    "kind": "text",
+    "line": 57,
+    "text": "Only used on mobile data."
+   },
+   {
+    "kind": "text",
+    "line": 78,
+    "text": "Data saver is working."
+   },
+   {
+    "kind": "menu item",
+    "line": 104,
+    "text": "Data saver"
+   }
+  ],
+  "screens": [
+   "S-72"
+  ]
+ },
+ {
+  "decided": true,
+  "feature": "settings",
+  "file": "app/lib/features/settings/diagnostics_screen.dart",
+  "items": [
+   {
+    "kind": "text",
+    "line": 131,
+    "text": "Diagnostics"
+   },
+   {
+    "kind": "tooltip",
+    "line": 134,
+    "text": "Run a background sync pass now"
+   },
+   {
+    "kind": "message",
+    "line": 140,
+    "text": "Background sync pass requested"
+   },
+   {
+    "kind": "tooltip",
+    "line": 145,
+    "text": "Send a test notification"
+   },
+   {
+    "kind": "text",
+    "line": 153,
+    "text": "Notifications work"
+   },
+   {
+    "kind": "tooltip",
+    "line": 167,
+    "text": "Copy report"
+   },
+   {
+    "kind": "message",
+    "line": 173,
+    "text": "Report copied"
+   },
+   {
+    "kind": "menu item",
+    "line": 184,
+    "text": "Show a performance counter"
+   },
+   {
+    "kind": "menu item",
+    "line": 185,
+    "text": "Frames per second, how long a frame takes to build and to draw, memory and CPU, on top of every screen. For finding slow spots; leave it off for daily use."
+   }
+  ],
+  "screens": [
+   "S-74"
+  ]
+ },
+ {
+  "decided": true,
+  "feature": "settings",
+  "file": "app/lib/features/settings/encore_play_section.dart",
+  "items": [
+   {
+    "kind": "menu item",
+    "line": 44,
+    "text": "Switched off"
+   },
+   {
+    "kind": "menu item",
+    "line": 45,
+    "text": "Songs your server does not have yet will not play until this is switched on."
+   },
+   {
+    "kind": "menu item",
+    "line": 53,
+    "text": "Asking your server..."
+   },
+   {
+    "kind": "menu item",
+    "line": 61,
+    "text": "Taking a short rest"
+   },
+   {
+    "kind": "menu item",
+    "line": 62,
+    "text": "The web asked your server to slow down. Songs it already has play as usual; new ones wait {…}."
+   },
+   {
+    "kind": "menu item",
+    "line": 70,
+    "text": "Not available on this server"
+   },
+   {
+    "kind": "menu item",
+    "line": 71,
+    "text": "Your server plays what it already has. Whoever looks after it can switch on songs from the web."
+   },
+   {
+    "kind": "menu item",
+    "line": 77,
+    "text": "Ready"
+   },
+   {
+    "kind": "menu item",
+    "line": 78,
+    "text": "Tap any song in search or on an artist page and it plays in seconds. Playing does not save it: songs you like or download are kept on your server."
+   },
+   {
+    "kind": "menu item",
+    "line": 90,
+    "text": "Play songs your server does not have"
+   },
+   {
+    "kind": "menu item",
+    "line": 91,
+    "text": "They are fetched from the web as you play them. Nothing new to set up on the phone."
+   },
+   {
+    "kind": "menu item",
+    "line": 104,
+    "text": "Your server did not answer"
+   },
+   {
+    "kind": "menu item",
+    "line": 106,
+    "text": "${hasDownloads ?"
+   }
+  ],
+  "screens": [
+   "S-72"
+  ]
+ },
+ {
+  "decided": true,
+  "feature": "settings",
+  "file": "app/lib/features/settings/equalizer_screen.dart",
+  "items": [
+   {
+    "kind": "text",
+    "line": 27,
+    "text": "Equalizer"
+   },
+   {
+    "kind": "text",
+    "line": 36,
+    "text": "Equalizer"
+   },
+   {
+    "kind": "menu item",
+    "line": 40,
+    "text": "Equalizer"
+   },
+   {
+    "kind": "text",
+    "line": 76,
+    "text": "${state.gains[i] >= 0 ?"
+   },
+   {
+    "kind": "button",
+    "line": 118,
+    "text": "Reset to flat"
+   }
+  ],
+  "screens": [
+   "S-35"
+  ]
+ },
+ {
+  "decided": true,
+  "feature": "settings",
+  "file": "app/lib/features/settings/failed_edits.dart",
+  "items": [
+   {
+    "kind": "menu item",
+    "line": 51,
+    "text": "The server turned them down. Try again, or let them go."
+   },
+   {
+    "kind": "button",
+    "line": 57,
+    "text": "Try all again"
+   },
+   {
+    "kind": "tooltip",
+    "line": 71,
+    "text": "Try again"
+   },
+   {
+    "kind": "tooltip",
+    "line": 76,
+    "text": "Let it go"
+   }
+  ],
+  "screens": [
+   "S-91"
+  ]
+ },
+ {
+  "decided": true,
+  "feature": "settings",
+  "file": "app/lib/features/settings/household_settings_screen.dart",
+  "items": [
+   {
+    "kind": "text",
+    "line": 20,
+    "text": "Privacy & your music"
+   },
+   {
+    "kind": "menu item",
+    "line": 30,
+    "text": "Show \"New on the server\""
+   },
+   {
+    "kind": "menu item",
+    "line": 31,
+    "text": "What everybody added recently, at the bottom of Home. New releases from artists you play always show."
+   },
+   {
+    "kind": "menu item",
+    "line": 39,
+    "text": "Private listening"
+   },
+   {
+    "kind": "menu item",
+    "line": 40,
+    "text": "Nothing you play is added to your history, counted as a play or shown as \"now playing\" to the others on the server."
+   },
+   {
+    "kind": "menu item",
+    "line": 50,
+    "text": "Signed in as ${server?.username ??"
+   },
+   {
+    "kind": "menu item",
+    "line": 51,
+    "text": "Likes, ratings, play history and playlists belong to this account. If several people share one login they share all of that - ask whoever runs the server for your own account."
+   }
+  ],
+  "screens": [
+   "S-73"
+  ]
+ },
+ {
+  "decided": true,
+  "feature": "settings",
+  "file": "app/lib/features/settings/import_screen.dart",
+  "items": [
+   {
+    "kind": "text",
+    "line": 201,
+    "text": "Import music"
+   },
+   {
+    "kind": "menu item",
+    "line": 210,
+    "text": "Adding music is switched off"
+   },
+   {
+    "kind": "menu item",
+    "line": 211,
+    "text": "You said your server has no download service. Switch it back on if that changed."
+   },
+   {
+    "kind": "button",
+    "line": 219,
+    "text": "Switch on"
+   },
+   {
+    "kind": "menu item",
+    "line": 225,
+    "text": "Your server needs its download service"
+   },
+   {
+    "kind": "menu item",
+    "line": 226,
+    "text": "Your music server only plays what it already has. The download service is the part that finds and downloads new music - Encore sends it your links. Connect it once; Encore looks for it for you."
+   },
+   {
+    "kind": "button",
+    "line": 233,
+    "text": "Connect"
+   },
+   {
+    "kind": "text",
+    "line": 250,
+    "text": "Spotify or YouTube Music link(s)"
+   },
+   {
+    "kind": "tooltip",
+    "line": 252,
+    "text": "Paste from clipboard"
+   },
+   {
+    "kind": "text",
+    "line": 269,
+    "text": "Playlist name (optional)"
+   },
+   {
+    "kind": "menu item",
+    "line": 338,
+    "text": "Nothing imported yet"
+   },
+   {
+    "kind": "menu item",
+    "line": 339,
+    "text": "Playlists you import show up here with their progress."
+   },
+   {
+    "kind": "dialog",
+    "line": 373,
+    "text": "Remove this import?"
+   },
+   {
+    "kind": "dialog",
+    "line": 374,
+    "text": "\"{…}\" stops being tracked. Songs already on your server stay."
+   },
+   {
+    "kind": "button",
+    "line": 379,
+    "text": "Cancel"
+   },
+   {
+    "kind": "button",
+    "line": 383,
+    "text": "Remove"
+   },
+   {
+    "kind": "text",
+    "line": 529,
+    "text": "Tap to open it"
+   },
+   {
+    "kind": "tooltip",
+    "line": 544,
+    "text": "Remove import"
+   },
+   {
+    "kind": "message",
+    "line": 589,
+    "text": "Could not find them in the music catalogue."
+   },
+   {
+    "kind": "text",
+    "line": 615,
+    "text": "You can already play them: tap here"
+   },
+   {
+    "kind": "tooltip",
+    "line": 640,
+    "text": "Stop tracking {…}"
+   }
+  ],
+  "screens": [
+   "S-60"
+  ]
+ },
+ {
+  "decided": true,
+  "feature": "settings",
+  "file": "app/lib/features/settings/invite_someone.dart",
+  "items": [
+   {
+    "kind": "menu item",
+    "line": 65,
+    "text": "Invite someone"
+   },
+   {
+    "kind": "menu item",
+    "line": 92,
+    "text": "People"
+   },
+   {
+    "kind": "menu item",
+    "line": 93,
+    "text": "Who is on this server, and who may invite."
+   },
+   {
+    "kind": "dialog",
+    "line": 112,
+    "text": "Invite someone"
+   },
+   {
+    "kind": "dialog",
+    "line": 118,
+    "text": "For someone who already has an account on your server. They paste this link in the app and type their own username and password."
+   },
+   {
+    "kind": "text",
+    "line": 134,
+    "text": "The link holds the server address only: no password."
+   },
+   {
+    "kind": "button",
+    "line": 143,
+    "text": "Close"
+   },
+   {
+    "kind": "message",
+    "line": 152,
+    "text": "Link copied."
+   },
+   {
+    "kind": "message",
+    "line": 156,
+    "text": "Copy link"
+   }
+  ],
+  "screens": [
+   "S-51"
+  ]
+ },
+ {
+  "decided": true,
+  "feature": "settings",
+  "file": "app/lib/features/settings/notifications_screen.dart",
+  "items": [
+   {
+    "kind": "menu item",
+    "line": 34,
+    "text": "New on your server"
+   },
+   {
+    "kind": "menu item",
+    "line": 35,
+    "text": "An album by an artist you play reaches your server. Checked after each background sync - nothing is sent anywhere."
+   },
+   {
+    "kind": "menu item",
+    "line": 45,
+    "text": "New releases you do not have"
+   },
+   {
+    "kind": "menu item",
+    "line": 46,
+    "text": "Once a day the public music catalogue is asked what the artists you play most released lately, and you are told what your server lacks. Their names are sent to that catalogue, as in search."
+   },
+   {
+    "kind": "menu item",
+    "line": 58,
+    "text": "Imports and requests"
+   },
+   {
+    "kind": "menu item",
+    "line": 59,
+    "text": "Songs of an imported playlist have arrived, or it is complete."
+   },
+   {
+    "kind": "text",
+    "line": 78,
+    "text": "Notifications"
+   }
+  ],
+  "screens": [
+   "S-24"
+  ]
+ },
+ {
+  "decided": true,
+  "feature": "settings",
+  "file": "app/lib/features/settings/playback_settings_screen.dart",
+  "items": [
+   {
+    "kind": "text",
+    "line": 24,
+    "text": "Playback"
+   },
+   {
+    "kind": "text",
+    "line": 31,
+    "text": "On Wi-Fi"
+   },
+   {
+    "kind": "text",
+    "line": 34,
+    "text": "Original keeps FLAC as FLAC (largest, best)."
+   },
+   {
+    "kind": "text",
+    "line": 37,
+    "text": "On mobile data"
+   },
+   {
+    "kind": "menu item",
+    "line": 55,
+    "text": "Equalizer"
+   },
+   {
+    "kind": "menu item",
+    "line": 56,
+    "text": "Presets and 5-band control."
+   },
+   {
+    "kind": "menu item",
+    "line": 61,
+    "text": "Volume levelling"
+   },
+   {
+    "kind": "menu item",
+    "line": 62,
+    "text": "Makes loud and quiet songs play at a similar volume (ReplayGain)."
+   },
+   {
+    "kind": "menu item",
+    "line": 87,
+    "text": "Quiet places"
+   },
+   {
+    "kind": "menu item",
+    "line": 88,
+    "text": "Also make quiet songs louder. Can sound harsh; the volume buttons on your phone are the usual way."
+   }
+  ],
+  "screens": [
+   "S-72"
+  ]
+ },
+ {
+  "decided": true,
+  "feature": "settings",
+  "file": "app/lib/features/settings/requests_screen.dart",
+  "items": [
+   {
+    "kind": "text",
+    "line": 65,
+    "text": "Get new music"
+   },
+   {
+    "kind": "menu item",
+    "line": 91,
+    "text": "Show Request and Import"
+   },
+   {
+    "kind": "menu item",
+    "line": 92,
+    "text": "Switch off if your server has no download service; the rest of the app is unchanged."
+   },
+   {
+    "kind": "menu item",
+    "line": 101,
+    "text": "Test connection"
+   },
+   {
+    "kind": "menu item",
+    "line": 129,
+    "text": "Nothing requested yet"
+   },
+   {
+    "kind": "menu item",
+    "line": 130,
+    "text": "Search for an artist or album you do not own."
+   }
+  ],
+  "screens": [
+   "S-61"
+  ]
+ },
+ {
+  "decided": true,
+  "feature": "settings",
+  "file": "app/lib/features/settings/server_addresses.dart",
+  "items": [
+   {
+    "kind": "message",
+    "line": 77,
+    "text": "Sign in again to check the addresses."
+   },
+   {
+    "kind": "dialog",
+    "line": 136,
+    "text": "Remove \"{…}\"?"
+   },
+   {
+    "kind": "dialog",
+    "line": 137,
+    "text": "{…} Encore will stop trying this address. Your music and playlists stay."
+   },
+   {
+    "kind": "button",
+    "line": 142,
+    "text": "Cancel"
+   },
+   {
+    "kind": "button",
+    "line": 146,
+    "text": "Remove"
+   },
+   {
+    "kind": "text",
+    "line": 215,
+    "text": "In use"
+   },
+   {
+    "kind": "tooltip",
+    "line": 239,
+    "text": "Remove {…}"
+   },
+   {
+    "kind": "menu item",
+    "line": 248,
+    "text": "Add an address"
+   },
+   {
+    "kind": "menu item",
+    "line": 249,
+    "text": "For example the name Tailscale gives your server, to reach it away from home."
+   },
+   {
+    "kind": "dialog",
+    "line": 300,
+    "text": "Add an address"
+   },
+   {
+    "kind": "dialog",
+    "line": 310,
+    "text": "Address"
+   },
+   {
+    "kind": "text",
+    "line": 324,
+    "text": "Name (optional)"
+   },
+   {
+    "kind": "text",
+    "line": 325,
+    "text": "Away from home"
+   },
+   {
+    "kind": "button",
+    "line": 335,
+    "text": "Cancel"
+   },
+   {
+    "kind": "button",
+    "line": 337,
+    "text": "Add"
+   }
+  ],
+  "screens": [
+   "S-71"
+  ]
+ },
+ {
+  "decided": true,
+  "feature": "settings",
+  "file": "app/lib/features/settings/settings_screens.dart",
+  "items": [
+   {
+    "kind": "text",
+    "line": 139,
+    "text": "Settings"
+   },
+   {
+    "kind": "text",
+    "line": 148,
+    "text": "Search settings"
+   },
+   {
+    "kind": "text",
+    "line": 182,
+    "text": "No settings match \"{…}\""
+   },
+   {
+    "kind": "menu item",
+    "line": 190,
+    "text": "Switch user"
+   },
+   {
+    "kind": "menu item",
+    "line": 191,
+    "text": "Somebody else listens on this device."
+   },
+   {
+    "kind": "menu item",
+    "line": 198,
+    "text": "Sign out"
+   },
+   {
+    "kind": "menu item",
+    "line": 199,
+    "text": "Signed in as {…}"
+   },
+   {
+    "kind": "text",
+    "line": 324,
+    "text": "Appearance"
+   },
+   {
+    "kind": "menu item",
+    "line": 348,
+    "text": "True black background"
+   },
+   {
+    "kind": "text",
+    "line": 368,
+    "text": "Lyrics"
+   },
+   {
+    "kind": "menu item",
+    "line": 372,
+    "text": "Text size"
+   },
+   {
+    "kind": "menu item",
+    "line": 384,
+    "text": "Keep screen on"
+   },
+   {
+    "kind": "menu item",
+    "line": 385,
+    "text": "While the lyrics screen is open."
+   },
+   {
+    "kind": "text",
+    "line": 403,
+    "text": "Library & sync"
+   },
+   {
+    "kind": "menu item",
+    "line": 411,
+    "text": "Songs in your library"
+   },
+   {
+    "kind": "menu item",
+    "line": 415,
+    "text": "Last sync"
+   },
+   {
+    "kind": "menu item",
+    "line": 432,
+    "text": "Last attempt did not finish"
+   },
+   {
+    "kind": "menu item",
+    "line": 437,
+    "text": "Sync while the app is closed"
+   },
+   {
+    "kind": "menu item",
+    "line": 438,
+    "text": "{…} - only on a network, never on a low battery."
+   },
+   {
+    "kind": "dialog",
+    "line": 447,
+    "text": "Sync while the app is closed"
+   },
+   {
+    "kind": "menu item",
+    "line": 470,
+    "text": "Sync now"
+   },
+   {
+    "kind": "menu item",
+    "line": 471,
+    "text": "Check the server for changes."
+   },
+   {
+    "kind": "menu item",
+    "line": 477,
+    "text": "Rebuild library"
+   },
+   {
+    "kind": "menu item",
+    "line": 478,
+    "text": "Re-read everything from the server. Use if something looks off."
+   },
+   {
+    "kind": "text",
+    "line": 518,
+    "text": "Downloads & storage"
+   },
+   {
+    "kind": "text",
+    "line": 525,
+    "text": "Quality"
+   },
+   {
+    "kind": "menu item",
+    "line": 534,
+    "text": "Download over Wi-Fi only"
+   },
+   {
+    "kind": "menu item",
+    "line": 535,
+    "text": "Avoid using mobile data for downloads."
+   },
+   {
+    "kind": "menu item",
+    "line": 554,
+    "text": "Storage limit"
+   },
+   {
+    "kind": "menu item",
+    "line": 555,
+    "text": "{…} - downloads pause when it is reached."
+   },
+   {
+    "kind": "tooltip",
+    "line": 581,
+    "text": "Remove download"
+   },
+   {
+    "kind": "dialog",
+    "line": 618,
+    "text": "Remove all downloads?"
+   },
+   {
+    "kind": "dialog",
+    "line": 619,
+    "text": "{…} ${entries.length == 1 ?"
+   },
+   {
+    "kind": "button",
+    "line": 627,
+    "text": "Cancel"
+   },
+   {
+    "kind": "button",
+    "line": 631,
+    "text": "Remove"
+   },
+   {
+    "kind": "text",
+    "line": 654,
+    "text": "Remove all downloads"
+   },
+   {
+    "kind": "dialog",
+    "line": 679,
+    "text": "Storage limit"
+   },
+   {
+    "kind": "text",
+    "line": 700,
+    "text": "About & credits"
+   },
+   {
+    "kind": "menu item",
+    "line": 704,
+    "text": "Version {…}"
+   },
+   {
+    "kind": "menu item",
+    "line": 708,
+    "text": "Open-source licences"
+   },
+   {
+    "kind": "menu item",
+    "line": 709,
+    "text": "The free software Encore is built with."
+   },
+   {
+    "kind": "menu item",
+    "line": 718,
+    "text": "Diagnostics"
+   },
+   {
+    "kind": "menu item",
+    "line": 719,
+    "text": "Recent app activity (no passwords)."
+   }
+  ],
+  "screens": [
+   "S-96"
+  ]
+ },
+ {
+  "decided": true,
+  "feature": "settings",
+  "file": "app/lib/features/settings/shrink_notice.dart",
+  "items": [
+   {
+    "kind": "menu item",
+    "line": 36,
+    "text": "Your server lists far fewer songs than before"
+   },
+   {
+    "kind": "menu item",
+    "line": 37,
+    "text": "It reports {…} Your library on this phone was left as it was. If you removed that music on purpose, follow the server."
+   },
+   {
+    "kind": "dialog",
+    "line": 54,
+    "text": "Follow the server?"
+   },
+   {
+    "kind": "dialog",
+    "line": 55,
+    "text": "Songs the server no longer lists will disappear from this phone."
+   },
+   {
+    "kind": "button",
+    "line": 62,
+    "text": "Cancel"
+   },
+   {
+    "kind": "button",
+    "line": 66,
+    "text": "Follow the server"
+   },
+   {
+    "kind": "text",
+    "line": 76,
+    "text": "Follow the server"
+   }
+  ],
+  "screens": [
+   "S-93"
+  ]
+ },
+ {
+  "decided": true,
+  "feature": "settings",
+  "file": "app/lib/features/settings/sign_out.dart",
+  "items": [
+   {
+    "kind": "dialog",
+    "line": 77,
+    "text": "Sign out of {…}?"
+   },
+   {
+    "kind": "dialog",
+    "line": 82,
+    "text": "Your music and playlists stay on your server."
+   },
+   {
+    "kind": "dialog",
+    "line": 84,
+    "text": "This phone forgets your login and removes its copy of your library."
+   },
+   {
+    "kind": "text",
+    "line": 88,
+    "text": "The {…} of music you downloaded for offline listening is deleted from this phone."
+   },
+   {
+    "kind": "text",
+    "line": 94,
+    "text": "{…} ${unsent == 1 ?"
+   },
+   {
+    "kind": "text",
+    "line": 98,
+    "text": "You can sign in again any time."
+   },
+   {
+    "kind": "button",
+    "line": 104,
+    "text": "Cancel"
+   },
+   {
+    "kind": "button",
+    "line": 108,
+    "text": "Sign out"
+   }
+  ],
+  "screens": [
+   "S-27",
+   "S-28"
+  ]
+ },
+ {
+  "decided": true,
+  "feature": "settings",
+  "file": "app/lib/features/settings/your_server_screen.dart",
+  "items": [
+   {
+    "kind": "text",
+    "line": 59,
+    "text": "Your server"
+   },
+   {
+    "kind": "menu item",
+    "line": 91,
+    "text": "${plural(tracks,"
+   },
+   {
+    "kind": "menu item",
+    "line": 92,
+    "text": "Library {…} Play, sync, offline copies and playlists need only this."
+   },
+   {
+    "kind": "menu item",
+    "line": 107,
+    "text": "Switched off"
+   },
+   {
+    "kind": "menu item",
+    "line": 108,
+    "text": "Request and Import are hidden because you said your server has no download service."
+   },
+   {
+    "kind": "button",
+    "line": 116,
+    "text": "Switch on"
+   },
+   {
+    "kind": "menu item",
+    "line": 124,
+    "text": "Not set up"
+   },
+   {
+    "kind": "menu item",
+    "line": 125,
+    "text": "Your server plays what it already has. A download service finds and downloads new music, so Request and Import work. Encore looks for it next to your music server."
+   },
+   {
+    "kind": "button",
+    "line": 134,
+    "text": "Find it"
+   },
+   {
+    "kind": "text",
+    "line": 156,
+    "text": "A music server - required"
+   },
+   {
+    "kind": "text",
+    "line": 163,
+    "text": "A download service - optional"
+   },
+   {
+    "kind": "text",
+    "line": 172,
+    "text": "A second address - optional"
+   },
+   {
+    "kind": "menu item",
+    "line": 206,
+    "text": "Switched off"
+   },
+   {
+    "kind": "menu item",
+    "line": 207,
+    "text": "Songs your server does not have yet will not play until this is switched on."
+   },
+   {
+    "kind": "menu item",
+    "line": 215,
+    "text": "Looking next to your music server..."
+   },
+   {
+    "kind": "menu item",
+    "line": 222,
+    "text": "Ready - {…}:{…}"
+   },
+   {
+    "kind": "menu item",
+    "line": 223,
+    "text": "Tap any song in search or on an artist page: your server gets it from the web, adds it to your library at the best quality YouTube has (not lossless) and it plays in seconds."
+   },
+   {
+    "kind": "button",
+    "line": 229,
+    "text": "Change"
+   },
+   {
+    "kind": "menu item",
+    "line": 239,
+    "text": "Play songs your server does not have"
+   },
+   {
+    "kind": "menu item",
+    "line": 240,
+    "text": "Needs the encore-fetch service on your server (see docs/19-instant-play.md). It signs in with your music login; nothing new to set up on the phone."
+   },
+   {
+    "kind": "menu item",
+    "line": 254,
+    "text": "Not found"
+   },
+   {
+    "kind": "menu item",
+    "line": 255,
+    "text": "No instant-play service answers next to your music server. Songs your server already has still play."
+   },
+   {
+    "kind": "button",
+    "line": 261,
+    "text": "Look again"
+   },
+   {
+    "kind": "button",
+    "line": 265,
+    "text": "Type"
+   },
+   {
+    "kind": "dialog",
+    "line": 278,
+    "text": "Instant-play address"
+   },
+   {
+    "kind": "button",
+    "line": 288,
+    "text": "Cancel"
+   },
+   {
+    "kind": "button",
+    "line": 292,
+    "text": "Check"
+   },
+   {
+    "kind": "message",
+    "line": 303,
+    "text": "That is not an address."
+   },
+   {
+    "kind": "message",
+    "line": 310,
+    "text": "Nothing that plays songs answers at {…}:{…}."
+   },
+   {
+    "kind": "menu item",
+    "line": 365,
+    "text": "Connected - {…}"
+   },
+   {
+    "kind": "menu item",
+    "line": 367,
+    "text": "Signed in as ${widget.user ??"
+   },
+   {
+    "kind": "button",
+    "line": 375,
+    "text": "Change"
+   },
+   {
+    "kind": "menu item",
+    "line": 380,
+    "text": "Test connection"
+   }
+  ],
+  "screens": [
+   "S-71"
+  ]
+ },
+ {
+  "decided": true,
+  "feature": "year",
+  "file": "app/lib/features/year/year_screen.dart",
+  "items": [
+   {
+    "kind": "text",
+    "line": 27,
+    "text": "Year in Music"
+   },
+   {
+    "kind": "text",
+    "line": 42,
+    "text": "Nothing to count yet"
+   },
+   {
+    "kind": "text",
+    "line": 95,
+    "text": "Reading your listening history…"
+   },
+   {
+    "kind": "text",
+    "line": 111,
+    "text": "Could not read your listening history."
+   },
+   {
+    "kind": "text",
+    "line": 142,
+    "text": "Top songs"
+   },
+   {
+    "kind": "text",
+    "line": 147,
+    "text": "Top artists"
+   },
+   {
+    "kind": "text",
+    "line": 152,
+    "text": "Top albums"
+   },
+   {
+    "kind": "text",
+    "line": 157,
+    "text": "Top genres"
+   },
+   {
+    "kind": "text",
+    "line": 162,
+    "text": "Your busiest day"
+   },
+   {
+    "kind": "text",
+    "line": 169,
+    "text": "Longest streak"
+   },
+   {
+    "kind": "text",
+    "line": 172,
+    "text": "When you listen"
+   },
+   {
+    "kind": "text",
+    "line": 175,
+    "text": "New to you"
+   },
+   {
+    "kind": "chip",
+    "line": 189,
+    "text": "First and latest"
+   },
+   {
+    "kind": "text",
+    "line": 258,
+    "text": "You listened for"
+   },
+   {
+    "kind": "text",
+    "line": 260,
+    "text": "{…} ${stats.minutes == 1 ?"
+   },
+   {
+    "kind": "text",
+    "line": 266,
+    "text": "${plural(stats.plays,"
+   },
+   {
+    "kind": "text",
+    "line": 309,
+    "text": "You are {…} {…}"
+   },
+   {
+    "kind": "text",
+    "line": 498,
+    "text": "Plays in each hour of the day"
+   }
+  ],
+  "screens": [
+   "S-52"
+  ]
+ },
+ {
+  "decided": true,
+  "feature": "admin site",
+  "file": "server/encore_server/encore_server/web/admin.html",
+  "items": [
+   {
+    "kind": "text",
+    "line": 7,
+    "text": "Encore: your server"
+   },
+   {
+    "kind": "text",
+    "line": 16,
+    "text": "Encore"
+   },
+   {
+    "kind": "text",
+    "line": 17,
+    "text": "This page needs JavaScript to sign you in. Nothing on it is sent anywhere but to your own server."
+   }
+  ],
+  "screens": [
+   "W-02"
+  ]
+ },
+ {
+  "decided": true,
+  "feature": "admin site",
+  "file": "server/encore_server/encore_server/web/admin.js",
+  "items": [
+   {
+    "kind": "button",
+    "line": 20,
+    "text": "Sign in"
+   },
+   {
+    "kind": "heading",
+    "line": 24,
+    "text": "Encore"
+   },
+   {
+    "kind": "text",
+    "line": 26,
+    "text": "Username"
+   },
+   {
+    "kind": "text",
+    "line": 28,
+    "text": "Password"
+   },
+   {
+    "kind": "text",
+    "line": 43,
+    "text": "Signing in did not work. Try again."
+   },
+   {
+    "kind": "button",
+    "line": 62,
+    "text": "Sign out"
+   },
+   {
+    "kind": "heading",
+    "line": 137,
+    "text": "Not here"
+   },
+   {
+    "kind": "heading",
+    "line": 137,
+    "text": "These pages are only reachable from your home network."
+   },
+   {
+    "kind": "heading",
+    "line": 139,
+    "text": "Encore"
+   },
+   {
+    "kind": "heading",
+    "line": 139,
+    "text": "Something went wrong."
+   }
+  ],
+  "screens": [
+   "W-02"
+  ]
+ },
+ {
+  "decided": true,
+  "feature": "admin site",
+  "file": "server/encore_server/encore_server/web/away.js",
+  "items": [
+   {
+    "kind": "heading",
+    "line": 22,
+    "text": "Away from home"
+   },
+   {
+    "kind": "text",
+    "line": 44,
+    "text": "The server has not come back yet. Reload this page in a moment."
+   },
+   {
+    "kind": "text",
+    "line": 52,
+    "text": "{…} The server restarts to learn the new address; this page comes back in a few seconds."
+   },
+   {
+    "kind": "text",
+    "line": 56,
+    "text": "That did not work. Try again."
+   },
+   {
+    "kind": "button",
+    "line": 113,
+    "text": "Turn off"
+   },
+   {
+    "kind": "button",
+    "line": 114,
+    "text": "Turn on"
+   },
+   {
+    "kind": "text",
+    "line": 123,
+    "text": "The page did not load. Try again."
+   }
+  ],
+  "screens": [
+   "W-04"
+  ]
+ },
+ {
+  "decided": true,
+  "feature": "admin site",
+  "file": "server/encore_server/encore_server/web/backups.js",
+  "items": [
+   {
+    "kind": "heading",
+    "line": 45,
+    "text": "Backups"
+   },
+   {
+    "kind": "button",
+    "line": 56,
+    "text": "Back up now"
+   },
+   {
+    "kind": "text",
+    "line": 108,
+    "text": "The backups did not load. Try again."
+   },
+   {
+    "kind": "text",
+    "line": 115,
+    "text": "Copying the databases…"
+   },
+   {
+    "kind": "text",
+    "line": 118,
+    "text": "A backup was made."
+   },
+   {
+    "kind": "text",
+    "line": 121,
+    "text": "The backup did not work. Try again."
+   }
+  ],
+  "screens": [
+   "W-04"
+  ]
+ },
+ {
+  "decided": true,
+  "feature": "admin site",
+  "file": "server/encore_server/encore_server/web/home.js",
+  "items": [
+   {
+    "kind": "button",
+    "line": 53,
+    "text": "Open"
+   },
+   {
+    "kind": "heading",
+    "line": 59,
+    "text": "Home"
+   },
+   {
+    "kind": "text",
+    "line": 67,
+    "text": "{…} {…}"
+   },
+   {
+    "kind": "text",
+    "line": 84,
+    "text": "The page did not load. Try again."
+   }
+  ],
+  "screens": [
+   "W-02"
+  ]
+ },
+ {
+  "decided": true,
+  "feature": "admin site",
+  "file": "server/encore_server/encore_server/web/people.js",
+  "items": [
+   {
+    "kind": "text",
+    "line": 19,
+    "text": "The link"
+   },
+   {
+    "kind": "button",
+    "line": 21,
+    "text": "Copy link"
+   },
+   {
+    "kind": "text",
+    "line": 23,
+    "text": "Copied."
+   },
+   {
+    "kind": "text",
+    "line": 23,
+    "text": "Select the link and copy it."
+   },
+   {
+    "kind": "text",
+    "line": 34,
+    "text": "Sara"
+   },
+   {
+    "kind": "text",
+    "line": 37,
+    "text": "What they can do"
+   },
+   {
+    "kind": "text",
+    "line": 38,
+    "text": "A member: listens, has their own library"
+   },
+   {
+    "kind": "text",
+    "line": 39,
+    "text": "Another owner: looks after this server too"
+   },
+   {
+    "kind": "text",
+    "line": 42,
+    "text": "Who is it for?"
+   },
+   {
+    "kind": "text",
+    "line": 42,
+    "text": "They are"
+   },
+   {
+    "kind": "button",
+    "line": 62,
+    "text": "Done"
+   },
+   {
+    "kind": "button",
+    "line": 121,
+    "text": "More about {…}"
+   },
+   {
+    "kind": "button",
+    "line": 127,
+    "text": "Unlock {…}"
+   },
+   {
+    "kind": "button",
+    "line": 127,
+    "text": "Lock {…}"
+   },
+   {
+    "kind": "button",
+    "line": 129,
+    "text": "Remove {…}"
+   },
+   {
+    "kind": "heading",
+    "line": 175,
+    "text": "People"
+   },
+   {
+    "kind": "button",
+    "line": 183,
+    "text": "Invite someone"
+   },
+   {
+    "kind": "text",
+    "line": 186,
+    "text": "People"
+   },
+   {
+    "kind": "button",
+    "line": 205,
+    "text": "Unlock {…}"
+   },
+   {
+    "kind": "heading",
+    "line": 222,
+    "text": "Nobody else yet."
+   },
+   {
+    "kind": "button",
+    "line": 239,
+    "text": "Cancel the invitation"
+   },
+   {
+    "kind": "heading",
+    "line": 255,
+    "text": "Waiting to join"
+   }
+  ],
+  "screens": [
+   "W-03"
+  ]
+ },
+ {
+  "decided": true,
+  "feature": "admin site",
+  "file": "server/encore_server/encore_server/web/setup.html",
+  "items": [
+   {
+    "kind": "text",
+    "line": 8,
+    "text": "Encore: set up your server"
+   },
+   {
+    "kind": "text",
+    "line": 17,
+    "text": "Encore"
+   },
+   {
+    "kind": "text",
+    "line": 18,
+    "text": "This page needs JavaScript to set up your server. Nothing on it is sent anywhere but to your own server."
+   }
+  ],
+  "screens": [
+   "W-01"
+  ]
+ },
+ {
+  "decided": true,
+  "feature": "admin site",
+  "file": "server/encore_server/encore_server/web/setup.js",
+  "items": [
+   {
+    "kind": "link",
+    "line": 19,
+    "text": "Sign in"
+   },
+   {
+    "kind": "heading",
+    "line": 20,
+    "text": "This server is already set up"
+   },
+   {
+    "kind": "heading",
+    "line": 20,
+    "text": "Its owner has an account."
+   },
+   {
+    "kind": "heading",
+    "line": 20,
+    "text": "with it."
+   },
+   {
+    "kind": "button",
+    "line": 26,
+    "text": "Continue"
+   },
+   {
+    "kind": "heading",
+    "line": 30,
+    "text": "Encore"
+   },
+   {
+    "kind": "text",
+    "line": 32,
+    "text": "Setup code"
+   },
+   {
+    "kind": "button",
+    "line": 51,
+    "text": "Continue to the admin pages"
+   },
+   {
+    "kind": "button",
+    "line": 52,
+    "text": "Print this page"
+   },
+   {
+    "kind": "heading",
+    "line": 62,
+    "text": "Your recovery key"
+   },
+   {
+    "kind": "text",
+    "line": 68,
+    "text": "Your recovery key"
+   },
+   {
+    "kind": "text",
+    "line": 71,
+    "text": "I have saved my recovery key"
+   },
+   {
+    "kind": "text",
+    "line": 82,
+    "text": "128"
+   },
+   {
+    "kind": "text",
+    "line": 83,
+    "text": "128"
+   },
+   {
+    "kind": "button",
+    "line": 88,
+    "text": "Create my account"
+   },
+   {
+    "kind": "heading",
+    "line": 92,
+    "text": "Welcome to Encore"
+   },
+   {
+    "kind": "text",
+    "line": 94,
+    "text": "Your name"
+   },
+   {
+    "kind": "text",
+    "line": 96,
+    "text": "Username (3 to 32 letters, digits, . - _)"
+   },
+   {
+    "kind": "text",
+    "line": 98,
+    "text": "Password (8 or more characters)"
+   },
+   {
+    "kind": "text",
+    "line": 100,
+    "text": "Type it again"
+   },
+   {
+    "kind": "text",
+    "line": 102,
+    "text": "Show the password"
+   },
+   {
+    "kind": "text",
+    "line": 110,
+    "text": "The two passwords are not the same."
+   },
+   {
+    "kind": "text",
+    "line": 124,
+    "text": "Your account could not be made. Try again."
+   }
+  ],
+  "screens": [
+   "W-01"
+  ]
+ }
+]

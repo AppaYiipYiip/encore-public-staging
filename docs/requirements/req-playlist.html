@@ -177,6 +177,15 @@
 <dt>Verification</dt><dd><p>Test/Analysis, <code>TC-LST-06</code>.</p></dd>
 </dl></div>
 
+<div class="req" id="REQ-LST-07"><header><span class="id">REQ-LST-07</span><span class="title">A slowness that was fixed stays fixed</span><span class="pill m-must">MUST</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">For every list screen, the recorded scrolling figures of the best earlier build on the same phone and the same data shall be the limit: a build that is more than 10 % worse on any recorded figure, or that misses the budget of REQ-NFR-01, shall not be handed to anyone.</div>
+<dl>
+<dt>Why</dt><dd><p>The need is the owner's, 9 Dec 2026 (second message): "here is the issue, slow scrolling was an issue before, we fixed it and now we have that issue again". The 10 % is the advisor's. Nothing stopped the slowness coming back because nothing was recorded the first time: the measuring tool keeps no results (finding F7 of the method page), and the public history starts at one import commit ("earlier history is kept in a private archive"), so the earlier fix and its figures cannot be found in it.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-unknown">UNKNOWN</span> not measured, so a regression is reported but not proven. <strong>Where to look first (read, not measured):</strong> commit <code>80c5017e</code> (14 Nov 2026, #64) put a per-row provider <code>_MarkedRow</code> into the playlist and Liked Songs rows so that songs the server cannot get show grey (N-13/B-128), and commit <code>3da07456</code> (4 Dec 2026, #224) made <code>TrackSwipe</code> watch the same provider a second time. Both add work to every visible row (suspect S1 below).</p></dd>
+<dt>Acceptance</dt><dd><p>Bisect with the performance protocol (<a href="05-test-strategy.html">testing, section 4</a>): the same release-build setup on the same phone, the same 1,000-song playlist, builds from before <code>80c5017e</code>, from after it, and from after <code>3da07456</code>; the three sets of figures are stored in <code>docs/evidence</code>. After the fix, the current build is inside the budget of REQ-NFR-01 and within 10 % of the best of the three on every figure. From then on the stored figures are the ratchet (check E4 on the implementation page).</p></dd>
+<dt>Verification</dt><dd><p>Test (performance protocol with a stored baseline), <code>TC-LST-07</code>.</p></dd>
+</dl></div>
+
 <h2>4. Requirements: the playlist page (REQ-PLY)</h2>
 
 <div class="req" id="REQ-PLY-01"><header><span class="id">REQ-PLY-01</span><span class="title">Header</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
@@ -301,6 +310,24 @@
 <dt>Verification</dt><dd><p><code>TC-PLY-13</code> (to be written).</p></dd>
 </dl></div>
 
+<div class="req" id="REQ-PLY-14"><header><span class="id">REQ-PLY-14</span><span class="title">A playlist's picture can be changed</span><span class="pill m-should">SHOULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">The person who made a playlist shall be able to choose its picture from the phone's gallery or take one with the camera, and to remove it to return to the automatic picture; the server shall keep it, every device of that person shall show it, and a friend who may see the playlist (REQ-SOC) shall see it too.</div>
+<dl>
+<dt>Why</dt><dd><p>The need is the owner's, the numbers and rules are the advisor's. The owner, 9 Dec 2026 (third message): "i can have a profile picture and shit like that. edit the image of a plyslits and things like that."</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) a playlist's picture is a mosaic of its songs' covers; the app's package list has no picture picker or camera package, and the server has no route to store a playlist picture.</p></dd>
+<dt>Acceptance</dt><dd><p>On a test server: choose a picture for a playlist; it shows on the playlist page, in Your Library and in the mini player's queue within 3 s on this phone, and on a second phone of the same person after its next sync; remove it and the mosaic returns; a picture of 8 MB is shrunk before it is sent and the server keeps a version no larger than 512 px on the long side (the numbers are the advisor's).</p></dd>
+<dt>Verification</dt><dd><p>Test + Demonstration on two phones, <code>TC-PLY-14</code>.</p></dd>
+</dl></div>
+
+<div class="req" id="REQ-PLY-15"><header><span class="id">REQ-PLY-15</span><span class="title">Each playlist says who may see it</span><span class="pill m-should">SHOULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">A playlist's menu shall have "Who can see this" with the choices <em>Only me</em>, <em>Friends</em> and <em>Everyone on this server</em>; a new playlist shall start as <em>Only me</em>; the playlist page shall show the current choice in words.</div>
+<dl>
+<dt>Why</dt><dd><p>The need is the owner's, the numbers and rules are the advisor's. The owner, 9 Dec 2026 (third message): "profiles can be private like you can still see them just private content, some playlists private others public". The model (profile and playlist visibility, what a friend on another server sees) is REQ-SOC.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) playlists belong to one person and nobody else can see them; there is no visibility setting.</p></dd>
+<dt>Acceptance</dt><dd><p>Set a playlist to Friends: a friend sees it on the profile (REQ-SOC) and can play it; set it back to Only me: the friend's view loses it within one sync; a person who is not a friend never sees it in any state.</p></dd>
+<dt>Verification</dt><dd><p>Test (server route rules) + two-account walk, <code>TC-PLY-15</code>.</p></dd>
+</dl></div>
+
 <h2>5. State table: every state the page can be in</h2>
 <p>The letters are those of <code>docs/design/00-screen-inventory.md</code>. A cell that says "hole" is a state with no written requirement yet.</p>
 <div class="tablewrap"><table>
@@ -322,7 +349,7 @@
 <div class="callout"><p><strong>Why this section exists.</strong> The advisor will not name a cause without a measurement, and a fix started on a guess is the pattern this baseline exists to stop. These are the places the code read on 9 Dec gives reason to look first. Measurement M-1 (<a href="02-nfr.html">speed page</a>) decides which, if any, is real.</p></div>
 <div class="tablewrap"><table>
 <tr><th>#</th><th>Suspect</th><th>Where</th><th>What would show it</th></tr>
-<tr><td>S1</td><td>Each row watches several providers: the player, the session, the song's mark (twice: in <code>_MarkedRow</code> and again in <code>TrackSwipe</code>) and, for some rows, a server check. Many provider instances are created and destroyed during a fling.</td><td><code>detail_screens.dart:218-234</code>, <code>track_swipe.dart:57-72</code></td><td>Frame trace: build time per row, count of provider reads per frame</td></tr>
+<tr><td>S1</td><td><strong>Prime suspect: added by commit <code>80c5017e</code> (14 Nov 2026) and widened by <code>3da07456</code> (4 Dec 2026).</strong> Each row watches several providers: the player, the session, the song's mark (twice: in <code>_MarkedRow</code> and again in <code>TrackSwipe</code>) and, for some rows, a server check. Many provider instances are created and destroyed during a fling.</td><td><code>detail_screens.dart:218-234</code>, <code>track_swipe.dart:57-72</code></td><td>Frame trace: build time per row, count of provider reads per frame</td></tr>
 <tr><td>S2</td><td>The list level watches the whole downloaded-id set, the playback snapshot and the playability function, so any change rebuilds every visible row.</td><td><code>detail_screens.dart:154-156</code></td><td>Scroll while a download progresses or a song ends</td></tr>
 <tr><td>S3</td><td>The page rebuilds all its lists on every change: builds a new list of tracks and sums every duration each time (O(n)).</td><td><code>detail_screens.dart:395-417</code></td><td>Time one page build at 1,000 and 10,000 songs</td></tr>
 <tr><td>S4</td><td>The header's colour is taken from the first song's album picture by a palette computation.</td><td><code>detail_screens.dart:418-425</code> (<code>artworkSwatchProvider</code>)</td><td>Frame trace at the moment the page opens</td></tr>

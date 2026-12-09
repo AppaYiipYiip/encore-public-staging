@@ -22,6 +22,8 @@
 <li><strong>The speed targets</strong> (REQ-JAM-15 and REQ-NFR-11), set earlier by the lead. <em>Decided:</em> kept until measured over the internet.</li>
 </ol></div>
 
+<div class="callout"><p><strong>What the owner said of the Jam as it is (9 Dec 2026):</strong> "and the jam session is basically at alpha". And of adding music (5 Dec): "its so stupid we built a new way of searching of songs in jam while we have the real search page already built in". This page is the answer: nothing in it is built until the owner has approved it, and then it is built, walked on two phones and measured before the Jam is called done. Friends are invited without a code: "friends can be invited into jam they either accept or decline but invite them without that stupid code, that can be left for none friends invite" (9 Dec, third message).</p></div>
+
 <h2>1. Where the old rows went</h2>
 <div class="tablewrap"><table>
 <tr><th>Old row (task file P4-02)</th><th>Now</th><th>Why it changed</th></tr>
@@ -168,6 +170,19 @@
 </ol>
 </figure>
 
+<figure class="fig">
+<div class="phone"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico">‹</span><span class="t">Jam</span><span class="ico">⋮</span></div><div class="ph-head">Jam · 1 listening</div><div class="ph-sub" style="text-align:left;padding:0 12px">You are hosting</div><div class="ph-card"><div style="font-size:10.5px;color:var(--e-on-muted)">Join code</div><div style="font-weight:800;font-size:15px;letter-spacing:1px">K7M2Q-9XRVA</div></div><div class="ph-btn">+ Add songs</div><div class="ph-sheet"><div class="grab"></div><div style="padding:2px 16px 6px;font-weight:800;font-size:13px">Invite friends</div><div class="opt "><span style="display:flex;gap:8px;align-items:center"><div style="width:22px;height:22px;border-radius:50%;background:#6b4b3b;display:grid;place-items:center;font-weight:800;font-size:9px;flex:none">S</div>Sara <span style="margin-left:auto;color:var(--e-accent)">✓</span></span></div><div class="opt "><span style="display:flex;gap:8px;align-items:center"><div style="width:22px;height:22px;border-radius:50%;background:#3b4f6b;display:grid;place-items:center;font-weight:800;font-size:9px;flex:none">K</div>Karim <span style="margin-left:auto;color:var(--e-accent)">✓</span></span></div><div class="opt "><span style="display:flex;gap:8px;align-items:center"><div style="width:22px;height:22px;border-radius:50%;background:#6b3b5b;display:grid;place-items:center;font-weight:800;font-size:9px;flex:none">M</div>Mia · on another server <span style="margin-left:auto;color:var(--e-on-faint)">○</span></span></div><div class="opt off"><span style="color:var(--e-on-faint)">Nina · is in a Jam already</span></div><div class="ph-btn" style="position:relative"><b class="pin" style="left:-2px;top:-8px">1</b>Invite 2 friends</div><div style="text-align:center;font-size:11px;color:var(--e-accent);padding:2px 0 0;position:relative"><b class="pin" style="right:30px;top:-6px">2</b>Not a friend? Share a code or link</div></div></div>
+<figcaption><b>Drawing J-5 · Invite friends (S-59), from the Jam page.</b> The sheet lists friends, on this server and on others; people already in a Jam cannot be picked.</figcaption>
+<ol class="pinlist"><li><b>1</b>One tap invites everyone ticked. <em>REQ-JAM-18</em></li><li><b>2</b>Code, QR and link stay for people who are not friends. <em>REQ-JAM-09</em></li></ol>
+</figure>
+
+<figure class="fig">
+<div class="phone"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico">‹</span><span class="t">What's new</span><span class="ico"></span></div><div class="ph-head">Today</div><div class="ph-card"><div style="display:flex;gap:9px;align-items:center"><div style="width:34px;height:34px;border-radius:50%;background:#3b6b57;display:grid;place-items:center;font-weight:800;font-size:14px;flex:none">A</div><div><div style="font-weight:700;font-size:12.5px">Amr invited you to a Jam</div><div style="font-size:11px;color:var(--e-on-muted)">3 listening now</div></div></div><div style="display:flex;gap:8px;margin-top:8px"><span class="ph-chip on" style="position:relative"><b class="pin" style="left:-8px;top:-16px">3</b>Accept</span><span class="ph-chip" style="position:relative"><b class="pin" style="right:-8px;top:-16px">4</b>Decline</span></div></div><div class="ph-card"><div style="display:flex;gap:9px;align-items:center"><div style="width:34px;height:34px;border-radius:50%;background:#6b4b3b;display:grid;place-items:center;font-weight:800;font-size:14px;flex:none">S</div><div><div style="font-weight:700;font-size:12.5px;color:var(--e-on-muted)">Sara invited you to a Jam</div><div style="font-size:11px;color:var(--e-on-faint)">This Jam has ended</div></div></div><b class="pin" style="right:-4px;top:-8px">5</b></div><div class="ph-nav"><b>Home</b><span>Search</span><span>Library</span></div></div>
+<figcaption><b>Drawing J-6 · The invitation a friend receives (S-59, in the bell S-24).</b> The same card shows as a sheet when the app is open.</figcaption>
+<ol class="pinlist"><li><b>3</b>Accept joins and asks where the sound comes from. <em>REQ-JAM-18, 10</em></li><li><b>4</b>Decline tells the host once. <em>REQ-JAM-18</em></li><li><b>5</b>An invitation to a Jam that ended says so and offers nothing. <em>REQ-JAM-18</em></li></ol>
+</figure>
+
+
 </div>
 
 <h2>4. Requirements</h2>
@@ -246,8 +261,8 @@
 <dt>Verification</dt><dd><p>Test (golden) + Inspection, <code>TC-JAM-08</code>.</p></dd>
 </dl></div>
 
-<div class="req" id="REQ-JAM-09"><header><span class="id">REQ-JAM-09</span><span class="title">Invite by QR code, by link and by typed code</span><span class="pill m-should">SHOULD</span><span class="pill p-ref">REFERENCE</span><span class="pill p-draft">DRAFT</span></header>
-<div class="stmt">A person in a Jam shall be able to invite others by showing a QR code, by sharing a link, or by reading out the code.</div>
+<div class="req" id="REQ-JAM-09"><header><span class="id">REQ-JAM-09</span><span class="title">Invite people who are not friends by QR code, link or typed code</span><span class="pill m-should">SHOULD</span><span class="pill p-ref">REFERENCE</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">A person in a Jam shall be able to invite people who are not their friends by showing a QR code, by sharing a link, or by reading out the code. (Friends are invited inside the app without any code: REQ-JAM-18.)</div>
 <dl>
 <dt>Source</dt><dd><p>Spotify's help page: a QR code and "Share link". The typed code is Encore's. The design of the link is in the task file ("The lobby", 4 Dec 2026).</p></dd>
 <dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> a code to type or copy; the server's page for a link is built (<code>W-11</code>); the app's half is not written.</p></dd>
@@ -327,6 +342,16 @@
 <dt>Verification</dt><dd><p>Inspection of <code>docs/17</code> Jam routes, <code>TC-JAM-22</code>.</p></dd>
 </dl></div>
 
+<div class="req" id="REQ-JAM-18"><header><span class="id">REQ-JAM-18</span><span class="title">Friends are invited inside the app, and accept or decline</span><span class="pill m-must">MUST</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">A person in a Jam shall be able to pick friends (REQ-SOC) and invite them from the app; each invited friend shall receive an invitation and Accept or Decline it; accepting shall put them in the Jam, declining shall tell the host, and no code, QR code or link shall be needed. A friend on another server shall be invited the same way when the two servers are connected.</div>
+<dl>
+<dt>Why</dt><dd><p>The need is the owner's, the 3 s is the advisor's. The owner, 9 Dec 2026 (third message): "friends can be invited into jam they either accept or decline but invite them without that stupid code, that can be left for none friends invite."</p></dd>
+<dt>Reuse check</dt><dd><p>The bell (S-24) already has a "Jam" kind; the friend list is S-57; the invitation answer reuses the join flow of REQ-JAM-10. No new search or code screen.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read) the server has a kind of news for "a Jam invitation" (<code>notifications.py</code>, <code>KINDS</code>) but nothing sends it and the app has no friend list to pick from; today only the typed code works.</p></dd>
+<dt>Acceptance</dt><dd><p>Two accounts that are friends: the host picks the friend; within 3 s the friend's phone shows the invitation (a card in the bell, and a sheet if the app is open); Accept joins the Jam and asks where the sound comes from (REQ-JAM-10); Decline shows the host "Mia declined" once. An invitation to a Jam that has ended says so and offers nothing. Repeated with the friend on a second server. A person who is not a friend cannot be invited this way. (The 3 s is the advisor's.)</p></dd>
+<dt>Verification</dt><dd><p>Test (server rules and the invitation event) + two-phone walk, then a walk across two servers., <code>TC-JAM-18</code></p></dd>
+</dl></div>
+
 <h2>5. State table: every state of the Jam screens</h2>
 <div class="tablewrap"><table>
 <tr><th>State</th><th>What the person sees</th><th>Requirement</th><th>Drawn</th></tr>
@@ -343,6 +368,10 @@
 <tr><td>Press refused (host turned changes off)</td><td>one sentence naming the host's choice</td><td>REQ-JAM-12</td><td>hole</td></tr>
 <tr><td>Add refused (list full; too many changes a minute)</td><td>one sentence; nothing is lost</td><td>no REQ yet: limits exist (500 songs at the start in the code; 240 changes a minute in the task file's notes) and were never specified</td><td>hole</td></tr>
 <tr><td>Offline during a Jam</td><td>connection strip; the Jam pauses locally; own queue still safe</td><td>REQ-NFR-17, REQ-JAM-03</td><td>hole</td></tr>
+<tr><td>Inviting friends</td><td>the sheet of J-5: friends ticked, Invite, or share a code</td><td>REQ-JAM-18</td><td>J-5</td></tr>
+<tr><td>An invitation received</td><td>the card of J-6 with Accept and Decline; a sheet when the app is open</td><td>REQ-JAM-18</td><td>J-6</td></tr>
+<tr><td>An invitation whose Jam has ended</td><td>"This Jam has ended", nothing to press</td><td>REQ-JAM-18</td><td>J-6</td></tr>
+<tr><td>A friend declined</td><td>"Mia declined" once, to the host</td><td>REQ-JAM-18</td><td>hole</td></tr>
 <tr><td>Ended</td><td>the songs the Jam played, as songs of the app</td><td>REQ-JAM-14</td><td>S-50 (ended page)</td></tr>
 </table></div>
 <div class="callout"><p><strong>Holes:</strong> nine states have no drawing and some have no requirement. The advisor writes them before this page is offered for approval as a whole; the owner may approve the numbered requirements above first.</p></div>
@@ -356,6 +385,7 @@
 <tr><td>TC-JAM-06</td><td>REQ-JAM-06</td><td>Widget test for each of five places, in and out of a Jam</td></tr>
 <tr><td>TC-JAM-07 to 13</td><td>REQ-JAM-07 to 13</td><td>Widget/golden tests of J-1; server rules tests; two-phone walks</td></tr>
 <tr><td>TC-JAM-20, 21</td><td>REQ-JAM-15, 16</td><td>Timed runs on real phones over two connections; a call app on the same phone</td></tr>
+<tr><td>TC-JAM-18</td><td>REQ-JAM-18</td><td>Server test (invitation event, ended Jam, not-a-friend refused) + two-phone walk + a walk across two servers</td></tr>
 <tr><td>TC-JAM-22</td><td>REQ-JAM-17</td><td>Inspection of the route table against <code>docs/17</code></td></tr>
 </table>
 </main></div>
