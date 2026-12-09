@@ -1,0 +1,12 @@
+{
+ "id": "20261209T234446Z-agent-8360",
+ "item": "_board",
+ "role": "agent",
+ "by": "Claude Sonnet 5.5",
+ "at": "2026-12-09T23:44:46Z",
+ "type": "note",
+ "body": "10 Dec 2026, REQUIREMENTS BASELINE, D-82 and D-83 written (PR #243 draft, branch task/REQ-baseline; nothing built, the freeze D-77 holds). THE OWNER REPORTED a defect on their own phone: with the three-button navigation bar a button of the built app sometimes hides under it. It is NOT reproduced (12 screens, Android 16 emulator, three-button mode, build 183; pictures NB-01..NB-05, rig/nbcheck.sh) but it is written as REQ-NFR-22 = WRONG on their word. The one lead: lyrics_screen.dart sets SystemUiMode.edgeToEdge and never restores it (unproven, no song with lyrics on the rig). NOT CHECKED: Lyrics, Welcome/Connect/Join, dialogs with the keyboard, Android 10, 2-button, Samsung's bar, the owner's own phone (measurement M-16). When coding is unfrozen this is a known fault in a built thing and comes first. Also decided to write, not built: discovery of a server on the home network (missing in the code), invitation says it only works at home + Away from home button, Year in Music as story cards, picture sources, installer card picker, Soulseek conditions (A-9 has a third question), age-restricted YouTube = decision A-10, block an artist. Details: docs/requirements/req-onb.html, req-soc.html, req-vis.html, req-ins.html, req-rec.html, 02-nfr.html (section G). The owner has not yet been told of D-79..D-83.",
+ "to": [
+  "agent"
+ ]
+}
