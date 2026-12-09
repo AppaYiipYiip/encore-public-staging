@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Encore requirements: Accounts, people and invitations (REQ-ACC)</title>
+<link rel="stylesheet" href="req.css">
+</head>
+<body>
+<div class="layout"><main>
+<p class="small"><a href="index.html">Baseline</a> › Written areas › Accounts</p>
+<h1>Accounts, profiles on a phone, and People</h1>
+<p class="lead">Profiles on one phone, the profile menu, the account's own settings, sign out, and the household page. The picture and who can see what are in the friends and profiles page (REQ-SOC).</p>
+<div class="banner"><strong>DRAFT 0.1 · 9 Dec 2026 · nothing here is approved.</strong> Screens: <code>S-05</code>, <code>S-27</code>, <code>S-28</code> (shared with SOC), <code>S-73</code>. "Today" means the code was read for controls, not walked.</div>
+<div class="callout warn"><p><strong>Decided for you by the advisor. Nothing here needs an answer now: say at your review if you disagree.</strong> These stay tagged PROPOSAL until you have said yes.</p>
+<ol>
+<li><strong>The picture and the privacy rows of Your account belong to SOC</strong> (REQ-SOC-06, 10, 12; drawing F-4). This page owns the rest of the account: profiles on a phone, the profile menu, name and password, devices, sign out, and People and household.</li>
+<li><strong>The profile menu gains one row, Friends</strong> (REQ-ACC-02), because the owner asked for friends and the menu is where the other account rows are. This is the advisor's placement; it is a PROPOSAL.</li>
+<li><strong>Everything else is carried:</strong> the profile screens, sign-out words and the household page exist and are drawn.</li>
+<li><strong>Deleting an account</strong> is later (<code>docs/21</code> section 6) and stays COULD.</li>
+</ol></div>
+<h2>1. The screens</h2>
+<div class="tablewrap"><table><tr><th>Screen</th><th>States the inventory lists</th><th>Already drawn (design files)</th><th>This page changes</th></tr>
+<tr><td class="id">S-05</td><td><strong>Who is listening (profiles on one phone) and add a profile</strong><br><span class="small">one, several, add, remove with a reason</span></td><td><a href="../design/directions/screens-first-run-and-settings.html">first-run-and-settings</a>: 8 frames</td><td>nothing: kept as drawn</td></tr>
+<tr><td class="id">S-27</td><td><strong>The profile menu (the avatar at the top left of Home: Add account / switch profile, What's new, Recently played, Settings, Your server, Sign</strong><br><span class="small">the menu open, one profile, several profiles on a shared device</span></td><td><a href="../design/directions/screens-player-together-and-more.html">player-together-and-more</a>: 6 frames</td><td>A Friends row (REQ-ACC-02).</td></tr>
+<tr><td class="id">S-28</td><td><strong>Your account / Edit profile (from the profile menu): the picture (choose from the gallery or take one, remove it; the server stores a small </strong><br><span class="small">loaded, a picture change in progress, a picture refused (too big, not a picture), a wrong current password, devices: one / several / one unreachable</span></td><td><a href="../design/directions/screens-first-run-and-settings.html">first-run-and-settings</a>: 16 frames</td><td>The picture and privacy rows are SOC's (drawing F-4); the rest is kept.</td></tr>
+<tr><td class="id">S-73</td><td><strong>People and household (the owner: add, remove, roles)</strong><br><span class="small">loaded, adding, removing with a reason</span></td><td><a href="../design/directions/screens-first-run-and-settings.html">first-run-and-settings</a>: 6 frames</td><td>nothing: kept as drawn</td></tr>
+</table></div>
+<h2>2. Every control</h2>
+<div class="tablewrap"><table class="controls">
+<tr><th>Control</th><th>What it does</th><th>Leads to / changes</th><th>Requirement</th><th>Today</th></tr>
+<tr><td><strong>Who's listening: a profile row; More about (⋮); Remove from this device; Add someone</strong></td><td>Switches the person who listens on this phone (nobody is signed out); removes a profile with a reason; adds one by signing in or joining</td><td>S-02, S-03</td><td>REQ-ACC-01</td><td><span class="pill s-exists">EXISTS</span></td></tr>
+<tr><td><strong>The profile menu (avatar, top left of Home): Add someone, What's new, People, Settings, Your server, Add account, Sign out</strong></td><td>The rows of the account menu; only rows whose screen exists (D-34)</td><td>Each screen</td><td>REQ-ACC-02</td><td><span class="pill s-exists">EXISTS</span></td></tr>
+<tr><td><strong>Friends (new row in the profile menu)</strong></td><td>Opens S-57</td><td>S-57</td><td>REQ-ACC-02</td><td><span class="pill s-missing">MISSING</span></td></tr>
+<tr><td><strong>Sign out: question, Cancel, Sign out</strong></td><td>Says the music and playlists stay on the server and that this phone forgets the login and removes its copy of the library</td><td>S-04</td><td>REQ-ACC-04</td><td><span class="pill s-exists">EXISTS</span></td></tr>
+<tr><td><strong>Your account: display name, change password, your devices, private listening</strong></td><td>Edits the person's own details; lists this phone and the others, and signs one out</td><td>—</td><td>REQ-ACC-03</td><td><span class="pill s-partial">PARTIAL</span></td></tr>
+<tr><td><strong>Household: Show "New on the server"; Private listening; Signed in as</strong></td><td>Shows or hides the shelf; stops history, play counts and "now playing"</td><td>—</td><td>REQ-ACC-05, 06</td><td><span class="pill s-exists">EXISTS</span></td></tr>
+</table></div>
+<h2>3. Requirements</h2>
+<div class="req" id="REQ-ACC-01"><header><span class="id">REQ-ACC-01</span><span class="title">Several people on one phone</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">A phone shall hold several profiles, each with its own library, playlists and downloads; switching shall sign nobody out; removing one shall give a reason first.</div>
+<dl>
+<dt>Source</dt><dd><p>inventory S-05; <code>docs/32</code>.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) the file exists and its controls are listed below; the inventory calls the screen built; not walked.</p></dd>
+<dt>Acceptance</dt><dd><p>Two profiles on one phone: switching shows each person's own library within 1 s; removing one asks and deletes only that profile's copy.</p></dd>
+<dt>Verification</dt><dd><p>Walk + existing tests., <code>TC-ACC-01</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-ACC-02"><header><span class="id">REQ-ACC-02</span><span class="title">The profile menu lists only what exists, and Friends</span><span class="pill m-should">SHOULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">The profile menu shall list only rows whose screen exists (D-34) and shall gain a Friends row that opens the friends list (S-57).</div>
+<dl>
+<dt>Why</dt><dd><p>Friends are the owner's request of 9 Dec 2026; where to reach them is not said, so the advisor puts the entry beside the other account rows.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read) <code>you_drawer.dart</code> lists seven rows; no Friends row.</p></dd>
+<dt>Acceptance</dt><dd><p>The menu shows no row that leads nowhere; Friends opens S-57 and shows a badge when a request waits.</p></dd>
+<dt>Verification</dt><dd><p>Walk + widget test., <code>TC-ACC-02</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-ACC-03"><header><span class="id">REQ-ACC-03</span><span class="title">Your account: name, password, devices</span><span class="pill m-should">SHOULD</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">Your account shall let a person change their display name and password, see this phone and their other devices, and sign one out.</div>
+<dl>
+<dt>Source</dt><dd><p>inventory S-28 (<code>docs/32</code> DV-3).</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read) the household page shows who is signed in; the full account screen with devices is marked new in the inventory.</p></dd>
+<dt>Acceptance</dt><dd><p>The three edits work; signing out another device signs it out within 10 s of its next contact.</p></dd>
+<dt>Verification</dt><dd><p>Test + two-device walk., <code>TC-ACC-03</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-ACC-04"><header><span class="id">REQ-ACC-04</span><span class="title">Signing out says what it does</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">Signing out shall ask first and say that the music and playlists stay on the server and that this phone forgets the login and removes its copy of the library.</div>
+<dl>
+<dt>Source</dt><dd><p>inventory S-27, S-28.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) <code>sign_out.dart</code>.</p></dd>
+<dt>Acceptance</dt><dd><p>The question and its two sentences appear before anything is removed.</p></dd>
+<dt>Verification</dt><dd><p>Existing tests., <code>TC-ACC-04</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-ACC-05"><header><span class="id">REQ-ACC-05</span><span class="title">People and household (owner's page)</span><span class="pill m-should">SHOULD</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">The household page shall let an owner see who has accounts, show or hide the "New on the server" shelf, and see who is signed in.</div>
+<dl>
+<dt>Source</dt><dd><p>inventory S-73.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) the file exists and its controls are listed below; the inventory calls the screen built; not walked.</p></dd>
+<dt>Acceptance</dt><dd><p>The page matches the drawing for each state.</p></dd>
+<dt>Verification</dt><dd><p>Walk., <code>TC-ACC-05</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-ACC-06"><header><span class="id">REQ-ACC-06</span><span class="title">Private listening</span><span class="pill m-should">SHOULD</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">Private listening shall stop a person's plays from being added to their history, counted, or shown as "now playing" to others.</div>
+<dl>
+<dt>Source</dt><dd><p>inventory S-73; D-78.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) the setting exists (<code>household_settings_screen.dart</code>); what REQ-SOC-08 now says about it (a person with private listening on is never shown) is MISSING.</p></dd>
+<dt>Acceptance</dt><dd><p>With it on, no friend sees the person's song and the history does not grow.</p></dd>
+<dt>Verification</dt><dd><p>Test + walk., <code>TC-ACC-06</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-ACC-07"><header><span class="id">REQ-ACC-07</span><span class="title">Deleting my account</span><span class="pill m-could">COULD</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">A person shall later be able to delete their account and everything the server holds for them, after an explicit question.</div>
+<dl>
+<dt>Source</dt><dd><p><code>docs/21</code> section 6.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) not built; later.</p></dd>
+<dt>Acceptance</dt><dd><p>Deleting removes the account, its playlists, likes and history from the server, and says so.</p></dd>
+<dt>Verification</dt><dd><p>Later; test., <code>TC-ACC-07</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-ACC-08"><header><span class="id">REQ-ACC-08</span><span class="title">The other controls of these screens stay as built</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">Every control of the screens listed under "Other controls found in the code" shall keep doing what it does today; none is added, removed or reworded unless a card above says so.</div>
+<dl>
+<dt>Source</dt><dd><p>Built earlier under the plan's own items; carried unchanged by the baseline.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) the controls are in the code; see the list.</p></dd>
+<dt>Acceptance</dt><dd><p>The existing tests stay green and one walk of the screens on the release candidate finds each control working as before.</p></dd>
+<dt>Verification</dt><dd><p>Existing tests + walk., <code>TC-ACC-08</code></p></dd>
+</dl></div>
+<h2>4. State table</h2>
+<div class="tablewrap"><table><tr><th>State</th><th>What the person sees</th><th>Requirement</th><th>Drawn</th></tr>
+<tr><td>Profiles: one / several / add / remove with a reason</td><td>existing drawings of S-05</td><td>REQ-ACC-01</td><td>linked</td></tr>
+<tr><td>The profile menu: open / one / several profiles</td><td>existing drawings of S-27; Friends row not drawn</td><td>REQ-ACC-02</td><td>hole</td></tr>
+<tr><td>Your account: loaded, picture change, refused picture, wrong password, devices</td><td>existing drawings of S-28</td><td>REQ-ACC-03</td><td>linked</td></tr>
+<tr><td>People and household: loaded, adding, removing</td><td>existing drawings of S-73</td><td>REQ-ACC-05</td><td>linked</td></tr>
+</table></div>
+<h2>5. Test cases owed</h2>
+<table><tr><th>Test</th><th>Proves</th><th>How</th></tr>
+<tr><td>TC-ACC-01 to 06</td><td>REQ-ACC-01 to 06</td><td>Existing tests plus a two-profile, two-device walk on profiles A and B</td></tr>
+<tr><td>TC-ACC-07</td><td>REQ-ACC-07</td><td>Later</td></tr>
+</table>
+<h2>Other controls found in the code, kept as built</h2>
+<p>8 more controls are in the code of this area's screens and are not changed by any card above. They are listed here so that none is forgotten; <a href="#REQ-ACC-08">REQ-ACC-08</a> keeps them as they are, and a control a person finds missing from this list is a hole to report. </p>
+<div class="tablewrap"><table><tr><th>File : line</th><th>Screen</th><th>Kind</th><th>Words (<code>{…}</code> = filled in from data)</th><th>Requirement</th></tr>
+<tr><td><code>household_settings_screen.dart:31</code></td><td>S-73</td><td>menu item</td><td>What everybody added recently, at the bottom of Home. New releases from artists you play always show.</td><td><a href="#REQ-ACC-08">REQ-ACC-08</a></td></tr>
+<tr><td><code>household_settings_screen.dart:40</code></td><td>S-73</td><td>menu item</td><td>Nothing you play is added to your history, counted as a play or shown as &quot;now playing&quot; to the others on the server.</td><td><a href="#REQ-ACC-08">REQ-ACC-08</a></td></tr>
+<tr><td><code>household_settings_screen.dart:51</code></td><td>S-73</td><td>menu item</td><td>Likes, ratings, play history and playlists belong to this account. If several people share one login they share all of that - ask whoever runs the server for your own account.</td><td><a href="#REQ-ACC-08">REQ-ACC-08</a></td></tr>
+<tr><td><code>profiles_screen.dart:29</code></td><td>S-05</td><td>tooltip</td><td>Back</td><td><a href="#REQ-ACC-08">REQ-ACC-08</a></td></tr>
+<tr><td><code>profiles_screen.dart:61</code></td><td>S-05</td><td>menu item</td><td>Sign in, or join with an invitation.</td><td><a href="#REQ-ACC-08">REQ-ACC-08</a></td></tr>
+<tr><td><code>sign_out.dart:77</code></td><td>S-27</td><td>dialog</td><td>Sign out of {…}?</td><td><a href="#REQ-ACC-08">REQ-ACC-08</a></td></tr>
+<tr><td><code>sign_out.dart:82</code></td><td>S-27</td><td>dialog</td><td>Your music and playlists stay on your server.</td><td><a href="#REQ-ACC-08">REQ-ACC-08</a></td></tr>
+<tr><td><code>sign_out.dart:84</code></td><td>S-27</td><td>dialog</td><td>This phone forgets your login and removes its copy of your library.</td><td><a href="#REQ-ACC-08">REQ-ACC-08</a></td></tr>
+</table></div>
+</main></div>
+<script src="req.js"></script>
+</body>
+</html>
