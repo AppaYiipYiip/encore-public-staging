@@ -41,7 +41,7 @@
 <tr><td><strong>7 Maintenance</strong></td><td>Updates, keeping YouTube working, backups, support, upkeep of this baseline</td><td><a href="07-maintenance.html">07-maintenance</a></td><td>Reviewed at every release</td><td>Advisor</td></tr>
 </table></div>
 
-<div class="callout"><p><strong>One decision made for the owner, yours to overrule:</strong> the phases run <em>area by area</em> after the whole-product pages (planning, global limits, design rules) are approved. An "area" is a group of screens and server parts (playlists, Jam, search, player, first run …: <a href="02-coverage.html">13 areas</a>). No area is coded before <em>its own</em> requirements, drawings and test cases are approved; the others keep waiting. Why: writing all 66 screens before any code can start would stop everything for weeks, and the Jam, which a friend is waiting for, would come after the pages nobody is asking about. If you want zero code until every area is written, say so and it is done.</p></div>
+<div class="callout ok"><p><strong>Answered by the owner on 9 Dec 2026 (second message):</strong> write every screen and every button of the app and the server first; the owner reads it all once and says what they disagree with. <strong>So the order is:</strong> all 13 areas are written (the first two are drafted, the other eleven follow, in the order of <a href="01-planning.html">the planning page</a>); the coding freeze holds until that one review; after it an area is coded as soon as the owner has approved its pages, lists and Jam first. The advisor decides everything the owner has not reserved and writes it on the page as "Decided".</p></div>
 
 <h2>3. The coding freeze (D-77)</h2>
 <div class="two">
@@ -60,11 +60,13 @@
 </ul></div>
 </div>
 
-<h2>4. How to review this in twenty minutes</h2>
+<h2>4. How to review this (one full review, when the advisor says it is ready)</h2>
+<p>The owner's second message of 9 Dec 2026 set the method: <em>"once we have the html docs that have every single page evey single button of the app and server i ll read them and let you know if there are things i dont agree with ... dont ask me ask the advisor"</em>. So nothing is put to the owner piece by piece. The advisor decides, writes the decision on the page ("Decided"), and the owner reads everything once and says what is wrong.</p>
 <ol>
-<li>Open <a href="req-jam.html">Jam</a> and <a href="req-playlist.html">Playlists and long lists</a>, the two areas you named. Look at the drawings, then read only the orange box "Questions only the owner can answer" at the top of each.</li>
-<li>Open <a href="02-nfr.html">Speed, quality and limits</a>. Read its orange box.</li>
-<li>Tell the advisor: <em>approved</em>, or <em>approved except …</em>, or what is wrong with the <em>format</em> (that matters most now: after your word on the format, the other eleven areas are written the same way).</li>
+<li>Start with <a href="02-coverage.html">the coverage page</a>: every one of the 66 screens and pages, with its area page.</li>
+<li>Open an area page. Each has the drawings (or a link to the existing drawing of an unchanged screen), a <strong>controls table</strong> listing every button, menu item and gesture of every screen with what it does, the numbered requirements, and the state table. The orange box at the top lists what the advisor decided for you.</li>
+<li>Say, per page, <em>approved</em>, or <em>approved except …</em>, or what is wrong. Anything you do not mention stays PROPOSAL and is not built.</li>
+<li>Complaints you have already made are written as requirements with your words as the source: slow scrolling (it was fixed once and came back), the notification per playlist, the "close the app and open it again" dead end, the Jam, the way music is added.</li>
 </ol>
 
 <h2>5. Pages and their state</h2>

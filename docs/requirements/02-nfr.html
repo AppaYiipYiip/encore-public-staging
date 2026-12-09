@@ -11,15 +11,15 @@
 <p class="small"><a href="index.html">Baseline</a> › Phase 2: Analysis</p>
 <h1>Speed, quality and limits that every screen must meet</h1>
 <p class="lead">These requirements are not about one feature. They apply to every screen and every server operation, and a screen that misses one is wrong even if it does what it was asked to do. This is where "scrolling a playlist is slow" becomes something that can fail a test.</p>
-<div class="banner"><strong>DRAFT 0.1 · 9 Dec 2026 · nothing here is approved.</strong> Rows tagged <span class="pill p-prop">PROPOSAL</span> contain a number or a rule the owner has not given. They are the first things the owner is asked about (box below).</div>
+<div class="banner"><strong>DRAFT 0.1 · 9 Dec 2026 · nothing here is approved.</strong> Rows tagged <span class="pill p-prop">PROPOSAL</span> contain a number or a rule the owner has not given. They are what the owner is asked to look at first at the review (box below).</div>
 
-<div class="callout warn"><p><strong>Questions only the owner can answer (advisor's recommendation first).</strong></p>
+<div class="callout warn"><p><strong>Decided for you by the advisor. Nothing here needs an answer now: say at your review if you disagree.</strong> These stay tagged PROPOSAL until you have said yes.</p>
 <ol>
-<li><strong>Scrolling numbers (REQ-NFR-01).</strong> Recommended: at least 95 % of frames inside the frame budget and no frame frozen over 700 ms, on a real mid-range phone, with 1,000 songs in the list. Stricter is possible (98 %) but costs more engineering on the oldest phones.</li>
-<li><strong>Which phones decide pass or fail?</strong> Recommended: your own phone (build 179) and the Samsung A35 as the two real phones; the Android 10 and Android 16 emulators are for catching regressions, never for a pass (an emulator's speed says little about a real phone).</li>
-<li><strong>The oldest Android we support.</strong> Today it is whatever Flutter's default happens to be; nobody chose it (REQ-NFR-21). Recommended: Android 10 (API 29), because the test profile A is Android 10 and older phones are the ones that scroll worst.</li>
-<li><strong>The size of the app file.</strong> You said 75 MB is too big for what it does (5 Dec). No number has ever been written. Tell me a ceiling you would accept, or I will propose one after measuring what is in the file.</li>
-<li><strong>The Jam speed targets</strong> (REQ-NFR-11: 0.3 s on one network, 0.7 s between two internet connections) were set by the previous lead, not by you. Confirm or change.</li>
+<li><strong>Scrolling numbers (REQ-NFR-01).</strong> Decided: at least 95 % of frames inside the frame budget and no frame frozen over 700 ms, on a real mid-range phone, with 1,000 songs in the list. Stricter is possible (98 %) but costs more engineering on the oldest phones.</li>
+<li><strong>Which phones decide pass or fail?</strong> Decided: your own phone (build 179) and the Samsung A35 as the two real phones; the Android 10 and Android 16 emulators are for catching regressions, never for a pass (an emulator's speed says little about a real phone).</li>
+<li><strong>The oldest Android we support.</strong> Today it is whatever Flutter's default happens to be; nobody chose it (REQ-NFR-21). Decided: Android 10 (API 29), because the test profile A is Android 10 and older phones are the ones that scroll worst.</li>
+<li><strong>The size of the app file.</strong> You said 75 MB is too big for what it does (5 Dec). No number has ever been written. No number has been decided: the advisor proposes a ceiling after measuring what is in the file (M-4), and until then no ceiling is promised.</li>
+<li><strong>The Jam speed targets</strong> (REQ-NFR-11: 0.3 s on one network, 0.7 s between two internet connections) were set by the previous lead, not by you. Decided: kept until they are measured over the internet (M-5).</li>
 </ol></div>
 
 <h2>How to read the rows</h2>
