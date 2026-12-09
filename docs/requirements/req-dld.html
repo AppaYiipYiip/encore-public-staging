@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Encore requirements: Downloads and offline (REQ-DLD)</title>
+<link rel="stylesheet" href="req.css">
+</head>
+<body>
+<div class="layout"><main>
+<p class="small"><a href="index.html">Baseline</a> › Written areas › Downloads and offline</p>
+<h1>Downloads and offline</h1>
+<p class="lead">The Downloaded list, the notifications about downloads, the songs that cannot be downloaded and why, and the optional YouTube sign-in. Written from the owner's report of 9 Dec 2026 and the code of main 935cef1a.</p>
+<div class="banner"><strong>DRAFT 0.1 · 9 Dec 2026 · nothing here is approved.</strong> Screens: <code>S-16</code>, <code>S-95</code>, <code>S-96</code>, and one row of <code>W-07</code> (owned by HST). The cause of the notification defect is <strong>UNKNOWN</strong>: this page names a suspect and a test, not a fix.</div>
+<div class="callout warn"><p><strong>Decided for you by the advisor. Nothing here needs an answer now: say at your review if you disagree.</strong> These stay tagged PROPOSAL until you have said yes.</p>
+<ol>
+<li><strong>The notification defect is written as WRONG on the owner's word, with the cause UNKNOWN.</strong> The page names the leading suspect, which is read in the code and not proven, and requires a test that fails on today's code before any fix (section 2).</li>
+<li><strong>A notice is about something that happened, once.</strong> A person is told at most once about each song that cannot be downloaded, in one notice for all playlists, and never again just because the app was opened (REQ-DLD-01, 02).</li>
+<li><strong>Songs that cannot be downloaded are named, grouped by reason, and left alone</strong> in the Downloaded list, with the reason in plain words and what a person can do (REQ-DLD-03, 04). They are not retried by the app on its own.</li>
+<li><strong>Age-restricted songs and the Google sign-in.</strong> D-67 decided: no Google sign-in by default; an opt-in sign-in with a throwaway account "comes back, as an Advanced option" if it is needed. The owner now reports it is needed (age-restricted songs fail). <em>Decided:</em> the option is written as a requirement (REQ-DLD-05): off by default, in the Host's pages under Advanced, with the risk said in words; nothing changes for a Host who never turns it on. This agrees with the planning page's "never by default: a Google account inside the server" because opt-in is not default.</li>
+<li><strong>Nothing in this area is built until the owner approves it.</strong> The notification defect is the one thing a narrow exception to the coding freeze could cover if it were found to be damaging data; it is not (it is noise), so it waits.</li>
+</ol></div>
+<h2>1. What the owner said, and what exists</h2>
+<div class="callout "><p>The owner, 9 Dec 2026 (second message): <em>"some songs fial to download because i mnot loged in with a google accoutn in the server and they are agre restirected however each time i open the phone i get a notification per playlists that has a missing song. lets say i have 5 playlists i would get 5 notifications"</em></p></div>
+<table><tr><th>Report</th><th>Today (read in the code, not walked)</th></tr>
+<tr><td>Songs fail to download because the server has no Google sign-in and they are age restricted</td><td><span class="pill s-partial">PARTIAL</span> the server answers "age_restricted" as a reason of its own and remembers it for 7 days (<code>missing.py</code>, N-13); the phone shows "N did not come" on the job's line and a Retry button (<code>download_status.dart</code>). A sign-in option for the server was deferred in D-67 and does not exist as a setting (the cookie hook is in the extractor).</td></tr>
+<tr><td>A notification per playlist that has a missing song, each time the app is opened</td><td><span class="pill s-wrong">WRONG</span> on the owner's word; <strong>cause UNKNOWN</strong>. See section 2.</td></tr>
+</table>
+<h2>2. The notification defect: what the code does, and the leading suspect</h2>
+<p>Read on <code>main</code> 935cef1a. <strong>This is a reading, not a proof.</strong></p>
+<ul><li>Every download of a playlist is a <em>job</em> with its own key (<code>download_card_jobs.dart</code>). The presenter (<code>download_card_presenter.dart</code>) posts a <em>result card</em> whenever a job was <em>running</em> at one look and is <em>over</em> at the next (<code>resultsBetween</code>, <code>download_card.dart</code>). A job that ends with songs the server could not get is in the phase <em>partly</em> and its card says "&lt;name&gt;: N songs did not come" (<code>didNotComeTitle</code>).</li><li>A result card's id is derived from the job's key (<code>resultCardId</code>): one id per playlist, so <strong>five playlists give five cards</strong>, which is what the owner counted.</li><li><strong>Leading suspect:</strong> at every start of the app the jobs are built again from the database and the server's status. If, for a moment, a playlist with a missing song reads as <em>running</em> before its status has loaded, and then as <em>over</em> (<code>stuck</code> becomes <em>partly</em>), the presenter sees "was running, is over" and posts the card, for every such playlist, every time the app starts. This fits "each time I open the phone" and "5 playlists, 5 notifications".</li><li>Not the cause: the grouped import alert (one id for all imports, <code>alerts_service.dart</code>) and the one-card-per-job <em>running</em> card (one fixed id). The new-music, release, import and request alerts each have one fixed id (4101 to 4104), and the end-of-import card has one (7301).</li><li>Not established: whether the first look really passes through a running state; whether anything starts a job again at each launch (the server has no background retry of missing songs, <code>missing.py</code>).</li></ul>
+<div class="callout "><p><strong>What must be done first (a task, not a fix):</strong> a test that feeds the presenter the first two looks of a cold start with five playlists, each with one song the server cannot get, and fails today if five cards are posted (TC-DLD-02). Only after it fails is a change made; it is shown to fail without the change (the project's rule for a proof-test).</p></div>
+<h2>3. What the person sees (drawings)</h2>
+<div class="frames">
+<figure class="fig">
+<div class="phone"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico"></span><span class="t"></span><span class="ico"></span></div><div style="padding:10px 12px;font-size:12px;font-weight:700">Notifications</div><div class="ph-card"><div style="font-size:11px;color:var(--e-on-muted)">Encore · Downloads</div><div style="font-weight:700;font-size:12px">"Road trip": 1 song did not come</div><div style="font-size:11px;color:var(--e-on-muted)">13 of 14 are on this phone</div></div><div class="ph-card"><div style="font-size:11px;color:var(--e-on-muted)">Encore · Downloads</div><div style="font-weight:700;font-size:12px">"Late night": 1 song did not come</div><div style="font-size:11px;color:var(--e-on-muted)">30 of 31 are on this phone</div></div><div class="ph-card"><div style="font-size:11px;color:var(--e-on-muted)">Encore · Downloads</div><div style="font-weight:700;font-size:12px">"Gym": 1 song did not come</div><div style="font-size:11px;color:var(--e-on-muted)">19 of 20 are on this phone</div></div><div class="ph-card" style="font-size:11px;color:#ff8a8a;position:relative"><b class="pin" style="right:-4px;top:-8px">1</b>Today, on every start of the app: one card for every playlist with a missing song. This is the defect.</div></div>
+<figcaption><b>Drawing D-1 · What the owner reports (S-95).</b> Today's behaviour, drawn so it is agreed what is wrong.</figcaption>
+<ol class="pinlist"><li><b>1</b>One card per playlist, on every start. <em>REQ-DLD-01</em></li></ol>
+</figure>
+
+<figure class="fig">
+<div class="phone"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico"></span><span class="t"></span><span class="ico"></span></div><div style="padding:10px 12px;font-size:12px;font-weight:700">Notifications</div><div class="ph-card"><div style="font-size:11px;color:var(--e-on-muted)">Encore · Downloads</div><div style="font-weight:700;font-size:12px">2 songs cannot be downloaded</div><div style="font-size:11px;color:var(--e-on-muted)">YouTube asks for an age check · in 3 playlists. Tap to see which.</div><b class="pin" style="right:6px;top:6px">2</b></div><div class="ph-card" style="font-size:11px;color:var(--e-on-muted);position:relative"><b class="pin" style="right:-4px;top:-8px">3</b>Once, for the songs a person has not been told about. Opening the app again posts nothing.</div></div>
+<figcaption><b>Drawing D-2 · What it should be (S-95).</b></figcaption>
+<ol class="pinlist"><li><b>2</b>One notice for all playlists, with the reason. <em>REQ-DLD-01, 04</em></li><li><b>3</b>Posted once for what is new; nothing on later starts. <em>REQ-DLD-02</em></li></ol>
+</figure>
+
+<figure class="fig">
+<div class="phone"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico">‹</span><span class="t">Downloaded</span><span class="ico">⋮</span></div><div class="ph-row "><b class="pin" style="right:-2px;top:-6px">4</b><div class="ph-cover"></div><div class="tx"><div class="a">Road trip</div><div class="b">13 of 14 on this phone</div></div><span class="m">✓</span></div><div class="ph-row "><div class="ph-cover"></div><div class="tx"><div class="a">Late night</div><div class="b">30 of 31 on this phone</div></div><span class="m">✓</span></div><div class="ph-row "><div class="ph-cover"></div><div class="tx"><div class="a">Gym</div><div class="b">19 of 20 on this phone</div></div><span class="m">✓</span></div><div style="padding:10px 12px 2px;font-weight:700;font-size:12.5px;position:relative"><b class="pin" style="right:6px;top:6px">5</b>Cannot be downloaded · 2</div><div style="padding:0 12px;font-size:11px;color:var(--e-on-muted)">YouTube asks for an age check, and this server has no YouTube sign-in. The songs stay in your playlists and play only where they can be found.</div><div class="ph-row grey"><div class="ph-cover"></div><div class="tx"><div class="a">Song title A</div><div class="b">Age check · in Road trip</div></div><span class="m"></span></div><div class="ph-row grey"><div class="ph-cover"></div><div class="tx"><div class="a">Song title B</div><div class="b">Age check · in Gym and Late night</div></div><span class="m"></span></div><div class="ph-btn alt"><b class="pin" style="left:-2px;top:-8px">6</b>Retry the songs that did not come</div><div class="ph-nav"><span>Home</span><span>Search</span><b>Library</b></div></div>
+<figcaption><b>Drawing D-3 · Downloaded (S-16): a group for what cannot be had.</b></figcaption>
+<ol class="pinlist"><li><b>4</b>Each playlist's line says how many are on the phone. <em>REQ-DLD-07</em></li><li><b>5</b>The group names the reason in plain words and where the songs are. <em>REQ-DLD-03, 04</em></li><li><b>6</b>Retry is the person's choice, never automatic. <em>REQ-DLD-06</em></li></ol>
+</figure>
+
+<figure class="fig">
+<div class="phone"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico">‹</span><span class="t">Settings · Music sources</span><span class="ico"></span></div><div class="ph-head">YouTube</div><div class="ph-row "><div class="ph-cover"></div><div class="tx"><div class="a">Pace of background requests</div><div class="b">4 seconds</div></div><span class="m">›</span></div><div class="ph-row "><b class="pin" style="right:-2px;top:-6px">7</b><div class="ph-cover"></div><div class="tx"><div class="a">Advanced · YouTube account</div><div class="b">Off</div></div><span class="m">›</span></div><div class="ph-card" style="font-size:11px;color:var(--e-on-muted);position:relative"><b class="pin" style="right:-4px;top:-8px">8</b><b style="color:var(--e-on)">Only for age-restricted songs.</b> Use a spare YouTube account, never your own. YouTube can refuse or close an account used by a program. Encore keeps the sign-in on your server only. Switching this on retries the age-restricted songs once.</div><div class="ph-btn"><b class="pin" style="left:-2px;top:-8px">9</b>Sign in with a spare account</div></div>
+<figcaption><b>Drawing D-4 · The Host's pages: the optional YouTube account (W-07).</b> Off by default, in words that say the risk.</figcaption>
+<ol class="pinlist"><li><b>7</b>Advanced, Off. <em>REQ-DLD-05</em></li><li><b>8</b>The risk, said plainly, before anything is entered. <em>REQ-DLD-05</em></li><li><b>9</b>A spare account only. <em>REQ-DLD-05</em></li></ol>
+</figure>
+</div>
+<p>Existing drawings: S-16 in <code>docs/design/directions/screens-library-and-browse.html</code>, S-95 in <code>screens-first-run-and-settings.html</code> (every state of the cards: starting, running, dated, result). They stay valid for everything this page does not change; D-2 to D-4 above are the changed parts.</p>
+<h2>4. Every control</h2>
+<h3>S-16 Downloaded and its lines (built)</h3>
+<div class="tablewrap"><table class="controls">
+<tr><th>Control</th><th>What it does</th><th>Leads to / changes</th><th>Requirement</th><th>Today</th></tr>
+<tr><td><strong>A download's line</strong></td><td>Shows the name, how many songs are on the phone out of the total, and its state (starting, running, stopped, ready, did not come)</td><td>Opens the playlist</td><td>REQ-DLD-07</td><td><span class="pill s-exists">EXISTS</span></td></tr>
+<tr><td><strong>Stop / Stop the download</strong></td><td>Stops the phone's copy for that download; what is kept stays</td><td>The line says it is stopped</td><td>REQ-DLD-07</td><td><span class="pill s-exists">EXISTS</span></td></tr>
+<tr><td><strong>Resume / Resume the download</strong></td><td>Starts the stopped copy again</td><td>The line runs</td><td>REQ-DLD-07</td><td><span class="pill s-exists">EXISTS</span></td></tr>
+<tr><td><strong>Retry / Retry the songs that did not come</strong></td><td>Asks the server again for the songs it failed to get and the phone again for the files it could not take; never stands alone</td><td>The line runs</td><td>REQ-DLD-06</td><td><span class="pill s-exists">EXISTS</span></td></tr>
+<tr><td><strong>"and N more"</strong></td><td>Shows how many songs are not listed</td><td>—</td><td>REQ-DLD-07</td><td><span class="pill s-exists">EXISTS</span></td></tr>
+<tr><td><strong>Try again now (song menu)</strong></td><td>Retries one song now instead of waiting for the back-off</td><td>The song line</td><td>REQ-DLD-06</td><td><span class="pill s-exists">EXISTS</span></td></tr>
+<tr><td><strong>Cannot be downloaded (new group)</strong></td><td>Lists songs that cannot be had, grouped by reason, with the sentence of REQ-DLD-04</td><td>Kept; no automatic retry</td><td>REQ-DLD-03, 04</td><td><span class="pill s-missing">MISSING</span></td></tr>
+</table></div>
+<h3>S-95 The download notification (built)</h3>
+<div class="tablewrap"><table class="controls">
+<tr><th>Control</th><th>What it does</th><th>Leads to / changes</th><th>Requirement</th><th>Today</th></tr>
+<tr><td><strong>The running card</strong></td><td>One card on one id, refreshed in place; the live words in the app, the dated words outside it</td><td>Opens Downloaded</td><td>REQ-DLD-08</td><td><span class="pill s-exists">EXISTS</span></td></tr>
+<tr><td><strong>A result card (ready / did not come / stopped)</strong></td><td>Posted when a download ends while the app watches; <strong>changes</strong>: one notice for all playlists, only for what is new (REQ-DLD-01, 02)</td><td>Opens Downloaded</td><td>REQ-DLD-01, 02</td><td><span class="pill s-wrong">WRONG</span></td></tr>
+<tr><td><strong>The notification permission prompt: Allow / Not now</strong></td><td>Asks once, in words, why</td><td>The system's permission page</td><td>REQ-DLD-11</td><td><span class="pill s-exists">EXISTS</span></td></tr>
+</table></div>
+<h3>S-96 The download sheet and the removal question (built)</h3>
+<div class="tablewrap"><table class="controls">
+<tr><th>Control</th><th>What it does</th><th>Leads to / changes</th><th>Requirement</th><th>Today</th></tr>
+<tr><td><strong>Remove download (tooltip) / Remove all downloads? Cancel, Remove</strong></td><td>Asks before removing; says how many songs and that the songs stay on the server</td><td>Back to the list</td><td>REQ-DLD-10</td><td><span class="pill s-exists">EXISTS</span></td></tr>
+<tr><td><strong>Download over Wi-Fi only; Storage limit; Quality (Settings)</strong></td><td>Control when, how much and at what quality songs are kept on the phone; downloads pause when the limit is reached</td><td>Kept as built</td><td>REQ-DLD-09</td><td><span class="pill s-exists">EXISTS</span></td></tr>
+<tr><td><strong>Connect your download service sheet (Connect, Use another address, Search my network, Type the address, Check and connect, Sign in)</strong></td><td>Connects the server's request service; belongs to IMP (requests), kept as built</td><td>—</td><td>REQ-IMP</td><td><span class="pill s-exists">EXISTS</span></td></tr>
+</table></div>
+<h3>W-07 The Host's settings: the new Advanced row</h3>
+<div class="tablewrap"><table class="controls">
+<tr><th>Control</th><th>What it does</th><th>Leads to / changes</th><th>Requirement</th><th>Today</th></tr>
+<tr><td><strong>Advanced · YouTube account</strong></td><td>Opens the page that says the risk, and lets the Host sign in with a spare account; sign-out removes it from the server</td><td>The page of D-4</td><td>REQ-DLD-05</td><td><span class="pill s-missing">MISSING</span></td></tr>
+</table></div>
+<h2>5. Requirements</h2>
+<div class="req" id="REQ-DLD-01"><header><span class="id">REQ-DLD-01</span><span class="title">One notice for all playlists, with a reason</span><span class="pill m-must">MUST</span><span class="pill p-owner">OWNER</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">When songs cannot be downloaded the app shall tell the person with one notice for all playlists, naming how many songs and why in one sentence, never one notice per playlist.</div>
+<dl>
+<dt>Source</dt><dd><p>The owner, 9 Dec 2026: "each time i open the phone i get a notification per playlists that has a missing song. lets say i have 5 playlists i would get 5 notifications".</p></dd>
+<dt>Reuse check</dt><dd><p>The one id of the running card (<code>kRunningCardId</code>) shows the pattern; the result card keeps the grouping rule of imports (<code>alerts_service.dart</code>, one id for all).</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-wrong">WRONG</span> (read, on the owner's word) one result card per playlist job: <code>resultCardId</code> gives each job its own id. Cause of the repetition: UNKNOWN (section 2).</p></dd>
+<dt>Acceptance</dt><dd><p>Five playlists, each with one song the server cannot get: after a download of all five, exactly one notice exists in the shade; its text names 5 songs, the reason, and tapping it opens the Downloaded list.</p></dd>
+<dt>Verification</dt><dd><p>Unit test of the presenter (TC-DLD-01) + walk on the release candidate.</p></dd>
+</dl></div>
+<div class="req" id="REQ-DLD-02"><header><span class="id">REQ-DLD-02</span><span class="title">Opening the app posts nothing about the past</span><span class="pill m-must">MUST</span><span class="pill p-owner">OWNER</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">A notice shall be posted only for an end that happened since the last time the person was told, and starting or opening the app shall by itself post no notice about downloads, however many playlists have a song that cannot be had.</div>
+<dl>
+<dt>Source</dt><dd><p>The owner, 9 Dec 2026: "each time i open the phone".</p></dd>
+<dt>Why</dt><dd><p>The rule is derived from the owner's words; the test shape is the advisor's.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-wrong">WRONG</span> (read, on the owner's word) a notice appears at every start; the leading suspect is a start-up look that reads a settled job as running and then as over (section 2). Not proven.</p></dd>
+<dt>Acceptance</dt><dd><p>TC-DLD-02: a cold start of the app on a database with five playlists that each have one unavailable song, ten starts in a row: the number of notices posted after the first start is 0, and the first start posts at most the one notice of REQ-DLD-01. The test is shown to fail on <code>main</code> 935cef1a before any change.</p></dd>
+<dt>Verification</dt><dd><p>Unit test of the presenter on a cold-start sequence + walk with ten starts., <code>TC-DLD-02</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-DLD-03"><header><span class="id">REQ-DLD-03</span><span class="title">Songs that cannot be downloaded are listed, with a reason, and left alone</span><span class="pill m-must">MUST</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">Songs the server cannot get shall be listed in a group in Downloaded, grouped by reason (age check, removed from the source, not found), each with the playlists it is in; the app shall not retry them on its own; the server's seven-day memory stays.</div>
+<dl>
+<dt>Why</dt><dd><p>The owner reports the failure and the repeated notices; a place that says what and why is the advisor's way to stop both. The 7 days is carried from N-13.</p></dd>
+<dt>Reuse check</dt><dd><p><code>missing.py</code> already stores the reason; S-16 already has a place for the line.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read) the server remembers the reason for seven days (<code>missing.py</code>) and the job's line shows "N did not come"; no list of the songs by reason exists.</p></dd>
+<dt>Acceptance</dt><dd><p>With songs of each reason: the group shows three sub-lists with the right words; opening the app and waiting 10 minutes sends no request to the server for them (server log).</p></dd>
+<dt>Verification</dt><dd><p>Test + walk., <code>TC-DLD-03</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-DLD-04"><header><span class="id">REQ-DLD-04</span><span class="title">Say it in plain words, and say what can be done</span><span class="pill m-must">MUST</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">Each reason shall have one sentence of its own: for an age check, that YouTube asks for an age check and this server has no YouTube sign-in; for removed, that the upload is gone; for not found, that nothing acceptable matched; each shall say what the person can do (nothing, Retry, or ask the Host).</div>
+<dl>
+<dt>Why</dt><dd><p>The owner's complaint is partly that the person cannot tell why; the words are the advisor's.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read) the server's messages exist per reason (<code>sources/youtube/stream.py</code>, <code>MESSAGES</code>); the phone shows its own line.</p></dd>
+<dt>Acceptance</dt><dd><p>A copy review of the three sentences; a walk with one song of each reason.</p></dd>
+<dt>Verification</dt><dd><p>Inspection + walk., <code>TC-DLD-04</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-DLD-05"><header><span class="id">REQ-DLD-05</span><span class="title">An optional YouTube sign-in for age-restricted songs</span><span class="pill m-should">SHOULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">The Host shall be able to sign in to YouTube with a spare account, under Advanced, off by default; the page shall say the risk in words before anything is entered; the sign-in shall be kept only on the server; switching it on shall retry the age-restricted songs once; switching it off shall remove it.</div>
+<dl>
+<dt>Why</dt><dd><p>The owner reports age-restricted songs failing and no Google sign-in; D-67 promised exactly this option if needed. It is a SHOULD and a PROPOSAL because it carries a risk to an account, and the owner may reject it. <strong>Open question for the owner:</strong> is a spare-account sign-in acceptable at all, given D-65 and D-67?</p></dd>
+<dt>Reuse check</dt><dd><p>The Host's settings page (W-07) and the extractor's cookies hook.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read) D-67 left a cookie hook in the extractor; there is no setting and no page.</p></dd>
+<dt>Acceptance</dt><dd><p>A server with it off behaves as today; with it on, an age-restricted test song downloads; sign-out removes the stored sign-in (checked on disk and in a backup); the page shows the risk text before the sign-in field.</p></dd>
+<dt>Verification</dt><dd><p>Test + walk on a test server with a spare account., <code>TC-DLD-05</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-DLD-06"><header><span class="id">REQ-DLD-06</span><span class="title">Retry is the person's choice</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">Retrying a song or a download shall happen only when the person presses Retry or Try again now, and Retry shall appear only where there is something to retry.</div>
+<dl>
+<dt>Source</dt><dd><p>The owner, 7 Nov 2026 (in the code comment of <code>download_status.dart</code>): a Retry that stands alone with nothing failed is a bug.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) <code>download_status.dart</code>.</p></dd>
+<dt>Acceptance</dt><dd><p>The existing tests stay green.</p></dd>
+<dt>Verification</dt><dd><p>Walk + existing tests., <code>TC-DLD-06</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-DLD-07"><header><span class="id">REQ-DLD-07</span><span class="title">The Downloaded list stays as built</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">The list of downloads, its lines, Stop, Resume and the line words shall stay as built.</div>
+<dl>
+<dt>Source</dt><dd><p>Built under P2-22 and later; the drawings S-16.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) <code>download_status.dart</code>, <code>download_providers.dart</code>.</p></dd>
+<dt>Acceptance</dt><dd><p>The existing tests and drawings.</p></dd>
+<dt>Verification</dt><dd><p>Walk., <code>TC-DLD-07</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-DLD-08"><header><span class="id">REQ-DLD-08</span><span class="title">One running card on one id</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">While downloads run there shall be one running card, refreshed in place, live in the app and dated outside it.</div>
+<dl>
+<dt>Source</dt><dd><p>P2-29; the owner's "no notification" complaint of 6 Nov 2026 shaped the dated card.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) <code>download_card_presenter.dart</code>.</p></dd>
+<dt>Acceptance</dt><dd><p>The existing presenter tests.</p></dd>
+<dt>Verification</dt><dd><p>Existing tests., <code>TC-DLD-08</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-DLD-09"><header><span class="id">REQ-DLD-09</span><span class="title">Wi-Fi only, storage limit and quality stay</span><span class="pill m-should">SHOULD</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">The settings that keep downloads to Wi-Fi, to a storage limit and to a quality shall stay as built.</div>
+<dl>
+<dt>Source</dt><dd><p>Built earlier.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) <code>settings_screens.dart</code>.</p></dd>
+<dt>Acceptance</dt><dd><p>Walk.</p></dd>
+<dt>Verification</dt><dd><p>Walk., <code>TC-DLD-09</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-DLD-10"><header><span class="id">REQ-DLD-10</span><span class="title">Removing a download asks first</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">Removing one download or all of them shall ask, say how many songs, and say that the songs stay on the server.</div>
+<dl>
+<dt>Source</dt><dd><p>Built earlier.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) <code>settings_screens.dart</code>.</p></dd>
+<dt>Acceptance</dt><dd><p>Walk.</p></dd>
+<dt>Verification</dt><dd><p>Walk., <code>TC-DLD-10</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-DLD-11"><header><span class="id">REQ-DLD-11</span><span class="title">The notification permission is asked once, in words</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">The app shall ask for the notification permission once, say why, and work (showing state in the app) when it is refused.</div>
+<dl>
+<dt>Source</dt><dd><p>S-92.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) <code>download_notifications_prompt.dart</code>.</p></dd>
+<dt>Acceptance</dt><dd><p>Walk on Android 12 and 16.</p></dd>
+<dt>Verification</dt><dd><p>Walk., <code>TC-DLD-11</code></p></dd>
+</dl></div>
+<h2>6. State table</h2>
+<div class="tablewrap"><table><tr><th>State</th><th>What the person sees</th><th>Requirement</th><th>Drawn</th></tr>
+<tr><td>No downloads</td><td>the empty state as built</td><td>REQ-DLD-07</td><td>S-16</td></tr>
+<tr><td>Downloading</td><td>line with the bar; one running card</td><td>REQ-DLD-07, 08</td><td>S-16, S-95</td></tr>
+<tr><td>Some songs cannot be had</td><td>D-3 group; the playlist's line says how many are on the phone</td><td>REQ-DLD-03</td><td>D-3</td></tr>
+<tr><td>A notice after downloads end</td><td>D-2 (one, grouped)</td><td>REQ-DLD-01</td><td>D-2</td></tr>
+<tr><td>Opening the app</td><td>nothing posted about the past</td><td>REQ-DLD-02</td><td>D-2</td></tr>
+<tr><td>Age-restricted songs and the Host has switched the sign-in on</td><td>the group does not list them any more</td><td>REQ-DLD-05</td><td>hole</td></tr>
+<tr><td>The server cannot be reached</td><td>the lines stay; the dated card says what the server had</td><td>REQ-DLD-08</td><td>S-95</td></tr>
+<tr><td>Notifications refused</td><td>no card; the lines in the app say everything</td><td>REQ-DLD-11</td><td>S-92</td></tr>
+</table></div>
+<h2>7. Test cases owed</h2>
+<table><tr><th>Test</th><th>Proves</th><th>How</th></tr>
+<tr><td>TC-DLD-01</td><td>REQ-DLD-01</td><td>Presenter unit test: five playlists, one unavailable song each, one notice</td></tr>
+<tr><td>TC-DLD-02</td><td>REQ-DLD-02</td><td>Cold-start sequence test (fails on main 935cef1a first), then ten starts on a real phone</td></tr>
+<tr><td>TC-DLD-03, 04</td><td>REQ-DLD-03, 04</td><td>Server log check of no background retry; copy review; walk with one song of each reason</td></tr>
+<tr><td>TC-DLD-05</td><td>REQ-DLD-05</td><td>Test server with a spare account: on, retry, off, stored sign-in removed</td></tr>
+<tr><td>TC-DLD-06 to 11</td><td>REQ-DLD-06 to 11</td><td>Existing tests plus one walk on the release candidate</td></tr>
+</table>
+</main></div>
+<script src="req.js"></script>
+</body>
+</html>
