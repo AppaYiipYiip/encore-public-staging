@@ -41,8 +41,8 @@ s2 = [fig("dg-acc-components", "Diagram AC-1 · Accounts and the owner's section
                                      ("pause", "admin/pause (proposed)", "read live by keeper, imports", "b b-dash"), ("watch", "HealthWatch (proposed)", "owner notices", "b b-dash"),
                                      ("away", "admin/away + helper", "on/off exists", "b b-acc")]),
     ("Outside", 750, 180, [("browser", "The phone's browser", "the admin pages", "b"), ("ts", "Tailscale", "on the computer", "b")]),
-], [("account", "me"), ("yours", "health"), ("yours", "pause", {"dashed": True}), ("watch", "bell", {"dashed": True}), ("away", "ts"), ("yours", "browser", {"dashed": True})],
-    foot="dashed: proposed · orange: home network only today"),
+], [("account", "me"), ("yours", "health"), ("yours", "pause", {"dashed": True}), ("watch", "bell", {"dashed": True}), ("away", "ts")],
+    foot="dashed: proposed · orange: home network only today · Open the admin pages hands over to the phone’s browser"),
     "A person’s own account uses routes that exist; the owner’s section reads the admin routes, which answer only at home; what needs the owner arrives as a notice in the bell.")]
 s2.append(anchor("c-menu", "2.2 The profile menu (" + rq("REQ-ACC-02") + ")"))
 s2.append(p("The menu has its rows (" + cite(A + "features/home/you_drawer.dart", 96, "People") + ", " + cite(A + "features/home/you_drawer.dart", 104, "Jam") + ", Settings, Your server, Add account, Sign out). A row shows only when the server lists the feature word of its screen, so a row never leads nowhere; " +
