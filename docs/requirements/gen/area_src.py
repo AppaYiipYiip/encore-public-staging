@@ -14,13 +14,15 @@ b.append(screens_table(["S-11", "S-12"], {
 }))
 b.append(h2("2. Every control"))
 b.append(controls([
-    ("The search field and Clear (tooltip and button)", "Types a query; Clear empties it and returns to the empty page", "S-11 empty / S-12 results as the person types", "REQ-SRC-01", "EXISTS"),
-    ("Recents and genre tiles; Browse all", "Show what was searched and the genres; Browse all opens the genre pages", "S-13", "REQ-SRC-07", "EXISTS"),
-    ("Results: Top result, Songs, Albums, Artists, Playlists", "The library answers first, the catalogue second; the two look the same", "S-17, S-18, S-19, the player", "REQ-SRC-02, 03", "EXISTS"),
-    ("\"In your library\" chip and the other filter chips", "Narrow the results", "—", "REQ-SRC-09", "EXISTS"),
-    ("A row's More options (⋮)", "Opens the song menu (S-34)", "S-34", "REQ-SRC-03", "EXISTS"),
-    ("A grey row: \"Not downloaded\" (offline) or \"Not available on your server\" (a song the server cannot get)", "Shows the song cannot be played now; a tap says why in the words of its cause", "—", "REQ-SRC-04, 05", "EXISTS"),
-    ("\"Adding to the Jam\" bar", "Shown only in adding mode (J-2)", "—", "REQ-SRC-08", "MISSING"),
+    K("The search field", "Z4", "A field under the title (picture S-11); types a query; results update as the person types, from the phone's own copy first", "L", "S-12 results as the person types", "REQ-SRC-01", "EXISTS"),
+    K("Clear (tooltip and button)", "Z5", "The cross at the end of the field (picture S-12); empties it and returns to the empty page", "I", "S-11 empty", "REQ-SRC-01", "EXISTS"),
+    K("Genre tiles; Browse all", "Z4", "The heading Browse all and the coloured tiles under it (picture S-11); a tile opens that genre's page", "S", "S-13", "REQ-SRC-07", "EXISTS"),
+    K("Recents", "Z4", "Show what was searched; no picture shows a recent search, so where they sit is not known", "L", "The search again", "REQ-SRC-07", "UNKNOWN"),
+    K("Results: Top result, Songs, Albums, Artists, Playlists", "Z4", "A top card and sections under it (picture S-12); the library answers first, the catalogue second, and the two look the same", "L the library; S the catalogue", "S-17, S-18, S-19, the player", "REQ-SRC-02, 03", "EXISTS"),
+    K("\"In your library\" chip and the other filter chips", "Z4", "Narrow the results; no picture of the results shows a chip, so where they sit is not known", "L", "The same results, fewer", "REQ-SRC-09", "UNKNOWN"),
+    K("A row's More options (⋮)", "Z5", "The three dots at the end of a song row (picture S-12); opens the song menu (S-34)", "I", "S-34", "REQ-SRC-03", "EXISTS"),
+    K("A grey row: \"Not downloaded\" (offline) or \"Not available on your server\" (a song the server cannot get)", "Z4", "Shows the song cannot be played now; a tap says why in the words of its cause; no picture shows one", "I", "—", "REQ-SRC-04, 05", "UNKNOWN"),
+    K("\"Adding to the Jam\" bar", "Z4", "A bar above the field with Done at its end (drawing J-2); shown only in adding mode", "I", "The Jam page", "REQ-SRC-08", "MISSING"),
 ]))
 b.append(h2("3. Requirements"))
 b.append(C("REQ-SRC-01", "Search as you type, the same on every device", "MUST",

@@ -27,9 +27,9 @@ b.append(controls([
     K("Sign out: the question and Sign out", "Z11", "Says the music and playlists stay on the server and that this phone forgets the login and removes its copy of the library", "L", "S-04", "REQ-ACC-04", "UNKNOWN"),
     K("Your account: display name, change password", "Z4", "Edits the person's own details", "S", "The same page", "REQ-ACC-03", "PARTIAL"),
     K("Your account: your devices", "Z4", "Lists this phone and the others, and signs one out", "S", "The list", "REQ-ACC-03", "PARTIAL"),
-    K("Household: Show \"New on the server\"", "Z4", "Shows or hides the shelf; a switch that acts at once", "L", "Home's shelf", "REQ-ACC-05", "UNKNOWN"),
-    K("Household: Private listening", "Z4", "Stops history, play counts and \"now playing\"; a switch that acts at once", "L", "What others and the history see", "REQ-ACC-06", "UNKNOWN"),
-    K("Household: Signed in as", "Z4", "A line that says who is signed in; it is not a control", "I", "—", "REQ-ACC-05, 06", "UNKNOWN"),
+    K("Household: Show \"New on the server\"", "Z4", "A switch on the page Privacy &amp; your music (picture S-72): shows or hides the shelf; acts at once", "L", "Home's shelf", "REQ-ACC-05", "EXISTS"),
+    K("Household: Private listening", "Z4", "A switch on the page Privacy &amp; your music (picture S-72): stops history, play counts and \"now playing\"; acts at once", "L", "What others and the history see", "REQ-ACC-06", "EXISTS"),
+    K("Household: Signed in as", "Z4", "A line under Account on the page Privacy &amp; your music (picture S-72) that says who is signed in; it is not a control", "I", "—", "REQ-ACC-05, 06", "EXISTS"),
 ]))
 b.append(h2("3. Requirements"))
 b.append(C("REQ-ACC-01", "Several people on one phone", "MUST",
