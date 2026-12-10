@@ -10,6 +10,13 @@ from replica_data import MINI, ROAD_TRIP, ROAD_TRIP_COVERS, WALKER_WORDS
 from replica_page import A10, F
 
 CAP = "design-captures/S-17/"
+CM = "app/lib/features/common/collection_menu.dart"
+PE = "app/lib/playback/playback_engine.dart"
+PA = "app/lib/features/common/playlist_actions.dart"
+DL = "app/lib/domain/download_line.dart"
+TYPED = {"har", "zzqx"}   # what the walker typed into Find in playlist
+SCROLL_1 = 651.64 - 131.27   # long-top.xml: Salt Wind's row starts 539.64 dp down, so Gulls at Six's at 651.64; long-scrolled-1.xml: 131.27
+SCROLL_2 = SCROLL_1 + 355.27 - 114.0   # cannot-play-tapped-1s.png (no dump): Lantern Row's cover starts 118 dp down, its row 4 dp above
 
 
 def _s17():
@@ -40,6 +47,100 @@ def _s17():
                                   "recognisable. The letters on the tiles are the rig's own cover pictures (make_music.py; the walker's F-08), "
                                   "not text the app draws. SPOTIFY: a playlist's cover is four whole covers. Today's layout is ADR-024 "
                                   "(R-09): the change needs the lead's ruling (Findings)."}]))
+    out.append(F("f-S-17-scrolled", "S-17", "loaded", "today", A10,
+                 lambda fid, dev: rf.playlist(fid, dev, "Road trip", "riley", "loaded", "2:30", songs=ROAD_TRIP, count=23, minutes=5,
+                                              albums_for_mosaic=ROAD_TRIP_COVERS, playing=MINI, tap=tap, scroll=SCROLL_1, current="Dawn Signal"),
+                 capture=CAP + "long-scrolled-1.png", dump=CAP + "long-scrolled-1.xml",
+                 note=f"Scrolled {SCROLL_1:g} dp (from the dumps: Gulls at Six is 651.64 dp down at the top and 131.27 dp down here): the "
+                      "header has shrunk to its bar, which takes the album colour and the playlist's name."))
+    # ---- editing: the playlist's own menu (Rename, Delete) is what the build offers to edit a playlist
+    out.append(F("f-S-17-editing", "S-17", "editing", "today", A10,
+                 lambda fid, dev: rf.playlist(fid, dev, "Road trip", "riley", "empty", "2:27", playing=MINI, tap=tap,
+                                              sheet_html=rf.sheet("Road trip", f"{CM}:89-94", [
+                                                  ("edit_outlined", "Rename playlist", f"{CM}:122-130"),
+                                                  ("delete_outline_rounded", "Delete playlist", f"{CM}:131-143")], 0)),
+                 capture=CAP + "empty-more-options.png", dump=CAP + "empty-more-options.xml",
+                 note="The page's ⋮ opens the playlist's menu: Rename and Delete are how the build edits a playlist (a song leaves it from the "
+                      "song's own menu, S-34). The sheet opens in the shell's navigator, so the mini player and the bar stay under it, "
+                      "uncovered and tappable (the walker's U-05 says the same of the Create sheet).",
+                 why_differs="The capture's cover is the Android 10 emulator's near-black gradient (the walker's F-17), under the scrim."))
+    # ---- O: offline
+    off_mini = ("Bright Wire", "Marlow Park", "Slow Light", False, 0.15)
+    out.append(F("f-S-17-offline", "S-17", "O", "today", A10,
+                 lambda fid, dev: rf.playlist(fid, dev, "Road trip", "riley", "loaded", "7:22", songs=ROAD_TRIP, count=23, minutes=5,
+                                              albums_for_mosaic=ROAD_TRIP_COVERS, playing=off_mini, tap=tap, scroll=SCROLL_1, offline=True),
+                 capture=CAP + "offline-scrolled-1.png", dump=CAP + "offline-scrolled-1.xml",
+                 note="No network: the four downloaded songs play; every other row is at 0.45 with “Not downloaded” and a cloud."))
+    out.append(F("f-S-17-offline-tap", "S-17", "O", "today", A10,
+                 lambda fid, dev: rf.playlist(fid, dev, "Road trip", "riley", "loaded", "7:24", songs=ROAD_TRIP, count=23, minutes=5,
+                                              albums_for_mosaic=ROAD_TRIP_COVERS, playing=off_mini[:4] + (0.0,), tap=tap, scroll=SCROLL_1,
+                                              offline=True, sheet_html=rf.snackbar("Not downloaded. Connect to play it.", f"{PE}:1419")),
+                 capture=CAP + "offline-tap-not-downloaded.png", dump=CAP + "offline-tap-not-downloaded.xml",
+                 note="A tap on a song that is not downloaded, offline: the app says why and plays nothing."))
+    # ---- a song that cannot play (the walker moved Rain on Tin's file away: F-05)
+    pb_mini = ("Rain on Tin", "The Lanterns", "Paper Boats", False, 0.73)
+    out.append(F("f-S-17-cannot-play", "S-17", "a song that cannot play", "today", A10,
+                 lambda fid, dev: rf.playlist(fid, dev, "Road trip", "riley", "loaded", "2:31", songs=ROAD_TRIP, count=23, minutes=5,
+                                              albums_for_mosaic=ROAD_TRIP_COVERS, playing=pb_mini, tap=tap, scroll=SCROLL_2,
+                                              current="Rain on Tin", mini_loading=True),
+                 capture=CAP + "cannot-play-tapped-1s.png",
+                 note="A second after the tap on a song whose file is gone: it is the current song (the accent) and the mini player waits. "
+                      "About 8 s later the app moves to the next song with no word and no mark (the walker's F-05). The capture has no dump: "
+                      "the walker's tool cannot dump while a song is loading.",
+                 why_differs="No dump, so the scroll is read off the picture (to the pixel) and the spinner turns; the rows, words and colours "
+                             "match under the overlay."))
+    out.append(F("t-S-17-cannot-play", "S-17", "a song that cannot play", "target", A10,
+                 lambda fid, dev: rf.playlist(fid, dev, "Road trip", "riley", "loaded", "2:31", songs=ROAD_TRIP, count=23, minutes=5,
+                                              albums_for_mosaic=ROAD_TRIP_COVERS, playing=pb_mini, tap=tap, scroll=SCROLL_2,
+                                              current="Rain on Tin", mini_loading=True,
+                                              failed=("Rain on Tin", "Couldn't play Rain on Tin", f"{PE}:2073")),
+                 base="f-S-17-cannot-play",
+                 changes=[{"what": "When the song fails, its row says so in red in the artist's place, with the sentence the player already "
+                                   "makes (“Couldn't play Rain on Tin”, or the server's reason after a colon), and keeps it while the list is open.",
+                           "why": "WRONG: REQ-PLY-04's table (“It failed just now and may pass: red subtitle, the failure's own sentence”); "
+                                  "today the sentence is made (playback_engine.dart:2069-2075) but no row shows it (the walker's F-05)."}]))
+    # ---- a song the server already knows it cannot get
+    out.append(F("f-S-17-marked", "S-17", "a song the server already knows it cannot get", "today", A10,
+                 lambda fid, dev: rf.playlist(fid, dev, "Road trip", "riley", "loaded", "2:31", songs=ROAD_TRIP, count=23, minutes=5,
+                                              albums_for_mosaic=ROAD_TRIP_COVERS, playing=MINI, tap=tap, scroll=SCROLL_2,
+                                              marked={"Rain on Tin"}),
+                 note="Built from the code (widgets.dart:189-347, detail_screens.dart:155-207): the rig's server had not marked a song when "
+                      "the walker passed, so there is no capture. The row is grey, its cover at 0.6, with “Not available on your server”."))
+    # ---- downloading and a stopped download (no capture: the rig's downloads finish in a moment)
+    dl_line = rf.stage_line("Downloading to this phone · 6 of 23", f"{DL}:320", 6 / 23, 1.0, button=("Stop", "Stop the download"))
+    out.append(F("f-S-17-downloading", "S-17", "downloading", "today", A10,
+                 lambda fid, dev: rf.playlist(fid, dev, "Road trip", "riley", "loaded", "2:30", songs=ROAD_TRIP, count=23, minutes=5,
+                                              albums_for_mosaic=ROAD_TRIP_COVERS, playing=MINI, tap=tap, dl=("downloading", 6, 23),
+                                              extra_lines=dl_line),
+                 note="Built from the code (download_status.dart:137-230, download_line.dart:320, download_button.dart:110-210): the "
+                      "server has every song and the phone has 6 of 23. Stop stands under the bar."))
+    st_line = rf.stage_line("Stopped · 4 of 23 on this phone", f"{DL}:264", 4 / 23, 4 / 23, stopped=True, button=("Resume", "Resume the download"))
+    out.append(F("f-S-17-stopped", "S-17", "a stopped download", "today", A10,
+                 lambda fid, dev: rf.playlist(fid, dev, "Road trip", "riley", "loaded", "2:30", songs=ROAD_TRIP, count=23, minutes=5,
+                                              albums_for_mosaic=ROAD_TRIP_COVERS, playing=MINI, tap=tap, dl=("stopped", 4, 23),
+                                              extra_lines=st_line),
+                 note="Built from the code (download_line.dart:255-276, download_status.dart:205-215, download_button.dart:134-139): the "
+                      "person pressed Stop with 4 songs on the phone; the bar is grey, Resume takes Stop's place, the button shows a pause mark."))
+    # ---- C: an edit refused
+    out.append(F("f-S-17-refused", "S-17", "C", "today", A10,
+                 lambda fid, dev: rf.playlist(fid, dev, "Road trip", "riley", "loaded", "2:30", songs=ROAD_TRIP, count=23, minutes=5,
+                                              albums_for_mosaic=ROAD_TRIP_COVERS, playing=MINI, tap=tap,
+                                              sheet_html=rf.snackbar('"Road trip" cannot be changed', f"{PA}:185-190")),
+                 note="Built from the code (playlist_actions.dart:178-190): when the server refuses to add songs, the screen where the person "
+                      "added them says so; drawn here over the playlist. No capture: the rig's server accepts every edit."))
+    # ---- find in a playlist
+    cs_mini = ("Cedar Smoke", "Quiet Harbor", "Salt and Cedar", False, 0.17)
+    har = [r for r in ROAD_TRIP if "har" in (r[0] + " " + r[1]).lower()]
+    for fid_, q, rows, cap, note in [
+            ("f-S-17-find-open", "", ROAD_TRIP, "find-open-empty", "Find in playlist tapped: the field takes the top, the keyboard opens and every song is listed."),
+            ("f-S-17-find-har", "har", har, "find-typed-har", "“har” typed: the songs whose title, artist or album match (Quiet Harbor's, Harbour Light)."),
+            ("f-S-17-find-none", "zzqx", [], "find-no-match", "Nothing matches: the page says so in the list's own words.")]:
+        out.append(F(fid_, "S-17", "find in a playlist", "today", A10,
+                     (lambda q, rows: lambda fid, dev: rf.find_page(fid, dev, "Find in playlist", q, rows, "7:07", playing=cs_mini,
+                                                                    current="Cedar Smoke", no_results_in="this playlist" if not rows else None,
+                                                                    keyboard_top=510.18))(q, rows),
+                     capture=CAP + cap + ".png", dump=CAP + cap + ".xml", note=note,
+                     why_differs="The phone's keyboard is drawn as a plain block: it is the phone's, not the app's."))
     out.append(F("f-S-17-loading", "S-17", "L (songs not on the phone yet)", "today", A10,
                  lambda fid, dev: rf.playlist(fid, dev, "Road trip", "riley", "loading", "2:30", count=23, playing=MINI, tap=tap),
                  note="Built from the code (detail_screens.dart:481-502): the walker could not hold the page in this state."))
@@ -59,7 +160,12 @@ SCREENS = {
         ("WRONG", "The walker's F-05: a song whose file is gone is never marked red; the app skips it with no word (S-17's inventory "
                   "state “a song that cannot play”)."),
         ("OWNER", "The walker's F-12: on a 807 dp tall phone the empty playlist's “Find songs” button is below the fold, behind the mini player.")],
-        "states": {"E": ["f-S-17-empty"], "loaded": ["f-S-17-loaded", "t-S-17-loaded"],
+        "states": {"E": ["f-S-17-empty"], "loaded": ["f-S-17-loaded", "t-S-17-loaded", "f-S-17-scrolled"], "editing": ["f-S-17-editing"],
+                   "C": ["f-S-17-refused"], "O": ["f-S-17-offline", "f-S-17-offline-tap"],
+                   "a song that cannot play": ["f-S-17-cannot-play", "t-S-17-cannot-play"],
+                   "a song the server already knows it cannot get": ["f-S-17-marked"],
+                   "downloading": ["f-S-17-downloading"], "a stopped download": ["f-S-17-stopped"],
+                   "find in a playlist": ["f-S-17-find-open", "f-S-17-find-har", "f-S-17-find-none"],
                    "L (songs not on the phone yet)": ["f-S-17-loading", "t-S-17-loading"]}},
 }
 
@@ -71,7 +177,7 @@ FINDINGS = [
 PAGE = rp.Page("design-lst.html", "Designs: lists (LST)", "Lists: Liked Songs, a playlist, an album, Create",
                "The lists area of build 183 rebuilt one to one from its code and checked against the walker's captures (D-87), with the "
                "changes the cards and the rules ask for.",
-               _s17(), SCREENS, data_words=WALKER_WORDS, findings=FINDINGS, area="LST")
+               _s17(), SCREENS, data_words=WALKER_WORDS | TYPED, findings=FINDINGS, area="LST")
 
 if __name__ == "__main__":
     PAGE.main()

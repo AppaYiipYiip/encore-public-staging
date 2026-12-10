@@ -27,7 +27,7 @@ EMU = "Encore build 183, the Android 16 emulator encore_api36, the rig's test se
 # Words a replica may show that are not in the app's code: the test server's library (rig/make_music.py) and what the walker made on it.
 DATA_WORDS = set(dc.RIG["names"]) | {"Road trip", "riley", "Sunday drive", "sara", "RT", "SD"}
 # Words that are Flutter's own, not the app's: BackButton's tooltip (MaterialLocalizations.backButtonTooltip, English).
-SDK_WORDS = {"Back"}
+SDK_WORDS = {"Back", "Scrim", "Dismiss"}   # BackButton's tooltip; a modal sheet's barrier and drag handle (MaterialLocalizations)
 
 
 NARROW = 360.0   # dp: the narrowest phone the app supports; every target is also checked at this width (the lead's ruling 1, 10 Dec 2026)
@@ -74,7 +74,8 @@ _COLOUR = re.compile(r"#[0-9a-fA-F]{3,8}\b|rgb\([^)]*\)|hsl\([^)]*\)")
 
 def _allowed_colours():
     ok = set(dc.RIG["covers"].values()) | {rf.backdrop(a, l) for a in rf.SWATCH for l in (0.30, 0.24)}
-    ok |= {"rgb(255 255 255 / .9)", "rgb(255 255 255 / .15)", "rgb(0 0 0 / .35)", "rgb(255 255 255)"}
+    ok |= {"rgb(255 255 255 / .9)", "rgb(255 255 255 / .15)", "rgb(0 0 0 / .35)", "rgb(255 255 255)",
+           "rgb(0 0 0 / .54)"}   # the last: Material's modal barrier (Colors.black54), the scrim under a sheet
     return ok
 
 

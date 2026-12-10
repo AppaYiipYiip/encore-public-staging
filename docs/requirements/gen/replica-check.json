@@ -1,8 +1,1570 @@
 {
  "about": "Written by gen/replica_check.py; read by replica_page.lint. Bounds in dp from the frame's top left.",
  "frames": {
+  "f-S-17-cannot-play": {
+   "hash": "a895a00c4b6f",
+   "kind": "today",
+   "nodes": [
+    {
+     "by": null,
+     "clip": [
+      0,
+      28,
+      48,
+      76
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      28,
+      48,
+      76
+     ],
+     "label": "Back"
+    },
+    {
+     "by": null,
+     "clip": [
+      48,
+      41,
+      376.72,
+      63
+     ],
+     "enabled": true,
+     "full": [
+      48,
+      41,
+      376.72,
+      63
+     ],
+     "label": "Road trip"
+    },
+    {
+     "by": "scroll",
+     "clip": [
+      0,
+      80,
+      392.72,
+      114.86
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      58.86,
+      392.72,
+      114.86
+     ],
+     "label": "Copper Street, The Lanterns"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      114.86,
+      392.72,
+      170.86
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      114.86,
+      392.72,
+      170.86
+     ],
+     "label": "Lantern Row, The Lanterns"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      170.86,
+      392.72,
+      226.86
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      170.86,
+      392.72,
+      226.86
+     ],
+     "label": "Last Tram, The Lanterns"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      226.86,
+      392.72,
+      282.86
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      226.86,
+      392.72,
+      282.86
+     ],
+     "label": "Sugar and Smoke, The Lanterns"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      282.86,
+      392.72,
+      338.86
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      282.86,
+      392.72,
+      338.86
+     ],
+     "label": "Small Waves, The Lanterns"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      338.86,
+      392.72,
+      394.86
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      338.86,
+      392.72,
+      394.86
+     ],
+     "label": "Harbour Light, The Lanterns"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      394.86,
+      392.72,
+      450.86
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      394.86,
+      392.72,
+      450.86
+     ],
+     "label": "Folded Map, The Lanterns"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      450.86,
+      392.72,
+      506.86
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      450.86,
+      392.72,
+      506.86
+     ],
+     "label": "Rain on Tin, The Lanterns"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      506.86,
+      392.72,
+      562.86
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      506.86,
+      392.72,
+      562.86
+     ],
+     "label": "Cedar Smoke, Quiet Harbor"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      562.86,
+      392.72,
+      618.86
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      562.86,
+      392.72,
+      618.86
+     ],
+     "label": "The Long Field, Quiet Harbor"
+    },
+    {
+     "by": "scroll",
+     "clip": [
+      0,
+      618.86,
+      392.72,
+      631.27
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      618.86,
+      392.72,
+      674.86
+     ],
+     "label": "Lamp Oil, Quiet Harbor"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "enabled": true,
+     "full": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "label": "Now playing: Rain on Tin, The Lanterns. Open player"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "enabled": true,
+     "full": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "label": "73"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      695.27,
+      130.91,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      695.27,
+      130.91,
+      759.27
+     ],
+     "label": "Home"
+    },
+    {
+     "by": null,
+     "clip": [
+      130.91,
+      695.27,
+      261.81,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      130.91,
+      695.27,
+      261.81,
+      759.27
+     ],
+     "label": "Search"
+    },
+    {
+     "by": null,
+     "clip": [
+      261.81,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      261.81,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "label": "Your Library"
+    }
+   ],
+   "parts": [
+    {
+     "by": null,
+     "clip": [
+      0,
+      0,
+      392.72,
+      80
+     ],
+     "full": [
+      0,
+      0,
+      392.72,
+      80
+     ],
+     "label": "header"
+    },
+    {
+     "by": "scroll",
+     "clip": [
+      16,
+      80,
+      64,
+      110.86
+     ],
+     "full": [
+      16,
+      62.86,
+      64,
+      110.86
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      118.86,
+      64,
+      166.86
+     ],
+     "full": [
+      16,
+      118.86,
+      64,
+      166.86
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      174.86,
+      64,
+      222.86
+     ],
+     "full": [
+      16,
+      174.86,
+      64,
+      222.86
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      230.86,
+      64,
+      278.86
+     ],
+     "full": [
+      16,
+      230.86,
+      64,
+      278.86
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      286.86,
+      64,
+      334.86
+     ],
+     "full": [
+      16,
+      286.86,
+      64,
+      334.86
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      342.86,
+      64,
+      390.86
+     ],
+     "full": [
+      16,
+      342.86,
+      64,
+      390.86
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      398.86,
+      64,
+      446.86
+     ],
+     "full": [
+      16,
+      398.86,
+      64,
+      446.86
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      454.86,
+      64,
+      502.86
+     ],
+     "full": [
+      16,
+      454.86,
+      64,
+      502.86
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      510.86,
+      64,
+      558.86
+     ],
+     "full": [
+      16,
+      510.86,
+      64,
+      558.86
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      566.86,
+      64,
+      614.86
+     ],
+     "full": [
+      16,
+      566.86,
+      64,
+      614.86
+     ],
+     "label": "cover"
+    },
+    {
+     "by": "scroll",
+     "clip": [
+      16,
+      622.86,
+      64,
+      631.27
+     ],
+     "full": [
+      16,
+      622.86,
+      64,
+      670.86
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "full": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "label": "mini-player"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      639.27,
+      56,
+      679.27
+     ],
+     "full": [
+      16,
+      639.27,
+      56,
+      679.27
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      336.72,
+      635.27,
+      384.72,
+      683.27
+     ],
+     "full": [
+      336.72,
+      635.27,
+      384.72,
+      683.27
+     ],
+     "label": "mini-spinner"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "full": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "label": "mini-progress"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "full": [
+      0,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "label": "navigation-bar"
+    }
+   ],
+   "pixels": {
+    "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
+    "off_40": 5.2
+   },
+   "visual": []
+  },
+  "f-S-17-downloading": {
+   "hash": "d9aece9a376f",
+   "kind": "today",
+   "nodes": [
+    {
+     "by": null,
+     "clip": [
+      0,
+      28,
+      48,
+      76
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      28,
+      48,
+      76
+     ],
+     "label": "Back"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      347.48,
+      125.19,
+      379.48
+     ],
+     "enabled": true,
+     "full": [
+      16,
+      347.48,
+      125.19,
+      379.48
+     ],
+     "label": "Road trip"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      385.48,
+      166,
+      402.48
+     ],
+     "enabled": true,
+     "full": [
+      16,
+      385.48,
+      166,
+      402.48
+     ],
+     "label": "riley \u2022 23 songs \u2022 5 min"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      385.48,
+      360.11,
+      423.48
+     ],
+     "enabled": true,
+     "full": [
+      16,
+      385.48,
+      360.11,
+      423.48
+     ],
+     "label": "Downloading to this phone \u00b7 6 of 23"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      432.48,
+      70.86,
+      480.48
+     ],
+     "enabled": true,
+     "full": [
+      16,
+      432.48,
+      70.86,
+      480.48
+     ],
+     "label": "Stop the download"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      492.48,
+      376.72,
+      540.48
+     ],
+     "enabled": true,
+     "full": [
+      16,
+      492.48,
+      376.72,
+      540.48
+     ],
+     "label": "Find in playlist"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      552.48,
+      64,
+      600.48
+     ],
+     "enabled": true,
+     "full": [
+      16,
+      552.48,
+      64,
+      600.48
+     ],
+     "label": "Downloading Road trip. Downloading to this phone \u00b7 6 of 23"
+    },
+    {
+     "by": null,
+     "clip": [
+      64,
+      552.48,
+      112,
+      600.48
+     ],
+     "enabled": true,
+     "full": [
+      64,
+      552.48,
+      112,
+      600.48
+     ],
+     "label": "More options"
+    },
+    {
+     "by": null,
+     "clip": [
+      264.72,
+      552.48,
+      312.72,
+      600.48
+     ],
+     "enabled": true,
+     "full": [
+      264.72,
+      552.48,
+      312.72,
+      600.48
+     ],
+     "label": "Shuffle"
+    },
+    {
+     "by": null,
+     "clip": [
+      320.72,
+      548.48,
+      376.72,
+      604.48
+     ],
+     "enabled": true,
+     "full": [
+      320.72,
+      548.48,
+      376.72,
+      604.48
+     ],
+     "label": "Play"
+    },
+    {
+     "by": "scroll",
+     "clip": [
+      0,
+      616.48,
+      392.72,
+      631.27
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      616.48,
+      392.72,
+      672.48
+     ],
+     "label": "Salt Wind, Quiet Harbor"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "enabled": true,
+     "full": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "label": "Now playing: Dawn Signal, Marlow Park. Open player"
+    },
+    {
+     "by": null,
+     "clip": [
+      336.72,
+      635.27,
+      384.72,
+      683.27
+     ],
+     "enabled": true,
+     "full": [
+      336.72,
+      635.27,
+      384.72,
+      683.27
+     ],
+     "label": "Play"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "enabled": true,
+     "full": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "label": "73"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      695.27,
+      130.91,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      695.27,
+      130.91,
+      759.27
+     ],
+     "label": "Home"
+    },
+    {
+     "by": null,
+     "clip": [
+      130.91,
+      695.27,
+      261.81,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      130.91,
+      695.27,
+      261.81,
+      759.27
+     ],
+     "label": "Search"
+    },
+    {
+     "by": null,
+     "clip": [
+      261.81,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      261.81,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "label": "Your Library"
+    }
+   ],
+   "parts": [
+    {
+     "by": null,
+     "clip": [
+      0,
+      0,
+      392.72,
+      335.48
+     ],
+     "full": [
+      0,
+      0,
+      392.72,
+      335.48
+     ],
+     "label": "header"
+    },
+    {
+     "by": null,
+     "clip": [
+      74.61,
+      80,
+      318.09,
+      323.48
+     ],
+     "full": [
+      74.61,
+      80,
+      318.09,
+      323.48
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      335.48,
+      392.72,
+      616.48
+     ],
+     "full": [
+      0,
+      335.48,
+      392.72,
+      616.48
+     ],
+     "label": "title-block"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      429.48,
+      376.72,
+      432.48
+     ],
+     "full": [
+      16,
+      429.48,
+      376.72,
+      432.48
+     ],
+     "label": "download-bar"
+    },
+    {
+     "by": "scroll",
+     "clip": [
+      16,
+      620.48,
+      64,
+      631.27
+     ],
+     "full": [
+      16,
+      620.48,
+      64,
+      668.48
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "full": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "label": "mini-player"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      639.27,
+      56,
+      679.27
+     ],
+     "full": [
+      16,
+      639.27,
+      56,
+      679.27
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "full": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "label": "mini-progress"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "full": [
+      0,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "label": "navigation-bar"
+    }
+   ],
+   "visual": []
+  },
+  "f-S-17-editing": {
+   "hash": "0b2c5c9636d1",
+   "kind": "today",
+   "nodecheck": {
+    "extra": [],
+    "matched": 11,
+    "missing": [],
+    "off": [],
+    "ok": [
+     {
+      "diff": 0.18,
+      "dump": [
+       0.0,
+       0.0,
+       392.73,
+       409.45
+      ],
+      "label": "Scrim",
+      "replica": [
+       0,
+       0,
+       392.72,
+       409.27
+      ]
+     },
+     {
+      "diff": 0.18,
+      "dump": [
+       172.36,
+       409.45,
+       220.36,
+       457.45
+      ],
+      "label": "Dismiss",
+      "replica": [
+       172.36,
+       409.27,
+       220.36,
+       457.27
+      ]
+     },
+     {
+      "diff": 0.18,
+      "dump": [
+       16.0,
+       473.45,
+       100.73,
+       499.27
+      ],
+      "label": "Road trip",
+      "replica": [
+       16,
+       473.27,
+       100.73,
+       499.27
+      ]
+     },
+     {
+      "diff": 0.01,
+      "dump": [
+       0.0,
+       507.27,
+       392.73,
+       563.27
+      ],
+      "label": "Rename playlist",
+      "replica": [
+       0,
+       507.27,
+       392.72,
+       563.27
+      ]
+     },
+     {
+      "diff": 0.01,
+      "dump": [
+       0.0,
+       563.27,
+       392.73,
+       619.27
+      ],
+      "label": "Delete playlist",
+      "replica": [
+       0,
+       563.27,
+       392.72,
+       619.27
+      ]
+     },
+     {
+      "diff": 0.18,
+      "dump": [
+       8.0,
+       631.27,
+       384.73,
+       689.45
+      ],
+      "label": "Now playing: Dawn Signal, Marlow Park. Open player",
+      "replica": [
+       8,
+       631.27,
+       384.72,
+       689.27
+      ]
+     },
+     {
+      "diff": 0.01,
+      "dump": [
+       336.73,
+       635.27,
+       384.73,
+       683.27
+      ],
+      "label": "Play",
+      "replica": [
+       336.72,
+       635.27,
+       384.72,
+       683.27
+      ]
+     },
+     {
+      "diff": 0.18,
+      "dump": [
+       8.0,
+       687.27,
+       384.73,
+       689.45
+      ],
+      "label": "73",
+      "replica": [
+       8,
+       687.27,
+       384.72,
+       689.27
+      ]
+     },
+     {
+      "diff": 0.0,
+      "dump": [
+       0.0,
+       695.27,
+       130.91,
+       759.27
+      ],
+      "label": "Home",
+      "replica": [
+       0,
+       695.27,
+       130.91,
+       759.27
+      ]
+     },
+     {
+      "diff": 0.01,
+      "dump": [
+       130.91,
+       695.27,
+       261.82,
+       759.27
+      ],
+      "label": "Search",
+      "replica": [
+       130.91,
+       695.27,
+       261.81,
+       759.27
+      ]
+     },
+     {
+      "diff": 0.01,
+      "dump": [
+       261.82,
+       695.27,
+       392.73,
+       759.27
+      ],
+      "label": "Your Library",
+      "replica": [
+       261.81,
+       695.27,
+       392.72,
+       759.27
+      ]
+     }
+    ],
+    "total": 11
+   },
+   "nodes": [
+    {
+     "by": null,
+     "clip": [
+      0,
+      0,
+      392.72,
+      409.27
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      0,
+      392.72,
+      409.27
+     ],
+     "label": "Scrim"
+    },
+    {
+     "by": null,
+     "clip": [
+      172.36,
+      409.27,
+      220.36,
+      457.27
+     ],
+     "enabled": true,
+     "full": [
+      172.36,
+      409.27,
+      220.36,
+      457.27
+     ],
+     "label": "Dismiss"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      473.27,
+      100.73,
+      499.27
+     ],
+     "enabled": true,
+     "full": [
+      16,
+      473.27,
+      100.73,
+      499.27
+     ],
+     "label": "Road trip"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      507.27,
+      392.72,
+      563.27
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      507.27,
+      392.72,
+      563.27
+     ],
+     "label": "Rename playlist"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      563.27,
+      392.72,
+      619.27
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      563.27,
+      392.72,
+      619.27
+     ],
+     "label": "Delete playlist"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "enabled": true,
+     "full": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "label": "Now playing: Dawn Signal, Marlow Park. Open player"
+    },
+    {
+     "by": null,
+     "clip": [
+      336.72,
+      635.27,
+      384.72,
+      683.27
+     ],
+     "enabled": true,
+     "full": [
+      336.72,
+      635.27,
+      384.72,
+      683.27
+     ],
+     "label": "Play"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "enabled": true,
+     "full": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "label": "73"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      695.27,
+      130.91,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      695.27,
+      130.91,
+      759.27
+     ],
+     "label": "Home"
+    },
+    {
+     "by": null,
+     "clip": [
+      130.91,
+      695.27,
+      261.81,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      130.91,
+      695.27,
+      261.81,
+      759.27
+     ],
+     "label": "Search"
+    },
+    {
+     "by": null,
+     "clip": [
+      261.81,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      261.81,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "label": "Your Library"
+    }
+   ],
+   "parts": [
+    {
+     "by": null,
+     "clip": [
+      0,
+      0,
+      392.72,
+      335.48
+     ],
+     "full": [
+      0,
+      0,
+      392.72,
+      335.48
+     ],
+     "label": "header"
+    },
+    {
+     "by": null,
+     "clip": [
+      74.61,
+      80,
+      318.09,
+      323.48
+     ],
+     "full": [
+      74.61,
+      80,
+      318.09,
+      323.48
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      335.48,
+      392.72,
+      484.48
+     ],
+     "full": [
+      0,
+      335.48,
+      392.72,
+      484.48
+     ],
+     "label": "title-block"
+    },
+    {
+     "by": null,
+     "clip": [
+      172.36,
+      516.48,
+      220.36,
+      564.48
+     ],
+     "full": [
+      172.36,
+      516.48,
+      220.36,
+      564.48
+     ],
+     "label": "empty-icon"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      409.27,
+      392.72,
+      631.27
+     ],
+     "full": [
+      0,
+      409.27,
+      392.72,
+      631.27
+     ],
+     "label": "sheet"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "full": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "label": "mini-player"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      639.27,
+      56,
+      679.27
+     ],
+     "full": [
+      16,
+      639.27,
+      56,
+      679.27
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "full": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "label": "mini-progress"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "full": [
+      0,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "label": "navigation-bar"
+    }
+   ],
+   "pixels": {
+    "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
+    "off_40": 8.1
+   },
+   "visual": []
+  },
   "f-S-17-empty": {
-   "hash": "593e945048c5",
+   "hash": "4dd2e9f0bc5b",
    "kind": "today",
    "nodecheck": {
     "extra": [],
@@ -273,23 +1835,6 @@
     {
      "by": null,
      "clip": [
-      0,
-      28,
-      48,
-      76
-     ],
-     "enabled": true,
-     "full": [
-      0,
-      28,
-      48,
-      76
-     ],
-     "label": "Back"
-    },
-    {
-     "by": null,
-     "clip": [
       138.86,
       135.64,
       253.83,
@@ -303,6 +1848,23 @@
       267.83
      ],
      "label": "RT"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      28,
+      48,
+      76
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      28,
+      48,
+      76
+     ],
+     "label": "Back"
     },
     {
      "by": null,
@@ -679,8 +2241,1990 @@
    },
    "visual": []
   },
+  "f-S-17-find-har": {
+   "hash": "0bafffd47f3d",
+   "kind": "today",
+   "nodecheck": {
+    "extra": [],
+    "matched": 17,
+    "missing": [],
+    "off": [],
+    "ok": [
+     {
+      "diff": 0.01,
+      "dump": [
+       4.0,
+       29.09,
+       52.0,
+       77.09
+      ],
+      "label": "Back",
+      "replica": [
+       4,
+       29.08,
+       52,
+       77.08
+      ]
+     },
+     {
+      "diff": 0.01,
+      "dump": [
+       52.0,
+       28.0,
+       376.73,
+       78.18
+      ],
+      "label": "har",
+      "replica": [
+       52,
+       28,
+       376.72,
+       78.17
+      ]
+     },
+     {
+      "diff": 0.01,
+      "dump": [
+       328.73,
+       29.09,
+       376.73,
+       77.09
+      ],
+      "label": "Clear",
+      "replica": [
+       328.72,
+       29.08,
+       376.72,
+       77.08
+      ]
+     },
+     {
+      "diff": 0.01,
+      "dump": [
+       0.0,
+       86.18,
+       392.73,
+       142.18
+      ],
+      "label": "Salt Wind, Quiet Harbor",
+      "replica": [
+       0,
+       86.17,
+       392.72,
+       142.17
+      ]
+     },
+     {
+      "diff": 0.01,
+      "dump": [
+       0.0,
+       142.18,
+       392.73,
+       198.18
+      ],
+      "label": "Old Pier, Quiet Harbor",
+      "replica": [
+       0,
+       142.17,
+       392.72,
+       198.17
+      ]
+     },
+     {
+      "diff": 0.01,
+      "dump": [
+       0.0,
+       198.18,
+       392.73,
+       254.18
+      ],
+      "label": "Gulls at Six, Quiet Harbor",
+      "replica": [
+       0,
+       198.17,
+       392.72,
+       254.17
+      ]
+     },
+     {
+      "diff": 0.01,
+      "dump": [
+       0.0,
+       254.18,
+       392.73,
+       310.18
+      ],
+      "label": "Net and Rope, Quiet Harbor",
+      "replica": [
+       0,
+       254.17,
+       392.72,
+       310.17
+      ]
+     },
+     {
+      "diff": 0.01,
+      "dump": [
+       0.0,
+       310.18,
+       392.73,
+       366.18
+      ],
+      "label": "Harbour Light, The Lanterns",
+      "replica": [
+       0,
+       310.17,
+       392.72,
+       366.17
+      ]
+     },
+     {
+      "diff": 0.01,
+      "dump": [
+       0.0,
+       366.18,
+       392.73,
+       422.18
+      ],
+      "label": "Cedar Smoke, Quiet Harbor",
+      "replica": [
+       0,
+       366.17,
+       392.72,
+       422.17
+      ]
+     },
+     {
+      "diff": 0.01,
+      "dump": [
+       0.0,
+       422.18,
+       392.73,
+       478.18
+      ],
+      "label": "The Long Field, Quiet Harbor",
+      "replica": [
+       0,
+       422.17,
+       392.72,
+       478.17
+      ]
+     },
+     {
+      "diff": 0.01,
+      "dump": [
+       0.0,
+       478.18,
+       392.73,
+       510.18
+      ],
+      "label": "Lamp Oil, Quiet Harbor",
+      "replica": [
+       0,
+       478.17,
+       392.72,
+       510.17
+      ]
+     },
+     {
+      "diff": 0.18,
+      "dump": [
+       8.0,
+       631.27,
+       384.73,
+       689.45
+      ],
+      "label": "Now playing: Cedar Smoke, Quiet Harbor. Open player",
+      "replica": [
+       8,
+       631.27,
+       384.72,
+       689.27
+      ]
+     },
+     {
+      "diff": 0.01,
+      "dump": [
+       336.73,
+       635.27,
+       384.73,
+       683.27
+      ],
+      "label": "Play",
+      "replica": [
+       336.72,
+       635.27,
+       384.72,
+       683.27
+      ]
+     },
+     {
+      "diff": 0.18,
+      "dump": [
+       8.0,
+       687.27,
+       384.73,
+       689.45
+      ],
+      "label": "17",
+      "replica": [
+       8,
+       687.27,
+       384.72,
+       689.27
+      ]
+     },
+     {
+      "diff": 0.0,
+      "dump": [
+       0.0,
+       695.27,
+       130.91,
+       759.27
+      ],
+      "label": "Home",
+      "replica": [
+       0,
+       695.27,
+       130.91,
+       759.27
+      ]
+     },
+     {
+      "diff": 0.01,
+      "dump": [
+       130.91,
+       695.27,
+       261.82,
+       759.27
+      ],
+      "label": "Search",
+      "replica": [
+       130.91,
+       695.27,
+       261.81,
+       759.27
+      ]
+     },
+     {
+      "diff": 0.01,
+      "dump": [
+       261.82,
+       695.27,
+       392.73,
+       759.27
+      ],
+      "label": "Your Library",
+      "replica": [
+       261.81,
+       695.27,
+       392.72,
+       759.27
+      ]
+     }
+    ],
+    "total": 17
+   },
+   "nodes": [
+    {
+     "by": null,
+     "clip": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "enabled": true,
+     "full": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "label": "Now playing: Cedar Smoke, Quiet Harbor. Open player"
+    },
+    {
+     "by": null,
+     "clip": [
+      336.72,
+      635.27,
+      384.72,
+      683.27
+     ],
+     "enabled": true,
+     "full": [
+      336.72,
+      635.27,
+      384.72,
+      683.27
+     ],
+     "label": "Play"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "enabled": true,
+     "full": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "label": "17"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      695.27,
+      130.91,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      695.27,
+      130.91,
+      759.27
+     ],
+     "label": "Home"
+    },
+    {
+     "by": null,
+     "clip": [
+      130.91,
+      695.27,
+      261.81,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      130.91,
+      695.27,
+      261.81,
+      759.27
+     ],
+     "label": "Search"
+    },
+    {
+     "by": null,
+     "clip": [
+      261.81,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      261.81,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "label": "Your Library"
+    },
+    {
+     "by": null,
+     "clip": [
+      4,
+      29.08,
+      52,
+      77.08
+     ],
+     "enabled": true,
+     "full": [
+      4,
+      29.08,
+      52,
+      77.08
+     ],
+     "label": "Back"
+    },
+    {
+     "by": null,
+     "clip": [
+      52,
+      28,
+      376.72,
+      78.17
+     ],
+     "enabled": true,
+     "full": [
+      52,
+      28,
+      376.72,
+      78.17
+     ],
+     "label": "har"
+    },
+    {
+     "by": null,
+     "clip": [
+      328.72,
+      29.08,
+      376.72,
+      77.08
+     ],
+     "enabled": true,
+     "full": [
+      328.72,
+      29.08,
+      376.72,
+      77.08
+     ],
+     "label": "Clear"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      86.17,
+      392.72,
+      142.17
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      86.17,
+      392.72,
+      142.17
+     ],
+     "label": "Salt Wind, Quiet Harbor"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      142.17,
+      392.72,
+      198.17
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      142.17,
+      392.72,
+      198.17
+     ],
+     "label": "Old Pier, Quiet Harbor"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      198.17,
+      392.72,
+      254.17
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      198.17,
+      392.72,
+      254.17
+     ],
+     "label": "Gulls at Six, Quiet Harbor"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      254.17,
+      392.72,
+      310.17
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      254.17,
+      392.72,
+      310.17
+     ],
+     "label": "Net and Rope, Quiet Harbor"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      310.17,
+      392.72,
+      366.17
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      310.17,
+      392.72,
+      366.17
+     ],
+     "label": "Harbour Light, The Lanterns"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      366.17,
+      392.72,
+      422.17
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      366.17,
+      392.72,
+      422.17
+     ],
+     "label": "Cedar Smoke, Quiet Harbor"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      422.17,
+      392.72,
+      478.17
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      422.17,
+      392.72,
+      478.17
+     ],
+     "label": "The Long Field, Quiet Harbor"
+    },
+    {
+     "by": "scroll",
+     "clip": [
+      0,
+      478.17,
+      392.72,
+      510.17
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      478.17,
+      392.72,
+      534.17
+     ],
+     "label": "Lamp Oil, Quiet Harbor"
+    }
+   ],
+   "parts": [
+    {
+     "by": null,
+     "clip": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "full": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "label": "mini-player"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      639.27,
+      56,
+      679.27
+     ],
+     "full": [
+      16,
+      639.27,
+      56,
+      679.27
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "full": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "label": "mini-progress"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "full": [
+      0,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "label": "navigation-bar"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      90.17,
+      64,
+      138.17
+     ],
+     "full": [
+      16,
+      90.17,
+      64,
+      138.17
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      146.17,
+      64,
+      194.17
+     ],
+     "full": [
+      16,
+      146.17,
+      64,
+      194.17
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      202.17,
+      64,
+      250.17
+     ],
+     "full": [
+      16,
+      202.17,
+      64,
+      250.17
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      258.17,
+      64,
+      306.17
+     ],
+     "full": [
+      16,
+      258.17,
+      64,
+      306.17
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      314.17,
+      64,
+      362.17
+     ],
+     "full": [
+      16,
+      314.17,
+      64,
+      362.17
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      370.17,
+      64,
+      418.17
+     ],
+     "full": [
+      16,
+      370.17,
+      64,
+      418.17
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      426.17,
+      64,
+      474.17
+     ],
+     "full": [
+      16,
+      426.17,
+      64,
+      474.17
+     ],
+     "label": "cover"
+    },
+    {
+     "by": "scroll",
+     "clip": [
+      16,
+      482.17,
+      64,
+      510.17
+     ],
+     "full": [
+      16,
+      482.17,
+      64,
+      530.17
+     ],
+     "label": "cover"
+    }
+   ],
+   "pixels": {
+    "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
+    "off_40": 4.6
+   },
+   "visual": []
+  },
+  "f-S-17-find-none": {
+   "hash": "f973eb3d8e83",
+   "kind": "today",
+   "nodecheck": {
+    "extra": [],
+    "matched": 11,
+    "missing": [],
+    "off": [],
+    "ok": [
+     {
+      "diff": 0.01,
+      "dump": [
+       4.0,
+       29.09,
+       52.0,
+       77.09
+      ],
+      "label": "Back",
+      "replica": [
+       4,
+       29.08,
+       52,
+       77.08
+      ]
+     },
+     {
+      "diff": 0.01,
+      "dump": [
+       52.0,
+       28.0,
+       376.73,
+       78.18
+      ],
+      "label": "zzqx",
+      "replica": [
+       52,
+       28,
+       376.72,
+       78.17
+      ]
+     },
+     {
+      "diff": 0.01,
+      "dump": [
+       328.73,
+       29.09,
+       376.73,
+       77.09
+      ],
+      "label": "Clear",
+      "replica": [
+       328.72,
+       29.08,
+       376.72,
+       77.08
+      ]
+     },
+     {
+      "diff": 0.1,
+      "dump": [
+       36.73,
+       303.27,
+       356.0,
+       329.09
+      ],
+      "label": "No results for \"zzqx\" in this playlist",
+      "replica": [
+       36.77,
+       303.17,
+       355.94,
+       329.17
+      ]
+     },
+     {
+      "diff": 0.08,
+      "dump": [
+       71.64,
+       337.09,
+       321.09,
+       357.09
+      ],
+      "label": "Check the spelling, or try fewer words.",
+      "replica": [
+       71.59,
+       337.17,
+       321.11,
+       357.17
+      ]
+     },
+     {
+      "diff": 0.18,
+      "dump": [
+       8.0,
+       631.27,
+       384.73,
+       689.45
+      ],
+      "label": "Now playing: Cedar Smoke, Quiet Harbor. Open player",
+      "replica": [
+       8,
+       631.27,
+       384.72,
+       689.27
+      ]
+     },
+     {
+      "diff": 0.01,
+      "dump": [
+       336.73,
+       635.27,
+       384.73,
+       683.27
+      ],
+      "label": "Play",
+      "replica": [
+       336.72,
+       635.27,
+       384.72,
+       683.27
+      ]
+     },
+     {
+      "diff": 0.18,
+      "dump": [
+       8.0,
+       687.27,
+       384.73,
+       689.45
+      ],
+      "label": "17",
+      "replica": [
+       8,
+       687.27,
+       384.72,
+       689.27
+      ]
+     },
+     {
+      "diff": 0.0,
+      "dump": [
+       0.0,
+       695.27,
+       130.91,
+       759.27
+      ],
+      "label": "Home",
+      "replica": [
+       0,
+       695.27,
+       130.91,
+       759.27
+      ]
+     },
+     {
+      "diff": 0.01,
+      "dump": [
+       130.91,
+       695.27,
+       261.82,
+       759.27
+      ],
+      "label": "Search",
+      "replica": [
+       130.91,
+       695.27,
+       261.81,
+       759.27
+      ]
+     },
+     {
+      "diff": 0.01,
+      "dump": [
+       261.82,
+       695.27,
+       392.73,
+       759.27
+      ],
+      "label": "Your Library",
+      "replica": [
+       261.81,
+       695.27,
+       392.72,
+       759.27
+      ]
+     }
+    ],
+    "total": 11
+   },
+   "nodes": [
+    {
+     "by": null,
+     "clip": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "enabled": true,
+     "full": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "label": "Now playing: Cedar Smoke, Quiet Harbor. Open player"
+    },
+    {
+     "by": null,
+     "clip": [
+      336.72,
+      635.27,
+      384.72,
+      683.27
+     ],
+     "enabled": true,
+     "full": [
+      336.72,
+      635.27,
+      384.72,
+      683.27
+     ],
+     "label": "Play"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "enabled": true,
+     "full": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "label": "17"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      695.27,
+      130.91,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      695.27,
+      130.91,
+      759.27
+     ],
+     "label": "Home"
+    },
+    {
+     "by": null,
+     "clip": [
+      130.91,
+      695.27,
+      261.81,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      130.91,
+      695.27,
+      261.81,
+      759.27
+     ],
+     "label": "Search"
+    },
+    {
+     "by": null,
+     "clip": [
+      261.81,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      261.81,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "label": "Your Library"
+    },
+    {
+     "by": null,
+     "clip": [
+      4,
+      29.08,
+      52,
+      77.08
+     ],
+     "enabled": true,
+     "full": [
+      4,
+      29.08,
+      52,
+      77.08
+     ],
+     "label": "Back"
+    },
+    {
+     "by": null,
+     "clip": [
+      52,
+      28,
+      376.72,
+      78.17
+     ],
+     "enabled": true,
+     "full": [
+      52,
+      28,
+      376.72,
+      78.17
+     ],
+     "label": "zzqx"
+    },
+    {
+     "by": null,
+     "clip": [
+      328.72,
+      29.08,
+      376.72,
+      77.08
+     ],
+     "enabled": true,
+     "full": [
+      328.72,
+      29.08,
+      376.72,
+      77.08
+     ],
+     "label": "Clear"
+    },
+    {
+     "by": null,
+     "clip": [
+      36.77,
+      303.17,
+      355.94,
+      329.17
+     ],
+     "enabled": true,
+     "full": [
+      36.77,
+      303.17,
+      355.94,
+      329.17
+     ],
+     "label": "No results for \"zzqx\" in this playlist"
+    },
+    {
+     "by": null,
+     "clip": [
+      71.59,
+      337.17,
+      321.11,
+      357.17
+     ],
+     "enabled": true,
+     "full": [
+      71.59,
+      337.17,
+      321.11,
+      357.17
+     ],
+     "label": "Check the spelling, or try fewer words."
+    }
+   ],
+   "parts": [
+    {
+     "by": null,
+     "clip": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "full": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "label": "mini-player"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      639.27,
+      56,
+      679.27
+     ],
+     "full": [
+      16,
+      639.27,
+      56,
+      679.27
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "full": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "label": "mini-progress"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "full": [
+      0,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "label": "navigation-bar"
+    },
+    {
+     "by": null,
+     "clip": [
+      172.34,
+      239.17,
+      220.34,
+      287.17
+     ],
+     "full": [
+      172.34,
+      239.17,
+      220.34,
+      287.17
+     ],
+     "label": "empty-icon"
+    }
+   ],
+   "pixels": {
+    "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
+    "off_40": 2.5
+   },
+   "visual": []
+  },
+  "f-S-17-find-open": {
+   "hash": "53b3a637b984",
+   "kind": "today",
+   "nodecheck": {
+    "extra": [],
+    "matched": 16,
+    "missing": [],
+    "off": [],
+    "ok": [
+     {
+      "diff": 0.01,
+      "dump": [
+       4.0,
+       29.09,
+       52.0,
+       77.09
+      ],
+      "label": "Back",
+      "replica": [
+       4,
+       29.08,
+       52,
+       77.08
+      ]
+     },
+     {
+      "diff": 0.01,
+      "dump": [
+       52.0,
+       28.0,
+       376.73,
+       78.18
+      ],
+      "label": "",
+      "replica": [
+       52,
+       28,
+       376.72,
+       78.17
+      ]
+     },
+     {
+      "diff": 0.01,
+      "dump": [
+       0.0,
+       86.18,
+       392.73,
+       142.18
+      ],
+      "label": "Salt Wind, Quiet Harbor",
+      "replica": [
+       0,
+       86.17,
+       392.72,
+       142.17
+      ]
+     },
+     {
+      "diff": 0.01,
+      "dump": [
+       0.0,
+       142.18,
+       392.73,
+       198.18
+      ],
+      "label": "Old Pier, Quiet Harbor",
+      "replica": [
+       0,
+       142.17,
+       392.72,
+       198.17
+      ]
+     },
+     {
+      "diff": 0.01,
+      "dump": [
+       0.0,
+       198.18,
+       392.73,
+       254.18
+      ],
+      "label": "Gulls at Six, Quiet Harbor",
+      "replica": [
+       0,
+       198.17,
+       392.72,
+       254.17
+      ]
+     },
+     {
+      "diff": 0.01,
+      "dump": [
+       0.0,
+       254.18,
+       392.73,
+       310.18
+      ],
+      "label": "Net and Rope, Quiet Harbor",
+      "replica": [
+       0,
+       254.17,
+       392.72,
+       310.17
+      ]
+     },
+     {
+      "diff": 0.01,
+      "dump": [
+       0.0,
+       310.18,
+       392.73,
+       366.18
+      ],
+      "label": "Paper Moon, The Lanterns",
+      "replica": [
+       0,
+       310.17,
+       392.72,
+       366.17
+      ]
+     },
+     {
+      "diff": 0.01,
+      "dump": [
+       0.0,
+       366.18,
+       392.73,
+       422.18
+      ],
+      "label": "Copper Street, The Lanterns",
+      "replica": [
+       0,
+       366.17,
+       392.72,
+       422.17
+      ]
+     },
+     {
+      "diff": 0.01,
+      "dump": [
+       0.0,
+       422.18,
+       392.73,
+       478.18
+      ],
+      "label": "Lantern Row, The Lanterns",
+      "replica": [
+       0,
+       422.17,
+       392.72,
+       478.17
+      ]
+     },
+     {
+      "diff": 0.01,
+      "dump": [
+       0.0,
+       478.18,
+       392.73,
+       510.18
+      ],
+      "label": "Last Tram, The Lanterns",
+      "replica": [
+       0,
+       478.17,
+       392.72,
+       510.17
+      ]
+     },
+     {
+      "diff": 0.18,
+      "dump": [
+       8.0,
+       631.27,
+       384.73,
+       689.45
+      ],
+      "label": "Now playing: Cedar Smoke, Quiet Harbor. Open player",
+      "replica": [
+       8,
+       631.27,
+       384.72,
+       689.27
+      ]
+     },
+     {
+      "diff": 0.01,
+      "dump": [
+       336.73,
+       635.27,
+       384.73,
+       683.27
+      ],
+      "label": "Play",
+      "replica": [
+       336.72,
+       635.27,
+       384.72,
+       683.27
+      ]
+     },
+     {
+      "diff": 0.18,
+      "dump": [
+       8.0,
+       687.27,
+       384.73,
+       689.45
+      ],
+      "label": "17",
+      "replica": [
+       8,
+       687.27,
+       384.72,
+       689.27
+      ]
+     },
+     {
+      "diff": 0.0,
+      "dump": [
+       0.0,
+       695.27,
+       130.91,
+       759.27
+      ],
+      "label": "Home",
+      "replica": [
+       0,
+       695.27,
+       130.91,
+       759.27
+      ]
+     },
+     {
+      "diff": 0.01,
+      "dump": [
+       130.91,
+       695.27,
+       261.82,
+       759.27
+      ],
+      "label": "Search",
+      "replica": [
+       130.91,
+       695.27,
+       261.81,
+       759.27
+      ]
+     },
+     {
+      "diff": 0.01,
+      "dump": [
+       261.82,
+       695.27,
+       392.73,
+       759.27
+      ],
+      "label": "Your Library",
+      "replica": [
+       261.81,
+       695.27,
+       392.72,
+       759.27
+      ]
+     }
+    ],
+    "total": 16
+   },
+   "nodes": [
+    {
+     "by": null,
+     "clip": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "enabled": true,
+     "full": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "label": "Now playing: Cedar Smoke, Quiet Harbor. Open player"
+    },
+    {
+     "by": null,
+     "clip": [
+      336.72,
+      635.27,
+      384.72,
+      683.27
+     ],
+     "enabled": true,
+     "full": [
+      336.72,
+      635.27,
+      384.72,
+      683.27
+     ],
+     "label": "Play"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "enabled": true,
+     "full": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "label": "17"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      695.27,
+      130.91,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      695.27,
+      130.91,
+      759.27
+     ],
+     "label": "Home"
+    },
+    {
+     "by": null,
+     "clip": [
+      130.91,
+      695.27,
+      261.81,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      130.91,
+      695.27,
+      261.81,
+      759.27
+     ],
+     "label": "Search"
+    },
+    {
+     "by": null,
+     "clip": [
+      261.81,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      261.81,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "label": "Your Library"
+    },
+    {
+     "by": null,
+     "clip": [
+      4,
+      29.08,
+      52,
+      77.08
+     ],
+     "enabled": true,
+     "full": [
+      4,
+      29.08,
+      52,
+      77.08
+     ],
+     "label": "Back"
+    },
+    {
+     "by": null,
+     "clip": [
+      52,
+      28,
+      376.72,
+      78.17
+     ],
+     "enabled": true,
+     "full": [
+      52,
+      28,
+      376.72,
+      78.17
+     ],
+     "label": ""
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      86.17,
+      392.72,
+      142.17
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      86.17,
+      392.72,
+      142.17
+     ],
+     "label": "Salt Wind, Quiet Harbor"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      142.17,
+      392.72,
+      198.17
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      142.17,
+      392.72,
+      198.17
+     ],
+     "label": "Old Pier, Quiet Harbor"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      198.17,
+      392.72,
+      254.17
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      198.17,
+      392.72,
+      254.17
+     ],
+     "label": "Gulls at Six, Quiet Harbor"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      254.17,
+      392.72,
+      310.17
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      254.17,
+      392.72,
+      310.17
+     ],
+     "label": "Net and Rope, Quiet Harbor"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      310.17,
+      392.72,
+      366.17
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      310.17,
+      392.72,
+      366.17
+     ],
+     "label": "Paper Moon, The Lanterns"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      366.17,
+      392.72,
+      422.17
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      366.17,
+      392.72,
+      422.17
+     ],
+     "label": "Copper Street, The Lanterns"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      422.17,
+      392.72,
+      478.17
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      422.17,
+      392.72,
+      478.17
+     ],
+     "label": "Lantern Row, The Lanterns"
+    },
+    {
+     "by": "scroll",
+     "clip": [
+      0,
+      478.17,
+      392.72,
+      510.17
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      478.17,
+      392.72,
+      534.17
+     ],
+     "label": "Last Tram, The Lanterns"
+    }
+   ],
+   "parts": [
+    {
+     "by": null,
+     "clip": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "full": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "label": "mini-player"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      639.27,
+      56,
+      679.27
+     ],
+     "full": [
+      16,
+      639.27,
+      56,
+      679.27
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "full": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "label": "mini-progress"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "full": [
+      0,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "label": "navigation-bar"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      90.17,
+      64,
+      138.17
+     ],
+     "full": [
+      16,
+      90.17,
+      64,
+      138.17
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      146.17,
+      64,
+      194.17
+     ],
+     "full": [
+      16,
+      146.17,
+      64,
+      194.17
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      202.17,
+      64,
+      250.17
+     ],
+     "full": [
+      16,
+      202.17,
+      64,
+      250.17
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      258.17,
+      64,
+      306.17
+     ],
+     "full": [
+      16,
+      258.17,
+      64,
+      306.17
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      314.17,
+      64,
+      362.17
+     ],
+     "full": [
+      16,
+      314.17,
+      64,
+      362.17
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      370.17,
+      64,
+      418.17
+     ],
+     "full": [
+      16,
+      370.17,
+      64,
+      418.17
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      426.17,
+      64,
+      474.17
+     ],
+     "full": [
+      16,
+      426.17,
+      64,
+      474.17
+     ],
+     "label": "cover"
+    },
+    {
+     "by": "scroll",
+     "clip": [
+      16,
+      482.17,
+      64,
+      510.17
+     ],
+     "full": [
+      16,
+      482.17,
+      64,
+      530.17
+     ],
+     "label": "cover"
+    }
+   ],
+   "pixels": {
+    "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
+    "off_40": 4.7
+   },
+   "visual": []
+  },
   "f-S-17-loaded": {
-   "hash": "8a2446102c61",
+   "hash": "c29f649b1845",
    "kind": "today",
    "nodecheck": {
     "extra": [],
@@ -1374,26 +4918,9 @@
    "visual": []
   },
   "f-S-17-loading": {
-   "hash": "df7a947b26fa",
+   "hash": "d12a16af9ada",
    "kind": "today",
    "nodes": [
-    {
-     "by": null,
-     "clip": [
-      0,
-      28,
-      48,
-      76
-     ],
-     "enabled": true,
-     "full": [
-      0,
-      28,
-      48,
-      76
-     ],
-     "label": "Back"
-    },
     {
      "by": null,
      "clip": [
@@ -1410,6 +4937,23 @@
       267.83
      ],
      "label": "RT"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      28,
+      48,
+      76
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      28,
+      48,
+      76
+     ],
+     "label": "Back"
     },
     {
      "by": null,
@@ -1680,6 +5224,4079 @@
       551.94
      ],
      "label": "spinner"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "full": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "label": "mini-player"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      639.27,
+      56,
+      679.27
+     ],
+     "full": [
+      16,
+      639.27,
+      56,
+      679.27
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "full": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "label": "mini-progress"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "full": [
+      0,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "label": "navigation-bar"
+    }
+   ],
+   "visual": []
+  },
+  "f-S-17-marked": {
+   "hash": "db45fc0e0dee",
+   "kind": "today",
+   "nodes": [
+    {
+     "by": null,
+     "clip": [
+      0,
+      28,
+      48,
+      76
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      28,
+      48,
+      76
+     ],
+     "label": "Back"
+    },
+    {
+     "by": null,
+     "clip": [
+      48,
+      41,
+      376.72,
+      63
+     ],
+     "enabled": true,
+     "full": [
+      48,
+      41,
+      376.72,
+      63
+     ],
+     "label": "Road trip"
+    },
+    {
+     "by": "scroll",
+     "clip": [
+      0,
+      80,
+      392.72,
+      114.86
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      58.86,
+      392.72,
+      114.86
+     ],
+     "label": "Copper Street, The Lanterns"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      114.86,
+      392.72,
+      170.86
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      114.86,
+      392.72,
+      170.86
+     ],
+     "label": "Lantern Row, The Lanterns"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      170.86,
+      392.72,
+      226.86
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      170.86,
+      392.72,
+      226.86
+     ],
+     "label": "Last Tram, The Lanterns"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      226.86,
+      392.72,
+      282.86
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      226.86,
+      392.72,
+      282.86
+     ],
+     "label": "Sugar and Smoke, The Lanterns"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      282.86,
+      392.72,
+      338.86
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      282.86,
+      392.72,
+      338.86
+     ],
+     "label": "Small Waves, The Lanterns"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      338.86,
+      392.72,
+      394.86
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      338.86,
+      392.72,
+      394.86
+     ],
+     "label": "Harbour Light, The Lanterns"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      394.86,
+      392.72,
+      450.86
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      394.86,
+      392.72,
+      450.86
+     ],
+     "label": "Folded Map, The Lanterns"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      450.86,
+      392.72,
+      506.86
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      450.86,
+      392.72,
+      506.86
+     ],
+     "label": "Rain on Tin, The Lanterns, Not available on your server"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      506.86,
+      392.72,
+      562.86
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      506.86,
+      392.72,
+      562.86
+     ],
+     "label": "Cedar Smoke, Quiet Harbor"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      562.86,
+      392.72,
+      618.86
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      562.86,
+      392.72,
+      618.86
+     ],
+     "label": "The Long Field, Quiet Harbor"
+    },
+    {
+     "by": "scroll",
+     "clip": [
+      0,
+      618.86,
+      392.72,
+      631.27
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      618.86,
+      392.72,
+      674.86
+     ],
+     "label": "Lamp Oil, Quiet Harbor"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "enabled": true,
+     "full": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "label": "Now playing: Dawn Signal, Marlow Park. Open player"
+    },
+    {
+     "by": null,
+     "clip": [
+      336.72,
+      635.27,
+      384.72,
+      683.27
+     ],
+     "enabled": true,
+     "full": [
+      336.72,
+      635.27,
+      384.72,
+      683.27
+     ],
+     "label": "Play"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "enabled": true,
+     "full": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "label": "73"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      695.27,
+      130.91,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      695.27,
+      130.91,
+      759.27
+     ],
+     "label": "Home"
+    },
+    {
+     "by": null,
+     "clip": [
+      130.91,
+      695.27,
+      261.81,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      130.91,
+      695.27,
+      261.81,
+      759.27
+     ],
+     "label": "Search"
+    },
+    {
+     "by": null,
+     "clip": [
+      261.81,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      261.81,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "label": "Your Library"
+    }
+   ],
+   "parts": [
+    {
+     "by": null,
+     "clip": [
+      0,
+      0,
+      392.72,
+      80
+     ],
+     "full": [
+      0,
+      0,
+      392.72,
+      80
+     ],
+     "label": "header"
+    },
+    {
+     "by": "scroll",
+     "clip": [
+      16,
+      80,
+      64,
+      110.86
+     ],
+     "full": [
+      16,
+      62.86,
+      64,
+      110.86
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      118.86,
+      64,
+      166.86
+     ],
+     "full": [
+      16,
+      118.86,
+      64,
+      166.86
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      174.86,
+      64,
+      222.86
+     ],
+     "full": [
+      16,
+      174.86,
+      64,
+      222.86
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      230.86,
+      64,
+      278.86
+     ],
+     "full": [
+      16,
+      230.86,
+      64,
+      278.86
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      286.86,
+      64,
+      334.86
+     ],
+     "full": [
+      16,
+      286.86,
+      64,
+      334.86
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      342.86,
+      64,
+      390.86
+     ],
+     "full": [
+      16,
+      342.86,
+      64,
+      390.86
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      398.86,
+      64,
+      446.86
+     ],
+     "full": [
+      16,
+      398.86,
+      64,
+      446.86
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      454.86,
+      64,
+      502.86
+     ],
+     "full": [
+      16,
+      454.86,
+      64,
+      502.86
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      510.86,
+      64,
+      558.86
+     ],
+     "full": [
+      16,
+      510.86,
+      64,
+      558.86
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      566.86,
+      64,
+      614.86
+     ],
+     "full": [
+      16,
+      566.86,
+      64,
+      614.86
+     ],
+     "label": "cover"
+    },
+    {
+     "by": "scroll",
+     "clip": [
+      16,
+      622.86,
+      64,
+      631.27
+     ],
+     "full": [
+      16,
+      622.86,
+      64,
+      670.86
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "full": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "label": "mini-player"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      639.27,
+      56,
+      679.27
+     ],
+     "full": [
+      16,
+      639.27,
+      56,
+      679.27
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "full": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "label": "mini-progress"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "full": [
+      0,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "label": "navigation-bar"
+    }
+   ],
+   "visual": []
+  },
+  "f-S-17-offline": {
+   "hash": "2aca9ffe6d55",
+   "kind": "today",
+   "nodecheck": {
+    "extra": [],
+    "matched": 18,
+    "missing": [],
+    "off": [],
+    "ok": [
+     {
+      "diff": 0.0,
+      "dump": [
+       0.0,
+       28.0,
+       48.0,
+       76.0
+      ],
+      "label": "Back",
+      "replica": [
+       0,
+       28,
+       48,
+       76
+      ]
+     },
+     {
+      "diff": 0.09,
+      "dump": [
+       48.0,
+       41.09,
+       376.73,
+       62.91
+      ],
+      "label": "Road trip",
+      "replica": [
+       48,
+       41,
+       376.72,
+       63
+      ]
+     },
+     {
+      "diff": 0.86,
+      "dump": [
+       0.0,
+       80.0,
+       392.73,
+       131.27
+      ],
+      "label": "Old Pier, Quiet Harbor",
+      "replica": [
+       0,
+       80,
+       392.72,
+       132.13
+      ]
+     },
+     {
+      "diff": 0.86,
+      "dump": [
+       0.0,
+       131.27,
+       392.73,
+       187.27
+      ],
+      "label": "Gulls at Six, Quiet Harbor",
+      "replica": [
+       0,
+       132.13,
+       392.72,
+       188.13
+      ]
+     },
+     {
+      "diff": 0.86,
+      "dump": [
+       0.0,
+       187.27,
+       392.73,
+       243.27
+      ],
+      "label": "Net and Rope, Quiet Harbor",
+      "replica": [
+       0,
+       188.13,
+       392.72,
+       244.13
+      ]
+     },
+     {
+      "diff": 0.86,
+      "dump": [
+       0.0,
+       243.27,
+       392.73,
+       299.27
+      ],
+      "label": "Paper Moon, The Lanterns, not downloaded",
+      "replica": [
+       0,
+       244.13,
+       392.72,
+       300.13
+      ]
+     },
+     {
+      "diff": 0.86,
+      "dump": [
+       0.0,
+       299.27,
+       392.73,
+       355.27
+      ],
+      "label": "Copper Street, The Lanterns, not downloaded",
+      "replica": [
+       0,
+       300.13,
+       392.72,
+       356.13
+      ]
+     },
+     {
+      "diff": 0.86,
+      "dump": [
+       0.0,
+       355.27,
+       392.73,
+       411.27
+      ],
+      "label": "Lantern Row, The Lanterns, not downloaded",
+      "replica": [
+       0,
+       356.13,
+       392.72,
+       412.13
+      ]
+     },
+     {
+      "diff": 0.86,
+      "dump": [
+       0.0,
+       411.27,
+       392.73,
+       467.27
+      ],
+      "label": "Last Tram, The Lanterns, not downloaded",
+      "replica": [
+       0,
+       412.13,
+       392.72,
+       468.13
+      ]
+     },
+     {
+      "diff": 0.86,
+      "dump": [
+       0.0,
+       467.27,
+       392.73,
+       523.27
+      ],
+      "label": "Sugar and Smoke, The Lanterns, not downloaded",
+      "replica": [
+       0,
+       468.13,
+       392.72,
+       524.13
+      ]
+     },
+     {
+      "diff": 0.86,
+      "dump": [
+       0.0,
+       523.27,
+       392.73,
+       579.27
+      ],
+      "label": "Small Waves, The Lanterns, not downloaded",
+      "replica": [
+       0,
+       524.13,
+       392.72,
+       580.13
+      ]
+     },
+     {
+      "diff": 0.86,
+      "dump": [
+       0.0,
+       579.27,
+       392.73,
+       631.27
+      ],
+      "label": "Harbour Light, The Lanterns, not downloaded",
+      "replica": [
+       0,
+       580.13,
+       392.72,
+       631.27
+      ]
+     },
+     {
+      "diff": 0.18,
+      "dump": [
+       8.0,
+       631.27,
+       384.73,
+       689.45
+      ],
+      "label": "Now playing: Bright Wire, Marlow Park. Open player",
+      "replica": [
+       8,
+       631.27,
+       384.72,
+       689.27
+      ]
+     },
+     {
+      "diff": 0.01,
+      "dump": [
+       336.73,
+       635.27,
+       384.73,
+       683.27
+      ],
+      "label": "Play",
+      "replica": [
+       336.72,
+       635.27,
+       384.72,
+       683.27
+      ]
+     },
+     {
+      "diff": 0.18,
+      "dump": [
+       8.0,
+       687.27,
+       384.73,
+       689.45
+      ],
+      "label": "15",
+      "replica": [
+       8,
+       687.27,
+       384.72,
+       689.27
+      ]
+     },
+     {
+      "diff": 0.0,
+      "dump": [
+       0.0,
+       695.27,
+       130.91,
+       759.27
+      ],
+      "label": "Home",
+      "replica": [
+       0,
+       695.27,
+       130.91,
+       759.27
+      ]
+     },
+     {
+      "diff": 0.01,
+      "dump": [
+       130.91,
+       695.27,
+       261.82,
+       759.27
+      ],
+      "label": "Search",
+      "replica": [
+       130.91,
+       695.27,
+       261.81,
+       759.27
+      ]
+     },
+     {
+      "diff": 0.01,
+      "dump": [
+       261.82,
+       695.27,
+       392.73,
+       759.27
+      ],
+      "label": "Your Library",
+      "replica": [
+       261.81,
+       695.27,
+       392.72,
+       759.27
+      ]
+     }
+    ],
+    "total": 18
+   },
+   "nodes": [
+    {
+     "by": null,
+     "clip": [
+      0,
+      28,
+      48,
+      76
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      28,
+      48,
+      76
+     ],
+     "label": "Back"
+    },
+    {
+     "by": null,
+     "clip": [
+      48,
+      41,
+      376.72,
+      63
+     ],
+     "enabled": true,
+     "full": [
+      48,
+      41,
+      376.72,
+      63
+     ],
+     "label": "Road trip"
+    },
+    {
+     "by": "scroll",
+     "clip": [
+      0,
+      80,
+      392.72,
+      132.13
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      76.13,
+      392.72,
+      132.13
+     ],
+     "label": "Old Pier, Quiet Harbor"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      132.13,
+      392.72,
+      188.13
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      132.13,
+      392.72,
+      188.13
+     ],
+     "label": "Gulls at Six, Quiet Harbor"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      188.13,
+      392.72,
+      244.13
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      188.13,
+      392.72,
+      244.13
+     ],
+     "label": "Net and Rope, Quiet Harbor"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      244.13,
+      392.72,
+      300.13
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      244.13,
+      392.72,
+      300.13
+     ],
+     "label": "Paper Moon, The Lanterns, not downloaded"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      300.13,
+      392.72,
+      356.13
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      300.13,
+      392.72,
+      356.13
+     ],
+     "label": "Copper Street, The Lanterns, not downloaded"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      356.13,
+      392.72,
+      412.13
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      356.13,
+      392.72,
+      412.13
+     ],
+     "label": "Lantern Row, The Lanterns, not downloaded"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      412.13,
+      392.72,
+      468.13
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      412.13,
+      392.72,
+      468.13
+     ],
+     "label": "Last Tram, The Lanterns, not downloaded"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      468.13,
+      392.72,
+      524.13
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      468.13,
+      392.72,
+      524.13
+     ],
+     "label": "Sugar and Smoke, The Lanterns, not downloaded"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      524.13,
+      392.72,
+      580.13
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      524.13,
+      392.72,
+      580.13
+     ],
+     "label": "Small Waves, The Lanterns, not downloaded"
+    },
+    {
+     "by": "scroll",
+     "clip": [
+      0,
+      580.13,
+      392.72,
+      631.27
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      580.13,
+      392.72,
+      636.13
+     ],
+     "label": "Harbour Light, The Lanterns, not downloaded"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "enabled": true,
+     "full": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "label": "Now playing: Bright Wire, Marlow Park. Open player"
+    },
+    {
+     "by": null,
+     "clip": [
+      336.72,
+      635.27,
+      384.72,
+      683.27
+     ],
+     "enabled": true,
+     "full": [
+      336.72,
+      635.27,
+      384.72,
+      683.27
+     ],
+     "label": "Play"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "enabled": true,
+     "full": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "label": "15"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      695.27,
+      130.91,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      695.27,
+      130.91,
+      759.27
+     ],
+     "label": "Home"
+    },
+    {
+     "by": null,
+     "clip": [
+      130.91,
+      695.27,
+      261.81,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      130.91,
+      695.27,
+      261.81,
+      759.27
+     ],
+     "label": "Search"
+    },
+    {
+     "by": null,
+     "clip": [
+      261.81,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      261.81,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "label": "Your Library"
+    }
+   ],
+   "parts": [
+    {
+     "by": null,
+     "clip": [
+      0,
+      0,
+      392.72,
+      80
+     ],
+     "full": [
+      0,
+      0,
+      392.72,
+      80
+     ],
+     "label": "header"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      80.13,
+      64,
+      128.13
+     ],
+     "full": [
+      16,
+      80.13,
+      64,
+      128.13
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      136.13,
+      64,
+      184.13
+     ],
+     "full": [
+      16,
+      136.13,
+      64,
+      184.13
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      192.13,
+      64,
+      240.13
+     ],
+     "full": [
+      16,
+      192.13,
+      64,
+      240.13
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      248.13,
+      64,
+      296.13
+     ],
+     "full": [
+      16,
+      248.13,
+      64,
+      296.13
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      304.13,
+      64,
+      352.13
+     ],
+     "full": [
+      16,
+      304.13,
+      64,
+      352.13
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      360.13,
+      64,
+      408.13
+     ],
+     "full": [
+      16,
+      360.13,
+      64,
+      408.13
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      416.13,
+      64,
+      464.13
+     ],
+     "full": [
+      16,
+      416.13,
+      64,
+      464.13
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      472.13,
+      64,
+      520.13
+     ],
+     "full": [
+      16,
+      472.13,
+      64,
+      520.13
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      528.13,
+      64,
+      576.13
+     ],
+     "full": [
+      16,
+      528.13,
+      64,
+      576.13
+     ],
+     "label": "cover"
+    },
+    {
+     "by": "scroll",
+     "clip": [
+      16,
+      584.13,
+      64,
+      631.27
+     ],
+     "full": [
+      16,
+      584.13,
+      64,
+      632.13
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "full": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "label": "mini-player"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      639.27,
+      56,
+      679.27
+     ],
+     "full": [
+      16,
+      639.27,
+      56,
+      679.27
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "full": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "label": "mini-progress"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "full": [
+      0,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "label": "navigation-bar"
+    }
+   ],
+   "pixels": {
+    "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
+    "off_40": 3.3
+   },
+   "visual": []
+  },
+  "f-S-17-offline-tap": {
+   "hash": "71034055d4ff",
+   "kind": "today",
+   "nodecheck": {
+    "extra": [],
+    "matched": 19,
+    "missing": [],
+    "off": [],
+    "ok": [
+     {
+      "diff": 0.0,
+      "dump": [
+       0.0,
+       28.0,
+       48.0,
+       76.0
+      ],
+      "label": "Back",
+      "replica": [
+       0,
+       28,
+       48,
+       76
+      ]
+     },
+     {
+      "diff": 0.09,
+      "dump": [
+       48.0,
+       41.09,
+       376.73,
+       62.91
+      ],
+      "label": "Road trip",
+      "replica": [
+       48,
+       41,
+       376.72,
+       63
+      ]
+     },
+     {
+      "diff": 0.86,
+      "dump": [
+       0.0,
+       80.0,
+       392.73,
+       131.27
+      ],
+      "label": "Old Pier, Quiet Harbor",
+      "replica": [
+       0,
+       80,
+       392.72,
+       132.13
+      ]
+     },
+     {
+      "diff": 0.86,
+      "dump": [
+       0.0,
+       131.27,
+       392.73,
+       187.27
+      ],
+      "label": "Gulls at Six, Quiet Harbor",
+      "replica": [
+       0,
+       132.13,
+       392.72,
+       188.13
+      ]
+     },
+     {
+      "diff": 0.86,
+      "dump": [
+       0.0,
+       187.27,
+       392.73,
+       243.27
+      ],
+      "label": "Net and Rope, Quiet Harbor",
+      "replica": [
+       0,
+       188.13,
+       392.72,
+       244.13
+      ]
+     },
+     {
+      "diff": 0.86,
+      "dump": [
+       0.0,
+       243.27,
+       392.73,
+       299.27
+      ],
+      "label": "Paper Moon, The Lanterns, not downloaded",
+      "replica": [
+       0,
+       244.13,
+       392.72,
+       300.13
+      ]
+     },
+     {
+      "diff": 0.86,
+      "dump": [
+       0.0,
+       299.27,
+       392.73,
+       355.27
+      ],
+      "label": "Copper Street, The Lanterns, not downloaded",
+      "replica": [
+       0,
+       300.13,
+       392.72,
+       356.13
+      ]
+     },
+     {
+      "diff": 0.86,
+      "dump": [
+       0.0,
+       355.27,
+       392.73,
+       411.27
+      ],
+      "label": "Lantern Row, The Lanterns, not downloaded",
+      "replica": [
+       0,
+       356.13,
+       392.72,
+       412.13
+      ]
+     },
+     {
+      "diff": 0.86,
+      "dump": [
+       0.0,
+       411.27,
+       392.73,
+       467.27
+      ],
+      "label": "Last Tram, The Lanterns, not downloaded",
+      "replica": [
+       0,
+       412.13,
+       392.72,
+       468.13
+      ]
+     },
+     {
+      "diff": 0.86,
+      "dump": [
+       0.0,
+       467.27,
+       392.73,
+       523.27
+      ],
+      "label": "Sugar and Smoke, The Lanterns, not downloaded",
+      "replica": [
+       0,
+       468.13,
+       392.72,
+       524.13
+      ]
+     },
+     {
+      "diff": 0.86,
+      "dump": [
+       0.0,
+       523.27,
+       392.73,
+       579.27
+      ],
+      "label": "Small Waves, The Lanterns, not downloaded",
+      "replica": [
+       0,
+       524.13,
+       392.72,
+       580.13
+      ]
+     },
+     {
+      "diff": 0.86,
+      "dump": [
+       0.0,
+       579.27,
+       392.73,
+       631.27
+      ],
+      "label": "Harbour Light, The Lanterns, not downloaded",
+      "replica": [
+       0,
+       580.13,
+       392.72,
+       631.27
+      ]
+     },
+     {
+      "diff": 1.09,
+      "dump": [
+       0.0,
+       568.36,
+       392.73,
+       631.27
+      ],
+      "label": "Not downloaded. Connect to play it.",
+      "replica": [
+       0,
+       567.27,
+       392.72,
+       631.27
+      ]
+     },
+     {
+      "diff": 0.18,
+      "dump": [
+       8.0,
+       631.27,
+       384.73,
+       689.45
+      ],
+      "label": "Now playing: Bright Wire, Marlow Park. Open player",
+      "replica": [
+       8,
+       631.27,
+       384.72,
+       689.27
+      ]
+     },
+     {
+      "diff": 0.01,
+      "dump": [
+       336.73,
+       635.27,
+       384.73,
+       683.27
+      ],
+      "label": "Play",
+      "replica": [
+       336.72,
+       635.27,
+       384.72,
+       683.27
+      ]
+     },
+     {
+      "diff": 0.18,
+      "dump": [
+       8.0,
+       687.27,
+       384.73,
+       689.45
+      ],
+      "label": "0",
+      "replica": [
+       8,
+       687.27,
+       384.72,
+       689.27
+      ]
+     },
+     {
+      "diff": 0.0,
+      "dump": [
+       0.0,
+       695.27,
+       130.91,
+       759.27
+      ],
+      "label": "Home",
+      "replica": [
+       0,
+       695.27,
+       130.91,
+       759.27
+      ]
+     },
+     {
+      "diff": 0.01,
+      "dump": [
+       130.91,
+       695.27,
+       261.82,
+       759.27
+      ],
+      "label": "Search",
+      "replica": [
+       130.91,
+       695.27,
+       261.81,
+       759.27
+      ]
+     },
+     {
+      "diff": 0.01,
+      "dump": [
+       261.82,
+       695.27,
+       392.73,
+       759.27
+      ],
+      "label": "Your Library",
+      "replica": [
+       261.81,
+       695.27,
+       392.72,
+       759.27
+      ]
+     }
+    ],
+    "total": 19
+   },
+   "nodes": [
+    {
+     "by": null,
+     "clip": [
+      0,
+      28,
+      48,
+      76
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      28,
+      48,
+      76
+     ],
+     "label": "Back"
+    },
+    {
+     "by": null,
+     "clip": [
+      48,
+      41,
+      376.72,
+      63
+     ],
+     "enabled": true,
+     "full": [
+      48,
+      41,
+      376.72,
+      63
+     ],
+     "label": "Road trip"
+    },
+    {
+     "by": "scroll",
+     "clip": [
+      0,
+      80,
+      392.72,
+      132.13
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      76.13,
+      392.72,
+      132.13
+     ],
+     "label": "Old Pier, Quiet Harbor"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      132.13,
+      392.72,
+      188.13
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      132.13,
+      392.72,
+      188.13
+     ],
+     "label": "Gulls at Six, Quiet Harbor"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      188.13,
+      392.72,
+      244.13
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      188.13,
+      392.72,
+      244.13
+     ],
+     "label": "Net and Rope, Quiet Harbor"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      244.13,
+      392.72,
+      300.13
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      244.13,
+      392.72,
+      300.13
+     ],
+     "label": "Paper Moon, The Lanterns, not downloaded"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      300.13,
+      392.72,
+      356.13
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      300.13,
+      392.72,
+      356.13
+     ],
+     "label": "Copper Street, The Lanterns, not downloaded"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      356.13,
+      392.72,
+      412.13
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      356.13,
+      392.72,
+      412.13
+     ],
+     "label": "Lantern Row, The Lanterns, not downloaded"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      412.13,
+      392.72,
+      468.13
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      412.13,
+      392.72,
+      468.13
+     ],
+     "label": "Last Tram, The Lanterns, not downloaded"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      468.13,
+      392.72,
+      524.13
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      468.13,
+      392.72,
+      524.13
+     ],
+     "label": "Sugar and Smoke, The Lanterns, not downloaded"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      524.13,
+      392.72,
+      580.13
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      524.13,
+      392.72,
+      580.13
+     ],
+     "label": "Small Waves, The Lanterns, not downloaded"
+    },
+    {
+     "by": "scroll",
+     "clip": [
+      0,
+      580.13,
+      392.72,
+      631.27
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      580.13,
+      392.72,
+      636.13
+     ],
+     "label": "Harbour Light, The Lanterns, not downloaded"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      567.27,
+      392.72,
+      631.27
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      567.27,
+      392.72,
+      631.27
+     ],
+     "label": "Not downloaded. Connect to play it."
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "enabled": true,
+     "full": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "label": "Now playing: Bright Wire, Marlow Park. Open player"
+    },
+    {
+     "by": null,
+     "clip": [
+      336.72,
+      635.27,
+      384.72,
+      683.27
+     ],
+     "enabled": true,
+     "full": [
+      336.72,
+      635.27,
+      384.72,
+      683.27
+     ],
+     "label": "Play"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "enabled": true,
+     "full": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "label": "0"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      695.27,
+      130.91,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      695.27,
+      130.91,
+      759.27
+     ],
+     "label": "Home"
+    },
+    {
+     "by": null,
+     "clip": [
+      130.91,
+      695.27,
+      261.81,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      130.91,
+      695.27,
+      261.81,
+      759.27
+     ],
+     "label": "Search"
+    },
+    {
+     "by": null,
+     "clip": [
+      261.81,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      261.81,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "label": "Your Library"
+    }
+   ],
+   "parts": [
+    {
+     "by": null,
+     "clip": [
+      0,
+      0,
+      392.72,
+      80
+     ],
+     "full": [
+      0,
+      0,
+      392.72,
+      80
+     ],
+     "label": "header"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      80.13,
+      64,
+      128.13
+     ],
+     "full": [
+      16,
+      80.13,
+      64,
+      128.13
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      136.13,
+      64,
+      184.13
+     ],
+     "full": [
+      16,
+      136.13,
+      64,
+      184.13
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      192.13,
+      64,
+      240.13
+     ],
+     "full": [
+      16,
+      192.13,
+      64,
+      240.13
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      248.13,
+      64,
+      296.13
+     ],
+     "full": [
+      16,
+      248.13,
+      64,
+      296.13
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      304.13,
+      64,
+      352.13
+     ],
+     "full": [
+      16,
+      304.13,
+      64,
+      352.13
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      360.13,
+      64,
+      408.13
+     ],
+     "full": [
+      16,
+      360.13,
+      64,
+      408.13
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      416.13,
+      64,
+      464.13
+     ],
+     "full": [
+      16,
+      416.13,
+      64,
+      464.13
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      472.13,
+      64,
+      520.13
+     ],
+     "full": [
+      16,
+      472.13,
+      64,
+      520.13
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      528.13,
+      64,
+      576.13
+     ],
+     "full": [
+      16,
+      528.13,
+      64,
+      576.13
+     ],
+     "label": "cover"
+    },
+    {
+     "by": "scroll",
+     "clip": [
+      16,
+      584.13,
+      64,
+      631.27
+     ],
+     "full": [
+      16,
+      584.13,
+      64,
+      632.13
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "full": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "label": "mini-player"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      639.27,
+      56,
+      679.27
+     ],
+     "full": [
+      16,
+      639.27,
+      56,
+      679.27
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "full": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "label": "mini-progress"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "full": [
+      0,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "label": "navigation-bar"
+    }
+   ],
+   "pixels": {
+    "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
+    "off_40": 3.8
+   },
+   "visual": []
+  },
+  "f-S-17-refused": {
+   "hash": "67fa875f3d2f",
+   "kind": "today",
+   "nodes": [
+    {
+     "by": null,
+     "clip": [
+      0,
+      28,
+      48,
+      76
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      28,
+      48,
+      76
+     ],
+     "label": "Back"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      347.48,
+      125.19,
+      379.48
+     ],
+     "enabled": true,
+     "full": [
+      16,
+      347.48,
+      125.19,
+      379.48
+     ],
+     "label": "Road trip"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      385.48,
+      166,
+      402.48
+     ],
+     "enabled": true,
+     "full": [
+      16,
+      385.48,
+      166,
+      402.48
+     ],
+     "label": "riley \u2022 23 songs \u2022 5 min"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      416.48,
+      376.72,
+      464.48
+     ],
+     "enabled": true,
+     "full": [
+      16,
+      416.48,
+      376.72,
+      464.48
+     ],
+     "label": "Find in playlist"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      476.48,
+      64,
+      524.48
+     ],
+     "enabled": true,
+     "full": [
+      16,
+      476.48,
+      64,
+      524.48
+     ],
+     "label": "Download Road trip"
+    },
+    {
+     "by": null,
+     "clip": [
+      64,
+      476.48,
+      112,
+      524.48
+     ],
+     "enabled": true,
+     "full": [
+      64,
+      476.48,
+      112,
+      524.48
+     ],
+     "label": "More options"
+    },
+    {
+     "by": null,
+     "clip": [
+      264.72,
+      476.48,
+      312.72,
+      524.48
+     ],
+     "enabled": true,
+     "full": [
+      264.72,
+      476.48,
+      312.72,
+      524.48
+     ],
+     "label": "Shuffle"
+    },
+    {
+     "by": null,
+     "clip": [
+      320.72,
+      472.48,
+      376.72,
+      528.48
+     ],
+     "enabled": true,
+     "full": [
+      320.72,
+      472.48,
+      376.72,
+      528.48
+     ],
+     "label": "Play"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      540.48,
+      392.72,
+      596.48
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      540.48,
+      392.72,
+      596.48
+     ],
+     "label": "Salt Wind, Quiet Harbor"
+    },
+    {
+     "by": "scroll",
+     "clip": [
+      0,
+      596.48,
+      392.72,
+      631.27
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      596.48,
+      392.72,
+      652.48
+     ],
+     "label": "Old Pier, Quiet Harbor"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      567.27,
+      392.72,
+      631.27
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      567.27,
+      392.72,
+      631.27
+     ],
+     "label": ""
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "enabled": true,
+     "full": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "label": "Now playing: Dawn Signal, Marlow Park. Open player"
+    },
+    {
+     "by": null,
+     "clip": [
+      336.72,
+      635.27,
+      384.72,
+      683.27
+     ],
+     "enabled": true,
+     "full": [
+      336.72,
+      635.27,
+      384.72,
+      683.27
+     ],
+     "label": "Play"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "enabled": true,
+     "full": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "label": "73"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      695.27,
+      130.91,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      695.27,
+      130.91,
+      759.27
+     ],
+     "label": "Home"
+    },
+    {
+     "by": null,
+     "clip": [
+      130.91,
+      695.27,
+      261.81,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      130.91,
+      695.27,
+      261.81,
+      759.27
+     ],
+     "label": "Search"
+    },
+    {
+     "by": null,
+     "clip": [
+      261.81,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      261.81,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "label": "Your Library"
+    }
+   ],
+   "parts": [
+    {
+     "by": null,
+     "clip": [
+      0,
+      0,
+      392.72,
+      335.48
+     ],
+     "full": [
+      0,
+      0,
+      392.72,
+      335.48
+     ],
+     "label": "header"
+    },
+    {
+     "by": null,
+     "clip": [
+      74.61,
+      80,
+      318.09,
+      323.48
+     ],
+     "full": [
+      74.61,
+      80,
+      318.09,
+      323.48
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      335.48,
+      392.72,
+      540.48
+     ],
+     "full": [
+      0,
+      335.48,
+      392.72,
+      540.48
+     ],
+     "label": "title-block"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      544.48,
+      64,
+      592.48
+     ],
+     "full": [
+      16,
+      544.48,
+      64,
+      592.48
+     ],
+     "label": "cover"
+    },
+    {
+     "by": "scroll",
+     "clip": [
+      16,
+      600.48,
+      64,
+      631.27
+     ],
+     "full": [
+      16,
+      600.48,
+      64,
+      648.48
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "full": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "label": "mini-player"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      639.27,
+      56,
+      679.27
+     ],
+     "full": [
+      16,
+      639.27,
+      56,
+      679.27
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "full": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "label": "mini-progress"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "full": [
+      0,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "label": "navigation-bar"
+    }
+   ],
+   "visual": []
+  },
+  "f-S-17-scrolled": {
+   "hash": "1bbe38542a40",
+   "kind": "today",
+   "nodecheck": {
+    "extra": [],
+    "matched": 18,
+    "missing": [],
+    "off": [],
+    "ok": [
+     {
+      "diff": 0.0,
+      "dump": [
+       0.0,
+       28.0,
+       48.0,
+       76.0
+      ],
+      "label": "Back",
+      "replica": [
+       0,
+       28,
+       48,
+       76
+      ]
+     },
+     {
+      "diff": 0.09,
+      "dump": [
+       48.0,
+       41.09,
+       376.73,
+       62.91
+      ],
+      "label": "Road trip",
+      "replica": [
+       48,
+       41,
+       376.72,
+       63
+      ]
+     },
+     {
+      "diff": 0.86,
+      "dump": [
+       0.0,
+       80.0,
+       392.73,
+       131.27
+      ],
+      "label": "Old Pier, Quiet Harbor",
+      "replica": [
+       0,
+       80,
+       392.72,
+       132.13
+      ]
+     },
+     {
+      "diff": 0.86,
+      "dump": [
+       0.0,
+       131.27,
+       392.73,
+       187.27
+      ],
+      "label": "Gulls at Six, Quiet Harbor",
+      "replica": [
+       0,
+       132.13,
+       392.72,
+       188.13
+      ]
+     },
+     {
+      "diff": 0.86,
+      "dump": [
+       0.0,
+       187.27,
+       392.73,
+       243.27
+      ],
+      "label": "Net and Rope, Quiet Harbor",
+      "replica": [
+       0,
+       188.13,
+       392.72,
+       244.13
+      ]
+     },
+     {
+      "diff": 0.86,
+      "dump": [
+       0.0,
+       243.27,
+       392.73,
+       299.27
+      ],
+      "label": "Paper Moon, The Lanterns",
+      "replica": [
+       0,
+       244.13,
+       392.72,
+       300.13
+      ]
+     },
+     {
+      "diff": 0.86,
+      "dump": [
+       0.0,
+       299.27,
+       392.73,
+       355.27
+      ],
+      "label": "Copper Street, The Lanterns",
+      "replica": [
+       0,
+       300.13,
+       392.72,
+       356.13
+      ]
+     },
+     {
+      "diff": 0.86,
+      "dump": [
+       0.0,
+       355.27,
+       392.73,
+       411.27
+      ],
+      "label": "Lantern Row, The Lanterns",
+      "replica": [
+       0,
+       356.13,
+       392.72,
+       412.13
+      ]
+     },
+     {
+      "diff": 0.86,
+      "dump": [
+       0.0,
+       411.27,
+       392.73,
+       467.27
+      ],
+      "label": "Last Tram, The Lanterns",
+      "replica": [
+       0,
+       412.13,
+       392.72,
+       468.13
+      ]
+     },
+     {
+      "diff": 0.86,
+      "dump": [
+       0.0,
+       467.27,
+       392.73,
+       523.27
+      ],
+      "label": "Sugar and Smoke, The Lanterns",
+      "replica": [
+       0,
+       468.13,
+       392.72,
+       524.13
+      ]
+     },
+     {
+      "diff": 0.86,
+      "dump": [
+       0.0,
+       523.27,
+       392.73,
+       579.27
+      ],
+      "label": "Small Waves, The Lanterns",
+      "replica": [
+       0,
+       524.13,
+       392.72,
+       580.13
+      ]
+     },
+     {
+      "diff": 0.86,
+      "dump": [
+       0.0,
+       579.27,
+       392.73,
+       631.27
+      ],
+      "label": "Harbour Light, The Lanterns",
+      "replica": [
+       0,
+       580.13,
+       392.72,
+       631.27
+      ]
+     },
+     {
+      "diff": 0.18,
+      "dump": [
+       8.0,
+       631.27,
+       384.73,
+       689.45
+      ],
+      "label": "Now playing: Dawn Signal, Marlow Park. Open player",
+      "replica": [
+       8,
+       631.27,
+       384.72,
+       689.27
+      ]
+     },
+     {
+      "diff": 0.01,
+      "dump": [
+       336.73,
+       635.27,
+       384.73,
+       683.27
+      ],
+      "label": "Play",
+      "replica": [
+       336.72,
+       635.27,
+       384.72,
+       683.27
+      ]
+     },
+     {
+      "diff": 0.18,
+      "dump": [
+       8.0,
+       687.27,
+       384.73,
+       689.45
+      ],
+      "label": "73",
+      "replica": [
+       8,
+       687.27,
+       384.72,
+       689.27
+      ]
+     },
+     {
+      "diff": 0.0,
+      "dump": [
+       0.0,
+       695.27,
+       130.91,
+       759.27
+      ],
+      "label": "Home",
+      "replica": [
+       0,
+       695.27,
+       130.91,
+       759.27
+      ]
+     },
+     {
+      "diff": 0.01,
+      "dump": [
+       130.91,
+       695.27,
+       261.82,
+       759.27
+      ],
+      "label": "Search",
+      "replica": [
+       130.91,
+       695.27,
+       261.81,
+       759.27
+      ]
+     },
+     {
+      "diff": 0.01,
+      "dump": [
+       261.82,
+       695.27,
+       392.73,
+       759.27
+      ],
+      "label": "Your Library",
+      "replica": [
+       261.81,
+       695.27,
+       392.72,
+       759.27
+      ]
+     }
+    ],
+    "total": 18
+   },
+   "nodes": [
+    {
+     "by": null,
+     "clip": [
+      0,
+      28,
+      48,
+      76
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      28,
+      48,
+      76
+     ],
+     "label": "Back"
+    },
+    {
+     "by": null,
+     "clip": [
+      48,
+      41,
+      376.72,
+      63
+     ],
+     "enabled": true,
+     "full": [
+      48,
+      41,
+      376.72,
+      63
+     ],
+     "label": "Road trip"
+    },
+    {
+     "by": "scroll",
+     "clip": [
+      0,
+      80,
+      392.72,
+      132.13
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      76.13,
+      392.72,
+      132.13
+     ],
+     "label": "Old Pier, Quiet Harbor"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      132.13,
+      392.72,
+      188.13
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      132.13,
+      392.72,
+      188.13
+     ],
+     "label": "Gulls at Six, Quiet Harbor"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      188.13,
+      392.72,
+      244.13
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      188.13,
+      392.72,
+      244.13
+     ],
+     "label": "Net and Rope, Quiet Harbor"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      244.13,
+      392.72,
+      300.13
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      244.13,
+      392.72,
+      300.13
+     ],
+     "label": "Paper Moon, The Lanterns"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      300.13,
+      392.72,
+      356.13
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      300.13,
+      392.72,
+      356.13
+     ],
+     "label": "Copper Street, The Lanterns"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      356.13,
+      392.72,
+      412.13
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      356.13,
+      392.72,
+      412.13
+     ],
+     "label": "Lantern Row, The Lanterns"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      412.13,
+      392.72,
+      468.13
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      412.13,
+      392.72,
+      468.13
+     ],
+     "label": "Last Tram, The Lanterns"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      468.13,
+      392.72,
+      524.13
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      468.13,
+      392.72,
+      524.13
+     ],
+     "label": "Sugar and Smoke, The Lanterns"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      524.13,
+      392.72,
+      580.13
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      524.13,
+      392.72,
+      580.13
+     ],
+     "label": "Small Waves, The Lanterns"
+    },
+    {
+     "by": "scroll",
+     "clip": [
+      0,
+      580.13,
+      392.72,
+      631.27
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      580.13,
+      392.72,
+      636.13
+     ],
+     "label": "Harbour Light, The Lanterns"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "enabled": true,
+     "full": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "label": "Now playing: Dawn Signal, Marlow Park. Open player"
+    },
+    {
+     "by": null,
+     "clip": [
+      336.72,
+      635.27,
+      384.72,
+      683.27
+     ],
+     "enabled": true,
+     "full": [
+      336.72,
+      635.27,
+      384.72,
+      683.27
+     ],
+     "label": "Play"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "enabled": true,
+     "full": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "label": "73"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      695.27,
+      130.91,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      695.27,
+      130.91,
+      759.27
+     ],
+     "label": "Home"
+    },
+    {
+     "by": null,
+     "clip": [
+      130.91,
+      695.27,
+      261.81,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      130.91,
+      695.27,
+      261.81,
+      759.27
+     ],
+     "label": "Search"
+    },
+    {
+     "by": null,
+     "clip": [
+      261.81,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      261.81,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "label": "Your Library"
+    }
+   ],
+   "parts": [
+    {
+     "by": null,
+     "clip": [
+      0,
+      0,
+      392.72,
+      80
+     ],
+     "full": [
+      0,
+      0,
+      392.72,
+      80
+     ],
+     "label": "header"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      80.13,
+      64,
+      128.13
+     ],
+     "full": [
+      16,
+      80.13,
+      64,
+      128.13
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      136.13,
+      64,
+      184.13
+     ],
+     "full": [
+      16,
+      136.13,
+      64,
+      184.13
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      192.13,
+      64,
+      240.13
+     ],
+     "full": [
+      16,
+      192.13,
+      64,
+      240.13
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      248.13,
+      64,
+      296.13
+     ],
+     "full": [
+      16,
+      248.13,
+      64,
+      296.13
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      304.13,
+      64,
+      352.13
+     ],
+     "full": [
+      16,
+      304.13,
+      64,
+      352.13
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      360.13,
+      64,
+      408.13
+     ],
+     "full": [
+      16,
+      360.13,
+      64,
+      408.13
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      416.13,
+      64,
+      464.13
+     ],
+     "full": [
+      16,
+      416.13,
+      64,
+      464.13
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      472.13,
+      64,
+      520.13
+     ],
+     "full": [
+      16,
+      472.13,
+      64,
+      520.13
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      528.13,
+      64,
+      576.13
+     ],
+     "full": [
+      16,
+      528.13,
+      64,
+      576.13
+     ],
+     "label": "cover"
+    },
+    {
+     "by": "scroll",
+     "clip": [
+      16,
+      584.13,
+      64,
+      631.27
+     ],
+     "full": [
+      16,
+      584.13,
+      64,
+      632.13
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "full": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "label": "mini-player"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      639.27,
+      56,
+      679.27
+     ],
+     "full": [
+      16,
+      639.27,
+      56,
+      679.27
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "full": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "label": "mini-progress"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "full": [
+      0,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "label": "navigation-bar"
+    }
+   ],
+   "pixels": {
+    "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
+    "off_40": 4.3
+   },
+   "visual": []
+  },
+  "f-S-17-stopped": {
+   "hash": "ec343616d2ca",
+   "kind": "today",
+   "nodes": [
+    {
+     "by": null,
+     "clip": [
+      0,
+      28,
+      48,
+      76
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      28,
+      48,
+      76
+     ],
+     "label": "Back"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      347.48,
+      125.19,
+      379.48
+     ],
+     "enabled": true,
+     "full": [
+      16,
+      347.48,
+      125.19,
+      379.48
+     ],
+     "label": "Road trip"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      385.48,
+      166,
+      402.48
+     ],
+     "enabled": true,
+     "full": [
+      16,
+      385.48,
+      166,
+      402.48
+     ],
+     "label": "riley \u2022 23 songs \u2022 5 min"
+    },
+    {
+     "by": null,
+     "clip": [
+      166,
+      385.48,
+      371.78,
+      402.48
+     ],
+     "enabled": true,
+     "full": [
+      166,
+      385.48,
+      371.78,
+      402.48
+     ],
+     "label": "Stopped \u00b7 4 of 23 on this phone"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      411.48,
+      91.47,
+      459.48
+     ],
+     "enabled": true,
+     "full": [
+      16,
+      411.48,
+      91.47,
+      459.48
+     ],
+     "label": "Resume the download"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      471.48,
+      376.72,
+      519.48
+     ],
+     "enabled": true,
+     "full": [
+      16,
+      471.48,
+      376.72,
+      519.48
+     ],
+     "label": "Find in playlist"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      531.48,
+      64,
+      579.48
+     ],
+     "enabled": true,
+     "full": [
+      16,
+      531.48,
+      64,
+      579.48
+     ],
+     "label": "Stopped, 4 of 23 on this phone. Tap for options"
+    },
+    {
+     "by": null,
+     "clip": [
+      64,
+      531.48,
+      112,
+      579.48
+     ],
+     "enabled": true,
+     "full": [
+      64,
+      531.48,
+      112,
+      579.48
+     ],
+     "label": "More options"
+    },
+    {
+     "by": null,
+     "clip": [
+      264.72,
+      531.48,
+      312.72,
+      579.48
+     ],
+     "enabled": true,
+     "full": [
+      264.72,
+      531.48,
+      312.72,
+      579.48
+     ],
+     "label": "Shuffle"
+    },
+    {
+     "by": null,
+     "clip": [
+      320.72,
+      527.48,
+      376.72,
+      583.48
+     ],
+     "enabled": true,
+     "full": [
+      320.72,
+      527.48,
+      376.72,
+      583.48
+     ],
+     "label": "Play"
+    },
+    {
+     "by": "scroll",
+     "clip": [
+      0,
+      595.48,
+      392.72,
+      631.27
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      595.48,
+      392.72,
+      651.48
+     ],
+     "label": "Salt Wind, Quiet Harbor"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "enabled": true,
+     "full": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "label": "Now playing: Dawn Signal, Marlow Park. Open player"
+    },
+    {
+     "by": null,
+     "clip": [
+      336.72,
+      635.27,
+      384.72,
+      683.27
+     ],
+     "enabled": true,
+     "full": [
+      336.72,
+      635.27,
+      384.72,
+      683.27
+     ],
+     "label": "Play"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "enabled": true,
+     "full": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "label": "73"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      695.27,
+      130.91,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      695.27,
+      130.91,
+      759.27
+     ],
+     "label": "Home"
+    },
+    {
+     "by": null,
+     "clip": [
+      130.91,
+      695.27,
+      261.81,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      130.91,
+      695.27,
+      261.81,
+      759.27
+     ],
+     "label": "Search"
+    },
+    {
+     "by": null,
+     "clip": [
+      261.81,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      261.81,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "label": "Your Library"
+    }
+   ],
+   "parts": [
+    {
+     "by": null,
+     "clip": [
+      0,
+      0,
+      392.72,
+      335.48
+     ],
+     "full": [
+      0,
+      0,
+      392.72,
+      335.48
+     ],
+     "label": "header"
+    },
+    {
+     "by": null,
+     "clip": [
+      74.61,
+      80,
+      318.09,
+      323.48
+     ],
+     "full": [
+      74.61,
+      80,
+      318.09,
+      323.48
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      335.48,
+      392.72,
+      595.48
+     ],
+     "full": [
+      0,
+      335.48,
+      392.72,
+      595.48
+     ],
+     "label": "title-block"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      408.48,
+      376.72,
+      411.48
+     ],
+     "full": [
+      16,
+      408.48,
+      376.72,
+      411.48
+     ],
+     "label": "download-bar"
+    },
+    {
+     "by": "scroll",
+     "clip": [
+      16,
+      599.48,
+      64,
+      631.27
+     ],
+     "full": [
+      16,
+      599.48,
+      64,
+      647.48
+     ],
+     "label": "cover"
     },
     {
      "by": null,
@@ -2144,7 +9761,7 @@
    ],
    "pixels": {
     "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
-    "off_40": 1.8
+    "off_40": 1.9
    },
    "visual": []
   },
@@ -2544,13 +10161,602 @@
    ],
    "pixels": {
     "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
-    "off_40": 1.5
+    "off_40": 1.7
    },
    "visual": []
   },
+  "t-S-17-cannot-play": {
+   "diff_unlisted": [],
+   "hash": "a389a2370b73",
+   "kind": "target",
+   "nodes": [
+    {
+     "by": null,
+     "clip": [
+      0,
+      28,
+      48,
+      76
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      28,
+      48,
+      76
+     ],
+     "label": "Back"
+    },
+    {
+     "by": null,
+     "clip": [
+      48,
+      41,
+      376.72,
+      63
+     ],
+     "enabled": true,
+     "full": [
+      48,
+      41,
+      376.72,
+      63
+     ],
+     "label": "Road trip"
+    },
+    {
+     "by": "scroll",
+     "clip": [
+      0,
+      80,
+      392.72,
+      114.86
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      58.86,
+      392.72,
+      114.86
+     ],
+     "label": "Copper Street, The Lanterns"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      114.86,
+      392.72,
+      170.86
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      114.86,
+      392.72,
+      170.86
+     ],
+     "label": "Lantern Row, The Lanterns"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      170.86,
+      392.72,
+      226.86
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      170.86,
+      392.72,
+      226.86
+     ],
+     "label": "Last Tram, The Lanterns"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      226.86,
+      392.72,
+      282.86
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      226.86,
+      392.72,
+      282.86
+     ],
+     "label": "Sugar and Smoke, The Lanterns"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      282.86,
+      392.72,
+      338.86
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      282.86,
+      392.72,
+      338.86
+     ],
+     "label": "Small Waves, The Lanterns"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      338.86,
+      392.72,
+      394.86
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      338.86,
+      392.72,
+      394.86
+     ],
+     "label": "Harbour Light, The Lanterns"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      394.86,
+      392.72,
+      450.86
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      394.86,
+      392.72,
+      450.86
+     ],
+     "label": "Folded Map, The Lanterns"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      450.86,
+      392.72,
+      506.86
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      450.86,
+      392.72,
+      506.86
+     ],
+     "label": "Rain on Tin, The Lanterns"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      506.86,
+      392.72,
+      562.86
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      506.86,
+      392.72,
+      562.86
+     ],
+     "label": "Cedar Smoke, Quiet Harbor"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      562.86,
+      392.72,
+      618.86
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      562.86,
+      392.72,
+      618.86
+     ],
+     "label": "The Long Field, Quiet Harbor"
+    },
+    {
+     "by": "scroll",
+     "clip": [
+      0,
+      618.86,
+      392.72,
+      631.27
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      618.86,
+      392.72,
+      674.86
+     ],
+     "label": "Lamp Oil, Quiet Harbor"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "enabled": true,
+     "full": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "label": "Now playing: Rain on Tin, The Lanterns. Open player"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "enabled": true,
+     "full": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "label": "73"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      695.27,
+      130.91,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      695.27,
+      130.91,
+      759.27
+     ],
+     "label": "Home"
+    },
+    {
+     "by": null,
+     "clip": [
+      130.91,
+      695.27,
+      261.81,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      130.91,
+      695.27,
+      261.81,
+      759.27
+     ],
+     "label": "Search"
+    },
+    {
+     "by": null,
+     "clip": [
+      261.81,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      261.81,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "label": "Your Library"
+    }
+   ],
+   "parts": [
+    {
+     "by": null,
+     "clip": [
+      0,
+      0,
+      392.72,
+      80
+     ],
+     "full": [
+      0,
+      0,
+      392.72,
+      80
+     ],
+     "label": "header"
+    },
+    {
+     "by": "scroll",
+     "clip": [
+      16,
+      80,
+      64,
+      110.86
+     ],
+     "full": [
+      16,
+      62.86,
+      64,
+      110.86
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      118.86,
+      64,
+      166.86
+     ],
+     "full": [
+      16,
+      118.86,
+      64,
+      166.86
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      174.86,
+      64,
+      222.86
+     ],
+     "full": [
+      16,
+      174.86,
+      64,
+      222.86
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      230.86,
+      64,
+      278.86
+     ],
+     "full": [
+      16,
+      230.86,
+      64,
+      278.86
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      286.86,
+      64,
+      334.86
+     ],
+     "full": [
+      16,
+      286.86,
+      64,
+      334.86
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      342.86,
+      64,
+      390.86
+     ],
+     "full": [
+      16,
+      342.86,
+      64,
+      390.86
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      398.86,
+      64,
+      446.86
+     ],
+     "full": [
+      16,
+      398.86,
+      64,
+      446.86
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      454.86,
+      64,
+      502.86
+     ],
+     "full": [
+      16,
+      454.86,
+      64,
+      502.86
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      510.86,
+      64,
+      558.86
+     ],
+     "full": [
+      16,
+      510.86,
+      64,
+      558.86
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      566.86,
+      64,
+      614.86
+     ],
+     "full": [
+      16,
+      566.86,
+      64,
+      614.86
+     ],
+     "label": "cover"
+    },
+    {
+     "by": "scroll",
+     "clip": [
+      16,
+      622.86,
+      64,
+      631.27
+     ],
+     "full": [
+      16,
+      622.86,
+      64,
+      670.86
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "full": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "label": "mini-player"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      639.27,
+      56,
+      679.27
+     ],
+     "full": [
+      16,
+      639.27,
+      56,
+      679.27
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      336.72,
+      635.27,
+      384.72,
+      683.27
+     ],
+     "full": [
+      336.72,
+      635.27,
+      384.72,
+      683.27
+     ],
+     "label": "mini-spinner"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "full": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "label": "mini-progress"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "full": [
+      0,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "label": "navigation-bar"
+    }
+   ],
+   "visual": [],
+   "visual_360": []
+  },
   "t-S-17-loaded": {
    "diff_unlisted": [],
-   "hash": "2daf94817f4a",
+   "hash": "0df07e1f95b8",
    "kind": "target",
    "nodes": [
     {
@@ -2977,26 +11183,9 @@
   },
   "t-S-17-loading": {
    "diff_unlisted": [],
-   "hash": "aaff8444004a",
+   "hash": "907eb945c47e",
    "kind": "target",
    "nodes": [
-    {
-     "by": null,
-     "clip": [
-      0,
-      28,
-      48,
-      76
-     ],
-     "enabled": true,
-     "full": [
-      0,
-      28,
-      48,
-      76
-     ],
-     "label": "Back"
-    },
     {
      "by": null,
      "clip": [
@@ -3013,6 +11202,23 @@
       267.83
      ],
      "label": "RT"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      28,
+      48,
+      76
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      28,
+      48,
+      76
+     ],
+     "label": "Back"
     },
     {
      "by": null,

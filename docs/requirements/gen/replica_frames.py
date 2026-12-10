@@ -33,7 +33,9 @@ TOOLBAR = dc.KIT["constants"]["values"]["kToolbarHeight"]
 #   Slow Light: the Now playing backdrop at the top of S-31--emu-now-playing is rgb(38 114 92) = hsl(162 50% 30%); the mini player of
 #               S-17--emu-playlist-empty rgb(31 92 73) = hsl(161 50% 24%): the same swatch at the two caps.
 #   Low Tide:   the header of design-captures/S-17/long-top starts rgb(83 45 108) = hsl(276 41% 30%).
-SWATCH = {"Slow Light": (162.0, 0.50), "Low Tide": (276.0, 0.41)}
+#   Paper Boats:    the mini player of design-captures/S-17/cannot-play-tapped-1s is rgb(101 34 22) = hsl(9 64% 24%).
+#   Salt and Cedar: the mini player of design-captures/S-17/cannot-play-skipped-on-15s is rgb(97 71 25) = hsl(38 59% 24%).
+SWATCH = {"Slow Light": (162.0, 0.50), "Low Tide": (276.0, 0.41), "Paper Boats": (9.1, 0.64), "Salt and Cedar": (38.3, 0.59)}
 
 
 def backdrop(album, max_lightness=0.30):
@@ -115,15 +117,17 @@ def now_playing(fid, dev, song, artist, album, position, duration, fraction, pla
 
 
 # ------------------------------------------------------------------ the bottom of a tab: mini player and navigation bar (shell.dart)
-def mini_player(song, artist, album, playing=False, fraction=0.0, tap=None):
+def mini_player(song, artist, album, playing=False, fraction=0.0, tap=None, loading=False):
     """mini_player.dart:39-162: 8 dp in from the sides and 6 dp above the bar, 56 dp tall, then a 2 dp progress line; a dark tint of the cover
     (lightness at most 0.24) in every theme, with the dark theme's words."""
     row = (f'<div class="row" style="height:56px">' + gap(w=SP["sm"]) + dc.rig_cover(album, 40, src=f"{MP}:80-89") + gap(w=SP["md"])
            + '<div class="col fx" style="justify-content:center">'
            + text(song, "titleSmall", f"{MP}:93-99", node=False) + text(artist, "bodySmall", f"{MP}:100-107", node=False) + "</div>"
-           + f'<div class="ib" data-node="{"Pause" if playing else "Play"}" data-src="{WG}:350-400" style="width:48px;height:48px">'
-           + icon("pause_rounded" if playing else "play_arrow_rounded", 48 * 0.6, "onBg") + "</div></div>")
-    pct = f' data-node="{round(fraction * 100)}"' if fraction > 0 else ""
+           + (f'<div data-part="mini-spinner" data-src="{MP}:113-121" style="padding:14px"><div style="width:20px;height:20px;border-radius:10px;'
+              f'box-sizing:border-box;border:2px solid {tok("accent")};border-right-color:transparent;transform:rotate(45deg)"></div></div>' if loading else
+              f'<div class="ib" data-node="{"Pause" if playing else "Play"}" data-src="{WG}:350-400" style="width:48px;height:48px">'
+              + icon("pause_rounded" if playing else "play_arrow_rounded", 48 * 0.6, "onBg") + "</div>") + "</div>")
+    pct = f' data-node="{round(fraction * 100)}"'
     line = (f'<div data-part="mini-progress"{pct} style="height:2px;background:rgb(255 255 255 / .15)">'
             f'<div style="height:2px;width:{fraction * 100:.1f}%;background:{tok("onBg")}"></div></div>')
     el = (f'<div data-node="Now playing: {song}, {artist}. Open player" data-src="{MP}:57-62" data-part="mini-player" '
@@ -201,24 +205,149 @@ def layout(count):
 
 
 # ------------------------------------------------------------------ the playlist page (S-17)
-def track_row(song, artist, album, downloaded, tap=None):
-    """TrackTile (widgets.dart:225-347) with showAlbum: at least 56 dp, 4 dp top and bottom, 16 dp sides; the 48 dp cover (Radii.art), 12 dp,
-    the title and "artist • album" (a tick first when downloaded), the three dots. The row is one node: "title, artist"."""
+NOT_DOWNLOADED = "Not downloaded"            # playability.dart:58
+NOT_AVAILABLE = "Not available on your server"  # playability.dart:62
+PB = "app/lib/features/common/playability.dart"
+
+
+def track_row(song, artist, album, downloaded, tap=None, current=False, available=True, marked=False, failed=None):
+    """TrackTile (widgets.dart:189-347) with showAlbum: at least 56 dp, 4 dp top and bottom, 16 dp sides; the 48 dp cover (Radii.art), 12 dp,
+    the title (w500; the accent and w700 when it is the current song) and "artist • album" (a tick first when downloaded), the three dots.
+    available=False (offline, not on the phone): the whole row at 0.45, "Not downloaded" and a cloud. marked (the server knows it cannot get
+    it): the title muted, "Not available on your server", the cover at 0.6. The row is one node: "title, artist[, not downloaded][, …]"."""
+    is_marked = available and marked
+    label = f"{song}, {artist}" + ("" if available else ", not downloaded") + (f", {NOT_AVAILABLE}" if is_marked else "")
+    words = NOT_DOWNLOADED if not available else (NOT_AVAILABLE if is_marked else (failed[0] if failed else f"{artist} • {album}"))
+    wsrc = f"{PB}:58" if not available else (f"{PB}:62" if is_marked else (failed[1] if failed else f"{WG}:241-244"))
     sub = (icon("arrow_circle_down_rounded", 14, "accent") + gap(w=4) if downloaded else "")
-    el = (f'<div class="row" data-row="1" data-node="{song}, {artist}" data-src="{WG}:320-326" style="min-height:56px;padding:{_px(SP["xs"])} {_px(SP["gutter"])}">'
-          + dc.rig_cover(album, 48, RAD["art"], src=f"{WG}:246-257") + gap(w=SP["md"])
+    cov = dc.rig_cover(album, 48, RAD["art"], src=f"{WG}:246-257")
+    if is_marked:
+        cov = f'<div style="opacity:.6">{cov}</div>'
+    colour = "accent" if current else ("onBgMuted" if is_marked else None)
+    el = (f'<div class="row" data-row="1" data-node="{label}" data-src="{WG}:320-326{f" and {PB}:62" if is_marked else ""}" '
+          f'style="min-height:56px;padding:{_px(SP["xs"])} {_px(SP["gutter"])};{"" if available else "opacity:.45;"}">'
+          + cov + gap(w=SP["md"])
           + '<div class="col fx" style="justify-content:center">'
-          + text(song, "bodyLarge", f"{WG}:281-289", node=False)
-          + '<div class="row">' + sub + text(f"{artist} • {album}", "bodyMedium", f"{WG}:241-244", node=False) + "</div></div>"
+          + text(song, "bodyLarge", f"{WG}:281-289", node=False, colour=colour, weight=700 if current else None)
+          + '<div class="row">' + sub + text(words, "bodyMedium", wsrc, node=False, colour="danger" if failed else None) + "</div></div>"
+          + ("" if available else f'<div style="padding-right:{_px(SP["xs"])};display:flex">' + icon("cloud_off_rounded", 18, "onBgFaint") + "</div>")
           + icon_button("more_vert_rounded", None, f"{WG}:176-183", colour="onBgMuted") + "</div>")
     return tappable(el, tap)
 
 
+def empty_state(icon_name, title, title_src, message=None, message_src=None, action=None, action_src=None, tap=None):
+    """EmptyState (widgets.dart:526-567): 32 dp all round, the 48 dp icon in onBgFaint, 16, the title (titleLarge, centred), 8, the message
+    (bodyMedium, centred), 24, a FilledButton (40 dp tall, 24 dp sides, padded to a 48 dp tap target: Material 3's defaults)."""
+    out = (f'<div class="col" style="align-items:center;padding:{_px(SP["xxl"])}">'
+           + icon(icon_name, 48, "onBgFaint", part="empty-icon") + gap(SP["lg"])
+           + text(title, "titleLarge", title_src, align="center", one_line=False))
+    if message:
+        out += gap(SP["sm"]) + text(message, "bodyMedium", message_src, align="center", one_line=False)
+    if action:
+        out += gap(SP["xl"]) + tappable(
+            f'<div data-node="{action}" data-src="{action_src}" style="height:48px;display:flex;align-items:center">'
+            f'<div style="height:40px;padding:0 24px;border-radius:20px;background:{tok("accent")};display:flex;align-items:center">'
+            + text(action, "labelLarge", action_src, colour="onAccent", node=False) + "</div></div>", tap)
+    return out + "</div>"
+
+
+ES = "app/lib/features/common/encore_sheet.dart"
+TH = "app/lib/design/theme.dart"
+
+
+def sheet(title, title_src, items, bottom):
+    """showEncoreSheet (encore_sheet.dart) on the theme's bottomSheetTheme (theme.dart:98-106): the surface colour, 20 dp top corners, Material 3's
+    drag handle (32 x 4 in a 48 dp tap target, its words "Dismiss"), then the menu's title (titleLarge, 16 dp above, 8 below) and ListTiles
+    (56 dp, the icon in onBgMuted, 16 dp to the words in bodyLarge), 12 dp under the last. The sheet opens in the shell's own navigator, so it
+    ends where the mini player starts (bottom: dp from the frame's foot) and Material's scrim (black at 0.54) covers the rest above it.
+    items: (icon, words, src)."""
+    rows = "".join(f'<div class="row" data-node="{w}" data-src="{src}" style="height:56px;padding:0 {_px(SP["gutter"])}">'
+                   + icon(ic, 24, "onBgMuted") + gap(w=16) + text(w, "bodyLarge", src, node=False) + "</div>" for ic, w, src in items)
+    body = (f'<div data-part="sheet" style="background:{tok("surface")};border-radius:{_px(RAD["sheet"])} {_px(RAD["sheet"])} 0 0">'
+            f'<div class="row" style="justify-content:center"><div data-node="Dismiss" data-src="{TH}:98-106 (the drag handle: its words are Flutter’s)" '
+            f'style="width:48px;height:48px;display:flex;align-items:center;justify-content:center">'
+            f'<div style="width:32px;height:4px;border-radius:2px;background:{tok("onBgFaint")}"></div></div></div>'
+            f'<div class="row" style="padding:{_px(SP["lg"])} {_px(SP["gutter"])} {_px(SP["sm"])}">' + text(title, "titleLarge", title_src) + "</div>"
+            + rows + gap(SP["md"]) + "</div>")
+    return (f'<div style="position:absolute;left:0;right:0;top:0;bottom:{_px(bottom)};display:flex;flex-direction:column;z-index:5">'
+            f'<div class="fx" data-node="Scrim" data-src="{ES}:12-19 (the modal barrier: its words are Flutter’s)" style="background:rgb(0 0 0 / .54)"></div>'
+            + body + "</div>")
+
+
+def snackbar(words, src):
+    """A floating SnackBar (theme.dart:114-119: surfaceHigh, 8 dp corners, bodyMedium in onBg): Material's floating margin (15 dp sides, 5 above,
+    10 below), 16 dp in from the sides and 14 above and below the words. It stands at the foot of the page, over the list and above the mini
+    player; the phone's tree gives it the width of the page."""
+    return (f'<div data-node="{words}" data-src="{src}" style="position:absolute;left:0;right:0;bottom:0;padding:5px 15px 10px;z-index:6">'
+            f'<div style="background:{tok("surfaceHigh")};border-radius:8px;padding:14px 16px">'
+            + text(words, "bodyMedium", src, node=False, one_line=False) + "</div></div>")
+
+
+def under_modal(html_):
+    """What a modal sheet's barrier covers leaves the phone's accessibility tree (Flutter blocks the semantics under a ModalBarrier): its
+    elements keep their look and lose their node."""
+    return html_.replace(' data-node="', ' data-covered="')
+
+
+def keyboard(dev, top):
+    """The phone's own keyboard (Gboard on the walker's emulator): like the status bar, the phone's, never measured; a plain block from the
+    height the dump gives (top: dp from the frame's top) to the navigation bar."""
+    return (f'<div class="sys" style="top:{_px(top)};bottom:{_px(dev["bottom"] if dev.get("buttons") else 0)};'
+            f'background:rgb(232 234 237)"></div>')
+
+
+DL = "app/lib/domain/download_line.dart"
+DS_ = "app/lib/features/downloads/download_status.dart"
+DW = "app/lib/domain/download_stop_words.dart"
+
+
+def download_button(name, phase="off", done=0, total=0):
+    """DownloadButton (download_button.dart:110-210), 34 dp in a 48 dp tap target. off: the ring in onBgMuted (1.6), the arrow muted.
+    downloading: the ring in outline, the arrow in the accent, and the accent's progress arc (stroke 2.4) over it. stopped: a solid accent
+    ring (2.4) and a pause mark in the accent."""
+    if phase == "off":
+        label, src, ring, w, ic, col = f"Download {name}", f"{DB}:116", tok("onBgMuted"), 1.6, "arrow_downward_rounded", "onBgMuted"
+    elif phase == "downloading":
+        label, src, ring, w, ic, col = f"Downloading {name}. Downloading to this phone · {done} of {total}", f"{DB}:126 and {DL}:320", tok("outline"), 1.6, "arrow_downward_rounded", "accent"
+    else:
+        label, src, ring, w, ic, col = f"Stopped, {done} of {total} on this phone. Tap for options", f"{DW}:32-33", tok("accent"), 2.4, "pause_rounded", "accent"
+    arc = ""
+    if phase == "downloading" and total:
+        deg = 360 * done / total
+        arc = (f'<div style="position:absolute;inset:0;border-radius:17px;background:conic-gradient({tok("accent")} {deg:.1f}deg,transparent 0);'
+               f'-webkit-mask:radial-gradient(circle,transparent 14.6px,black 14.7px);mask:radial-gradient(circle,transparent 14.6px,black 14.7px)"></div>')
+    return (f'<div class="ib" data-node="{label}" data-src="{src} and {DB}:163-210" style="width:48px;height:48px">'
+            f'<div style="position:relative;width:34px;height:34px;border-radius:17px;box-sizing:border-box;border:{w}px solid {ring};display:flex;'
+            f'align-items:center;justify-content:center">' + icon(ic, 34 * 0.6, col) + arc + "</div></div>")
+
+
+def stage_line(words, src, phone, server, stopped=False, button=None):
+    """DownloadStatus (download_status.dart:137-230) under a page's lines: the line (bodyMedium), 4 dp, DownloadBar (3 dp, outline at 0.6, the
+    server's share in the tone at 0.35, the phone's in the tone; the tone is onBgMuted when stopped), then Stop or Resume as a TextButton
+    (Material 3: 40 dp tall in a 48 dp tap target, 12 dp sides, labelLarge in the accent). button: ("Stop", "Stop the download") or
+    ("Resume", "Resume the download")."""
+    tone = tok("onBgMuted") if stopped else tok("accent")
+    toneA = tok("onBgMuted", 0.35) if stopped else tok("accent", 0.35)
+    bar = (f'<div data-part="download-bar" style="position:relative;height:3px;border-radius:2px;overflow:hidden;background:{tok("outline", 0.6)}">'
+           f'<div style="position:absolute;left:0;top:0;bottom:0;width:{server * 100:.1f}%;background:{toneA}"></div>'
+           f'<div style="position:absolute;left:0;top:0;bottom:0;width:{phone * 100:.1f}%;background:{tone}"></div></div>')
+    btn = ""
+    if button:
+        btn = (f'<div class="row"><div data-node="{button[1]}" data-src="{DS_}:196-222" style="height:48px;display:flex;align-items:center">'
+               f'<div style="height:40px;padding:0 12px;display:flex;align-items:center">'
+               + text(button[0], "labelLarge", f"{DS_}:196-222", colour="accent", node=False) + "</div></div></div>")
+    return text(words, "bodyMedium", src, one_line=False) + gap(SP["xs"]) + bar + btn
+
+
 def playlist(fid, dev, name, owner, state, clock, songs=(), albums_for_mosaic=(), count=None, minutes=None, playing=None, tap=None,
-             whole_covers=False):
+             whole_covers=False, scroll=0.0, current=None, offline=False, marked=(), sheet_html=None, mini_loading=False, extra_lines="", dl=None,
+             failed=None):
     """detail_screens.dart:391-514 in CollectionScaffold (hero_header.dart). state: 'empty' (no songs; the person may edit it), 'loaded'
     (songs: rows, the mosaic, the album colour, Find in playlist), 'loading' (songs not on the phone yet: today a spinner,
-    detail_screens.dart:498-501) or 'skeleton' (the target of REQ-PLY-08). songs: (title, artist, album, downloaded) of the first rows."""
+    detail_screens.dart:498-501) or 'skeleton' (the target of REQ-PLY-08). songs: (title, artist, album, downloaded) of the first rows.
+    scroll: how far the page is scrolled, in dp (the pinned header shrinks: hero_header.dart:150-245). current: the title of the song that is
+    the player's (the accent). offline: songs not downloaded cannot play. marked: titles the server knows it cannot get. sheet_html: a sheet
+    over the page (sheet()). extra_lines: more subtitle lines (the download's stage line)."""
     tap = tap or {}
     W = dev["w"]
     cover = min(W * 0.62, 260.0)
@@ -227,11 +356,21 @@ def playlist(fid, dev, name, owner, state, clock, songs=(), albums_for_mosaic=()
     top = backdrop(first_album) if first_album else tok("surfaceHigh")      # hero_header.dart:57
     mid = f"color-mix(in srgb, {top} 45%, {tok('bg')} 55%)"                  # Color.lerp(top, bg, 0.55), hero_header.dart:58
     art = mosaic(albums_for_mosaic, cover, RAD["hero"], whole_covers) if albums_for_mosaic else dc.gradient_fallback(name, cover, RAD["hero"])
-    header = (f'<div data-part="header" style="position:relative;height:{_px(max_extent)};background:linear-gradient(to bottom,{top},{mid})">'
-              f'<div class="row" style="position:absolute;left:0;right:0;top:{_px(dev["top"])};height:{_px(TOOLBAR)}">'
-              + icon_button("arrow_back", "Back", f"{HH}:212 (BackButton: its words are Flutter's)", tap=tap.get("back")) + "</div>"
-              f'<div style="position:absolute;left:0;right:0;top:{_px(dev["top"] + TOOLBAR)};height:{_px(cover)};display:flex;justify-content:center">'
-              f'<div style="border-radius:{_px(RAD["hero"])};box-shadow:0 8px 24px rgb(0 0 0 / .35)">' + art + "</div></div></div>")
+    min_extent = dev["top"] + TOOLBAR
+    ext = max(min_extent, max_extent - scroll)                                   # the pinned header's height at this scroll
+    t = min(1.0, max(0.0, scroll / (max_extent - min_extent)))                   # hero_header.dart:150-155
+    art_op, title_op, scale = min(1.0, max(0.0, 1 - t * 1.5)), min(1.0, max(0.0, (t - 0.8) / 0.2)), 1 - 0.28 * t
+    bar_title = (text(name, "titleMedium", f"{HH}:216-228", node=name if title_op > 0 else False, extra=f"opacity:{title_op:g}")
+                 if title_op > 0 else "")
+    header = (f'<div data-part="header" style="position:absolute;left:0;right:0;top:0;height:{_px(ext)};overflow:hidden;z-index:3;'
+              f'background:linear-gradient(to bottom,{top},{mid})">'
+              + (f'<div style="position:absolute;left:0;right:0;top:0;height:{_px(min_extent)};background:{top};opacity:{t:g}"></div>' if t > 0 else "")
+              + (f'<div style="position:absolute;left:0;right:0;top:{_px(dev["top"] + TOOLBAR)};height:{_px(cover)};display:flex;justify-content:center;'
+                 f'opacity:{art_op:g};transform:scale({scale:g});transform-origin:top center">'
+                 f'<div style="border-radius:{_px(RAD["hero"])};box-shadow:0 8px 24px rgb(0 0 0 / .35)">' + art + "</div></div>" if art_op > 0 else "")
+              + f'<div class="row" style="position:absolute;left:0;right:0;top:{_px(dev["top"])};height:{_px(TOOLBAR)}">'
+              + icon_button("arrow_back", "Back", f"{HH}:212 (BackButton: its words are Flutter's)", tap=tap.get("back"))
+              + f'<div class="fx" style="min-width:0">{bar_title}</div>' + gap(w=SP["gutter"]) + "</div></div>")
     n = count if count is not None else len(songs)
     meta = " • ".join(x for x in [owner, f"{n} song" + ("" if n == 1 else "s"), f"{minutes} min" if minutes else ""] if x)
     find = ""
@@ -241,9 +380,7 @@ def playlist(fid, dev, name, owner, state, clock, songs=(), albums_for_mosaic=()
                          + text("Find in playlist", "bodyLarge", f"{PF}:12", colour="onBgMuted", weight=600, node=False) + "</div>", tap.get("find"))
                 + gap(SP["sm"]))
     has = state == "loaded"
-    download = (f'<div class="ib" data-node="Download {name}" data-src="{DB}:116 and {DB}:163-195" style="width:48px;height:48px">'
-                f'<div style="width:34px;height:34px;border-radius:17px;border:1.6px solid {tok("onBgMuted")};display:flex;align-items:center;justify-content:center">'
-                + icon("arrow_downward_rounded", 34 * 0.6, "onBgMuted") + "</div></div>")
+    download = download_button(name, *(dl or ("off", 0, 0)))
     play = (f'<div data-node="Play" data-src="{WG}:350-400" data-enabled="{"true" if has else "false"}" style="width:56px;height:56px;border-radius:28px;'
             f'background:{tok("accent")};{"" if has else "opacity:.38;"}display:flex;align-items:center;justify-content:center;flex:none">'
             + icon("play_arrow_rounded", 56 * 0.6, "onAccent") + "</div>")
@@ -255,7 +392,7 @@ def playlist(fid, dev, name, owner, state, clock, songs=(), albums_for_mosaic=()
     title_block = (f'<div data-part="title-block" style="background:linear-gradient(to bottom,{mid},{tok("bg")});'
                    f'padding:{_px(SP["md"])} {_px(SP["gutter"])}">'
                    + text(name, "headlineMedium", f"{HH}:92", one_line=False) + gap(SP["xs"])
-                   + text(meta, "bodyMedium", f"{DS}:444-451", one_line=False) + gap(SP["md"]) + find + actions + "</div>")
+                   + text(meta, "bodyMedium", f"{DS}:444-451", one_line=False) + extra_lines + gap(SP["md"]) + find + actions + "</div>")
     if state == "empty":
         body = (f'<div class="col" style="align-items:center;padding:{_px(SP["xxl"])}">'
                 + icon("queue_music_rounded", 48, "onBgFaint", part="empty-icon") + gap(SP["lg"])
@@ -268,7 +405,8 @@ def playlist(fid, dev, name, owner, state, clock, songs=(), albums_for_mosaic=()
                            + text("Find songs", "labelLarge", f"{DS}:477", colour="onAccent", node=False) + "</div></div>", tap.get("search"))
                 + "</div>")
     elif state == "loaded":
-        body = "".join(track_row(*s, tap=tap.get("row")) for s in songs)
+        body = "".join(track_row(*s, tap=tap.get("row"), current=s[0] == current, available=s[3] or not offline, marked=s[0] in marked,
+                                 failed=failed[1:] if failed and failed[0] == s[0] else None) for s in songs)
     elif state == "loading":
         # Padding(Space.xl) round a centred CircularProgressIndicator: 36 dp, the accent (progressIndicatorTheme), stroke 4
         body = (f'<div style="padding:{_px(SP["xl"])};display:flex;justify-content:center">'
@@ -284,8 +422,47 @@ def playlist(fid, dev, name, owner, state, clock, songs=(), albums_for_mosaic=()
             for i in range(min(n, 8))) + "</div>"
     gesture = 0 if dev.get("buttons") else dev["bottom"]
     bar_h = (6 + 56 + 2 if playing else 0) + 64 + gesture
+    inner = (f'<div data-scroll="the list under the pinned header" style="position:absolute;left:0;right:0;top:{_px(ext)};bottom:0;overflow:hidden">'
+             f'<div style="position:absolute;left:0;right:0;top:{_px(max_extent - scroll - ext)}">{title_block}{body}</div></div>')
+    modal = bool(sheet_html) and 'data-node="Scrim"' in sheet_html
     page = (f'<div data-scroll="the page’s scroll view, above the bottom bar" style="position:absolute;left:0;right:0;top:0;bottom:{_px(bar_h + (dev["bottom"] if dev.get("buttons") else 0))};overflow:hidden">'
-            f'{header}{title_block}{body}</div>')
+            # the list's own viewport starts under the pinned header (a row half under it is cut there, as the phone's tree says)
+            f'{under_modal(header + inner) if modal else header + inner}'
+            + (sheet_html or "") + "</div>")
     bar = (f'<div style="position:absolute;left:0;right:0;bottom:{_px(dev["bottom"] if dev.get("buttons") else 0)}">'
-           + (mini_player(*playing, tap=tap.get("mini")) if playing else "") + nav_bar(2, dev, tap.get("nav")) + "</div>")
+           + (mini_player(*playing, tap=tap.get("mini"), loading=mini_loading) if playing else "") + nav_bar(2, dev, tap.get("nav")) + "</div>")
     return dc.frame(fid, page + bar, background=tok("bg"), clock=clock, device=dev)
+
+
+def find_page(fid, dev, words, query, songs, clock, playing=None, current=None, no_results_in=None, keyboard_top=None, tap=None):
+    """The finding page of a playlist or of Liked Songs (detail_screens.dart:558-626): under the status bar, PlaylistFindBar
+    (playlist_find.dart:84-149: 4 dp left and top, 16 dp right; the Back arrow, then a TextField on surfaceHigh with Radii.card corners, the
+    search icon, the words in bodyLarge, the hint in onBgMuted at 0.7 (theme.dart:46-48), and Clear once something is typed), 8 dp, then the
+    rows the words match or, when none does, EmptyState centred in what is left. The shell's mini player and bar stay where they are; the
+    phone's keyboard covers them (keyboard_top: where the dump says the page ends). words: "Find in playlist" or "Find in Liked Songs"."""
+    tap = tap or {}
+    W = dev["w"]
+    field_h = 50.18    # bodyLarge's 22 dp line, 14 dp above and below (contentPadding), and the TextField's own 0.18
+    clear = (icon_button("close_rounded", "Clear", f"{PF}:128-132", tap=tap.get("clear")) if query else "")
+    value = (text(query, "bodyLarge", "(typed by the walker)", node=False) if query else
+             text(words, "bodyLarge", f"{PF}:12", node=False, colour=tok("onBgMuted", 0.7)))
+    field = (f'<div class="row fx" data-node="{query}" data-src="{PF}:110-140" style="height:{_px(field_h)};border-radius:{_px(RAD["card"])};'
+             f'background:{tok("surfaceHigh")};min-width:0">'
+             + f'<div style="width:48px;display:flex;justify-content:center">' + icon("search_rounded", 24, "onBgMuted") + "</div>"
+             + f'<div class="fx" style="min-width:0">{value}</div>' + clear + "</div>")
+    bar = (f'<div class="row" style="position:absolute;left:{_px(SP["xs"])};right:{_px(SP["gutter"])};top:{_px(dev["top"] + SP["xs"])}">'
+           + icon_button("arrow_back_rounded", "Back", f"{PF}:106-110", tap=tap.get("back")) + field + "</div>")
+    list_top = dev["top"] + SP["xs"] + field_h + SP["sm"]
+    bottom = keyboard_top if keyboard_top else dev["h"] - (dev["bottom"] if dev.get("buttons") else 0) - (6 + 56 + 2 if playing else 0) - 64
+    if no_results_in:
+        body = (f'<div style="position:absolute;left:0;right:0;top:0;bottom:0;display:flex;align-items:center;justify-content:center">'
+                + empty_state("search_off_rounded", f'No results for "{query}" in {no_results_in}', f"{PF}:23 and {PF}:12-15",
+                              "Check the spelling, or try fewer words.", f"{DS}:608") + "</div>")
+    else:
+        body = "".join(track_row(*s, tap=tap.get("row"), current=s[0] == current) for s in songs)
+    page = (bar + f'<div data-scroll="the finding page’s list" style="position:absolute;left:0;right:0;top:{_px(list_top)};height:{_px(bottom - list_top)};'
+            f'overflow:hidden">{body}</div>')
+    shell = (f'<div style="position:absolute;left:0;right:0;bottom:{_px(dev["bottom"] if dev.get("buttons") else 0)}">'
+             + (mini_player(*playing, tap=tap.get("mini")) if playing else "") + nav_bar(2, dev, tap.get("nav")) + "</div>")
+    kb = keyboard(dev, keyboard_top) if keyboard_top else ""
+    return dc.frame(fid, shell + page + kb, background=tok("bg"), clock=clock, device=dev)
