@@ -1,4 +1,5 @@
 from carry import *
+import holes
 
 b = []
 b.append(decided([
@@ -16,7 +17,46 @@ b.append('<div class="tablewrap">' + table(["Where", "What it assumes", "What re
     ("The Jam's clock and the nearby speaker's", "Each client has to do its own clock correction and its own radio", "The correction rule written once (REQ-JAM-15) so every client implements the same thing; the radio stays Android's", "REQ-JAM-15, REQ-GRP-15"),
 ]) + "</div>")
 
-b.append(h2("2. Requirements", "requirements"))
+b.append(h2("2. The layouts, drawn (design only)", "layouts"))
+b.append(p("The inventory draws class X (a browser window) and class T (a television, 960 by 540 dp, a remote with arrows, OK and Back) for most screens; the pictures of the app show only the phone. Here are Home, Your Library and Now playing at a wide window, and Home and Now playing on a television, so that the other clients have a picture before anyone writes a line. The television's sign-in by a code is drawn on the first-run page (REQ-ONB-11). Nothing here is built or scheduled; they are paper until the owner approves them (D-77, D-79)."))
+b.append(table(["Zone (REQ-NFR-19)", "Phone", "Browser window (X)", "Television (T)"], [
+    ("Z1 Back, close", "Top left", "Top left of the main column; the browser's own Back button works too", "The remote's Back button; it always works"),
+    ("Z2 Title", "Top bar, centre or left", "The page title in the main column", "The screen's title at the top"),
+    ("Z3 Search, create, bell, settings, profile", "Top right", "Top right of the main column", "Search and Settings are in the rail; the profile is chosen when signing in"),
+    ("Z4 The page", "Scrolls", "Scrolls; shelves show as many tiles as fit", "Rows; the arrows move the focus; one row moves with its focus"),
+    ("Z5 End of a row", "Three dots, heart", "The same; a right click opens the same menu", "Reached by moving right from the row (there is no long press)"),
+    ("Z6 Action row under a cover", "Download, more, shuffle, Play", "The same row", "The same row, each button focusable"),
+    ("Z7 Mini player", "Above the tab bar", "The player bar across the bottom", "None: Now playing is a screen; a one-line strip shows what plays while the person browses"),
+    ("Z8 Tab bar", "Bottom", "A side list at the left", "A rail at the left"),
+    ("Z9 Transport", "Under the cover", "In the bar, and in the Now playing page; adds a volume control", "On Now playing; the focus starts on Play"),
+    ("Z10 Bottom sheet", "From the bottom", "A side panel or a popover; Esc closes it", "A panel from the right edge; Back closes it"),
+    ("Z11 Dialog or snackbar", "Centre, bottom", "A dialog in the centre; a toast at the bottom left above the bar", "A dialog in the centre; a toast at the bottom"),
+]))
+b.append(holes.CLT_FRAMES)
+b.append(h3("Every control of the two layouts"))
+b.append(controls([
+    K("Browser: the side list (Home, Search, Your Library)", "Z8", "Opens that page; the same three places as the phone's tab bar", "I", "The page", "REQ-CLT-02, 09", "MISSING"),
+    K("Browser: the profile, the bell, settings and Jam (top right of the page)", "Z3", "As on the phone", "I", "The same pages and menu as the phone", "REQ-CLT-02, 09", "MISSING"),
+    K("Browser: a tile or a row (click)", "Z4", "Opens the album, artist or playlist", "S", "The page, with a skeleton after 300 ms", "REQ-CLT-02, 09", "MISSING"),
+    K("Browser: the playing song in the bar (cover and title)", "Z7", "Opens Now playing", "I", "The page of CLT-3", "REQ-CLT-02, 09", "MISSING"),
+    K("Browser: shuffle and repeat in the bar", "Z9", "The same states as the phone; shuffle has three (REQ-REC-26)", "I", "The order of the queue", "REQ-CLT-02, 09", "MISSING"),
+    K("Browser: previous and next in the bar", "Z9", "Skips", "S", "The next song starts", "REQ-CLT-02, 09", "MISSING"),
+    K("Browser: play and pause in the bar", "Z9", "Plays or pauses", "I", "—", "REQ-CLT-02, 09", "MISSING"),
+    K("Browser: the scrubber with times", "Z9", "Seeks; the knob follows the finger or mouse at once", "S", "The song moves", "REQ-CLT-02, 09", "MISSING"),
+    K("Browser: queue (icon at the right of the bar)", "Z9", "Opens the queue as a panel beside the page", "L", "A side panel", "REQ-CLT-02, 09", "MISSING"),
+    K("Browser: volume (slider at the right of the bar)", "Z9", "Sets the volume of the page's audio", "I", "—", "REQ-CLT-02, 09", "MISSING"),
+    K("Browser: the keyboard and the media keys (Space, left and right arrows, play, next, previous)", "Z4", "Space plays and pauses; the arrows move 10 seconds; the media keys do what they say", "I", "—", "REQ-CLT-02, 09", "MISSING"),
+    K("Television: the rail (Home, Search, Your Library, Settings)", "Z8", "The focus moves with the arrows; OK opens", "I", "The page", "REQ-CLT-03, 09", "MISSING"),
+    K("Television: a tile (the focus, then OK)", "Z4", "Opens the album, artist or playlist, or plays it", "S", "The page or the player", "REQ-CLT-03, 09", "MISSING"),
+    K("Television: Back on the remote", "Z1", "Goes back one screen; on Home it asks nothing and leaves the app", "I", "The screen before", "REQ-CLT-03, 09", "MISSING"),
+    K("Television: OK on Play and Pause", "Z9", "Plays or pauses", "I", "—", "REQ-CLT-03, 09", "MISSING"),
+    K("Television: left and right on Now playing", "Z9", "Rewinds and fast-forwards by a step of 10 seconds", "S", "The song moves", "REQ-CLT-03, 09", "MISSING"),
+    K("Television: down on Now playing (Up next)", "Z4", "Moves the focus to the next songs", "I", "The row of Up next", "REQ-CLT-03, 09", "MISSING"),
+]))
+b.append(h2("3. Spoken requests: the dialogue", "voice"))
+b.append(p("Android's own voice request (REQ-CLT-05) is the only one that could be built soon; the others wait for decision A-6. This table says what each kind of request does and what the person sees, so that the handler has a specification. The assistant's own spoken confirmation is the assistant's, not Encore's; what Encore decides is what plays, and what it shows."))
+b.append(holes.CLT_VOICE)
+b.append(h2("4. Requirements", "requirements"))
 b.append(P("REQ-CLT-01", "One contract for every client, and no step only Android can take", "MUST",
     "Every feature the server offers shall be reachable through the server's one API (<code>docs/17</code>) by a client that is not the Android app; a media element shall need no header (signed addresses); where a step today names Android (section 1), a card shall say what removes it; a feature built from now on shall list, in its card, what a browser, an iOS app and a television client need from the server.",
     "PARTIAL", "(read) ADR-R38 states the rule and lists the outside calls the phone still made on 23 Oct 2026; the signed stream address is built; the four Android-only steps of section 1 were found. <strong>Seen on 9 Dec 2026 (build 183, an emulator on a clean test server with the catalogue and YouTube switched off on the server):</strong> the search of the app still returned real-world songs and artists while the server logged no catalogue request, so the phone asks an outside service for search itself (docs/17 says nothing in the app calls the catalogue routes yet). The phone traffic was not captured, so the destination is not known.",
@@ -69,8 +109,22 @@ b.append(P("REQ-CLT-08", "A closed app or page is woken in the way its platform 
     "A device registers with a provider; the server wakes it with no content; the client fetches. Per provider, the same test as REQ-SRV-12.",
     "Test per provider, <code>TC-CLT-08</code>.",
     "Follows from REQ-SRV-12 and the owner's wish that an invitation reach a closed app (REQ-JAM-22); the provider list is the standard set of each platform."))
+b.append(P("REQ-CLT-09", "How the phone's zones become a wide window and a television screen", "COULD",
+    "A browser client and a television client shall keep every control of the phone and put each in the place of its zone given in the table of section 2: the tab bar becomes a side list or a rail, the mini player and the transport become one bar across a wide window, a bottom sheet becomes a side panel, and on a television every control is reachable with the arrows, OK and Back, the focus is drawn with an outline that does not rely on colour, there is no hover-only and no long-press control, Back always works, rewind and fast-forward are on left and right and the screen stays awake while a song plays; a wide window shall also have a volume control and the keys of the table; no control that exists on the phone shall be missing from a wide window because it is wide.",
+    "MISSING", "(read) the inventory lists class X and T for most screens and draws some of them (the old drawings in <code>docs/design/directions</code>); the pictures of the app show only the phone; no client other than the phone exists.",
+    "TC-CLT-09: for each screen drawn in CLT-1 to CLT-5 the controls of the phone's table are present, in the zone of section 2; on a television a script walks the focus with the arrows from the first control of Home to the last and finds none that cannot be reached and none without a visible focus; Back works on every screen.",
+    "Inspection of the drawings; a focus-walk script when a television client exists, <code>TC-CLT-09</code>.",
+    why="The owner asked that a server feature also be thought through for a browser and Android TV (D-79) and wants a one-to-one picture of everything (D-79); the mapping, the 10-second step and the keys are the advisor's, the rules for the television are Google's list as read (<a href=\"08-research.html#R-17\">R-17</a>).",
+    reuse="REQ-NFR-19 (the zones); the class X and T drawings of the inventory; REQ-CLT-02, 03."))
+b.append(P("REQ-CLT-10", "Spoken requests: what plays, what is shown, what is never done", "COULD",
+    "A spoken request to the assistant of the phone shall do what the table of section 3 says: a request that names a song, an album, an artist or a playlist shall play the best match from the person's own server without a spoken follow-up question; a request with no name shall resume; a name that cannot be found shall change nothing and be said in one sentence on the phone; with no server only downloaded songs shall be offered, and the sentence says so; and a spoken request shall never change a setting, an invitation, a block, a download or the account.",
+    "UNKNOWN", "(read) <code>playFromSearch</code> exists in <code>encore_audio_handler.dart</code> (REQ-CLT-05); whether the assistant reaches it, what it passes for an album or a playlist, and whether it reads an error sentence aloud were not tried.",
+    "TC-CLT-10: with the Android command that sends the same request as the assistant, each row of the table is tried on the rig: the song plays, the playlist plays in its order, a missing name plays nothing and shows the sentence, with the server stopped a downloaded song plays and a not downloaded one shows the offline sentence, and no setting changes.",
+    "A handler test and a demonstration on a real phone, <code>TC-CLT-10</code>.",
+    why="The owner floated \"alexa play x song\" (D-79); the table is what the handler must decide, written so that Android's request (R-14) and a later assistant use one behaviour. Nothing here is an Alexa or Siri design (REQ-CLT-06). The defaults (most recent list, Liked Songs shuffled, best match without asking) are the advisor's.",
+    reuse="REQ-CLT-05; <code>playFromSearch</code>; the server's search (REQ-SRC)."))
 
-b.append(h2("3. Decisions owed", "decisions"))
+b.append(h2("5. Decisions owed", "decisions"))
 b.append(table(["#", "Decision", "Options read so far", "Decides"], [
     ["A-5", "Support other music players through an OpenSubsonic-compatible door? (REQ-CLT-07)",
      "(a) <strong>No, leave it unmentioned</strong>: nothing to maintain; the gateway may let some players through by accident. (b) <strong>Yes, as a documented extra</strong> with a Host switch: many existing players for iOS, TV and desktop work at once for the library and for playback, with no friends, Jams or sync; the cost is a second contract to keep compatible and to secure (REQ-NFR-32). <strong>Advisor's pick (yours to overrule):</strong> (b), written as COULD, after the first Android release; first find out what the gateway lets through today.",
@@ -79,13 +133,14 @@ b.append(table(["#", "Decision", "Options read so far", "Decides"], [
      "(a) <strong>No</strong>. (b) <strong>Alexa</strong>: a public HTTPS address, request-signature checks, account linking and certification for each language: weeks of work and a service to keep running. (c) <strong>Siri</strong>: only with an iOS app. <strong>Advisor's pick (yours to overrule):</strong> (a) until there is an iOS app or a request from friends; Android's voice request (REQ-CLT-05) is the cheap one and is wanted first.",
      "The owner"],
 ]))
-b.append(h2("4. Test cases owed", "tests"))
+b.append(h2("6. Test cases owed", "tests"))
 b.append(tests([
     ("TC-CLT-01", "REQ-CLT-01", "A conformance script written from docs/17 (tooling, allowed under the freeze) + inspection of the route table"),
     ("TC-CLT-02 to 04", "REQ-CLT-02 to 04", "Inspection of the drawings and of the prerequisites list"),
     ("TC-CLT-05", "REQ-CLT-05", "Demonstration on a real phone with the assistant + a handler test with a search query"),
     ("TC-CLT-06, 07", "REQ-CLT-06, 07", "Inspection; a walk with one open-source player"),
     ("TC-CLT-08", "REQ-CLT-08", "Per provider, after decision A-4"),
+    ("TC-CLT-09, 10", "REQ-CLT-09, 10", "Inspection of the drawings and, later, a focus walk on a television client; a handler test and a demonstration with the Android command"),
 ]))
 page("req-clt.html", "Other clients and voice (REQ-CLT)", "Other clients and voice",
      "Other clients and voice: a browser, iOS, Android TV, voice assistants, other players",

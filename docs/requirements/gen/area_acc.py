@@ -1,5 +1,6 @@
 from carry import *
 import asbuilt
+import holes
 
 b = []
 b.append(decided([
@@ -100,15 +101,27 @@ b.append(P("REQ-ACC-14", "Away from home is a button, in the admin and in the in
     "D-61 (a button and a command are equal doors) and the owner's (D-82) question about the \"tailscale stuff\" in an invitation; the steps are Tailscale's own and were not read; the three-minute estimate is ours until measured (M-14).",
     reuse="Add-on <code>away</code>; the admin Away page (W-0x); <code>encore funnel</code>."))
 
+b.append(P("REQ-ACC-15", "The owner's section: its six lines, its words, and what is not in it", "SHOULD",
+    "For a person with the owner role, Your server (S-71) shall show, above what a member sees, the status card of REQ-ACC-10 and the quick rows of REQ-ACC-11, drawn in ACC-2 to ACC-7. Each status line shall show a mark and a word for its state (a tick and \"Working\", an exclamation mark and the words of what is wrong, a cross and \"Not working\"), never colour alone, and, when it needs the owner, one sentence with the one thing to do; the card shall have these six lines in this order: the music server, songs from the web, free space, the last backup, the version, people and devices. Under it: <b>Invite someone</b>, <b>Pause keeping songs and imports</b> (a switch that acts at once, with Undo for 5 s, a standing banner with Resume while it lasts, and a line that says what it does to other people before it is used), <b>Away from home</b> as a status line that opens the admin pages, and <b>Open the admin pages</b>. <b>Restart, update, restore, backups, setting up Away from home and removing a person are not buttons in the app</b>: the card tells the owner to use the admin pages (REQ-ACC-12). With no address that works from where the phone is, Open the admin pages shall say so in one sentence and shall not open a page that cannot load. A member shall see none of it (REQ-ACC-09), and a setting \"Your server needs you\" in Settings, Notifications shall exist for an owner only, off by default (REQ-ACC-13).",
+    "MISSING", "(read) none of it exists; the member's Your server page is in the atlas (S-71, build 183) and has no health line; <code>docs/35</code> section 4 says an add-on switch takes effect at the next start, which is why no add-on switch and no Restart is drawn here.",
+    "TC-ACC-15: on an owner's phone the card shows the six lines in the order above within the class S time; a stopped music server shows a cross and its sentence within one minute; Pause acts within 10 s, shows its banner and Undo, and Undo resumes; with no reachable address the sentence appears and no browser opens; on a member's phone nothing of it is present; every line, switch and button is at least 48 dp tall and the last one is above the three-button bar.",
+    "A walk with two accounts on the rig, <code>TC-ACC-15</code>.",
+    why="The owner asked what an admin would have more of, \"can switch up things in the server quickly\" (D-80). The cut to what is immediate and reversible, the exact lines, the marks, the Resume banner and the hand-off for everything slow follow decision D-81 and REQ-ACC-10 to 12; the words are the advisor's.",
+    reuse="REQ-ACC-10 to 14; <code>admin/health</code>; the invitation dialog; the bell (S-24)."))
+b.append(h3("Drawings of the owner's section (added 10 Dec 2026)"))
+b.append(holes.ACC_FRAMES)
 b.append(controls([
-    K("Server status card on Your server", "Z4", "Shows six health lines and what to do about any that needs the owner.", "S", "Cached lines with their time when the server is away.", "REQ-ACC-10", "MISSING"),
-    K("Pause keeping songs and imports", "Z4", "Stops the server's keeping and importing for everybody until resumed.", "S owed: a live pause", "The jobs wait; the web admin shows the pause; Undo for 5 s.", "REQ-ACC-11", "MISSING"),
+    K("Server status card on Your server", "Z4", "Shows six health lines and what to do about any that needs the owner.", "S", "Cached lines with their time when the server is away.", "REQ-ACC-10, 15", "MISSING"),
+    K("Pause keeping songs and imports", "Z4", "Stops the server's keeping and importing for everybody until resumed; says first what it does to other people.", "S owed: a live pause; the switch shows its state at once", "The jobs wait; the web admin shows the pause; a banner and Undo for 5 s.", "REQ-ACC-11, 15", "MISSING"),
+    K("Resume (the banner of ACC-3)", "Z4", "Lets keeping and imports go on for everybody.", "I the banner goes at once; the server is told behind it", "The jobs go on; the switch is off.", "REQ-ACC-11, 15", "MISSING"),
+    K("Undo (snackbar after Pause)", "Z11", "Reverses the pause just made; the snackbar goes by itself after 5 s.", "I", "The jobs go on.", "REQ-ACC-11", "MISSING"),
     K("Invite someone", "Z4", "Makes a link that works once, for one person.", "S", "The invitation dialog (exists).", "REQ-ACC-11", "EXISTS"),
-    K("Open the admin pages", "Z4", "Opens the web admin in the phone's browser.", "L", "The browser, at the home address or the away address.", "REQ-ACC-12", "MISSING"),
-    K("An owner notice in the bell", "Z3", "Tells the owner the server needs them, with the one thing to do.", "I", "Opens What's new at that entry.", "REQ-ACC-13", "MISSING"),
+    K("Away from home (status line)", "Z4", "Shows working or not set up; a tap opens the admin pages at that page.", "L", "The browser, at the home or the away address.", "REQ-ACC-12, 14, 15", "MISSING"),
+    K("Open the admin pages", "Z4", "Opens the web admin in the phone's browser.", "L", "The browser, at the home address or the away address; with none that works, one sentence (ACC-7).", "REQ-ACC-12, 15", "MISSING"),
+    K("An owner notice in the bell", "Z3", "Tells the owner the server needs them, with the one thing to do; the entry is in What's new.", "I", "Opens What's new at that entry.", "REQ-ACC-13", "MISSING"),
+    K("Your server needs you (Settings, Notifications, owners only)", "Z4", "Lets a notice of this kind reach the phone's notification shade; off by default.", "I", "Android asks for its notification permission only now.", "REQ-ACC-13, 15", "MISSING"),
 ]))
 b.append(asbuilt.kept_card("ACC", 8, "account screens"))
-import holes
 b.append(holes.ACC)
 b.append(h2("4. State table"))
 b.append(states([
@@ -116,12 +129,14 @@ b.append(states([
     ("The profile menu: open / one / several profiles", "existing drawings of S-27; the Friends row is A-1", "REQ-ACC-02", "A-1"),
     ("Your account: loaded, picture change, refused picture, wrong password, devices", "existing drawings of S-28", "REQ-ACC-03", "linked"),
     ("People and household: loaded, adding, removing", "existing drawings of S-73", "REQ-ACC-05", "linked"),
+    ("Your server for an owner: loaded, paused, a line that needs you, the bell and its setting, no address that works", "the six lines and the quick rows", "REQ-ACC-10 to 13, 15", "ACC-2 to ACC-7"),
 ]))
 b.append(h2("5. Test cases owed"))
 b.append(tests([
     ("TC-ACC-01 to 06", "REQ-ACC-01 to 06", "Existing tests plus a two-profile, two-device walk on profiles A and B"),
     ("TC-ACC-07", "REQ-ACC-07", "Later"),
     ("TC-ACC-14", "REQ-ACC-14", "A walk on the rig: the button and the command end in the same state"),
+    ("TC-ACC-15", "REQ-ACC-15", "A walk with two accounts on the rig: the owner's section, Pause with Undo, no reachable address, a member sees none of it"),
 ]))
 b.append(asbuilt.appendix("ACC", "".join(b), "REQ-ACC-08"))
 page("req-acc.html", "Accounts, people and invitations (REQ-ACC)", "Accounts",
