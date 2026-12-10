@@ -31,7 +31,7 @@ faults.append('<div class="td-fault" id="f-lyrics-id">' + h3("F1 · Lyrics from 
     cite(A + "data/repos/lyrics_repository.dart", 36, "_negativeTtl = Duration(days: 1)") + "). <b>Fix at the source:</b> the one place that knows which file a song has is the " +
     "Encore server (<code>song_file.navidrome_song_id</code>, " + cite(S + "migrations/0001_initial.sql", 61, "navidrome_song_id") + "), so the server answers lyrics by song " +
     "reference (section 4, " + prop("GET /encore/api/v1/refs/{sr}/lyrics") + "); until a server has that route, the phone asks with the music server’s id (slice 2). " +
-    "The wrong <code>none</code> rows already on phones are purged once (section 3, step M3).") + "</div>")
+    "The wrong <code>none</code> rows already on phones are purged once (section 3, step M3). The walker saw exactly this on build 183: the server answers the .lrc by the music server’s id and “data not found” by the <code>sr_</code> id, and the card says “No lyrics” (" + cite("docs/requirements/gen/rig/measurements/2026-12-10-walk-findings.txt", 42, "F-07") + ").") + "</div>")
 faults.append('<div class="td-fault" id="f-lyrics-outside">' + h3("F2 · The phone asks LRCLIB itself (" + rq("REQ-PLR-15") + ", WRONG; ADR-R38)") + p(
     "The phone builds its own LRCLIB client (" + cite(A + "features/providers.dart", 541, "lrclib: LrcLibClient()") + ", base address " +
     cite(A + "data/api/lrclib_client.dart", 13, "baseUrl: 'https://lrclib.net/api'") + "). The add-on <code>lyrics</code> exists only as a line that always reports off (" +
@@ -65,6 +65,8 @@ faults.append('<div class="td-fault" id="f-bars">' + h3("F5 · A button under th
     cite(A + "features/player/now_playing_screen.dart", 93, "SafeArea(") + ").") + "</div>")
 
 # ------------------------------------------------------------------------------------------------ section 1
+faults.append('<div class="td-fault" id="f-heads">' + h3("F6 · The queue is one Next up list (" + rq("REQ-PLR-07") + ", WRONG)") + p(
+    "Walked on build 183 (" + cite("docs/requirements/gen/rig/measurements/2026-12-10-walk-findings.txt", 54, "F-09") + "): a song added with Play next sits at the top of one list with no “Next in queue” header, and the playlist’s songs are not headed “Next from Road trip”; the sheet draws one label (" + cite(A + "features/player/queue_sheet.dart", 93, "_Label(upNext.isEmpty ? 'Nothing queued' : 'Next up'),") + "). <b>Design:</b> the queue model already knows which items were added by hand (Play next, Add to queue) and which come from the source; the sheet draws three sections, Now playing, Next in queue (the hand-added items, removable and reorderable) and Next from &lt;source name&gt;, and suggestions under their own header when Smart Shuffle is on (the REC page).") + "</div>")
 s1 = [p("Code read on 10 Dec 2026; the last commit that changed <code>server/</code> or <code>app/</code> is <b>" + code_commit() + "</b> (the owner reported on build 179, " +
         "<code>9805c26</code>). Every requirement of the player whose Today is not EXISTS has a row, and so does REQ-NFR-22 (taken on here because its one lead is the Lyrics screen). " +
         "The EXISTS rows at the end are the ones this design touches; the others (REQ-PLR-08, 09, 11, 13) are left as built.")]
@@ -615,7 +617,7 @@ entries = {
     "REQ-PLR-16": ["c-extras", "r-plr"],
     "REQ-PLR-17": ["c-extras", "r-plr"],
     "REQ-PLR-18": ["c-extras", "d-lyrics", "r-plr"],
-    "REQ-PLR-04": ["c-start"], "REQ-PLR-05": ["c-start", "c-lyrics"], "REQ-PLR-06": ["c-lyrics", "m-lyrics"], "REQ-PLR-07": ["c-stream", "q-play"], "REQ-PLR-12": ["c-start", "m-start"],
+    "REQ-PLR-04": ["c-start"], "REQ-PLR-05": ["c-start", "c-lyrics"], "REQ-PLR-06": ["c-lyrics", "m-lyrics"], "REQ-PLR-07": ["f-heads", "c-stream", "q-play"], "REQ-PLR-12": ["c-start", "m-start"],
 }
 rc = write_td_page(area="PLR", fname="td-plr.html", title="the player", lead="How the player is built and how it should change: the start that must never be a dead end, lyrics from the "
                    "server, streaming, the queue made ready, the one device that plays. Pilot of the technical design (D-86).",

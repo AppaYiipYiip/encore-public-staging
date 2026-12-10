@@ -65,7 +65,7 @@ b.append(C("REQ-HST-05", "Library, away from home, backups and updates", "MUST",
     "Each page in each state; the new W-09 states after approval.", "Walk + tests.", "inventory W-04, W-09; <code>docs/22</code>, <code>docs/35</code>, <code>docs/36</code>."))
 b.append(C("REQ-HST-06", "Settings: the switches the app follows", "SHOULD",
     "The Host's settings page shall hold the server's name and colour and the feature switches the app follows; a switch the server cannot honour shall say so in words.",
-    "EXISTS", BUILT,
+    "WRONG", "walked 10 Dec 2026 on the rig, build 183, <code>gen/rig/measurements/2026-12-10-walk-findings.txt</code> F-13: with the Host\u2019s catalogue switch off, search and the artist page still showed the catalogue\u2019s songs, because the phone asks api.deezer.com itself (<code>app/lib/data/catalogue/deezer_client.dart</code>); the switch does not reach the phone. " + BUILT,
     "A switch is changed and the app follows it at its next refresh; an unhonourable switch says why.", "Walk + test.", "inventory W-07; <code>docs/35</code>."))
 b.append(C("REQ-HST-07", "Logs and diagnostics", "MUST",
     "The logs page shall show what the server has been saying, let the Host copy it to send to somebody, and show the versions; it shall never show a password, key or login link.",
@@ -77,7 +77,7 @@ b.append(C("REQ-HST-08", "The join page", "MUST",
     "Each case is reached with a test invitation.", "Walk.", "inventory W-05."))
 b.append(C("REQ-HST-09", "The password reset page", "SHOULD",
     "A drawn password link shall open a page that sets a new password and says when the link is dead; the server's reset exists and has no client today.",
-    "WRONG", "walked 10 Dec 2026 on the rig, build 183, <code>gen/rig/measurements/2026-12-10-walk-findings.txt</code> F-13: with the Host\u2019s catalogue switch off, search and the artist page still showed the catalogue\u2019s songs, because the phone asks api.deezer.com itself (<code>app/lib/data/catalogue/deezer_client.dart</code>); the switch does not reach the phone. (read) the page does not exist (inventory W-10).",
+    "MISSING", "(read) the page does not exist (inventory W-10).",
     "A valid link sets a password; a dead link shows W-05's page.", "Test + walk.", "inventory W-10; <code>docs/36</code> section 6 (P3-16); <code>docs/32</code> AC-6, AC-24."))
 b.append(C("REQ-HST-10", "The web player is parked", "COULD",
     "A browser player shall later offer everything of S-10 to S-52 at class X, using the one server rulebook; nothing in this baseline builds it.",

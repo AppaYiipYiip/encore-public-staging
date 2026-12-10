@@ -19,8 +19,11 @@ faults.append('<div class="td-fault" id="f-restore">' + h3("F2 · Restore is “
 faults.append('<div class="td-fault" id="f-narrow">' + h3("F3 · Below 820 px the admin pages hide columns with their words (" + rq("REQ-HST-14") + ", PARTIAL)") + p(
     "At 820 px the rail becomes a wrapping row and four kinds of cells are hidden outright (" + cite(W + "admin.css", 184, "@media (max-width: 820px) {", 193) + "); a second rule at 520 px (" + cite(W + "admin.css", 99, "@media (max-width: 520px) {") + ") only regroups the Home numbers. What a hidden column said is then nowhere on the page.") + "</div>")
 
+faults.append('<div class="td-fault" id="f-switch">' + h3("F4 · The Host’s catalogue switch does not reach the phone (" + rq("REQ-HST-06") + ")") + p(
+    "Walked on build 183 (" + cite("docs/requirements/gen/rig/measurements/2026-12-10-walk-findings.txt", 69, "F-13") + "): with <code>ENCORE_CATALOGUE=0</code> search and the artist page still showed the catalogue’s songs, because the phone asks the catalogue itself (" + cite("app/lib/data/catalogue/deezer_client.dart", 15, "baseUrl: 'https://api.deezer.com'") + "). A switch on the settings page must mean what it says. <b>Design:</b> the catalogue moves behind the server (the REC page’s F1, as the lyrics move behind it on the PLR page); the settings page’s switch then governs every request, and a test with the switch off asserts that no catalogue row reaches the phone.") + "</div>")
 s1 = [p("Code read on 10 Dec 2026 at <b>" + code_commit() + "</b>.")]
 s1.append(covered_table([
+    ("REQ-HST-06", cite("app/lib/data/catalogue/deezer_client.dart", 15, "api.deezer.com"), links(("f-switch", "F4"))),
     ("REQ-HST-01", cite(S + "ops/__init__.py", 1, "Operations (docs/36 section 1)"), links(("c-doors", "2.2"), ("t-hst", "10"))),
     ("REQ-HST-05", cite(W + "backups.js", 101, "never a button"), links(("f-restore", "F2"), ("c-restore", "2.3"), ("q-restore", "5.1"))),
     ("REQ-HST-09", cite(S + "routes/people.py", 154, '@router.post("/auth/reset")'), links(("c-reset", "2.4"))),
@@ -136,8 +139,8 @@ plain = ("<p>This page is about the Host’s web pages. Every action gets a butt
          "The pages are redrawn for a phone’s browser, half a screen, a laptop and a wide monitor.</p>")
 sections = {"s1": "".join(s1), "s2": "".join(s2), "s3": "".join(s3), "s4": "".join(s4), "s5": "".join(s5), "s6": "".join(s6), "s7": "".join(s7),
             "s8": "".join(s8), "s9": "".join(s9), "s10": "".join(s10), "s11": "".join(s11), "s12": "".join(s12)}
-entries = {"REQ-HST-01": ["c-doors", "t-hst"], "REQ-HST-05": ["f-restore", "c-restore", "q-restore"], "REQ-HST-09": ["c-reset"], "REQ-HST-10": ["c-player"],
+entries = {"REQ-HST-06": ["f-switch"], "REQ-HST-01": ["c-doors", "t-hst"], "REQ-HST-05": ["f-restore", "c-restore", "q-restore"], "REQ-HST-09": ["c-reset"], "REQ-HST-10": ["c-player"],
            "REQ-HST-12": ["c-stats", "d-hst"], "REQ-HST-13": ["f-limits", "c-budget", "d-hst", "m-budget"], "REQ-HST-14": ["f-narrow", "c-widths"], "REQ-HST-03": ["c-budget"]}
 rc = write_td_page(area="HST", fname="td-hst.html", title="the Host’s pages", lead="Two doors for every action, restore and update as buttons, a reset page, usage without watching anyone, a disk budget, and four widths.",
-                   plain=plain, decided=decided, faults="".join(faults), sections=sections, entries=entries, extra_reqs=[], disagreements=disagree, touched_exists=["REQ-HST-03"])
+                   plain=plain, decided=decided, faults="".join(faults), sections=sections, entries=entries, extra_reqs=[], disagreements=disagree, touched_exists=["REQ-HST-03", "REQ-HST-06"])
 sys.exit(rc)
