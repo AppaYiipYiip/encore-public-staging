@@ -245,6 +245,19 @@
   },
   {
    "screen": "S-17",
+   "state": "empty-reopened-api36",
+   "files": [
+    "S-17/empty-reopened-api36.png",
+    "S-17/empty-reopened-api36.json",
+    "S-17/empty-reopened-api36.xml"
+   ],
+   "how_reached": "encore_api36 (Android 16), signed in as riley: Your Library > Playlists > 'Empty for now' (the same playlist as S-17/empty-reopened)",
+   "date": "2026-12-10",
+   "xml": "ok",
+   "note": "Settles the dark cover of the A10 captures: here the cover is the code's gradient (olive, seeded by the name) and a 'Find songs' button shows under the text"
+  },
+  {
+   "screen": "S-17",
    "state": "empty-with-mini-player",
    "files": [
     "S-17/empty-with-mini-player.png",
@@ -336,6 +349,18 @@
     "S-17/long-top.xml"
    ],
    "how_reached": "Your Library > Playlists > Road trip (23 songs: Low Tide's 4 downloaded first, then 19 not downloaded); a song in the mini player",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-17",
+   "state": "long-top-api36",
+   "files": [
+    "S-17/long-top-api36.png",
+    "S-17/long-top-api36.json",
+    "S-17/long-top-api36.xml"
+   ],
+   "how_reached": "encore_api36: Your Library > Playlists > Road trip (to compare the mosaic and the gradients with the A10 emulator)",
    "date": "2026-12-10",
    "xml": "ok"
   },
