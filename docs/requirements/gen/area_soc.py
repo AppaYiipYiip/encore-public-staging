@@ -136,8 +136,14 @@ b.append(controls([
     K("The Friends shelf on Home", "Z4", "Shows friends who share, with what they are playing; a tap opens the profile; drawing B-1", "S", "S-26", "REQ-SOC-08", "PARTIAL"),
     K("Share what I'm listening to (menu item)", "Z4", "(read from the code) a switch on the page Privacy &amp; your music, not a menu item, and shown only when the server can show it to friends; picture S-72 of an Encore server has no such switch. Becomes the setting \"What I am listening to\" (REQ-SOC-06)", "S", "—", "REQ-SOC-08", "PARTIAL"),
     K("Year in Music: Top songs, artists, albums, genres, busiest day, longest streak, when you listen, new to you, first and latest", "Z4", "The period chips under the title and the lists below them (picture S-52 is a plain list); counted on the phone from the history. The figures stay the person's own; their look becomes the cards of REQ-SOC-22", "L", "—", "REQ-SOC-14, 21, 22", "PARTIAL"),
-    K("Taste match (later)", "Z4", "Opt-in on both sides; what two people both like", "S", "—", "REQ-SOC-15", "MISSING"),
 ]))
+import holes
+b.append(h3("Year in Music as built, a friend's card and Taste match, drawn (10 Dec 2026)"))
+b.append(p("<strong>Year in Music as built (S-52)</strong> is drawn from the picture of the app and <code>year_screen.dart</code>: four states (YM-1 to YM-4), none walked here. <strong>Friend activity (S-53) as a page and Taste match (S-54) have no screen in the app</strong>; the friend's card on the shelf is read from the code (FA-1) and Taste match is the old drawing's words drawn again as PROPOSAL, later and COULD (REQ-SOC-15). The old drawings stay as history until the owner approves this page (D-77)."))
+b.append(holes.YM_FRAMES)
+b.append(holes.FA_FRAMES)
+b.append(holes.TM_FRAMES)
+b.append(holes.SOC_P3_CONTROLS)
 
 
 # ---------------------------------------------------------------- Year in Music as cards (D-82)
@@ -344,8 +350,8 @@ b.append(tests([
     ("TC-SOC-08, 09", "REQ-SOC-08, 09", "Two-phone walk; songs played through the viewer's own server"),
     ("TC-SOC-10", "REQ-SOC-10", "Widget test of the picker, server test of the size limits, walk with a 12 MB photo"),
     ("TC-SOC-11, 12", "REQ-SOC-11, 12", "Walk; server log inspection"),
-    ("TC-SOC-13, 14", "REQ-SOC-13, 14", "Existing tests plus one walk on the release candidate"),
-    ("TC-SOC-15, 16", "REQ-SOC-15, 16", "Later; inspection against a podcast fixture"),
+    ("TC-SOC-13, 14", "REQ-SOC-13, 14", "Existing tests plus one walk on the release candidate; Year in Music reproduced in its four states (YM-1 to YM-4) from fake histories and compared with the drawings and the picture S-52"),
+    ("TC-SOC-15, 16", "REQ-SOC-15, 16", "Later; inspection against a podcast fixture; Taste match (TM-1 to TM-4) built from the drawings, with a check that nothing is shown to either person before both agree"),
     ("TC-SOC-18, 19", "REQ-SOC-18, 19", "Server rules test of the mute clock and of its being per person on every device + two-phone walk"),
     ("TC-SOC-20", "REQ-SOC-20", "Two-server rig plus a third server"),
     ("TC-SOC-21, 22", "REQ-SOC-21, 22", "The owner's review; a walk, golden pictures per card, a check of the shared image"),

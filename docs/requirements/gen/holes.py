@@ -616,3 +616,702 @@ HST_FRAMES = frames([
     figure(jl_dead, "<b>Drawing JL-3 · The Jam link page, a link that is not a whole link (W-11).</b> One page for every address that is not a whole Jam link; it names nothing.", [
         (6, "The same words for every dead link, so nothing can be guessed against it. <em>REQ-JAM-09</em>")]),
 ])
+# ====================================================================== DLD: every state of a download and the offline rules (round 2, 10 Dec 2026)
+# Every sentence is the app's own (read in domain/download_line.dart, download_stop_words.dart, connection_banner.dart, playability.dart,
+# playback_engine.dart, storage_widgets.dart) or the old drawing's; the numbers are samples. Nothing here is a picture of the running app.
+def _pbar(pct, dim=False):
+    c = "var(--e-on-faint)" if dim else "var(--e-accent)"
+    return f'<div style="height:3px;background:var(--e-outline);border-radius:2px;margin:5px 0 3px"><i style="display:block;height:3px;width:{pct}%;background:{c};border-radius:2px"></i></div>'
+
+
+def _dl(name, state, pct=None, button="", reasons=(), pinhtml="", dim=False, mark=""):
+    r = "".join(f'<div style="font-size:10.5px;color:var(--e-on-muted)">{x}</div>' for x in reasons)
+    b = f'<div style="padding:6px 0 2px">{button}</div>' if button else ""
+    bar = _pbar(pct, dim) if pct is not None else ""
+    m = f'<span style="color:var(--e-accent);margin-right:5px">{mark}</span>' if mark else ""
+    return (f'<div style="padding:6px 34px 6px 12px;position:relative;border-bottom:1px solid var(--e-outline)">{pinhtml}<div style="font-weight:700;font-size:12px">{m}{name}</div>'
+            f'<div style="font-size:11px;color:var(--e-on-muted)">{state}</div>{bar}{r}{b}</div>')
+
+
+def _strip(text, pinhtml="", cross_pin="", bottom=False):
+    b = 44 if bottom is True else bottom
+    pos = f"position:absolute;left:0;right:0;bottom:{b}px;" if bottom else "position:relative;"
+    return (f'<div style="{pos}display:flex;align-items:center;gap:8px;background:var(--e-surface-high);padding:7px 12px;font-size:11px">'
+            f'{pinhtml}<span style="color:#e8a33a;flex:none">&#9729;</span><span style="flex:1;padding-right:30px">{text}</span><span style="color:var(--e-on-muted);flex:none;position:relative;padding:0 2px">{cross_pin}&times;</span></div>')
+
+
+def _set(a, b="", end="", pinhtml=""):
+    return ('<div style="display:flex;align-items:center;gap:8px;padding:6px 12px;position:relative">' + pinhtml
+            + f'<div style="flex:1;min-width:0"><div style="font-size:12.5px;font-weight:600">{a}</div>'
+            + (f'<div style="font-size:10.5px;color:var(--e-on-muted)">{b}</div>' if b else "")
+            + f'</div><span style="font-size:11px;color:var(--e-on-muted);flex:none">{end}</span></div>')
+
+
+def _sopt(t, small="", pinhtml="", cls=""):
+    s = f'<div style="font-size:10.5px;color:var(--e-on-muted);margin-top:1px">{small}</div>' if small else ""
+    return f'<div class="opt {cls}" style="position:relative;padding-right:38px">{pinhtml}{t}{s}</div>'
+
+
+def _note(t, pinhtml=""):
+    return f'<div style="position:relative;padding:8px 34px 8px 12px;font-size:10.5px;color:var(--e-on-muted)">{pinhtml}{t}</div>'
+
+
+_STOP = act("Stop")
+_BEHIND = lambda: (top("Prog snob", "&lsaquo;", "&#8942;"), sub("Riley &bull; 217 songs &bull; 14 h 02 min"),
+                   '<div style="padding:4px 12px;font-size:11px;color:var(--e-on-muted)">12 of 217 on this phone &middot; 40 ready on your server</div>',
+                   find("Find in playlist"), row("Nude", "Radiohead &middot; In Rainbows", "", "&#8942;"), row("Paranoid Android", "Radiohead &middot; OK Computer", "", "&#8942;"),
+                   row("Sky and Sand", "Paul Kalkbrenner", "", "&#8942;"))
+
+# ---- S-16: the lines of what is coming
+dl_flight = short(top("Downloaded", "&lsaquo;", "&#8942;"), head("Downloading"),
+    _dl("Focus", "Waiting its turn on your server", None, _STOP, pinhtml=pin(1, "right:8px;top:6px")),
+    _dl("Workout", "Getting it on your server &middot; 40 of 217 ready", 18, _STOP, pinhtml=pin(2, "right:8px;top:6px")),
+    _dl("Prog snob", "12 of 217 on this phone &middot; 40 ready on your server", 6, _STOP, pinhtml=pin(3, "right:8px;top:6px")),
+    _dl("Late night drive", "Downloading to this phone &middot; 30 of 40", 75, _STOP, pinhtml=pin(4, "right:8px;top:6px")),
+    _dl("Road trip", "12 of 40 on this phone &middot; waiting for Wi-Fi", 30, _STOP, pinhtml=pin(5, "right:8px;top:6px")), h=500)
+dl_stop = short(top("Downloaded", "&lsaquo;", "&#8942;"), head("Downloading"),
+    _dl("Fairouz mornings", "Stopping&hellip;", 33, "", pinhtml=pin(1, "right:8px;top:6px"), dim=True),
+    _dl("Prog snob", "Stopped &middot; 12 of 217 on this phone &middot; 40 ready on your server", None, act("Resume"), pinhtml=pin(2, "right:8px;top:6px")),
+    _dl("Workout", "Stopped &middot; 0 of 217 on this phone &middot; 118 ready on your server", None, act("Resume")),
+    _note("The app was closed and opened again: the rows are as they were left. Nothing restarts by itself.", pin(3, "right:8px;top:6px")), h=355)
+dl_fail = short(top("Downloaded", "&lsaquo;", "&#8942;"), head("Downloading"),
+    _dl("Time machine", "7 of 10 on this phone &middot; 3 songs did not come", 70, act("Retry"),
+        reasons=("Nude: YouTube is resting.", "Reckoner: YouTube is resting.", "Weird Fishes: not found."), pinhtml=pin(1, "right:8px;top:6px")),
+    _dl("Berlin Calling", "10 of 12 on this phone &middot; 2 songs did not come", 83, act("Retry"),
+        reasons=("Nude: Interrupted before it finished.", "Reckoner: The server no longer has this song."), pinhtml=pin(2, "right:8px;top:6px")),
+    head("Downloaded"),
+    _dl("Wish You Were Here", "Downloaded &bull; 10 songs", None, "", pinhtml=pin(3, "right:8px;top:6px"), mark="&#10003;"), h=400)
+dl_off = short(top("Downloaded", "&lsaquo;", "&#8942;"), head("Downloading"),
+    _dl("Prog snob", "12 of 217 on this phone &middot; waiting for a connection", 6, "", pinhtml=pin(2, "right:8px;top:6px")),
+    _dl("Workout", "Waiting for a connection", None, ""),
+    _dl("Late night drive", "30 of 40 on this phone &middot; waiting for a connection", 75, ""),
+    _note("One cause for the whole screen: the strip's own. Nothing is red; what is on the phone keeps its count and its bar.", pin(3, "right:8px;top:6px")),
+    _strip("You're offline. Downloaded music still plays.", pin(1, "left:-4px;top:-8px"), "", True), nav(2), h=420)
+dl_away = short(top("Downloaded", "&lsaquo;", "&#8942;"), head("Downloading"),
+    _dl("Prog snob", "12 of 217 on this phone &middot; waiting for your server", 6, "", pinhtml=pin(2, "right:8px;top:6px")),
+    _dl("Workout", "Waiting for your server", None, ""),
+    _dl("Late night drive", "30 of 40 on this phone &middot; waiting for your server", 75, ""),
+    _note("Internet found, the server silent. The same words in the strip and in every line."),
+    _strip("Can't reach your server.", pin(1, "left:-4px;top:-8px"), "", True), nav(2), h=420)
+
+# ---- S-17 and the sheet (S-96)
+dl_page = short(top("Late night drive", "&lsaquo;", "&#8942;"), sub("Riley &bull; 10 songs &bull; 58 min"),
+    '<div style="padding:4px 12px;font-size:11px;color:var(--e-on-muted);position:relative">' + pin(1, "right:4px;top:2px") + "2 of 10 on this phone &middot; 4 ready on your server</div>",
+    '<div class="ph-actions" style="position:relative">' + pin(2, "left:4px;top:-4px") + '<span style="width:34px;height:34px;border-radius:50%;border:2px dashed #e8a33a;display:inline-flex;align-items:center;justify-content:center;font-size:14px">&#8595;</span><span style="color:var(--e-on-muted);font-size:11px">Download</span><span class="ph-play">&#9654;</span></div>',
+    find("Find in playlist"), row("Nude", "Radiohead &middot; In Rainbows", "", "&#8942;"), row("Paranoid Android", "Radiohead &middot; OK Computer", "", "&#8942;"), row("Sky and Sand", "Paul Kalkbrenner", "", "&#8942;"), h=370)
+dl_sheet = short(*_BEHIND(), '<div class="ph-dim"></div>',
+    '<div class="ph-sheet"><div class="grab"></div><div style="padding:2px 38px 6px 16px;border-bottom:1px solid var(--e-outline);position:relative">' + pin(1, "right:10px;top:10px") + '<div style="font-weight:700;font-size:14px">Prog snob</div><div style="font-size:11px;color:var(--e-on-muted)">12 of 217 on this phone &middot; 40 ready on your server</div></div>'
+    + _sopt("Stop", "Keeps the 12 songs on this phone. Your server goes on saving the rest.", pin(2, "right:10px;top:8px"))
+    + _sopt("Remove download", "Takes this download off this phone. You are asked first.", pin(3, "right:10px;top:8px"))
+    + _sopt("Keep downloaded", "", pin(4, "right:10px;top:8px")) + "</div>", h=520)
+dl_sheet_stopped = short(*_BEHIND(), '<div class="ph-dim"></div>',
+    '<div class="ph-sheet"><div class="grab"></div><div style="padding:2px 16px 6px;border-bottom:1px solid var(--e-outline)"><div style="font-weight:700;font-size:14px">Prog snob</div><div style="font-size:11px;color:var(--e-on-muted)">Stopped - 12 of 217</div></div>'
+    + _sopt("Resume", "Copies the rest to this phone.", pin(5, "right:12px;top:8px"))
+    + _sopt("Remove download", "Takes this download off this phone. You are asked first.") + _sopt("Keep downloaded") + "</div>", h=520)
+dl_question = short(*_BEHIND(), '<div class="ph-dim"></div>',
+    '<div style="position:absolute;left:16px;right:16px;top:150px;background:var(--e-surface-high);border-radius:14px;padding:16px 16px 10px;box-shadow:0 8px 24px rgba(0,0,0,.6)">'
+    '<div style="font-weight:700;font-size:14px;margin-bottom:8px;position:relative">' + pin(6, "right:-8px;top:-12px") + "Remove Prog snob from this phone?</div>"
+    '<div style="font-size:11.5px;margin-bottom:8px">The 12 songs on this phone (340 MB) are deleted, and the rest will not be downloaded.</div>'
+    '<div style="font-size:11px;color:var(--e-on-muted);margin-bottom:10px">Your music stays on your server and you can download it again. A song that another download also has stays on this phone.</div>'
+    '<div style="display:flex;justify-content:flex-end;gap:18px;font-weight:700;position:relative">' + pin(7, "right:-10px;top:-16px") + '<span style="color:var(--e-accent)">Cancel</span><span style="color:var(--e-accent)">Remove</span></div></div>', h=520)
+
+# ---- S-72: Downloads & storage, and the pause it explains
+dl_storage = short(top("Downloads &amp; storage", "&lsaquo;", ""),
+    sub("Download playlists and albums to listen without a connection. Changes on your server reach the downloaded copies by themselves.", True),
+    head("DOWNLOAD QUALITY"), _set("Quality", "Applies to new downloads. Opus 160 kbps &middot; transparent for most listening", "High"),
+    _set("Download over Wi-Fi only", "Avoid using mobile data for downloads.", tog(True)),
+    head("ON THIS PHONE"),
+    '<div style="margin:6px 12px;background:rgba(232,163,58,.16);border:1px solid rgba(232,163,58,.5);border-radius:8px;padding:9px 11px;font-size:11.5px;display:flex;gap:9px;position:relative">' + pin(1, "right:-6px;top:-8px")
+    + '<span style="color:#e8a33a">&#9208;</span><span>Downloads are paused: the storage limit of 5.00 GB is reached. Raise it in Settings or remove something you no longer need.</span></div>',
+    _set("86 songs downloaded", "3.4 GB &bull; 7.65 GB free on the phone"),
+    _set("Storage limit", "5 GB - downloads pause when it is reached.", "&rsaquo;", pin(2, "right:8px;top:6px")),
+    '<div style="padding:4px 12px;font-size:11px;color:var(--e-on-muted);position:relative">' + pin(3, "right:4px;top:2px") + "Late night drive &middot; Playlist &bull; High</div>",
+    btn("Remove all downloads", True, pin(4, "left:-2px;top:-8px")), h=540)
+
+DL_FRAMES = frames([
+    figure(dl_flight, "<b>Drawing DL-1 · A download that is coming: waiting, running, waiting for Wi-Fi (S-16).</b> One line per download, the phone's own number first. The lines are the app's own (<code>download_line.dart</code>); the names and numbers are samples.", [
+        (1, "Waiting its turn on your server: nothing is on the way yet. Stop is under the line. <em>REQ-DLD-07</em>"),
+        (2, "Getting it on your server: the songs are fetched on the server first. <em>REQ-DLD-07</em>"),
+        (3, "Both numbers, the phone's first (the stages overlap). <em>REQ-DLD-07</em>"),
+        (4, "The server has everything: the phone is copying it, with a bar. <em>REQ-DLD-07</em>"),
+        (5, "The phone's own reason for waiting (here the Wi-Fi-only setting): its words replace the server's half. <em>REQ-DLD-07, 09</em>")]),
+    figure(dl_stop, "<b>Drawing DL-2 · Stop: stopping, stopped, kept after the app is closed (S-16).</b> Stop is the phone's copy only; what is kept plays offline.", [
+        (1, "The moment after Stop: no button, the bar dimmed, nothing red; it ends by itself. <em>REQ-DLD-07</em>"),
+        (2, "Stopped, files kept, Resume in Stop's place. A stopped song is not a failure: no reason, no Retry. <em>REQ-DLD-06, 07</em>"),
+        (3, "The stop is stored: the rows are as left, nothing restarts by itself, not when the connection comes back. <em>REQ-DLD-06</em>")]),
+    figure(dl_fail, "<b>Drawing DL-3 · Songs that did not come, each with its reason, and a finished download (S-16).</b> The phone names the first three and says how many more.", [
+        (1, "\"3 songs did not come\", the songs named with the server's reason, and Retry, which is the person's choice. <em>REQ-DLD-03, 04, 06</em>"),
+        (2, "A file the phone could not take says why in the phone's words; the text the downloader recorded is never shown. <em>REQ-DLD-04</em>"),
+        (3, "Finished: \"Downloaded &bull; 10 songs\", a check, nothing to press. <em>REQ-DLD-07</em>")]),
+    figure(dl_off, "<b>Drawing DL-4 · Offline (no network, or no internet found): the lines wait for a connection (S-16).</b> What is on the phone is kept; the page says one cause once.", [
+        (1, "The strip says it once, above the tab bar. <em>REQ-DLD-07, REQ-ONB-06</em>"),
+        (2, "Every line says the same reason: \"waiting for a connection\". <em>REQ-DLD-07</em>"),
+        (3, "They continue by themselves when the connection is back; the strip goes at once. <em>REQ-DLD-14</em>")]),
+    figure(dl_away, "<b>Drawing DL-5 · The internet is found but the server does not answer (S-16).</b> The same page, the other cause.", [
+        (1, "\"Can't reach your server.\" says the cause. <em>REQ-ONB-06</em>"),
+        (2, "Every line says \"waiting for your server\". <em>REQ-DLD-07</em>")]),
+    figure(dl_page, "<b>Drawing DL-6 · A playlist's page while it downloads (S-17).</b> The same line under the playlist's own line, and a Download button that shows the stage.", [
+        (1, "The line is the one of the Downloaded list; the page shows it only while the download is not complete. <em>REQ-DLD-07</em>"),
+        (2, "The Download button: a turning ring while a stage runs, a dashed ring while a reason holds it, a solid ring with a pause mark when stopped, a filled circle when done; a tap opens the sheet. <em>REQ-DLD-07</em>")]),
+    figure(dl_sheet, "<b>Drawing DL-7 · The download's sheet while songs are coming (S-96).</b> Opened by the Download button of a playlist or an album.", [
+        (1, "Its own line, so the sheet says what it is about. <em>REQ-DLD-07</em>"),
+        (2, "Stop keeps what is on the phone and does not delete anything. <em>REQ-DLD-06, 10</em>"),
+        (3, "Remove download, the one row that deletes; it asks first. <em>REQ-DLD-10</em>"),
+        (4, "Keep downloaded closes the sheet and changes nothing. <em>REQ-DLD-10</em>")]),
+    figure(dl_sheet_stopped, "<b>Drawing DL-8 · The sheet of a stopped download (S-96).</b> Stop's row becomes Resume in the same place.", [
+        (5, "Resume copies the rest to this phone; Try again now is not here: a stopped download sends no asks. <em>REQ-DLD-06</em>")]),
+    figure(dl_question, "<b>Drawing DL-9 · The question before a download is removed (S-96).</b> It reads the download as it is when it is answered.", [
+        (6, "Says what is deleted and that the music stays on the server. <em>REQ-DLD-10</em>"),
+        (7, "Cancel changes nothing; Remove deletes. <em>REQ-DLD-10</em>")]),
+    figure(dl_storage, "<b>Drawing DL-10 · Downloads &amp; storage when the storage limit is reached (S-72).</b> The page of the picture (the quality, Wi-Fi only, the limit) with its pause banner and the list of downloads below it.", [
+        (1, "Amber, not red: downloads are paused, music still plays. When the phone itself is nearly full the sentence is \"Downloads are paused: your phone is almost full. Free some space and they continue by themselves.\" <em>REQ-DLD-09</em>"),
+        (2, "The limit; a choice opens a dialog. <em>REQ-DLD-09</em>"),
+        (3, "One line per download, its kind and its quality. <em>REQ-DLD-09</em>"),
+        (4, "Remove all downloads asks first. <em>REQ-DLD-10</em>")]),
+])
+# ---- offline: the pages that keep working (S-14, S-17, S-18, S-11) and the one sentence of a tap
+_chk = '<span class="ck">&#10003;</span>'
+off_lib = short(top("Your Library", "", "&#8942;"),
+    chips(["Playlists", "Albums", "Artists", "Downloads"], 0),
+    row("Liked Songs", "Playlist &bull; 248 songs", "", ""), row("Late night drive", "Playlist &bull; 10 songs", "", _chk, pin(2, "right:2px;top:-6px")),
+    row("Road trip", "Not downloaded", "grey", "", pin(3, "right:2px;top:-6px")), row("Fairouz mornings", "Not downloaded", "grey", ""), row("Focus", "Not downloaded", "grey", ""),
+    _strip("You're offline. Downloaded music still plays.", pin(1, "left:-4px;top:-8px"), "", True), nav(2), h=430)
+off_pl = short(top("Late night drive", "&lsaquo;", "&#8942;"),
+    row("Nude", "Radiohead &middot; In Rainbows", "", _chk, pin(1, "right:2px;top:-6px")),
+    row("Paranoid Android", "Not downloaded", "grey", "", pin(2, "right:2px;top:-6px")),
+    row("Sky and Sand", "Paul Kalkbrenner &middot; Berlin Calling", "", _chk),
+    row("Veridis Quo", "Not downloaded", "grey", ""),
+    snack("Not downloaded. Connect to play it.", "", 100, pin(3, "right:-4px;top:-10px")),
+    _strip("You're offline. Downloaded music still plays.", "", "", True), nav(2), h=420)
+off_next = short(top("Nude", "&#8964;", "&#8942;"), sub("Playing from Late night drive"),
+    '<div style="margin:10px auto;width:120px;height:120px;border-radius:8px;background:#3b4f6b"></div>',
+    '<div style="text-align:center;font-weight:700">Nude</div><div style="text-align:center;font-size:11px;color:var(--e-on-muted)">Radiohead</div>',
+    '<div style="display:flex;justify-content:center;gap:22px;font-size:20px;padding:12px;position:relative">' + pin(1, "right:26px;top:6px") + '<span>&#10542;</span><span>&#9198;</span><span>&#9654;</span><span>&#9197;</span><span>&#10227;</span></div>',
+    snack("The next songs are not downloaded. Connect to play them.", "", 12, pin(2, "right:-4px;top:-10px")), h=380)
+off_search = short(top("Search", "", ""), '<div class="ph-find" style="margin:4px 12px;position:relative">' + pin(1, "right:4px;top:-8px") + "&#8981; Search your music</div>",
+    '<div style="display:flex;justify-content:space-between;padding:8px 12px 0;font-weight:700;font-size:12px"><span>Recent searches</span><span style="color:var(--e-accent)">Clear</span></div>',
+    row("pink floyd", "", "", "&times;"), row("daft punk", "", "", "&times;"),
+    head("Browse all"),
+    '<div style="position:relative">' + pin(2, "right:4px;top:-12px") + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:4px 12px;opacity:.45">'
+    + "".join(f'<div style="height:44px;border-radius:6px;background:{c};padding:6px 8px;font-weight:700;font-size:11.5px">{n}</div>' for n, c in (("Chill", "#3b6b57"), ("Focus", "#3b4f6b"), ("Workout", "#6b4b3b"), ("Rock", "#6b3b5e"))) + "</div></div>",
+    nav(1), h=420)
+off_back = short(top("Late night drive", "&lsaquo;", "&#8942;"),
+    '<div style="margin:4px 12px;padding:7px 34px 7px 12px;border:1px dashed #e8c33a;border-radius:4px;font-size:10.5px;color:var(--e-on-muted);position:relative">' + pin(1, "right:8px;top:6px") + "The strip was here a moment ago and went at once, with no message. (The dashed outline is not part of the product.)</div>",
+    row("Nude", "Radiohead &middot; In Rainbows", "", ""), row("Paranoid Android", "Radiohead &middot; OK Computer", "", "", pin(2, "right:2px;top:-6px")),
+    row("Sky and Sand", "Paul Kalkbrenner", "", ""), row("Veridis Quo", "Daft Punk", "", ""),
+    '<div style="padding:8px 12px;font-size:10.5px;color:var(--e-on-muted);position:relative">' + pin(3, "right:4px;top:2px") + "Nothing starts playing by itself.</div>", h=400)
+
+OFF_FRAMES = frames([
+    figure(off_lib, "<b>Drawing OFF-1 · Your Library offline (S-14).</b> Only what is on the phone keeps its colour.", [
+        (1, "The strip says it once, above the player and the tab bar; nothing else on the page says it again. <em>REQ-ONB-06, REQ-BRW-04</em>"),
+        (2, "A downloaded playlist keeps its colour and a check. <em>REQ-BRW-04</em>"),
+        (3, "The rest is grey and says \"Not downloaded\" in words, not only in colour. <em>REQ-BRW-04, REQ-DLD-14</em>")]),
+    figure(off_pl, "<b>Drawing OFF-2 · A playlist offline, and a tap on a song that is not downloaded (S-17; the album S-18 is the same).</b> A downloaded song plays; a song that is not says so and nothing else happens.", [
+        (1, "A song on the phone: its colour, a check on its cover; it plays. <em>REQ-DLD-14</em>"),
+        (2, "A song that is not: grey, \"Not downloaded\" where the artist stood. <em>REQ-DLD-14</em>"),
+        (3, "A tap on it says \"Not downloaded. Connect to play it.\" (\"Not downloaded. Can't reach your server.\" when the phone has internet and the server is silent); nothing is loaded, nothing is skipped, the song that was playing goes on. <em>REQ-DLD-14</em>")]),
+    figure(off_next, "<b>Drawing OFF-3 · Next while offline (S-31).</b> Next goes on to the next song that can play.", [
+        (1, "Next lands on the next downloaded song; when there is none, nothing moves and one line says so. <em>REQ-DLD-14</em>"),
+        (2, "\"The next songs are not downloaded. Connect to play them.\" <em>REQ-DLD-14</em>")]),
+    figure(off_search, "<b>Drawing OFF-4 · Search offline (S-11).</b> The same page, working for what is on the phone.", [
+        (1, "The hint says what can still be searched: \"Search your music\". <em>REQ-SRC-04</em>"),
+        (2, "The genre tiles are dimmed (they need the server); a tap says why. Nothing is added: no banner, no line. <em>REQ-SRC-04</em>")]),
+    figure(off_back, "<b>Drawing OFF-5 · The connection is back.</b> The page recovers by itself and says nothing.", [
+        (1, "The strip goes at once, with no \"back online\" message and nothing to dismiss. <em>REQ-ONB-06</em>"),
+        (2, "The grey goes; the songs that were not downloaded play as usual. <em>REQ-DLD-14</em>"),
+        (3, "A song never starts by itself when the connection returns (a different song minutes later would be a surprise); waiting downloads do continue by themselves. <em>REQ-DLD-14</em>")]),
+])
+
+DL_CONTROLS = controls([
+    K("A download that waits (its turn, Wi-Fi, a connection, your server)", "Z4", "(read from the code, drawings DL-1, DL-4, DL-5) the line says the cause in words and a bar shows what is on the phone; the phone's reason replaces the server's half; nothing is red", "I", "—", "REQ-DLD-07", "UNKNOWN"),
+    K("The bar under a download's line", "Z4", "(read from the code, DL-1) shows how much of the download is on the phone; it is not pressed", "I", "—", "REQ-DLD-07", "UNKNOWN"),
+    K("Stopping&hellip; (a download's line)", "Z4", "(read from the code, DL-2) the moment after Stop: no button, the bar dimmed; ends by itself", "I", "The Stopped line", "REQ-DLD-07", "UNKNOWN"),
+    K("Songs that did not come: the named songs with their reasons", "Z4", "(read from the code, DL-3) the first three named, with the server's reason or the phone's, and how many more; not pressed", "I", "—", "REQ-DLD-04, 07", "UNKNOWN"),
+    K("A finished download: &ldquo;Downloaded &bull; N songs&rdquo;", "Z4", "(read from the code, DL-3) a line with a check; nothing to press", "I", "—", "REQ-DLD-07", "UNKNOWN"),
+    K("The Download button on a playlist's or album's page", "Z6", "(read from the code, DL-6) a ring with the stage; a tap opens the download's sheet", "I", "The sheet", "REQ-DLD-07", "UNKNOWN"),
+    K("The download's sheet: Stop, Resume, Remove download, Keep downloaded", "Z10", "(read from the code, DL-7, DL-8) Stop and Resume change the phone's copy only; Remove download asks first; Keep downloaded closes the sheet", "S", "The line; the question", "REQ-DLD-06, 10", "UNKNOWN"),
+    K("The question before a download is removed: Cancel, Remove", "Z11", "(read from the code, DL-9) says what is deleted; Cancel changes nothing; Remove deletes the phone's copy", "L", "The download is gone from the phone", "REQ-DLD-10", "UNKNOWN"),
+    K("The pause banner on Downloads &amp; storage", "Z4", "(read from the code, DL-10) says why downloads are paused: the limit reached or the phone nearly full; not a control", "I", "—", "REQ-DLD-09", "UNKNOWN"),
+    K("A song or list that is not on the phone, offline", "Z4", "(read from the code, OFF-1, OFF-2) greyed, with \"Not downloaded\" where the artist stood; a tap says why in a line and loads nothing", "I", "A snackbar", "REQ-DLD-14", "UNKNOWN"),
+    K("The line after a tap on a song that is not downloaded", "Z11", "(read from the code, OFF-2) \"Not downloaded. Connect to play it.\" or \"Not downloaded. Can't reach your server.\"; goes by itself", "I", "—", "REQ-DLD-14", "UNKNOWN"),
+    K("Next while offline", "Z9", "(read from the code, OFF-3) goes to the next downloaded song; with none, nothing moves and \"The next songs are not downloaded. Connect to play them.\" shows", "L", "The next downloaded song", "REQ-DLD-14", "UNKNOWN"),
+    K("Genre tiles while offline", "Z4", "(read from the code, OFF-4) dimmed, not removed; a tap says why", "I", "A line", "REQ-SRC-04", "UNKNOWN"),
+    K("Your Library opens on Downloads when the phone starts offline", "Z4", "(read from the code, OFF-1) once, unless the person already chose a tab", "L", "The Downloads tab", "REQ-BRW-04, REQ-DLD-14", "UNKNOWN"),
+])
+
+DL_SENTENCES = table(["Where", "When", "The app's sentence (read from the code)", "Class"], [
+    ("A download's line", "The server has not started it", "Waiting its turn on your server", "I"),
+    ("A download's line", "Songs are being fetched on the server", "Getting it on your server &middot; 40 of 217 ready", "I"),
+    ("A download's line", "The phone is copying", "Downloading to this phone &middot; 30 of 40", "I"),
+    ("A download's line", "The Wi-Fi-only setting holds it", "12 of 40 on this phone &middot; waiting for Wi-Fi", "I"),
+    ("A download's line", "No network, or no internet found", "12 of 217 on this phone &middot; waiting for a connection", "I"),
+    ("A download's line", "Internet found, the server silent", "12 of 217 on this phone &middot; waiting for your server", "I"),
+    ("A download's line", "The storage limit is reached / the phone is almost full", "&hellip; &middot; paused: your storage limit is reached / paused: your phone is almost full", "I"),
+    ("A download's line", "The person pressed Stop", "Stopping&hellip;, then Stopped &middot; 12 of 217 on this phone", "I"),
+    ("A download's line", "Songs did not come", "3 songs did not come, with Retry and the first three named with a reason", "I"),
+    ("A song of that list", "A transfer was cancelled by something that is not the app's download manager", "Interrupted before it finished.", "I"),
+    ("A song of that list", "The phone could not take the file", "The server no longer has this song. / There is no room on this phone. / Could not be saved on this phone.", "I"),
+])
+# ====================================================================== ONB: the connection strip, drawn from the code (round 2, 10 Dec 2026)
+# Read in connection_banner.dart, shell.dart, now_playing_screen.dart and connection.dart; picture S-31 (waiting for the server) shows the top strip.
+st_tab = short(top("Home", "", "&#8942;"), head("Your playlists"), row("Late night drive", "Playlist &bull; 10 songs", "", "&#10003;"), row("Road trip", "Not downloaded", "grey", ""),
+    row("Focus", "Not downloaded", "grey", ""),
+    _strip("You're offline. Downloaded music still plays.", pin(1, "left:-4px;top:-8px"), pin(2, "right:-8px;top:-14px"), 96),
+    '<div class="ph-mini"><div class="cover"></div><div style="flex:1"><div style="font-weight:700;font-size:11.5px;position:relative">' + pin(3, "right:-40px;top:-6px") + 'Nude</div><div style="font-size:10px;color:var(--e-on-muted)">Radiohead</div></div><span>&#9654;</span></div>',
+    nav(0), h=440)
+st_np = short(_strip("Can't reach your server.", pin(1, "left:170px;top:4px") + pin(2, "right:26px;top:4px"), ""), top("Opening The", "&#8964;", "&#8942;"), sub("Playing from The Walk"),
+    '<div style="margin:10px auto;width:130px;height:130px;border-radius:8px;background:#2c3a7a"></div>',
+    '<div style="text-align:center;font-weight:700">Opening The</div><div style="text-align:center;font-size:11px;color:var(--e-on-muted)">Periphery</div>',
+    '<div style="display:flex;justify-content:center;gap:22px;font-size:20px;padding:12px">&#10542; &#9198; &#9654; &#9197; &#10227;</div>', h=400)
+
+ONB_STRIP = frames([
+    figure(st_tab, "<b>Drawing ST-1 · The connection strip on a tab page (S-90).</b> Read from the code, not walked: on Home, Search, Your Library and the pages opened from them the strip is a row above the mini player and the tab bar.", [
+        (1, "One slim row with the cause in one sentence, shown after 4 seconds of trouble and said once. <em>REQ-ONB-06</em>"),
+        (2, "The cross hides it; there is no Try again and no other button. <em>REQ-ONB-06</em>"),
+        (3, "The mini player is below it and goes on playing what is on the phone. <em>REQ-ONB-06, REQ-DLD-14</em>")]),
+    figure(st_np, "<b>Drawing ST-2 · The connection strip on Now playing (S-90, S-31).</b> The picture S-31 \"waiting for the server\" shows this: on Now playing the strip is at the top of the page.", [
+        (1, "The same sentence and icon as on a tab page. <em>REQ-ONB-06</em>"),
+        (2, "The same cross. <em>REQ-ONB-06</em>")]),
+])
+ONB_SENTENCES2 = table(["When", "The strip says (read from the code)", "Class"], [
+    ("No network, or Android found no internet (4G with no data, a Wi-Fi with a sign-in page), and songs are downloaded", "You're offline. Downloaded music still plays.", "I"),
+    ("The same, and nothing is downloaded", "You're offline. Nothing can play until you reconnect.", "I"),
+    ("Internet found, the server does not answer", "Can't reach your server.", "I"),
+    ("An address answers with another server's key", "Another server answers at &lt;the address&gt;. (without the address when it is not known: Another server answers at this address.)", "I"),
+    ("<strong>Not in the code</strong>, drawn in the old S-90 frames", "A Try again button, \"Looking for your server&hellip;\", a button \"Your server\" and \"Reconnecting to the Jam&hellip;\" in the strip: the code has none of them. The Jam page has its own card \"Reconnecting to the Jam&hellip;\"; Connect says \"Looking for your server&hellip;\" while it looks.", "—"),
+])
+ONB_STRIP_CONTROLS = controls([
+    K("The connection strip (tab pages): its sentence", "Z7", "(read from the code, drawing ST-1) one slim row above the mini player and the tab bar; says the cause in one sentence; not pressed; goes by itself after 5 seconds", "I", "—", "REQ-ONB-06", "UNKNOWN"),
+    K("Dismiss (connection strip, tab pages)", "Z7", "(read from the code, ST-1) the cross at the right end of the row above the mini player; hides it; there is no Try again", "I", "—", "REQ-ONB-06", "UNKNOWN"),
+    K("The connection strip (Now playing): its sentence", "Z2", "The row across the top of the page (picture S-31); says the cause in one sentence; not pressed", "I", "—", "REQ-ONB-06", "EXISTS"),
+])
+# ====================================================================== DLD: the notification states (round 2, 10 Dec 2026)
+# The sentences are DownloadCardWords (download_card_words.dart); the card never says what is going on now once the app is closed.
+def _ncard(title, body="", pinhtml="", bar=None):
+    b = f'<div style="font-size:11px;color:var(--e-on-muted)">{body}</div>' if body else ""
+    br = _pbar(bar) if bar is not None else ""
+    return ('<div class="ph-card" style="position:relative;padding-right:34px">' + pinhtml
+            + '<div style="font-size:10px;color:var(--e-on-muted)">Encore &middot; Downloads</div>'
+            + f'<div style="font-weight:700;font-size:12px">{title}</div>{b}{br}</div>')
+
+
+n_run = short(top("", "", ""), '<div style="padding:8px 12px;font-size:12px;font-weight:700">Notifications</div>',
+    _ncard("Starting&hellip;", "", pin(1, "right:8px;top:8px")),
+    _ncard("Downloading Late night drive", "30 of 40 on this phone", pin(2, "right:8px;top:8px"), 75),
+    _ncard("3 downloads", "12 of 217 songs on this phone", pin(3, "right:8px;top:8px"), 6),
+    _ncard("Prog snob is still saving on your server", "40 of 217 were ready at 21:05. Open Encore to see how far it is now.", pin(4, "right:8px;top:8px")), h=470)
+n_end = short(top("", "", ""), '<div style="padding:8px 12px;font-size:12px;font-weight:700">Notifications</div>',
+    _ncard("Late night drive is ready offline", "10 songs are on this phone.", pin(1, "right:8px;top:8px")),
+    _ncard("Time machine: 3 songs did not come", "7 of 10 on this phone. Tap to see why.", pin(2, "right:8px;top:8px")),
+    _ncard("Prog snob is stopped", "12 of 217 stay on this phone. Resume continues from there.", pin(3, "right:8px;top:8px")),
+    _ncard("&ldquo;Road trip&rdquo; is ready", "30 of 31 songs are in your library now.", pin(4, "right:8px;top:8px")), h=420)
+
+NOT_FRAMES = frames([
+    figure(n_run, "<b>Drawing N-1 · The cards while downloads run, outside the app (S-95).</b> One card on one id, refreshed in place; the words are <code>DownloadCardWords</code>; the names and numbers are samples.", [
+        (1, "The first second after Download is pressed. <em>REQ-DLD-08</em>"),
+        (2, "One download: its name, how many songs are on the phone, a bar. <em>REQ-DLD-08</em>"),
+        (3, "Several downloads: one card, the total. <em>REQ-DLD-08</em>"),
+        (4, "The app is closed: the card says what was so and when, never what is going on now, so it stays true when it freezes. <em>REQ-DLD-08</em>")]),
+    figure(n_end, "<b>Drawing N-2 · The cards when a job is over (S-95).</b> What the code posts today; REQ-DLD-01 and 02 change the second one (one notice for all playlists, nothing on later starts: drawing D-2).", [
+        (1, "Ready offline. <em>REQ-DLD-08</em>"),
+        (2, "Songs did not come: today one card per playlist (the defect, D-1); the proposal is one notice with the reason. <em>REQ-DLD-01, 02</em>"),
+        (3, "A download the person stopped: what is kept, and that Resume continues; no clock and no live count. <em>REQ-DLD-06, 08</em>"),
+        (4, "An import's end card is the import's own (REQ-IMP-03). <em>REQ-DLD-08</em>")]),
+])
+NOT_CONTROLS = controls([
+    K("A download card in the notification shade: a tap", "Z11", "(read from the code, drawings N-1, N-2) outside the app, in the shade (Z11 is the nearest zone); opens the Downloaded list (the route <code>/library/downloaded</code>); nothing else on the card is pressed", "I", "The Downloaded list", "REQ-DLD-08", "UNKNOWN"),
+])
+# ====================================================================== ONB: Sign in again, Pick a server, Update needed, Sign in on a TV (round 2, 10 Dec 2026)
+# S-04 is read from the code (login_problem.dart); S-07, S-93 and S-08 have no screen in the code: they are the old drawings' words, drawn again as PROPOSAL.
+si_home = short(top("Home", "", "&#8942;"),
+    '<div class="ph-card" style="display:flex;gap:9px;align-items:center;position:relative;padding-right:34px">' + pin(1, "right:8px;top:10px")
+    + '<span style="color:var(--e-accent);font-size:15px">&#128274;</span><div><div style="font-weight:700;font-size:12.5px">Sign in again</div>'
+    '<div style="font-size:11px;color:var(--e-on-muted)">Your server did not accept the saved password. Your music, downloads and playlists on this phone are kept.</div></div></div>',
+    head("Your playlists"), row("Late night drive", "Playlist &bull; 10 songs", "", "&#10003;"), row("Road trip", "Playlist &bull; 42 songs", "", "&#10003;"), nav(0), h=420)
+si_form = short(top("Sign in again", "&lsaquo;", ""),
+    '<div style="padding:10px 16px 0;font-size:12.5px">Maple Street did not accept the saved password. It was probably changed.</div>',
+    '<div style="padding:6px 16px 4px;font-size:11px;color:var(--e-on-muted)">Sign in with the new one. Your music, playlists, downloads and the song you were listening to stay as they are.</div>',
+    _field("Username", "sara", "", pin(1, "right:-2px;top:-2px")),
+    _field("Password", "", "That password was not accepted. Check it and try again.", pin(2, "right:-2px;top:-2px"), True),
+    _go("Sign in", False, pin(3, "right:-6px;top:-8px")),
+    '<div style="text-align:center;margin-top:12px;font-size:12px;color:var(--e-accent);position:relative">' + pin(4, "right:60px;top:-8px") + "Use a different account</div>", h=450)
+
+SI_FRAMES = frames([
+    figure(si_home, "<b>Drawing SI-1 · The card that opens Sign in again (S-04).</b> Read from the code (<code>login_problem.dart</code>), not walked: a quiet card on Home when the server refused the saved password.", [
+        (1, "The whole card is pressed and opens Sign in again; nothing else on Home changes and nothing is signed out. <em>REQ-ONB-03</em>")]),
+    figure(si_form, "<b>Drawing SI-2 · Sign in again, the new password refused (S-04).</b> Read from the code, not walked; the server's name is a sample.", [
+        (1, "The username is fixed and not editable: only the password is asked. <em>REQ-ONB-03</em>"),
+        (2, "The sentence sits under the field it is about, with a mark; the typed password stays hidden. A network failure shows \"Cannot reach your server right now. Check your connection and try again.\" in the same place; there is no Try again button (the old drawing S-04 has one). <em>REQ-ONB-03, 04</em>"),
+        (3, "Sign in sends the new password; on success the page closes and the phone syncs again at once. <em>REQ-ONB-03</em>"),
+        (4, "Use a different account asks first and then signs this account out. <em>REQ-ONB-03</em>")]),
+])
+
+pk_two = short(top("Your servers", "&lsaquo;", ""),
+    card('<div style="display:flex;justify-content:space-between;align-items:center;position:relative">' + pin(1, "right:-6px;top:-14px") + '<div><div style="font-weight:700">Maple Street</div><div style="font-size:11px;color:var(--e-on-muted)">Last used</div></div><span class="ph-chip on">In use</span></div>'),
+    card('<div style="position:relative">' + pin(2, "right:-6px;top:-14px") + '<div style="font-weight:700">The Flat</div><div style="font-size:11px;color:var(--e-on-muted)">Answers on this Wi-Fi</div></div>'),
+    btn("Switch to The Flat", True), '<div style="padding:8px 14px;font-size:12px;color:var(--e-accent);position:relative">' + pin(3, "right:12px;top:4px") + "Other ways to connect</div>", h=330)
+pk_away = short(top("Your servers", "&lsaquo;", ""),
+    card('<div style="display:flex;justify-content:space-between;align-items:center"><div><div style="font-weight:700">Maple Street</div><div style="font-size:11px;color:var(--e-on-muted)">Last used</div></div><span class="ph-chip on">In use</span></div>'),
+    card('<div style="position:relative">' + pin(4, "right:-6px;top:-14px") + '<div style="font-weight:700">The Flat</div><div style="font-size:11px;color:#e8a33a">&#9729; Not answering</div><div style="font-size:11px;color:var(--e-on-muted);margin-top:3px">Songs you have not downloaded will not play until it answers.</div></div>'),
+    btn("Try again", True, pin(5, "right:-6px;top:-8px")), h=330)
+up_app = short(top("Encore", "", ""), '<div style="text-align:center;padding:22px 18px 4px;font-size:17px;font-weight:800">Update Encore</div><div style="text-align:center;padding:4px 34px 6px 18px;font-size:12.5px;position:relative">' + pin(1, "right:4px;top:4px") + "Maple Street needs a newer Encore than this one.</div>",
+    '<div style="text-align:center;padding:4px 18px;font-size:12px;color:var(--e-on-muted);position:relative">' + pin(2, "right:4px;top:0px") + "Your downloads still play.</div>", btn("Update Encore", False, pin(3, "right:-6px;top:-8px")), h=300)
+up_server = short(top("Encore", "", ""), '<div style="text-align:center;padding:26px 18px 6px;font-size:16px;font-weight:800;position:relative">' + pin(4, "right:4px;top:8px") + "Ask the owner of Maple Street to update the server.</div>",
+    '<div style="text-align:center;padding:4px 18px;font-size:12px;color:var(--e-on-muted)">This Encore is newer than your server understands. Your downloads still play.</div>', btn("Check again", True, pin(5, "right:-6px;top:-8px")), h=300)
+SRV_FRAMES = frames([
+    figure(pk_two, "<b>Drawing PK-1 · Pick a server: two servers (S-07), PROPOSAL.</b> The phone uses the one it used last and offers the other. No screen like it is in the code; the old drawing's words.", [
+        (1, "The one in use says so in words, not only by a ring. <em>REQ-ONB-05</em>"),
+        (2, "Each server is a place with its own name. <em>REQ-ONB-05</em>"),
+        (3, "The way to add another server, as on Welcome. <em>REQ-ONB-05</em>")]),
+    figure(pk_away, "<b>Drawing PK-2 · Pick a server: one is away (S-07), PROPOSAL.</b>", [
+        (4, "Amber, in words and with a mark, and what it means for listening. <em>REQ-ONB-05</em>"),
+        (5, "Try again is next to it; the other server keeps working. <em>REQ-ONB-05</em>")]),
+    figure(up_app, "<b>Drawing UP-1 · Update needed: the app is too old (S-93), PROPOSAL.</b> The server sends the oldest app version it works with; today nothing reads it.", [
+        (1, "Says which side is old before anything shows wrong. <em>REQ-ONB-09</em>"),
+        (2, "What still works. <em>REQ-ONB-09</em>"),
+        (3, "One button to the store the app came from. <em>REQ-ONB-09</em>")]),
+    figure(up_server, "<b>Drawing UP-2 · Update needed: the server is too old (S-93), PROPOSAL.</b> The page names the owner by role, never by name.", [
+        (4, "Tells a guest whom to ask; a person who runs the server sees the update command (docs/22). <em>REQ-ONB-09</em>"),
+        (5, "Check again asks the server once more. <em>REQ-ONB-09</em>")]),
+])
+
+_code6 = '<div style="display:flex;gap:6px;justify-content:center;padding:10px 0;position:relative">{p}' + "".join(f'<span style="width:30px;height:38px;border:1.5px solid var(--e-outline);border-radius:6px;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:16px">{d}</span>' for d in "482917") + "</div>"
+tv_screen = tv('<div style="display:flex;align-items:center;gap:26px;padding:16px 24px;height:100%;box-sizing:border-box"><div style="flex:1;position:relative">'
+    '<div style="font-size:18px;font-weight:800">Sign in with your phone</div>'
+    '<div style="font-size:11px;color:#9a9aa3;margin-top:6px;line-height:1.45">Open Encore on a phone that is signed in, choose Settings, then Sign in on a TV, and enter this code or scan the square.</div>'
+    '<div style="margin-top:14px"><div style="display:inline-block;position:relative;font-size:38px;font-weight:900;letter-spacing:8px">' + pin(1, "right:-30px;top:10px") + '482 917</div></div>'
+    '<div style="margin-top:6px"><div style="display:inline-block;position:relative;font-size:11px;color:#9a9aa3;padding-right:2px">' + pin(2, "right:-30px;top:-4px") + 'This code works for 5 minutes.<br>Waiting for the phone to approve&hellip;</div></div>'
+    '<div style="margin-top:16px;display:inline-block;padding:7px 14px;border-radius:14px;outline:3px solid #fff;outline-offset:2px;font-weight:700;font-size:11px;position:relative">' + pin(3, "right:-14px;top:-10px") + 'Other ways to connect</div></div>'
+    '<div style="width:96px;height:96px;background:#fff;border-radius:6px;position:relative">' + pin(4, "left:-26px;top:-4px") + '</div></div>')
+tv_enter = short(top("Sign in on a TV", "&lsaquo;", ""), sub("Enter the code you see on your TV."), _code6.replace("{p}", pin(1, "right:2px;top:-4px")),
+    '<div style="text-align:center;font-size:11px;color:var(--e-on-muted)">This code works for 5 minutes.</div>', btn("Continue", False, pin(2, "right:-6px;top:-8px")), h=330)
+tv_allow = short(top("Sign in on a TV", "&lsaquo;", ""), _code6.replace("{p}", ""),
+    card('<div style="font-weight:700;position:relative">' + pin(1, "right:-6px;top:-8px") + 'Living room TV</div><div style="font-size:11px;color:var(--e-on-muted)">Wants to sign in to Maple Street with your account.</div>'),
+    '<div style="text-align:center;font-weight:700;margin:6px 0">Allow the TV?</div>', btn("Allow", False, pin(2, "right:-6px;top:-8px")), btn("Not me", True), h=430)
+TV_FRAMES = frames([
+    figure(tv_screen, "<b>Drawing TV-1 · The television while it waits (S-08, class T), PROPOSAL.</b> Design only: the television is parked (D-18). A six-digit code and the same code as a square; the focus is on the one button.", [
+        (1, "The code, large enough to read across a room. <em>REQ-ONB-11</em>"),
+        (2, "What it waits for and how long the code lasts; the TV keeps the code until it works or expires. <em>REQ-ONB-11</em>"),
+        (3, "The remote's focus is on the one other way in. <em>REQ-ONB-11</em>"),
+        (4, "The same code as a square for a phone camera (drawn as a plain square). <em>REQ-ONB-11</em>")]),
+    figure(tv_enter, "<b>Drawing TV-2 · The signed-in phone: enter the code (S-08), PROPOSAL.</b> Reached from Settings, Sign in on a TV.", [
+        (1, "Six boxes; a wrong or old code says \"That code is not valid any more. Ask for a new one.\" and offers Try another code. <em>REQ-ONB-11</em>"),
+        (2, "Continue. <em>REQ-ONB-11</em>")]),
+    figure(tv_allow, "<b>Drawing TV-3 · The signed-in phone: allow this TV (S-08), PROPOSAL.</b> Nothing is signed in until the person says so.", [
+        (1, "The TV is named in its own name. <em>REQ-ONB-11</em>"),
+        (2, "Allow signs the TV in; Not me refuses and the TV shows a new code. When it is done the TV greets the person and the phone says \"Your TV is signed in.\" <em>REQ-ONB-11</em>")]),
+])
+
+SI_CONTROLS = controls([
+    K("The Sign in again card on Home", "Z4", "(read from the code, drawing SI-1) a card under the top bar: the whole card is pressed and opens Sign in again", "I", "Sign in again", "REQ-ONB-03", "UNKNOWN"),
+    K("Sign in again: the password field and Sign in", "Z4", "(read from the code, drawing SI-2) the username is fixed; a refused password shows its sentence under the field; Sign in sends the new one", "S", "The page closes and the phone syncs", "REQ-ONB-03, 04", "UNKNOWN"),
+    K("Pick a server: the list, Switch to &lt;server&gt;, Try again (new)", "Z4", "A page with a card per server (drawings PK-1, PK-2); the one in use says so in words; a server that is away shows its state and Try again", "I", "That server's Home", "REQ-ONB-05", "MISSING"),
+    K("Update needed: Update Encore, Check again (new)", "Z4", "A full page with one sentence and one button (drawings UP-1, UP-2)", "I", "The store; or the server asked again", "REQ-ONB-09", "MISSING"),
+    K("Sign in on a TV: the code, Other ways to connect (the TV, new)", "Z4", "The television screen of drawing TV-1; the remote's arrows move the focus and Select presses", "S", "Waiting; then signed in", "REQ-ONB-11", "MISSING"),
+    K("Sign in on a TV: the six boxes, Continue, Allow, Not me (the phone, new)", "Z4", "Two pages of the signed-in phone (drawings TV-2, TV-3); nothing is signed in until Allow", "S", "The TV is signed in", "REQ-ONB-11", "MISSING"),
+])
+# ====================================================================== ONB: Join, drawn from the picture and the code (round 2, 10 Dec 2026)
+# Picture S-02 (the Join form) and join_screen.dart; the sentences of the failures are in the table above (ONB_SENTENCES).
+_JO_BARS = '<div style="text-align:center;padding:26px 0 4px;font-size:20px;color:var(--e-accent)">&#9646;&#9646;&#9646;&#9646;</div>'
+jo_form = short(_JO_BARS, '<div style="padding:4px 14px 0;font-size:17px;font-weight:800">Join Maple Street</div>',
+    '<div style="padding:2px 34px 6px 14px;font-size:11.5px;position:relative">' + pin(1, "right:8px;top:-2px") + "Riley Park invited you. Choose a username and a password: that is all.</div>",
+    '<div style="margin:7px 14px;position:relative">' + pin(2, "right:-4px;top:-2px") + '<div style="font-size:10px;color:var(--e-on-muted)">Username</div><div style="border-bottom:1.5px solid var(--e-outline);padding:3px 0;font-size:12px">&nbsp;</div><div style="font-size:10px;color:var(--e-on-muted);margin-top:2px">Letters and digits, no capitals or spaces</div></div>',
+    '<div style="margin:7px 14px;position:relative">' + pin(3, "right:30px;top:-6px") + '<div style="font-size:10px;color:var(--e-on-muted)">Password</div><div style="border-bottom:1.5px solid var(--e-outline);padding:3px 0;font-size:12px;display:flex;justify-content:space-between">&nbsp;<span>&#128065;</span></div><div style="font-size:10px;color:var(--e-on-muted);margin-top:2px">At least 8 characters</div></div>',
+    _go("Join", False, pin(4, "right:-6px;top:-6px")),
+    '<div style="text-align:center;margin-top:10px;font-size:11.5px;color:var(--e-accent);position:relative">' + pin(5, "right:48px;top:-8px") + "I already have an account</div>", h=470)
+jo_check = short(_JO_BARS, '<div style="text-align:center;padding:10px 0;font-size:11.5px;position:relative">' + pin(1, "right:36px;top:8px") + "Checking your invitation&hellip;</div>",
+    '<div style="text-align:center;font-size:10.5px;color:var(--e-on-muted);padding:0 24px">While the phone finds out which server invited it: no covers and no name yet, and nothing to press.</div>', h=300)
+jo_dead = short('<div style="text-align:center;padding:26px 0 4px;font-size:20px;color:var(--e-accent)">&#128279;</div>', '<div style="padding:4px 14px 0;font-size:17px;font-weight:800">This invitation did not open</div>',
+    '<div style="padding:8px 34px 6px 14px;font-size:12.5px;position:relative">' + pin(1, "right:8px;top:8px") + "This invitation is not valid any more. Ask whoever sent it for a new one.</div>",
+    '<div style="text-align:center;margin-top:14px;font-size:11.5px;color:var(--e-accent);position:relative">' + pin(2, "right:48px;top:-8px") + "I already have an account</div>", h=300)
+JO_FRAMES = frames([
+    figure(jo_form, "<b>Drawing JO-1 · Join: the form (S-02).</b> Drawn from the picture of the app; the server and the person who invited are samples.", [
+        (1, "The server named in the invitation and who invited: one decision follows. <em>REQ-ONB-02</em>"),
+        (2, "A username; the helper line is the app's. <em>REQ-ONB-02</em>"),
+        (3, "A password with an eye at the end of the field to show it. <em>REQ-ONB-02</em>"),
+        (4, "Join makes the account and signs in; the button names each step while it works. <em>REQ-ONB-02, 16</em>"),
+        (5, "For a person who already has an account: back to Welcome. <em>REQ-ONB-02</em>")]),
+    figure(jo_check, "<b>Drawing JO-2 · Join: checking the invitation (S-02).</b> Read from the code, not walked.", [
+        (1, "The one sentence while the phone asks who invited it; \"Reaching the server&hellip;\" while it reaches it. <em>REQ-ONB-02</em>")]),
+    figure(jo_dead, "<b>Drawing JO-3 · Join: the invitation did not open (S-02).</b> One page for every reason; the sentence is the one of its cause (the table above). Read from the code, not walked.", [
+        (1, "The sentence of the cause: used or expired, another server, offline, too many tries. A used-up invitation has no Try again, because trying again cannot help it; when the server could not be reached, a Try again button is added above the text button. <em>REQ-ONB-02, 16</em>"),
+        (2, "The way on for someone who already has an account. <em>REQ-ONB-02</em>")]),
+])
+# ====================================================================== BRW: Genre, Show all, Recently played, Song credits (round 2, 10 Dec 2026)
+# The genre page and Show all are read from the code (genre_screen.dart, artist_sections.dart, away_words.dart); Recently played and Song credits
+# have no screen in the app: the old drawings' words, drawn again as PROPOSAL.
+def _sec(t, end="", pinhtml=""):
+    e = f'<span style="color:var(--e-on-muted);font-size:11px;font-weight:600">{end}</span>' if end else ""
+    return f'<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px 2px;font-weight:800;font-size:13px;position:relative{";padding-right:40px" if pinhtml else ""}">{pinhtml}<span>{t}</span>{e}</div>'
+
+
+gn_ok = short(top("Electronic", "&lsaquo;", ""), _sec("Top songs", "", pin(1, "right:6px;top:8px")),
+    row("Get Lucky", "Daft Punk &middot; Random Access Memories", "", "&#8942;"), row("One More Time", "Daft Punk &middot; Discovery", "", "&#8942;"),
+    _sec("Top artists", "", pin(2, "right:6px;top:8px")),
+    '<div class="ph-row" style="position:relative"><div class="ph-cover" style="border-radius:50%"></div><div class="tx"><div class="a">Daft Punk</div><div class="b">Artist</div></div></div>',
+    _sec("Top albums", "", pin(3, "right:6px;top:8px")), row("Discovery", "Daft Punk &middot; 2001", "", ""), nav(1), h=450)
+gn_off = short(top("Electronic", "&lsaquo;", ""),
+    '<div style="text-align:center;padding:50px 24px 8px;font-size:22px;color:var(--e-on-muted)">&#9729;</div>',
+    '<div style="text-align:center;font-weight:800;font-size:15px;position:relative">' + pin(1, "right:20px;top:-4px") + "Not available right now</div>",
+    '<div style="text-align:center;padding:6px 34px 18px;font-size:12px;color:var(--e-on-muted);position:relative">' + pin(2, "right:8px;top:4px") + "Browsing needs a connection.</div>",
+    btn("Back to Search", False, pin(3, "right:-6px;top:-8px")), nav(1), h=380)
+gn_err = short(top("Electronic", "&lsaquo;", ""),
+    '<div style="text-align:center;padding:50px 24px 8px;font-size:22px;color:var(--e-on-muted)">&#9729;</div>',
+    '<div style="text-align:center;font-weight:800;font-size:15px">Could not load this genre</div>',
+    '<div style="text-align:center;padding:6px 34px;font-size:12px;color:var(--e-on-muted);position:relative">' + pin(1, "right:8px;top:6px") + "It needs the internet. Check your connection and try again.</div>",
+    btn("Try again", False, pin(2, "right:-6px;top:-8px")), nav(1), h=380)
+ar_show = short(top("Daft Punk", "&lsaquo;", "&#8942;"), _sec("Albums", "Show all", pin(1, "right:2px;top:6px")),
+    row("Discovery", "2001", "", ""), row("Random Access Memories", "2013", "", ""), row("Homework", "1997", "", ""), row("Human After All", "2005", "", ""), row("Alive 2007", "2007", "", ""),
+    '<div style="padding:8px 12px;font-size:10.5px;color:var(--e-on-muted);position:relative">' + pin(2, "right:8px;top:4px") + "Show all opens the rest of this list in place and the words become Show less. There is no Discography page, no filter chips and no list or grid switch.</div>", h=430)
+BRW_FRAMES = frames([
+    figure(gn_ok, "<b>Drawing GN-1 · A genre page, loaded (S-13).</b> Read from the code (<code>genre_screen.dart</code>), not walked: three lists from the catalogue's chart. The old drawing adds the genre's colour across the top; the code does not.", [
+        (1, "Top songs: a tap plays the list from that song. <em>REQ-BRW-06</em>"),
+        (2, "Top artists: a tap opens the artist. <em>REQ-BRW-06</em>"),
+        (3, "Top albums: a tap opens the release. <em>REQ-BRW-06</em>")]),
+    figure(gn_off, "<b>Drawing GN-2 · A genre page while the server cannot be reached (S-13).</b> Read from the code (<code>away_words.dart</code>): the sentence is the one of its cause, \"Browsing needs a connection.\" (no internet found) or \"Browsing needs your server.\" (internet found, the server silent).", [
+        (1, "What cannot be done, not an error; never red. <em>REQ-BRW-06</em>"),
+        (2, "The cause in words, the same split as the connection strip. <em>REQ-BRW-06, REQ-ONB-06</em>"),
+        (3, "A way back. <em>REQ-BRW-06</em>")]),
+    figure(gn_err, "<b>Drawing GN-3 · A genre page that did not load (S-13).</b> Read from the code, not walked: <strong>the same card is shown for a failure and for a chart with nothing in it</strong> (the old drawing separates them with \"Nothing here yet\"; the code does not).", [
+        (1, "Says the page needs the internet, also when the real cause is an empty chart. <em>REQ-BRW-06</em>"),
+        (2, "Try again asks the catalogue again. <em>REQ-BRW-06</em>")]),
+    figure(ar_show, "<b>Drawing AR-1 · \"Show all\" on an artist's page (S-19, S-21).</b> Read from the code (<code>artist_sections.dart</code> for the catalogue artist, <code>detail_screens.dart</code> for the library artist), not walked: on both pages there is no Discography page. On the catalogue artist Show all is an in-place toggle; the library artist page has a section titled Discography (a grid of the library's own albums, shown while the catalogue is away) with no Show all at all.", [
+        (1, "Shown only when the section has more than 5 or 8 releases; a tap shows them all in place. <em>REQ-BRW-06</em>"),
+        (2, "What the app does not have on either artist page: a Discography page with the chips Popular releases, Albums, Singles and EPs, a list or grid switch and Appears on. <em>REQ-BRW-06</em>")]),
+])
+
+rp_ok = short(top("Recently played", "&lsaquo;", ""), '<div style="padding:4px 40px 4px 12px;font-size:10.5px;color:var(--e-on-muted);position:relative">' + pin(1, "right:8px;top:2px") + "Songs you play in private listening are not listed here.</div>",
+    head("Today"), row("Time", "Pink Floyd &middot; 6:53", "", "&#8942;", pin(2, "right:36px;top:14px")), row("Paranoid Android", "Radiohead &middot; 6:23", "", "&#8942;"),
+    head("Yesterday"), row("Sky and Sand", "Paul Kalkbrenner &middot; 5:49", "", "&#8942;"), nav(0), h=420)
+rp_empty = short(top("Recently played", "&lsaquo;", ""), '<div style="text-align:center;padding:70px 30px 6px;font-weight:800;font-size:15px;position:relative">' + pin(1, "right:14px;top:66px") + "Nothing played yet</div>",
+    '<div style="text-align:center;padding:0 34px;font-size:12px;color:var(--e-on-muted)">Songs you play show up here, newest first.</div>', nav(0), h=330)
+cr_ok = short(top("Late night drive", "&lsaquo;", "&#8942;"), row("Time", "Pink Floyd", "", "&#8942;"), row("Paranoid Android", "Radiohead", "", "&#8942;"), '<div class="ph-dim"></div>',
+    '<div class="ph-sheet"><div class="grab"></div><div style="padding:2px 38px 6px 16px;border-bottom:1px solid var(--e-outline);position:relative">' + pin(1, "right:10px;top:6px") + '<div style="font-weight:700;font-size:14px">Time</div><div style="font-size:11px;color:var(--e-on-muted)">Pink Floyd</div></div>'
+    + '<div class="opt" style="padding-right:38px;position:relative">' + pin(2, "right:10px;top:6px") + '<b>Performed by</b><div style="font-size:11px;color:var(--e-on-muted)">Pink Floyd</div></div>'
+    + '<div class="opt" style="padding-right:38px"><b>Written by</b><div style="font-size:11px;color:var(--e-on-muted)">Roger Waters, David Gilmour, Nick Mason, Richard Wright</div></div>'
+    + '<div class="opt" style="padding-right:38px;position:relative">' + pin(3, "right:10px;top:6px") + '<b>Source</b><div style="font-size:11px;color:var(--e-on-muted)">Our music</div></div></div>', h=470)
+cr_part = short(top("Late night drive", "&lsaquo;", "&#8942;"), row("Time", "Pink Floyd", "", "&#8942;"), row("Paranoid Android", "Radiohead", "", "&#8942;"), '<div class="ph-dim"></div>',
+    '<div class="ph-sheet"><div class="grab"></div><div style="padding:2px 38px 6px 16px;border-bottom:1px solid var(--e-outline)"><div style="font-weight:700;font-size:14px">Paranoid Android</div><div style="font-size:11px;color:var(--e-on-muted)">Radiohead</div></div>'
+    + '<div class="opt" style="padding-right:38px"><b>Performed by</b><div style="font-size:11px;color:var(--e-on-muted)">Radiohead</div></div>'
+    + '<div class="opt" style="padding-right:38px;position:relative">' + pin(1, "right:10px;top:6px") + '<b>Written by</b><div style="font-size:11px;color:var(--e-on-muted)">Not known for this song.</div></div>'
+    + '<div class="opt" style="padding-right:38px"><b>Source</b><div style="font-size:11px;color:var(--e-on-muted)">Our music</div></div></div>', h=470)
+NEW_FRAMES = frames([
+    figure(rp_ok, "<b>Drawing RP-1 · Recently played (S-23), PROPOSAL.</b> No screen in the app (the profile menu leaves the row out until it exists). The old drawing's words.", [
+        (1, "Says once that private listening is not listed. <em>REQ-BRW-07, REQ-ACC-06</em>"),
+        (2, "The usual song row, newest first with a heading per day; a tap plays, the dots open the song menu. <em>REQ-BRW-07</em>")]),
+    figure(rp_empty, "<b>Drawing RP-2 · Recently played, nothing yet (S-23), PROPOSAL.</b>", [
+        (1, "One sentence says where plays will appear; there is no button because there is nothing to do. <em>REQ-BRW-07</em>")]),
+    figure(cr_ok, "<b>Drawing CR-1 · Song credits (S-25), PROPOSAL.</b> A sheet from \"Show credits\" in the song menu; no screen in the app. The names are samples.", [
+        (1, "The song, then who and where. <em>REQ-BRW-09</em>"),
+        (2, "Performed by. <em>REQ-BRW-09</em>"),
+        (3, "Source: where the song comes from (the old drawing says Our music). <em>REQ-BRW-09</em>")]),
+    figure(cr_part, "<b>Drawing CR-2 · Song credits, partly known (S-25), PROPOSAL.</b> Credits come from the song's tags and the catalogue; a plain file may have only its artist.", [
+        (1, "What is not known says so in one short line and nothing is guessed. <em>REQ-BRW-09</em>")]),
+])
+BRW_CONTROLS = controls([
+    K("A genre page: a song, an artist, an album (Top songs, Top artists, Top albums)", "Z4", "(read from the code, drawing GN-1) three lists; a song plays the list from there, an artist and an album open their pages", "S", "The player; S-19; S-18", "REQ-BRW-06", "UNKNOWN"),
+    K("A genre page that cannot load: Try again", "Z4", "(read from the code, GN-3) asks the catalogue again; the same card is shown for a failure and for an empty chart", "S", "The page, or the same card", "REQ-BRW-06", "UNKNOWN"),
+    K("A genre page offline: Back to Search", "Z4", "(read from the code, GN-2) a button under the sentence of the cause; goes back", "I", "Search", "REQ-BRW-06", "UNKNOWN"),
+    K("Show all / Show less (a release section of a catalogue artist's page)", "Z5", "(read from the code, AR-1) the words at the end of the section's heading; show every release in place; offered only for a long list", "L", "The same page, longer", "REQ-BRW-06", "UNKNOWN"),
+    K("Discography page: the chips, the list or grid switch, Appears on (new)", "Z4", "The page of the old drawing S-21; the app has no such page", "S", "S-18", "REQ-BRW-06", "MISSING"),
+    K("Recently played: the page and its row in the profile menu (new)", "Z4", "A page of rows newest first with a heading per day (drawing RP-1); reached from the profile menu", "L", "The player", "REQ-BRW-07", "MISSING"),
+    K("Credits (a sheet from the song menu, new)", "Z10", "A sheet with Performed by, Written by, Source (drawings CR-1, CR-2)", "S", "—", "REQ-BRW-09", "MISSING"),
+])
+# ====================================================================== PIECE 3: Year in Music as built, Friend activity, Taste match, Bring your music, Language and accessibility (round 2, 10 Dec 2026)
+# Year in Music: picture S-52 (empty, golden) and year_screen.dart. The others: no screen in the app; the old drawings' words, drawn again as PROPOSAL.
+def _ymchips(pinhtml=""):
+    return '<div style="position:relative">' + pinhtml + chips(["This month", "2026", "All time"], 1) + "</div>"
+
+
+def _ymrow(rank, name, sub_, end, round_=False):
+    r = "border-radius:50%;" if round_ else ""
+    return (f'<div style="display:flex;align-items:center;gap:8px;padding:5px 12px"><span style="width:14px;color:var(--e-on-muted);font-size:12px">{rank}</span>'
+            f'<div style="width:30px;height:30px;{r}background:var(--e-surface-high);flex:none"></div><div style="flex:1;min-width:0"><div style="font-weight:700;font-size:12px">{name}</div>'
+            f'<div style="font-size:10px;color:var(--e-on-muted)">{sub_}</div></div><span style="font-size:10.5px;color:var(--e-on-muted)">{end}</span></div>')
+
+
+ym_ok = short(top("Year in Music", "&larr;", ""), _ymchips(pin(1, "right:4px;top:2px")),
+    '<div style="margin:6px 12px 4px;padding:12px;border-radius:14px;background:linear-gradient(135deg,rgba(29,185,84,.45),var(--e-surface));position:relative">' + pin(2, "right:8px;top:8px")
+    + '<div style="font-size:10.5px">You listened for</div><div style="font-size:22px;font-weight:800">42 minutes</div><div style="font-size:10px;color:var(--e-on-muted)">12 plays &middot; 3 songs &middot; 3 artists this year</div></div>',
+    '<div style="margin:0 12px 4px;padding:9px 12px;border-radius:14px;background:var(--e-surface);position:relative">' + pin(3, "right:8px;top:8px")
+    + '<div style="font-weight:800;font-size:12.5px">You are a Night Owl</div><div style="font-size:10px;color:var(--e-on-muted);padding-right:30px">42% of your listening was between 10 pm and 4 am.</div></div>',
+    '<div style="position:relative">' + pin(4, "right:8px;top:8px") + head("Top songs") + "</div>",
+    _ymrow(1, "Echoes Ghost", "Opeth", "6 plays"), _ymrow(2, "Opening Kodama", "Alcest", "3 plays"),
+    head("Top artists"),
+    _ymrow(1, "Opeth", "22 min", "6 plays", True), nav(0), h=520)
+ym_load = short(top("Year in Music", "&larr;", ""), _ymchips(),
+    '<div style="text-align:center;padding:50px 24px 8px"><div style="display:inline-block;width:22px;height:22px;border:2.5px solid var(--e-accent);border-top-color:transparent;border-radius:50%"></div></div>',
+    '<div style="text-align:center;font-size:11.5px;color:var(--e-on-muted);padding:0 34px 0 24px;position:relative">' + pin(1, "right:10px;top:-2px") + "Reading your listening history&hellip;</div>", nav(0), h=330)
+ym_empty = short(top("Year in Music", "&larr;", ""), _ymchips(),
+    '<div style="text-align:center;padding:40px 24px 6px;font-size:22px;color:var(--e-on-muted)">&#10024;</div>',
+    '<div style="text-align:center;font-weight:800;font-size:15px;position:relative">' + pin(1, "right:20px;top:-4px") + "Nothing to count yet</div>",
+    '<div style="text-align:center;padding:6px 34px 0;font-size:12px;color:var(--e-on-muted)">Play some music and what you listen to will show up here.</div>', nav(0), h=330)
+ym_fail = short(top("Year in Music", "&larr;", ""), _ymchips(),
+    '<div style="text-align:center;padding:36px 24px 6px;font-size:22px;color:var(--e-on-muted)">&#9729;</div>',
+    '<div style="text-align:center;font-weight:800;font-size:14px;padding:0 34px;position:relative">' + pin(1, "right:8px;top:-4px") + "Could not read your listening history.</div>",
+    '<div style="text-align:center;padding:6px 34px 14px;font-size:12px;color:var(--e-on-muted);position:relative">' + pin(2, "right:8px;top:4px") + "Your server keeps it. Check that it can be reached.</div>",
+    btn("Try again", False, pin(3, "right:-6px;top:-8px")), nav(0), h=360)
+YM_FRAMES = frames([
+    figure(ym_ok, "<b>Drawing YM-1 · Year in Music as built, loaded (S-52).</b> Drawn from the picture of the app (a test image) and <code>year_screen.dart</code>; the names are the picture's. Not walked. The cards of REQ-SOC-22 (drawings SOC-D1 to D4) are a PROPOSAL and replace how this looks, not what it counts.", [
+        (1, "Three period chips; the year is the current one. <em>REQ-SOC-14</em>"),
+        (2, "The minutes, then the plays, songs and artists of the period. <em>REQ-SOC-14</em>"),
+        (3, "The listener type and the one fact it rests on. <em>REQ-SOC-14</em>"),
+        (4, "Top songs, then Top artists, Top albums, Top genres, Your busiest day, Longest streak, When you listen, New to you, First and latest, each only when there is something to show. The figures are the person's own, from the listening history the server keeps. <em>REQ-SOC-14</em>")]),
+    figure(ym_load, "<b>Drawing YM-2 · Year in Music, reading the history (S-52).</b> Read from the code, not walked.", [
+        (1, "A spinner and one sentence; the chips already work. <em>REQ-SOC-14</em>")]),
+    figure(ym_empty, "<b>Drawing YM-3 · Year in Music, nothing to count yet (S-52).</b> Drawn from the picture of the app.", [
+        (1, "One sentence says what makes it fill; there is no button. <em>REQ-SOC-14</em>")]),
+    figure(ym_fail, "<b>Drawing YM-4 · Year in Music, the history could not be read (S-52).</b> Read from the code, not walked.", [
+        (1, "Says what failed, in words. <em>REQ-SOC-14</em>"),
+        (2, "Says where the history lives and what to check. <em>REQ-SOC-14</em>"),
+        (3, "Try again reads it again. <em>REQ-SOC-14</em>")]),
+])
+
+def _fcard(init, name, what, status, on, pinhtml=""):
+    col = "var(--e-accent)" if on else "var(--e-on-muted)"
+    mark = "&#9646;&#9646;" if on else "&#10074;&#10074;"
+    return ('<div style="flex:none;width:210px;display:flex;gap:8px;align-items:center;background:var(--e-surface);border-radius:12px;padding:8px;position:relative">' + pinhtml
+            + f'<div style="width:44px;height:44px;border-radius:8px;background:var(--e-surface-high);display:grid;place-items:center;font-weight:800;flex:none">{init}</div>'
+            f'<div style="min-width:0"><div style="font-weight:800;font-size:12px">{name}</div>'
+            f'<div style="font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:125px">{what}</div>'
+            f'<div style="font-size:10px;color:{col}">{mark} {status}</div></div></div>')
+
+
+fa_card = short(top("Home", "", ""), head("Friends"),
+    '<div style="display:flex;gap:8px;padding:16px 12px 6px;overflow:hidden">' + _fcard("NI", "nina", "Paranoid Android &bull; Radiohead", "Listening now", True, pin(1, "right:6px;top:-10px"))
+    + _fcard("SA", "sara", "Nassam Alayna El Hawa &bull; Fairouz", "Paused", False, pin(2, "left:6px;top:-10px")) + "</div>", nav(0), h=250)
+FA_FRAMES = frames([
+    figure(fa_card, "<b>Drawing FA-1 · A friend's card on the Friends shelf as built (S-53), PARTIAL.</b> Read from the code (<code>friends_shelf.dart</code>), not walked. The page named Friend activity in the old drawing of S-53 (a list of friends who share, with \"Listening now\", \"Paused &middot; 12 minutes ago\", \"Listened 2 hours ago\") <strong>does not exist and REQ-SOC-08 does not ask for it</strong>: it stays an old drawing until the owner says whether he wants the page as well as the shelf.", [
+        (1, "The card shows the friend's name, the song and artist, and \"Listening now\" in green with bars. With no cover it shows who the friend is (initials), not the song's letter. <em>REQ-SOC-08</em>"),
+        (2, "\"Paused\" in grey with a pause mark; the card says nothing about when. <em>REQ-SOC-08</em>")]),
+])
+
+
+def _tm_top(t="Taste match"):
+    return top(t, "&larr;", "")
+
+
+def _tm_switch(on, pinhtml=""):
+    knob = "right:2px" if on else "left:2px"
+    bg = "var(--e-accent)" if on else "var(--e-surface-high)"
+    return ('<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;position:relative">' + pinhtml
+            + '<div style="padding-right:10px"><div style="font-weight:700;font-size:12px">Taste match</div><div style="font-size:10px;color:var(--e-on-muted)">Shares your most played artists and genres with this one person. Never your history.</div></div>'
+            f'<div style="width:34px;height:18px;border-radius:9px;background:{bg};position:relative;flex:none"><div style="position:absolute;top:2px;{knob};width:14px;height:14px;border-radius:50%;background:#fff"></div></div></div>')
+
+
+tm_off = short(_tm_top(), '<div style="padding:6px 34px 0 12px;position:relative">' + pin(1, "right:8px;top:6px") + '<div style="font-weight:800;font-size:14px">See what you both like.</div>'
+    '<div style="font-size:10.5px;color:var(--e-on-muted)">Each of you has to turn this on. Nothing is shown to either of you before that, and either of you can stop it at any time.</div></div>',
+    _tm_switch(False, pin(2, "right:-2px;top:2px")), 
+    '<div style="position:relative">' + pin(3, "right:8px;top:6px") + head("Choose a friend") + "</div>",
+    row("Nina", "Member", "", '<span style="font-size:10.5px;color:var(--e-accent);font-weight:700">Ask Nina</span>'), row("Sara", "Can invite", "", '<span style="font-size:10.5px;color:var(--e-accent);font-weight:700">Ask Sara</span>'), h=380)
+tm_wait = short(_tm_top(), '<div style="padding:6px 12px 0;font-weight:800;font-size:14px">See what you both like.</div>', _tm_switch(True),
+    '<div style="padding:10px 34px 14px 12px;font-size:11.5px;position:relative">' + pin(1, "right:8px;top:8px") + "Waiting for Nina to turn it on too.</div>",
+    '<div style="padding:0 34px 16px 12px;font-size:10.5px;color:var(--e-on-muted);position:relative">' + pin(2, "right:8px;top:-6px") + "Nina sees nothing of yours until she agrees.</div>", '<div style="height:10px"></div>', btn("Withdraw", True, pin(3, "right:-4px;top:-10px")), h=330)
+tm_match = short(_tm_top("You and Nina"), '<div style="padding:6px 12px 0;font-weight:800;font-size:14px;position:relative">' + pin(1, "right:34px;top:6px") + "Your taste, together</div>",
+    '<div style="padding:0 12px;font-size:12px;color:var(--e-accent);font-weight:800">72 % match</div>', head("You both like"),
+    '<div style="padding:0 12px;font-size:11.5px;line-height:1.5">Radiohead<br>Daft Punk<br>Pink Floyd</div>', head("Favourite genres"),
+    '<div style="padding:0 12px;font-size:11.5px;line-height:1.5;position:relative">' + pin(2, "right:12px;top:10px") + "Electronic &middot; 64 %<br>Rock &middot; 47 %<br>Arabic classics &middot; 22 %</div>",
+    head("A playlist for the two of you"), row("You + Nina", "Playlist &middot; 50 songs", "", ""), btn("Stop sharing", True, pin(3, "right:-4px;top:-8px")), h=560)
+tm_gone = short(_tm_top(), '<div style="padding:6px 34px 0 12px;position:relative">' + pin(1, "right:8px;top:6px") + '<div style="font-weight:800;font-size:14px">You stopped Taste match with Nina.</div>'
+    '<div style="font-size:10.5px;color:var(--e-on-muted)">Nothing of yours is shown to her now. What she could see is gone from her screen.</div></div>',
+    _tm_switch(False), btn("Turn it on again", False, pin(2, "right:-4px;top:-8px")), h=290)
+TM_FRAMES = frames([
+    figure(tm_off, "<b>Drawing TM-1 · Taste match, off (S-54), PROPOSAL.</b> Later (COULD, REQ-SOC-15); no screen in the app. The old drawing's words, drawn again.", [
+        (1, "Both people must turn it on; nothing is shown before that. <em>REQ-SOC-15</em>"),
+        (2, "One switch and one sentence on exactly what is shared: the artists and genres played most, never a history. <em>REQ-SOC-15</em>"),
+        (3, "Choose a friend; the friend is asked. Only offered when the server has Taste match on. <em>REQ-SOC-15</em>")]),
+    figure(tm_wait, "<b>Drawing TM-2 · Taste match, waiting for the other (S-54), PROPOSAL.</b>", [
+        (1, "This person has agreed; the other has not. <em>REQ-SOC-15</em>"),
+        (2, "Says that nothing of this person's is shown yet. <em>REQ-SOC-15</em>"),
+        (3, "Withdraw stops it at once. <em>REQ-SOC-15</em>")]),
+    figure(tm_match, "<b>Drawing TM-3 · Taste match, matched (S-54), PROPOSAL.</b> The figures are samples.", [
+        (1, "Both agreed. <em>REQ-SOC-15</em>"),
+        (2, "Each still sees only the artists and genres the other shares. <em>REQ-SOC-15</em>"),
+        (3, "Either can stop it from here; the match and the shared playlist's link go at once on both screens. <em>REQ-SOC-15</em>")]),
+    figure(tm_gone, "<b>Drawing TM-4 · Taste match, withdrawn (S-54), PROPOSAL.</b>", [
+        (1, "Takes effect at once on both screens. <em>REQ-SOC-15</em>"),
+        (2, "Turning it on again starts from the beginning and needs the other to agree again. <em>REQ-SOC-15</em>")]),
+])
+SOC_P3_CONTROLS = controls([
+    K("Year in Music: the period chips (This month, the year, All time)", "Z4", "Choose the period; the figures are counted again on the phone (picture S-52, drawing YM-1)", "L", "The same page", "REQ-SOC-14", "EXISTS"),
+    K("Year in Music: Try again (the history could not be read)", "Z4", "(read from the code, YM-4) reads the history again; the other states are YM-2 (reading) and YM-3 (nothing to count yet)", "S", "The same page", "REQ-SOC-14", "UNKNOWN"),
+    K("A friend's card on the Friends shelf (name, song, Listening now / Paused)", "Z4", "(read from the code, FA-1) shows what a friend plays; the card is read as one sentence by a screen reader", "S", "S-26", "REQ-SOC-08", "UNKNOWN"),
+    K("Friend activity page (later)", "Z4", "A list of friends who share, newest first (old drawing S-53); the app has no such page", "S", "The player", "REQ-SOC-08", "MISSING"),
+    K("Taste match: the switch and Choose a friend (later)", "Z4", "(old drawing S-54, TM-1) turns it on for one friend and asks the friend; nothing is shown until both agree", "S", "TM-2 or TM-3", "REQ-SOC-15", "MISSING"),
+    K("Taste match: Withdraw, Stop sharing, Turn it on again (later)", "Z4", "(old drawing S-54, TM-2 to TM-4) stop it at once on both screens, or start again", "S", "TM-4 or TM-1", "REQ-SOC-15", "MISSING"),
+])
+
+# ---------------------------------------------------------------- Bring your music (S-06): no screen in the app, the old drawings' words as PROPOSAL
+def _bm_way(n, t, d, later=False, pinhtml=""):
+    o = ";opacity:.5" if later else ""
+    return ('<div style="position:relative">' + pinhtml + '<div style="display:flex;gap:10px;align-items:center;padding:8px 12px' + o + '">'
+            + f'<div style="width:20px;height:20px;border-radius:50%;background:var(--e-surface-high);display:grid;place-items:center;font-weight:800;font-size:11px;flex:none">{n}</div>'
+            f'<div style="padding-right:30px"><div style="font-weight:700;font-size:12px">{t}</div><div style="font-size:10px;color:var(--e-on-muted)">{d}</div></div></div></div>')
+
+
+bm_1 = short(top("Encore", "", "&#8981;"), '<div style="padding:30px 34px 4px 16px;font-size:17px;font-weight:800;position:relative">' + pin(1, "right:8px;top:34px") + "Bring your music</div>",
+    '<div style="padding:0 16px 8px;font-size:11.5px;color:var(--e-on-muted)">Bring your playlists and artists over from Spotify or YouTube Music.</div>',
+    _go("From Spotify", False, pin(2, "right:-6px;top:-6px")), _go("From YouTube Music", False, "", True),
+    '<div style="text-align:center;margin-top:12px;font-size:11.5px;color:var(--e-accent);position:relative">' + pin(3, "right:60px;top:-8px") + "Skip for now</div>", h=360)
+bm_sp = short(top("From Spotify", "&larr;", ""), '<div style="padding:6px 16px;font-size:11.5px;color:var(--e-on-muted)">Three ways, the first is the easiest.</div>',
+    _bm_way(1, "Share it to Encore", "In Spotify, open a playlist, choose Share, then choose Encore.", False, pin(1, "right:8px;top:12px")),
+    _bm_way(2, "Paste a link", "Copy the link of a playlist, then paste it here.", False, pin(2, "right:8px;top:12px")),
+    _bm_way(3, "Use Spotify's data file", "One file with all your playlists at once.", False, pin(3, "right:8px;top:12px")),
+    '<div style="text-align:center;margin-top:10px;font-size:11.5px;color:var(--e-accent)">Back</div>', h=340)
+bm_yt = short(top("From YouTube Music", "&larr;", ""), '<div style="padding:6px 16px;font-size:11.5px;color:var(--e-on-muted)">Three ways, the first is the easiest.</div>',
+    _bm_way(1, "Share it to Encore", "In YouTube Music, open a playlist, choose Share, then choose Encore."),
+    _bm_way(2, "Paste a link", "Copy the link of a playlist, then paste it here."),
+    _bm_way(3, "The file with all your YouTube Music data", "later", True, pin(1, "right:8px;top:12px")),
+    '<div style="text-align:center;margin-top:10px;font-size:11.5px;color:var(--e-accent)">Back</div>', h=340)
+bm_card = short(top("Home", "", ""), '<div style="padding:10px 16px 2px;font-size:14px;font-weight:800">Start with something</div>',
+    '<div style="margin:8px 12px;padding:12px;border-radius:14px;background:var(--e-surface);position:relative">' + pin(1, "right:8px;top:8px")
+    + '<div style="font-weight:800;font-size:13px">Bring your music</div><div style="font-size:10.5px;color:var(--e-on-muted);padding-right:30px">From Spotify or YouTube Music.</div>'
+    '<div style="margin-top:8px;display:inline-block;background:var(--e-surface-high);border-radius:16px;padding:6px 12px;font-size:11px;font-weight:700;position:relative">' + pin(2, "right:-30px;top:-2px") + "Bring it over</div></div>", nav(0), h=300)
+BM_FRAMES = frames([
+    figure(bm_1, "<b>Drawing BM-1 · Bring your music, after joining (S-06), PROPOSAL.</b> No screen in the app. The old drawing's words (US-05): two sources and a way out, once per person, not once per device; Spotify and YouTube Music are named in words, with no logo or colour of theirs.", [
+        (1, "One welcome screen that follows joining. <em>REQ-IMP-01</em>"),
+        (2, "A source; it shows the ways for that source (BM-2, BM-3). <em>REQ-IMP-01</em>"),
+        (3, "Skip for now ends the offer; Home keeps a card (BM-4). <em>REQ-IMP-01</em>")]),
+    figure(bm_sp, "<b>Drawing BM-2 · The three ways for Spotify (S-06), PROPOSAL.</b> The share route first, in plain words; each way has a small picture in the old drawing.", [
+        (1, "Share it to Encore: the app already accepts a share from another app (<code>AndroidManifest.xml</code>, <code>ACTION_SEND</code>). <em>REQ-IMP-01</em>"),
+        (2, "Paste a link: the field of the page Import music, which exists (picture S-72). <em>REQ-IMP-01, 02</em>"),
+        (3, "Spotify's data file: the Choose a file button of the same page. <em>REQ-IMP-01, 02</em>")]),
+    figure(bm_yt, "<b>Drawing BM-3 · The three ways for YouTube Music (S-06), PROPOSAL.</b> US-05 defines a data file for Spotify only and the server has no reader for a YouTube Music file, so the third row is drawn grey, one line, not pressable.", [
+        (1, "\"later\": nothing happens when it is pressed. <em>REQ-IMP-01</em>")]),
+    figure(bm_card, "<b>Drawing BM-4 · Bring your music after Skip, on Home (S-06), PROPOSAL.</b> A card that stays, dismissible, until the first import; Settings, Import music is always there.", [
+        (1, "The card; the old drawing says it is dismissible. <em>REQ-IMP-01</em>"),
+        (2, "Bring it over opens BM-1's sources. <em>REQ-IMP-01</em>")]),
+])
+IMP_P3_CONTROLS = controls([
+    K("Bring your music: From Spotify, From YouTube Music, Skip for now (BM-1, new)", "Z4", "The welcome screen after joining (old drawing S-06); a source opens its ways, Skip ends the offer once", "I", "BM-2, BM-3, or Home", "REQ-IMP-01", "MISSING"),
+    K("Bring your music: Share it to Encore, Paste a link, Use Spotify's data file (BM-2, new)", "Z4", "Three ways, the share route first; the link and the file are the page Import music as built (picture S-72)", "J", "S-20", "REQ-IMP-01", "MISSING"),
+    K("Bring your music: Back (BM-2, BM-3, new)", "Z4", "Returns to the two sources", "I", "BM-1", "REQ-IMP-01", "MISSING"),
+    K("Home's Bring your music card: Bring it over, dismiss (BM-4, new)", "Z4", "The card Home shows after Skip, until the first import; Bring it over opens the sources", "I", "BM-1", "REQ-IMP-01", "MISSING"),
+])
+
+# ---------------------------------------------------------------- Language and Accessibility options (S-75): later, old words as PROPOSAL
+def _la_row(t, d, end="", pinhtml=""):
+    return ('<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;position:relative">' + pinhtml
+            + f'<div style="padding-right:36px"><div style="font-weight:700;font-size:12px">{t}</div><div style="font-size:10px;color:var(--e-on-muted)">{d}</div></div><span style="font-size:11px;color:var(--e-on-muted);margin-right:30px;white-space:nowrap">{end}</span></div>')
+
+
+la_lang = short(top("Language", "&larr;", ""), '<div style="padding:4px 34px 4px 12px;font-size:10.5px;color:var(--e-on-muted);position:relative">' + pin(1, "right:8px;top:4px") + "Later. Drawn so the layout is decided; it ships with the first translation.</div>",
+    _la_row("Follow the phone", "The language of the phone, if Encore has it. Otherwise English.", "&#10003;", pin(2, "right:8px;top:12px")),
+    _la_row("English", "", ""), _la_row("Fran&ccedil;ais", "", ""), _la_row("&#1575;&#1604;&#1593;&#1585;&#1576;&#1610;&#1577;", "Right to left languages mirror the whole screen.", "", pin(3, "right:8px;top:12px")), h=330)
+la_acc = short(top("Accessibility options", "&larr;", ""), '<div style="padding:4px 34px 4px 12px;font-size:10.5px;color:var(--e-on-muted);position:relative">' + pin(1, "right:8px;top:4px") + "Later. Drawn so the layout is decided; the phone's own settings keep working until then.</div>",
+    head("Reading"), _la_row("Text size", "On top of your phone's own text size.", "120 %", pin(2, "right:8px;top:12px")),
+    _la_row("Lyrics text size", "Set in Lyrics.", ""), head("Motion"), _la_row("Stop motion", "Follows your phone's \"Remove animations\". Covers, bars and rings stand still.", "", pin(3, "right:8px;top:12px")), h=400)
+LA_FRAMES = frames([
+    figure(la_lang, "<b>Drawing LA-1 · Language (S-75), PROPOSAL, later.</b> The old drawing's words. A language is listed only when its words are done: no empty rows and no \"coming soon\". French and Arabic come first (<code>docs/tasks/P6-later.md</code>).", [
+        (1, "A page that says it is later; it ships with the first translation. <em>REQ-SET-09</em>"),
+        (2, "Follow the phone is first and is the default. <em>REQ-SET-09</em>"),
+        (3, "A right-to-left language mirrors the whole screen. <em>REQ-SET-09, REQ-NFR-27</em>")]),
+    figure(la_acc, "<b>Drawing LA-2 · Accessibility options (S-75), PROPOSAL, later.</b> The old drawing's words. Today Encore follows Android's own text size (<code>MediaQuery.textScalerOf</code>); the old drawing says it follows Remove animations too, but the app's own code does not read that setting (searched for <code>disableAnimations</code> in <code>app/lib</code>; Flutter's own widgets may).", [
+        (1, "A page that says it is later. <em>REQ-SET-09</em>"),
+        (2, "Encore's own text size on top of the phone's. <em>REQ-SET-09</em>"),
+        (3, "Stop motion would follow the phone's setting; covers, bars and rings stand still. <em>REQ-SET-09</em>")]),
+])
+SET_P3_CONTROLS = controls([
+    K("Language: Follow the phone, a language (later, LA-1)", "Z4", "Chooses the language of the app; a language is listed only when its words are done", "L", "The same page, in that language", "REQ-SET-09", "MISSING"),
+    K("Accessibility options: Text size, Stop motion (later, LA-2)", "Z4", "Encore's own text size on top of the phone's; stops the motion of covers, bars and rings", "L", "How the app looks", "REQ-SET-09", "MISSING"),
+])

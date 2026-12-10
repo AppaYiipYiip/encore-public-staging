@@ -184,10 +184,29 @@ b.append(P("REQ-DLD-13", "The notice about songs that cannot be downloaded can b
     "Test + walk.",
     "The owner's complaint about repeated notices (9 Dec 2026) is answered by REQ-DLD-01 and 02; a switch is the advisor's second layer so that a person who still finds them noisy can silence them. The default is the advisor's.",
     reuse="Settings, Downloads and storage (inventory S-72) already holds the downloads' own switches."))
+b.append(C("REQ-DLD-14", "Offline, what cannot play says so in words and changes nothing", "MUST",
+    "With no connection to the server, a song or a list that is not on the phone shall be grey and say \"Not downloaded\" in words; a tap on it shall say \"Not downloaded. Connect to play it.\" (or \"Not downloaded. Can't reach your server.\" when the phone has internet and the server is silent) and shall load nothing, skip nothing and change nothing, so that the song that is playing goes on; Next shall go on to the next song that can play, or, with none, move nothing and say \"The next songs are not downloaded. Connect to play them.\"; and when the connection returns, the grey and the strip shall go by themselves and the downloads that waited shall continue by themselves, but no song shall start playing by itself.",
+    "EXISTS", "(read) <code>docs/33</code> PB-27 and PB-F5 say built, with the tests named there (<code>offline, Next skips songs that are not downloaded</code>, <code>offline, a tap on a song that is not downloaded says so and changes nothing</code>); <code>playability.dart</code>, <code>playback_engine.dart</code> (the two sentences) and <code>download_line.dart</code> (the waiting reasons) hold the words. <strong>Not walked</strong> on the release candidate: the owner reported offline faults, and none of these rows has a record of a walk (REQ-NFR-15 is PARTIAL).",
+    "Airplane mode with some songs downloaded: the downloaded playlist keeps its colour, the others are grey; a tap on a grey song shows the sentence and the playing song does not stop; Next skips to the next downloaded song, and with none shows its sentence; switch the connection back on: the strip and the grey go, a download that waited moves on, and nothing starts playing.",
+    "Existing tests of PB-27 and PB-F5 + one walk with airplane mode and one with the server stopped while Wi-Fi is on (REQ-NFR-15).",
+    "<code>docs/33</code> PB-27, PB-F5, PB-35; <code>docs/31</code> CN-1, CN-4b; D-42, D-45; the drawings OFF-1 to OFF-5.",
+    reuse="Nothing is added to the app: the card names what the code already does so that the walk can check it."))
 import asbuilt
 b.append(asbuilt.kept_card("DLD", 12, "downloads screens"))
 import holes
 b.append(holes.DLD)
+b.append(h3("Every state of a download, and the offline rules, drawn (10 Dec 2026)"))
+b.append(p("The old drawings of S-16, S-17, S-95, S-96, S-72, S-14, S-18 and S-11 (in <code>docs/design/directions</code>) already show these states and stay as history until the owner approves this page (D-77). They are drawn again here so that each state has its pins, its control row and a card. The sentences are the app's own, read in <code>download_line.dart</code>, <code>download_stop_words.dart</code>, <code>connection_banner.dart</code>, <code>playability.dart</code>, <code>playback_engine.dart</code> and <code>storage_widgets.dart</code>; the names and numbers are samples. <strong>The app has no state called \"cancelled\" and none called \"paused\" by itself:</strong> the person's Stop is the one way a download is cancelled (the phone's copy only, what is on the phone is kept), a stopped download is <em>stopped</em>, and the word \"paused\" is used only when the storage limit or a nearly full phone holds the queue (DL-10). A song that fails has a reason, and a download that is over has no state of its own: it is a line that says how many songs are on the phone."))
+b.append(holes.DL_FRAMES)
+b.append(h3("Offline: what keeps working, and what a tap says"))
+b.append(holes.OFF_FRAMES)
+b.append(h3("The cards outside the app (S-95)"))
+b.append(holes.NOT_FRAMES)
+b.append(h3("The sentences of a download's line (read from the code)"))
+b.append(holes.DL_SENTENCES)
+b.append(h3("Every control of the states above"))
+b.append(holes.DL_CONTROLS)
+b.append(holes.NOT_CONTROLS)
 b.append(h2("7. State table"))
 b.append(states([
     ("No downloads", "the empty state as built", "REQ-DLD-07", "S-16"),
@@ -198,6 +217,13 @@ b.append(states([
     ("Age-restricted songs and the Host has switched the sign-in on", "the refusals are forgotten: the songs are tried again at the next tap or download, and leave the group when they arrive", "REQ-DLD-05", "D-5"),
     ("The server cannot be reached", "the lines stay; the dated card says what the server had", "REQ-DLD-08", "S-95"),
     ("Notifications refused", "no card; the lines in the app say everything", "REQ-DLD-11", "S-92"),
+    ("A download waits (its turn, Wi-Fi, a connection, your server)", "the line says the one cause; what is on the phone keeps its count and its bar", "REQ-DLD-07", "DL-1, DL-4, DL-5"),
+    ("A download is stopped", "Stopping&hellip;, then Stopped with Resume; nothing restarts by itself", "REQ-DLD-06, 07", "DL-2, DL-7, DL-8"),
+    ("Songs did not come; a download is finished", "named with a reason and Retry; a line with a check", "REQ-DLD-03, 04, 07", "DL-3"),
+    ("The storage limit is reached or the phone is almost full", "an amber banner on Downloads &amp; storage; downloads are paused", "REQ-DLD-09", "DL-10"),
+    ("A download is removed", "the question first; Cancel changes nothing", "REQ-DLD-10", "DL-9"),
+    ("Offline: a song or list that is not on the phone", "grey with Not downloaded; a tap says so and changes nothing; Next goes to the next downloaded song", "REQ-DLD-14", "OFF-1 to OFF-5"),
+    ("The connection comes back", "the strip and the grey go at once; waiting downloads continue; no song starts by itself", "REQ-DLD-14", "OFF-5"),
 ]))
 
 b.append(h2("8. Test cases owed"))
@@ -208,6 +234,7 @@ b.append(tests([
     ("TC-DLD-05", "REQ-DLD-05", "Test server with a spare account: on (the remembered age-restricted refusals are cleared), the next tap retries, off (stored sign-in removed); owed after decision A-3"),
     ("TC-DLD-06 to 11", "REQ-DLD-06 to 11", "Existing tests plus one walk on the release candidate"),
     ("TC-DLD-13", "REQ-DLD-13", "Presenter test with the setting off and on; walk"),
+    ("TC-DLD-14", "REQ-DLD-14", "Existing engine tests of PB-27 and PB-F5; walk in airplane mode and with the server stopped while Wi-Fi is on; one screenshot per drawing DL-1 to DL-10 and OFF-1 to OFF-5 from a fake state"),
 ]))
 
 b.append(asbuilt.appendix("DLD", "".join(b), "REQ-DLD-12"))

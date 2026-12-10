@@ -38,6 +38,11 @@ b.append(controls([
     K("About and credits: Diagnostics (recent app activity, no passwords)", "Z4", "Shows the log and copies it; the page is not pictured", "I", "The log", "REQ-SET-08", "UNKNOWN"),
     K("Language and Accessibility options (later)", "Z4", "Rows of the list; not built", "I", "—", "REQ-SET-09", "MISSING"),
 ]))
+import holes
+b.append(h3("Language and Accessibility options, drawn (10 Dec 2026)"))
+b.append(p("<strong>S-75 is later and has no screen in the app</strong>: the old drawings' words drawn again as PROPOSAL (LA-1, LA-2), Today MISSING. They are layouts only, so the decision about where they live is already made when they are built."))
+b.append(holes.LA_FRAMES)
+b.append(holes.SET_P3_CONTROLS)
 b.append(h2("3. Requirements"))
 b.append(C("REQ-SET-01", "Settings is a list with a search", "MUST",
     "Settings shall be a list of pages with a search field, a server card at the top and the account rows (Switch user, Sign out), as drawn.",
@@ -82,12 +87,13 @@ b.append(states([
     ("Your server: working, offline, server away, another server, checking, learned addresses", "existing drawings of S-71", "REQ-SET-02", "linked"),
     ("Each settings page: loaded, a value changed, a value the server refuses", "existing drawings of S-72", "REQ-SET-03 to 07", "linked"),
     ("About and diagnostics: loaded, a log copied", "existing drawings of S-74", "REQ-SET-08", "linked"),
+    ("Language; Accessibility options (later)", "existing drawings of S-75; drawn again as PROPOSAL", "REQ-SET-09", "LA-1, LA-2"),
     ("The Nearby speaker row", "G-1", "REQ-GRP-01", "G-1"),
 ]))
 b.append(h2("5. Test cases owed"))
 b.append(tests([
     ("TC-SET-01 to 08", "REQ-SET-01 to 08", "Existing tests plus a walk of every page on profiles A and B"),
-    ("TC-SET-09", "REQ-SET-09", "Later"),
+    ("TC-SET-09", "REQ-SET-09", "Later; LA-1 and LA-2 are drawn first; with right-to-left and 200 % text each page is checked against its drawing"),
     ("TC-SET-10", "REQ-SET-10", "Existing tests"),
 ]))
 b.append(asbuilt.appendix("SET", "".join(b), "REQ-SET-10"))

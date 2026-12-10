@@ -98,6 +98,18 @@ b.append(h3("Connect and Join: the states no old drawing shows (10 Dec 2026)"))
 b.append(p("The old drawings (<code>docs/design/directions</code>) already show Join in every state, Sign in (wrong password, the server not answering, another server answering), Sign in again, Pick a server, Sign in on a TV (the six-digit code, five minutes, the phone's side) and Update needed (the app too old, the server too old). They are kept as drawn. Three states of the code have no drawing anywhere and are drawn here; the table after them lists every sentence the two pages can say, read from the code, and where it differs from a drawing."))
 b.append(holes.ON_FRAMES)
 b.append(holes.ONB_SENTENCES)
+b.append(holes.JO_FRAMES)
+b.append(h3("The connection strip, drawn from the code (10 Dec 2026)"))
+b.append(p("The old drawing S-90 puts the strip at the top of every page and gives it buttons (Try again, Your server) and a Jam state. The code (the app wins, D-43) has <strong>four sentences, one cross, no button</strong>, and puts the strip in <strong>two places</strong>: a row above the mini player and the tab bar on every tab page and the pages opened from them (<code>shell.dart</code>), and across the top of Now playing (<code>now_playing_screen.dart</code>; picture S-31). Pages outside the tabs, such as Settings, have none. The card REQ-ONB-06 and REQ-NFR-17 say the same place on every screen; that is not what the code does, so the card is PARTIAL until it is decided which place is the one: either the card is changed to say the two places, or the code is changed to one place. Neither is decided here."))
+b.append(holes.ONB_STRIP)
+b.append(holes.ONB_SENTENCES2)
+b.append(holes.ONB_STRIP_CONTROLS)
+b.append(h3("Sign in again, Pick a server, Update needed and Sign in on a TV (10 Dec 2026)"))
+b.append(p("The old drawings of S-04, S-07, S-08 and S-93 (<code>docs/design/directions</code>) stay as history until the owner approves this page (D-77). They are drawn again here with their pins and their controls. <strong>Only Sign in again is in the code</strong> (read in <code>login_problem.dart</code>, not walked). <em>Your servers</em> (S-07), <em>Update Encore</em> (S-93) and the television code (S-08) are the old drawings' words and have no screen in the app: they are PROPOSAL, Today MISSING (REQ-ONB-05, 09, 11). A &ldquo;Sign in with a code from another device&rdquo; button on the sign-in page (S-03) is likewise not in the code; the television frames show the same code mechanism."))
+b.append(holes.SI_FRAMES)
+b.append(holes.SRV_FRAMES)
+b.append(holes.TV_FRAMES)
+b.append(holes.SI_CONTROLS)
 
 b.append(C("REQ-ONB-01", "Welcome: invitation or QR first", "MUST",
     "The Welcome screen shall lead with an invitation (scan a QR or paste a link) or with a server this phone found nearby; the typed address shall be under \"Other ways to connect\" and never first.",
@@ -125,7 +137,7 @@ b.append(C("REQ-ONB-05", "Pick a server", "SHOULD",
     "Test + walk.", "inventory S-07; <code>docs/31</code> O-3."))
 b.append(C("REQ-ONB-06", "The connection strip: one calm sentence per outage", "MUST",
     "Every outage shall be said once, in one calm sentence, in the same place on every screen (offline, server away, another server answers, Jam reconnecting), with a cross to dismiss it, gone by itself after 5 s, and no Try again.",
-    "EXISTS", "(read) <code>connection_banner.dart</code>; not walked.",
+    "PARTIAL", "(read) <code>connection_banner.dart</code> holds the four sentences, a cross and no Try again, as the card says, and says each once for 5 seconds; <strong>but it is not in the same place on every screen</strong>: on tab pages it is a row above the mini player and the tab bar (<code>shell.dart</code>), on Now playing it is at the top (picture S-31), and outside the tabs it is absent. The \"Jam reconnecting\" case is not in the strip: the Jam page has its own card. Not walked.",
     "Each outage shows its sentence once and clears itself.", "Walk + existing tests.", "inventory S-90; <code>docs/31</code> CN-1; D-45; REQ-NFR-17."))
 b.append(C("REQ-ONB-07", "Failed edits can be retried or let go", "SHOULD",
     "An edit the server turned down shall be listed with Try again and Let it go, singly and for all.",
@@ -186,19 +198,19 @@ b.append(holes.ONB)
 b.append(h2("5. State table"))
 b.append(states([
     ("Welcome: searching / found one / found several / found none / scanning / pairing code / typed address", "existing drawings of S-01", "REQ-ONB-01", "linked"),
-    ("Join: every state of the inventory", "existing drawings of S-02", "REQ-ONB-02", "linked"),
-    ("Sign in / sign in again: every state", "existing drawings of S-03, S-04", "REQ-ONB-03, 04", "linked"),
-    ("Pick a server: one / two / a server away", "existing drawings of S-07", "REQ-ONB-05", "linked"),
-    ("Connection strip: every outage", "existing drawings of S-90", "REQ-ONB-06", "linked"),
+    ("Join: every state of the inventory", "existing drawings of S-02", "REQ-ONB-02", "JO-1 to JO-3, ON-3"),
+    ("Sign in / sign in again: every state", "existing drawings of S-03, S-04", "REQ-ONB-03, 04", "S-04: SI-1, SI-2; S-03: ON-1, ON-2 and the sentences above; sign in with a code from another device is not in the app (TV-1 to TV-3)"),
+    ("Pick a server: one / two / a server away", "existing drawings of S-07", "REQ-ONB-05", "PK-1, PK-2 (PROPOSAL)"),
+    ("Connection strip: every outage", "existing drawings of S-90", "REQ-ONB-06", "ST-1, ST-2 and the sentence table"),
     ("Nothing to show: four causes", "not drawn", "REQ-ONB-10", "O-1 to O-4"),
     ("Connect: working / an address that cannot be used", "ON-1, ON-2 (no old drawing)", "REQ-ONB-16", "drawn"),
     ("Join: the account is made and the first sign-in failed", "ON-3 (the old drawings show success only)", "REQ-ONB-02, 16", "drawn"),
-    ("Sign in on a TV: code shown / waiting / expired / signed in", "existing drawings of S-08 (the TV and the phone)", "REQ-ONB-11", "linked"),
-    ("Update needed: the app too old / the server too old", "existing drawings of S-93", "REQ-ONB-09", "linked"),
+    ("Sign in on a TV: code shown / waiting / expired / signed in", "existing drawings of S-08 (the TV and the phone)", "REQ-ONB-11", "TV-1 to TV-3 (PROPOSAL)"),
+    ("Update needed: the app too old / the server too old", "existing drawings of S-93", "REQ-ONB-09", "UP-1, UP-2 (PROPOSAL)"),
 ]))
 b.append(h2("6. Test cases owed"))
 b.append(tests([
-    ("TC-ONB-01 to 09, 11", "REQ-ONB-01 to 09, 11", "Existing tests plus a fresh-install walk of every state in the inventory on profiles A and B"),
+    ("TC-ONB-01 to 09, 11", "REQ-ONB-01 to 09, 11", "Existing tests plus a fresh-install walk of every state in the inventory on profiles A and B; each drawing SI-1 to TV-3 reproduced from a fake state, its sentence compared with the drawing"),
     ("TC-ONB-10", "REQ-ONB-10", "Four injected causes on a copy of the owner's data"),
     ("TC-ONB-16", "REQ-ONB-16", "Each sentence of the Connect and Join table reached with an injected fault on the rig"),
     ("TC-ONB-13 to 15", "REQ-ONB-13 to 15", "Walks on the rig in each way of running the server and with a second phone on mobile data; measurement M-19"),
