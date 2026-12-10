@@ -14,6 +14,46 @@
    ]
   },
   {
+   "req": "REQ-BRW-06",
+   "item": "A genre page: a song, an artist, an album (Top songs, Top artists, Top albums)",
+   "page": "req-brw.html",
+   "proposed_today": "PARTIAL",
+   "what_you_did": "Search > Browse all > Pop; scrolled; tapped the first song.",
+   "what_you_saw": "The page loads 'Top songs' (Deezer's chart, with pictures) although the rig server's catalogue is switched off: the phone asks Deezer itself (F-13). A song tap tries to play it (the rig cannot: YouTube off) and walks down the list on failure. Top artists and Top albums were not seen in the first two screens (see the scrolled capture).",
+   "evidence": [
+    "design-captures/S-13/pop.png",
+    "design-captures/S-13/pop-scrolled.png",
+    "design-captures/S-13/tap-catalogue-song-6s.png"
+   ]
+  },
+  {
+   "req": "REQ-DLD-07",
+   "item": "A download's line",
+   "page": "req-dld.html",
+   "proposed_today": "PARTIAL",
+   "what_you_did": "Road trip (23 songs, 4 already on the phone) > Download; watched the page, the ring's sheet, Your Library > Downloaded and Settings > Downloads & storage for 5 minutes.",
+   "what_you_saw": "The playlist page shows only the ring on the Download button ('Downloading Road trip, 17 percent'); no line or bar under the playlist's line. The sheet says 'Downloading 4 of 23 - 23 songs, 1.2 MB on this phone'; Your Library's row says 'Playlist • Downloading 4 of 23'; Downloads & storage lists 'Road trip | Playlist • High' with a trash button. The line with a bar, a cause and Stop is drawn only for two-stage downloads (the server still getting songs: app/lib/features/downloads/download_status.dart returns nothing unless line.twoStages), which the rig cannot make (no YouTube). The download stayed at 4 of 23 for 5 minutes with no cause said anywhere.",
+   "evidence": [
+    "design-captures/S-17/downloading-4s.png",
+    "design-captures/S-96/sheet-while-coming.png",
+    "design-captures/S-16/road-trip-stuck.png",
+    "design-captures/S-72/downloads-and-storage-while-stuck.png",
+    "Navidrome log 23:07:29: four 'Error sending transcoded file ... wrote more than the declared Content-Length'; Encore server log: 'unexpected error: peer closed connection without sending complete message body (received 284675 bytes, expected 286720)'"
+   ]
+  },
+  {
+   "req": "REQ-DLD-07",
+   "item": "Stop / Stop the download",
+   "page": "req-dld.html",
+   "proposed_today": "UNKNOWN",
+   "what_you_did": "Looked for Stop on the page, the sheet, Your Library and Downloads & storage during a one-stage download (songs already on the server).",
+   "what_you_saw": "No Stop anywhere; the sheet offers 'Remove download' and 'Keep downloaded' only.",
+   "evidence": [
+    "design-captures/S-96/sheet-while-coming.png"
+   ],
+   "why_still_unknown": "Stop is shown only while the server is still getting songs (two stages); the rig has no YouTube to make a server stage. A one-stage download that stalls has no Stop and no cause (a finding)."
+  },
+  {
    "req": "REQ-DLD-14",
    "item": "A song or list that is not on the phone, offline",
    "page": "req-dld.html",
@@ -126,11 +166,53 @@
     "design-captures/S-74/about.png",
     "design-captures/S-74/diagnostics.png (and .xml: the report text is in the dump)"
    ]
+  },
+  {
+   "req": "REQ-SRC-04",
+   "item": "A grey row: \"Not downloaded\" (offline) or \"Not available on your server\" (a song the server cannot get)",
+   "page": "req-src.html",
+   "proposed_today": "PARTIAL",
+   "what_you_did": "Offline: Road trip's rows (the same row widget as search results). Online: tapped a catalogue song the rig server cannot get (YouTube off) on the Pop genre page.",
+   "what_you_saw": "Offline: grey rows with 'Not downloaded'. A song the server cannot get is NOT grey and says nothing beforehand: the tap tries it, the mini player spins red, a snackbar says \"Couldn't play Dernière danse\" and the app moves on to try the next song of the list, and the next (each a 502 at the server), until paused. 'Not available on your server' was not seen (the rig server has no verdict for those songs: no YouTube).",
+   "evidence": [
+    "design-captures/S-17/offline-scrolled-1.png",
+    "design-captures/S-13/tap-catalogue-song-6s.png",
+    "design-captures/S-13/after-cascade-paused.png",
+    "server.log 23:13:47 to 23:13:51: six 'route=/encore/stream/{ref_id} status=502' in four seconds"
+   ]
+  },
+  {
+   "req": "REQ-SRC-07",
+   "item": "Recents",
+   "page": "req-src.html",
+   "proposed_today": "EXISTS",
+   "what_you_did": "Made five searches without tapping a result, then cleared the field; then searched 'marlow', tapped a song, cleared the field.",
+   "what_you_saw": "After searches with no result tapped, Search shows no recent searches. After a result was tapped, 'Recent searches' with a Clear button and the row 'marlow' sit above 'Browse all'. Only a search whose result was opened is kept.",
+   "evidence": [
+    "design-captures/S-11/start.png",
+    "design-captures/S-11/focused-empty.png",
+    "design-captures/S-11/after-a-result-was-played.png"
+   ]
+  },
+  {
+   "req": "REQ-SRC-09",
+   "item": "\"In your library\" chip and the other filter chips",
+   "page": "req-src.html",
+   "proposed_today": "MISSING",
+   "what_you_did": "Searched 'twinkle', 'little star', 'marlow' and scrolled the results.",
+   "what_you_saw": "The results are a Top result card, then 'Songs', then 'Artists' sections; no chip of any kind on the page.",
+   "evidence": [
+    "design-captures/S-12/results-library-artist.png",
+    "design-captures/S-12/results-library-artist-scrolled.png",
+    "design-captures/S-12/results-twinkle-catalogue-off.png"
+   ]
   }
  ],
  "counts": {
-  "EXISTS": 7,
+  "EXISTS": 8,
+  "PARTIAL": 5,
+  "UNKNOWN": 1,
   "WRONG": 1,
-  "PARTIAL": 2
+  "MISSING": 1
  }
 }

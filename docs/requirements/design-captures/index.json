@@ -749,6 +749,18 @@
    "xml": "ok"
   },
   {
+   "screen": "S-24",
+   "state": "loaded-one-new",
+   "files": [
+    "S-24/loaded-one-new.png",
+    "S-24/loaded-one-new.json",
+    "S-24/loaded-one-new.xml"
+   ],
+   "how_reached": "Profile menu > What's new (1 new)",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
    "screen": "S-27",
    "state": "menu-no-account",
    "files": [
@@ -757,6 +769,18 @@
     "S-27/menu-no-account.xml"
    ],
    "how_reached": "No account: Home > the '?' avatar",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-27",
+   "state": "menu-owner",
+   "files": [
+    "S-27/menu-owner.png",
+    "S-27/menu-owner.json",
+    "S-27/menu-owner.xml"
+   ],
+   "how_reached": "Home > avatar R (riley, owner, signed in)",
    "date": "2026-12-10",
    "xml": "ok"
   },
@@ -1156,6 +1180,54 @@
    "xml": "ok"
   },
   {
+   "screen": "S-51",
+   "state": "invite-choose-role",
+   "files": [
+    "S-51/invite-choose-role.png",
+    "S-51/invite-choose-role.json",
+    "S-51/invite-choose-role.xml"
+   ],
+   "how_reached": "People > Invite someone",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-51",
+   "state": "invite-made",
+   "files": [
+    "S-51/invite-made.png",
+    "S-51/invite-made.json",
+    "S-51/invite-made.xml"
+   ],
+   "how_reached": "People > Invite someone > A guest > Create invitation link (rig server; the link was revoked afterwards)",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-51",
+   "state": "invite-with-open-invitation",
+   "files": [
+    "S-51/invite-with-open-invitation.png",
+    "S-51/invite-with-open-invitation.json",
+    "S-51/invite-with-open-invitation.xml"
+   ],
+   "how_reached": "People > Invite someone, with one open guest invitation listed",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-51",
+   "state": "revoked-at-once",
+   "files": [
+    "S-51/revoked-at-once.png",
+    "S-51/revoked-at-once.json",
+    "S-51/revoked-at-once.xml"
+   ],
+   "how_reached": "Invite someone > Revoke (the open invitation)",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
    "screen": "S-70",
    "state": "loaded-owner",
    "files": [
@@ -1188,6 +1260,30 @@
     "S-70/loaded-owner-keyboard-up.xml"
    ],
    "how_reached": "Home > Settings (the search field takes the focus and the keyboard opens by itself)",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-71",
+   "state": "owner",
+   "files": [
+    "S-71/owner.png",
+    "S-71/owner.json",
+    "S-71/owner.xml"
+   ],
+   "how_reached": "Profile menu > Your server (riley, owner)",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-71",
+   "state": "owner-bottom",
+   "files": [
+    "S-71/owner-bottom.png",
+    "S-71/owner-bottom.json",
+    "S-71/owner-bottom.xml"
+   ],
+   "how_reached": "Your server, scrolled down",
    "date": "2026-12-10",
    "xml": "ok"
   },
@@ -1397,6 +1493,54 @@
    "xml": "ok"
   },
   {
+   "screen": "S-73",
+   "state": "change-role-1s",
+   "files": [
+    "S-73/change-role-1s.png",
+    "S-73/change-role-1s.json",
+    "S-73/change-role-1s.xml"
+   ],
+   "how_reached": "People > sara's menu > Can invite (0.8 s after)",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-73",
+   "state": "change-role-result",
+   "files": [
+    "S-73/change-role-result.png",
+    "S-73/change-role-result.json",
+    "S-73/change-role-result.xml"
+   ],
+   "how_reached": "People > sara's menu > Can invite",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-73",
+   "state": "people-owner",
+   "files": [
+    "S-73/people-owner.png",
+    "S-73/people-owner.json",
+    "S-73/people-owner.xml"
+   ],
+   "how_reached": "Your server > People (riley, owner)",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-73",
+   "state": "person-menu",
+   "files": [
+    "S-73/person-menu.png",
+    "S-73/person-menu.json",
+    "S-73/person-menu.xml"
+   ],
+   "how_reached": "People > the menu at the end of sara's row (owner)",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
    "screen": "S-74",
    "state": "about",
    "files": [
@@ -1431,6 +1575,186 @@
    "how_reached": "Road trip > Download > tap the ring while songs are coming",
    "date": "2026-12-10",
    "xml": "ok"
+  },
+  {
+   "screen": "W-01",
+   "state": "setup-after-done",
+   "files": [
+    "W-01/setup-after-done-360.png",
+    "W-01/setup-after-done-360.html",
+    "W-01/setup-after-done-600.png",
+    "W-01/setup-after-done-600.html",
+    "W-01/setup-after-done-840.png",
+    "W-01/setup-after-done-840.html",
+    "W-01/setup-after-done-1440.png",
+    "W-01/setup-after-done-1440.html",
+    "W-01/setup-after-done.json"
+   ],
+   "how_reached": "A browser opens /encore/setup on a server whose first run is done",
+   "date": "2026-12-10",
+   "xml": "web: .html DOM per width"
+  },
+  {
+   "screen": "W-02",
+   "state": "home",
+   "files": [
+    "W-02/home-360.png",
+    "W-02/home-360.html",
+    "W-02/home-600.png",
+    "W-02/home-600.html",
+    "W-02/home-840.png",
+    "W-02/home-840.html",
+    "W-02/home-1440.png",
+    "W-02/home-1440.html",
+    "W-02/home.json"
+   ],
+   "how_reached": "Signed in as riley (owner) at /encore/admin > Home",
+   "date": "2026-12-10",
+   "xml": "web: .html DOM per width"
+  },
+  {
+   "screen": "W-02",
+   "state": "sign-in",
+   "files": [
+    "W-02/sign-in-360.png",
+    "W-02/sign-in-360.html",
+    "W-02/sign-in-600.png",
+    "W-02/sign-in-600.html",
+    "W-02/sign-in-840.png",
+    "W-02/sign-in-840.html",
+    "W-02/sign-in-1440.png",
+    "W-02/sign-in-1440.html",
+    "W-02/sign-in.json"
+   ],
+   "how_reached": "A browser with no session opens /encore/admin",
+   "date": "2026-12-10",
+   "xml": "web: .html DOM per width"
+  },
+  {
+   "screen": "W-03",
+   "state": "people",
+   "files": [
+    "W-03/people-360.png",
+    "W-03/people-360.html",
+    "W-03/people-600.png",
+    "W-03/people-600.html",
+    "W-03/people-840.png",
+    "W-03/people-840.html",
+    "W-03/people-1440.png",
+    "W-03/people-1440.html",
+    "W-03/people.json"
+   ],
+   "how_reached": "Signed in as riley (owner) at /encore/admin > People",
+   "date": "2026-12-10",
+   "xml": "web: .html DOM per width"
+  },
+  {
+   "screen": "W-04",
+   "state": "away-from-home",
+   "files": [
+    "W-04/away-from-home-360.png",
+    "W-04/away-from-home-360.html",
+    "W-04/away-from-home-600.png",
+    "W-04/away-from-home-600.html",
+    "W-04/away-from-home-840.png",
+    "W-04/away-from-home-840.html",
+    "W-04/away-from-home-1440.png",
+    "W-04/away-from-home-1440.html",
+    "W-04/away-from-home.json"
+   ],
+   "how_reached": "Signed in as riley (owner) at /encore/admin > Away from home",
+   "date": "2026-12-10",
+   "xml": "web: .html DOM per width"
+  },
+  {
+   "screen": "W-04",
+   "state": "backups",
+   "files": [
+    "W-04/backups-360.png",
+    "W-04/backups-360.html",
+    "W-04/backups-600.png",
+    "W-04/backups-600.html",
+    "W-04/backups-840.png",
+    "W-04/backups-840.html",
+    "W-04/backups-1440.png",
+    "W-04/backups-1440.html",
+    "W-04/backups.json"
+   ],
+   "how_reached": "Signed in as riley (owner) at /encore/admin > Backups",
+   "date": "2026-12-10",
+   "xml": "web: .html DOM per width"
+  },
+  {
+   "screen": "W-05",
+   "state": "not-a-link",
+   "files": [
+    "W-05/not-a-link-360.png",
+    "W-05/not-a-link-360.html",
+    "W-05/not-a-link-600.png",
+    "W-05/not-a-link-600.html",
+    "W-05/not-a-link-840.png",
+    "W-05/not-a-link-840.html",
+    "W-05/not-a-link-1440.png",
+    "W-05/not-a-link-1440.html",
+    "W-05/not-a-link.json"
+   ],
+   "how_reached": "A join address with a code that was never made",
+   "date": "2026-12-10",
+   "xml": "web: .html DOM per width"
+  },
+  {
+   "screen": "W-05",
+   "state": "revoked",
+   "files": [
+    "W-05/revoked-360.png",
+    "W-05/revoked-360.html",
+    "W-05/revoked-600.png",
+    "W-05/revoked-600.html",
+    "W-05/revoked-840.png",
+    "W-05/revoked-840.html",
+    "W-05/revoked-1440.png",
+    "W-05/revoked-1440.html",
+    "W-05/revoked.json"
+   ],
+   "how_reached": "The same link after Revoke on the phone (a used or expired link shows the same page, per the inventory)",
+   "date": "2026-12-10",
+   "xml": "web: .html DOM per width"
+  },
+  {
+   "screen": "W-05",
+   "state": "valid",
+   "files": [
+    "W-05/valid-360.png",
+    "W-05/valid-360.html",
+    "W-05/valid-600.png",
+    "W-05/valid-600.html",
+    "W-05/valid-840.png",
+    "W-05/valid-840.html",
+    "W-05/valid-1440.png",
+    "W-05/valid-1440.html",
+    "W-05/valid.json"
+   ],
+   "how_reached": "The guest invitation link made on the phone (People > Invite someone), opened in a desktop browser; the link was revoked afterwards",
+   "date": "2026-12-10",
+   "xml": "web: .html DOM per width"
+  },
+  {
+   "screen": "W-11",
+   "state": "not-a-whole-link",
+   "files": [
+    "W-11/not-a-whole-link-360.png",
+    "W-11/not-a-whole-link-360.html",
+    "W-11/not-a-whole-link-600.png",
+    "W-11/not-a-whole-link-600.html",
+    "W-11/not-a-whole-link-840.png",
+    "W-11/not-a-whole-link-840.html",
+    "W-11/not-a-whole-link-1440.png",
+    "W-11/not-a-whole-link-1440.html",
+    "W-11/not-a-whole-link.json"
+   ],
+   "how_reached": "A Jam link address with no Jam behind it and no server key",
+   "date": "2026-12-10",
+   "xml": "web: .html DOM per width"
   }
  ],
  "unreachable": []
