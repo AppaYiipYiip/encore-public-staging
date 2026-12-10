@@ -53,7 +53,7 @@ REASONS = collections.OrderedDict([
 ])
 # The order of the roll-out (the lead's order, 10 Dec 2026). PENDING may only shrink: an area leaves it when its page is written.
 AREA_ORDER = ["PLR", "LST", "SRC", "BRW", "ONB", "ACC", "JAM", "SOC", "DLD", "IMP", "SET", "HST", "INS", "REC", "GRP", "VIS", "CLT"]
-PENDING = ["LST", "SRC", "BRW", "ONB", "ACC", "JAM", "SOC", "DLD", "IMP", "SET", "HST", "INS", "REC", "GRP", "VIS", "CLT"]
+PENDING = ["PLR", "LST", "SRC", "BRW", "ONB", "ACC", "JAM", "SOC", "DLD", "IMP", "SET", "HST", "INS", "REC", "GRP", "VIS", "CLT"]
 # The 18 cards written on 10 Dec 2026 from older task documents, with no drawing yet (the lead's list).
 CARDS_10DEC = ["REQ-SOC-23", "REQ-SOC-24", "REQ-HST-12", "REQ-HST-13", "REQ-SRC-11", "REQ-SRC-12", "REQ-DLD-15", "REQ-DLD-16",
                "REQ-SRV-13", "REQ-SRV-14", "REQ-SRV-15", "REQ-PLR-16", "REQ-PLR-17", "REQ-PLR-18", "REQ-BRW-11", "REQ-IMP-09",
@@ -126,111 +126,8 @@ def style_block():
     """The page's own CSS: the dark tokens as variables (generated from tokens.dart), the drawing kit, the sizes of C and X."""
     v = [f"--t-{CSS_NAME[n]}:{_rgba(*TOK['dark'][n])}" for n in _TOK_NAMES]
     v += [f"--t-art-{i}:#{hx}" for i, hx in enumerate(TOK["art"])]
-    return ("<style>\n.dset{" + ";".join(v) + "}\n" + _KIT_CSS + "</style>\n")
+    return ("<style>\n.dset{" + ";".join(v) + "}\n" + kit_css() + "</style>\n")
 
-
-_KIT_CSS = """
-.dset figure.dzfig{margin:0;width:376px}
-.dset figure.dzfig.wide{width:896px;max-width:100%}
-.dset figure.dzfig figcaption{font-size:13px;color:var(--muted);margin-top:8px}
-.dset figure.dzfig figcaption b{color:var(--ink)}
-.dset .dph{width:376px;height:812px;display:flex;flex-direction:column;background:var(--t-bg);color:var(--t-on);font-size:13px;border-color:var(--t-outline)}
-.dset .dph.short{height:auto}
-.dz-sb{height:24px;flex:none;display:flex;justify-content:space-between;padding:4px 14px 0;font-size:11px;color:var(--t-on-muted)}
-.dz-body{flex:1;position:relative;overflow:hidden;min-height:0}
-.dph.short .dz-body{flex:none}
-.dz-nav3{height:48px;flex:none;display:flex;justify-content:space-around;align-items:center;color:var(--t-on-muted);font-size:15px;background:var(--t-bg);position:relative}
-.dz-nav3 .lab{position:absolute;right:6px;bottom:2px;font-size:9px;color:var(--t-on-faint)}
-.dz-tabs{height:56px;flex:none;display:flex;justify-content:space-around;align-items:center;background:var(--t-bg);color:var(--t-on-muted);font-size:11px;position:relative}
-.dz-tabs span{display:flex;flex-direction:column;align-items:center;gap:2px}.dz-tabs b{color:var(--t-on)}
-.dz-tabs i{font-style:normal;font-size:16px}
-.dz-top{display:flex;align-items:center;gap:8px;padding:6px 12px;min-height:48px;position:relative}
-.dz-top .t{flex:1;font-weight:700;font-size:16px}
-.dz-top .c{flex:1;text-align:center}.dz-top .ov{font-size:10px;letter-spacing:.08em;color:var(--t-on-muted)}
-.dz-ib{width:48px;height:48px;flex:none;display:inline-flex;align-items:center;justify-content:center;font-size:18px;color:var(--t-on);position:relative;border-radius:50%}
-.dz-ib.sm{font-size:15px;color:var(--t-on-muted)}
-.dz-ib.on{color:var(--t-accent)}.dz-ib.off{color:var(--t-on-faint)}
-.dz-cov{display:inline-flex;align-items:center;justify-content:center;font-weight:800;color:var(--t-on);border-radius:4px;flex:none;position:relative}
-.dz-cov.t0{background:var(--t-art-0)}.dz-cov.t1{background:var(--t-art-1)}.dz-cov.t2{background:var(--t-art-2)}.dz-cov.t3{background:var(--t-art-3)}
-.dz-cov.t4{background:var(--t-art-4)}.dz-cov.t5{background:var(--t-art-5)}.dz-cov.t6{background:var(--t-art-6)}.dz-cov.t7{background:var(--t-art-7)}
-.dz-cov.dim{opacity:.45}
-.dz-row{display:flex;align-items:center;gap:12px;padding:6px 16px;min-height:56px;position:relative}
-.dz-row .tx{flex:1;min-width:0}.dz-row .a{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.dz-row .b{font-size:12px;color:var(--t-on-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.dz-row.cur .a{color:var(--t-accent);font-weight:700}.dz-row.grey .a,.dz-row.grey .b{color:var(--t-on-faint)}
-.dz-row.lift{background:var(--t-surface-high);box-shadow:0 6px 16px rgb(0 0 0 / .5);border-radius:4px}
-.dz-row .end{color:var(--t-on-muted);font-size:16px;width:48px;text-align:center;flex:none}
-.dz-h{padding:14px 16px 4px;font-weight:700;font-size:14px;display:flex;justify-content:space-between;align-items:center;position:relative}
-.dz-h .act{color:var(--t-accent);font-size:13px;font-weight:700;min-height:48px;display:inline-flex;align-items:center;padding:0 4px}
-.dz-sub{padding:0 16px;color:var(--t-on-muted);font-size:12.5px;position:relative}
-.dz-card{margin:8px 16px;background:var(--t-surface-high);border-radius:8px;padding:14px 16px;position:relative}
-.dz-mini{margin:0 8px 6px;border-radius:8px;overflow:hidden;flex:none;position:relative;background:var(--t-art-0)}
-.dz-mini .in{display:flex;align-items:center;gap:12px;height:56px;padding:0 0 0 8px}
-.dz-mini .tt{font-weight:700;font-size:13px}.dz-mini .ss{font-size:11.5px;color:var(--t-on-muted)}
-.dz-mini .ln{height:2px;background:rgb(255 255 255 / .15)}
-.dz-mini .ln i{display:block;height:2px;background:var(--t-on);width:40%}
-.dz-mini .ln.wait{background:repeating-linear-gradient(90deg,var(--t-warning) 0 6px,transparent 6px 11px)}.dz-mini .ln.wait i{display:none}
-.dz-mini .ss.warn{color:var(--t-warning)}.dz-mini .ss.acc{color:var(--t-accent)}
-.dz-strip{display:flex;align-items:center;gap:10px;background:var(--t-surface-high);padding:4px 4px 4px 16px;font-size:12px;flex:none;position:relative}
-.dz-strip .ic{color:var(--t-warning)}.dz-strip .tx{flex:1}
-.dz-line{display:flex;align-items:center;gap:8px;background:var(--t-surface-high);border-radius:8px;margin:0 8px 6px;padding:0 4px 0 12px;font-size:12.5px;color:var(--t-accent);flex:none;position:relative;min-height:48px}
-.dz-line .tx{flex:1}.dz-line .act{font-weight:700;min-height:48px;display:inline-flex;align-items:center;padding:0 10px}
-.dz-snack{position:absolute;left:8px;right:8px;bottom:8px;background:var(--t-surface-high);color:var(--t-on);border-radius:6px;padding:12px 14px;font-size:12.5px;display:flex;justify-content:space-between;gap:10px;box-shadow:0 4px 14px rgb(0 0 0 / .5);z-index:3}
-.dz-snack .act{color:var(--t-accent);font-weight:700}
-.dz-dim{position:absolute;inset:0;background:rgb(0 0 0 / .55);z-index:2}
-.dz-sheet{position:absolute;left:0;right:0;bottom:0;background:var(--t-surface);border-radius:20px 20px 0 0;padding:8px 0 6px;z-index:3}
-.dz-sheet .grab{width:36px;height:4px;border-radius:2px;background:var(--t-outline);margin:4px auto 8px}
-.dz-sheet .st{font-weight:700;font-size:18px;padding:6px 16px 8px}
-.dz-opt{display:flex;align-items:center;gap:16px;padding:6px 16px;min-height:52px;font-size:14px;position:relative;box-sizing:border-box}
-.dz-opt .ic{width:24px;text-align:center;color:var(--t-on-muted)}.dz-opt.off{color:var(--t-on-faint)}.dz-opt.on{color:var(--t-accent)}
-.dz-opt .two{display:flex;flex-direction:column}.dz-opt .two small{font-size:11.5px;color:var(--t-on-muted)}
-.dz-np{padding:0 24px;position:relative}
-.dz-art{width:312px;height:312px;border-radius:12px;font-size:84px;margin:8px auto}
-.dz-tr{display:flex;align-items:center;justify-content:space-between;position:relative;padding:0 0}
-.dz-play{width:72px;height:72px;border-radius:50%;background:var(--t-on);color:var(--t-bg);display:inline-flex;align-items:center;justify-content:center;font-size:28px;position:relative;flex:none}
-.dz-play.ring{box-shadow:0 0 0 4px var(--t-bg),0 0 0 7px var(--t-on-muted)}
-.dz-scrub{height:4px;border-radius:2px;background:var(--t-on-faint);margin:16px 0 6px;position:relative}
-.dz-scrub i{position:absolute;left:0;top:0;bottom:0;background:var(--t-on);border-radius:2px}
-.dz-scrub b{position:absolute;top:-5px;width:14px;height:14px;border-radius:50%;background:var(--t-on)}
-.dz-scrub.wait{background:none;border-top:3px dashed var(--t-warning);height:0}
-.dz-scrub.wait i{background:var(--t-warning);top:-3px;height:3px}.dz-scrub.wait b{background:var(--t-bg);border:2px solid var(--t-warning);top:-9px}
-.dz-times{display:flex;justify-content:space-between;font-size:11px;color:var(--t-on-muted)}
-.dz-lyr{background:var(--t-surface-high);border-radius:8px;height:188px;padding:16px;position:relative;margin-top:16px;overflow:hidden}
-.dz-lyr .hd{display:flex;align-items:center;justify-content:space-between;height:28px;font-weight:700;font-size:13px}
-.dz-lyr .ln{font-weight:800;font-size:16px;margin-top:6px}.dz-lyr .ln.soft{color:var(--t-on-muted)}
-.dz-lyr .note{font-size:15px;color:var(--t-on-muted);margin-top:8px}.dz-lyr .note small{display:block;font-size:12px;margin-top:6px;color:var(--t-on-faint)}
-.dz-chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;background:var(--t-surface-high);padding:0 12px;min-height:32px;font-size:12px;position:relative}
-.dz-chip.on{background:var(--t-accent);color:var(--t-on-accent);font-weight:700}
-.dz-chip.out{background:none;border:1px solid var(--t-outline)}
-.dz-skel{height:18px;border-radius:6px;background:var(--t-surface-high);margin:14px 0}
-.dz-tag{font-size:10px;font-weight:700;letter-spacing:.05em;color:var(--t-on-faint);text-transform:uppercase;padding:8px 16px 0}
-.dz-label{position:absolute;left:-2px;top:-10px;background:var(--t-surface);color:var(--t-on-muted);font-size:10px;padding:1px 6px;border-radius:4px;z-index:4}
-.dz-home{background:var(--t-surface);flex:1;position:relative}
-.dz-wdg{background:var(--t-surface-high);border-radius:20px;margin:12px;padding:12px;display:flex;align-items:center;gap:12px;position:relative}
-.dz-app{width:56px;height:56px;border-radius:14px;background:var(--t-outline);display:inline-block}
-.dset .dzb{width:896px;max-width:100%;border:1px solid var(--t-outline);border-radius:10px;background:var(--t-bg);color:var(--t-on);overflow:hidden;font-size:12.5px;display:flex;flex-direction:column}
-.dzb .bar{display:flex;gap:6px;align-items:center;padding:7px 10px;background:var(--t-surface);border-bottom:1px solid var(--t-outline);flex:none}
-.dzb .bar i{width:9px;height:9px;border-radius:50%;background:var(--t-outline);display:inline-block}
-.dzb .bar .url{margin-left:10px;flex:1;background:var(--t-bg);border-radius:12px;padding:2px 10px;color:var(--t-on-muted);font-size:11px}
-.dzb .cols{display:flex;min-height:430px;flex:1}
-.dzb .side{width:190px;flex:none;padding:10px 0;border-right:1px solid var(--t-outline);background:var(--t-bg)}
-.dzb .side div{padding:7px 16px;color:var(--t-on-muted)}.dzb .side div.on{color:var(--t-on);font-weight:700}
-.dzb .main{flex:1;padding:14px 18px;position:relative;min-width:0}
-.dzb .panel{width:300px;flex:none;border-left:1px solid var(--t-outline);background:var(--t-surface);padding:12px 0;position:relative}
-.dzb .pbar{display:flex;align-items:center;gap:14px;padding:8px 16px;background:var(--t-surface);border-top:1px solid var(--t-outline);min-height:72px;flex:none;position:relative}
-.dzb .pbar .tx{width:210px}.dzb .pbar .mid{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px}
-.dzb .pbar .ctl{display:flex;gap:14px;align-items:center;font-size:15px}
-.dzb .pbar .pp{width:36px;height:36px;border-radius:50%;background:var(--t-on);color:var(--t-bg);display:inline-flex;align-items:center;justify-content:center}
-.dzb .pbar .sc{width:100%;max-width:420px;height:4px;border-radius:2px;background:var(--t-on-faint);position:relative}
-.dzb .pbar .sc i{position:absolute;left:0;top:0;bottom:0;width:35%;background:var(--t-on);border-radius:2px}
-.dzb .pbar .sc.wait{background:repeating-linear-gradient(90deg,var(--t-warning) 0 6px,transparent 6px 11px);height:3px}.dzb .pbar .sc.wait i{display:none}
-.dzb .pbar .rt{display:flex;gap:12px;align-items:center;color:var(--t-on-muted);font-size:14px}
-.dzb .pop{position:absolute;background:var(--t-surface-high);border-radius:8px;box-shadow:0 8px 24px rgb(0 0 0 / .6);padding:6px 0;z-index:4;width:300px}
-.dzb .elsewhere{background:var(--t-accent);color:var(--t-on-accent);font-weight:700;font-size:12px;padding:4px 16px;text-align:right;flex:none}
-.dzb .strip{display:flex;gap:10px;align-items:center;background:var(--t-surface-high);padding:6px 16px;font-size:12px;flex:none}
-.dzb .strip .ic{color:var(--t-warning)}
-.dz-rtl{direction:rtl}
-"""
 
 # ------------------------------------------------------------------ the inventory
 _INV_TEXT = open(gen._INV, encoding="utf-8").read()
@@ -496,119 +393,246 @@ class Area:
 
 
 # ------------------------------------------------------------------ the drawing kit (C: 360 dp phone with the three-button bar; X: 880 dp window)
-def sb():
-    return '<div class="dz-sb"><span>9:41</span><span>▴ ◢ ▮</span></div>'
+# ------------------------------------------------------------------ the replica kit (D-87)
+# A replica is the app's screen rebuilt in HTML from the app's own code: the app's font (Figtree, bundled in app/assets/fonts), the
+# Material icons it names (Flutter's icon font cut down by gen/kit_assets.py), the text styles of app/lib/design/theme.dart, the colours
+# of tokens.dart, and the sizes written in the Dart widgets (each element cites its file:line in data-src). It is laid out the way the
+# widgets lay out (rows, columns, paddings), never placed at the coordinates of a capture: the capture only checks it.
+# Every element the phone's accessibility tree would list carries data-node (its label, as the dump would give it); every other visible
+# part a change may touch carries data-part. gen/replica_check.py measures both in a browser and compares them with the capture's dump.
+import json  # noqa: E402
+
+ASSETS = os.path.join(OUT, "design-assets")
+KIT = json.load(open(os.path.join(ASSETS, "kit.json"), encoding="utf-8"))
+ICONS = KIT["icons"]
+THEME_DART = os.path.join(APP, "lib", "design", "theme.dart")
+APP_LIB = os.path.join(APP, "lib")
 
 
-def nav3():
-    return '<div class="dz-nav3"><span>◀</span><span>●</span><span>■</span><span class="lab">three-button bar</span></div>'
+def _app_icons():
+    names = set()
+    for dirpath, _, files in os.walk(APP_LIB):
+        for f in files:
+            if f.endswith(".dart"):
+                names.update(re.findall(r"\bIcons\.([a-z_0-9]+)\b", open(os.path.join(dirpath, f), encoding="utf-8", errors="replace").read()))
+    return sorted(names)
 
 
-def tabs(active=0):
-    names = [("⌂", "Home"), ("⌕", "Search"), ("▤", "Your Library")]
-    return '<div class="dz-tabs">' + "".join(
-        (f"<span><i>{i}</i><b>{n}</b></span>" if k == active else f"<span><i>{i}</i>{n}</span>") for k, (i, n) in enumerate(names)) + "</div>"
+def kit_problems():
+    """The icon font is stale when app/lib names an icon it does not hold (run gen/kit_assets.py)."""
+    used = _app_icons()
+    P = [f"kit: Icons.{n} is used in app/lib but is not in design-assets/kit.json; run gen/kit_assets.py" for n in used if n not in ICONS]
+    if hashlib.sha1("\n".join(used).encode()).hexdigest()[:12] != KIT["made_from_app_icons"] and not P:
+        P.append("kit: the icons app/lib uses changed since design-assets/kit.json was made; run gen/kit_assets.py")
+    return P
 
 
-def dphone(*body, bottom="", tabs_at=None, nav=True, h=None, extra_cls=""):
-    """A phone at C: status bar, the page, then the bottom stack (strip, lines, mini player, tab bar) and the three-button bar."""
-    st = f' style="height:{h}px"' if h else ""
-    t = tabs(tabs_at) if tabs_at is not None else ""
-    return (f'<div class="phone dph {extra_cls}"{st}>{sb()}<div class="dz-body">{"".join(body)}</div>{bottom}{t}'
-            f'{nav3() if nav else ""}</div>')
+def _read_spacing():
+    s = open(TOKENS_DART, encoding="utf-8").read()
+    out = {}
+    for cls in ("Space", "Radii"):
+        body = s[s.index(f"abstract final class {cls}"):]
+        body = body[:body.index("}")]
+        out[cls] = {n: float(v) for n, v in re.findall(r"static const double (\w+) = ([0-9.]+);", body)}
+    return out
 
 
-def dshort(*body, h=300, nav=False):
-    """A cut-off phone for a state that is one card, strip or sheet; the three-button bar is drawn when nav=True."""
-    return f'<div class="phone dph short" style="height:{h}px">{sb()}<div class="dz-body" style="height:{h - 24 - (48 if nav else 0) - 16}px">{"".join(body)}</div>{nav3() if nav else ""}</div>'
+SPACING = _read_spacing()
+SP, RAD = SPACING["Space"], SPACING["Radii"]
 
 
-def cov(label, tint=0, size=48, dim=False, fs=None):
-    fs = fs or max(11, size // 3)
-    return f'<span class="dz-cov t{tint}{" dim" if dim else ""}" style="width:{size}px;height:{size}px;font-size:{fs}px">{label}</span>'
+def _read_text_styles():
+    """theme.dart's TextTheme. A letter spacing the app leaves out keeps Material 3's (ThemeData merges the two; kit.json records the SDK's)."""
+    s = open(THEME_DART, encoding="utf-8").read()
+    body = s[s.index("return TextTheme("):]
+    body = body[:body.index(");")]
+    m3 = KIT["m3_letter_spacing"]["values"]
+    out = {}
+    for name, size, w, h, ls, col in re.findall(
+            r"(\w+): s\((\d+), FontWeight\.w(\d+)(?:, h: (\d+))?(?:, ls: ([-0-9.]+))?(?:, color: c\.(\w+))?\)", body):
+        out[name] = {"size": float(size), "weight": int(w), "height": float(h), "ls": float(ls) if ls else m3[name], "colour": col or "onBg"}
+    assert len(out) == 12, sorted(out)
+    return out
 
 
-def trow(a, b="", tint=0, label="SL", end="⋮", cls="", pinhtml="", size=48):
-    return (f'<div class="dz-row {cls}">{pinhtml}{cov(label, tint, size)}<div class="tx"><div class="a">{a}</div><div class="b">{b}</div></div>'
-            f'<span class="end">{end}</span></div>')
+TEXT = _read_text_styles()
 
 
-def head(t, act="", pinhtml=""):
-    a = f'<span class="act">{act}</span>' if act else ""
-    return f'<div class="dz-h">{pinhtml}<span>{t}</span>{a}</div>'
+def _px(v):
+    return f"{v:.2f}".rstrip("0").rstrip(".") + "px"
 
 
-def top(title="", left="‹", right="", center=None, pinhtml=""):
-    mid = center if center is not None else f'<span class="t">{title}</span>'
-    r = f'<span class="dz-ib">{right}</span>' if right else '<span style="width:48px"></span>'
-    return f'<div class="dz-top">{pinhtml}<span class="dz-ib">{left}</span>{mid}{r}</div>'
+def kit_css():
+    """@font-face for the app's own files, one class per text style of theme.dart, and the few layout classes the replicas share."""
+    faces = [("Regular", 400), ("Medium", 500), ("SemiBold", 600), ("Bold", 700), ("ExtraBold", 800)]
+    css = [f"@font-face{{font-family:Figtree;src:url(design-assets/fonts/Figtree-{n}.ttf) format('truetype');font-weight:{w};font-display:block}}"
+           for n, w in faces]
+    css.append("@font-face{font-family:EncoreIcons;src:url(design-assets/fonts/MaterialIcons-subset.otf) format('opentype');font-display:block}")
+    for name, t in TEXT.items():
+        css.append(f".rk .ts-{name}{{font-family:Figtree;font-size:{_px(t['size'])};font-weight:{t['weight']};line-height:{_px(t['height'])};"
+                   f"letter-spacing:{_px(t['ls'])};color:var(--t-{CSS_NAME[t['colour']]})}}")
+    css.append("""
+.rk{position:relative;overflow:hidden;font-family:Figtree;color:var(--t-on);background:var(--t-bg);-webkit-font-smoothing:antialiased;flex:none;
+  text-rendering:geometricPrecision;font-kerning:normal}
+.rk *{box-sizing:border-box}
+.rk .mi{font-family:EncoreIcons;font-weight:400;font-style:normal;line-height:1;display:inline-flex;align-items:center;justify-content:center;flex:none;
+  overflow:hidden;white-space:nowrap}
+.rk .t1{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rk .row{display:flex;flex-direction:row;align-items:center}
+.rk .col{display:flex;flex-direction:column}
+.rk .fx{flex:1 1 0;min-width:0}
+.rk .ib{display:flex;align-items:center;justify-content:center;flex:none;border-radius:999px}
+.rk .sys{position:absolute;left:0;right:0;pointer-events:none;z-index:9}
+.rk .sys .clock{position:absolute;left:21px;font:500 15px/20px sans-serif;letter-spacing:.2px}
+.rk .handle{position:absolute;left:50%;transform:translateX(-50%);border-radius:2px}
+.rk a.tap{color:inherit;text-decoration:none;display:contents}
+.rk a.tap:hover > *{outline:2px solid var(--t-accent);outline-offset:-2px}
+""")
+    return "\n".join(css) + "\n"
 
 
-def mini(title, sub, state="playing", tint=0, pinhtml="", sub_cls="", line="", label=None):
-    icon = {"playing": "⏸", "paused": "▶", "buffer": "⏸"}.get(state, "▶")
-    ring = ' style="box-shadow:0 0 0 2px var(--t-on-muted);border-radius:50%"' if state == "buffer" else ""
-    ln = line or ('<div class="ln wait"><i></i></div>' if state == "waiting" else '<div class="ln"><i></i></div>')
-    lab = f'<span class="dz-label">{label}</span>' if label else ""
-    return (f'<div class="dz-mini" style="background:var(--t-art-{tint})">{lab}{pinhtml}<div class="in">{cov("SL", tint, 40)}'
-            f'<div style="flex:1;min-width:0"><div class="tt">{title}</div><div class="ss {sub_cls}">{sub}</div></div>'
-            f'<span class="dz-ib"{ring}>{icon}</span></div>{ln}</div>')
+def tok(name, alpha=None):
+    """A token as CSS; with alpha, the token at that opacity (what Flutter's withValues(alpha:) gives)."""
+    v = f"var(--t-{CSS_NAME.get(name, name)})"
+    return v if alpha is None else f"color-mix(in srgb, {v} {alpha * 100:g}%, transparent)"
 
 
-def strip(text, icon="☁", pinhtml=""):
-    return f'<div class="dz-strip">{pinhtml}<span class="ic">{icon}</span><span class="tx">{text}</span><span class="dz-ib sm">✕</span></div>'
+def _attrs(node=None, part=None, src=None, tap=None):
+    a = ""
+    if node is not None:
+        a += f' data-node="{_html.escape(node, quote=True)}"'
+    if part is not None:
+        a += f' data-part="{_html.escape(part, quote=True)}"'
+    if src is not None:
+        a += f' data-src="{_html.escape(src, quote=True)}"'
+    return a
 
 
-def line(text, action, icon="◫", pinhtml=""):
-    return f'<div class="dz-line">{pinhtml}<span>{icon}</span><span class="tx">{text}</span><span class="act">{action}</span></div>'
+def icon(name, size=24, colour="onBg", src=None, part=None, style=""):
+    """Flutter's Icon: a size x size box, the glyph of the icon font at font-size size."""
+    if name not in ICONS:
+        raise KeyError(f"Icons.{name} is not in design-assets/kit.json (run gen/kit_assets.py)")
+    col = colour if colour.startswith(("var(", "color-mix(", "rgb(")) else tok(colour)
+    return (f'<span class="mi" data-icon="{name}"{_attrs(part=part, src=src)} style="font-size:{_px(size)};width:{_px(size)};height:{_px(size)};'
+            f'color:{col};{style}">&#x{ICONS[name]};</span>')
 
 
-def snack(text, action="", pinhtml=""):
-    a = f'<span class="act">{action}</span>' if action else ""
-    return f'<div class="dz-snack">{pinhtml}<span>{text}</span>{a}</div>'
+def text(s, style, src, colour=None, node=True, one_line=True, align=None, weight=None, extra="", part=None, tag="span"):
+    """A Text widget with a theme.dart style. node=True: the phone's accessibility tree lists it (data-node is the string)."""
+    st = ""
+    if colour:
+        st += f"color:{colour if colour.startswith(('var(', 'color-mix(', 'rgb(')) else tok(colour)};"
+    if align:
+        st += f"text-align:{align};"
+    if weight:
+        st += f"font-weight:{weight};"
+    st += extra
+    cls = f"ts-{style}" + (" t1" if one_line else "")
+    sty = f' style="{st}"' if st else ""
+    return f'<{tag} class="{cls}"{_attrs(node=s if node is True else (node or None), part=part, src=src)}{sty}>{_html.escape(s)}</{tag}>'
 
 
-def dsheet(title, opts, pinhtml="", head_html=""):
-    """opts: [(icon, words, cls, pinhtml)]; words may hold '<small>' for a second line."""
-    rows = []
-    for o in opts:
-        icon, words, cls = o[0], o[1], (o[2] if len(o) > 2 else "")
-        ph = o[3] if len(o) > 3 else ""
-        w = f'<span class="two">{words}</span>' if "<small>" in words else f"<span>{words}</span>"
-        rows.append(f'<div class="dz-opt {cls}">{ph}<span class="ic">{icon}</span>{w}</div>')
-    t = f'<div class="st">{title}</div>' if title else ""
-    return f'<div class="dz-dim"></div><div class="dz-sheet">{pinhtml}<div class="grab"></div>{head_html}{t}{"".join(rows)}</div>'
+def icon_button(name, tooltip, src, size=24, colour="onBg", disabled=False, tap=None, extra=""):
+    """Material 3 IconButton: padding 8 round the icon, at least kMinInteractiveDimension square (the tap target the theme pads to).
+    The tooltip is what the accessibility tree says. A disabled one draws its icon in onSurface at 0.38 (Material 3's default)."""
+    box = max(KIT["constants"]["values"]["kMinInteractiveDimension"], size + 16)
+    col = tok("onBg", 0.38) if disabled else colour
+    inner = icon(name, size, col)
+    el = f'<span class="ib"{_attrs(node=tooltip, src=src)} data-enabled="{"false" if disabled else "true"}" style="width:{_px(box)};height:{_px(box)};{extra}">{inner}</span>'
+    return f'<a class="tap" href="#{tap}">{el}</a>' if tap else el
 
 
-def chip(t, cls="", pinhtml=""):
-    return f'<span class="dz-chip {cls}">{pinhtml}{t}</span>'
+def tappable(inner, tap=None):
+    return f'<a class="tap" href="#{tap}">{inner}</a>' if tap else inner
 
 
-def label(t):
-    return f'<span class="dz-label">{t}</span>'
+# The phone the replicas are drawn for: the emulator the captures come from (its config.ini: 1080 x 2400 pixels at 420 dpi, so 2.625 pixels a
+# dp). The system bars are the phone's, not the app's: their heights are measured on the capture (the cover of S-31 starts 189 px below the
+# top of the app's content, and 128 px of status bar above it), and the dump of the walker will give them exactly.
+DEVICE = {"name": "Android 16 emulator encore_api36 (1080 x 2400 pixels, 420 dpi)", "dpr": 2.625, "w": 1080 / 2.625, "h": 2400 / 2.625,
+          "top": 128 / 2.625, "bottom": 63 / 2.625}
 
 
-def browser(url, main, side_on="", side=("Home", "Search", "Your Library", "—", "Liked Songs", "Road trip", "Late night"), bar="", panel="",
-            top_html="", pop=""):
-    """A window at X (880 dp): the side list (Z8), the page, an optional panel on the right (Z10), the player bar across the bottom (Z7, Z9)."""
-    sd = "".join((f'<div class="on">{n}</div>' if n == side_on else f"<div>{n}</div>") for n in side)
-    pn = f'<div class="panel">{panel}</div>' if panel else ""
-    return (f'<div class="dzb"><div class="bar"><i></i><i></i><i></i><span class="url">{url}</span></div>{top_html}'
-            f'<div class="cols"><div class="side">{sd}</div><div class="main">{main}{pop}</div>{pn}</div>{bar}</div>')
+def system_bars(clock, dark_icons=False, device=DEVICE):
+    """The phone's own status bar (clock, Wi-Fi, signal, battery) and gesture handle: drawn so the frame reads as the phone, never measured."""
+    col = "rgb(0 0 0 / .87)" if dark_icons else "rgb(255 255 255 / .95)"
+    icons = "".join(f'<span class="mi" style="font-size:18px;width:18px;height:18px;color:{col}">&#x{ICONS[n]};</span>'
+                    for n in ("wifi", "signal_cellular_4_bar", "battery_full"))
+    top = (f'<div class="sys" style="top:0;height:{_px(device["top"])};color:{col}"><span class="clock" style="top:{_px(device["top"] / 2 - 18)}">{clock}</span>'
+           f'<span class="row" style="position:absolute;right:16px;top:{_px(device["top"] / 2 - 18)};gap:2px">{icons}</span></div>')
+    bot = (f'<div class="sys" style="bottom:0;height:{_px(device["bottom"])}"><span class="handle" '
+           f'style="bottom:{_px(device["bottom"] / 2 - 2)};width:108px;height:4px;background:{col}"></span></div>')
+    return top + bot
 
 
-def pbar(title="Dawn Signal", artist="Marlow Park", state="playing", tint=0, pinhtml="", wait=False, extra_right=""):
-    pp = "⏸" if state == "playing" else "▶"
-    sc = '<div class="sc wait"><i></i></div>' if wait else '<div class="sc"><i></i></div>'
-    return (f'<div class="pbar">{pinhtml}<div class="tx" style="display:flex;gap:10px;align-items:center">{cov("SL", tint, 48)}'
-            f'<div><div style="font-weight:700">{title}</div><div style="color:var(--t-on-muted);font-size:11.5px">{artist}</div></div>'
-            f'<span style="color:var(--t-on-muted)">♡</span></div>'
-            f'<div class="mid"><div class="ctl"><span>⤮</span><span>⏮</span><span class="pp">{pp}</span><span>⏭</span><span>⟲</span></div>'
-            f'<div style="display:flex;gap:8px;align-items:center;width:100%;justify-content:center;font-size:10.5px;color:var(--t-on-muted)">'
-            f'<span>0:04</span>{sc}<span>3:41</span></div></div>'
-            f'<div class="rt">{extra_right}<span>♪≡</span><span>☰</span><span>🔈︎ ▬▬</span></div></div>')
+def frame(fid, inner, background="var(--t-bg)", clock="12:00", dark_icons=False, device=DEVICE, note=""):
+    """One replica frame at the phone's size in dp (1 CSS pixel = 1 dp)."""
+    return (f'<div class="rk rf" id="{fid}" data-frame="{fid}" style="width:{_px(device["w"])};height:{_px(device["h"])};background:{background}">'
+            f'{inner}{system_bars(clock, dark_icons, device)}</div>')
 
 
-# ------------------------------------------------------------------ the lint
+def dart_hash(text_):
+    """GradientFallback's seed (cover_art.dart:338-339): fold(7, a * 31 + b) in Dart's 64-bit integers, which wrap."""
+    h = 7
+    for ch in text_.encode("utf-16-le")[::2]:
+        h = (h * 31 + ch) & 0xFFFFFFFFFFFFFFFF
+    if h >= 1 << 63:
+        h -= 1 << 64
+    return h
+
+
+def monogram(text_):
+    """cover_art.dart:378-393: the first letter or digit of the first two words, upper case."""
+    words = [w for w in text_.split() if re.search(r"\w", w)]
+    first = [re.search(r"[^\W_]", w).group(0).upper() for w in words[:2]]
+    return "".join(first)
+
+
+def gradient_fallback(label, side, radius, part="cover", src="app/lib/features/common/cover_art.dart:337-376"):
+    """GradientFallback: two HSL colours from the label's hash, top-left to bottom-right, and the monogram in Figtree 800 at 0.38 of the side."""
+    hues = [158.0, 200.0, 262.0, 320.0, 12.0, 38.0, 96.0, 226.0]
+    hue = hues[abs(dart_hash(label.strip())) % 8]
+    a = f"hsl({hue:g} 50% 34%)"
+    b = f"hsl({(hue + 28) % 360:g} 55% 20%)"
+    letters = monogram(label)
+    return (f'<div{_attrs(part=part, src=src)} style="width:{_px(side)};height:{_px(side)};border-radius:{_px(radius)};overflow:hidden;'
+            f'background:linear-gradient(to bottom right,{a},{b});display:flex;align-items:center;justify-content:center">'
+            f'<span style="font:800 {_px(side * 0.38)}/1 Figtree;color:rgb(255 255 255 / .9)">{_html.escape(letters)}</span></div>')
+
+
+def rig_cover(album, side, radius=0, part="cover", src=None):
+    """The cover file the test server's song carries (docs/requirements/gen/rig/make_music.py:38-46): one colour, the album's initials in
+    Arial Bold at 220 of 600 pixels, white, centred."""
+    col = RIG["covers"][album]
+    letters = "".join(w[0] for w in album.split()[:2])
+    return (f'<div{_attrs(part=part, src=src or "docs/requirements/gen/rig/make_music.py:38-46")} style="width:{_px(side)};height:{_px(side)};'
+            f'border-radius:{_px(radius)};overflow:hidden;background:{col};display:flex;align-items:center;justify-content:center">'
+            f'<span style="font:700 {_px(side * 220 / 600)}/1 Arial,sans-serif;color:rgb(255 255 255)">{letters}</span></div>')
+
+
+def _read_rig():
+    """The test server's library (gen/rig/make_music.py): every name a replica may show, and each album's cover colour."""
+    import ast
+    path = os.path.join(HERE, "rig", "make_music.py")
+    tree = ast.parse(open(path, encoding="utf-8").read())
+    lib = colours = None
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name):
+            if node.targets[0].id == "LIB":
+                lib = ast.literal_eval(node.value)
+            elif node.targets[0].id == "COLOURS":
+                colours = ast.literal_eval(node.value)
+    names, covers = set(), {}
+    for k, ((artist, album, _year, _genre), songs) in enumerate(lib.items()):
+        names.update([artist, album, *songs])
+        r, g, b = colours[k % len(colours)]
+        covers[album] = f"rgb({r} {g} {b})"
+    return {"names": names, "covers": covers, "path": "docs/requirements/gen/rig/make_music.py"}
+
+
+RIG = _read_rig()
+
+
 _HEX = re.compile(r"(?<![&\w])#([0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3})(?![0-9a-zA-Z])")
 _NAMED = re.compile(r"(?:color|background(?:-color)?|border(?:-[a-z]+)?|fill|stroke)\s*:[^;\"]*\b(white|black|red|green|blue|gray|grey|yellow|orange|pink|purple|silver|navy|teal|lime|maroon|olive|aqua|fuchsia)\b", re.I)
 _CITE = re.compile(r"((?:app|server|docs|tools)/[\w./-]+\.(?:dart|py|html|js|sh|json|yaml|yml)|[\w-]+\.(?:dart|py)):(\d+)(?:-(\d+))?")

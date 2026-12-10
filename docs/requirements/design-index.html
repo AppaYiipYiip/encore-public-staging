@@ -14,126 +14,60 @@
 <div class="banner"><strong>DRAFT · written by an agent on 10 Dec 2026 under D-86 · not reviewed by the owner.</strong> Nothing on this page is approved (D-77): a drawing here becomes the reference only when the owner approves its area. The drawings are made by <code>gen/design_*.py</code> and checked by the lint in <code>gen/design_common.py</code>; the counts are computed, never typed.</div>
 <style>
 .dset{--t-bg:#0e0e10;--t-surface:#18181b;--t-surface-high:#26262b;--t-outline:#34343a;--t-on:#ffffff;--t-on-muted:rgb(255 255 255 / 0.70);--t-on-faint:rgb(255 255 255 / 0.45);--t-accent:#19e68c;--t-on-accent:#05140d;--t-danger:#ff5c5c;--t-warning:#ffb020;--t-art-0:#256a51;--t-art-1:#25536a;--t-art-2:#3e256a;--t-art-3:#6a2553;--t-art-4:#6a3325;--t-art-5:#6a5125;--t-art-6:#416a25;--t-art-7:#25356a}
+@font-face{font-family:Figtree;src:url(design-assets/fonts/Figtree-Regular.ttf) format('truetype');font-weight:400;font-display:block}
+@font-face{font-family:Figtree;src:url(design-assets/fonts/Figtree-Medium.ttf) format('truetype');font-weight:500;font-display:block}
+@font-face{font-family:Figtree;src:url(design-assets/fonts/Figtree-SemiBold.ttf) format('truetype');font-weight:600;font-display:block}
+@font-face{font-family:Figtree;src:url(design-assets/fonts/Figtree-Bold.ttf) format('truetype');font-weight:700;font-display:block}
+@font-face{font-family:Figtree;src:url(design-assets/fonts/Figtree-ExtraBold.ttf) format('truetype');font-weight:800;font-display:block}
+@font-face{font-family:EncoreIcons;src:url(design-assets/fonts/MaterialIcons-subset.otf) format('opentype');font-display:block}
+.rk .ts-displaySmall{font-family:Figtree;font-size:32px;font-weight:800;line-height:38px;letter-spacing:-0.5px;color:var(--t-on)}
+.rk .ts-headlineMedium{font-family:Figtree;font-size:26px;font-weight:800;line-height:32px;letter-spacing:-0.3px;color:var(--t-on)}
+.rk .ts-headlineSmall{font-family:Figtree;font-size:22px;font-weight:700;line-height:28px;letter-spacing:0px;color:var(--t-on)}
+.rk .ts-titleLarge{font-family:Figtree;font-size:20px;font-weight:700;line-height:26px;letter-spacing:0px;color:var(--t-on)}
+.rk .ts-titleMedium{font-family:Figtree;font-size:16px;font-weight:600;line-height:22px;letter-spacing:0.15px;color:var(--t-on)}
+.rk .ts-titleSmall{font-family:Figtree;font-size:14px;font-weight:600;line-height:20px;letter-spacing:0.1px;color:var(--t-on)}
+.rk .ts-bodyLarge{font-family:Figtree;font-size:16px;font-weight:500;line-height:22px;letter-spacing:0.5px;color:var(--t-on)}
+.rk .ts-bodyMedium{font-family:Figtree;font-size:14px;font-weight:400;line-height:20px;letter-spacing:0.25px;color:var(--t-on-muted)}
+.rk .ts-bodySmall{font-family:Figtree;font-size:12px;font-weight:400;line-height:16px;letter-spacing:0.4px;color:var(--t-on-muted)}
+.rk .ts-labelLarge{font-family:Figtree;font-size:14px;font-weight:600;line-height:20px;letter-spacing:0.1px;color:var(--t-on)}
+.rk .ts-labelMedium{font-family:Figtree;font-size:12px;font-weight:600;line-height:16px;letter-spacing:0.5px;color:var(--t-on)}
+.rk .ts-labelSmall{font-family:Figtree;font-size:11px;font-weight:700;line-height:14px;letter-spacing:0.4px;color:var(--t-on)}
 
-.dset figure.dzfig{margin:0;width:376px}
-.dset figure.dzfig.wide{width:896px;max-width:100%}
-.dset figure.dzfig figcaption{font-size:13px;color:var(--muted);margin-top:8px}
-.dset figure.dzfig figcaption b{color:var(--ink)}
-.dset .dph{width:376px;height:812px;display:flex;flex-direction:column;background:var(--t-bg);color:var(--t-on);font-size:13px;border-color:var(--t-outline)}
-.dset .dph.short{height:auto}
-.dz-sb{height:24px;flex:none;display:flex;justify-content:space-between;padding:4px 14px 0;font-size:11px;color:var(--t-on-muted)}
-.dz-body{flex:1;position:relative;overflow:hidden;min-height:0}
-.dph.short .dz-body{flex:none}
-.dz-nav3{height:48px;flex:none;display:flex;justify-content:space-around;align-items:center;color:var(--t-on-muted);font-size:15px;background:var(--t-bg);position:relative}
-.dz-nav3 .lab{position:absolute;right:6px;bottom:2px;font-size:9px;color:var(--t-on-faint)}
-.dz-tabs{height:56px;flex:none;display:flex;justify-content:space-around;align-items:center;background:var(--t-bg);color:var(--t-on-muted);font-size:11px;position:relative}
-.dz-tabs span{display:flex;flex-direction:column;align-items:center;gap:2px}.dz-tabs b{color:var(--t-on)}
-.dz-tabs i{font-style:normal;font-size:16px}
-.dz-top{display:flex;align-items:center;gap:8px;padding:6px 12px;min-height:48px;position:relative}
-.dz-top .t{flex:1;font-weight:700;font-size:16px}
-.dz-top .c{flex:1;text-align:center}.dz-top .ov{font-size:10px;letter-spacing:.08em;color:var(--t-on-muted)}
-.dz-ib{width:48px;height:48px;flex:none;display:inline-flex;align-items:center;justify-content:center;font-size:18px;color:var(--t-on);position:relative;border-radius:50%}
-.dz-ib.sm{font-size:15px;color:var(--t-on-muted)}
-.dz-ib.on{color:var(--t-accent)}.dz-ib.off{color:var(--t-on-faint)}
-.dz-cov{display:inline-flex;align-items:center;justify-content:center;font-weight:800;color:var(--t-on);border-radius:4px;flex:none;position:relative}
-.dz-cov.t0{background:var(--t-art-0)}.dz-cov.t1{background:var(--t-art-1)}.dz-cov.t2{background:var(--t-art-2)}.dz-cov.t3{background:var(--t-art-3)}
-.dz-cov.t4{background:var(--t-art-4)}.dz-cov.t5{background:var(--t-art-5)}.dz-cov.t6{background:var(--t-art-6)}.dz-cov.t7{background:var(--t-art-7)}
-.dz-cov.dim{opacity:.45}
-.dz-row{display:flex;align-items:center;gap:12px;padding:6px 16px;min-height:56px;position:relative}
-.dz-row .tx{flex:1;min-width:0}.dz-row .a{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.dz-row .b{font-size:12px;color:var(--t-on-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.dz-row.cur .a{color:var(--t-accent);font-weight:700}.dz-row.grey .a,.dz-row.grey .b{color:var(--t-on-faint)}
-.dz-row.lift{background:var(--t-surface-high);box-shadow:0 6px 16px rgb(0 0 0 / .5);border-radius:4px}
-.dz-row .end{color:var(--t-on-muted);font-size:16px;width:48px;text-align:center;flex:none}
-.dz-h{padding:14px 16px 4px;font-weight:700;font-size:14px;display:flex;justify-content:space-between;align-items:center;position:relative}
-.dz-h .act{color:var(--t-accent);font-size:13px;font-weight:700;min-height:48px;display:inline-flex;align-items:center;padding:0 4px}
-.dz-sub{padding:0 16px;color:var(--t-on-muted);font-size:12.5px;position:relative}
-.dz-card{margin:8px 16px;background:var(--t-surface-high);border-radius:8px;padding:14px 16px;position:relative}
-.dz-mini{margin:0 8px 6px;border-radius:8px;overflow:hidden;flex:none;position:relative;background:var(--t-art-0)}
-.dz-mini .in{display:flex;align-items:center;gap:12px;height:56px;padding:0 0 0 8px}
-.dz-mini .tt{font-weight:700;font-size:13px}.dz-mini .ss{font-size:11.5px;color:var(--t-on-muted)}
-.dz-mini .ln{height:2px;background:rgb(255 255 255 / .15)}
-.dz-mini .ln i{display:block;height:2px;background:var(--t-on);width:40%}
-.dz-mini .ln.wait{background:repeating-linear-gradient(90deg,var(--t-warning) 0 6px,transparent 6px 11px)}.dz-mini .ln.wait i{display:none}
-.dz-mini .ss.warn{color:var(--t-warning)}.dz-mini .ss.acc{color:var(--t-accent)}
-.dz-strip{display:flex;align-items:center;gap:10px;background:var(--t-surface-high);padding:4px 4px 4px 16px;font-size:12px;flex:none;position:relative}
-.dz-strip .ic{color:var(--t-warning)}.dz-strip .tx{flex:1}
-.dz-line{display:flex;align-items:center;gap:8px;background:var(--t-surface-high);border-radius:8px;margin:0 8px 6px;padding:0 4px 0 12px;font-size:12.5px;color:var(--t-accent);flex:none;position:relative;min-height:48px}
-.dz-line .tx{flex:1}.dz-line .act{font-weight:700;min-height:48px;display:inline-flex;align-items:center;padding:0 10px}
-.dz-snack{position:absolute;left:8px;right:8px;bottom:8px;background:var(--t-surface-high);color:var(--t-on);border-radius:6px;padding:12px 14px;font-size:12.5px;display:flex;justify-content:space-between;gap:10px;box-shadow:0 4px 14px rgb(0 0 0 / .5);z-index:3}
-.dz-snack .act{color:var(--t-accent);font-weight:700}
-.dz-dim{position:absolute;inset:0;background:rgb(0 0 0 / .55);z-index:2}
-.dz-sheet{position:absolute;left:0;right:0;bottom:0;background:var(--t-surface);border-radius:20px 20px 0 0;padding:8px 0 6px;z-index:3}
-.dz-sheet .grab{width:36px;height:4px;border-radius:2px;background:var(--t-outline);margin:4px auto 8px}
-.dz-sheet .st{font-weight:700;font-size:18px;padding:6px 16px 8px}
-.dz-opt{display:flex;align-items:center;gap:16px;padding:6px 16px;min-height:52px;font-size:14px;position:relative;box-sizing:border-box}
-.dz-opt .ic{width:24px;text-align:center;color:var(--t-on-muted)}.dz-opt.off{color:var(--t-on-faint)}.dz-opt.on{color:var(--t-accent)}
-.dz-opt .two{display:flex;flex-direction:column}.dz-opt .two small{font-size:11.5px;color:var(--t-on-muted)}
-.dz-np{padding:0 24px;position:relative}
-.dz-art{width:312px;height:312px;border-radius:12px;font-size:84px;margin:8px auto}
-.dz-tr{display:flex;align-items:center;justify-content:space-between;position:relative;padding:0 0}
-.dz-play{width:72px;height:72px;border-radius:50%;background:var(--t-on);color:var(--t-bg);display:inline-flex;align-items:center;justify-content:center;font-size:28px;position:relative;flex:none}
-.dz-play.ring{box-shadow:0 0 0 4px var(--t-bg),0 0 0 7px var(--t-on-muted)}
-.dz-scrub{height:4px;border-radius:2px;background:var(--t-on-faint);margin:16px 0 6px;position:relative}
-.dz-scrub i{position:absolute;left:0;top:0;bottom:0;background:var(--t-on);border-radius:2px}
-.dz-scrub b{position:absolute;top:-5px;width:14px;height:14px;border-radius:50%;background:var(--t-on)}
-.dz-scrub.wait{background:none;border-top:3px dashed var(--t-warning);height:0}
-.dz-scrub.wait i{background:var(--t-warning);top:-3px;height:3px}.dz-scrub.wait b{background:var(--t-bg);border:2px solid var(--t-warning);top:-9px}
-.dz-times{display:flex;justify-content:space-between;font-size:11px;color:var(--t-on-muted)}
-.dz-lyr{background:var(--t-surface-high);border-radius:8px;height:188px;padding:16px;position:relative;margin-top:16px;overflow:hidden}
-.dz-lyr .hd{display:flex;align-items:center;justify-content:space-between;height:28px;font-weight:700;font-size:13px}
-.dz-lyr .ln{font-weight:800;font-size:16px;margin-top:6px}.dz-lyr .ln.soft{color:var(--t-on-muted)}
-.dz-lyr .note{font-size:15px;color:var(--t-on-muted);margin-top:8px}.dz-lyr .note small{display:block;font-size:12px;margin-top:6px;color:var(--t-on-faint)}
-.dz-chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;background:var(--t-surface-high);padding:0 12px;min-height:32px;font-size:12px;position:relative}
-.dz-chip.on{background:var(--t-accent);color:var(--t-on-accent);font-weight:700}
-.dz-chip.out{background:none;border:1px solid var(--t-outline)}
-.dz-skel{height:18px;border-radius:6px;background:var(--t-surface-high);margin:14px 0}
-.dz-tag{font-size:10px;font-weight:700;letter-spacing:.05em;color:var(--t-on-faint);text-transform:uppercase;padding:8px 16px 0}
-.dz-label{position:absolute;left:-2px;top:-10px;background:var(--t-surface);color:var(--t-on-muted);font-size:10px;padding:1px 6px;border-radius:4px;z-index:4}
-.dz-home{background:var(--t-surface);flex:1;position:relative}
-.dz-wdg{background:var(--t-surface-high);border-radius:20px;margin:12px;padding:12px;display:flex;align-items:center;gap:12px;position:relative}
-.dz-app{width:56px;height:56px;border-radius:14px;background:var(--t-outline);display:inline-block}
-.dset .dzb{width:896px;max-width:100%;border:1px solid var(--t-outline);border-radius:10px;background:var(--t-bg);color:var(--t-on);overflow:hidden;font-size:12.5px;display:flex;flex-direction:column}
-.dzb .bar{display:flex;gap:6px;align-items:center;padding:7px 10px;background:var(--t-surface);border-bottom:1px solid var(--t-outline);flex:none}
-.dzb .bar i{width:9px;height:9px;border-radius:50%;background:var(--t-outline);display:inline-block}
-.dzb .bar .url{margin-left:10px;flex:1;background:var(--t-bg);border-radius:12px;padding:2px 10px;color:var(--t-on-muted);font-size:11px}
-.dzb .cols{display:flex;min-height:430px;flex:1}
-.dzb .side{width:190px;flex:none;padding:10px 0;border-right:1px solid var(--t-outline);background:var(--t-bg)}
-.dzb .side div{padding:7px 16px;color:var(--t-on-muted)}.dzb .side div.on{color:var(--t-on);font-weight:700}
-.dzb .main{flex:1;padding:14px 18px;position:relative;min-width:0}
-.dzb .panel{width:300px;flex:none;border-left:1px solid var(--t-outline);background:var(--t-surface);padding:12px 0;position:relative}
-.dzb .pbar{display:flex;align-items:center;gap:14px;padding:8px 16px;background:var(--t-surface);border-top:1px solid var(--t-outline);min-height:72px;flex:none;position:relative}
-.dzb .pbar .tx{width:210px}.dzb .pbar .mid{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px}
-.dzb .pbar .ctl{display:flex;gap:14px;align-items:center;font-size:15px}
-.dzb .pbar .pp{width:36px;height:36px;border-radius:50%;background:var(--t-on);color:var(--t-bg);display:inline-flex;align-items:center;justify-content:center}
-.dzb .pbar .sc{width:100%;max-width:420px;height:4px;border-radius:2px;background:var(--t-on-faint);position:relative}
-.dzb .pbar .sc i{position:absolute;left:0;top:0;bottom:0;width:35%;background:var(--t-on);border-radius:2px}
-.dzb .pbar .sc.wait{background:repeating-linear-gradient(90deg,var(--t-warning) 0 6px,transparent 6px 11px);height:3px}.dzb .pbar .sc.wait i{display:none}
-.dzb .pbar .rt{display:flex;gap:12px;align-items:center;color:var(--t-on-muted);font-size:14px}
-.dzb .pop{position:absolute;background:var(--t-surface-high);border-radius:8px;box-shadow:0 8px 24px rgb(0 0 0 / .6);padding:6px 0;z-index:4;width:300px}
-.dzb .elsewhere{background:var(--t-accent);color:var(--t-on-accent);font-weight:700;font-size:12px;padding:4px 16px;text-align:right;flex:none}
-.dzb .strip{display:flex;gap:10px;align-items:center;background:var(--t-surface-high);padding:6px 16px;font-size:12px;flex:none}
-.dzb .strip .ic{color:var(--t-warning)}
-.dz-rtl{direction:rtl}
+.rk{position:relative;overflow:hidden;font-family:Figtree;color:var(--t-on);background:var(--t-bg);-webkit-font-smoothing:antialiased;flex:none;
+  text-rendering:geometricPrecision;font-kerning:normal}
+.rk *{box-sizing:border-box}
+.rk .mi{font-family:EncoreIcons;font-weight:400;font-style:normal;line-height:1;display:inline-flex;align-items:center;justify-content:center;flex:none;
+  overflow:hidden;white-space:nowrap}
+.rk .t1{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rk .row{display:flex;flex-direction:row;align-items:center}
+.rk .col{display:flex;flex-direction:column}
+.rk .fx{flex:1 1 0;min-width:0}
+.rk .ib{display:flex;align-items:center;justify-content:center;flex:none;border-radius:999px}
+.rk .sys{position:absolute;left:0;right:0;pointer-events:none;z-index:9}
+.rk .sys .clock{position:absolute;left:21px;font:500 15px/20px sans-serif;letter-spacing:.2px}
+.rk .handle{position:absolute;left:50%;transform:translateX(-50%);border-radius:2px}
+.rk a.tap{color:inherit;text-decoration:none;display:contents}
+.rk a.tap:hover > *{outline:2px solid var(--t-accent);outline-offset:-2px}
+
 </style>
 <div class="dset">
 <h2 id="counts">Counts (computed when this page was written)</h2>
 <table><tr><th>What</th><th>Number</th></tr>
 <tr><td>Screens in the inventory</td><td>70</td></tr>
-<tr><td>Screens rated (a rating row on an area page)</td><td>9 of 70; 61 wait in areas not rolled out yet</td></tr>
-<tr><td>KEEP / KEEP+ / REDESIGN / NEW</td><td>3 / 3 / 3 / 0</td></tr>
-<tr><td>State cells required by the inventory in the rated screens (every state at C, and at X when the screen has a browser form)</td><td>76 (41 at C, 35 at X)</td></tr>
-<tr><td>… drawn on a design page / kept from an existing drawing / n/a with the reason written / holes</td><td>46 / 30 / 0 / 0</td></tr>
-<tr><td>States added by a card (not in the inventory), with their target</td><td>16</td></tr>
-<tr><td>State cells still owed by the areas not rolled out (at least)</td><td>510</td></tr>
-<tr><td>Drawings (phone C / browser X) and pins</td><td>43 (37 / 6); 86 pins</td></tr>
-<tr><td>Changes to the built app written down</td><td>29</td></tr>
-<tr><td>Cards this design needs (proposed, no id)</td><td>7</td></tr>
+<tr><td>Screens rated (a rating row on an area page)</td><td>0 of 70; 70 wait in areas not rolled out yet</td></tr>
+<tr><td>KEEP / KEEP+ / REDESIGN / NEW</td><td>0 / 0 / 0 / 0</td></tr>
+<tr><td>State cells required by the inventory in the rated screens (every state at C, and at X when the screen has a browser form)</td><td>0 (0 at C, 0 at X)</td></tr>
+<tr><td>… drawn on a design page / kept from an existing drawing / n/a with the reason written / holes</td><td>0 / 0 / 0 / 0</td></tr>
+<tr><td>States added by a card (not in the inventory), with their target</td><td>0</td></tr>
+<tr><td>State cells still owed by the areas not rolled out (at least)</td><td>586</td></tr>
+<tr><td>Drawings (phone C / browser X) and pins</td><td>0 (0 / 0); 0 pins</td></tr>
+<tr><td>Changes to the built app written down</td><td>0</td></tr>
+<tr><td>Cards this design needs (proposed, no id)</td><td>0</td></tr>
 <tr><td>Lint</td><td>ok, no hole</td></tr>
 </table>
 <h2 id="areas">Areas</h2>
 <table><tr><th>Area</th><th>Page</th><th>Screens</th><th>Rated</th><th>State cells with a target</th><th>Drawings</th><th>Changes to the built app</th><th>State</th></tr>
-<tr><td>PLR</td><td><a href="design-plr.html">design-plr.html</a></td><td>9</td><td>9</td><td>76 of 76</td><td>43</td><td>29</td><td>written</td></tr>
+<tr><td>PLR</td><td>—</td><td>9</td><td>0</td><td>—</td><td>—</td><td>—</td><td>pending (not rolled out yet)</td></tr>
 <tr><td>LST</td><td>—</td><td>4</td><td>0</td><td>—</td><td>—</td><td>—</td><td>pending (not rolled out yet)</td></tr>
 <tr><td>SRC</td><td>—</td><td>2</td><td>0</td><td>—</td><td>—</td><td>—</td><td>pending (not rolled out yet)</td></tr>
 <tr><td>BRW</td><td>—</td><td>8</td><td>0</td><td>—</td><td>—</td><td>—</td><td>pending (not rolled out yet)</td></tr>
@@ -180,14 +114,14 @@
 <tr><td>S-26</td><td>A person&#x27;s profile (name, picture, what they chose to share: playlists</td><td>SOC</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>not built</td></tr>
 <tr><td>S-27</td><td>The profile menu (the avatar at the top left of Home: Add account / sw</td><td>ACC</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>built</td></tr>
 <tr><td>S-28</td><td>Your account / Edit profile (from the profile menu): the picture (choo</td><td>ACC</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>not built</td></tr>
-<tr><td><a href="design-plr.html#S-30">S-30</a></td><td>Mini player (and the strip above it)</td><td>PLR</td><td><span class="zn">REDESIGN</span></td><td><span class="zn">NEVER</span> <span class="zn">STATES</span> <span class="zn">WRONG</span> <span class="zn">RULE</span></td><td>built</td></tr>
-<tr><td><a href="design-plr.html#S-31">S-31</a></td><td>Now playing, as Spotify&#x27;s mobile screen (down chevron, &quot;Playing from …</td><td>PLR</td><td><span class="zn">KEEP+</span></td><td><span class="zn">STATES</span> <span class="zn">WRONG</span> <span class="zn">RULE</span></td><td>built</td></tr>
-<tr><td><a href="design-plr.html#S-32">S-32</a></td><td>Lyrics (synced, plain, none yet, &quot;from the web&quot;)</td><td>PLR</td><td><span class="zn">KEEP</span></td><td><span class="zn">RULE</span> <span class="zn">WRONG</span></td><td>built</td></tr>
-<tr><td><a href="design-plr.html#S-33">S-33</a></td><td>Queue, as Spotify&#x27;s: &quot;Now playing&quot;, then sections whose header words s</td><td>PLR</td><td><span class="zn">KEEP+</span></td><td><span class="zn">SPOTIFY</span> <span class="zn">STATES</span> <span class="zn">WRONG</span> <span class="zn">RULE</span></td><td>built</td></tr>
-<tr><td><a href="design-plr.html#S-34">S-34</a></td><td>Song menu (more options) and Add to playlist</td><td>PLR</td><td><span class="zn">KEEP+</span></td><td><span class="zn">WRONG</span> <span class="zn">STATES</span></td><td>built</td></tr>
-<tr><td><a href="design-plr.html#S-35">S-35</a></td><td>Sleep timer, Equalizer (Speed was taken out of the player, D-23)</td><td>PLR</td><td><span class="zn">KEEP</span></td><td>—</td><td>built</td></tr>
-<tr><td><a href="design-plr.html#S-36">S-36</a></td><td>Devices: play here, play there (the other phone, the TV)</td><td>PLR</td><td><span class="zn">REDESIGN</span></td><td><span class="zn">NEVER</span></td><td>built</td></tr>
-<tr><td><a href="design-plr.html#S-37">S-37</a></td><td>Share (a song, a playlist, &quot;listening now&quot;)</td><td>PLR</td><td><span class="zn">REDESIGN</span></td><td><span class="zn">NEVER</span></td><td>built</td></tr>
+<tr><td>S-30</td><td>Mini player (and the strip above it)</td><td>PLR</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>built</td></tr>
+<tr><td>S-31</td><td>Now playing, as Spotify&#x27;s mobile screen (down chevron, &quot;Playing from …</td><td>PLR</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>built</td></tr>
+<tr><td>S-32</td><td>Lyrics (synced, plain, none yet, &quot;from the web&quot;)</td><td>PLR</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>built</td></tr>
+<tr><td>S-33</td><td>Queue, as Spotify&#x27;s: &quot;Now playing&quot;, then sections whose header words s</td><td>PLR</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>built</td></tr>
+<tr><td>S-34</td><td>Song menu (more options) and Add to playlist</td><td>PLR</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>built</td></tr>
+<tr><td>S-35</td><td>Sleep timer, Equalizer (Speed was taken out of the player, D-23)</td><td>PLR</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>built</td></tr>
+<tr><td>S-36</td><td>Devices: play here, play there (the other phone, the TV)</td><td>PLR</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>not built</td></tr>
+<tr><td>S-37</td><td>Share (a song, a playlist, &quot;listening now&quot;)</td><td>PLR</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>built</td></tr>
 <tr><td>S-50</td><td>Jam (lobby, in a Jam as host or guest, reconnecting) (since P4-02 the </td><td>JAM</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>built</td></tr>
 <tr><td>S-51</td><td>People on this server (nobody has to &quot;add&quot; them; what they share is op</td><td>SOC</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>built</td></tr>
 <tr><td>S-52</td><td>Year in Music (a designed, shareable sequence)</td><td>SOC</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>built</td></tr>
@@ -209,7 +143,7 @@
 <tr><td>S-91</td><td>Failed edits (34)</td><td>ONB</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>built</td></tr>
 <tr><td>S-92</td><td>A permission is needed (notifications, camera for a QR, storage)</td><td>ONB</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>built</td></tr>
 <tr><td>S-93</td><td>Update needed (the server needs a newer app, or the app a newer server</td><td>ONB</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>built</td></tr>
-<tr><td><a href="design-plr.html#S-94">S-94</a></td><td>Lock screen, notification and car</td><td>PLR</td><td><span class="zn">KEEP</span></td><td>—</td><td>built</td></tr>
+<tr><td>S-94</td><td>Lock screen, notification and car</td><td>PLR</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>built</td></tr>
 <tr><td>S-95</td><td>A download&#x27;s notification: one quiet card for the whole download, in t</td><td>DLD</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>built</td></tr>
 <tr><td>S-96</td><td>A download&#x27;s sheet, and the question before a download is removed (dra</td><td>DLD</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>built</td></tr>
 <tr><td>W-01</td><td>Installer wizard (15 section 2: name and password, music folder, measu</td><td>HST</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>built</td></tr>
@@ -227,7 +161,7 @@
 </div><h2 id="cards10">The cards written on 10 Dec 2026 from older task documents</h2>
 <table><tr><th>Card</th><th>Where it is drawn, or why it has no screen of its own</th></tr>
 <tr><td>REQ-SOC-23</td><td><span class="small">pending: its area is not rolled out yet</span></td></tr>
-<tr><td>REQ-SOC-24</td><td>S-37 Share, <a href="design-plr.html#dr-DPLR-39">DPLR-39</a> and <a href="design-plr.html#dr-DPLR-40">DPLR-40</a> (the link in the phone’s sharing); the page for people without the app is drawn with HST (<a href="design-plr.html">design-plr.html</a>)</td></tr>
+<tr><td>REQ-SOC-24</td><td><span class="small">pending: its area is not rolled out yet</span></td></tr>
 <tr><td>REQ-HST-12</td><td><span class="small">pending: its area is not rolled out yet</span></td></tr>
 <tr><td>REQ-HST-13</td><td><span class="small">pending: its area is not rolled out yet</span></td></tr>
 <tr><td>REQ-SRC-11</td><td><span class="small">pending: its area is not rolled out yet</span></td></tr>
@@ -237,9 +171,9 @@
 <tr><td>REQ-SRV-13</td><td><span class="small">pending: its area is not rolled out yet</span></td></tr>
 <tr><td>REQ-SRV-14</td><td><span class="small">pending: its area is not rolled out yet</span></td></tr>
 <tr><td>REQ-SRV-15</td><td><span class="small">pending: its area is not rolled out yet</span></td></tr>
-<tr><td>REQ-PLR-16</td><td>no screen of the player: Crossfade is a row of S-72 Playback settings (REQ-SET-03 lists it), drawn when SET rolls out (<a href="design-plr.html">design-plr.html</a>)</td></tr>
-<tr><td>REQ-PLR-17</td><td>the home-screen widget, <a href="design-plr.html#dr-DPLR-42">DPLR-42</a> and <a href="design-plr.html#dr-DPLR-43">DPLR-43</a> (no inventory row: proposed S-97) (<a href="design-plr.html">design-plr.html</a>)</td></tr>
-<tr><td>REQ-PLR-18</td><td>no screen of its own: the volume is the phone’s own control; Volume levelling is a row of S-72 Playback settings, drawn when SET rolls out (<a href="design-plr.html">design-plr.html</a>)</td></tr>
+<tr><td>REQ-PLR-16</td><td><span class="small">pending: its area is not rolled out yet</span></td></tr>
+<tr><td>REQ-PLR-17</td><td><span class="small">pending: its area is not rolled out yet</span></td></tr>
+<tr><td>REQ-PLR-18</td><td><span class="small">pending: its area is not rolled out yet</span></td></tr>
 <tr><td>REQ-BRW-11</td><td><span class="small">pending: its area is not rolled out yet</span></td></tr>
 <tr><td>REQ-IMP-09</td><td><span class="small">pending: its area is not rolled out yet</span></td></tr>
 <tr><td>REQ-IMP-10</td><td><span class="small">pending: its area is not rolled out yet</span></td></tr>
@@ -260,33 +194,7 @@
 </table>
 <h2 id="needs">Cards this design needs (for the lead)</h2>
 <p>Behaviours a drawing shows that no card states. None is an id: the lead writes each card, or refuses it and the drawing changes.</p>
-<table><tr><th>Proposed</th><th>Statement</th><th>Why</th><th>Screens</th></tr>
-<tr><td>Play/pause stays while a song loads (PLR)</td><td>While a song loads or buffers, the play/pause button of the mini player and of Now playing shall stay in its place and work (a press pauses, or cancels the start), with a ring around it that shows the wait.</td><td>Today a spinner takes the button’s place (mini_player.dart:113-121, now_playing_screen.dart:452-459), so nothing can be pressed while a song starts; REQ-PLR-04 names the buffering state but not what the button does in it.</td><td>S-30, S-31</td></tr>
-<tr><td>Lyrics say offline; none is not a button (PLR)</td><td>When the phone is offline and a song’s lyrics are not on the phone, the Lyrics card and the Lyrics page shall say “You’re offline. Lyrics come back when you reconnect.”; when a song has no lyrics, the card shall read as a note (no share icon, no open icon) and a press on it shall do nothing.</td><td>Today an error, offline included, shows “No lyrics for this song” and “We looked on your server and online.” (lyrics_screen.dart:214, :500-501), which is not true offline; the card already ignores a press when there are none (now_playing_screen.dart:630) but keeps the look of a button: the fault the lead named.</td><td>S-31, S-32</td></tr>
-<tr><td>Clear queue clears only what the person added (PLR)</td><td>The queue shall keep the songs the person added (Next in queue) apart from the list’s own songs (Next from &lt;list&gt;); Clear queue, at the head of Next in queue, shall remove only the songs the person added.</td><td>REQ-PLR-07 names the sections, not what Clear removes; the built queue has no mark for a song the person added (queue_model.dart:319 puts it after the song playing) and Clear empties all of Next up (queue_sheet.dart:77-81).</td><td>S-33</td></tr>
-<tr><td>Share while offline (PLR)</td><td>When the phone is offline, Share shall send the title and the artist without a link and say once: “You’re offline, so the song is shared without its link.”</td><td>The link of REQ-SOC-24 is made by the server; nothing says what Share does without it.</td><td>S-37</td></tr>
-<tr><td>What Share sends (PLR)</td><td>Share shall send “&lt;title&gt; by &lt;artist&gt;” and the Encore link of REQ-SOC-24, and no address of another company’s service.</td><td>Today it sends a music.youtube.com address when the song has one (share_text.dart:9-16); REQ-SOC-24 asks for a link that opens in Encore; whether that link replaces the other address is a product choice that no card makes.</td><td>S-37, S-34</td></tr>
-<tr><td>Other devices in Play on (PLR)</td><td>Once other devices are built (P4-07), Play on shall list the person’s other signed-in devices under Your other devices, each Ready or with one sentence when it does not answer (“Open Encore on the tablet to play there.”, “Last seen 2:10 pm”), a tap moving the music there at the same second, and Play here on this phone while another one plays.</td><td>REQ-PLR-10 keeps today’s words and says the other devices are not built; the old frames of S-36 draw them, and only docs/13 section 2 describes them, in prose.</td><td>S-36</td></tr>
-<tr><td>The widget’s words (PLR)</td><td>The widget shall say “Nothing playing. Tap to choose music.” when nothing plays, “You’re offline. Downloaded music still plays.” when the phone is offline, and “Open Encore once to use this widget.” before the app was ever opened.</td><td>REQ-PLR-17 asks for words in these three cases and gives none.</td><td>home-screen widget</td></tr>
-</table>
-<h3>Inventory rows this design needs</h3>
-<table><tr><th>Proposed</th><th>Screen</th><th>Why</th><th>Card</th></tr>
-<tr><td>S-97 (proposed)</td><td>Home-screen widget, small and wide: playing, paused, nothing playing, offline, never opened; class C (a phone surface)</td><td>REQ-PLR-17 asks for it and for its approval before it is built; the inventory’s closing note leaves the widget out on purpose.</td><td>REQ-PLR-17</td></tr>
-</table>
-<h3>Existing drawings and cards the design pages contradict</h3>
-<table><tr><th>What</th><th>Why</th></tr>
-<tr><td>req-plr.html, the state table of S-30 (PLR)</td><td>It says the states of S-30 are linked to drawings; no frame of the old design files is labelled S-30 (<a href="design-plr.html#dr-DPLR-1">DPLR-1</a> to <a href="design-plr.html#dr-DPLR-9">DPLR-9</a> now draw them).</td></tr>
-<tr><td>REQ-PLR-07, Today EXISTS (PLR)</td><td>The built queue has one section, “Next up” (queue_sheet.dart:93): “Next in queue” and “Next from &lt;list&gt;” are missing, so Today is PARTIAL at best.</td></tr>
-<tr><td>REQ-PLR-04, Today EXISTS (PLR)</td><td>Buffering and waiting both show a spinner in the button’s place (mini_player.dart:113-121); the waiting and cannot-play sentences are snackbars, not states of the mini player.</td></tr>
-<tr><td>REQ-SOC-24, Today UNKNOWN (PLR)</td><td>What Share sends was read on 10 Dec 2026: “&lt;title&gt; by &lt;artist&gt;” and a music.youtube.com address (share_text.dart:9-16); no Encore link.</td></tr>
-<tr><td>Old frames np/waiting, np/cannot, np/other (a-cover-led.html) (PLR)</td><td>Try again in the strip (REQ-ONB-06 forbids it), a failed song kept with a retry (the app plays the next), a chip for another device (the app has a line with Play here): superseded here by <a href="design-plr.html#dr-DPLR-14">DPLR-14</a> to <a href="design-plr.html#dr-DPLR-16">DPLR-16</a>.</td></tr>
-<tr><td>Old frames devices/one and share/song, share/playlist (PLR)</td><td>Words the app does not have (REQ-PLR-10 keeps the built ones) and an Encore share sheet (REQ-PLR-11 keeps the system’s): superseded by <a href="design-plr.html#dr-DPLR-34">DPLR-34</a> and <a href="design-plr.html#dr-DPLR-39">DPLR-39</a>.</td></tr>
-<tr><td>Old frame tools/speed, labelled “a value” (PLR)</td><td>Speed left the player (D-23); the frame is no target.</td></tr>
-<tr><td>Requirement drawings PL-1 and PL-2 (req-plr.html) (PLR)</td><td>They use colours outside the tokens; redrawn here in the tokens with the same words (<a href="design-plr.html#dr-DPLR-9">DPLR-9</a>, <a href="design-plr.html#dr-DPLR-19">DPLR-19</a>).</td></tr>
-<tr><td>REQ-ONB-06 and S-90 (PLR)</td><td>The strip sits above the mini player on tab pages (app/lib/app/shell.dart:46) and at the top of Now playing (now_playing_screen.dart:98); these drawings keep both places, and S-90 (ONB) chooses the one place.</td></tr>
-<tr><td>The text scale in the mini player (PLR)</td><td>It is clamped to 1.2 (mini_player.dart:74-75); 03-design-method asks every screen to work from 0.85 to 2.0. Is a clamp allowed? Not drawn either way.</td></tr>
-<tr><td>The inventory’s closing note (PLR)</td><td>It leaves the home-screen widget out on purpose; REQ-PLR-17 (10 Dec 2026) asks for it.</td></tr>
-</table>
+<p>None.</p>
 <h2 id="codes">The fixed lists</h2>
 <table><tr><th>Rating</th><th>Meaning</th></tr>
 <tr><td>KEEP</td><td>An existing drawing (a frame of the old design files or a requirement drawing) is the target as it stands, state by state.</td></tr>

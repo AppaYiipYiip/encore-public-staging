@@ -1,4 +1,12 @@
 {
+ "constants": {
+  "from": "packages/flutter/lib/src/material/constants.dart",
+  "values": {
+   "kMinInteractiveDimension": 48.0,
+   "kToolbarHeight": 56.0
+  }
+ },
+ "flutter": "3.47.7",
  "icons": {
   "add_circle_outline_rounded": "f52c",
   "add_link_rounded": "f530",
@@ -135,6 +143,26 @@
   "wifi": "e6e7",
   "wifi_rounded": "f02bf",
   "wifi_tethering_rounded": "f02c2"
+ },
+ "m3_letter_spacing": {
+  "from": "packages/flutter/lib/src/material/typography.dart, _M3Typography.englishLike",
+  "values": {
+   "bodyLarge": 0.5,
+   "bodyMedium": 0.25,
+   "bodySmall": 0.4,
+   "displayLarge": -0.25,
+   "displayMedium": 0.0,
+   "displaySmall": 0.0,
+   "headlineLarge": 0.0,
+   "headlineMedium": 0.0,
+   "headlineSmall": 0.0,
+   "labelLarge": 0.1,
+   "labelMedium": 0.5,
+   "labelSmall": 0.5,
+   "titleLarge": 0.0,
+   "titleMedium": 0.15,
+   "titleSmall": 0.1
+  }
  },
  "made_from_app_icons": "76c425d3c7d3",
  "missing_in_flutter_font": []
