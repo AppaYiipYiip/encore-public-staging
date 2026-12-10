@@ -6,8 +6,10 @@ Every number on the index is computed from the Area objects of gen/design_<area>
 """
 import collections
 import glob
+import hashlib
 import html
 import importlib
+import json
 import os
 import sys
 
@@ -19,12 +21,71 @@ MODS = sorted(os.path.basename(p)[:-3] for p in glob.glob(os.path.join(dc.HERE, 
 
 
 def load():
-    areas = []
+    """Area pages (a module with A) and replica pilots (a module with PILOT, D-87)."""
+    areas, pilots = [], []
     for m in MODS:
         mod = importlib.import_module(m)
-        areas.append(mod.A)
+        if hasattr(mod, "A"):
+            areas.append(mod.A)
+        if hasattr(mod, "PILOT"):
+            pilots.append(mod.PILOT)
     areas.sort(key=lambda a: dc.AREA_ORDER.index(a.code) if a.code in dc.AREA_ORDER else 99)
-    return areas
+    return areas, pilots
+
+
+CAPS = os.path.join(dc.OUT, "design-captures")
+VISUAL = os.path.join(dc.HERE, "visual-check.json")
+
+
+def captures_of(sid):
+    d = os.path.join(CAPS, sid)
+    return sorted(f[:-4] for f in os.listdir(d) if f.endswith(".png")) if os.path.isdir(d) else []
+
+
+def source_of(sid, pilots):
+    """Where a screen's drawings come from (D-87; the lead, 10 Dec 2026): the look always from a capture of the real app; the older design
+    files (docs/design/directions) only for a screen that is not built, as input for its states and words; else the cards alone."""
+    for pl in pilots:
+        if sid in pl["screens"]:
+            return f'capture: replicas on <a href="{pl["page"]}#{sid}">{pl["page"]}</a>'
+    caps = captures_of(sid)
+    if dc.is_built(sid):
+        return f"capture ({len(caps)} in design-captures/{sid})" if caps else "capture (built; awaiting the walker)"
+    if any(v == sid for v in dc.OLD_SID.values()):
+        return "directions (not built: the states and words intended, checked against the cards, redrawn in the replica kit)"
+    return "card only (not built, never drawn)"
+
+
+def visual_section():
+    """The drawings made before D-87 that break a measured rule (gen/visual_check.py writes visual-check.json; run by hand, it needs a browser)."""
+    if not os.path.exists(VISUAL):
+        return "<p>Not run yet: gen/visual_check.py.</p>\n"
+    R = json.load(open(VISUAL, encoding="utf-8"))
+    root = os.path.dirname(dc.OUT)
+    stale = [p for p, v in R["pages"].items() if not os.path.exists(os.path.join(root, p)) or hashlib.sha1(open(os.path.join(root, p), "rb").read()).hexdigest()[:12] != v["hash"]]
+    tot = sum(v["figures"] for v in R["pages"].values())
+    bad = sum(len(v["failing"]) for v in R["pages"].values())
+    rule_n = collections.Counter(x["rule"] for v in R["pages"].values() for f in v["failing"] for x in {y["rule"]: y for y in f["fails"]}.values())
+    out = [gen.p(f"gen/visual_check.py measured {tot} drawings in a browser: every phone drawing of the area pages and every frame of the older "
+                 f"design files (docs/design/directions). <b>{bad} fail</b> at least one rule ("
+                 + ", ".join(f"{k}: {n}" for k, n in rule_n.most_common()) + "). The rules: <i>cut</i> a string that does not fit its box, or cut "
+                 "by a box under three of its lines tall; <i>spill</i> past the side of the frame; <i>pin</i> on the content or inside the phone "
+                 "(pins belong in the margin with a leader line); <i>stand-in</i> a character drawn where an icon belongs; <i>nav</i> a bottom bar "
+                 "of words with no icons; <i>name</i> a placeholder name. Every drawing below is replaced by a replica-based drawing when its area "
+                 "is rolled out. At most four findings of each rule are shown per drawing."
+                 + (f" <b>Stale:</b> {len(stale)} page(s) changed since the check ran ({', '.join(stale)}): run gen/visual_check.py again." if stale else ""))]
+    for page, v in R["pages"].items():
+        if not v["failing"]:
+            continue
+        href = page[len("requirements/"):] if page.startswith("requirements/") else "../" + page
+        rows = []
+        for f in v["failing"]:
+            fid = f["id"] or "?"
+            link = f'<a href="{href}#{fid}">{html.escape(fid)}</a>' if page.startswith("requirements/") and f["id"] else html.escape(fid)
+            rows.append((link, "<br>".join(f'<span class="zn">{x["rule"]}</span> {html.escape(x["evidence"])}' for x in f["fails"])))
+        out.append(gen.h3(f'<a href="{href}">{html.escape(page)}</a>: {len(v["failing"])} of {v["figures"]} drawings fail'))
+        out.append('<div class="tablewrap">' + gen.table(["Drawing", "Rule broken, with what was measured"], rows) + "</div>")
+    return "".join(out)
 
 
 def lint_index(areas):
@@ -52,10 +113,12 @@ def lint_index(areas):
 
 
 def build():
-    areas = load()
+    areas, pilots = load()
     probs = []
     for a in areas:
         probs += dc.write(a)
+    for pl in pilots:
+        probs += pl["write"]()
     probs += lint_index(areas)
     # a hand-read state list fails only in a rolled-out area; in a pending one it is re-read when that area is written
     for sid, (h, _) in dc.STATE_OVERRIDES.items():
@@ -94,6 +157,16 @@ def build():
         ("Cards this design needs (proposed, no id)", sum(len(a.needs) for a in areas)),
         ("Lint", "ok, no hole" if not probs else f"{len(probs)} hole(s): see the end of this page"),
     ]))
+    b.append(gen.h2("The replica pilot (D-87)", "pilot"))
+    b.append(gen.p("The owner rejected drawings made with a drawing kit (D-87): the designs are now replicas of the real app, rebuilt from its code "
+                   "and checked against captures of build 183 (every element of the phone's accessibility tree, by words and place within 4 dp), "
+                   "and a target is the replica plus only the changes written under it. The pilot below waits for the lead's review before any area is rolled out."))
+    rows = []
+    for pl in pilots:
+        for f in pl["frames"]:
+            rows.append((f'<a href="{pl["page"]}#{f["fid"]}">{f["fid"]}</a>', f["screen"], html.escape(f["state"]), f["kind"],
+                         "capture with a dump" if f["dump"] else ("capture, no dump" if f["capture"] else "code only")))
+    b.append(gen.table(["Frame", "Screen", "State", "Kind", "Checked against"], rows) if rows else "<p>None yet.</p>\n")
     b.append(gen.h2("Areas", "areas"))
     rows = []
     for c in dc.AREA_ORDER:
@@ -112,7 +185,12 @@ def build():
     rating_of = {sid: (a, a.ratings[sid]) for a in areas for sid in a.ratings}
     for sid, inv in dc.INV.items():
         area = dc.AREA_OF.get(sid, "?")
-        if sid in rating_of:
+        pilot = next((pl for pl in pilots if sid in pl["screens"]), None)
+        if pilot and sid not in rating_of:
+            S = pilot["screens"][sid]
+            rows.append((f'<a href="{pilot["page"]}#{sid}">{sid}</a>', html.escape(inv["name"][:70]), area, f'<span class="zn">{S["rating"]}</span>',
+                         " ".join(f'<span class="zn">{c}</span>' for c, _ in S["reasons"]), "built" if dc.is_built(sid) else "not built"))
+        elif sid in rating_of:
             a, r = rating_of[sid]
             codes = " ".join(f'<span class="zn">{c}</span>' for c, _ in r["reasons"]) or "—"
             rows.append((f'<a href="{a.page}#{sid}">{sid}</a>', html.escape(inv["name"][:70]), area, f'<span class="zn">{r["rating"]}</span>', codes,
@@ -120,7 +198,10 @@ def build():
         else:
             rows.append((sid, html.escape(inv["name"][:70]), area, '<span class="small">not rated yet: the area is pending</span>', "—",
                          "built" if dc.is_built(sid) else "not built"))
-    b.append('<div class="tablewrap">' + gen.table(["Screen", "Name", "Area", "Rating", "Reasons", "Today"], rows) + "</div>")
+    rows = [r + (source_of(r[0].split('>')[1].split('<')[0] if r[0].startswith("<a") else r[0], pilots),) for r in rows]
+    b.append('<div class="tablewrap">' + gen.table(["Screen", "Name", "Area", "Rating", "Reasons", "Today", "Source of its drawings"], rows) + "</div>")
+    b.append(gen.h2("Drawings that fail the visual check", "visualfail"))
+    b.append(visual_section())
 
     b.append(gen.h2("The cards written on 10 Dec 2026 from older task documents", "cards10"))
     rows = []

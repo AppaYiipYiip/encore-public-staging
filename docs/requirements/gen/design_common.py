@@ -617,9 +617,14 @@ def gradient_fallback(label, side, radius, part="cover", src="app/lib/features/c
     a = f"hsl({hue:g} 50% 34%)"
     b = f"hsl({(hue + 28) % 360:g} 55% 20%)"
     letters = monogram(label)
+    # the letters are a Text: the accessibility tree lists them (the walker's dump of S-17 has content-desc "RT" for "Road trip")
     return (f'<div{_attrs(part=part, src=src)} style="width:{_px(side)};height:{_px(side)};border-radius:{_px(radius)};overflow:hidden;'
             f'background:linear-gradient(to bottom right,{a},{b});display:flex;align-items:center;justify-content:center">'
-            f'<span style="font:800 {_px(side * 0.38)}/1 Figtree;color:rgb(255 255 255 / .9)">{_html.escape(letters)}</span></div>')
+            f'<span{_attrs(node=letters, src="app/lib/features/common/cover_art.dart:362-371")} '
+            # the TextStyle inherits the rest of the page's default style (Material's DefaultTextStyle is bodyMedium), its line height too:
+            # the walker's dump measured "RT" 132 dp tall at a font size of 92 dp, which is bodyMedium's 20/14
+            f'style="font:800 {_px(side * 0.38)}/{TEXT["bodyMedium"]["height"] / TEXT["bodyMedium"]["size"]:.4f} Figtree;'
+            f'letter-spacing:{_px(TEXT["bodyMedium"]["ls"])};color:rgb(255 255 255 / .9)">{_html.escape(letters)}</span></div>')
 
 
 def rig_cover(album, side, radius=0, part="cover", src=None):
@@ -841,7 +846,8 @@ def lint_area(A, page_html):
 
 
 HTML_TAGS = {"html", "head", "meta", "title", "link", "body", "main", "div", "p", "a", "h1", "h2", "h3", "span", "b", "i", "em", "code", "strong",
-             "small", "br", "ol", "ul", "li", "table", "tr", "th", "td", "figure", "figcaption", "style", "script", "img", "sup"}
+             "small", "br", "ol", "ul", "li", "table", "tr", "th", "td", "figure", "figcaption", "style", "script", "img", "sup",
+             "h4", "input", "label", "thead", "tbody"}
 
 
 def tag_problems(page_html):

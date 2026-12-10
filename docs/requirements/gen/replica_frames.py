@@ -24,6 +24,7 @@ DB = "app/lib/features/common/download_button.dart"
 CA = "app/lib/features/common/cover_art.dart"
 PF = "app/lib/features/detail/playlist_find.dart"
 ML = "app/lib/domain/mosaic_layout.dart"
+AO = "app/lib/app/audio_output.dart"
 MIN_TAP = dc.KIT["constants"]["values"]["kMinInteractiveDimension"]
 TOOLBAR = dc.KIT["constants"]["values"]["kToolbarHeight"]
 
@@ -94,10 +95,10 @@ def now_playing(fid, dev, song, artist, album, position, duration, fraction, pla
                  + icon_button("skip_next_rounded", "Next", f"{NP}:490-495", size=44, disabled=not has_next)
                  + icon_button("repeat_rounded", "Repeat off", f"{NP}:496-506", size=26)
                  + "</div>")
-    chip = (f'<div class="row" data-node="Sound plays on This phone. Choose where to play" data-src="{OR}:28-58" '
+    chip = (f'<div class="row" data-node="Sound plays on This phone. Choose where to play" data-src="{OR}:28-58 and {AO}:19" '
             f'style="min-height:48px;padding:0 {_px(SP["xs"])};border-radius:{_px(RAD["card"])}">'
             + icon("speaker_phone_outlined", 20, "accent") + gap(w=SP["sm"])
-            + text("This phone", "labelLarge", f"{OR}:46-52", colour="accent", node=False) + "</div>")
+            + text("This phone", "labelLarge", f"{OR}:46-52 and {AO}:19", colour="accent", node=False) + "</div>")
     bottom = ('<div class="row">' + f'<div class="fx row">{tappable(chip, tap.get("devices"))}</div>'
               + icon_button("ios_share_rounded", "Share", f"{NP}:526-530", tap=tap.get("share"))
               + icon_button("queue_music_rounded", "Queue", f"{NP}:531-535", tap=tap.get("queue")) + "</div>")
@@ -107,7 +108,7 @@ def now_playing(fid, dev, song, artist, album, position, duration, fraction, pla
               + text("No lyrics for this song", "titleMedium", f"{NP}:616-619", colour="onBgMuted", one_line=False, node=False) + "</div>")
     column = (top_bar + gap(SP["xl"]) + cover + gap(SP["xl"]) + title_row + gap(SP["sm"]) + slider + times + gap(SP["xs"]) + transport
               + gap(SP["md"]) + bottom + gap(SP["lg"]) + lyrics + gap(SP["xl"]))
-    body = (f'<div style="position:absolute;left:0;right:0;top:{_px(dev["top"])};bottom:{_px(dev["bottom"])};overflow:hidden">'
+    body = (f'<div data-scroll="SafeArea and the page’s scroll view" style="position:absolute;left:0;right:0;top:{_px(dev["top"])};bottom:{_px(dev["bottom"])};overflow:hidden">'
             f'<div class="col" style="padding:0 {_px(SP["xl"])}">{column}</div></div>')
     bg = f"linear-gradient(to bottom, {backdrop(album)} 0%, {tok('bg')} 85%)"
     return dc.frame(fid, body, background=bg, clock=clock, device=dev)
@@ -122,7 +123,8 @@ def mini_player(song, artist, album, playing=False, fraction=0.0, tap=None):
            + text(song, "titleSmall", f"{MP}:93-99", node=False) + text(artist, "bodySmall", f"{MP}:100-107", node=False) + "</div>"
            + f'<div class="ib" data-node="{"Pause" if playing else "Play"}" data-src="{WG}:350-400" style="width:48px;height:48px">'
            + icon("pause_rounded" if playing else "play_arrow_rounded", 48 * 0.6, "onBg") + "</div></div>")
-    line = (f'<div data-part="mini-progress" style="height:2px;background:rgb(255 255 255 / .15)">'
+    pct = f' data-node="{round(fraction * 100)}"' if fraction > 0 else ""
+    line = (f'<div data-part="mini-progress"{pct} style="height:2px;background:rgb(255 255 255 / .15)">'
             f'<div style="height:2px;width:{fraction * 100:.1f}%;background:{tok("onBg")}"></div></div>')
     el = (f'<div data-node="Now playing: {song}, {artist}. Open player" data-src="{MP}:57-62" data-part="mini-player" '
           f'style="margin:0 8px 6px;border-radius:{_px(RAD["card"])};overflow:hidden;background:{backdrop(album, 0.24)}">{row}{line}</div>')
@@ -198,7 +200,7 @@ def track_row(song, artist, album, downloaded, tap=None):
     """TrackTile (widgets.dart:225-347) with showAlbum: at least 56 dp, 4 dp top and bottom, 16 dp sides; the 48 dp cover (Radii.art), 12 dp,
     the title and "artist • album" (a tick first when downloaded), the three dots. The row is one node: "title, artist"."""
     sub = (icon("arrow_circle_down_rounded", 14, "accent") + gap(w=4) if downloaded else "")
-    el = (f'<div class="row" data-node="{song}, {artist}" data-src="{WG}:320-326" style="min-height:56px;padding:{_px(SP["xs"])} {_px(SP["gutter"])}">'
+    el = (f'<div class="row" data-row="1" data-node="{song}, {artist}" data-src="{WG}:320-326" style="min-height:56px;padding:{_px(SP["xs"])} {_px(SP["gutter"])}">'
           + dc.rig_cover(album, 48, RAD["art"], src=f"{WG}:246-257") + gap(w=SP["md"])
           + '<div class="col fx" style="justify-content:center">'
           + text(song, "bodyLarge", f"{WG}:281-289", node=False)
@@ -221,19 +223,19 @@ def playlist(fid, dev, name, owner, state, clock, songs=(), albums_for_mosaic=()
     art = mosaic(albums_for_mosaic, cover, RAD["hero"]) if albums_for_mosaic else dc.gradient_fallback(name, cover, RAD["hero"])
     header = (f'<div data-part="header" style="position:relative;height:{_px(max_extent)};background:linear-gradient(to bottom,{top},{mid})">'
               f'<div class="row" style="position:absolute;left:0;right:0;top:{_px(dev["top"])};height:{_px(TOOLBAR)}">'
-              + icon_button("arrow_back", "Back", f"{HH}:212", tap=tap.get("back")) + "</div>"
+              + icon_button("arrow_back", "Back", f"{HH}:212 (BackButton: its words are Flutter's)", tap=tap.get("back")) + "</div>"
               f'<div style="position:absolute;left:0;right:0;top:{_px(dev["top"] + TOOLBAR)};height:{_px(cover)};display:flex;justify-content:center">'
               f'<div style="border-radius:{_px(RAD["hero"])};box-shadow:0 8px 24px rgb(0 0 0 / .35)">' + art + "</div></div></div>")
     n = count if count is not None else len(songs)
     meta = " • ".join(x for x in [owner, f"{n} song" + ("" if n == 1 else "s"), f"{minutes} min" if minutes else ""] if x)
     find = ""
     if state == "loaded":
-        find = (tappable(f'<div class="row" data-node="Find in playlist" data-src="{PF}:40-74" style="min-height:48px;padding:{_px(SP["xs"])} {_px(SP["md"])};'
+        find = (tappable(f'<div class="row" data-node="Find in playlist" data-src="{PF}:12 and {PF}:40-74" style="min-height:48px;padding:{_px(SP["xs"])} {_px(SP["md"])};'
                          f'border-radius:{_px(RAD["card"])};background:{tok("onBg", 0.10)}">' + icon("search_rounded", 24, "onBgMuted") + gap(w=SP["sm"])
                          + text("Find in playlist", "bodyLarge", f"{PF}:12", colour="onBgMuted", weight=600, node=False) + "</div>", tap.get("find"))
                 + gap(SP["sm"]))
     has = state == "loaded"
-    download = (f'<div class="ib" data-node="Download {name}" data-src="{DB}:163-195" style="width:48px;height:48px">'
+    download = (f'<div class="ib" data-node="Download {name}" data-src="{DB}:116 and {DB}:163-195" style="width:48px;height:48px">'
                 f'<div style="width:34px;height:34px;border-radius:17px;border:1.6px solid {tok("onBgMuted")};display:flex;align-items:center;justify-content:center">'
                 + icon("arrow_downward_rounded", 34 * 0.6, "onBgMuted") + "</div></div>")
     play = (f'<div data-node="Play" data-src="{WG}:350-400" data-enabled="{"true" if has else "false"}" style="width:56px;height:56px;border-radius:28px;'
@@ -276,7 +278,7 @@ def playlist(fid, dev, name, owner, state, clock, songs=(), albums_for_mosaic=()
             for i in range(min(n, 8))) + "</div>"
     gesture = 0 if dev.get("buttons") else dev["bottom"]
     bar_h = (6 + 56 + 2 if playing else 0) + 64 + gesture
-    page = (f'<div style="position:absolute;left:0;right:0;top:0;bottom:{_px(bar_h + (dev["bottom"] if dev.get("buttons") else 0))};overflow:hidden">'
+    page = (f'<div data-scroll="the page’s scroll view, above the bottom bar" style="position:absolute;left:0;right:0;top:0;bottom:{_px(bar_h + (dev["bottom"] if dev.get("buttons") else 0))};overflow:hidden">'
             f'{header}{title_block}{body}</div>')
     bar = (f'<div style="position:absolute;left:0;right:0;bottom:{_px(dev["bottom"] if dev.get("buttons") else 0)}">'
            + (mini_player(*playing, tap=tap.get("mini")) if playing else "") + nav_bar(2, dev, tap.get("nav")) + "</div>")
