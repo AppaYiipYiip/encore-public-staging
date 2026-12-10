@@ -954,6 +954,30 @@
   },
   {
    "screen": "S-70",
+   "state": "loaded-owner",
+   "files": [
+    "S-70/loaded-owner.png",
+    "S-70/loaded-owner.json",
+    "S-70/loaded-owner.xml"
+   ],
+   "how_reached": "Home > Settings (keyboard closed)",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-70",
+   "state": "loaded-owner-bottom",
+   "files": [
+    "S-70/loaded-owner-bottom.png",
+    "S-70/loaded-owner-bottom.json",
+    "S-70/loaded-owner-bottom.xml"
+   ],
+   "how_reached": "Home > Settings, scrolled to the bottom",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-70",
    "state": "loaded-owner-keyboard-up",
    "files": [
     "S-70/loaded-owner-keyboard-up.png",
@@ -961,6 +985,66 @@
     "S-70/loaded-owner-keyboard-up.xml"
    ],
    "how_reached": "Home > Settings (the search field takes the focus and the keyboard opens by itself)",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-72",
+   "state": "appearance",
+   "files": [
+    "S-72/appearance.png",
+    "S-72/appearance.json",
+    "S-72/appearance.xml"
+   ],
+   "how_reached": "Home > Settings (scrolled) > Appearance",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-72",
+   "state": "downloads-and-storage",
+   "files": [
+    "S-72/downloads-and-storage.png",
+    "S-72/downloads-and-storage.json",
+    "S-72/downloads-and-storage.xml"
+   ],
+   "how_reached": "Home > Settings > Downloads & storage",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-72",
+   "state": "downloads-and-storage-bottom",
+   "files": [
+    "S-72/downloads-and-storage-bottom.png",
+    "S-72/downloads-and-storage-bottom.json",
+    "S-72/downloads-and-storage-bottom.xml"
+   ],
+   "how_reached": "Home > Settings > Downloads & storage, scrolled down",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-72",
+   "state": "import-music",
+   "files": [
+    "S-72/import-music.png",
+    "S-72/import-music.json",
+    "S-72/import-music.xml"
+   ],
+   "how_reached": "Home > Settings > Import music",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-72",
+   "state": "import-music-bottom",
+   "files": [
+    "S-72/import-music-bottom.png",
+    "S-72/import-music-bottom.json",
+    "S-72/import-music-bottom.xml"
+   ],
+   "how_reached": "Home > Settings > Import music, scrolled down",
    "date": "2026-12-10",
    "xml": "ok"
   },
@@ -998,6 +1082,126 @@
     "S-72/library-and-sync-syncing.xml"
    ],
    "how_reached": "Library & sync > Sync now (1 s after)",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-72",
+   "state": "lyrics",
+   "files": [
+    "S-72/lyrics.png",
+    "S-72/lyrics.json",
+    "S-72/lyrics.xml"
+   ],
+   "how_reached": "Home > Settings > Lyrics",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-72",
+   "state": "lyrics-bottom",
+   "files": [
+    "S-72/lyrics-bottom.png",
+    "S-72/lyrics-bottom.json",
+    "S-72/lyrics-bottom.xml"
+   ],
+   "how_reached": "Home > Settings > Lyrics, scrolled down",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-72",
+   "state": "notifications",
+   "files": [
+    "S-72/notifications.png",
+    "S-72/notifications.json",
+    "S-72/notifications.xml"
+   ],
+   "how_reached": "Home > Settings > Notifications",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-72",
+   "state": "notifications-bottom",
+   "files": [
+    "S-72/notifications-bottom.png",
+    "S-72/notifications-bottom.json",
+    "S-72/notifications-bottom.xml"
+   ],
+   "how_reached": "Home > Settings > Notifications, scrolled down",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-72",
+   "state": "playback",
+   "files": [
+    "S-72/playback.png",
+    "S-72/playback.json",
+    "S-72/playback.xml"
+   ],
+   "how_reached": "Home > Settings > Playback",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-72",
+   "state": "playback-bottom",
+   "files": [
+    "S-72/playback-bottom.png",
+    "S-72/playback-bottom.json",
+    "S-72/playback-bottom.xml"
+   ],
+   "how_reached": "Home > Settings > Playback, scrolled down",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-72",
+   "state": "privacy-and-your-music",
+   "files": [
+    "S-72/privacy-and-your-music.png",
+    "S-72/privacy-and-your-music.json",
+    "S-72/privacy-and-your-music.xml"
+   ],
+   "how_reached": "Home > Settings > Privacy & your music",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-72",
+   "state": "privacy-and-your-music-bottom",
+   "files": [
+    "S-72/privacy-and-your-music-bottom.png",
+    "S-72/privacy-and-your-music-bottom.json",
+    "S-72/privacy-and-your-music-bottom.xml"
+   ],
+   "how_reached": "Home > Settings > Privacy & your music, scrolled down",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-74",
+   "state": "about",
+   "files": [
+    "S-74/about.png",
+    "S-74/about.json",
+    "S-74/about.xml"
+   ],
+   "how_reached": "Home > Settings (scrolled) > About & credits",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-74",
+   "state": "diagnostics",
+   "files": [
+    "S-74/diagnostics.png",
+    "S-74/diagnostics.json",
+    "S-74/diagnostics.xml"
+   ],
+   "how_reached": "Settings > About & credits > Diagnostics",
    "date": "2026-12-10",
    "xml": "ok"
   }
