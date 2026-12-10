@@ -51,7 +51,7 @@ b.append(C("REQ-SET-01", "Settings is a list with a search", "MUST",
     "Search for \"data saver\" finds Playback; the server card shows each connection state.", "Walk + existing tests.", "inventory S-70; D-61."))
 b.append(C("REQ-SET-02", "Your server shows how this phone reaches it", "MUST",
     "Your server shall show a hero card with the server's name and one sentence of status, \"How this phone reaches it\" with an address for home and one for away, each checking itself when the page opens, with no test button.",
-    "EXISTS", BUILT,
+    "PARTIAL", "walked 10 Dec 2026 on the rig, build 183, <code>gen/rig/measurements/2026-12-10-walk-findings.txt</code> F-16: after a fresh sign-in on the Android 10 emulator the Settings card named the server \u201cMy music server\u201d instead of its name; on Android 16 the name was right. " + BUILT,
     "Each address shows its own answer when the page opens; learned addresses are listed.", "Walk.", "inventory S-71; <code>docs/31</code> O-8; F40."))
 b.append(C("REQ-SET-03", "Playback settings, with Data saver as a cap", "SHOULD",
     "Playback shall hold crossfade, gapless, autoplay, volume levelling, equalizer, mono audio, offline mode and streaming quality per network; Data saver shall be one switch that only limits quality, new downloads, pictures and how far ahead songs are prepared while the phone is on mobile data, and shall never overwrite the person's own choices.",
@@ -67,7 +67,7 @@ b.append(C("REQ-SET-05", "Appearance and lyrics options", "COULD",
     "EXISTS", BUILT, "The existing tests.", "Existing tests.", "inventory S-72."))
 b.append(C("REQ-SET-06", "Notifications: few, opt-in, off by default", "MUST",
     "Notifications shall hold at most two opt-in phone categories, both off, one sentence each; Android's permission shall be asked only when one is switched on.",
-    "PARTIAL", "walked 10 Dec 2026 on the rig, build 183, <code>gen/rig/measurements/2026-12-10-walk-findings.txt</code> F-16: after a fresh sign-in on the Android 10 emulator the Settings card named the server \u201cMy music server\u201d instead of its name; on Android 16 the name was right. (read) the app has switches for new music, releases, imports and requests (<code>alertsImports</code> and others); the inventory says three switches trimmed to two (D-48 d); whether the code matches was not checked.",
+    "PARTIAL", "(read) the app has switches for new music, releases, imports and requests (<code>alertsImports</code> and others); the inventory says three switches trimmed to two (D-48 d); whether the code matches was not checked.",
     "A fresh install posts no notification except the download card the person started; each category appears with its sentence.", "Walk + tests.", "inventory S-72; D-48 (d); ADR-R44."))
 b.append(C("REQ-SET-07", "Privacy and social settings", "SHOULD",
     "Privacy and social shall hold private listening, the visibility settings of REQ-SOC-06 and taste match, all opt-in.",
