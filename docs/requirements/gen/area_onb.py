@@ -98,6 +98,11 @@ b.append(h3("Connect and Join: the states no old drawing shows (10 Dec 2026)"))
 b.append(p("The old drawings (<code>docs/design/directions</code>) already show Join in every state, Sign in (wrong password, the server not answering, another server answering), Sign in again, Pick a server, Sign in on a TV (the six-digit code, five minutes, the phone's side) and Update needed (the app too old, the server too old). They are kept as drawn. Three states of the code have no drawing anywhere and are drawn here; the table after them lists every sentence the two pages can say, read from the code, and where it differs from a drawing."))
 b.append(holes.ON_FRAMES)
 b.append(holes.ONB_SENTENCES)
+b.append(h3("The connection strip, drawn from the code (10 Dec 2026)"))
+b.append(p("The old drawing S-90 puts the strip at the top of every page and gives it buttons (Try again, Your server) and a Jam state. The code (the app wins, D-43) has <strong>four sentences, one cross, no button</strong>, and puts the strip in <strong>two places</strong>: a row above the mini player and the tab bar on every tab page and the pages opened from them (<code>shell.dart</code>), and across the top of Now playing (<code>now_playing_screen.dart</code>; picture S-31). Pages outside the tabs, such as Settings, have none. The card REQ-ONB-06 and REQ-NFR-17 say the same place on every screen; that is not what the code does, so the card is PARTIAL until it is decided which place is the one: either the card is changed to say the two places, or the code is changed to one place. Neither is decided here."))
+b.append(holes.ONB_STRIP)
+b.append(holes.ONB_SENTENCES2)
+b.append(holes.ONB_STRIP_CONTROLS)
 
 b.append(C("REQ-ONB-01", "Welcome: invitation or QR first", "MUST",
     "The Welcome screen shall lead with an invitation (scan a QR or paste a link) or with a server this phone found nearby; the typed address shall be under \"Other ways to connect\" and never first.",
@@ -125,7 +130,7 @@ b.append(C("REQ-ONB-05", "Pick a server", "SHOULD",
     "Test + walk.", "inventory S-07; <code>docs/31</code> O-3."))
 b.append(C("REQ-ONB-06", "The connection strip: one calm sentence per outage", "MUST",
     "Every outage shall be said once, in one calm sentence, in the same place on every screen (offline, server away, another server answers, Jam reconnecting), with a cross to dismiss it, gone by itself after 5 s, and no Try again.",
-    "EXISTS", "(read) <code>connection_banner.dart</code>; not walked.",
+    "PARTIAL", "(read) <code>connection_banner.dart</code> holds the four sentences, a cross and no Try again, as the card says, and says each once for 5 seconds; <strong>but it is not in the same place on every screen</strong>: on tab pages it is a row above the mini player and the tab bar (<code>shell.dart</code>), on Now playing it is at the top (picture S-31), and outside the tabs it is absent. The \"Jam reconnecting\" case is not in the strip: the Jam page has its own card. Not walked.",
     "Each outage shows its sentence once and clears itself.", "Walk + existing tests.", "inventory S-90; <code>docs/31</code> CN-1; D-45; REQ-NFR-17."))
 b.append(C("REQ-ONB-07", "Failed edits can be retried or let go", "SHOULD",
     "An edit the server turned down shall be listed with Try again and Let it go, singly and for all.",

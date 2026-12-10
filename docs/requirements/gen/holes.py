@@ -633,9 +633,11 @@ def _dl(name, state, pct=None, button="", reasons=(), pinhtml="", dim=False, mar
             f'<div style="font-size:11px;color:var(--e-on-muted)">{state}</div>{bar}{r}{b}</div>')
 
 
-def _strip(text, pinhtml="", cross_pin=""):
-    return ('<div style="display:flex;align-items:center;gap:8px;background:var(--e-surface-high);padding:7px 12px;font-size:11px;position:relative">'
-            f'{pinhtml}<span style="color:#e8a33a;flex:none">&#9729;</span><span style="flex:1">{text}</span><span style="color:var(--e-on-muted);flex:none;position:relative;padding:0 2px">{cross_pin}&times;</span></div>')
+def _strip(text, pinhtml="", cross_pin="", bottom=False):
+    b = 44 if bottom is True else bottom
+    pos = f"position:absolute;left:0;right:0;bottom:{b}px;" if bottom else "position:relative;"
+    return (f'<div style="{pos}display:flex;align-items:center;gap:8px;background:var(--e-surface-high);padding:7px 12px;font-size:11px">'
+            f'{pinhtml}<span style="color:#e8a33a;flex:none">&#9729;</span><span style="flex:1;padding-right:30px">{text}</span><span style="color:var(--e-on-muted);flex:none;position:relative;padding:0 2px">{cross_pin}&times;</span></div>')
 
 
 def _set(a, b="", end="", pinhtml=""):
@@ -679,16 +681,18 @@ dl_fail = short(top("Downloaded", "&lsaquo;", "&#8942;"), head("Downloading"),
         reasons=("Nude: Interrupted before it finished.", "Reckoner: The server no longer has this song."), pinhtml=pin(2, "right:8px;top:6px")),
     head("Downloaded"),
     _dl("Wish You Were Here", "Downloaded &bull; 10 songs", None, "", pinhtml=pin(3, "right:8px;top:6px"), mark="&#10003;"), h=400)
-dl_off = short(top("Downloaded", "&lsaquo;", "&#8942;"), _strip("You're offline. Downloaded music still plays.", pin(1, "left:-4px;top:-8px"), ""), head("Downloading"),
+dl_off = short(top("Downloaded", "&lsaquo;", "&#8942;"), head("Downloading"),
     _dl("Prog snob", "12 of 217 on this phone &middot; waiting for a connection", 6, "", pinhtml=pin(2, "right:8px;top:6px")),
     _dl("Workout", "Waiting for a connection", None, ""),
     _dl("Late night drive", "30 of 40 on this phone &middot; waiting for a connection", 75, ""),
-    _note("One cause for the whole screen: the strip's own. Nothing is red; what is on the phone keeps its count and its bar.", pin(3, "right:8px;top:6px")), h=480)
-dl_away = short(top("Downloaded", "&lsaquo;", "&#8942;"), _strip("Can't reach your server.", pin(1, "left:-4px;top:-8px"), ""), head("Downloading"),
+    _note("One cause for the whole screen: the strip's own. Nothing is red; what is on the phone keeps its count and its bar.", pin(3, "right:8px;top:6px")),
+    _strip("You're offline. Downloaded music still plays.", pin(1, "left:-4px;top:-8px"), "", True), nav(2), h=420)
+dl_away = short(top("Downloaded", "&lsaquo;", "&#8942;"), head("Downloading"),
     _dl("Prog snob", "12 of 217 on this phone &middot; waiting for your server", 6, "", pinhtml=pin(2, "right:8px;top:6px")),
     _dl("Workout", "Waiting for your server", None, ""),
     _dl("Late night drive", "30 of 40 on this phone &middot; waiting for your server", 75, ""),
-    _note("Internet found, the server silent. The same words in the strip and in every line."), h=440)
+    _note("Internet found, the server silent. The same words in the strip and in every line."),
+    _strip("Can't reach your server.", pin(1, "left:-4px;top:-8px"), "", True), nav(2), h=420)
 
 # ---- S-17 and the sheet (S-96)
 dl_page = short(top("Late night drive", "&lsaquo;", "&#8942;"), sub("Riley &bull; 10 songs &bull; 58 min"),
@@ -740,7 +744,7 @@ DL_FRAMES = frames([
         (2, "A file the phone could not take says why in the phone's words; the text the downloader recorded is never shown. <em>REQ-DLD-04</em>"),
         (3, "Finished: \"Downloaded &bull; 10 songs\", a check, nothing to press. <em>REQ-DLD-07</em>")]),
     figure(dl_off, "<b>Drawing DL-4 · Offline (no network, or no internet found): the lines wait for a connection (S-16).</b> What is on the phone is kept; the page says one cause once.", [
-        (1, "The strip says it once (REQ-ONB-06). <em>REQ-DLD-07, REQ-ONB-06</em>"),
+        (1, "The strip says it once, above the tab bar. <em>REQ-DLD-07, REQ-ONB-06</em>"),
         (2, "Every line says the same reason: \"waiting for a connection\". <em>REQ-DLD-07</em>"),
         (3, "They continue by themselves when the connection is back; the strip goes at once. <em>REQ-DLD-14</em>")]),
     figure(dl_away, "<b>Drawing DL-5 · The internet is found but the server does not answer (S-16).</b> The same page, the other cause.", [
@@ -767,16 +771,18 @@ DL_FRAMES = frames([
 ])
 # ---- offline: the pages that keep working (S-14, S-17, S-18, S-11) and the one sentence of a tap
 _chk = '<span class="ck">&#10003;</span>'
-off_lib = short(top("Your Library", "", "&#8942;"), _strip("You're offline. Downloaded music still plays.", pin(1, "left:-4px;top:-8px"), ""),
+off_lib = short(top("Your Library", "", "&#8942;"),
     chips(["Playlists", "Albums", "Artists", "Downloads"], 0),
     row("Liked Songs", "Playlist &bull; 248 songs", "", ""), row("Late night drive", "Playlist &bull; 10 songs", "", _chk, pin(2, "right:2px;top:-6px")),
-    row("Road trip", "Not downloaded", "grey", "", pin(3, "right:2px;top:-6px")), row("Fairouz mornings", "Not downloaded", "grey", ""), row("Focus", "Not downloaded", "grey", ""), nav(2), h=430)
-off_pl = short(top("Late night drive", "&lsaquo;", "&#8942;"), _strip("You're offline. Downloaded music still plays.", "", ""),
+    row("Road trip", "Not downloaded", "grey", "", pin(3, "right:2px;top:-6px")), row("Fairouz mornings", "Not downloaded", "grey", ""), row("Focus", "Not downloaded", "grey", ""),
+    _strip("You're offline. Downloaded music still plays.", pin(1, "left:-4px;top:-8px"), "", True), nav(2), h=430)
+off_pl = short(top("Late night drive", "&lsaquo;", "&#8942;"),
     row("Nude", "Radiohead &middot; In Rainbows", "", _chk, pin(1, "right:2px;top:-6px")),
     row("Paranoid Android", "Not downloaded", "grey", "", pin(2, "right:2px;top:-6px")),
     row("Sky and Sand", "Paul Kalkbrenner &middot; Berlin Calling", "", _chk),
     row("Veridis Quo", "Not downloaded", "grey", ""),
-    snack("Not downloaded. Connect to play it.", "", 12, pin(3, "right:-4px;top:-10px")), h=420)
+    snack("Not downloaded. Connect to play it.", "", 100, pin(3, "right:-4px;top:-10px")),
+    _strip("You're offline. Downloaded music still plays.", "", "", True), nav(2), h=420)
 off_next = short(top("Nude", "&#8964;", "&#8942;"), sub("Playing from Late night drive"),
     '<div style="margin:10px auto;width:120px;height:120px;border-radius:8px;background:#3b4f6b"></div>',
     '<div style="text-align:center;font-weight:700">Nude</div><div style="text-align:center;font-size:11px;color:var(--e-on-muted)">Radiohead</div>',
@@ -797,7 +803,7 @@ off_back = short(top("Late night drive", "&lsaquo;", "&#8942;"),
 
 OFF_FRAMES = frames([
     figure(off_lib, "<b>Drawing OFF-1 · Your Library offline (S-14).</b> Only what is on the phone keeps its colour.", [
-        (1, "The strip says it once; nothing else on the page says it again. <em>REQ-ONB-06, REQ-BRW-04</em>"),
+        (1, "The strip says it once, above the player and the tab bar; nothing else on the page says it again. <em>REQ-ONB-06, REQ-BRW-04</em>"),
         (2, "A downloaded playlist keeps its colour and a check. <em>REQ-BRW-04</em>"),
         (3, "The rest is grey and says \"Not downloaded\" in words, not only in colour. <em>REQ-BRW-04, REQ-DLD-14</em>")]),
     figure(off_pl, "<b>Drawing OFF-2 · A playlist offline, and a tap on a song that is not downloaded (S-17; the album S-18 is the same).</b> A downloaded song plays; a song that is not says so and nothing else happens.", [
@@ -845,4 +851,37 @@ DL_SENTENCES = table(["Where", "When", "The app's sentence (read from the code)"
     ("A download's line", "Songs did not come", "3 songs did not come, with Retry and the first three named with a reason", "I"),
     ("A song of that list", "A transfer was cancelled by something that is not the app's download manager", "Interrupted before it finished.", "I"),
     ("A song of that list", "The phone could not take the file", "The server no longer has this song. / There is no room on this phone. / Could not be saved on this phone.", "I"),
+])
+# ====================================================================== ONB: the connection strip, drawn from the code (round 2, 10 Dec 2026)
+# Read in connection_banner.dart, shell.dart, now_playing_screen.dart and connection.dart; picture S-31 (waiting for the server) shows the top strip.
+st_tab = short(top("Home", "", "&#8942;"), head("Your playlists"), row("Late night drive", "Playlist &bull; 10 songs", "", "&#10003;"), row("Road trip", "Not downloaded", "grey", ""),
+    row("Focus", "Not downloaded", "grey", ""),
+    _strip("You're offline. Downloaded music still plays.", pin(1, "left:-4px;top:-8px"), pin(2, "right:-8px;top:-14px"), 96),
+    '<div class="ph-mini"><div class="cover"></div><div style="flex:1"><div style="font-weight:700;font-size:11.5px;position:relative">' + pin(3, "right:-40px;top:-6px") + 'Nude</div><div style="font-size:10px;color:var(--e-on-muted)">Radiohead</div></div><span>&#9654;</span></div>',
+    nav(0), h=440)
+st_np = short(_strip("Can't reach your server.", pin(1, "left:170px;top:4px") + pin(2, "right:26px;top:4px"), ""), top("Opening The", "&#8964;", "&#8942;"), sub("Playing from The Walk"),
+    '<div style="margin:10px auto;width:130px;height:130px;border-radius:8px;background:#2c3a7a"></div>',
+    '<div style="text-align:center;font-weight:700">Opening The</div><div style="text-align:center;font-size:11px;color:var(--e-on-muted)">Periphery</div>',
+    '<div style="display:flex;justify-content:center;gap:22px;font-size:20px;padding:12px">&#10542; &#9198; &#9654; &#9197; &#10227;</div>', h=400)
+
+ONB_STRIP = frames([
+    figure(st_tab, "<b>Drawing ST-1 · The connection strip on a tab page (S-90).</b> Read from the code, not walked: on Home, Search, Your Library and the pages opened from them the strip is a row above the mini player and the tab bar.", [
+        (1, "One slim row with the cause in one sentence, shown after 4 seconds of trouble and said once. <em>REQ-ONB-06</em>"),
+        (2, "The cross hides it; there is no Try again and no other button. <em>REQ-ONB-06</em>"),
+        (3, "The mini player is below it and goes on playing what is on the phone. <em>REQ-ONB-06, REQ-DLD-14</em>")]),
+    figure(st_np, "<b>Drawing ST-2 · The connection strip on Now playing (S-90, S-31).</b> The picture S-31 \"waiting for the server\" shows this: on Now playing the strip is at the top of the page.", [
+        (1, "The same sentence and icon as on a tab page. <em>REQ-ONB-06</em>"),
+        (2, "The same cross. <em>REQ-ONB-06</em>")]),
+])
+ONB_SENTENCES2 = table(["When", "The strip says (read from the code)", "Class"], [
+    ("No network, or Android found no internet (4G with no data, a Wi-Fi with a sign-in page), and songs are downloaded", "You're offline. Downloaded music still plays.", "I"),
+    ("The same, and nothing is downloaded", "You're offline. Nothing can play until you reconnect.", "I"),
+    ("Internet found, the server does not answer", "Can't reach your server.", "I"),
+    ("An address answers with another server's key", "Another server answers at &lt;the address&gt;. (without the address when it is not known: Another server answers at this address.)", "I"),
+    ("<strong>Not in the code</strong>, drawn in the old S-90 frames", "A Try again button, \"Looking for your server&hellip;\", a button \"Your server\" and \"Reconnecting to the Jam&hellip;\" in the strip: the code has none of them. The Jam page has its own card \"Reconnecting to the Jam&hellip;\"; Connect says \"Looking for your server&hellip;\" while it looks.", "—"),
+])
+ONB_STRIP_CONTROLS = controls([
+    K("The connection strip (tab pages): its sentence", "Z7", "(read from the code, drawing ST-1) one slim row above the mini player and the tab bar; says the cause in one sentence; not pressed; goes by itself after 5 seconds", "I", "—", "REQ-ONB-06", "UNKNOWN"),
+    K("Dismiss (connection strip, tab pages)", "Z7", "(read from the code, ST-1) the cross at the right end of the row above the mini player; hides it; there is no Try again", "I", "—", "REQ-ONB-06", "UNKNOWN"),
+    K("The connection strip (Now playing): its sentence", "Z2", "The row across the top of the page (picture S-31); says the cause in one sentence; not pressed", "I", "—", "REQ-ONB-06", "EXISTS"),
 ])
