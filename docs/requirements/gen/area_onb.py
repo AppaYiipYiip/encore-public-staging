@@ -103,6 +103,12 @@ b.append(p("The old drawing S-90 puts the strip at the top of every page and giv
 b.append(holes.ONB_STRIP)
 b.append(holes.ONB_SENTENCES2)
 b.append(holes.ONB_STRIP_CONTROLS)
+b.append(h3("Sign in again, Pick a server, Update needed and Sign in on a TV (10 Dec 2026)"))
+b.append(p("The old drawings of S-04, S-07, S-08 and S-93 (<code>docs/design/directions</code>) stay as history until the owner approves this page (D-77). They are drawn again here with their pins and their controls. <strong>Only Sign in again is in the code</strong> (read in <code>login_problem.dart</code>, not walked). <em>Your servers</em> (S-07), <em>Update Encore</em> (S-93) and the television code (S-08) are the old drawings' words and have no screen in the app: they are PROPOSAL, Today MISSING (REQ-ONB-05, 09, 11). A &ldquo;Sign in with a code from another device&rdquo; button on the sign-in page (S-03) is likewise not in the code; the television frames show the same code mechanism."))
+b.append(holes.SI_FRAMES)
+b.append(holes.SRV_FRAMES)
+b.append(holes.TV_FRAMES)
+b.append(holes.SI_CONTROLS)
 
 b.append(C("REQ-ONB-01", "Welcome: invitation or QR first", "MUST",
     "The Welcome screen shall lead with an invitation (scan a QR or paste a link) or with a server this phone found nearby; the typed address shall be under \"Other ways to connect\" and never first.",
@@ -203,7 +209,7 @@ b.append(states([
 ]))
 b.append(h2("6. Test cases owed"))
 b.append(tests([
-    ("TC-ONB-01 to 09, 11", "REQ-ONB-01 to 09, 11", "Existing tests plus a fresh-install walk of every state in the inventory on profiles A and B"),
+    ("TC-ONB-01 to 09, 11", "REQ-ONB-01 to 09, 11", "Existing tests plus a fresh-install walk of every state in the inventory on profiles A and B; each drawing SI-1 to TV-3 reproduced from a fake state, its sentence compared with the drawing"),
     ("TC-ONB-10", "REQ-ONB-10", "Four injected causes on a copy of the owner's data"),
     ("TC-ONB-16", "REQ-ONB-16", "Each sentence of the Connect and Join table reached with an injected fault on the rig"),
     ("TC-ONB-13 to 15", "REQ-ONB-13 to 15", "Walks on the rig in each way of running the server and with a second phone on mobile data; measurement M-19"),

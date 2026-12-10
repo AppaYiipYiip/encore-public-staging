@@ -921,3 +921,92 @@ NOT_FRAMES = frames([
 NOT_CONTROLS = controls([
     K("A download card in the notification shade: a tap", "Z11", "(read from the code, drawings N-1, N-2) outside the app, in the shade (Z11 is the nearest zone); opens the Downloaded list (the route <code>/library/downloaded</code>); nothing else on the card is pressed", "I", "The Downloaded list", "REQ-DLD-08", "UNKNOWN"),
 ])
+# ====================================================================== ONB: Sign in again, Pick a server, Update needed, Sign in on a TV (round 2, 10 Dec 2026)
+# S-04 is read from the code (login_problem.dart); S-07, S-93 and S-08 have no screen in the code: they are the old drawings' words, drawn again as PROPOSAL.
+si_home = short(top("Home", "", "&#8942;"),
+    '<div class="ph-card" style="display:flex;gap:9px;align-items:center;position:relative;padding-right:34px">' + pin(1, "right:8px;top:10px")
+    + '<span style="color:var(--e-accent);font-size:15px">&#128274;</span><div><div style="font-weight:700;font-size:12.5px">Sign in again</div>'
+    '<div style="font-size:11px;color:var(--e-on-muted)">Your server did not accept the saved password. Your music, downloads and playlists on this phone are kept.</div></div></div>',
+    head("Your playlists"), row("Late night drive", "Playlist &bull; 10 songs", "", "&#10003;"), row("Road trip", "Playlist &bull; 42 songs", "", "&#10003;"), nav(0), h=420)
+si_form = short(top("Sign in again", "&lsaquo;", ""),
+    '<div style="padding:10px 16px 0;font-size:12.5px">Maple Street did not accept the saved password. It was probably changed.</div>',
+    '<div style="padding:6px 16px 4px;font-size:11px;color:var(--e-on-muted)">Sign in with the new one. Your music, playlists, downloads and the song you were listening to stay as they are.</div>',
+    _field("Username", "sara", "", pin(1, "right:-2px;top:-2px")),
+    _field("Password", "", "That password was not accepted. Check it and try again.", pin(2, "right:-2px;top:-2px"), True),
+    _go("Sign in", False, pin(3, "right:-6px;top:-8px")),
+    '<div style="text-align:center;margin-top:12px;font-size:12px;color:var(--e-accent);position:relative">' + pin(4, "right:60px;top:-8px") + "Use a different account</div>", h=450)
+
+SI_FRAMES = frames([
+    figure(si_home, "<b>Drawing SI-1 · The card that opens Sign in again (S-04).</b> Read from the code (<code>login_problem.dart</code>), not walked: a quiet card on Home when the server refused the saved password.", [
+        (1, "The whole card is pressed and opens Sign in again; nothing else on Home changes and nothing is signed out. <em>REQ-ONB-03</em>")]),
+    figure(si_form, "<b>Drawing SI-2 · Sign in again, the new password refused (S-04).</b> Read from the code, not walked; the server's name is a sample.", [
+        (1, "The username is fixed and not editable: only the password is asked. <em>REQ-ONB-03</em>"),
+        (2, "The sentence sits under the field it is about, with a mark; the typed password stays hidden. A network failure shows \"Cannot reach your server right now. Check your connection and try again.\" in the same place; there is no Try again button (the old drawing S-04 has one). <em>REQ-ONB-03, 04</em>"),
+        (3, "Sign in sends the new password; on success the page closes and the phone syncs again at once. <em>REQ-ONB-03</em>"),
+        (4, "Use a different account asks first and then signs this account out. <em>REQ-ONB-03</em>")]),
+])
+
+pk_two = short(top("Your servers", "&lsaquo;", ""),
+    card('<div style="display:flex;justify-content:space-between;align-items:center;position:relative">' + pin(1, "right:-6px;top:-14px") + '<div><div style="font-weight:700">Maple Street</div><div style="font-size:11px;color:var(--e-on-muted)">Last used</div></div><span class="ph-chip on">In use</span></div>'),
+    card('<div style="position:relative">' + pin(2, "right:-6px;top:-14px") + '<div style="font-weight:700">The Flat</div><div style="font-size:11px;color:var(--e-on-muted)">Answers on this Wi-Fi</div></div>'),
+    btn("Switch to The Flat", True), '<div style="padding:8px 14px;font-size:12px;color:var(--e-accent);position:relative">' + pin(3, "right:12px;top:4px") + "Other ways to connect</div>", h=330)
+pk_away = short(top("Your servers", "&lsaquo;", ""),
+    card('<div style="display:flex;justify-content:space-between;align-items:center"><div><div style="font-weight:700">Maple Street</div><div style="font-size:11px;color:var(--e-on-muted)">Last used</div></div><span class="ph-chip on">In use</span></div>'),
+    card('<div style="position:relative">' + pin(4, "right:-6px;top:-14px") + '<div style="font-weight:700">The Flat</div><div style="font-size:11px;color:#e8a33a">&#9729; Not answering</div><div style="font-size:11px;color:var(--e-on-muted);margin-top:3px">Songs you have not downloaded will not play until it answers.</div></div>'),
+    btn("Try again", True, pin(5, "right:-6px;top:-8px")), h=330)
+up_app = short(top("Encore", "", ""), '<div style="text-align:center;padding:22px 18px 4px;font-size:17px;font-weight:800">Update Encore</div><div style="text-align:center;padding:4px 34px 6px 18px;font-size:12.5px;position:relative">' + pin(1, "right:4px;top:4px") + "Maple Street needs a newer Encore than this one.</div>",
+    '<div style="text-align:center;padding:4px 18px;font-size:12px;color:var(--e-on-muted);position:relative">' + pin(2, "right:4px;top:0px") + "Your downloads still play.</div>", btn("Update Encore", False, pin(3, "right:-6px;top:-8px")), h=300)
+up_server = short(top("Encore", "", ""), '<div style="text-align:center;padding:26px 18px 6px;font-size:16px;font-weight:800;position:relative">' + pin(4, "right:4px;top:8px") + "Ask the owner of Maple Street to update the server.</div>",
+    '<div style="text-align:center;padding:4px 18px;font-size:12px;color:var(--e-on-muted)">This Encore is newer than your server understands. Your downloads still play.</div>', btn("Check again", True, pin(5, "right:-6px;top:-8px")), h=300)
+SRV_FRAMES = frames([
+    figure(pk_two, "<b>Drawing PK-1 · Pick a server: two servers (S-07), PROPOSAL.</b> The phone uses the one it used last and offers the other. No screen like it is in the code; the old drawing's words.", [
+        (1, "The one in use says so in words, not only by a ring. <em>REQ-ONB-05</em>"),
+        (2, "Each server is a place with its own name. <em>REQ-ONB-05</em>"),
+        (3, "The way to add another server, as on Welcome. <em>REQ-ONB-05</em>")]),
+    figure(pk_away, "<b>Drawing PK-2 · Pick a server: one is away (S-07), PROPOSAL.</b>", [
+        (4, "Amber, in words and with a mark, and what it means for listening. <em>REQ-ONB-05</em>"),
+        (5, "Try again is next to it; the other server keeps working. <em>REQ-ONB-05</em>")]),
+    figure(up_app, "<b>Drawing UP-1 · Update needed: the app is too old (S-93), PROPOSAL.</b> The server sends the oldest app version it works with; today nothing reads it.", [
+        (1, "Says which side is old before anything shows wrong. <em>REQ-ONB-09</em>"),
+        (2, "What still works. <em>REQ-ONB-09</em>"),
+        (3, "One button to the store the app came from. <em>REQ-ONB-09</em>")]),
+    figure(up_server, "<b>Drawing UP-2 · Update needed: the server is too old (S-93), PROPOSAL.</b> The page names the owner by role, never by name.", [
+        (4, "Tells a guest whom to ask; a person who runs the server sees the update command (docs/22). <em>REQ-ONB-09</em>"),
+        (5, "Check again asks the server once more. <em>REQ-ONB-09</em>")]),
+])
+
+_code6 = '<div style="display:flex;gap:6px;justify-content:center;padding:10px 0;position:relative">{p}' + "".join(f'<span style="width:30px;height:38px;border:1.5px solid var(--e-outline);border-radius:6px;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:16px">{d}</span>' for d in "482917") + "</div>"
+tv_screen = tv('<div style="display:flex;align-items:center;gap:26px;padding:16px 24px;height:100%;box-sizing:border-box"><div style="flex:1;position:relative">'
+    '<div style="font-size:18px;font-weight:800">Sign in with your phone</div>'
+    '<div style="font-size:11px;color:#9a9aa3;margin-top:6px;line-height:1.45">Open Encore on a phone that is signed in, choose Settings, then Sign in on a TV, and enter this code or scan the square.</div>'
+    '<div style="margin-top:14px"><div style="display:inline-block;position:relative;font-size:38px;font-weight:900;letter-spacing:8px">' + pin(1, "right:-30px;top:10px") + '482 917</div></div>'
+    '<div style="margin-top:6px"><div style="display:inline-block;position:relative;font-size:11px;color:#9a9aa3;padding-right:2px">' + pin(2, "right:-30px;top:-4px") + 'This code works for 5 minutes.<br>Waiting for the phone to approve&hellip;</div></div>'
+    '<div style="margin-top:16px;display:inline-block;padding:7px 14px;border-radius:14px;outline:3px solid #fff;outline-offset:2px;font-weight:700;font-size:11px;position:relative">' + pin(3, "right:-14px;top:-10px") + 'Other ways to connect</div></div>'
+    '<div style="width:96px;height:96px;background:#fff;border-radius:6px;position:relative">' + pin(4, "left:-26px;top:-4px") + '</div></div>')
+tv_enter = short(top("Sign in on a TV", "&lsaquo;", ""), sub("Enter the code you see on your TV."), _code6.replace("{p}", pin(1, "right:2px;top:-4px")),
+    '<div style="text-align:center;font-size:11px;color:var(--e-on-muted)">This code works for 5 minutes.</div>', btn("Continue", False, pin(2, "right:-6px;top:-8px")), h=330)
+tv_allow = short(top("Sign in on a TV", "&lsaquo;", ""), _code6.replace("{p}", ""),
+    card('<div style="font-weight:700;position:relative">' + pin(3, "right:-6px;top:-8px") + 'Living room TV</div><div style="font-size:11px;color:var(--e-on-muted)">Wants to sign in to Maple Street with your account.</div>'),
+    '<div style="text-align:center;font-weight:700;margin:6px 0">Allow the TV?</div>', btn("Allow", False, pin(4, "right:-6px;top:-8px")), btn("Not me", True), h=430)
+TV_FRAMES = frames([
+    figure(tv_screen, "<b>Drawing TV-1 · The television while it waits (S-08, class T), PROPOSAL.</b> Design only: the television is parked (D-18). A six-digit code and the same code as a square; the focus is on the one button.", [
+        (1, "The code, large enough to read across a room. <em>REQ-ONB-11</em>"),
+        (2, "What it waits for and how long the code lasts; the TV keeps the code until it works or expires. <em>REQ-ONB-11</em>"),
+        (3, "The remote's focus is on the one other way in. <em>REQ-ONB-11</em>"),
+        (4, "The same code as a square for a phone camera (drawn as a plain square). <em>REQ-ONB-11</em>")]),
+    figure(tv_enter, "<b>Drawing TV-2 · The signed-in phone: enter the code (S-08), PROPOSAL.</b> Reached from Settings, Sign in on a TV.", [
+        (1, "Six boxes; a wrong or old code says \"That code is not valid any more. Ask for a new one.\" and offers Try another code. <em>REQ-ONB-11</em>"),
+        (2, "Continue. <em>REQ-ONB-11</em>")]),
+    figure(tv_allow, "<b>Drawing TV-3 · The signed-in phone: allow this TV (S-08), PROPOSAL.</b> Nothing is signed in until the person says so.", [
+        (3, "The TV is named in its own name. <em>REQ-ONB-11</em>"),
+        (4, "Allow signs the TV in; Not me refuses and the TV shows a new code. When it is done the TV greets the person and the phone says \"Your TV is signed in.\" <em>REQ-ONB-11</em>")]),
+])
+
+SI_CONTROLS = controls([
+    K("The Sign in again card on Home", "Z4", "(read from the code, drawing SI-1) a card under the top bar: the whole card is pressed and opens Sign in again", "I", "Sign in again", "REQ-ONB-03", "UNKNOWN"),
+    K("Sign in again: the password field and Sign in", "Z4", "(read from the code, drawing SI-2) the username is fixed; a refused password shows its sentence under the field; Sign in sends the new one", "S", "The page closes and the phone syncs", "REQ-ONB-03, 04", "UNKNOWN"),
+    K("Pick a server: the list, Switch to &lt;server&gt;, Try again (new)", "Z4", "A page with a card per server (drawings PK-1, PK-2); the one in use says so in words; a server that is away shows its state and Try again", "I", "That server's Home", "REQ-ONB-05", "MISSING"),
+    K("Update needed: Update Encore, Check again (new)", "Z4", "A full page with one sentence and one button (drawings UP-1, UP-2)", "I", "The store; or the server asked again", "REQ-ONB-09", "MISSING"),
+    K("Sign in on a TV: the code, Other ways to connect (the TV, new)", "Z4", "The television screen of drawing TV-1; the remote's arrows move the focus and Select presses", "S", "Waiting; then signed in", "REQ-ONB-11", "MISSING"),
+    K("Sign in on a TV: the six boxes, Continue, Allow, Not me (the phone, new)", "Z4", "Two pages of the signed-in phone (drawings TV-2, TV-3); nothing is signed in until Allow", "S", "The TV is signed in", "REQ-ONB-11", "MISSING"),
+])
