@@ -40,6 +40,14 @@ DEVICE = {
     "status_bar_px": 66,
     "gpu": "swiftshader_indirect",
 }
+DEVICE_API36 = {
+    "avd": "encore_api36", "android": "16 (API 36, x86_64)", "profile": "Pixel-class default AVD",
+    "screen_px": [1080, 2400], "density_dpi": 420, "px_per_dp": 2.625, "screen_dp": [411.4, 914.3],
+    "nav_bar": "gesture (a handle, no buttons)", "nav_bar_top_px": None, "status_bar_px": None, "gpu": "swiftshader_indirect",
+}
+if os.environ.get("RIG_DEVICE") == "api36":  # only to settle a question (the reference device is encore_nb_a10)
+    DEVICE = DEVICE_API36
+
 APP = {"build": 183, "commit": "ef59b21f", "apk": "releases-archive/walk-183-ef59b21f/encore-183-ef59b21f-x64-walk-only.apk",
        "package": "app.encore.player"}
 SERVER = {"what": "the rig's Encore server (native, port 4533, reached as 10.0.2.2:4533) on Navidrome 0.64.2 (Docker shots-nd)",
@@ -102,12 +110,13 @@ def main():
 
     now = datetime.datetime.now().astimezone()
     side = {
-        "line": f"{DEVICE['avd']} ({DEVICE['profile']}, Android 10), 1080x2220 px at 440 dpi = 2.75 px per dp (392.7 x 807.3 dp), "
-                f"three-button bar, Encore build 183 ({APP['commit']}), {now:%Y-%m-%d}",
+        "line": f"{DEVICE['avd']} ({DEVICE['profile']}, Android {DEVICE['android'].split(' ')[0]}), {DEVICE['screen_px'][0]}x{DEVICE['screen_px'][1]} px at "
+                f"{DEVICE['density_dpi']} dpi = {DEVICE['px_per_dp']} px per dp ({DEVICE['screen_dp'][0]} x {DEVICE['screen_dp'][1]} dp), "
+                f"{DEVICE['nav_bar']}, Encore build 183 ({APP['commit']}), {now:%Y-%m-%d}",
         "screen": a.screen, "state": a.state,
         "device": DEVICE, "app": APP, "server": SERVER, "account": a.account,
-        "png": {"size_px": list(im.size), "scale": "1 px = 1 dp (downscaled from the device's %dx%d px by 2.75, Lanczos)" % full},
-        "xml": {"status": xml_status, "bounds": "device px (divide by 2.75 for dp)"},
+        "png": {"size_px": list(im.size), "scale": "1 px = 1 dp (downscaled from the device's %dx%d px by %s, Lanczos)" % (*full, DEVICE["px_per_dp"])},
+        "xml": {"status": xml_status, "bounds": f"device px (divide by {DEVICE['px_per_dp']} for dp)"},
         "how_reached": a.how, "note": a.note, "taken": now.isoformat(timespec="seconds"),
     }
     json.dump(side, open(base + ".json", "w", encoding="utf-8", newline="\n"), indent=1, ensure_ascii=False)

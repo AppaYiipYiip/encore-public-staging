@@ -1,7 +1,7 @@
 {
  "line": "encore_nb_a10 (Pixel 3a, Android 10), 1080x2220 px at 440 dpi = 2.75 px per dp (392.7 x 807.3 dp), three-button bar, Encore build 183 (ef59b21f), 2026-12-10",
- "screen": "S-17",
- "state": "song-that-cannot-play-15s",
+ "screen": "S-31",
+ "state": "playing-top-lyrics-song",
  "device": {
   "avd": "encore_nb_a10",
   "android": "10 (API 29, x86_64, Google APIs image)",
@@ -43,10 +43,10 @@
   "scale": "1 px = 1 dp (downscaled from the device's 1080x2220 px by 2.75, Lanczos)"
  },
  "xml": {
-  "status": "the dump failed: ERROR: could not get idle state.",
+  "status": "the dump failed: ERROR: could not get idle state.; the dump of the same screen in state 'paused-top' stands in (S-31/paused-top.xml)",
   "bounds": "device px (divide by 2.75 for dp)"
  },
- "how_reached": "Road trip > tap 'Rain on Tin' (file moved away), about 15 s after the tap",
+ "how_reached": "Album Twinkle Twinkle Little Star > tap the song > open the player (playing)",
  "note": "",
- "taken": "2026-12-10T13:29:43+00:00"
+ "taken": "2026-12-10T18:24:04+00:00"
 }
