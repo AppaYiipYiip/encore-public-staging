@@ -160,11 +160,11 @@ A.rate(S, "REDESIGN", "Drawn on this page, every state: no frame of the old desi
        checked="the text scale is clamped to 1.2 in the mini player (mini_player.dart:74-75), which keeps its 56 dp height; whether the 0.85 to 2.0 rule "
                "allows a clamp is a question for the lead, so it is not used as a reason (listed under Existing drawings and cards this page contradicts).")
 for cite, words in [
-    ("app/lib/features/player/mini_player.dart:113-121", "Keep the play/pause button while a song loads, with a ring around it (DPLR-3); the spinner goes. See the proposed card “" + N_RING + "”."),
+    ("app/lib/features/player/mini_player.dart:113-121", "Keep the play/pause button while a song loads, with a ring around it (@d3@); the spinner goes. See the proposed card “" + N_RING + "”."),
     ("app/lib/features/player/mini_player.dart:164", "The track of the line takes the theme’s onBg at 15 %, not <code>Colors.white</code>."),
-    ("app/lib/features/player/mini_player.dart:95-104", "While the engine waits (“Waiting for your server.”, playback_engine.dart:1499) the second line says it in the warning colour and the line is dashed (DPLR-4), as the scrubber already does (scrubber.dart:42-49); it stays until the song plays again."),
+    ("app/lib/features/player/mini_player.dart:95-104", "While the engine waits (“Waiting for your server.”, playback_engine.dart:1499) the second line says it in the warning colour and the line is dashed (@d4@), as the scrubber already does (scrubber.dart:42-49); it stays until the song plays again."),
     ("app/lib/features/player/mini_player.dart:41-52", "Give the swipe that skips a TalkBack and Switch Access action “Next song” (REQ-NFR-27); nothing is added on the screen."),
-    ("app/lib/features/player/deferred_playback_facade.dart:55", "Replace the sentence with the line of DPLR-9: “The player did not start”, “Your music is still here.”, Try again (REQ-PLR-01, 02)."),
+    ("app/lib/features/player/deferred_playback_facade.dart:55", "Replace the sentence with the line of @d9@: “The player did not start”, “Your music is still here.”, Try again (REQ-PLR-01, 02)."),
 ]:
     A.change(S, cite, words)
 
@@ -252,7 +252,7 @@ for st, c, x, note in [
 ]:
     A.state(S, st, C=own(c), X=own(x), note=note)
 A.state(S, "a nearby speaker runs", C=own(d8), X=na("a browser cannot join a nearby speaker: the group runs between phones over a nearby link (REQ-GRP-01, S-55 is C only)"), card="REQ-GRP-01")
-A.state(S, "the player did not start", C=own(d9), X=na("the browser client plays through the browser’s own audio and has no player service that can fail to start; a song that fails there is the toast of DPLR-11"), card="REQ-PLR-01")
+A.state(S, "the player did not start", C=own(d9), X=na("the browser client plays through the browser’s own audio and has no player service that can fail to start; a song that fails there is the toast of @x2@"), card="REQ-PLR-01")
 A.state(S, "the player is starting", C=reqdr("req-plr.html", "PL-3"), X=na("as for the player that did not start: the browser has no separate player to start, so the bar appears with the first song"), card="REQ-PLR-03",
         note="PL-3 is kept: the lists are there from the phone; nothing is shown in the mini player’s place until there is something to play, and nothing spins.")
 
@@ -270,13 +270,13 @@ A.rate(S, "KEEP+", "The old frame <code>np/playing</code> (a-cover-led.html) is 
            ("RULE", "Share lyrics in the card is about 26 dp (InkResponse radius 20, padding 4, icon 18: now_playing_screen.dart:652-666), under the 48 dp rule."),
        ],
        checked="OWNER (D-83, a button under the three-button bar) was looked at: the atlas picture NB-06 (Android 10, three-button bar, Now playing scrolled "
-               "to the end) and NB-02 (Android 16) show every control clear of the bar, so it is not a reason for this screen; DPLR-19 draws the bar all the same.")
+               "to the end) and NB-02 (Android 16) show every control clear of the bar, so it is not a reason for this screen; @d_lyr@ draws the bar all the same.")
 for cite, words in [
-    ("app/lib/features/player/now_playing_screen.dart:452-459", "Keep the 72 dp play/pause button while a song loads, with a ring (DPLR-13); proposed card “" + N_RING + "”."),
-    ("app/lib/features/player/now_playing_screen.dart:132", "Under the dashed scrubber, the engine’s sentence “Waiting for your server.” stays while it waits (DPLR-14) instead of a snackbar only."),
-    ("app/lib/features/player/now_playing_screen.dart:652-666", "Share lyrics gets a 48 dp target (DPLR-19)."),
-    ("app/lib/features/player/now_playing_screen.dart:617", "The card’s states of DPLR-20: looking, none (a note: no share icon, no open icon), offline (its own sentence); proposed card “" + N_LYR + "”."),
-    ("app/lib/features/player/deferred_playback_facade.dart:55", "On Now playing, the failure card of DPLR-18 in place of the sentence (REQ-PLR-01, 02)."),
+    ("app/lib/features/player/now_playing_screen.dart:452-459", "Keep the 72 dp play/pause button while a song loads, with a ring (@d_buf@); proposed card “" + N_RING + "”."),
+    ("app/lib/features/player/now_playing_screen.dart:132", "Under the dashed scrubber, the engine’s sentence “Waiting for your server.” stays while it waits (@d_wait@) instead of a snackbar only."),
+    ("app/lib/features/player/now_playing_screen.dart:652-666", "Share lyrics gets a 48 dp target (@d_lyr@)."),
+    ("app/lib/features/player/now_playing_screen.dart:617", "The card’s states of @d_lyrs@: looking, none (a note: no share icon, no open icon), offline (its own sentence); proposed card “" + N_LYR + "”."),
+    ("app/lib/features/player/deferred_playback_facade.dart:55", "On Now playing, the failure card of @d_fail@ in place of the sentence (REQ-PLR-01, 02)."),
     ("", "The lyrics request asks the music server with its own song id, not the Encore id (REQ-PLR-14), and the phone asks only its Encore server (REQ-PLR-15); no change to the screen’s arrangement."),
 ]:
     A.change(S, cite, words)
@@ -346,8 +346,8 @@ x_jam = D(browser("encore · Now playing", x_jam_np, side_on="", bar=pbar(), pan
            (2, "The Jam queue: its title and its words say the Jam, and every song says who added it. REQ-JAM-06, REQ-JAM-07")], S, wide=True)
 
 for st, c, x, note in [
-    ("playing", old(NP, "np", "playing", "C"), old(NP, "np", "playing", "X"), "Kept: the arrangement of the app and of REQ-PLR-05. The app adds the Lyrics card that peeks (DPLR-19)."),
-    ("paused", own(d_pause), own(x2), "At X the transport of Now playing changes as the bar does (DPLR-11)."),
+    ("playing", old(NP, "np", "playing", "C"), old(NP, "np", "playing", "X"), "Kept: the arrangement of the app and of REQ-PLR-05. The app adds the Lyrics card that peeks (@d_lyr@)."),
+    ("paused", own(d_pause), own(x2), "At X the transport of Now playing changes as the bar does (@x2@)."),
     ("B", own(d_buf), own(x2), ""),
     ("waiting for the server", own(d_wait), own(x2), ""),
     ("cannot play", own(d_cannot), own(x2), ""),
@@ -373,7 +373,7 @@ A.rate(S, "KEEP", "The old frames <code>lyrics/*</code> (screens-player-together
 for cite, words in [
     ("app/lib/features/player/lyrics_screen.dart:212-213", "Loading shows the soft bars of the old frame <code>lyrics/loading</code>, not a spinner."),
     ("app/lib/features/player/lyrics_screen.dart:433", "The source line says “From your music” or “From the web”, with Synced or Not synced (old frames <code>lyrics/synced</code>, <code>plain</code>, <code>web</code>)."),
-    ("app/lib/features/player/lyrics_screen.dart:214", "An error offline says the offline sentence of DPLR-21, not the none sentence; proposed card “" + N_LYR + "”."),
+    ("app/lib/features/player/lyrics_screen.dart:214", "An error offline says the offline sentence of @d_lyr_off@, not the none sentence; proposed card “" + N_LYR + "”."),
     ("app/lib/features/player/lyrics_screen.dart:295", "The colours come from the theme (the page’s tint, onBg, onBgMuted), not <code>Colors.black</code> and <code>Colors.white</code> (also :460, :481)."),
 ]:
     A.change(S, cite, words)
@@ -404,8 +404,8 @@ for cite, words in [
     ("app/lib/playback/queue_model.dart:319", "A song added with Play next or Add to queue carries a mark (added by the person), so the sections and Clear queue can tell it apart; proposed card “" + N_CLEAR + "”."),
     ("app/lib/features/player/queue_sheet.dart:77-81", "Clear becomes Clear queue at the head of Next in queue and removes only the songs the person added."),
     ("app/lib/features/player/queue_sheet.dart:122", "The remove icon takes onBg from the theme."),
-    ("app/lib/features/player/queue_sheet.dart:63", "In a Jam the title is “Jam queue”, the section “Next in the Jam”, each row “added by <name>” (DPLR-25; REQ-JAM-06, 07)."),
-    ("app/lib/features/player/queue_sheet.dart:100-135", "A song that cannot play now is grey with its reason in the artist’s place (DPLR-23; kNotDownloadedWords, kNotAvailableWords: playability.dart:58, :62)."),
+    ("app/lib/features/player/queue_sheet.dart:63", "In a Jam the title is “Jam queue”, the section “Next in the Jam”, each row “added by <name>” (@d_qjam@; REQ-JAM-06, 07)."),
+    ("app/lib/features/player/queue_sheet.dart:100-135", "A song that cannot play now is grey with its reason in the artist’s place (@d_qnr@; kNotDownloadedWords, kNotAvailableWords: playability.dart:58, :62)."),
 ]:
     A.change(S, cite, words)
 
@@ -488,8 +488,8 @@ A.rate(S, "KEEP+", "The old frames <code>menu/addempty</code>, <code>menu/offlin
        ],
        checked="the quality after the artist (“Marlow Park • FLAC”) is the app’s on purpose (docs/design/03 row 9, now_playing_screen.dart:512-514); it is kept and not a RULE.")
 for cite, words in [
-    ("app/lib/features/common/track_menu.dart:330-338", "Add Show credits (REQ-BRW-09) and Share (REQ-SOC-24, REQ-PLR-11) after Go to artist (DPLR-27)."),
-    ("app/lib/features/common/track_menu.dart:275-302", "In a Jam: “Play next in the Jam”, “Add to Jam queue”, and the toast “Added to the Jam” (DPLR-29; REQ-JAM-06)."),
+    ("app/lib/features/common/track_menu.dart:330-338", "Add Show credits (REQ-BRW-09) and Share (REQ-SOC-24, REQ-PLR-11) after Go to artist (@d_menu@)."),
+    ("app/lib/features/common/track_menu.dart:275-302", "In a Jam: “Play next in the Jam”, “Add to Jam queue”, and the toast “Added to the Jam” (@d_menu_jam@; REQ-JAM-06)."),
 ]:
     A.change(S, cite, words)
 
@@ -546,8 +546,8 @@ x_menu = D('<div class="dzb"><div class="bar"><i></i><i></i><i></i><span class="
             (3, "In a Jam. REQ-JAM-06")], S, wide=True)
 A.state(S, "loaded", C=own(d_menu), X=own(x_menu))
 A.state(S, "E", C=old(PT, "menu", "addempty", "C"), X=old(PT, "menu", "addempty", "X"), note="Kept: Add to playlist with no playlists, “You have no playlists yet.” and Make a playlist.")
-A.state(S, "O", C=old(PT, "menu", "offline", "C"), X=old(PT, "menu", "offline", "X"), note="Kept for the head line “Not downloaded”; the rows in the order of DPLR-27.")
-A.state(S, "a song the server cannot get", C=old(PT, "menu", "gone", "C"), X=old(PT, "menu", "gone", "X"), note="Kept for the head line “Not available on your server”; the rows in the order of DPLR-27.")
+A.state(S, "O", C=old(PT, "menu", "offline", "C"), X=old(PT, "menu", "offline", "X"), note="Kept for the head line “Not downloaded”; the rows in the order of @d_menu@.")
+A.state(S, "a song the server cannot get", C=old(PT, "menu", "gone", "C"), X=old(PT, "menu", "gone", "X"), note="Kept for the head line “Not available on your server”; the rows in the order of @d_menu@.")
 A.state(S, "Add to playlist, loaded", C=old(PT, "menu", "addto", "C"), X=old(PT, "menu", "addto", "X"), card="REQ-PLR-08", note="Kept: New playlist, Find a playlist, a check on the playlists that hold the song, Done.")
 A.state(S, "opened from Now playing", C=own(d_menu_np), X=own(x_menu), card="REQ-PLR-09")
 A.state(S, "in a Jam", C=own(d_menu_jam), X=own(x_menu), card="REQ-JAM-06")
@@ -581,7 +581,7 @@ A.rate(S, "KEEP+", "The arrangement of the old frames <code>devices/several</cod
        ],
        built=(True, "output_row.dart holds the Play on sheet and the chip that opens it (read 10 Dec 2026); only the other devices (P4-07) are not built"))
 for cite, words in [
-    ("app/lib/features/player/output_row.dart:124-133", "When the other devices are built (P4-07), Your other devices lists them (DPLR-33 to DPLR-35) in place of the grey row; until then the sheet stays as it is (REQ-PLR-10). Proposed card “" + N_DEVICES + "”."),
+    ("app/lib/features/player/output_row.dart:124-133", "When the other devices are built (P4-07), Your other devices lists them (@d_dev2@ to @d_dev4@) in place of the grey row; until then the sheet stays as it is (REQ-PLR-10). Proposed card “" + N_DEVICES + "”."),
 ]:
     A.change(S, cite, words)
 
@@ -638,7 +638,7 @@ A.rate(S, "REDESIGN", "Drawn on this page: the phone’s own sharing, as the app
        ])
 for cite, words in [
     ("app/lib/features/player/share_text.dart:9-16", "Share “<title> by <artist>” and the song’s Encore link (REQ-SOC-24) instead of the other service’s address; proposed card “" + N_SHARE_WHAT + "”."),
-    ("app/lib/features/player/now_playing_screen.dart:542-548", "Offline, share the words without a link and say so once (DPLR-38); proposed card “" + N_SHARE_OFF + "”."),
+    ("app/lib/features/player/now_playing_screen.dart:542-548", "Offline, share the words without a link and say so once (@d_sh_off@); proposed card “" + N_SHARE_OFF + "”."),
 ]:
     A.change(S, cite, words)
 
@@ -753,9 +753,9 @@ A.control_rows = [
 
 # ------------------------------------------------------------------ the rest of the page
 A.cards_drawn["REQ-PLR-16"] = "no screen of the player: Crossfade is a row of S-72 Playback settings (REQ-SET-03 lists it), drawn when SET rolls out"
-A.cards_drawn["REQ-PLR-17"] = "the home-screen widget, DPLR-40 and DPLR-41 (no inventory row: proposed S-97)"
+A.cards_drawn["REQ-PLR-17"] = "the home-screen widget, @d_w1@ and @d_w2@ (no inventory row: proposed S-97)"
 A.cards_drawn["REQ-PLR-18"] = "no screen of its own: the volume is the phone’s own control; Volume levelling is a row of S-72 Playback settings, drawn when SET rolls out"
-A.cards_drawn["REQ-SOC-24"] = "S-37 Share, DPLR-37 and DPLR-38 (the link in the phone’s sharing); the page for people without the app is drawn with HST"
+A.cards_drawn["REQ-SOC-24"] = "S-37 Share, @d_sh@ and @d_sh_off@ (the link in the phone’s sharing); the page for people without the app is drawn with HST"
 A.deferred = [
     ("REQ-PLR-16", "SET", "S-72 Playback", "Crossfade is a setting (off, 1 to 12 s); no player screen changes."),
     ("REQ-PLR-18", "SET", "S-72 Playback", "Volume levelling is a setting; the volume itself is the phone’s, which Encore does not draw."),
@@ -764,14 +764,14 @@ A.deferred = [
 A.inv_rows = [("S-97 (proposed)", "Home-screen widget, small and wide: playing, paused, nothing playing, offline, never opened; class C (a phone surface)",
                "REQ-PLR-17 asks for it and for its approval before it is built; the inventory’s closing note leaves the widget out on purpose.", "REQ-PLR-17")]
 A.amend = [
-    ("req-plr.html, the state table of S-30", "It says the states of S-30 are linked to drawings; no frame of the old design files is labelled S-30 (DPLR-1 to DPLR-9 now draw them)."),
+    ("req-plr.html, the state table of S-30", "It says the states of S-30 are linked to drawings; no frame of the old design files is labelled S-30 (@d1@ to @d9@ now draw them)."),
     ("REQ-PLR-07, Today EXISTS", "The built queue has one section, “Next up” (queue_sheet.dart:93): “Next in queue” and “Next from <list>” are missing, so Today is PARTIAL at best."),
     ("REQ-PLR-04, Today EXISTS", "Buffering and waiting both show a spinner in the button’s place (mini_player.dart:113-121); the waiting and cannot-play sentences are snackbars, not states of the mini player."),
     ("REQ-SOC-24, Today UNKNOWN", "What Share sends was read on 10 Dec 2026: “<title> by <artist>” and a music.youtube.com address (share_text.dart:9-16); no Encore link."),
-    ("Old frames np/waiting, np/cannot, np/other (a-cover-led.html)", "Try again in the strip (REQ-ONB-06 forbids it), a failed song kept with a retry (the app plays the next), a chip for another device (the app has a line with Play here): superseded here by DPLR-14 to DPLR-16."),
-    ("Old frames devices/one and share/song, share/playlist", "Words the app does not have (REQ-PLR-10 keeps the built ones) and an Encore share sheet (REQ-PLR-11 keeps the system’s): superseded by DPLR-30 and DPLR-37."),
+    ("Old frames np/waiting, np/cannot, np/other (a-cover-led.html)", "Try again in the strip (REQ-ONB-06 forbids it), a failed song kept with a retry (the app plays the next), a chip for another device (the app has a line with Play here): superseded here by @d_wait@ to @d_other@."),
+    ("Old frames devices/one and share/song, share/playlist", "Words the app does not have (REQ-PLR-10 keeps the built ones) and an Encore share sheet (REQ-PLR-11 keeps the system’s): superseded by @d_dev1@ and @d_sh@."),
     ("Old frame tools/speed, labelled “a value”", "Speed left the player (D-23); the frame is no target."),
-    ("Requirement drawings PL-1 and PL-2 (req-plr.html)", "They use colours outside the tokens; redrawn here in the tokens with the same words (DPLR-9, DPLR-18)."),
+    ("Requirement drawings PL-1 and PL-2 (req-plr.html)", "They use colours outside the tokens; redrawn here in the tokens with the same words (@d9@, @d_fail@)."),
     ("REQ-ONB-06 and S-90", "The strip sits above the mini player on tab pages (app/lib/app/shell.dart:46) and at the top of Now playing (now_playing_screen.dart:98); these drawings keep both places, and S-90 (ONB) chooses the one place."),
     ("The text scale in the mini player", "It is clamped to 1.2 (mini_player.dart:74-75); 03-design-method asks every screen to work from 0.85 to 2.0. Is a clamp allowed? Not drawn either way."),
     ("The inventory’s closing note", "It leaves the home-screen widget out on purpose; REQ-PLR-17 (10 Dec 2026) asks for it."),
@@ -788,6 +788,9 @@ A.decided = [
     "The widget’s words are proposals (REQ-PLR-17 gives none); the person’s apps in the share sheet are blank circles, so no company’s name or mark is drawn.",
     "Every full phone at C is drawn on the three-button bar, the bar the owner uses (D-83), so a control that would sit under it shows.",
 ]
+
+# every drawing can be named in the text as @<its variable>@ (resolved to its id and link when the page is written)
+A.names.update({k: v for k, v in list(globals().items()) if isinstance(v, str) and v in A.drawings})
 
 if __name__ == "__main__":
     dc.main(A)

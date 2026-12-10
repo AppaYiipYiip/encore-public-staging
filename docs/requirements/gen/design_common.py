@@ -424,6 +424,9 @@ def na(why):
 
 
 # ------------------------------------------------------------------ an area
+_REF = re.compile(r"@([a-z][a-z0-9_]*)@")
+
+
 class Area:
     def __init__(self, code, name, lead):
         self.code = code
@@ -444,6 +447,14 @@ class Area:
         self.cards_drawn = collections.OrderedDict()   # card -> where (for CARDS_10DEC tracking)
         self.control_rows = []                     # K rows of new controls
         self.notes = collections.defaultdict(list)
+        self.names = {}                            # a variable name of the area script -> drawing id, for @name@ in the text
+
+    def resolve(self, text, prefix=""):
+        """@name@ -> a link to that drawing (prefix: the page, when the text is shown on another page). An unknown name is left for the lint."""
+        def sub(m):
+            did = self.names.get(m.group(1))
+            return f'<a href="{prefix}#dr-{did}">{did}</a>' if did else m.group(0)
+        return _REF.sub(sub, str(text))
 
     # --- rating
     def rate(self, sid, rating, target, reasons=(), checked=None, built=None):
@@ -636,6 +647,11 @@ def lint_area(A, page_html):
     def bad(msg):
         P.append(f"{A.page}: {msg}")
 
+    for m in sorted(set(_REF.findall(page_html))):
+        bad(f"@{m}@ names no drawing of the page")
+    for did in sorted(set(re.findall(rf"\bD{A.code}-\d+\b", re.sub(r"<(script|style)[^>]*>.*?</\1>", "", page_html, flags=re.S)))):
+        if did not in A.drawings:
+            bad(f"{did} is named but no drawing has that id")
     if "DRAFT · written by an agent on 10 Dec 2026 under D-86" not in page_html:
         bad("the DRAFT banner is missing")
     mine = [s for s, a in AREA_OF.items() if a == A.code]
@@ -901,7 +917,7 @@ def render(A, lint_lines=None):
 
 def write(A):
     """Writes the page, then lints the written page; returns the problems (an empty list is a clean page)."""
-    body = render(A)
+    body = A.resolve(render(A))
     gen.page(A.page, f"Designs: {A.name} ({A.code})", f"Designs › {A.name}", f"Designs: {A.name}", A.lead, BANNER, body)
     html_ = open(os.path.join(OUT, A.page), encoding="utf-8").read()
     probs = lint_area(A, html_) + check_overrides()
@@ -912,7 +928,7 @@ def write(A):
              f"{len(A.drawings)} drawings, {summary['pins']} pins; {summary['changes']} changes to the built app.")
     if probs:
         line_ += "<br>" + "<br>".join(_html.escape(p) for p in probs[:60])
-    body = render(A, line_)
+    body = A.resolve(render(A, line_))
     gen.page(A.page, f"Designs: {A.name} ({A.code})", f"Designs › {A.name}", f"Designs: {A.name}", A.lead, BANNER, body)
     return probs
 

@@ -124,7 +124,7 @@ def build():
         where = None
         for a in areas:
             if card in a.cards_drawn:
-                where = f'{a.cards_drawn[card]} (<a href="{a.page}">{a.page}</a>)'
+                where = f'{a.resolve(a.cards_drawn[card], a.page)} (<a href="{a.page}">{a.page}</a>)'
         rows.append((card, where or '<span class="small">pending: its area is not rolled out yet</span>'))
     b.append(gen.table(["Card", "Where it is drawn, or why it has no screen of its own"], rows))
 
@@ -137,13 +137,13 @@ def build():
 
     b.append(gen.h2("Cards this design needs (for the lead)", "needs"))
     b.append(gen.p("Behaviours a drawing shows that no card states. None is an id: the lead writes each card, or refuses it and the drawing changes."))
-    rows = [(f"{lbl} ({a.code})", st, why, ", ".join(sc)) for a in areas for lbl, st, why, sc in a.needs]
+    rows = [(f"{lbl} ({a.code})", a.resolve(st, a.page), a.resolve(why, a.page), ", ".join(sc)) for a in areas for lbl, st, why, sc in a.needs]
     b.append(gen.table(["Proposed", "Statement", "Why", "Screens"], rows) if rows else "<p>None.</p>\n")
-    inv_rows = [r for a in areas for r in a.inv_rows]
+    inv_rows = [tuple(a.resolve(c, a.page) for c in r) for a in areas for r in a.inv_rows]
     if inv_rows:
         b.append(gen.h3("Inventory rows this design needs"))
         b.append(gen.table(["Proposed", "Screen", "Why", "Card"], inv_rows))
-    am = [(f"{w} ({a.code})", y) for a in areas for w, y in a.amend]
+    am = [(f"{a.resolve(w, a.page)} ({a.code})", a.resolve(y, a.page)) for a in areas for w, y in a.amend]
     if am:
         b.append(gen.h3("Existing drawings and cards the design pages contradict"))
         b.append(gen.table(["What", "Why"], am))
