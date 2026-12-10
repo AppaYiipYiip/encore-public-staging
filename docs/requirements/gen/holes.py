@@ -1010,3 +1010,30 @@ SI_CONTROLS = controls([
     K("Sign in on a TV: the code, Other ways to connect (the TV, new)", "Z4", "The television screen of drawing TV-1; the remote's arrows move the focus and Select presses", "S", "Waiting; then signed in", "REQ-ONB-11", "MISSING"),
     K("Sign in on a TV: the six boxes, Continue, Allow, Not me (the phone, new)", "Z4", "Two pages of the signed-in phone (drawings TV-2, TV-3); nothing is signed in until Allow", "S", "The TV is signed in", "REQ-ONB-11", "MISSING"),
 ])
+# ====================================================================== ONB: Join, drawn from the picture and the code (round 2, 10 Dec 2026)
+# Picture S-02 (the Join form) and join_screen.dart; the sentences of the failures are in the table above (ONB_SENTENCES).
+_JO_BARS = '<div style="text-align:center;padding:26px 0 4px;font-size:20px;color:var(--e-accent)">&#9646;&#9646;&#9646;&#9646;</div>'
+jo_form = short(_JO_BARS, '<div style="padding:4px 14px 0;font-size:17px;font-weight:800">Join Maple Street</div>',
+    '<div style="padding:2px 34px 6px 14px;font-size:11.5px;position:relative">' + pin(1, "right:8px;top:-2px") + "Riley Park invited you. Choose a username and a password: that is all.</div>",
+    '<div style="margin:7px 14px;position:relative">' + pin(2, "right:-4px;top:-2px") + '<div style="font-size:10px;color:var(--e-on-muted)">Username</div><div style="border-bottom:1.5px solid var(--e-outline);padding:3px 0;font-size:12px">&nbsp;</div><div style="font-size:10px;color:var(--e-on-muted);margin-top:2px">Letters and digits, no capitals or spaces</div></div>',
+    '<div style="margin:7px 14px;position:relative">' + pin(3, "right:30px;top:-6px") + '<div style="font-size:10px;color:var(--e-on-muted)">Password</div><div style="border-bottom:1.5px solid var(--e-outline);padding:3px 0;font-size:12px;display:flex;justify-content:space-between">&nbsp;<span>&#128065;</span></div><div style="font-size:10px;color:var(--e-on-muted);margin-top:2px">At least 8 characters</div></div>',
+    _go("Join", False, pin(4, "right:-6px;top:-6px")),
+    '<div style="text-align:center;margin-top:10px;font-size:11.5px;color:var(--e-accent);position:relative">' + pin(5, "right:48px;top:-8px") + "I already have an account</div>", h=470)
+jo_check = short(_JO_BARS, '<div style="text-align:center;padding:10px 0;font-size:11.5px;position:relative">' + pin(1, "right:36px;top:8px") + "Checking your invitation&hellip;</div>",
+    '<div style="text-align:center;font-size:10.5px;color:var(--e-on-muted);padding:0 24px">While the phone finds out which server invited it: no covers and no name yet, and nothing to press.</div>', h=300)
+jo_dead = short('<div style="text-align:center;padding:26px 0 4px;font-size:20px;color:var(--e-accent)">&#128279;</div>', '<div style="padding:4px 14px 0;font-size:17px;font-weight:800">This invitation did not open</div>',
+    '<div style="padding:8px 34px 6px 14px;font-size:12.5px;position:relative">' + pin(1, "right:8px;top:8px") + "This invitation is not valid any more. Ask whoever sent it for a new one.</div>",
+    '<div style="text-align:center;margin-top:14px;font-size:11.5px;color:var(--e-accent);position:relative">' + pin(2, "right:48px;top:-8px") + "I already have an account</div>", h=300)
+JO_FRAMES = frames([
+    figure(jo_form, "<b>Drawing JO-1 · Join: the form (S-02).</b> Drawn from the picture of the app; the server and the person who invited are samples.", [
+        (1, "The server named in the invitation and who invited: one decision follows. <em>REQ-ONB-02</em>"),
+        (2, "A username; the helper line is the app's. <em>REQ-ONB-02</em>"),
+        (3, "A password with an eye at the end of the field to show it. <em>REQ-ONB-02</em>"),
+        (4, "Join makes the account and signs in; the button names each step while it works. <em>REQ-ONB-02, 16</em>"),
+        (5, "For a person who already has an account: back to Welcome. <em>REQ-ONB-02</em>")]),
+    figure(jo_check, "<b>Drawing JO-2 · Join: checking the invitation (S-02).</b> Read from the code, not walked.", [
+        (1, "The one sentence while the phone asks who invited it; \"Reaching the server&hellip;\" while it reaches it. <em>REQ-ONB-02</em>")]),
+    figure(jo_dead, "<b>Drawing JO-3 · Join: the invitation did not open (S-02).</b> One page for every reason; the sentence is the one of its cause (the table above). Read from the code, not walked.", [
+        (1, "The sentence of the cause: used or expired, another server, offline, too many tries. A used-up invitation has no Try again, because trying again cannot help it; when the server could not be reached, a Try again button is added above the text button. <em>REQ-ONB-02, 16</em>"),
+        (2, "The way on for someone who already has an account. <em>REQ-ONB-02</em>")]),
+])
