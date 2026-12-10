@@ -55,7 +55,7 @@ ph_host = phone(top("Sara's speaker", "‹", "⋮"),
     head("Phones"),
     row("Sara (this phone)", "Host", "", ""),
     row("Mia", "In time", "", "⋮", pin(7, "right:-2px;top:-6px")),
-    row("Karim", "In time · Bluetooth earbuds, +120 ms", "", "⋮"),
+    row("Karim", "In time · Bluetooth speaker, set by itself", "", "⋮"),
     row("Nina wants to join", "Nearby · asked just now", "", "✓ ✕", pin(8, "left:-4px;top:-6px")),
     btn("Stop the speaker", True, pin(9, "left:-2px;top:-8px")),
     mini("Sunflower", "Nearby speaker · 4 phones"))
@@ -64,7 +64,7 @@ ph_guest = short(top("Nearby speaker", "‹", ""),
     row("Sara's speaker", "Nearby · you are friends", "", "Join", pin(10, "left:-6px;top:-2px")),
     row("Daniel's speaker", "Nearby", "", "Join"),
     '<div class="ph-card" style="font-size:11px;color:var(--e-on-muted);position:relative">' + pin(11, "right:-4px;top:-8px") + 'After you join: the host lets you in, the song arrives on your phone, and it starts together with the others. You need no internet. Turn your volume up.</div>',
-    '<div class="ph-card" style="font-size:11.5px;position:relative">' + pin(12, "right:-4px;top:-8px") + '<b>Out of step?</b> Move this phone\'s sound earlier or later:<div style="margin-top:6px;text-align:center;color:var(--e-accent)">− 5 ms &nbsp; 0 &nbsp; + 5 ms</div></div>', h=380)
+    '<div class="ph-card" style="font-size:11.5px;position:relative">' + pin(12, "right:-4px;top:-8px") + 'Every phone keeps in step by itself, also with a Bluetooth speaker.</div>', h=380)
 b.append(frames([
     figure(ph_entry, "<b>Drawing G-1 · The way in: Settings (S-70 row).</b>", [
         (1, "One row, in Settings. <em>REQ-GRP-01</em>"),
@@ -75,27 +75,27 @@ b.append(frames([
         (5, "What it uses, in words. <em>REQ-GRP-14</em>")]),
     figure(ph_host, "<b>Drawing G-3 · The host's view while it plays (S-55, S-30).</b>", [
         (6, "How many phones; the mini player carries the same line. <em>REQ-GRP-01, 13</em>"),
-        (7, "A phone's menu: Remove, Adjust its delay. <em>REQ-GRP-11</em>"),
+        (7, "A phone's menu: Remove; Check it with the microphone. <em>REQ-GRP-11</em>"),
         (8, "A phone asks to join: yes or no. <em>REQ-GRP-04</em>"),
         (9, "Stop ends it for everyone and empties the cache on every phone. <em>REQ-GRP-07</em>")]),
-    figure(ph_guest, "<b>Drawing G-4 · A guest finds a speaker and, once playing, can nudge its delay (S-55).</b>", [
+    figure(ph_guest, "<b>Drawing G-4 · A guest finds a speaker (S-55).</b>", [
         (10, "Hosts found nearby; a friend is marked. <em>REQ-GRP-03</em>"),
         (11, "What will happen, in one sentence. <em>REQ-GRP-06, 14</em>"),
-        (12, "Move this phone's sound earlier or later, in 5 ms steps. <em>REQ-GRP-11</em>")]),
+        (12, "Nothing to set: the phones keep in step by themselves. <em>REQ-GRP-11</em>")]),
 ]))
 
 ph_guest2 = phone(top("Sara's speaker", "‹", ""),
     '<div style="padding:2px 12px;font-size:11px;color:var(--e-accent);position:relative">● Playing on 4 phones · this phone is in step' + pin(1, "right:2px;top:-4px") + '</div>',
     card('<div style="display:flex;gap:9px;align-items:center"><div class="ph-cover"></div><div><div style="font-weight:700;font-size:12.5px;color:var(--e-accent)">Sunflower</div><div style="font-size:11px;color:var(--e-on-muted)">Post Malone · the host controls the music</div></div></div>'),
     row("Mute this phone", "Silences this phone; you stay in the group", "", '<span style="display:inline-block;width:30px;height:16px;border-radius:8px;background:var(--e-surface-high)"></span>', pin(2, "right:-2px;top:-6px")),
-    '<div class="ph-card" style="font-size:11.5px;position:relative">' + pin(3, "right:-4px;top:-8px") + '<b>Out of step?</b> Move this phone\'s sound earlier or later:<div style="margin-top:6px;text-align:center;color:var(--e-accent)">− 5 ms &nbsp; 0 &nbsp; + 5 ms</div></div>',
+    row("Sounds late? Check with the microphone", "About 5 seconds; nothing is recorded or sent", "", "›", pin(3, "right:-2px;top:-6px")),
     btn("Leave the speaker", True, pin(4, "left:-2px;top:-8px")),
     mini("Sunflower", "Nearby speaker · 4 phones"))
 b.append(frames([
     figure(ph_guest2, "<b>Drawing G-15 · A guest, joined (S-55).</b> The page a guest has once the song plays; the host's page is G-3.", [
         (1, "How many phones, and that this one is in step. <em>REQ-GRP-05, 13</em>"),
         (2, "Mute this phone without leaving. <em>REQ-GRP-09</em>"),
-        (3, "Move this phone's sound earlier or later. <em>REQ-GRP-11</em>"),
+        (3, "The microphone check, only when a person hears this phone late. <em>REQ-GRP-11</em>"),
         (4, "Leave: the group goes on without this phone, and the songs it received are removed. <em>REQ-GRP-10, 07</em>")]),
 ]))
 
@@ -110,11 +110,12 @@ b.append(controls([
     K("Host: Play / Pause / Next / Previous / seek (the normal player)", "Z9", "Controls the whole group; the player is the ordinary one", "L", "Every phone follows", "REQ-GRP-05, 09", "MISSING"),
     K("Host: the queue and Add to queue", "Z10", "Choose songs as always (the song menu's row); only songs that can be sent (downloaded or streamable by the host) are accepted", "L", "Songs of a friend's phone are not added", "REQ-GRP-07, 08", "MISSING"),
     K("Host: a phone asks to join (✓ ✕)", "Z5", "The two marks at the end of the asking phone's row (G-3). Lets it in or refuses it; \"Let my friends in without asking\" is a switch in the ⋮ menu", "L", "The phone appears in the list", "REQ-GRP-04", "MISSING"),
-    K("Host: a phone's ⋮", "Z5", "The menu at the end of a phone's row (G-3): Remove from the group; Adjust its delay", "I", "A removed phone is told once", "REQ-GRP-11, 13", "MISSING"),
+    K("Host: a phone's ⋮", "Z5", "The menu at the end of a phone's row (G-3): Remove from the group; Check it with the microphone (runs the check of REQ-GRP-11 on that phone)", "I", "A removed phone is told once", "REQ-GRP-11, 13", "MISSING"),
     K("Host: Stop the speaker", "Z4", "A button at the foot of the page (G-3). Ends the group; every phone stops; each phone deletes the received songs", "L", "S-55 not started", "REQ-GRP-07", "MISSING"),
     K("Guest: Leave", "Z4", "A button at the foot of the guest's page (drawing G-15). This phone leaves; the group goes on", "L", "S-55 not started", "REQ-GRP-10", "MISSING"),
     K("Guest: Mute this phone", "Z4", "A switch on the guest's page (G-15). Silences this phone without leaving", "L", "A muted row on the host's list", "REQ-GRP-09", "MISSING"),
-    K("Guest: − 5 ms / + 5 ms / 0", "Z4", "Three buttons in a card on the guest's page (G-4, G-15). Moves this phone's sound earlier or later by 5 ms steps, up to 300 ms either way; kept for next time on this phone", "L", "—", "REQ-GRP-11", "MISSING"),
+    K("Guest: Sounds late? Check with the microphone", "Z4", "A row on the guest's page (G-15). Asks for the microphone only now, with the sentence of REQ-GRP-11; plays a short tone, listens for about 5 seconds, corrects this phone and says by how much in words (\"Your phone was a little late; it is in step now\")", "S", "The same page; the row says \"Checked just now\"", "REQ-GRP-11", "MISSING"),
+    K("Advanced: move the sound by hand", "Z11", "Under the guest page's ⋮, Advanced (not on the page itself): − 5 ms / + 5 ms / Reset, up to 300 ms either way, for earbuds the microphone cannot hear; kept for this phone and this output", "I", "—", "REQ-GRP-11", "MISSING"),
     K("The permission and \"turn on Bluetooth / Wi-Fi\" cards", "Z4", "A card with one sentence and one button (G-5, G-6): explain in words what is needed and open the system's page", "L the system answers", "System settings", "REQ-GRP-14", "MISSING"),
 ]))
 b.append(h3("S-30 Mini player: one line while a group runs"))
@@ -185,12 +186,16 @@ b.append(req("REQ-GRP-10", "A phone that drops or joins late catches up", "SHOUL
     "Walk a guest out of range and back within 30 s: it is silent while away and back in time (REQ-GRP-05's figures) within 5 s of returning; a late joiner starts mid-song in time.",
     "Demonstration.",
     why="People move around when out."))
-b.append(req("REQ-GRP-11", "A phone's delay can be adjusted", "SHOULD", "PROPOSAL",
-    "Each phone shall have a delay adjustment from minus 300 ms to plus 300 ms in 5 ms steps, set on the phone itself or by the host from that phone's menu, remembered for that phone, so that a phone with Bluetooth earbuds or a slow speaker can be put in step by ear.",
+b.append(req("REQ-GRP-11", "Phones keep in step by themselves; a microphone check when one sounds late", "MUST", "OWNER",
+    "Each phone shall be put in step without anybody setting anything: the group's shared clock plus the delay the phone's own audio system reports for the output in use (its speaker, a cable, Bluetooth earbuds or a speaker, a car), read when a song starts and whenever the output changes; no delay setting shall be on the main page. "
+    "When a person still hears a phone late (a Bluetooth speaker or a soundbar that reports its delay wrongly), that phone's page (guest) or its row's menu (host) shall offer <em>Check with the microphone</em>: the microphone permission is asked only at that tap, with the words <em>\u201cThe microphone listens for about 5 seconds to a short tone. Nothing is recorded or sent.\u201d</em>; the check measures how late that phone's sound arrives and corrects it; the result is kept for that phone and that output and said in words. "
+    "A refusal of the microphone changes nothing else. A move of the sound by hand (minus 300 to plus 300 ms in 5 ms steps) stays only under Advanced, for earbuds no microphone can hear.",
     ("MISSING", "(read) nothing exists."),
-    "With one guest's sound 120 ms late, the adjustment brings the figures of REQ-GRP-05 back inside 30 ms.",
-    "Demonstration (M-6).",
-    why="Android phones differ by tens of milliseconds in how long sound takes to come out; a manual control is the proven fallback of every multi-room player."))
+    "Measurement M-21 on two real phones and one Bluetooth speaker: with no check the automatic figure alone keeps the phones within REQ-GRP-05's numbers for the built-in speakers; with the Bluetooth speaker the check brings the offset from its measured value back within 30 ms in one run; the permission is asked only at the tap; an inspection finds no audio file written and no network traffic during the check; with the permission refused the group plays on unchanged.",
+    "Test (M-21) + inspection.",
+    source="The owner, 10 Dec 2026 (D-87): \"im not a fan of the out of step thingy, maybe use the microphone to calibrate it or think about something\".",
+    why="Apple TV's Wireless Audio Sync measures wireless speakers with the iPhone's microphone once (<a href=\"08-research.html#R-72\">R-72</a>); Google's speaker groups only offer a hand slider under Advanced, with typical delays of 0 to 40 ms for speakers and 0 to 80 ms for soundbars (<a href=\"08-research.html#R-73\">R-73</a>); Snapcast keeps clients in step by a continuous clock exchange plus a fixed latency per sound card (<a href=\"08-research.html#R-75\">R-75</a>). Two copies of one sound are heard as one up to a few tens of milliseconds and as an echo from about 40 to 50 ms (<a href=\"08-research.html#R-74\">R-74</a>), which is why REQ-GRP-05 asks for 30 ms. How well each phone reports a Bluetooth delay varies and is measured, not assumed (M-21).",
+    reuse="The shared clock of REQ-GRP-05; the Jam's clock exchange (docs/13 section 5)."))
 b.append(req("REQ-GRP-12", "A call or another app does not break the group", "SHOULD", "CARRIED",
     "A phone call or another app taking the sound on a guest shall make that phone leave the group quietly and rejoin by itself afterwards; on the host it shall pause the group and offer Resume.",
     ("MISSING", "(read) nothing exists; the Jam has the same rule (REQ-JAM-16)."),
@@ -232,6 +237,7 @@ b.append(h2("6. Measurements and decisions owed before this page can be approved
 b.append(table(["#", "Measurement or decision", "How", "Decides"], [
     ["M-6", "How tightly can three real phones be kept in step, with the guests' clock offset measured over the nearby link?", "Spike build on the owner's phone and a second real phone; a recording of all phones at once; 20 points in 4 minutes; with and without Bluetooth earbuds", "REQ-GRP-05, 11: the 30 ms and 50 ms"],
     ["M-7", "File transfer rate between two phones for a 4 MB song, over Bluetooth only and after Wi-Fi is used; whether the host keeps its Wi-Fi internet while the group is running; how many guests the link carries", "The same spike; a stopwatch and the phones' own network state", "REQ-GRP-06, 08, 13, 17; the strategy (star or cluster)"],
+    ["M-21", "Does the automatic figure keep built-in speakers in step, and does the microphone check bring a phone with a Bluetooth speaker back within 30 ms in one run?", "Two real phones and one Bluetooth speaker; a recording at 20 points before and after one check; the same with the microphone refused", "REQ-GRP-11: keep the check, or change the number with the evidence"],
     ["M-8", "Where a received file ends up and whether the app can keep it private", "Inspect the receiving phone's storage after a transfer", "REQ-GRP-07: file payload, stream payload or the other transport"],
     ["A-1 (decision)", "The radio and message layer behind one interface; Nearby Connections first; local-network transport second", "Written in <code>docs/11</code> before code; compared options with reasons", "REQ-GRP-15 and the build plan"],
     ["A-2 (decision)", "The format of the shared clock message and the start-time rule", "Written with A-1", "REQ-GRP-05, 10"],

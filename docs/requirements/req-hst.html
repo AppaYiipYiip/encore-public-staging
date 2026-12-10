@@ -190,6 +190,16 @@
 <dt>Acceptance</dt><dd><p>On a test server with a small budget, keeping songs until the budget is reached shows the Host a warning before it is full, and a person who asks for one more song is told in one sentence that the server is full; a song over the biggest-song limit says so; the budget and the limit are visible in the Host's settings and in the app's Your server page.</p></dd>
 <dt>Verification</dt><dd><p>A server test with a small budget and a walk on a phone, <code>TC-HST-13</code>.</p></dd>
 </dl></div>
+<div class="req" id="REQ-HST-14"><header><span class="id">REQ-HST-14</span><span class="title">The Host’s pages fit every window: a phone’s browser, half a screen, a laptop, a wide monitor</span><span class="pill m-must">MUST</span><span class="pill p-owner">OWNER</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">The setup pages and the admin pages shall be laid out for four widths and drawn at each: <strong>under 600 px</strong> (a phone’s browser: the side menu becomes a Menu button at the top; a table becomes one card per row, its most important column first; no column is hidden without its words being reachable on the card); <strong>600 to 839 px</strong> (half a screen, a small tablet: the menu is a narrow rail of icons, each with its name written under it, never shown only on hover); <strong>840 to 1439 px</strong> (a laptop: the side menu with words and one column of content); <strong>1440 px and up</strong> (a wide monitor: the content keeps a readable width and the health summary sits beside the page instead of above it). At every width nothing scrolls sideways except a wide table on purpose, every action is reachable by keyboard, and the page still works at the browser’s 200 % zoom (the reflow rule of the web’s accessibility guidelines: content reflows at 320 px without scrolling in two directions).</div>
+<dl>
+<dt>Source</dt><dd><p>The owner, 10 Dec 2026 (D-87): "admin page think about different size windows".</p></dd>
+<dt>Why</dt><dd><p>The Host may open the admin from a phone in the kitchen or a monitor at a desk; hiding a column on a narrow window hides the Host’s information.</p></dd>
+<dt>Reuse check</dt><dd><p>The two rules of admin.css; the tokens of tokens.css; the design method’s widths (03-design-method).</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read 10 Dec 2026) <code>server/encore_server/encore_server/web/admin.css</code> has two width rules: under 820 px the side rail becomes a wrapping row at the top and some columns are hidden (<code>.sp</code>, <code>.srv</code>, <code>.pt-h</code>, a row’s small text), under 520 px the numbers go two by two; the content is at most 880 px wide. Hidden columns lose their words on a narrow window. Pictures at the four widths are being taken by the walk of 10 Dec 2026.</p></dd>
+<dt>Acceptance</dt><dd><p>TC-HST-14: every admin and setup page opened at 360, 600, 840 and 1440 px and at 200 % zoom on a 1280 px window: no sideways scrolling, nothing cut off, every word a wide window shows is reachable at 360 px, every control reachable with the Tab key in order; the four drawings of each page in the design set match.</p></dd>
+<dt>Verification</dt><dd><p>Captures at four widths with a scripted browser and an inspection, <code>TC-HST-14</code>.</p></dd>
+</dl></div>
 <h2>4. State table</h2>
 <div class="tablewrap"><table><tr><th>State</th><th>What the person sees</th><th>Requirement</th><th>Drawn</th></tr>
 <tr><td>Installer: each page, working, done, a failed step</td><td>existing drawings of W-01</td><td>REQ-HST-02</td><td>linked</td></tr>
@@ -210,6 +220,7 @@
 <tr><td>TC-HST-09, 10</td><td>REQ-HST-09, 10</td><td>After approval; later</td></tr>
 <tr><td>TC-HST-12</td><td>REQ-HST-12</td><td>Privacy tests on the server; the figures of a test server against a hand count</td></tr>
 <tr><td>TC-HST-13</td><td>REQ-HST-13</td><td>A server test with a small budget and a walk on a phone</td></tr>
+<tr><td>TC-HST-14</td><td>REQ-HST-14</td><td>Captures of every Host page at 360, 600, 840 and 1440 px and at 200 % zoom</td></tr>
 </table>
 <h2>Other controls found in the code, kept as built</h2>
 <p>12 more controls are in the code of this area's screens and are not changed by any card above. They are listed here so that none is forgotten; <a href="#REQ-HST-11">REQ-HST-11</a> keeps them as they are, and a control a person finds missing from this list is a hole to report. </p>

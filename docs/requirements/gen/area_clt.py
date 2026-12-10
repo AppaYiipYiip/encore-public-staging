@@ -124,6 +124,24 @@ b.append(P("REQ-CLT-10", "Spoken requests: what plays, what is shown, what is ne
     why="The owner floated \"alexa play x song\" (D-79); the table is what the handler must decide, written so that Android's request (R-14) and a later assistant use one behaviour. Nothing here is an Alexa or Siri design (REQ-CLT-06). The defaults (most recent list, Liked Songs shuffled, best match without asking) are the advisor's.",
     reuse="REQ-CLT-05; <code>playFromSearch</code>; the server's search (REQ-SRC)."))
 
+b.append(h2("2b. Foldables, tablets and the car (D-87)", "large-and-car"))
+b.append(O("REQ-CLT-11", "Foldables and tablets: the same app, laid out for the window it has", "SHOULD",
+    "The Android app shall lay itself out by the width of its window, not by the kind of device, using Android's three width classes (<a href=\"08-research.html#R-77\">R-77</a>): <strong>compact</strong> (under 600 dp: the phone as today, upright), <strong>medium</strong> (600 to 839 dp: an unfolded foldable, a small tablet, a phone on its side: a navigation rail instead of the bottom bar, lists in two columns where a list is a grid, the full player with the cover and the controls side by side), <strong>expanded</strong> (840 dp and up: a tablet on its side, a desktop window: the rail, the page, and Now playing or the queue as a second pane). "
+    "Folding, unfolding, turning or resizing the window shall never stop or restart the song, lose the place in a list, or close an open sheet without a reason; a half-folded phone on a table (tabletop) shall put the cover above the fold and the controls below it; nothing shall sit on the hinge. The rules of REQ-NFR-22 (text scale, every navigation mode, nothing under a system bar) hold at every width.",
+    "PARTIAL", "(read 10 Dec 2026) a phone is kept upright and a screen whose shorter side is 600 dp or more turns freely (<code>app/lib/app/orientation_policy.dart:24</code>); the activity may be resized (<code>AndroidManifest.xml</code> line 46); no screen changes its layout by width: no rail, no second pane, no tabletop layout. Never tried on a foldable or a tablet.",
+    "TC-CLT-11: on Android's resizable emulator (compact, medium, expanded, and the foldable profile folded, half-open and open) every screen of the inventory is opened at each width: the layout of the table above is used, no text is cut off and nothing sits under a bar or the hinge; while a song plays the window is folded, unfolded, turned and resized ten times: the sound never stops and the list keeps its place.",
+    "A walk on the resizable emulator at every width and posture, <code>TC-CLT-11</code>; a real foldable when one is available.",
+    "The owner, 10 Dec 2026 (D-87): \"how would the app behind on foldable phones ? tablets ?\". This amends D-18's parking of tablets for design (as D-79 did for other clients): the layouts are drawn now in the design set; building them is planned in its turn.",
+    reuse="REQ-CLT-09 (the zones become a rail and panes); the X drawings of the inventory; the full player's layout."))
+b.append(O("REQ-CLT-12", "Android Auto: the car draws the screens; Encore gives it a short, safe tree", "SHOULD",
+    "In a car (Android Auto, and Android Automotive where the car runs Android) the car shall draw every screen itself from the tree of songs the app gives it; Encore shall design that tree: <strong>at most 4 tabs</strong> at the top (Home with the person's recent lists, Playlists, Library holding Albums, Artists and Liked Songs as groups, Downloaded) and <strong>no more than three levels</strong> below a tab (<a href=\"08-research.html#R-76\">R-76</a>); every item has its cover; a list longer than the car accepts ends with a <em>Shuffle all</em> item rather than being cut silently; voice search plays the best match at once (the table of REQ-CLT-10); while driving nothing asks the driver to read or type: no invitation, no sign-in, no import, no setting, and an error is one short sentence the car can show (\"Not available offline\"). "
+    "With no server the car shall show the Downloaded tab first and say once that only downloaded songs play. Encore's own name and cover only; no drawing of the car's screens uses another company's look.",
+    "PARTIAL", "(read 10 Dec 2026) a tree exists and is read from the phone's own database: six top-level items, Recently played, Playlists, Albums, Artists, Liked songs, Downloaded (<code>app/lib/playback/library_browser.dart:74</code> to 79), which is two more than the car's limit of four; search is offered (<code>app/lib/app/media_service.dart:22</code>); the lock-screen and car states are REQ-PLR-12. Never tried with the desktop head unit or a car.",
+    "TC-CLT-12: on Google's desktop head unit (free, part of the Android tools) the tree shows 4 tabs, no path deeper than three levels, a cover on every item, a long list ending with Shuffle all; a spoken \"play Sunflower\" plays at once; with the server stopped the Downloaded tab comes first with its sentence; no screen asks for typing. M-22 measures how many items a list may hold before the car cuts it.",
+    "A walk on the desktop head unit, <code>TC-CLT-12</code>; a real car when one is available.",
+    "The owner, 10 Dec 2026 (D-87): \"android auto ?\". The tab and depth limits are Google's (R-76); the tabs chosen are the advisor's.",
+    reuse="<code>library_browser.dart</code>, <code>media_service.dart</code>, REQ-PLR-12, REQ-CLT-10."))
+
 b.append(h2("5. Decisions owed", "decisions"))
 b.append(table(["#", "Decision", "Options read so far", "Decides"], [
     ["A-5", "Support other music players through an OpenSubsonic-compatible door? (REQ-CLT-07)",
@@ -141,6 +159,8 @@ b.append(tests([
     ("TC-CLT-06, 07", "REQ-CLT-06, 07", "Inspection; a walk with one open-source player"),
     ("TC-CLT-08", "REQ-CLT-08", "Per provider, after decision A-4"),
     ("TC-CLT-09, 10", "REQ-CLT-09, 10", "Inspection of the drawings and, later, a focus walk on a television client; a handler test and a demonstration with the Android command"),
+    ("TC-CLT-11", "REQ-CLT-11", "A walk on Android's resizable emulator at every width and fold posture, playing a song through every change"),
+    ("TC-CLT-12", "REQ-CLT-12", "A walk on Google's desktop head unit: the tabs, the depth, the covers, voice, no server"),
 ]))
 page("req-clt.html", "Other clients and voice (REQ-CLT)", "Other clients and voice",
      "Other clients and voice: a browser, iOS, Android TV, voice assistants, other players",
