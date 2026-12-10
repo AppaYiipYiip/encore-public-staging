@@ -986,8 +986,8 @@ tv_screen = tv('<div style="display:flex;align-items:center;gap:26px;padding:16p
 tv_enter = short(top("Sign in on a TV", "&lsaquo;", ""), sub("Enter the code you see on your TV."), _code6.replace("{p}", pin(1, "right:2px;top:-4px")),
     '<div style="text-align:center;font-size:11px;color:var(--e-on-muted)">This code works for 5 minutes.</div>', btn("Continue", False, pin(2, "right:-6px;top:-8px")), h=330)
 tv_allow = short(top("Sign in on a TV", "&lsaquo;", ""), _code6.replace("{p}", ""),
-    card('<div style="font-weight:700;position:relative">' + pin(3, "right:-6px;top:-8px") + 'Living room TV</div><div style="font-size:11px;color:var(--e-on-muted)">Wants to sign in to Maple Street with your account.</div>'),
-    '<div style="text-align:center;font-weight:700;margin:6px 0">Allow the TV?</div>', btn("Allow", False, pin(4, "right:-6px;top:-8px")), btn("Not me", True), h=430)
+    card('<div style="font-weight:700;position:relative">' + pin(1, "right:-6px;top:-8px") + 'Living room TV</div><div style="font-size:11px;color:var(--e-on-muted)">Wants to sign in to Maple Street with your account.</div>'),
+    '<div style="text-align:center;font-weight:700;margin:6px 0">Allow the TV?</div>', btn("Allow", False, pin(2, "right:-6px;top:-8px")), btn("Not me", True), h=430)
 TV_FRAMES = frames([
     figure(tv_screen, "<b>Drawing TV-1 · The television while it waits (S-08, class T), PROPOSAL.</b> Design only: the television is parked (D-18). A six-digit code and the same code as a square; the focus is on the one button.", [
         (1, "The code, large enough to read across a room. <em>REQ-ONB-11</em>"),
@@ -998,8 +998,8 @@ TV_FRAMES = frames([
         (1, "Six boxes; a wrong or old code says \"That code is not valid any more. Ask for a new one.\" and offers Try another code. <em>REQ-ONB-11</em>"),
         (2, "Continue. <em>REQ-ONB-11</em>")]),
     figure(tv_allow, "<b>Drawing TV-3 · The signed-in phone: allow this TV (S-08), PROPOSAL.</b> Nothing is signed in until the person says so.", [
-        (3, "The TV is named in its own name. <em>REQ-ONB-11</em>"),
-        (4, "Allow signs the TV in; Not me refuses and the TV shows a new code. When it is done the TV greets the person and the phone says \"Your TV is signed in.\" <em>REQ-ONB-11</em>")]),
+        (1, "The TV is named in its own name. <em>REQ-ONB-11</em>"),
+        (2, "Allow signs the TV in; Not me refuses and the TV shows a new code. When it is done the TV greets the person and the phone says \"Your TV is signed in.\" <em>REQ-ONB-11</em>")]),
 ])
 
 SI_CONTROLS = controls([
@@ -1042,7 +1042,7 @@ JO_FRAMES = frames([
 # have no screen in the app: the old drawings' words, drawn again as PROPOSAL.
 def _sec(t, end="", pinhtml=""):
     e = f'<span style="color:var(--e-on-muted);font-size:11px;font-weight:600">{end}</span>' if end else ""
-    return f'<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px 2px;font-weight:800;font-size:13px;position:relative">{pinhtml}<span>{t}</span>{e}</div>'
+    return f'<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px 2px;font-weight:800;font-size:13px;position:relative{";padding-right:40px" if pinhtml else ""}">{pinhtml}<span>{t}</span>{e}</div>'
 
 
 gn_ok = short(top("Electronic", "&lsaquo;", ""), _sec("Top songs", "", pin(1, "right:6px;top:8px")),
@@ -1075,9 +1075,9 @@ BRW_FRAMES = frames([
     figure(gn_err, "<b>Drawing GN-3 · A genre page that did not load (S-13).</b> Read from the code, not walked: <strong>the same card is shown for a failure and for a chart with nothing in it</strong> (the old drawing separates them with \"Nothing here yet\"; the code does not).", [
         (1, "Says the page needs the internet, also when the real cause is an empty chart. <em>REQ-BRW-06</em>"),
         (2, "Try again asks the catalogue again. <em>REQ-BRW-06</em>")]),
-    figure(ar_show, "<b>Drawing AR-1 · \"Show all\" on a catalogue artist's page (S-19, S-21).</b> Read from the code (<code>artist_sections.dart</code>), not walked: it is an in-place toggle, not the Discography page of the old drawing S-21.", [
+    figure(ar_show, "<b>Drawing AR-1 · \"Show all\" on an artist's page (S-19, S-21).</b> Read from the code (<code>artist_sections.dart</code> for the catalogue artist, <code>detail_screens.dart</code> for the library artist), not walked: on both pages there is no Discography page. On the catalogue artist Show all is an in-place toggle; the library artist page has a section titled Discography (a grid of the library's own albums, shown while the catalogue is away) with no Show all at all.", [
         (1, "Shown only when the section has more than 5 or 8 releases; a tap shows them all in place. <em>REQ-BRW-06</em>"),
-        (2, "What the app does not have: a Discography page with the chips Popular releases, Albums, Singles and EPs, a list or grid switch and Appears on. <em>REQ-BRW-06</em>")]),
+        (2, "What the app does not have on either artist page: a Discography page with the chips Popular releases, Albums, Singles and EPs, a list or grid switch and Appears on. <em>REQ-BRW-06</em>")]),
 ])
 
 rp_ok = short(top("Recently played", "&lsaquo;", ""), '<div style="padding:4px 40px 4px 12px;font-size:10.5px;color:var(--e-on-muted);position:relative">' + pin(1, "right:8px;top:2px") + "Songs you play in private listening are not listed here.</div>",

@@ -198,15 +198,15 @@ b.append(holes.ONB)
 b.append(h2("5. State table"))
 b.append(states([
     ("Welcome: searching / found one / found several / found none / scanning / pairing code / typed address", "existing drawings of S-01", "REQ-ONB-01", "linked"),
-    ("Join: every state of the inventory", "existing drawings of S-02", "REQ-ONB-02", "linked"),
-    ("Sign in / sign in again: every state", "existing drawings of S-03, S-04", "REQ-ONB-03, 04", "linked"),
-    ("Pick a server: one / two / a server away", "existing drawings of S-07", "REQ-ONB-05", "linked"),
-    ("Connection strip: every outage", "existing drawings of S-90", "REQ-ONB-06", "linked"),
+    ("Join: every state of the inventory", "existing drawings of S-02", "REQ-ONB-02", "JO-1 to JO-3, ON-3"),
+    ("Sign in / sign in again: every state", "existing drawings of S-03, S-04", "REQ-ONB-03, 04", "S-04: SI-1, SI-2; S-03: ON-1, ON-2 and the sentences above; sign in with a code from another device is not in the app (TV-1 to TV-3)"),
+    ("Pick a server: one / two / a server away", "existing drawings of S-07", "REQ-ONB-05", "PK-1, PK-2 (PROPOSAL)"),
+    ("Connection strip: every outage", "existing drawings of S-90", "REQ-ONB-06", "ST-1, ST-2 and the sentence table"),
     ("Nothing to show: four causes", "not drawn", "REQ-ONB-10", "O-1 to O-4"),
     ("Connect: working / an address that cannot be used", "ON-1, ON-2 (no old drawing)", "REQ-ONB-16", "drawn"),
     ("Join: the account is made and the first sign-in failed", "ON-3 (the old drawings show success only)", "REQ-ONB-02, 16", "drawn"),
-    ("Sign in on a TV: code shown / waiting / expired / signed in", "existing drawings of S-08 (the TV and the phone)", "REQ-ONB-11", "linked"),
-    ("Update needed: the app too old / the server too old", "existing drawings of S-93", "REQ-ONB-09", "linked"),
+    ("Sign in on a TV: code shown / waiting / expired / signed in", "existing drawings of S-08 (the TV and the phone)", "REQ-ONB-11", "TV-1 to TV-3 (PROPOSAL)"),
+    ("Update needed: the app too old / the server too old", "existing drawings of S-93", "REQ-ONB-09", "UP-1, UP-2 (PROPOSAL)"),
 ]))
 b.append(h2("6. Test cases owed"))
 b.append(tests([
