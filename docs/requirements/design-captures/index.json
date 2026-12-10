@@ -15,6 +15,18 @@
   },
   {
    "screen": "S-10",
+   "state": "loaded-owner-evening",
+   "files": [
+    "S-10/loaded-owner-evening.png",
+    "S-10/loaded-owner-evening.json",
+    "S-10/loaded-owner-evening.xml"
+   ],
+   "how_reached": "Home > Settings > Library & sync",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-10",
    "state": "no-account",
    "files": [
     "S-10/no-account.png",
@@ -38,6 +50,31 @@
    "date": "2026-12-10",
    "xml": "ok",
    "note": "No 'Sign in again' (S-04) appears: the app shows the cached Home; the server answered 401 to /me, /server, /playback, /imports then 429 (the old music-server token counted as wrong guesses against 127.0.0.1). See walk-findings F-02."
+  },
+  {
+   "screen": "S-12",
+   "state": "results-little-star-not-in-library-yet",
+   "files": [
+    "S-12/results-little-star-not-in-library-yet.png",
+    "S-12/results-little-star-not-in-library-yet.json",
+    "S-12/results-little-star-not-in-library-yet.xml"
+   ],
+   "how_reached": "Search > 'little star' (the rig's new song was added to the music folder 5 minutes before; the phone has not pulled it)",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-12",
+   "state": "results-twinkle-catalogue-off",
+   "files": [
+    "S-12/results-twinkle-catalogue-off.png",
+    "S-12/results-twinkle-catalogue-off.json",
+    "S-12/results-twinkle-catalogue-off.xml"
+   ],
+   "how_reached": "Search > 'twinkle' typed (the rig server has the catalogue switched off: ENCORE_CATALOGUE=0)",
+   "date": "2026-12-10",
+   "xml": "ok",
+   "note": "Rows that are not on the server (Rough & Amber, Moujo) appear although the server's catalogue is off: see walk-findings"
   },
   {
    "screen": "S-14",
@@ -65,6 +102,18 @@
   },
   {
    "screen": "S-14",
+   "state": "artists-whole-server",
+   "files": [
+    "S-14/artists-whole-server.png",
+    "S-14/artists-whole-server.json",
+    "S-14/artists-whole-server.xml"
+   ],
+   "how_reached": "Your Library > Everything on the server > Artists",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-14",
    "state": "loaded-owner-only-your-music",
    "files": [
     "S-14/loaded-owner-only-your-music.png",
@@ -72,6 +121,53 @@
     "S-14/loaded-owner-only-your-music.xml"
    ],
    "how_reached": "Your Library tab, riley (owner), filter 'Only your music', A-Z list",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-17",
+   "state": "after-cannot-play-paused",
+   "files": [
+    "S-17/after-cannot-play-paused.png",
+    "S-17/after-cannot-play-paused.json",
+    "S-17/after-cannot-play-paused.xml"
+   ],
+   "how_reached": "Road trip after the 'Rain on Tin' failure and the skip to Cedar Smoke, then paused",
+   "date": "2026-12-10",
+   "xml": "ok",
+   "note": "Rain on Tin is not marked (not red, not grey) after its failure: the row looks like any other"
+  },
+  {
+   "screen": "S-17",
+   "state": "cannot-play-skipped-on-15s",
+   "files": [
+    "S-17/cannot-play-skipped-on-15s.png",
+    "S-17/cannot-play-skipped-on-15s.json"
+   ],
+   "how_reached": "Road trip > tap 'Rain on Tin' (file moved away), about 15 s after the tap",
+   "date": "2026-12-10",
+   "xml": "the dump failed: ERROR: could not get idle state."
+  },
+  {
+   "screen": "S-17",
+   "state": "cannot-play-tapped-1s",
+   "files": [
+    "S-17/cannot-play-tapped-1s.png",
+    "S-17/cannot-play-tapped-1s.json"
+   ],
+   "how_reached": "Road trip > tap 'Rain on Tin' (its file was moved out of the music folder of the rig: the server cannot read it), 1 s after the tap",
+   "date": "2026-12-10",
+   "xml": "skipped"
+  },
+  {
+   "screen": "S-17",
+   "state": "cannot-play-waiting-5s",
+   "files": [
+    "S-17/cannot-play-waiting-5s.png",
+    "S-17/cannot-play-waiting-5s.json",
+    "S-17/cannot-play-waiting-5s.xml"
+   ],
+   "how_reached": "Road trip > tap 'Rain on Tin' (file moved away on the rig), 5 s after the tap",
    "date": "2026-12-10",
    "xml": "ok"
   },
@@ -96,6 +192,42 @@
     "S-17/empty-with-mini-player.xml"
    ],
    "how_reached": "Create > New playlist 'Road trip' > Create: the new playlist opens (0 songs); a song sits in the mini player",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-17",
+   "state": "find-no-match",
+   "files": [
+    "S-17/find-no-match.png",
+    "S-17/find-no-match.json",
+    "S-17/find-no-match.xml"
+   ],
+   "how_reached": "Road trip > Find in playlist > 'zzqx' typed (nothing matches)",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-17",
+   "state": "find-open-empty",
+   "files": [
+    "S-17/find-open-empty.png",
+    "S-17/find-open-empty.json",
+    "S-17/find-open-empty.xml"
+   ],
+   "how_reached": "Road trip (top) > Find in playlist (field focused, keyboard up)",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-17",
+   "state": "find-typed-har",
+   "files": [
+    "S-17/find-typed-har.png",
+    "S-17/find-typed-har.json",
+    "S-17/find-typed-har.xml"
+   ],
+   "how_reached": "Road trip > Find in playlist > 'har' typed",
    "date": "2026-12-10",
    "xml": "ok"
   },
@@ -148,40 +280,6 @@
    "xml": "ok"
   },
   {
-   "screen": "S-17",
-   "state": "song-that-cannot-play",
-   "files": [
-    "S-17/song-that-cannot-play.png",
-    "S-17/song-that-cannot-play.json",
-    "S-17/song-that-cannot-play.xml"
-   ],
-   "how_reached": "Road trip > tap 'Rain on Tin' (file moved away on the rig), 5 s after the tap",
-   "date": "2026-12-10",
-   "xml": "ok"
-  },
-  {
-   "screen": "S-17",
-   "state": "song-that-cannot-play-15s",
-   "files": [
-    "S-17/song-that-cannot-play-15s.png",
-    "S-17/song-that-cannot-play-15s.json"
-   ],
-   "how_reached": "Road trip > tap 'Rain on Tin' (file moved away), about 15 s after the tap",
-   "date": "2026-12-10",
-   "xml": "the dump failed: ERROR: could not get idle state."
-  },
-  {
-   "screen": "S-17",
-   "state": "tapped-song-that-cannot-play-1s",
-   "files": [
-    "S-17/tapped-song-that-cannot-play-1s.png",
-    "S-17/tapped-song-that-cannot-play-1s.json"
-   ],
-   "how_reached": "Road trip > tap 'Rain on Tin' (its file was moved out of the music folder of the rig: the server cannot read it), 1 s after the tap",
-   "date": "2026-12-10",
-   "xml": "skipped"
-  },
-  {
    "screen": "S-18",
    "state": "downloaded",
    "files": [
@@ -227,6 +325,54 @@
     "S-18/loaded-not-downloaded.xml"
    ],
    "how_reached": "Your Library > whole server > Albums > Low Tide",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-19",
+   "state": "catalogue-artist-one-album-on-server",
+   "files": [
+    "S-19/catalogue-artist-one-album-on-server.png",
+    "S-19/catalogue-artist-one-album-on-server.json",
+    "S-19/catalogue-artist-one-album-on-server.xml"
+   ],
+   "how_reached": "Your Library > whole server > Artists > Super Simple Songs (one album on the rig; the rest from Deezer, asked by the phone)",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-19",
+   "state": "catalogue-artist-scrolled-1",
+   "files": [
+    "S-19/catalogue-artist-scrolled-1.png",
+    "S-19/catalogue-artist-scrolled-1.json",
+    "S-19/catalogue-artist-scrolled-1.xml"
+   ],
+   "how_reached": "The same artist page, one swipe up",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-19",
+   "state": "catalogue-artist-singles",
+   "files": [
+    "S-19/catalogue-artist-singles.png",
+    "S-19/catalogue-artist-singles.json",
+    "S-19/catalogue-artist-singles.xml"
+   ],
+   "how_reached": "The same artist page scrolled to 'Singles and EPs'",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-21",
+   "state": "singles-show-all",
+   "files": [
+    "S-21/singles-show-all.png",
+    "S-21/singles-show-all.json",
+    "S-21/singles-show-all.xml"
+   ],
+   "how_reached": "Artist Super Simple Songs > Singles and EPs > Show all",
    "date": "2026-12-10",
    "xml": "ok"
   },
@@ -304,6 +450,137 @@
    "xml": "ok"
   },
   {
+   "screen": "S-30",
+   "state": "stuck-playing-after-skip",
+   "files": [
+    "S-30/stuck-playing-after-skip.png",
+    "S-30/stuck-playing-after-skip.json"
+   ],
+   "how_reached": "Road trip > tap 'Rain on Tin' (file moved away) at 13:29; the app skipped to Cedar Smoke; seen again at 18:03 (4.5 h later)",
+   "date": "2026-12-10",
+   "xml": "skipped",
+   "note": "Pause icon shown and the progress line frozen at the same place; media_session says state=3 (playing) position=13 ms; the server served Cedar Smoke's stream 200 in 2000 ms at 13:29:19. The dump fails ('could not get idle state')."
+  },
+  {
+   "screen": "S-31",
+   "state": "paused-scrolled-lrc-not-used",
+   "files": [
+    "S-31/paused-scrolled-lrc-not-used.png",
+    "S-31/paused-scrolled-lrc-not-used.json",
+    "S-31/paused-scrolled-lrc-not-used.xml"
+   ],
+   "how_reached": "Now playing (Dawn Signal, a .lrc file sits beside it on the server; paused), swiped up to the Lyrics card",
+   "date": "2026-12-10",
+   "xml": "ok",
+   "note": "Says 'No lyrics for this song' although the music folder holds '01 - Dawn Signal.lrc': the phone asks lrclib.net itself, the sidecar file is not used"
+  },
+  {
+   "screen": "S-31",
+   "state": "paused-scrolled-no-lyrics",
+   "files": [
+    "S-31/paused-scrolled-no-lyrics.png",
+    "S-31/paused-scrolled-no-lyrics.json",
+    "S-31/paused-scrolled-no-lyrics.xml"
+   ],
+   "how_reached": "Now playing (Cedar Smoke, no .lrc file, paused), page swiped up to the Lyrics card",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-31",
+   "state": "paused-top",
+   "files": [
+    "S-31/paused-top.png",
+    "S-31/paused-top.json",
+    "S-31/paused-top.xml"
+   ],
+   "how_reached": "Mini player (Cedar Smoke, paused) > open the player",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-31",
+   "state": "play-next-snackbar",
+   "files": [
+    "S-31/play-next-snackbar.png",
+    "S-31/play-next-snackbar.json",
+    "S-31/play-next-snackbar.xml"
+   ],
+   "how_reached": "Now playing > '...' > Play next (on the song playing now), just after",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-31",
+   "state": "playing-scrolled-lrc-not-used",
+   "files": [
+    "S-31/playing-scrolled-lrc-not-used.png",
+    "S-31/playing-scrolled-lrc-not-used.json"
+   ],
+   "how_reached": "Now playing (Dawn Signal, synced .lrc, playing, repeat one) swiped up to the Lyrics card",
+   "date": "2026-12-10",
+   "xml": "the dump failed: ERROR: could not get idle state.; the dump of the same screen in state 'paused-scrolled-synced-lyrics' stands in (S-31/paused-scrolled-synced-lyrics.xml)"
+  },
+  {
+   "screen": "S-31",
+   "state": "playing-top",
+   "files": [
+    "S-31/playing-top.png",
+    "S-31/playing-top.json"
+   ],
+   "how_reached": "Now playing > Queue > tap Dawn Signal (has a synced .lrc), playing",
+   "date": "2026-12-10",
+   "xml": "the dump failed: ERROR: could not get idle state.; the dump of the same screen in state 'paused-top' stands in (S-31/paused-top.xml)"
+  },
+  {
+   "screen": "S-31",
+   "state": "sleep-timer-set-snackbar",
+   "files": [
+    "S-31/sleep-timer-set-snackbar.png",
+    "S-31/sleep-timer-set-snackbar.json",
+    "S-31/sleep-timer-set-snackbar.xml"
+   ],
+   "how_reached": "Now playing > '...' > Sleep timer > 30 minutes (just after)",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-33",
+   "state": "after-play-next-one-list",
+   "files": [
+    "S-33/after-play-next-one-list.png",
+    "S-33/after-play-next-one-list.json",
+    "S-33/after-play-next-one-list.xml"
+   ],
+   "how_reached": "Now playing > '...' > Play next, then the Queue icon",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-33",
+   "state": "loaded-from-playlist",
+   "files": [
+    "S-33/loaded-from-playlist.png",
+    "S-33/loaded-from-playlist.json",
+    "S-33/loaded-from-playlist.xml"
+   ],
+   "how_reached": "Now playing (Cedar Smoke from Road trip, paused) > Queue icon",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-33",
+   "state": "scrolled-bottom",
+   "files": [
+    "S-33/scrolled-bottom.png",
+    "S-33/scrolled-bottom.json",
+    "S-33/scrolled-bottom.xml"
+   ],
+   "how_reached": "Queue sheet, swiped up to its end",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
    "screen": "S-34",
    "state": "add-to-playlist-sheet",
    "files": [
@@ -324,6 +601,165 @@
     "S-34/added-snackbar.xml"
    ],
    "how_reached": "... > Add to playlist > Road trip: the confirmation",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-34",
+   "state": "from-now-playing",
+   "files": [
+    "S-34/from-now-playing.png",
+    "S-34/from-now-playing.json",
+    "S-34/from-now-playing.xml"
+   ],
+   "how_reached": "Now playing (paused) > '...' (More options, top right)",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-34",
+   "state": "from-now-playing-timer-on",
+   "files": [
+    "S-34/from-now-playing-timer-on.png",
+    "S-34/from-now-playing-timer-on.json",
+    "S-34/from-now-playing-timer-on.xml"
+   ],
+   "how_reached": "Now playing > '...' with a 30-minute sleep timer on",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-34",
+   "state": "from-playlist-row-expanded",
+   "files": [
+    "S-34/from-playlist-row-expanded.png",
+    "S-34/from-playlist-row-expanded.json",
+    "S-34/from-playlist-row-expanded.xml"
+   ],
+   "how_reached": "The same song menu, swiped up once",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-34",
+   "state": "from-playlist-row-file-missing",
+   "files": [
+    "S-34/from-playlist-row-file-missing.png",
+    "S-34/from-playlist-row-file-missing.json",
+    "S-34/from-playlist-row-file-missing.xml"
+   ],
+   "how_reached": "Road trip > '...' on 'Rain on Tin' (the song whose file is gone; failed a minute before)",
+   "date": "2026-12-10",
+   "xml": "ok",
+   "note": "No mark that the song failed; menu ends at 'Go to artist' above the mini player"
+  },
+  {
+   "screen": "S-35",
+   "state": "sleep-timer-off",
+   "files": [
+    "S-35/sleep-timer-off.png",
+    "S-35/sleep-timer-off.json",
+    "S-35/sleep-timer-off.xml"
+   ],
+   "how_reached": "Now playing > '...' > Sleep timer (no timer set)",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-35",
+   "state": "sleep-timer-on",
+   "files": [
+    "S-35/sleep-timer-on.png",
+    "S-35/sleep-timer-on.json",
+    "S-35/sleep-timer-on.xml"
+   ],
+   "how_reached": "Now playing > '...' > Sleep timer, while a 30-minute timer runs",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-36",
+   "state": "android-output-switcher",
+   "files": [
+    "S-36/android-output-switcher.png",
+    "S-36/android-output-switcher.json",
+    "S-36/android-output-switcher.xml"
+   ],
+   "how_reached": "Now playing > This phone > 'Choose another sound output' (Android 10's own panel)",
+   "date": "2026-12-10",
+   "xml": "ok",
+   "note": "On Android 10 this may open the system's media output panel or settings; see the picture"
+  },
+  {
+   "screen": "S-36",
+   "state": "device-picker-one-device",
+   "files": [
+    "S-36/device-picker-one-device.png",
+    "S-36/device-picker-one-device.json",
+    "S-36/device-picker-one-device.xml"
+   ],
+   "how_reached": "Now playing > 'This phone' (where the sound goes, bottom left)",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-37",
+   "state": "share-from-now-playing",
+   "files": [
+    "S-37/share-from-now-playing.png",
+    "S-37/share-from-now-playing.json",
+    "S-37/share-from-now-playing.xml"
+   ],
+   "how_reached": "Now playing > Share (bottom row)",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-70",
+   "state": "loaded-owner-keyboard-up",
+   "files": [
+    "S-70/loaded-owner-keyboard-up.png",
+    "S-70/loaded-owner-keyboard-up.json",
+    "S-70/loaded-owner-keyboard-up.xml"
+   ],
+   "how_reached": "Home > Settings (the search field takes the focus and the keyboard opens by itself)",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-72",
+   "state": "library-and-sync",
+   "files": [
+    "S-72/library-and-sync.png",
+    "S-72/library-and-sync.json",
+    "S-72/library-and-sync.xml"
+   ],
+   "how_reached": "Home > Settings > Library & sync",
+   "date": "2026-12-10",
+   "xml": "ok",
+   "note": "'Songs in your library 1025': the rig has 23 songs with files; 1,002 are refs of the removed scroll test whose files are gone"
+  },
+  {
+   "screen": "S-72",
+   "state": "library-and-sync-after-sync",
+   "files": [
+    "S-72/library-and-sync-after-sync.png",
+    "S-72/library-and-sync-after-sync.json",
+    "S-72/library-and-sync-after-sync.xml"
+   ],
+   "how_reached": "Library & sync > Sync now (5 s after)",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-72",
+   "state": "library-and-sync-syncing",
+   "files": [
+    "S-72/library-and-sync-syncing.png",
+    "S-72/library-and-sync-syncing.json",
+    "S-72/library-and-sync-syncing.xml"
+   ],
+   "how_reached": "Library & sync > Sync now (1 s after)",
    "date": "2026-12-10",
    "xml": "ok"
   }
