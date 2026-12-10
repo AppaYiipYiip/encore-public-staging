@@ -16,7 +16,7 @@ import urllib.request
 
 BASE = "http://127.0.0.1:4533/encore/api/v1"
 NAME = "Scroll test 1000"
-pw = open("C:/dev/encore-shots-rig/pw.txt", encoding="utf-8").read().strip()
+pw = open("C:/dev/encore-shots-rig/pw-current.txt", encoding="utf-8").read().strip()
 req = urllib.request.Request(BASE + "/auth/login", json.dumps({"username": "riley", "password": pw, "deviceName": "rig-playlist", "deviceKind": "browser"}).encode(), {"Content-Type": "application/json"})
 _o = json.loads(urllib.request.urlopen(req).read())
 tok = _o.get("token") or _o.get("deviceToken") or (_o.get("data") or {}).get("token")

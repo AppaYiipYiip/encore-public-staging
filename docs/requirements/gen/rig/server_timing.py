@@ -15,7 +15,7 @@ import sys
 import urllib.request
 
 BASE = "http://127.0.0.1:4533/encore/api/v1"  # not "localhost": Windows tries ::1 first and waits about 200 ms before it falls back to IPv4 (a first run showed 212 ms for everything)
-PW_FILE = "C:/dev/encore-shots-rig/pw.txt"
+PW_FILE = "C:/dev/encore-shots-rig/pw-current.txt"  # pw.txt is the list of private strings for the grep guard
 N = int(sys.argv[1]) if len(sys.argv) > 1 else 10
 
 

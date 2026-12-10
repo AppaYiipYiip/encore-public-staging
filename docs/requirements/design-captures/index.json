@@ -1,0 +1,332 @@
+{
+ "about": "Design captures of the built app and the Host's web pages (walker, 10 Dec 2026). Phone pictures are 1 px = 1 dp (393 px wide on the 440-dpi rig emulator); the .xml is the whole uiautomator dump with bounds in device px; the .json sidecar says device, density, bar mode, build and date. 'unreachable' lists states the rig cannot give, with why.",
+ "captures": [
+  {
+   "screen": "S-03",
+   "state": "add-account-form-empty",
+   "files": [
+    "S-03/add-account-form-empty.png",
+    "S-03/add-account-form-empty.json",
+    "S-03/add-account-form-empty.xml"
+   ],
+   "how_reached": "No account on the phone: Home avatar '?' > Add account",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-10",
+   "state": "no-account",
+   "files": [
+    "S-10/no-account.png",
+    "S-10/no-account.json",
+    "S-10/no-account.xml"
+   ],
+   "how_reached": "The phone holds no account (found so at the start of the walk, 10 Dec 2026); app opened",
+   "date": "2026-12-10",
+   "xml": "ok",
+   "note": "Home with a '?' avatar says 'Your library will show up here / We'll keep trying to reach your server' although there is no account to reach: see walk-findings"
+  },
+  {
+   "screen": "S-10",
+   "state": "session-ended-shows-cache",
+   "files": [
+    "S-10/session-ended-shows-cache.png",
+    "S-10/session-ended-shows-cache.json",
+    "S-10/session-ended-shows-cache.xml"
+   ],
+   "how_reached": "riley's device was signed out at the server (Host reset, 13:17-13:18); app force-stopped and opened: 3 minutes later",
+   "date": "2026-12-10",
+   "xml": "ok",
+   "note": "No 'Sign in again' (S-04) appears: the app shows the cached Home; the server answered 401 to /me, /server, /playback, /imports then 429 (the old music-server token counted as wrong guesses against 127.0.0.1). See walk-findings F-02."
+  },
+  {
+   "screen": "S-14",
+   "state": "album-row-menu",
+   "files": [
+    "S-14/album-row-menu.png",
+    "S-14/album-row-menu.json",
+    "S-14/album-row-menu.xml"
+   ],
+   "how_reached": "Your Library > Albums > '...' on Low Tide",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-14",
+   "state": "albums-whole-server",
+   "files": [
+    "S-14/albums-whole-server.png",
+    "S-14/albums-whole-server.json",
+    "S-14/albums-whole-server.xml"
+   ],
+   "how_reached": "Your Library > 'Show the whole server' > Albums chip",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-14",
+   "state": "loaded-owner-only-your-music",
+   "files": [
+    "S-14/loaded-owner-only-your-music.png",
+    "S-14/loaded-owner-only-your-music.json",
+    "S-14/loaded-owner-only-your-music.xml"
+   ],
+   "how_reached": "Your Library tab, riley (owner), filter 'Only your music', A-Z list",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-17",
+   "state": "empty-more-options",
+   "files": [
+    "S-17/empty-more-options.png",
+    "S-17/empty-more-options.json",
+    "S-17/empty-more-options.xml"
+   ],
+   "how_reached": "Empty playlist > the '...' (More options) button",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-17",
+   "state": "empty-with-mini-player",
+   "files": [
+    "S-17/empty-with-mini-player.png",
+    "S-17/empty-with-mini-player.json",
+    "S-17/empty-with-mini-player.xml"
+   ],
+   "how_reached": "Create > New playlist 'Road trip' > Create: the new playlist opens (0 songs); a song sits in the mini player",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-17",
+   "state": "long-bottom",
+   "files": [
+    "S-17/long-bottom.png",
+    "S-17/long-bottom.json",
+    "S-17/long-bottom.xml"
+   ],
+   "how_reached": "Road trip scrolled to the very bottom (the last row above the mini player)",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-17",
+   "state": "long-scrolled-1",
+   "files": [
+    "S-17/long-scrolled-1.png",
+    "S-17/long-scrolled-1.json",
+    "S-17/long-scrolled-1.xml"
+   ],
+   "how_reached": "Road trip, one swipe up (1000 px): the header gone, downloaded and not-downloaded rows together",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-17",
+   "state": "long-scrolled-2",
+   "files": [
+    "S-17/long-scrolled-2.png",
+    "S-17/long-scrolled-2.json",
+    "S-17/long-scrolled-2.xml"
+   ],
+   "how_reached": "Road trip, two swipes up",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-17",
+   "state": "long-top",
+   "files": [
+    "S-17/long-top.png",
+    "S-17/long-top.json",
+    "S-17/long-top.xml"
+   ],
+   "how_reached": "Your Library > Playlists > Road trip (23 songs: Low Tide's 4 downloaded first, then 19 not downloaded); a song in the mini player",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-17",
+   "state": "song-that-cannot-play",
+   "files": [
+    "S-17/song-that-cannot-play.png",
+    "S-17/song-that-cannot-play.json",
+    "S-17/song-that-cannot-play.xml"
+   ],
+   "how_reached": "Road trip > tap 'Rain on Tin' (file moved away on the rig), 5 s after the tap",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-17",
+   "state": "song-that-cannot-play-15s",
+   "files": [
+    "S-17/song-that-cannot-play-15s.png",
+    "S-17/song-that-cannot-play-15s.json"
+   ],
+   "how_reached": "Road trip > tap 'Rain on Tin' (file moved away), about 15 s after the tap",
+   "date": "2026-12-10",
+   "xml": "the dump failed: ERROR: could not get idle state."
+  },
+  {
+   "screen": "S-17",
+   "state": "tapped-song-that-cannot-play-1s",
+   "files": [
+    "S-17/tapped-song-that-cannot-play-1s.png",
+    "S-17/tapped-song-that-cannot-play-1s.json"
+   ],
+   "how_reached": "Road trip > tap 'Rain on Tin' (its file was moved out of the music folder of the rig: the server cannot read it), 1 s after the tap",
+   "date": "2026-12-10",
+   "xml": "skipped"
+  },
+  {
+   "screen": "S-18",
+   "state": "downloaded",
+   "files": [
+    "S-18/downloaded.png",
+    "S-18/downloaded.json",
+    "S-18/downloaded.xml"
+   ],
+   "how_reached": "Album Low Tide > Download, finished (4 songs, tone files)",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-18",
+   "state": "downloaded-scrolled",
+   "files": [
+    "S-18/downloaded-scrolled.png",
+    "S-18/downloaded-scrolled.json",
+    "S-18/downloaded-scrolled.xml"
+   ],
+   "how_reached": "Album Low Tide (downloaded), scrolled to the bottom",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-18",
+   "state": "downloading-started-snackbar",
+   "files": [
+    "S-18/downloading-started-snackbar.png",
+    "S-18/downloading-started-snackbar.json",
+    "S-18/downloading-started-snackbar.xml"
+   ],
+   "how_reached": "Album Low Tide > Download (the first Download on this install, Android 10: no notification permission is asked on Android 10)",
+   "date": "2026-12-10",
+   "xml": "ok",
+   "note": "0 percent ring on the Download button, snackbar 'Downloading Low Tide for offline listening'"
+  },
+  {
+   "screen": "S-18",
+   "state": "loaded-not-downloaded",
+   "files": [
+    "S-18/loaded-not-downloaded.png",
+    "S-18/loaded-not-downloaded.json",
+    "S-18/loaded-not-downloaded.xml"
+   ],
+   "how_reached": "Your Library > whole server > Albums > Low Tide",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-22",
+   "state": "menu-open",
+   "files": [
+    "S-22/menu-open.png",
+    "S-22/menu-open.json",
+    "S-22/menu-open.xml"
+   ],
+   "how_reached": "Your Library > Create (+)",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-22",
+   "state": "naming-empty-keyboard",
+   "files": [
+    "S-22/naming-empty-keyboard.png",
+    "S-22/naming-empty-keyboard.json",
+    "S-22/naming-empty-keyboard.xml"
+   ],
+   "how_reached": "Create > New playlist (the name dialog, keyboard up)",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-22",
+   "state": "naming-typed",
+   "files": [
+    "S-22/naming-typed.png",
+    "S-22/naming-typed.json",
+    "S-22/naming-typed.xml"
+   ],
+   "how_reached": "Create > New playlist, 'Road trip' typed",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-27",
+   "state": "menu-no-account",
+   "files": [
+    "S-27/menu-no-account.png",
+    "S-27/menu-no-account.json",
+    "S-27/menu-no-account.xml"
+   ],
+   "how_reached": "No account: Home > the '?' avatar",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-27",
+   "state": "menu-owner-session-ended",
+   "files": [
+    "S-27/menu-owner-session-ended.png",
+    "S-27/menu-owner-session-ended.json",
+    "S-27/menu-owner-session-ended.xml"
+   ],
+   "how_reached": "Home > avatar R, while riley's device is signed out at the server",
+   "date": "2026-12-10",
+   "xml": "ok",
+   "note": "Says 'My music server · Connected' although every call is refused (401/429) and the server's name is Maple Street"
+  },
+  {
+   "screen": "S-27",
+   "state": "sign-out-question",
+   "files": [
+    "S-27/sign-out-question.png",
+    "S-27/sign-out-question.json",
+    "S-27/sign-out-question.xml"
+   ],
+   "how_reached": "Profile menu > Sign out",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-34",
+   "state": "add-to-playlist-sheet",
+   "files": [
+    "S-34/add-to-playlist-sheet.png",
+    "S-34/add-to-playlist-sheet.json",
+    "S-34/add-to-playlist-sheet.xml"
+   ],
+   "how_reached": "Your Library > Albums > '...' on Low Tide > Add to playlist",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-34",
+   "state": "added-snackbar",
+   "files": [
+    "S-34/added-snackbar.png",
+    "S-34/added-snackbar.json",
+    "S-34/added-snackbar.xml"
+   ],
+   "how_reached": "... > Add to playlist > Road trip: the confirmation",
+   "date": "2026-12-10",
+   "xml": "ok"
+  }
+ ],
+ "unreachable": []
+}
