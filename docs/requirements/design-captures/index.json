@@ -1180,6 +1180,161 @@
    "xml": "ok"
   },
   {
+   "screen": "S-50",
+   "state": "add-songs",
+   "files": [
+    "S-50/add-songs.png",
+    "S-50/add-songs.json",
+    "S-50/add-songs.xml"
+   ],
+   "how_reached": "Jam hosting > Add songs",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-50",
+   "state": "add-songs-added",
+   "files": [
+    "S-50/add-songs-added.png",
+    "S-50/add-songs-added.json",
+    "S-50/add-songs-added.xml"
+   ],
+   "how_reached": "Jam > Add songs > tap Dawn Signal",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-50",
+   "state": "add-songs-results",
+   "files": [
+    "S-50/add-songs-results.png",
+    "S-50/add-songs-results.json",
+    "S-50/add-songs-results.xml"
+   ],
+   "how_reached": "Jam > Add songs > 'marlow park'",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-50",
+   "state": "after-end",
+   "files": [
+    "S-50/after-end.png",
+    "S-50/after-end.json",
+    "S-50/after-end.xml"
+   ],
+   "how_reached": "Jam > End Jam (confirmed)",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-50",
+   "state": "after-end-scrolled",
+   "files": [
+    "S-50/after-end-scrolled.png",
+    "S-50/after-end-scrolled.json",
+    "S-50/after-end-scrolled.xml"
+   ],
+   "how_reached": "Jam ended, the songs list scrolled",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-50",
+   "state": "end-question",
+   "files": [
+    "S-50/end-question.png",
+    "S-50/end-question.json",
+    "S-50/end-question.xml"
+   ],
+   "how_reached": "Jam hosting > End Jam for everybody",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-50",
+   "state": "host-started",
+   "files": [
+    "S-50/host-started.png",
+    "S-50/host-started.json",
+    "S-50/host-started.xml"
+   ],
+   "how_reached": "Jam > Start a Jam (riley hosts; nobody joined; the song carried over is a catalogue song the rig cannot play, paused)",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-50",
+   "state": "host-started-bottom",
+   "files": [
+    "S-50/host-started-bottom.png",
+    "S-50/host-started-bottom.json",
+    "S-50/host-started-bottom.xml"
+   ],
+   "how_reached": "Jam hosting, scrolled down",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-50",
+   "state": "host-two-songs",
+   "files": [
+    "S-50/host-two-songs.png",
+    "S-50/host-two-songs.json",
+    "S-50/host-two-songs.xml"
+   ],
+   "how_reached": "Jam hosting after adding Dawn Signal",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-50",
+   "state": "host-with-a-guest",
+   "files": [
+    "S-50/host-with-a-guest.png",
+    "S-50/host-with-a-guest.json",
+    "S-50/host-with-a-guest.xml"
+   ],
+   "how_reached": "Jam hosting; sara joined from a second device (the rig's API, device 'rig-walker', which does not play)",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-50",
+   "state": "member-menu",
+   "files": [
+    "S-50/member-menu.png",
+    "S-50/member-menu.json",
+    "S-50/member-menu.xml"
+   ],
+   "how_reached": "Jam hosting > More for sara",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-50",
+   "state": "not-in-one",
+   "files": [
+    "S-50/not-in-one.png",
+    "S-50/not-in-one.json",
+    "S-50/not-in-one.xml"
+   ],
+   "how_reached": "Home > Jam chip (no Jam running)",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-50",
+   "state": "start-1s",
+   "files": [
+    "S-50/start-1s.png",
+    "S-50/start-1s.json"
+   ],
+   "how_reached": "Jam > Start a Jam, 1 s after",
+   "date": "2026-12-10",
+   "xml": "skipped"
+  },
+  {
    "screen": "S-51",
    "state": "invite-choose-role",
    "files": [
@@ -1753,6 +1908,24 @@
     "W-11/not-a-whole-link.json"
    ],
    "how_reached": "A Jam link address with no Jam behind it and no server key",
+   "date": "2026-12-10",
+   "xml": "web: .html DOM per width"
+  },
+  {
+   "screen": "W-11",
+   "state": "whole-link",
+   "files": [
+    "W-11/whole-link-360.png",
+    "W-11/whole-link-360.html",
+    "W-11/whole-link-600.png",
+    "W-11/whole-link-600.html",
+    "W-11/whole-link-840.png",
+    "W-11/whole-link-840.html",
+    "W-11/whole-link-1440.png",
+    "W-11/whole-link-1440.html",
+    "W-11/whole-link.json"
+   ],
+   "how_reached": "A whole Jam link built by hand from the running Jam's code (EZKPD-APBND, shown on the phone) and the server key carried by the invitation link; the app's Jam page offers only the code and Copy",
    "date": "2026-12-10",
    "xml": "web: .html DOM per width"
   }
