@@ -79,13 +79,13 @@ s2.append(anchor("c-bg", "2.6 A download goes on with the app closed (" + rq("RE
 s2.append(ul([
     "The manager hands Android’s downloader the <b>whole plan</b> at once instead of four at a time, and the downloader’s own native holding queue keeps four in flight (" + prop("Config.holdingQueue") + " of the downloader library, to be confirmed on the version the app pins: R1). The files then arrive with the app swiped away; the app’s process is needed only to record each finished file, which the downloader hands back at the next start (" +
     cite(A + "data/downloads/background_downloader_transport.dart", 81, "resumeFromBackground()") + ").",
-    "Each task’s address is made by the manager (" + cite(A + "data/downloads/download_manager.dart", 566, "final url = await _urlBuilder(") + "); a task that waits for hours must not carry a secret that lasts for ever: after " + rq("REQ-SRV-15") + " the address carries a " + prop("file ticket") + " signed by the server for that file and 24 hours, like the pictures’ ticket (" + cite(S + "routes/keep.py", 169, "One ticket that opens every picture") + "); an expired ticket is a 401 that the next start re-plans.",
+    "Each task’s address is already a signed address of the song made by the server, not a login (" + cite(A + "features/downloads/download_providers.dart", 321, "The server's signed address of the song") + "), valid 6 hours (" + cite(S + "auth.py", 382, "STREAM_URL_TTL_S = 6 * 3600") + "). A task that waits longer gets a 401; the next start re-plans it with a fresh address. Nothing lasting is stored in the downloader’s own database.",
     "When Android stops the work, the next start counts what did not arrive and says it once: “Android stopped the downloads while Encore was closed. 12 songs are left; they continue now.”",
 ]))
 s2.append(anchor("c-files", "2.7 The right file, replaced safely (" + rq("REQ-DLD-16") + ")"))
 s2.append(tbl(["Part of the card", "Today (read)", "Design"], [
     ("a temporary file, checked, renamed", cite(A + "data/downloads/download_manager.dart", 802, "_transport.rename(absolute, finalPath)") + "; the check " + cite(A + "data/downloads/download_verify.dart", 1, "Is a finished download really the audio") , "kept"),
-    ("a killed download resumes", "restarts: " + cite(A + "data/downloads/background_downloader_transport.dart", 116, "allowPause: false"), "<code>allowPause: true</code> and a server that answers ranges on the file route (it serves files as files); a resumed file is checked like any other"),
+    ("a killed download resumes", "restarts: " + cite(A + "data/downloads/background_downloader_transport.dart", 116, "allowPause: false"), "<code>allowPause: true</code>; at original quality the stream route answers ranges (" + cite(S + "routes/media.py", 77, "with Range") + "); at a lower quality the file is a transcode made as it is sent (" + cite(A + "features/downloads/download_providers.dart", 324, "return withQuality(") + "), which cannot resume: R4. A resumed file is checked like any other"),
     ("a fixed song is replaced on Wi-Fi", cite(A + "data/sync/fingerprint.dart", 156, "download it again") + " (the sound changed)", "the new copy is downloaded under a temporary name and renamed over the old one only after the check, so the song is never unplayable"),
     ("the format fits the phone and the quality", "the server makes the file at the quality the task carries", "kept; " + rq("REQ-DLD-09") + " owns the quality"),
 ]))
@@ -104,7 +104,7 @@ s4 = [anchor("i-dld", "4.1 Routes"), tbl(["Route", "Request → answer", "Errors
     ("<code>POST refs/unavailable</code> (" + cite(S + "routes/refs.py", 1, "") + ")", "song keys → the ones remembered, with <code>reason</code> and <code>until</code>", "401", "a signed-in person", "yes"),
     ("<code>POST keep/progress</code>", "groups → their counts", "401", "a signed-in person", "yes"),
     (prop("PUT|DELETE admin/youtube-signin"), "the sign-in (form of " + rq("REQ-INS-21") + ") → <code>{on, cleared}</code> (age-restricted memories cleared)", "400: “That sign-in could not be read.”", "the Host", "yes"),
-    (prop("GET files/{id}?ticket="), "the file, ranges allowed", "401 when the ticket expired: the phone re-plans", "the ticket’s holder", "yes"),
+    ("<code>GET /encore/stream/{ref}</code> (" + cite(S + "routes/media.py", 76, "def stream(") + ")", "the signed address → the audio, Range at original quality", "401 when the signature expired (6 h): the phone re-plans", "the address’s holder", "yes"),
 ]), h3("4.2 Live channel"), p("None new."), h3("4.3 Outside calls"), p("YouTube, from the server only, with the sign-in when it is on.")]
 
 q_start = seq2("tdd2", "Opening the app with five playlists that each miss a song", ["Android", "App (jobs)", "Presenter", "told ledger"], [
@@ -123,8 +123,8 @@ q_bg = seq2("tdd3", "A long download with the app swiped away", ["Person", "App"
     ("m", 0, 1, "Download 40 songs"),
     ("m", 1, 2, "enqueue 40 tasks (holding queue: 4 at a time)"),
     ("m", 0, 1, "swipes the app away", True),
-    ("m", 2, 3, "GET files/{id}?ticket (4 at a time)"),
-    ("m", 3, 2, "the file, ranges allowed", True),
+    ("m", 2, 3, "GET /encore/stream/{ref} signed, 6 h (4 at a time)"),
+    ("m", 3, 2, "the audio (Range at original quality)", True),
     ("alt", "Android stops the work"),
     ("self", 2, "tasks left waiting"),
     ("m", 1, 0, "next start: one sentence, the rest continue", True),
@@ -160,7 +160,7 @@ s6 = [anchor("m-notice", "6.1 The notice’s switch"), fig("dg-dld-sm-notice", "
 
 s7 = [tbl(["Question", "Answer"], [
     ("The YouTube sign-in", "Kept only on the server, mode 600, never in a backup or a log; the Host alone sets it; switching it off deletes the file."),
-    ("File tickets", "Signed by the server for one file and 24 hours; a leaked ticket opens one song for a day, not the account."),
+    ("Signed addresses", "Signed by the server for one song and 6 hours (" + cite(S + "auth.py", 382, "STREAM_URL_TTL_S") + "); a leaked address opens one song for hours, not the account."),
     ("Privacy (P3-34)", "No phone, visitor or public address, prefix or hash is stored; the told ledger holds job keys and song ids on the phone only."),
 ])]
 
@@ -185,7 +185,7 @@ s11 = [anchor("o-dld", "11.1 Slices"), tbl(["#", "Slice", "Undo"], [
     ("0", "The cold-start proof test, shown failing", "—"),
     ("1", "Unknown is not running; the told ledger; one notice; the switch", "the previous build"),
     ("2", "Could not download, with the words", "the previous build"),
-    ("3", "The whole plan to Android’s queue; resume; safe replace (after the file ticket of SRV)", "the previous build"),
+    ("3", "The whole plan to Android’s queue; resume; safe replace", "the previous build"),
     ("4", "The YouTube sign-in’s server side (with INS-21)", "switch off"),
 ])]
 
@@ -193,6 +193,7 @@ s12 = [anchor("r-dld", "12.1 Risks"), tbl(["#", "Risk", "What would prove it"], 
     ("R1", "The downloader version the app pins may lack a native holding queue.", "Read its changelog and source at build time; otherwise the manager keeps four and a WorkManager job feeds the rest every 15 minutes."),
     ("R2", "The reading of F1 may not be the only cause.", "The proof test fails before; the told ledger stops a repeat whatever the cause."),
     ("R3", "A spare YouTube account can be closed by YouTube.", "Said in words on the Host’s page (the card)."),
+    ("R4", "A download at a lower quality is a transcode made as it is sent, so a cut one restarts from zero.", "Kill one at 50 % at each quality; if it matters, the server writes the transcode to a cached file first and serves ranges from it."),
 ])]
 
 disagree = [disagreement_row("Card " + rq("REQ-DLD-15") + " (Today)", "UNKNOWN.", cite(A + "app/background_sync.dart", 45, "runBackgroundSync") + " never runs the manager; four files in flight", "SHOULD", "The code: MISSING beyond the four in flight (read, not run).")]
@@ -201,7 +202,7 @@ decided = [
     "<b>The root cause of repeated notices is fixed where a job’s phase is read</b> (unknown is not running); the told ledger is a second layer; one notice for all is the shape.",
     "<b>The switch defaults to “first only”</b>, as the card says, stored as three values.",
     "<b>The sign-in file is never in a backup</b>, so switching it off really removes it.",
-    "<b>Android’s downloader holds the whole plan</b>; each address carries a 24-hour file ticket instead of a lasting secret.",
+    "<b>Android’s downloader holds the whole plan</b>; each address is the server’s signed song address (6 hours), re-planned when it expires.",
 ]
 
 plain = ("<p>This page is about downloads. The app shows one notice per playlist every time it starts, because at a start it cannot yet tell a finished playlist from a running one, then sees it “finish”. "

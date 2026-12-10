@@ -119,7 +119,7 @@ s2.append(p(prop("PUT /encore/api/v1/me/picture") + " takes an image of at most 
             ") into a square WebP of at most 256 pixels, lowering the quality until it is at most 100 KB, and keeps it under the data folder by a random name. No new dependency. It is served by " +
             prop("GET /encore/picture/{person}/{version}") + " with <code>Cache-Control: public, max-age=31536000, immutable</code> (a new picture is a new version); deleting the account deletes the file in the same transaction’s after-step."))
 s2.append(anchor("c-wake", "2.9 Waking a closed app (" + rq("REQ-SRV-12") + ")"))
-s2.append(p("Decision A-4 (the advisor, 10 Dec 2026, under D-86 and D-87; the owner may overrule): <b>no relay run by the project and no Firebase key inside a Host’s server</b> (no central service, " + doc(D23, "§4") + "; nothing bought). Three paths, in this order:"))
+s2.append(p("Waking a closed app is decided (A-4, D-88): <b>no relay run by the project and no Firebase key inside a Host’s server</b> (no central service, " + doc(D23, "§4") + "; nothing bought). Three paths, in this order:"))
 s2.append(ul([
     "<b>The share link, instant.</b> The person who invites sends the invitation’s link through any messenger; tapping it opens the app on the invitation (the link itself is the Jam’s, " + rq("REQ-JAM-22") + "). Nothing on the server wakes anything.",
     "<b>The app’s periodic check, the safety net, minutes late.</b> The background job the app already registers (" + cite(A + "app/background_sync.dart", 45, "Future<bool> runBackgroundSync({") + ") also asks <code>GET notifications</code> and posts, as a phone notification, only the kinds the person switched on (ADR-R44: Jam invitations, new releases). Android’s minimum period for such a job is 15 minutes and Doze can defer it further: every word says “a few minutes”, never “at once”.",
@@ -350,7 +350,7 @@ decided = [
     "<b>Every filing by a rule goes through one journal with its before-values</b>, and a run that changes more than 20 songs waits for a reader; the undo never overwrites a later change.",
     "<b>Four new news kinds rebuild the notification table</b> (SQLite cannot change a CHECK): one transaction, old rows kept.",
     "<b>Profile pictures use the ffmpeg the image already has</b>: no new dependency, WebP, 256 px, ≤ 100 KB, an immutable address.",
-    "<b>Waking follows decision A-4</b> (the advisor’s, the owner may overrule): the share link, the periodic check as the safety net (“minutes late”), UnifiedPush as an opt-in with a message of no content and a Host switch off by default; no relay, no Firebase key.",
+    "<b>Waking is decided (A-4, D-88)</b>: the share link, the periodic check as the safety net (“minutes late”), UnifiedPush as an opt-in with a message of no content and a Host switch off by default; no relay, no Firebase key.",
     "<b>Federation answers 404 when off</b>, signs every request over method, path, time and body, pins keys at the friendship, and has no route that answers a file.",
     "<b>The gateway stops handing the caller’s address to the music server</b> once R4 says what the music server keeps.",
 ]
