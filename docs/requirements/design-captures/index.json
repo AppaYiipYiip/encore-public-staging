@@ -40,6 +40,18 @@
   },
   {
    "screen": "S-10",
+   "state": "offline",
+   "files": [
+    "S-10/offline.png",
+    "S-10/offline.json",
+    "S-10/offline.xml"
+   ],
+   "how_reached": "Offline (Wi-Fi and data off), Home tab",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-10",
    "state": "session-ended-shows-cache",
    "files": [
     "S-10/session-ended-shows-cache.png",
@@ -50,6 +62,18 @@
    "date": "2026-12-10",
    "xml": "ok",
    "note": "No 'Sign in again' (S-04) appears: the app shows the cached Home; the server answered 401 to /me, /server, /playback, /imports then 429 (the old music-server token counted as wrong guesses against 127.0.0.1). See walk-findings F-02."
+  },
+  {
+   "screen": "S-11",
+   "state": "offline",
+   "files": [
+    "S-11/offline.png",
+    "S-11/offline.json",
+    "S-11/offline.xml"
+   ],
+   "how_reached": "Offline: Search tab",
+   "date": "2026-12-10",
+   "xml": "ok"
   },
   {
    "screen": "S-12",
@@ -139,6 +163,18 @@
   },
   {
    "screen": "S-17",
+   "state": "back-online",
+   "files": [
+    "S-17/back-online.png",
+    "S-17/back-online.json",
+    "S-17/back-online.xml"
+   ],
+   "how_reached": "Road trip (Old Pier paused) a few seconds after Wi-Fi and data came back",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-17",
    "state": "cannot-play-skipped-on-15s",
    "files": [
     "S-17/cannot-play-skipped-on-15s.png",
@@ -182,6 +218,43 @@
    "how_reached": "Empty playlist > the '...' (More options) button",
    "date": "2026-12-10",
    "xml": "ok"
+  },
+  {
+   "screen": "S-17",
+   "state": "empty-new",
+   "files": [
+    "S-17/empty-new.png",
+    "S-17/empty-new.json",
+    "S-17/empty-new.xml"
+   ],
+   "how_reached": "Create > New playlist 'Empty for now' > Create (opened right after creating it; nothing playing has changed: a song paused in the mini player)",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-17",
+   "state": "empty-reopened",
+   "files": [
+    "S-17/empty-reopened.png",
+    "S-17/empty-reopened.json",
+    "S-17/empty-reopened.xml"
+   ],
+   "how_reached": "Your Library > Playlists > 'Empty for now' (reopened from the list, after Back)",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-17",
+   "state": "empty-reopened-api36",
+   "files": [
+    "S-17/empty-reopened-api36.png",
+    "S-17/empty-reopened-api36.json",
+    "S-17/empty-reopened-api36.xml"
+   ],
+   "how_reached": "encore_api36 (Android 16), signed in as riley: Your Library > Playlists > 'Empty for now' (the same playlist as S-17/empty-reopened)",
+   "date": "2026-12-10",
+   "xml": "ok",
+   "note": "Settles the dark cover of the A10 captures: here the cover is the code's gradient (olive, seeded by the name) and a 'Find songs' button shows under the text"
   },
   {
    "screen": "S-17",
@@ -280,6 +353,65 @@
    "xml": "ok"
   },
   {
+   "screen": "S-17",
+   "state": "long-top-api36",
+   "files": [
+    "S-17/long-top-api36.png",
+    "S-17/long-top-api36.json",
+    "S-17/long-top-api36.xml"
+   ],
+   "how_reached": "encore_api36: Your Library > Playlists > Road trip (to compare the mosaic and the gradients with the A10 emulator)",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-17",
+   "state": "offline-playing-downloaded",
+   "files": [
+    "S-17/offline-playing-downloaded.png",
+    "S-17/offline-playing-downloaded.json"
+   ],
+   "how_reached": "Offline: Road trip > tap 'Old Pier' (downloaded): it plays",
+   "date": "2026-12-10",
+   "xml": "the dump failed: ERROR: could not get idle state.; the dump of the same screen in state 'offline-scrolled-1' stands in (S-17/offline-scrolled-1.xml)"
+  },
+  {
+   "screen": "S-17",
+   "state": "offline-scrolled-1",
+   "files": [
+    "S-17/offline-scrolled-1.png",
+    "S-17/offline-scrolled-1.json",
+    "S-17/offline-scrolled-1.xml"
+   ],
+   "how_reached": "Offline: Road trip, one swipe up: downloaded rows and grey not-downloaded rows",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-17",
+   "state": "offline-tap-not-downloaded",
+   "files": [
+    "S-17/offline-tap-not-downloaded.png",
+    "S-17/offline-tap-not-downloaded.json",
+    "S-17/offline-tap-not-downloaded.xml"
+   ],
+   "how_reached": "Offline: Road trip > tap 'Paper Moon' (not downloaded), 1 s after",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-17",
+   "state": "offline-top",
+   "files": [
+    "S-17/offline-top.png",
+    "S-17/offline-top.json",
+    "S-17/offline-top.xml"
+   ],
+   "how_reached": "Offline: Home > Road trip (Low Tide's 4 songs downloaded, the rest not)",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
    "screen": "S-18",
    "state": "downloaded",
    "files": [
@@ -329,6 +461,30 @@
    "xml": "ok"
   },
   {
+   "screen": "S-18",
+   "state": "loaded-one-song",
+   "files": [
+    "S-18/loaded-one-song.png",
+    "S-18/loaded-one-song.json",
+    "S-18/loaded-one-song.xml"
+   ],
+   "how_reached": "Online again: Your Library tab, the album Twinkle Twinkle Little Star (1 song, from the rig's lyrics test)",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-18",
+   "state": "offline-not-downloaded",
+   "files": [
+    "S-18/offline-not-downloaded.png",
+    "S-18/offline-not-downloaded.json",
+    "S-18/offline-not-downloaded.xml"
+   ],
+   "how_reached": "Offline: artist Super Simple Songs > the album Twinkle Twinkle Little Star (not downloaded)",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
    "screen": "S-19",
    "state": "catalogue-artist-one-album-on-server",
    "files": [
@@ -363,6 +519,19 @@
    "how_reached": "The same artist page scrolled to 'Singles and EPs'",
    "date": "2026-12-10",
    "xml": "ok"
+  },
+  {
+   "screen": "S-19",
+   "state": "offline-owned-only",
+   "files": [
+    "S-19/offline-owned-only.png",
+    "S-19/offline-owned-only.json",
+    "S-19/offline-owned-only.xml"
+   ],
+   "how_reached": "Offline (Wi-Fi and data off): from Now playing, a swipe down closed the player onto the artist page Super Simple Songs (opened online before)",
+   "date": "2026-12-10",
+   "xml": "ok",
+   "note": "Offline the page shows only what the server holds (1 album) and its own layout (Discography grid), unlike the online catalogue page"
   },
   {
    "screen": "S-21",
@@ -463,6 +632,18 @@
   },
   {
    "screen": "S-31",
+   "state": "offline-paused",
+   "files": [
+    "S-31/offline-paused.png",
+    "S-31/offline-paused.json",
+    "S-31/offline-paused.xml"
+   ],
+   "how_reached": "Now playing (Bright Wire, not downloaded, paused), then the phone's Wi-Fi and mobile data switched off (adb svc wifi/data disable)",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-31",
    "state": "paused-scrolled-lrc-not-used",
    "files": [
     "S-31/paused-scrolled-lrc-not-used.png",
@@ -483,6 +664,18 @@
     "S-31/paused-scrolled-no-lyrics.xml"
    ],
    "how_reached": "Now playing (Cedar Smoke, no .lrc file, paused), page swiped up to the Lyrics card",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-31",
+   "state": "paused-scrolled-synced-lyrics",
+   "files": [
+    "S-31/paused-scrolled-synced-lyrics.png",
+    "S-31/paused-scrolled-synced-lyrics.json",
+    "S-31/paused-scrolled-synced-lyrics.xml"
+   ],
+   "how_reached": "Now playing (Twinkle Twinkle Little Star, paused at 0:23) swiped up to the Lyrics card (synced lyrics shown)",
    "date": "2026-12-10",
    "xml": "ok"
   },
@@ -523,12 +716,34 @@
   },
   {
    "screen": "S-31",
+   "state": "playing-scrolled-synced-lyrics",
+   "files": [
+    "S-31/playing-scrolled-synced-lyrics.png",
+    "S-31/playing-scrolled-synced-lyrics.json"
+   ],
+   "how_reached": "Now playing (Twinkle Twinkle Little Star, playing) swiped up to the Lyrics card",
+   "date": "2026-12-10",
+   "xml": "skipped"
+  },
+  {
+   "screen": "S-31",
    "state": "playing-top",
    "files": [
     "S-31/playing-top.png",
     "S-31/playing-top.json"
    ],
    "how_reached": "Now playing > Queue > tap Dawn Signal (has a synced .lrc), playing",
+   "date": "2026-12-10",
+   "xml": "the dump failed: ERROR: could not get idle state.; the dump of the same screen in state 'paused-top' stands in (S-31/paused-top.xml)"
+  },
+  {
+   "screen": "S-31",
+   "state": "playing-top-lyrics-song",
+   "files": [
+    "S-31/playing-top-lyrics-song.png",
+    "S-31/playing-top-lyrics-song.json"
+   ],
+   "how_reached": "Album Twinkle Twinkle Little Star > tap the song > open the player (playing)",
    "date": "2026-12-10",
    "xml": "the dump failed: ERROR: could not get idle state.; the dump of the same screen in state 'paused-top' stands in (S-31/paused-top.xml)"
   },
@@ -543,6 +758,29 @@
    "how_reached": "Now playing > '...' > Sleep timer > 30 minutes (just after)",
    "date": "2026-12-10",
    "xml": "ok"
+  },
+  {
+   "screen": "S-32",
+   "state": "synced-paused",
+   "files": [
+    "S-32/synced-paused.png",
+    "S-32/synced-paused.json",
+    "S-32/synced-paused.xml"
+   ],
+   "how_reached": "Now playing (Twinkle, paused) > Lyrics card > open full screen",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-32",
+   "state": "synced-playing",
+   "files": [
+    "S-32/synced-playing.png",
+    "S-32/synced-playing.json"
+   ],
+   "how_reached": "The Lyrics screen while the song plays",
+   "date": "2026-12-10",
+   "xml": "the dump failed: ERROR: could not get idle state.; the dump of the same screen in state 'synced-paused' stands in (S-32/synced-paused.xml)"
   },
   {
    "screen": "S-33",
