@@ -1,5 +1,6 @@
 from carry import *
 import asbuilt
+import holes
 
 b = []
 b.append(decided([
@@ -15,15 +16,31 @@ b.append(screens_table(["W-01", "W-02", "W-03", "W-04", "W-05", "W-06", "W-07", 
 }))
 b.append(h2("2. Every control"))
 b.append(controls([
-    ("Installer wizard: name and password, music folder, measuring, away from home, all set", "Sets the server up once; the same installation as the `encore` command makes", "W-02", "REQ-HST-02", "EXISTS"),
-    ("Health: YouTube working, disk, last backup, version, yt-dlp updated, how Encore sees visitors", "Shows the server's condition; a warning or failure says what to do", "W-04", "REQ-HST-03", "EXISTS"),
-    ("People and invitations: invite, revoke, remove with a reason", "Manages accounts and one-use invitation links", "—", "REQ-HST-04", "EXISTS"),
-    ("Library, Away from home, Backups, Updates", "Each page: loaded, working, failed; Restore and Update are buttons with a question first", "—", "REQ-HST-05", "PARTIAL"),
-    ("Settings: name and colour, feature switches, YouTube state, Advanced · YouTube account (new), Friends on other servers (new)", "Changes what the app follows; says in words when a switch cannot be honoured", "—", "REQ-HST-06, REQ-DLD-05, REQ-SOC-12", "PARTIAL"),
-    ("Logs and diagnostics: a copy to send, the versions", "Shows what the server has been saying; never a secret", "—", "REQ-HST-07", "EXISTS"),
-    ("Join page: valid, used, expired, app not installed, app opens", "What a browser shows for an invitation link", "—", "REQ-HST-08", "EXISTS"),
-    ("Password reset page", "A link opens a page that sets a new password", "—", "REQ-HST-09", "MISSING"),
+    K("Installer wizard: Create my account (name, username, password, show the password)", "Z4", "A form on one page (picture W-01): makes the owner's account once; the same installation as the `encore` command makes", "S", "The recovery key page", "REQ-HST-02", "EXISTS"),
+    K("Installer wizard: music folder, measuring, away from home, all set", "Z4", "The later pages of the wizard; not pictured in this baseline", "S", "The next page", "REQ-HST-02", "UNKNOWN"),
+    K("Health: YouTube working, disk, last backup, version, yt-dlp updated, how Encore sees visitors", "Z4", "A list of status lines, each a mark, a state and a sentence that says what to do (picture W-02); there is no button on it", "S", "—", "REQ-HST-03", "EXISTS"),
+    K("The side list: Home, People, Away from home, Backups, Sign out", "Z8", "Opens that page; the picture shows these four pages and Sign out (no Library, Updates, Settings or Logs page)", "I", "The page", "REQ-HST-03, 04, 05", "EXISTS"),
+    K("People: Invite someone", "Z3", "The green button at the top right of the page (picture W-03); makes a one-use link", "S", "The invitation dialog", "REQ-HST-04", "EXISTS"),
+    K("People: a person's ⋮ (remove with a reason)", "Z5", "The menu at the end of a person's row (picture W-03); removing says what is deleted and what stays", "S", "The question, then the list", "REQ-HST-04", "EXISTS"),
+    K("People: revoke an invitation", "Z5", "A pending invitation can be cancelled; not pictured", "S", "The list", "REQ-HST-04", "UNKNOWN"),
+    K("Library", "Z4", "A page to scan the library; the side list of the picture has no such page", "J", "Progress in words", "REQ-HST-05", "UNKNOWN"),
+    K("Away from home", "Z4", "A card with the state and one button to set it up; the picture shows the state and a command to run, no button, because the helper is not installed", "S", "The same page", "REQ-HST-05, REQ-ACC-14", "PARTIAL"),
+    K("Backups: Back up now", "Z4", "A green button under the heading (picture W-04); disabled in effect until a helper is installed, and the page says so", "J", "Progress in words", "REQ-HST-05", "PARTIAL"),
+    K("Backups: Restore", "Z4", "The page says a restore is a command on the server computer and never a button; W-09 and D-61 want a button with its question first", "J", "The question, then progress", "REQ-HST-05", "WRONG"),
+    K("Updates: Update", "Z4", "A page with an Update button and its question first (W-09); the side list of the picture has no such page", "J", "Progress in words", "REQ-HST-05", "MISSING"),
+    K("Settings: name and colour, feature switches, YouTube state", "Z4", "Changes what the app follows; says in words when a switch cannot be honoured; the side list of the picture has no such page", "S", "The same page", "REQ-HST-06", "UNKNOWN"),
+    K("Settings: Advanced · YouTube account (new)", "Z4", "A row that opens the page of drawing D-4", "S", "The page of D-4", "REQ-DLD-05", "MISSING"),
+    K("Settings: Friends on other servers (new)", "Z4", "A switch: the Host's level of consent for connections between servers", "S", "The same page", "REQ-SOC-12", "MISSING"),
+    K("Logs and diagnostics: a copy to send, the versions", "Z4", "Shows what the server has been saying; never a secret; the side list of the picture has no such page", "S", "—", "REQ-HST-07", "UNKNOWN"),
+    K("Join page: Open in Encore", "Z4", "The button on the page an invitation link opens (picture W-05); hands the link to the app", "I", "The app's Join page", "REQ-HST-08", "EXISTS"),
+    K("Join page: used, expired or dead link", "Z4", "A page with one sentence and no control (picture W-05, dead link)", "I", "—", "REQ-HST-08", "EXISTS"),
+    K("Jam link page: Open in Encore", "Z4", "The button on the page a Jam link opens (drawing JL-1); hands the link to the app", "I", "The app's Jam join", "REQ-JAM-09", "UNKNOWN"),
+    K("Jam link page: the link to copy", "Z4", "A box with the whole link, selected by one tap, to paste in the app's \"Jam code\" box (JL-1)", "I", "—", "REQ-JAM-09", "UNKNOWN"),
+    K("Password reset page", "Z4", "A link opens a page that sets a new password (old drawings of W-10)", "S", "Signed in, or a dead-link page", "REQ-HST-09", "MISSING"),
 ]))
+b.append(h3("The Jam link page (W-11), drawn here beside the join page W-05"))
+b.append(p("The Jam's own page lists the requirement (REQ-JAM-09); the page itself is one of the Host's server pages, built in <code>jam_page.py</code>, and had no drawing."))
+b.append(holes.HST_FRAMES)
 b.append(h2("3. Requirements"))
 b.append(C("REQ-HST-01", "Every Host action is a button and a command", "MUST",
     "Every action a Host can take shall be one operation in the server with two doors, a button on a page and an `encore` command, and a test shall fail when a door is missing or the two disagree.",
@@ -76,6 +93,7 @@ b.append(states([
     ("Logs: loaded / empty / long", "existing drawings of W-08", "REQ-HST-07", "linked"),
     ("Join page: valid / used / expired / not installed / app opens", "existing drawings of W-05", "REQ-HST-08", "linked"),
     ("Password reset: valid link / done", "existing drawings of W-10", "REQ-HST-09", "linked"),
+    ("Jam link page (W-11): a whole link / address not confirmed / not a whole link", "JL-1 to JL-3, drawn here (no drawing existed)", "REQ-JAM-09", "drawn"),
 ]))
 b.append(h2("5. Test cases owed"))
 b.append(tests([

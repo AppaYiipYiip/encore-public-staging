@@ -85,10 +85,11 @@
 <tr><td><strong>Queue: the two-bar handle at the end of a row, remove, the sparkle on a recommended song</strong></td><td><span class="zn">Z5</span> end of a row</td><td>Reorders by dragging; removes; the headers say where songs come from ("Now playing", "Next up", "Next from &lt;playlist&gt;")</td><td><span class="zn">I</span> Instant</td><td>—</td><td>REQ-PLR-07</td><td><span class="pill s-exists">EXISTS</span></td></tr>
 <tr><td><strong>Sleep timer sheet: 5, 10, 15, 30, 45, 60 minutes, End of this song</strong></td><td><span class="zn">Z10</span> bottom sheet</td><td>Stops playback after the chosen time; the song menu's entry then reads "Sleep timer (time left)"; the picture shows no Off row while no timer runs</td><td><span class="zn">I</span> Instant</td><td>—</td><td>REQ-PLR-09</td><td><span class="pill s-exists">EXISTS</span></td></tr>
 </table></div>
-<p><b>The Equalizer has no picture yet</b>, so where it is and how long it takes are not written (a zone is never guessed):</p>
+<p><b>The Equalizer has no picture yet</b>, so its zone is read from the code (<code>equalizer_screen.dart</code>) and its Today is UNKNOWN until the page is captured:</p>
 <div class="tablewrap"><table class="controls">
-<tr><th>Control</th><th>What it does</th><th>Leads to / changes</th><th>Requirement</th><th>Today</th></tr>
-<tr><td><strong>Equalizer: bands, Reset to flat</strong></td><td>Changes the sound; Reset returns every band to flat</td><td>—</td><td>REQ-PLR-09</td><td><span class="pill s-exists">EXISTS</span></td></tr>
+<tr><th>Control</th><th>Where</th><th>What it does</th><th>Takes</th><th>Leads to / changes</th><th>Requirement</th><th>Today</th></tr>
+<tr><td><strong>Equalizer: bands</strong></td><td><span class="zn">Z4</span> the page</td><td>(read from the code) a switch, a row of presets, and one vertical slider per band; moving a slider changes the sound at once</td><td><span class="zn">L</span> On the phone</td><td>The sound</td><td>REQ-PLR-09</td><td><span class="pill s-unknown">UNKNOWN</span></td></tr>
+<tr><td><strong>Equalizer: Reset to flat</strong></td><td><span class="zn">Z4</span> the page</td><td>(read from the code) a text button under the bands; returns every band to flat</td><td><span class="zn">L</span> On the phone</td><td>The sound</td><td>REQ-PLR-09</td><td><span class="pill s-unknown">UNKNOWN</span></td></tr>
 </table></div>
 <h3>S-34 Song menu and Add to playlist, S-36 Devices, S-37 Share</h3>
 <div class="tablewrap"><table class="controls">

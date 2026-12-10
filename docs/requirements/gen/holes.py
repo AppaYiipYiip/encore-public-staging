@@ -89,3 +89,530 @@ LST = block([
     stateframe(short(top("Road trip", "‹", "⋮"), WARN("<b>Your change was not saved.</b><div style='color:var(--e-on-muted);margin-top:3px'>The server turned it down. The list shows what the server has.</div>"), btn("Try again", True), row("Sunflower", "Post Malone", "", ""), h=330),
                "Drawing P-4 · An edit was refused.", "Words; the list returns to the server's truth.", "REQ-LST-09"),
 ])
+
+
+# ====================================================================== drawings added in the designs round (10 Dec 2026)
+# Helpers shared by the new drawings. All colours come from the page's own tokens; nothing here is a claim about the built app.
+def snack(msg, action="Undo", bottom=96, pins=""):
+    """The snackbar of the app (zone Z11): a light bar with one action."""
+    return (f'<div class="ph-toast" style="bottom:{bottom}px;display:flex;justify-content:space-between;align-items:center;gap:10px">{pins}'
+            f'<span>{msg}</span><b style="color:#0a7a4c">{action}</b></div>')
+
+
+def tog(on=True):
+    bg = "var(--e-accent)" if on else "var(--e-surface-high)"
+    pos = "right:2px" if on else "left:2px"
+    return (f'<span style="display:inline-block;position:relative;width:30px;height:16px;border-radius:8px;background:{bg};flex:none">'
+            f'<i style="position:absolute;top:2px;{pos};width:12px;height:12px;border-radius:50%;background:#fff"></i></span>')
+
+
+def act(t):
+    """a text action at the end of a row (Zone Z5), in the accent colour, 48 dp tall in the real app"""
+    return f'<span style="font-size:11px;letter-spacing:0;color:var(--e-accent);font-weight:700">{t}</span>'
+
+
+def _tr(sym, col, label, msg, pinhtml):
+    """One transport row (shuffle, previous, play, next, repeat) with the one-line message under it."""
+    return ('<div style="margin:8px 12px 0;background:var(--e-surface);border-radius:10px;padding:8px 10px">'
+            f'<div style="font-size:10.5px;color:var(--e-on-muted);margin-bottom:4px">{label}</div>'
+            '<div style="display:flex;align-items:center;justify-content:space-between;position:relative">'
+            f'<span style="position:relative;font-size:20px;color:{col};min-width:34px">{pinhtml}{sym}</span><span style="font-size:15px">⏮</span>'
+            '<span style="width:38px;height:38px;border-radius:50%;background:#fff;color:#000;display:grid;place-items:center">▶</span>'
+            '<span style="font-size:15px">⏭</span><span style="font-size:15px;color:var(--e-on-muted)">⟲</span></div>'
+            f'<div style="font-size:10.5px;margin-top:6px;color:var(--e-on)">{msg}</div></div>')
+
+
+_G, _M = "var(--e-accent)", "var(--e-on-muted)"
+_SHUF = [
+    _tr("⤮", _M, "1 · Off", "&ldquo;Shuffle is off&rdquo;  The list plays in its order.", pin(1, "left:-10px;top:-16px")),
+    _tr("⤮", _G, "2 · Shuffle", "&ldquo;Shuffle is on&rdquo;  A random order, Fewer repeats.", pin(2, "left:-10px;top:-16px")),
+    _tr('⤮<span style="font-size:11px">✦</span>', _G, "3 · Smart Shuffle", "&ldquo;Smart Shuffle is on&rdquo;  Marked suggestions, one in five.", pin(3, "left:-10px;top:-16px")),
+    _tr("⤮", _G, "In a Jam, offline, under 10 songs, or Suggestions off", "Two states only: off, shuffle. No third tap.", pin(4, "left:-10px;top:-16px")),
+]
+rec_shuffle = short(top("Dawn Signal", "⌄", "⋮"), sub("Now playing · the shuffle button, left end of the transport row"), *_SHUF, h=545)
+
+rec_paused = short(top("Queue", "‹", "⋮"), head("Now playing"), row("Glass Hours", "Marlow Park", "cur", "▮▮"),
+    WARN("<b>Smart Shuffle paused.</b><div style='color:var(--e-on-muted);margin-top:3px'>Your server cannot be reached, so this is a plain shuffle. It says this once.</div>" + pin(5, "right:-4px;top:-8px")),
+    head("Next up · Shuffle"), row("Soft Machine", "Marlow Park", "", "☰"), row("Quiet Orbit", "Marlow Park", "", "☰"), h=330)
+
+_menu_rows = [("Add to Liked Songs", ""), ("Add to playlist", ""), ("Go to radio", "jam"), ("Download", ""), ("Play next", ""), ("Add to queue", ""),
+              ("Go to album", ""), ("Go to artist", ""), ("Not for me", "jam"), ("Don&rsquo;t play this artist", "jam")]
+
+
+def _menu_opt(t, c):
+    p = pin(6, "right:12px;top:6px") if t == "Go to radio" else pin(7, "right:12px;top:6px") if t == "Not for me" else pin(8, "right:12px;top:6px") if t.startswith("Don") else ""
+    return f'<div class="opt {c}" style="position:relative">{p}{t}</div>'
+
+
+rec_menu = phone(top("Home", "", ""), head("Because you play Marlow Park"), row("Open Window", "Quiet Harbor · related to Marlow Park", "", "⋮"), row("Lamp Light", "The Lanterns", "", "⋮"),
+    '<div class="ph-dim"></div>',
+    '<div class="ph-sheet"><div class="grab"></div><div style="display:flex;gap:9px;padding:2px 16px 6px;align-items:center;border-bottom:1px solid var(--e-outline)"><div class="ph-cover"></div><div><b>Open Window</b><div style="font-size:11px;color:var(--e-on-muted)">Quiet Harbor · ✦ Suggested</div></div></div>'
+    + "".join(_menu_opt(t, c) for t, c in _menu_rows) + '</div>')
+
+rec_radio = phone(top("Queue", "‹", "⋮"),
+    sub("Playing from Radio · Marlow Park"),
+    head("Now playing"), row("Glass Hours", "Marlow Park", "cur", "▮▮"),
+    head("Next up · Radio"),
+    row("Open Window", "Quiet Harbor · Because you play Marlow Park", "", "☰", pin(9, "right:-2px;top:-6px")),
+    row("Soft Machine", "Marlow Park · from your library", "", "☰"),
+    row("Lamp Light", "The Lanterns · New to you", "", "☰"),
+    row("Blue Static", "Marlow Park · from your library", "", "☰"),
+    row("Salt Wind", "Nina Hale · New to you", "", "☰"),
+    row("Quiet Orbit", "Marlow Park · from your library", "", "☰"),
+    row("Paper Moon", "The Lanterns · Because you play The Lanterns", "", "☰"),
+    '<div style="padding:8px 12px;font-size:11px;color:var(--e-on-muted);position:relative">' + pin(10, "right:-4px;top:2px") + "Fifty songs. Twenty more are added when five are left, so a radio does not end.</div>",
+    nav(2))
+
+rec_radio_off = short(top("Home", "", ""), sheet("Open Window", [("Go to radio", "")]),
+    '<div class="ph-toast" style="bottom:150px">A radio needs your server, and it cannot be reached. Try again when it can.' + pin(11, "right:-6px;top:-10px") + '</div>', h=300)
+
+_hero_mp = '<div class="ph-hero">' + circle_avatar("MP", 84, "#8f5a2b") + '<div class="ph-h1">Marlow Park</div><div class="ph-sub">1 album</div></div>'
+rec_artist_menu = phone(top("", "‹", ""), _hero_mp,
+    '<div class="ph-actions"><span class="ico" style="position:relative">' + pin(12, "left:20px;top:-12px") + '⋮</span><span style="margin-left:auto;font-size:18px;color:var(--e-on-muted)">⤮</span><span class="ph-play">▶</span></div>',
+    head("Popular"), row("Dawn Signal", "Marlow Park", "", "⋮"), row("Glass Hours", "Marlow Park", "", "⋮"),
+    '<div class="ph-dim"></div>',
+    '<div class="ph-sheet"><div class="grab"></div><div style="padding:2px 16px 6px;border-bottom:1px solid var(--e-outline)"><b>Marlow Park</b><div style="font-size:11px;color:var(--e-on-muted)">Artist</div></div>'
+    '<div class="opt">Go to radio</div><div class="opt jam" style="position:relative">' + pin(13, "right:12px;top:6px") + 'Don&rsquo;t play this artist</div>'
+    '<div class="opt off">(the rows the page has today stay)</div></div>')
+
+rec_artist_blocked = phone(top("", "‹", ""), _hero_mp,
+    '<div class="ph-card" style="border-left:3px solid var(--e-accent);position:relative">' + pin(14, "right:-4px;top:-8px") +
+    '<b>Marlow Park is blocked for you.</b><div style="color:var(--e-on-muted);margin-top:3px;font-size:11px">Not suggested, not shuffled. Songs in your own lists are skipped.</div>'
+    '<div class="ph-chip on" style="display:inline-block;margin-top:6px">Unblock</div></div>',
+    '<div class="ph-actions"><span class="ico">⋮</span><span style="margin-left:auto;font-size:18px;color:var(--e-on-faint)">⤮</span><span class="ph-play" style="opacity:.4">▶</span></div>',
+    head("Popular"), row("Dawn Signal", "Blocked", "grey", act("Play anyway")), row("Glass Hours", "Blocked", "grey", act("Play anyway")),
+    row("Soft Machine", "Blocked", "grey", act("Play anyway")), row("Quiet Orbit", "Blocked", "grey", act("Play anyway")),
+    head("Discography"), row("Slow Light", "Album · 2024", "", "›"),
+    snack("Marlow Park blocked", "Undo", 60, pin(15, "right:-4px;top:-10px")), nav(1))
+
+rec_list_blocked = phone(top("Road trip", "‹", "⋮"), '<div class="ph-hero"><div class="ph-mosaic"><i></i><i></i><i></i><i></i></div><div class="ph-h1">Road trip</div><div class="ph-sub">sara · 5 songs</div></div>',
+    '<div class="ph-actions"><span class="ico">⋮</span><span style="margin-left:auto;font-size:18px;color:var(--e-accent)">⤮</span><span class="ph-play">▶</span></div>',
+    row("Sunflower", "Post Malone", "", "⋮"),
+    row("Dawn Signal", "Marlow Park · Blocked", "grey", act("Play anyway"), pin(16, "right:-2px;top:-6px")),
+    row("Lamp Light", "The Lanterns", "", "⋮"),
+    row("Glass Hours", "Marlow Park · Blocked", "grey", act("Play anyway")),
+    row("Salt Wind", "Nina Hale", "", "⋮"),
+    '<div class="ph-card" style="font-size:11px;color:var(--e-on-muted);position:relative">' + pin(17, "right:-4px;top:-8px") + "Play, Next and Shuffle skip the two blocked songs. Nothing is removed from the list.</div>",
+    nav(2))
+
+rec_jam_blocked = short(top("Jam", "‹", ""),
+    '<div class="ph-card" style="border-left:3px solid var(--e-accent);position:relative">' + pin(18, "right:-4px;top:-8px") +
+    "<b>You blocked Marlow Park.</b><div style='color:var(--e-on-muted);margin-top:3px;font-size:11px'>In a Jam everybody hears the same list, so their songs still play. You can switch off Play on this phone, or leave the Jam. This is said once.</div></div>",
+    row("Dawn Signal", "Marlow Park · Added by Nina", "cur", "⋮"), h=212)
+
+rec_nfm = phone(top("Home", "", ""), head("Because you play Marlow Park"), row("Open Window", "Quiet Harbor · related to Marlow Park", "", "⋮"),
+    row("Lamp Light", "The Lanterns · related to Marlow Park", "", "⋮"), row("Soft Machine", "Marlow Park · not played for 4 months", "", "⋮"),
+    head("Made for you"), row("Made for you 1", "Marlow Park, Quiet Harbor and more", "", "›"), row("Made for you 2", "The Lanterns and more", "", "›"),
+    '<div class="ph-dim"></div>',
+    '<div class="ph-sheet"><div class="grab"></div><div style="padding:2px 16px 6px;border-bottom:1px solid var(--e-outline)"><b>Not for me</b><div style="font-size:11px;color:var(--e-on-muted)">Open Window · Quiet Harbor</div></div>'
+    '<div class="opt" style="position:relative">' + pin(19, "right:12px;top:6px") + 'This song<div style="font-size:10.5px;color:var(--e-on-muted)">Never suggested again.</div></div>'
+    '<div class="opt" style="position:relative">' + pin(20, "right:12px;top:6px") + 'This artist: Quiet Harbor<div style="font-size:10.5px;color:var(--e-on-muted)">Not suggested. Their songs in your lists play as before.</div></div>'
+    '<div class="opt jam" style="position:relative">' + pin(21, "right:12px;top:6px") + 'Block Quiet Harbor<div style="font-size:10.5px;color:var(--e-on-muted);font-weight:400">Not suggested, and skipped in your lists.</div></div></div>')
+
+rec_hidden = phone(top("Suggestions", "‹", ""),
+    head("Blocked artists · 1"), row("Marlow Park", "Blocked 3 days ago", "", act("Unblock"), pin(22, "right:-2px;top:-6px")),
+    head("Suggestions you hid · 3 songs, 1 artist"),
+    row("Open Window", "Quiet Harbor · yesterday", "", act("Bring back")), row("Paper Boats", "Quiet Harbor · 2 weeks ago", "", act("Bring back")), row("Salt Wind", "Nina Hale · 3 weeks ago", "", act("Bring back")),
+    row("Quiet Harbor", "Artist · hidden 5 days ago", "", act("Bring back"), pin(23, "right:-2px;top:-6px")),
+    '<div class="ph-card" style="font-size:11px;color:var(--e-on-muted)">A block or a hidden song belongs to you and follows you to your other phones.</div>')
+
+rec_hidden_empty = short(top("Suggestions", "‹", ""), head("Blocked artists"),
+    '<div style="padding:12px 22px;text-align:center;color:var(--e-on-muted);font-size:11.5px;position:relative">' + pin(24, "right:2px;top:-10px") + 'You have not blocked anyone. Block an artist from their page or from the Not for me sheet.</div>',
+    head("Suggestions you hid"), '<div style="padding:8px 22px;text-align:center;color:var(--e-on-muted);font-size:11.5px">Nothing hidden yet.</div>', h=300)
+
+rec_cold = short('<div style="padding:10px 14px;font-size:20px;font-weight:800">Good evening</div>',
+    '<div class="ph-card" style="font-size:11.5px;position:relative">' + pin(25, "right:-4px;top:-8px") + "<b>Just starting out.</b><div style='color:var(--e-on-muted);margin-top:2px'>The more you listen, the better this gets.</div></div>",
+    head("Start with something"), row("Marlow Park", "Artist · 1 album", "", "›"), row("The Lanterns", "Artist · 1 album", "", "›"),
+    head("Made from your library"),
+    '<div style="display:flex;gap:8px;padding:0 12px;position:relative">' + pin(26, "right:-4px;top:-16px") +
+    '<div style="flex:1"><div class="ph-cover" style="width:100%;height:70px;background:linear-gradient(135deg,#2f6b55,#1d3b4f)"></div><div style="font-size:11px;font-weight:700">Made for you 1</div><div style="font-size:10px;color:var(--e-on-muted)">Made from your library</div></div>'
+    '<div style="flex:1"><div class="ph-cover" style="width:100%;height:70px;background:linear-gradient(135deg,#6b4b3b,#2f2f55)"></div><div style="font-size:11px;font-weight:700">Made for you 2</div><div style="font-size:10px;color:var(--e-on-muted)">Made from your library</div></div></div>',
+    '<div style="padding:8px 12px;font-size:10.5px;color:var(--e-on-muted);position:relative">' + pin(27, "right:-4px;top:2px") + "Made last night at 3:10 am · your server cannot be reached, so these are the last ones</div>", nav(0), h=480)
+
+REC_FRAMES = frames([
+    figure(rec_shuffle, "<b>Drawing REC-5 · The shuffle button, its three states and the fallback (S-31, S-17, S-18, S-14).</b> The same button and states sit on the transport row of Now playing (Z9) and on the action row of a list (Z6).", [
+        (1, "Off: the list plays in its order; grey. <em>REQ-REC-26</em>"),
+        (2, "Shuffle: green; the style of Settings, Playback. <em>REQ-REC-11, 26</em>"),
+        (3, "Smart Shuffle: green with a sparkle; the third tap. <em>REQ-REC-12, 26</em>"),
+        (4, "Where the third state does not exist: the button has two states and no message about the missing one. <em>REQ-REC-12, 26</em>")]),
+    figure(rec_paused, "<b>Drawing REC-6 · Smart Shuffle while the server cannot be reached (S-33).</b> The list goes on as a plain shuffle and the queue says so once.", [
+        (5, "One sentence, once; the song that plays next still plays. <em>REQ-REC-12, 30</em>")]),
+    figure(rec_menu, "<b>Drawing REC-7 · A suggestion&rsquo;s menu (S-34).</b> Three rows are added to the song menu the app has; the rest stays as built. Not for me appears only on a suggestion.", [
+        (6, "Go to radio, on every song&rsquo;s menu. <em>REQ-REC-14</em>"),
+        (7, "Not for me opens the sheet of REC-14. <em>REQ-REC-16, 29</em>"),
+        (8, "Don&rsquo;t play this artist blocks at once and shows Undo (REC-11). <em>REQ-REC-27, 28</em>")]),
+    figure(rec_radio, "<b>Drawing REC-8 · A radio (S-33).</b> First sound within 2 s; every row says why.", [
+        (9, "The place it plays from says Radio and the seed. <em>REQ-REC-14, 15</em>"),
+        (10, "It does not end; the app does not show a count of what is left. <em>REQ-REC-15</em>")]),
+    figure(rec_radio_off, "<b>Drawing REC-9 · Go to radio with no server.</b> The row stays; the tap says why in one sentence.", [
+        (11, "A snackbar, never a dead row and never silence. <em>REQ-REC-22, 30</em>")]),
+    figure(rec_artist_menu, "<b>Drawing REC-10 · The artist page&rsquo;s three dots (S-19).</b> The dots are in the action row under the picture (Z6); the sheet is Z10.", [
+        (12, "The three dots of the artist page. <em>REQ-REC-28</em>"),
+        (13, "Don&rsquo;t play this artist; no question first, because Undo is offered. <em>REQ-REC-28</em>")]),
+    figure(rec_artist_blocked, "<b>Drawing REC-11 · The artist page just after the block (S-19).</b> Shuffle and Play are dimmed; the songs are greyed with Play anyway.", [
+        (14, "The banner says what the block does and carries Unblock. <em>REQ-REC-28</em>"),
+        (15, "Undo for 5 seconds, then the snackbar goes. <em>REQ-REC-16, 28</em>")]),
+    figure(rec_list_blocked, "<b>Drawing REC-12 · A list that holds a blocked artist&rsquo;s songs (S-17, S-18, S-15).</b> The rows are greyed, not removed.", [
+        (16, "Blocked in place of the artist&rsquo;s name; Play anyway plays that one song once. <em>REQ-REC-28</em>"),
+        (17, "Play, Next and Shuffle skip them; the list keeps its songs. <em>REQ-REC-28</em>")]),
+    figure(rec_jam_blocked, "<b>Drawing REC-13 · A block inside a Jam (S-50).</b> The queue is shared, so nothing is skipped; the phone says so once.", [
+        (18, "Said once; Leave and Play on this phone are the Jam page&rsquo;s own controls. <em>REQ-REC-28</em>")]),
+    figure(rec_nfm, "<b>Drawing REC-14 · The Not for me sheet (from a suggestion).</b> Three choices, from the lightest to the strongest.", [
+        (19, "This song: never suggested again; the row leaves at once. <em>REQ-REC-16, 29</em>"),
+        (20, "This artist: not suggested; their songs in the person&rsquo;s own lists play as before. <em>REQ-REC-16, 29</em>"),
+        (21, "Block: as REC-10 and REC-11. <em>REQ-REC-28, 29</em>")]),
+    figure(rec_hidden, "<b>Drawing REC-15 · Settings, Privacy, Suggestions: what was blocked and hidden (S-72).</b> One tap brings each back.", [
+        (22, "Unblock; the songs return at the next suggestion run. <em>REQ-REC-17, 28</em>"),
+        (23, "Bring back, one tap each. <em>REQ-REC-17</em>")]),
+    figure(rec_hidden_empty, "<b>Drawing REC-16 · The same page with nothing blocked or hidden.</b> A sentence on how to, never an empty page.", [
+        (24, "The two empty lines say what puts something here. <em>REQ-REC-17, 28</em>")]),
+    figure(rec_cold, "<b>Drawing REC-17 · Home for a person just starting out, made from the library, and the age of the shelves (S-10).</b> No empty shelf and no spinner.", [
+        (25, "One line, only below 20 plays. <em>REQ-REC-18</em>"),
+        (26, "Every shelf item names its source; here the library. <em>REQ-REC-05, 08</em>"),
+        (27, "When the shelves were made, and that they are the last ones; shown only when the server is not reachable. <em>REQ-REC-22, 30</em>")]),
+])
+
+
+# ---------------------------------------------------------------- ACC: the owner's section of the app (D-81)
+def _line(mark, name, state, col="var(--e-accent)", todo=""):
+    todo_html = f'<div style="font-size:10.5px;color:var(--e-on)">{todo}</div>' if todo else ""
+    return ('<div style="display:flex;gap:9px;align-items:flex-start;padding:6px 0;border-bottom:1px solid var(--e-outline)">'
+            f'<span style="width:16px;text-align:center;color:{col};font-weight:800;flex:none">{mark}</span>'
+            f'<div style="flex:1"><div style="font-weight:600;font-size:12px">{name}</div><div style="font-size:10.5px;color:var(--e-on-muted)">{state}</div>{todo_html}</div></div>')
+
+
+_OK, _WARN, _BAD = "var(--e-accent)", "#e8a33a", "var(--e-danger)"
+_stat_ok = ('<div class="ph-card" style="position:relative">' + pin(1, "right:-6px;top:-10px")
+            + _line("✓", "Music server", "Working · 22 songs")
+            + _line("✓", "Songs from the web (YouTube)", "Working")
+            + _line("✓", "Free space", "212 GB · about 40,000 songs fit")
+            + _line("✓", "Last backup", "Last night, 3:10 am")
+            + _line("!", "Version 0.9.4", "An update is waiting", _WARN, "Update it on the admin pages.")
+            + _line("✓", "People", "3 people · 5 devices") + '</div>')
+
+acc_owner = phone(top("Your server", "‹", ""),
+    '<div style="padding:0 14px 2px;font-size:10.5px;color:var(--e-on-muted)">Only you see this part. Members see the rest.</div>',
+    head("Status"), _stat_ok,
+    head("Quick"),
+    row("Invite someone", "Makes a link that works once", "", "›", pin(2, "right:-2px;top:-6px")),
+    row("Pause keeping songs and imports", "Imports for 3 people would wait", "", tog(False), pin(3, "right:-2px;top:-6px")),
+    row("Away from home", "Working · https://maple.example.net", "", "›", pin(4, "right:-2px;top:-6px")),
+    btn("Open the admin pages", True, pin(5, "right:-2px;top:-8px")),
+    nav(2))
+
+acc_pause = short(top("Your server", "‹", ""),
+    '<div class="ph-card" style="border-left:3px solid #e8a33a;position:relative">' + pin(6, "right:-4px;top:-8px") +
+    "<b>Keeping songs and imports are paused.</b><div style='color:var(--e-on-muted);margin-top:3px;font-size:11px'>Since 3:12 pm. Imports for 3 people are waiting. Everyone can still play.</div>"
+    '<div class="ph-chip on" style="display:inline-block;margin-top:6px">Resume</div></div>',
+    head("Quick"), row("Invite someone", "Makes a link that works once", "", "›"),
+    row("Pause keeping songs and imports", "Paused since 3:12 pm", "", tog(True), pin(7, "right:-2px;top:-6px")),
+    snack("Paused for everybody", "Undo", 12, pin(8, "right:-4px;top:-10px")), h=345)
+
+acc_needs = phone(top("Your server", "‹", ""),
+    '<div class="ph-card" style="position:relative">' + pin(9, "right:-6px;top:-10px")
+    + _line("✕", "Music server", "Not working", _BAD, "It is not answering. Restart it on the admin pages.")
+    + _line("✓", "Songs from the web (YouTube)", "Working")
+    + _line("!", "Free space", "4 GB left, under 5 GB", _WARN, "Free some space or add a disk.")
+    + _line("!", "Last backup", "3 days ago", _WARN, "Open the admin pages to see why.")
+    + _line("✓", "People", "3 people · 5 devices") + '</div>',
+    btn("Open the admin pages", False, pin(10, "right:-2px;top:-8px")),
+    '<div style="padding:6px 14px;font-size:10.5px;color:var(--e-on-muted)">Restart, update and restore are done on the admin pages, with a keyboard and a question first.</div>',
+    head("Quick"), row("Invite someone", "Makes a link that works once", "", "›"),
+    row("Pause keeping songs and imports", "Imports for 3 people would wait", "", tog(False)),
+    nav(2))
+
+acc_bell = phone(top("What's new", "‹", ""),
+    '<div class="ph-card" style="position:relative;border-left:3px solid var(--e-danger)">' + pin(11, "right:-6px;top:-8px")
+    + "<b>Your server needs you</b><div style='font-size:11px;color:var(--e-on-muted);margin-top:2px'>The music server is not answering. Open the admin pages to restart it.</div><div style='font-size:10px;color:var(--e-on-muted);margin-top:3px'>4 min ago · only owners see this</div></div>",
+    '<div class="ph-card" style="border-left:3px solid #e8a33a"><b>Your server needs you</b><div style="font-size:11px;color:var(--e-on-muted);margin-top:2px">4 GB of free space left.</div><div style="font-size:10px;color:var(--e-on-muted);margin-top:3px">2 h ago · only owners see this</div></div>',
+    '<div class="ph-card"><b>Riley Park joined</b><div style="font-size:11px;color:var(--e-on-muted);margin-top:2px">With the invitation you made on Tuesday.</div></div>',
+    nav(0))
+
+acc_notif = short(top("Notifications", "‹", ""),
+    head("Choose what may reach the notification shade"),
+    row("New music on your server", "Off", "", tog(False)), row("New releases", "Off", "", tog(False)),
+    row("Your server needs you", "Only owners see this row. Off.", "", tog(False), pin(12, "right:-2px;top:-6px")),
+    '<div class="ph-card" style="font-size:11px;color:var(--e-on-muted)">Android asks for its notification permission only when you switch one of these on.</div>', h=330)
+
+acc_link_fail = short(top("Your server", "‹", ""), btn("Open the admin pages", False, pin(13, "right:-2px;top:-8px")),
+    '<div class="ph-toast" style="bottom:70px">Your server has no address that works from here. Join your home Wi-Fi, or set up Away from home on the admin pages.' + pin(14, "right:-6px;top:-10px") + '</div>', h=270)
+
+ACC_FRAMES = frames([
+    figure(acc_owner, "<b>Drawing ACC-2 · Your server, as an owner sees it (S-71).</b> One app: the status card and the quick rows are added above what a member already sees (REQ-ACC-09 to 12). Figures are examples.", [
+        (1, "Six lines from the same health route as the web Home; each has a state and, when it needs the owner, one thing to do. <em>REQ-ACC-10, 15</em>"),
+        (2, "Invite someone: the dialog that exists. <em>REQ-ACC-11</em>"),
+        (3, "A switch that acts at once; the line says what it would do to other people first. <em>REQ-ACC-11</em>"),
+        (4, "Away from home is a status line: working or not set up; setting it up is on the admin pages. <em>REQ-ACC-12, 14</em>"),
+        (5, "Open the admin pages: the browser, at the home or away address. <em>REQ-ACC-12</em>")]),
+    figure(acc_pause, "<b>Drawing ACC-3 · After Pause.</b> The switch acted; the page says what is paused and for whom; Undo for 5 seconds.", [
+        (6, "A standing banner until it is resumed, with Resume. <em>REQ-ACC-11</em>"),
+        (7, "The switch shows its state at once; the server is told behind it. <em>REQ-ACC-11</em>"),
+        (8, "Undo for 5 seconds. <em>REQ-ACC-11</em>")]),
+    figure(acc_needs, "<b>Drawing ACC-4 · When the server needs the owner (S-71).</b> A line that is not working says what to do; destructive and slow jobs stay on the admin pages.", [
+        (9, "Not working, needs you, working: three marks and three words, never colour alone. <em>REQ-ACC-10, 15</em>"),
+        (10, "The one button for everything that is not quick: Restart, update, restore, away from home, backups. <em>REQ-ACC-12</em>")]),
+    figure(acc_bell, "<b>Drawing ACC-5 · The bell, for an owner (S-24).</b> A member sees none of these entries.", [
+        (11, "An entry that says what to do; cleared when it works again. <em>REQ-ACC-13</em>")]),
+    figure(acc_notif, "<b>Drawing ACC-6 · Settings, Notifications, for an owner (S-72).</b> One more row than a member has.", [
+        (12, "A phone notification only when the owner switched this on; off by default. <em>REQ-ACC-13, 15</em>")]),
+    figure(acc_link_fail, "<b>Drawing ACC-7 · Open the admin pages with no address that works from here.</b>", [
+        (13, "The button stays; it never opens a dead page. <em>REQ-ACC-12</em>"),
+        (14, "One sentence with what to do. <em>REQ-ACC-12, 15</em>")]),
+])
+
+
+# ---------------------------------------------------------------- CLT: a browser and a television, drawn (D-79, design only)
+_TINTS = ["linear-gradient(135deg,#2f6b55,#1d3b4f)", "linear-gradient(135deg,#6b4b3b,#2f2f55)", "linear-gradient(135deg,#3b4f6b,#4b2f55)",
+          "linear-gradient(135deg,#6b3b5e,#3b2f1d)", "linear-gradient(135deg,#55662f,#1d3b4f)", "linear-gradient(135deg,#8f5a2b,#2b1a0e)"]
+
+
+def _wtile(i, name, sub, size="100%", pinhtml=""):
+    return (f'<div style="position:relative">{pinhtml}<div style="width:{size};aspect-ratio:1/1;border-radius:6px;background:{_TINTS[i % 6]}"></div>'
+            f'<div style="font-weight:700;font-size:11px;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{name}</div>'
+            f'<div style="color:#9a9aa3;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{sub}</div></div>')
+
+
+def _bar(pins=("", "", "")):
+    """the player bar of a wide window: the mini player (Z7) and the transport (Z9) in one strip"""
+    return ('<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) minmax(0,1fr);align-items:center;gap:8px;margin:14px -14px -12px;padding:8px 14px;background:#1b1b20;border-top:1px solid #2a2a30;position:relative">'
+            f'<div style="display:flex;align-items:center;gap:6px;min-width:0;position:relative">{pins[0]}<div style="width:30px;height:30px;border-radius:4px;flex:none;background:{_TINTS[0]}"></div>'
+            '<div style="min-width:0"><div style="font-weight:700;font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Blue Static</div><div style="color:#9a9aa3;font-size:9.5px;white-space:nowrap">Marlow Park</div></div></div>'
+            f'<div style="text-align:center;position:relative;white-space:nowrap">{pins[1]}<span style="color:#19E68C">⤮</span>&nbsp;&nbsp;⏮&nbsp;&nbsp;<span style="display:inline-block;width:24px;height:24px;border-radius:50%;background:#fff;color:#000;line-height:24px">▶</span>&nbsp;&nbsp;⏭&nbsp;&nbsp;<span style="color:#9a9aa3">⟲</span>'
+            '<div style="display:flex;gap:5px;align-items:center;justify-content:center;font-size:9px;color:#9a9aa3;margin-top:3px">0:04<div style="width:50%;height:3px;background:#3a3a44;border-radius:2px"><div style="width:20%;height:3px;background:#fff;border-radius:2px"></div></div>3:41</div></div>'
+            f'<div style="text-align:right;color:#9a9aa3;position:relative;white-space:nowrap">{pins[2]}☰&nbsp;&nbsp;🔈<span style="display:inline-block;width:34px;height:3px;background:#3a3a44;border-radius:2px;vertical-align:middle;margin-left:4px"></span></div></div>')
+
+
+_SIDE = ["Home", "Search", "Your Library"]
+clt_web_home = browser("home.example.net", _SIDE, "Home",
+    '<div style="display:flex;align-items:center;justify-content:space-between;position:relative"><div style="font-size:17px;font-weight:800">Good evening</div>'
+    '<div style="display:flex;gap:8px;align-items:center;position:relative">' + pin(1, "left:-30px;top:-6px") + '<span class="ph-chip" style="background:#26262c;border-radius:12px;padding:3px 9px">Jam</span><span style="color:#9a9aa3">🔔</span><span style="color:#9a9aa3">⚙</span>' + circle_avatar("S", 26) + '</div></div>'
+    '<div style="display:flex;gap:8px;margin:8px 0">' + '<span style="background:#26262c;border-radius:12px;padding:3px 9px">Playlists</span><span style="background:#26262c;border-radius:12px;padding:3px 9px">Albums</span></div>'
+    '<div style="background:#1b1b20;border-radius:8px;padding:8px 10px;margin-bottom:10px;position:relative">' + pin(2, "right:-6px;top:-8px") + '<b>Your Year in Music</b> <span style="color:#9a9aa3">Your minutes, favourites and listener type</span></div>'
+    '<div style="font-weight:800;font-size:13px;margin-bottom:6px">New on the server</div>'
+    '<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;position:relative">' + pin(3, "right:-8px;top:-18px")
+    + _wtile(0, "Slow Light", "2024 · Marlow Park") + _wtile(1, "Night Market", "2023 · The Lanterns") + _wtile(2, "Low Tide", "2022 · Quiet Harbor") + _wtile(3, "Glass Hours", "2021 · Marlow Park") + '</div>'
+    + _bar((pin(4, "left:-4px;top:-14px"), pin(5, "left:40%;top:-14px"), pin(6, "right:0;top:-14px"))))
+
+clt_web_lib = browser("home.example.net/library", _SIDE, "Your Library",
+    '<div style="display:flex;align-items:center;justify-content:space-between"><div style="font-size:17px;font-weight:800">Your Library</div><div style="position:relative">' + pin(7, "left:-28px;top:-6px") + '<span style="color:#9a9aa3">⌕</span>&nbsp;&nbsp;<span style="color:#9a9aa3">＋</span></div></div>'
+    '<div style="display:flex;gap:7px;margin:8px 0;position:relative">' + pin(8, "right:-4px;top:-8px")
+    + '<span style="background:#19E68C;color:#000;border-radius:12px;padding:3px 9px;font-weight:700">Playlists</span>' + "".join(f'<span style="background:#26262c;border-radius:12px;padding:3px 9px">{t}</span>' for t in ("Artists", "Albums", "Liked")) + '</div>'
+    '<div style="display:flex;justify-content:space-between;font-size:10.5px;color:#9a9aa3;margin-bottom:8px"><span>Only your music</span><span style="color:#19E68C">Show the whole server</span><span style="position:relative">' + pin(9, "left:-26px;top:-6px") + 'A–Z &nbsp;▦</span></div>'
+    '<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px">'
+    + _wtile(0, "Liked Songs", "Playlist · 312 songs") + _wtile(1, "Road trip", "Playlist · 42 songs") + _wtile(2, "Late night", "Playlist · 31 songs") + _wtile(3, "Marlow Park", "Artist")
+    + _wtile(4, "Slow Light", "Album · Marlow Park") + _wtile(5, "Night Market", "Album · The Lanterns") + _wtile(0, "Quiet Harbor", "Artist") + _wtile(1, "Low Tide", "Album") + '</div>'
+    + _bar())
+
+clt_web_np = browser("home.example.net/playing", _SIDE, "Home",
+    '<div style="display:grid;grid-template-columns:132px minmax(0,1fr) 124px;gap:14px;position:relative">'
+    '<div style="position:relative">' + pin(10, "right:6px;top:6px") + f'<div style="width:132px;height:132px;border-radius:8px;background:{_TINTS[0]}"></div></div>'
+    '<div style="min-width:0"><div style="color:#9a9aa3;font-size:9.5px">PLAYING FROM Slow Light</div><div style="font-size:18px;font-weight:800;margin:3px 0;white-space:nowrap">Dawn Signal</div><div style="color:#9a9aa3">Marlow Park</div>'
+    '<div style="display:flex;gap:5px;align-items:center;font-size:9px;color:#9a9aa3;margin:14px 0 10px;position:relative">' + pin(11, "left:-24px;top:-5px") + '0:04<div style="flex:1;height:3px;background:#3a3a44;border-radius:2px"><div style="width:20%;height:3px;background:#fff;border-radius:2px"></div></div>3:41</div>'
+    '<div style="position:relative;font-size:14px;white-space:nowrap">' + pin(12, "left:-24px;top:5px") + '<span style="color:#19E68C">⤮</span>&nbsp;&nbsp;⏮&nbsp;&nbsp;<span style="display:inline-block;width:28px;height:28px;border-radius:50%;background:#fff;color:#000;line-height:28px;text-align:center">▶</span>&nbsp;&nbsp;⏭&nbsp;&nbsp;<span style="color:#9a9aa3">⟲</span>&nbsp;&nbsp;<span style="color:#19E68C">♥</span></div></div>'
+    '<div style="position:relative;min-width:0">' + pin(13, "right:-8px;top:-8px")
+    + '<div style="display:flex;gap:10px;font-weight:700;border-bottom:1px solid #2a2a30;padding-bottom:5px"><span style="color:#19E68C">Queue</span><span style="color:#9a9aa3">Lyrics</span></div>'
+    '<div style="padding:5px 0;border-bottom:1px solid #202026"><b style="color:#19E68C">Glass Hours</b><div style="color:#9a9aa3;font-size:9.5px">Marlow Park</div></div>'
+    '<div style="padding:5px 0;border-bottom:1px solid #202026"><b>Soft Machine</b><div style="color:#9a9aa3;font-size:9.5px">Marlow Park</div></div>'
+    '<div style="padding:5px 0;border-bottom:1px solid #202026"><b>Quiet Orbit</b><div style="color:#9a9aa3;font-size:9.5px">Marlow Park</div></div>'
+    '<div style="padding:5px 0"><b>Paper Moon</b><div style="color:#9a9aa3;font-size:9.5px">The Lanterns</div></div></div></div>'
+    '<div style="margin-top:14px;background:#1b1b20;border-radius:8px;padding:8px 10px;color:#9a9aa3;font-size:10px;position:relative">' + pin(14, "right:-6px;top:-10px") + 'Space plays and pauses · the arrows move 10 seconds · the media keys work · the tab title shows the song</div>')
+
+
+def tv(inner, label=""):
+    """a television screen, 16:9, drawn at a ten-foot size; the frame is the page's own .browser box without its bar"""
+    return ('<div class="browser" style="width:100%;max-width:100%;aspect-ratio:16/9;position:relative;border:5px solid #2b2b31;border-radius:12px;background:#0b0b0f;overflow:hidden;font-size:10px;color:#EDEDEF">'
+            + inner + '</div>')
+
+
+def _rail(active):
+    items = [("⌂", "Home"), ("⌕", "Search"), ("▤", "Your Library"), ("⚙", "Settings")]
+    out = ['<div style="position:absolute;left:0;top:0;bottom:0;width:86px;background:#13131a;padding:18px 0;display:flex;flex-direction:column;gap:14px;align-items:center">']
+    for i, (ic, t) in enumerate(items):
+        col = "#19E68C" if t == active else "#9a9aa3"
+        out.append(f'<div style="text-align:center;color:{col};font-size:9px"><div style="font-size:18px">{ic}</div>{t}</div>')
+    out.append("</div>")
+    return "".join(out)
+
+
+def _focus(inner, w=96):
+    return (f'<div style="position:relative;width:{w}px;transform:scale(1.07);transform-origin:left top;outline:3px solid #fff;outline-offset:2px;border-radius:6px;'
+            f'box-shadow:0 0 0 7px rgba(25,230,140,.55)">{inner}</div>')
+
+
+def _ttile(i, name, sub, w=96, focus=False, pinhtml=""):
+    t = (f'{pinhtml}<div style="width:{w}px;height:{w}px;border-radius:6px;background:{_TINTS[i % 6]}"></div>'
+         f'<div style="font-weight:700;font-size:10px;margin-top:3px;width:{w}px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">{name}</div>'
+         f'<div style="color:#b5b5bd;font-size:9px;width:{w}px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">{sub}</div>')
+    return _focus(t, w) if focus else f'<div style="position:relative;width:{w}px">{t}</div>'
+
+
+clt_tv_home = tv(_rail("Home")
+    + '<div style="position:absolute;left:108px;top:12px;right:20px"><div style="font-size:18px;font-weight:800">Good evening</div>'
+    '<div style="font-weight:700;font-size:12px;margin:8px 0 8px;color:#b5b5bd">Continue</div>'
+    '<div style="display:flex;gap:14px;position:relative">' + pin(1, "left:-14px;top:-18px") + _ttile(0, "Slow Light", "Marlow Park", 64, True) + _ttile(1, "Road trip", "Playlist", 64) + _ttile(2, "Liked Songs", "312 songs", 64) + _ttile(3, "Marlow Park", "Artist", 64) + _ttile(4, "Late night", "Playlist", 64) + '</div>'
+    '<div style="font-weight:700;font-size:12px;margin:12px 0 8px;color:#b5b5bd;position:relative">' + pin(2, "left:-24px;top:-3px") + 'New on the server</div>'
+    '<div style="display:flex;gap:14px">' + _ttile(5, "Night Market", "The Lanterns", 64) + _ttile(0, "Low Tide", "Quiet Harbor", 64) + _ttile(1, "Glass Hours", "Marlow Park", 64) + _ttile(2, "Paper Moon", "The Lanterns", 64) + _ttile(3, "Blue Static", "Marlow Park", 64) + '</div></div>'
+    '<div style="position:absolute;right:16px;top:16px;color:#b5b5bd;font-size:9px;text-align:right">' + pin(3, "left:-24px;top:-4px") + '▲ ▼ ◀ ▶ move · OK opens<br>Back goes back, and always works</div>')
+
+clt_tv_np = tv(
+    '<div style="position:absolute;left:30px;top:24px;width:170px">' + f'<div style="width:170px;height:170px;border-radius:8px;background:{_TINTS[0]}"></div></div>'
+    '<div style="position:absolute;left:222px;top:24px;right:30px"><div style="color:#b5b5bd;font-size:9px">PLAYING FROM Slow Light</div><div style="font-size:26px;font-weight:800;margin:4px 0">Dawn Signal</div><div style="color:#b5b5bd;font-size:13px">Marlow Park</div>'
+    '<div style="display:flex;gap:8px;align-items:center;font-size:10px;color:#b5b5bd;margin:22px 0 14px;position:relative">' + pin(4, "left:46%;top:-18px") + '0:04<div style="flex:1;height:5px;background:#3a3a44;border-radius:3px"><div style="width:20%;height:5px;background:#fff;border-radius:3px"></div></div>3:41</div>'
+    '<div style="display:flex;gap:26px;align-items:center;font-size:20px;position:relative">' + pin(5, "left:96px;top:-18px")
+    + '<span style="color:#19E68C">⤮</span><span>⏮</span><span style="display:inline-block;width:42px;height:42px;border-radius:50%;background:#fff;color:#000;line-height:42px;text-align:center;outline:3px solid #fff;outline-offset:3px;box-shadow:0 0 0 8px rgba(25,230,140,.55)">▶</span><span>⏭</span><span style="color:#b5b5bd">⟲</span></div></div>'
+    '<div style="position:absolute;left:30px;right:30px;bottom:34px;color:#b5b5bd;font-size:10px;position:absolute"><b style="color:#EDEDEF">Up next</b> &nbsp; Glass Hours · Soft Machine · Quiet Orbit' + pin(6, "left:-26px;top:-4px") + '</div>'
+    '<div style="position:absolute;left:30px;right:30px;bottom:8px;color:#b5b5bd;font-size:9px">OK plays and pauses · ◀ ▶ rewind and fast-forward · ▼ up next · Back closes · the screen stays awake while a song plays</div>')
+
+CLT_FRAMES = frames([
+    figure(clt_web_home, "<b>Drawing CLT-1 · Home in a browser window (S-10, class X).</b> The phone's tab bar becomes a side list; the mini player and the transport become one bar across the bottom.", [
+        (1, "The profile, bell, settings and Jam stay at the top right of the page (Z3). <em>REQ-CLT-09</em>"),
+        (2, "The same cards and shelves as the phone, in more columns; nothing is hidden because the window is wide. <em>REQ-CLT-09</em>"),
+        (3, "A shelf shows as many tiles as fit; a click opens, there is no hover-only control. <em>REQ-CLT-09</em>"),
+        (4, "The playing song: a click opens Now playing (Z7). <em>REQ-CLT-09</em>"),
+        (5, "Shuffle, previous, play, next, repeat, with the scrubber under them (Z9). <em>REQ-CLT-09</em>"),
+        (6, "Queue and volume: a wide window has a volume control, a phone uses its keys. <em>REQ-CLT-09</em>")]),
+    figure(clt_web_lib, "<b>Drawing CLT-2 · Your Library in a browser window (S-14, class X).</b> The same chips, sort and A to Z, as a grid.", [
+        (7, "Search and Create at the top right (Z3). <em>REQ-CLT-09</em>"),
+        (8, "The same filter chips; one is on. <em>REQ-CLT-09</em>"),
+        (9, "Sort and the list or grid switch. <em>REQ-CLT-09</em>")]),
+    figure(clt_web_np, "<b>Drawing CLT-3 · Now playing in a browser window (S-31, class X).</b> Three columns instead of a scrolling page: the cover, the controls, the queue or the lyrics.", [
+        (10, "The cover, large; it is never cut. <em>REQ-CLT-09</em>"),
+        (11, "The scrubber with times. <em>REQ-CLT-09</em>"),
+        (12, "The same transport row as the phone, with the same shuffle states. <em>REQ-CLT-09, REQ-REC-26</em>"),
+        (13, "Queue and Lyrics side by side with the player, because a wide window has the room. <em>REQ-CLT-09</em>"),
+        (14, "Keyboard and media keys work; a browser tab is the lock screen. <em>REQ-CLT-09</em>")]),
+    figure(clt_tv_home, "<b>Drawing CLT-4 · Home on a television (S-10, class T, 960 by 540 dp).</b> A rail at the left, shelves in rows, one control with its focus drawn.", [
+        (1, "The focus: a white outline and a green halo, never colour alone; it moves with the arrows. <em>REQ-CLT-09</em>"),
+        (2, "A shelf is one row; down goes to the next row. <em>REQ-CLT-09</em>"),
+        (3, "The remote's hints are on the screen; Back always works. <em>REQ-CLT-03, 09</em>")]),
+    figure(clt_tv_np, "<b>Drawing CLT-5 · Now playing on a television (S-31, class T).</b> The centre press plays and pauses, left and right rewind and fast-forward, and the screen does not go ambient.", [
+        (4, "The scrubber is read, not dragged; left and right move it. <em>REQ-CLT-03, 09</em>"),
+        (5, "The focus starts on Play and Pause. <em>REQ-CLT-03, 09</em>"),
+        (6, "Down moves to Up next. <em>REQ-CLT-09</em>")]),
+])
+
+CLT_VOICE = table(["You say", "Encore does", "What the person sees or is told", "Class"], [
+    ("\"Play music on Encore\" (no name)", "Resumes what was playing; with nothing to resume, plays the most recent list; with no history, plays Liked Songs shuffled.", "The mini player appears; with no songs at all: \"Your Encore library is empty. Add some music first.\"", "S within 2 s at home"),
+    ("\"Play <i>a song</i> on Encore\" / \"Play <i>a song</i> by <i>an artist</i> on Encore\"", "Searches the person's own server and plays the best match, without asking which; the words \"by\" and the artist narrow it.", "The player opens on that song; the app never asks a follow-up question by voice.", "S within 2 s at home"),
+    ("\"Play <i>an album</i> on Encore\"", "Plays the album from track one, in order.", "The album page's list, the song on top.", "S"),
+    ("\"Play <i>an artist</i> on Encore\"", "Plays the artist's songs the server holds, shuffled (the artist page's Play).", "The artist's songs in the queue.", "S"),
+    ("\"Play my playlist <i>a name</i> on Encore\"", "Finds the person's own playlist by name through search and plays it in its order.", "The playlist's songs in the queue.", "S"),
+    ("\"Play something I like on Encore\"", "Plays Liked Songs shuffled; when suggestions are on, a mix made for the person (REQ-REC-07).", "\"Made for you\" or \"Liked Songs\" as the place it plays from.", "S"),
+    ("\"Play a radio from <i>an artist</i> on Encore\"", "Starts a radio (REQ-REC-14); needs the server.", "\"Radio · <i>an artist</i>\" as the place it plays from.", "S"),
+    ("\"Pause\", \"Next\", \"Previous\", \"Shuffle on\"", "The same media-session commands the lock screen uses; Shuffle on sets the shuffle (REQ-REC-26).", "The player, as on the lock screen.", "I"),
+    ("A name Encore cannot find", "Plays nothing and changes nothing that was playing.", "One sentence on the phone: \"I could not find <i>a name</i> in your Encore library.\"", "S"),
+    ("Any request while the server cannot be reached", "Plays a match among the downloaded songs; otherwise nothing.", "\"Your server cannot be reached, so only downloaded music can play.\"", "S within 4 s"),
+    ("Anything that changes the account or the server (a setting, an invitation, a block, a sign-out)", "Nothing: a voice request only plays, pauses and moves.", "Nothing.", "—"),
+])
+
+
+# ---------------------------------------------------------------- ONB: Connect and Join states the old drawings do not show (10 Dec 2026)
+# The old drawings (docs/design/directions) already show Join in every state, Sign in (wrong password, not answering, another server), Sign in again,
+# Pick a server, Sign in on a TV and Update needed. Only the three states below have no drawing anywhere.
+def _field(label, value="", err="", pinhtml="", secret=False):
+    line = "var(--e-danger)" if err else "var(--e-outline)"
+    v = "&bull;" * 8 if secret else value
+    e = f'<div style="font-size:10.5px;color:var(--e-danger);margin-top:3px">&#9888; {err}</div>' if err else ""
+    return (f'<div style="margin:7px 14px;position:relative">{pinhtml}<div style="font-size:10px;color:var(--e-on-muted)">{label}</div>'
+            f'<div style="border-bottom:1.5px solid {line};padding:3px 0;font-size:12px">{v or "&nbsp;"}</div>{e}</div>')
+
+
+def _welcome_top():
+    return ('<div style="text-align:center;padding:6px 14px 0"><div style="font-size:16px;color:var(--e-accent)">&#9646;&#9646;&#9646;&#9646;</div>'
+            '<div style="font-size:15px;font-weight:800">Welcome to Encore</div>'
+            '<div style="font-size:10.5px;color:var(--e-on-muted)">Your music, from your own server.</div></div>')
+
+
+def _go(label, busy=False, pinhtml="", alt=False):
+    bg = "var(--e-surface-high)" if alt else "var(--e-accent)"
+    fg = "var(--e-on)" if alt else "var(--e-on-accent)"
+    o = ";opacity:.85" if busy else ""
+    return (f'<div style="margin:10px 14px 0;position:relative">{pinhtml}<div style="background:{bg};color:{fg};border-radius:24px;padding:13px;'
+            f'text-align:center;font-weight:800;font-size:12px{o}">{label}</div></div>')
+
+
+def _msg(html_, col="var(--e-danger)", pinhtml="", mark="&#9888;"):
+    return f'<div style="margin:8px 14px 0;font-size:11px;color:{col};position:relative">{pinhtml}{mark} {html_}</div>'
+
+
+on_busy = short(_welcome_top(), _field("Server address", "192.168.1.10:4533"), _field("Username", "sam"), _field("Password", "", secret=True),
+                _go("&#9696; Looking for your server…", True, pin(1, "right:-6px;top:-8px")), h=300)
+on_https = short(_welcome_top(), _field("Server address", "music.example.net", "An address on the internet must start with https://. Add it, or ask whoever runs the server.", pin(2, "right:-6px;top:-4px")),
+                 _field("Username", ""), _field("Password", "", secret=True), _go("Connect"), h=335)
+on_join_made = short('<div style="text-align:center;padding:4px 14px 0"><div style="font-size:15px;font-weight:800">Join Maple Street</div><div style="font-size:10.5px;color:var(--e-on-muted)">Riley invited you. Choose a username and a password: that is all.</div></div>',
+                     _field("Username", "sam"), _field("Password", "", secret=True),
+                     _msg("Your account &ldquo;sam&rdquo; is made, but signing in did not work just now. Tap &ldquo;I already have an account&rdquo; and sign in with the name and password you just chose.", pinhtml=pin(3, "right:-16px;top:-6px")),
+                     _go("Join"), _go("I already have an account", False, pin(4, "right:-6px;top:-8px"), True), h=370)
+
+ON_FRAMES = frames([
+    figure(on_busy, "<b>Drawing ON-1 · Connect: working (S-03).</b> No old drawing shows the page while it works. The button says each step; the fields cannot be edited meanwhile.", [
+        (1, "One line per step, as built: Looking for your server…, Reaching Home…, Looking at your library…, Saving…. <em>REQ-ONB-16</em>")]),
+    figure(on_https, "<b>Drawing ON-2 · Connect: an address that cannot be used is refused before anything is sent (S-03).</b> The sentence is a PROPOSAL; the one as built says &ldquo;(music.example.net is not a private address)&rdquo;.", [
+        (2, "Under the field it is about, in words a stranger knows; nothing is sent while the field is wrong, so the password never leaves the phone. <em>REQ-ONB-16</em>")]),
+    figure(on_join_made, "<b>Drawing ON-3 · Join: the account is made but the first sign-in failed (S-02).</b> The old drawings show success only; the invitation is used up here, so the page must say how to go on.", [
+        (3, "Says what is true (the account exists) and what to tap. <em>REQ-ONB-02, 16</em>"),
+        (4, "The way on as a button (PROPOSAL; today it is a text button below Join). <em>REQ-ONB-16</em>")]),
+])
+
+ONB_SENTENCES = table(["Where", "When", "As built (read from the code)", "Class"], [
+    ("Connect", "The username or password is refused", "&ldquo;The server is there, but the username or password was not accepted.&rdquo;", "S"),
+    ("Connect", "The address does not answer", "&ldquo;Can't reach <i>host</i>. Are you on the same network (or connected through Tailscale)?&rdquo; The old drawing of this state says &ldquo;Can't reach your server. Are you on the same Wi-Fi as your server?&rdquo;: no product name.", "S"),
+    ("Connect", "Another server answers at the address", "The service makes &ldquo;Another server answers at <i>host</i>, not the one you know.&rdquo;, but the page replaces every network failure with the sentence above, so this one is never shown. The old drawing says &ldquo;Another server answers at this address, not yours. Your password was not sent to it.&rdquo;", "S"),
+    ("Connect", "An address on the internet without https", "&ldquo;Servers reached over the internet must use https:// (<i>host</i> is not a private address).&rdquo; Shown under the field, before anything is sent.", "I"),
+    ("Connect", "A field is empty", "&ldquo;Enter your server address&rdquo;, &ldquo;Enter your username&rdquo;, &ldquo;Enter your password&rdquo;, under the field.", "I"),
+    ("Connect", "Paste with nothing to read in the clipboard", "A snackbar: &ldquo;No setup link found. Copy the message you were sent, then tap here again.&rdquo;", "I"),
+    ("Join", "The server named in the link is another server", "&ldquo;This is not the server that invited you. Ask for a new invitation.&rdquo;", "S"),
+    ("Join", "The invitation is used up or expired", "&ldquo;This invitation is not valid any more. Ask whoever sent it for a new one.&rdquo;", "S"),
+    ("Join", "Too many tries; a server fault", "&ldquo;Too many tries. Wait a minute and try again.&rdquo;; &ldquo;The server is having trouble. Try again in a minute.&rdquo;", "S"),
+    ("Join", "The password would go over plain http to the internet", "&ldquo;Your password was not sent.&rdquo; and the https sentence.", "I"),
+    ("Join", "The account is made, the first sign-in failed", "&ldquo;Your account &ldquo;<i>name</i>&rdquo; is made, but signing in did not work just now. Tap &ldquo;I already have an account&rdquo; and sign in with the name and password you just chose.&rdquo;", "S"),
+])
+
+
+# ---------------------------------------------------------------- HST: the Jam link page (W-11) as a browser on a phone (10 Dec 2026)
+_JL_BG, _JL_FG, _JL_MUTED, _JL_ACC = "#0e1110", "#f1f4f2", "#a7b1ab", "#19e68c"
+
+
+def _jl(url, *inner, h=420):
+    """A page a stranger's phone gets from the server (the shell of join_page.py: a dark page, one column, 48 px button), under a browser's address bar."""
+    bar = (f'<div style="margin:4px 10px 0;background:#1b1f1d;border-radius:14px;padding:6px 10px;font-size:10px;color:{_JL_MUTED};white-space:nowrap;overflow:hidden;'
+           f'text-overflow:ellipsis">&#128274; {url}</div>')
+    body = f'<div style="background:{_JL_BG};color:{_JL_FG};padding:14px 18px;line-height:1.5;font-size:12px">' + "".join(inner) + '</div>'
+    return short(bar, body, h=h)
+
+
+def _jl_head(title):
+    return (f'<div style="font-size:9px;letter-spacing:.12em;color:{_JL_ACC};font-weight:700;margin:6px 0 10px">ENCORE</div>'
+            f'<div style="font-size:19px;font-weight:700;line-height:1.2;margin-bottom:8px">{title}</div>')
+
+
+def _jl_p(t, muted=False, pinhtml=""):
+    c = f"color:{_JL_MUTED};" if muted else ""
+    return f'<div style="margin:0 0 10px;{c}position:relative">{pinhtml}{t}</div>'
+
+
+_JL_LINK = '<div style="font:10px/1.4 ui-monospace,Menlo,Consolas,monospace;border:1px solid #2a302d;border-radius:8px;padding:9px;word-break:break-all;margin:0 0 10px;position:relative">'
+
+jl_valid = _jl("home.example.net/encore/jam/K7Q4M-9XP2T", _jl_head("A Jam on Maple Street"), _jl_p("This is a link to a Jam: listening together in Encore."),
+               f'<div style="display:inline-block;background:{_JL_ACC};color:#05140d;font-weight:700;padding:14px 18px;border-radius:9px;margin:2px 0 12px;position:relative">' + pin(1, "right:-8px;top:-8px") + 'Open in Encore</div>',
+               _jl_p("Or copy this link and paste it in Encore, in the &ldquo;Jam code&rdquo; box:"),
+               _JL_LINK + pin(2, "right:-6px;top:-8px") + 'https://home.example.net/encore/jam/K7Q4M-9XP2T?id=3f9a…</div>',
+               _jl_p("To join you need an account on Maple Street. If you have none, ask whoever sent you this link for an invitation.", False, pin(3, "right:-20px;top:-4px")),
+               _jl_p("This page cannot tell whether the Jam is still on. Encore says so when you press Join.", True, pin(4, "right:-20px;top:-4px")), h=480)
+jl_noorigin = _jl("home.example.net/encore/jam/K7Q4M-9XP2T", _jl_head("A Jam on Maple Street"), _jl_p("This is a link to a Jam: listening together in Encore."),
+                  _jl_p("Copy the link you were sent and paste it in Encore, in the &ldquo;Jam code&rdquo; box.", False, pin(5, "right:-20px;top:-4px")),
+                  _jl_p("To join you need an account on Maple Street. If you have none, ask whoever sent you this link for an invitation."),
+                  _jl_p("This page cannot tell whether the Jam is still on. Encore says so when you press Join.", True), h=375)
+jl_dead = _jl("home.example.net/encore/jam/oops", _jl_head("This link did not open"), _jl_p("It is not a whole Jam link of this server. Ask for it again.", False, pin(6, "right:-20px;top:-4px")), h=200)
+
+HST_FRAMES = frames([
+    figure(jl_valid, "<b>Drawing JL-1 · The Jam link page, a whole link (W-11).</b> What a phone's browser shows when a Jam link opens in it. The wording is as built (<code>jam_page.py</code>); the picture is drawn from the code, not captured.", [
+        (1, "One 48 dp button that hands the link to the app (an Android intent). <em>REQ-JAM-09, REQ-CLT-01</em>"),
+        (2, "The link to copy, selectable with one tap, for a phone where the button does nothing. <em>REQ-JAM-09</em>"),
+        (3, "Says an account on this server is needed and what to do without one. <em>REQ-JAM-09</em>"),
+        (4, "Says what the page cannot know: it looks nothing up, so a chat app that previews the link uses nothing up. <em>REQ-JAM-09</em>")]),
+    figure(jl_noorigin, "<b>Drawing JL-2 · The Jam link page, address not confirmed (W-11).</b> When the page cannot be sure of the address the visitor used, it offers no button.", [
+        (5, "Only the instruction to paste, never a button that could point somewhere else. <em>REQ-JAM-09</em>")]),
+    figure(jl_dead, "<b>Drawing JL-3 · The Jam link page, a link that is not a whole link (W-11).</b> One page for every address that is not a whole Jam link; it names nothing.", [
+        (6, "The same words for every dead link, so nothing can be guessed against it. <em>REQ-JAM-09</em>")]),
+])

@@ -1,5 +1,6 @@
 from carry import *
 import asbuilt
+import holes
 
 QP = "sometimes  when i open the app it doesnt show any songs or anything and askss me to close th eapp and re open it , like wtf"
 b = []
@@ -19,16 +20,39 @@ b.append(screens_table(["S-01", "S-02", "S-03", "S-04", "S-07", "S-08", "S-90", 
 }))
 b.append(h2("3. Every control"))
 b.append(controls([
-    ("Scan an invite / I have an invite link / Got a setup link? Paste it", "Join a server by QR or link; Paste reads the link the person copied", "S-02", "REQ-ONB-01", "EXISTS"),
-    ("Other ways to connect: Add another address (for when you are away from home)", "Adds a typed address; shown under the other ways, never first", "S-71", "REQ-ONB-01", "EXISTS"),
-    ("Join: I already have an account; Try again", "Switches to sign in; retries a failed join", "S-03", "REQ-ONB-02", "EXISTS"),
-    ("Sign in; Use a different account", "Signs in; leaves the account this phone had", "S-04", "REQ-ONB-03", "EXISTS"),
-    ("Pick a server (new)", "Lists a person's servers; a server that is away is greyed with a sentence", "Home", "REQ-ONB-05", "MISSING"),
-    ("Dismiss (connection strip)", "Hides the strip; no Try again", "—", "REQ-ONB-06", "EXISTS"),
-    ("Failed edits: Try all again, Try again, Let it go", "Retries or discards edits the server turned down", "—", "REQ-ONB-07", "EXISTS"),
-    ("Permission prompts: Allow, Not now", "Say why before the system's question; \"Not now\" ends it with no second question", "System settings", "REQ-ONB-08", "EXISTS"),
-    ("Follow the server? Cancel, Follow the server", "Asks before removing songs the server no longer lists", "—", "REQ-ONB-09", "EXISTS"),
-    ("The nothing-to-show sentence and its button (new)", "Names the cause and offers Try again, Sign in, or Check your server", "S-90, S-71", "REQ-ONB-10", "MISSING"),
+    K("Got a setup link? Paste it", "Z4", "Reads the clipboard: an invitation opens Join, a setup link fills in the form, anything else shows a snackbar", "I the clipboard is read on the phone", "Join (S-02), or the form", "REQ-ONB-01", "EXISTS"),
+    K("Scan an invite / I have an invite link", "Z4", "(read from the code) neither label is in the Welcome page's code and the app has no scanner library (<code>qr_flutter</code> only draws a code); REQ-ONB-01 asks for scan or paste", "L the camera is read on the phone", "Join (S-02)", "REQ-ONB-01", "MISSING"),
+    K("Other ways to connect: Add another address (for when you are away from home)", "Z4", "Shows a second address field under the first; the heading \"Other ways to connect\" is the design (REQ-ONB-01, 13), the button is as built", "I", "The second address field", "REQ-ONB-01", "EXISTS"),
+    K("Join: I already have an account", "Z4", "Goes to the Welcome page to sign in with a name and a password; off while the account is being made", "I", "S-01", "REQ-ONB-02", "EXISTS"),
+    K("Join: Try again", "Z4", "Asks the server about the invitation again; shown only when the server could not be reached", "S", "The Join form, or the same sentence", "REQ-ONB-02, 16", "EXISTS"),
+    K("Sign in", "Z4", "(read from the code, Sign in again) sends the new password; the phone's music, playlists and downloads stay as they are", "S", "Home, with the session renewed", "REQ-ONB-03", "UNKNOWN"),
+    K("Use a different account", "Z4", "(read from the code, Sign in again) asks, then signs this account out", "L", "The Welcome page", "REQ-ONB-03", "UNKNOWN"),
+    K("Servers (a row in the profile menu, with two servers or more)", "Z10", "Opens the list of this person's servers; the old drawings of S-07 draw it as a page of cards", "I", "S-07", "REQ-ONB-05", "MISSING"),
+    K("A server in the list: pick it", "Z4", "Shows that server's library at once, from the phone's own copy; the server is asked behind it", "L", "Home of that server", "REQ-ONB-05", "MISSING"),
+    K("A server that is away (the greyed row)", "Z4", "Stays in the list and says what still works; picking it shows its downloaded songs", "L", "Home, offline", "REQ-ONB-05", "MISSING"),
+    K("Dismiss (connection strip)", "Z3", "The cross at the right end of the strip across the top of the page, above the top bar (picture S-31, waiting for the server: \"Can't reach your server.\"); hides the strip, there is no Try again", "I", "—", "REQ-ONB-06", "EXISTS"),
+    K("Failed edits: Try all again", "Z5", "(read from the code) at the end of the heading row, shown only with two failed edits or more; retries them all", "S", "Each edit leaves the list when the server accepts it", "REQ-ONB-07", "UNKNOWN"),
+    K("Failed edits: Try again", "Z5", "(read from the code) the round arrow at the end of one edit's row; retries that edit", "S", "The edit leaves the list or stays with its reason", "REQ-ONB-07", "UNKNOWN"),
+    K("Failed edits: Let it go", "Z5", "(read from the code) the cross at the end of one edit's row; forgets that edit", "L", "The edit leaves the list; the list shows the server's truth", "REQ-ONB-07", "UNKNOWN"),
+    K("Permission prompts: Allow", "Z4", "(read from the code, download progress) the full-screen sentence, then the system's own question", "L the system answers", "Back to the download", "REQ-ONB-08", "UNKNOWN"),
+    K("Permission prompts: Not now", "Z4", "(read from the code) ends the question; there is no second question", "I", "Back to the download", "REQ-ONB-08", "UNKNOWN"),
+    K("Follow the server? Follow the server", "Z4", "(read from the code) a text button under the notice \"Your server lists far fewer songs than before\"; asks first", "I", "The question below", "REQ-ONB-09", "UNKNOWN"),
+    K("Follow the server? Cancel", "Z11", "(read from the code) closes the question; the phone's library stays as it was", "I", "—", "REQ-ONB-09", "UNKNOWN"),
+    K("Follow the server? Follow the server (the question's button)", "Z11", "(read from the code) asks the server for a full pass; songs it no longer lists disappear from this phone", "S", "A shorter library", "REQ-ONB-09", "UNKNOWN"),
+    K("Nothing to show: Connect to a server (drawing O-1)", "Z4", "Opens the Welcome page; shown when the phone has no server", "I", "S-01", "REQ-ONB-10", "MISSING"),
+    K("Nothing to show: Check your server (drawing O-2)", "Z4", "Asks the server and says what it answered", "S", "Home, or the same sentence with the reason", "REQ-ONB-10", "MISSING"),
+    K("Nothing to show: Try again (drawing O-3)", "Z4", "Asks for the library again; shown after 3 seconds of a first sync that has not finished", "S", "The library, as it arrives", "REQ-ONB-10", "MISSING"),
+    K("Nothing to show: Rebuild from the server; Details (drawing O-4)", "Z4", "Throws away the phone's unreadable copy and fetches the library again; Details says what could not be read", "J", "The library, rebuilt", "REQ-ONB-10", "MISSING"),
+]))
+
+b.append(h3("Connect and Join (drawings ON-1 to ON-3)"))
+b.append(controls([
+    K("Connect: the button while it works", "Z4", "Shows each step (Looking for your server…, Reaching Home…, Looking at your library…, Saving…); the fields are locked meanwhile", "S", "Home (a first sign-in) or the sentence of a refusal", "REQ-ONB-16", "EXISTS"),
+    K("Connect: a refused sign-in, an address that does not answer", "Z4", "One red sentence above the button; what was typed stays", "S", "The same page", "REQ-ONB-04, 16", "PARTIAL"),
+    K("Connect: another server answers at the address", "Z4", "The service has the sentence; the page replaces it with the one for an address that does not answer", "S", "The same page", "REQ-ONB-16", "WRONG"),
+    K("Connect: an address that cannot be used (ON-2)", "Z4", "A sentence under the address field before anything is sent; as built it says \"(host is not a private address)\"", "I", "The same page", "REQ-ONB-16", "PARTIAL"),
+    K("Join: Join", "Z4", "Makes the account (Making your account…), then signs in (Signing you in…)", "S", "Home", "REQ-ONB-02", "EXISTS"),
+    K("Join: the account is made and the first sign-in failed (ON-3)", "Z4", "Says the account exists and to tap I already have an account; the way on is a text button as built", "S", "The Welcome page", "REQ-ONB-02, 16", "PARTIAL"),
 ]))
 
 b.append(h3("Welcome, found nearby (new)"))
@@ -70,6 +94,11 @@ b.append(frames([
         (5, "A button, not a command: it does what <code>encore funnel on</code> does and says each step. <em>REQ-ACC-14</em>")]),
 ]))
 
+b.append(h3("Connect and Join: the states no old drawing shows (10 Dec 2026)"))
+b.append(p("The old drawings (<code>docs/design/directions</code>) already show Join in every state, Sign in (wrong password, the server not answering, another server answering), Sign in again, Pick a server, Sign in on a TV (the six-digit code, five minutes, the phone's side) and Update needed (the app too old, the server too old). They are kept as drawn. Three states of the code have no drawing anywhere and are drawn here; the table after them lists every sentence the two pages can say, read from the code, and where it differs from a drawing."))
+b.append(holes.ON_FRAMES)
+b.append(holes.ONB_SENTENCES)
+
 b.append(C("REQ-ONB-01", "Welcome: invitation or QR first", "MUST",
     "The Welcome screen shall lead with an invitation (scan a QR or paste a link) or with a server this phone found nearby; the typed address shall be under \"Other ways to connect\" and never first.",
     "UNKNOWN", "the inventory says the code asks for an address first (docs/15 A1 forbids it); the controls scan shows a pasted-link button and an \"Add another address\" button; which comes first was not walked.",
@@ -108,7 +137,7 @@ b.append(C("REQ-ONB-08", "A permission is asked once, with a sentence before it"
     "Refuse once: no second prompt; the page shows how to allow it.", "Walk on Android 12 and 16.", "inventory S-92; D-52."))
 b.append(C("REQ-ONB-09", "An update that is needed, and a server that shrank", "SHOULD",
     "When the app is too old for the server, or the server too old for the app, the app shall say which; when the server lists far fewer songs than before it shall keep the phone's library and ask before following.",
-    "PARTIAL", "(read) the shrink notice exists (<code>shrink_notice.dart</code>); the update-needed screen is partly built.",
+    "PARTIAL", "(read) the shrink notice exists (<code>shrink_notice.dart</code>); no screen says the app is too old: the server sends <code>minAppVersion</code> (<code>routes/info.py</code>) and the app reads it into its model (<code>encore_models.dart</code>), and nothing else uses it; the only \"needs an update\" sentence in the app is the Import page's row for the song service. The old drawings of S-93 (<code>docs/design/directions</code>: a page with one button, \"Update Encore\") are the design.",
     "The two update states and the shrink question each show their sentence and a way forward.", "Walk + tests.", "inventory S-93; <code>docs/31</code>."))
 b.append(P("REQ-ONB-10", "Nothing to show says why, and offers a button", "MUST",
     "When the app opens and the library is empty, still loading for more than 3 s, or unreadable, the screen shall say in one sentence which of these it is (no server found, the server is away, the first sync has not finished, the phone's data could not be read) and shall offer the one button that fits (Check your server, Sign in, Try again); it shall never show a blank screen.",
@@ -144,8 +173,15 @@ b.append(P("REQ-ONB-15", "An invitation carries everything a friend needs, and t
     "The owner (D-82) asked: \"me inviting a friend would automatically give them ip address of server and tailscale stuff ?\" As built the answer is half: one address is carried, the rest is learned after sign-in, and the away address needs a command. Carrying every address and replacing the command with a button are the advisor's; the home-versus-away rule is D-61's.",
     reuse="The invitation dialog; <code>learnedAddresses</code>; ADR-R25 (the away address, <code>docs/35</code> add-on <code>away</code>)."))
 
+b.append(P("REQ-ONB-16", "Connect and Join say what is wrong in words a stranger knows", "SHOULD",
+    "Every refusal on the Welcome page and on the Join page shall be one sentence with a mark and words, shall keep what the person typed, shall name no product the person has not been told about, shall say that another server answers when another server answers, and shall offer Try again only where trying again can help; an address that cannot be used shall be refused under its field before anything is sent; a Join whose account was made but whose first sign-in failed shall say so and offer the way on as a button.",
+    "PARTIAL", "(read, <code>connect_screen.dart</code>, <code>join_screen.dart</code>, <code>server_setup_service.dart</code>) the refusals are sentences and what was typed stays; the sentence for an address that does not answer names Tailscale; the sentence for another server answering is made by the service and replaced by the page, so it is never shown (<code>_explain</code> matches every network failure first); the https refusal says \"is not a private address\"; the way on after a failed first sign-in is a text button. Not walked.",
+    "TC-ONB-16: each sentence of the table is reached on the rig with an injected fault (a wrong password, a stopped server, a second server at the address, an address without https, a used invitation, a server that makes the account and then refuses the first sign-in); each shows its sentence, keeps the typed values and offers only the buttons drawn.",
+    "Walk on the rig with injected faults, plus widget tests of the page's sentences.",
+    "The words are the advisor's, from reading the code; the old drawings of S-02 and S-03 (<code>docs/design/directions</code>) already say &ldquo;Can't reach your server. Are you on the same Wi-Fi as your server?&rdquo; and &ldquo;Another server answers at this address, not yours. Your password was not sent to it.&rdquo;, which the app does not. REQ-NFR-17 is the rule for words; D-61 is why a stranger is not told a product's name.",
+    reuse="The two pages and the setup service as they are; only the page's <code>_explain</code> and the sentences change."))
+
 b.append(asbuilt.kept_card("ONB", 12, "first-run and connection screens"))
-import holes
 b.append(holes.ONB)
 b.append(h2("5. State table"))
 b.append(states([
@@ -155,11 +191,16 @@ b.append(states([
     ("Pick a server: one / two / a server away", "existing drawings of S-07", "REQ-ONB-05", "linked"),
     ("Connection strip: every outage", "existing drawings of S-90", "REQ-ONB-06", "linked"),
     ("Nothing to show: four causes", "not drawn", "REQ-ONB-10", "O-1 to O-4"),
+    ("Connect: working / an address that cannot be used", "ON-1, ON-2 (no old drawing)", "REQ-ONB-16", "drawn"),
+    ("Join: the account is made and the first sign-in failed", "ON-3 (the old drawings show success only)", "REQ-ONB-02, 16", "drawn"),
+    ("Sign in on a TV: code shown / waiting / expired / signed in", "existing drawings of S-08 (the TV and the phone)", "REQ-ONB-11", "linked"),
+    ("Update needed: the app too old / the server too old", "existing drawings of S-93", "REQ-ONB-09", "linked"),
 ]))
 b.append(h2("6. Test cases owed"))
 b.append(tests([
     ("TC-ONB-01 to 09, 11", "REQ-ONB-01 to 09, 11", "Existing tests plus a fresh-install walk of every state in the inventory on profiles A and B"),
     ("TC-ONB-10", "REQ-ONB-10", "Four injected causes on a copy of the owner's data"),
+    ("TC-ONB-16", "REQ-ONB-16", "Each sentence of the Connect and Join table reached with an injected fault on the rig"),
     ("TC-ONB-13 to 15", "REQ-ONB-13 to 15", "Walks on the rig in each way of running the server and with a second phone on mobile data; measurement M-19"),
 ]))
 b.append(asbuilt.appendix("ONB", "".join(b), "REQ-ONB-12"))

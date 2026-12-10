@@ -12,12 +12,14 @@ b.append(h2("1. The screens"))
 b.append(screens_table(["S-06", "S-20", "S-60", "S-61"]))
 b.append(h2("2. Every control"))
 b.append(controls([
-    ("Import: Spotify, YouTube Music, paste a link, a file", "Starts an import of a playlist or of liked songs; shows counts as it goes", "S-20", "REQ-IMP-02", "EXISTS"),
-    ("Your imports: Stop, Open", "Stops a running import; opens the imported playlist", "S-20", "REQ-IMP-02, 03", "EXISTS"),
-    ("Imported playlist: progress per song, a song that could not be found, failed", "Shows each song's state", "—", "REQ-IMP-03", "EXISTS"),
-    ("Requests: Request, ask by name", "Asks the server's request service for music it does not have; shows sent, done, refused", "—", "REQ-IMP-04", "EXISTS"),
-    ("Connect your download service sheet: Connect, Use another address, Search my network, Type the address, Check and connect, Sign in, I don't have one, Cancel", "Finds the request service next to the server or takes its address, and signs in", "S-61", "REQ-IMP-05", "EXISTS"),
-    ("Bring your music: Spotify, YouTube Music, Skip (new)", "Offers the three ways at the end of first run", "S-60", "REQ-IMP-01", "MISSING"),
+    K("Import: Spotify, YouTube Music, paste a link, a file", "Z4", "One page (picture S-72, Import music): a link field with a paste icon at its end, an Import button that stays grey until there is a link, and under \"Or from a file\" a Choose a file button; starts an import of a playlist or of liked songs", "J", "S-20", "REQ-IMP-02", "EXISTS"),
+    K("Your imports: Stop", "Z4", "(read from the code) a button on the import's card; asks \"Stop this import?\" first (Keep going, Stop)", "S", "The card says it stopped", "REQ-IMP-02, 03", "UNKNOWN"),
+    K("Your imports: Open", "Z4", "(read from the code) a button on the import's card: Open playlist, Open liked songs or See the songs", "L", "The imported playlist", "REQ-IMP-02, 03", "UNKNOWN"),
+    K("Imported playlist: progress per song, a song that could not be found, failed", "Z4", "(read from the code) shows each song's state; a song can be left out; Open in library when it is done", "S", "—", "REQ-IMP-03", "UNKNOWN"),
+    K("Requests: Request, ask by name", "Z5", "(read from the code) the Request chip at the end of a result row that is not in the library; asks the server's request service for music it does not have; shows sent, done, refused", "S", "The chip changes to the state", "REQ-IMP-04", "UNKNOWN"),
+    K("Connect your download service sheet: Connect, Use another address, Search my network, Type the address, Check and connect, Sign in, I don't have one, Cancel", "Z10", "(read from the code) a sheet with these buttons in steps: finds the request service next to the server or takes its address, and signs in", "S", "S-61", "REQ-IMP-05", "UNKNOWN"),
+    K("Bring your music: Spotify, YouTube Music (new)", "Z4", "Offers three ways (a link, a file, the person's account) for Spotify or YouTube Music at the end of first run (old drawings of S-06); starts an import", "J", "S-60", "REQ-IMP-01", "MISSING"),
+    K("Bring your music: Skip (new)", "Z4", "Ends the offer, once; it never appears again unprompted", "I", "Home", "REQ-IMP-01", "MISSING"),
 ]))
 b.append(h2("3. Requirements"))
 b.append(C("REQ-IMP-01", "Bring your music at the end of first run", "SHOULD",

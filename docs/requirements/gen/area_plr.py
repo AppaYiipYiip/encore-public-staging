@@ -88,9 +88,10 @@ b.append(controls([
     K("Queue: the two-bar handle at the end of a row, remove, the sparkle on a recommended song", "Z5", "Reorders by dragging; removes; the headers say where songs come from (\"Now playing\", \"Next up\", \"Next from &lt;playlist&gt;\")", "I", "—", "REQ-PLR-07", "EXISTS"),
     K("Sleep timer sheet: 5, 10, 15, 30, 45, 60 minutes, End of this song", "Z10", "Stops playback after the chosen time; the song menu's entry then reads \"Sleep timer (time left)\"; the picture shows no Off row while no timer runs", "I", "—", "REQ-PLR-09", "EXISTS"),
 ]))
-b.append(p("<b>The Equalizer has no picture yet</b>, so where it is and how long it takes are not written (a zone is never guessed):"))
+b.append(p("<b>The Equalizer has no picture yet</b>, so its zone is read from the code (<code>equalizer_screen.dart</code>) and its Today is UNKNOWN until the page is captured:"))
 b.append(controls([
-    ("Equalizer: bands, Reset to flat", "Changes the sound; Reset returns every band to flat", "—", "REQ-PLR-09", "EXISTS"),
+    K("Equalizer: bands", "Z4", "(read from the code) a switch, a row of presets, and one vertical slider per band; moving a slider changes the sound at once", "L", "The sound", "REQ-PLR-09", "UNKNOWN"),
+    K("Equalizer: Reset to flat", "Z4", "(read from the code) a text button under the bands; returns every band to flat", "L", "The sound", "REQ-PLR-09", "UNKNOWN"),
 ]))
 b.append(h3("S-34 Song menu and Add to playlist, S-36 Devices, S-37 Share"))
 b.append(controls([

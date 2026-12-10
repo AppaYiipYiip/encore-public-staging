@@ -91,51 +91,52 @@ b.append(p("Existing drawings of S-26, S-51 to S-54 are in <code>docs/design/dir
 b.append(h2("3. Every control of every screen"))
 b.append(h3("S-57 Friends (new)"))
 b.append(controls([
-    ("＋ (top right) and \"Add a friend\"", "Opens Add a friend", "S-58", "REQ-SOC-03", "MISSING"),
-    ("A request: ✓ and ✕", "Accept or decline; accepting makes the link on both servers", "The friend moves to the list; the sender is told", "REQ-SOC-04", "MISSING"),
-    ("Search your friends", "Narrows the list as the person types (names only; works offline)", "The list", "REQ-SOC-04", "MISSING"),
-    ("A friend's row", "Opens the friend's profile", "S-26", "REQ-SOC-05", "MISSING"),
-    ("A friend's ⋮", "Remove friend; Block; Mute (5 minutes, an hour, for good)", "A question before Remove; Block hides them and refuses requests; Mute opens a sheet of three durations and keeps their invitations quiet", "REQ-SOC-11, 18, 19", "MISSING"),
-    ("\"Who can see what\"", "Opens the profile's visibility settings", "S-28 (privacy rows)", "REQ-SOC-06", "MISSING"),
+    K("＋ (top right)", "Z3", "Opens Add a friend (drawing F-1)", "I", "S-58", "REQ-SOC-03", "MISSING"),
+    K("\"Add a friend\"", "Z4", "A button at the foot of the list (drawing F-1); opens Add a friend", "I", "S-58", "REQ-SOC-03", "MISSING"),
+    K("A request: ✓ and ✕", "Z5", "The two marks at the end of a request's row (F-1): accept or decline; accepting makes the link on both servers", "S", "The friend moves to the list; the sender is told", "REQ-SOC-04", "MISSING"),
+    K("Search your friends", "Z4", "A field under the title (F-1); narrows the list as the person types (names only; works offline)", "L", "The list", "REQ-SOC-04", "MISSING"),
+    K("A friend's row", "Z4", "Opens the friend's profile", "I", "S-26", "REQ-SOC-05", "MISSING"),
+    K("A friend's ⋮", "Z5", "The three dots at the end of a friend's row (F-1): Remove friend; Block; Mute (5 minutes, an hour, for good)", "I", "A question before Remove; Block hides them and refuses requests; Mute opens a sheet of three durations and keeps their invitations quiet", "REQ-SOC-11, 18, 19", "MISSING"),
+    K("\"Who can see what\"", "Z4", "A text link under the list (F-1); opens the profile's visibility settings", "I", "S-28 (privacy rows)", "REQ-SOC-06", "MISSING"),
 ]))
 b.append(h3("S-58 Add a friend (new)"))
 b.append(controls([
-    ("The QR code", "Shows a one-time code for a friend to scan", "Valid until used or one day (advisor's number)", "REQ-SOC-03", "MISSING"),
-    ("Copy link / Share link", "Gives the same code as a link a friend opens on their phone (the app, or a page that says how to get it)", "Android share sheet", "REQ-SOC-03", "MISSING"),
-    ("Scan a friend's code", "Opens the camera; on success shows \"Ask Nina?\" then sends the request", "A waiting state on S-57", "REQ-SOC-03", "MISSING"),
-    ("The sentence about servers", "Says in words when a friend's server does not allow connections or cannot be reached", "—", "REQ-SOC-03, 12", "MISSING"),
+    K("The QR code", "Z4", "A code in the middle of the page (drawing F-3): shows a one-time code for a friend to scan", "S", "Valid until used or one day (advisor's number)", "REQ-SOC-03", "MISSING"),
+    K("Copy link / Share link", "Z4", "Two text actions under the code (F-3): the same code as a link a friend opens on their phone (the app, or a page that says how to get it)", "I", "Android share sheet", "REQ-SOC-03", "MISSING"),
+    K("Scan a friend's code", "Z4", "A button under the actions (F-3); opens the camera; on success shows \"Ask Nina?\" then sends the request", "L the camera; S the request", "A waiting state on S-57", "REQ-SOC-03", "MISSING"),
+    K("The sentence about servers", "Z4", "A card at the foot of the page (F-3); says in words when a friend's server does not allow connections or cannot be reached; it is not a control", "I", "—", "REQ-SOC-03, 12", "MISSING"),
 ]))
 b.append(h3("S-26 A person's profile (new)"))
 b.append(controls([
-    ("Picture and name", "Shown always to people who can reach you", "Tapping the picture shows it larger", "REQ-SOC-05", "MISSING"),
-    ("\"Friends ✓\" / \"Add friend\"", "A friend shows ✓ and a menu; a person on this server who is not a friend shows Add friend", "S-57 / a request", "REQ-SOC-02", "MISSING"),
-    ("Invite to a Jam", "Only while the viewer is in a Jam: invites this friend", "S-59", "REQ-JAM-18", "MISSING"),
-    ("Listening now", "The song, or nothing when it is private or they are not playing; a tap plays that song for the viewer", "The player", "REQ-SOC-08", "MISSING"),
-    ("A shared playlist", "Opens it read-only, marked \"by Sara\": Play, Shuffle, Save a copy", "S-17 (read-only)", "REQ-SOC-09", "MISSING"),
-    ("A private playlist", "Shown as \"Only Sara can see it\" with a lock, or not listed (decided: listed with a lock, so the viewer knows it exists)", "—", "REQ-SOC-06", "MISSING"),
-    ("⋮", "Remove friend, Block, Report to the Host (a person on this server only)", "Questions before each", "REQ-SOC-11", "MISSING"),
+    K("Picture and name", "Z4", "The hero of the page (drawing F-2): shown always to people who can reach you", "I", "Tapping the picture shows it larger", "REQ-SOC-05", "MISSING"),
+    K("\"Friends ✓\" / \"Add friend\"", "Z4", "A chip under the name (F-2): a friend shows ✓ and a menu; a person on this server who is not a friend shows Add friend", "S", "S-57 / a request", "REQ-SOC-02", "MISSING"),
+    K("Invite to a Jam", "Z4", "A chip beside the first one (F-2); only while the viewer is in a Jam: invites this friend", "S", "S-59", "REQ-JAM-18", "MISSING"),
+    K("Listening now", "Z4", "A row under the heading (F-2): the song, or nothing when it is private or they are not playing; a tap plays that song for the viewer", "S within 2 s at home", "The player", "REQ-SOC-08", "MISSING"),
+    K("A shared playlist", "Z4", "A row under Playlists (F-2): opens it read-only, marked \"by Sara\": Play, Shuffle, Save a copy", "I", "S-17 (read-only)", "REQ-SOC-09", "MISSING"),
+    K("A private playlist", "Z4", "A greyed row with a lock (F-2): \"Only Sara can see it\"; nothing to open (decided: listed with a lock, so the viewer knows it exists)", "I", "—", "REQ-SOC-06", "MISSING"),
+    K("⋮", "Z3", "The three dots at the top right of the page (F-2): Remove friend, Block, Report to the Host (a person on this server only)", "I", "Questions before each", "REQ-SOC-11", "MISSING"),
 ]))
 b.append(h3("S-28 Your account / edit profile: the picture and privacy rows (the screen belongs to ACC)"))
 b.append(controls([
-    ("Change picture", "Gallery or camera; the picture is cropped square, shrunk and kept by your server", "The avatar updates on every device and for friends", "REQ-SOC-10", "MISSING"),
-    ("Remove picture", "Back to the letter in a circle", "—", "REQ-SOC-10", "MISSING"),
-    ("What I am listening to / What I played recently / My top artists / My playlists", "One setting each: Only me, Friends, Everyone on this server", "Applied within one sync everywhere", "REQ-SOC-06", "MISSING"),
-    ("People on other Encore servers can connect with me", "On by default if the Host allows it; off refuses all codes and requests", "docs/13 section 4 level 2", "REQ-SOC-12", "MISSING"),
+    K("Change picture", "Z4", "A text action under the avatar (drawing F-4): gallery or camera; the picture is cropped square, shrunk and kept by your server", "L the picker opens on the phone; the upload then asks the server", "The avatar updates on every device and for friends", "REQ-SOC-10", "MISSING"),
+    K("Remove picture", "Z4", "A text action beside it (F-4): back to the letter in a circle", "S", "—", "REQ-SOC-10", "MISSING"),
+    K("What I am listening to / What I played recently / My top artists / My playlists", "Z4", "Four rows with their value at the end (F-4); each opens a choice of Only me, Friends, Everyone on this server", "S", "Applied within one sync everywhere", "REQ-SOC-06", "MISSING"),
+    K("People on other Encore servers can connect with me", "Z4", "A card at the foot of the page (F-4) with an on or off setting; on by default if the Host allows it; off refuses all codes and requests", "S", "docs/13 section 4 level 2", "REQ-SOC-12", "MISSING"),
 ]))
 b.append(h3("S-51 People on this server (built; an owner's screen today)"))
 b.append(controls([
-    ("The list of people", "Shows every person on the server to an owner; for everyone else, names and pictures only", "A person's profile S-26", "REQ-SOC-02", "PARTIAL"),
-    ("Invite someone (menu and dialog)", "Makes a one-use link: a guest, another owner, or someone who can invite; shows a QR; works only at home unless the server has an internet address", "Android share sheet", "REQ-SOC-13", "EXISTS"),
-    ("Make owner / Remove from server (with questions)", "Owners only", "Kept as is", "REQ-SOC-13", "EXISTS"),
-    ("Invitations: Revoke, Copy link, Share, Close", "Cancels or reuses a pending invitation", "Kept as is", "REQ-SOC-13", "EXISTS"),
-    ("Change (a person's role)", "Owners only", "Kept as is", "REQ-SOC-13", "EXISTS"),
+    K("The list of people", "Z4", "(read from the code) shows every person on the server to an owner; for everyone else, names and pictures only", "S", "A person's profile S-26", "REQ-SOC-02", "PARTIAL"),
+    K("Invite someone (menu and dialog)", "Z4", "(read from the code) the first row of the page opens a dialog: makes a one-use link for a guest, another owner, or someone who can invite; shows a QR; works only at home unless the server has an internet address", "S", "Android share sheet", "REQ-SOC-13", "UNKNOWN"),
+    K("Make owner / Remove from server (with questions)", "Z5", "(read from the code) items of the menu at the end of a person's row; each asks a question first (dialogs); owners only", "S", "Kept as is", "REQ-SOC-13", "UNKNOWN"),
+    K("Invitations: Revoke, Copy link, Share, Close", "Z11", "(read from the code) buttons of the invitation dialog; cancels or reuses a pending invitation", "S", "Kept as is", "REQ-SOC-13", "UNKNOWN"),
+    K("Change (a person's role)", "Z5", "(read from the code) the checked role items of the same menu (\"Change <name>\"); owners only", "S", "Kept as is", "REQ-SOC-13", "UNKNOWN"),
 ]))
 b.append(h3("S-53 Friend activity, S-52 Year in Music, S-54 Taste match"))
 b.append(controls([
-    ("The Friends shelf on Home", "Shows friends who share, with what they are playing; a tap opens the profile", "S-26", "REQ-SOC-08", "PARTIAL"),
-    ("Share what I'm listening to (menu item)", "Becomes the setting \"What I am listening to\" (REQ-SOC-06); the menu item stays as a shortcut", "—", "REQ-SOC-08", "EXISTS"),
-    ("Year in Music: Top songs, artists, albums, genres, busiest day, longest streak, when you listen, new to you, first and latest", "The figures are kept and stay the person's own; their look becomes the cards of REQ-SOC-22 (picture S-52 is a plain list)", "—", "REQ-SOC-14, 21, 22", "PARTIAL"),
-    ("Taste match (later)", "Opt-in on both sides; what two people both like", "—", "REQ-SOC-15", "MISSING"),
+    K("The Friends shelf on Home", "Z4", "Shows friends who share, with what they are playing; a tap opens the profile; drawing B-1", "S", "S-26", "REQ-SOC-08", "PARTIAL"),
+    K("Share what I'm listening to (menu item)", "Z4", "(read from the code) a switch on the page Privacy &amp; your music, not a menu item, and shown only when the server can show it to friends; picture S-72 of an Encore server has no such switch. Becomes the setting \"What I am listening to\" (REQ-SOC-06)", "S", "—", "REQ-SOC-08", "PARTIAL"),
+    K("Year in Music: Top songs, artists, albums, genres, busiest day, longest streak, when you listen, new to you, first and latest", "Z4", "The period chips under the title and the lists below them (picture S-52 is a plain list); counted on the phone from the history. The figures stay the person's own; their look becomes the cards of REQ-SOC-22", "L", "—", "REQ-SOC-14, 21, 22", "PARTIAL"),
+    K("Taste match (later)", "Z4", "Opt-in on both sides; what two people both like", "S", "—", "REQ-SOC-15", "MISSING"),
 ]))
 
 

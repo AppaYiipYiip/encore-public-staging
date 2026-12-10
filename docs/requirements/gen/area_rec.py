@@ -1,4 +1,5 @@
 from carry import *
+import holes
 
 b = []
 b.append(decided([
@@ -89,6 +90,29 @@ b.append(frames([
         (11, "Smart Shuffle in or out of the shuffle button's cycle. <em>REQ-REC-10, 12</em>"),
         (12, "What was hidden, one tap to bring each back. <em>REQ-REC-17</em>")]),
 ]))
+b.append(h3("The rest of the states and flows (added 10 Dec 2026)"))
+b.append(p("The shuffle button in its three states and its fallback, Smart Shuffle without a server, the radio, the song menu of a suggestion, the block-an-artist and Not for me flows with Undo, what was blocked and hidden, and Home for a person just starting out. Each is the part of a screen that changes; the screens are the other areas&rsquo;. They are paper until the owner approves them (D-77). Where the picture of a screen shows where a control sits, the zone follows the picture (the atlas): the three dots of an artist page are in the action row under the artist&rsquo;s picture, as on every list page."))
+b.append(holes.REC_FRAMES)
+b.append(h3("Every control these drawings show"))
+b.append(controls([
+    K("The shuffle button (Now playing): one tap steps off, shuffle, Smart Shuffle", "Z9", "Steps to the next state and shows it with the icon", "I", "The order of the queue changes at once; the third state needs the server for its suggestions", "REQ-REC-10, 26", "PARTIAL"),
+    K("The one-line message after each tap (\"Shuffle is on\")", "Z11", "Names the state that is now on; goes by itself after 2 s; no button", "I", "—", "REQ-REC-26", "MISSING"),
+    K("The shuffle button on a list's action row", "Z6", "The same button with the same three states for that list; the state is kept for that list", "I", "The list's play order", "REQ-REC-26", "PARTIAL"),
+    K("The song menu: Go to radio", "Z10", "Starts a radio from this song and closes the menu", "S the first sound within 2 s; no server: a snackbar says so", "The queue of REC-8", "REQ-REC-14, 22", "MISSING"),
+    K("The song menu of a suggestion: Not for me", "Z10", "Opens the sheet of REC-14", "I", "The Not for me sheet", "REQ-REC-16, 29", "MISSING"),
+    K("The song menu: Don't play this artist", "Z10", "Blocks the song's artist for this account and shows Undo", "I the banner or the greyed rows show at once; the server is told behind it", "The artist is blocked; a snackbar with Undo", "REQ-REC-27, 28", "MISSING"),
+    K("The artist page's three dots (under the picture)", "Z6", "Opens the artist's menu: Go to radio, Don't play this artist, and the rows the page has", "I", "A bottom sheet", "REQ-REC-14, 28", "MISSING"),
+    K("The artist's menu: Go to radio", "Z10", "Starts a radio from the artist", "S the first sound within 2 s", "A queue made from the artist", "REQ-REC-14", "MISSING"),
+    K("The artist's menu: Don't play this artist", "Z10", "Blocks the artist; no question first because Undo is offered", "I", "The artist page with its banner (REC-11)", "REQ-REC-28", "MISSING"),
+    K("Unblock (the artist page's banner)", "Z4", "Removes the block at once", "I the server is told behind it", "The artist page as before", "REQ-REC-28", "MISSING"),
+    K("Undo (snackbar after a block or a Not for me)", "Z11", "Reverses what was just done; the snackbar goes by itself after 5 s", "I", "The song or artist returns", "REQ-REC-16, 28", "MISSING"),
+    K("Play anyway (a greyed Blocked song)", "Z5", "Plays that one song once; the block stays", "S within 2 s at home unless the song is downloaded", "The player", "REQ-REC-28", "MISSING"),
+    K("The Not for me sheet: This song", "Z10", "Hides the song from suggestions for good and removes the row now", "I", "The row leaves; Undo for 5 s", "REQ-REC-16, 29", "MISSING"),
+    K("The Not for me sheet: This artist", "Z10", "Hides the artist from suggestions; the person's own lists are not changed", "I", "The row and the artist's other suggestions leave; Undo for 5 s", "REQ-REC-16, 29", "MISSING"),
+    K("The Not for me sheet: Block this artist", "Z10", "As Don't play this artist", "I", "As REC-11", "REQ-REC-28, 29", "MISSING"),
+    K("Settings, Suggestions, Blocked artists: Unblock", "Z5", "Removes that block", "I", "The row leaves the list; Undo for 5 s", "REQ-REC-17, 28", "MISSING"),
+    K("Settings, Suggestions, Suggestions you hid: Bring back", "Z5", "Makes that song or artist suggestable again", "I", "The row leaves the list", "REQ-REC-17", "MISSING"),
+]))
 
 # ------------------------------------------------------------------ 3. requirements
 b.append(h2("3. Requirements", "requirements"))
@@ -96,7 +120,7 @@ b.append(h3("The shape of it"))
 
 b.append(h3("Blocking and not liking (new, D-82)"))
 b.append(controls([
-    K("Don't play this artist (the artist page's three dots)", "Z3", "Blocks the artist for this account, says what it did and shows Undo for 5 s", "I the page shows the Blocked banner at once; the server is told behind it and, if it cannot be, the banner says so and tries again", "The artist page with a banner; Settings, Suggestions, Blocked artists", "REQ-REC-27, 28", "MISSING"),
+    K("Don't play this artist (the artist page's three dots, which are in the action row under the picture)", "Z6", "Blocks the artist for this account, says what it did and shows Undo for 5 s", "I the page shows the Blocked banner at once; the server is told behind it and, if it cannot be, the banner says so and tries again", "The artist page with a banner; Settings, Suggestions, Blocked artists", "REQ-REC-27, 28", "MISSING"),
     K("Don't play this artist (a song's menu)", "Z10", "The same, from any song", "I", "—", "REQ-REC-27, 28", "MISSING"),
     K("The banner on a blocked artist's page: Unblock", "Z4", "Removes the block; suggestions that were hidden come back at the next run", "I", "The artist page", "REQ-REC-28", "MISSING"),
     K("Settings, Suggestions, Blocked artists: Unblock", "Z4", "Lists every blocked artist with Unblock; empty says so", "S 2 s home / 4 s away to load; Unblock is I", "—", "REQ-REC-28", "MISSING"),
@@ -308,6 +332,20 @@ b.append(P("REQ-REC-28", "Block, case by case: where it is set, what it does, ho
     "A walk with two phones and a Jam, a test of the filter in the suggestion pass, <code>TC-REC-28</code>.",
     why="Spotify's feature is reported to leak (playlists, recommendations, devices), so every case is written down to be checkable. Skipping in the person's own lists (rather than playing them) is the advisor's pick because a block that still plays the artist is the complaint; the owner may overrule it and choose \"play but mark\". The Jam rule follows from the queue being shared (<code>docs/33</code>).",
     reuse="REQ-REC-16; the Undo snackbar; the suggestion pass filter; Settings, Suggestions (REQ-REC-17)."))
+b.append(P("REQ-REC-29", "The Not for me sheet: three choices, the lightest first, each saying what it does", "SHOULD",
+    "On a suggestion, a mix row or a radio row, Not for me shall open a sheet (REC-14) with three choices in this order, each with one line under it that says what it will do: <b>This song</b> (never suggested again; the row leaves now), <b>This artist</b> (not suggested; the person's own lists, shuffle of them and search are unchanged), and <b>Block this artist</b> (REQ-REC-28). Each shall show Undo for 5 seconds. Not for me shall be offered only on a row the system suggested, never on a song the person put in a list themselves; for those the song menu has Don't play this artist.",
+    "MISSING", "(read) nothing exists. REQ-REC-16 gives two choices (the song, the artist) without a sheet; REQ-REC-28 adds the block.",
+    "TC-REC-29: on a suggestion the sheet shows the three lines; each choice does what its line says and no more (This song leaves the artist's other songs; This artist leaves a playlist that holds the artist's songs untouched; Block follows the cases of REQ-REC-28); Undo restores each; the sheet is not offered on a song of the person's own playlist; the sheet's rows are 48 dp tall.",
+    "A walk with two accounts and a test of the suggestion pass, <code>TC-REC-29</code>.",
+    why="The owner named two things in one sentence, blocking an artist and having something recommended that they do not like (D-82). REQ-REC-16 and 28 give both; one sheet puts them side by side in words so the person can tell a dislike of one song, a dislike of what is suggested from an artist, and a block of an artist apart. The three choices and their order are the advisor's.",
+    reuse="REQ-REC-16 and 28; the bottom sheet of the song menu (S-34)."))
+b.append(P("REQ-REC-30", "The one-time notes of suggestions: one sentence, said once, gone when the cause is gone", "SHOULD",
+    "Every note that suggestions, shuffle, radio and blocks show in place of a screen's content shall be one plain sentence, shall appear once per cause (not at every tap), shall go when its cause goes, shall never become a phone notification, and shall be read by TalkBack as one sentence. The sentences are: <b>Smart Shuffle paused.</b> \"Your server cannot be reached, so this is a plain shuffle.\" (REC-6); <b>Go to radio with no server:</b> \"A radio needs your server, and it cannot be reached. Try again when it can.\" (REC-9); <b>a block in a Jam:</b> \"You blocked &lt;artist&gt;. In a Jam everybody hears the same list, so their songs still play.\" (REC-13); <b>a new person:</b> \"Just starting out. The more you listen, the better this gets.\" below 20 plays (REC-17); <b>old shelves:</b> \"Made &lt;when&gt; · your server cannot be reached, so these are the last ones\" (REC-17).",
+    "MISSING", "(read) none of the five exists; the connection strip (S-90) is the app's one standing sentence for an outage and is not changed by this card.",
+    "TC-REC-30: each note appears on its cause and not before; a second tap on the same cause does not repeat it; it is gone within 2 s of the cause ending; a TalkBack walk reads each as one sentence; none reaches the notification shade.",
+    "A walk with the server stopped and a TalkBack walk, <code>TC-REC-30</code>.",
+    why="The words follow the rule of the whole baseline that an error is one sentence with what to do (<code>docs/15</code>); a note that repeats at every tap is the kind of noise the owner complained about for the notification per playlist (D-77). The sentences are the advisor's.",
+    reuse="The connection strip S-90 (REQ-ONB); the snackbar of the app."))
 
 b.append(h3("The shuffle button, state by state"))
 b.append('<div class="tablewrap">' + table(["State", "Icon", "What plays", "The message", "Needs the server?"], [
@@ -356,6 +394,7 @@ b.append(tests([
     ("TC-REC-18 to 23", "REQ-REC-18 to 23", "Walks on the rig, a capture of outbound requests, M-13, a stopped-server run"),
     ("TC-REC-24, 25", "REQ-REC-24, 25", "M-15 and a listening test; the offline hit-rate script"),
     ("TC-REC-27, 28", "REQ-REC-27, 28", "A walk with two accounts and a Jam; a test of the filter in the suggestion pass"),
+    ("TC-REC-29, 30", "REQ-REC-29, 30", "A walk with two accounts; a walk with the server stopped and a TalkBack walk"),
 ]))
 page("req-rec.html", "Suggestions and shuffle (REQ-REC)", "Suggestions and shuffle",
      "Suggestions, radio and the kinds of shuffle",

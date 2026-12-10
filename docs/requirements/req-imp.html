@@ -30,13 +30,15 @@
 </table></div>
 <h2>2. Every control</h2>
 <div class="tablewrap"><table class="controls">
-<tr><th>Control</th><th>What it does</th><th>Leads to / changes</th><th>Requirement</th><th>Today</th></tr>
-<tr><td><strong>Import: Spotify, YouTube Music, paste a link, a file</strong></td><td>Starts an import of a playlist or of liked songs; shows counts as it goes</td><td>S-20</td><td>REQ-IMP-02</td><td><span class="pill s-exists">EXISTS</span></td></tr>
-<tr><td><strong>Your imports: Stop, Open</strong></td><td>Stops a running import; opens the imported playlist</td><td>S-20</td><td>REQ-IMP-02, 03</td><td><span class="pill s-exists">EXISTS</span></td></tr>
-<tr><td><strong>Imported playlist: progress per song, a song that could not be found, failed</strong></td><td>Shows each song's state</td><td>—</td><td>REQ-IMP-03</td><td><span class="pill s-exists">EXISTS</span></td></tr>
-<tr><td><strong>Requests: Request, ask by name</strong></td><td>Asks the server's request service for music it does not have; shows sent, done, refused</td><td>—</td><td>REQ-IMP-04</td><td><span class="pill s-exists">EXISTS</span></td></tr>
-<tr><td><strong>Connect your download service sheet: Connect, Use another address, Search my network, Type the address, Check and connect, Sign in, I don't have one, Cancel</strong></td><td>Finds the request service next to the server or takes its address, and signs in</td><td>S-61</td><td>REQ-IMP-05</td><td><span class="pill s-exists">EXISTS</span></td></tr>
-<tr><td><strong>Bring your music: Spotify, YouTube Music, Skip (new)</strong></td><td>Offers the three ways at the end of first run</td><td>S-60</td><td>REQ-IMP-01</td><td><span class="pill s-missing">MISSING</span></td></tr>
+<tr><th>Control</th><th>Where</th><th>What it does</th><th>Takes</th><th>Leads to / changes</th><th>Requirement</th><th>Today</th></tr>
+<tr><td><strong>Import: Spotify, YouTube Music, paste a link, a file</strong></td><td><span class="zn">Z4</span> the page</td><td>One page (picture S-72, Import music): a link field with a paste icon at its end, an Import button that stays grey until there is a link, and under "Or from a file" a Choose a file button; starts an import of a playlist or of liked songs</td><td><span class="zn">J</span> Long job</td><td>S-20</td><td>REQ-IMP-02</td><td><span class="pill s-exists">EXISTS</span></td></tr>
+<tr><td><strong>Your imports: Stop</strong></td><td><span class="zn">Z4</span> the page</td><td>(read from the code) a button on the import's card; asks "Stop this import?" first (Keep going, Stop)</td><td><span class="zn">S</span> Asks the server</td><td>The card says it stopped</td><td>REQ-IMP-02, 03</td><td><span class="pill s-unknown">UNKNOWN</span></td></tr>
+<tr><td><strong>Your imports: Open</strong></td><td><span class="zn">Z4</span> the page</td><td>(read from the code) a button on the import's card: Open playlist, Open liked songs or See the songs</td><td><span class="zn">L</span> On the phone</td><td>The imported playlist</td><td>REQ-IMP-02, 03</td><td><span class="pill s-unknown">UNKNOWN</span></td></tr>
+<tr><td><strong>Imported playlist: progress per song, a song that could not be found, failed</strong></td><td><span class="zn">Z4</span> the page</td><td>(read from the code) shows each song's state; a song can be left out; Open in library when it is done</td><td><span class="zn">S</span> Asks the server</td><td>—</td><td>REQ-IMP-03</td><td><span class="pill s-unknown">UNKNOWN</span></td></tr>
+<tr><td><strong>Requests: Request, ask by name</strong></td><td><span class="zn">Z5</span> end of a row</td><td>(read from the code) the Request chip at the end of a result row that is not in the library; asks the server's request service for music it does not have; shows sent, done, refused</td><td><span class="zn">S</span> Asks the server</td><td>The chip changes to the state</td><td>REQ-IMP-04</td><td><span class="pill s-unknown">UNKNOWN</span></td></tr>
+<tr><td><strong>Connect your download service sheet: Connect, Use another address, Search my network, Type the address, Check and connect, Sign in, I don't have one, Cancel</strong></td><td><span class="zn">Z10</span> bottom sheet</td><td>(read from the code) a sheet with these buttons in steps: finds the request service next to the server or takes its address, and signs in</td><td><span class="zn">S</span> Asks the server</td><td>S-61</td><td>REQ-IMP-05</td><td><span class="pill s-unknown">UNKNOWN</span></td></tr>
+<tr><td><strong>Bring your music: Spotify, YouTube Music (new)</strong></td><td><span class="zn">Z4</span> the page</td><td>Offers three ways (a link, a file, the person's account) for Spotify or YouTube Music at the end of first run (old drawings of S-06); starts an import</td><td><span class="zn">J</span> Long job</td><td>S-60</td><td>REQ-IMP-01</td><td><span class="pill s-missing">MISSING</span></td></tr>
+<tr><td><strong>Bring your music: Skip (new)</strong></td><td><span class="zn">Z4</span> the page</td><td>Ends the offer, once; it never appears again unprompted</td><td><span class="zn">I</span> Instant</td><td>Home</td><td>REQ-IMP-01</td><td><span class="pill s-missing">MISSING</span></td></tr>
 </table></div>
 <h2>3. Requirements</h2>
 <div class="req" id="REQ-IMP-01"><header><span class="id">REQ-IMP-01</span><span class="title">Bring your music at the end of first run</span><span class="pill m-should">SHOULD</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
@@ -131,7 +133,7 @@
 <tr><td>TC-IMP-07</td><td>REQ-IMP-07</td><td>A stalled import on a test server</td></tr>
 </table>
 <h2>Other controls found in the code, kept as built</h2>
-<p>48 more controls are in the code of this area's screens and are not changed by any card above. They are listed here so that none is forgotten; <a href="#REQ-IMP-08">REQ-IMP-08</a> keeps them as they are, and a control a person finds missing from this list is a hole to report. </p>
+<p>42 more controls are in the code of this area's screens and are not changed by any card above. They are listed here so that none is forgotten; <a href="#REQ-IMP-08">REQ-IMP-08</a> keeps them as they are, and a control a person finds missing from this list is a hole to report. </p>
 <div class="tablewrap"><table><tr><th>File : line</th><th>Screen</th><th>Kind</th><th>Words (<code>{…}</code> = filled in from data)</th><th>Requirement</th></tr>
 <tr><td><code>adding_music_help.dart:126</code></td><td>S-06</td><td>tooltip</td><td>More options</td><td><a href="#REQ-IMP-08">REQ-IMP-08</a></td></tr>
 <tr><td><code>adding_music_help.dart:143</code></td><td>S-06</td><td>menu item</td><td>Ask for better quality</td><td><a href="#REQ-IMP-08">REQ-IMP-08</a></td></tr>
@@ -139,12 +141,7 @@
 <tr><td><code>adding_music_help.dart:152</code></td><td>S-06</td><td>menu item</td><td>How does this work?</td><td><a href="#REQ-IMP-08">REQ-IMP-08</a></td></tr>
 <tr><td><code>download_service_sheet.dart:442</code></td><td>S-61</td><td>button</td><td>Signing in...</td><td><a href="#REQ-IMP-08">REQ-IMP-08</a></td></tr>
 <tr><td><code>encore_import_screen.dart:262</code></td><td>S-60</td><td>tooltip</td><td>Paste from clipboard</td><td><a href="#REQ-IMP-08">REQ-IMP-08</a></td></tr>
-<tr><td><code>encore_import_screen.dart:329</code></td><td>S-60</td><td>button</td><td>Choose a file</td><td><a href="#REQ-IMP-08">REQ-IMP-08</a></td></tr>
 <tr><td><code>import_card.dart:65</code></td><td>S-60</td><td>tooltip</td><td>Got it</td><td><a href="#REQ-IMP-08">REQ-IMP-08</a></td></tr>
-<tr><td><code>import_card.dart:163</code></td><td>S-60</td><td>button</td><td>Open playlist</td><td><a href="#REQ-IMP-08">REQ-IMP-08</a></td></tr>
-<tr><td><code>import_card.dart:168</code></td><td>S-60</td><td>button</td><td>Open liked songs</td><td><a href="#REQ-IMP-08">REQ-IMP-08</a></td></tr>
-<tr><td><code>import_card.dart:184</code></td><td>S-60</td><td>dialog</td><td>Stop this import?</td><td><a href="#REQ-IMP-08">REQ-IMP-08</a></td></tr>
-<tr><td><code>import_card.dart:191</code></td><td>S-60</td><td>button</td><td>Keep going</td><td><a href="#REQ-IMP-08">REQ-IMP-08</a></td></tr>
 <tr><td><code>import_card.dart:225</code></td><td>S-60</td><td>menu item</td><td>The list is not available right now.</td><td><a href="#REQ-IMP-08">REQ-IMP-08</a></td></tr>
 <tr><td><code>import_screen.dart:59</code></td><td>S-60</td><td>menu item</td><td>Your server&#x27;s song service needs an update</td><td><a href="#REQ-IMP-08">REQ-IMP-08</a></td></tr>
 <tr><td><code>import_screen.dart:60</code></td><td>S-60</td><td>menu item</td><td>Importing a playlist needs a newer version of it. Ask whoever runs the server to update it, then come back here.</td><td><a href="#REQ-IMP-08">REQ-IMP-08</a></td></tr>
@@ -167,7 +164,6 @@
 <tr><td><code>import_screen.dart:589</code></td><td>S-60</td><td>message</td><td>Could not find them in the music catalogue.</td><td><a href="#REQ-IMP-08">REQ-IMP-08</a></td></tr>
 <tr><td><code>import_screen.dart:640</code></td><td>S-60</td><td>tooltip</td><td>Stop tracking {…}</td><td><a href="#REQ-IMP-08">REQ-IMP-08</a></td></tr>
 <tr><td><code>imported_playlist_screen.dart:58</code></td><td>S-20</td><td>button</td><td>Try again</td><td><a href="#REQ-IMP-08">REQ-IMP-08</a></td></tr>
-<tr><td><code>imported_playlist_screen.dart:145</code></td><td>S-20</td><td>button</td><td>Open in library</td><td><a href="#REQ-IMP-08">REQ-IMP-08</a></td></tr>
 <tr><td><code>imported_playlist_screen.dart:241</code></td><td>S-20</td><td>menu item</td><td>Don&#x27;t import this song</td><td><a href="#REQ-IMP-08">REQ-IMP-08</a></td></tr>
 <tr><td><code>imported_playlist_screen.dart:242</code></td><td>S-20</td><td>menu item</td><td>It will not be fetched and will not be in the playlist.</td><td><a href="#REQ-IMP-08">REQ-IMP-08</a></td></tr>
 <tr><td><code>imported_playlist_screen.dart:260</code></td><td>S-20</td><td>menu item</td><td>Being fetched right now</td><td><a href="#REQ-IMP-08">REQ-IMP-08</a></td></tr>
