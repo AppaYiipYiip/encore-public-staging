@@ -55,6 +55,7 @@ s2.append(ul([
     prop("stats.count(period)") + " is the one function: hours played per day, week, month (from <code>play_event</code>); distinct listeners; Jams held, Jam minutes, people per Jam (from " + prop("jam_record") + ", one row written when a Jam ends: " + cite(S + "jam.py", 703, "def _end(") + "); the most played songs and artists.",
     "<b>The rule of three:</b> a figure made from plays is shown only when at least 3 different people are behind it; otherwise “Shown when at least 3 people have listened.”",
     "<b>Names</b> only for a person who switched on " + prop("hostMaySee") + " (“Let the Host see my listening”, off by default, the app saying exactly what is shown).",
+    "“Offline and online” means both, decided (HST-12, D-88): plays from downloads against plays streamed (a play reports its <code>source</code>, which the phone already records: from the day this is built), and how many people are online now (devices seen in the last 5 minutes, a count only).",
     "Two doors: " + prop("GET admin/stats") + " draws it; " + prop("encore stats") + " prints it.",
 ]))
 s2.append(anchor("c-budget", "2.6 A disk budget and a biggest song (" + rq("REQ-HST-13") + ")"))

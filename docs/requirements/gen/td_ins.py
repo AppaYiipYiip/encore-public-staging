@@ -47,7 +47,7 @@ s2 = [fig("dg-ins-components", "Diagram IN-1 · Installing", comp("tdin1", "Inst
                         ("win", "Windows program (proposed)", "unsigned; walls in words", "b b-dash"), ("img", "VM / Pi images (proposed)", "first start makes its secrets", "b b-dash")]),
     ("The Encore server", 370, 330, [("addons", "addons/ (model, needs)", "one table for both doors", "b b-warn"), ("setup", "routes/setup.py", "first run, setup code", "b b-acc"),
                                      ("signin", "sign-in window (proposed)", "a browser fetched only when on", "b b-dash")]),
-    ("Beside it", 740, 190, [("nd", "Navidrome", "installed or the person's own", "b"), ("slskd", "slskd + Soularr (proposed)", "port not published", "b b-dash")]),
+    ("Beside it", 740, 190, [("nd", "Navidrome", "installed or the person's own", "b"), ("slskd", "slskd (proposed)", "asked by Encore directly", "b b-dash")]),
 ], [("sh", "addons"), ("wiz", "setup"), ("win", "sh", {"dashed": True}), ("addons", "nd"), ("addons", "slskd", {"dashed": True})], foot="dashed: proposed · orange: what changes"),
     "Two doors read one table of add-ons; every target ends in the same containers.")]
 s2.append(anchor("c-tree", "2.2 One decision tree, resumable, with sentences and times (" + rq("REQ-INS-01") + ", " + rq("REQ-INS-13") + ")"))
@@ -91,7 +91,7 @@ s2.append(p("<b>The rule change in one place</b> (" + cite(S + "ops/addon.py", 6
 s2.append(anchor("c-soulseek", "2.7 Soulseek, said before the yes (" + rq("REQ-INS-09") + ", 10, 11, 19)"))
 s2.append(ul([
     "<b>Read first</b> (" + rq("REQ-INS-19") + "): an account with a name and password; Soulseek’s terms require 18 or older; slskd puts a person who shares less than one folder into a low-priority group by default; what the law may say where the person lives; that an obscure album may find nothing. Only an explicit Yes turns it on.",
-    "<b>One choice sets up the set</b>: slskd and Soularr as two containers beside Encore, their configuration written by the installer, the download folder inside Encore’s folder.",
+    "<b>One choice sets up one container</b>, decided (A-9, D-88): slskd beside Encore, its configuration written by the installer, the download folder inside Encore’s folder; <b>Encore asks slskd directly</b>, with no Lidarr or Soularr installed by Encore (Lidarr’s metadata service was broken for weeks in mid-2025, R-78). It upgrades kept songs first, then serves requests. It shares nothing by default; one folder is offered.",
     "<b>The port</b> 50300 is not published (P4-04): “Soulseek works without it, with fewer sources.” After start, a connection test says one of three things: connected; connected with the port closed; not connected (with the one thing to check). The router is never touched.",
     "<b>FLAC</b>: before the switch, the free space and the cost (a four-minute song about 20–30 MB against about 10 MB at 320 kbps); prefers lossless when offered, falls back to the best lossy.",
 ]))
