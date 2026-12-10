@@ -13,7 +13,7 @@ def fill(b, element_id, value):
 
 def rig_password():
     """The throwaway password of the rig accounts: kept in a file outside the repository (see rotate_pw.py)."""
-    return open("C:/dev/encore-shots-rig/pw.txt", encoding="utf-8").read().strip()
+    return open("C:/dev/encore-shots-rig/pw-current.txt", encoding="utf-8").read().strip()
 
 
 def sign_in(b, user="riley", password=None):

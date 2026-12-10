@@ -1,4 +1,6 @@
-"""Makes a fresh random password for the throwaway test accounts of the rig and sets it for the names given.
+"""SUPERSEDED by reset_rig_pw.py (10 Dec 2026): this writes the new password only at the end, so a refusal half-way loses it (it did).
+
+Makes a fresh random password for the throwaway test accounts of the rig and sets it for the names given.
 
 The password lives only in C:/dev/encore-shots-rig/pw.txt (outside the repository). Nothing is printed.
 Usage: python rotate_pw.py OLD_PASSWORD_FILE_OR_VALUE name [name ...]   (first run: OLD is the value the accounts were made with)
@@ -6,7 +8,7 @@ Later runs: pass the word "file" as OLD to read the current one from pw.txt.
 """
 import json, os, secrets, sys, urllib.request
 
-PW_FILE = "C:/dev/encore-shots-rig/pw.txt"
+PW_FILE = "C:/dev/encore-shots-rig/pw-current.txt"
 BASE = "http://localhost:4533/encore/api/v1"
 
 
