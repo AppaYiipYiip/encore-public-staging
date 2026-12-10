@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Encore requirements: technical design: releasing</title>
+<link rel="stylesheet" href="req.css">
+</head>
+<body>
+<div class="layout"><main>
+<p class="small"><a href="index.html">Baseline</a> › Written areas › Technical design › releasing</p>
+<h1>Technical design: releasing</h1>
+<p class="lead">One commit for the pair, one key, a rollback that is one command, and no file before its walk.</p>
+<div class="banner"><strong>DRAFT · technical design · written by an agent on 10 Dec 2026 under D-86 · not reviewed by the owner · nothing here is approved (D-77: no code until an area is approved).</strong> The code is the truth about what is built: every <code>path:line</code> below was read on 10 Dec 2026 at the code commit the page names and is checked by the lint; a name marked <span class="td-tag">proposed</span> does not exist yet.</div>
+
+<style>
+.td-tag { display:inline-block; font-size:10.5px; font-weight:700; padding:1px 6px; border-radius:999px; border:1px solid #c9a227; color:#7a5d00; background:#fff6d6; vertical-align:middle; }
+.td-tag.br { border-color:#7c6bd6; color:#3b2c99; background:#efeaff; }
+.td-tag.bad { border-color:#c0392b; color:#8e1d12; background:#fde8e5; }
+.td-tag.ok { border-color:#2e8b57; color:#145a32; background:#e3f5ea; }
+code.td-prop { border-bottom:1px dashed #c9a227; }
+.td-na { color:var(--muted); font-style:italic; }
+.td-plain p { max-width: 80ch; }
+table.td td { vertical-align: top; }
+table.td code { overflow-wrap: anywhere; word-break: break-word; }
+table.td td:first-child { white-space: nowrap; }
+.td-fault { border-left:5px solid var(--bad); background:var(--bad-soft); padding:8px 14px; margin:10px 0; border-radius:0 8px 8px 0; }
+.td-fault h3 { margin-top:4px; }
+svg.dg .b-bad { fill:#fde8e5; stroke:#c0392b; }
+svg.dg .frame { fill:none; stroke:#8a8a96; stroke-width:1; stroke-dasharray:4 3; }
+svg.dg .frame-tab { fill:#ececf0; stroke:#8a8a96; stroke-width:1; }
+svg.dg .ft { font-size:11px; font-weight:700; fill:#4a4a55; }
+svg.dg .bad-t { fill:#8e1d12; }
+svg.dg .self { stroke: var(--ink); stroke-width:1.2; fill:none; }
+svg.dg .lbl { paint-order: stroke; stroke:#fff; stroke-width:4px; stroke-linejoin:round; }
+svg.dg .ln.bad { stroke:#c0392b; }
+</style>
+<div class="callout ok td-plain"><p><strong>What this page says, in plain words.</strong></p><p>This page is about handing out new versions: the app installs over the old one keeping everything, the server updates with one command to go back, old and new versions say what they lack, and nothing reaches anyone before it was walked.</p></div>
+<div class="callout warn" id="decided"><p><strong>Decided for you (by the agent, on the rules of D-86: nothing bought, the advisor decides while the owner is away).</strong> Each is a PROPOSAL until the owner says yes; say at the review if you disagree.</p><ol><li><b>A release build without the key fails</b> instead of using the debug key.</li><li><b>Rollback is one command</b> doing the printed steps.</li><li><b>A release is a draft until its walk record exists.</b></li></ol></div>
+<h2 id="faults">0. Known faults first</h2>
+<div class="td-fault" id="f-debug"><h3>F1 · A release built without the key is signed with the debug key, silently (<a href="06-integration-release.html#REQ-REL-05">REQ-REL-05</a>)</h3>
+<p>The release build falls back to the debug key when <code>key.properties</code> is missing (<code class="td-cite" data-path="app/android/app/build.gradle.kts" data-line="56" data-end="60" data-expect="signingConfig = if (keystorePropertiesFile.exists()) {">app/android/app/build.gradle.kts:56-60</code>). A file signed that way installs once and then forces a reinstall (and the loss of downloads) at the next update. <b>Design:</b> a release build fails with a sentence when the key is missing; only a build marked <code>-Pwalk</code> may use the debug key, and its file name says so (as the walker’s files already do).</p>
+</div><div class="td-fault" id="f-back"><h3>F2 · The way back after an update is a sentence of four manual steps (<a href="06-integration-release.html#REQ-REL-02">REQ-REL-02</a>)</h3>
+<p><code>encore update</code> keeps the previous program and prints how to go back by hand (<code class="td-cite" data-path="server/encore_server/deploy/encore" data-line="98" data-end="104" data-expect="The way back after an update, in one sentence.">server/encore_server/deploy/encore:98-104</code>). <b>Design:</b> <code class="td-prop">encore rollback</code> <span class="td-tag">proposed</span> does those steps in order (the image kept as <code>before-update</code>, the saved compose file, the backup made first), with the button the HST page gives it; a CI job updates a copy, walks, rolls back, walks again and compares.</p>
+</div><div class="td-fault" id="f-minapp"><h3>F3 · The server says which app it needs and nobody reads it (<a href="06-integration-release.html#REQ-REL-03">REQ-REL-03</a>)</h3>
+<p>The server publishes <code>minAppVersion</code> (<code class="td-cite" data-path="server/encore_server/encore_server/routes/info.py" data-line="42" data-expect="&quot;minAppVersion&quot;: MIN_APP_VERSION,">server/encore_server/encore_server/routes/info.py:42</code>, <code class="td-cite" data-path="server/encore_server/encore_server/__init__.py" data-line="7" data-expect="MIN_APP_VERSION = &quot;0.1.0&quot;">server/encore_server/encore_server/__init__.py:7</code>); the app ignores it (the ONB page’s F3). The other direction, a new app on an older server, has no general rule.</p>
+</div><h2 id="td-s1">1. Requirements covered, and the files that serve them today</h2>
+<p>Code read on 10 Dec 2026 at <b>935cef1a 2026-12-05</b>. REQ-REL-06 and 07 are EXISTS. The release key stays the owner’s (D-88).</p>
+<div class="tablewrap"><table class="td"><tr><th>Requirement</th><th>Today</th><th>What serves it today (read)</th><th>Where its design is</th></tr>
+<tr id="td-REQ-REL-01"><td><a href="06-integration-release.html#REQ-REL-01">REQ-REL-01</a><br><span class="small">let a new app file install over the previous handed-out one with downloads, plays, likes and sign-in kept, and</span></td><td><span class="pill s-partial">PARTIAL</span></td><td><p class="td-na">n/a because N-55’s work is paused on a branch; nothing checks itself after an install over</p>
+</td><td><a href="#c-over">2.2</a></td></tr>
+<tr id="td-REQ-REL-02"><td><a href="06-integration-release.html#REQ-REL-02">REQ-REL-02</a><br><span class="small">update a running server to a new image with a rollback that restores the previous state.</span></td><td><span class="pill s-unknown">UNKNOWN</span></td><td><code class="td-cite" data-path="server/encore_server/deploy/encore" data-line="7" data-expect="encore update">server/encore_server/deploy/encore:7</code></td><td><a href="#f-back">F2</a>, <a href="#c-update">2.3</a>, <a href="#q-update">5.1</a></td></tr>
+<tr id="td-REQ-REL-03"><td><a href="06-integration-release.html#REQ-REL-03">REQ-REL-03</a><br><span class="small">let the app work with a server one release older for everything it does not newly need, and say in plain words</span></td><td><span class="pill s-partial">PARTIAL</span></td><td><code class="td-cite" data-path="server/encore_server/encore_server/routes/info.py" data-line="42" data-expect="minAppVersion">server/encore_server/encore_server/routes/info.py:42</code></td><td><a href="#f-minapp">F3</a>, <a href="#c-older">2.4</a></td></tr>
+<tr id="td-REQ-REL-04"><td><a href="06-integration-release.html#REQ-REL-04">REQ-REL-04</a><br><span class="small">hand no file to the owner or a friend before its release-candidate walk is recorded.</span></td><td><span class="pill s-partial">PARTIAL</span></td><td><p class="td-na">n/a because a written rule in RELEASE-CANDIDATE.md, enforced by nothing</p>
+</td><td><a href="#c-pair">2.5</a></td></tr>
+<tr id="td-REQ-REL-05"><td><a href="06-integration-release.html#REQ-REL-05">REQ-REL-05</a><br><span class="small">sign every handed-out app file with one release key, so an update never forces a reinstall.</span></td><td><span class="pill s-missing">MISSING</span></td><td><code class="td-cite" data-path="app/android/app/build.gradle.kts" data-line="43" data-expect="signingConfigs {">app/android/app/build.gradle.kts:43</code></td><td><a href="#f-debug">F1</a>, <a href="#c-pair">2.5</a></td></tr>
+<tr id="td-REQ-REL-08"><td><a href="06-integration-release.html#REQ-REL-08">REQ-REL-08</a><br><span class="small">build the app file and the server image of one release from the same commit, with the same version.</span></td><td><span class="pill s-partial">PARTIAL</span></td><td><code class="td-cite" data-path=".github/workflows/server-image.yml" data-line="24" data-expect="cron: &#x27;17 4 * * 1&#x27;">.github/workflows/server-image.yml:24</code></td><td><a href="#c-pair">2.5</a>, <a href="#m-rel">6.1</a></td></tr>
+</table></div>
+<h2 id="td-s2">2. Components and their responsibilities</h2>
+<figure class="dgfig" id="dg-rel-components"><svg class="dg" viewBox="0 0 940 196" role="img" aria-labelledby="tdre1-t" xmlns="http://www.w3.org/2000/svg"><title id="tdre1-t">A release</title><defs><marker id="tdre1-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs><rect x="10" y="10" width="330" height="154" rx="10" class="zone"/><text x="175.0" y="30" text-anchor="middle" class="zt">One commit</text><rect x="380" y="10" width="330" height="154" rx="10" class="zone"/><text x="545.0" y="30" text-anchor="middle" class="zt">The pair</text><rect x="750" y="10" width="180" height="154" rx="10" class="zone"/><text x="840.0" y="30" text-anchor="middle" class="zt">Before handing out</text><rect x="22" y="42" width="306" height="50" rx="6" class="b b-acc"/><text x="175.0" y="64.5" text-anchor="middle" class="bt">a tag vN</text><text x="175.0" y="78.5" text-anchor="middle" class="st">one version</text><rect x="22" y="102" width="306" height="50" rx="6" class="b b-dash"/><text x="175.0" y="124.5" text-anchor="middle" class="bt">release workflow (proposed)</text><text x="175.0" y="138.5" text-anchor="middle" class="st">builds both</text><rect x="392" y="42" width="306" height="50" rx="6" class="b b-warn"/><text x="545.0" y="64.5" text-anchor="middle" class="bt">app files per type</text><text x="545.0" y="78.5" text-anchor="middle" class="st">signed by the one key</text><rect x="392" y="102" width="306" height="50" rx="6" class="b b-acc"/><text x="545.0" y="124.5" text-anchor="middle" class="bt">server image</text><text x="545.0" y="138.5" text-anchor="middle" class="st">same version</text><rect x="762" y="42" width="156" height="50" rx="6" class="b"/><text x="840.0" y="64.5" text-anchor="middle" class="bt">the walk record</text><text x="840.0" y="78.5" text-anchor="middle" class="st">G5 per area, G6</text><path d="M22.0,59.0 L12.0,59.0 L12.0,119.0 L22.0,119.0" class="ln" fill="none" marker-end="url(#tdre1-a)"/><path d="M328.0,119.0 L352.0,119.0 L352.0,59.0 L392.0,59.0" class="ln" fill="none" marker-end="url(#tdre1-a)"/><path d="M698.0,59.0 L722.0,59.0 L722.0,59.0 L762.0,59.0" class="ln" fill="none" marker-end="url(#tdre1-a)"/><text x="470.0" y="184" text-anchor="middle" class="nt">the workflow also builds the server image from the same tag · dashed: proposed · orange: what changes</text></svg><figcaption><b>Diagram RE-1 · A release</b></figcaption></figure>
+<p class="small"><b>In words:</b> One tag builds both halves; nothing leaves before its walk is recorded.</p>
+<h3 id="c-over">2.2 An app over the previous one (<a href="06-integration-release.html#REQ-REL-01">REQ-REL-01</a>)</h3>
+<p>The app records the build it last ran in <code class="td-prop">app_meta.lastBuild</code> <span class="td-tag">proposed</span>; when it starts on a newer build it runs a self-check once (database opens at its schema, the downloads folder is readable, the account’s tokens answer, one downloaded song plays offline) and shows one line only if something failed. TC-REL-01 installs build N over N−1 on a phone with downloads, plays and likes.</p>
+<h3 id="c-update">2.3 A server update with a rollback (<a href="06-integration-release.html#REQ-REL-02">REQ-REL-02</a>)</h3>
+<p>Update: a backup, the newest image, a check that it answers (built). Rollback (F2): one command and one button. Migrations are forward-only, so the rollback restores the backup made first; the page says what is lost (anything done after the update).</p>
+<h3 id="c-older">2.4 Old and new together (<a href="06-integration-release.html#REQ-REL-03">REQ-REL-03</a>)</h3>
+<ul><li>A new app on an older server: every feature the app draws is gated by <code>GET info</code>’s feature list; a missing one shows its sentence (“Your server is older than this app: ask the Host to update it for Jams.”), never a spinner.</li><li>An old app on a newer server: the app reads <code>minAppVersion</code> and shows the update page of the ONB page when it is below.</li><li>A CI job runs the new app’s contract tests against the previous image.</li></ul>
+<h3 id="c-pair">2.5 One key, one commit, no file before its walk (<a href="06-integration-release.html#REQ-REL-04">REQ-REL-04</a>, 05, 08)</h3>
+<ul><li>A tag builds the app files (one per processor type, the NFR page’s F6) and the server image with the same version and commit, written on the walk record.</li><li>The key: made once by the owner on their own computer (a pink item with exact steps), kept in their password manager and as a GitHub secret; the workflow signs; the key never enters the repository.</li><li>The release is created as a draft; a check refuses to publish it until the walk record for that build exists and names the pair (G6).</li></ul>
+<h2 id="td-s3">3. Data</h2>
+<p>No database change. The app keeps <code class="td-prop">app_meta.lastBuild</code> <span class="td-tag">proposed</span> in its own database. Nothing about a device is stored (P3-34 does not apply).</p>
+<h2 id="td-s4">4. Interfaces</h2>
+<p>No route. Commands: <code class="td-cite" data-path="server/encore_server/deploy/encore" data-line="7" data-expect="encore update">server/encore_server/deploy/encore:7</code> (built), <code class="td-prop">encore rollback</code> <span class="td-tag">proposed</span>.</p>
+<h2 id="td-s5">5. Sequences, with the failure paths</h2>
+<h3 id="q-update">5.1 Update and roll back</h3>
+<figure class="dgfig" id="dg-rel-update"><svg class="dg" viewBox="0 0 940 306" role="img" aria-labelledby="tdre2-t" xmlns="http://www.w3.org/2000/svg"><title id="tdre2-t">Update and roll back</title><defs><marker id="tdre2-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs><line x1="95.0" y1="44" x2="95.0" y2="298" class="ll"/><rect x="17.0" y="8" width="156" height="34" rx="6" class="b b-info"/><text x="95.0" y="29.0" text-anchor="middle" class="bt">Host</text><line x1="470.0" y1="44" x2="470.0" y2="298" class="ll"/><rect x="392.0" y="8" width="156" height="34" rx="6" class="b b-info"/><text x="470.0" y="29.0" text-anchor="middle" class="bt">encore</text><line x1="845.0" y1="44" x2="845.0" y2="298" class="ll"/><rect x="767.0" y="8" width="156" height="34" rx="6" class="b b-info"/><text x="845.0" y="29.0" text-anchor="middle" class="bt">Docker</text><rect x="12" y="158" width="916" height="126" rx="4" class="frame"/><rect x="12" y="158" width="258" height="17" class="frame-tab"/><text x="18" y="170.5" class="ft">does not answer, or the Host is unhappy</text><text x="282.5" y="69" text-anchor="middle" class="mt">update</text><line x1="95.0" y1="82" x2="464.0" y2="82" class="ln" marker-end="url(#tdre2-a)"/><path d="M470.0,96 h26 v22 h-20" class="self" marker-end="url(#tdre2-a)"/><text x="502.0" y="106" text-anchor="start" class="mt">backup; keep image as before-update</text><text x="657.5" y="137" text-anchor="middle" class="mt">pull, up</text><line x1="470.0" y1="150" x2="839.0" y2="150" class="ln" marker-end="url(#tdre2-a)"/><text x="282.5" y="191" text-anchor="middle" class="mt">rollback</text><line x1="95.0" y1="204" x2="464.0" y2="204" class="ln" marker-end="url(#tdre2-a)"/><text x="657.5" y="223" text-anchor="middle" class="mt">before-update image; saved compose</text><line x1="470.0" y1="236" x2="839.0" y2="236" class="ln" marker-end="url(#tdre2-a)"/><path d="M470.0,250 h26 v22 h-20" class="self" marker-end="url(#tdre2-a)"/><text x="502.0" y="260" text-anchor="start" class="mt">restore the first backup</text></svg><figcaption><b>Diagram RE-2 · Update and roll back</b></figcaption></figure>
+<p class="small"><b>In words:</b> The way back is one command.</p>
+<h2 id="td-s6">6. State machines</h2>
+<h3 id="m-rel">6.1 A release</h3>
+<figure class="dgfig" id="dg-rel-sm"><svg class="dg" viewBox="0 0 940 180" role="img" aria-labelledby="tdre3-t" xmlns="http://www.w3.org/2000/svg"><title id="tdre3-t">A release</title><defs><marker id="tdre3-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs><rect x="40" y="60" width="170" height="50" rx="6" class="b"/><text x="125.0" y="82.5" text-anchor="middle" class="bt">draft</text><text x="125.0" y="96.5" text-anchor="middle" class="st">built from a tag</text><rect x="380" y="60" width="170" height="50" rx="6" class="b b-info"/><text x="465.0" y="82.5" text-anchor="middle" class="bt">walked</text><text x="465.0" y="96.5" text-anchor="middle" class="st">record linked</text><rect x="720" y="60" width="170" height="50" rx="6" class="b b-acc"/><text x="805.0" y="82.5" text-anchor="middle" class="bt">published</text><text x="805.0" y="96.5" text-anchor="middle" class="st">handed out</text><path d="M210.0,85.0 L380.0,85.0" class="ln" fill="none" marker-end="url(#tdre3-a)"/><text x="295" y="54" text-anchor="middle" class="nt lbl">G5 + G6</text><path d="M550.0,85.0 L720.0,85.0" class="ln" fill="none" marker-end="url(#tdre3-a)"/><text x="635" y="54" text-anchor="middle" class="nt lbl">check passes</text></svg><figcaption><b>Diagram RE-3 · A release</b></figcaption></figure>
+<p class="small"><b>In words:</b> A draft cannot be published before its walk.</p>
+<h2 id="td-s7">7. Security and privacy</h2>
+<p>The release key is the owner’s alone and never in the repository; a lost key forces every phone to reinstall, so it is kept in two places.</p>
+<h2 id="td-s8">8. Speed budget</h2>
+<p>Not a speed area: an update’s downtime is under a minute on the CI machines (the install job’s timings on the NFR page).</p>
+<h2 id="td-s9">9. How a browser client uses the same operations</h2>
+<p>A browser client is served by the server image, so it is always the server’s own version and needs no compatibility rule.</p>
+<h2 id="td-s10">10. Tests</h2>
+<div class="tablewrap"><table class="td"><tr><th>Test</th><th>Proves</th><th>Where</th></tr>
+<tr><td>TC-REL-01</td><td><a href="06-integration-release.html#REQ-REL-01">REQ-REL-01</a></td><td>a walk over N−1</td></tr>
+<tr><td>TC-REL-02</td><td><a href="06-integration-release.html#REQ-REL-02">REQ-REL-02</a></td><td><code class="td-prop">.github/workflows/update-rollback.yml</code> <span class="td-tag">proposed</span></td></tr>
+<tr><td>TC-REL-03</td><td><a href="06-integration-release.html#REQ-REL-03">REQ-REL-03</a></td><td>contract tests against the previous image</td></tr>
+<tr><td>TC-REL-05</td><td><a href="06-integration-release.html#REQ-REL-05">REQ-REL-05</a></td><td>two builds install over each other</td></tr>
+</table></div>
+<h2 id="td-s11">11. Rollout and undo</h2>
+<div class="tablewrap"><table class="td"><tr><th>#</th><th>Slice</th><th>Undo</th></tr>
+<tr><td>1</td><td>The release build refuses the debug key (F1)</td><td>—</td></tr>
+<tr><td>2</td><td>encore rollback (F2)</td><td>the printed steps stay</td></tr>
+<tr><td>3</td><td>The release workflow and its check</td><td>manual releases</td></tr>
+</table></div>
+<h2 id="td-s12">12. Open risks, and what would prove each</h2>
+<div class="tablewrap"><table class="td"><tr><th>#</th><th>Risk</th><th>What would prove it</th></tr>
+<tr><td>R1</td><td>The key is lost.</td><td>Two copies, checked at each release by signing a test file.</td></tr>
+</table></div>
+<h2 id="td-disagree">Where this page disagrees with the older documents</h2>
+<p>These rows are also collected on <a href="td-index.html#disagree">the index of the technical design</a>, with every other area's.</p>
+<div class="tablewrap"><table class="td"><tr><th>Document and section</th><th>What it says</th><th>What the code says (read)</th><th>What the baseline says</th><th>Which one the design follows, and why</th></tr>
+</table></div>
+<script type="application/json" id="td-data">{"area": "REL", "page": "td-rel.html", "title": "releasing", "entries": {"REQ-REL-01": ["c-over"], "REQ-REL-02": ["f-back", "c-update", "q-update"], "REQ-REL-03": ["f-minapp", "c-older"], "REQ-REL-04": ["c-pair"], "REQ-REL-05": ["f-debug", "c-pair"], "REQ-REL-08": ["c-pair", "m-rel"]}, "extra": [], "touched_exists": [], "disagreements": [], "na": [], "commit": "935cef1a 2026-12-05"}</script>
+</main></div>
+<script src="req.js"></script>
+</body>
+</html>
