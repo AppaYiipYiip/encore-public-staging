@@ -105,3 +105,93 @@ def gap_cards(code):
             why="A permanent wrong filing on the library the owner uses daily is the worst kind of fault: invisible and hard to undo (the 25 Nov incident).",
             reuse="The album pass, the song references, the dry-run habit of the incident's fix."))
     return "".join(out)
+
+
+# second batch: the remaining open board items with no card, carried from their older documents in docs/tasks (written under D-75, before the baseline). Same rule as above:
+# Today comes from what the older document says, dated, and is never a fresh read of the code.
+_OLD = "<code>docs/tasks/%s</code>"
+
+
+def more_cards(code):
+    out = []
+    if code == "PLR":
+        out.append(req("REQ-PLR-16", "Crossfade between songs, with gapless kept", "COULD", "PROPOSAL",
+            "A setting Crossfade shall offer off or 1 to 12 seconds, off by default; songs of one album that are gapless shall stay gapless; and Next, Previous, seek, pause and a lost connection during a fade shall leave the player in a state it says.",
+            ("MISSING", "(from " + _OLD % "P4-full-feature-set.md" + " P4-23, an audit of 7 Nov 2026, not re-read today) the player is one gapless player on one list of sources; the next-song preparation assumes exactly that; no crossfade exists."),
+            "Two songs with a 6 second crossfade on both emulators: the audio is sampled and the outgoing volume falls while the incoming rises, without a gap or a jump; the rapid-Next run and the interruption tests still pass.",
+            "An audio capture on both emulators and the existing player tests, <code>TC-PLR-16</code>.",
+            source="Board item P4-23; the older document says &ldquo;as in Spotify&rdquo;.",
+            why="The riskiest of four player extras: it needs a second player or a fade at audio-focus level, to be decided on one page before any code.",
+            reuse="The sleep timer's existing 10-second fade."))
+        out.append(req("REQ-PLR-17", "A home-screen widget: what is playing, with play, pause and next", "COULD", "PROPOSAL",
+            "A small widget (cover, title, play and pause) and a wide one (cover, title, artist, previous, play and pause, next) shall work with the app closed; each shall say in words what it shows when nothing is playing, when the phone is offline and when the app was never opened; they shall be drawn and approved before they are built.",
+            ("MISSING", "(from " + _OLD % "P4-full-feature-set.md" + " P4-22, an audit of 7 Nov 2026, not re-read today) no widget code and no drawing exist."),
+            "On a phone: add the widget, start a song; within 2 seconds it shows the title and cover and its button pauses and resumes the song with the app closed; next skips; a tap on the cover opens the player; after the app is force-stopped the widget shows an empty state in words, not a blank box.",
+            "A walk on the new phone, <code>TC-PLR-17</code>.",
+            source="Board item P4-22.", why="Part of what a person expects from a music app on a phone.", reuse="The media session the lock screen already uses (PLR-12)."))
+        out.append(req("REQ-PLR-18", "One volume, and the same loudness for every song", "SHOULD", "PROPOSAL",
+            "The volume the person hears shall follow the phone's own volume control and never be a second, hidden one; songs shall sound about equally loud, using the loudness tags where they exist and measuring where they do not; a song without a tag shall not be left louder or quieter than its neighbours.",
+            ("UNKNOWN", "(from " + _OLD % "P1-instant-play-and-worst-bugs.md" + " P1-13, written 21 Oct 2026, not re-read today) the app plans a gain from replay-gain tags, cuts through the player's internal volume and boosts up to +9 dB through a loudness enhancer; an untagged song gets 0 dB; on the reference server 2 of 182 random songs had tags."),
+            "Five songs from the rig, some tagged, some not, played in a row: the measured loudness of each differs by no more than a figure to be set from the first measurement; the phone's volume slider and the app's volume agree.",
+            "A loudness measurement of the played audio on an emulator, <code>TC-PLR-18</code>.",
+            source="The owner's volume report, 21 Oct 2026 (old finding F12: the volume was &ldquo;not in sync with my phone's slider, sometimes works&rdquo;, repeated), as the older document quotes it; board item P1-13, today in Later.",
+            why="An owner-reported fault; the board keeps it in Later, which this card questions (the rework page).",
+            reuse="<code>replay_gain.dart</code> and the loudness values the server may already hold (<code>song_file.loudness_lufs</code>)."))
+    elif code == "BRW":
+        out.append(req("REQ-BRW-11", "Follow artists, and be told when one releases something", "SHOULD", "PROPOSAL",
+            "A person shall be able to follow and unfollow an artist from the artist page and see a Following list; Home shall have a shelf New from artists you follow; a new release shall be an item in the bell (What's new); one opt-in phone notification category, New music from artists you follow, shall exist and be off by default; the server shall do the checking; a person's follows shall never be sent to an outside service.",
+            ("PARTIAL", "(from " + _OLD % "P4-full-feature-set.md" + " P4-18, 7 Nov 2026, not re-read today) the server keeps a person's follows and the phone has a new-release check and the bell, but the check calls an outside catalogue from the phone."),
+            "Following an artist whose release shows up in the server's daily check gives a bell item within the check interval; the phone notification appears only when the category is on; unfollowing stops it; two people with different follows get different items.",
+            "Server tests and a two-phone walk, <code>TC-BRW-11</code>.",
+            source="The owner, 3 Nov 2026, as the older document quotes: \"a notification when an artist I follow releases a song\"; ADR-R44 allows at most two opt-in notification categories (this one and Jam invitations); board item P4-18.",
+            why="It is what makes a person come back; the notification stays opt-in.", reuse="The server's follows route and the release check of P2-15 (BRW-08 is the channel)."))
+    elif code == "SRC":
+        out.append(req("REQ-SRC-12", "A wrong version can be fixed", "SHOULD", "PROPOSAL",
+            "When a song is the wrong version (a live cut for the studio song, a cover), a person shall be able to choose Wrong song? and see up to 5 alternatives from the catalogue, each playable in full (never a 30-second preview, D-64); choosing one shall replace it for everybody on the server with a history and an undo for the Host; likes, playlist places and downloads of the old one shall move to the new one; the Host shall be able to edit a song's title, artist, album and picture.",
+            ("MISSING", "(from " + _OLD % "P4-full-feature-set.md" + " P4-14, citing docs/19 H23, not re-read today) wrong versions will happen and nothing can fix them."),
+            "A live version replaced by the studio version keeps its likes, playlist places and downloads (which update on Wi-Fi); the Host sees the change in a list and can undo it.",
+            "Server tests and a two-phone walk, <code>TC-SRC-12</code>.",
+            source="Board item P4-14; the older document says &ldquo;alternatives and previews&rdquo;: the word previews is overruled by D-64.",
+            why="Without it a wrong version stays wrong for everyone.", reuse="The catalogue module (P2-12) and the re-keep of a chosen version."))
+    elif code == "DLD":
+        out.append(req("REQ-DLD-16", "Downloads come in the right format, and an out-of-date file is replaced", "SHOULD", "PROPOSAL",
+            "A download shall be in a format fit for the phone and the person's chosen quality; it shall be written to a temporary file, checked and renamed; a download killed halfway shall resume; a downloaded song that the server has upgraded or fixed shall be replaced on the phone on the next Wi-Fi without ever being unplayable; and Liked Songs and playlists marked for download shall stay in sync offline.",
+            ("UNKNOWN", "(from " + _OLD % "P2-songs-as-references.md" + " P2-13, citing docs/23, not re-read today) the item is still open on the board."),
+            "A song upgraded on the server is replaced on the phone on the next Wi-Fi; a download killed at 50 % resumes; Liked Songs stays in sync offline.",
+            "Server and engine tests and a walk, <code>TC-DLD-16</code>.",
+            source="Board item P2-13.", why="Without it a fixed song stays broken on the phone.", reuse="The download manager and its manifest."))
+    elif code == "IMP":
+        out.append(req("REQ-IMP-09", "An imported playlist can follow the original", "COULD", "PROPOSAL",
+            "Each imported playlist shall have a switch Follow the original (on by default for public playlists); the server shall re-read it daily in the night window, add new songs, and remove songs that were removed at the source unless the person changed the playlist here (then ask); a quiet line shall say &ldquo;3 new songs from the original&rdquo;; it shall say plainly that Spotify gives at most 100 songs.",
+            ("MISSING", "(from " + _OLD % "P2-songs-as-references.md" + " P2-17, citing docs/26, not re-read today) imports go stale; the item is open on the board."),
+            "A real public playlist that changes during a week stays in step; a person's own additions are never removed.",
+            "A week-long rig run with a public playlist, <code>TC-IMP-09</code>.",
+            source="Board item P2-17.", why="Following public and editorial playlists for free is a reason to leave Spotify.", reuse="The import pipeline and its night window."))
+        out.append(req("REQ-IMP-10", "A playlist can leave with the person", "COULD", "PROPOSAL",
+            "A person shall be able to export a playlist as a file (M3U, CSV or JSON) from its menu, and shall be able to leave with their data (the account's own export is a separate card, P3-09).",
+            ("MISSING", "(from the board item N-02 and <code>docs/tasks/PROPOSED.md</code>) none exists."),
+            "Export a playlist of 20 songs: the file opens in a text editor and holds 20 lines with title and artist.",
+            "A widget test and a file check, <code>TC-IMP-10</code>.",
+            source="Board item N-02: portability a stranger expects before trusting a new app.", why="Leaving must be possible.", reuse="The playlist's menu."))
+    elif code == "SOC":
+        out.append(req("REQ-SOC-24", "Share a song, album or playlist as a link", "COULD", "PROPOSAL",
+            "A person shall be able to share a song, album or playlist as a link that opens in Encore (and a page for people without the app, like the invitation page); the link shall carry no password and no address of the person's phone; a person who is not a member of the server shall see only what the sharer chose.",
+            ("UNKNOWN", "A Share button exists on the full player (board item P1-24, built); what it shares was not read for this card."),
+            "A link made on phone 1 opens the song in Encore on phone 2 of the same server, and a page in a browser for someone without the app that says what it is and how to get it.",
+            "A walk on two phones and a browser, <code>TC-SOC-24</code>.",
+            source="Board item N-01 (<code>docs/tasks/PROPOSED.md</code>): the invitation page already shows how; no outside service is needed.", why="Sharing is how a music app spreads.", reuse="The invitation page (HST-08) and the invitation links."))
+    elif code == "SET":
+        out.append(req("REQ-SET-11", "What's new after an update, and help inside the app", "SHOULD", "PROPOSAL",
+            "After an update the app shall show one card What's new with three lines from the release notes; Settings shall have Help with short answers (how songs reach you, away from home, downloads, Jams, privacy) that link to the guides, and Report a problem from the same place; the answers shall be written in the screen checklist's plain words and reviewed by the owner.",
+            ("MISSING", "(from " + _OLD % "P5-public-release.md" + " P5-08, not re-read today) the item is open on the board."),
+            "After installing a newer build the card shows once; the five help answers read in plain words to someone who has never seen the app.",
+            "A walk and a review by the owner, <code>TC-SET-11</code>.",
+            source="Board item P5-08.", why="A stranger has no one to ask.", reuse="BRW-08 (the What's new channel) and the About page."))
+    elif code == "SRV":
+        out.append(req("REQ-SRV-14", "Every request carries an id, so a failure can be followed from the phone to the server", "SHOULD", "PROPOSAL",
+            "Every request from the app shall carry a request id and a device id; the server shall read them, put them in its structured log lines and return the request id in the error body; no title, password, token or signed address shall ever reach a log line.",
+            ("MISSING", "(from " + _OLD % "P1-instant-play-and-worst-bugs.md" + " P1-19, an audit of 6 Nov 2026, not re-read today) the app has a log ring buffer and a Diagnostics screen but sends no request id, and the server logs none."),
+            "A song that fails to play shows the same request id in the app's Diagnostics and in <code>encore logs</code>; a test pins the log fields and that no secret reaches a line.",
+            "A server test and a walk, <code>TC-SRV-14</code>.",
+            source="Board item P1-19; docs/30: a bug report without request ids is incomplete.", why="A failure on a stranger's server cannot otherwise be followed.", reuse="The Diagnostics screen (SET-08) and HST-07."))
+    return "".join(out)

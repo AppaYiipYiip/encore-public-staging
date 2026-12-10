@@ -199,6 +199,16 @@
 <tr><td><strong>Recently played: the page and its row in the profile menu (new)</strong></td><td><span class="zn">Z4</span> the page</td><td>A page of rows newest first with a heading per day (drawing RP-1); reached from the profile menu</td><td><span class="zn">L</span> On the phone</td><td>The player</td><td>REQ-BRW-07</td><td><span class="pill s-missing">MISSING</span></td></tr>
 <tr><td><strong>Credits (a sheet from the song menu, new)</strong></td><td><span class="zn">Z10</span> bottom sheet</td><td>A sheet with Performed by, Written by, Source (drawings CR-1, CR-2)</td><td><span class="zn">S</span> Asks the server</td><td>—</td><td>REQ-BRW-09</td><td><span class="pill s-missing">MISSING</span></td></tr>
 </table></div>
+<div class="req" id="REQ-BRW-11"><header><span class="id">REQ-BRW-11</span><span class="title">Follow artists, and be told when one releases something</span><span class="pill m-should">SHOULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">A person shall be able to follow and unfollow an artist from the artist page and see a Following list; Home shall have a shelf New from artists you follow; a new release shall be an item in the bell (What's new); one opt-in phone notification category, New music from artists you follow, shall exist and be off by default; the server shall do the checking; a person's follows shall never be sent to an outside service.</div>
+<dl>
+<dt>Source</dt><dd><p>The owner, 3 Nov 2026, as the older document quotes: "a notification when an artist I follow releases a song"; ADR-R44 allows at most two opt-in notification categories (this one and Jam invitations); board item P4-18.</p></dd>
+<dt>Why</dt><dd><p>It is what makes a person come back; the notification stays opt-in.</p></dd>
+<dt>Reuse check</dt><dd><p>The server's follows route and the release check of P2-15 (BRW-08 is the channel).</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> (from <code>docs/tasks/P4-full-feature-set.md</code> P4-18, 7 Nov 2026, not re-read today) the server keeps a person's follows and the phone has a new-release check and the bell, but the check calls an outside catalogue from the phone.</p></dd>
+<dt>Acceptance</dt><dd><p>Following an artist whose release shows up in the server's daily check gives a bell item within the check interval; the phone notification appears only when the category is on; unfollowing stops it; two people with different follows get different items.</p></dd>
+<dt>Verification</dt><dd><p>Server tests and a two-phone walk, <code>TC-BRW-11</code>.</p></dd>
+</dl></div>
 <h2>4. State table</h2>
 <div class="tablewrap"><table><tr><th>State</th><th>What the person sees</th><th>Requirement</th><th>Drawn</th></tr>
 <tr><td>Home: every state of S-10</td><td>existing drawings of S-10</td><td>REQ-BRW-01</td><td>linked</td></tr>
@@ -213,6 +223,7 @@
 <tr><td>TC-BRW-01, 04</td><td>REQ-BRW-01, 04</td><td>Walk of every state; scrolling measurement M-1 to M-3 on the Library lists</td></tr>
 <tr><td>TC-BRW-02</td><td>REQ-BRW-02</td><td>Cold-start timing with the server stopped (REQ-NFR-02)</td></tr>
 <tr><td>TC-BRW-03</td><td>REQ-BRW-03</td><td>See TC-SOC-08</td></tr>
+<tr><td>TC-BRW-11</td><td>REQ-BRW-11</td><td>Server tests and a two-phone walk</td></tr>
 <tr><td>TC-BRW-05 to 09</td><td>REQ-BRW-05 to 09</td><td>Existing tests plus a walk; credits and recently played are new tests; each drawing GN-1 to CR-2 reproduced from a fake state, its sentence compared with the drawing</td></tr>
 </table>
 <h2>Other controls found in the code, kept as built</h2>

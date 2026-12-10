@@ -73,7 +73,7 @@ b.append(C("REQ-SRC-09", "Filter chips on the results", "COULD",
     "The existing chips work and are announced to a screen reader.",
     "Existing tests.", "<code>search_results.dart</code>; REQ-NFR-24."))
 b.append(asbuilt.kept_card("SRC", 10, "search screens"))
-b.append(cards_new.gap_cards("SRC"))
+b.append(cards_new.gap_cards("SRC") + cards_new.more_cards("SRC"))
 b.append(h2("4. State table"))
 b.append(states([
     ("Empty (recents, genres, type a song)", "existing drawings of S-11", "REQ-SRC-07", "linked"),
@@ -91,6 +91,7 @@ b.append(tests([
     ("TC-SRC-07, 09", "REQ-SRC-07, 09", "Walk"),
     ("TC-SRC-08", "REQ-SRC-08", "Inspection and the Jam test TC-JAM-04"),
     ("TC-SRC-11", "REQ-SRC-11", "A table-driven test over a list of real mistypes, and a walk"),
+    ("TC-SRC-12", "REQ-SRC-12", "Server tests and a two-phone walk"),
 ]))
 b.append(asbuilt.appendix("SRC", "".join(b), "REQ-SRC-10"))
 page("req-src.html", "Search (REQ-SRC)", "Search",

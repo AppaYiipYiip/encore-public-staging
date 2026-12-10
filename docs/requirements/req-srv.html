@@ -128,12 +128,23 @@
 <dt>Acceptance</dt><dd><p>A dry run on a copy of the owner's library lists every song a rule would move; the owner or the advisor reads it; applying it moves exactly those; undo restores them; a song with a hand-made filing is not in the list.</p></dd>
 <dt>Verification</dt><dd><p>A dry-run test on a copy, a rule test with the incident's five songs, <code>TC-SRV-13</code>.</p></dd>
 </dl></div>
+<div class="req" id="REQ-SRV-14"><header><span class="id">REQ-SRV-14</span><span class="title">Every request carries an id, so a failure can be followed from the phone to the server</span><span class="pill m-should">SHOULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">Every request from the app shall carry a request id and a device id; the server shall read them, put them in its structured log lines and return the request id in the error body; no title, password, token or signed address shall ever reach a log line.</div>
+<dl>
+<dt>Source</dt><dd><p>Board item P1-19; docs/30: a bug report without request ids is incomplete.</p></dd>
+<dt>Why</dt><dd><p>A failure on a stranger's server cannot otherwise be followed.</p></dd>
+<dt>Reuse check</dt><dd><p>The Diagnostics screen (SET-08) and HST-07.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (from <code>docs/tasks/P1-instant-play-and-worst-bugs.md</code> P1-19, an audit of 6 Nov 2026, not re-read today) the app has a log ring buffer and a Diagnostics screen but sends no request id, and the server logs none.</p></dd>
+<dt>Acceptance</dt><dd><p>A song that fails to play shows the same request id in the app's Diagnostics and in <code>encore logs</code>; a test pins the log fields and that no secret reaches a line.</p></dd>
+<dt>Verification</dt><dd><p>A server test and a walk, <code>TC-SRV-14</code>.</p></dd>
+</dl></div>
 <h2>2. State and test table</h2>
 <table><tr><th>Test</th><th>Proves</th><th>How</th></tr>
 <tr><td>TC-SRV-01 to 04, 06 to 08</td><td>REQ-SRV-01 to 04, 06 to 08</td><td>Existing server tests (152 test files under <code>server/encore_server</code> at the time of writing) plus the checks named in each card</td></tr>
 <tr><td>TC-SRV-05, 09, 10, 11</td><td>REQ-SRV-05, 09, 10, 11</td><td>New route and rig tests, owed with the areas SOC, JAM and GRP</td></tr>
 <tr><td>TC-SRV-12</td><td>REQ-SRV-12</td><td>Server test, two-phone walk with one phone closed, and a capture of the wake message (decision A-4 first)</td></tr>
 <tr><td>TC-SRV-13</td><td>REQ-SRV-13</td><td>A dry run on a copy of a library, a rule test with the incident's songs</td></tr>
+<tr><td>TC-SRV-14</td><td>REQ-SRV-14</td><td>A server test and a walk</td></tr>
 </table>
 <h2>3. Decision owed (A-4)</h2>
 <table><tr><th>#</th><th>Decision</th><th>Options read so far</th><th>Decides</th></tr>

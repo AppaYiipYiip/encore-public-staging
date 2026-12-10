@@ -129,6 +129,16 @@
 <dt>Acceptance</dt><dd><p>A list of real mistyped names (for example the owner's "Landmvrks") is typed on the rig; the intended result is on the first screen. The share of the list that must pass is a number to set from the first measurement (measurement owed), not guessed here.</p></dd>
 <dt>Verification</dt><dd><p>A table-driven test over the list and a walk, <code>TC-SRC-11</code>.</p></dd>
 </dl></div>
+<div class="req" id="REQ-SRC-12"><header><span class="id">REQ-SRC-12</span><span class="title">A wrong version can be fixed</span><span class="pill m-should">SHOULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">When a song is the wrong version (a live cut for the studio song, a cover), a person shall be able to choose Wrong song? and see up to 5 alternatives from the catalogue, each playable in full (never a 30-second preview, D-64); choosing one shall replace it for everybody on the server with a history and an undo for the Host; likes, playlist places and downloads of the old one shall move to the new one; the Host shall be able to edit a song's title, artist, album and picture.</div>
+<dl>
+<dt>Source</dt><dd><p>Board item P4-14; the older document says &ldquo;alternatives and previews&rdquo;: the word previews is overruled by D-64.</p></dd>
+<dt>Why</dt><dd><p>Without it a wrong version stays wrong for everyone.</p></dd>
+<dt>Reuse check</dt><dd><p>The catalogue module (P2-12) and the re-keep of a chosen version.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (from <code>docs/tasks/P4-full-feature-set.md</code> P4-14, citing docs/19 H23, not re-read today) wrong versions will happen and nothing can fix them.</p></dd>
+<dt>Acceptance</dt><dd><p>A live version replaced by the studio version keeps its likes, playlist places and downloads (which update on Wi-Fi); the Host sees the change in a list and can undo it.</p></dd>
+<dt>Verification</dt><dd><p>Server tests and a two-phone walk, <code>TC-SRC-12</code>.</p></dd>
+</dl></div>
 <h2>4. State table</h2>
 <div class="tablewrap"><table><tr><th>State</th><th>What the person sees</th><th>Requirement</th><th>Drawn</th></tr>
 <tr><td>Empty (recents, genres, type a song)</td><td>existing drawings of S-11</td><td>REQ-SRC-07</td><td>linked</td></tr>
@@ -146,6 +156,7 @@
 <tr><td>TC-SRC-07, 09</td><td>REQ-SRC-07, 09</td><td>Walk</td></tr>
 <tr><td>TC-SRC-08</td><td>REQ-SRC-08</td><td>Inspection and the Jam test TC-JAM-04</td></tr>
 <tr><td>TC-SRC-11</td><td>REQ-SRC-11</td><td>A table-driven test over a list of real mistypes, and a walk</td></tr>
+<tr><td>TC-SRC-12</td><td>REQ-SRC-12</td><td>Server tests and a two-phone walk</td></tr>
 </table>
 <h2>Other controls found in the code, kept as built</h2>
 <p>1 more controls are in the code of this area's screens and are not changed by any card above. They are listed here so that none is forgotten; <a href="#REQ-SRC-10">REQ-SRC-10</a> keeps them as they are, and a control a person finds missing from this list is a hole to report. </p>

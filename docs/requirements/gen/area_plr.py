@@ -1,4 +1,5 @@
 from gen import *
+import cards_new
 import asbuilt
 
 QP = ("sometimes  when i open the app it doesnt show any songs or anything and askss me to close th eapp and re open it , like wtf")
@@ -198,6 +199,7 @@ b.append(asbuilt.kept_card("PLR", 13, "player screens"))
 
 import holes
 b.append(holes.PLR)
+b.append(cards_new.more_cards("PLR"))
 b.append(h2("6. State table"))
 b.append(states([
     ("Mini player: playing, paused, buffering", f'<a href="{DRAW}">S-30 in the existing drawings</a>', "REQ-PLR-04", "linked"),
@@ -222,6 +224,7 @@ b.append(tests([
     ("TC-PLR-02", "REQ-PLR-02", "Facade test with an engine that fails twice, then three times; Diagnostics shows the log"),
     ("TC-PLR-03", "REQ-PLR-03", "Database-with-songs test with the engine failing and the server stopped; reproduction attempt of \"no songs\" on a copy of the owner's data"),
     ("TC-PLR-14, 15", "REQ-PLR-14, 15", "A rig song with a sidecar lyrics file and the music server's log; a traffic capture on the phone and on the server"),
+    ("TC-PLR-16, 17, 18", "REQ-PLR-16, 17, 18", "An audio capture on both emulators; a walk with the widget; a loudness measurement of five rig songs"),
     ("TC-PLR-04 to 12", "REQ-PLR-04 to 12", "Existing tests; one walk of every state on the release candidate on profile A and B"),
 ]))
 

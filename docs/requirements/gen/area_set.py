@@ -1,4 +1,5 @@
 from carry import *
+import cards_new
 import asbuilt
 
 b = []
@@ -81,6 +82,7 @@ b.append(C("REQ-SET-09", "Language and accessibility options (later)", "COULD",
     "MISSING", "(read) later (<code>docs/tasks/P6-later.md</code>).",
     "Drawn first, then built.", "Later.", "inventory S-75."))
 b.append(asbuilt.kept_card("SET", 10, "settings screens"))
+b.append(cards_new.more_cards("SET"))
 b.append(h2("4. State table"))
 b.append(states([
     ("Settings: loaded; the server card in each connection state", "existing drawings of S-70", "REQ-SET-01", "linked"),
@@ -95,6 +97,7 @@ b.append(tests([
     ("TC-SET-01 to 08", "REQ-SET-01 to 08", "Existing tests plus a walk of every page on profiles A and B"),
     ("TC-SET-09", "REQ-SET-09", "Later; LA-1 and LA-2 are drawn first; with right-to-left and 200 % text each page is checked against its drawing"),
     ("TC-SET-10", "REQ-SET-10", "Existing tests"),
+    ("TC-SET-11", "REQ-SET-11", "A walk after installing a newer build, and the owner's review of the five answers"),
 ]))
 b.append(asbuilt.appendix("SET", "".join(b), "REQ-SET-10"))
 page("req-set.html", "Settings and about (REQ-SET)", "Settings",

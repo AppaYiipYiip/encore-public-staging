@@ -155,6 +155,16 @@
 <dt>Acceptance</dt><dd><p>The existing tests stay green and one walk of the screens on the release candidate finds each control working as before.</p></dd>
 <dt>Verification</dt><dd><p>Existing tests + walk., <code>TC-SET-10</code></p></dd>
 </dl></div>
+<div class="req" id="REQ-SET-11"><header><span class="id">REQ-SET-11</span><span class="title">What's new after an update, and help inside the app</span><span class="pill m-should">SHOULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">After an update the app shall show one card What's new with three lines from the release notes; Settings shall have Help with short answers (how songs reach you, away from home, downloads, Jams, privacy) that link to the guides, and Report a problem from the same place; the answers shall be written in the screen checklist's plain words and reviewed by the owner.</div>
+<dl>
+<dt>Source</dt><dd><p>Board item P5-08.</p></dd>
+<dt>Why</dt><dd><p>A stranger has no one to ask.</p></dd>
+<dt>Reuse check</dt><dd><p>BRW-08 (the What's new channel) and the About page.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (from <code>docs/tasks/P5-public-release.md</code> P5-08, not re-read today) the item is open on the board.</p></dd>
+<dt>Acceptance</dt><dd><p>After installing a newer build the card shows once; the five help answers read in plain words to someone who has never seen the app.</p></dd>
+<dt>Verification</dt><dd><p>A walk and a review by the owner, <code>TC-SET-11</code>.</p></dd>
+</dl></div>
 <h2>4. State table</h2>
 <div class="tablewrap"><table><tr><th>State</th><th>What the person sees</th><th>Requirement</th><th>Drawn</th></tr>
 <tr><td>Settings: loaded; the server card in each connection state</td><td>existing drawings of S-70</td><td>REQ-SET-01</td><td>linked</td></tr>
@@ -169,6 +179,7 @@
 <tr><td>TC-SET-01 to 08</td><td>REQ-SET-01 to 08</td><td>Existing tests plus a walk of every page on profiles A and B</td></tr>
 <tr><td>TC-SET-09</td><td>REQ-SET-09</td><td>Later; LA-1 and LA-2 are drawn first; with right-to-left and 200 % text each page is checked against its drawing</td></tr>
 <tr><td>TC-SET-10</td><td>REQ-SET-10</td><td>Existing tests</td></tr>
+<tr><td>TC-SET-11</td><td>REQ-SET-11</td><td>A walk after installing a newer build, and the owner's review of the five answers</td></tr>
 </table>
 <h2>Other controls found in the code, kept as built</h2>
 <p>55 more controls are in the code of this area's screens and are not changed by any card above. They are listed here so that none is forgotten; <a href="#REQ-SET-10">REQ-SET-10</a> keeps them as they are, and a control a person finds missing from this list is a hole to report. </p>

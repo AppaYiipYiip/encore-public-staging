@@ -152,6 +152,26 @@
 <ol class="pinlist"></ol>
 </figure>
 </div>
+<div class="req" id="REQ-IMP-09"><header><span class="id">REQ-IMP-09</span><span class="title">An imported playlist can follow the original</span><span class="pill m-could">COULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">Each imported playlist shall have a switch Follow the original (on by default for public playlists); the server shall re-read it daily in the night window, add new songs, and remove songs that were removed at the source unless the person changed the playlist here (then ask); a quiet line shall say &ldquo;3 new songs from the original&rdquo;; it shall say plainly that Spotify gives at most 100 songs.</div>
+<dl>
+<dt>Source</dt><dd><p>Board item P2-17.</p></dd>
+<dt>Why</dt><dd><p>Following public and editorial playlists for free is a reason to leave Spotify.</p></dd>
+<dt>Reuse check</dt><dd><p>The import pipeline and its night window.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (from <code>docs/tasks/P2-songs-as-references.md</code> P2-17, citing docs/26, not re-read today) imports go stale; the item is open on the board.</p></dd>
+<dt>Acceptance</dt><dd><p>A real public playlist that changes during a week stays in step; a person's own additions are never removed.</p></dd>
+<dt>Verification</dt><dd><p>A week-long rig run with a public playlist, <code>TC-IMP-09</code>.</p></dd>
+</dl></div>
+<div class="req" id="REQ-IMP-10"><header><span class="id">REQ-IMP-10</span><span class="title">A playlist can leave with the person</span><span class="pill m-could">COULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">A person shall be able to export a playlist as a file (M3U, CSV or JSON) from its menu, and shall be able to leave with their data (the account's own export is a separate card, P3-09).</div>
+<dl>
+<dt>Source</dt><dd><p>Board item N-02: portability a stranger expects before trusting a new app.</p></dd>
+<dt>Why</dt><dd><p>Leaving must be possible.</p></dd>
+<dt>Reuse check</dt><dd><p>The playlist's menu.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (from the board item N-02 and <code>docs/tasks/PROPOSED.md</code>) none exists.</p></dd>
+<dt>Acceptance</dt><dd><p>Export a playlist of 20 songs: the file opens in a text editor and holds 20 lines with title and artist.</p></dd>
+<dt>Verification</dt><dd><p>A widget test and a file check, <code>TC-IMP-10</code>.</p></dd>
+</dl></div>
 <h2>4. State table</h2>
 <div class="tablewrap"><table><tr><th>State</th><th>What the person sees</th><th>Requirement</th><th>Drawn</th></tr>
 <tr><td>Import: every state of S-60</td><td>existing drawings of S-60</td><td>REQ-IMP-02, 07</td><td>linked</td></tr>
@@ -165,6 +185,7 @@
 <tr><td>TC-IMP-01 to 05</td><td>REQ-IMP-01 to 05</td><td>Existing tests plus a walk on profiles A and B; Bring your music (BM-1 to BM-4) is new: a widget test of each screen, and a walk that Skip ends the offer once and the Home card stays until the first import</td></tr>
 <tr><td>TC-IMP-06</td><td>REQ-IMP-06</td><td>A timed import of a real 200-song public playlist (the owner said on 14 Nov 2026 that the YouTube look-up budget is not a concern for walks)</td></tr>
 <tr><td>TC-IMP-07</td><td>REQ-IMP-07</td><td>A stalled import on a test server</td></tr>
+<tr><td>TC-IMP-09, 10</td><td>REQ-IMP-09, 10</td><td>A week-long rig run with a public playlist; a file check of an export</td></tr>
 </table>
 <h2>Other controls found in the code, kept as built</h2>
 <p>42 more controls are in the code of this area's screens and are not changed by any card above. They are listed here so that none is forgotten; <a href="#REQ-IMP-08">REQ-IMP-08</a> keeps them as they are, and a control a person finds missing from this list is a hole to report. </p>

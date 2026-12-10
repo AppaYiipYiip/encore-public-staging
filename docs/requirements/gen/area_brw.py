@@ -1,4 +1,5 @@
 from carry import *
+import cards_new
 import asbuilt
 
 b = []
@@ -74,6 +75,7 @@ b.append(p("The genre page and Show all are read from the code (<code>genre_scre
 b.append(holes.BRW_FRAMES)
 b.append(holes.NEW_FRAMES)
 b.append(holes.BRW_CONTROLS)
+b.append(cards_new.more_cards("BRW"))
 b.append(h2("4. State table"))
 b.append(states([
     ("Home: every state of S-10", "existing drawings of S-10", "REQ-BRW-01", "linked"),
@@ -88,6 +90,7 @@ b.append(tests([
     ("TC-BRW-01, 04", "REQ-BRW-01, 04", "Walk of every state; scrolling measurement M-1 to M-3 on the Library lists"),
     ("TC-BRW-02", "REQ-BRW-02", "Cold-start timing with the server stopped (REQ-NFR-02)"),
     ("TC-BRW-03", "REQ-BRW-03", "See TC-SOC-08"),
+    ("TC-BRW-11", "REQ-BRW-11", "Server tests and a two-phone walk"),
     ("TC-BRW-05 to 09", "REQ-BRW-05 to 09", "Existing tests plus a walk; credits and recently played are new tests; each drawing GN-1 to CR-2 reproduced from a fake state, its sentence compared with the drawing"),
 ]))
 b.append(asbuilt.appendix("BRW", "".join(b), "REQ-BRW-10"))

@@ -84,7 +84,7 @@ b.append(C("REQ-HST-10", "The web player is parked", "COULD",
     "MISSING", "(read) parked (P6, ADR-R42).",
     "Not before it is un-parked.", "Later.", "inventory W-06; REQ-NFR-43."))
 b.append(asbuilt.kept_card("HST", 11, "admin and installer pages"))
-b.append(cards_new.gap_cards("HST"))
+b.append(cards_new.gap_cards("HST") + cards_new.more_cards("HST"))
 b.append(h2("4. State table"))
 b.append(states([
     ("Installer: each page, working, done, a failed step", "existing drawings of W-01", "REQ-HST-02", "linked"),

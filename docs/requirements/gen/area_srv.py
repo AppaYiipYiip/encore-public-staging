@@ -58,13 +58,14 @@ b.append(P("REQ-SRV-11", "Profile pictures are stored small", "SHOULD",
     "A 12 MB photo uploaded: the stored file is at most 100 KB; deleting the account deletes the picture.", "Test.",
     "Supports REQ-SOC-10; the numbers are the advisor's."))
 b.append(cards_new.srv_cards())
-b.append(cards_new.gap_cards("SRV"))
+b.append(cards_new.gap_cards("SRV") + cards_new.more_cards("SRV"))
 b.append(h2("2. State and test table"))
 b.append(tests([
     ("TC-SRV-01 to 04, 06 to 08", "REQ-SRV-01 to 04, 06 to 08", "Existing server tests (152 test files under <code>server/encore_server</code> at the time of writing) plus the checks named in each card"),
     ("TC-SRV-05, 09, 10, 11", "REQ-SRV-05, 09, 10, 11", "New route and rig tests, owed with the areas SOC, JAM and GRP"),
     ("TC-SRV-12", "REQ-SRV-12", "Server test, two-phone walk with one phone closed, and a capture of the wake message (decision A-4 first)"),
     ("TC-SRV-13", "REQ-SRV-13", "A dry run on a copy of a library, a rule test with the incident's songs"),
+    ("TC-SRV-14", "REQ-SRV-14", "A server test and a walk"),
 ]))
 b.append(h2("3. Decision owed (A-4)"))
 b.append(table(["#", "Decision", "Options read so far", "Decides"], [cards_new.A4]))

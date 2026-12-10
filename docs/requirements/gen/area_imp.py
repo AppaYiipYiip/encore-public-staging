@@ -1,4 +1,5 @@
 from carry import *
+import cards_new
 import asbuilt
 
 b = []
@@ -59,6 +60,7 @@ b.append(P("REQ-IMP-07", "An import that stopped changing says so once", "SHOULD
 b.append(asbuilt.kept_card("IMP", 8, "import and request screens"))
 import holes
 b.append(holes.IMP)
+b.append(cards_new.more_cards("IMP"))
 b.append(h2("4. State table"))
 b.append(states([
     ("Import: every state of S-60", "existing drawings of S-60", "REQ-IMP-02, 07", "linked"),
@@ -72,6 +74,7 @@ b.append(tests([
     ("TC-IMP-01 to 05", "REQ-IMP-01 to 05", "Existing tests plus a walk on profiles A and B; Bring your music (BM-1 to BM-4) is new: a widget test of each screen, and a walk that Skip ends the offer once and the Home card stays until the first import"),
     ("TC-IMP-06", "REQ-IMP-06", "A timed import of a real 200-song public playlist (the owner said on 14 Nov 2026 that the YouTube look-up budget is not a concern for walks)"),
     ("TC-IMP-07", "REQ-IMP-07", "A stalled import on a test server"),
+    ("TC-IMP-09, 10", "REQ-IMP-09, 10", "A week-long rig run with a public playlist; a file check of an export"),
 ]))
 b.append(asbuilt.appendix("IMP", "".join(b), "REQ-IMP-08"))
 page("req-imp.html", "Import and requests (REQ-IMP)", "Import and requests",

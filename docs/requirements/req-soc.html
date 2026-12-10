@@ -462,6 +462,16 @@
 <dt>Acceptance</dt><dd><p>Two accounts, two phones: each adds, removes and reorders and both see it; the link opens on the other phone and the playlist is in their library, and after 7 days or when withdrawn it is refused in words; a removed person's phone loses the playlist and is told; each song row says who added it; two people adding offline both keep their songs; a member's request for anything else of the maker's is refused.</p></dd>
 <dt>Verification</dt><dd><p>Server tests of the rules, a widget test of the song row, a two-phone walk, <code>TC-SOC-23</code>.</p></dd>
 </dl></div>
+<div class="req" id="REQ-SOC-24"><header><span class="id">REQ-SOC-24</span><span class="title">Share a song, album or playlist as a link</span><span class="pill m-could">COULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">A person shall be able to share a song, album or playlist as a link that opens in Encore (and a page for people without the app, like the invitation page); the link shall carry no password and no address of the person's phone; a person who is not a member of the server shall see only what the sharer chose.</div>
+<dl>
+<dt>Source</dt><dd><p>Board item N-01 (<code>docs/tasks/PROPOSED.md</code>): the invitation page already shows how; no outside service is needed.</p></dd>
+<dt>Why</dt><dd><p>Sharing is how a music app spreads.</p></dd>
+<dt>Reuse check</dt><dd><p>The invitation page (HST-08) and the invitation links.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-unknown">UNKNOWN</span> A Share button exists on the full player (board item P1-24, built); what it shares was not read for this card.</p></dd>
+<dt>Acceptance</dt><dd><p>A link made on phone 1 opens the song in Encore on phone 2 of the same server, and a page in a browser for someone without the app that says what it is and how to get it.</p></dd>
+<dt>Verification</dt><dd><p>A walk on two phones and a browser, <code>TC-SOC-24</code>.</p></dd>
+</dl></div>
 <h2>5. State table</h2>
 <div class="tablewrap"><table><tr><th>State</th><th>What the person sees</th><th>Requirement</th><th>Drawn</th></tr>
 <tr><td>Friends: empty</td><td>"Add a friend" with one sentence on what friends can do</td><td>REQ-SOC-04</td><td>F-5</td></tr>
@@ -490,6 +500,7 @@
 <tr><td>TC-SOC-20</td><td>REQ-SOC-20</td><td>Two-server rig plus a third server</td></tr>
 <tr><td>TC-SOC-21, 22</td><td>REQ-SOC-21, 22</td><td>The owner's review; a walk, golden pictures per card, a check of the shared image</td></tr>
 <tr><td>TC-SOC-23</td><td>REQ-SOC-23</td><td>Server tests of the rules, a widget test of the song row, a two-phone walk</td></tr>
+<tr><td>TC-SOC-24</td><td>REQ-SOC-24</td><td>A walk on two phones and a browser</td></tr>
 </table>
 <h2>Other controls found in the code, kept as built</h2>
 <p>11 more controls are in the code of this area's screens and are not changed by any card above. They are listed here so that none is forgotten; <a href="#REQ-SOC-17">REQ-SOC-17</a> keeps them as they are, and a control a person finds missing from this list is a hole to report. </p>

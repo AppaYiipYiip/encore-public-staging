@@ -236,6 +236,36 @@
 <ol class="pinlist"></ol>
 </figure>
 </div>
+<div class="req" id="REQ-PLR-16"><header><span class="id">REQ-PLR-16</span><span class="title">Crossfade between songs, with gapless kept</span><span class="pill m-could">COULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">A setting Crossfade shall offer off or 1 to 12 seconds, off by default; songs of one album that are gapless shall stay gapless; and Next, Previous, seek, pause and a lost connection during a fade shall leave the player in a state it says.</div>
+<dl>
+<dt>Source</dt><dd><p>Board item P4-23; the older document says &ldquo;as in Spotify&rdquo;.</p></dd>
+<dt>Why</dt><dd><p>The riskiest of four player extras: it needs a second player or a fade at audio-focus level, to be decided on one page before any code.</p></dd>
+<dt>Reuse check</dt><dd><p>The sleep timer's existing 10-second fade.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (from <code>docs/tasks/P4-full-feature-set.md</code> P4-23, an audit of 7 Nov 2026, not re-read today) the player is one gapless player on one list of sources; the next-song preparation assumes exactly that; no crossfade exists.</p></dd>
+<dt>Acceptance</dt><dd><p>Two songs with a 6 second crossfade on both emulators: the audio is sampled and the outgoing volume falls while the incoming rises, without a gap or a jump; the rapid-Next run and the interruption tests still pass.</p></dd>
+<dt>Verification</dt><dd><p>An audio capture on both emulators and the existing player tests, <code>TC-PLR-16</code>.</p></dd>
+</dl></div>
+<div class="req" id="REQ-PLR-17"><header><span class="id">REQ-PLR-17</span><span class="title">A home-screen widget: what is playing, with play, pause and next</span><span class="pill m-could">COULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">A small widget (cover, title, play and pause) and a wide one (cover, title, artist, previous, play and pause, next) shall work with the app closed; each shall say in words what it shows when nothing is playing, when the phone is offline and when the app was never opened; they shall be drawn and approved before they are built.</div>
+<dl>
+<dt>Source</dt><dd><p>Board item P4-22.</p></dd>
+<dt>Why</dt><dd><p>Part of what a person expects from a music app on a phone.</p></dd>
+<dt>Reuse check</dt><dd><p>The media session the lock screen already uses (PLR-12).</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (from <code>docs/tasks/P4-full-feature-set.md</code> P4-22, an audit of 7 Nov 2026, not re-read today) no widget code and no drawing exist.</p></dd>
+<dt>Acceptance</dt><dd><p>On a phone: add the widget, start a song; within 2 seconds it shows the title and cover and its button pauses and resumes the song with the app closed; next skips; a tap on the cover opens the player; after the app is force-stopped the widget shows an empty state in words, not a blank box.</p></dd>
+<dt>Verification</dt><dd><p>A walk on the new phone, <code>TC-PLR-17</code>.</p></dd>
+</dl></div>
+<div class="req" id="REQ-PLR-18"><header><span class="id">REQ-PLR-18</span><span class="title">One volume, and the same loudness for every song</span><span class="pill m-should">SHOULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">The volume the person hears shall follow the phone's own volume control and never be a second, hidden one; songs shall sound about equally loud, using the loudness tags where they exist and measuring where they do not; a song without a tag shall not be left louder or quieter than its neighbours.</div>
+<dl>
+<dt>Source</dt><dd><p>The owner's volume report, 21 Oct 2026 (old finding F12: the volume was &ldquo;not in sync with my phone's slider, sometimes works&rdquo;, repeated), as the older document quotes it; board item P1-13, today in Later.</p></dd>
+<dt>Why</dt><dd><p>An owner-reported fault; the board keeps it in Later, which this card questions (the rework page).</p></dd>
+<dt>Reuse check</dt><dd><p><code>replay_gain.dart</code> and the loudness values the server may already hold (<code>song_file.loudness_lufs</code>).</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-unknown">UNKNOWN</span> (from <code>docs/tasks/P1-instant-play-and-worst-bugs.md</code> P1-13, written 21 Oct 2026, not re-read today) the app plans a gain from replay-gain tags, cuts through the player's internal volume and boosts up to +9 dB through a loudness enhancer; an untagged song gets 0 dB; on the reference server 2 of 182 random songs had tags.</p></dd>
+<dt>Acceptance</dt><dd><p>Five songs from the rig, some tagged, some not, played in a row: the measured loudness of each differs by no more than a figure to be set from the first measurement; the phone's volume slider and the app's volume agree.</p></dd>
+<dt>Verification</dt><dd><p>A loudness measurement of the played audio on an emulator, <code>TC-PLR-18</code>.</p></dd>
+</dl></div>
 <h2>6. State table</h2>
 <div class="tablewrap"><table><tr><th>State</th><th>What the person sees</th><th>Requirement</th><th>Drawn</th></tr>
 <tr><td>Mini player: playing, paused, buffering</td><td><a href="../design/directions/screens-player-together-and-more.html">S-30 in the existing drawings</a></td><td>REQ-PLR-04</td><td>linked</td></tr>
@@ -259,13 +289,12 @@
 <tr><td>TC-PLR-02</td><td>REQ-PLR-02</td><td>Facade test with an engine that fails twice, then three times; Diagnostics shows the log</td></tr>
 <tr><td>TC-PLR-03</td><td>REQ-PLR-03</td><td>Database-with-songs test with the engine failing and the server stopped; reproduction attempt of "no songs" on a copy of the owner's data</td></tr>
 <tr><td>TC-PLR-14, 15</td><td>REQ-PLR-14, 15</td><td>A rig song with a sidecar lyrics file and the music server's log; a traffic capture on the phone and on the server</td></tr>
+<tr><td>TC-PLR-16, 17, 18</td><td>REQ-PLR-16, 17, 18</td><td>An audio capture on both emulators; a walk with the widget; a loudness measurement of five rig songs</td></tr>
 <tr><td>TC-PLR-04 to 12</td><td>REQ-PLR-04 to 12</td><td>Existing tests; one walk of every state on the release candidate on profile A and B</td></tr>
 </table>
 <h2>Other controls found in the code, kept as built</h2>
-<p>9 more controls are in the code of this area's screens and are not changed by any card above. They are listed here so that none is forgotten; <a href="#REQ-PLR-13">REQ-PLR-13</a> keeps them as they are, and a control a person finds missing from this list is a hole to report. </p>
+<p>7 more controls are in the code of this area's screens and are not changed by any card above. They are listed here so that none is forgotten; <a href="#REQ-PLR-13">REQ-PLR-13</a> keeps them as they are, and a control a person finds missing from this list is a hole to report. </p>
 <div class="tablewrap"><table><tr><th>File : line</th><th>Screen</th><th>Kind</th><th>Words (<code>{…}</code> = filled in from data)</th><th>Requirement</th></tr>
-<tr><td><code>lyrics_screen.dart:165</code></td><td>S-32</td><td>button</td><td>Nothing is playing</td><td><a href="#REQ-PLR-13">REQ-PLR-13</a></td></tr>
-<tr><td><code>now_playing_screen.dart:57</code></td><td>S-31</td><td>button</td><td>Nothing is playing</td><td><a href="#REQ-PLR-13">REQ-PLR-13</a></td></tr>
 <tr><td><code>now_playing_screen.dart:547</code></td><td>S-31</td><td>message</td><td>This phone could not open sharing.</td><td><a href="#REQ-PLR-13">REQ-PLR-13</a></td></tr>
 <tr><td><code>output_row.dart:30</code></td><td>S-36</td><td>chip</td><td>Sound plays on {…}. Choose where to play</td><td><a href="#REQ-PLR-13">REQ-PLR-13</a></td></tr>
 <tr><td><code>output_row.dart:108</code></td><td>S-36</td><td>menu item</td><td>Opens Android&#x27;s own list (speaker, headphones, Bluetooth). It changes the sound of the whole phone, not only Encore.</td><td><a href="#REQ-PLR-13">REQ-PLR-13</a></td></tr>
