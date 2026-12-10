@@ -25,6 +25,12 @@ faults.append('<div class="td-fault" id="f-queue">' + h3("F3 · Playing a list l
     cite(S + "playback.py", 83, "The queue is a list of up to {MAX_QUEUE} song refs.") + "), and the phone counts a validation refusal as final (" + cite(A + "app/playback_sync.dart", 819, "why.code == 'validation'") +
     "). Read, not run: Liked Songs of 10,000 or a 5,000-song playlist would never be resumed on another device (" + rq("REQ-NFR-08") + "). <b>Design:</b> the phone sends a window of the queue with its offset and the list it came from (2.5).") + "</div>")
 
+faults.append('<div class="td-fault" id="f-cannot">' + h3("F4 · A song whose file is gone is retried for 8 s, then skipped with no word (" + rq("REQ-PLY-04") + ", WRONG)") + p(
+    "The walker moved a song’s file away (" + cite("docs/requirements/gen/rig/measurements/2026-12-10-walk-findings.txt", 31, "F-05") + "): the phone asked the stream 12 times in about 8 s, each answered 502, then played the next song with no word, and the row stayed as it was. The server cannot tell a missing file from any other refusal: the music server’s answer is folded into one “no song” (" +
+    cite(S + "navidrome.py", 99, "the music server had no song %s to stream") + "), and the engine retries every server failure on its delays (" + cite(A + "playback/playback_engine.dart", 89, "this.serverRetryDelays = const [") +
+    "). The row already knows two of the four looks (" + cite(A + "features/common/playability.dart", 62, "const String kNotAvailableWords = 'Not available on your server';") + "); the red “failed just now” look is not built. <b>Fix at the source:</b> the server checks the song’s file when the music server refuses and answers " + prop("410 file_missing") +
+    " “The file of this song is missing on your server.”, marking the file missing so every phone learns it at its next sync; the engine never retries a 410, turns the row red with that sentence, and says the skip in one line (“Skipped Rain on Tin: its file is missing.”).") + "</div>")
+
 PLY_OPEN = [r for r in area_reqs("PLY") if today_of(r) != "EXISTS"]
 
 s1 = [p("Code read on 10 Dec 2026 at <b>" + code_commit() + "</b>. One page for both areas of " + rq("REQ-LST-01", "the playlist page") + ": LST (how every long list behaves) and PLY (the playlist page itself). The EXISTS rows touched follow.")]
@@ -42,6 +48,8 @@ s1.append(covered_table([
     ("REQ-LST-03", cite(A + "features/instant/song_marks.dart", 72, "kSongMarksPerAsk = 100"), links(("c-rows", "2.3"))),
     ("REQ-LST-05", cite(DS, 431, "PageStorageKey"), links(("c-long", "2.5"))),
     ("REQ-PLY-05", cite(DS, 195, "playLibraryTracks(ref, tracks,"), links(("c-long", "2.5"))),
+    ("REQ-PLY-04", cite(A + "features/common/playability.dart", 62, "kNotAvailableWords"), links(("f-cannot", "F4"), ("c-cannot", "2.9"))),
+    ("REQ-PLY-09", cite(DS, 466, "if (tracks.isEmpty && playlist.songCount == 0)"), links(("c-empty", "2.10"))),
 ]))
 
 s2 = [fig("dg-lst-components", "Diagram L-1 · What a playlist page is made of", comp("tdl1", "What a playlist page is made of", [
@@ -95,6 +103,16 @@ s2.append(p("The same picture path as a profile’s (" + rq("REQ-SRV-11") + "): 
             cite(S + "migrations/0001_initial.sql", 85, "cover") + ") to the picture’s versioned id; <code>DELETE</code> clears it and the mosaic returns. The phone shrinks an 8 MB photo before sending (to at most 1,600 px) and needs a picker: the free, BSD-licensed <code>image_picker</code> package (gallery and camera), a new dependency the card already implies; nothing bought."))
 s2.append(anchor("c-vis", "2.10 Who may see a playlist (" + rq("REQ-PLY-15") + ")"))
 s2.append(p("A column " + prop("playlist.visibility") + " (<code>me</code> | <code>friends</code> | <code>server</code>, default <code>me</code>), changed by " + prop("PATCH playlists/{pl} {visibility}") + " (the route exists: " + cite(S + "routes/playlists.py", 1, "") + "); every read of another person’s playlist asks the one visibility function of the SRV page (" + rq("REQ-SRV-05") + "). The page shows the choice in words under the header."))
+
+s2.append(anchor("c-cannot", "2.9 A song that cannot play, said on its row (" + rq("REQ-PLY-04") + ")"))
+s2.append(tbl(["Situation", "Look", "Words in place of the artist", "Who knows it"], [
+    ("offline, not downloaded", "grey", "Not downloaded", "the phone (built)"),
+    ("the server cannot get it", "grey", "Not available on your server", "the server, at sync (built)"),
+    ("the file is missing (410)", "red", "The file is missing on your server", "the stream answer, then the sync (F4)"),
+    ("failed just now, may pass", "red", "the failure’s own sentence", "the engine, until the next success"),
+]))
+s2.append(anchor("c-empty", "2.10 An empty playlist shows its action on the first screen (" + rq("REQ-PLY-09") + ")"))
+s2.append(p("The walker saw Find songs below the first screen on a 392 × 807 dp phone (" + cite("docs/requirements/gen/rig/measurements/2026-12-10-walk-findings.txt", 65, "F-12") + "; the empty state is at " + cite(DS, 466, "if (tracks.isEmpty && playlist.songCount == 0)") + "). The empty state is drawn with the header collapsed to its small height and the button above the sentence: “Find songs” first, then one line “Or use ⋮ on a song and choose Add to playlist.” The VIS page’s checker holds the rule that an empty state’s action is inside the first screen."))
 
 s3 = [anchor("d-lst", "3.1 Tables"), tbl(["Store", "Table", "Columns", "Change"], [
     ("encore.db", "<code>playlist</code> (" + cite(S + "migrations/0001_initial.sql", 81, "CREATE TABLE playlist") + ")", "id; owner; name; cover TEXT; collaborative; created_at; updated_at; deleted_at", "+ " + prop("visibility TEXT NOT NULL DEFAULT 'me'") + " (M1); cover holds a picture id"),
@@ -253,6 +271,7 @@ entries = {
     "REQ-LST-06": ["f-queue", "c-long", "d-lst"], "REQ-LST-07": ["c-measure", "m-ratchet", "o-lst"], "REQ-PLY-08": ["f-skeleton", "c-skeleton", "m-page"],
     "REQ-PLY-12": ["c-sort", "d-lst"], "REQ-PLY-13": ["c-drag", "q-drag", "i-lst"], "REQ-PLY-14": ["c-pic", "i-lst"], "REQ-PLY-15": ["c-vis", "d-lst", "i-lst"],
     "REQ-LST-03": ["c-rows"], "REQ-LST-05": ["c-long"], "REQ-PLY-05": ["c-long"],
+    "REQ-PLY-04": ["f-cannot", "c-cannot"], "REQ-PLY-09": ["c-empty"],
 }
 rc = write_td_page(area="LST", fname="td-lst.html", title="long lists and the playlist page", lead="Scrolling that stays smooth at any length and stays fixed, the loading state, ten thousand songs, sorting, dragging, a playlist’s picture and who may see it.",
                    plain=plain, decided=decided, faults="".join(faults), sections=sections, entries=entries, extra_reqs=PLY_OPEN, disagreements=disagree,

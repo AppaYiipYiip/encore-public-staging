@@ -19,6 +19,8 @@ faults.append('<div class="td-fault" id="f-jam-search">' + h3("F2 · The Jam has
     "“Add songs” in a Jam builds its own search field and its own results (" + cite(A + "features/jam/add_songs_sheet.dart", 18, "a search of this person's library") + ", " + cite(A + "features/jam/add_songs_sheet.dart", 98, "TextField(") +
     "), while Search takes no parameter at all (" + cite(A + "features/search/search_screen.dart", 69, "const SearchScreen({super.key});") + "). <b>Design:</b> Search gains a mode; the sheet goes (2.3).") + "</div>")
 
+faults.append('<div class="td-fault" id="f-own">' + h3("F3 · The person’s own song loses to the catalogue (" + rq("REQ-SRC-02") + ")") + p(
+    "Walked on build 183 (" + cite("docs/requirements/gen/rig/measurements/2026-12-10-walk-findings.txt", 75, "F-14") + "): the library’s own “Twinkle Twinkle Little Star” did not appear for “twinkle” or “little star”; every row was the catalogue’s, asked by the phone itself. Its cause is not proven (the library half may have missed, or the catalogue rows may have pushed it out). <b>Design:</b> the library’s rows are drawn first under their own header and are never replaced or moved by catalogue rows; a catalogue row that is a library song is dropped; and the catalogue moves behind the server (the REC page’s F1), so with the Host’s switch off no catalogue row exists at all. TC-SRC-02 searches the rig for its own song by two words and expects it first.") + "</div>")
 s1 = [p("Code read on 10 Dec 2026 at <b>" + code_commit() + "</b>. The EXISTS rows touched follow the four open ones.")]
 s1.append(covered_table([
     ("REQ-SRC-06", cite(A + "data/db/app_database.dart", 128, "unicode61") + ", " + cite(A + "data/db/search_dao.dart", 17, "String? toFtsQuery(String input)"), links(("f-scripts", "F1"), ("c-index", "2.2"), ("d-src", "3"), ("q-search", "5.1"), ("t-src", "10"))),
@@ -201,7 +203,7 @@ sections = {"s1": "".join(s1), "s2": "".join(s2), "s3": "".join(s3), "s4": "".jo
             "s8": "".join(s8), "s9": "".join(s9), "s10": "".join(s10), "s11": "".join(s11), "s12": "".join(s12)}
 entries = {"REQ-SRC-06": ["f-scripts", "c-index", "d-src", "q-search", "t-src"], "REQ-SRC-08": ["f-jam-search", "c-mode", "q-adding", "m-mode"],
            "REQ-SRC-11": ["c-typo", "t-src"], "REQ-SRC-12": ["c-version", "d-src", "i-src", "q-version", "m-version"],
-           "REQ-SRC-01": ["q-search"], "REQ-SRC-02": ["q-search"], "REQ-SRC-04": ["c-index"]}
+           "REQ-SRC-01": ["q-search"], "REQ-SRC-02": ["f-own", "q-search"], "REQ-SRC-04": ["c-index"]}
 rc = write_td_page(area="SRC", fname="td-src.html", title="Search", lead="Every alphabet found like Latin, one Search with an adding mode, the typo rule for songs and albums, and a wrong version that can be fixed.",
                    plain=plain, decided=decided, faults="".join(faults), sections=sections, entries=entries, extra_reqs=[], disagreements=disagree,
                    touched_exists=["REQ-SRC-01", "REQ-SRC-02", "REQ-SRC-04"])

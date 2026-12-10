@@ -20,6 +20,8 @@ faults.append('<div class="td-fault" id="f-first">' + h3("F2 · The typed addres
 faults.append('<div class="td-fault" id="f-version">' + h3("F3 · “Your app is too old” is never said (" + rq("REQ-ONB-09") + ", PARTIAL)") + p(
     "The server sends <code>minAppVersion</code> (" + cite(S + "routes/info.py", 42, '"minAppVersion": MIN_APP_VERSION') + "), the app reads it into its model (" + cite(A + "data/encore/encore_models.dart", 643, "final String minAppVersion;") + ") and nothing uses it.") + "</div>")
 
+faults.append('<div class="td-fault" id="f-ended">' + h3("F4 · An ended session never says Sign in again, and the stale phone locks out its home address (" + rq("REQ-ONB-03") + ", WRONG)") + p(
+    "Walked on build 183 (" + cite("docs/requirements/gen/rig/measurements/2026-12-10-walk-findings.txt", 15, "F-02") + ", " + cite("docs/requirements/gen/rig/measurements/2026-12-10-walk-findings.txt", 22, "F-03") + "): after the server ended the device, the app kept the cached Home, sent the old music-server login on every call until the server refused every device behind that address, and the menu said “Connected” with a wrong name. The name is a placeholder written at sign-in (" + cite(A + "features/onboarding/connect_screen.dart", 180, "name: 'My music server',") + ") although the server’s own name is in the answer the phone already asked (" + cite(S + "routes/info.py", 44, '"name": svc.settings.server_name,') + "). <b>Design:</b> the first 401 that says the device is not signed in stops every call of that account and opens S-04 with the library kept (the NFR page’s F4); “Connected” is shown only after a call answered 2xx; sign-in saves the name from <code>GET info</code>, never a placeholder.") + "</div>")
 s1 = [p("Code read on 10 Dec 2026 at <b>" + code_commit() + "</b>.")]
 s1.append(covered_table([
     ("REQ-ONB-01", cite(CS, 236, "Got a setup link? Paste it"), links(("f-first", "F2"), ("c-welcome", "2.2"), ("m-welcome", "6.1"))),
@@ -211,7 +213,7 @@ plain = ("<p>This page is about getting into Encore. Today the Welcome page asks
 
 sections = {"s1": "".join(s1), "s2": "".join(s2), "s3": "".join(s3), "s4": "".join(s4), "s5": "".join(s5), "s6": "".join(s6), "s7": "".join(s7),
             "s8": "".join(s8), "s9": "".join(s9), "s10": "".join(s10), "s11": "".join(s11), "s12": "".join(s12)}
-entries = {"REQ-ONB-01": ["f-first", "c-welcome", "m-welcome"], "REQ-ONB-03": ["c-signin"], "REQ-ONB-05": ["c-pick"], "REQ-ONB-06": ["c-strip", "m-strip"],
+entries = {"REQ-ONB-01": ["f-first", "c-welcome", "m-welcome"], "REQ-ONB-03": ["f-ended", "c-signin"], "REQ-ONB-05": ["c-pick"], "REQ-ONB-06": ["c-strip", "m-strip"],
            "REQ-ONB-09": ["f-version", "c-update"], "REQ-ONB-10": ["c-empty", "t-onb"], "REQ-ONB-11": ["c-signin"], "REQ-ONB-13": ["c-find", "q-find"],
            "REQ-ONB-14": ["c-find", "d-onb", "i-onb", "q-find"], "REQ-ONB-15": ["c-invite", "q-invite"], "REQ-ONB-16": ["f-words", "c-words"], "REQ-ONB-02": ["c-invite"]}
 rc = write_td_page(area="ONB", fname="td-onb.html", title="getting in", lead="The invitation first, a server found on the same Wi-Fi, invitations with every address, plain refusals, one connection strip, and an empty screen that says why.",
