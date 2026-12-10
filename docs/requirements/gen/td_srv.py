@@ -101,7 +101,7 @@ s2.append(ul([
 s2.append(anchor("c-vis", "2.5 Profile content only as its owner allows (" + rq("REQ-SRV-05") + ")"))
 s2.append(p("One function, " + prop("visibility.allowed(conn, owner, viewer, part)") + ", answers for each part of a profile (" + rq("REQ-SOC-06") + ": the profile, the listening, the top artists, each playlist) and each relation: "
             "the person, a friend, someone on this server, a friend on another server, a stranger. Every route that returns a part asks it, and a route-table test lists those routes so that a new one cannot forget it. "
-            "Today no setting exists; the default of every part is the owner’s choice in SOC (until then: nothing beyond what is shared today)."))
+            "Today no setting exists; the default of every part is Only me (REQ-SOC-06)."))
 s2.append(anchor("c-news", "2.6 News for friends and invitations (" + rq("REQ-SRV-09") + ")"))
 s2.append(p("Four kinds join the four of " + cite(S + "notifications.py", 21, "KINDS = frozenset") + ": " + prop("friend_request") + ", " + prop("friend_accepted") + ", " + prop("jam_invite") + ", " + prop("jam_invite_answer") +
             ". They go through the same <code>add</code> (" + cite(S + "notifications.py", 49, "if kind not in KINDS") + "), so “to that person only” and “once” (the <code>dedupe</code> key) hold already, and the live event "
