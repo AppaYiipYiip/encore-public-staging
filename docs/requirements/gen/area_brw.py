@@ -23,7 +23,7 @@ b.append(controls([
     K("Library tabs (Playlists, Albums, Artists, Downloads)", "Z4", "Switch the list; offline only what is on the phone stays unlit", "L", "S-17, S-18, S-19, S-16", "REQ-BRW-04", "EXISTS"),
     K("Library: sort and filter", "Z4", "Sort the list and filter it", "L", "The same list", "REQ-BRW-04", "EXISTS"),
     K("Artist page: Shuffle and the green Play", "Z6", "Play the artist's songs, in order or shuffled", "L", "Now playing", "REQ-BRW-05", "EXISTS"),
-    K("Artist page: Popular, Songs, Albums, Appears on, Show all", "Z4", "List them; Show all opens the discography (S-21)", "L", "S-21, S-18", "REQ-BRW-05", "EXISTS"),
+    K("Artist page: Popular, Songs, Albums, Appears on, Show all", "Z4", "List them. (read from the code) Show all, at the end of a section's heading, shows the rest of a long list in place and becomes Show less (drawing AR-1); it does not open a Discography page (S-21), which the app does not have", "L", "S-18", "REQ-BRW-05, 06", "PARTIAL"),
     K("Recently played", "Z4", "Newest first, grouped by day; private listening is not listed", "L", "—", "REQ-BRW-07", "MISSING"),
     K("What's new: a card and its action", "Z4", "Shows news; tapping opens what it is about", "I", "S-50, S-18 and others", "REQ-BRW-08", "EXISTS"),
     K("What's new: Accept / Decline on an invitation (new)", "Z5", "An invitation can be answered here; drawing J-6. (read from the code) the app has no Accept or Decline text yet", "S", "The card is replaced by a line saying what happened", "REQ-BRW-08", "MISSING"),
@@ -52,7 +52,7 @@ b.append(C("REQ-BRW-05", "The artist page", "MUST",
     "The artist page of a library artist and of a catalogue artist; a song with two artists; a Popular song that cannot be had.", "Walk + existing tests.", "inventory S-19 (N-24, N-13; F12, F13)."))
 b.append(C("REQ-BRW-06", "Genre and mood pages, discography", "SHOULD",
     "A genre or mood page and the \"Show all\" page of an artist shall keep their states (loading, loaded, empty, offline with its two-way sentence) and the same filter chips as the artist page.",
-    "PARTIAL", "(read) the genre page exists; the discography page is partly built (<code>artist_sections.dart</code>).",
+    "PARTIAL", "(read) the genre page exists with its two offline sentences (<code>genre_screen.dart</code>, <code>away_words.dart</code>), but one card (\"Could not load this genre\") serves a failure and a chart with nothing in it; the Discography page of S-21 does not exist: Show all expands a release section in place (<code>artist_sections.dart</code>).",
     "Each page in each state, including \"Browsing needs a connection\" and \"Browsing needs your server\".", "Walk.", "inventory S-13, S-21."))
 b.append(C("REQ-BRW-07", "Recently played", "SHOULD",
     "Recently played shall list the person's history newest first, grouped by day, shall be empty with a sentence when there is none, and shall not list plays made in private listening.",
@@ -69,12 +69,17 @@ b.append(C("REQ-BRW-09", "Song credits", "COULD",
 b.append(asbuilt.kept_card("BRW", 10, "home and browse screens"))
 import holes
 b.append(holes.BRW)
+b.append(h3("Genre, Show all, Recently played and Song credits, drawn (10 Dec 2026)"))
+b.append(p("The genre page and Show all are read from the code (<code>genre_screen.dart</code>, <code>artist_sections.dart</code>), not walked. <strong>Recently played (S-23) and Song credits (S-25) have no screen in the app</strong>; they are the old drawings' words drawn again as PROPOSAL, with Today MISSING (REQ-BRW-07, 09). The old drawings (<code>docs/design/directions</code>) stay as history until the owner approves this page (D-77)."))
+b.append(holes.BRW_FRAMES)
+b.append(holes.NEW_FRAMES)
+b.append(holes.BRW_CONTROLS)
 b.append(h2("4. State table"))
 b.append(states([
     ("Home: every state of S-10", "existing drawings of S-10", "REQ-BRW-01", "linked"),
     ("Library: every tab, empty, offline, loading", "existing drawings of S-14", "REQ-BRW-04", "linked"),
     ("Artist: every state", "existing drawings of S-19", "REQ-BRW-05", "linked"),
-    ("Genre, discography, recently played, credits", "existing drawings of S-13, S-21, S-23, S-25", "REQ-BRW-06 to 09", "linked"),
+    ("Genre, discography, recently played, credits", "existing drawings of S-13, S-21, S-23, S-25 (words not built are marked as such); drawn again here from the code", "REQ-BRW-06 to 09", "GN-1 to GN-3, AR-1, RP-1, RP-2, CR-1, CR-2"),
     ("What's new: empty / loaded / a notification that no longer applies", "existing drawings of S-24; the invitation card is J-6", "REQ-BRW-08", "linked"),
     ("The Friends shelf", "not drawn", "REQ-BRW-03", "B-1"),
 ]))
@@ -83,7 +88,7 @@ b.append(tests([
     ("TC-BRW-01, 04", "REQ-BRW-01, 04", "Walk of every state; scrolling measurement M-1 to M-3 on the Library lists"),
     ("TC-BRW-02", "REQ-BRW-02", "Cold-start timing with the server stopped (REQ-NFR-02)"),
     ("TC-BRW-03", "REQ-BRW-03", "See TC-SOC-08"),
-    ("TC-BRW-05 to 09", "REQ-BRW-05 to 09", "Existing tests plus a walk; credits and recently played are new tests"),
+    ("TC-BRW-05 to 09", "REQ-BRW-05 to 09", "Existing tests plus a walk; credits and recently played are new tests; each drawing GN-1 to CR-2 reproduced from a fake state, its sentence compared with the drawing"),
 ]))
 b.append(asbuilt.appendix("BRW", "".join(b), "REQ-BRW-10"))
 page("req-brw.html", "Home, browse and library (REQ-BRW)", "Home and browse",

@@ -1037,3 +1037,83 @@ JO_FRAMES = frames([
         (1, "The sentence of the cause: used or expired, another server, offline, too many tries. A used-up invitation has no Try again, because trying again cannot help it; when the server could not be reached, a Try again button is added above the text button. <em>REQ-ONB-02, 16</em>"),
         (2, "The way on for someone who already has an account. <em>REQ-ONB-02</em>")]),
 ])
+# ====================================================================== BRW: Genre, Show all, Recently played, Song credits (round 2, 10 Dec 2026)
+# The genre page and Show all are read from the code (genre_screen.dart, artist_sections.dart, away_words.dart); Recently played and Song credits
+# have no screen in the app: the old drawings' words, drawn again as PROPOSAL.
+def _sec(t, end="", pinhtml=""):
+    e = f'<span style="color:var(--e-on-muted);font-size:11px;font-weight:600">{end}</span>' if end else ""
+    return f'<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px 2px;font-weight:800;font-size:13px;position:relative">{pinhtml}<span>{t}</span>{e}</div>'
+
+
+gn_ok = short(top("Electronic", "&lsaquo;", ""), _sec("Top songs", "", pin(1, "right:6px;top:8px")),
+    row("Get Lucky", "Daft Punk &middot; Random Access Memories", "", "&#8942;"), row("One More Time", "Daft Punk &middot; Discovery", "", "&#8942;"),
+    _sec("Top artists", "", pin(2, "right:6px;top:8px")),
+    '<div class="ph-row" style="position:relative"><div class="ph-cover" style="border-radius:50%"></div><div class="tx"><div class="a">Daft Punk</div><div class="b">Artist</div></div></div>',
+    _sec("Top albums", "", pin(3, "right:6px;top:8px")), row("Discovery", "Daft Punk &middot; 2001", "", ""), nav(1), h=450)
+gn_off = short(top("Electronic", "&lsaquo;", ""),
+    '<div style="text-align:center;padding:50px 24px 8px;font-size:22px;color:var(--e-on-muted)">&#9729;</div>',
+    '<div style="text-align:center;font-weight:800;font-size:15px;position:relative">' + pin(1, "right:20px;top:-4px") + "Not available right now</div>",
+    '<div style="text-align:center;padding:6px 34px 18px;font-size:12px;color:var(--e-on-muted);position:relative">' + pin(2, "right:8px;top:4px") + "Browsing needs a connection.</div>",
+    btn("Back to Search", False, pin(3, "right:-6px;top:-8px")), nav(1), h=380)
+gn_err = short(top("Electronic", "&lsaquo;", ""),
+    '<div style="text-align:center;padding:50px 24px 8px;font-size:22px;color:var(--e-on-muted)">&#9729;</div>',
+    '<div style="text-align:center;font-weight:800;font-size:15px">Could not load this genre</div>',
+    '<div style="text-align:center;padding:6px 34px;font-size:12px;color:var(--e-on-muted);position:relative">' + pin(1, "right:8px;top:6px") + "It needs the internet. Check your connection and try again.</div>",
+    btn("Try again", False, pin(2, "right:-6px;top:-8px")), nav(1), h=380)
+ar_show = short(top("Daft Punk", "&lsaquo;", "&#8942;"), _sec("Albums", "Show all", pin(1, "right:2px;top:6px")),
+    row("Discovery", "2001", "", ""), row("Random Access Memories", "2013", "", ""), row("Homework", "1997", "", ""), row("Human After All", "2005", "", ""), row("Alive 2007", "2007", "", ""),
+    '<div style="padding:8px 12px;font-size:10.5px;color:var(--e-on-muted);position:relative">' + pin(2, "right:8px;top:4px") + "Show all opens the rest of this list in place and the words become Show less. There is no Discography page, no filter chips and no list or grid switch.</div>", h=430)
+BRW_FRAMES = frames([
+    figure(gn_ok, "<b>Drawing GN-1 · A genre page, loaded (S-13).</b> Read from the code (<code>genre_screen.dart</code>), not walked: three lists from the catalogue's chart. The old drawing adds the genre's colour across the top; the code does not.", [
+        (1, "Top songs: a tap plays the list from that song. <em>REQ-BRW-06</em>"),
+        (2, "Top artists: a tap opens the artist. <em>REQ-BRW-06</em>"),
+        (3, "Top albums: a tap opens the release. <em>REQ-BRW-06</em>")]),
+    figure(gn_off, "<b>Drawing GN-2 · A genre page while the server cannot be reached (S-13).</b> Read from the code (<code>away_words.dart</code>): the sentence is the one of its cause, \"Browsing needs a connection.\" (no internet found) or \"Browsing needs your server.\" (internet found, the server silent).", [
+        (1, "What cannot be done, not an error; never red. <em>REQ-BRW-06</em>"),
+        (2, "The cause in words, the same split as the connection strip. <em>REQ-BRW-06, REQ-ONB-06</em>"),
+        (3, "A way back. <em>REQ-BRW-06</em>")]),
+    figure(gn_err, "<b>Drawing GN-3 · A genre page that did not load (S-13).</b> Read from the code, not walked: <strong>the same card is shown for a failure and for a chart with nothing in it</strong> (the old drawing separates them with \"Nothing here yet\"; the code does not).", [
+        (1, "Says the page needs the internet, also when the real cause is an empty chart. <em>REQ-BRW-06</em>"),
+        (2, "Try again asks the catalogue again. <em>REQ-BRW-06</em>")]),
+    figure(ar_show, "<b>Drawing AR-1 · \"Show all\" on a catalogue artist's page (S-19, S-21).</b> Read from the code (<code>artist_sections.dart</code>), not walked: it is an in-place toggle, not the Discography page of the old drawing S-21.", [
+        (1, "Shown only when the section has more than 5 or 8 releases; a tap shows them all in place. <em>REQ-BRW-06</em>"),
+        (2, "What the app does not have: a Discography page with the chips Popular releases, Albums, Singles and EPs, a list or grid switch and Appears on. <em>REQ-BRW-06</em>")]),
+])
+
+rp_ok = short(top("Recently played", "&lsaquo;", ""), '<div style="padding:4px 40px 4px 12px;font-size:10.5px;color:var(--e-on-muted);position:relative">' + pin(1, "right:8px;top:2px") + "Songs you play in private listening are not listed here.</div>",
+    head("Today"), row("Time", "Pink Floyd &middot; 6:53", "", "&#8942;", pin(2, "right:36px;top:14px")), row("Paranoid Android", "Radiohead &middot; 6:23", "", "&#8942;"),
+    head("Yesterday"), row("Sky and Sand", "Paul Kalkbrenner &middot; 5:49", "", "&#8942;"), nav(0), h=420)
+rp_empty = short(top("Recently played", "&lsaquo;", ""), '<div style="text-align:center;padding:70px 30px 6px;font-weight:800;font-size:15px;position:relative">' + pin(1, "right:14px;top:66px") + "Nothing played yet</div>",
+    '<div style="text-align:center;padding:0 34px;font-size:12px;color:var(--e-on-muted)">Songs you play show up here, newest first.</div>', nav(0), h=330)
+cr_ok = short(top("Late night drive", "&lsaquo;", "&#8942;"), row("Time", "Pink Floyd", "", "&#8942;"), row("Paranoid Android", "Radiohead", "", "&#8942;"), '<div class="ph-dim"></div>',
+    '<div class="ph-sheet"><div class="grab"></div><div style="padding:2px 38px 6px 16px;border-bottom:1px solid var(--e-outline);position:relative">' + pin(1, "right:10px;top:6px") + '<div style="font-weight:700;font-size:14px">Time</div><div style="font-size:11px;color:var(--e-on-muted)">Pink Floyd</div></div>'
+    + '<div class="opt" style="padding-right:38px;position:relative">' + pin(2, "right:10px;top:6px") + '<b>Performed by</b><div style="font-size:11px;color:var(--e-on-muted)">Pink Floyd</div></div>'
+    + '<div class="opt" style="padding-right:38px"><b>Written by</b><div style="font-size:11px;color:var(--e-on-muted)">Roger Waters, David Gilmour, Nick Mason, Richard Wright</div></div>'
+    + '<div class="opt" style="padding-right:38px;position:relative">' + pin(3, "right:10px;top:6px") + '<b>Source</b><div style="font-size:11px;color:var(--e-on-muted)">Our music</div></div></div>', h=470)
+cr_part = short(top("Late night drive", "&lsaquo;", "&#8942;"), row("Time", "Pink Floyd", "", "&#8942;"), row("Paranoid Android", "Radiohead", "", "&#8942;"), '<div class="ph-dim"></div>',
+    '<div class="ph-sheet"><div class="grab"></div><div style="padding:2px 38px 6px 16px;border-bottom:1px solid var(--e-outline)"><div style="font-weight:700;font-size:14px">Paranoid Android</div><div style="font-size:11px;color:var(--e-on-muted)">Radiohead</div></div>'
+    + '<div class="opt" style="padding-right:38px"><b>Performed by</b><div style="font-size:11px;color:var(--e-on-muted)">Radiohead</div></div>'
+    + '<div class="opt" style="padding-right:38px;position:relative">' + pin(1, "right:10px;top:6px") + '<b>Written by</b><div style="font-size:11px;color:var(--e-on-muted)">Not known for this song.</div></div>'
+    + '<div class="opt" style="padding-right:38px"><b>Source</b><div style="font-size:11px;color:var(--e-on-muted)">Our music</div></div></div>', h=470)
+NEW_FRAMES = frames([
+    figure(rp_ok, "<b>Drawing RP-1 · Recently played (S-23), PROPOSAL.</b> No screen in the app (the profile menu leaves the row out until it exists). The old drawing's words.", [
+        (1, "Says once that private listening is not listed. <em>REQ-BRW-07, REQ-ACC-06</em>"),
+        (2, "The usual song row, newest first with a heading per day; a tap plays, the dots open the song menu. <em>REQ-BRW-07</em>")]),
+    figure(rp_empty, "<b>Drawing RP-2 · Recently played, nothing yet (S-23), PROPOSAL.</b>", [
+        (1, "One sentence says where plays will appear; there is no button because there is nothing to do. <em>REQ-BRW-07</em>")]),
+    figure(cr_ok, "<b>Drawing CR-1 · Song credits (S-25), PROPOSAL.</b> A sheet from \"Show credits\" in the song menu; no screen in the app. The names are samples.", [
+        (1, "The song, then who and where. <em>REQ-BRW-09</em>"),
+        (2, "Performed by. <em>REQ-BRW-09</em>"),
+        (3, "Source: where the song comes from (the old drawing says Our music). <em>REQ-BRW-09</em>")]),
+    figure(cr_part, "<b>Drawing CR-2 · Song credits, partly known (S-25), PROPOSAL.</b> Credits come from the song's tags and the catalogue; a plain file may have only its artist.", [
+        (1, "What is not known says so in one short line and nothing is guessed. <em>REQ-BRW-09</em>")]),
+])
+BRW_CONTROLS = controls([
+    K("A genre page: a song, an artist, an album (Top songs, Top artists, Top albums)", "Z4", "(read from the code, drawing GN-1) three lists; a song plays the list from there, an artist and an album open their pages", "S", "The player; S-19; S-18", "REQ-BRW-06", "UNKNOWN"),
+    K("A genre page that cannot load: Try again", "Z4", "(read from the code, GN-3) asks the catalogue again; the same card is shown for a failure and for an empty chart", "S", "The page, or the same card", "REQ-BRW-06", "UNKNOWN"),
+    K("A genre page offline: Back to Search", "Z4", "(read from the code, GN-2) a button under the sentence of the cause; goes back", "I", "Search", "REQ-BRW-06", "UNKNOWN"),
+    K("Show all / Show less (a release section of a catalogue artist's page)", "Z5", "(read from the code, AR-1) the words at the end of the section's heading; show every release in place; offered only for a long list", "L", "The same page, longer", "REQ-BRW-06", "UNKNOWN"),
+    K("Discography page: the chips, the list or grid switch, Appears on (new)", "Z4", "The page of the old drawing S-21; the app has no such page", "S", "S-18", "REQ-BRW-06", "MISSING"),
+    K("Recently played: the page and its row in the profile menu (new)", "Z4", "A page of rows newest first with a heading per day (drawing RP-1); reached from the profile menu", "L", "The player", "REQ-BRW-07", "MISSING"),
+    K("Credits (a sheet from the song menu, new)", "Z10", "A sheet with Performed by, Written by, Source (drawings CR-1, CR-2)", "S", "—", "REQ-BRW-09", "MISSING"),
+])
