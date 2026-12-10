@@ -1117,3 +1117,201 @@ BRW_CONTROLS = controls([
     K("Recently played: the page and its row in the profile menu (new)", "Z4", "A page of rows newest first with a heading per day (drawing RP-1); reached from the profile menu", "L", "The player", "REQ-BRW-07", "MISSING"),
     K("Credits (a sheet from the song menu, new)", "Z10", "A sheet with Performed by, Written by, Source (drawings CR-1, CR-2)", "S", "—", "REQ-BRW-09", "MISSING"),
 ])
+# ====================================================================== PIECE 3: Year in Music as built, Friend activity, Taste match, Bring your music, Language and accessibility (round 2, 10 Dec 2026)
+# Year in Music: picture S-52 (empty, golden) and year_screen.dart. The others: no screen in the app; the old drawings' words, drawn again as PROPOSAL.
+def _ymchips(pinhtml=""):
+    return '<div style="position:relative">' + pinhtml + chips(["This month", "2026", "All time"], 1) + "</div>"
+
+
+def _ymrow(rank, name, sub_, end, round_=False):
+    r = "border-radius:50%;" if round_ else ""
+    return (f'<div style="display:flex;align-items:center;gap:8px;padding:5px 12px"><span style="width:14px;color:var(--e-on-muted);font-size:12px">{rank}</span>'
+            f'<div style="width:30px;height:30px;{r}background:var(--e-surface-high);flex:none"></div><div style="flex:1;min-width:0"><div style="font-weight:700;font-size:12px">{name}</div>'
+            f'<div style="font-size:10px;color:var(--e-on-muted)">{sub_}</div></div><span style="font-size:10.5px;color:var(--e-on-muted)">{end}</span></div>')
+
+
+ym_ok = short(top("Year in Music", "&larr;", ""), _ymchips(pin(1, "right:4px;top:2px")),
+    '<div style="margin:6px 12px 4px;padding:12px;border-radius:14px;background:linear-gradient(135deg,rgba(29,185,84,.45),var(--e-surface));position:relative">' + pin(2, "right:8px;top:8px")
+    + '<div style="font-size:10.5px">You listened for</div><div style="font-size:22px;font-weight:800">42 minutes</div><div style="font-size:10px;color:var(--e-on-muted)">12 plays &middot; 3 songs &middot; 3 artists this year</div></div>',
+    '<div style="margin:0 12px 4px;padding:9px 12px;border-radius:14px;background:var(--e-surface);position:relative">' + pin(3, "right:8px;top:8px")
+    + '<div style="font-weight:800;font-size:12.5px">You are a Night Owl</div><div style="font-size:10px;color:var(--e-on-muted);padding-right:30px">42% of your listening was between 10 pm and 4 am.</div></div>',
+    '<div style="position:relative">' + pin(4, "right:8px;top:8px") + head("Top songs") + "</div>",
+    _ymrow(1, "Echoes Ghost", "Opeth", "6 plays"), _ymrow(2, "Opening Kodama", "Alcest", "3 plays"),
+    head("Top artists"),
+    _ymrow(1, "Opeth", "22 min", "6 plays", True), nav(0), h=520)
+ym_load = short(top("Year in Music", "&larr;", ""), _ymchips(),
+    '<div style="text-align:center;padding:50px 24px 8px"><div style="display:inline-block;width:22px;height:22px;border:2.5px solid var(--e-accent);border-top-color:transparent;border-radius:50%"></div></div>',
+    '<div style="text-align:center;font-size:11.5px;color:var(--e-on-muted);padding:0 34px 0 24px;position:relative">' + pin(1, "right:10px;top:-2px") + "Reading your listening history&hellip;</div>", nav(0), h=330)
+ym_empty = short(top("Year in Music", "&larr;", ""), _ymchips(),
+    '<div style="text-align:center;padding:40px 24px 6px;font-size:22px;color:var(--e-on-muted)">&#10024;</div>',
+    '<div style="text-align:center;font-weight:800;font-size:15px;position:relative">' + pin(1, "right:20px;top:-4px") + "Nothing to count yet</div>",
+    '<div style="text-align:center;padding:6px 34px 0;font-size:12px;color:var(--e-on-muted)">Play some music and what you listen to will show up here.</div>', nav(0), h=330)
+ym_fail = short(top("Year in Music", "&larr;", ""), _ymchips(),
+    '<div style="text-align:center;padding:36px 24px 6px;font-size:22px;color:var(--e-on-muted)">&#9729;</div>',
+    '<div style="text-align:center;font-weight:800;font-size:14px;padding:0 34px;position:relative">' + pin(1, "right:8px;top:-4px") + "Could not read your listening history.</div>",
+    '<div style="text-align:center;padding:6px 34px 14px;font-size:12px;color:var(--e-on-muted);position:relative">' + pin(2, "right:8px;top:4px") + "Your server keeps it. Check that it can be reached.</div>",
+    btn("Try again", False, pin(3, "right:-6px;top:-8px")), nav(0), h=360)
+YM_FRAMES = frames([
+    figure(ym_ok, "<b>Drawing YM-1 · Year in Music as built, loaded (S-52).</b> Drawn from the picture of the app (a test image) and <code>year_screen.dart</code>; the names are the picture's. Not walked. The cards of REQ-SOC-22 (drawings SOC-D1 to D4) are a PROPOSAL and replace how this looks, not what it counts.", [
+        (1, "Three period chips; the year is the current one. <em>REQ-SOC-14</em>"),
+        (2, "The minutes, then the plays, songs and artists of the period. <em>REQ-SOC-14</em>"),
+        (3, "The listener type and the one fact it rests on. <em>REQ-SOC-14</em>"),
+        (4, "Top songs, then Top artists, Top albums, Top genres, Your busiest day, Longest streak, When you listen, New to you, First and latest, each only when there is something to show. The figures are the person's own, from the listening history the server keeps. <em>REQ-SOC-14</em>")]),
+    figure(ym_load, "<b>Drawing YM-2 · Year in Music, reading the history (S-52).</b> Read from the code, not walked.", [
+        (1, "A spinner and one sentence; the chips already work. <em>REQ-SOC-14</em>")]),
+    figure(ym_empty, "<b>Drawing YM-3 · Year in Music, nothing to count yet (S-52).</b> Drawn from the picture of the app.", [
+        (1, "One sentence says what makes it fill; there is no button. <em>REQ-SOC-14</em>")]),
+    figure(ym_fail, "<b>Drawing YM-4 · Year in Music, the history could not be read (S-52).</b> Read from the code, not walked.", [
+        (1, "Says what failed, in words. <em>REQ-SOC-14</em>"),
+        (2, "Says where the history lives and what to check. <em>REQ-SOC-14</em>"),
+        (3, "Try again reads it again. <em>REQ-SOC-14</em>")]),
+])
+
+def _fcard(init, name, what, status, on, pinhtml=""):
+    col = "var(--e-accent)" if on else "var(--e-on-muted)"
+    mark = "&#9646;&#9646;" if on else "&#10074;&#10074;"
+    return ('<div style="flex:none;width:210px;display:flex;gap:8px;align-items:center;background:var(--e-surface);border-radius:12px;padding:8px;position:relative">' + pinhtml
+            + f'<div style="width:44px;height:44px;border-radius:8px;background:var(--e-surface-high);display:grid;place-items:center;font-weight:800;flex:none">{init}</div>'
+            f'<div style="min-width:0"><div style="font-weight:800;font-size:12px">{name}</div>'
+            f'<div style="font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:125px">{what}</div>'
+            f'<div style="font-size:10px;color:{col}">{mark} {status}</div></div></div>')
+
+
+fa_card = short(top("Home", "", ""), head("Friends"),
+    '<div style="display:flex;gap:8px;padding:16px 12px 6px;overflow:hidden">' + _fcard("NI", "nina", "Paranoid Android &bull; Radiohead", "Listening now", True, pin(1, "right:6px;top:-10px"))
+    + _fcard("SA", "sara", "Nassam Alayna El Hawa &bull; Fairouz", "Paused", False, pin(2, "left:6px;top:-10px")) + "</div>", nav(0), h=250)
+FA_FRAMES = frames([
+    figure(fa_card, "<b>Drawing FA-1 · A friend's card on the Friends shelf as built (S-53), PARTIAL.</b> Read from the code (<code>friends_shelf.dart</code>), not walked. The page named Friend activity in the old drawing of S-53 (a list of friends who share, with \"Listening now\", \"Paused &middot; 12 minutes ago\", \"Listened 2 hours ago\") <strong>does not exist and REQ-SOC-08 does not ask for it</strong>: it stays an old drawing until the owner says whether he wants the page as well as the shelf.", [
+        (1, "The card shows the friend's name, the song and artist, and \"Listening now\" in green with bars. With no cover it shows who the friend is (initials), not the song's letter. <em>REQ-SOC-08</em>"),
+        (2, "\"Paused\" in grey with a pause mark; the card says nothing about when. <em>REQ-SOC-08</em>")]),
+])
+
+
+def _tm_top(t="Taste match"):
+    return top(t, "&larr;", "")
+
+
+def _tm_switch(on, pinhtml=""):
+    knob = "right:2px" if on else "left:2px"
+    bg = "var(--e-accent)" if on else "var(--e-surface-high)"
+    return ('<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;position:relative">' + pinhtml
+            + '<div style="padding-right:10px"><div style="font-weight:700;font-size:12px">Taste match</div><div style="font-size:10px;color:var(--e-on-muted)">Shares your most played artists and genres with this one person. Never your history.</div></div>'
+            f'<div style="width:34px;height:18px;border-radius:9px;background:{bg};position:relative;flex:none"><div style="position:absolute;top:2px;{knob};width:14px;height:14px;border-radius:50%;background:#fff"></div></div></div>')
+
+
+tm_off = short(_tm_top(), '<div style="padding:6px 34px 0 12px;position:relative">' + pin(1, "right:8px;top:6px") + '<div style="font-weight:800;font-size:14px">See what you both like.</div>'
+    '<div style="font-size:10.5px;color:var(--e-on-muted)">Each of you has to turn this on. Nothing is shown to either of you before that, and either of you can stop it at any time.</div></div>',
+    _tm_switch(False, pin(2, "right:-2px;top:2px")), 
+    '<div style="position:relative">' + pin(3, "right:8px;top:6px") + head("Choose a friend") + "</div>",
+    row("Nina", "Member", "", '<span style="font-size:10.5px;color:var(--e-accent);font-weight:700">Ask Nina</span>'), row("Sara", "Can invite", "", '<span style="font-size:10.5px;color:var(--e-accent);font-weight:700">Ask Sara</span>'), h=380)
+tm_wait = short(_tm_top(), '<div style="padding:6px 12px 0;font-weight:800;font-size:14px">See what you both like.</div>', _tm_switch(True),
+    '<div style="padding:10px 34px 14px 12px;font-size:11.5px;position:relative">' + pin(1, "right:8px;top:8px") + "Waiting for Nina to turn it on too.</div>",
+    '<div style="padding:0 34px 16px 12px;font-size:10.5px;color:var(--e-on-muted);position:relative">' + pin(2, "right:8px;top:-6px") + "Nina sees nothing of yours until she agrees.</div>", '<div style="height:10px"></div>', btn("Withdraw", True, pin(3, "right:-4px;top:-10px")), h=330)
+tm_match = short(_tm_top("You and Nina"), '<div style="padding:6px 12px 0;font-weight:800;font-size:14px;position:relative">' + pin(1, "right:34px;top:6px") + "Your taste, together</div>",
+    '<div style="padding:0 12px;font-size:12px;color:var(--e-accent);font-weight:800">72 % match</div>', head("You both like"),
+    '<div style="padding:0 12px;font-size:11.5px;line-height:1.5">Radiohead<br>Daft Punk<br>Pink Floyd</div>', head("Favourite genres"),
+    '<div style="padding:0 12px;font-size:11.5px;line-height:1.5;position:relative">' + pin(2, "right:12px;top:10px") + "Electronic &middot; 64 %<br>Rock &middot; 47 %<br>Arabic classics &middot; 22 %</div>",
+    head("A playlist for the two of you"), row("You + Nina", "Playlist &middot; 50 songs", "", ""), btn("Stop sharing", True, pin(3, "right:-4px;top:-8px")), h=560)
+tm_gone = short(_tm_top(), '<div style="padding:6px 34px 0 12px;position:relative">' + pin(1, "right:8px;top:6px") + '<div style="font-weight:800;font-size:14px">You stopped Taste match with Nina.</div>'
+    '<div style="font-size:10.5px;color:var(--e-on-muted)">Nothing of yours is shown to her now. What she could see is gone from her screen.</div></div>',
+    _tm_switch(False), btn("Turn it on again", False, pin(2, "right:-4px;top:-8px")), h=290)
+TM_FRAMES = frames([
+    figure(tm_off, "<b>Drawing TM-1 · Taste match, off (S-54), PROPOSAL.</b> Later (COULD, REQ-SOC-15); no screen in the app. The old drawing's words, drawn again.", [
+        (1, "Both people must turn it on; nothing is shown before that. <em>REQ-SOC-15</em>"),
+        (2, "One switch and one sentence on exactly what is shared: the artists and genres played most, never a history. <em>REQ-SOC-15</em>"),
+        (3, "Choose a friend; the friend is asked. Only offered when the server has Taste match on. <em>REQ-SOC-15</em>")]),
+    figure(tm_wait, "<b>Drawing TM-2 · Taste match, waiting for the other (S-54), PROPOSAL.</b>", [
+        (1, "This person has agreed; the other has not. <em>REQ-SOC-15</em>"),
+        (2, "Says that nothing of this person's is shown yet. <em>REQ-SOC-15</em>"),
+        (3, "Withdraw stops it at once. <em>REQ-SOC-15</em>")]),
+    figure(tm_match, "<b>Drawing TM-3 · Taste match, matched (S-54), PROPOSAL.</b> The figures are samples.", [
+        (1, "Both agreed. <em>REQ-SOC-15</em>"),
+        (2, "Each still sees only the artists and genres the other shares. <em>REQ-SOC-15</em>"),
+        (3, "Either can stop it from here; the match and the shared playlist's link go at once on both screens. <em>REQ-SOC-15</em>")]),
+    figure(tm_gone, "<b>Drawing TM-4 · Taste match, withdrawn (S-54), PROPOSAL.</b>", [
+        (1, "Takes effect at once on both screens. <em>REQ-SOC-15</em>"),
+        (2, "Turning it on again starts from the beginning and needs the other to agree again. <em>REQ-SOC-15</em>")]),
+])
+SOC_P3_CONTROLS = controls([
+    K("Year in Music: the period chips (This month, the year, All time)", "Z4", "Choose the period; the figures are counted again on the phone (picture S-52, drawing YM-1)", "L", "The same page", "REQ-SOC-14", "EXISTS"),
+    K("Year in Music: Try again (the history could not be read)", "Z4", "(read from the code, YM-4) reads the history again; the other states are YM-2 (reading) and YM-3 (nothing to count yet)", "S", "The same page", "REQ-SOC-14", "UNKNOWN"),
+    K("A friend's card on the Friends shelf (name, song, Listening now / Paused)", "Z4", "(read from the code, FA-1) shows what a friend plays; the card is read as one sentence by a screen reader", "S", "S-26", "REQ-SOC-08", "UNKNOWN"),
+    K("Friend activity page (later)", "Z4", "A list of friends who share, newest first (old drawing S-53); the app has no such page", "S", "The player", "REQ-SOC-08", "MISSING"),
+    K("Taste match: the switch and Choose a friend (later)", "Z4", "(old drawing S-54, TM-1) turns it on for one friend and asks the friend; nothing is shown until both agree", "S", "TM-2 or TM-3", "REQ-SOC-15", "MISSING"),
+    K("Taste match: Withdraw, Stop sharing, Turn it on again (later)", "Z4", "(old drawing S-54, TM-2 to TM-4) stop it at once on both screens, or start again", "S", "TM-4 or TM-1", "REQ-SOC-15", "MISSING"),
+])
+
+# ---------------------------------------------------------------- Bring your music (S-06): no screen in the app, the old drawings' words as PROPOSAL
+def _bm_way(n, t, d, later=False, pinhtml=""):
+    o = ";opacity:.5" if later else ""
+    return ('<div style="position:relative">' + pinhtml + '<div style="display:flex;gap:10px;align-items:center;padding:8px 12px' + o + '">'
+            + f'<div style="width:20px;height:20px;border-radius:50%;background:var(--e-surface-high);display:grid;place-items:center;font-weight:800;font-size:11px;flex:none">{n}</div>'
+            f'<div style="padding-right:30px"><div style="font-weight:700;font-size:12px">{t}</div><div style="font-size:10px;color:var(--e-on-muted)">{d}</div></div></div></div>')
+
+
+bm_1 = short(top("Encore", "", "&#8981;"), '<div style="padding:30px 34px 4px 16px;font-size:17px;font-weight:800;position:relative">' + pin(1, "right:8px;top:34px") + "Bring your music</div>",
+    '<div style="padding:0 16px 8px;font-size:11.5px;color:var(--e-on-muted)">Bring your playlists and artists over from Spotify or YouTube Music.</div>',
+    _go("From Spotify", False, pin(2, "right:-6px;top:-6px")), _go("From YouTube Music", False, "", True),
+    '<div style="text-align:center;margin-top:12px;font-size:11.5px;color:var(--e-accent);position:relative">' + pin(3, "right:60px;top:-8px") + "Skip for now</div>", h=360)
+bm_sp = short(top("From Spotify", "&larr;", ""), '<div style="padding:6px 16px;font-size:11.5px;color:var(--e-on-muted)">Three ways, the first is the easiest.</div>',
+    _bm_way(1, "Share it to Encore", "In Spotify, open a playlist, choose Share, then choose Encore.", False, pin(1, "right:8px;top:12px")),
+    _bm_way(2, "Paste a link", "Copy the link of a playlist, then paste it here.", False, pin(2, "right:8px;top:12px")),
+    _bm_way(3, "Use Spotify's data file", "One file with all your playlists at once.", False, pin(3, "right:8px;top:12px")),
+    '<div style="text-align:center;margin-top:10px;font-size:11.5px;color:var(--e-accent)">Back</div>', h=340)
+bm_yt = short(top("From YouTube Music", "&larr;", ""), '<div style="padding:6px 16px;font-size:11.5px;color:var(--e-on-muted)">Three ways, the first is the easiest.</div>',
+    _bm_way(1, "Share it to Encore", "In YouTube Music, open a playlist, choose Share, then choose Encore."),
+    _bm_way(2, "Paste a link", "Copy the link of a playlist, then paste it here."),
+    _bm_way(3, "The file with all your YouTube Music data", "later", True, pin(1, "right:8px;top:12px")),
+    '<div style="text-align:center;margin-top:10px;font-size:11.5px;color:var(--e-accent)">Back</div>', h=340)
+bm_card = short(top("Home", "", ""), '<div style="padding:10px 16px 2px;font-size:14px;font-weight:800">Start with something</div>',
+    '<div style="margin:8px 12px;padding:12px;border-radius:14px;background:var(--e-surface);position:relative">' + pin(1, "right:8px;top:8px")
+    + '<div style="font-weight:800;font-size:13px">Bring your music</div><div style="font-size:10.5px;color:var(--e-on-muted);padding-right:30px">From Spotify or YouTube Music.</div>'
+    '<div style="margin-top:8px;display:inline-block;background:var(--e-surface-high);border-radius:16px;padding:6px 12px;font-size:11px;font-weight:700;position:relative">' + pin(2, "right:-30px;top:-2px") + "Bring it over</div></div>", nav(0), h=300)
+BM_FRAMES = frames([
+    figure(bm_1, "<b>Drawing BM-1 · Bring your music, after joining (S-06), PROPOSAL.</b> No screen in the app. The old drawing's words (US-05): two sources and a way out, once per person, not once per device; Spotify and YouTube Music are named in words, with no logo or colour of theirs.", [
+        (1, "One welcome screen that follows joining. <em>REQ-IMP-01</em>"),
+        (2, "A source; it shows the ways for that source (BM-2, BM-3). <em>REQ-IMP-01</em>"),
+        (3, "Skip for now ends the offer; Home keeps a card (BM-4). <em>REQ-IMP-01</em>")]),
+    figure(bm_sp, "<b>Drawing BM-2 · The three ways for Spotify (S-06), PROPOSAL.</b> The share route first, in plain words; each way has a small picture in the old drawing.", [
+        (1, "Share it to Encore: the app already accepts a share from another app (<code>AndroidManifest.xml</code>, <code>ACTION_SEND</code>). <em>REQ-IMP-01</em>"),
+        (2, "Paste a link: the field of the page Import music, which exists (picture S-72). <em>REQ-IMP-01, 02</em>"),
+        (3, "Spotify's data file: the Choose a file button of the same page. <em>REQ-IMP-01, 02</em>")]),
+    figure(bm_yt, "<b>Drawing BM-3 · The three ways for YouTube Music (S-06), PROPOSAL.</b> US-05 defines a data file for Spotify only and the server has no reader for a YouTube Music file, so the third row is drawn grey, one line, not pressable.", [
+        (1, "\"later\": nothing happens when it is pressed. <em>REQ-IMP-01</em>")]),
+    figure(bm_card, "<b>Drawing BM-4 · Bring your music after Skip, on Home (S-06), PROPOSAL.</b> A card that stays, dismissible, until the first import; Settings, Import music is always there.", [
+        (1, "The card; the old drawing says it is dismissible. <em>REQ-IMP-01</em>"),
+        (2, "Bring it over opens BM-1's sources. <em>REQ-IMP-01</em>")]),
+])
+IMP_P3_CONTROLS = controls([
+    K("Bring your music: From Spotify, From YouTube Music, Skip for now (BM-1, new)", "Z4", "The welcome screen after joining (old drawing S-06); a source opens its ways, Skip ends the offer once", "I", "BM-2, BM-3, or Home", "REQ-IMP-01", "MISSING"),
+    K("Bring your music: Share it to Encore, Paste a link, Use Spotify's data file (BM-2, new)", "Z4", "Three ways, the share route first; the link and the file are the page Import music as built (picture S-72)", "J", "S-20", "REQ-IMP-01", "MISSING"),
+    K("Bring your music: Back (BM-2, BM-3, new)", "Z4", "Returns to the two sources", "I", "BM-1", "REQ-IMP-01", "MISSING"),
+    K("Home's Bring your music card: Bring it over, dismiss (BM-4, new)", "Z4", "The card Home shows after Skip, until the first import; Bring it over opens the sources", "I", "BM-1", "REQ-IMP-01", "MISSING"),
+])
+
+# ---------------------------------------------------------------- Language and Accessibility options (S-75): later, old words as PROPOSAL
+def _la_row(t, d, end="", pinhtml=""):
+    return ('<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;position:relative">' + pinhtml
+            + f'<div style="padding-right:36px"><div style="font-weight:700;font-size:12px">{t}</div><div style="font-size:10px;color:var(--e-on-muted)">{d}</div></div><span style="font-size:11px;color:var(--e-on-muted);margin-right:30px;white-space:nowrap">{end}</span></div>')
+
+
+la_lang = short(top("Language", "&larr;", ""), '<div style="padding:4px 34px 4px 12px;font-size:10.5px;color:var(--e-on-muted);position:relative">' + pin(1, "right:8px;top:4px") + "Later. Drawn so the layout is decided; it ships with the first translation.</div>",
+    _la_row("Follow the phone", "The language of the phone, if Encore has it. Otherwise English.", "&#10003;", pin(2, "right:8px;top:12px")),
+    _la_row("English", "", ""), _la_row("Fran&ccedil;ais", "", ""), _la_row("&#1575;&#1604;&#1593;&#1585;&#1576;&#1610;&#1577;", "Right to left languages mirror the whole screen.", "", pin(3, "right:8px;top:12px")), h=330)
+la_acc = short(top("Accessibility options", "&larr;", ""), '<div style="padding:4px 34px 4px 12px;font-size:10.5px;color:var(--e-on-muted);position:relative">' + pin(1, "right:8px;top:4px") + "Later. Drawn so the layout is decided; the phone's own settings keep working until then.</div>",
+    head("Reading"), _la_row("Text size", "On top of your phone's own text size.", "120 %", pin(2, "right:8px;top:12px")),
+    _la_row("Lyrics text size", "Set in Lyrics.", ""), head("Motion"), _la_row("Stop motion", "Follows your phone's \"Remove animations\". Covers, bars and rings stand still.", "", pin(3, "right:8px;top:12px")), h=400)
+LA_FRAMES = frames([
+    figure(la_lang, "<b>Drawing LA-1 · Language (S-75), PROPOSAL, later.</b> The old drawing's words. A language is listed only when its words are done: no empty rows and no \"coming soon\". French and Arabic come first (<code>docs/tasks/P6-later.md</code>).", [
+        (1, "A page that says it is later; it ships with the first translation. <em>REQ-SET-09</em>"),
+        (2, "Follow the phone is first and is the default. <em>REQ-SET-09</em>"),
+        (3, "A right-to-left language mirrors the whole screen. <em>REQ-SET-09, REQ-NFR-27</em>")]),
+    figure(la_acc, "<b>Drawing LA-2 · Accessibility options (S-75), PROPOSAL, later.</b> The old drawing's words. Today Encore follows Android's own text size (<code>MediaQuery.textScalerOf</code>); the old drawing says it follows Remove animations too, but the app's own code does not read that setting (searched for <code>disableAnimations</code> in <code>app/lib</code>; Flutter's own widgets may).", [
+        (1, "A page that says it is later. <em>REQ-SET-09</em>"),
+        (2, "Encore's own text size on top of the phone's. <em>REQ-SET-09</em>"),
+        (3, "Stop motion would follow the phone's setting; covers, bars and rings stand still. <em>REQ-SET-09</em>")]),
+])
+SET_P3_CONTROLS = controls([
+    K("Language: Follow the phone, a language (later, LA-1)", "Z4", "Chooses the language of the app; a language is listed only when its words are done", "L", "The same page, in that language", "REQ-SET-09", "MISSING"),
+    K("Accessibility options: Text size, Stop motion (later, LA-2)", "Z4", "Encore's own text size on top of the phone's; stops the motion of covers, bars and rings", "L", "How the app looks", "REQ-SET-09", "MISSING"),
+])
