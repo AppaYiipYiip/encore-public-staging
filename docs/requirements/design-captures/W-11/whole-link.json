@@ -1,0 +1,16 @@
+{
+ "line": "Chrome/Edge over DevTools at window widths 360, 600, 840, 1440 CSS px, device scale 1, full-page shots; the rig's Encore server (127.0.0.1:4533, the walker's worktree code); 2026-12-10",
+ "screen": "W-11",
+ "state": "whole-link",
+ "url": "http://127.0.0.1:4533/encore/jam/EZKPD-APBND?id=7d7ygrm4nclbatzbc5r3ljzcna",
+ "signed_in_as": "nobody",
+ "titles": {
+  "360": "A Jam on Maple Street",
+  "600": "A Jam on Maple Street",
+  "840": "A Jam on Maple Street",
+  "1440": "A Jam on Maple Street"
+ },
+ "how_reached": "A whole Jam link built by hand from the running Jam's code (EZKPD-APBND, shown on the phone) and the server key carried by the invitation link; the app's Jam page offers only the code and Copy",
+ "note": "",
+ "taken": "2026-12-10T23:24:21+00:00"
+}
