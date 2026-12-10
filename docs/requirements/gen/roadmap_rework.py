@@ -122,7 +122,7 @@ OPEN = [
     ("P0-09", "PROCESS", "-", [], "The first slice is written (the contributors page here and CONTRIBUTING). Left: one command for a full test setup."),
     ("N-56", "KEEP", "4", ["SOC-23"], "Playlists two people of one server both edit: SOC-23, written from docs/tasks/N-56."),
     ("P4-03", "KEEP", "4", ["SOC-05", "SOC-06", "SOC-08", "SOC-12", "BRW-03"], "What a friend is listening to, only if they agreed."),
-    ("P4-19", "OWNER", "-", ["SRV-10"], "One command that costs money: the owner chooses when, before friends on other servers."),
+    ("P4-19", "CLOSED", "-", ["SRV-10"], "Refused by the owner (D-86: nothing is bought). Friends on other servers get the same free reviewer-attacker pass and the advisor's review before Gate 3."),
     ("P4-09", "KEEP", "4", ["SOC-03", "SOC-04", "SOC-07", "SOC-12", "SRV-10"], "Friends on other servers, with the three levels of consent."),
     ("P4-08", "KEEP", "3", ["CLT-01", "SRV-10"], "The phone talks only to its own server (the one contract)."),
     ("P4-10", "SPLIT", "4", ["JAM-24", "SOC-07", "SOC-09"], "Jam across servers and playing a friend's playlist. Sharing as a link is N-01, which has no card."),
@@ -189,7 +189,7 @@ OPEN = [
     ("P2-18", "KEEP", "1", ["ONB-03"], "A changed or expired sign-in is handled calmly."),
     ("P3-13", "KEEP", "3", ["HST-13", "ACC-13"], "The Host's storage budget and biggest-song limit: HST-13, written from the owner's own words of 3 Nov 2026; the notice when space is low is ACC-13."),
     ("P3-15", "PROCESS", "-", ["SRV-04"], "A security check of everything reachable from the internet, before the first friend."),
-    ("P3-19", "OWNER", "-", [], "The deep security review before the first friend: the owner chooses when (it costs money)."),
+    ("P3-19", "CLOSED", "-", [], "Refused by the owner (D-86: nothing is bought). Security is checked the free way: a reviewer-attacker pass on every change to permanent data or security, and the advisor's review before each gate."),
     ("P3-24", "OWNER", "-", [], "Gate 3: the owner invites their friend and jams with them."),
     ("P3-12", "KEEP", "4", ["ONB-15", "JAM-09", "JAM-18"], "A friend's first week: the acceptance walk of Gate 3."),
     ("P4-21", "SPLIT", "1", ["PLY-12", "PLY-13", "PLY-14"], "Sort, drag and picture have cards; aliases, pins and folders have none."),
@@ -210,7 +210,7 @@ OPEN = [
     ("P4-06", "PROCESS", "-", [], "Replaced by the walks of the release candidate."),
     ("P5-03", "PROCESS", "-", [], "Many phones and five days without Spotify: the five-day rule."),
     ("P5-04", "MEASURE", "2", [], "Opens in under 0.7 s becomes a number in 02-nfr with its reference."),
-    ("P5-09", "OWNER", "-", [], "Said before going public; the repository has been public since 13 Nov 2026 (confirmed). Whether to buy the deep security review now is the owner's choice; it costs money."),
+    ("P5-09", "CLOSED", "-", [], "Refused by the owner (D-86: nothing is bought); the repository has been public since 13 Nov 2026 and is checked the free way."),
     ("P5-06", "PROCESS", "R", [], "The code is public (confirmed). No release exists yet (gh release list is empty on 10 Dec 2026): the first release, a file on GitHub, remains."),
     ("P5-08", "KEEP", "2", ["SET-11", "SET-08"], "What's new and help: SET-11."),
     ("N-09", "KEEP", "2", ["VIS-09", "VIS-10", "ONB-01"], "A first run that feels designed: VIS-09 and VIS-10 are WRONG today."),
@@ -473,7 +473,7 @@ b.append('<div class="tablewrap">' + table(["Card", "What", "Weight", "Today", "
 b.append(h2("6. What this changes for the owner, and what is theirs to do", "owner"))
 b.append('<div class="callout warn"><p><strong>Your part, in four small steps (nothing here needs you to code):</strong></p><ol>'
          "<li>Open this page and read section 2, the table of workstreams (0 to 6, and M and R which run beside them). Say in the chat <strong>&ldquo;yes&rdquo;</strong>, or name the workstream you want moved or removed.</li>"
-         "<li>Read section 4 only for the rows marked <em>Owner</em> (the three gates, the release key, the deep security review): they are steps only you can take. Every other row was settled by the advisor by reading the cards or checking the facts; overrule any row by saying so.</li>"
+         "<li>Read section 4 only for the rows marked <em>Owner</em> (the three gates and the release key): they are steps only you can take. Every other row was settled by the advisor by reading the cards or checking the facts; overrule any row by saying so.</li>"
          "<li>Approve areas one at a time when you are ready: open the area page from the left menu, read the yellow box at the top, and say in the chat &ldquo;approve&rdquo; and the area's name, or &ldquo;not yet&rdquo;. Nothing is coded until an area is approved (D-77).</li>"
          "<li>Only after that does the advisor change the board (your <code>order.json</code>) and open a pull request for you to look at. It will not be changed before.</li></ol></div>")
 b.append(p("<strong>What the advisor did not do:</strong> change the board, mark any area approved, or start any code. <strong>What this proposal cannot know:</strong> how long each slice takes (no measurements exist for building), and the owner's priorities beyond the three gates they already gave."))

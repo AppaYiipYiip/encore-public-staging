@@ -78,7 +78,7 @@ b.append(P("REQ-CLT-03", "An Android TV client: the design", "COULD",
     "Inspection of the drawings and the route list, <code>TC-CLT-03</code>.",
     "The owner asked for Android TV to be thought through (D-79). The list is Google's own quality list for TV apps (<a href=\"08-research.html#R-17\">R-17</a>), read from a search summary; which items apply to a music app is the advisor's reading."))
 b.append(P("REQ-CLT-04", "An iOS client: the design and its prerequisites", "COULD",
-    "An iOS client shall use the same contract; it needs a Mac and an Apple developer account, the local-network permission for discovery, background audio and the lock-screen controls, a share extension for links, a wake-up through Apple's push service (REQ-SRV-12, A-4), and the Siri media intent for a spoken request.",
+    "An iOS client shall use the same contract; it needs a Mac and a paid Apple developer account (not bought, D-86: with a free account an installed build stops after 7 days, so iOS stays Later until somebody who has both joins), the local-network permission for discovery, background audio and the lock-screen controls, a share extension for links, a wake-up through Apple's push service (REQ-SRV-12, A-4), and the Siri media intent for a spoken request.",
     "MISSING", "(read) nothing exists; nobody on the project is known to have a Mac or an Apple account (D-59: the owner is not a coder).",
     "The prerequisites are listed; no task is created.",
     "Inspection, <code>TC-CLT-04</code>.",
