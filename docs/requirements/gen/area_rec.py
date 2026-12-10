@@ -216,7 +216,7 @@ b.append(P("REQ-REC-12", "Smart Shuffle: marked suggestions, kept or refused in 
     reuse="<code>docs/20</code> section 3; the queue screen."))
 b.append(P("REQ-REC-13", "Tapping a song while shuffling plays it next and leaves the shuffle alone", "SHOULD",
     "While a list is shuffled, a tap on a song of that list shall play that song next and keep the rest of the order, not reshuffle it.",
-    "UNKNOWN", "(read) not checked what a tap on a song does in a shuffled list today.",
+    "WRONG", "(read 10 Dec 2026) a tap on a song of a list plays the list again through the queue's <code>replace</code> with the shuffle kept on (<code>app/lib/playback/playback_engine.dart:734</code>–735), and <code>replace</code> draws a new random order for every song after the tapped one (<code>app/lib/playback/queue_model.dart:227</code>–234): the rest is reshuffled.",
     "On a shuffled 20-song list, a tap on a song makes it the next song and the songs after it are the same as before the tap.",
     "Walk on the emulator, <code>TC-REC-13</code>.",
     "Spotify added exactly this for free and paid listeners in November 2025 (R-25); it is the complaint everybody has about a shuffled list.",

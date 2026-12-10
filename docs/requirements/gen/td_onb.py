@@ -14,7 +14,7 @@ faults.append('<div class="td-fault" id="f-words">' + h3("F1 · The sentence “
     "The setup service says it in words (" + cite(A + "data/auth/server_setup_service.dart", 137, "Another server answers at") + ") but as a plain network failure; the Welcome page replaces every network failure by its own sentence, which names a product the person was never told about (" +
     cite(CS, 196, "NetworkFailure() => \"Can't reach", 197) + "), and the second address field is pre-filled with that product’s name (" + cite(CS, 68, "TextEditingController(text: 'Tailscale')") + "). "
     "<b>Design:</b> the service returns a failure of its own kind for a wrong server, and the page passes the service’s sentence through (2.6).") + "</div>")
-faults.append('<div class="td-fault" id="f-first">' + h3("F2 · The typed address is the first thing on Welcome; there is no way to scan (" + rq("REQ-ONB-01") + ", UNKNOWN on its card; read)") + p(
+faults.append('<div class="td-fault" id="f-first">' + h3("F2 · The typed address is the first thing on Welcome; there is no way to scan (" + rq("REQ-ONB-01") + ", WRONG)") + p(
     "The page shows a “Got a setup link? Paste it” button (" + cite(CS, 236, "Got a setup link? Paste it") + ") and directly under it the address field (" + cite(CS, 247, "labelText: 'Server address'") +
     "); the app can draw a QR code (<code>qr_flutter</code>) but not read one, and nothing looks for a server nearby (" + rq("REQ-ONB-13") + ").") + "</div>")
 faults.append('<div class="td-fault" id="f-version">' + h3("F3 · “Your app is too old” is never said (" + rq("REQ-ONB-09") + ", PARTIAL)") + p(
@@ -198,7 +198,7 @@ s12 = [anchor("r-onb", "12.1 Risks"), tbl(["#", "Risk", "What would prove it"], 
     ("R2", "Some Wi-Fi networks (guest networks, client isolation) block broadcast.", "The page then says nothing was found and keeps the invitation first."),
 ])]
 
-disagree = [disagreement_row("Card " + rq("REQ-ONB-01") + " (Today)", "UNKNOWN, “which comes first was not walked”.", cite(CS, 236, "Got a setup link? Paste it") + " then " + cite(CS, 247, "Server address") + ": paste a link, then the address field, no scan", "MUST", "The code (read): WRONG, the address is not under Other ways.")]
+disagree = []
 
 decided = [
     "<b>A QR is read by the phone’s own camera</b>: it holds the https link the app already opens; no scanner, no permission.",

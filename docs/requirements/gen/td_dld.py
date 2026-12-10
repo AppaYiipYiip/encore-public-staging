@@ -22,7 +22,7 @@ faults.append('<div class="td-fault" id="f-notices">' + h3("F1 · A notice per p
     "So at a start: the first look with the server’s numbers missing says <code>running</code>; the server answers; the next look says <code>partly</code>; the presenter sees an end and posts one notice per playlist. The presenter is built by the app widget (" +
     cite(A + "app/app.dart", 64, "ref.watch(downloadCardProvider);") + "), so every start of the app’s code with a screen does this; the background job does not build it.",
 ]) + p("<b>Design:</b> three layers that are each right on their own (2.2): a job whose state is not known yet is not running; an end already told is not told again; and all the songs that cannot be had are one notice.") + "</div>")
-faults.append('<div class="td-fault" id="f-background">' + h3("F2 · A download stops when the app is swiped away (" + rq("REQ-DLD-15") + ", UNKNOWN on its card; read)") + p(
+faults.append('<div class="td-fault" id="f-background">' + h3("F2 · A download stops when the app is swiped away (" + rq("REQ-DLD-15") + ", PARTIAL)") + p(
     "The manager hands the system at most four files at a time (" + cite(A + "data/downloads/download_manager.dart", 45, "this.maxInFlight = 4") + ") and feeds the next one from the app’s own process; the only background entry point syncs and posts alerts, never the manager (" +
     cite(A + "app/background_sync.dart", 45, "Future<bool> runBackgroundSync({") + "). The four files in flight finish (the library runs them natively); the rest wait for the app. A file cut halfway restarts from zero: pausing is off (" +
     cite(A + "data/downloads/background_downloader_transport.dart", 116, "allowPause: false") + ").") + "</div>")
@@ -196,7 +196,7 @@ s12 = [anchor("r-dld", "12.1 Risks"), tbl(["#", "Risk", "What would prove it"], 
     ("R4", "A download at a lower quality is a transcode made as it is sent, so a cut one restarts from zero.", "Kill one at 50 % at each quality; if it matters, the server writes the transcode to a cached file first and serves ranges from it."),
 ])]
 
-disagree = [disagreement_row("Card " + rq("REQ-DLD-15") + " (Today)", "UNKNOWN.", cite(A + "app/background_sync.dart", 45, "runBackgroundSync") + " never runs the manager; four files in flight", "SHOULD", "The code: MISSING beyond the four in flight (read, not run).")]
+disagree = []
 
 decided = [
     "<b>The root cause of repeated notices is fixed where a job’s phase is read</b> (unknown is not running); the told ledger is a second layer; one notice for all is the shape.",

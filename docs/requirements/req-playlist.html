@@ -308,8 +308,8 @@
 <div class="stmt">On a playlist the person may edit, in Custom order only, the person shall be able to drag a song to another place and the new order shall be saved on the server and shown on their other devices (REQ-NFR-10).</div>
 <dl>
 <dt>Source</dt><dd><p>Spotify's own help page (above) says nothing about dragging songs inside a playlist; it describes dragging only for the order of playlists in the library (desktop). So this is our proposal, not a reference fact. Reason: a shared playlist (N-56) needs an order people can change and agree on. Conflicts between two devices editing the order: <code>docs/34</code> (to be extended).</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) the only reorderable list in the app is the queue (<code>player/queue_sheet.dart</code>).</p></dd>
-<dt>Acceptance</dt><dd><p>Not written until the owner answers question 2 and the server operation for moving an entry exists in <code>docs/17</code>.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read 10 Dec 2026) the only reorderable list in the app is the queue (<code>app/lib/features/player/queue_sheet.dart:104</code>). The server half exists: the route puts the listed entries in their new places and leaves an entry another device added meanwhile where it is (<code>server/encore_server/encore_server/routes/playlists.py:117</code>, <code>server/encore_server/encore_server/library.py:256</code>), and the phone's call exists and is never used (<code>app/lib/data/encore/encore_api.dart:603</code>).</p></dd>
+<dt>Acceptance</dt><dd><p>On a playlist the person may edit, in Custom order, a song dragged to another place keeps that place after the page is closed and opened again, is in that place on the person's second phone after its next sync (REQ-NFR-10), and a song a second phone added during the drag keeps its own place; offline, the move is kept and sent when the server is back.</p></dd>
 <dt>Verification</dt><dd><p><code>TC-PLY-13</code> (to be written).</p></dd>
 </dl></div>
 

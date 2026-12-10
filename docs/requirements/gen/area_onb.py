@@ -113,7 +113,7 @@ b.append(holes.SI_CONTROLS)
 
 b.append(C("REQ-ONB-01", "Welcome: invitation or QR first", "MUST",
     "The Welcome screen shall lead with an invitation (scan a QR or paste a link) or with a server this phone found nearby; the typed address shall be under \"Other ways to connect\" and never first.",
-    "UNKNOWN", "the inventory says the code asks for an address first (docs/15 A1 forbids it); the controls scan shows a pasted-link button and an \"Add another address\" button; which comes first was not walked.",
+    "WRONG", "(read 10 Dec 2026) the Welcome page shows a “Got a setup link? Paste it” button (<code>app/lib/features/onboarding/connect_screen.dart:236</code>) and directly under it the address field (<code>app/lib/features/onboarding/connect_screen.dart:247</code>): typing an address comes first, which docs/15 A1 forbids. The app can draw a QR code but cannot read one, and nothing looks for a server nearby (REQ-ONB-13).",
     "A fresh install: the first screen offers scan or paste; the typed address is one step away; with a server nearby, the screen names it.",
     "Walk on a fresh install + widget test.", "<code>docs/15</code> section 2 (A1); inventory S-01."))
 b.append(C("REQ-ONB-02", "Join an invitation", "MUST",

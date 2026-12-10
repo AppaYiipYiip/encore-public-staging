@@ -15,7 +15,7 @@ D23 = "docs/23-downloads-formats-lyrics-notifications.md"
 
 # ------------------------------------------------------------------------------------------------ known faults
 faults = []
-faults.append('<div class="td-fault" id="f-key">' + h3("F1 · The phone still keeps the person’s password (" + rq("REQ-SRV-15") + ", UNKNOWN on its card; read: half built)") + p(
+faults.append('<div class="td-fault" id="f-key">' + h3("F1 · The phone still keeps the person’s password (" + rq("REQ-SRV-15") + ", WRONG)") + p(
     "<b>What exists on the server:</b> signing in turns the password into a music-server token, checks it and drops it (" + cite(S + "routes/session.py", 47, "Signs in with the music server's login, once") +
     "); the device gets its own key, <code>ed_</code> plus 32 random bytes (" + cite(S + "auth.py", 294, 'return "ed_" + secrets.token_urlsafe(32)') + "), of which only a SHA-256 is kept (" +
     cite(S + "auth.py", 298, "hashlib.sha256(token.encode()).hexdigest()") + ", " + cite(S + "auth.py", 309, "INSERT INTO device") + "). A key is cancelled by the person (" +
@@ -32,7 +32,7 @@ faults.append('<div class="td-fault" id="f-rid">' + h3("F2 · The request id sto
     ") and names it in every error body (" + cite(S + "errors.py", 55, "def body(self, request_id") + "). The app half is not: a search of <code>app/lib</code> finds no request id sent or read, so a failure on the phone cannot be "
     "found in <code>encore logs</code>. The server’s own module says so (" + cite(S + "request_id.py", 27, "before the app's half of P1-19 exists") + "), although its first line says the phone sends it (" +
     cite(S + "request_id.py", 3, "The phone sends `X-Request-Id`") + ").") + "</div>")
-faults.append('<div class="td-fault" id="f-filing">' + h3("F3 · A filing by a rule cannot be undone (" + rq("REQ-SRV-13") + ", UNKNOWN on its card; read: the undo is missing)") + p(
+faults.append('<div class="td-fault" id="f-filing">' + h3("F3 · A filing by a rule cannot be undone (" + rq("REQ-SRV-13") + ", PARTIAL)") + p(
     "The album pass fills only an empty album or the music server’s placeholder, never a filing someone made, and re-reads the row inside its write (" + cite(S + "album_pass.py", 7, "Only a ref whose album is still empty or the") +
     "); a dry run reads a copy and writes nothing (" + cite(S + "album_dryrun.py", 1, "N-34 slice 1: the DRY RUN") + "); the Host can switch both the pass and the keeper’s album question off (" +
     cite(S + "config.py", 97, "album_pass: bool = True") + "). What the pass decided is kept on the song (" + cite(S + "migrations/0019_album_identity.sql", 11, "identity_tried_at") +
@@ -330,15 +330,6 @@ s12 = [anchor("r-srv", "12.1 Risks"), tbl(["#", "Risk", "What would prove it"], 
 ])]
 
 disagree = [
-    disagreement_row("Card " + rq("REQ-SRV-15") + " (Today, Reuse check)", "Today UNKNOWN; “the gateway can forward requests with a trusted header so that the phone need not”.",
-                     cite(S + "gateway.py", 5, "Navidrome checks its") + ": the gateway adds no login; the key exists server-side (" + cite(S + "auth.py", 301, "def issue_device(") + ") and the phone still keeps the password (" + cite(A + "app/providers.dart", 119, "readPassword(server.id)") + ")",
-                     "MUST: no password on the phone", "The code; the card’s Today should read WRONG (the phone holds and uses the password) with these lines; the trusted header is a proposal (2.2), not a reuse."),
-    disagreement_row("Card " + rq("REQ-SRV-14") + " (Today)", "“the server logs none”.", cite(S + "request_id.py", 6, "route=/encore/api/v1/...") + ": the server reads, makes, logs and answers the id; only the app half is missing",
-                     "MISSING", "The code; the card stays MISSING for the app half, with its Today sentence corrected."),
-    disagreement_row("Card " + rq("REQ-SRV-01") + " (Acceptance, EXISTS)", "“A request from the phone is found in the server’s log by its id.”", "The phone sends and keeps no id (a search of <code>app/lib</code>); the server makes one the phone never sees",
-                     "EXISTS", "The code: the acceptance holds only with REQ-SRV-14’s app half; EXISTS is true of the one API, not of this acceptance."),
-    disagreement_row("Card " + rq("REQ-SRV-13") + " (Today)", "UNKNOWN, written from board items.", cite(S + "album_pass.py", 7, "Only a ref whose album is still empty or the") + "; " + cite(T + "test_album_pass_switch.py", 6, "a stamp is permanent"),
-                     "a rule’s filing is undoable", "The code: PARTIAL (fill-only, a dry run, an off switch; no undo, no journal)."),
     disagreement_row(doc(D17, "§1 (Errors)"), "The app may send <code>X-Request-Id</code> and a failure is followed from the phone’s Diagnostics.", "See the cross-area row on the index; the app half is designed here (2.3)", rq("REQ-SRV-14"), "The baseline."),
     disagreement_row(doc(D23, "§4"), "No push service, by design; an invitation waits until the app is opened.", "Nothing wakes a closed app (" + cite(S + "notifications.py", 61, '"notification.new"') + " reaches an open one)", rq("REQ-SRV-12") + " (the owner’s request of 9 Dec 2026)", "Both: decision A-4 keeps docs/23’s rule (no service run by the project) and adds the share link, the periodic check and opt-in UnifiedPush; docs/23 is amended to say so."),
 ]

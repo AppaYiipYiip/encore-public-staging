@@ -127,7 +127,6 @@ s11 = [tbl(["#", "Slice", "Undo"], [("1", "The four widths", "the previous image
                                    ("3", "Budget and the biggest song as settings", "the settings empty = today"), ("4", "Restore and update buttons", "the previous image"), ("5", "Usage figures", "the previous image")])]
 s12 = [tbl(["#", "Risk", "What would prove it"], [("R1", "A restore button is pressed by mistake.", "The key must be typed; what is replaced is said first.")])]
 disagree = [
-    disagreement_row("Card " + rq("REQ-HST-13") + " (Today)", "The keeper refuses any file over 45 minutes or 80 MB, by constants.", cite(K, 123, "max_file_mb: int = 250", 124) + ": 250 MB and 150 minutes; 45 minutes was the old playing limit", "SHOULD", "The code’s numbers (250 MB, 150 min), now as settings."),
     disagreement_row("Card " + rq("REQ-HST-05") + " / " + cite(W + "backups.js", 101, "never a button"), "W-09 and D-61: Restore is a button after a question.", "The page: “a command on the server computer and never a button”", "MUST", "D-61: both doors."),
 ]
 decided = ["<b>The keeper’s two limits become settings with today’s values</b> (250 MB, 150 minutes), and a budget joins the floor.",

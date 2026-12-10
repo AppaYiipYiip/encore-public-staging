@@ -69,7 +69,7 @@
 <div class="stmt">A Friends shelf on Home shall show only friends who have chosen to share what they are listening to, with the song, and shall not appear when there are none.</div>
 <dl>
 <dt>Source</dt><dd><p>REQ-SOC-08; inventory S-53.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read) <code>friends_shelf.dart</code> exists and talks to the older people service; the new setting (REQ-SOC-06, 08) is MISSING.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read 10 Dec 2026) the shelf draws one card per friend who shares (<code>app/lib/features/people/friends_shelf.dart:10</code>), but on an Encore server its list is always empty by design (<code>app/lib/data/encore/encore_people.dart:87</code>: “Friend activity is not on an Encore server yet”); the shelf hides itself, so nothing shows. The new setting (REQ-SOC-06, 08) is MISSING too.</p></dd>
 <dt>Acceptance</dt><dd><p>See REQ-SOC-08.</p></dd>
 <dt>Verification</dt><dd><p>Test + walk., <code>TC-BRW-03</code></p></dd>
 </dl></div>

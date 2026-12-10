@@ -25,7 +25,7 @@
 <div class="stmt">Every client (the phone now, a browser, a television or an iPhone later) shall use the one API of <code>docs/17</code>; a client carries a request id that appears in the server's log.</div>
 <dl>
 <dt>Source</dt><dd><p><code>docs/17</code>; REQ-NFR-42, 43.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) <code>server/encore_server/encore_server/api.py</code>, <code>request_id.py</code>; not re-audited.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read 10 Dec 2026) one API serves the phone (<code>server/encore_server/encore_server/api.py</code>) and the server reads, makes and logs a request id (<code>server/encore_server/encore_server/request_id.py:6</code>); the phone sends none (nothing under <code>app/lib</code>), so the acceptance below holds only once REQ-SRV-14's app half exists.</p></dd>
 <dt>Acceptance</dt><dd><p>A request from the phone is found in the server's log by its id.</p></dd>
 <dt>Verification</dt><dd><p>Test., <code>TC-SRV-01</code></p></dd>
 </dl></div>
@@ -124,7 +124,7 @@
 <dt>Source</dt><dd><p>Board items N-34 (real albums stop losing songs to &ldquo;Songs without an album&rdquo;), N-26 (imported songs filed under the performer), N-48 (songs the album pass held back), N-28 (the artist of a channel-only upload); <code>docs/tasks/P2-songs-as-references.md</code>.</p></dd>
 <dt>Why</dt><dd><p>A permanent wrong filing on the library the owner uses daily is the worst kind of fault: invisible and hard to undo (the 25 Nov incident).</p></dd>
 <dt>Reuse check</dt><dd><p>The album pass, the song references, the dry-run habit of the incident's fix.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-unknown">UNKNOWN</span> Written from the board items N-34, N-26, N-48 and N-28 and the incident of 25 Nov 2026 on the owner's real server (five wrong permanent album stamps, undone), not from a read of today's code. The slices that were built are recorded on the board; the repair of existing songs was not built because it needs a live dry run.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read 10 Dec 2026) the album pass fills only an empty album or the music server's placeholder and never a filing someone made (<code>server/encore_server/encore_server/album_pass.py:7</code>); a dry run reads a copy and writes nothing (<code>server/encore_server/encore_server/album_dryrun.py:1</code>); the Host can switch the pass off (<code>server/encore_server/encore_server/config.py:97</code>). What a song held before a filing is not kept, so a filing by a rule cannot be undone: the switch's own test says “a stamp is permanent” (<code>server/encore_server/tests/test_album_pass_switch.py:6</code>). The repair of existing files (slice 5) is not built.</p></dd>
 <dt>Acceptance</dt><dd><p>A dry run on a copy of the owner's library lists every song a rule would move; the owner or the advisor reads it; applying it moves exactly those; undo restores them; a song with a hand-made filing is not in the list.</p></dd>
 <dt>Verification</dt><dd><p>A dry-run test on a copy, a rule test with the incident's five songs, <code>TC-SRV-13</code>.</p></dd>
 </dl></div>
@@ -134,7 +134,7 @@
 <dt>Source</dt><dd><p>Board item P1-19; docs/30: a bug report without request ids is incomplete.</p></dd>
 <dt>Why</dt><dd><p>A failure on a stranger's server cannot otherwise be followed.</p></dd>
 <dt>Reuse check</dt><dd><p>The Diagnostics screen (SET-08) and HST-07.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (from <code>docs/tasks/P1-instant-play-and-worst-bugs.md</code> P1-19, an audit of 6 Nov 2026, not re-read today) the app has a log ring buffer and a Diagnostics screen but sends no request id, and the server logs none.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read 10 Dec 2026) the server half is built: it reads <code>X-Request-Id</code> and <code>X-Device-Id</code> when they are plain, makes an id otherwise, writes it with the route's pattern only (<code>server/encore_server/encore_server/request_id.py:6</code>), passes it to the music server (<code>server/encore_server/encore_server/gateway.py:266</code>) and names it in every error body (<code>server/encore_server/encore_server/errors.py:55</code>). The app half is missing: nothing under <code>app/lib</code> sends or keeps a request id, so a failure on the phone cannot be found in <code>encore logs</code>.</p></dd>
 <dt>Acceptance</dt><dd><p>A song that fails to play shows the same request id in the app's Diagnostics and in <code>encore logs</code>; a test pins the log fields and that no secret reaches a line.</p></dd>
 <dt>Verification</dt><dd><p>A server test and a walk, <code>TC-SRV-14</code>.</p></dd>
 </dl></div>
@@ -143,8 +143,8 @@
 <dl>
 <dt>Source</dt><dd><p>Board items P3-03 and P2-20; ADR-R38 (clients talk only to their own server); the older documents reject resetting the person's music-server password at pairing, because it silently changes the owner's own password.</p></dd>
 <dt>Why</dt><dd><p>A stolen or lost phone must not hold the keys to the whole account, and a browser or a television client cannot hold a music-server password at all (D-79).</p></dd>
-<dt>Reuse check</dt><dd><p>The pairing link and code, the live channel (which already sends a device token), the gateway's trusted-header path.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-unknown">UNKNOWN</span> (from <code>docs/tasks/P3-one-server-and-install.md</code> P3-03 and <code>docs/tasks/P2-songs-as-references.md</code> P2-20, written in Oct and Nov 2026, not re-read today) the app then kept the password and signed every music-server call with it; the gateway can forward requests with a trusted header so that the phone need not; both items are still open on the board.</p></dd>
+<dt>Reuse check</dt><dd><p>The pairing link and code, the live channel (which already sends a device token), the device key the server already issues and hashes (auth.py).</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-wrong">WRONG</span> (read 10 Dec 2026) the server gives each phone its own key, <code>server/encore_server/encore_server/auth.py:294</code>, keeps only its SHA-256 (<code>server/encore_server/encore_server/auth.py:298</code>) and lets the person cancel it (<code>server/encore_server/encore_server/routes/session.py:151</code>); but the phone still keeps the person's password (<code>app/lib/data/auth/credential_store.dart:26</code>), reads it at every start (<code>app/lib/app/providers.dart:119</code>) and signs its ordinary Encore calls with the music-server login (<code>app/lib/data/encore/encore_api.dart:49</code>). The gateway adds no trusted header (<code>server/encore_server/encore_server/gateway.py:5</code>): that path is a proposal of the technical design (td-srv 2.2), not something to reuse.</p></dd>
 <dt>Acceptance</dt><dd><p>On a phone paired in Encore mode, a capture of its traffic shows no password and no music-server login in any request; cancelling its key in the admin refuses its next request in words and leaves the other phones signed in; the key is not recoverable from the server's database.</p></dd>
 <dt>Verification</dt><dd><p>A traffic capture on the phone, a server test of the key's hashing and cancelling, <code>TC-SRV-15</code>.</p></dd>
 </dl></div>

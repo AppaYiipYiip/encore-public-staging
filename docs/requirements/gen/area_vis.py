@@ -125,14 +125,14 @@ b.append(C("REQ-VIS-06", "The lyrics card keeps one height in every state, and t
     reuse="P1-23; the player's golden tests."))
 b.append(P("REQ-VIS-07", "The last row of a list can always be scrolled clear of the mini player", "MUST",
     "Every list shall end with space equal to the mini player's height and the tab bar's, so that the last row can be brought fully into view while a song plays.",
-    "UNKNOWN", "(seen, build 183, S-18) the fifth song row is cut by the tab bar in the picture; not checked by scrolling to the end.",
+    "UNKNOWN", "(read 10 Dec 2026) the shell puts the mini player and the tab bar in <code>bottomNavigationBar</code> without <code>extendBody</code> (<code>app/lib/app/shell.dart:43</code>–48), so each tab's body ends above them and its last row should scroll clear; the picture (build 183, S-18) shows a list not scrolled to its end. Not walked to the end of each list, so UNKNOWN. The walker found one real case nearby: an empty playlist's Find songs below the first screen (REQ-PLY-09).",
     "With a song playing, scrolling any list to its end shows the last row fully above the mini player.",
     "A walk on each list screen and a golden picture, <code>TC-VIS-07</code>.",
     "A list that cannot show its last row is a basic fault; the picture suggests it, the walk must settle it.",
     reuse="REQ-LST (the list engine)."))
 b.append(P("REQ-VIS-08", "The admin Home tells the Host what to do, in cards", "SHOULD",
     "The admin Home (W-02) shall open with what needs the owner, in its own band, each with the one button that fixes it, then the rest as cards with a state colour (working, needs you, off), one fact and one action each; it shall not be a list of small grey text rows.",
-    "WRONG", "(seen, build 183, a browser on a clean test server, W-02) nine rows of small text with a dot; a warning looks like a plain row; the one thing that needs the owner (a missing helper for backups) is in the middle.",
+    "PARTIAL", "(read 10 Dec 2026) the admin Home already draws what needs the Host first, as cards with one button each (<code>server/encore_server/encore_server/web/home.js:52</code>–55, <code>server/encore_server/encore_server/web/home.js:80</code>); the rest is one list of small rows (<code>server/encore_server/encore_server/web/home.js:81</code>), and the missing helper is one of those rows, not a needs-you card. (seen, build 183, a browser on a clean test server, W-02) nine rows of small text with a dot; a warning looks like a plain row.",
     "On a test server with one warning and one failure the picture shows them first, each with its button; every card has a colour that is not the only carrier of the state (an icon and a word as well).",
     "A picture on the rig, <code>TC-VIS-08</code>.",
     "The finding is the picture's; REQ-ACC-10 puts the same lines on the owner's phone, so the two should look related.",

@@ -242,8 +242,6 @@ s12 = [anchor("r-lst", "12.1 Risks"), tbl(["#", "Risk", "What would prove it"], 
 ])]
 
 disagree = [
-    disagreement_row("Card " + rq("REQ-PLY-13") + " (Acceptance)", "“Not written until … the server operation for moving an entry exists in docs/17.”", cite(S + "routes/playlists.py", 117, "def reorder_playlist(") + " is built and listed in the route table; " + cite(A + "data/encore/encore_api.dart", 603, "reorder(") + " exists",
-                     "MISSING (the phone side)", "The code: the server half exists; only the phone’s drag and its outbox kind are missing. The card’s condition is met."),
     disagreement_row(doc("docs/17-api-and-sync-contract.md", "§5"), "“a supplied queue has at most 2,000 song refs”.", cite(A + "app/playback_sync.dart", 1350, "queue: [for (final item in queue.items) item.id]") + ": the phone sends every song; a longer queue is refused and the phone treats it as final",
                      rq("REQ-LST-06") + " (10,000 songs), " + rq("REQ-NFR-08"), "The baseline: a window with its offset (2.5)."),
 ]

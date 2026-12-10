@@ -67,7 +67,7 @@ b.append(C("REQ-SET-05", "Appearance and lyrics options", "COULD",
     "EXISTS", BUILT, "The existing tests.", "Existing tests.", "inventory S-72."))
 b.append(C("REQ-SET-06", "Notifications: few, opt-in, off by default", "MUST",
     "Notifications shall hold at most two opt-in phone categories, both off, one sentence each; Android's permission shall be asked only when one is switched on.",
-    "PARTIAL", "(read) the app has switches for new music, releases, imports and requests (<code>alertsImports</code> and others); the inventory says three switches trimmed to two (D-48 d); whether the code matches was not checked.",
+    "WRONG", "(read 10 Dec 2026) the app has three alert switches (<code>app/lib/features/settings/settings_controller.dart:108</code> server, <code>app/lib/features/settings/settings_controller.dart:111</code> releases, <code>app/lib/features/settings/settings_controller.dart:114</code> imports) and none for Jam invitations, against the two categories of D-48 d.",
     "A fresh install posts no notification except the download card the person started; each category appears with its sentence.", "Walk + tests.", "inventory S-72; D-48 (d); ADR-R44."))
 b.append(C("REQ-SET-07", "Privacy and social settings", "SHOULD",
     "Privacy and social shall hold private listening, the visibility settings of REQ-SOC-06 and taste match, all opt-in.",

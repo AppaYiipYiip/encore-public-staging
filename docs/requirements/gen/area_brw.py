@@ -41,7 +41,7 @@ b.append(C("REQ-BRW-02", "Home opens with no network", "MUST",
     "REQ-NFR-02 and 15 are the acceptance; the cold start is timed with the server stopped and Wi-Fi on.", "Measurement (REQ-NFR-02).", "REQ-NFR-02, 15."))
 b.append(C("REQ-BRW-03", "The Friends shelf shows only friends who share", "SHOULD",
     "A Friends shelf on Home shall show only friends who have chosen to share what they are listening to, with the song, and shall not appear when there are none.",
-    "PARTIAL", "(read) <code>friends_shelf.dart</code> exists and talks to the older people service; the new setting (REQ-SOC-06, 08) is MISSING.",
+    "MISSING", "(read 10 Dec 2026) the shelf draws one card per friend who shares (<code>app/lib/features/people/friends_shelf.dart:10</code>), but on an Encore server its list is always empty by design (<code>app/lib/data/encore/encore_people.dart:87</code>: “Friend activity is not on an Encore server yet”); the shelf hides itself, so nothing shows. The new setting (REQ-SOC-06, 08) is MISSING too.",
     "See REQ-SOC-08.", "Test + walk.", "REQ-SOC-08; inventory S-53."))
 b.append(C("REQ-BRW-04", "Your Library: tabs, sort and filter", "MUST",
     "Your Library shall keep its four tabs, sort and filter, an empty state per tab, offline (only what is on the phone is not greyed) and loading, and its lists shall meet REQ-NFR-01 and 13.",

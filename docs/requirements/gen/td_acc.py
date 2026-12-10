@@ -14,7 +14,7 @@ faults.append('<div class="td-fault" id="f-home-only">' + h3("F1 · Every admin 
     "Each admin route depends on " + cite(S + "routes/common.py", 401, "def refuse_public(request: Request)") + ", which answers “not found” to a request that came through the away address or from a public address (" + cite(S + "routes/common.py", 405, "if is_public_request(request):") +
     "); the health route does too (" + cite(S + "routes/admin_health.py", 96, "Depends(refuse_public)") + "). So an owner’s phone away from home cannot read the status card, cannot pause, and the admin pages do not open on the away address, which " + rq("REQ-ACC-12") +
     "’s acceptance expects. <b>Design:</b> the rule stays (it is docs/15 §4’s and a security rule); the phone shows the last reading with its time, and what needs the owner travels as a notice, which works anywhere (2.6, 2.8).") + "</div>")
-faults.append('<div class="td-fault" id="f-away">' + h3("F2 · “Set up away from home” is partly built, and a page may not show a sign-in link (" + rq("REQ-ACC-14") + ", MISSING on its card)") + p(
+faults.append('<div class="td-fault" id="f-away">' + h3("F2 · “Set up away from home” is partly built, and a page may not show a sign-in link (" + rq("REQ-ACC-14") + ", PARTIAL)") + p(
     "The admin pages have an Away from home page (" + cite(W + "admin.js", 56, '{ id: "away", label: "Away from home"') + ") whose one action switches the address on or off (" + cite(W + "away.js", 117, '"/admin/away/on"') + ", " + cite(S + "routes/admin_helper.py", 123, "def away_on(") +
     ") for a Tailscale that is already set up, and it says why it does no more: “a sign-in link joins the computer to the network of whoever completes it, so no page is allowed to show one” (" + cite(W + "away.js", 2, "a sign-in link joins the") +
     "). <b>Design:</b> the button keeps that rule (2.9).") + "</div>")
@@ -178,9 +178,6 @@ s12 = [anchor("r-acc", "12.1 Risks"), tbl(["#", "Risk", "What would prove it"], 
 ])]
 
 disagree = [
-    disagreement_row("Card " + rq("REQ-ACC-14") + " (Today)", "MISSING: “the admin page … for the add-on away are drawn and not built”.", cite(W + "away.js", 117, '"/admin/away/on"') + ": the page exists and switches the address on or off", "SHOULD", "The code: PARTIAL; the sign-in step stays off every page by the code’s own security rule."),
-    disagreement_row("Card " + rq("REQ-ACC-12") + " (Acceptance)", "The link opens the admin sign-in “on the home network and on the away address”.", cite(S + "routes/common.py", 401, "def refuse_public") + ": every admin route and page is “not found” through the away address", "MUST", "The code and docs/15 §4 (home network only); the card’s acceptance should drop “and on the away address”."),
-    disagreement_row("Card " + rq("REQ-ACC-13") + " (free space)", "Below the larger of 5 GB and 5 %.", cite(S + "config.py", 148, "ENCORE_MIN_FREE_GB") + ": one floor, 10 GB by default, used by the health line", "SHOULD", "The code’s one floor, plus 5 % on a large disk; one number for the keeper, the health line and the notice."),
 ]
 
 decided = [
