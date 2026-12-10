@@ -10,7 +10,7 @@ b.append(decided([
 b.append(h2("1. Requirements"))
 b.append(C("REQ-SRV-01", "One rulebook for every client", "MUST",
     "Every client (the phone now, a browser, a television or an iPhone later) shall use the one API of <code>docs/17</code>; a client carries a request id that appears in the server's log.",
-    "EXISTS", "(read) <code>server/encore_server/encore_server/api.py</code>, <code>request_id.py</code>; not re-audited.",
+    "PARTIAL", "(read 10 Dec 2026) one API serves the phone (<code>server/encore_server/encore_server/api.py</code>) and the server reads, makes and logs a request id (<code>server/encore_server/encore_server/request_id.py:6</code>); the phone sends none (nothing under <code>app/lib</code>), so the acceptance below holds only once REQ-SRV-14's app half exists.",
     "A request from the phone is found in the server's log by its id.", "Test.", "<code>docs/17</code>; REQ-NFR-42, 43."))
 b.append(C("REQ-SRV-02", "A live channel with the same rules for everything", "MUST",
     "Changes (a like, a playlist edit, a position, a Jam press, an invitation) shall reach a person's other devices through the live channel, within the numbers of REQ-NFR-08 to 11, and a lost connection shall catch up by sync, never lose an edit.",

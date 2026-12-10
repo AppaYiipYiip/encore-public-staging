@@ -9,7 +9,7 @@ S = "server/encore_server/encore_server/"
 T = "server/encore_server/tests/"
 
 faults = []
-faults.append('<div class="td-fault" id="f-friends">' + h3("F1 · The Friends shelf asks a service an Encore server does not have (" + rq("REQ-BRW-03") + ", PARTIAL)") + p(
+faults.append('<div class="td-fault" id="f-friends">' + h3("F1 · The Friends shelf asks a service an Encore server does not have (" + rq("REQ-BRW-03") + ", MISSING)") + p(
     "The shelf draws one card per friend who shares (" + cite(A + "features/people/friends_shelf.dart", 10, "List<Widget> friendsShelf") + "); its list comes from the older people service when there is one (" +
     cite(A + "features/people/people_providers.dart", 95, "peopleServiceProvider.future") + "), and on an Encore server it is always empty, by design: " +
     cite(A + "data/encore/encore_people.dart", 87, "const Result.ok(<FriendActivity>[])") + " (“Friend activity is not on an Encore server yet”: " + cite(A + "data/encore/encore_people.dart", 89, "Friend activity is not on an Encore server yet") +
@@ -174,8 +174,7 @@ s12 = [anchor("r-brw", "12.1 Risks"), tbl(["#", "Risk", "What would prove it"], 
     ("R2", "The catalogue may not have writers for most songs.", "Ask for 50 rig ISRCs once and count; the screen says Not known."),
 ])]
 
-disagree = [disagreement_row("Card " + rq("REQ-BRW-03") + " (Today)", "“friends_shelf.dart exists and talks to the older people service”.", cite(A + "data/encore/encore_people.dart", 87, "const Result.ok(<FriendActivity>[])") + ": on an Encore server it is always empty by design",
-                             "SHOULD", "The code: the shelf only works with the older service; on Encore the feature is MISSING behind it.")]
+disagree = []
 
 decided = [
     "<b>Home is not redesigned</b>: it already reads the phone’s copy; its one way to show nothing is the player page’s root cause, investigated there.",

@@ -53,7 +53,7 @@ b.append(C("REQ-SRC-05", "A song the server cannot get is grey, with its own wor
     "Existing tests + walk.", "<code>docs/design/00-screen-inventory.md</code> S-12 (drawn 14 Nov 2026)."))
 b.append(C("REQ-SRC-06", "Arabic, Cyrillic and other scripts search like Latin", "MUST",
     "A search for a title in any script shall find, rank and show it exactly as it does for a Latin title, and the layout shall mirror for right-to-left languages.",
-    "UNKNOWN", "not audited by this baseline (AN-1).",
+    "WRONG", "(read 10 Dec 2026) the phone's index is SQLite full-text search with the <code>unicode61</code> tokenizer (<code>app/lib/data/db/app_database.dart:128</code>) and the query is cut into runs of letters and digits (<code>app/lib/data/db/search_dao.dart:18</code>): a Hindi word is cut at its vowel signs, and Thai, Japanese and Chinese titles, written without spaces, have no word inside to match. The project's own tests for these scripts are skipped on purpose (<code>app/test/data/db/search_scripts_gap_test.dart:7</code>). The one fold for every alphabet exists (<code>app/lib/domain/text_fold.dart:31</code>) but the index does not use it.",
     "A library with Cyrillic and Arabic titles: typing a prefix finds them; the results page mirrors in an Arabic locale.",
     "Test + walk.", "REQ-NFR-23; <code>docs/19</code>."))
 b.append(C("REQ-SRC-07", "The empty page: recents, genres, \"type a song\"", "SHOULD",

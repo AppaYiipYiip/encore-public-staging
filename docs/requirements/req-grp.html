@@ -160,7 +160,7 @@
 <div class="stmt">The host shall send each song to the guests over the nearby link; a guest shall hold it only in a private cache of the app, never in the library, never in a folder the person can open, and never shared on; every phone shall delete what it received when the group ends, when it leaves, and at the next start of the app.</div>
 <dl>
 <dt>Why</dt><dd><p>D-16 and <code>docs/13</code> section 5: no file stays with a person who does not own it. The advisor's rule applies it to phones nearby; if the transport cannot honour it, a stream payload or the other transport is used instead of weakening the rule.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-unknown">UNKNOWN</span> Nearby Connections puts a received file in the Downloads folder under a generic name (the payload page of section 2); whether the app can prevent that or move the file at once is not established (M-8).</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read 10 Dec 2026) nothing of the nearby speaker exists. The worry that a received file lands in the Downloads folder belongs to Nearby Connections' file payloads; songs travel as stream payloads instead, decided (A-1, D-88), which the app reads as bytes and writes only into its private cache, so the transport never makes a file. M-8 still inspects a guest phone for any audio file after a group.</p></dd>
 <dt>Acceptance</dt><dd><p>After a group ends and after a leave, an inspection of the guest phone's storage finds no audio file of the group (app cache, Downloads, media store); a song cannot be found in the library, and the app cannot share it.</p></dd>
 <dt>Verification</dt><dd><p>Test + inspection on a real phone (M-8)., <code>TC-GRP-07</code></p></dd>
 </dl></div>

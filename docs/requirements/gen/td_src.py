@@ -9,7 +9,7 @@ S = "server/encore_server/encore_server/"
 T = "server/encore_server/tests/"
 
 faults = []
-faults.append('<div class="td-fault" id="f-scripts">' + h3("F1 · The phone’s own search misses words in several scripts (" + rq("REQ-SRC-06") + ", UNKNOWN on its card; read: a known gap)") + p(
+faults.append('<div class="td-fault" id="f-scripts">' + h3("F1 · The phone’s own search misses words in several scripts (" + rq("REQ-SRC-06") + ", WRONG)") + p(
     "The offline index is SQLite full-text search with the <code>unicode61</code> tokenizer (" + cite(A + "data/db/app_database.dart", 128, "unicode61 remove_diacritics 2") + "), and the query is cut into words by "
     "“a letter or a digit” (" + cite(A + "data/db/search_dao.dart", 18, r"[\p{L}\p{N}]+") + "): a vowel sign is neither, so a Hindi word is cut in the middle, and a script written without spaces (Thai, Japanese, Chinese) "
     "has no word inside a title to match. The project already wrote this down as tests skipped on purpose (" + cite("app/test/data/db/search_scripts_gap_test.dart", 7, "Audit B-84") + "). "
@@ -184,8 +184,6 @@ s12 = [anchor("r-src", "12.1 Risks"), tbl(["#", "Risk", "What would prove it"], 
 ])]
 
 disagree = [
-    disagreement_row("Card " + rq("REQ-SRC-06") + " (Today)", "UNKNOWN, not audited.", cite("app/test/data/db/search_scripts_gap_test.dart", 7, "Audit B-84") + ": Hindi, Thai, Japanese and Chinese are written down as known gaps (skipped tests)", "MUST", "The code: WRONG for those scripts (read); Cyrillic and Arabic not run."),
-    disagreement_row("Card " + rq("REQ-SRC-11") + " (Today)", "UNKNOWN, “the search code was not read for this card”.", cite(A + "domain/artist_typo.dart", 3, "The rule, in one sentence") + ": the rule exists for artists", "SHOULD, for songs, albums and artists", "The code: PARTIAL (artists only); the written rule is reused (2.4)."),
 ]
 
 decided = [

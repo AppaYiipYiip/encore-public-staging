@@ -8,7 +8,7 @@ A = "app/lib/"
 SC = A + "features/settings/settings_controller.dart"
 
 faults = []
-faults.append('<div class="td-fault" id="f-cats">' + h3("F1 · Three alert switches where the rule allows two categories (" + rq("REQ-SET-06") + ", PARTIAL)") + p(
+faults.append('<div class="td-fault" id="f-cats">' + h3("F1 · Three alert switches where the rule allows two categories (" + rq("REQ-SET-06") + ", WRONG)") + p(
     "Settings holds three phone notification switches: music on the server, releases, imports (" + cite(SC, 108, "final bool alertsOnServer;") + ", " + cite(SC, 111, "final bool alertsReleases;") + ", " + cite(SC, 114, "final bool alertsImports;") +
     "); ADR-R44 and D-48 d allow two opt-in categories, and neither is the Jam invitation the owner asked for. The permission is asked at a start when any switch is on (" + cite(A + "app/app.dart", 119, "askForNotificationsOnce(") + ").") + "</div>")
 
@@ -88,7 +88,7 @@ s10 = [anchor("t-set", "10.1 Tests"), tbl(["Test", "Proves", "Level", "File"], [
 ])]
 s11 = [tbl(["#", "Slice", "Undo"], [("1", "Two categories with their migration", "the previous build"), ("2", "Privacy page (with SOC)", "the previous build"), ("3", "What’s new, Help, Report a problem", "the previous build")])]
 s12 = [tbl(["#", "Risk", "What would prove it"], [("R1", "Merging two music switches surprises a person who had only one on.", "The migration keeps the category on if either was on; the row’s sentence says what it does.")])]
-disagree = [disagreement_row("Card " + rq("REQ-SET-06") + " (Today)", "“whether the code matches was not checked”.", cite(SC, 114, "alertsImports") + ": three switches", "MUST", "The code: WRONG against D-48 d (three, none for Jams).")]
+disagree = []
 decided = ["<b>The two categories are new music from followed artists and Jam invitations</b>; the import switch goes.", "<b>What’s new ships inside the build</b>, shown once per version.",
            "<b>Report a problem opens a GitHub issue page</b> with a text the person sees first."]
 plain = ("<p>This page is about Settings. Data saver already only limits things on mobile data; pictures join it. The app has three notification switches where the rule allows two: they become “new music from artists you follow” and “Jam invitations”, off by default. "

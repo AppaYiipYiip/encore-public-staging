@@ -83,7 +83,7 @@
 <div class="stmt">A search for a title in any script shall find, rank and show it exactly as it does for a Latin title, and the layout shall mirror for right-to-left languages.</div>
 <dl>
 <dt>Source</dt><dd><p>REQ-NFR-23; <code>docs/19</code>.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-unknown">UNKNOWN</span> not audited by this baseline (AN-1).</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-wrong">WRONG</span> (read 10 Dec 2026) the phone's index is SQLite full-text search with the <code>unicode61</code> tokenizer (<code>app/lib/data/db/app_database.dart:128</code>) and the query is cut into runs of letters and digits (<code>app/lib/data/db/search_dao.dart:18</code>): a Hindi word is cut at its vowel signs, and Thai, Japanese and Chinese titles, written without spaces, have no word inside to match. The project's own tests for these scripts are skipped on purpose (<code>app/test/data/db/search_scripts_gap_test.dart:7</code>). The one fold for every alphabet exists (<code>app/lib/domain/text_fold.dart:31</code>) but the index does not use it.</p></dd>
 <dt>Acceptance</dt><dd><p>A library with Cyrillic and Arabic titles: typing a prefix finds them; the results page mirrors in an Arabic locale.</p></dd>
 <dt>Verification</dt><dd><p>Test + walk., <code>TC-SRC-06</code></p></dd>
 </dl></div>
@@ -125,7 +125,7 @@
 <dt>Source</dt><dd><p>Owner report, 13 Nov 2026 (as the board item N-23 records it): playing Landmvrks took many tries because a letter or two were mistyped; search should guess, or still show the result.</p></dd>
 <dt>Why</dt><dd><p>A wrong letter should cost one glance, not many tries; Spotify's search forgives typos (no figure is published for how many).</p></dd>
 <dt>Reuse check</dt><dd><p>The search the app already has (SRC-01 to 05).</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-unknown">UNKNOWN</span> The board records the item as pending (N-23); the search code was not read for this card.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read 10 Dec 2026) a one-letter typo rule exists for artists only (<code>app/lib/domain/artist_typo.dart:3</code>, five letters or more: <code>app/lib/domain/artist_typo.dart:21</code>); albums and song titles have none.</p></dd>
 <dt>Acceptance</dt><dd><p>A list of real mistyped names (for example the owner's "Landmvrks") is typed on the rig; the intended result is on the first screen. The share of the list that must pass is a number to set from the first measurement (measurement owed), not guessed here.</p></dd>
 <dt>Verification</dt><dd><p>A table-driven test over the list and a walk, <code>TC-SRC-11</code>.</p></dd>
 </dl></div>

@@ -291,7 +291,7 @@
 <dl>
 <dt>Why</dt><dd><p>Spotify added exactly this for free and paid listeners in November 2025 (R-25); it is the complaint everybody has about a shuffled list.</p></dd>
 <dt>Reuse check</dt><dd><p>Spotify's behaviour (R-25).</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-unknown">UNKNOWN</span> (read) not checked what a tap on a song does in a shuffled list today.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-wrong">WRONG</span> (read 10 Dec 2026) a tap on a song of a list plays the list again through the queue's <code>replace</code> with the shuffle kept on (<code>app/lib/playback/playback_engine.dart:734</code>–735), and <code>replace</code> draws a new random order for every song after the tapped one (<code>app/lib/playback/queue_model.dart:227</code>–234): the rest is reshuffled.</p></dd>
 <dt>Acceptance</dt><dd><p>On a shuffled 20-song list, a tap on a song makes it the next song and the songs after it are the same as before the tap.</p></dd>
 <dt>Verification</dt><dd><p>Walk on the emulator, <code>TC-REC-13</code>.</p></dd>
 </dl></div>

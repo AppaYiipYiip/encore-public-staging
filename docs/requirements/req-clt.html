@@ -26,7 +26,7 @@
 <div class="tablewrap"><table><tr><th>Where</th><th>What it assumes</th><th>What removes it</th><th>Requirement</th></tr>
 <tr><td><code>join_page.py</code>, <code>jam_page.py</code></td><td>The page a friend opens from an invitation link offers "Open in Encore" with the Android package name; the Jam link does the same</td><td>A page that chooses what to offer by the visitor's system (open the app, open a browser player, show how to get the app)</td><td>REQ-CLT-01</td></tr>
 <tr><td><code>config.py</code> (where a friend gets the app)</td><td>The address given to a friend names "the Android app"; D-40 (there is no store) is open</td><td>A per-platform list of where to get a client; Android's file today, the browser player later</td><td>REQ-CLT-01</td></tr>
-<tr><td><code>notifications.py</code> and the background job</td><td>Notices are listed to be fetched by the Android app's periodic job; there is no registration of a device for a wake-up</td><td>A device registration with a provider chosen per client (Firebase or the project's relay, UnifiedPush, Web Push, Apple's service); decision A-4</td><td>REQ-SRV-12, REQ-CLT-08</td></tr>
+<tr><td><code>notifications.py</code> and the background job</td><td>Notices are listed to be fetched by the Android app's periodic job; there is no registration of a device for a wake-up</td><td>A device registration with a provider chosen per client (the app's periodic check and UnifiedPush on Android, Web Push, Apple's service); no relay run by the project and no Firebase key in a Host's server, decided (A-4, D-88)</td><td>REQ-SRV-12, REQ-CLT-08</td></tr>
 <tr><td>The Jam's clock and the nearby speaker's</td><td>Each client has to do its own clock correction and its own radio</td><td>The correction rule written once (REQ-JAM-15) so every client implements the same thing; the radio stays Android's</td><td>REQ-JAM-15, REQ-GRP-15</td></tr>
 </table>
 </div><h2 id="layouts">2. The layouts, drawn (design only)</h2>
@@ -153,7 +153,7 @@
 <dl>
 <dt>Why</dt><dd><p>The owner asked that voice requests be considered (D-79). Android documents this as the standard way for a media app (<a href="08-research.html#R-14">R-14</a>); the three behaviours are that page's, the sentence is the advisor's.</p></dd>
 <dt>Reuse check</dt><dd><p><code>playFromSearch</code> already exists in the handler.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-unknown">UNKNOWN</span> (read) <code>encore_audio_handler.dart</code> implements <code>playFromSearch</code>; whether Google Assistant reaches it, and what it does with the spoken words, was not tried.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-wrong">WRONG</span> (read 10 Dec 2026) <code>playFromSearch</code> (<code>app/lib/playback/encore_audio_handler.dart:475</code>) searches the phone's own copy, not the server, ignores the request's extras (what kind of thing was named), and returns silently when nothing is found (<code>app/lib/playback/encore_audio_handler.dart:479</code>), so a missing name is never said. Whether Google Assistant reaches it was not tried.</p></dd>
 <dt>Acceptance</dt><dd><p>On a real phone with the assistant: "play &lt;a song in the library&gt; on Encore" plays it; "play music on Encore" resumes; a name that does not exist gets the sentence; the same on the emulator with the Android command that sends the same request.</p></dd>
 <dt>Verification</dt><dd><p>Demonstration on a real phone + a test of the handler with a search query, <code>TC-CLT-05</code>.</p></dd>
 </dl></div>
@@ -195,7 +195,7 @@
 <dl>
 <dt>Why</dt><dd><p>The owner floated "alexa play x song" (D-79); the table is what the handler must decide, written so that Android's request (R-14) and a later assistant use one behaviour. Nothing here is an Alexa or Siri design (REQ-CLT-06). The defaults (most recent list, Liked Songs shuffled, best match without asking) are the advisor's.</p></dd>
 <dt>Reuse check</dt><dd><p>REQ-CLT-05; <code>playFromSearch</code>; the server's search (REQ-SRC).</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-unknown">UNKNOWN</span> (read) <code>playFromSearch</code> exists in <code>encore_audio_handler.dart</code> (REQ-CLT-05); whether the assistant reaches it, what it passes for an album or a playlist, and whether it reads an error sentence aloud were not tried.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-wrong">WRONG</span> (read 10 Dec 2026) <code>playFromSearch</code> ignores the extras, so an album or a playlist named by voice is searched as plain words (<code>app/lib/playback/encore_audio_handler.dart:475</code>), and a name that is not found changes nothing and says nothing (<code>app/lib/playback/encore_audio_handler.dart:479</code>): the table's sentence is missing. Whether the assistant reaches it and reads a sentence aloud was not tried.</p></dd>
 <dt>Acceptance</dt><dd><p>TC-CLT-10: with the Android command that sends the same request as the assistant, each row of the table is tried on the rig: the song plays, the playlist plays in its order, a missing name plays nothing and shows the sentence, with the server stopped a downloaded song plays and a not downloaded one shows the offline sentence, and no setting changes.</p></dd>
 <dt>Verification</dt><dd><p>A handler test and a demonstration on a real phone, <code>TC-CLT-10</code>.</p></dd>
 </dl></div>
