@@ -194,7 +194,7 @@ b.append(fig("dg-play", "Diagram X-4 · Playing a song that is not downloaded", 
 b.append(fig("dg-jam", "Diagram X-5 · A Jam", d_jam(),
              "The host starts a Jam, a friend joins, the server sends the whole Jam state to both after every change and answers each phone's clock question. A press is one request; its result reaches everyone as an event. Source: docs/17 section 4 and docs/13. REQ-JAM-15 decides how fast."))
 b.append(fig("dg-invite", "Diagram X-6 · A Jam invitation reaching a closed app (proposal)", d_invite(),
-             "The only new piece is the wake: a message with no content that makes a closed app ask its own server what is waiting. Whether it goes through a relay run by the project, UnifiedPush or the app's own connection is decision A-4 (REQ-SRV-12). A muted friend's invitation is stored and makes no sound."))
+             "The only new piece is the wake: a message with no content that makes a closed app ask its own server what is waiting. It comes from the app's own periodic check (minutes late) or UnifiedPush for people who run a distributor, and the inviter's share link is the instant way; no relay is run by the project (decision A-4, D-88; REQ-SRV-12). A muted friend's invitation is stored and makes no sound."))
 b.append(fig("dg-states", "Diagram X-7 · A mute, and a person in a Jam", d_states(),
              "A mute has three durations and ends by time or by Unmute. A person in a Jam is invited, in it, or not in it; the Jam ends for everyone when the host leaves or six hours pass unused."))
 

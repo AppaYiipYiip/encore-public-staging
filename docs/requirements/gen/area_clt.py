@@ -6,7 +6,7 @@ b.append(decided([
     "<strong>This is design for other clients, not building for them</strong> (D-79). The owner asked that a server feature work on Android and also be thought through for a browser, iOS and Android TV, and that a voice request such as \"Alexa, play x\" be considered. Nothing in this area is built or scheduled except the Android voice request, which the app may already half do (REQ-CLT-05). It amends D-18 (phone and PC only) at the design level only: parking a platform is not the same as forgetting it when the contract is designed.",
     "<strong>The rule that makes all of it cheap is one rule:</strong> a client talks only to its own Encore server, through one contract (ADR-R38, REQ-CLT-01). If that holds, a browser, a television or an iPhone is a new front end. If a feature is built with a step only an Android app can take, every later client pays for it. The cards below list the Android-only steps found so far and say what removes each.",
     "<strong>iOS needs things the owner cannot provide</strong> (a Mac and an Apple developer account; nobody on the project is known to have either, and D-59 says the owner is not a coder), so it is written as a design and a list of prerequisites, never as a task. A television client is parked by D-18; its quality bar is written from Google's own list so that nothing built now makes it impossible.",
-    "<strong>Three decisions are owed and none blocks anything</strong>: how a closed app is woken (A-4, on the SRV page), whether to officially support other music players through an OpenSubsonic-compatible door (A-5), and whether voice assistants beyond Android's are wanted at all (A-6).",
+    "<strong>Three decisions were taken by the advisor on 10 Dec 2026 (D-88; the owner may overrule)</strong>: a closed app is woken by the share link, the app's own periodic check and, for people who run one, UnifiedPush, never by a service the project runs (A-4, on the SRV page); other music players get a documented door, off by default, after the first Android release (A-5); no voice assistant beyond Android's for now (A-6).",
 ]))
 b.append(h2("1. The Android-only steps found in a read of the code", "android-only"))
 b.append(p("A reading, not an audit. Each row is a place where something that should be the same for every client names Android."))
@@ -104,7 +104,7 @@ b.append(P("REQ-CLT-07", "Other music players can play the library (OpenSubsonic
     "Walk with one open-source player on a test server, <code>TC-CLT-07</code>.",
     "OpenSubsonic is a documented, extensible contract that existing players speak (<a href=\"08-research.html#R-11\">R-11</a>); whether to support it officially is the advisor's question to the owner (A-5)."))
 b.append(P("REQ-CLT-08", "A closed app or page is woken in the way its platform allows", "SHOULD",
-    "A wake-up shall use the provider of the client: Firebase or the project's relay or UnifiedPush on Android, Web Push for a browser, Apple's service for iOS, nothing for a television; the content is never in the wake (REQ-SRV-12).",
+    "A wake-up shall use what each platform gives for free and with no service run by the project (A-4, D-88): on Android the app's own periodic check (minutes late) and UnifiedPush for people who run a distributor (seconds); Web Push for a browser; Apple's service for iOS when there is one; nothing for a television; the content is never in the wake (REQ-SRV-12). No Firebase key is shipped inside a Host's server.",
     "MISSING", "(read) nothing exists.",
     "A device registers with a provider; the server wakes it with no content; the client fetches. Per provider, the same test as REQ-SRV-12.",
     "Test per provider, <code>TC-CLT-08</code>.",
@@ -142,14 +142,14 @@ b.append(O("REQ-CLT-12", "Android Auto: the car draws the screens; Encore gives 
     "The owner, 10 Dec 2026 (D-87): \"android auto ?\". The tab and depth limits are Google's (R-76); the tabs chosen are the advisor's.",
     reuse="<code>library_browser.dart</code>, <code>media_service.dart</code>, REQ-PLR-12, REQ-CLT-10."))
 
-b.append(h2("5. Decisions owed", "decisions"))
+b.append(h2("5. Decisions taken", "decisions"))
 b.append(table(["#", "Decision", "Options read so far", "Decides"], [
     ["A-5", "Support other music players through an OpenSubsonic-compatible door? (REQ-CLT-07)",
      "(a) <strong>No, leave it unmentioned</strong>: nothing to maintain; the gateway may let some players through by accident. (b) <strong>Yes, as a documented extra</strong> with a Host switch: many existing players for iOS, TV and desktop work at once for the library and for playback, with no friends, Jams or sync; the cost is a second contract to keep compatible and to secure (REQ-NFR-32). <strong>Advisor's pick (yours to overrule):</strong> (b), written as COULD, after the first Android release; first find out what the gateway lets through today.",
-     "The owner"],
+     "<strong>Decided by the advisor, 10 Dec 2026 (D-88, under D-86/D-87); the owner may overrule.</strong> (b): a documented extra, off by default, switched on by the Host, after the first Android release; it goes through Encore\u2019s own signed-in door, never through the music server\u2019s own page (P3-34)."],
     ["A-6", "Voice assistants beyond Android's (REQ-CLT-06)",
      "(a) <strong>No</strong>. (b) <strong>Alexa</strong>: a public HTTPS address, request-signature checks, account linking and certification for each language: weeks of work and a service to keep running. (c) <strong>Siri</strong>: only with an iOS app. <strong>Advisor's pick (yours to overrule):</strong> (a) until there is an iOS app or a request from friends; Android's voice request (REQ-CLT-05) is the cheap one and is wanted first.",
-     "The owner"],
+     "<strong>Decided by the advisor, 10 Dec 2026 (D-88, under D-86/D-87); the owner may overrule.</strong> (a), no: Alexa needs a public, certified service the project would have to run (D-86, no central service); Siri needs an iOS app, which is Later. Android\u2019s own voice request (REQ-CLT-05) comes first."],
 ]))
 b.append(h2("6. Test cases owed", "tests"))
 b.append(tests([

@@ -377,11 +377,11 @@ b.append(controls([
     K("The Host's Suggestions switch (admin Settings)", "Z4", "Turns the add-on on or off for everybody.", "S restart note", "Removes or returns the three things from the apps.", "REQ-REC-23", "PARTIAL"),
 ]))
 
-b.append(h2("5. Decision owed (A-8)", "decisions"))
+b.append(h2("5. Decision taken (A-8)", "decisions"))
 b.append(table(["#", "Decision", "Options read so far", "Decides"], [
     ["A-8", "Look at the sound of the songs (audio analysis) as a fourth source of ideas? (REQ-REC-24)",
      "(a) <strong>Not now</strong>: rungs 1 to 3 already give suggestions with or without outside services, and nothing here depends on analysis. (b) <strong>Yes, through the music server's own plugin route</strong> (<a href=\"08-research.html#R-26\">R-26</a>): little of our own to keep; the cost (days on a Pi, Plexamp users say, <a href=\"08-research.html#R-27\">R-27</a>) is shown before it is switched on. (c) <strong>Our own analysis</strong>: the most work and the most to keep up. <strong>Advisor's pick: (a) now, (b) when the owner has used the first three rungs for a week and finds them poor for files with bad tags.</strong>",
-     "The owner"],
+     "<strong>Decided by the advisor, 10 Dec 2026 (D-88, under D-86/D-87); the owner may overrule.</strong> Not now (a); the music server’s own plugin route (b) is the designed later add-on, switched on only after the owner has used the first three rungs for a week and finds them poor for files with bad tags; its cost is shown before it is switched on."],
 ]))
 b.append(h2("6. Test cases owed", "tests"))
 b.append(tests([
