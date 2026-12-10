@@ -54,7 +54,7 @@
 .dz-mini .tt{font-weight:700;font-size:13px}.dz-mini .ss{font-size:11.5px;color:var(--t-on-muted)}
 .dz-mini .ln{height:2px;background:rgb(255 255 255 / .15)}
 .dz-mini .ln i{display:block;height:2px;background:var(--t-on);width:40%}
-.dz-mini .ln.wait{background:none;border-top:2px dashed var(--t-warning)}.dz-mini .ln.wait i{display:none}
+.dz-mini .ln.wait{background:repeating-linear-gradient(90deg,var(--t-warning) 0 6px,transparent 6px 11px)}.dz-mini .ln.wait i{display:none}
 .dz-mini .ss.warn{color:var(--t-warning)}.dz-mini .ss.acc{color:var(--t-accent)}
 .dz-strip{display:flex;align-items:center;gap:10px;background:var(--t-surface-high);padding:4px 4px 4px 16px;font-size:12px;flex:none;position:relative}
 .dz-strip .ic{color:var(--t-warning)}.dz-strip .tx{flex:1}
@@ -66,7 +66,7 @@
 .dz-sheet{position:absolute;left:0;right:0;bottom:0;background:var(--t-surface);border-radius:20px 20px 0 0;padding:8px 0 6px;z-index:3}
 .dz-sheet .grab{width:36px;height:4px;border-radius:2px;background:var(--t-outline);margin:4px auto 8px}
 .dz-sheet .st{font-weight:700;font-size:18px;padding:6px 16px 8px}
-.dz-opt{display:flex;align-items:center;gap:16px;padding:0 16px;min-height:52px;font-size:14px;position:relative}
+.dz-opt{display:flex;align-items:center;gap:16px;padding:6px 16px;min-height:52px;font-size:14px;position:relative;box-sizing:border-box}
 .dz-opt .ic{width:24px;text-align:center;color:var(--t-on-muted)}.dz-opt.off{color:var(--t-on-faint)}.dz-opt.on{color:var(--t-accent)}
 .dz-opt .two{display:flex;flex-direction:column}.dz-opt .two small{font-size:11.5px;color:var(--t-on-muted)}
 .dz-np{padding:0 24px;position:relative}
@@ -108,7 +108,7 @@
 .dzb .pbar .pp{width:36px;height:36px;border-radius:50%;background:var(--t-on);color:var(--t-bg);display:inline-flex;align-items:center;justify-content:center}
 .dzb .pbar .sc{width:100%;max-width:420px;height:4px;border-radius:2px;background:var(--t-on-faint);position:relative}
 .dzb .pbar .sc i{position:absolute;left:0;top:0;bottom:0;width:35%;background:var(--t-on);border-radius:2px}
-.dzb .pbar .sc.wait{background:none;border-top:2px dashed var(--t-warning);height:0}.dzb .pbar .sc.wait i{background:var(--t-warning);height:2px;top:-2px}
+.dzb .pbar .sc.wait{background:repeating-linear-gradient(90deg,var(--t-warning) 0 6px,transparent 6px 11px);height:3px}.dzb .pbar .sc.wait i{display:none}
 .dzb .pbar .rt{display:flex;gap:12px;align-items:center;color:var(--t-on-muted);font-size:14px}
 .dzb .pop{position:absolute;background:var(--t-surface-high);border-radius:8px;box-shadow:0 8px 24px rgb(0 0 0 / .6);padding:6px 0;z-index:4;width:300px}
 .dzb .elsewhere{background:var(--t-accent);color:var(--t-on-accent);font-weight:700;font-size:12px;padding:4px 16px;text-align:right;flex:none}
@@ -153,16 +153,16 @@
 </table>
 <h2 id="screens">Every screen of the inventory</h2>
 <div class="tablewrap"><table><tr><th>Screen</th><th>Name</th><th>Area</th><th>Rating</th><th>Reasons</th><th>Today</th></tr>
-<tr><td>S-01</td><td>Welcome: find my server (invitation or QR first; "this phone found a s</td><td>ONB</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>built</td></tr>
-<tr><td>S-02</td><td>Join an invitation ("Join <server>, invited by <name>")</td><td>ONB</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>built</td></tr>
+<tr><td>S-01</td><td>Welcome: find my server (invitation or QR first; &quot;this phone found a s</td><td>ONB</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>built</td></tr>
+<tr><td>S-02</td><td>Join an invitation (&quot;Join &lt;server&gt;, invited by &lt;name&gt;&quot;)</td><td>ONB</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>built</td></tr>
 <tr><td>S-03</td><td>Sign in (an account that already exists)</td><td>ONB</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>built</td></tr>
 <tr><td>S-04</td><td>Sign in again (the session ended)</td><td>ONB</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>built</td></tr>
 <tr><td>S-05</td><td>Who is listening (profiles on one phone) and add a profile</td><td>ACC</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>built</td></tr>
 <tr><td>S-06</td><td>Bring your music (from Spotify, from YouTube Music, skip)</td><td>IMP</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>not built</td></tr>
 <tr><td>S-07</td><td>Pick a server (a person on two servers; 31 O-3)</td><td>ONB</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>not built</td></tr>
 <tr><td>S-08</td><td>Sign in on a TV with a code (Quick Connect)</td><td>ONB</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>not built</td></tr>
-<tr><td>S-10</td><td>Home (greeting, shortcuts, "New from artists you play", your playlists</td><td>BRW</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>built</td></tr>
-<tr><td>S-11</td><td>Search (empty: recents, genres, "type a song")</td><td>SRC</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>built</td></tr>
+<tr><td>S-10</td><td>Home (greeting, shortcuts, &quot;New from artists you play&quot;, your playlists</td><td>BRW</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>built</td></tr>
+<tr><td>S-11</td><td>Search (empty: recents, genres, &quot;type a song&quot;)</td><td>SRC</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>built</td></tr>
 <tr><td>S-12</td><td>Search results (Top result, songs, albums, artists, playlists; owned a</td><td>SRC</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>built</td></tr>
 <tr><td>S-13</td><td>Genre or mood page</td><td>BRW</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>built</td></tr>
 <tr><td>S-14</td><td>Your Library (Playlists, Albums, Artists, Downloads; sort and filter)</td><td>BRW</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>built</td></tr>
@@ -172,30 +172,30 @@
 <tr><td>S-18</td><td>Album (owned or from the catalogue)</td><td>LST</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>built</td></tr>
 <tr><td>S-19</td><td>Artist (Shuffle and the green Play under the name: every song of the a</td><td>BRW</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>built</td></tr>
 <tr><td>S-20</td><td>Imported playlist (progress per song)</td><td>IMP</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>built</td></tr>
-<tr><td>S-21</td><td>Discography / Show all (all of an artist's albums, singles and EPs, "A</td><td>BRW</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>not built</td></tr>
-<tr><td>S-22</td><td>Create (the "+" menu: New playlist, Import a playlist, Start a Jam) an</td><td>LST</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>not built</td></tr>
+<tr><td>S-21</td><td>Discography / Show all (all of an artist&#x27;s albums, singles and EPs, &quot;A</td><td>BRW</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>not built</td></tr>
+<tr><td>S-22</td><td>Create (the &quot;+&quot; menu: New playlist, Import a playlist, Start a Jam) an</td><td>LST</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>not built</td></tr>
 <tr><td>S-23</td><td>Recently played (history, newest first, grouped by day)</td><td>BRW</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>not built</td></tr>
-<tr><td>S-24</td><td>What's new, the one channel for "news" (the bell: X released a song, a</td><td>BRW</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>built</td></tr>
-<tr><td>S-25</td><td>Song credits (the ⋯ menu's "Show credits": artists, writers, source)</td><td>BRW</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>not built</td></tr>
-<tr><td>S-26</td><td>A person's profile (name, picture, what they chose to share: playlists</td><td>SOC</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>not built</td></tr>
+<tr><td>S-24</td><td>What&#x27;s new, the one channel for &quot;news&quot; (the bell: X released a song, a</td><td>BRW</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>built</td></tr>
+<tr><td>S-25</td><td>Song credits (the ⋯ menu&#x27;s &quot;Show credits&quot;: artists, writers, source)</td><td>BRW</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>not built</td></tr>
+<tr><td>S-26</td><td>A person&#x27;s profile (name, picture, what they chose to share: playlists</td><td>SOC</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>not built</td></tr>
 <tr><td>S-27</td><td>The profile menu (the avatar at the top left of Home: Add account / sw</td><td>ACC</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>built</td></tr>
 <tr><td>S-28</td><td>Your account / Edit profile (from the profile menu): the picture (choo</td><td>ACC</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>not built</td></tr>
 <tr><td><a href="design-plr.html#S-30">S-30</a></td><td>Mini player (and the strip above it)</td><td>PLR</td><td><span class="zn">REDESIGN</span></td><td><span class="zn">NEVER</span> <span class="zn">STATES</span> <span class="zn">WRONG</span> <span class="zn">RULE</span></td><td>built</td></tr>
-<tr><td><a href="design-plr.html#S-31">S-31</a></td><td>Now playing, as Spotify's mobile screen (down chevron, "Playing from …</td><td>PLR</td><td><span class="zn">KEEP+</span></td><td><span class="zn">STATES</span> <span class="zn">WRONG</span> <span class="zn">RULE</span></td><td>built</td></tr>
-<tr><td><a href="design-plr.html#S-32">S-32</a></td><td>Lyrics (synced, plain, none yet, "from the web")</td><td>PLR</td><td><span class="zn">KEEP</span></td><td><span class="zn">RULE</span> <span class="zn">WRONG</span></td><td>built</td></tr>
-<tr><td><a href="design-plr.html#S-33">S-33</a></td><td>Queue, as Spotify's: "Now playing", then sections whose header words s</td><td>PLR</td><td><span class="zn">KEEP+</span></td><td><span class="zn">SPOTIFY</span> <span class="zn">STATES</span> <span class="zn">WRONG</span> <span class="zn">RULE</span></td><td>built</td></tr>
+<tr><td><a href="design-plr.html#S-31">S-31</a></td><td>Now playing, as Spotify&#x27;s mobile screen (down chevron, &quot;Playing from …</td><td>PLR</td><td><span class="zn">KEEP+</span></td><td><span class="zn">STATES</span> <span class="zn">WRONG</span> <span class="zn">RULE</span></td><td>built</td></tr>
+<tr><td><a href="design-plr.html#S-32">S-32</a></td><td>Lyrics (synced, plain, none yet, &quot;from the web&quot;)</td><td>PLR</td><td><span class="zn">KEEP</span></td><td><span class="zn">RULE</span> <span class="zn">WRONG</span></td><td>built</td></tr>
+<tr><td><a href="design-plr.html#S-33">S-33</a></td><td>Queue, as Spotify&#x27;s: &quot;Now playing&quot;, then sections whose header words s</td><td>PLR</td><td><span class="zn">KEEP+</span></td><td><span class="zn">SPOTIFY</span> <span class="zn">STATES</span> <span class="zn">WRONG</span> <span class="zn">RULE</span></td><td>built</td></tr>
 <tr><td><a href="design-plr.html#S-34">S-34</a></td><td>Song menu (more options) and Add to playlist</td><td>PLR</td><td><span class="zn">KEEP+</span></td><td><span class="zn">WRONG</span> <span class="zn">STATES</span></td><td>built</td></tr>
 <tr><td><a href="design-plr.html#S-35">S-35</a></td><td>Sleep timer, Equalizer (Speed was taken out of the player, D-23)</td><td>PLR</td><td><span class="zn">KEEP</span></td><td>—</td><td>built</td></tr>
 <tr><td><a href="design-plr.html#S-36">S-36</a></td><td>Devices: play here, play there (the other phone, the TV)</td><td>PLR</td><td><span class="zn">KEEP+</span></td><td><span class="zn">NEVER</span></td><td>built</td></tr>
-<tr><td><a href="design-plr.html#S-37">S-37</a></td><td>Share (a song, a playlist, "listening now")</td><td>PLR</td><td><span class="zn">REDESIGN</span></td><td><span class="zn">NEVER</span></td><td>built</td></tr>
+<tr><td><a href="design-plr.html#S-37">S-37</a></td><td>Share (a song, a playlist, &quot;listening now&quot;)</td><td>PLR</td><td><span class="zn">REDESIGN</span></td><td><span class="zn">NEVER</span></td><td>built</td></tr>
 <tr><td>S-50</td><td>Jam (lobby, in a Jam as host or guest, reconnecting) (since P4-02 the </td><td>JAM</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>built</td></tr>
-<tr><td>S-51</td><td>People on this server (nobody has to "add" them; what they share is op</td><td>SOC</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>built</td></tr>
+<tr><td>S-51</td><td>People on this server (nobody has to &quot;add&quot; them; what they share is op</td><td>SOC</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>built</td></tr>
 <tr><td>S-52</td><td>Year in Music (a designed, shareable sequence)</td><td>SOC</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>built</td></tr>
 <tr><td>S-53</td><td>Friend activity (later; opt-in, ../03a US-62)</td><td>SOC</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>not built</td></tr>
 <tr><td>S-54</td><td>Taste match (later; opt-in on both sides, 03 row 8): what two people b</td><td>SOC</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>not built</td></tr>
-<tr><td>S-55</td><td>Nearby speaker (not on Home: Settings, then "Nearby speaker"; phones n</td><td>GRP</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>not built</td></tr>
+<tr><td>S-55</td><td>Nearby speaker (not on Home: Settings, then &quot;Nearby speaker&quot;; phones n</td><td>GRP</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>not built</td></tr>
 <tr><td>S-57</td><td>Friends (the people you are friends with, on this server or another: t</td><td>SOC</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>not built</td></tr>
-<tr><td>S-58</td><td>Add a friend (your own QR code and short link to show; scan someone's;</td><td>SOC</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>not built</td></tr>
+<tr><td>S-58</td><td>Add a friend (your own QR code and short link to show; scan someone&#x27;s;</td><td>SOC</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>not built</td></tr>
 <tr><td>S-59</td><td>Invite friends to a Jam (a sheet from the Jam page: pick friends, Invi</td><td>JAM</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>not built</td></tr>
 <tr><td>S-60</td><td>Import (Spotify, YouTube Music, paste a link, a file)</td><td>IMP</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>built</td></tr>
 <tr><td>S-61</td><td>Requests (ask for music the server does not have)</td><td>IMP</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>built</td></tr>
@@ -210,19 +210,19 @@
 <tr><td>S-92</td><td>A permission is needed (notifications, camera for a QR, storage)</td><td>ONB</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>built</td></tr>
 <tr><td>S-93</td><td>Update needed (the server needs a newer app, or the app a newer server</td><td>ONB</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>built</td></tr>
 <tr><td><a href="design-plr.html#S-94">S-94</a></td><td>Lock screen, notification and car</td><td>PLR</td><td><span class="zn">KEEP</span></td><td>—</td><td>built</td></tr>
-<tr><td>S-95</td><td>A download's notification: one quiet card for the whole download, in t</td><td>DLD</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>built</td></tr>
-<tr><td>S-96</td><td>A download's sheet, and the question before a download is removed (dra</td><td>DLD</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>built</td></tr>
+<tr><td>S-95</td><td>A download&#x27;s notification: one quiet card for the whole download, in t</td><td>DLD</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>built</td></tr>
+<tr><td>S-96</td><td>A download&#x27;s sheet, and the question before a download is removed (dra</td><td>DLD</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>built</td></tr>
 <tr><td>W-01</td><td>Installer wizard (15 section 2: name and password, music folder, measu</td><td>HST</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>built</td></tr>
 <tr><td>W-02</td><td>Admin: health (YouTube working, disk, last backup, version, yt-dlp upd</td><td>HST</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>built</td></tr>
 <tr><td>W-03</td><td>Admin: people and invitations</td><td>HST</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>built</td></tr>
 <tr><td>W-04</td><td>Admin: library, away from home, backups, updates</td><td>HST</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>built</td></tr>
-<tr><td>W-05</td><td>Join page for a person without the app (/encore/join/<code>)</td><td>HST</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>built</td></tr>
+<tr><td>W-05</td><td>Join page for a person without the app (/encore/join/&lt;code&gt;)</td><td>HST</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>built</td></tr>
 <tr><td>W-06</td><td>The web player (everything in S-10 to S-52 at class X)</td><td>HST</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>not built</td></tr>
-<tr><td>W-07</td><td>Admin: settings (the server's name and colour, the feature switches th</td><td>HST</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>built</td></tr>
+<tr><td>W-07</td><td>Admin: settings (the server&#x27;s name and colour, the feature switches th</td><td>HST</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>built</td></tr>
 <tr><td>W-08</td><td>Admin: logs and diagnostics (what the server has been saying, a copy t</td><td>HST</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>built</td></tr>
 <tr><td>W-09</td><td>Admin: the pages the new rules change (drawn 26 Nov 2026, P3-22; D-61,</td><td>HST</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>not built</td></tr>
 <tr><td>W-10</td><td>Password reset page (drawn 26 Nov 2026, P3-22): the page the drawn pas</td><td>HST</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>not built</td></tr>
-<tr><td>W-11</td><td>Jam link page (/encore/jam/<code>, P4-02; W-05's sibling, built 4 Dec </td><td>JAM</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>built</td></tr>
+<tr><td>W-11</td><td>Jam link page (/encore/jam/&lt;code&gt;, P4-02; W-05&#x27;s sibling, built 4 Dec </td><td>JAM</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>built</td></tr>
 </table>
 </div><h2 id="cards10">The cards written on 10 Dec 2026 from older task documents</h2>
 <table><tr><th>Card</th><th>Where it is drawn, or why it has no screen of its own</th></tr>
@@ -251,11 +251,11 @@
 <tr><td>S-13</td><td>Genre or mood page</td><td>BRW</td><td>pending</td></tr>
 <tr><td>S-20</td><td>Imported playlist (progress per song)</td><td>IMP</td><td>pending</td></tr>
 <tr><td>S-61</td><td>Requests (ask for music the server does not have)</td><td>IMP</td><td>pending</td></tr>
-<tr><td>S-90</td><td>Connection strip: one calm sentence for every outage (../31 CN-1, D-45): "You're</td><td>ONB</td><td>pending</td></tr>
+<tr><td>S-90</td><td>Connection strip: one calm sentence for every outage (../31 CN-1, D-45): &quot;You&#x27;re</td><td>ONB</td><td>pending</td></tr>
 <tr><td>S-91</td><td>Failed edits (34)</td><td>ONB</td><td>pending</td></tr>
 <tr><td>S-92</td><td>A permission is needed (notifications, camera for a QR, storage)</td><td>ONB</td><td>pending</td></tr>
 <tr><td>S-93</td><td>Update needed (the server needs a newer app, or the app a newer server)</td><td>ONB</td><td>pending</td></tr>
-<tr><td>W-07</td><td>Admin: settings (the server's name and colour, the feature switches the app foll</td><td>HST</td><td>pending</td></tr>
+<tr><td>W-07</td><td>Admin: settings (the server&#x27;s name and colour, the feature switches the app foll</td><td>HST</td><td>pending</td></tr>
 <tr><td>W-08</td><td>Admin: logs and diagnostics (what the server has been saying, a copy to send to </td><td>HST</td><td>pending</td></tr>
 </table>
 <h2 id="needs">Cards this design needs (for the lead)</h2>
@@ -263,9 +263,9 @@
 <table><tr><th>Proposed</th><th>Statement</th><th>Why</th><th>Screens</th></tr>
 <tr><td>Play/pause stays while a song loads (PLR)</td><td>While a song loads or buffers, the play/pause button of the mini player and of Now playing shall stay in its place and work (a press pauses, or cancels the start), with a ring around it that shows the wait.</td><td>Today a spinner takes the button’s place (mini_player.dart:113-121, now_playing_screen.dart:452-459), so nothing can be pressed while a song starts; REQ-PLR-04 names the buffering state but not what the button does in it.</td><td>S-30, S-31</td></tr>
 <tr><td>Lyrics say offline; none is not a button (PLR)</td><td>When the phone is offline and a song’s lyrics are not on the phone, the Lyrics card and the Lyrics page shall say “You’re offline. Lyrics come back when you reconnect.”; when a song has no lyrics, the card shall read as a note (no share icon, no open icon) and a press on it shall do nothing.</td><td>Today an error, offline included, shows “No lyrics for this song” and “We looked on your server and online.” (lyrics_screen.dart:214, :500-501), which is not true offline; the card already ignores a press when there are none (now_playing_screen.dart:630) but keeps the look of a button: the fault the lead named.</td><td>S-31, S-32</td></tr>
-<tr><td>Clear queue clears only what the person added (PLR)</td><td>The queue shall keep the songs the person added (Next in queue) apart from the list’s own songs (Next from <list>); Clear queue, at the head of Next in queue, shall remove only the songs the person added.</td><td>REQ-PLR-07 names the sections, not what Clear removes; the built queue has no mark for a song the person added (queue_model.dart:319 puts it after the song playing) and Clear empties all of Next up (queue_sheet.dart:77-81).</td><td>S-33</td></tr>
+<tr><td>Clear queue clears only what the person added (PLR)</td><td>The queue shall keep the songs the person added (Next in queue) apart from the list’s own songs (Next from &lt;list&gt;); Clear queue, at the head of Next in queue, shall remove only the songs the person added.</td><td>REQ-PLR-07 names the sections, not what Clear removes; the built queue has no mark for a song the person added (queue_model.dart:319 puts it after the song playing) and Clear empties all of Next up (queue_sheet.dart:77-81).</td><td>S-33</td></tr>
 <tr><td>Share while offline (PLR)</td><td>When the phone is offline, Share shall send the title and the artist without a link and say once: “You’re offline, so the song is shared without its link.”</td><td>The link of REQ-SOC-24 is made by the server; nothing says what Share does without it.</td><td>S-37</td></tr>
-<tr><td>What Share sends (PLR)</td><td>Share shall send “<title> by <artist>” and the Encore link of REQ-SOC-24, and no address of another company’s service.</td><td>Today it sends a music.youtube.com address when the song has one (share_text.dart:9-16); REQ-SOC-24 asks for a link that opens in Encore; whether that link replaces the other address is a product choice that no card makes.</td><td>S-37, S-34</td></tr>
+<tr><td>What Share sends (PLR)</td><td>Share shall send “&lt;title&gt; by &lt;artist&gt;” and the Encore link of REQ-SOC-24, and no address of another company’s service.</td><td>Today it sends a music.youtube.com address when the song has one (share_text.dart:9-16); REQ-SOC-24 asks for a link that opens in Encore; whether that link replaces the other address is a product choice that no card makes.</td><td>S-37, S-34</td></tr>
 <tr><td>Other devices in Play on (PLR)</td><td>Once other devices are built (P4-07), Play on shall list the person’s other signed-in devices under Your other devices, each Ready or with one sentence when it does not answer (“Open Encore on the tablet to play there.”, “Last seen 2:10 pm”), a tap moving the music there at the same second, and Play here on this phone while another one plays.</td><td>REQ-PLR-10 keeps today’s words and says the other devices are not built; the old frames of S-36 draw them, and only docs/13 section 2 describes them, in prose.</td><td>S-36</td></tr>
 <tr><td>The widget’s words (PLR)</td><td>The widget shall say “Nothing playing. Tap to choose music.” when nothing plays, “You’re offline. Downloaded music still plays.” when the phone is offline, and “Open Encore once to use this widget.” before the app was ever opened.</td><td>REQ-PLR-17 asks for words in these three cases and gives none.</td><td>home-screen widget</td></tr>
 </table>
@@ -276,9 +276,9 @@
 <h3>Existing drawings and cards the design pages contradict</h3>
 <table><tr><th>What</th><th>Why</th></tr>
 <tr><td>req-plr.html, the state table of S-30 (PLR)</td><td>It says the states of S-30 are linked to drawings; no frame of the old design files is labelled S-30 (<a href="design-plr.html#dr-DPLR-1">DPLR-1</a> to <a href="design-plr.html#dr-DPLR-9">DPLR-9</a> now draw them).</td></tr>
-<tr><td>REQ-PLR-07, Today EXISTS (PLR)</td><td>The built queue has one section, “Next up” (queue_sheet.dart:93): “Next in queue” and “Next from <list>” are missing, so Today is PARTIAL at best.</td></tr>
+<tr><td>REQ-PLR-07, Today EXISTS (PLR)</td><td>The built queue has one section, “Next up” (queue_sheet.dart:93): “Next in queue” and “Next from &lt;list&gt;” are missing, so Today is PARTIAL at best.</td></tr>
 <tr><td>REQ-PLR-04, Today EXISTS (PLR)</td><td>Buffering and waiting both show a spinner in the button’s place (mini_player.dart:113-121); the waiting and cannot-play sentences are snackbars, not states of the mini player.</td></tr>
-<tr><td>REQ-SOC-24, Today UNKNOWN (PLR)</td><td>What Share sends was read on 10 Dec 2026: “<title> by <artist>” and a music.youtube.com address (share_text.dart:9-16); no Encore link.</td></tr>
+<tr><td>REQ-SOC-24, Today UNKNOWN (PLR)</td><td>What Share sends was read on 10 Dec 2026: “&lt;title&gt; by &lt;artist&gt;” and a music.youtube.com address (share_text.dart:9-16); no Encore link.</td></tr>
 <tr><td>Old frames np/waiting, np/cannot, np/other (a-cover-led.html) (PLR)</td><td>Try again in the strip (REQ-ONB-06 forbids it), a failed song kept with a retry (the app plays the next), a chip for another device (the app has a line with Play here): superseded here by <a href="design-plr.html#dr-DPLR-14">DPLR-14</a> to <a href="design-plr.html#dr-DPLR-16">DPLR-16</a>.</td></tr>
 <tr><td>Old frames devices/one and share/song, share/playlist (PLR)</td><td>Words the app does not have (REQ-PLR-10 keeps the built ones) and an Encore share sheet (REQ-PLR-11 keeps the system’s): superseded by <a href="design-plr.html#dr-DPLR-34">DPLR-34</a> and <a href="design-plr.html#dr-DPLR-39">DPLR-39</a>.</td></tr>
 <tr><td>Old frame tools/speed, labelled “a value” (PLR)</td><td>Speed left the player (D-23); the frame is no target.</td></tr>

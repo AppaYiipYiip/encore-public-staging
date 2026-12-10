@@ -111,10 +111,10 @@ def build():
         if sid in rating_of:
             a, r = rating_of[sid]
             codes = " ".join(f'<span class="zn">{c}</span>' for c, _ in r["reasons"]) or "—"
-            rows.append((f'<a href="{a.page}#{sid}">{sid}</a>', inv["name"][:70], area, f'<span class="zn">{r["rating"]}</span>', codes,
+            rows.append((f'<a href="{a.page}#{sid}">{sid}</a>', html.escape(inv["name"][:70]), area, f'<span class="zn">{r["rating"]}</span>', codes,
                          "built" if a.built(sid) else "not built"))
         else:
-            rows.append((sid, inv["name"][:70], area, '<span class="small">not rated yet: the area is pending</span>', "—",
+            rows.append((sid, html.escape(inv["name"][:70]), area, '<span class="small">not rated yet: the area is pending</span>', "—",
                          "built" if dc.is_built(sid) else "not built"))
     b.append('<div class="tablewrap">' + gen.table(["Screen", "Name", "Area", "Rating", "Reasons", "Today"], rows) + "</div>")
 
@@ -132,7 +132,7 @@ def build():
     rows = []
     for sid in dc.BUILT_NO_PICTURE:
         a = rating_of.get(sid)
-        rows.append((sid, dc.INV[sid]["name"][:80], dc.AREA_OF.get(sid), f'<a href="{a[0].page}#{sid}">drawn from its code</a>' if a else "pending"))
+        rows.append((sid, html.escape(dc.INV[sid]["name"][:80]), dc.AREA_OF.get(sid), f'<a href="{a[0].page}#{sid}">drawn from its code</a>' if a else "pending"))
     b.append(gen.table(["Screen", "Name", "Area", "State"], rows))
 
     b.append(gen.h2("Cards this design needs (for the lead)", "needs"))
@@ -185,6 +185,7 @@ def build():
              "The design set D-86 asks for: every screen of the inventory rated Keep, Redesign or New against a fixed list of reasons, every state drawn at "
              "the phone's size and, where the screen has one, the browser's, or a written reason it does not apply. Area pages are written one at a time, the player first.",
              dc.BANNER, "".join(b))
+    probs += [f"design-index.html: {m}" for m in dc.tag_problems(open(os.path.join(dc.OUT, "design-index.html"), encoding="utf-8").read())]
     return probs, tot, n_rated
 
 

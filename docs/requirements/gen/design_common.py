@@ -169,7 +169,7 @@ _KIT_CSS = """
 .dz-mini .tt{font-weight:700;font-size:13px}.dz-mini .ss{font-size:11.5px;color:var(--t-on-muted)}
 .dz-mini .ln{height:2px;background:rgb(255 255 255 / .15)}
 .dz-mini .ln i{display:block;height:2px;background:var(--t-on);width:40%}
-.dz-mini .ln.wait{background:none;border-top:2px dashed var(--t-warning)}.dz-mini .ln.wait i{display:none}
+.dz-mini .ln.wait{background:repeating-linear-gradient(90deg,var(--t-warning) 0 6px,transparent 6px 11px)}.dz-mini .ln.wait i{display:none}
 .dz-mini .ss.warn{color:var(--t-warning)}.dz-mini .ss.acc{color:var(--t-accent)}
 .dz-strip{display:flex;align-items:center;gap:10px;background:var(--t-surface-high);padding:4px 4px 4px 16px;font-size:12px;flex:none;position:relative}
 .dz-strip .ic{color:var(--t-warning)}.dz-strip .tx{flex:1}
@@ -181,7 +181,7 @@ _KIT_CSS = """
 .dz-sheet{position:absolute;left:0;right:0;bottom:0;background:var(--t-surface);border-radius:20px 20px 0 0;padding:8px 0 6px;z-index:3}
 .dz-sheet .grab{width:36px;height:4px;border-radius:2px;background:var(--t-outline);margin:4px auto 8px}
 .dz-sheet .st{font-weight:700;font-size:18px;padding:6px 16px 8px}
-.dz-opt{display:flex;align-items:center;gap:16px;padding:0 16px;min-height:52px;font-size:14px;position:relative}
+.dz-opt{display:flex;align-items:center;gap:16px;padding:6px 16px;min-height:52px;font-size:14px;position:relative;box-sizing:border-box}
 .dz-opt .ic{width:24px;text-align:center;color:var(--t-on-muted)}.dz-opt.off{color:var(--t-on-faint)}.dz-opt.on{color:var(--t-accent)}
 .dz-opt .two{display:flex;flex-direction:column}.dz-opt .two small{font-size:11.5px;color:var(--t-on-muted)}
 .dz-np{padding:0 24px;position:relative}
@@ -223,7 +223,7 @@ _KIT_CSS = """
 .dzb .pbar .pp{width:36px;height:36px;border-radius:50%;background:var(--t-on);color:var(--t-bg);display:inline-flex;align-items:center;justify-content:center}
 .dzb .pbar .sc{width:100%;max-width:420px;height:4px;border-radius:2px;background:var(--t-on-faint);position:relative}
 .dzb .pbar .sc i{position:absolute;left:0;top:0;bottom:0;width:35%;background:var(--t-on);border-radius:2px}
-.dzb .pbar .sc.wait{background:none;border-top:2px dashed var(--t-warning);height:0}.dzb .pbar .sc.wait i{background:var(--t-warning);height:2px;top:-2px}
+.dzb .pbar .sc.wait{background:repeating-linear-gradient(90deg,var(--t-warning) 0 6px,transparent 6px 11px);height:3px}.dzb .pbar .sc.wait i{display:none}
 .dzb .pbar .rt{display:flex;gap:12px;align-items:center;color:var(--t-on-muted);font-size:14px}
 .dzb .pop{position:absolute;background:var(--t-surface-high);border-radius:8px;box-shadow:0 8px 24px rgb(0 0 0 / .6);padding:6px 0;z-index:4;width:300px}
 .dzb .elsewhere{background:var(--t-accent);color:var(--t-on-accent);font-weight:700;font-size:12px;padding:4px 16px;text-align:right;flex:none}
@@ -652,6 +652,7 @@ def lint_area(A, page_html):
     for did in sorted(set(re.findall(rf"\bD{A.code}-\d+\b", re.sub(r"<(script|style)[^>]*>.*?</\1>", "", page_html, flags=re.S)))):
         if did not in A.drawings:
             bad(f"{did} is named but no drawing has that id")
+    P.extend(f"{A.page}: {m}" for m in tag_problems(page_html))
     if "DRAFT · written by an agent on 10 Dec 2026 under D-86" not in page_html:
         bad("the DRAFT banner is missing")
     mine = [s for s, a in AREA_OF.items() if a == A.code]
@@ -788,6 +789,21 @@ def lint_area(A, page_html):
     return P
 
 
+HTML_TAGS = {"html", "head", "meta", "title", "link", "body", "main", "div", "p", "a", "h1", "h2", "h3", "span", "b", "i", "em", "code", "strong",
+             "small", "br", "ol", "ul", "li", "table", "tr", "th", "td", "figure", "figcaption", "style", "script", "img", "sup"}
+
+
+def tag_problems(page_html):
+    """A word in angle brackets that is not an HTML tag (“<title> by <artist>”) breaks the page: a browser hides everything after a second <title>."""
+    P = []
+    for t in sorted(set(re.findall(r"<([a-zA-Z][a-zA-Z0-9-]*)", page_html))):
+        if t.lower() not in HTML_TAGS:
+            P.append(f"<{t}> is not an HTML tag: write &lt;{t}&gt;")
+    if len(re.findall(r"<title>", page_html)) != 1:
+        P.append("<title> appears more than once: a browser hides the page after the second one; write &lt;title&gt;")
+    return P
+
+
 def check_overrides():
     """Every hand-written state list is tied to the inventory cell it was read from."""
     return [f"STATE_OVERRIDES {sid}: hash {h} differs from the inventory cell's {cell_hash(INV[sid]['states_cell'])}"
@@ -815,7 +831,7 @@ def rating_table(A):
         chk = f'<br><span class="small">Looked at and not a reason: {r["checked"]}</span>' if r.get("checked") else ""
         nch = len([c for c in A.changes.get(sid, []) if not c[1].startswith("No change")])
         chg = f'<a href="#changes-{sid}">{nch}</a>' if A.changes.get(sid) else str(nch)
-        out.append(f'<tr id="rate-{sid}"><td class="id"><a href="#{sid}">{sid}</a><br><span class="small">{inv["name"][:80]}</span></td>'
+        out.append(f'<tr id="rate-{sid}"><td class="id"><a href="#{sid}">{sid}</a><br><span class="small">{_html.escape(inv["name"][:80])}</span></td>'
                    f'<td><span class="small">{built}: <code>{_html.escape(inv["today"][:90])}</code></span></td><td><span class="small">{pics}</span></td>'
                    f'<td><span class="zn">{r["rating"]}</span></td><td><span class="small">{r["target"]}</span></td>'
                    f'<td><span class="small">{_reasons_html(r)}{chk}</span></td><td class="num">{chg}</td></tr>')
@@ -867,7 +883,7 @@ def render(A, lint_lines=None):
     b.append(rating_table(A))
     n = 2
     for sid in A.ratings:
-        b.append(f'<h2 id="{sid}">{n}. {sid} · {INV[sid]["name"][:110]}</h2>\n')
+        b.append(f'<h2 id="{sid}">{n}. {sid} · {_html.escape(INV[sid]["name"][:110])}</h2>\n')
         n += 1
         r = A.ratings[sid]
         b.append(f'<p><span class="zn">{r["rating"]}</span> {r["target"]}</p>\n')

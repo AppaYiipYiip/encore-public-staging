@@ -51,13 +51,13 @@ A.need(N_LYR, "When the phone is offline and a song’s lyrics are not on the ph
        "Today an error, offline included, shows “No lyrics for this song” and “We looked on your server and online.” (lyrics_screen.dart:214, :500-501), "
        "which is not true offline; the card already ignores a press when there are none (now_playing_screen.dart:630) but keeps the look of a button: "
        "the fault the lead named.", ["S-31", "S-32"])
-A.need(N_CLEAR, "The queue shall keep the songs the person added (Next in queue) apart from the list’s own songs (Next from <list>); Clear queue, at the "
+A.need(N_CLEAR, "The queue shall keep the songs the person added (Next in queue) apart from the list’s own songs (Next from &lt;list&gt;); Clear queue, at the "
        "head of Next in queue, shall remove only the songs the person added.",
        "REQ-PLR-07 names the sections, not what Clear removes; the built queue has no mark for a song the person added (queue_model.dart:319 puts it "
        "after the song playing) and Clear empties all of Next up (queue_sheet.dart:77-81).", ["S-33"])
 A.need(N_SHARE_OFF, "When the phone is offline, Share shall send the title and the artist without a link and say once: “You’re offline, so the song "
        "is shared without its link.”", "The link of REQ-SOC-24 is made by the server; nothing says what Share does without it.", ["S-37"])
-A.need(N_SHARE_WHAT, "Share shall send “<title> by <artist>” and the Encore link of REQ-SOC-24, and no address of another company’s service.",
+A.need(N_SHARE_WHAT, "Share shall send “&lt;title&gt; by &lt;artist&gt;” and the Encore link of REQ-SOC-24, and no address of another company’s service.",
        "Today it sends a music.youtube.com address when the song has one (share_text.dart:9-16); REQ-SOC-24 asks for a link that opens in Encore; "
        "whether that link replaces the other address is a product choice that no card makes.", ["S-37", "S-34"])
 A.need(N_DEVICES, "Once other devices are built (P4-07), Play on shall list the person’s other signed-in devices under Your other devices, each Ready "
@@ -123,7 +123,7 @@ def lyr_card(kind="lines", pins=None, mt=16):
         body = f'<div class="ln">{LYR_LINES[0]}</div>' + "".join(f'<div class="ln soft">{t}</div>' for t in LYR_LINES[1:])
     elif kind == "looking":
         hd = '<div class="hd"><span>Lyrics</span></div>'
-        body = '<div class="note">Looking for lyrics…</div><div class="dz-skel" style="width:80%"></div><div class="dz-skel" style="width:60%"></div>'
+        body = '<div class="note">Looking for lyrics…</div><div class="dz-skel" style="width:80%;background:var(--t-outline)"></div><div class="dz-skel" style="width:60%;background:var(--t-outline)"></div>'
     elif kind == "none":
         hd = '<div class="hd" style="color:var(--t-on-muted)"><span>Lyrics</span></div>'
         body = '<div class="note">No lyrics for this song</div>'
@@ -182,16 +182,16 @@ d2 = D(mini_frame(mini("Dawn Signal", "Marlow Park", "paused", 0, pinhtml=P(1, "
 d3 = D(mini_frame(mini("Dawn Signal", "Marlow Park", "buffer", 0, pinhtml=P(1, "right:52px;top:-6px")), rows=2, h=330),
        "Mini player, buffering (C)",
        [(1, "Buffering: the button stays where it is and can be pressed; a ring around it shows the wait. No spinner takes its place. REQ-PLR-04, REQ-NFR-18 (proposed card: " + N_RING + ")")], S)
-d4 = D(mini_frame(mini("Dawn Signal", "Waiting for your server.", "waiting", 0, sub_cls="warn", pinhtml=P(1, "left:60px;top:-6px")).replace('<div class="ln wait">', f'<div class="ln wait" style="position:relative">{P(2, "right:6px;top:-10px")}'), rows=2, h=330),
+d4 = D(mini_frame(mini("Dawn Signal", "Waiting for your server.", "waiting", 0, sub_cls="warn", pinhtml=P(1, "left:200px;top:-8px")).replace('<div class="ln wait">', f'<div class="ln wait" style="position:relative">{P(2, "right:6px;top:-10px")}'), rows=2, h=330),
        "Mini player, waiting for the server (C)",
        [(1, "The engine’s sentence, “Waiting for your server.” (playback_engine.dart:1499), in the warning colour on the second line, for as long as the wait lasts; the song carries on from its place by itself. REQ-PLR-04, REQ-NFR-14"),
         (2, "The line is dashed in the warning colour, as the scrubber of Now playing is when it waits. REQ-PLR-04")], S)
 d5 = D(mini_frame(mini("Quiet Harbor", "Marlow Park", "playing", 2), snack_html=snack("Couldn’t play Low Tide", pinhtml=P(1, "right:-6px;top:-8px")), rows=3, h=372),
        "Mini player, a song that cannot play (C)",
-       [(1, "One sentence, the engine’s words (“Couldn’t play <title>”, with the reason when there is one: playback_engine.dart:2071-2075), in a snackbar above the mini player; the next song plays. When several fail in a row: “Playback stopped: several tracks in a row failed. Check your connection.” and the mini player stays paused on the song, Play trying again. REQ-PLR-04, REQ-NFR-14")], S)
+       [(1, "One sentence, the engine’s words (“Couldn’t play &lt;title&gt;”, with the reason when there is one: playback_engine.dart:2071-2075), in a snackbar above the mini player; the next song plays. When several fail in a row: “Playback stopped: several tracks in a row failed. Check your connection.” and the mini player stays paused on the song, Play trying again. REQ-PLR-04, REQ-NFR-14")], S)
 d6 = D(mini_frame(mini("Dawn Signal", "Marlow Park", "paused", 0), above=line("Playing on Living room TV", "Play here", icon="▭", pinhtml=P(1, "right:-4px;top:-8px")), rows=2, h=380),
        "Mini player, another device plays (C)",
-       [(1, "The built line above the mini player, “Playing on <device>” and Play here (playing_elsewhere_bar.dart:32; in a Jam, “Your Jam is on <device>” and Open Jam, :27). REQ-PLR-04, REQ-PLR-10")], S)
+       [(1, "The built line above the mini player, “Playing on &lt;device&gt;” and Play here (playing_elsewhere_bar.dart:32; in a Jam, “Your Jam is on &lt;device&gt;” and Open Jam, :27). REQ-PLR-04, REQ-PLR-10")], S)
 d7 = D(mini_frame(mini("Dawn Signal", "Marlow Park", "playing", 0), above=strip("You’re offline. Downloaded music still plays.", pinhtml=P(1, "right:44px;top:-8px")), rows=2, h=372),
        "Mini player with the connection strip, offline (C)",
        [(1, "The connection strip in the place the shell gives it today, above the mini player (app/lib/app/shell.dart:46): offline “You’re offline. Downloaded music still plays.” or “… Nothing can play until you reconnect.” (connection_banner.dart:42-44); when the server does not answer, “Can’t reach your server.” (:53); a cross, gone after 5 s, no Try again. REQ-ONB-06, REQ-PLR-04")], S)
@@ -227,7 +227,7 @@ x2 = D('<div class="dzb"><div class="bar"><i></i><i></i><i></i><span class="url"
        + xrow("paused", pbar(state="paused", pinhtml=P(1, "left:-6px;top:-8px")))
        + xrow("buffering", pbar().replace('<span class="pp">⏸</span>', '<span class="pp" style="box-shadow:0 0 0 3px var(--t-surface),0 0 0 5px var(--t-on-muted)">⏸</span>').replace('<div class="pbar">', f'<div class="pbar">{P(2, "left:-6px;top:-8px")}', 1))
        + xrow("waiting for the server", pbar(artist='<span style="color:var(--t-warning)">Waiting for your server.</span>', wait=True, pinhtml=P(3, "left:-6px;top:-8px")))
-       + xrow("a song that cannot play", f'<div style="position:relative;height:58px">{snack("Couldn’t play Low Tide", pinhtml=P(4, "right:-6px;top:-8px")).replace("left:8px;right:8px", "left:16px;width:300px")}</div>' + pbar("Quiet Harbor", tint=2))
+       + xrow("a song that cannot play", f'<div style="position:relative;height:58px"><div class="dz-snack" style="left:16px;right:auto;width:300px">{P(4, "right:-6px;top:-8px")}<span>Couldn’t play Low Tide</span></div></div>' + pbar("Quiet Harbor", tint=2))
        + xrow("another device plays", f'<div class="elsewhere" style="position:relative">{P(5, "left:4px;top:-8px")}Playing on Living room TV · Play here</div>' + pbar(state="paused"))
        + xrow("the connection strip", f'<div class="strip" style="position:relative">{P(6, "right:6px;top:-8px")}<span class="ic">☁</span>You’re offline. Downloaded music still plays.<span style="margin-left:auto">✕</span></div>' + pbar())
        + xrow("ended", pbar("Last Light", state="paused", tint=3).replace("<span>0:04</span>", "<span>0:00</span>").replace("<span>⏭</span>", f'<span style="color:var(--t-on-faint);position:relative">{P(7, "right:-14px;top:-12px")}⏭</span>'))
@@ -299,7 +299,7 @@ d_wait = D(dshort(strip("Can’t reach your server.", pinhtml=P(1, "right:44px;t
 d_cannot = D(dshort('<div class="dz-np">' + np_title("Quiet Harbor") + np_scrub("0:02", "4:05", 2) + np_transport() + np_bottom() + "</div>"
                     + snack("Couldn’t play Low Tide", pinhtml=P(1, "right:-6px;top:-8px")), h=340),
              "Now playing, a song that cannot play (C)",
-             [(1, "The app says “Couldn’t play <title>” (and the reason when it has one) and plays the next song (playback_engine.dart:2071-2088); after several in a row it stops on the song with “Playback stopped: several tracks in a row failed. Check your connection.” and Play tries again. REQ-NFR-14, REQ-PLR-04")], S)
+             [(1, "The app says “Couldn’t play &lt;title&gt;” (and the reason when it has one) and plays the next song (playback_engine.dart:2071-2088); after several in a row it stops on the song with “Playback stopped: several tracks in a row failed. Check your connection.” and Play tries again. REQ-NFR-14, REQ-PLR-04")], S)
 d_other = D(np_short(np_title(), np_scrub(), np_transport("paused"), np_bottom("▭ Living room TV"),
                      f'<div class="dz-line" style="margin:8px 0 0;position:relative">{P(1, "right:-4px;top:-8px")}<span>▭</span><span class="tx">Playing on Living room TV</span><span class="act">Play here</span></div>', h=380),
             "Now playing, another device plays (C)",
@@ -313,21 +313,21 @@ d_jam = D(dshort(np_top("Jam", pinhtml=P(1, "left:50%;top:2px")), '<div class="d
 fail_np = (f'<div class="dz-card" style="margin:12px 0">{P(1, "right:-6px;top:-8px")}<div style="font-weight:700">The player did not start.</div>'
            '<div style="color:var(--t-on-muted);font-size:12.5px;margin-top:4px">Nothing was lost. Try again, or open Details to see what went wrong.</div>'
            f'<div style="display:flex;gap:8px;margin-top:10px">{chip("Try again", "on")}<span style="position:relative">{P(2, "right:-6px;top:-10px")}{chip("Details", "out")}</span></div></div>')
-d_fail = D(dphone(np_top("Your library"), '<div class="dz-np">' + f'<div style="margin:8px auto;width:312px">{cov("SL", 0, 312, dim=True, fs=84)}</div>' + np_title("Sunflower", "Post Malone") + fail_np + "</div>"),
+d_fail = D(dphone(np_top("Your library"), '<div class="dz-np">' + f'<div style="margin:8px auto;width:312px">{cov("SL", 0, 312, dim=True, fs=84)}</div>' + np_title("Dawn Signal", "Marlow Park") + fail_np + "</div>"),
            "Now playing, the player did not start (C; the words of PL-2, redrawn in the tokens)",
            [(1, "Says it, says nothing was lost, offers the way forward. REQ-PLR-01, REQ-PLR-02"),
             (2, "Details opens Diagnostics (Settings, About) with the start-up log; no password in it. REQ-PLR-02")], S)
-d_lyr = D(dphone('<div class="dz-np" style="margin-top:-250px">' + f'<div style="margin:8px auto;width:312px">{cov("SL", 0, 312, fs=84)}</div>' + np_title() + np_scrub() + np_transport()
-                 + np_bottom(pinhtml="") + lyr_card("lines", {"share": P(2, "right:-4px;top:-4px"), "card": P(1, "left:-6px;top:-8px")}) + '<div style="height:16px"></div></div>')
+d_lyr = D(dphone('<div class="dz-np" style="position:absolute;left:0;right:0;bottom:4px">' + f'<div style="margin:8px auto;width:312px">{cov("SL", 0, 312, fs=84)}</div>' + np_title() + np_scrub() + np_transport()
+                 + np_bottom(pinhtml="") + lyr_card("lines", {"share": P(2, "right:-4px;top:-4px"), "card": P(1, "left:4px;top:4px")}) + '<div style="height:16px"></div></div>')
           .replace('<div class="dz-nav3">', f'<div class="dz-nav3">{P(3, "left:8px;top:-8px")}'),
           "Now playing scrolled to the end, the Lyrics card with lyrics (C, on the three-button bar)",
           [(1, "The Lyrics card keeps one height, 188 dp, in every state, peeks over the edge and the page scrolls to show it whole; a press opens Lyrics. REQ-VIS-06, REQ-PLR-06"),
            (2, "Share these lyrics: a 48 dp target (today about 26 dp, now_playing_screen.dart:652-666). REQ-NFR-24"),
            (3, "Scrolled to the end, the card’s last line clears the three-button bar. REQ-NFR-22, REQ-NFR-26")], S)
 d_lyrs = D(dshort('<div class="dz-np">'
-                  + '<div class="dz-tag" style="padding:4px 0 0">looking</div>' + lyr_card("looking", {"card": P(1, "right:-6px;top:-8px")}, mt=4)
-                  + '<div class="dz-tag" style="padding:10px 0 0">none</div>' + lyr_card("none", {"card": P(2, "right:-6px;top:-8px")}, mt=4)
-                  + '<div class="dz-tag" style="padding:10px 0 0">offline, lyrics not on the phone</div>' + lyr_card("offline", {"card": P(3, "right:-6px;top:-8px")}, mt=4)
+                  + '<div class="dz-tag" style="padding:4px 0 0">looking</div>' + lyr_card("looking", {"card": P(1, "right:8px;top:8px")}, mt=4)
+                  + '<div class="dz-tag" style="padding:10px 0 0">none</div>' + lyr_card("none", {"card": P(2, "right:8px;top:8px")}, mt=4)
+                  + '<div class="dz-tag" style="padding:10px 0 0">offline, lyrics not on the phone</div>' + lyr_card("offline", {"card": P(3, "right:8px;top:8px")}, mt=4)
                   + "</div>", h=700),
            "The Lyrics card on Now playing: looking, none, offline (C; each the same 188 dp)",
            [(1, "Looking: the built words “Looking for lyrics…” (now_playing_screen.dart:617) over soft bars; not a button yet. REQ-VIS-06"),
@@ -390,7 +390,7 @@ A.state(S, "offline, lyrics not on the phone", C=own(d_lyr_off), X=na("a browser
 # ================================================================== S-33 the queue
 S = "S-33"
 A.rate(S, "KEEP+", "The old frame <code>queue/plain</code> (a-cover-led.html) is the target for the loaded queue at C and at X: Now playing, Next in queue with Clear queue, "
-       "Next from <list>. The empty queue keeps the app’s own words; the song that is not ready, reordering and the Jam queue are drawn here; Smart Shuffle keeps REC-1.",
+       "Next from &lt;list&gt;. The empty queue keeps the app’s own words; the song that is not ready, reordering and the Jam queue are drawn here; Smart Shuffle keeps REC-1.",
        reasons=[
            ("SPOTIFY", "The built queue has one list, “Next up” (queue_sheet.dart:93). Read 10 Dec 2026: " + SP_Q1 + " (opened from the queue icon of Now Playing; a handle to "
                        "reorder; swipe to remove; Clear) and " + SP_Q2 + " (“Next in queue”: the songs you added, played first; “Next from”: the list playing). "
@@ -400,11 +400,11 @@ A.rate(S, "KEEP+", "The old frame <code>queue/plain</code> (a-cover-led.html) is
            ("RULE", "The remove background’s icon is <code>Colors.white</code> (queue_sheet.dart:122), not a token."),
        ])
 for cite, words in [
-    ("app/lib/features/player/queue_sheet.dart:86-98", "Three sections, “Now playing”, “Next in queue”, “Next from <list>” (old frame queue/plain), in place of one “Next up”."),
+    ("app/lib/features/player/queue_sheet.dart:86-98", "Three sections, “Now playing”, “Next in queue”, “Next from &lt;list&gt;” (old frame queue/plain), in place of one “Next up”."),
     ("app/lib/playback/queue_model.dart:319", "A song added with Play next or Add to queue carries a mark (added by the person), so the sections and Clear queue can tell it apart; proposed card “" + N_CLEAR + "”."),
     ("app/lib/features/player/queue_sheet.dart:77-81", "Clear becomes Clear queue at the head of Next in queue and removes only the songs the person added."),
     ("app/lib/features/player/queue_sheet.dart:122", "The remove icon takes onBg from the theme."),
-    ("app/lib/features/player/queue_sheet.dart:63", "In a Jam the title is “Jam queue”, the section “Next in the Jam”, each row “added by <name>” (@d_qjam@; REQ-JAM-06, 07)."),
+    ("app/lib/features/player/queue_sheet.dart:63", "In a Jam the title is “Jam queue”, the section “Next in the Jam”, each row “added by &lt;name&gt;” (@d_qjam@; REQ-JAM-06, 07)."),
     ("app/lib/features/player/queue_sheet.dart:100-135", "A song that cannot play now is grey with its reason in the artist’s place (@d_qnr@; kNotDownloadedWords, kNotAvailableWords: playability.dart:58, :62)."),
 ]:
     A.change(S, cite, words)
@@ -438,7 +438,7 @@ d_qjam = D(qsheet(head("Now playing") + trow("Dawn Signal", "Marlow Park · adde
                   h=480, title="Jam queue", pin_title=P(1, "left:120px;top:4px"), act=""),
            "Queue in a Jam: the Jam queue (C)",
            [(1, "The title says “Jam queue”; the section “Next in the Jam”. REQ-JAM-06"),
-            (2, "Every song says who added it: “added by <name>”, or “added by you”. REQ-JAM-07")], S)
+            (2, "Every song says who added it: “added by &lt;name&gt;”, or “added by you”. REQ-JAM-07")], S)
 
 
 def panel(title, inner, pinhtml=""):
@@ -468,7 +468,7 @@ x_q = D('<div class="dzb"><div class="bar"><i></i><i></i><i></i><span class="url
          (4, "A suggestion of Smart Shuffle, as REC-1 draws it at C: the sparkle, “Suggested” and its reason, Add to the list. REQ-REC-12")], S, wide=True)
 for st, c, x, note in [
     ("E", own(d_qe), own(x_q), ""),
-    ("loaded", old(NP, "queue", "plain", "C"), old(NP, "queue", "plain", "X"), "Kept: “Now playing”, “Next in queue” with Clear queue, “Next from <list>”, a handle on each row."),
+    ("loaded", old(NP, "queue", "plain", "C"), old(NP, "queue", "plain", "X"), "Kept: “Now playing”, “Next in queue” with Clear queue, “Next from &lt;list&gt;”, a handle on each row."),
     ("a song that is not ready", own(d_qnr), own(x_q), ""),
     ("reordering", own(d_qro), own(x_q), ""),
 ]:
@@ -608,7 +608,7 @@ d_dev2 = D(dphone(np_bg + playon(dev("Living room TV", "Ready", ph=P(1, "right:1
 d_dev3 = D(dphone(np_bg + playon(dev("Living room TV", "Ready") + dev("Kitchen tablet", "Open Encore on the tablet to play there.", "off", P(1, "right:16px;top:4px")) + dev("Study PC", "Last seen 2:10 pm", "off", icon="▣"))),
            "Play on, one device does not answer (C)",
            [(1, "Grey, with one sentence: a device can be told to play only while Encore is open on it; one not seen lately says when it was. REQ-PLR-10 (proposed card: " + N_DEVICES + ")")], S)
-d_dev4 = D(dphone(np_top() + playon(dev("Kitchen tablet", "Ready"), current="Living room TV", cur_sub="Playing there",
+d_dev4 = D(dphone(np_bg + playon(dev("Kitchen tablet", "Ready"), current="Living room TV", cur_sub="Playing there",
                                     here_line=f'<div class="dz-opt">{P(1, "right:16px;top:4px")}<span class="ic">▯</span><span class="two">This phone<small>A remote for the TV</small></span><span style="margin-left:auto;color:var(--t-accent);font-weight:700">Play here</span></div>')),
            "Play on, another device plays: take over (C)",
            [(1, "This phone is a remote while the TV plays; Play here moves the music back to the phone at the same second. REQ-PLR-10, REQ-PLR-04 (proposed card: " + N_DEVICES + ")")], S)
@@ -632,12 +632,12 @@ S = "S-37"
 A.rate(S, "REDESIGN", "Drawn on this page: the phone’s own sharing, as the app opens it (REQ-PLR-11), carrying the song’s Encore link (REQ-SOC-24); the old Encore sheet with a QR code is not the target. "
        "The old frame <code>share/listening</code> is kept for Share what I’m listening to.",
        reasons=[
-           ("NEVER", "What the app shares is drawn nowhere: it opens the phone’s own sharing with “<title> by <artist>” and a music.youtube.com address when the song has one "
+           ("NEVER", "What the app shares is drawn nowhere: it opens the phone’s own sharing with “&lt;title&gt; by &lt;artist&gt;” and a music.youtube.com address when the song has one "
                      "(share_text.dart:9-16; picture <code>S-37--emu-share-sheet-phones-own</code>). The old frames <code>share/song</code> and <code>share/playlist</code> draw an Encore sheet "
                      "(Copy link, Share…, QR code), which REQ-PLR-11 (“Share shall keep opening the system’s sharing”) does not keep."),
        ])
 for cite, words in [
-    ("app/lib/features/player/share_text.dart:9-16", "Share “<title> by <artist>” and the song’s Encore link (REQ-SOC-24) instead of the other service’s address; proposed card “" + N_SHARE_WHAT + "”."),
+    ("app/lib/features/player/share_text.dart:9-16", "Share “&lt;title&gt; by &lt;artist&gt;” and the song’s Encore link (REQ-SOC-24) instead of the other service’s address; proposed card “" + N_SHARE_WHAT + "”."),
     ("app/lib/features/player/now_playing_screen.dart:542-548", "Offline, share the words without a link and say so once (@d_sh_off@); proposed card “" + N_SHARE_OFF + "”."),
 ]:
     A.change(S, cite, words)
@@ -655,7 +655,7 @@ def share_sheet(text, link, pin1="", pin2=""):
 
 d_sh = D(dphone(np_bg + share_sheet("Dawn Signal by Marlow Park", "https://music.example.org/s/7KQ2PX", P(1, "right:12px;top:4px"), P(2, "right:12px;top:0"))),
          "Share, a song: the phone’s own sharing (C; the apps are drawn as blank circles on purpose)",
-         [(1, "What is sent: “<title> by <artist>” and the song’s Encore link, which opens in the other person’s Encore, or on a page for people without the app; no password, no address of the phone. REQ-SOC-24 (proposed card: " + N_SHARE_WHAT + ")"),
+         [(1, "What is sent: “&lt;title&gt; by &lt;artist&gt;” and the song’s Encore link, which opens in the other person’s Encore, or on a page for people without the app; no password, no address of the phone. REQ-SOC-24 (proposed card: " + N_SHARE_WHAT + ")"),
           (2, "The phone’s own sheet: Copy and the person’s apps, nothing of Encore’s own. REQ-PLR-11")], S)
 d_sh_off = D(dphone(strip("You’re offline. Downloaded music still plays.") + np_bg + share_sheet("Dawn Signal by Marlow Park", "", P(2, "right:12px;top:4px"))
                     + snack("You’re offline, so the song is shared without its link.", pinhtml=P(1, "right:-6px;top:-8px")).replace("bottom:8px", "bottom:auto;top:250px;z-index:5")),
@@ -670,10 +670,10 @@ A.state(S, "Share what I’m listening to", C=old(PT, "share", "listening", "C")
 S = "S-94"
 A.rate(S, "KEEP", "The old frames <code>notif/*</code> and <code>lock/*</code> (screens-first-run-and-settings.html) are the target for the four states; the car’s frames (class P) stay "
        "beside them. One state is added for REQ-REC-12: a suggestion in the notification.",
-       checked="the old <code>cannot</code> frames show “Couldn’t play <title>” with a retry in the play button’s place; the engine already makes the next Play a fresh try once it "
+       checked="the old <code>cannot</code> frames show “Couldn’t play &lt;title&gt;” with a retry in the play button’s place; the engine already makes the next Play a fresh try once it "
                "has given up (playback_engine.dart:2091), so the frame asks only for the words and the mark, listed below.")
 for cite, words in [
-    ("app/lib/playback/encore_audio_handler.dart:253-258", "When the engine has given up (playback_engine.dart:2077-2082), the media session’s second line says “Couldn’t play <title>” and the cover is dimmed with a mark, as in the old frame notif/cannot; the controls stay previous, play, next."),
+    ("app/lib/playback/encore_audio_handler.dart:253-258", "When the engine has given up (playback_engine.dart:2077-2082), the media session’s second line says “Couldn’t play &lt;title&gt;” and the cover is dimmed with a mark, as in the old frame notif/cannot; the controls stay previous, play, next."),
 ]:
     A.change(S, cite, words)
 notif = ('<div class="dz-home" style="padding:14px 10px">'
@@ -705,7 +705,7 @@ def wdg_wide(title, artist, icon="⏸", pinhtml="", words=None, ctl=True):
     right = (f'<div style="flex:1;font-size:12.5px;color:var(--t-on-muted)">{words}</div>' if words else
              f'<div style="flex:1;min-width:0"><div style="font-weight:700">{title}</div><div style="font-size:12px;color:var(--t-on-muted)">{artist}</div>'
              f'<div style="display:flex;gap:2px;margin-top:4px"><span class="dz-ib">⏮</span><span class="dz-ib">{icon}</span><span class="dz-ib">⏭</span></div></div>')
-    c = cov("SL", 0, 72) if not words else cov("♪", 6, 72)
+    c = cov("SL", 0, 72) if not words else cov("♪", 1, 72)
     return f'<div class="dz-wdg">{pinhtml}{c}{right}</div>'
 
 
@@ -717,7 +717,7 @@ d_w1 = D(f'<div class="phone dph" style="height:560px">{dc.sb()}<div class="dz-b
          "The home-screen widget, small and wide, playing (C; a surface with no inventory row)",
          [(1, "Small: cover, title, play and pause; a press elsewhere opens the app. REQ-PLR-17"),
           (2, "Wide: cover, title, artist, previous, play and pause, next; it works with the app closed. REQ-PLR-17")], "widget")
-d_w2 = D(f'<div class="phone dph" style="height:640px">{dc.sb()}<div class="dz-body" style="{wall};padding-top:4px">'
+d_w2 = D(f'<div class="phone dph" style="height:720px">{dc.sb()}<div class="dz-body" style="{wall};padding-top:4px">'
          + '<div class="dz-tag" style="color:var(--t-on)">paused</div>' + wdg_wide("Dawn Signal", "Marlow Park", "▶", P(1, "right:-6px;top:-8px"))
          + '<div class="dz-tag" style="color:var(--t-on)">nothing playing</div>' + wdg_wide("", "", words="Nothing playing. Tap to choose music.", pinhtml=P(2, "right:-6px;top:-8px"))
          + '<div class="dz-tag" style="color:var(--t-on)">offline</div>' + wdg_wide("", "", words="You’re offline. Downloaded music still plays.", pinhtml=P(3, "right:-6px;top:-8px"))
@@ -765,9 +765,9 @@ A.inv_rows = [("S-97 (proposed)", "Home-screen widget, small and wide: playing, 
                "REQ-PLR-17 asks for it and for its approval before it is built; the inventory’s closing note leaves the widget out on purpose.", "REQ-PLR-17")]
 A.amend = [
     ("req-plr.html, the state table of S-30", "It says the states of S-30 are linked to drawings; no frame of the old design files is labelled S-30 (@d1@ to @d9@ now draw them)."),
-    ("REQ-PLR-07, Today EXISTS", "The built queue has one section, “Next up” (queue_sheet.dart:93): “Next in queue” and “Next from <list>” are missing, so Today is PARTIAL at best."),
+    ("REQ-PLR-07, Today EXISTS", "The built queue has one section, “Next up” (queue_sheet.dart:93): “Next in queue” and “Next from &lt;list&gt;” are missing, so Today is PARTIAL at best."),
     ("REQ-PLR-04, Today EXISTS", "Buffering and waiting both show a spinner in the button’s place (mini_player.dart:113-121); the waiting and cannot-play sentences are snackbars, not states of the mini player."),
-    ("REQ-SOC-24, Today UNKNOWN", "What Share sends was read on 10 Dec 2026: “<title> by <artist>” and a music.youtube.com address (share_text.dart:9-16); no Encore link."),
+    ("REQ-SOC-24, Today UNKNOWN", "What Share sends was read on 10 Dec 2026: “&lt;title&gt; by &lt;artist&gt;” and a music.youtube.com address (share_text.dart:9-16); no Encore link."),
     ("Old frames np/waiting, np/cannot, np/other (a-cover-led.html)", "Try again in the strip (REQ-ONB-06 forbids it), a failed song kept with a retry (the app plays the next), a chip for another device (the app has a line with Play here): superseded here by @d_wait@ to @d_other@."),
     ("Old frames devices/one and share/song, share/playlist", "Words the app does not have (REQ-PLR-10 keeps the built ones) and an Encore share sheet (REQ-PLR-11 keeps the system’s): superseded by @d_dev1@ and @d_sh@."),
     ("Old frame tools/speed, labelled “a value”", "Speed left the player (D-23); the frame is no target."),
