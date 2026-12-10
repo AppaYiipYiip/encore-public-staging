@@ -31,7 +31,7 @@ faults.append('<div class="td-fault" id="f-lyrics-id">' + h3("F1 · Lyrics from 
     cite(A + "data/repos/lyrics_repository.dart", 36, "_negativeTtl = Duration(days: 1)") + "). <b>Fix at the source:</b> the one place that knows which file a song has is the " +
     "Encore server (<code>song_file.navidrome_song_id</code>, " + cite(S + "migrations/0001_initial.sql", 61, "navidrome_song_id") + "), so the server answers lyrics by song " +
     "reference (section 4, " + prop("GET /encore/api/v1/refs/{sr}/lyrics") + "); until a server has that route, the phone asks with the music server’s id (slice 2). " +
-    "The wrong <code>none</code> rows already on phones are purged once (section 3, step M3).") + "</div>")
+    "The wrong <code>none</code> rows already on phones are purged once (section 3, step M3). The walker saw exactly this on build 183: the server answers the .lrc by the music server’s id and “data not found” by the <code>sr_</code> id, and the card says “No lyrics” (" + cite("docs/requirements/gen/rig/measurements/2026-12-10-walk-findings.txt", 42, "F-07") + ").") + "</div>")
 faults.append('<div class="td-fault" id="f-lyrics-outside">' + h3("F2 · The phone asks LRCLIB itself (" + rq("REQ-PLR-15") + ", WRONG; ADR-R38)") + p(
     "The phone builds its own LRCLIB client (" + cite(A + "features/providers.dart", 541, "lrclib: LrcLibClient()") + ", base address " +
     cite(A + "data/api/lrclib_client.dart", 13, "baseUrl: 'https://lrclib.net/api'") + "). The add-on <code>lyrics</code> exists only as a line that always reports off (" +
