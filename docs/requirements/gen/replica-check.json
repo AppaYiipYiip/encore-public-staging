@@ -1,8 +1,2094 @@
 {
  "about": "Written by gen/replica_check.py; read by replica_page.lint. Bounds in dp from the frame's top left.",
  "frames": {
+  "f-S-15-empty": {
+   "hash": "30a38e247447",
+   "kind": "today",
+   "nodes": [
+    {
+     "by": null,
+     "clip": [
+      0,
+      28,
+      48,
+      76
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      28,
+      48,
+      76
+     ],
+     "label": "Back"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      347.48,
+      158.02,
+      379.48
+     ],
+     "enabled": true,
+     "full": [
+      16,
+      347.48,
+      158.02,
+      379.48
+     ],
+     "label": "Liked Songs"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      385.48,
+      67.39,
+      402.48
+     ],
+     "enabled": true,
+     "full": [
+      16,
+      385.48,
+      67.39,
+      402.48
+     ],
+     "label": "0 songs"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      420.48,
+      64,
+      468.48
+     ],
+     "enabled": true,
+     "full": [
+      16,
+      420.48,
+      64,
+      468.48
+     ],
+     "label": "Download Liked Songs"
+    },
+    {
+     "by": null,
+     "clip": [
+      64,
+      420.48,
+      112,
+      468.48
+     ],
+     "enabled": true,
+     "full": [
+      64,
+      420.48,
+      112,
+      468.48
+     ],
+     "label": "More options"
+    },
+    {
+     "by": null,
+     "clip": [
+      264.72,
+      420.48,
+      312.72,
+      468.48
+     ],
+     "enabled": false,
+     "full": [
+      264.72,
+      420.48,
+      312.72,
+      468.48
+     ],
+     "label": "Shuffle"
+    },
+    {
+     "by": null,
+     "clip": [
+      320.72,
+      416.48,
+      376.72,
+      472.48
+     ],
+     "enabled": false,
+     "full": [
+      320.72,
+      416.48,
+      376.72,
+      472.48
+     ],
+     "label": "Play"
+    },
+    {
+     "by": null,
+     "clip": [
+      73.19,
+      580.48,
+      319.52,
+      606.48
+     ],
+     "enabled": true,
+     "full": [
+      73.19,
+      580.48,
+      319.52,
+      606.48
+     ],
+     "label": "Songs you like appear here"
+    },
+    {
+     "by": "scroll",
+     "clip": [
+      79.11,
+      614.48,
+      313.61,
+      631.27
+     ],
+     "enabled": true,
+     "full": [
+      79.11,
+      614.48,
+      313.61,
+      634.48
+     ],
+     "label": "Tap the heart on any song to save it."
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "enabled": true,
+     "full": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "label": "Now playing: Dawn Signal, Marlow Park. Open player"
+    },
+    {
+     "by": null,
+     "clip": [
+      336.72,
+      635.27,
+      384.72,
+      683.27
+     ],
+     "enabled": true,
+     "full": [
+      336.72,
+      635.27,
+      384.72,
+      683.27
+     ],
+     "label": "Play"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "enabled": true,
+     "full": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "label": "73"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      695.27,
+      130.91,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      695.27,
+      130.91,
+      759.27
+     ],
+     "label": "Home"
+    },
+    {
+     "by": null,
+     "clip": [
+      130.91,
+      695.27,
+      261.81,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      130.91,
+      695.27,
+      261.81,
+      759.27
+     ],
+     "label": "Search"
+    },
+    {
+     "by": null,
+     "clip": [
+      261.81,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      261.81,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "label": "Your Library"
+    }
+   ],
+   "parts": [
+    {
+     "by": null,
+     "clip": [
+      0,
+      0,
+      392.72,
+      335.48
+     ],
+     "full": [
+      0,
+      0,
+      392.72,
+      335.48
+     ],
+     "label": "header"
+    },
+    {
+     "by": null,
+     "clip": [
+      74.61,
+      80,
+      318.09,
+      323.48
+     ],
+     "full": [
+      74.61,
+      80,
+      318.09,
+      323.48
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      335.48,
+      392.72,
+      484.48
+     ],
+     "full": [
+      0,
+      335.48,
+      392.72,
+      484.48
+     ],
+     "label": "title-block"
+    },
+    {
+     "by": null,
+     "clip": [
+      172.36,
+      516.48,
+      220.36,
+      564.48
+     ],
+     "full": [
+      172.36,
+      516.48,
+      220.36,
+      564.48
+     ],
+     "label": "empty-icon"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "full": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "label": "mini-player"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      639.27,
+      56,
+      679.27
+     ],
+     "full": [
+      16,
+      639.27,
+      56,
+      679.27
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "full": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "label": "mini-progress"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "full": [
+      0,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "label": "navigation-bar"
+    }
+   ],
+   "visual": []
+  },
+  "f-S-15-find": {
+   "hash": "9bda9fa4c130",
+   "kind": "today",
+   "nodes": [
+    {
+     "by": null,
+     "clip": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "enabled": true,
+     "full": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "label": "Now playing: Dawn Signal, Marlow Park. Open player"
+    },
+    {
+     "by": null,
+     "clip": [
+      336.72,
+      635.27,
+      384.72,
+      683.27
+     ],
+     "enabled": true,
+     "full": [
+      336.72,
+      635.27,
+      384.72,
+      683.27
+     ],
+     "label": "Play"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "enabled": true,
+     "full": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "label": "73"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      695.27,
+      130.91,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      695.27,
+      130.91,
+      759.27
+     ],
+     "label": "Home"
+    },
+    {
+     "by": null,
+     "clip": [
+      130.91,
+      695.27,
+      261.81,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      130.91,
+      695.27,
+      261.81,
+      759.27
+     ],
+     "label": "Search"
+    },
+    {
+     "by": null,
+     "clip": [
+      261.81,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      261.81,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "label": "Your Library"
+    },
+    {
+     "by": null,
+     "clip": [
+      4,
+      29.08,
+      52,
+      77.08
+     ],
+     "enabled": true,
+     "full": [
+      4,
+      29.08,
+      52,
+      77.08
+     ],
+     "label": "Back"
+    },
+    {
+     "by": null,
+     "clip": [
+      52,
+      28,
+      376.72,
+      78.17
+     ],
+     "enabled": true,
+     "full": [
+      52,
+      28,
+      376.72,
+      78.17
+     ],
+     "label": ""
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      86.17,
+      392.72,
+      142.17
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      86.17,
+      392.72,
+      142.17
+     ],
+     "label": "Dawn Signal, Marlow Park"
+    }
+   ],
+   "parts": [
+    {
+     "by": null,
+     "clip": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "full": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "label": "mini-player"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      639.27,
+      56,
+      679.27
+     ],
+     "full": [
+      16,
+      639.27,
+      56,
+      679.27
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "full": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "label": "mini-progress"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "full": [
+      0,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "label": "navigation-bar"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      90.17,
+      64,
+      138.17
+     ],
+     "full": [
+      16,
+      90.17,
+      64,
+      138.17
+     ],
+     "label": "cover"
+    }
+   ],
+   "visual": []
+  },
+  "f-S-15-find-none": {
+   "hash": "6e8781f5d62f",
+   "kind": "today",
+   "nodes": [
+    {
+     "by": null,
+     "clip": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "enabled": true,
+     "full": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "label": "Now playing: Dawn Signal, Marlow Park. Open player"
+    },
+    {
+     "by": null,
+     "clip": [
+      336.72,
+      635.27,
+      384.72,
+      683.27
+     ],
+     "enabled": true,
+     "full": [
+      336.72,
+      635.27,
+      384.72,
+      683.27
+     ],
+     "label": "Play"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "enabled": true,
+     "full": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "label": "73"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      695.27,
+      130.91,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      695.27,
+      130.91,
+      759.27
+     ],
+     "label": "Home"
+    },
+    {
+     "by": null,
+     "clip": [
+      130.91,
+      695.27,
+      261.81,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      130.91,
+      695.27,
+      261.81,
+      759.27
+     ],
+     "label": "Search"
+    },
+    {
+     "by": null,
+     "clip": [
+      261.81,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      261.81,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "label": "Your Library"
+    },
+    {
+     "by": null,
+     "clip": [
+      4,
+      29.08,
+      52,
+      77.08
+     ],
+     "enabled": true,
+     "full": [
+      4,
+      29.08,
+      52,
+      77.08
+     ],
+     "label": "Back"
+    },
+    {
+     "by": null,
+     "clip": [
+      52,
+      28,
+      376.72,
+      78.17
+     ],
+     "enabled": true,
+     "full": [
+      52,
+      28,
+      376.72,
+      78.17
+     ],
+     "label": "zzqx"
+    },
+    {
+     "by": null,
+     "clip": [
+      328.72,
+      29.08,
+      376.72,
+      77.08
+     ],
+     "enabled": true,
+     "full": [
+      328.72,
+      29.08,
+      376.72,
+      77.08
+     ],
+     "label": "Clear"
+    },
+    {
+     "by": null,
+     "clip": [
+      34.13,
+      303.17,
+      358.59,
+      329.17
+     ],
+     "enabled": true,
+     "full": [
+      34.13,
+      303.17,
+      358.59,
+      329.17
+     ],
+     "label": "No results for \"zzqx\" in Liked Songs"
+    },
+    {
+     "by": null,
+     "clip": [
+      71.59,
+      337.17,
+      321.11,
+      357.17
+     ],
+     "enabled": true,
+     "full": [
+      71.59,
+      337.17,
+      321.11,
+      357.17
+     ],
+     "label": "Check the spelling, or try fewer words."
+    }
+   ],
+   "parts": [
+    {
+     "by": null,
+     "clip": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "full": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "label": "mini-player"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      639.27,
+      56,
+      679.27
+     ],
+     "full": [
+      16,
+      639.27,
+      56,
+      679.27
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "full": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "label": "mini-progress"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "full": [
+      0,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "label": "navigation-bar"
+    },
+    {
+     "by": null,
+     "clip": [
+      172.36,
+      239.17,
+      220.36,
+      287.17
+     ],
+     "full": [
+      172.36,
+      239.17,
+      220.36,
+      287.17
+     ],
+     "label": "empty-icon"
+    }
+   ],
+   "visual": []
+  },
+  "f-S-15-loaded": {
+   "hash": "f38974df8b2b",
+   "kind": "today",
+   "nodes": [
+    {
+     "by": null,
+     "clip": [
+      0,
+      28,
+      48,
+      76
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      28,
+      48,
+      76
+     ],
+     "label": "Back"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      347.48,
+      158.02,
+      379.48
+     ],
+     "enabled": true,
+     "full": [
+      16,
+      347.48,
+      158.02,
+      379.48
+     ],
+     "label": "Liked Songs"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      385.48,
+      57.42,
+      402.48
+     ],
+     "enabled": true,
+     "full": [
+      16,
+      385.48,
+      57.42,
+      402.48
+     ],
+     "label": "1 song"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      416.48,
+      376.72,
+      464.48
+     ],
+     "enabled": true,
+     "full": [
+      16,
+      416.48,
+      376.72,
+      464.48
+     ],
+     "label": "Find in Liked Songs"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      476.48,
+      64,
+      524.48
+     ],
+     "enabled": true,
+     "full": [
+      16,
+      476.48,
+      64,
+      524.48
+     ],
+     "label": "Download Liked Songs"
+    },
+    {
+     "by": null,
+     "clip": [
+      64,
+      476.48,
+      112,
+      524.48
+     ],
+     "enabled": true,
+     "full": [
+      64,
+      476.48,
+      112,
+      524.48
+     ],
+     "label": "More options"
+    },
+    {
+     "by": null,
+     "clip": [
+      264.72,
+      476.48,
+      312.72,
+      524.48
+     ],
+     "enabled": true,
+     "full": [
+      264.72,
+      476.48,
+      312.72,
+      524.48
+     ],
+     "label": "Shuffle"
+    },
+    {
+     "by": null,
+     "clip": [
+      320.72,
+      472.48,
+      376.72,
+      528.48
+     ],
+     "enabled": true,
+     "full": [
+      320.72,
+      472.48,
+      376.72,
+      528.48
+     ],
+     "label": "Play"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      540.48,
+      392.72,
+      596.48
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      540.48,
+      392.72,
+      596.48
+     ],
+     "label": "Dawn Signal, Marlow Park"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "enabled": true,
+     "full": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "label": "Now playing: Dawn Signal, Marlow Park. Open player"
+    },
+    {
+     "by": null,
+     "clip": [
+      336.72,
+      635.27,
+      384.72,
+      683.27
+     ],
+     "enabled": true,
+     "full": [
+      336.72,
+      635.27,
+      384.72,
+      683.27
+     ],
+     "label": "Play"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "enabled": true,
+     "full": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "label": "73"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      695.27,
+      130.91,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      695.27,
+      130.91,
+      759.27
+     ],
+     "label": "Home"
+    },
+    {
+     "by": null,
+     "clip": [
+      130.91,
+      695.27,
+      261.81,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      130.91,
+      695.27,
+      261.81,
+      759.27
+     ],
+     "label": "Search"
+    },
+    {
+     "by": null,
+     "clip": [
+      261.81,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      261.81,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "label": "Your Library"
+    }
+   ],
+   "parts": [
+    {
+     "by": null,
+     "clip": [
+      0,
+      0,
+      392.72,
+      335.48
+     ],
+     "full": [
+      0,
+      0,
+      392.72,
+      335.48
+     ],
+     "label": "header"
+    },
+    {
+     "by": null,
+     "clip": [
+      74.61,
+      80,
+      318.09,
+      323.48
+     ],
+     "full": [
+      74.61,
+      80,
+      318.09,
+      323.48
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      335.48,
+      392.72,
+      540.48
+     ],
+     "full": [
+      0,
+      335.48,
+      392.72,
+      540.48
+     ],
+     "label": "title-block"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      544.48,
+      64,
+      592.48
+     ],
+     "full": [
+      16,
+      544.48,
+      64,
+      592.48
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "full": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "label": "mini-player"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      639.27,
+      56,
+      679.27
+     ],
+     "full": [
+      16,
+      639.27,
+      56,
+      679.27
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "full": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "label": "mini-progress"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "full": [
+      0,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "label": "navigation-bar"
+    }
+   ],
+   "visual": []
+  },
+  "f-S-15-marked": {
+   "hash": "960c84169cec",
+   "kind": "today",
+   "nodes": [
+    {
+     "by": null,
+     "clip": [
+      0,
+      28,
+      48,
+      76
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      28,
+      48,
+      76
+     ],
+     "label": "Back"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      347.48,
+      158.02,
+      379.48
+     ],
+     "enabled": true,
+     "full": [
+      16,
+      347.48,
+      158.02,
+      379.48
+     ],
+     "label": "Liked Songs"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      385.48,
+      57.42,
+      402.48
+     ],
+     "enabled": true,
+     "full": [
+      16,
+      385.48,
+      57.42,
+      402.48
+     ],
+     "label": "1 song"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      416.48,
+      376.72,
+      464.48
+     ],
+     "enabled": true,
+     "full": [
+      16,
+      416.48,
+      376.72,
+      464.48
+     ],
+     "label": "Find in Liked Songs"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      476.48,
+      64,
+      524.48
+     ],
+     "enabled": true,
+     "full": [
+      16,
+      476.48,
+      64,
+      524.48
+     ],
+     "label": "Download Liked Songs"
+    },
+    {
+     "by": null,
+     "clip": [
+      64,
+      476.48,
+      112,
+      524.48
+     ],
+     "enabled": true,
+     "full": [
+      64,
+      476.48,
+      112,
+      524.48
+     ],
+     "label": "More options"
+    },
+    {
+     "by": null,
+     "clip": [
+      264.72,
+      476.48,
+      312.72,
+      524.48
+     ],
+     "enabled": true,
+     "full": [
+      264.72,
+      476.48,
+      312.72,
+      524.48
+     ],
+     "label": "Shuffle"
+    },
+    {
+     "by": null,
+     "clip": [
+      320.72,
+      472.48,
+      376.72,
+      528.48
+     ],
+     "enabled": true,
+     "full": [
+      320.72,
+      472.48,
+      376.72,
+      528.48
+     ],
+     "label": "Play"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      540.48,
+      392.72,
+      596.48
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      540.48,
+      392.72,
+      596.48
+     ],
+     "label": "Dawn Signal, Marlow Park, Not available on your server"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "enabled": true,
+     "full": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "label": "Now playing: Dawn Signal, Marlow Park. Open player"
+    },
+    {
+     "by": null,
+     "clip": [
+      336.72,
+      635.27,
+      384.72,
+      683.27
+     ],
+     "enabled": true,
+     "full": [
+      336.72,
+      635.27,
+      384.72,
+      683.27
+     ],
+     "label": "Play"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "enabled": true,
+     "full": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "label": "73"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      695.27,
+      130.91,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      695.27,
+      130.91,
+      759.27
+     ],
+     "label": "Home"
+    },
+    {
+     "by": null,
+     "clip": [
+      130.91,
+      695.27,
+      261.81,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      130.91,
+      695.27,
+      261.81,
+      759.27
+     ],
+     "label": "Search"
+    },
+    {
+     "by": null,
+     "clip": [
+      261.81,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      261.81,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "label": "Your Library"
+    }
+   ],
+   "parts": [
+    {
+     "by": null,
+     "clip": [
+      0,
+      0,
+      392.72,
+      335.48
+     ],
+     "full": [
+      0,
+      0,
+      392.72,
+      335.48
+     ],
+     "label": "header"
+    },
+    {
+     "by": null,
+     "clip": [
+      74.61,
+      80,
+      318.09,
+      323.48
+     ],
+     "full": [
+      74.61,
+      80,
+      318.09,
+      323.48
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      335.48,
+      392.72,
+      540.48
+     ],
+     "full": [
+      0,
+      335.48,
+      392.72,
+      540.48
+     ],
+     "label": "title-block"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      544.48,
+      64,
+      592.48
+     ],
+     "full": [
+      16,
+      544.48,
+      64,
+      592.48
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "full": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "label": "mini-player"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      639.27,
+      56,
+      679.27
+     ],
+     "full": [
+      16,
+      639.27,
+      56,
+      679.27
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "full": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "label": "mini-progress"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "full": [
+      0,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "label": "navigation-bar"
+    }
+   ],
+   "visual": []
+  },
+  "f-S-15-offline": {
+   "hash": "b531432bc614",
+   "kind": "today",
+   "nodes": [
+    {
+     "by": null,
+     "clip": [
+      0,
+      28,
+      48,
+      76
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      28,
+      48,
+      76
+     ],
+     "label": "Back"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      347.48,
+      158.02,
+      379.48
+     ],
+     "enabled": true,
+     "full": [
+      16,
+      347.48,
+      158.02,
+      379.48
+     ],
+     "label": "Liked Songs"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      385.48,
+      57.42,
+      402.48
+     ],
+     "enabled": true,
+     "full": [
+      16,
+      385.48,
+      57.42,
+      402.48
+     ],
+     "label": "1 song"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      416.48,
+      376.72,
+      464.48
+     ],
+     "enabled": true,
+     "full": [
+      16,
+      416.48,
+      376.72,
+      464.48
+     ],
+     "label": "Find in Liked Songs"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      476.48,
+      64,
+      524.48
+     ],
+     "enabled": true,
+     "full": [
+      16,
+      476.48,
+      64,
+      524.48
+     ],
+     "label": "Download Liked Songs"
+    },
+    {
+     "by": null,
+     "clip": [
+      64,
+      476.48,
+      112,
+      524.48
+     ],
+     "enabled": true,
+     "full": [
+      64,
+      476.48,
+      112,
+      524.48
+     ],
+     "label": "More options"
+    },
+    {
+     "by": null,
+     "clip": [
+      264.72,
+      476.48,
+      312.72,
+      524.48
+     ],
+     "enabled": true,
+     "full": [
+      264.72,
+      476.48,
+      312.72,
+      524.48
+     ],
+     "label": "Shuffle"
+    },
+    {
+     "by": null,
+     "clip": [
+      320.72,
+      472.48,
+      376.72,
+      528.48
+     ],
+     "enabled": true,
+     "full": [
+      320.72,
+      472.48,
+      376.72,
+      528.48
+     ],
+     "label": "Play"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      540.48,
+      392.72,
+      596.48
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      540.48,
+      392.72,
+      596.48
+     ],
+     "label": "Dawn Signal, Marlow Park, not downloaded"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "enabled": true,
+     "full": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "label": "Now playing: Bright Wire, Marlow Park. Open player"
+    },
+    {
+     "by": null,
+     "clip": [
+      336.72,
+      635.27,
+      384.72,
+      683.27
+     ],
+     "enabled": true,
+     "full": [
+      336.72,
+      635.27,
+      384.72,
+      683.27
+     ],
+     "label": "Play"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "enabled": true,
+     "full": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "label": "15"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      695.27,
+      130.91,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      695.27,
+      130.91,
+      759.27
+     ],
+     "label": "Home"
+    },
+    {
+     "by": null,
+     "clip": [
+      130.91,
+      695.27,
+      261.81,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      130.91,
+      695.27,
+      261.81,
+      759.27
+     ],
+     "label": "Search"
+    },
+    {
+     "by": null,
+     "clip": [
+      261.81,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      261.81,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "label": "Your Library"
+    }
+   ],
+   "parts": [
+    {
+     "by": null,
+     "clip": [
+      0,
+      0,
+      392.72,
+      335.48
+     ],
+     "full": [
+      0,
+      0,
+      392.72,
+      335.48
+     ],
+     "label": "header"
+    },
+    {
+     "by": null,
+     "clip": [
+      74.61,
+      80,
+      318.09,
+      323.48
+     ],
+     "full": [
+      74.61,
+      80,
+      318.09,
+      323.48
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      335.48,
+      392.72,
+      540.48
+     ],
+     "full": [
+      0,
+      335.48,
+      392.72,
+      540.48
+     ],
+     "label": "title-block"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      544.48,
+      64,
+      592.48
+     ],
+     "full": [
+      16,
+      544.48,
+      64,
+      592.48
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "full": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "label": "mini-player"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      639.27,
+      56,
+      679.27
+     ],
+     "full": [
+      16,
+      639.27,
+      56,
+      679.27
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "full": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "label": "mini-progress"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "full": [
+      0,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "label": "navigation-bar"
+    }
+   ],
+   "visual": []
+  },
   "f-S-17-cannot-play": {
-   "hash": "0e2748697d28",
+   "hash": "96ce4da5067b",
    "kind": "today",
    "nodes": [
     {
@@ -588,7 +2674,7 @@
    ],
    "pixels": {
     "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
-    "off_40": 5.2
+    "off_40": 5.6
    },
    "visual": []
   },
@@ -1559,7 +3645,7 @@
    ],
    "pixels": {
     "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
-    "off_40": 8.1
+    "off_40": 8.8
    },
    "visual": []
   },
@@ -2237,7 +4323,7 @@
    ],
    "pixels": {
     "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
-    "off_40": 21.4
+    "off_40": 20.6
    },
    "visual": []
   },
@@ -3012,7 +5098,7 @@
    ],
    "pixels": {
     "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
-    "off_40": 4.6
+    "off_40": 6.1
    },
    "visual": []
   },
@@ -3477,12 +5563,12 @@
    ],
    "pixels": {
     "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
-    "off_40": 2.5
+    "off_40": 2.9
    },
    "visual": []
   },
   "f-S-17-find-open": {
-   "hash": "53b3a637b984",
+   "hash": "cff699831992",
    "kind": "today",
    "nodecheck": {
     "extra": [],
@@ -4219,7 +6305,7 @@
    ],
    "pixels": {
     "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
-    "off_40": 4.7
+    "off_40": 5.9
    },
    "visual": []
   },
@@ -4913,7 +6999,7 @@
    ],
    "pixels": {
     "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
-    "off_40": 3.6
+    "off_40": 2.5
    },
    "visual": []
   },
@@ -5293,7 +7379,7 @@
    "visual": []
   },
   "f-S-17-marked": {
-   "hash": "b9a59620f7fb",
+   "hash": "04da08a0ca58",
    "kind": "today",
    "nodes": [
     {
@@ -5881,7 +7967,7 @@
    "visual": []
   },
   "f-S-17-offline": {
-   "hash": "e16a6a4444aa",
+   "hash": "5bbdd6f6b83f",
    "kind": "today",
    "nodecheck": {
     "extra": [],
@@ -6732,12 +8818,12 @@
    ],
    "pixels": {
     "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
-    "off_40": 3.3
+    "off_40": 3.5
    },
    "visual": []
   },
   "f-S-17-offline-tap": {
-   "hash": "0a7c5db3d5a4",
+   "hash": "73be94d18c7b",
    "kind": "today",
    "nodecheck": {
     "extra": [],
@@ -7621,7 +9707,7 @@
    ],
    "pixels": {
     "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
-    "off_40": 3.8
+    "off_40": 4.1
    },
    "visual": []
   },
@@ -8068,7 +10154,7 @@
    "visual": []
   },
   "f-S-17-scrolled": {
-   "hash": "56312f7ef0a6",
+   "hash": "e8c835f8f881",
    "kind": "today",
    "nodecheck": {
     "extra": [],
@@ -8919,7 +11005,7 @@
    ],
    "pixels": {
     "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
-    "off_40": 4.3
+    "off_40": 5.5
    },
    "visual": []
   },
@@ -10023,7 +12109,7 @@
    ],
    "pixels": {
     "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
-    "off_40": 3.1
+    "off_40": 2.1
    },
    "visual": []
   },
@@ -10751,7 +12837,7 @@
    ],
    "pixels": {
     "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
-    "off_40": 2.7
+    "off_40": 2.3
    },
    "visual": []
   },
@@ -11413,7 +13499,7 @@
    ],
    "pixels": {
     "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
-    "off_40": 2.8
+    "off_40": 1.8
    },
    "visual": []
   },
@@ -12492,7 +14578,7 @@
    ],
    "pixels": {
     "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
-    "off_40": 2.0
+    "off_40": 1.6
    },
    "visual": []
   },
@@ -13170,7 +15256,7 @@
    ],
    "pixels": {
     "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
-    "off_40": 21.5
+    "off_40": 22.3
    },
    "visual": []
   },
@@ -13602,7 +15688,7 @@
    ],
    "pixels": {
     "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
-    "off_40": 5.6
+    "off_40": 6.4
    },
    "visual": []
   },
@@ -13869,7 +15955,7 @@
    ],
    "pixels": {
     "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
-    "off_40": 5.6
+    "off_40": 6.1
    },
    "visual": []
   },
@@ -14136,7 +16222,7 @@
    ],
    "pixels": {
     "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
-    "off_40": 5.4
+    "off_40": 5.8
    },
    "visual": []
   },
@@ -14536,7 +16622,7 @@
    ],
    "pixels": {
     "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
-    "off_40": 1.9
+    "off_40": 1.8
    },
    "visual": []
   },
@@ -14936,13 +17022,13 @@
    ],
    "pixels": {
     "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
-    "off_40": 1.7
+    "off_40": 1.5
    },
    "visual": []
   },
   "t-S-17-cannot-play": {
    "diff_unlisted": [],
-   "hash": "bd159d749e51",
+   "hash": "b4d59a8831cd",
    "kind": "target",
    "nodes": [
     {

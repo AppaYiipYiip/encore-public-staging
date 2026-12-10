@@ -52,7 +52,9 @@ def _s17():
                                               albums_for_mosaic=ROAD_TRIP_COVERS, playing=MINI, tap=tap, scroll=SCROLL_1, current="Dawn Signal"),
                  capture=CAP + "long-scrolled-1.png", dump=CAP + "long-scrolled-1.xml",
                  note=f"Scrolled {SCROLL_1:g} dp (from the dumps: Gulls at Six is 651.64 dp down at the top and 131.27 dp down here): the "
-                      "header has shrunk to its bar, which takes the album colour and the playlist's name."))
+                      "header has shrunk to its bar, which takes the album colour and the playlist's name.",
+                 why_differs="Rows, words and colours match under the overlay (18 of 18 nodes within 4 dp); what differs is the edge of "
+                             "the letters, drawn by the browser and not by Flutter, over a page of many short words."))
     # ---- editing: the playlist's own menu (Rename, Delete) is what the build offers to edit a playlist
     out.append(F("f-S-17-editing", "S-17", "editing", "today", A10,
                  lambda fid, dev: rf.playlist(fid, dev, "Road trip", "riley", "empty", "2:27", playing=MINI, tap=tap,
@@ -243,6 +245,38 @@ def _s22():
     return out
 
 
+LIKED = [("Dawn Signal", "Marlow Park", "Slow Light", False)]
+LIKED_NOTE = (" The rig's Liked Songs holds one song (Your Library says “Playlist • 1 song”, design-captures/S-14) that no capture names: "
+              "Dawn Signal stands for it. Built from the code: the walker has not opened Liked Songs yet.")
+
+
+def _s15():
+    out = []
+    tap = {"mini": "design-plr.html#f-S-31-playing"}
+    out.append(F("f-S-15-empty", "S-15", "E", "today", A10,
+                 lambda fid, dev: rf.liked(fid, dev, "empty", "2:30", playing=MINI, tap=tap),
+                 note="Nothing liked yet: the page says how to like a song (detail_screens.dart:863-870). Built from the code."))
+    out.append(F("f-S-15-loaded", "S-15", "loaded", "today", A10,
+                 lambda fid, dev: rf.liked(fid, dev, "loaded", "2:30", songs=LIKED, playing=MINI, tap=tap, current="Dawn Signal"),
+                 note="The liked songs, newest first, with Find in Liked Songs above the buttons." + LIKED_NOTE))
+    out.append(F("f-S-15-offline", "S-15", "O", "today", A10,
+                 lambda fid, dev: rf.liked(fid, dev, "loaded", "7:22", songs=LIKED, playing=("Bright Wire", "Marlow Park", "Slow Light", False, 0.15),
+                                           tap=tap, offline=True),
+                 note="No network: a liked song that is not downloaded is at 0.45 with “Not downloaded” and a cloud." + LIKED_NOTE))
+    out.append(F("f-S-15-marked", "S-15", "a liked song the server cannot get", "today", A10,
+                 lambda fid, dev: rf.liked(fid, dev, "loaded", "2:30", songs=LIKED, playing=MINI, tap=tap, marked={"Dawn Signal"}),
+                 note="The server has tried and cannot get the song: the row is grey with “Not available on your server” (N-13)." + LIKED_NOTE))
+    out.append(F("f-S-15-find", "S-15", "find in Liked Songs", "today", A10,
+                 lambda fid, dev: rf.find_page(fid, dev, "Find in Liked Songs", "", LIKED, "2:30", playing=MINI, current="Dawn Signal",
+                                               keyboard_top=510.18),
+                 note="Find in Liked Songs tapped: the same finding page as a playlist's, naming the list (playlist_find.dart:15)." + LIKED_NOTE))
+    out.append(F("f-S-15-find-none", "S-15", "find in Liked Songs", "today", A10,
+                 lambda fid, dev: rf.find_page(fid, dev, "Find in Liked Songs", "zzqx", [], "2:30", playing=MINI, no_results_in="Liked Songs",
+                                               keyboard_top=510.18),
+                 note="Nothing matches: the words name Liked Songs." + LIKED_NOTE))
+    return out
+
+
 SCREENS = {
     "S-17": {"rating": "KEEP+", "reasons": [
         ("WRONG", "REQ-PLY-08: the songs-loading state is one spinner (detail_screens.dart:498-501)."),
@@ -272,6 +306,11 @@ SCREENS["S-22"] = {
                           "a card is proposed in Findings",
                "created": ["f-S-22-created"]}}
 
+SCREENS["S-15"] = {
+    "rating": "KEEP", "reasons": [],
+    "states": {"E": ["f-S-15-empty"], "loaded": ["f-S-15-loaded"], "O": ["f-S-15-offline"],
+               "a liked song the server cannot get": ["f-S-15-marked"], "find in Liked Songs": ["f-S-15-find", "f-S-15-find-none"]}}
+
 FINDINGS = [
     ("S-22 “refused (34)”: no card says what the app says when a playlist name is refused or taken; the build accepts any name. "
      "Proposed card: the name dialog stays open and says why under the field, in the server's words.", "playlist_actions.dart:20-140"),
@@ -282,7 +321,7 @@ FINDINGS = [
 PAGE = rp.Page("design-lst.html", "Designs: lists (LST)", "Lists: Liked Songs, a playlist, an album, Create",
                "The lists area of build 183 rebuilt one to one from its code and checked against the walker's captures (D-87), with the "
                "changes the cards and the rules ask for.",
-               _s17() + _s18() + _s22(), SCREENS, data_words=WALKER_WORDS | TYPED, findings=FINDINGS, area="LST")
+               _s15() + _s17() + _s18() + _s22(), SCREENS, data_words=WALKER_WORDS | TYPED, findings=FINDINGS, area="LST")
 
 if __name__ == "__main__":
     PAGE.main()

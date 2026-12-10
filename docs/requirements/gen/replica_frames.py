@@ -313,7 +313,7 @@ DS_ = "app/lib/features/downloads/download_status.dart"
 DW = "app/lib/domain/download_stop_words.dart"
 
 
-def download_button(name, phase="off", done=0, total=0):
+def download_button(name, phase="off", done=0, total=0, name_src=""):
     """DownloadButton (download_button.dart:110-210), 34 dp in a 48 dp tap target. off: the ring in onBgMuted (1.6), the arrow muted.
     downloading: the ring in outline, the arrow in the accent, and the accent's progress arc (stroke 2.4) over it. stopped: a solid accent
     ring (2.4) and a pause mark in the accent."""
@@ -330,7 +330,7 @@ def download_button(name, phase="off", done=0, total=0):
         deg = 360 * done / total
         arc = (f'<div style="position:absolute;inset:0;border-radius:17px;background:conic-gradient({tok("accent")} {deg:.1f}deg,transparent 0);'
                f'-webkit-mask:radial-gradient(circle,transparent 14.6px,black 14.7px);mask:radial-gradient(circle,transparent 14.6px,black 14.7px)"></div>')
-    return (f'<div class="ib" data-node="{label}" data-src="{src} and {DB}:163-210" style="width:48px;height:48px">'
+    return (f'<div class="ib" data-node="{label}" data-src="{src} and {DB}:163-210{" and " + name_src if name_src else ""}" style="width:48px;height:48px">'
             f'<div style="position:relative;width:34px;height:34px;border-radius:17px;box-sizing:border-box;'
             f'{f"border:{w}px solid {ring};" if ring else "background:" + tok("accent") + ";"}display:flex;'
             f'align-items:center;justify-content:center">' + icon(ic, 34 * 0.6, col) + arc + "</div></div>")
@@ -355,7 +355,7 @@ def stage_line(words, src, phone, server, stopped=False, button=None):
 
 
 def collection_frame(fid, dev, title, art, top, lines, find, actions, body, clock, playing=None, tap=None, scroll=0.0, sheet_html=None,
-                     mini_loading=False):
+                     mini_loading=False, title_src=None):
     """CollectionScaffold (hero_header.dart:18-111) and its pinned HeroHeaderDelegate (hero_header.dart:115-245), inside the shell (the mini
     player and the bar under the page). art: the cover, cover x cover; top: the header's colour (the swatch's backdrop, or surfaceHigh);
     lines: the subtitle lines' HTML; find: the field between them and the actions, or ""; actions: the action row; body: the page's slivers.
@@ -369,7 +369,8 @@ def collection_frame(fid, dev, title, art, top, lines, find, actions, body, cloc
     ext = max(min_extent, max_extent - scroll)                                   # the pinned header's height at this scroll
     t = min(1.0, max(0.0, scroll / (max_extent - min_extent)))                   # hero_header.dart:150-155
     art_op, title_op, scale = min(1.0, max(0.0, 1 - t * 1.5)), min(1.0, max(0.0, (t - 0.8) / 0.2)), 1 - 0.28 * t
-    bar_title = (text(title, "titleMedium", f"{HH}:216-228", node=title if title_op > 0 else False, extra=f"opacity:{title_op:g}")
+    title_src = title_src or f"{HH}:92"
+    bar_title = (text(title, "titleMedium", f"{HH}:216-228 and {title_src}", node=title if title_op > 0 else False, extra=f"opacity:{title_op:g}")
                  if title_op > 0 else "")
     header = (f'<div data-part="header" style="position:absolute;left:0;right:0;top:0;height:{_px(ext)};overflow:hidden;z-index:3;'
               f'background:linear-gradient(to bottom,{top},{mid})">'
@@ -382,7 +383,7 @@ def collection_frame(fid, dev, title, art, top, lines, find, actions, body, cloc
               + f'<div class="fx" style="min-width:0">{bar_title}</div>' + gap(w=SP["gutter"]) + "</div></div>")
     title_block = (f'<div data-part="title-block" style="background:linear-gradient(to bottom,{mid},{tok("bg")});'
                    f'padding:{_px(SP["md"])} {_px(SP["gutter"])}">'
-                   + text(title, "headlineMedium", f"{HH}:92", one_line=False) + gap(SP["xs"])
+                   + text(title, "headlineMedium", title_src, one_line=False) + gap(SP["xs"])
                    + lines + gap(SP["md"]) + (find + gap(SP["sm"]) if find else "") + actions + "</div>")
     gesture = 0 if dev.get("buttons") else dev["bottom"]
     bar_h = (6 + 56 + 2 if playing else 0) + 64 + gesture
@@ -398,14 +399,14 @@ def collection_frame(fid, dev, title, art, top, lines, find, actions, body, cloc
     return dc.frame(fid, page + bar, background=tok("bg"), clock=clock, device=dev)
 
 
-def action_row(name, has, dl=None, tap=None, more_enabled=True):
+def action_row(name, has, dl=None, tap=None, more_enabled=True, name_src=""):
     """_ActionRow (detail_screens.dart:45-121): the download button, More options, then Shuffle and Play at the end (ShufflePlayButtons,
     widgets.dart:350-435): Play is a 56 dp accent disc; both are disabled (0.38) while there is nothing to play."""
     tap = tap or {}
     play = (f'<div data-node="Play" data-src="{WG}:350-400" data-enabled="{"true" if has else "false"}" style="width:56px;height:56px;border-radius:28px;'
             f'background:{tok("accent")};{"" if has else "opacity:.38;"}display:flex;align-items:center;justify-content:center;flex:none">'
             + icon("play_arrow_rounded", 56 * 0.6, "onAccent") + "</div>")
-    return ('<div class="row">' + download_button(name, *(dl or ("off", 0, 0)))
+    return ('<div class="row">' + download_button(name, *(dl or ("off", 0, 0)), name_src=name_src)
             + icon_button("more_vert_rounded", "More options", f"{DS}:83-97", colour="onBgMuted", tap=tap.get("more"), disabled=not more_enabled)
             + '<div class="fx"></div>'
             + icon_button("shuffle_rounded", "Shuffle", f"{WG}:429-435", size=28, colour="onBgMuted", disabled=not has) + gap(w=SP["sm"])
@@ -515,7 +516,7 @@ def find_page(fid, dev, words, query, songs, clock, playing=None, current=None, 
     field_h = 50.18    # bodyLarge's 22 dp line, 14 dp above and below (contentPadding), and the TextField's own 0.18
     clear = (icon_button("close_rounded", "Clear", f"{PF}:128-132", tap=tap.get("clear")) if query else "")
     value = (text(query, "bodyLarge", "(typed by the walker)", node=False) if query else
-             text(words, "bodyLarge", f"{PF}:12", node=False, colour=tok("onBgMuted", 0.7)))
+             text(words, "bodyLarge", f"{PF}:12-15", node=False, colour=tok("onBgMuted", 0.7)))
     field = (f'<div class="row fx" data-node="{query}" data-src="{PF}:110-140" style="height:{_px(field_h)};border-radius:{_px(RAD["card"])};'
              f'background:{tok("surfaceHigh")};min-width:0">'
              + f'<div style="width:48px;display:flex;justify-content:center">' + icon("search_rounded", 24, "onBgMuted") + "</div>"
@@ -607,3 +608,25 @@ def shell_page(fid, dev, clock, inner="", playing=None, tap=None, overlay="", ke
     if overlay:
         under = under_modal(under)
     return dc.frame(fid, under + overlay + (keyboard(dev, keyboard_top) if keyboard_top else ""), background=tok("bg"), clock=clock, device=dev)
+
+
+def liked(fid, dev, state, clock, songs=(), playing=None, tap=None, scroll=0.0, offline=False, marked=(), current=None, dl=None):
+    """LikedScreen (detail_screens.dart:813-888) in collection_frame: the header in the accent at 0.55; the art a gradient from the accent to
+    the accent at 0.4 with a 96 dp heart in onAccent; "N songs"; Find in Liked Songs while it has songs; the rows with their album; empty:
+    EmptyState filling what is left. songs: (title, artist, album, downloaded)."""
+    tap = tap or {}
+    cover = min(dev["w"] * 0.62, 260.0)
+    art = (f'<div data-part="cover" data-src="{DS}:848-858" style="width:{_px(cover)};height:{_px(cover)};border-radius:{_px(RAD["hero"])};'
+           f'background:linear-gradient(to bottom right,{tok("accent")},{tok("accent", 0.4)});display:flex;align-items:center;justify-content:center">'
+           + icon("favorite_rounded", 96, "onAccent") + "</div>")
+    n = len(songs)
+    lines = text(f"{n} song" + ("" if n == 1 else "s"), "bodyMedium", f"{DS}:858", one_line=False)
+    find = find_field("Find in Liked Songs", tap.get("find")) if songs else ""
+    actions = action_row("Liked Songs", bool(songs), dl, tap, name_src=f"{DS}:861")
+    if not songs:
+        body = empty_state("favorite_border_rounded", "Songs you like appear here", f"{DS}:872", "Tap the heart on any song to save it.", f"{DS}:873")
+    else:
+        body = "".join(track_row(*s, tap=tap.get("row"), current=s[0] == current, available=s[3] or not offline, marked=s[0] in marked)
+                       for s in songs)
+    return collection_frame(fid, dev, "Liked Songs", art, tok("accent", 0.55), lines, find, actions, body, clock, playing, tap, scroll,
+                            title_src=f"{DS}:839")
