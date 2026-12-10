@@ -1,0 +1,84 @@
+# Walk findings, 10 Dec 2026 (the walker; build 183 on the Android 10 rig emulator encore_nb_a10, three-button bar; the rig's Encore server)
+
+What looked wrong, ugly, slow, confusing or crowded while walking. Faults first, then the rest. Each line: id, screen, capture, one sentence.
+"Seen" means seen on the rig; where the rig itself may be the cause it says so. Nothing here was fixed: it feeds the redesign and the requirements.
+Captures are under docs/requirements/design-captures/ (pictures 1 px = 1 dp).
+
+## Faults (something does not do what it says or what the requirement asks)
+
+F-01  S-10/S-27  S-10/no-account.png, S-27/menu-no-account.png
+      At the start of the walk the app (restored from the emulator's quick-boot snapshot) showed Home with a "?" avatar, "Your library will show
+      up here / We'll keep trying to reach your server", a profile menu holding only Settings and "Add account", and Settings with no server
+      card, while the server was up and the phone's device was still valid; the cached library was not shown. After a force-stop the same
+      install opened with the account and its cached library. Not reproduced on purpose (a snapshot restore is not a phone's normal life).
+
+F-02  S-10/S-04  S-10/session-ended-shows-cache.png
+      With its device signed out at the server (a Host's password reset ends every device: `op reset-password`), the app never showed
+      "Sign in again" (S-04): it kept the cached Home for minutes, every call answered 401, and the app went on sending the old music-server
+      token, which the server counted as wrong guesses against the address 127.0.0.1 until it answered 429 (rate-limited) to every call.
+      On the rig every emulator and every script share 127.0.0.1, so one stale phone can lock the others out; on a real network the same
+      happens to every device behind one home address (NAT).
+
+F-03  S-27  S-27/menu-owner-session-ended.png
+      In that same state the profile menu said "Your server: My music server · Connected": the wrong name (the server is "Maple Street";
+      the name never came because /server answered 401) and "Connected" while every call was refused.
+
+F-04  S-03  (no capture: the password field held text)
+      After "Connect" the sign-in form stayed on "Saving..." for more than five minutes and no device was created at the server; the server
+      had been restarted by the walker while the request may have been in flight, so the cause can be the rig, but the form never gave up
+      or said anything. After a force-stop the app opened as the old account.
+
+F-05  S-17  S-17/cannot-play-tapped-1s.png, S-17/cannot-play-waiting-5s.png, S-17/cannot-play-skipped-on-15s.png, S-17/after-cannot-play-paused.png
+      A song whose file is gone ("Rain on Tin", file moved out of the rig's music folder): the tap showed a spinner in the mini player for
+      about 8 s while the phone asked the stream 12 times (each 502 "the music server had no song ... to stream"), then the app moved on
+      to the next song with no word and no mark: the row is not red (S-17's "a song that cannot play (red, a failure that may pass)" is not
+      what is built) and its "..." menu says nothing either (S-34/from-playlist-row-file-missing.png).
+
+F-06  S-30  S-30/stuck-playing-after-skip.png
+      After that skip the mini player showed Cedar Smoke "playing" (pause icon, progress frozen); 4.5 hours later Android's media session
+      still said state=playing, position=13 ms. When paused it reported 2.37 s. The PC's usage-limit pause happened in between, so this may
+      be the emulator's audio and not the app: needs the same run on a real phone (compare B-106).
+
+F-07  S-31/S-32  S-31/paused-scrolled-lrc-not-used.png
+      Dawn Signal has a synced "01 - Dawn Signal.lrc" beside it in the music folder (Navidrome reads such files), yet the Lyrics card says
+      "No lyrics for this song": the phone asks lrclib.net itself (make_lyrics_song.py's own note), so a Host's own lyrics files are unused
+      and the phone talks to an outside service directly (ADR-R38 says clients talk only to their own server).
+
+F-08  S-14/S-17/S-18/S-31  every row and cover picture
+      Every album has a cover.jpg in its folder, yet every cover in the app is a coloured tile with initials ("LT", "SL"); with the catalogue
+      switched off nothing shows the Host's own cover art.
+
+F-09  S-33  S-33/loaded-from-playlist.png, S-33/after-play-next-one-list.png
+      The queue has one "Next up" list: a song added with "Play next" sits at the top of it with no "Next in queue" section, and the playlist's
+      songs are not headed "Next from Road trip" (S-33 in the inventory asks for both headers).
+
+F-10  S-37  S-37/share-from-now-playing.png
+      Share on Now playing hands Android only the text "Cedar Smoke by Quiet Harbor": no link a friend could open.
+
+F-11  S-36  S-36/android-output-switcher.png
+      "Choose another sound output" opens Android 10's "Connected devices" settings page (USB, Bluetooth), not a list of outputs; the way back
+      is the Back key.
+
+F-12  S-17  S-17/empty-with-mini-player.png
+      An empty playlist says 'Use the three-dot menu on a song or an album and choose "Add to playlist"' but offers no "Add songs" button
+      (Spotify's empty playlist has one).
+
+## Ugly, confusing or crowded
+
+U-01  S-17  S-17/long-top.png  The playlist's mosaic cover runs the initials of four albums together ("LT SaNM"): the letters touch and read as one word.
+U-02  S-10  S-10/session-ended-shows-cache.png  The Liked Songs tile's heart is dark green on dark grey: almost invisible.
+U-03  S-34  S-34/from-now-playing.png  The song line under the title says the file format ("Quiet Harbor · WAV"): a technical word a listener does not need.
+U-04  S-31  S-31/paused-top.png  The repeat button was on "Repeat one" from an earlier session; it is the same green as "on" for shuffle, so the three repeat states are hard to tell apart at a glance.
+U-05  S-22  S-22/menu-open.png  The Create sheet opens above the mini player and the tab bar, which stay visible and tappable under its scrim.
+
+## The rig (not the app)
+
+R-01  gen/rig/rotate_pw.py changed riley's password and then crashed on sara (whose password differed) before it wrote pw.txt: the new
+      password was lost. Recovered with the Host's own `op reset-password` (gen/rig/reset_rig_pw.py, which writes the password first).
+      pw.txt is now the list of private strings (old and current, for the grep guard); the current password is pw-current.txt.
+R-02  A sign-in tap landed on the keyboard and the password was typed into the name field (on screen, never in a picture or the repository;
+      the value was reset at once). gen/rig/signin.py now finds each field again after the keyboard closes and types only into a focused
+      password field.
+R-03  `printf ... | toybox nc` against the Encore server returns nothing because nc closes its side early and uvicorn drops the request:
+      it is not a network fault. Keep stdin open (`(printf ...; sleep 3) | nc`).
+R-04  uiautomator cannot dump while a song plays ("could not get idle state"): playing captures keep the picture and name the paused dump.

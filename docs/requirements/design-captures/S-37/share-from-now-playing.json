@@ -1,7 +1,7 @@
 {
  "line": "encore_nb_a10 (Pixel 3a, Android 10), 1080x2220 px at 440 dpi = 2.75 px per dp (392.7 x 807.3 dp), three-button bar, Encore build 183 (ef59b21f), 2026-12-10",
- "screen": "S-17",
- "state": "song-that-cannot-play",
+ "screen": "S-37",
+ "state": "share-from-now-playing",
  "device": {
   "avd": "encore_nb_a10",
   "android": "10 (API 29, x86_64, Google APIs image)",
@@ -46,7 +46,7 @@
   "status": "ok",
   "bounds": "device px (divide by 2.75 for dp)"
  },
- "how_reached": "Road trip > tap 'Rain on Tin' (file moved away on the rig), 5 s after the tap",
+ "how_reached": "Now playing > Share (bottom row)",
  "note": "",
- "taken": "2026-12-10T13:29:17+00:00"
+ "taken": "2026-12-10T18:08:47+00:00"
 }
