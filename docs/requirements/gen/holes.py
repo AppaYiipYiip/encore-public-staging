@@ -567,3 +567,52 @@ ONB_SENTENCES = table(["Where", "When", "As built (read from the code)", "Class"
     ("Join", "The password would go over plain http to the internet", "&ldquo;Your password was not sent.&rdquo; and the https sentence.", "I"),
     ("Join", "The account is made, the first sign-in failed", "&ldquo;Your account &ldquo;<i>name</i>&rdquo; is made, but signing in did not work just now. Tap &ldquo;I already have an account&rdquo; and sign in with the name and password you just chose.&rdquo;", "S"),
 ])
+
+
+# ---------------------------------------------------------------- HST: the Jam link page (W-11) as a browser on a phone (10 Dec 2026)
+_JL_BG, _JL_FG, _JL_MUTED, _JL_ACC = "#0e1110", "#f1f4f2", "#a7b1ab", "#19e68c"
+
+
+def _jl(url, *inner, h=420):
+    """A page a stranger's phone gets from the server (the shell of join_page.py: a dark page, one column, 48 px button), under a browser's address bar."""
+    bar = (f'<div style="margin:4px 10px 0;background:#1b1f1d;border-radius:14px;padding:6px 10px;font-size:10px;color:{_JL_MUTED};white-space:nowrap;overflow:hidden;'
+           f'text-overflow:ellipsis">&#128274; {url}</div>')
+    body = f'<div style="background:{_JL_BG};color:{_JL_FG};padding:14px 18px;line-height:1.5;font-size:12px">' + "".join(inner) + '</div>'
+    return short(bar, body, h=h)
+
+
+def _jl_head(title):
+    return (f'<div style="font-size:9px;letter-spacing:.12em;color:{_JL_ACC};font-weight:700;margin:6px 0 10px">ENCORE</div>'
+            f'<div style="font-size:19px;font-weight:700;line-height:1.2;margin-bottom:8px">{title}</div>')
+
+
+def _jl_p(t, muted=False, pinhtml=""):
+    c = f"color:{_JL_MUTED};" if muted else ""
+    return f'<div style="margin:0 0 10px;{c}position:relative">{pinhtml}{t}</div>'
+
+
+_JL_LINK = '<div style="font:10px/1.4 ui-monospace,Menlo,Consolas,monospace;border:1px solid #2a302d;border-radius:8px;padding:9px;word-break:break-all;margin:0 0 10px;position:relative">'
+
+jl_valid = _jl("home.example.net/encore/jam/K7Q4M-9XP2T", _jl_head("A Jam on Maple Street"), _jl_p("This is a link to a Jam: listening together in Encore."),
+               f'<div style="display:inline-block;background:{_JL_ACC};color:#05140d;font-weight:700;padding:14px 18px;border-radius:9px;margin:2px 0 12px;position:relative">' + pin(1, "right:-8px;top:-8px") + 'Open in Encore</div>',
+               _jl_p("Or copy this link and paste it in Encore, in the &ldquo;Jam code&rdquo; box:"),
+               _JL_LINK + pin(2, "right:-6px;top:-8px") + 'https://home.example.net/encore/jam/K7Q4M-9XP2T?id=3f9a…</div>',
+               _jl_p("To join you need an account on Maple Street. If you have none, ask whoever sent you this link for an invitation.", False, pin(3, "right:-20px;top:-4px")),
+               _jl_p("This page cannot tell whether the Jam is still on. Encore says so when you press Join.", True, pin(4, "right:-20px;top:-4px")), h=480)
+jl_noorigin = _jl("home.example.net/encore/jam/K7Q4M-9XP2T", _jl_head("A Jam on Maple Street"), _jl_p("This is a link to a Jam: listening together in Encore."),
+                  _jl_p("Copy the link you were sent and paste it in Encore, in the &ldquo;Jam code&rdquo; box.", False, pin(5, "right:-20px;top:-4px")),
+                  _jl_p("To join you need an account on Maple Street. If you have none, ask whoever sent you this link for an invitation."),
+                  _jl_p("This page cannot tell whether the Jam is still on. Encore says so when you press Join.", True), h=375)
+jl_dead = _jl("home.example.net/encore/jam/oops", _jl_head("This link did not open"), _jl_p("It is not a whole Jam link of this server. Ask for it again.", False, pin(6, "right:-20px;top:-4px")), h=200)
+
+HST_FRAMES = frames([
+    figure(jl_valid, "<b>Drawing JL-1 · The Jam link page, a whole link (W-11).</b> What a phone's browser shows when a Jam link opens in it. The wording is as built (<code>jam_page.py</code>); the picture is drawn from the code, not captured.", [
+        (1, "One 48 dp button that hands the link to the app (an Android intent). <em>REQ-JAM-09, REQ-CLT-01</em>"),
+        (2, "The link to copy, selectable with one tap, for a phone where the button does nothing. <em>REQ-JAM-09</em>"),
+        (3, "Says an account on this server is needed and what to do without one. <em>REQ-JAM-09</em>"),
+        (4, "Says what the page cannot know: it looks nothing up, so a chat app that previews the link uses nothing up. <em>REQ-JAM-09</em>")]),
+    figure(jl_noorigin, "<b>Drawing JL-2 · The Jam link page, address not confirmed (W-11).</b> When the page cannot be sure of the address the visitor used, it offers no button.", [
+        (5, "Only the instruction to paste, never a button that could point somewhere else. <em>REQ-JAM-09</em>")]),
+    figure(jl_dead, "<b>Drawing JL-3 · The Jam link page, a link that is not a whole link (W-11).</b> One page for every address that is not a whole Jam link; it names nothing.", [
+        (6, "The same words for every dead link, so nothing can be guessed against it. <em>REQ-JAM-09</em>")]),
+])

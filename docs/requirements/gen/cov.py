@@ -102,6 +102,7 @@ cross = {
     'W-02': 'Visual quality: the admin Home as cards that say what to do (REQ-VIS-08; drawing V-3).',
     'W-01': 'Visual quality: a welcome frame with a progress line (REQ-VIS-09).',
     'S-26': 'Written by SOC (REQ-SOC-05, 06).',
+    'W-11': 'Drawn on the Host page (drawings JL-1 to JL-3, REQ-JAM-09): the page a Jam link opens in a phone browser had no drawing.',
 }
 out = [f'''<!DOCTYPE html>
 <html lang="en">
