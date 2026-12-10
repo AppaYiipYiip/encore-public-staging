@@ -15,6 +15,8 @@
       ['roadmap-rework.html', '4 · Roadmap rework (proposal)']
     ]],
     ['Design set and technical design (D-86)', [
+      ['design-index.html', 'Every screen, every state: the design set'],
+      ['design-pilot.html', 'Design set: the 1:1 copy pilot (playlist, Now playing)'],
       ['td-index.html', 'Technical design: how each area is built']
     ]],
     ['See every screen', [

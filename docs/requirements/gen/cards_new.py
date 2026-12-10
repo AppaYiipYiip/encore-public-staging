@@ -176,7 +176,7 @@ def more_cards(code):
     elif code == "SOC":
         out.append(req("REQ-SOC-24", "Share a song, album or playlist as a link", "COULD", "PROPOSAL",
             "A person shall be able to share a song, album or playlist as a link that opens in Encore (and a page for people without the app, like the invitation page); the link shall carry no password and no address of the person's phone; a person who is not a member of the server shall see only what the sharer chose.",
-            ("UNKNOWN", "A Share button exists on the full player (board item P1-24, built); what it shares was not read for this card."),
+            ("PARTIAL", "(read 10 Dec 2026) the full player's Share button sends the song's name and artist and, for a song whose YouTube video is known, a music.youtube.com address (<code>app/lib/features/player/share_text.dart:8</code> to 15); nothing opens in Encore, and albums and playlists cannot be shared."),
             "A link made on phone 1 opens the song in Encore on phone 2 of the same server, and a page in a browser for someone without the app that says what it is and how to get it.",
             "A walk on two phones and a browser, <code>TC-SOC-24</code>.",
             source="Board item N-01 (<code>docs/tasks/PROPOSED.md</code>): the invitation page already shows how; no outside service is needed.", why="Sharing is how a music app spreads.", reuse="The invitation page (HST-08) and the invitation links."))
