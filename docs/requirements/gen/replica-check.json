@@ -673,6 +673,10 @@
      "label": "navigation-bar"
     }
    ],
+   "pixels": {
+    "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
+    "off_40": 21.4
+   },
    "visual": []
   },
   "f-S-17-loaded": {
@@ -1363,6 +1367,10 @@
      "label": "navigation-bar"
     }
    ],
+   "pixels": {
+    "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
+    "off_40": 3.6
+   },
    "visual": []
   },
   "f-S-17-loading": {
@@ -2134,6 +2142,10 @@
      "label": "lyrics-card"
     }
    ],
+   "pixels": {
+    "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
+    "off_40": 1.9
+   },
    "visual": []
   },
   "f-S-31-playing": {
@@ -2530,6 +2542,10 @@
      "label": "lyrics-card"
     }
    ],
+   "pixels": {
+    "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
+    "off_40": 2.0
+   },
    "visual": []
   },
   "t-S-17-loading": {

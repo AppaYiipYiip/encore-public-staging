@@ -144,6 +144,24 @@ def target_diff(base, tgt, changes):
     return unlisted
 
 
+def pixel_diff(shot, capture, dev):
+    """The share of the picture's pixels that differ from the capture by more than 40 in a colour channel, the phone's own bars left out
+    (they are the phone's, drawn only so the frame reads as one). The node check compares words and places; this catches a wrong colour."""
+    from PIL import Image, ImageChops
+    cap = Image.open(capture).convert("RGB")
+    rep = Image.open(shot).convert("RGB").resize(cap.size, Image.LANCZOS)
+    k = cap.size[1] / dev["h"]
+    top, bottom = round(dev["top"] * k), cap.size[1] - round(dev["bottom"] * k)
+    edge = round(2 * k)   # the emulator's own thin line round the first three captures
+    box = (edge, top, cap.size[0] - edge, bottom)
+    d = ImageChops.difference(rep.crop(box), cap.crop(box))
+    bands = d.split()
+    worst = ImageChops.lighter(ImageChops.lighter(bands[0], bands[1]), bands[2])
+    hist = worst.histogram()
+    n = sum(hist)
+    return {"off_40": round(sum(hist[41:]) / n * 100, 1), "note": "share of the app's pixels (the phone's bars left out) off by more than 40"}
+
+
 def main(png_dir=None):
     from playwright.sync_api import sync_playwright
     page_path = os.path.join(dp.dc.OUT, "_replica_check.html")
@@ -163,13 +181,18 @@ def main(png_dir=None):
                 if f["dump"]:
                     rec["nodecheck"] = node_check(dump_nodes(os.path.join(dp.dc.OUT, f["dump"]), f["dev"]["dpr"]), m["nodes"])
                 out["frames"][f["fid"]] = rec
-                if png_dir:
+                if png_dir or f["capture"]:
                     pp = b.new_page(viewport={"width": 1400, "height": 1000}, device_scale_factor=f["dev"]["dpr"])
                     pp.goto("file:///" + page_path.replace("\\", "/"))
                     pp.evaluate("document.fonts.ready")
                     pp.wait_for_timeout(300)
-                    pp.locator(f"#{f['fid']}").screenshot(path=os.path.join(png_dir, f["fid"] + ".png"))
+                    shot = os.path.join(png_dir or os.path.dirname(page_path), f["fid"] + ".png")
+                    pp.locator(f"#{f['fid']}").screenshot(path=shot)
                     pp.close()
+                    if f["capture"]:
+                        rec["pixels"] = pixel_diff(shot, os.path.join(dp.dc.OUT, f["capture"]), f["dev"])
+                    if not png_dir:
+                        os.remove(shot)
             b.close()
     finally:
         os.remove(page_path)

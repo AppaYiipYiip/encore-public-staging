@@ -160,7 +160,11 @@ def build():
     b.append(gen.h2("The replica pilot (D-87)", "pilot"))
     b.append(gen.p("The owner rejected drawings made with a drawing kit (D-87): the designs are now replicas of the real app, rebuilt from its code "
                    "and checked against captures of build 183 (every element of the phone's accessibility tree, by words and place within 4 dp), "
-                   "and a target is the replica plus only the changes written under it. The pilot below waits for the lead's review before any area is rolled out."))
+                   "and a target is the replica plus only the changes written under it. The pilot below waits for the lead's review before any area is rolled out. "
+                   "The owner asked whether the older design files (docs/design/directions, 64 screens) can be the starting point: the look of a built "
+                   "screen always comes from a capture of the real app; the older files are input only for screens that are not built (what was "
+                   "intended: the states and the words), checked against the cards and redrawn in the replica kit. The column “Source of its "
+                   "drawings” below says which applies to each screen."))
     rows = []
     for pl in pilots:
         for f in pl["frames"]:

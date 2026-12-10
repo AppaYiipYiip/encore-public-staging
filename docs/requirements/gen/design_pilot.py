@@ -23,6 +23,7 @@ PAGE = "design-pilot.html"
 CHECK = os.path.join(dc.HERE, "replica-check.json")
 CAPS = os.path.join(dc.OUT, "design-captures")
 TOL = 4.0   # dp: the 1:1 rule (the lead, 10 Dec 2026)
+PIXEL_LOOK = 5.0   # % of the app's pixels off by more than 40: above it the page says to look (words and places can match while a colour does not)
 
 API = dc.DEVICE_API36
 A10 = dc.device_of(os.path.join(CAPS, "S-17", "long-top.json"))
@@ -215,7 +216,7 @@ def _css():
 .dset .cell h4{margin:0 0 6px;font-size:16px}
 .dset .cell .capimg{display:block;border:1px solid var(--line)}
 .dset .cell .ovimg{position:absolute;left:0;top:0;opacity:.5;display:none;pointer-events:none;z-index:20}
-.dset .ovt:checked ~ .trio .ovimg{display:block}
+.dset .stblock .ovt:checked ~ .trio .ovimg{display:block}
 .dset .nocap{border:1px dashed var(--line);display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;font-size:18px;color:var(--muted)}
 #dm-target:checked ~ .pilot .only-today{display:none}
 #dm-today:checked ~ .pilot .only-target{display:none}
@@ -228,6 +229,10 @@ def _frame_cell(f, R):
     nc = r.get("nodecheck")
     score = (f'node check: {nc["matched"]} of {nc["total"]} nodes within {TOL:g} dp' if nc else
              ("node check: no dump for this capture" if f["capture"] else "node check: no capture"))
+    px = r.get("pixels")
+    if px:
+        flag = " <b>(look: the picture differs, see the note)</b>" if px["off_40"] > PIXEL_LOOK else ""
+        score += f'; pixels off by more than 40: {px["off_40"]:g}%{flag}' 
     head = "Today (replica)" if f["kind"] == "today" else "Target"
     ov = (f'<img class="ovimg" src="{f["capture"]}" width="{f["dev"]["w"]:.2f}" height="{f["dev"]["h"]:.2f}" alt="">' if f["capture"] else "")
     return (f'<div class="cell"><h4>{head} <code>{f["fid"]}</code></h4><p class="score">{score}</p>'
@@ -248,7 +253,12 @@ def render():
         f"The <b>node check</b>: every element the phone's accessibility tree lists (the walker's uiautomator dump) must be in the replica with the "
         f"same words and the same place within {TOL:g} dp, and the replica may list nothing the dump does not. A capture with no dump has no score.",
         "A <b>target</b> is the replica with only the changes listed under it; the lint fails on any other difference.",
-        "Tick <i>overlay</i> under a state to lay the capture over the replica at half strength.",
+        "Tick <i>overlay</i> under a state to lay the capture over the replica at half strength. Each frame also gives the share of the app's "
+        f"pixels that differ from the capture by more than 40 in a colour channel: words and places can match while a colour does not, so above "
+        f"{PIXEL_LOOK:g}% the page says to look.",
+        "Where the look comes from (D-87; the owner asked whether the older design files can be the starting point): the look of a built screen "
+        "always comes from a capture of the real app; the older design files (docs/design/directions) are used only for screens that are not "
+        "built, as input for their states and words, checked against the cards and redrawn in this kit.",
         f"The phone of each frame is the capture's: {html.escape(A10['name'])} ({A10['w']:.1f} x {A10['h']:.1f} dp) for the walker's captures, "
         f"{html.escape(API['name'])} ({API['w']:.1f} x {API['h']:.1f} dp) for the first three. Not 360 dp: a check within 4 dp needs the capture's own width.",
     ]))
@@ -279,7 +289,8 @@ def render():
             b.append(gen.h3(f"{sid}, {html.escape(st)}"))
             b.append(gen.p(html.escape(today["note"]) + (f" Capture: {WALK if today['dev'] is A10 else EMU}." if today["capture"] else "")))
             ov_id = "ov-" + today["fid"]
-            b.append(f'<input type="checkbox" class="ovt" id="{ov_id}"><label for="{ov_id}"> overlay the capture at 50%</label>')
+            b.append('<div class="stblock">' + (f'<input type="checkbox" class="ovt" id="{ov_id}"><label for="{ov_id}"> overlay the capture at 50%</label>'
+                                                if today["capture"] else ""))
             cap = (f'<div class="cell only-today"><h4>Capture</h4><p class="score"><a href="{today["capture"]}">{today["capture"]}</a></p>'
                    f'<img class="capimg" src="{today["capture"]}" width="{today["dev"]["w"]:.2f}" height="{today["dev"]["h"]:.2f}" alt="capture"></div>'
                    if today["capture"] else
@@ -288,7 +299,7 @@ def render():
             tgt = (f'<div class="only-target">{_frame_cell(target, R)}</div>' if target else
                    f'<div class="cell only-target"><h4>Target</h4><div class="nocap" style="width:{today["dev"]["w"]:.0f}px;height:300px">'
                    "No change listed: the target is the replica as it stands.</div></div>")
-            b.append(f'<div class="trio">{cap}{_frame_cell(today, R)}{tgt}</div>')
+            b.append(f'<div class="trio">{cap}{_frame_cell(today, R)}{tgt}</div></div>')
             if target:
                 b.append(gen.table(["Change to the built app", "Why"], [(html.escape(c["what"]), html.escape(c["why"])) for c in target["changes"]]))
     probs = lint()
