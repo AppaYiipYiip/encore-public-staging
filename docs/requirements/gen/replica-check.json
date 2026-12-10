@@ -1035,7 +1035,7 @@
    "visual": []
   },
   "f-S-17-editing": {
-   "hash": "385e392eb608",
+   "hash": "8e4b6d641df5",
    "kind": "today",
    "nodecheck": {
     "extra": [],
@@ -12496,6 +12496,1650 @@
    },
    "visual": []
   },
+  "f-S-22-created": {
+   "hash": "4ba4a724c987",
+   "kind": "today",
+   "nodecheck": {
+    "extra": [],
+    "matched": 16,
+    "missing": [],
+    "off": [],
+    "ok": [
+     {
+      "diff": 0.0,
+      "dump": [
+       0.0,
+       28.0,
+       48.0,
+       76.0
+      ],
+      "label": "Back",
+      "replica": [
+       0,
+       28,
+       48,
+       76
+      ]
+     },
+     {
+      "diff": 0.19,
+      "dump": [
+       143.27,
+       135.64,
+       249.45,
+       267.64
+      ],
+      "label": "EF",
+      "replica": [
+       143.08,
+       135.64,
+       249.63,
+       267.83
+      ]
+     },
+     {
+      "diff": 0.16,
+      "dump": [
+       16.0,
+       347.64,
+       191.64,
+       379.64
+      ],
+      "label": "Empty for now",
+      "replica": [
+       16,
+       347.48,
+       191.77,
+       379.48
+      ]
+     },
+     {
+      "diff": 1.84,
+      "dump": [
+       16.0,
+       383.64,
+       109.09,
+       403.64
+      ],
+      "label": "riley \u2022 0 songs",
+      "replica": [
+       16,
+       385.48,
+       109.03,
+       402.48
+      ]
+     },
+     {
+      "diff": 0.84,
+      "dump": [
+       16.0,
+       419.64,
+       64.0,
+       467.64
+      ],
+      "label": "Download Empty for now",
+      "replica": [
+       16,
+       420.48,
+       64,
+       468.48
+      ]
+     },
+     {
+      "diff": 0.84,
+      "dump": [
+       64.0,
+       419.64,
+       112.0,
+       467.64
+      ],
+      "label": "More options",
+      "replica": [
+       64,
+       420.48,
+       112,
+       468.48
+      ]
+     },
+     {
+      "diff": 0.84,
+      "dump": [
+       264.73,
+       419.64,
+       312.73,
+       467.64
+      ],
+      "label": "Shuffle",
+      "replica": [
+       264.72,
+       420.48,
+       312.72,
+       468.48
+      ]
+     },
+     {
+      "diff": 0.84,
+      "dump": [
+       320.73,
+       415.64,
+       376.73,
+       471.64
+      ],
+      "label": "Play",
+      "replica": [
+       320.72,
+       416.48,
+       376.72,
+       472.48
+      ]
+     },
+     {
+      "diff": 1.03,
+      "dump": [
+       57.45,
+       579.64,
+       335.27,
+       605.45
+      ],
+      "label": "Add songs to \"Empty for now\"",
+      "replica": [
+       57.3,
+       580.48,
+       335.42,
+       606.48
+      ]
+     },
+     {
+      "diff": 1.03,
+      "dump": [
+       32.0,
+       613.45,
+       360.73,
+       631.27
+      ],
+      "label": "Use the three-dot menu on a song or an album and choose \"Add to playlist\".",
+      "replica": [
+       32,
+       614.48,
+       360.72,
+       631.27
+      ]
+     },
+     {
+      "diff": 0.18,
+      "dump": [
+       8.0,
+       631.27,
+       384.73,
+       689.45
+      ],
+      "label": "Now playing: Twinkle Twinkle Little Star, Super Simple Songs. Open player",
+      "replica": [
+       8,
+       631.27,
+       384.72,
+       689.27
+      ]
+     },
+     {
+      "diff": 0.01,
+      "dump": [
+       336.73,
+       635.27,
+       384.73,
+       683.27
+      ],
+      "label": "Play",
+      "replica": [
+       336.72,
+       635.27,
+       384.72,
+       683.27
+      ]
+     },
+     {
+      "diff": 0.18,
+      "dump": [
+       8.0,
+       687.27,
+       384.73,
+       689.45
+      ],
+      "label": "39",
+      "replica": [
+       8,
+       687.27,
+       384.72,
+       689.27
+      ]
+     },
+     {
+      "diff": 0.0,
+      "dump": [
+       0.0,
+       695.27,
+       130.91,
+       759.27
+      ],
+      "label": "Home",
+      "replica": [
+       0,
+       695.27,
+       130.91,
+       759.27
+      ]
+     },
+     {
+      "diff": 0.01,
+      "dump": [
+       130.91,
+       695.27,
+       261.82,
+       759.27
+      ],
+      "label": "Search",
+      "replica": [
+       130.91,
+       695.27,
+       261.81,
+       759.27
+      ]
+     },
+     {
+      "diff": 0.01,
+      "dump": [
+       261.82,
+       695.27,
+       392.73,
+       759.27
+      ],
+      "label": "Your Library",
+      "replica": [
+       261.81,
+       695.27,
+       392.72,
+       759.27
+      ]
+     }
+    ],
+    "total": 16
+   },
+   "nodes": [
+    {
+     "by": null,
+     "clip": [
+      143.08,
+      135.64,
+      249.63,
+      267.83
+     ],
+     "enabled": true,
+     "full": [
+      143.08,
+      135.64,
+      249.63,
+      267.83
+     ],
+     "label": "EF"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      28,
+      48,
+      76
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      28,
+      48,
+      76
+     ],
+     "label": "Back"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      347.48,
+      191.77,
+      379.48
+     ],
+     "enabled": true,
+     "full": [
+      16,
+      347.48,
+      191.77,
+      379.48
+     ],
+     "label": "Empty for now"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      385.48,
+      109.03,
+      402.48
+     ],
+     "enabled": true,
+     "full": [
+      16,
+      385.48,
+      109.03,
+      402.48
+     ],
+     "label": "riley \u2022 0 songs"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      420.48,
+      64,
+      468.48
+     ],
+     "enabled": true,
+     "full": [
+      16,
+      420.48,
+      64,
+      468.48
+     ],
+     "label": "Download Empty for now"
+    },
+    {
+     "by": null,
+     "clip": [
+      64,
+      420.48,
+      112,
+      468.48
+     ],
+     "enabled": true,
+     "full": [
+      64,
+      420.48,
+      112,
+      468.48
+     ],
+     "label": "More options"
+    },
+    {
+     "by": null,
+     "clip": [
+      264.72,
+      420.48,
+      312.72,
+      468.48
+     ],
+     "enabled": false,
+     "full": [
+      264.72,
+      420.48,
+      312.72,
+      468.48
+     ],
+     "label": "Shuffle"
+    },
+    {
+     "by": null,
+     "clip": [
+      320.72,
+      416.48,
+      376.72,
+      472.48
+     ],
+     "enabled": false,
+     "full": [
+      320.72,
+      416.48,
+      376.72,
+      472.48
+     ],
+     "label": "Play"
+    },
+    {
+     "by": null,
+     "clip": [
+      57.3,
+      580.48,
+      335.42,
+      606.48
+     ],
+     "enabled": true,
+     "full": [
+      57.3,
+      580.48,
+      335.42,
+      606.48
+     ],
+     "label": "Add songs to \"Empty for now\""
+    },
+    {
+     "by": "scroll",
+     "clip": [
+      32,
+      614.48,
+      360.72,
+      631.27
+     ],
+     "enabled": true,
+     "full": [
+      32,
+      614.48,
+      360.72,
+      654.48
+     ],
+     "label": "Use the three-dot menu on a song or an album and choose \"Add to playlist\"."
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "enabled": true,
+     "full": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "label": "Now playing: Twinkle Twinkle Little Star, Super Simple Songs. Open player"
+    },
+    {
+     "by": null,
+     "clip": [
+      336.72,
+      635.27,
+      384.72,
+      683.27
+     ],
+     "enabled": true,
+     "full": [
+      336.72,
+      635.27,
+      384.72,
+      683.27
+     ],
+     "label": "Play"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "enabled": true,
+     "full": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "label": "39"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      695.27,
+      130.91,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      695.27,
+      130.91,
+      759.27
+     ],
+     "label": "Home"
+    },
+    {
+     "by": null,
+     "clip": [
+      130.91,
+      695.27,
+      261.81,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      130.91,
+      695.27,
+      261.81,
+      759.27
+     ],
+     "label": "Search"
+    },
+    {
+     "by": null,
+     "clip": [
+      261.81,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      261.81,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "label": "Your Library"
+    }
+   ],
+   "parts": [
+    {
+     "by": null,
+     "clip": [
+      0,
+      0,
+      392.72,
+      335.48
+     ],
+     "full": [
+      0,
+      0,
+      392.72,
+      335.48
+     ],
+     "label": "header"
+    },
+    {
+     "by": null,
+     "clip": [
+      74.61,
+      80,
+      318.09,
+      323.48
+     ],
+     "full": [
+      74.61,
+      80,
+      318.09,
+      323.48
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      335.48,
+      392.72,
+      484.48
+     ],
+     "full": [
+      0,
+      335.48,
+      392.72,
+      484.48
+     ],
+     "label": "title-block"
+    },
+    {
+     "by": null,
+     "clip": [
+      172.36,
+      516.48,
+      220.36,
+      564.48
+     ],
+     "full": [
+      172.36,
+      516.48,
+      220.36,
+      564.48
+     ],
+     "label": "empty-icon"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "full": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "label": "mini-player"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      639.27,
+      56,
+      679.27
+     ],
+     "full": [
+      16,
+      639.27,
+      56,
+      679.27
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "full": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "label": "mini-progress"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "full": [
+      0,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "label": "navigation-bar"
+    }
+   ],
+   "pixels": {
+    "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
+    "off_40": 21.5
+   },
+   "visual": []
+  },
+  "f-S-22-menu": {
+   "hash": "ae73bce9d19a",
+   "kind": "today",
+   "nodecheck": {
+    "extra": [],
+    "matched": 10,
+    "missing": [],
+    "off": [],
+    "ok": [
+     {
+      "diff": 0.01,
+      "dump": [
+       0.0,
+       0.0,
+       392.73,
+       431.27
+      ],
+      "label": "Scrim",
+      "replica": [
+       0,
+       0,
+       392.72,
+       431.27
+      ]
+     },
+     {
+      "diff": 0.0,
+      "dump": [
+       172.36,
+       431.27,
+       220.36,
+       479.27
+      ],
+      "label": "Dismiss",
+      "replica": [
+       172.36,
+       431.27,
+       220.36,
+       479.27
+      ]
+     },
+     {
+      "diff": 0.01,
+      "dump": [
+       0.0,
+       479.27,
+       392.73,
+       551.27
+      ],
+      "label": "New playlist",
+      "replica": [
+       0,
+       479.27,
+       392.72,
+       551.27
+      ]
+     },
+     {
+      "diff": 0.01,
+      "dump": [
+       0.0,
+       551.27,
+       392.73,
+       623.27
+      ],
+      "label": "Import from Spotify or YouTube Music",
+      "replica": [
+       0,
+       551.27,
+       392.72,
+       623.27
+      ]
+     },
+     {
+      "diff": 0.18,
+      "dump": [
+       8.0,
+       631.27,
+       384.73,
+       689.45
+      ],
+      "label": "Now playing: Dawn Signal, Marlow Park. Open player",
+      "replica": [
+       8,
+       631.27,
+       384.72,
+       689.27
+      ]
+     },
+     {
+      "diff": 0.01,
+      "dump": [
+       336.73,
+       635.27,
+       384.73,
+       683.27
+      ],
+      "label": "Play",
+      "replica": [
+       336.72,
+       635.27,
+       384.72,
+       683.27
+      ]
+     },
+     {
+      "diff": 0.18,
+      "dump": [
+       8.0,
+       687.27,
+       384.73,
+       689.45
+      ],
+      "label": "73",
+      "replica": [
+       8,
+       687.27,
+       384.72,
+       689.27
+      ]
+     },
+     {
+      "diff": 0.0,
+      "dump": [
+       0.0,
+       695.27,
+       130.91,
+       759.27
+      ],
+      "label": "Home",
+      "replica": [
+       0,
+       695.27,
+       130.91,
+       759.27
+      ]
+     },
+     {
+      "diff": 0.01,
+      "dump": [
+       130.91,
+       695.27,
+       261.82,
+       759.27
+      ],
+      "label": "Search",
+      "replica": [
+       130.91,
+       695.27,
+       261.81,
+       759.27
+      ]
+     },
+     {
+      "diff": 0.01,
+      "dump": [
+       261.82,
+       695.27,
+       392.73,
+       759.27
+      ],
+      "label": "Your Library",
+      "replica": [
+       261.81,
+       695.27,
+       392.72,
+       759.27
+      ]
+     }
+    ],
+    "total": 10
+   },
+   "nodes": [
+    {
+     "by": null,
+     "clip": [
+      0,
+      0,
+      392.72,
+      431.27
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      0,
+      392.72,
+      431.27
+     ],
+     "label": "Scrim"
+    },
+    {
+     "by": null,
+     "clip": [
+      172.36,
+      431.27,
+      220.36,
+      479.27
+     ],
+     "enabled": true,
+     "full": [
+      172.36,
+      431.27,
+      220.36,
+      479.27
+     ],
+     "label": "Dismiss"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      479.27,
+      392.72,
+      551.27
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      479.27,
+      392.72,
+      551.27
+     ],
+     "label": "New playlist"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      551.27,
+      392.72,
+      623.27
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      551.27,
+      392.72,
+      623.27
+     ],
+     "label": "Import from Spotify or YouTube Music"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "enabled": true,
+     "full": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "label": "Now playing: Dawn Signal, Marlow Park. Open player"
+    },
+    {
+     "by": null,
+     "clip": [
+      336.72,
+      635.27,
+      384.72,
+      683.27
+     ],
+     "enabled": true,
+     "full": [
+      336.72,
+      635.27,
+      384.72,
+      683.27
+     ],
+     "label": "Play"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "enabled": true,
+     "full": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "label": "73"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      695.27,
+      130.91,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      695.27,
+      130.91,
+      759.27
+     ],
+     "label": "Home"
+    },
+    {
+     "by": null,
+     "clip": [
+      130.91,
+      695.27,
+      261.81,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      130.91,
+      695.27,
+      261.81,
+      759.27
+     ],
+     "label": "Search"
+    },
+    {
+     "by": null,
+     "clip": [
+      261.81,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      261.81,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "label": "Your Library"
+    }
+   ],
+   "parts": [
+    {
+     "by": null,
+     "clip": [
+      0,
+      431.27,
+      392.72,
+      631.27
+     ],
+     "full": [
+      0,
+      431.27,
+      392.72,
+      631.27
+     ],
+     "label": "sheet"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "full": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "label": "mini-player"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      639.27,
+      56,
+      679.27
+     ],
+     "full": [
+      16,
+      639.27,
+      56,
+      679.27
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "full": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "label": "mini-progress"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "full": [
+      0,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "label": "navigation-bar"
+    }
+   ],
+   "pixels": {
+    "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
+    "off_40": 5.6
+   },
+   "visual": []
+  },
+  "f-S-22-naming": {
+   "hash": "f4c627a72cf8",
+   "kind": "today",
+   "nodecheck": {
+    "extra": [],
+    "matched": 5,
+    "missing": [],
+    "off": [],
+    "ok": [
+     {
+      "diff": 0.01,
+      "dump": [
+       0.0,
+       0.0,
+       392.73,
+       759.27
+      ],
+      "label": "Dismiss",
+      "replica": [
+       0,
+       0,
+       392.72,
+       759.27
+      ]
+     },
+     {
+      "diff": 0.01,
+      "dump": [
+       80.36,
+       185.09,
+       312.36,
+       213.09
+      ],
+      "label": "New playlist",
+      "replica": [
+       80.36,
+       185.08,
+       312.36,
+       213.08
+      ]
+     },
+     {
+      "diff": 0.01,
+      "dump": [
+       80.36,
+       229.09,
+       312.36,
+       277.09
+      ],
+      "label": "",
+      "replica": [
+       80.36,
+       229.08,
+       312.36,
+       277.08
+      ]
+     },
+     {
+      "diff": 0.13,
+      "dump": [
+       143.64,
+       301.09,
+       212.36,
+       349.09
+      ],
+      "label": "Cancel",
+      "replica": [
+       143.77,
+       301.08,
+       212.36,
+       349.08
+      ]
+     },
+     {
+      "diff": 0.01,
+      "dump": [
+       220.36,
+       301.09,
+       312.36,
+       349.09
+      ],
+      "label": "Create",
+      "replica": [
+       220.36,
+       301.08,
+       312.36,
+       349.08
+      ]
+     }
+    ],
+    "total": 5
+   },
+   "nodes": [
+    {
+     "by": null,
+     "clip": [
+      0,
+      0,
+      392.72,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      0,
+      392.72,
+      759.27
+     ],
+     "label": "Dismiss"
+    },
+    {
+     "by": null,
+     "clip": [
+      80.36,
+      185.08,
+      312.36,
+      213.08
+     ],
+     "enabled": true,
+     "full": [
+      80.36,
+      185.08,
+      312.36,
+      213.08
+     ],
+     "label": "New playlist"
+    },
+    {
+     "by": null,
+     "clip": [
+      80.36,
+      229.08,
+      312.36,
+      277.08
+     ],
+     "enabled": true,
+     "full": [
+      80.36,
+      229.08,
+      312.36,
+      277.08
+     ],
+     "label": ""
+    },
+    {
+     "by": null,
+     "clip": [
+      143.77,
+      301.08,
+      212.36,
+      349.08
+     ],
+     "enabled": true,
+     "full": [
+      143.77,
+      301.08,
+      212.36,
+      349.08
+     ],
+     "label": "Cancel"
+    },
+    {
+     "by": null,
+     "clip": [
+      220.36,
+      301.08,
+      312.36,
+      349.08
+     ],
+     "enabled": true,
+     "full": [
+      220.36,
+      301.08,
+      312.36,
+      349.08
+     ],
+     "label": "Create"
+    }
+   ],
+   "parts": [
+    {
+     "by": null,
+     "clip": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "full": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "label": "mini-player"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      639.27,
+      56,
+      679.27
+     ],
+     "full": [
+      16,
+      639.27,
+      56,
+      679.27
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "full": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "label": "mini-progress"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "full": [
+      0,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "label": "navigation-bar"
+    },
+    {
+     "by": null,
+     "clip": [
+      56.36,
+      161.08,
+      336.36,
+      373.08
+     ],
+     "full": [
+      56.36,
+      161.08,
+      336.36,
+      373.08
+     ],
+     "label": "dialog"
+    }
+   ],
+   "pixels": {
+    "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
+    "off_40": 5.6
+   },
+   "visual": []
+  },
+  "f-S-22-naming-typed": {
+   "hash": "3d94ff02f879",
+   "kind": "today",
+   "nodecheck": {
+    "extra": [],
+    "matched": 5,
+    "missing": [],
+    "off": [],
+    "ok": [
+     {
+      "diff": 0.01,
+      "dump": [
+       0.0,
+       0.0,
+       392.73,
+       759.27
+      ],
+      "label": "Dismiss",
+      "replica": [
+       0,
+       0,
+       392.72,
+       759.27
+      ]
+     },
+     {
+      "diff": 0.01,
+      "dump": [
+       80.36,
+       185.09,
+       312.36,
+       213.09
+      ],
+      "label": "New playlist",
+      "replica": [
+       80.36,
+       185.08,
+       312.36,
+       213.08
+      ]
+     },
+     {
+      "diff": 0.01,
+      "dump": [
+       80.36,
+       229.09,
+       312.36,
+       277.09
+      ],
+      "label": "Road trip",
+      "replica": [
+       80.36,
+       229.08,
+       312.36,
+       277.08
+      ]
+     },
+     {
+      "diff": 0.13,
+      "dump": [
+       143.64,
+       301.09,
+       212.36,
+       349.09
+      ],
+      "label": "Cancel",
+      "replica": [
+       143.77,
+       301.08,
+       212.36,
+       349.08
+      ]
+     },
+     {
+      "diff": 0.01,
+      "dump": [
+       220.36,
+       301.09,
+       312.36,
+       349.09
+      ],
+      "label": "Create",
+      "replica": [
+       220.36,
+       301.08,
+       312.36,
+       349.08
+      ]
+     }
+    ],
+    "total": 5
+   },
+   "nodes": [
+    {
+     "by": null,
+     "clip": [
+      0,
+      0,
+      392.72,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      0,
+      392.72,
+      759.27
+     ],
+     "label": "Dismiss"
+    },
+    {
+     "by": null,
+     "clip": [
+      80.36,
+      185.08,
+      312.36,
+      213.08
+     ],
+     "enabled": true,
+     "full": [
+      80.36,
+      185.08,
+      312.36,
+      213.08
+     ],
+     "label": "New playlist"
+    },
+    {
+     "by": null,
+     "clip": [
+      80.36,
+      229.08,
+      312.36,
+      277.08
+     ],
+     "enabled": true,
+     "full": [
+      80.36,
+      229.08,
+      312.36,
+      277.08
+     ],
+     "label": "Road trip"
+    },
+    {
+     "by": null,
+     "clip": [
+      143.77,
+      301.08,
+      212.36,
+      349.08
+     ],
+     "enabled": true,
+     "full": [
+      143.77,
+      301.08,
+      212.36,
+      349.08
+     ],
+     "label": "Cancel"
+    },
+    {
+     "by": null,
+     "clip": [
+      220.36,
+      301.08,
+      312.36,
+      349.08
+     ],
+     "enabled": true,
+     "full": [
+      220.36,
+      301.08,
+      312.36,
+      349.08
+     ],
+     "label": "Create"
+    }
+   ],
+   "parts": [
+    {
+     "by": null,
+     "clip": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "full": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "label": "mini-player"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      639.27,
+      56,
+      679.27
+     ],
+     "full": [
+      16,
+      639.27,
+      56,
+      679.27
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "full": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "label": "mini-progress"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "full": [
+      0,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "label": "navigation-bar"
+    },
+    {
+     "by": null,
+     "clip": [
+      56.36,
+      161.08,
+      336.36,
+      373.08
+     ],
+     "full": [
+      56.36,
+      161.08,
+      336.36,
+      373.08
+     ],
+     "label": "dialog"
+    }
+   ],
+   "pixels": {
+    "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
+    "off_40": 5.4
+   },
+   "visual": []
+  },
   "f-S-31-paused": {
    "hash": "1b117a11ec4a",
    "kind": "today",
@@ -12892,7 +14536,7 @@
    ],
    "pixels": {
     "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
-    "off_40": 1.7
+    "off_40": 1.9
    },
    "visual": []
   },
@@ -13292,7 +14936,7 @@
    ],
    "pixels": {
     "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
-    "off_40": 1.4
+    "off_40": 1.7
    },
    "visual": []
   },
@@ -14684,6 +16328,165 @@
       759.27
      ],
      "label": "navigation-bar"
+    }
+   ],
+   "visual": [],
+   "visual_360": []
+  },
+  "t-S-22-menu": {
+   "diff_unlisted": [],
+   "hash": "020b9ccfd7de",
+   "kind": "target",
+   "nodes": [
+    {
+     "by": null,
+     "clip": [
+      0,
+      0,
+      392.72,
+      559.27
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      0,
+      392.72,
+      559.27
+     ],
+     "label": "Scrim"
+    },
+    {
+     "by": null,
+     "clip": [
+      172.36,
+      559.27,
+      220.36,
+      607.27
+     ],
+     "enabled": true,
+     "full": [
+      172.36,
+      559.27,
+      220.36,
+      607.27
+     ],
+     "label": "Dismiss"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      607.27,
+      392.72,
+      679.27
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      607.27,
+      392.72,
+      679.27
+     ],
+     "label": "New playlist"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      679.27,
+      392.72,
+      751.27
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      679.27,
+      392.72,
+      751.27
+     ],
+     "label": "Import from Spotify or YouTube Music"
+    }
+   ],
+   "parts": [
+    {
+     "by": null,
+     "clip": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "full": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "label": "mini-player"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      639.27,
+      56,
+      679.27
+     ],
+     "full": [
+      16,
+      639.27,
+      56,
+      679.27
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "full": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "label": "mini-progress"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "full": [
+      0,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "label": "navigation-bar"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      559.27,
+      392.72,
+      759.27
+     ],
+     "full": [
+      0,
+      559.27,
+      392.72,
+      759.27
+     ],
+     "label": "sheet"
     }
    ],
    "visual": [],

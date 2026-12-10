@@ -259,20 +259,28 @@ ES = "app/lib/features/common/encore_sheet.dart"
 TH = "app/lib/design/theme.dart"
 
 
-def sheet(title, title_src, items, bottom):
+def sheet(title, title_src, items, bottom, end_gap=None):
     """showEncoreSheet (encore_sheet.dart) on the theme's bottomSheetTheme (theme.dart:98-106): the surface colour, 20 dp top corners, Material 3's
     drag handle (32 x 4 in a 48 dp tap target, its words "Dismiss"), then the menu's title (titleLarge, 16 dp above, 8 below) and ListTiles
     (56 dp, the icon in onBgMuted, 16 dp to the words in bodyLarge), 12 dp under the last. The sheet opens in the shell's own navigator, so it
     ends where the mini player starts (bottom: dp from the frame's foot) and Material's scrim (black at 0.54) covers the rest above it.
-    items: (icon, words, src)."""
-    rows = "".join(f'<div class="row" data-node="{w}" data-src="{src}" style="height:56px;padding:0 {_px(SP["gutter"])}">'
-                   + icon(ic, 24, "onBgMuted") + gap(w=16) + text(w, "bodyLarge", src, node=False) + "</div>" for ic, w, src in items)
+    items: (icon, words, src) or (icon, words, src, second line, its src): a two-line ListTile is 72 dp. title None: no title (the Create
+    sheet). end_gap: the space under the last tile (the menu's own: 12 dp by default)."""
+    def tile(it):
+        ic, w, src = it[:3]
+        two = len(it) > 3
+        words = (text(w, "bodyLarge", src, node=False, one_line=False)
+                 + (text(it[3], "bodyMedium", it[4], node=False, colour="onBg", one_line=False) if two else ""))
+        return (f'<div class="row" data-node="{w}" data-src="{src}" style="min-height:{72 if two else 56}px;padding:0 {_px(SP["gutter"])}">'
+                + icon(ic, 24, "onBgMuted") + gap(w=16) + f'<div class="col fx">{words}</div>' + "</div>")
+    rows = "".join(tile(it) for it in items)
     body = (f'<div data-part="sheet" style="background:{tok("surface")};border-radius:{_px(RAD["sheet"])} {_px(RAD["sheet"])} 0 0">'
             f'<div class="row" style="justify-content:center"><div data-node="Dismiss" data-src="{TH}:98-106 (the drag handle: its words are Flutter’s)" '
             f'style="width:48px;height:48px;display:flex;align-items:center;justify-content:center">'
             f'<div style="width:32px;height:4px;border-radius:2px;background:{tok("onBgFaint")}"></div></div></div>'
-            f'<div class="row" style="padding:{_px(SP["lg"])} {_px(SP["gutter"])} {_px(SP["sm"])}">' + text(title, "titleLarge", title_src) + "</div>"
-            + rows + gap(SP["md"]) + "</div>")
+            + (f'<div class="row" style="padding:{_px(SP["lg"])} {_px(SP["gutter"])} {_px(SP["sm"])}">' + text(title, "titleLarge", title_src) + "</div>"
+               if title else "")
+            + rows + gap(SP["md"] if end_gap is None else end_gap) + "</div>")
     return (f'<div style="position:absolute;left:0;right:0;top:0;bottom:{_px(bottom)};display:flex;flex-direction:column;z-index:5">'
             f'<div class="fx" data-node="Scrim" data-src="{ES}:12-19 (the modal barrier: its words are Flutter’s)" style="background:rgb(0 0 0 / .54)"></div>'
             + body + "</div>")
@@ -551,3 +559,51 @@ def placeholder_page(fid, dev, what, what_src, missing, clock, playing=None, tap
     bar = (f'<div style="position:absolute;left:0;right:0;bottom:{_px(dev["bottom"] if dev.get("buttons") else 0)}">'
            + (mini_player(*playing, tap=tap.get("mini")) if playing else "") + nav_bar(2, dev, tap.get("nav")) + "</div>")
     return dc.frame(fid, page + bar, background=tok("bg"), clock=clock, device=dev)
+
+
+PA = "app/lib/features/common/playlist_actions.dart"
+
+
+def name_dialog(dev, title, value, hint, confirm, keyboard_top, srcs):
+    """_NameDialog (playlist_actions.dart:42-100) as Material 3's AlertDialog on the theme's dialogTheme (theme.dart:107-113: surfaceHigh,
+    Radii.sheet corners): 280 dp wide, 24 dp padding, the title (headlineSmall), 16, the TextField (the underline turns the accent when it has
+    the focus; the hint in onBgMuted at 0.7), 24, then Cancel (TextButton) and the confirm FilledButton, 8 dp apart, 24 dp from the right
+    and the foot. The dialog is centred between the status bar and the keyboard; Material's barrier (black at 0.54, “Dismiss”) covers the
+    rest. srcs: the sources of title, hint, Cancel and confirm."""
+    W = 280.0
+    H = SP["xl"] + 28 + SP["lg"] + 48 + SP["xl"] + 48 + SP["xl"]
+    top = dev["top"] + (keyboard_top - dev["top"] - H) / 2
+    left = (dev["w"] - W) / 2
+    val = (text(value, "bodyLarge", "(typed by the walker)", node=False) if value else
+           text(hint, "bodyLarge", srcs[1], node=False, colour=tok("onBgMuted", 0.7)))
+    field = (f'<div class="row" data-node="{value}" data-src="{PA}:84-91" style="height:48px;border-bottom:2px solid {tok("accent")};box-sizing:border-box">'
+             + val + "</div>")
+    btn_cancel = (f'<div data-node="Cancel" data-src="{srcs[2]}" style="height:48px;display:flex;align-items:center">'
+                  f'<div style="height:40px;padding:0 12px;display:flex;align-items:center">'
+                  + text("Cancel", "labelLarge", srcs[2], colour="accent", node=False) + "</div></div>")
+    btn_ok = (f'<div data-node="{confirm}" data-src="{srcs[3]}" style="height:48px;display:flex;align-items:center">'
+              f'<div style="height:40px;padding:0 24px;border-radius:20px;background:{tok("accent")};display:flex;align-items:center">'
+              + text(confirm, "labelLarge", srcs[3], colour="onAccent", node=False) + "</div></div>")
+    box = (f'<div data-part="dialog" style="position:absolute;left:{_px(left)};top:{_px(top)};width:{_px(W)};box-sizing:border-box;'
+           f'padding:{_px(SP["xl"])};border-radius:{_px(RAD["sheet"])};background:{tok("surfaceHigh")}">'
+           + text(title, "headlineSmall", srcs[0], tag="div") + gap(SP["lg"]) + field + gap(SP["xl"])
+           + f'<div class="row" style="justify-content:flex-end">{btn_cancel}{gap(w=SP["sm"])}{btn_ok}</div></div>')
+    bottom = dev["bottom"] if dev.get("buttons") else 0
+    barrier = (f'<div data-node="Dismiss" data-src="{PA}:41-48 (the dialog’s barrier: its words are Flutter’s)" '
+               f'style="position:absolute;left:0;right:0;top:0;bottom:{_px(bottom)};background:rgb(0 0 0 / .54)"></div>')
+    return f'<div style="position:absolute;inset:0;z-index:8">{barrier}{box}</div>'
+
+
+def shell_page(fid, dev, clock, inner="", playing=None, tap=None, overlay="", keyboard_top=None):
+    """A page of the shell with nothing drawn on it but inner (the page under a sheet or a dialog when its own replica lives on another page),
+    the mini player and the bar; overlay: a dialog over everything (it hides the page from the phone's tree)."""
+    tap = tap or {}
+    gesture = 0 if dev.get("buttons") else dev["bottom"]
+    bar_h = (6 + 56 + 2 if playing else 0) + 64 + gesture + (dev["bottom"] if dev.get("buttons") else 0)
+    page = f'<div style="position:absolute;left:0;right:0;top:0;bottom:{_px(bar_h)};overflow:hidden">{inner}</div>'
+    bar = (f'<div style="position:absolute;left:0;right:0;bottom:{_px(dev["bottom"] if dev.get("buttons") else 0)}">'
+           + (mini_player(*playing, tap=tap.get("mini")) if playing else "") + nav_bar(2, dev, tap.get("nav")) + "</div>")
+    under = page + bar
+    if overlay:
+        under = under_modal(under)
+    return dc.frame(fid, under + overlay + (keyboard(dev, keyboard_top) if keyboard_top else ""), background=tok("bg"), clock=clock, device=dev)

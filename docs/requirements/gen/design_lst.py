@@ -192,6 +192,57 @@ def _s18():
     return out
 
 
+LS = "app/lib/features/library/library_screen.dart"
+CAP22 = "design-captures/S-22/"
+LIBRARY_UNDER = ("The page under the scrim is Your Library (S-14), whose replica is drawn with the browse area (BRW); here the page under it "
+                 "is left plain, so the picture differs there and only there.")
+
+
+def _s22():
+    out = []
+    tap = {"mini": "design-plr.html#f-S-31-playing"}
+    items = [("playlist_add_rounded", "New playlist", f"{LS}:288-289", "Start empty and add songs as you go.", f"{LS}:290"),
+             ("move_to_inbox_rounded", "Import from Spotify or YouTube Music", f"{LS}:297-298", "Paste a playlist or artist link.", f"{LS}:299")]
+    out.append(F("f-S-22-menu", "S-22", "the menu open", "today", A10,
+                 lambda fid, dev: rf.shell_page(fid, dev, "2:26", inner=rf.sheet(None, None, items, 0, end_gap=8), playing=MINI, tap=tap),
+                 capture=CAP22 + "menu-open.png", dump=CAP22 + "menu-open.xml",
+                 note="The “+” of Your Library opens the Create sheet: New playlist and Import. It opens in the shell's navigator, so the mini "
+                      "player and the bar stay uncovered and tappable under it (the walker's U-05).",
+                 why_differs=LIBRARY_UNDER))
+    out.append(F("t-S-22-menu", "S-22", "the menu open", "target", A10,
+                 lambda fid, dev: rf.shell_page(fid, dev, "2:26", overlay=rf.sheet(None, None, items, dev["bottom"], end_gap=8), playing=MINI,
+                                                tap=tap),
+                 base="f-S-22-menu",
+                 changes=[{"nodes_removed": ["Now playing: Dawn Signal, Marlow Park. Open player", "Play", "73", "Home", "Search", "Your Library"],
+                           "nodes_resized": ["Scrim"], "nodes_moved": ["Dismiss", "New playlist", "Import from Spotify or YouTube Music"],
+                           "parts_moved": ["sheet"],
+                           "what": "The Create sheet opens over the whole app, as a sheet of the root navigator: the scrim covers the mini player "
+                                   "and the bar too, and the sheet rises from the foot of the screen.",
+                           "why": "OWNER-strength: the walker's U-05 (the tab bar stays tappable under the scrim, so a tap meant to close the "
+                                  "sheet changes tab). RULE: one modal layer at a time. showEncoreSheet already takes useRootNavigator "
+                                  "(encore_sheet.dart:14 and 21); library_screen.dart:280-281 does not pass it."}]))
+    dsrc = (f"{PA}:37", f"{PA}:89", f"{PA}:95", f"{PA}:39")
+    out.append(F("f-S-22-naming", "S-22", "naming", "today", A10,
+                 lambda fid, dev: rf.shell_page(fid, dev, "2:26", playing=MINI, tap=tap, keyboard_top=510.18,
+                                                overlay=rf.name_dialog(dev, "New playlist", "", "Playlist name", "Create", 510.18, dsrc)),
+                 capture=CAP22 + "naming-empty-keyboard.png", dump=CAP22 + "naming-empty-keyboard.xml",
+                 note="New playlist tapped: the dialog asks for a name, the keyboard opens.",
+                 why_differs=LIBRARY_UNDER + " The keyboard is the phone's, drawn as a plain block."))
+    out.append(F("f-S-22-naming-typed", "S-22", "naming", "today", A10,
+                 lambda fid, dev: rf.shell_page(fid, dev, "2:26", playing=MINI, tap=tap, keyboard_top=510.18,
+                                                overlay=rf.name_dialog(dev, "New playlist", "Road trip", "Playlist name", "Create", 510.18, dsrc)),
+                 capture=CAP22 + "naming-typed.png", dump=CAP22 + "naming-typed.xml",
+                 note="A name typed.",
+                 why_differs=LIBRARY_UNDER + " The keyboard is the phone's, drawn as a plain block."))
+    tt_mini = ("Twinkle Twinkle Little Star", "Super Simple Songs", "Twinkle Twinkle Little Star", False, 0.39)
+    out.append(F("f-S-22-created", "S-22", "created", "today", A10,
+                 lambda fid, dev: rf.playlist(fid, dev, "Empty for now", "riley", "empty", "7:27", playing=tt_mini, tap=tap),
+                 capture="design-captures/S-17/empty-new.png", dump="design-captures/S-17/empty-new.xml",
+                 note="Create opens the new playlist at once (playlist_actions.dart:113-130, open: true): the empty playlist page (S-17, E).",
+                 why_differs="The Android 10 emulator draws the generated cover near-black (the walker's F-17); the replica draws the code's gradient."))
+    return out
+
+
 SCREENS = {
     "S-17": {"rating": "KEEP+", "reasons": [
         ("WRONG", "REQ-PLY-08: the songs-loading state is one spinner (detail_screens.dart:498-501)."),
@@ -213,7 +264,17 @@ SCREENS["S-18"] = {
     "states": {"loaded": ["f-S-18-loaded", "f-S-18-downloaded", "f-S-18-downloaded-scrolled"], "O": ["f-S-18-offline"],
                "L": ["f-S-18-loading", "f-S-18-missing"]}}
 
+SCREENS["S-22"] = {
+    "rating": "KEEP+", "reasons": [("OWNER", "The walker's U-05: the Create sheet leaves the mini player and the tab bar tappable under its scrim.")],
+    "states": {"closed": "n/a: the menu closed is Your Library (S-14) as it stands, drawn with the browse area (BRW)",
+               "the menu open": ["f-S-22-menu", "t-S-22-menu"], "naming": ["f-S-22-naming", "f-S-22-naming-typed"],
+               "refused": "n/a: no card says what a refused or taken name says, and the build accepts any name (playlist_actions.dart:113-130); "
+                          "a card is proposed in Findings",
+               "created": ["f-S-22-created"]}}
+
 FINDINGS = [
+    ("S-22 “refused (34)”: no card says what the app says when a playlist name is refused or taken; the build accepts any name. "
+     "Proposed card: the name dialog stays open and says why under the field, in the server's words.", "playlist_actions.dart:20-140"),
     ("The mosaic change contradicts ADR-024 (R-09), the golden mosaic: the lead decides whether the RULE item stands.",
      "mosaic_layout.dart:1-15 cites R-09 and ADR-024; the walker's U-01 (long-top.png, long-top-api36.png)."),
 ]
@@ -221,7 +282,7 @@ FINDINGS = [
 PAGE = rp.Page("design-lst.html", "Designs: lists (LST)", "Lists: Liked Songs, a playlist, an album, Create",
                "The lists area of build 183 rebuilt one to one from its code and checked against the walker's captures (D-87), with the "
                "changes the cards and the rules ask for.",
-               _s17() + _s18(), SCREENS, data_words=WALKER_WORDS | TYPED, findings=FINDINGS, area="LST")
+               _s17() + _s18() + _s22(), SCREENS, data_words=WALKER_WORDS | TYPED, findings=FINDINGS, area="LST")
 
 if __name__ == "__main__":
     PAGE.main()
