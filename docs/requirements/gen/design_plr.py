@@ -572,7 +572,7 @@ A.state(S, "the equalizer before music has played", C=own(d_eq), X=na("at X the 
 
 # ================================================================== S-36 Devices (Play on)
 S = "S-36"
-A.rate(S, "KEEP+", "The arrangement of the old frames <code>devices/several</code>, <code>away</code> and <code>takeover</code> is kept (the current device first, the others listed, one sentence for one "
+A.rate(S, "REDESIGN", "The arrangement of the old frames <code>devices/several</code>, <code>away</code> and <code>takeover</code> is kept (the current device first, the others listed, one sentence for one "
        "that does not answer, Play here); the words are the app’s (Play on, This phone, Your other devices), as REQ-PLR-10 asks, so all four states are drawn here.",
        reasons=[
            ("NEVER", "The built sheet (output_row.dart:86-133, read 10 Dec 2026: “Play on”, “THIS PHONE”, “The sound is playing here”, “Choose another sound output”, "

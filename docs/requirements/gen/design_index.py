@@ -57,6 +57,10 @@ def build():
     for a in areas:
         probs += dc.write(a)
     probs += lint_index(areas)
+    # a hand-read state list fails only in a rolled-out area; in a pending one it is re-read when that area is written
+    for sid, (h, _) in dc.STATE_OVERRIDES.items():
+        if dc.cell_hash(dc.INV[sid]["states_cell"]) != h and dc.AREA_OF.get(sid) not in dc.PENDING:
+            probs.append(f"design-index: STATE_OVERRIDES {sid}: the inventory's states changed; read them again")
     sums = {a.code: dc.summarise(a) for a in areas}
     tot = collections.Counter()
     for s in sums.values():

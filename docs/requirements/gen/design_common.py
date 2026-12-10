@@ -669,6 +669,11 @@ def lint_area(A, page_html):
                 bad(f"{sid}: reason {code} is not one of {list(REASONS)}")
             if len(gen._re.sub(r"<[^>]+>", "", ev)) < 25:
                 bad(f"{sid}: reason {code} has no evidence written")
+        kinds = [t[c].kind for (s2, st), t in A.targets.items() if s2 == sid and st in states_of(sid) for c in ("C", "X") if t[c] is not None]
+        if r["rating"] == "KEEP" and any(k == "own" for k in kinds):
+            bad(f"{sid}: KEEP means every state of the inventory keeps an existing drawing (or is n/a); this one draws some: KEEP+ or REDESIGN")
+        if r["rating"] == "KEEP+" and not any(k in ("old", "req") for k in kinds):
+            bad(f"{sid}: KEEP+ keeps an existing drawing for at least one state of the inventory; none is kept: REDESIGN")
         if r["rating"] in ("KEEP+", "REDESIGN") and not r["reasons"]:
             bad(f"{sid}: {r['rating']} needs at least one reason code")
         built = A.built(sid)
@@ -936,7 +941,7 @@ def write(A):
     body = A.resolve(render(A))
     gen.page(A.page, f"Designs: {A.name} ({A.code})", f"Designs › {A.name}", f"Designs: {A.name}", A.lead, BANNER, body)
     html_ = open(os.path.join(OUT, A.page), encoding="utf-8").read()
-    probs = lint_area(A, html_) + check_overrides()
+    probs = lint_area(A, html_)
     summary = summarise(A)
     line_ = (f"Lint run when this page was written: <strong>{'ok, no hole' if not probs else str(len(probs)) + ' hole(s)'}</strong>. "
              f"{summary['rated']} screens rated; {summary['cells']} state cells required ({summary['c_cells']} at C, {summary['x_cells']} at X), "
