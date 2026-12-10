@@ -123,7 +123,7 @@ b.append(C("REQ-ONB-02", "Join an invitation", "MUST",
     "Walk + existing tests.", "inventory S-02; <code>docs/32</code>."))
 b.append(C("REQ-ONB-03", "Sign in and sign in again", "MUST",
     "Signing in shall handle a wrong password, offline, another server and a code from another device; when a session ends, \"Sign in again\" shall keep the phone's library and offer \"Use a different account\".",
-    "PARTIAL", "(read) the sign-in controls exist; \"a code from another device\" was not found in the controls scan.",
+    "WRONG", "walked 10 Dec 2026 on the rig, build 183, <code>gen/rig/measurements/2026-12-10-walk-findings.txt</code> F-02, F-03: after the server ended the phone\u2019s session, the app never showed Sign in again; it kept the cached Home, sent the old music-server token on every call, and the server counted those as wrong guesses until it refused every device behind the same address (429); the menu said Connected and showed a wrong server name. (read) the sign-in controls exist; \"a code from another device\" was not found in the controls scan.",
     "Each listed state is reached and shows its sentence; the code from another device is <strong>UNKNOWN</strong> (the inventory lists it; the code has no control for it): whether it is wanted is the owner's to say.",
     "Walk + tests.", "inventory S-03, S-04; <code>docs/32</code>."))
 b.append(C("REQ-ONB-04", "A rejected sign-in explains the reason", "SHOULD",

@@ -67,7 +67,7 @@ b.append(C("REQ-SET-05", "Appearance and lyrics options", "COULD",
     "EXISTS", BUILT, "The existing tests.", "Existing tests.", "inventory S-72."))
 b.append(C("REQ-SET-06", "Notifications: few, opt-in, off by default", "MUST",
     "Notifications shall hold at most two opt-in phone categories, both off, one sentence each; Android's permission shall be asked only when one is switched on.",
-    "PARTIAL", "(read) the app has switches for new music, releases, imports and requests (<code>alertsImports</code> and others); the inventory says three switches trimmed to two (D-48 d); whether the code matches was not checked.",
+    "PARTIAL", "walked 10 Dec 2026 on the rig, build 183, <code>gen/rig/measurements/2026-12-10-walk-findings.txt</code> F-16: after a fresh sign-in on the Android 10 emulator the Settings card named the server \u201cMy music server\u201d instead of its name; on Android 16 the name was right. (read) the app has switches for new music, releases, imports and requests (<code>alertsImports</code> and others); the inventory says three switches trimmed to two (D-48 d); whether the code matches was not checked.",
     "A fresh install posts no notification except the download card the person started; each category appears with its sentence.", "Walk + tests.", "inventory S-72; D-48 (d); ADR-R44."))
 b.append(C("REQ-SET-07", "Privacy and social settings", "SHOULD",
     "Privacy and social shall hold private listening, the visibility settings of REQ-SOC-06 and taste match, all opt-in.",
