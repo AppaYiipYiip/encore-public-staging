@@ -34,7 +34,7 @@ def soc_cards():
 def srv_cards():
     out = []
     out.append(req("REQ-SRV-12", "A message can reach a closed app without exposing its content", "SHOULD", "PROPOSAL",
-        "A person's own server shall be able to wake a closed app to say that something is waiting (a Jam invitation, a friend request), carrying no names, titles or other content; the app shall then fetch what is waiting from its own server; the way of waking is decision A-4; the server shall store only what waking needs (a registration for the device, never an address of the phone: the P3-34 convention).",
+        "A person's own server shall be able to wake a closed app to say that something is waiting (a Jam invitation, a friend request), carrying no names, titles or other content; the app shall then fetch what is waiting from its own server; the ways of waking are those of decision A-4 (the share link, the app\u2019s periodic check, UnifiedPush; no service run by the project); the server shall store only what waking needs (a registration for the device, never an address of the phone: the P3-34 convention).",
         ("MISSING", "(read) <code>notifications.py</code> only lists notices to be fetched; <code>docs/23</code> section 4 says there is no push service by design and that an invitation waits until the app is opened; self-hosted UnifiedPush is listed there as Later."),
         "Close the app on phone B; trigger an invitation: B shows the notification within a time set by measurement M-12 (no figure exists yet, so none is promised here); a capture of what leaves the server for the wake shows no name and no title; with the Host's switch off nothing is sent.",
         "Test (server) + two-phone walk + a capture of the wake message, <code>TC-SRV-12</code>.",
@@ -45,12 +45,12 @@ def srv_cards():
 A4 = [
     "A-4",
     "How a closed app is woken for a Jam invitation (REQ-SRV-12, REQ-JAM-22)",
-    "(a) <strong>A small relay the project runs</strong>: each server posts a content-free wake to it and it forwards to Google's push (and Apple's later); the invitation still travels only between the two servers and the phone. Works for a stranger with nothing extra installed, instantly. <em>Costs:</em> the project runs a public service (money, uptime, abuse), depends on Google, and it breaks the written rule \"no central service, by design\" (<code>docs/23</code> section 4). "
-    "(b) <strong>UnifiedPush</strong>: a distributor app (for example ntfy) on the phone and a push server of the Host's choice. <em>Costs:</em> a second app and setup, so only for people who want it; no project service. "
-    "(c) <strong>The app keeps its own connection open</strong> (a standing notification). <em>Costs:</em> battery, and several phone makers stop such apps. "
-    "(d) <strong>A periodic check</strong> (today's background job). <em>Costs:</em> minutes to hours late: an invitation arrives after the Jam. "
-    "<strong>Advisor's pick (yours to overrule):</strong> (a) as the default, designed so that the relay's address is a setting, a Host can run their own or switch it off, and (b) and (c) are the fallbacks; (d) stays as the safety net. If you will not have a service run by the project, the honest answer is (b) plus (c) and a note that some phones will be late.",
-    "The owner",
+    "<strong>Decided by the advisor, 10 Dec 2026 (D-88, under D-86/D-87); the owner may overrule.</strong> No relay run by the project and no Firebase key inside a Host\u2019s server: either would be a central service the project pays for and keeps running (D-86; <code>docs/23</code> section 4). "
+    "(1) <strong>The inviter\u2019s share link</strong>, sent through any messenger, is the instant way, and the invitation screen offers it first. "
+    "(2) <strong>The app\u2019s own periodic check</strong> is the safety net: Android runs periodic work at most every 15 minutes and may defer it further to save battery, so a notification on this path is minutes late, said honestly. "
+    "(3) <strong>UnifiedPush</strong>, for people who run a distributor app (ntfy and the like): seconds, opt-in, with a sentence in Settings. "
+    "Options not taken: (a) a relay run by the project (money, uptime, abuse, a central service); (c) a standing connection (battery; several phone makers stop such apps).",
+    "The advisor (decided)",
 ]
 
 
@@ -75,7 +75,7 @@ def gap_cards(code):
             "On a test server the figures match its plays counted by hand; no route gives the Host a figure about a person who has not switched sharing on; nothing made from fewer than 3 people is shown without a name; switching sharing off removes the person from the page; export and account deletion include the Jam records.",
             "Privacy tests on the server, a count compared with a hand count, <code>TC-HST-12</code>.",
             source="The owner, 4 Dec 2026 (as the task document records it): a statistics page for the admin in the manner of Jellystat, who plays music, who uses Jam a lot, offline and online, Jam figures too, on the admin pages and not in the app; the privacy rule is docs/21 and D-73.",
-            why="The Host's rule is that they never see members' libraries or listening; a page of named listening would break it, so names are an opt-in of the person. <strong>Open, does not hold the work:</strong> does &ldquo;offline and online&rdquo; mean songs played from downloads against streamed (the phone then reports it with each play; unknown for plays before it) or who is online now (the devices' last seen already answers it)?",
+            why="The Host's rule is that they never see members' libraries or listening; a page of named listening would break it, so names are an opt-in of the person. <strong>Decided by the advisor (D-88; the owner may overrule):</strong> &ldquo;offline and online&rdquo; is read at face value, both ways: plays from downloads against plays streamed (the phone says which with each play from the day it is built; earlier plays are shown as &ldquo;not known&rdquo;, never guessed), and who is online now (from the devices\u2019 last seen, which exists).",
             reuse="The Health page's play count (to be brought under the 3-person rule), the plays kept for suggestions and the Year in Music, <code>encore stats</code> (P3-08)."))
     elif code == "SRC":
         out.append(req("REQ-SRC-11", "Search finds the band even when a letter or two is wrong", "SHOULD", "PROPOSAL",

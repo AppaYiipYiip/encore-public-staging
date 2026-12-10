@@ -182,6 +182,16 @@ def main():
             if not any(tc.split("-")[1] == area for tc in r["tc"]):
                 bad(r["page"], rid, f"needs a test case of its own area (TC-{area}-nn); other areas' cases may be added")
 
+    # --- no question is left for a newcomer (D-87: "lets do all the thinking now"; D-88). Only approving areas, the gate steps and the
+    #     release key stay the owner's; every other decision is taken and says so (the owner may overrule).
+    open_re = re.compile(r"decisions? owed|is decision A-\d+|owed \(A-\d+\)|Open, does not hold the work|whose mechanism is owed", re.I)
+    for name in pages:
+        s = read(name)
+        for m in open_re.finditer(s):
+            bad(name, None, f"a decision is still left open (\"{m.group(0)}\"): decide it with the advisor and record it (D-88)")
+        for m in re.finditer(r"<td>The owner</td></tr>", s):
+            bad(name, None, "a decision table still says the owner decides: decide it with the advisor (D-88), or move it to the owner's steps")
+
     # --- references resolve
     defined = set(seen)
     for name in pages:

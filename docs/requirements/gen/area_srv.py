@@ -68,7 +68,7 @@ b.append(tests([
     ("TC-SRV-14", "REQ-SRV-14", "A server test and a walk"),
     ("TC-SRV-15", "REQ-SRV-15", "A traffic capture on the phone and a server test of the key's hashing and cancelling"),
 ]))
-b.append(h2("3. Decision owed (A-4)"))
+b.append(h2("3. Decision taken (A-4)"))
 b.append(table(["#", "Decision", "Options read so far", "Decides"], [cards_new.A4]))
 page("req-srv.html", "Server platform (REQ-SRV)", "Server platform",
      "The server: API, live channel, data, security, sources and operations",

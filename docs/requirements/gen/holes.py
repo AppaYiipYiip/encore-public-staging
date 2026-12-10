@@ -1236,7 +1236,7 @@ SOC_P3_CONTROLS = controls([
     K("Year in Music: the period chips (This month, the year, All time)", "Z4", "Choose the period; the figures are counted again on the phone (picture S-52, drawing YM-1)", "L", "The same page", "REQ-SOC-14", "EXISTS"),
     K("Year in Music: Try again (the history could not be read)", "Z4", "(read from the code, YM-4) reads the history again; the other states are YM-2 (reading) and YM-3 (nothing to count yet)", "S", "The same page", "REQ-SOC-14", "UNKNOWN"),
     K("A friend's card on the Friends shelf (name, song, Listening now / Paused)", "Z4", "(read from the code, FA-1) shows what a friend plays; the card is read as one sentence by a screen reader", "S", "S-26", "REQ-SOC-08", "UNKNOWN"),
-    K("Friend activity page (later)", "Z4", "A list of friends who share, newest first (old drawing S-53); the app has no such page", "S", "The player", "REQ-SOC-08", "MISSING"),
+    K("Friend activity on a wide window", "Z4", "On an expanded window (REQ-CLT-11) the friends who share are listed in the second pane, newest first; on a phone there is no separate page: the Friends shelf on Home and each friend\u2019s profile carry it (decided by the advisor, D-88, reuse before new, D-75/76)", "S", "The player", "REQ-SOC-08, REQ-CLT-11", "MISSING"),
     K("Taste match: the switch and Choose a friend (later)", "Z4", "(old drawing S-54, TM-1) turns it on for one friend and asks the friend; nothing is shown until both agree", "S", "TM-2 or TM-3", "REQ-SOC-15", "MISSING"),
     K("Taste match: Withdraw, Stop sharing, Turn it on again (later)", "Z4", "(old drawing S-54, TM-2 to TM-4) stop it at once on both screens, or start again", "S", "TM-4 or TM-1", "REQ-SOC-15", "MISSING"),
 ])

@@ -233,14 +233,14 @@ b.append(req("REQ-GRP-17", "A running group does not drain or kill the phone", "
     "Test (M-7).",
     why="The 4 % is the advisor's guess for a figure to be replaced by a measurement."))
 
-b.append(h2("6. Measurements and decisions owed before this page can be approved"))
+b.append(h2("6. Measurements owed, and the decisions taken"))
 b.append(table(["#", "Measurement or decision", "How", "Decides"], [
     ["M-6", "How tightly can three real phones be kept in step, with the guests' clock offset measured over the nearby link?", "Spike build on the owner's phone and a second real phone; a recording of all phones at once; 20 points in 4 minutes; with and without Bluetooth earbuds", "REQ-GRP-05, 11: the 30 ms and 50 ms"],
     ["M-7", "File transfer rate between two phones for a 4 MB song, over Bluetooth only and after Wi-Fi is used; whether the host keeps its Wi-Fi internet while the group is running; how many guests the link carries", "The same spike; a stopwatch and the phones' own network state", "REQ-GRP-06, 08, 13, 17; the strategy (star or cluster)"],
     ["M-21", "Does the automatic figure keep built-in speakers in step, and does the microphone check bring a phone with a Bluetooth speaker back within 30 ms in one run?", "Two real phones and one Bluetooth speaker; a recording at 20 points before and after one check; the same with the microphone refused", "REQ-GRP-11: keep the check, or change the number with the evidence"],
     ["M-8", "Where a received file ends up and whether the app can keep it private", "Inspect the receiving phone's storage after a transfer", "REQ-GRP-07: file payload, stream payload or the other transport"],
-    ["A-1 (decision)", "The radio and message layer behind one interface; Nearby Connections first; local-network transport second", "Written in <code>docs/11</code> before code; compared options with reasons", "REQ-GRP-15 and the build plan"],
-    ["A-2 (decision)", "The format of the shared clock message and the start-time rule", "Written with A-1", "REQ-GRP-05, 10"],
+    ["A-1 (decided)", "The radio and message layer", "<strong>Decided by the advisor, 10 Dec 2026 (D-88, under D-86/D-87); the owner may overrule.</strong> One transport interface in front of the radios: Google\u2019s Nearby Connections first, a local-network transport second (for phones without Google\u2019s services, REQ-GRP-15); songs travel as a stream, never as a file, so nothing lands in the Downloads folder whatever M-8 finds (REQ-GRP-07).", "REQ-GRP-07, 15 and the build plan"],
+    ["A-2 (decided)", "The shared clock and the start-time rule", "<strong>Decided by the advisor, 10 Dec 2026 (D-88, under D-86/D-87); the owner may overrule.</strong> The Jam\u2019s clock exchange and correction rule (REQ-JAM-15) is reused unchanged over the nearby link, with the host\u2019s phone as the clock; the rule is written once for every client. The exact message is in the technical design (td-grp).", "REQ-GRP-05, 10"],
 ]))
 b.append(p("A spike is an experiment, not the feature. It is built on a branch, measured, thrown away or kept as the start of the feature, and its results are stored in <code>docs/evidence</code>. It is analysis, so it is allowed under the coding freeze (D-77) once the owner has approved this page's direction; until then the measurements are only specified."))
 

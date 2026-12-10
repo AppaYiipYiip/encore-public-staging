@@ -69,7 +69,7 @@ b.append(frames([
     figure(ph_host, "<b>Drawing D-4 · The Host's page in a browser (W-07, PC only): the optional YouTube account.</b> Off by default, in words that say the risk. The sign-in step itself is not drawn because its mechanism is not decided (A-3).", [
         (7, "Advanced, Off. <em>REQ-DLD-05</em>"),
         (8, "The risk, said plainly, before anything is entered. <em>REQ-DLD-05</em>"),
-        (9, "Continues to the sign-in step, whose mechanism is owed (A-3). <em>REQ-DLD-05</em>")]),
+        (9, "Continues to the sign-in of REQ-INS-21 (D-84). <em>REQ-DLD-05, REQ-INS-21</em>")]),
 ]))
 b.append(p("Existing drawings: S-16 in <code>docs/design/directions/screens-library-and-browse.html</code>, S-95 in <code>screens-first-run-and-settings.html</code> (every state of the cards: starting, running, dated, result). They stay valid for everything this page does not change; D-2 to D-4 above are the changed parts."))
 
@@ -100,7 +100,7 @@ b.append(controls([
 ]))
 b.append(h3("W-07 The Host's settings: the new Advanced row"))
 b.append(controls([
-    K("Advanced · YouTube account", "Z4", "A row on the Host's settings page in a browser; opens the page that says the risk; the sign-in step is decision A-3; switching it off removes the stored sign-in from the server", "S", "The page of D-4", "REQ-DLD-05", "MISSING"),
+    K("Advanced · YouTube account", "Z4", "A row on the Host's settings page in a browser; opens the page that says the risk; the sign-in is REQ-INS-21 (D-84); switching it off removes the stored sign-in from the server", "S", "The page of D-4", "REQ-DLD-05", "MISSING"),
 ]))
 
 b.append(h2("5. Requirements"))
@@ -131,7 +131,7 @@ b.append(req("REQ-DLD-04", "Say it in plain words, and say what can be done", "M
     "Inspection + walk.",
     why="The owner's complaint is partly that the person cannot tell why; the words are the advisor's."))
 b.append(req("REQ-DLD-05", "An optional YouTube sign-in for age-restricted songs", "SHOULD", "PROPOSAL",
-    "The Host shall be able to switch on a YouTube sign-in for age-restricted songs, under Advanced, off by default; the page shall say the risk in words before anything is entered; the sign-in shall be kept only on the server; switching it on shall clear the age-restricted refusals the server has remembered, so that the next tap or the next download tries those songs again (there is no background retry: REQ-SRV-06); switching it off shall remove it. How the sign-in is made is decision A-3 and is not fixed here.",
+    "The Host shall be able to switch on a YouTube sign-in for age-restricted songs, under Advanced, off by default; the page shall say the risk in words before anything is entered; the sign-in shall be kept only on the server; switching it on shall clear the age-restricted refusals the server has remembered, so that the next tap or the next download tries those songs again (there is no background retry: REQ-SRV-06); switching it off shall remove it. How the sign-in is made is REQ-INS-21 (D-84: the Host signs in, in a real browser window run by the server, with a Google account they do not care about; a cookies file only as the fallback); this card owns what the sign-in changes for downloads and refusals.",
     ("PARTIAL", "(read) <code>missing.py</code> keeps age-restricted as a reason of its own in anticipation of this option (D-67); the extractor has a cookies-file hook; no setting, page or sign-in step exists."),
     "A server with it off behaves as today; with it on, an age-restricted test song downloads; switching it off removes the stored sign-in (checked on disk and in a backup); the page shows the risk text before any field.",
     "Test + walk on a test server with a spare account.",
@@ -175,9 +175,9 @@ b.append(req("REQ-DLD-11", "The notification permission is asked once, in words"
     source="S-92."))
 
 b.append(cards_new.gap_cards("DLD") + cards_new.more_cards("DLD"))
-b.append(h2("6. Decision owed (A-3)"))
+b.append(h2("6. Decision taken (A-3)"))
 b.append(table(["#", "Decision", "Options read so far", "Decides"], [
-    ["A-3", "How the Host signs in to YouTube, if REQ-DLD-05 is approved", "(a) a cookies file the Host places in the server's data folder (technical, Host-only, no screen); (b) a browser sign-in run by the server (removed before: needed access to Docker and a 1.2 GB browser); (c) no sign-in, and age-restricted songs are filled from another source the Host already has (the library, Soulseek: IMP). Not compared further: nothing is built before approval.", "REQ-DLD-05 and its page"],
+    ["A-3", "How the Host signs in to YouTube for age-restricted songs", "<strong>Closed by the owner\u2019s own decision D-84 (10 Dec 2026).</strong> A real browser window run by the server, a Google account the Host does not care about, the risks said first; a cookies file only as the fallback. Written once, in REQ-INS-20 and 21.", "REQ-DLD-05, REQ-INS-21"],
 ]))
 b.append(P("REQ-DLD-13", "The notice about songs that cannot be downloaded can be switched off", "SHOULD",
     "Settings, Downloads and storage shall hold one switch for the notice about songs that could not be downloaded (not a notification category: D-48 d is not touched), separately from the progress card; the default for that notice shall be off after the first one has been shown.",
