@@ -30,7 +30,7 @@ faults.append('<div class="td-fault" id="f-lyrics-id">' + h3("F1 · Lyrics from 
     "stores a <code>none</code> (" + cite(A + "data/repos/lyrics_repository.dart", 160, "await _storeNone(trackId)") + ") that is believed for a day (" +
     cite(A + "data/repos/lyrics_repository.dart", 36, "_negativeTtl = Duration(days: 1)") + "). <b>Fix at the source:</b> the one place that knows which file a song has is the " +
     "Encore server (<code>song_file.navidrome_song_id</code>, " + cite(S + "migrations/0001_initial.sql", 61, "navidrome_song_id") + "), so the server answers lyrics by song " +
-    "reference (section 4, " + prop("GET /encore/api/v1/refs/{sr}/lyrics") + "); until a server has that route, the phone asks with the music server’s id (slice 1). " +
+    "reference (section 4, " + prop("GET /encore/api/v1/refs/{sr}/lyrics") + "); until a server has that route, the phone asks with the music server’s id (slice 2). " +
     "The wrong <code>none</code> rows already on phones are purged once (section 3, step M3).") + "</div>")
 faults.append('<div class="td-fault" id="f-lyrics-outside">' + h3("F2 · The phone asks LRCLIB itself (" + rq("REQ-PLR-15") + ", WRONG; ADR-R38)") + p(
     "The phone builds its own LRCLIB client (" + cite(A + "features/providers.dart", 541, "lrclib: LrcLibClient()") + ", base address " +
@@ -77,7 +77,7 @@ s1.append(covered_table([
     ("REQ-NFR-22", cite(A + "features/player/lyrics_screen.dart", 65, "SystemUiMode.edgeToEdge"), links(("f-bars", "F5"), ("c-bars", "2.6"), ("t-plr", "10"))),
     ("REQ-PLR-10", cite(A + "features/player/output_row.dart", 131, "Another phone or a browser", end=133), links(("c-devices", "2.5"))),
     ("REQ-PLR-16", cite(A + "playback/just_audio_backend.dart", 90, "ja.ConcatenatingAudioSource? _playlist") + " (one gapless player)", links(("c-extras", "2.7"), ("r-plr", "12"))),
-    ("REQ-PLR-17", "nothing (a search of <code>app/</code> for a home-screen widget finds none: <code>AppWidgetProvider</code>, <code>home_widget</code>, <code>Glance</code> appear nowhere)", links(("c-extras", "2.7"), ("r-plr", "12"))),
+    ("REQ-PLR-17", "nothing (a search of <code>app/lib</code>, <code>app/android</code> and the app’s package list for <code>AppWidgetProvider</code>, <code>appwidget</code>, <code>home_widget</code> and <code>Glance</code> finds none)", links(("c-extras", "2.7"), ("r-plr", "12"))),
     ("REQ-PLR-18", cite(A + "playback/replay_gain.dart", 33, "GainPlan planReplayGain({") + ", " + cite(A + "playback/audio_backend.dart", 109, "Future<void> setVolume(double volume)"), links(("c-extras", "2.7"), ("d-lyrics", "3"), ("r-plr", "12"))),
     ("REQ-PLR-04", cite(A + "features/player/mini_player.dart", 17, "swipe left/right = skip"), links(("c-start", "2.3"))),
     ("REQ-PLR-05", cite(A + "features/player/now_playing_screen.dart", 566, "kLyricsCardHeight = 188"), links(("c-start", "2.3"), ("c-lyrics", "2.2"))),
@@ -195,8 +195,9 @@ s2.append(ul([
 ]))
 s2.append(anchor("c-stream", "2.4 Streaming, the queue made ready, the device that plays (kept as built)"))
 s2.append(p("Nothing changes in these pieces for the player’s requirements; they are written here because the player depends on them and section 5 draws their failure paths. "
-            "Two small proposals: the quiet retry after an expired address (" + doc(D33, "PB-F9, G-2") + ") asks for a NEW signed address (the cache keeps the old one until 10 minutes before its end, "
-            "so a 401 must evict it: " + prop("StreamAddresses.forget(refId)") + "); and the refusal sentence of a busy source reaches the notice (" + doc(D33, "G-3") + ")."))
+            "Two small proposals: the quiet retry after an expired address (" + doc(D33, "PB-F9, G-2") + ") asks for a NEW signed address: today the cache hands back the address it holds until 10 minutes before its end (" +
+            cite(A + "data/encore/signed_addresses.dart", 41, "known.expiresAt.isAfter(_clock().add(margin))") + ") and nothing removes a song’s address when the server refuses it, "
+            "so a 401 must evict it: " + prop("StreamAddresses.forget(refId)") + ", the way picture tickets already are (" + cite(A + "data/encore/signed_addresses.dart", 185, "The server refused (401) an address") + "); and the refusal sentence of a busy source reaches the notice (" + doc(D33, "G-3") + ")."))
 s2.append(anchor("c-devices", "2.5 Devices (" + rq("REQ-PLR-10") + ", PARTIAL)"))
 s2.append(p("The sheet keeps its words; “Another phone or a browser … is not built yet” (" + cite(A + "features/player/output_row.dart", 133, "is not built yet") + ") stays true until board item P4-07. "
             "The contract that P4-07 will use is already planned in " + doc(D17, "§3 (devices: Connect)") + ": <code>GET devices</code>, <code>POST devices/{dv}/command</code>, <code>PUT devices/{dv}</code>, and the live "
@@ -236,7 +237,7 @@ s3.append(tbl(["Step", "What", "Rollback", "An older app"], [
      cite(S + "ref_janitor.py", 197, "DELETE FROM ref_recheck") + "; the merge deletes the row of the song merged away. The schema test that lists every column naming a song (" +
      cite(T + "test_ref_janitor.py", 529, "NOT_POINTERS") + ") fails until this is done.", "Code only: the previous image.", "Nothing."),
     ("M3 · phone, drift v12", prop("app/drift_schemas/drift_schema_v12.json") + ": <code>ALTER TABLE lyrics ADD COLUMN retry_at_ms INTEGER NULL</code>; then <code>DELETE FROM lyrics WHERE kind = 'none'</code> (the wrong “none” answers kept under <code>sr_</code> ids; a real none is asked again once). Today the schema is 11 (" + cite(A + "data/db/app_database.dart", 38, "schemaVersion => 11") + "); a case in " + cite("app/test/data/db/migration_test.dart") + ".",
-     "None on the phone (Android refuses an older build over a newer one without removing the app and its downloads). The way back is the server: without the feature word the app uses the slice-1 path.", "An older app keeps its v11 table; it never meets v12."),
+     "None on the phone (Android refuses an older build over a newer one without removing the app and its downloads). The way back is the server: without the feature word the app uses the slice-2 path.", "An older app keeps its v11 table; it never meets v12."),
     ("M4 · phone, no schema", "When the files feed changes a song’s <code>fileId</code> or <code>audioKey</code>, " + prop("EncoreWriter.upsertRefs clears lyrics") + " deletes that song’s lyrics row in the same transaction (one SELECT of the old values per page of at most 500).", "The previous build.", "Nothing."),
 ]))
 s3.append(p("<b>What is never stored:</b> no person, no address and no device in the lyrics table (a song’s lyrics are the same for everybody); nothing about a failed start leaves the phone except what the person sends from Diagnostics."))
@@ -255,7 +256,7 @@ s4.append(tbl(["Route", "Request → answer", "Errors (code: the sentence)", "Wh
     ("<code>GET</code> / <code>PUT /encore/api/v1/playback</code> (" + cite(S + "routes/playback.py", 31, '"/playback"') + ")", "PUT <code>{rev, ref?, queue?, positionMs?, index?, shuffle?, repeat?, playing?, context?}</code> → <code>{state}</code>",
      "409 conflict: “That changed on another device. Here is how it is now.” (details: state, serverTime) · 400 validation: “Say which revision of the playback state this is based on (rev).”, “The song must be a song ref.”, “The queue is a list of up to 2000 song refs.”, “The position, the index or the repeat mode is not valid.”, “The context is a short text.” (" + cite(S + "playback.py", 74, "Say which revision") + " to " + cite(S + "playback.py", 106, "The context is a short text.") + ")", "a signed-in person", "GET yes; PUT only with the same rev"),
     ("<code>POST /encore/api/v1/playback/claim</code> (" + cite(S + "routes/playback.py", 48, "/playback/claim") + ")", "<code>{startedAgoMs?}</code> → <code>{state, claimed}</code>", "400 validation: “Only a signed-in device can take over playback.”, “startedAgoMs is the number of milliseconds since the person started this listening.”", "a signed-in DEVICE", "yes (the newest start wins)"),
-    ("<code>GET /rest/getLyricsBySongId</code> through the gateway (" + cite(S + "gateway.py", 224, 'where == "/rest"') + "), the app’s call " + cite(A + "data/api/opensubsonic/opensubsonic_client.dart", 495, "getLyricsBySongId(String id)"), "today’s path; slice 1 sends the music server’s id; slice 3 stops using it on an Encore server",
+    ("<code>GET /rest/getLyricsBySongId</code> through the gateway (" + cite(S + "gateway.py", 224, 'where == "/rest"') + "), the app’s call " + cite(A + "data/api/opensubsonic/opensubsonic_client.dart", 495, "getLyricsBySongId(String id)"), "today’s path; slice 2 sends the music server’s id; slice 4 stops using it on a server that lists <code>lyrics</code>",
      "the music server’s own codes (70: not found)", "a music-server login", "yes"),
     (prop("GET /encore/api/v1/refs/{sr}/lyrics[?refresh=1]"), "→ <code>{kind: synced|plain|instrumental|none, lines?: [{ms, text}], text?, source: file|lrclib|null, retryAfterMs?, serverTime}</code>; <code>refresh</code> is passed on at most once a minute per song (else the record is answered)",
      "401 unauthorized: “Sign in again.” (a revoked device: “This device is not signed in any more. Sign in again.”) · 404 not_found: “That song is not known to this server.” · 502 source_unreachable with its OWN sentence, “The lyrics service did not answer. Try again in a moment.” (the default sentence names YouTube: " + cite(S + "errors.py", 22, '"source_unreachable"') + ")",
@@ -349,7 +350,7 @@ q_lyrics_new = seq2("tdp4", "Lyrics, designed", ["Lyrics card / screen", "Lyrics
     ("alt", "the server is away, or the phone is offline"),
     ("m", 1, 0, "what is cached, else the offline state of S-32", True),
     ("else", "the server does not list the word lyrics (older server)"),
-    ("m", 1, 3, "slice-1 path: getLyricsBySongId(fileId) via the gateway"),
+    ("m", 1, 3, "slice-2 path: getLyricsBySongId(fileId) via the gateway"),
     ("end",),
 ])
 q_start = seq2("tdp5", "The player's start, designed", ["App start", "PlayerStart (proposed)", "Phone database", "Engine", "Media session"], [
@@ -496,7 +497,7 @@ s8.append(tbl(["Operation", "Class and budget", "Where the time goes", "Measured
     ("Tap → sound, a song the server keeps", "S · " + rq("REQ-NFR-04") + ": ≤ 0.7 s home, 1.5 s away, 3 s hard", "a kept address (0 round trips) or one round trip for stream-url; the server opens the file as its own account; the player’s first buffer", "349 ms median, 553 ms worst (12 taps, Android 10 emulator, server on the same PC)"),
     ("Tap → sound, a song not on the server", "S/J · " + rq("REQ-NFR-05") + ": ≤ 2 s p50, 4 s p95, 10 s hard", "YouTube search 0.5–2 s + extraction 1.3–2.5 s (" + doc(D04, "§4") + "), then bytes", "server first bytes 2.4–2.6 s; phone side not measured"),
     ("Next to a song made ready", "S · " + rq("REQ-NFR-06") + ": ≤ 1 s, 3 s hard", "the address kept 3000 s on the server; prepared when the current song is audible", "1.5 s in a Jam"),
-    ("Lyrics card filled", "L · " + rq("REQ-PLR-14") + ": ≤ 1 s on opening", "usually a cache hit (prefetched for the playing and the next song); else one round trip and a database read; first ask: the music server inside the house (tens of ms) and, only if needed, LRCLIB (deadline 10 s on the server)", "not measured; the screen’s own deadline is 12 s today, proposed 4 s with “Looking for lyrics…” after 300 ms"),
+    ("Lyrics card filled", "L · " + rq("REQ-PLR-14") + ": ≤ 1 s on opening", "the card asks for it the first time too: one round trip to the server, which reads the song’s file through the music server inside the house; usually a cache hit afterwards (prefetched for the playing and the next song). LRCLIB is asked only when the file has none, and that song is outside the 1 s (the server waits up to 10 s for it)", "not measured; the screen gives up after 12 s today (" + cite(A + "features/player/lyrics_screen.dart", 24, "Duration(seconds: 12)") + "), proposed 10 s (Decided for you)"),
     ("The player’s start", "L · the screens are never held and never empty without a reason (" + rq("REQ-NFR-03") + ", " + rq("REQ-NFR-14") + "); a failure is shown after at most three tries", "3 × (stage time + 1 s); the media session no longer on the path", "not measured"),
     ("Try again (start)", "L · ≤ 1 s plus the stages", "the stages again", "—"),
     ("Another device stops", "S · " + rq("REQ-NFR-09") + ": ≤ 2 s, 5 s hard", "a claim, then the live event", "emulator checks (evidence e10); never walked on two real phones"),
@@ -591,6 +592,7 @@ decided = [
     "<b>The lyrics service logs ids and outcomes, never titles or artists.</b>",
     "<b>Crossfade, the widget and one loudness are designed to their constraints only</b>; each waits for the decision page or drawing its card asks for.",
     "<b>The Lyrics screen gives back the system-bar mode it found</b>; nothing else of the player touches the bars.",
+    "<b>The lyrics screen’s deadline becomes 10 s instead of 12 s</b>, with “Looking for lyrics…” from 300 ms: the class S rule of " + rq("REQ-NFR-18") + " (a skeleton after 300 ms, a sentence with Try again after 10 s), which the screen’s 12 s overshoots.",
 ]
 
 plain = ("<p>This page says how the player is built and how it should change, for someone who will write the code. Four things are wrong today and come first: "
