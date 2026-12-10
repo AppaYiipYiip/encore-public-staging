@@ -200,10 +200,13 @@ b.append(p("The old drawings of S-16, S-17, S-95, S-96, S-72, S-14, S-18 and S-1
 b.append(holes.DL_FRAMES)
 b.append(h3("Offline: what keeps working, and what a tap says"))
 b.append(holes.OFF_FRAMES)
+b.append(h3("The cards outside the app (S-95)"))
+b.append(holes.NOT_FRAMES)
 b.append(h3("The sentences of a download's line (read from the code)"))
 b.append(holes.DL_SENTENCES)
 b.append(h3("Every control of the states above"))
 b.append(holes.DL_CONTROLS)
+b.append(holes.NOT_CONTROLS)
 b.append(h2("7. State table"))
 b.append(states([
     ("No downloads", "the empty state as built", "REQ-DLD-07", "S-16"),

@@ -885,3 +885,39 @@ ONB_STRIP_CONTROLS = controls([
     K("Dismiss (connection strip, tab pages)", "Z7", "(read from the code, ST-1) the cross at the right end of the row above the mini player; hides it; there is no Try again", "I", "—", "REQ-ONB-06", "UNKNOWN"),
     K("The connection strip (Now playing): its sentence", "Z2", "The row across the top of the page (picture S-31); says the cause in one sentence; not pressed", "I", "—", "REQ-ONB-06", "EXISTS"),
 ])
+# ====================================================================== DLD: the notification states (round 2, 10 Dec 2026)
+# The sentences are DownloadCardWords (download_card_words.dart); the card never says what is going on now once the app is closed.
+def _ncard(title, body="", pinhtml="", bar=None):
+    b = f'<div style="font-size:11px;color:var(--e-on-muted)">{body}</div>' if body else ""
+    br = _pbar(bar) if bar is not None else ""
+    return ('<div class="ph-card" style="position:relative;padding-right:34px">' + pinhtml
+            + '<div style="font-size:10px;color:var(--e-on-muted)">Encore &middot; Downloads</div>'
+            + f'<div style="font-weight:700;font-size:12px">{title}</div>{b}{br}</div>')
+
+
+n_run = short(top("", "", ""), '<div style="padding:8px 12px;font-size:12px;font-weight:700">Notifications</div>',
+    _ncard("Starting&hellip;", "", pin(1, "right:8px;top:8px")),
+    _ncard("Downloading Late night drive", "30 of 40 on this phone", pin(2, "right:8px;top:8px"), 75),
+    _ncard("3 downloads", "12 of 217 songs on this phone", pin(3, "right:8px;top:8px"), 6),
+    _ncard("Prog snob is still saving on your server", "40 of 217 were ready at 21:05. Open Encore to see how far it is now.", pin(4, "right:8px;top:8px")), h=470)
+n_end = short(top("", "", ""), '<div style="padding:8px 12px;font-size:12px;font-weight:700">Notifications</div>',
+    _ncard("Late night drive is ready offline", "10 songs are on this phone.", pin(1, "right:8px;top:8px")),
+    _ncard("Time machine: 3 songs did not come", "7 of 10 on this phone. Tap to see why.", pin(2, "right:8px;top:8px")),
+    _ncard("Prog snob is stopped", "12 of 217 stay on this phone. Resume continues from there.", pin(3, "right:8px;top:8px")),
+    _ncard("&ldquo;Road trip&rdquo; is ready", "30 of 31 songs are in your library now.", pin(4, "right:8px;top:8px")), h=420)
+
+NOT_FRAMES = frames([
+    figure(n_run, "<b>Drawing N-1 · The cards while downloads run, outside the app (S-95).</b> One card on one id, refreshed in place; the words are <code>DownloadCardWords</code>; the names and numbers are samples.", [
+        (1, "The first second after Download is pressed. <em>REQ-DLD-08</em>"),
+        (2, "One download: its name, how many songs are on the phone, a bar. <em>REQ-DLD-08</em>"),
+        (3, "Several downloads: one card, the total. <em>REQ-DLD-08</em>"),
+        (4, "The app is closed: the card says what was so and when, never what is going on now, so it stays true when it freezes. <em>REQ-DLD-08</em>")]),
+    figure(n_end, "<b>Drawing N-2 · The cards when a job is over (S-95).</b> What the code posts today; REQ-DLD-01 and 02 change the second one (one notice for all playlists, nothing on later starts: drawing D-2).", [
+        (1, "Ready offline. <em>REQ-DLD-08</em>"),
+        (2, "Songs did not come: today one card per playlist (the defect, D-1); the proposal is one notice with the reason. <em>REQ-DLD-01, 02</em>"),
+        (3, "A download the person stopped: what is kept, and that Resume continues; no clock and no live count. <em>REQ-DLD-06, 08</em>"),
+        (4, "An import's end card is the import's own (REQ-IMP-03). <em>REQ-DLD-08</em>")]),
+])
+NOT_CONTROLS = controls([
+    K("A download card in the notification shade: a tap", "Z11", "(read from the code, drawings N-1, N-2) outside the app, in the shade (Z11 is the nearest zone); opens the Downloaded list (the route <code>/library/downloaded</code>); nothing else on the card is pressed", "I", "The Downloaded list", "REQ-DLD-08", "UNKNOWN"),
+])
