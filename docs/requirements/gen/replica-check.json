@@ -2,7 +2,7 @@
  "about": "Written by gen/replica_check.py; read by replica_page.lint. Bounds in dp from the frame's top left.",
  "frames": {
   "f-S-17-cannot-play": {
-   "hash": "a895a00c4b6f",
+   "hash": "0e2748697d28",
    "kind": "today",
    "nodes": [
     {
@@ -593,7 +593,7 @@
    "visual": []
   },
   "f-S-17-downloading": {
-   "hash": "d9aece9a376f",
+   "hash": "87f2fd2d0927",
    "kind": "today",
    "nodes": [
     {
@@ -1035,7 +1035,7 @@
    "visual": []
   },
   "f-S-17-editing": {
-   "hash": "0b2c5c9636d1",
+   "hash": "385e392eb608",
    "kind": "today",
    "nodecheck": {
     "extra": [],
@@ -1564,7 +1564,7 @@
    "visual": []
   },
   "f-S-17-empty": {
-   "hash": "4dd2e9f0bc5b",
+   "hash": "de0201e47591",
    "kind": "today",
    "nodecheck": {
     "extra": [],
@@ -4224,7 +4224,7 @@
    "visual": []
   },
   "f-S-17-loaded": {
-   "hash": "c29f649b1845",
+   "hash": "7aac57197e41",
    "kind": "today",
    "nodecheck": {
     "extra": [],
@@ -5293,7 +5293,7 @@
    "visual": []
   },
   "f-S-17-marked": {
-   "hash": "db45fc0e0dee",
+   "hash": "b9a59620f7fb",
    "kind": "today",
    "nodes": [
     {
@@ -5881,7 +5881,7 @@
    "visual": []
   },
   "f-S-17-offline": {
-   "hash": "2aca9ffe6d55",
+   "hash": "e16a6a4444aa",
    "kind": "today",
    "nodecheck": {
     "extra": [],
@@ -6737,7 +6737,7 @@
    "visual": []
   },
   "f-S-17-offline-tap": {
-   "hash": "71034055d4ff",
+   "hash": "0a7c5db3d5a4",
    "kind": "today",
    "nodecheck": {
     "extra": [],
@@ -7626,7 +7626,7 @@
    "visual": []
   },
   "f-S-17-refused": {
-   "hash": "67fa875f3d2f",
+   "hash": "69fad9fb05eb",
    "kind": "today",
    "nodes": [
     {
@@ -8068,7 +8068,7 @@
    "visual": []
   },
   "f-S-17-scrolled": {
-   "hash": "1bbe38542a40",
+   "hash": "56312f7ef0a6",
    "kind": "today",
    "nodecheck": {
     "extra": [],
@@ -8924,7 +8924,7 @@
    "visual": []
   },
   "f-S-17-stopped": {
-   "hash": "ec343616d2ca",
+   "hash": "6050d064f012",
    "kind": "today",
    "nodes": [
     {
@@ -9365,6 +9365,3137 @@
    ],
    "visual": []
   },
+  "f-S-18-downloaded": {
+   "hash": "7547550f1ed1",
+   "kind": "today",
+   "nodecheck": {
+    "extra": [],
+    "matched": 16,
+    "missing": [],
+    "off": [],
+    "ok": [
+     {
+      "diff": 0.0,
+      "dump": [
+       0.0,
+       28.0,
+       48.0,
+       76.0
+      ],
+      "label": "Back",
+      "replica": [
+       0,
+       28,
+       48,
+       76
+      ]
+     },
+     {
+      "diff": 0.16,
+      "dump": [
+       16.0,
+       347.64,
+       123.64,
+       379.64
+      ],
+      "label": "Low Tide",
+      "replica": [
+       16,
+       347.48,
+       123.56,
+       379.48
+      ]
+     },
+     {
+      "diff": 0.16,
+      "dump": [
+       16.0,
+       383.64,
+       114.18,
+       431.64
+      ],
+      "label": "Quiet Harbor",
+      "replica": [
+       16,
+       383.48,
+       114.3,
+       431.48
+      ]
+     },
+     {
+      "diff": 1.84,
+      "dump": [
+       16.0,
+       431.64,
+       162.91,
+       451.64
+      ],
+      "label": "2022 \u2022 4 songs \u2022 1 min",
+      "replica": [
+       16,
+       433.48,
+       163.05,
+       450.48
+      ]
+     },
+     {
+      "diff": 0.84,
+      "dump": [
+       16.0,
+       467.64,
+       64.0,
+       515.64
+      ],
+      "label": "Downloaded. Tap to remove Low Tide from this phone",
+      "replica": [
+       16,
+       468.48,
+       64,
+       516.48
+      ]
+     },
+     {
+      "diff": 0.84,
+      "dump": [
+       64.0,
+       467.64,
+       112.0,
+       515.64
+      ],
+      "label": "More options",
+      "replica": [
+       64,
+       468.48,
+       112,
+       516.48
+      ]
+     },
+     {
+      "diff": 0.84,
+      "dump": [
+       264.73,
+       467.64,
+       312.73,
+       515.64
+      ],
+      "label": "Shuffle",
+      "replica": [
+       264.72,
+       468.48,
+       312.72,
+       516.48
+      ]
+     },
+     {
+      "diff": 0.84,
+      "dump": [
+       320.73,
+       463.64,
+       376.73,
+       519.64
+      ],
+      "label": "Play",
+      "replica": [
+       320.72,
+       464.48,
+       376.72,
+       520.48
+      ]
+     },
+     {
+      "diff": 0.84,
+      "dump": [
+       0.0,
+       531.64,
+       392.73,
+       587.64
+      ],
+      "label": "Salt Wind, Quiet Harbor",
+      "replica": [
+       0,
+       532.48,
+       392.72,
+       588.48
+      ]
+     },
+     {
+      "diff": 0.84,
+      "dump": [
+       0.0,
+       587.64,
+       392.73,
+       631.27
+      ],
+      "label": "Old Pier, Quiet Harbor",
+      "replica": [
+       0,
+       588.48,
+       392.72,
+       631.27
+      ]
+     },
+     {
+      "diff": 0.18,
+      "dump": [
+       8.0,
+       631.27,
+       384.73,
+       689.45
+      ],
+      "label": "Now playing: Dawn Signal, Marlow Park. Open player",
+      "replica": [
+       8,
+       631.27,
+       384.72,
+       689.27
+      ]
+     },
+     {
+      "diff": 0.01,
+      "dump": [
+       336.73,
+       635.27,
+       384.73,
+       683.27
+      ],
+      "label": "Play",
+      "replica": [
+       336.72,
+       635.27,
+       384.72,
+       683.27
+      ]
+     },
+     {
+      "diff": 0.18,
+      "dump": [
+       8.0,
+       687.27,
+       384.73,
+       689.45
+      ],
+      "label": "73",
+      "replica": [
+       8,
+       687.27,
+       384.72,
+       689.27
+      ]
+     },
+     {
+      "diff": 0.0,
+      "dump": [
+       0.0,
+       695.27,
+       130.91,
+       759.27
+      ],
+      "label": "Home",
+      "replica": [
+       0,
+       695.27,
+       130.91,
+       759.27
+      ]
+     },
+     {
+      "diff": 0.01,
+      "dump": [
+       130.91,
+       695.27,
+       261.82,
+       759.27
+      ],
+      "label": "Search",
+      "replica": [
+       130.91,
+       695.27,
+       261.81,
+       759.27
+      ]
+     },
+     {
+      "diff": 0.01,
+      "dump": [
+       261.82,
+       695.27,
+       392.73,
+       759.27
+      ],
+      "label": "Your Library",
+      "replica": [
+       261.81,
+       695.27,
+       392.72,
+       759.27
+      ]
+     }
+    ],
+    "total": 16
+   },
+   "nodes": [
+    {
+     "by": null,
+     "clip": [
+      0,
+      28,
+      48,
+      76
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      28,
+      48,
+      76
+     ],
+     "label": "Back"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      347.48,
+      123.56,
+      379.48
+     ],
+     "enabled": true,
+     "full": [
+      16,
+      347.48,
+      123.56,
+      379.48
+     ],
+     "label": "Low Tide"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      383.48,
+      114.3,
+      431.48
+     ],
+     "enabled": true,
+     "full": [
+      16,
+      383.48,
+      114.3,
+      431.48
+     ],
+     "label": "Quiet Harbor"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      433.48,
+      163.05,
+      450.48
+     ],
+     "enabled": true,
+     "full": [
+      16,
+      433.48,
+      163.05,
+      450.48
+     ],
+     "label": "2022 \u2022 4 songs \u2022 1 min"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      468.48,
+      64,
+      516.48
+     ],
+     "enabled": true,
+     "full": [
+      16,
+      468.48,
+      64,
+      516.48
+     ],
+     "label": "Downloaded. Tap to remove Low Tide from this phone"
+    },
+    {
+     "by": null,
+     "clip": [
+      64,
+      468.48,
+      112,
+      516.48
+     ],
+     "enabled": true,
+     "full": [
+      64,
+      468.48,
+      112,
+      516.48
+     ],
+     "label": "More options"
+    },
+    {
+     "by": null,
+     "clip": [
+      264.72,
+      468.48,
+      312.72,
+      516.48
+     ],
+     "enabled": true,
+     "full": [
+      264.72,
+      468.48,
+      312.72,
+      516.48
+     ],
+     "label": "Shuffle"
+    },
+    {
+     "by": null,
+     "clip": [
+      320.72,
+      464.48,
+      376.72,
+      520.48
+     ],
+     "enabled": true,
+     "full": [
+      320.72,
+      464.48,
+      376.72,
+      520.48
+     ],
+     "label": "Play"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      532.48,
+      392.72,
+      588.48
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      532.48,
+      392.72,
+      588.48
+     ],
+     "label": "Salt Wind, Quiet Harbor"
+    },
+    {
+     "by": "scroll",
+     "clip": [
+      0,
+      588.48,
+      392.72,
+      631.27
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      588.48,
+      392.72,
+      644.48
+     ],
+     "label": "Old Pier, Quiet Harbor"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "enabled": true,
+     "full": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "label": "Now playing: Dawn Signal, Marlow Park. Open player"
+    },
+    {
+     "by": null,
+     "clip": [
+      336.72,
+      635.27,
+      384.72,
+      683.27
+     ],
+     "enabled": true,
+     "full": [
+      336.72,
+      635.27,
+      384.72,
+      683.27
+     ],
+     "label": "Play"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "enabled": true,
+     "full": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "label": "73"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      695.27,
+      130.91,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      695.27,
+      130.91,
+      759.27
+     ],
+     "label": "Home"
+    },
+    {
+     "by": null,
+     "clip": [
+      130.91,
+      695.27,
+      261.81,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      130.91,
+      695.27,
+      261.81,
+      759.27
+     ],
+     "label": "Search"
+    },
+    {
+     "by": null,
+     "clip": [
+      261.81,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      261.81,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "label": "Your Library"
+    }
+   ],
+   "parts": [
+    {
+     "by": null,
+     "clip": [
+      0,
+      0,
+      392.72,
+      335.48
+     ],
+     "full": [
+      0,
+      0,
+      392.72,
+      335.48
+     ],
+     "label": "header"
+    },
+    {
+     "by": null,
+     "clip": [
+      74.61,
+      80,
+      318.09,
+      323.48
+     ],
+     "full": [
+      74.61,
+      80,
+      318.09,
+      323.48
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      335.48,
+      392.72,
+      532.48
+     ],
+     "full": [
+      0,
+      335.48,
+      392.72,
+      532.48
+     ],
+     "label": "title-block"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "full": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "label": "mini-player"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      639.27,
+      56,
+      679.27
+     ],
+     "full": [
+      16,
+      639.27,
+      56,
+      679.27
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "full": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "label": "mini-progress"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "full": [
+      0,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "label": "navigation-bar"
+    }
+   ],
+   "pixels": {
+    "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
+    "off_40": 3.1
+   },
+   "visual": []
+  },
+  "f-S-18-downloaded-scrolled": {
+   "hash": "e5e84461f623",
+   "kind": "today",
+   "nodecheck": {
+    "extra": [],
+    "matched": 18,
+    "missing": [],
+    "off": [],
+    "ok": [
+     {
+      "diff": 0.0,
+      "dump": [
+       0.0,
+       28.0,
+       48.0,
+       76.0
+      ],
+      "label": "Back",
+      "replica": [
+       0,
+       28,
+       48,
+       76
+      ]
+     },
+     {
+      "diff": 0.16,
+      "dump": [
+       16.0,
+       191.27,
+       123.64,
+       223.27
+      ],
+      "label": "Low Tide",
+      "replica": [
+       16,
+       191.11,
+       123.56,
+       223.11
+      ]
+     },
+     {
+      "diff": 0.16,
+      "dump": [
+       16.0,
+       227.27,
+       114.18,
+       275.27
+      ],
+      "label": "Quiet Harbor",
+      "replica": [
+       16,
+       227.11,
+       114.3,
+       275.11
+      ]
+     },
+     {
+      "diff": 1.84,
+      "dump": [
+       16.0,
+       275.27,
+       162.91,
+       295.27
+      ],
+      "label": "2022 \u2022 4 songs \u2022 1 min",
+      "replica": [
+       16,
+       277.11,
+       163.05,
+       294.11
+      ]
+     },
+     {
+      "diff": 0.84,
+      "dump": [
+       16.0,
+       311.27,
+       64.0,
+       359.27
+      ],
+      "label": "Downloaded. Tap to remove Low Tide from this phone",
+      "replica": [
+       16,
+       312.11,
+       64,
+       360.11
+      ]
+     },
+     {
+      "diff": 0.84,
+      "dump": [
+       64.0,
+       311.27,
+       112.0,
+       359.27
+      ],
+      "label": "More options",
+      "replica": [
+       64,
+       312.11,
+       112,
+       360.11
+      ]
+     },
+     {
+      "diff": 0.84,
+      "dump": [
+       264.73,
+       311.27,
+       312.73,
+       359.27
+      ],
+      "label": "Shuffle",
+      "replica": [
+       264.72,
+       312.11,
+       312.72,
+       360.11
+      ]
+     },
+     {
+      "diff": 0.84,
+      "dump": [
+       320.73,
+       307.27,
+       376.73,
+       363.27
+      ],
+      "label": "Play",
+      "replica": [
+       320.72,
+       308.11,
+       376.72,
+       364.11
+      ]
+     },
+     {
+      "diff": 0.84,
+      "dump": [
+       0.0,
+       375.27,
+       392.73,
+       431.27
+      ],
+      "label": "Salt Wind, Quiet Harbor",
+      "replica": [
+       0,
+       376.11,
+       392.72,
+       432.11
+      ]
+     },
+     {
+      "diff": 0.84,
+      "dump": [
+       0.0,
+       431.27,
+       392.73,
+       487.27
+      ],
+      "label": "Old Pier, Quiet Harbor",
+      "replica": [
+       0,
+       432.11,
+       392.72,
+       488.11
+      ]
+     },
+     {
+      "diff": 0.84,
+      "dump": [
+       0.0,
+       487.27,
+       392.73,
+       543.27
+      ],
+      "label": "Gulls at Six, Quiet Harbor",
+      "replica": [
+       0,
+       488.11,
+       392.72,
+       544.11
+      ]
+     },
+     {
+      "diff": 0.84,
+      "dump": [
+       0.0,
+       543.27,
+       392.73,
+       599.27
+      ],
+      "label": "Net and Rope, Quiet Harbor",
+      "replica": [
+       0,
+       544.11,
+       392.72,
+       600.11
+      ]
+     },
+     {
+      "diff": 0.18,
+      "dump": [
+       8.0,
+       631.27,
+       384.73,
+       689.45
+      ],
+      "label": "Now playing: Dawn Signal, Marlow Park. Open player",
+      "replica": [
+       8,
+       631.27,
+       384.72,
+       689.27
+      ]
+     },
+     {
+      "diff": 0.01,
+      "dump": [
+       336.73,
+       635.27,
+       384.73,
+       683.27
+      ],
+      "label": "Play",
+      "replica": [
+       336.72,
+       635.27,
+       384.72,
+       683.27
+      ]
+     },
+     {
+      "diff": 0.18,
+      "dump": [
+       8.0,
+       687.27,
+       384.73,
+       689.45
+      ],
+      "label": "73",
+      "replica": [
+       8,
+       687.27,
+       384.72,
+       689.27
+      ]
+     },
+     {
+      "diff": 0.0,
+      "dump": [
+       0.0,
+       695.27,
+       130.91,
+       759.27
+      ],
+      "label": "Home",
+      "replica": [
+       0,
+       695.27,
+       130.91,
+       759.27
+      ]
+     },
+     {
+      "diff": 0.01,
+      "dump": [
+       130.91,
+       695.27,
+       261.82,
+       759.27
+      ],
+      "label": "Search",
+      "replica": [
+       130.91,
+       695.27,
+       261.81,
+       759.27
+      ]
+     },
+     {
+      "diff": 0.01,
+      "dump": [
+       261.82,
+       695.27,
+       392.73,
+       759.27
+      ],
+      "label": "Your Library",
+      "replica": [
+       261.81,
+       695.27,
+       392.72,
+       759.27
+      ]
+     }
+    ],
+    "total": 18
+   },
+   "nodes": [
+    {
+     "by": null,
+     "clip": [
+      0,
+      28,
+      48,
+      76
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      28,
+      48,
+      76
+     ],
+     "label": "Back"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      191.11,
+      123.56,
+      223.11
+     ],
+     "enabled": true,
+     "full": [
+      16,
+      191.11,
+      123.56,
+      223.11
+     ],
+     "label": "Low Tide"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      227.11,
+      114.3,
+      275.11
+     ],
+     "enabled": true,
+     "full": [
+      16,
+      227.11,
+      114.3,
+      275.11
+     ],
+     "label": "Quiet Harbor"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      277.11,
+      163.05,
+      294.11
+     ],
+     "enabled": true,
+     "full": [
+      16,
+      277.11,
+      163.05,
+      294.11
+     ],
+     "label": "2022 \u2022 4 songs \u2022 1 min"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      312.11,
+      64,
+      360.11
+     ],
+     "enabled": true,
+     "full": [
+      16,
+      312.11,
+      64,
+      360.11
+     ],
+     "label": "Downloaded. Tap to remove Low Tide from this phone"
+    },
+    {
+     "by": null,
+     "clip": [
+      64,
+      312.11,
+      112,
+      360.11
+     ],
+     "enabled": true,
+     "full": [
+      64,
+      312.11,
+      112,
+      360.11
+     ],
+     "label": "More options"
+    },
+    {
+     "by": null,
+     "clip": [
+      264.72,
+      312.11,
+      312.72,
+      360.11
+     ],
+     "enabled": true,
+     "full": [
+      264.72,
+      312.11,
+      312.72,
+      360.11
+     ],
+     "label": "Shuffle"
+    },
+    {
+     "by": null,
+     "clip": [
+      320.72,
+      308.11,
+      376.72,
+      364.11
+     ],
+     "enabled": true,
+     "full": [
+      320.72,
+      308.11,
+      376.72,
+      364.11
+     ],
+     "label": "Play"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      376.11,
+      392.72,
+      432.11
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      376.11,
+      392.72,
+      432.11
+     ],
+     "label": "Salt Wind, Quiet Harbor"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      432.11,
+      392.72,
+      488.11
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      432.11,
+      392.72,
+      488.11
+     ],
+     "label": "Old Pier, Quiet Harbor"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      488.11,
+      392.72,
+      544.11
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      488.11,
+      392.72,
+      544.11
+     ],
+     "label": "Gulls at Six, Quiet Harbor"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      544.11,
+      392.72,
+      600.11
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      544.11,
+      392.72,
+      600.11
+     ],
+     "label": "Net and Rope, Quiet Harbor"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "enabled": true,
+     "full": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "label": "Now playing: Dawn Signal, Marlow Park. Open player"
+    },
+    {
+     "by": null,
+     "clip": [
+      336.72,
+      635.27,
+      384.72,
+      683.27
+     ],
+     "enabled": true,
+     "full": [
+      336.72,
+      635.27,
+      384.72,
+      683.27
+     ],
+     "label": "Play"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "enabled": true,
+     "full": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "label": "73"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      695.27,
+      130.91,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      695.27,
+      130.91,
+      759.27
+     ],
+     "label": "Home"
+    },
+    {
+     "by": null,
+     "clip": [
+      130.91,
+      695.27,
+      261.81,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      130.91,
+      695.27,
+      261.81,
+      759.27
+     ],
+     "label": "Search"
+    },
+    {
+     "by": null,
+     "clip": [
+      261.81,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      261.81,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "label": "Your Library"
+    }
+   ],
+   "parts": [
+    {
+     "by": null,
+     "clip": [
+      0,
+      0,
+      392.72,
+      179.11
+     ],
+     "full": [
+      0,
+      0,
+      392.72,
+      179.11
+     ],
+     "label": "header"
+    },
+    {
+     "by": "box",
+     "clip": [
+      95.47,
+      80,
+      297.23,
+      179.11
+     ],
+     "full": [
+      95.47,
+      80,
+      297.23,
+      281.76
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      179.11,
+      392.72,
+      376.11
+     ],
+     "full": [
+      0,
+      179.11,
+      392.72,
+      376.11
+     ],
+     "label": "title-block"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "full": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "label": "mini-player"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      639.27,
+      56,
+      679.27
+     ],
+     "full": [
+      16,
+      639.27,
+      56,
+      679.27
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "full": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "label": "mini-progress"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "full": [
+      0,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "label": "navigation-bar"
+    }
+   ],
+   "pixels": {
+    "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
+    "off_40": 2.7
+   },
+   "visual": []
+  },
+  "f-S-18-loaded": {
+   "hash": "a94e852c04e3",
+   "kind": "today",
+   "nodecheck": {
+    "extra": [],
+    "matched": 16,
+    "missing": [],
+    "off": [],
+    "ok": [
+     {
+      "diff": 0.0,
+      "dump": [
+       0.0,
+       28.0,
+       48.0,
+       76.0
+      ],
+      "label": "Back",
+      "replica": [
+       0,
+       28,
+       48,
+       76
+      ]
+     },
+     {
+      "diff": 0.16,
+      "dump": [
+       16.0,
+       347.64,
+       123.64,
+       379.64
+      ],
+      "label": "Low Tide",
+      "replica": [
+       16,
+       347.48,
+       123.56,
+       379.48
+      ]
+     },
+     {
+      "diff": 0.16,
+      "dump": [
+       16.0,
+       383.64,
+       114.18,
+       431.64
+      ],
+      "label": "Quiet Harbor",
+      "replica": [
+       16,
+       383.48,
+       114.3,
+       431.48
+      ]
+     },
+     {
+      "diff": 1.84,
+      "dump": [
+       16.0,
+       431.64,
+       162.91,
+       451.64
+      ],
+      "label": "2022 \u2022 4 songs \u2022 1 min",
+      "replica": [
+       16,
+       433.48,
+       163.05,
+       450.48
+      ]
+     },
+     {
+      "diff": 0.84,
+      "dump": [
+       16.0,
+       467.64,
+       64.0,
+       515.64
+      ],
+      "label": "Download Low Tide",
+      "replica": [
+       16,
+       468.48,
+       64,
+       516.48
+      ]
+     },
+     {
+      "diff": 0.84,
+      "dump": [
+       64.0,
+       467.64,
+       112.0,
+       515.64
+      ],
+      "label": "More options",
+      "replica": [
+       64,
+       468.48,
+       112,
+       516.48
+      ]
+     },
+     {
+      "diff": 0.84,
+      "dump": [
+       264.73,
+       467.64,
+       312.73,
+       515.64
+      ],
+      "label": "Shuffle",
+      "replica": [
+       264.72,
+       468.48,
+       312.72,
+       516.48
+      ]
+     },
+     {
+      "diff": 0.84,
+      "dump": [
+       320.73,
+       463.64,
+       376.73,
+       519.64
+      ],
+      "label": "Play",
+      "replica": [
+       320.72,
+       464.48,
+       376.72,
+       520.48
+      ]
+     },
+     {
+      "diff": 0.84,
+      "dump": [
+       0.0,
+       531.64,
+       392.73,
+       587.64
+      ],
+      "label": "Salt Wind, Quiet Harbor",
+      "replica": [
+       0,
+       532.48,
+       392.72,
+       588.48
+      ]
+     },
+     {
+      "diff": 0.84,
+      "dump": [
+       0.0,
+       587.64,
+       392.73,
+       631.27
+      ],
+      "label": "Old Pier, Quiet Harbor",
+      "replica": [
+       0,
+       588.48,
+       392.72,
+       631.27
+      ]
+     },
+     {
+      "diff": 0.18,
+      "dump": [
+       8.0,
+       631.27,
+       384.73,
+       689.45
+      ],
+      "label": "Now playing: Dawn Signal, Marlow Park. Open player",
+      "replica": [
+       8,
+       631.27,
+       384.72,
+       689.27
+      ]
+     },
+     {
+      "diff": 0.01,
+      "dump": [
+       336.73,
+       635.27,
+       384.73,
+       683.27
+      ],
+      "label": "Play",
+      "replica": [
+       336.72,
+       635.27,
+       384.72,
+       683.27
+      ]
+     },
+     {
+      "diff": 0.18,
+      "dump": [
+       8.0,
+       687.27,
+       384.73,
+       689.45
+      ],
+      "label": "73",
+      "replica": [
+       8,
+       687.27,
+       384.72,
+       689.27
+      ]
+     },
+     {
+      "diff": 0.0,
+      "dump": [
+       0.0,
+       695.27,
+       130.91,
+       759.27
+      ],
+      "label": "Home",
+      "replica": [
+       0,
+       695.27,
+       130.91,
+       759.27
+      ]
+     },
+     {
+      "diff": 0.01,
+      "dump": [
+       130.91,
+       695.27,
+       261.82,
+       759.27
+      ],
+      "label": "Search",
+      "replica": [
+       130.91,
+       695.27,
+       261.81,
+       759.27
+      ]
+     },
+     {
+      "diff": 0.01,
+      "dump": [
+       261.82,
+       695.27,
+       392.73,
+       759.27
+      ],
+      "label": "Your Library",
+      "replica": [
+       261.81,
+       695.27,
+       392.72,
+       759.27
+      ]
+     }
+    ],
+    "total": 16
+   },
+   "nodes": [
+    {
+     "by": null,
+     "clip": [
+      0,
+      28,
+      48,
+      76
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      28,
+      48,
+      76
+     ],
+     "label": "Back"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      347.48,
+      123.56,
+      379.48
+     ],
+     "enabled": true,
+     "full": [
+      16,
+      347.48,
+      123.56,
+      379.48
+     ],
+     "label": "Low Tide"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      383.48,
+      114.3,
+      431.48
+     ],
+     "enabled": true,
+     "full": [
+      16,
+      383.48,
+      114.3,
+      431.48
+     ],
+     "label": "Quiet Harbor"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      433.48,
+      163.05,
+      450.48
+     ],
+     "enabled": true,
+     "full": [
+      16,
+      433.48,
+      163.05,
+      450.48
+     ],
+     "label": "2022 \u2022 4 songs \u2022 1 min"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      468.48,
+      64,
+      516.48
+     ],
+     "enabled": true,
+     "full": [
+      16,
+      468.48,
+      64,
+      516.48
+     ],
+     "label": "Download Low Tide"
+    },
+    {
+     "by": null,
+     "clip": [
+      64,
+      468.48,
+      112,
+      516.48
+     ],
+     "enabled": true,
+     "full": [
+      64,
+      468.48,
+      112,
+      516.48
+     ],
+     "label": "More options"
+    },
+    {
+     "by": null,
+     "clip": [
+      264.72,
+      468.48,
+      312.72,
+      516.48
+     ],
+     "enabled": true,
+     "full": [
+      264.72,
+      468.48,
+      312.72,
+      516.48
+     ],
+     "label": "Shuffle"
+    },
+    {
+     "by": null,
+     "clip": [
+      320.72,
+      464.48,
+      376.72,
+      520.48
+     ],
+     "enabled": true,
+     "full": [
+      320.72,
+      464.48,
+      376.72,
+      520.48
+     ],
+     "label": "Play"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      532.48,
+      392.72,
+      588.48
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      532.48,
+      392.72,
+      588.48
+     ],
+     "label": "Salt Wind, Quiet Harbor"
+    },
+    {
+     "by": "scroll",
+     "clip": [
+      0,
+      588.48,
+      392.72,
+      631.27
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      588.48,
+      392.72,
+      644.48
+     ],
+     "label": "Old Pier, Quiet Harbor"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "enabled": true,
+     "full": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "label": "Now playing: Dawn Signal, Marlow Park. Open player"
+    },
+    {
+     "by": null,
+     "clip": [
+      336.72,
+      635.27,
+      384.72,
+      683.27
+     ],
+     "enabled": true,
+     "full": [
+      336.72,
+      635.27,
+      384.72,
+      683.27
+     ],
+     "label": "Play"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "enabled": true,
+     "full": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "label": "73"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      695.27,
+      130.91,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      695.27,
+      130.91,
+      759.27
+     ],
+     "label": "Home"
+    },
+    {
+     "by": null,
+     "clip": [
+      130.91,
+      695.27,
+      261.81,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      130.91,
+      695.27,
+      261.81,
+      759.27
+     ],
+     "label": "Search"
+    },
+    {
+     "by": null,
+     "clip": [
+      261.81,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      261.81,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "label": "Your Library"
+    }
+   ],
+   "parts": [
+    {
+     "by": null,
+     "clip": [
+      0,
+      0,
+      392.72,
+      335.48
+     ],
+     "full": [
+      0,
+      0,
+      392.72,
+      335.48
+     ],
+     "label": "header"
+    },
+    {
+     "by": null,
+     "clip": [
+      74.61,
+      80,
+      318.09,
+      323.48
+     ],
+     "full": [
+      74.61,
+      80,
+      318.09,
+      323.48
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      335.48,
+      392.72,
+      532.48
+     ],
+     "full": [
+      0,
+      335.48,
+      392.72,
+      532.48
+     ],
+     "label": "title-block"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "full": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "label": "mini-player"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      639.27,
+      56,
+      679.27
+     ],
+     "full": [
+      16,
+      639.27,
+      56,
+      679.27
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "full": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "label": "mini-progress"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "full": [
+      0,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "label": "navigation-bar"
+    }
+   ],
+   "pixels": {
+    "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
+    "off_40": 2.8
+   },
+   "visual": []
+  },
+  "f-S-18-loading": {
+   "hash": "603c44a3ea9a",
+   "kind": "today",
+   "nodes": [
+    {
+     "by": null,
+     "clip": [
+      4,
+      28,
+      52,
+      76
+     ],
+     "enabled": true,
+     "full": [
+      4,
+      28,
+      52,
+      76
+     ],
+     "label": "Back"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "enabled": true,
+     "full": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "label": "Now playing: Dawn Signal, Marlow Park. Open player"
+    },
+    {
+     "by": null,
+     "clip": [
+      336.72,
+      635.27,
+      384.72,
+      683.27
+     ],
+     "enabled": true,
+     "full": [
+      336.72,
+      635.27,
+      384.72,
+      683.27
+     ],
+     "label": "Play"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "enabled": true,
+     "full": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "label": "73"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      695.27,
+      130.91,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      695.27,
+      130.91,
+      759.27
+     ],
+     "label": "Home"
+    },
+    {
+     "by": null,
+     "clip": [
+      130.91,
+      695.27,
+      261.81,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      130.91,
+      695.27,
+      261.81,
+      759.27
+     ],
+     "label": "Search"
+    },
+    {
+     "by": null,
+     "clip": [
+      261.81,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      261.81,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "label": "Your Library"
+    }
+   ],
+   "parts": [
+    {
+     "by": null,
+     "clip": [
+      170.9,
+      330.17,
+      221.82,
+      381.08
+     ],
+     "full": [
+      170.9,
+      330.17,
+      221.82,
+      381.08
+     ],
+     "label": "spinner"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "full": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "label": "mini-player"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      639.27,
+      56,
+      679.27
+     ],
+     "full": [
+      16,
+      639.27,
+      56,
+      679.27
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "full": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "label": "mini-progress"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "full": [
+      0,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "label": "navigation-bar"
+    }
+   ],
+   "visual": []
+  },
+  "f-S-18-missing": {
+   "hash": "15449a14acb3",
+   "kind": "today",
+   "nodes": [
+    {
+     "by": null,
+     "clip": [
+      4,
+      28,
+      52,
+      76
+     ],
+     "enabled": true,
+     "full": [
+      4,
+      28,
+      52,
+      76
+     ],
+     "label": "Back"
+    },
+    {
+     "by": null,
+     "clip": [
+      55.08,
+      340.63,
+      337.63,
+      366.63
+     ],
+     "enabled": true,
+     "full": [
+      55.08,
+      340.63,
+      337.63,
+      366.63
+     ],
+     "label": "This album is not on this phone"
+    },
+    {
+     "by": null,
+     "clip": [
+      32,
+      374.63,
+      360.72,
+      434.63
+     ],
+     "enabled": true,
+     "full": [
+      32,
+      374.63,
+      360.72,
+      434.63
+     ],
+     "label": "It may have been removed from your server, or the phone has not received it yet. Settings > Library & sync can look again."
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "enabled": true,
+     "full": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "label": "Now playing: Dawn Signal, Marlow Park. Open player"
+    },
+    {
+     "by": null,
+     "clip": [
+      336.72,
+      635.27,
+      384.72,
+      683.27
+     ],
+     "enabled": true,
+     "full": [
+      336.72,
+      635.27,
+      384.72,
+      683.27
+     ],
+     "label": "Play"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "enabled": true,
+     "full": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "label": "73"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      695.27,
+      130.91,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      695.27,
+      130.91,
+      759.27
+     ],
+     "label": "Home"
+    },
+    {
+     "by": null,
+     "clip": [
+      130.91,
+      695.27,
+      261.81,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      130.91,
+      695.27,
+      261.81,
+      759.27
+     ],
+     "label": "Search"
+    },
+    {
+     "by": null,
+     "clip": [
+      261.81,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      261.81,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "label": "Your Library"
+    }
+   ],
+   "parts": [
+    {
+     "by": null,
+     "clip": [
+      172.36,
+      276.63,
+      220.36,
+      324.63
+     ],
+     "full": [
+      172.36,
+      276.63,
+      220.36,
+      324.63
+     ],
+     "label": "empty-icon"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "full": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "label": "mini-player"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      639.27,
+      56,
+      679.27
+     ],
+     "full": [
+      16,
+      639.27,
+      56,
+      679.27
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "full": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "label": "mini-progress"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "full": [
+      0,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "label": "navigation-bar"
+    }
+   ],
+   "visual": []
+  },
+  "f-S-18-offline": {
+   "hash": "293a4d671e9a",
+   "kind": "today",
+   "nodecheck": {
+    "extra": [],
+    "matched": 15,
+    "missing": [],
+    "off": [],
+    "ok": [
+     {
+      "diff": 0.0,
+      "dump": [
+       0.0,
+       28.0,
+       48.0,
+       76.0
+      ],
+      "label": "Back",
+      "replica": [
+       0,
+       28,
+       48,
+       76
+      ]
+     },
+     {
+      "diff": 0.18,
+      "dump": [
+       16.0,
+       347.64,
+       329.45,
+       379.64
+      ],
+      "label": "Twinkle Twinkle Little Star",
+      "replica": [
+       16,
+       347.48,
+       329.63,
+       379.48
+      ]
+     },
+     {
+      "diff": 0.16,
+      "dump": [
+       16.0,
+       383.64,
+       165.09,
+       431.64
+      ],
+      "label": "Super Simple Songs",
+      "replica": [
+       16,
+       383.48,
+       165.11,
+       431.48
+      ]
+     },
+     {
+      "diff": 1.84,
+      "dump": [
+       16.0,
+       431.64,
+       107.27,
+       451.64
+      ],
+      "label": "1 song \u2022 3 min",
+      "replica": [
+       16,
+       433.48,
+       107.23,
+       450.48
+      ]
+     },
+     {
+      "diff": 0.84,
+      "dump": [
+       16.0,
+       467.64,
+       64.0,
+       515.64
+      ],
+      "label": "Download Twinkle Twinkle Little Star",
+      "replica": [
+       16,
+       468.48,
+       64,
+       516.48
+      ]
+     },
+     {
+      "diff": 0.84,
+      "dump": [
+       64.0,
+       467.64,
+       112.0,
+       515.64
+      ],
+      "label": "More options",
+      "replica": [
+       64,
+       468.48,
+       112,
+       516.48
+      ]
+     },
+     {
+      "diff": 0.84,
+      "dump": [
+       264.73,
+       467.64,
+       312.73,
+       515.64
+      ],
+      "label": "Shuffle",
+      "replica": [
+       264.72,
+       468.48,
+       312.72,
+       516.48
+      ]
+     },
+     {
+      "diff": 0.84,
+      "dump": [
+       320.73,
+       463.64,
+       376.73,
+       519.64
+      ],
+      "label": "Play",
+      "replica": [
+       320.72,
+       464.48,
+       376.72,
+       520.48
+      ]
+     },
+     {
+      "diff": 0.84,
+      "dump": [
+       0.0,
+       531.64,
+       392.73,
+       587.64
+      ],
+      "label": "Twinkle Twinkle Little Star, Super Simple Songs, not downloaded",
+      "replica": [
+       0,
+       532.48,
+       392.72,
+       588.48
+      ]
+     },
+     {
+      "diff": 0.18,
+      "dump": [
+       8.0,
+       631.27,
+       384.73,
+       689.45
+      ],
+      "label": "Now playing: Bright Wire, Marlow Park. Open player",
+      "replica": [
+       8,
+       631.27,
+       384.72,
+       689.27
+      ]
+     },
+     {
+      "diff": 0.01,
+      "dump": [
+       336.73,
+       635.27,
+       384.73,
+       683.27
+      ],
+      "label": "Play",
+      "replica": [
+       336.72,
+       635.27,
+       384.72,
+       683.27
+      ]
+     },
+     {
+      "diff": 0.18,
+      "dump": [
+       8.0,
+       687.27,
+       384.73,
+       689.45
+      ],
+      "label": "15",
+      "replica": [
+       8,
+       687.27,
+       384.72,
+       689.27
+      ]
+     },
+     {
+      "diff": 0.0,
+      "dump": [
+       0.0,
+       695.27,
+       130.91,
+       759.27
+      ],
+      "label": "Home",
+      "replica": [
+       0,
+       695.27,
+       130.91,
+       759.27
+      ]
+     },
+     {
+      "diff": 0.01,
+      "dump": [
+       130.91,
+       695.27,
+       261.82,
+       759.27
+      ],
+      "label": "Search",
+      "replica": [
+       130.91,
+       695.27,
+       261.81,
+       759.27
+      ]
+     },
+     {
+      "diff": 0.01,
+      "dump": [
+       261.82,
+       695.27,
+       392.73,
+       759.27
+      ],
+      "label": "Your Library",
+      "replica": [
+       261.81,
+       695.27,
+       392.72,
+       759.27
+      ]
+     }
+    ],
+    "total": 15
+   },
+   "nodes": [
+    {
+     "by": null,
+     "clip": [
+      0,
+      28,
+      48,
+      76
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      28,
+      48,
+      76
+     ],
+     "label": "Back"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      347.48,
+      329.63,
+      379.48
+     ],
+     "enabled": true,
+     "full": [
+      16,
+      347.48,
+      329.63,
+      379.48
+     ],
+     "label": "Twinkle Twinkle Little Star"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      383.48,
+      165.11,
+      431.48
+     ],
+     "enabled": true,
+     "full": [
+      16,
+      383.48,
+      165.11,
+      431.48
+     ],
+     "label": "Super Simple Songs"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      433.48,
+      107.23,
+      450.48
+     ],
+     "enabled": true,
+     "full": [
+      16,
+      433.48,
+      107.23,
+      450.48
+     ],
+     "label": "1 song \u2022 3 min"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      468.48,
+      64,
+      516.48
+     ],
+     "enabled": true,
+     "full": [
+      16,
+      468.48,
+      64,
+      516.48
+     ],
+     "label": "Download Twinkle Twinkle Little Star"
+    },
+    {
+     "by": null,
+     "clip": [
+      64,
+      468.48,
+      112,
+      516.48
+     ],
+     "enabled": true,
+     "full": [
+      64,
+      468.48,
+      112,
+      516.48
+     ],
+     "label": "More options"
+    },
+    {
+     "by": null,
+     "clip": [
+      264.72,
+      468.48,
+      312.72,
+      516.48
+     ],
+     "enabled": true,
+     "full": [
+      264.72,
+      468.48,
+      312.72,
+      516.48
+     ],
+     "label": "Shuffle"
+    },
+    {
+     "by": null,
+     "clip": [
+      320.72,
+      464.48,
+      376.72,
+      520.48
+     ],
+     "enabled": true,
+     "full": [
+      320.72,
+      464.48,
+      376.72,
+      520.48
+     ],
+     "label": "Play"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      532.48,
+      392.72,
+      588.48
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      532.48,
+      392.72,
+      588.48
+     ],
+     "label": "Twinkle Twinkle Little Star, Super Simple Songs, not downloaded"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "enabled": true,
+     "full": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "label": "Now playing: Bright Wire, Marlow Park. Open player"
+    },
+    {
+     "by": null,
+     "clip": [
+      336.72,
+      635.27,
+      384.72,
+      683.27
+     ],
+     "enabled": true,
+     "full": [
+      336.72,
+      635.27,
+      384.72,
+      683.27
+     ],
+     "label": "Play"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "enabled": true,
+     "full": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "label": "15"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      695.27,
+      130.91,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      695.27,
+      130.91,
+      759.27
+     ],
+     "label": "Home"
+    },
+    {
+     "by": null,
+     "clip": [
+      130.91,
+      695.27,
+      261.81,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      130.91,
+      695.27,
+      261.81,
+      759.27
+     ],
+     "label": "Search"
+    },
+    {
+     "by": null,
+     "clip": [
+      261.81,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      261.81,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "label": "Your Library"
+    }
+   ],
+   "parts": [
+    {
+     "by": null,
+     "clip": [
+      0,
+      0,
+      392.72,
+      335.48
+     ],
+     "full": [
+      0,
+      0,
+      392.72,
+      335.48
+     ],
+     "label": "header"
+    },
+    {
+     "by": null,
+     "clip": [
+      74.61,
+      80,
+      318.09,
+      323.48
+     ],
+     "full": [
+      74.61,
+      80,
+      318.09,
+      323.48
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      335.48,
+      392.72,
+      532.48
+     ],
+     "full": [
+      0,
+      335.48,
+      392.72,
+      532.48
+     ],
+     "label": "title-block"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "full": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "label": "mini-player"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      639.27,
+      56,
+      679.27
+     ],
+     "full": [
+      16,
+      639.27,
+      56,
+      679.27
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "full": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "label": "mini-progress"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "full": [
+      0,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "label": "navigation-bar"
+    }
+   ],
+   "pixels": {
+    "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
+    "off_40": 2.0
+   },
+   "visual": []
+  },
   "f-S-31-paused": {
    "hash": "1b117a11ec4a",
    "kind": "today",
@@ -9761,7 +12892,7 @@
    ],
    "pixels": {
     "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
-    "off_40": 1.9
+    "off_40": 1.7
    },
    "visual": []
   },
@@ -10161,13 +13292,13 @@
    ],
    "pixels": {
     "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
-    "off_40": 1.7
+    "off_40": 1.4
    },
    "visual": []
   },
   "t-S-17-cannot-play": {
    "diff_unlisted": [],
-   "hash": "a389a2370b73",
+   "hash": "bd159d749e51",
    "kind": "target",
    "nodes": [
     {
@@ -10756,7 +13887,7 @@
   },
   "t-S-17-loaded": {
    "diff_unlisted": [],
-   "hash": "0df07e1f95b8",
+   "hash": "acc3a93d3473",
    "kind": "target",
    "nodes": [
     {

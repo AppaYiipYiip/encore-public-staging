@@ -35,7 +35,11 @@ TOOLBAR = dc.KIT["constants"]["values"]["kToolbarHeight"]
 #   Low Tide:   the header of design-captures/S-17/long-top starts rgb(83 45 108) = hsl(276 41% 30%).
 #   Paper Boats:    the mini player of design-captures/S-17/cannot-play-tapped-1s is rgb(101 34 22) = hsl(9 64% 24%).
 #   Salt and Cedar: the mini player of design-captures/S-17/cannot-play-skipped-on-15s is rgb(97 71 25) = hsl(38 59% 24%).
-SWATCH = {"Slow Light": (162.0, 0.50), "Low Tide": (276.0, 0.41), "Paper Boats": (9.1, 0.64), "Salt and Cedar": (38.3, 0.59)}
+# The walker's own album on the rig, Twinkle Twinkle Little Star (Super Simple Songs; rig/make_lyrics_song.py takes its names on the command
+# line): its cover is make_music.py's first colour with its initials: design-captures/S-18/loaded-one-song.png reads rgb(41 120 99) at
+# (100, 100), Slow Light's rgb(40 120 100) within the picture's rounding; its header starts rgb(38 113 91) = hsl(162 50% 30%), Slow Light's swatch.
+dc.RIG["covers"].setdefault("Twinkle Twinkle Little Star", dc.RIG["covers"]["Slow Light"])
+SWATCH = {"Twinkle Twinkle Little Star": (162.0, 0.50), "Slow Light": (162.0, 0.50), "Low Tide": (276.0, 0.41), "Paper Boats": (9.1, 0.64), "Salt and Cedar": (38.3, 0.59)}
 
 
 def backdrop(album, max_lightness=0.30):
@@ -309,6 +313,8 @@ def download_button(name, phase="off", done=0, total=0):
         label, src, ring, w, ic, col = f"Download {name}", f"{DB}:116", tok("onBgMuted"), 1.6, "arrow_downward_rounded", "onBgMuted"
     elif phase == "downloading":
         label, src, ring, w, ic, col = f"Downloading {name}. Downloading to this phone · {done} of {total}", f"{DB}:126 and {DL}:320", tok("outline"), 1.6, "arrow_downward_rounded", "accent"
+    elif phase == "complete":
+        label, src, ring, w, ic, col = f"Downloaded. Tap to remove {name} from this phone", f"{DB}:143-148", None, 0, "arrow_downward_rounded", "onAccent"
     else:
         label, src, ring, w, ic, col = f"Stopped, {done} of {total} on this phone. Tap for options", f"{DW}:32-33", tok("accent"), 2.4, "pause_rounded", "accent"
     arc = ""
@@ -317,7 +323,8 @@ def download_button(name, phase="off", done=0, total=0):
         arc = (f'<div style="position:absolute;inset:0;border-radius:17px;background:conic-gradient({tok("accent")} {deg:.1f}deg,transparent 0);'
                f'-webkit-mask:radial-gradient(circle,transparent 14.6px,black 14.7px);mask:radial-gradient(circle,transparent 14.6px,black 14.7px)"></div>')
     return (f'<div class="ib" data-node="{label}" data-src="{src} and {DB}:163-210" style="width:48px;height:48px">'
-            f'<div style="position:relative;width:34px;height:34px;border-radius:17px;box-sizing:border-box;border:{w}px solid {ring};display:flex;'
+            f'<div style="position:relative;width:34px;height:34px;border-radius:17px;box-sizing:border-box;'
+            f'{f"border:{w}px solid {ring};" if ring else "background:" + tok("accent") + ";"}display:flex;'
             f'align-items:center;justify-content:center">' + icon(ic, 34 * 0.6, col) + arc + "</div></div>")
 
 
@@ -339,28 +346,22 @@ def stage_line(words, src, phone, server, stopped=False, button=None):
     return text(words, "bodyMedium", src, one_line=False) + gap(SP["xs"]) + bar + btn
 
 
-def playlist(fid, dev, name, owner, state, clock, songs=(), albums_for_mosaic=(), count=None, minutes=None, playing=None, tap=None,
-             whole_covers=False, scroll=0.0, current=None, offline=False, marked=(), sheet_html=None, mini_loading=False, extra_lines="", dl=None,
-             failed=None):
-    """detail_screens.dart:391-514 in CollectionScaffold (hero_header.dart). state: 'empty' (no songs; the person may edit it), 'loaded'
-    (songs: rows, the mosaic, the album colour, Find in playlist), 'loading' (songs not on the phone yet: today a spinner,
-    detail_screens.dart:498-501) or 'skeleton' (the target of REQ-PLY-08). songs: (title, artist, album, downloaded) of the first rows.
-    scroll: how far the page is scrolled, in dp (the pinned header shrinks: hero_header.dart:150-245). current: the title of the song that is
-    the player's (the accent). offline: songs not downloaded cannot play. marked: titles the server knows it cannot get. sheet_html: a sheet
-    over the page (sheet()). extra_lines: more subtitle lines (the download's stage line)."""
+def collection_frame(fid, dev, title, art, top, lines, find, actions, body, clock, playing=None, tap=None, scroll=0.0, sheet_html=None,
+                     mini_loading=False):
+    """CollectionScaffold (hero_header.dart:18-111) and its pinned HeroHeaderDelegate (hero_header.dart:115-245), inside the shell (the mini
+    player and the bar under the page). art: the cover, cover x cover; top: the header's colour (the swatch's backdrop, or surfaceHigh);
+    lines: the subtitle lines' HTML; find: the field between them and the actions, or ""; actions: the action row; body: the page's slivers.
+    scroll: how far the page is scrolled, in dp (the header shrinks to its bar, the art fades and the title fades in)."""
     tap = tap or {}
     W = dev["w"]
     cover = min(W * 0.62, 260.0)
     max_extent = dev["top"] + TOOLBAR + cover + SP["md"]
-    first_album = songs[0][2] if songs and state == "loaded" else None
-    top = backdrop(first_album) if first_album else tok("surfaceHigh")      # hero_header.dart:57
     mid = f"color-mix(in srgb, {top} 45%, {tok('bg')} 55%)"                  # Color.lerp(top, bg, 0.55), hero_header.dart:58
-    art = mosaic(albums_for_mosaic, cover, RAD["hero"], whole_covers) if albums_for_mosaic else dc.gradient_fallback(name, cover, RAD["hero"])
     min_extent = dev["top"] + TOOLBAR
     ext = max(min_extent, max_extent - scroll)                                   # the pinned header's height at this scroll
     t = min(1.0, max(0.0, scroll / (max_extent - min_extent)))                   # hero_header.dart:150-155
     art_op, title_op, scale = min(1.0, max(0.0, 1 - t * 1.5)), min(1.0, max(0.0, (t - 0.8) / 0.2)), 1 - 0.28 * t
-    bar_title = (text(name, "titleMedium", f"{HH}:216-228", node=name if title_op > 0 else False, extra=f"opacity:{title_op:g}")
+    bar_title = (text(title, "titleMedium", f"{HH}:216-228", node=title if title_op > 0 else False, extra=f"opacity:{title_op:g}")
                  if title_op > 0 else "")
     header = (f'<div data-part="header" style="position:absolute;left:0;right:0;top:0;height:{_px(ext)};overflow:hidden;z-index:3;'
               f'background:linear-gradient(to bottom,{top},{mid})">'
@@ -371,39 +372,68 @@ def playlist(fid, dev, name, owner, state, clock, songs=(), albums_for_mosaic=()
               + f'<div class="row" style="position:absolute;left:0;right:0;top:{_px(dev["top"])};height:{_px(TOOLBAR)}">'
               + icon_button("arrow_back", "Back", f"{HH}:212 (BackButton: its words are Flutter's)", tap=tap.get("back"))
               + f'<div class="fx" style="min-width:0">{bar_title}</div>' + gap(w=SP["gutter"]) + "</div></div>")
-    n = count if count is not None else len(songs)
-    meta = " • ".join(x for x in [owner, f"{n} song" + ("" if n == 1 else "s"), f"{minutes} min" if minutes else ""] if x)
-    find = ""
-    if state == "loaded":
-        find = (tappable(f'<div class="row" data-node="Find in playlist" data-src="{PF}:12 and {PF}:40-74" style="min-height:48px;padding:{_px(SP["xs"])} {_px(SP["md"])};'
-                         f'border-radius:{_px(RAD["card"])};background:{tok("onBg", 0.10)}">' + icon("search_rounded", 24, "onBgMuted") + gap(w=SP["sm"])
-                         + text("Find in playlist", "bodyLarge", f"{PF}:12", colour="onBgMuted", weight=600, node=False) + "</div>", tap.get("find"))
-                + gap(SP["sm"]))
-    has = state == "loaded"
-    download = download_button(name, *(dl or ("off", 0, 0)))
+    title_block = (f'<div data-part="title-block" style="background:linear-gradient(to bottom,{mid},{tok("bg")});'
+                   f'padding:{_px(SP["md"])} {_px(SP["gutter"])}">'
+                   + text(title, "headlineMedium", f"{HH}:92", one_line=False) + gap(SP["xs"])
+                   + lines + gap(SP["md"]) + (find + gap(SP["sm"]) if find else "") + actions + "</div>")
+    gesture = 0 if dev.get("buttons") else dev["bottom"]
+    bar_h = (6 + 56 + 2 if playing else 0) + 64 + gesture
+    # the list's own viewport starts under the pinned header (a row half under it is cut there, as the phone's tree says)
+    inner = (f'<div data-scroll="the list under the pinned header" style="position:absolute;left:0;right:0;top:{_px(ext)};bottom:0;overflow:hidden">'
+             f'<div style="position:absolute;left:0;right:0;top:{_px(max_extent - scroll - ext)}">{title_block}{body}</div></div>')
+    modal = bool(sheet_html) and 'data-node="Scrim"' in sheet_html
+    page = (f'<div data-scroll="the page’s scroll view, above the bottom bar" style="position:absolute;left:0;right:0;top:0;'
+            f'bottom:{_px(bar_h + (dev["bottom"] if dev.get("buttons") else 0))};overflow:hidden">'
+            f'{under_modal(header + inner) if modal else header + inner}' + (sheet_html or "") + "</div>")
+    bar = (f'<div style="position:absolute;left:0;right:0;bottom:{_px(dev["bottom"] if dev.get("buttons") else 0)}">'
+           + (mini_player(*playing, tap=tap.get("mini"), loading=mini_loading) if playing else "") + nav_bar(2, dev, tap.get("nav")) + "</div>")
+    return dc.frame(fid, page + bar, background=tok("bg"), clock=clock, device=dev)
+
+
+def action_row(name, has, dl=None, tap=None, more_enabled=True):
+    """_ActionRow (detail_screens.dart:45-121): the download button, More options, then Shuffle and Play at the end (ShufflePlayButtons,
+    widgets.dart:350-435): Play is a 56 dp accent disc; both are disabled (0.38) while there is nothing to play."""
+    tap = tap or {}
     play = (f'<div data-node="Play" data-src="{WG}:350-400" data-enabled="{"true" if has else "false"}" style="width:56px;height:56px;border-radius:28px;'
             f'background:{tok("accent")};{"" if has else "opacity:.38;"}display:flex;align-items:center;justify-content:center;flex:none">'
             + icon("play_arrow_rounded", 56 * 0.6, "onAccent") + "</div>")
-    actions = ('<div class="row">' + download
-               + icon_button("more_vert_rounded", "More options", f"{DS}:83-97", colour="onBgMuted", tap=tap.get("more"))
-               + '<div class="fx"></div>'
-               + icon_button("shuffle_rounded", "Shuffle", f"{WG}:429-435", size=28, colour="onBgMuted", disabled=not has) + gap(w=SP["sm"])
-               + tappable(play, tap.get("play") if has else None) + "</div>")
-    title_block = (f'<div data-part="title-block" style="background:linear-gradient(to bottom,{mid},{tok("bg")});'
-                   f'padding:{_px(SP["md"])} {_px(SP["gutter"])}">'
-                   + text(name, "headlineMedium", f"{HH}:92", one_line=False) + gap(SP["xs"])
-                   + text(meta, "bodyMedium", f"{DS}:444-451", one_line=False) + extra_lines + gap(SP["md"]) + find + actions + "</div>")
+    return ('<div class="row">' + download_button(name, *(dl or ("off", 0, 0)))
+            + icon_button("more_vert_rounded", "More options", f"{DS}:83-97", colour="onBgMuted", tap=tap.get("more"), disabled=not more_enabled)
+            + '<div class="fx"></div>'
+            + icon_button("shuffle_rounded", "Shuffle", f"{WG}:429-435", size=28, colour="onBgMuted", disabled=not has) + gap(w=SP["sm"])
+            + tappable(play, tap.get("play") if has else None) + "</div>")
+
+
+def find_field(words, tap=None):
+    """PlaylistFindField (playlist_find.dart:29-80): a field that is a button, 48 dp, onBg at 0.10, Radii.card, the search icon and the words."""
+    return tappable(f'<div class="row" data-node="{words}" data-src="{PF}:12-15 and {PF}:40-74" style="min-height:48px;padding:{_px(SP["xs"])} {_px(SP["md"])};'
+                    f'border-radius:{_px(RAD["card"])};background:{tok("onBg", 0.10)}">' + icon("search_rounded", 24, "onBgMuted") + gap(w=SP["sm"])
+                    + text(words, "bodyLarge", f"{PF}:12-15", colour="onBgMuted", weight=600, node=False) + "</div>", tap)
+
+
+def playlist(fid, dev, name, owner, state, clock, songs=(), albums_for_mosaic=(), count=None, minutes=None, playing=None, tap=None,
+             whole_covers=False, scroll=0.0, current=None, offline=False, marked=(), sheet_html=None, mini_loading=False, extra_lines="", dl=None,
+             failed=None):
+    """PlaylistScreen (detail_screens.dart:391-514) in collection_frame. state: 'empty' (no songs; the person may edit it), 'loaded'
+    (songs: rows, the mosaic, the album colour, Find in playlist), 'loading' (songs not on the phone yet: today a spinner,
+    detail_screens.dart:498-501) or 'skeleton' (the target of REQ-PLY-08). songs: (title, artist, album, downloaded) of the first rows.
+    current: the title of the song that is the player's (the accent). offline: songs not downloaded cannot play. marked: titles the server
+    knows it cannot get. failed: (title, words, src) of a song that failed just now (a target). sheet_html: a sheet or snackbar over the
+    page. extra_lines: more subtitle lines (the download's stage line). dl: the download button's (phase, done, total)."""
+    tap = tap or {}
+    cover = min(dev["w"] * 0.62, 260.0)
+    first_album = songs[0][2] if songs and state == "loaded" else None
+    top = backdrop(first_album) if first_album else tok("surfaceHigh")      # hero_header.dart:57
+    art = mosaic(albums_for_mosaic, cover, RAD["hero"], whole_covers) if albums_for_mosaic else dc.gradient_fallback(name, cover, RAD["hero"])
+    n = count if count is not None else len(songs)
+    meta = " • ".join(x for x in [owner, f"{n} song" + ("" if n == 1 else "s"), f"{minutes} min" if minutes else ""] if x)
+    lines = text(meta, "bodyMedium", f"{DS}:444-451", one_line=False) + extra_lines
+    find = find_field("Find in playlist", tap.get("find")) if state == "loaded" else ""
+    actions = action_row(name, state == "loaded", dl, tap)
     if state == "empty":
-        body = (f'<div class="col" style="align-items:center;padding:{_px(SP["xxl"])}">'
-                + icon("queue_music_rounded", 48, "onBgFaint", part="empty-icon") + gap(SP["lg"])
-                + text(f'Add songs to "{name}"', "titleLarge", f"{DS}:470-472", align="center", one_line=False) + gap(SP["sm"])
-                + text('Use the three-dot menu on a song or an album and choose "Add to playlist".', "bodyMedium", f"{DS}:473-476",
-                       align="center", one_line=False) + gap(SP["xl"])
-                # FilledButton: 40 dp tall, 24 dp sides, the accent, padded to a 48 dp tap target (Material 3's defaults)
-                + tappable(f'<div data-node="Find songs" data-src="{DS}:477-478" style="height:48px;display:flex;align-items:center">'
-                           f'<div style="height:40px;padding:0 24px;border-radius:20px;background:{tok("accent")};display:flex;align-items:center">'
-                           + text("Find songs", "labelLarge", f"{DS}:477", colour="onAccent", node=False) + "</div></div>", tap.get("search"))
-                + "</div>")
+        body = empty_state("queue_music_rounded", f'Add songs to "{name}"', f"{DS}:470-472",
+                           'Use the three-dot menu on a song or an album and choose "Add to playlist".', f"{DS}:473-476",
+                           "Find songs", f"{DS}:477-478", tap.get("search"))
     elif state == "loaded":
         body = "".join(track_row(*s, tap=tap.get("row"), current=s[0] == current, available=s[3] or not offline, marked=s[0] in marked,
                                  failed=failed[1:] if failed and failed[0] == s[0] else None) for s in songs)
@@ -420,18 +450,50 @@ def playlist(fid, dev, name, owner, state, clock, songs=(), albums_for_mosaic=()
             + f'<div class="col fx" style="gap:8px"><div style="height:12px;width:{58 - 7 * (i % 3)}%;border-radius:6px;background:{tok("surfaceHigh")}"></div>'
             f'<div style="height:10px;width:{36 + 5 * (i % 2)}%;border-radius:5px;background:{tok("surface")}"></div></div></div>'
             for i in range(min(n, 8))) + "</div>"
-    gesture = 0 if dev.get("buttons") else dev["bottom"]
-    bar_h = (6 + 56 + 2 if playing else 0) + 64 + gesture
-    inner = (f'<div data-scroll="the list under the pinned header" style="position:absolute;left:0;right:0;top:{_px(ext)};bottom:0;overflow:hidden">'
-             f'<div style="position:absolute;left:0;right:0;top:{_px(max_extent - scroll - ext)}">{title_block}{body}</div></div>')
-    modal = bool(sheet_html) and 'data-node="Scrim"' in sheet_html
-    page = (f'<div data-scroll="the page’s scroll view, above the bottom bar" style="position:absolute;left:0;right:0;top:0;bottom:{_px(bar_h + (dev["bottom"] if dev.get("buttons") else 0))};overflow:hidden">'
-            # the list's own viewport starts under the pinned header (a row half under it is cut there, as the phone's tree says)
-            f'{under_modal(header + inner) if modal else header + inner}'
-            + (sheet_html or "") + "</div>")
-    bar = (f'<div style="position:absolute;left:0;right:0;bottom:{_px(dev["bottom"] if dev.get("buttons") else 0)}">'
-           + (mini_player(*playing, tap=tap.get("mini"), loading=mini_loading) if playing else "") + nav_bar(2, dev, tap.get("nav")) + "</div>")
-    return dc.frame(fid, page + bar, background=tok("bg"), clock=clock, device=dev)
+    return collection_frame(fid, dev, name, art, top, lines, find, actions, body, clock, playing, tap, scroll, sheet_html, mini_loading)
+
+
+def album_row(no, song, artist, downloaded, current=False, playing=False, available=True, marked=False, tap=None):
+    """TrackTile numbered (widgets.dart:189-347, showArt false): a 32 dp column with the number (bodyMedium, centred), or for the current song
+    an equaliser (playing) or a speaker (paused) in the accent; the subtitle is the artist alone."""
+    is_marked = available and marked
+    label = f"{song}, {artist}" + ("" if available else ", not downloaded") + (f", {NOT_AVAILABLE}" if is_marked else "")
+    words = NOT_DOWNLOADED if not available else (NOT_AVAILABLE if is_marked else artist)
+    wsrc = f"{PB}:58" if not available else (f"{PB}:62" if is_marked else f"{WG}:241-244")
+    lead = (icon("graphic_eq_rounded" if playing else "volume_mute_rounded", 20, "accent") if current else
+            text(str(no), "bodyMedium", f"{WG}:268-272", node=False, align="center", extra="display:block;width:32px"))
+    sub = (icon("arrow_circle_down_rounded", 14, "accent") + gap(w=4) if downloaded else "")
+    colour = "accent" if current else ("onBgMuted" if is_marked else None)
+    el = (f'<div class="row" data-row="1" data-node="{label}" data-src="{WG}:320-326{f" and {PB}:62" if is_marked else ""}" '
+          f'style="min-height:56px;padding:{_px(SP["xs"])} {_px(SP["gutter"])};{"" if available else "opacity:.45;"}">'
+          + f'<div style="width:32px;display:flex;justify-content:center;flex:none">{lead}</div>' + gap(w=SP["md"])
+          + '<div class="col fx" style="justify-content:center">'
+          + text(song, "bodyLarge", f"{WG}:281-289", node=False, colour=colour, weight=700 if current else None)
+          + '<div class="row">' + sub + text(words, "bodyMedium", wsrc, node=False) + "</div></div>"
+          + ("" if available else f'<div style="padding-right:{_px(SP["xs"])};display:flex">' + icon("cloud_off_rounded", 18, "onBgFaint") + "</div>")
+          + icon_button("more_vert_rounded", None, f"{WG}:176-183", colour="onBgMuted") + "</div>")
+    return tappable(el, tap)
+
+
+def album(fid, dev, name, artist, year, songs, minutes, clock, playing=None, tap=None, scroll=0.0, current=None, offline=False, dl=None,
+          sheet_html=None, mini_loading=False, extra_lines="", gap_count=None):
+    """AlbumScreen (detail_screens.dart:241-322) in collection_frame: the album's own cover, the artist as a 48 dp tap target (titleMedium
+    w700), the year, the songs and the time; numbered rows. songs: (title, artist, downloaded). gap_count: (owned, total) when the
+    catalogue knows the album has more songs (album_gap.dart)."""
+    tap = tap or {}
+    cover = min(dev["w"] * 0.62, 260.0)
+    top = backdrop(name)
+    art = dc.rig_cover(name, cover, RAD["hero"], src=f"{DS}:266-271")
+    n = len(songs)
+    count = f"{gap_count[0]} of {gap_count[1]} songs" if gap_count else f"{n} song" + ("" if n == 1 else "s")
+    meta = " • ".join(x for x in [str(year) if year else "", count, f"{minutes} min"] if x)
+    artist_el = tappable(f'<div class="row" data-node="{artist}" data-src="{DS}:273-289" style="min-height:48px;align-self:flex-start">'
+                         + text(artist, "titleMedium", f"{DS}:285-287", node=False, weight=700) + "</div>", tap.get("artist"))
+    lines = f'<div class="row">{artist_el}</div>' + text(meta, "bodyMedium", f"{DS}:290-300", one_line=False) + extra_lines
+    actions = action_row(name, bool(songs), dl, tap)
+    body = "".join(album_row(i + 1, s, a, d, current=s == current, playing=False, available=d or not offline, tap=tap.get("row"))
+                   for i, (s, a, d) in enumerate(songs))
+    return collection_frame(fid, dev, name, art, top, lines, "", actions, body, clock, playing, tap, scroll, sheet_html, mini_loading)
 
 
 def find_page(fid, dev, words, query, songs, clock, playing=None, current=None, no_results_in=None, keyboard_top=None, tap=None):
@@ -466,3 +528,26 @@ def find_page(fid, dev, words, query, songs, clock, playing=None, current=None, 
              + (mini_player(*playing, tap=tap.get("mini")) if playing else "") + nav_bar(2, dev, tap.get("nav")) + "</div>")
     kb = keyboard(dev, keyboard_top) if keyboard_top else ""
     return dc.frame(fid, shell + page + kb, background=tok("bg"), clock=clock, device=dev)
+
+
+def placeholder_page(fid, dev, what, what_src, missing, clock, playing=None, tap=None):
+    """DetailPlaceholder (widgets.dart:446-523): a page that is not on the phone yet. A transparent AppBar with its BackButton (Material 3:
+    the leading slot is 56 dp wide, the 48 dp button centred in it), then a centred spinner (Material's 36 dp, stroke 4, the accent) while
+    the phone looks, or, once it has looked and waited 4 s, EmptyState saying the page is not on this phone."""
+    tap = tap or {}
+    gesture = 0 if dev.get("buttons") else dev["bottom"]
+    bar_h = (6 + 56 + 2 if playing else 0) + 64 + gesture + (dev["bottom"] if dev.get("buttons") else 0)
+    top = dev["top"] + TOOLBAR
+    body = (empty_state("search_off_rounded", f"This {what} is not on this phone", f"{WG}:515 and {what_src}",
+                        "It may have been removed from your server, or the phone has not received it yet. Settings > Library & sync can look again.",
+                        f"{WG}:517-518") if missing else
+            f'<div data-part="spinner" data-src="{WG}:520" style="width:36px;height:36px;border-radius:18px;box-sizing:border-box;'
+            f'border:4px solid {tok("accent")};border-right-color:transparent;transform:rotate(45deg)"></div>')
+    page = (f'<div class="row" style="position:absolute;left:0;right:0;top:{_px(dev["top"])};height:{_px(TOOLBAR)}">'
+            f'<div style="width:56px;display:flex;justify-content:center">'
+            + icon_button("arrow_back", "Back", f"{WG}:510 (BackButton: its words are Flutter's)", tap=tap.get("back")) + "</div></div>"
+            f'<div style="position:absolute;left:0;right:0;top:{_px(top)};bottom:{_px(bar_h)};display:flex;align-items:center;justify-content:center">'
+            + body + "</div>")
+    bar = (f'<div style="position:absolute;left:0;right:0;bottom:{_px(dev["bottom"] if dev.get("buttons") else 0)}">'
+           + (mini_player(*playing, tap=tap.get("mini")) if playing else "") + nav_bar(2, dev, tap.get("nav")) + "</div>")
+    return dc.frame(fid, page + bar, background=tok("bg"), clock=clock, device=dev)

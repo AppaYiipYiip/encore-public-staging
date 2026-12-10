@@ -153,6 +153,45 @@ def _s17():
     return out
 
 
+LOW_TIDE = [(t, "Quiet Harbor", True) for t in ("Salt Wind", "Old Pier", "Gulls at Six", "Net and Rope")]
+CAP18 = "design-captures/S-18/"
+
+
+def _s18():
+    out = []
+    tap = {"mini": "design-plr.html#f-S-31-playing"}
+    out.append(F("f-S-18-loaded", "S-18", "loaded", "today", A10,
+                 lambda fid, dev: rf.album(fid, dev, "Low Tide", "Quiet Harbor", 2022, [(t, a, False) for t, a, _ in LOW_TIDE], 1, "2:29",
+                                           playing=MINI, tap=tap),
+                 capture=CAP18 + "loaded-not-downloaded.png", dump=CAP18 + "loaded-not-downloaded.xml",
+                 note="An album of the library, not downloaded: numbered rows, the artist as a 48 dp tap target, the year, songs and time."))
+    out.append(F("f-S-18-downloaded", "S-18", "loaded", "today", A10,
+                 lambda fid, dev: rf.album(fid, dev, "Low Tide", "Quiet Harbor", 2022, LOW_TIDE, 1, "2:29", playing=MINI, tap=tap,
+                                           dl=("complete", 4, 4)),
+                 capture=CAP18 + "downloaded.png", dump=CAP18 + "downloaded.xml",
+                 note="The same album downloaded: the button is a filled accent disc and every row has the tick."))
+    out.append(F("f-S-18-downloaded-scrolled", "S-18", "loaded", "today", A10,
+                 lambda fid, dev: rf.album(fid, dev, "Low Tide", "Quiet Harbor", 2022, LOW_TIDE, 1, "2:29", playing=MINI, tap=tap,
+                                           dl=("complete", 4, 4), scroll=347.64 - 191.27),
+                 capture=CAP18 + "downloaded-scrolled.png", dump=CAP18 + "downloaded-scrolled.xml",
+                 note="Scrolled 156.37 dp (the title is 347.64 dp down at the top, 191.27 here): the cover shrinks to 0.83 of its size and "
+                      "fades; the four songs fit above the mini player."))
+    tw_mini = ("Bright Wire", "Marlow Park", "Slow Light", False, 0.15)
+    out.append(F("f-S-18-offline", "S-18", "O", "today", A10,
+                 lambda fid, dev: rf.album(fid, dev, "Twinkle Twinkle Little Star", "Super Simple Songs", None,
+                                           [("Twinkle Twinkle Little Star", "Super Simple Songs", False)], 3, "7:22", playing=tw_mini, tap=tap,
+                                           offline=True),
+                 capture=CAP18 + "offline-not-downloaded.png", dump=CAP18 + "offline-not-downloaded.xml",
+                 note="No network: the album's one song is not downloaded, so its row is at 0.45 with “Not downloaded” and a cloud."))
+    out.append(F("f-S-18-loading", "S-18", "L", "today", A10,
+                 lambda fid, dev: rf.placeholder_page(fid, dev, "album", "app/lib/features/detail/detail_screens.dart:255", False, "2:29", playing=MINI, tap=tap),
+                 note="Built from the code (widgets.dart:503-521): the album is not on the phone yet and the phone is looking."))
+    out.append(F("f-S-18-missing", "S-18", "L", "today", A10,
+                 lambda fid, dev: rf.placeholder_page(fid, dev, "album", "app/lib/features/detail/detail_screens.dart:255", True, "2:29", playing=MINI, tap=tap),
+                 note="Built from the code: the phone looked, waited 4 s, and the album is not there."))
+    return out
+
+
 SCREENS = {
     "S-17": {"rating": "KEEP+", "reasons": [
         ("WRONG", "REQ-PLY-08: the songs-loading state is one spinner (detail_screens.dart:498-501)."),
@@ -169,6 +208,11 @@ SCREENS = {
                    "L (songs not on the phone yet)": ["f-S-17-loading", "t-S-17-loading"]}},
 }
 
+SCREENS["S-18"] = {
+    "rating": "KEEP", "reasons": [],
+    "states": {"loaded": ["f-S-18-loaded", "f-S-18-downloaded", "f-S-18-downloaded-scrolled"], "O": ["f-S-18-offline"],
+               "L": ["f-S-18-loading", "f-S-18-missing"]}}
+
 FINDINGS = [
     ("The mosaic change contradicts ADR-024 (R-09), the golden mosaic: the lead decides whether the RULE item stands.",
      "mosaic_layout.dart:1-15 cites R-09 and ADR-024; the walker's U-01 (long-top.png, long-top-api36.png)."),
@@ -177,7 +221,7 @@ FINDINGS = [
 PAGE = rp.Page("design-lst.html", "Designs: lists (LST)", "Lists: Liked Songs, a playlist, an album, Create",
                "The lists area of build 183 rebuilt one to one from its code and checked against the walker's captures (D-87), with the "
                "changes the cards and the rules ask for.",
-               _s17(), SCREENS, data_words=WALKER_WORDS | TYPED, findings=FINDINGS, area="LST")
+               _s17() + _s18(), SCREENS, data_words=WALKER_WORDS | TYPED, findings=FINDINGS, area="LST")
 
 if __name__ == "__main__":
     PAGE.main()
