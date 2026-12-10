@@ -22,9 +22,40 @@ WEB = {"setup0": "W-01--web-first-run-create-owner", "setup2-after": "W-01--web-
        "W-03--web-admin-people": "W-03--web-admin-people", "W-04--web-admin-away-from-home": "W-04--web-admin-away-from-home",
        "W-04--web-admin-backups": "W-04--web-admin-backups", "W-05--web-join-page-valid": "W-05--web-join-page-valid",
        "W-05--web-join-page-dead-link": "W-05--web-join-page-dead-link"}
+# Pictures of 10 Dec 2026 (D-85, build 183, the Android 10 emulator): (source png, atlas name, kind). Quality 70, as asked. Each was looked at before it was listed;
+# no password, no address but the emulator's 10.0.2.2, no real library or cover art of anybody's music (the genre page was NOT kept: it shows commercial covers).
+LYR = "C:/dev/encore-shots-rig/lyrics-control2/"
+NEW = [("S-74--emu-about", "S-74--emu-about", "p"), ("S-74--emu-diagnostics", "S-74--emu-diagnostics-report", "p"),
+       ("S-05--emu-whos-listening", "S-05--emu-whos-listening", "p"), ("S-05--emu-add-someone", "S-03--emu-sign-in-form-add-someone", "p"),
+       ("S-16--emu-downloaded-empty", "S-16--emu-downloaded-empty", "p"), ("S-16--emu-downloaded", "S-16--emu-downloaded-one-album", "p"),
+       ("S-96--emu-album-downloading", "S-96--emu-album-downloading", "p"), ("S-96--emu-album-downloaded", "S-96--emu-album-downloaded", "p"),
+       ("S-96--emu-remove-download-question", "S-96--emu-download-sheet", "p"), ("S-96--emu-remove-download-confirm", "S-96--emu-remove-download-question", "p"),
+       ("S-94--emu-notification-shade", "S-94--emu-notification-shade-media", "p"), ("S-94--emu-notification-shade", "S-95--emu-download-ready-notification", "p"),
+       ("S-18--emu-album-downloaded-playing", "S-18--emu-album-downloaded-playing", "p"), ("S-60--emu-import-music", "S-60--emu-import-music", "p"),
+       ("S-51--emu-people-on-this-server", "S-51--emu-people-on-this-server", "p"), ("S-51--emu-people-on-this-server", "S-73--emu-people-owner-view", "p"),
+       ("S-51--emu-invite-someone", "S-51--emu-invite-someone", "p"), ("S-51--emu-invite-link-made", "S-51--emu-invite-link-made", "p"),
+       ("S-37--emu-share-sheet", "S-37--emu-share-sheet-phones-own", "p"), ("S-10--emu-home-offline-downloaded", "S-10--emu-home-offline-downloaded", "p"),
+       (LYR + "B-lyrics-screen", "S-32--emu-lyrics-synced", "p"), (LYR + "B-lyrics-card-visible", "S-31--emu-now-playing-lyrics-card", "p"),
+       ("W-11--web-jam-link-page-not-whole", "W-11--web-jam-link-not-whole", "w")]
 n = 0
+for src, dst, kind in NEW:
+    p = (src if src.startswith("C:") else RAW + src) + ".png"
+    out = os.path.join(DST, dst + ".webp")
+    if not os.path.exists(p):
+        print("missing", src); continue
+    im = Image.open(p).convert("RGB")
+    if kind == "p":
+        im = im.crop((5, 5, im.width - 5, im.height - 5)); w = 540
+    else:
+        w = 900
+    im = im.resize((w, round(im.height * w / im.width)), Image.LANCZOS)
+    im.save(out, "WEBP", quality=70, method=6); n += 1
+# the older list is kept for rebuilding, but a picture that is already in atlas-shots is not re-encoded unless FORCE=1
 for src, dst in {**PHONE, **WEB}.items():
     p = RAW + src + ".png"
+    out = os.path.join(DST, dst + ".webp")
+    if os.path.exists(out) and not os.environ.get("FORCE"):
+        continue
     if not os.path.exists(p):
         print("missing", src); continue
     im = Image.open(p).convert("RGB")
@@ -33,5 +64,5 @@ for src, dst in {**PHONE, **WEB}.items():
     else:
         w = 900
     im = im.resize((w, round(im.height * w / im.width)), Image.LANCZOS)
-    im.save(os.path.join(DST, dst + ".webp"), "WEBP", quality=82, method=6); n += 1
+    im.save(out, "WEBP", quality=82, method=6); n += 1
 print(n, "pictures kept")
