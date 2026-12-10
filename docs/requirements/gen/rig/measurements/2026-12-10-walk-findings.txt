@@ -47,6 +47,8 @@ F-07  S-31/S-32  S-31/paused-scrolled-lrc-not-used.png, S-32/synced-paused.png
       own lyrics are never seen, and only songs lrclib knows get words. Twinkle Twinkle Little Star (a .lrc of 6 lines written for this
       walk) showed lyrics with more lines than the file and instrumental dots: lrclib's, not the Host's. The id the phone sends was not
       captured on the wire (the server logs only failures): probable, not proven. Also the phone talking to lrclib.net goes against ADR-R38.
+      Settings > Lyrics says "Lyrics come from your server first, then from the web" (S-72/lyrics.png): what a person is told is not
+      what happens for these songs.
 
 F-08  WITHDRAWN: the coloured tiles with initials ("LT", "SL") ARE the rig's own cover.jpg pictures (make_music.py draws initials on a
       colour). The Host's folder covers are shown.
@@ -83,7 +85,8 @@ F-15  S-72  S-72/library-and-sync.png
 
 F-16  S-70/S-27  S-70/loaded-owner-keyboard-up.png
       After a fresh sign-in on the Android 10 emulator the Settings card and the profile menu name the server "My music server" (its name is
-      Maple Street); on the API 36 emulator the same server is shown as "Maple Street".
+      Maple Street); on the API 36 emulator a session cached from an earlier day (sara) shows "Maple Street". Your server (S-71/owner.png)
+      also says "My music server | Signed in as riley", while the web pages of the same server say "Maple Street" (W-05/valid-360.png).
 
 F-17  S-17  S-17/empty-reopened.png vs S-17/empty-reopened-api36.png  (VERDICT asked by the lead: the emulator's drawing, not the app)
       The empty playlist's cover is near-black with grey letters on the Android 10 emulator, opened right after creating it and again after
@@ -91,12 +94,44 @@ F-17  S-17  S-17/empty-reopened.png vs S-17/empty-reopened-api36.png  (VERDICT a
       Android 10 emulator's log has 6 "Impeller validation: Could not link pipeline program" errors for a gradient shader on its software GPU
       (swiftshader): the gradient is not drawn there. Not an app fault on this evidence; worth one look on a real Android 10 phone.
 
+F-18  S-17/S-96/S-16/S-72  S-17/downloading-4s.png, S-96/sheet-while-coming.png, S-16/road-trip-stuck.png, S-72/downloads-and-storage-while-stuck.png
+      Road trip (23 songs, 4 already on the phone) > Download stays at "Downloading 4 of 23" (17 %) for over 5 minutes and says no cause
+      anywhere: no line or bar on the playlist page, no Stop in the sheet (only Remove download / Keep downloaded), "Road trip | Playlist •
+      High" in Downloads & storage. The line with a cause and Stop is drawn only for two-stage downloads (download_status.dart returns nothing
+      unless line.twoStages), so a stalled one-stage download is silent. Cause on the rig: Navidrome 0.64.2 logs "Error sending transcoded
+      file ... wrote more than the declared Content-Length" (opus 160) and the Encore server logs "peer closed connection without sending
+      complete message body (received 284675 bytes, expected 286720)", 14 times. Whether the rig's WAV-to-opus transcode or Encore's proxy is
+      at fault was not settled; the app's silence is a fault either way.
+
+F-19  S-73  S-73/person-menu.png, S-73/change-role-result.png, S-73/change-role-1s.png
+      People > sara's menu > "Can invite" does nothing and says nothing: sara stays "Guest". The app sends PUT /people/sara {"role":"inviter"}
+      (people_client.dart); the server has only PATCH /people/{person_id} and its roles are "owner"/"member" (accounts.py). Repeated through
+      the rig's API: PUT /encore/api/v1/people/sara answers 404 not_found "That does not exist (any more)." The server log for the phone's
+      tap: "route=/{path:path} status=404". The owner cannot change anybody's role from the phone, and is not told.
+
+F-20  S-13/S-12/S-17  S-13/tap-catalogue-song-6s.png, S-13/after-cascade-paused.png
+      Tapping a song the server cannot get (the rig: catalogue songs, YouTube off) shows "Couldn't play Dernière danse" and then the app
+      tries the next song of the list, and the next: six 502 answers in four seconds, the mini player spinning red, until the walker paused.
+      Nothing marks such a song beforehand (no grey row, no "Not available on your server").
+
+F-21  S-50  S-50/after-end.png, S-50/after-end-scrolled.png, S-50/add-songs-added.png
+      The Jam's ending page "Songs from this Jam" lists Dernière danse, Nicole Kidman, Boston, hate that i made you love me and Choosin'
+      Texas: four of them are the songs the phone tried (and failed) from the Pop genre page BEFORE the Jam was started; Dawn Signal, added
+      to the Jam through Add songs (the row went inactive, as added), is not in the list. The Jam page while hosting shows only the song
+      playing, never the Jam's list, so what was added cannot be checked there either.
+
+F-22  S-50  S-50/host-started.png
+      The Jam page offers the code and "Copy the code" only: no link to send and no Share. The server makes a whole Jam link page
+      (W-11/whole-link-360.png, built by hand for this walk from the code and the server key), which no screen of the app hands out.
+
 ## Ugly, confusing or crowded
 
 U-01  S-17  S-17/long-top.png, S-17/long-top-api36.png  With five albums the mosaic has unequal tiles: one square cover is cut to a narrow strip ("Sa"), so a cover is no longer recognisable (same on both emulators).
 U-02  S-10  S-10/session-ended-shows-cache.png  The Liked Songs tile's heart is dark green on dark grey: almost invisible.
 U-03  S-34  S-34/from-now-playing.png  The song line under the title says the file format ("Quiet Harbor · WAV"): a technical word a listener does not need.
 U-04  S-31  S-31/paused-top.png  The repeat button was on "Repeat one" from an earlier session; it is the same green as "on" for shuffle, so the three repeat states are hard to tell apart at a glance.
+U-06  S-31  With repeat on "Repeat one", Next is disabled on the last song of the queue (S-31/paused-top.png): a person expects Next to move on.
+U-07  S-11  S-11/start.png, S-11/after-a-result-was-played.png  A search is remembered only after one of its results was opened: five searches typed and left show no recents at all.
 U-05  S-22  S-22/menu-open.png  The Create sheet opens above the mini player and the tab bar, which stay visible and tappable under its scrim.
 
 ## The rig (not the app)
@@ -110,3 +145,8 @@ R-02  A sign-in tap landed on the keyboard and the password was typed into the n
 R-03  `printf ... | toybox nc` against the Encore server returns nothing because nc closes its side early and uvicorn drops the request:
       it is not a network fault. Keep stdin open (`(printf ...; sleep 3) | nc`).
 R-04  uiautomator cannot dump while a song plays ("could not get idle state"): playing captures keep the picture and name the paused dump.
+R-05  The Android 10 emulator's clock shows a different hour from the PC (status bar 12:15 while the server log says 23:13): its time zone
+      is not the PC's. Times on the captures' status bars are the emulator's; the sidecars and the server log carry the PC's time.
+R-06  Playwright's own Chromium is not installed on this PC; the web captures (W-xx) use the PC's Chrome/Edge over DevTools through the
+      repository's tests/devtools.py, as the earlier web_*.py scripts do (gen/rig/web_caps.py). A web capture's .html is the page's DOM after
+      it settled, the equivalent of the phone's dump.

@@ -78,6 +78,56 @@
    ]
   },
   {
+   "req": "REQ-HST-04",
+   "item": "People: revoke an invitation",
+   "page": "req-hst.html",
+   "proposed_today": "EXISTS",
+   "what_you_did": "Signed in at /encore/admin as riley > People, at 360/600/840/1440 px.",
+   "what_you_saw": "'Waiting to join: An invitation (a member, valid until 17/12/2026)' with a 'Cancel the invitation' button. Not pressed (the phone's Revoke was used for the other invitation).",
+   "evidence": [
+    "design-captures/W-03/people-360.png",
+    "design-captures/W-03/people-1440.png"
+   ]
+  },
+  {
+   "req": "REQ-JAM-01",
+   "item": "Start a Jam, a friend joins, add songs, end it (not an UNKNOWN row: walked while there)",
+   "page": "req-jam.html",
+   "proposed_today": "PARTIAL",
+   "what_you_did": "Home > Jam > Start a Jam; sara joined from a second device through the rig's API with the code; Add songs > Dawn Signal; End Jam for everybody.",
+   "what_you_saw": "Code shown with Copy; '2 listening' and sara listed with a menu (Remove from the Jam); Add songs searches the library; End asks first and ends for the guest too (sara's /jams/current is null). The ending page lists songs that were never in the Jam and misses the one added (F-21); no link or Share for the Jam (F-22). Sound together was not tried (one emulator).",
+   "evidence": [
+    "design-captures/S-50/host-with-a-guest.png",
+    "design-captures/S-50/add-songs-results.png",
+    "design-captures/S-50/end-question.png",
+    "design-captures/S-50/after-end-scrolled.png"
+   ]
+  },
+  {
+   "req": "REQ-JAM-09",
+   "item": "Jam link page: Open in Encore",
+   "page": "req-hst.html",
+   "proposed_today": "PARTIAL",
+   "what_you_did": "Opened a whole Jam link (the running Jam's code plus the server key) in a desktop browser at four widths.",
+   "what_you_saw": "'A Jam on Maple Street' with an 'Open in Encore' button (an Android intent link). The page exists, but the app gives no way to get such a link (only the code and Copy: F-22); the button's hand-over to the app was not tried (desktop browser).",
+   "evidence": [
+    "design-captures/W-11/whole-link-360.png",
+    "design-captures/W-11/whole-link-1440.png",
+    "design-captures/S-50/host-started.png"
+   ]
+  },
+  {
+   "req": "REQ-JAM-09",
+   "item": "Jam link page: the link to copy",
+   "page": "req-hst.html",
+   "proposed_today": "EXISTS",
+   "what_you_did": "Same page as above.",
+   "what_you_saw": "A box with the whole link and the sentence 'Or copy this link and paste it in Encore, in the \"Jam code\" box'. A one-tap selection was not tried.",
+   "evidence": [
+    "design-captures/W-11/whole-link-360.html"
+   ]
+  },
+  {
    "req": "REQ-ONB-03",
    "item": "The Sign in again card on Home",
    "page": "req-onb.html",
@@ -168,6 +218,58 @@
    ]
   },
   {
+   "req": "REQ-SOC-13",
+   "item": "Change (a person's role)",
+   "page": "req-soc.html",
+   "proposed_today": "WRONG",
+   "what_you_did": "As riley (owner): Your server > People > sara's menu > Can invite, twice; then the same call through the rig's API.",
+   "what_you_saw": "Nothing changes and nothing is said; sara stays Guest. The app sends PUT /people/sara {role: inviter}; the server has PATCH /people/{person_id} with roles owner/member, and answers the PUT with 404 'That does not exist (any more).'",
+   "evidence": [
+    "design-captures/S-73/person-menu.png",
+    "design-captures/S-73/change-role-result.png",
+    "server.log 23:15:09 'route=/{path:path} status=404'",
+    "gen/rig/api.py PUT /people/sara -> 404 not_found"
+   ]
+  },
+  {
+   "req": "REQ-SOC-13",
+   "item": "Invitations: Revoke, Copy link, Share, Close",
+   "page": "req-soc.html",
+   "proposed_today": "EXISTS",
+   "what_you_did": "People > Invite someone > A guest > Create invitation link; opened the link in a desktop browser; revoked it on the phone; opened it again.",
+   "what_you_saw": "A link valid 7 days for one person with a warning that it works only on home Wi-Fi; the browser page 'Join Maple Street, Invited by Riley Park, Open in Encore'; after Revoke the row says Revoked at once and the same link shows 'This invitation did not open'.",
+   "evidence": [
+    "design-captures/S-51/invite-made.png",
+    "design-captures/S-51/revoked-at-once.png",
+    "design-captures/W-05/valid-360.png",
+    "design-captures/W-05/revoked-360.png"
+   ]
+  },
+  {
+   "req": "REQ-SOC-13",
+   "item": "Invite someone (menu and dialog)",
+   "page": "req-soc.html",
+   "proposed_today": "EXISTS",
+   "what_you_did": "As riley (owner): Your server > People > Invite someone; chose A guest; Create invitation link.",
+   "what_you_saw": "A dialog: 'They will be: A guest / Another owner', 'Create invitation link', the list of invitations (Open until.., Revoke, Used by sara); after Create, the link, 'Valid until 18 Dec, for one person', a warning that it works only on home Wi-Fi with the Tailscale hint, Close, Copy link, Share.",
+   "evidence": [
+    "design-captures/S-51/invite-choose-role.png",
+    "design-captures/S-51/invite-made.png"
+   ]
+  },
+  {
+   "req": "REQ-SOC-13",
+   "item": "Make owner / Remove from server (with questions)",
+   "page": "req-soc.html",
+   "proposed_today": "PARTIAL",
+   "what_you_did": "People > the menu at the end of sara's row.",
+   "what_you_saw": "The menu lists Owner, Can invite, Guest and Remove from server. Choosing a role does nothing (the app's PUT is answered 404, see 'Change (a person's role)'); Remove from server was not pressed (it would remove the rig's second account).",
+   "evidence": [
+    "design-captures/S-73/person-menu.png",
+    "design-captures/S-73/change-role-result.png"
+   ]
+  },
+  {
    "req": "REQ-SRC-04",
    "item": "A grey row: \"Not downloaded\" (offline) or \"Not available on your server\" (a song the server cannot get)",
    "page": "req-src.html",
@@ -209,10 +311,10 @@
   }
  ],
  "counts": {
-  "EXISTS": 8,
-  "PARTIAL": 5,
+  "EXISTS": 12,
+  "PARTIAL": 8,
   "UNKNOWN": 1,
-  "WRONG": 1,
+  "WRONG": 2,
   "MISSING": 1
  }
 }
