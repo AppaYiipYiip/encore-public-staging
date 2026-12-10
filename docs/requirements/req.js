@@ -11,7 +11,8 @@
       ['02-nfr.html', '2 · Speed, quality and limits (all screens)'],
       ['02-coverage.html', '2 · Every area and screen: what is written'],
       ['08-research.html', '2 · Research: what the competition does'],
-      ['09-architecture.html', '3 · Technical design and diagrams']
+      ['09-architecture.html', '3 · Technical design and diagrams'],
+      ['roadmap-rework.html', '4 · Roadmap rework (proposal)']
     ]],
     ['See every screen', [
       ['atlas.html', 'All screens, with pictures (start here to look)'],
