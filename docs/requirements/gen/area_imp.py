@@ -12,7 +12,7 @@ b.append(h2("1. The screens"))
 b.append(screens_table(["S-06", "S-20", "S-60", "S-61"]))
 b.append(h2("2. Every control"))
 b.append(controls([
-    K("Import: Spotify, YouTube Music, paste a link, a file", "Z4", "(read from the code) one page: a link field with a paste icon at its end and a Choose a file button; starts an import of a playlist or of liked songs and shows counts as it goes", "J", "S-20", "REQ-IMP-02", "UNKNOWN"),
+    K("Import: Spotify, YouTube Music, paste a link, a file", "Z4", "One page (picture S-72, Import music): a link field with a paste icon at its end, an Import button that stays grey until there is a link, and under \"Or from a file\" a Choose a file button; starts an import of a playlist or of liked songs", "J", "S-20", "REQ-IMP-02", "EXISTS"),
     K("Your imports: Stop", "Z4", "(read from the code) a button on the import's card; asks \"Stop this import?\" first (Keep going, Stop)", "S", "The card says it stopped", "REQ-IMP-02, 03", "UNKNOWN"),
     K("Your imports: Open", "Z4", "(read from the code) a button on the import's card: Open playlist, Open liked songs or See the songs", "L", "The imported playlist", "REQ-IMP-02, 03", "UNKNOWN"),
     K("Imported playlist: progress per song, a song that could not be found, failed", "Z4", "(read from the code) shows each song's state; a song can be left out; Open in library when it is done", "S", "—", "REQ-IMP-03", "UNKNOWN"),
