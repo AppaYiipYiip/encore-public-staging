@@ -64,6 +64,8 @@ _SRV_W4 = {"SRV-05", "SRV-09", "SRV-10", "SRV-11", "SRV-12"}
 def ws_of(c):
     k = c["id"]
     a = area(k)
+    if k == "SRV-13":
+        return "0"          # the filing faults the board records (N-34 and its family): known faults in built things go first (D-74)
     if c["today"] == "wrong":
         return "0"
     if a in ("PLR", "DLD", "LST", "PLY") or k in _ONB_W1:
@@ -97,24 +99,24 @@ OPEN = [
     ("P5-01", "OWNER", "-", [], "Making the release key is the owner's step; Claude gives exact steps when it is time."),
     ("P5-02", "KEEP", "3", ["ONB-09"], "The app says an update is needed (ONB-09); the server side of updating is INS-14."),
     ("P0-09", "PROCESS", "-", [], "The first slice is written (the contributors page here and CONTRIBUTING). Left: one command for a full test setup."),
-    ("N-56", "GAP", "4", ["PLY-15"], "Only who may see a playlist (PLY-15) has a card. Two people adding to one playlist has none."),
+    ("N-56", "KEEP", "4", ["SOC-23"], "Playlists two people of one server both edit: SOC-23, written from docs/tasks/N-56."),
     ("P4-03", "KEEP", "4", ["SOC-05", "SOC-06", "SOC-08", "SOC-12", "BRW-03"], "What a friend is listening to, only if they agreed."),
     ("P4-19", "OWNER", "-", ["SRV-10"], "One command that costs money: the owner chooses when, before friends on other servers."),
     ("P4-09", "KEEP", "4", ["SOC-03", "SOC-04", "SOC-07", "SOC-12", "SRV-10"], "Friends on other servers, with the three levels of consent."),
     ("P4-08", "KEEP", "3", ["CLT-01", "SRV-10"], "The phone talks only to its own server (the one contract)."),
     ("P4-10", "SPLIT", "4", ["JAM-24", "SOC-07", "SOC-09"], "Jam across servers and playing a friend's playlist. Sharing as a link is N-01, which has no card."),
-    ("N-23", "GAP", "2", [], "A search that forgives a wrong letter has no card (SRC-06 is other scripts)."),
-    ("N-34", "GAPF", "0", [], "Albums losing songs to Songs without an album is a fault in what is built; no card says what must be true. Write one first."),
-    ("N-26", "GAPF", "0", [], "Imported songs filed under the uploading channel: a fault in what is built; no card."),
-    ("N-40", "GAPF", "1", ["DLD-01"], "A download that stops when the app closes: a fault in what is built; DLD-01 is only the notice."),
+    ("N-23", "KEEP", "2", ["SRC-11"], "Search forgives a wrong letter: SRC-11; the rule for close enough is set from a measured list."),
+    ("N-34", "FAULT", "0", ["SRV-13"], "Albums losing songs to Songs without an album: SRV-13, a fault in what is built; goes first."),
+    ("N-26", "FAULT", "0", ["SRV-13"], "Imported songs filed under the uploading channel: SRV-13."),
+    ("N-40", "KEEP", "1", ["DLD-15", "DLD-01"], "A download that stops when the app closes: DLD-15, written from the board; read, not run."),
     ("N-42", "KEEP", "2", ["IMP-07"], "The card says an import that stopped changing says so once."),
-    ("N-48", "GAPF", "0", [], "Albums the album pass held back: a fault in what is built; no card."),
+    ("N-48", "FAULT", "0", ["SRV-13"], "Songs the album pass held back: SRV-13."),
     ("P0-16", "OBSOLETE", "-", [], "Written when the allowance was used up. The repository has been public since 13 Nov 2026, with free checks: verify, then close."),
     ("N-14", "MEASURE", "2", ["LST-04"], "The artist page waiting two seconds becomes a number in 02-nfr and a measurement."),
     ("N-17", "KEEP", "3", ["HST-05"], "Rebuild library shows the music at once; Last sync tells the truth."),
     ("P2-12", "FAULT", "0", ["REC-01"], "REC-01 is WRONG: search and suggestions are made in the app, not on the server."),
     ("N-33", "KEEP", "2", ["VIS-05", "BRW-06"], "Play all for an artist the library does not hold."),
-    ("N-28", "GAPF", "0", [], "The artist of a channel-only upload: a fault in what is built; no card."),
+    ("N-28", "FAULT", "0", ["SRV-13"], "The artist of a channel-only upload: SRV-13."),
     ("N-30", "KEEP", "2", ["VIS-12", "CLT-01"], "Catalogue pictures come through the server; VIS-12 says where every picture comes from."),
     ("P2-15", "KEEP", "2", ["BRW-08"], "What's new is the one channel (BRW-08); the server's own check for new releases has no card."),
     ("P4-18", "GAP", "5", ["SET-06"], "Following an artist has no card; SET-06 only says notifications are few."),
@@ -160,7 +162,7 @@ OPEN = [
     ("P4-20", "KEEP", "5", ["REC-04", "REC-23"], "Choose how suggestions are made: a ladder, each rung optional, the Host can switch off."),
     ("P4-01", "SPLIT", "5", ["REC-*"], "28 cards. Slices: the profile and shelves, the kinds of shuffle, radio, Not for me and blocking, the controls a person has over it."),
     ("P4-05", "KEEP", "5", ["SOC-21", "SOC-22"], "Year in Music."),
-    ("N-54", "GAP", "3", ["HST-03"], "Statistics for the Host have no card."),
+    ("N-54", "KEEP", "3", ["HST-12"], "Statistics for the Host, without watching anyone: HST-12, written from docs/tasks/N-54; one question to the owner stays open on the card."),
     ("P4-07", "KEEP", "1", ["PLR-10"], "Control one device from another."),
     ("P0-10", "PROCESS", "-", [], "Check that every library we use may legally be used."),
     ("P2-18", "KEEP", "1", ["ONB-03"], "A changed or expired sign-in is handled calmly."),
@@ -197,10 +199,10 @@ OPEN = [
 LATER = [
     ("P3-17", "LATER", "6", ["INS-06"], "Raspberry Pi and other ARM computers."),
     ("P6-08", "LATER", "6", [], "Tablet drawings (D-18: phone and PC only)."),
-    ("N-03", "GAP", "6", [], "ListenBrainz and Last.fm: no card."),
+    ("N-03", "LATER", "6", [], "ListenBrainz and Last.fm: no card."),
     ("N-04", "KEEP", "3", ["ACC-13", "SET-06"], "Told when the server is down, full or blocked: the owner is told (ACC-13); promote when the owner section is built."),
-    ("N-06", "GAP", "6", [], "Podcasts and audiobooks: no card."),
-    ("P6-07", "GAP", "6", [], "Casting to other speakers: no card (the nearby speaker, GRP, is a different thing)."),
+    ("N-06", "LATER", "6", [], "Podcasts and audiobooks: no card."),
+    ("P6-07", "LATER", "6", [], "Casting to other speakers: no card (the nearby speaker, GRP, is a different thing)."),
     ("P4-11", "LATER", "6", [], "Tablet version."),
     ("P6-03", "LATER", "6", ["CLT-03"], "Android TV."),
     ("P4-16", "CHECK", "3", ["ACC-02"], "Profiles for several people on one device: confirm ACC-02."),
@@ -209,20 +211,20 @@ LATER = [
     ("P6-06", "LATER", "6", ["CLT-04"], "iPhone from GitHub."),
     ("P2-11", "OBSOLETE", "-", [], "Closed: no old installs exist."),
     ("P4-13", "LATER", "-", [], "Shelved."),
-    ("P5-05", "GAP", "-", [], "The website, the name and the legal texts: no card."),
-    ("P1-13", "GAP", "1", [], "One volume and the same loudness for every song: no card."),
+    ("P5-05", "LATER", "-", [], "The website, the name and the legal texts: no card."),
+    ("P1-13", "LATER", "1", [], "One volume and the same loudness for every song: no card."),
     ("N-07", "LATER", "-", [], "A better logo."),
     ("N-08", "CHECK", "2", ["VIS-01"], "A fresh visual design: part of this is now cards VIS-01 to 12. Promote the fixes of what is built (VIS-02, 04, 05, 08, 09 are WRONG); keep the redesign later."),
     ("P0-15", "PROCESS", "-", [], "A plugin that will stop a future Flutter from building."),
-    ("P3-36", "GAP", "2", ["IMP-06"], "Saving a playlist says how long is left: no card."),
+    ("P3-36", "LATER", "2", ["IMP-06"], "Saving a playlist says how long is left: no card."),
     ("P3-37", "KEEP", "3", ["INS-14"], "Updating the server says what it did."),
-    ("N-29", "GAP", "-", ["SRV-06"], "YouTube Music as a second source: no card."),
+    ("N-29", "LATER", "-", ["SRV-06"], "YouTube Music as a second source: no card."),
     ("N-36", "PROCESS", "-", [], "Delete a one-time repair."),
-    ("N-37", "GAP", "2", ["IMP-03"], "Fix an imported playlist by reading its link again: no card."),
+    ("N-37", "LATER", "2", ["IMP-03"], "Fix an imported playlist by reading its link again: no card."),
     ("N-41", "KEEP", "2", ["SET-09", "SRC-06"], "The app speaks Arabic first: the owner's wish; SET-09 is a COULD today: raise it."),
-    ("N-50", "GAP", "-", [], "A song's year from a measured rule: no card."),
-    ("N-51", "GAP", "-", [], "Single-only songs filed under their single: no card."),
-    ("N-52", "GAP", "-", [], "Kept uploads that are the wrong song: no card."),
+    ("N-50", "LATER", "-", [], "A song's year from a measured rule: no card yet; written when it is scheduled."),
+    ("N-51", "LATER", "-", [], "Single-only songs filed under their single: no card."),
+    ("N-52", "LATER", "-", [], "Kept uploads that are the wrong song: no card."),
     ("N-53", "DONE", "-", [], "The board says built (status) and still lists it in Later: take it out of Later."),
     ("P4-25", "KEEP", "4", ["JAM-09", "JAM-24"], "Join a friend's Jam without a server of your own."),
     ("P4-26", "KEEP", "4", ["JAM-08"], "Motion that shows who is listening."),
@@ -252,6 +254,13 @@ BUILT = [
 BUILT_REST = ("The other 67 built or walked items were read one by one (draft list in the working notes) and match a requirement area: playback and prefetch (PLR, NFR), offline and downloads (DLD, ONB), "
               "search and artist pages (SRC, BRW), playlists (PLY, LST), import (IMP), install (INS), the server's data and correctness (SRV), pictures (VIS-03, BRW). 13 are pure engineering or process and need no product card. "
               "Which card covers which item is confirmed when each area is reviewed.")
+
+_TASKS = os.path.join(_ROOT, "tasks")
+older = {}
+for f in sorted(glob.glob(os.path.join(_TASKS, "*.md"))):
+    txt = open(f, encoding="utf-8").read()
+    for i in set(re.findall(r"\b(?:P\d-\d\d|N-\d\d)\b", txt)):
+        older.setdefault(i, []).append(os.path.basename(f))
 
 # ---------------------------------------------------------------- the lint: the build fails rather than printing a plan with holes
 errs = []
@@ -366,6 +375,8 @@ def item_rows(lst):
     out = []
     for i, code, ws, refs, note in lst:
         reqs = ", ".join(rlink(x) for x in expand(refs)[:14]) + (" …" if len(expand(refs)) > 14 else "") if refs else "—"
+        if code in ("GAP", "GAPF") and older.get(i):
+            note += " Older written requirements, to fold into a card or drop: " + ", ".join(f"<code>{x}</code>" for x in older[i]) + "."
         out.append((f'<code style="white-space:nowrap">{i}</code>', items[i]["title"].replace("Behind the scenes: ", ""), f"<strong>{CODE_WORDS[code][0]}</strong>", ws if ws != "-" else "—", reqs, note))
     return out
 

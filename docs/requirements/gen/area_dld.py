@@ -1,4 +1,5 @@
 from carry import *
+import cards_new
 
 QD = ("some songs fial to download because i mnot loged in with a google accoutn in the server and they are agre restirected however each time i open the phone i get a notification per playlists that has a missing song. lets say i have 5 playlists i would get 5 notifications")
 
@@ -173,6 +174,7 @@ b.append(req("REQ-DLD-11", "The notification permission is asked once, in words"
     "Walk.",
     source="S-92."))
 
+b.append(cards_new.gap_cards("DLD"))
 b.append(h2("6. Decision owed (A-3)"))
 b.append(table(["#", "Decision", "Options read so far", "Decides"], [
     ["A-3", "How the Host signs in to YouTube, if REQ-DLD-05 is approved", "(a) a cookies file the Host places in the server's data folder (technical, Host-only, no screen); (b) a browser sign-in run by the server (removed before: needed access to Docker and a 1.2 GB browser); (c) no sign-in, and age-restricted songs are filled from another source the Host already has (the library, Soulseek: IMP). Not compared further: nothing is built before approval.", "REQ-DLD-05 and its page"],
@@ -235,6 +237,7 @@ b.append(tests([
     ("TC-DLD-06 to 11", "REQ-DLD-06 to 11", "Existing tests plus one walk on the release candidate"),
     ("TC-DLD-13", "REQ-DLD-13", "Presenter test with the setting off and on; walk"),
     ("TC-DLD-14", "REQ-DLD-14", "Existing engine tests of PB-27 and PB-F5; walk in airplane mode and with the server stopped while Wi-Fi is on; one screenshot per drawing DL-1 to DL-10 and OFF-1 to OFF-5 from a fake state"),
+    ("TC-DLD-15", "REQ-DLD-15", "A walk on both emulators and one phone: swipe the app away mid-download"),
 ]))
 
 b.append(asbuilt.appendix("DLD", "".join(b), "REQ-DLD-12"))

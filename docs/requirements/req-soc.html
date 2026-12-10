@@ -452,6 +452,16 @@
 <ol class="pinlist"></ol>
 </figure>
 </div>
+<div class="req" id="REQ-SOC-23"><header><span class="id">REQ-SOC-23</span><span class="title">Playlists that people on one server both edit</span><span class="pill m-should">SHOULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">Whoever made a playlist shall be able to let other people of the same server add songs to it, remove them and change the order; "Invite collaborators" in the playlist's menu shall give a link that works for 7 days; the maker shall be able to remove a person and a person shall be able to leave; only the maker renames or deletes it; each song shall show who added it; a change made without a connection shall be kept when it returns, and both people's additions shall stay; and only that playlist shall be shared, never the library, likes or other playlists.</div>
+<dl>
+<dt>Source</dt><dd><p>The owner, 5 Dec 2026, as the task document quotes: "how about shared playlists, where is that going ?" (after D-68, 3 Dec: a friend asks for Jam and for playlists both can edit); Spotify's collaborative playlists, <a href="https://support.spotify.com/us/article/collaborative-playlists/">its support page</a>, read 5 Dec 2026 by the task's author.</p></dd>
+<dt>Why</dt><dd><p>Two people on one server need none of the machinery of friends on other servers (P4-10); the work is small and the owner asked. Reactions on songs are not taken now.</p></dd>
+<dt>Reuse check</dt><dd><p>The playlist page and its edit operations, the way invitations to a server already travel as links, the outbox of the phone (CF-13 in docs/34).</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (from <code>docs/tasks/N-56-shared-playlists.md</code>, 5 Dec 2026, not re-read today) a playlist belongs to one person and another person's id is answered as not found; the server's table has a <code>collaborative</code> column that nothing sets and there are no members.</p></dd>
+<dt>Acceptance</dt><dd><p>Two accounts, two phones: each adds, removes and reorders and both see it; the link opens on the other phone and the playlist is in their library, and after 7 days or when withdrawn it is refused in words; a removed person's phone loses the playlist and is told; each song row says who added it; two people adding offline both keep their songs; a member's request for anything else of the maker's is refused.</p></dd>
+<dt>Verification</dt><dd><p>Server tests of the rules, a widget test of the song row, a two-phone walk, <code>TC-SOC-23</code>.</p></dd>
+</dl></div>
 <h2>5. State table</h2>
 <div class="tablewrap"><table><tr><th>State</th><th>What the person sees</th><th>Requirement</th><th>Drawn</th></tr>
 <tr><td>Friends: empty</td><td>"Add a friend" with one sentence on what friends can do</td><td>REQ-SOC-04</td><td>F-5</td></tr>
@@ -479,6 +489,7 @@
 <tr><td>TC-SOC-18, 19</td><td>REQ-SOC-18, 19</td><td>Server rules test of the mute clock and of its being per person on every device + two-phone walk</td></tr>
 <tr><td>TC-SOC-20</td><td>REQ-SOC-20</td><td>Two-server rig plus a third server</td></tr>
 <tr><td>TC-SOC-21, 22</td><td>REQ-SOC-21, 22</td><td>The owner's review; a walk, golden pictures per card, a check of the shared image</td></tr>
+<tr><td>TC-SOC-23</td><td>REQ-SOC-23</td><td>Server tests of the rules, a widget test of the song row, a two-phone walk</td></tr>
 </table>
 <h2>Other controls found in the code, kept as built</h2>
 <p>11 more controls are in the code of this area's screens and are not changed by any card above. They are listed here so that none is forgotten; <a href="#REQ-SOC-17">REQ-SOC-17</a> keeps them as they are, and a control a person finds missing from this list is a hole to report. </p>

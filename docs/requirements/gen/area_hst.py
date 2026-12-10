@@ -1,4 +1,5 @@
 from carry import *
+import cards_new
 import asbuilt
 import holes
 
@@ -83,6 +84,7 @@ b.append(C("REQ-HST-10", "The web player is parked", "COULD",
     "MISSING", "(read) parked (P6, ADR-R42).",
     "Not before it is un-parked.", "Later.", "inventory W-06; REQ-NFR-43."))
 b.append(asbuilt.kept_card("HST", 11, "admin and installer pages"))
+b.append(cards_new.gap_cards("HST"))
 b.append(h2("4. State table"))
 b.append(states([
     ("Installer: each page, working, done, a failed step", "existing drawings of W-01", "REQ-HST-02", "linked"),
@@ -101,6 +103,7 @@ b.append(tests([
     ("TC-HST-02", "REQ-HST-02", "install-e2e on a clean machine"),
     ("TC-HST-03 to 08", "REQ-HST-03 to 08", "Existing tests plus a walk of each page in a PC browser"),
     ("TC-HST-09, 10", "REQ-HST-09, 10", "After approval; later"),
+    ("TC-HST-12", "REQ-HST-12", "Privacy tests on the server; the figures of a test server against a hand count"),
 ]))
 b.append(asbuilt.appendix("HST", "".join(b), "REQ-HST-11"))
 page("req-hst.html", "The Host's pages and the installer (REQ-HST)", "The Host's pages",

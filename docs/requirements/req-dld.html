@@ -184,6 +184,16 @@
 <dt>Acceptance</dt><dd><p>Walk on Android 12 and 16.</p></dd>
 <dt>Verification</dt><dd><p>Walk., <code>TC-DLD-11</code></p></dd>
 </dl></div>
+<div class="req" id="REQ-DLD-15"><header><span class="id">REQ-DLD-15</span><span class="title">A download keeps going after the app is closed</span><span class="pill m-should">SHOULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">Once a person has started a download, it shall go on to the end when they swipe the app away or the phone sleeps, within what Android allows without a standing notification beyond the one the person already sees (DLD-01), and the person shall be told in words when the system stopped it.</div>
+<dl>
+<dt>Source</dt><dd><p>Board item N-40 (found 16 Nov 2026, read not run).</p></dd>
+<dt>Why</dt><dd><p>A person who starts a long download and puts the phone in a pocket expects it to finish; Spotify's downloads continue in the background.</p></dd>
+<dt>Reuse check</dt><dd><p>The download manager and its notification card (DLD-08).</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-unknown">UNKNOWN</span> (read by a helper on 16 Nov 2026 in the background_downloader library and this repository, not run) the copy to the phone is driven by the app's own process; the manager feeds the system at most 4 files; the only background entry point syncs and runs alerts but never the manager; if the person swipes the app away, the files in flight finish and nothing starts the rest until the app is opened again.</p></dd>
+<dt>Acceptance</dt><dd><p>On two phones (one old, one new): start a 40-song download, swipe the app away; the rest of the songs arrive without opening the app; when the system kills the work, the next opening says so in one sentence.</p></dd>
+<dt>Verification</dt><dd><p>A walk on both emulators and one phone, <code>TC-DLD-15</code>.</p></dd>
+</dl></div>
 <h2>6. Decision owed (A-3)</h2>
 <table><tr><th>#</th><th>Decision</th><th>Options read so far</th><th>Decides</th></tr>
 <tr><td>A-3</td><td>How the Host signs in to YouTube, if REQ-DLD-05 is approved</td><td>(a) a cookies file the Host places in the server's data folder (technical, Host-only, no screen); (b) a browser sign-in run by the server (removed before: needed access to Docker and a 1.2 GB browser); (c) no sign-in, and age-restricted songs are filled from another source the Host already has (the library, Soulseek: IMP). Not compared further: nothing is built before approval.</td><td>REQ-DLD-05 and its page</td></tr>
@@ -394,6 +404,7 @@
 <tr><td>TC-DLD-06 to 11</td><td>REQ-DLD-06 to 11</td><td>Existing tests plus one walk on the release candidate</td></tr>
 <tr><td>TC-DLD-13</td><td>REQ-DLD-13</td><td>Presenter test with the setting off and on; walk</td></tr>
 <tr><td>TC-DLD-14</td><td>REQ-DLD-14</td><td>Existing engine tests of PB-27 and PB-F5; walk in airplane mode and with the server stopped while Wi-Fi is on; one screenshot per drawing DL-1 to DL-10 and OFF-1 to OFF-5 from a fake state</td></tr>
+<tr><td>TC-DLD-15</td><td>REQ-DLD-15</td><td>A walk on both emulators and one phone: swipe the app away mid-download</td></tr>
 </table>
 </main></div>
 <script src="req.js"></script>

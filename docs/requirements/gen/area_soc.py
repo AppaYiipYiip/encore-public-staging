@@ -327,6 +327,7 @@ b.append(cards_new.soc_cards())
 b.append(asbuilt.kept_card("SOC", 17, "friends, profile and social screens"))
 import holes
 b.append(holes.SOC)
+b.append(cards_new.gap_cards("SOC"))
 b.append(h2("5. State table"))
 b.append(states([
     ("Friends: empty", "\"Add a friend\" with one sentence on what friends can do", "REQ-SOC-04", "F-5"),
@@ -355,6 +356,7 @@ b.append(tests([
     ("TC-SOC-18, 19", "REQ-SOC-18, 19", "Server rules test of the mute clock and of its being per person on every device + two-phone walk"),
     ("TC-SOC-20", "REQ-SOC-20", "Two-server rig plus a third server"),
     ("TC-SOC-21, 22", "REQ-SOC-21, 22", "The owner's review; a walk, golden pictures per card, a check of the shared image"),
+    ("TC-SOC-23", "REQ-SOC-23", "Server tests of the rules, a widget test of the song row, a two-phone walk"),
 ]))
 
 b.append(asbuilt.appendix("SOC", "".join(b), "REQ-SOC-17"))

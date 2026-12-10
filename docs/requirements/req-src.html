@@ -119,6 +119,16 @@
 <dt>Acceptance</dt><dd><p>The existing tests stay green and one walk of the screens on the release candidate finds each control working as before.</p></dd>
 <dt>Verification</dt><dd><p>Existing tests + walk., <code>TC-SRC-10</code></p></dd>
 </dl></div>
+<div class="req" id="REQ-SRC-11"><header><span class="id">REQ-SRC-11</span><span class="title">Search finds the band even when a letter or two is wrong</span><span class="pill m-should">SHOULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">Search shall still show the song, album or artist a person meant when one or two letters are wrong, among the first results, for songs, albums and artists alike; what counts as close enough shall be a plain rule written here before it is built, set from a list of real mistypes.</div>
+<dl>
+<dt>Source</dt><dd><p>Owner report, 13 Nov 2026 (as the board item N-23 records it): playing Landmvrks took many tries because a letter or two were mistyped; search should guess, or still show the result.</p></dd>
+<dt>Why</dt><dd><p>A wrong letter should cost one glance, not many tries; Spotify's search forgives typos (no figure is published for how many).</p></dd>
+<dt>Reuse check</dt><dd><p>The search the app already has (SRC-01 to 05).</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-unknown">UNKNOWN</span> The board records the item as pending (N-23); the search code was not read for this card.</p></dd>
+<dt>Acceptance</dt><dd><p>A list of real mistyped names (for example the owner's "Landmvrks") is typed on the rig; the intended result is on the first screen. The share of the list that must pass is a number to set from the first measurement (measurement owed), not guessed here.</p></dd>
+<dt>Verification</dt><dd><p>A table-driven test over the list and a walk, <code>TC-SRC-11</code>.</p></dd>
+</dl></div>
 <h2>4. State table</h2>
 <div class="tablewrap"><table><tr><th>State</th><th>What the person sees</th><th>Requirement</th><th>Drawn</th></tr>
 <tr><td>Empty (recents, genres, type a song)</td><td>existing drawings of S-11</td><td>REQ-SRC-07</td><td>linked</td></tr>
@@ -135,6 +145,7 @@
 <tr><td>TC-SRC-06</td><td>REQ-SRC-06</td><td>A library of Cyrillic and Arabic titles; search and mirror check</td></tr>
 <tr><td>TC-SRC-07, 09</td><td>REQ-SRC-07, 09</td><td>Walk</td></tr>
 <tr><td>TC-SRC-08</td><td>REQ-SRC-08</td><td>Inspection and the Jam test TC-JAM-04</td></tr>
+<tr><td>TC-SRC-11</td><td>REQ-SRC-11</td><td>A table-driven test over a list of real mistypes, and a walk</td></tr>
 </table>
 <h2>Other controls found in the code, kept as built</h2>
 <p>1 more controls are in the code of this area's screens and are not changed by any card above. They are listed here so that none is forgotten; <a href="#REQ-SRC-10">REQ-SRC-10</a> keeps them as they are, and a control a person finds missing from this list is a hole to report. </p>

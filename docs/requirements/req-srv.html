@@ -118,11 +118,22 @@
 <dt>Acceptance</dt><dd><p>Close the app on phone B; trigger an invitation: B shows the notification within a time set by measurement M-12 (no figure exists yet, so none is promised here); a capture of what leaves the server for the wake shows no name and no title; with the Host's switch off nothing is sent.</p></dd>
 <dt>Verification</dt><dd><p>Test (server) + two-phone walk + a capture of the wake message, <code>TC-SRV-12</code>.</p></dd>
 </dl></div>
+<div class="req" id="REQ-SRV-13"><header><span class="id">REQ-SRV-13</span><span class="title">A song is filed under its real album and performer, and a wrong filing is never permanent</span><span class="pill m-must">MUST</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">Every song shall be filed under the performer and the album it belongs to, not under the channel it was uploaded from or an album of another release; a filing made by a rule shall be marked as made by a rule and shall be undoable; a rule that changes many songs shall first show the list of what it would change (a dry run) on a copy of the library, and be applied only after that list was read; and nothing a person filed by hand shall be changed by a rule.</div>
+<dl>
+<dt>Source</dt><dd><p>Board items N-34 (real albums stop losing songs to &ldquo;Songs without an album&rdquo;), N-26 (imported songs filed under the performer), N-48 (songs the album pass held back), N-28 (the artist of a channel-only upload); <code>docs/tasks/P2-songs-as-references.md</code>.</p></dd>
+<dt>Why</dt><dd><p>A permanent wrong filing on the library the owner uses daily is the worst kind of fault: invisible and hard to undo (the 25 Nov incident).</p></dd>
+<dt>Reuse check</dt><dd><p>The album pass, the song references, the dry-run habit of the incident's fix.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-unknown">UNKNOWN</span> Written from the board items N-34, N-26, N-48 and N-28 and the incident of 25 Nov 2026 on the owner's real server (five wrong permanent album stamps, undone), not from a read of today's code. The slices that were built are recorded on the board; the repair of existing songs was not built because it needs a live dry run.</p></dd>
+<dt>Acceptance</dt><dd><p>A dry run on a copy of the owner's library lists every song a rule would move; the owner or the advisor reads it; applying it moves exactly those; undo restores them; a song with a hand-made filing is not in the list.</p></dd>
+<dt>Verification</dt><dd><p>A dry-run test on a copy, a rule test with the incident's five songs, <code>TC-SRV-13</code>.</p></dd>
+</dl></div>
 <h2>2. State and test table</h2>
 <table><tr><th>Test</th><th>Proves</th><th>How</th></tr>
 <tr><td>TC-SRV-01 to 04, 06 to 08</td><td>REQ-SRV-01 to 04, 06 to 08</td><td>Existing server tests (152 test files under <code>server/encore_server</code> at the time of writing) plus the checks named in each card</td></tr>
 <tr><td>TC-SRV-05, 09, 10, 11</td><td>REQ-SRV-05, 09, 10, 11</td><td>New route and rig tests, owed with the areas SOC, JAM and GRP</td></tr>
 <tr><td>TC-SRV-12</td><td>REQ-SRV-12</td><td>Server test, two-phone walk with one phone closed, and a capture of the wake message (decision A-4 first)</td></tr>
+<tr><td>TC-SRV-13</td><td>REQ-SRV-13</td><td>A dry run on a copy of a library, a rule test with the incident's songs</td></tr>
 </table>
 <h2>3. Decision owed (A-4)</h2>
 <table><tr><th>#</th><th>Decision</th><th>Options read so far</th><th>Decides</th></tr>
