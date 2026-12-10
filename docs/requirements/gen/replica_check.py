@@ -1,11 +1,11 @@
-"""Measures the replica frames of design_pilot.py in a browser and writes gen/replica-check.json (D-87). Run by hand after a frame changes:
+"""Measures the replica frames of every replica page (replica_page.Page in a gen/design_*.py) in a browser and writes gen/replica-check.json (D-87). Run by hand after a frame changes:
 
     python replica_check.py [PNG_DIR]       (from gen/; needs Playwright with Microsoft Edge; PNG_DIR: where to save each frame as a picture)
 
 For every frame: the place of every element marked data-node (what the phone's accessibility tree lists) and data-part, in dp, cut to what is
 visible; the visual rules; for a frame whose capture has a uiautomator dump, the node check (every labelled or tappable node of the app in the
 dump against the replica's, by words, within 4 dp); for a target, every difference from its replica that its changes do not list.
-Not named design_*.py, so build.py never runs it: the build only reads the file it writes (design_pilot.lint).
+Not named design_*.py, so build.py never runs it: the build only reads the file it writes (replica_page.lint).
 """
 import json
 import os
@@ -13,7 +13,8 @@ import re
 import sys
 import xml.etree.ElementTree as ET
 
-import design_pilot as dp
+import design_index as di
+import replica_page as dp
 
 TOL = dp.TOL
 STANDINS = "▮▯☰⋮⋯‹›◫☁♥♡✓✕✔✖▶◀⏸⏭⏮↻⇄★☆●○■□▲△▼▽…"
@@ -163,11 +164,14 @@ def pixel_diff(shot, capture, dev):
 
 
 def main(png_dir=None):
+    global PAGES, FRAMES
+    PAGES = di.load()[1]
+    FRAMES = [f for pg in PAGES for f in pg.frames]
     from playwright.sync_api import sync_playwright
     page_path = os.path.join(dp.dc.OUT, "_replica_check.html")
     with open(page_path, "w", encoding="utf-8") as fh:
-        fh.write(dp.measure_page())
-    out = {"about": "Written by gen/replica_check.py; read by design_pilot.lint. Bounds in dp from the frame's top left.", "tolerance_dp": TOL, "frames": {}}
+        fh.write(dp.measure_page(PAGES))
+    out = {"about": "Written by gen/replica_check.py; read by replica_page.lint. Bounds in dp from the frame's top left.", "tolerance_dp": TOL, "frames": {}}
     try:
         with sync_playwright() as p:
             b = p.chromium.launch(channel="msedge")
@@ -175,7 +179,7 @@ def main(png_dir=None):
             pg.goto("file:///" + page_path.replace("\\", "/"))
             pg.evaluate("document.fonts.ready")
             pg.wait_for_timeout(400)
-            for f in dp.FRAMES:
+            for f in FRAMES:
                 m = pg.evaluate(MEASURE_JS, f["fid"])
                 rec = {"hash": dp.frame_hash(f), "kind": f["kind"], **m}
                 if f["dump"]:
@@ -196,7 +200,7 @@ def main(png_dir=None):
             b.close()
     finally:
         os.remove(page_path)
-    for f in dp.FRAMES:
+    for f in FRAMES:
         if f["kind"] == "target":
             out["frames"][f["fid"]]["diff_unlisted"] = target_diff(out["frames"][f["base"]], out["frames"][f["fid"]], f["changes"])
     with open(dp.CHECK, "w", encoding="utf-8", newline="\n") as fh:

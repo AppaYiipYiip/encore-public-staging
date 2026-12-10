@@ -14,6 +14,7 @@ import os
 import sys
 
 import design_common as dc
+import replica_page as rp
 import gen
 
 MODS = sorted(os.path.basename(p)[:-3] for p in glob.glob(os.path.join(dc.HERE, "design_*.py"))
@@ -21,14 +22,13 @@ MODS = sorted(os.path.basename(p)[:-3] for p in glob.glob(os.path.join(dc.HERE, 
 
 
 def load():
-    """Area pages (a module with A) and replica pilots (a module with PILOT, D-87)."""
+    """Area pages drawn before D-87 (a module with A) and replica pages (any module global that is a replica_page.Page, D-87)."""
     areas, pilots = [], []
     for m in MODS:
         mod = importlib.import_module(m)
         if hasattr(mod, "A"):
             areas.append(mod.A)
-        if hasattr(mod, "PILOT"):
-            pilots.append(mod.PILOT)
+        pilots += [v for v in vars(mod).values() if isinstance(v, rp.Page) and v not in pilots]
     areas.sort(key=lambda a: dc.AREA_ORDER.index(a.code) if a.code in dc.AREA_ORDER else 99)
     return areas, pilots
 
@@ -46,8 +46,8 @@ def source_of(sid, pilots):
     """Where a screen's drawings come from (D-87; the lead, 10 Dec 2026): the look always from a capture of the real app; the older design
     files (docs/design/directions) only for a screen that is not built, as input for its states and words; else the cards alone."""
     for pl in pilots:
-        if sid in pl["screens"]:
-            return f'capture: replicas on <a href="{pl["page"]}#{sid}">{pl["page"]}</a>'
+        if sid in pl.screens:
+            return f'capture: replicas on <a href="{pl.page}#{sid}">{pl.page}</a>'
     caps = captures_of(sid)
     if dc.is_built(sid):
         return f"capture ({len(caps)} in design-captures/{sid})" if caps else "capture (built; awaiting the walker)"
@@ -118,7 +118,7 @@ def build():
     for a in areas:
         probs += dc.write(a)
     for pl in pilots:
-        probs += pl["write"]()
+        probs += pl.write()
     probs += lint_index(areas)
     # a hand-read state list fails only in a rolled-out area; in a pending one it is re-read when that area is written
     for sid, (h, _) in dc.STATE_OVERRIDES.items():
@@ -167,8 +167,8 @@ def build():
                    "drawings” below says which applies to each screen."))
     rows = []
     for pl in pilots:
-        for f in pl["frames"]:
-            rows.append((f'<a href="{pl["page"]}#{f["fid"]}">{f["fid"]}</a>', f["screen"], html.escape(f["state"]), f["kind"],
+        for f in pl.frames:
+            rows.append((f'<a href="{pl.page}#{f["fid"]}">{f["fid"]}</a>', f["screen"], html.escape(f["state"]), f["kind"],
                          "capture with a dump" if f["dump"] else ("capture, no dump" if f["capture"] else "code only")))
     b.append(gen.table(["Frame", "Screen", "State", "Kind", "Checked against"], rows) if rows else "<p>None yet.</p>\n")
     b.append(gen.h2("Areas", "areas"))
@@ -189,10 +189,10 @@ def build():
     rating_of = {sid: (a, a.ratings[sid]) for a in areas for sid in a.ratings}
     for sid, inv in dc.INV.items():
         area = dc.AREA_OF.get(sid, "?")
-        pilot = next((pl for pl in pilots if sid in pl["screens"]), None)
+        pilot = next((pl for pl in pilots if sid in pl.screens), None)
         if pilot and sid not in rating_of:
-            S = pilot["screens"][sid]
-            rows.append((f'<a href="{pilot["page"]}#{sid}">{sid}</a>', html.escape(inv["name"][:70]), area, f'<span class="zn">{S["rating"]}</span>',
+            S = pilot.screens[sid]
+            rows.append((f'<a href="{pilot.page}#{sid}">{sid}</a>', html.escape(inv["name"][:70]), area, f'<span class="zn">{S["rating"]}</span>',
                          " ".join(f'<span class="zn">{c}</span>' for c, _ in S["reasons"]), "built" if dc.is_built(sid) else "not built"))
         elif sid in rating_of:
             a, r = rating_of[sid]
