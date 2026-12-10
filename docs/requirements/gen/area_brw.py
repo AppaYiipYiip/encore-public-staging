@@ -16,13 +16,18 @@ b.append(screens_table(["S-10", "S-13", "S-14", "S-19", "S-21", "S-23", "S-24", 
 }))
 b.append(h2("2. Every control"))
 b.append(controls([
-    ("The profile avatar (top left of Home)", "Opens the profile menu (S-27)", "S-27", "REQ-BRW-01", "EXISTS"),
-    ("Shelves of Home: shortcuts, New from artists you play, your playlists, Year in Music card, Friends (new)", "Each shelf opens its page; the Friends shelf shows only friends who share", "S-17, S-18, S-19, S-52, S-26", "REQ-BRW-01, 03", "EXISTS"),
-    ("Library tabs (Playlists, Albums, Artists, Downloads), sort and filter", "Switch the list; sort and filter it; offline only what is on the phone stays unlit", "S-17, S-18, S-19, S-16", "REQ-BRW-04", "EXISTS"),
-    ("Artist page: Shuffle and the green Play, Popular, Songs, Albums, Appears on, Show all", "Play the artist's songs; list them; open the discography (S-21)", "S-21, S-18", "REQ-BRW-05", "EXISTS"),
-    ("Recently played", "Newest first, grouped by day; private listening is not listed", "—", "REQ-BRW-07", "MISSING"),
-    ("What's new: a card, its action, Accept/Decline on an invitation (new)", "Shows news; tapping opens what it is about; an invitation can be answered here", "S-50, S-18 and others", "REQ-BRW-08", "EXISTS"),
-    ("Show credits (song menu)", "Opens the credits: artists, writers, source", "S-25", "REQ-BRW-09", "MISSING"),
+    K("The profile avatar (top left of Home)", "Z1", "Opens the profile menu (S-27)", "I", "S-27", "REQ-BRW-01", "EXISTS"),
+    K("Shelves of Home: shortcuts, New from artists you play, your playlists", "Z4", "Each shelf opens its page; a tile is one tap", "L", "S-17, S-18, S-19", "REQ-BRW-01", "EXISTS"),
+    K("Shelves of Home: Year in Music card", "Z4", "Opens the Year in Music cards", "S", "S-52", "REQ-BRW-01", "EXISTS"),
+    K("Shelves of Home: Friends (new)", "Z4", "Shows only friends who share what they play; a tap opens the friend's profile; drawing B-1", "S", "S-26", "REQ-BRW-03", "PARTIAL"),
+    K("Library tabs (Playlists, Albums, Artists, Downloads)", "Z4", "Switch the list; offline only what is on the phone stays unlit", "L", "S-17, S-18, S-19, S-16", "REQ-BRW-04", "EXISTS"),
+    K("Library: sort and filter", "Z4", "Sort the list and filter it", "L", "The same list", "REQ-BRW-04", "EXISTS"),
+    K("Artist page: Shuffle and the green Play", "Z6", "Play the artist's songs, in order or shuffled", "L", "Now playing", "REQ-BRW-05", "EXISTS"),
+    K("Artist page: Popular, Songs, Albums, Appears on, Show all", "Z4", "List them; Show all opens the discography (S-21)", "L", "S-21, S-18", "REQ-BRW-05", "EXISTS"),
+    K("Recently played", "Z4", "Newest first, grouped by day; private listening is not listed", "L", "—", "REQ-BRW-07", "MISSING"),
+    K("What's new: a card and its action", "Z4", "Shows news; tapping opens what it is about", "I", "S-50, S-18 and others", "REQ-BRW-08", "EXISTS"),
+    K("What's new: Accept / Decline on an invitation (new)", "Z5", "An invitation can be answered here; drawing J-6. (read from the code) the app has no Accept or Decline text yet", "S", "The card is replaced by a line saying what happened", "REQ-BRW-08", "MISSING"),
+    K("Show credits (song menu)", "Z10", "Opens the credits: artists, writers, source", "S", "S-25", "REQ-BRW-09", "MISSING"),
 ]))
 b.append(h2("3. Requirements"))
 b.append(C("REQ-BRW-01", "Home: what it shows, in what order", "MUST",

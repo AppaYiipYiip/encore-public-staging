@@ -75,28 +75,31 @@ b.append(p("Existing drawings: S-16 in <code>docs/design/directions/screens-libr
 b.append(h2("4. Every control"))
 b.append(h3("S-16 Downloaded and its lines (built)"))
 b.append(controls([
-    ("A download's line", "Shows the name, how many songs are on the phone out of the total, and its state (starting, running, stopped, ready, did not come)", "Opens the playlist", "REQ-DLD-07", "EXISTS"),
-    ("Stop / Stop the download", "Stops the phone's copy for that download; what is kept stays", "The line says it is stopped", "REQ-DLD-07", "EXISTS"),
-    ("Resume / Resume the download", "Starts the stopped copy again", "The line runs", "REQ-DLD-07", "EXISTS"),
-    ("Retry / Retry the songs that did not come", "Asks the server again for the songs it failed to get and the phone again for the files it could not take; never stands alone", "The line runs", "REQ-DLD-06", "EXISTS"),
-    ("\"and N more\"", "Shows how many songs are not listed", "—", "REQ-DLD-07", "EXISTS"),
-    ("Try again now (song menu)", "Retries one song now instead of waiting for the back-off", "The song line", "REQ-DLD-06", "EXISTS"),
-    ("Cannot be downloaded (new group)", "Lists songs that cannot be had, grouped by reason, with the sentence of REQ-DLD-04", "Kept; no automatic retry", "REQ-DLD-03, 04", "MISSING"),
+    K("A download's line", "Z4", "(read from the code) shows the name, how many songs are on the phone out of the total, and its state (starting, running, stopped, ready, did not come)", "L", "Opens the playlist", "REQ-DLD-07", "UNKNOWN"),
+    K("Stop / Stop the download", "Z4", "(read from the code) a text button under the line and the bar; stops the phone's copy for that download, what is kept stays; the line says Stopping first", "S", "The line says it is stopped", "REQ-DLD-07", "UNKNOWN"),
+    K("Resume / Resume the download", "Z4", "(read from the code) takes Stop's place on a stopped download; starts the copy again", "S", "The line runs", "REQ-DLD-07", "UNKNOWN"),
+    K("Retry / Retry the songs that did not come", "Z4", "(read from the code) shown only when songs did not come; asks the server again for the songs it failed to get and the phone again for the files it could not take; never stands alone", "S", "The line runs", "REQ-DLD-06", "UNKNOWN"),
+    K("\"and N more\"", "Z4", "(read from the code) a line under the named songs that did not come; says how many are not listed", "I", "—", "REQ-DLD-07", "UNKNOWN"),
+    K("Try again now (song menu)", "Z10", "(read from the code) a row of the download's sheet; retries now instead of waiting for the back-off; not offered on a stopped download", "S", "The song line", "REQ-DLD-06", "UNKNOWN"),
+    K("Cannot be downloaded (new group)", "Z4", "Lists songs that cannot be had, grouped by reason, with the sentence of REQ-DLD-04; drawing D-3", "L", "Kept; no automatic retry", "REQ-DLD-03, 04", "MISSING"),
 ]))
 b.append(h3("S-95 The download notification (built)"))
 b.append(controls([
-    ("The running card", "One card on one id, refreshed in place; the live words in the app, the dated words outside it", "Opens Downloaded", "REQ-DLD-08", "EXISTS"),
-    ("A result card (ready / did not come / stopped)", "Posted when a download ends while the app watches; <strong>changes</strong>: one notice for all playlists, only for what is new (REQ-DLD-01, 02)", "Opens Downloaded", "REQ-DLD-01, 02", "WRONG"),
-    ("The notification permission prompt: Allow / Not now", "Asks once, in words, why", "The system's permission page", "REQ-DLD-11", "EXISTS"),
+    K("The running card", "Z11", "(read from the code) outside the app, in the notification shade (Z11 is the nearest zone: a message that arrives over the page); one card on one id, refreshed in place; the live words in the app, the dated words outside it", "I", "Opens Downloaded", "REQ-DLD-08", "UNKNOWN"),
+    K("A result card (ready / did not come / stopped)", "Z11", "Outside the app, in the notification shade; posted when a download ends while the app watches; <strong>changes</strong>: one notice for all playlists, only for what is new (REQ-DLD-01, 02)", "I", "Opens Downloaded", "REQ-DLD-01, 02", "WRONG"),
+    K("The notification permission prompt: Allow", "Z4", "(read from the code) the full-screen sentence before the system's question, \"Show download progress?\"", "L the system answers", "The system's permission question", "REQ-DLD-11", "UNKNOWN"),
+    K("The notification permission prompt: Not now", "Z4", "(read from the code) ends the question; going back does the same; asked once", "I", "Back to the download", "REQ-DLD-11", "UNKNOWN"),
 ]))
 b.append(h3("S-96 The download sheet and the removal question (built)"))
 b.append(controls([
-    ("Remove download (tooltip) / Remove all downloads? Cancel, Remove", "Asks before removing; says how many songs and that the songs stay on the server", "Back to the list", "REQ-DLD-10", "EXISTS"),
-    ("Downloads &amp; storage in Settings: Quality, Download over Wi-Fi only, Storage limit, Remove all downloads", "Control when, how much and at what quality songs are kept on the phone; downloads pause when the limit is reached", "Kept as built", "REQ-DLD-09", "EXISTS"),
+    K("Remove download (tooltip)", "Z10", "(read from the code) the song menu's row; takes one downloaded song off the phone", "L", "The song, not downloaded", "REQ-DLD-10", "UNKNOWN"),
+    K("Remove all downloads? Cancel, Remove", "Z11", "Asks before removing; says how many songs and that the songs stay on the server", "L", "Back to the list", "REQ-DLD-10", "EXISTS"),
+    K("Downloads &amp; storage in Settings: Quality, Download over Wi-Fi only, Storage limit", "Z4", "Control when, how much and at what quality songs are kept on the phone; downloads pause when the limit is reached", "L", "Kept as built", "REQ-DLD-09", "EXISTS"),
+    K("Downloads &amp; storage in Settings: Remove all downloads", "Z4", "Opens the question of the row above", "I", "The question", "REQ-DLD-09, 10", "EXISTS"),
 ]))
 b.append(h3("W-07 The Host's settings: the new Advanced row"))
 b.append(controls([
-    ("Advanced · YouTube account", "Opens the page that says the risk; the sign-in step is decision A-3; switching it off removes the stored sign-in from the server", "The page of D-4", "REQ-DLD-05", "MISSING"),
+    K("Advanced · YouTube account", "Z4", "A row on the Host's settings page in a browser; opens the page that says the risk; the sign-in step is decision A-3; switching it off removes the stored sign-in from the server", "S", "The page of D-4", "REQ-DLD-05", "MISSING"),
 ]))
 
 b.append(h2("5. Requirements"))

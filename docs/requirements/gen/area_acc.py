@@ -16,12 +16,20 @@ b.append(screens_table(["S-05", "S-27", "S-28", "S-73"], {
 }))
 b.append(h2("2. Every control"))
 b.append(controls([
-    ("Who's listening: a profile row; More about (⋮); Remove from this device; Add someone", "Switches the person who listens on this phone (nobody is signed out); removes a profile with a reason; adds one by signing in or joining", "S-02, S-03", "REQ-ACC-01", "EXISTS"),
-    ("The profile menu (avatar, top left of Home): Add someone, What's new, People, Settings, Your server, Add account, Sign out", "The rows of the account menu; only rows whose screen exists (D-34)", "Each screen", "REQ-ACC-02", "EXISTS"),
-    ("Friends (new row in the profile menu)", "Opens S-57", "S-57", "REQ-ACC-02", "MISSING"),
-    ("Sign out: question, Cancel, Sign out", "Says the music and playlists stay on the server and that this phone forgets the login and removes its copy of the library", "S-04", "REQ-ACC-04", "EXISTS"),
-    ("Your account: display name, change password, your devices, private listening", "Edits the person's own details; lists this phone and the others, and signs one out", "—", "REQ-ACC-03", "PARTIAL"),
-    ("Household: Show \"New on the server\"; Private listening; Signed in as", "Shows or hides the shelf; stops history, play counts and \"now playing\"", "—", "REQ-ACC-05, 06", "EXISTS"),
+    K("Who's listening: a profile row", "Z4", "(read from the code) switches the person who listens on this phone; nobody is signed out", "L the switch is on the phone", "Home of that person", "REQ-ACC-01", "UNKNOWN"),
+    K("More about (⋮)", "Z5", "(read from the code) the menu at the end of a profile row; it has one item", "I", "The one-item menu", "REQ-ACC-01", "UNKNOWN"),
+    K("Remove from this device", "Z10", "(read from the code) the menu item: asks, then signs that person out of this phone; their copy of the library and downloads go, the server keeps everything", "L", "S-04 words, then the list", "REQ-ACC-01", "UNKNOWN"),
+    K("Add someone", "Z4", "(read from the code) the last row of Who's listening; opens signing in or joining with an invitation", "I", "S-02, S-03", "REQ-ACC-01", "UNKNOWN"),
+    K("The profile avatar (top left of Home)", "Z1", "Opens the profile menu", "I", "S-27", "REQ-ACC-02", "EXISTS"),
+    K("The profile menu: Add someone, What's new, People, Settings, Your server, Add account, Sign out", "Z10", "The rows of the account menu; only rows whose screen exists (D-34); each opens its page, Sign out asks first", "I", "Each screen", "REQ-ACC-02", "EXISTS"),
+    K("Friends (new row in the profile menu)", "Z10", "Opens S-57; drawing A-1", "I", "S-57", "REQ-ACC-02", "MISSING"),
+    K("Sign out: Cancel", "Z11", "(read from the code) closes the question; nothing changes", "I", "—", "REQ-ACC-04", "UNKNOWN"),
+    K("Sign out: the question and Sign out", "Z11", "Says the music and playlists stay on the server and that this phone forgets the login and removes its copy of the library", "L", "S-04", "REQ-ACC-04", "UNKNOWN"),
+    K("Your account: display name, change password", "Z4", "Edits the person's own details", "S", "The same page", "REQ-ACC-03", "PARTIAL"),
+    K("Your account: your devices", "Z4", "Lists this phone and the others, and signs one out", "S", "The list", "REQ-ACC-03", "PARTIAL"),
+    K("Household: Show \"New on the server\"", "Z4", "Shows or hides the shelf; a switch that acts at once", "L", "Home's shelf", "REQ-ACC-05", "UNKNOWN"),
+    K("Household: Private listening", "Z4", "Stops history, play counts and \"now playing\"; a switch that acts at once", "L", "What others and the history see", "REQ-ACC-06", "UNKNOWN"),
+    K("Household: Signed in as", "Z4", "A line that says who is signed in; it is not a control", "I", "—", "REQ-ACC-05, 06", "UNKNOWN"),
 ]))
 b.append(h2("3. Requirements"))
 b.append(C("REQ-ACC-01", "Several people on one phone", "MUST",

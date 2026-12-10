@@ -59,12 +59,12 @@ ph_host = phone(top("Sara's speaker", "‹", "⋮"),
     row("Nina wants to join", "Nearby · asked just now", "", "✓ ✕", pin(8, "left:-4px;top:-6px")),
     btn("Stop the speaker", True, pin(9, "left:-2px;top:-8px")),
     mini("Sunflower", "Nearby speaker · 4 phones"))
-ph_guest = phone(top("Nearby speaker", "‹", ""),
+ph_guest = short(top("Nearby speaker", "‹", ""),
     '<div style="padding:8px 12px 2px;font-weight:700;font-size:12px;color:var(--e-on-muted)">Looking for phones near you…</div>',
     row("Sara's speaker", "Nearby · you are friends", "", "Join", pin(10, "left:-6px;top:-2px")),
     row("Daniel's speaker", "Nearby", "", "Join"),
     '<div class="ph-card" style="font-size:11px;color:var(--e-on-muted);position:relative">' + pin(11, "right:-4px;top:-8px") + 'After you join: the host lets you in, the song arrives on your phone, and it starts together with the others. You need no internet. Turn your volume up.</div>',
-    '<div class="ph-card" style="font-size:11.5px;position:relative">' + pin(12, "right:-4px;top:-8px") + '<b>Out of step?</b> Move this phone\'s sound earlier or later:<div style="margin-top:6px;text-align:center;color:var(--e-accent)">− 5 ms &nbsp; 0 &nbsp; + 5 ms</div></div>')
+    '<div class="ph-card" style="font-size:11.5px;position:relative">' + pin(12, "right:-4px;top:-8px") + '<b>Out of step?</b> Move this phone\'s sound earlier or later:<div style="margin-top:6px;text-align:center;color:var(--e-accent)">− 5 ms &nbsp; 0 &nbsp; + 5 ms</div></div>', h=380)
 b.append(frames([
     figure(ph_entry, "<b>Drawing G-1 · The way in: Settings (S-70 row).</b>", [
         (1, "One row, in Settings. <em>REQ-GRP-01</em>"),
@@ -84,26 +84,44 @@ b.append(frames([
         (12, "Move this phone's sound earlier or later, in 5 ms steps. <em>REQ-GRP-11</em>")]),
 ]))
 
+ph_guest2 = phone(top("Sara's speaker", "‹", ""),
+    '<div style="padding:2px 12px;font-size:11px;color:var(--e-accent);position:relative">● Playing on 4 phones · this phone is in step' + pin(1, "right:2px;top:-4px") + '</div>',
+    card('<div style="display:flex;gap:9px;align-items:center"><div class="ph-cover"></div><div><div style="font-weight:700;font-size:12.5px;color:var(--e-accent)">Sunflower</div><div style="font-size:11px;color:var(--e-on-muted)">Post Malone · the host controls the music</div></div></div>'),
+    row("Mute this phone", "Silences this phone; you stay in the group", "", '<span style="display:inline-block;width:30px;height:16px;border-radius:8px;background:var(--e-surface-high)"></span>', pin(2, "right:-2px;top:-6px")),
+    '<div class="ph-card" style="font-size:11.5px;position:relative">' + pin(3, "right:-4px;top:-8px") + '<b>Out of step?</b> Move this phone\'s sound earlier or later:<div style="margin-top:6px;text-align:center;color:var(--e-accent)">− 5 ms &nbsp; 0 &nbsp; + 5 ms</div></div>',
+    btn("Leave the speaker", True, pin(4, "left:-2px;top:-8px")),
+    mini("Sunflower", "Nearby speaker · 4 phones"))
+b.append(frames([
+    figure(ph_guest2, "<b>Drawing G-15 · A guest, joined (S-55).</b> The page a guest has once the song plays; the host's page is G-3.", [
+        (1, "How many phones, and that this one is in step. <em>REQ-GRP-05, 13</em>"),
+        (2, "Mute this phone without leaving. <em>REQ-GRP-09</em>"),
+        (3, "Move this phone's sound earlier or later. <em>REQ-GRP-11</em>"),
+        (4, "Leave: the group goes on without this phone, and the songs it received are removed. <em>REQ-GRP-10, 07</em>")]),
+]))
+
 b.append(h2("4. Every control"))
 b.append(h3("S-70 Settings: the new row"))
-b.append(controls([("Nearby speaker", "Opens S-55", "S-55", "REQ-GRP-01", "MISSING")]))
+b.append(controls([K("Nearby speaker", "Z4", "A row in Settings (drawing G-1); opens S-55", "I", "S-55", "REQ-GRP-01", "MISSING")]))
 b.append(h3("S-55 Nearby speaker (new)"))
 b.append(controls([
-    ("Start a speaker", "This phone becomes the host: it starts advertising its session name and asks for the permissions it needs", "The host view (G-3)", "REQ-GRP-02", "MISSING"),
-    ("Join a speaker nearby", "This phone looks for hosts and lists them; it is not visible while looking", "G-4", "REQ-GRP-03", "MISSING"),
-    ("A host in the list: Join", "Asks the host to let this phone in; shows \"Waiting for Sara…\"", "Joined, or \"Sara said no\"", "REQ-GRP-03, 04", "MISSING"),
-    ("Host: Play / Pause / Next / Previous / seek (the normal player)", "Controls the whole group; the player is the ordinary one", "Every phone follows", "REQ-GRP-05, 09", "MISSING"),
-    ("Host: the queue and Add to queue", "Choose songs as always; only songs that can be sent (downloaded or streamable by the host) are accepted", "Songs of a friend's phone are not added", "REQ-GRP-07, 08", "MISSING"),
-    ("Host: a phone asks to join (✓ ✕)", "Lets it in or refuses it; \"Let my friends in without asking\" is a switch in the ⋮ menu", "The phone appears in the list", "REQ-GRP-04", "MISSING"),
-    ("Host: a phone's ⋮", "Remove from the group; Adjust its delay", "A removed phone is told once", "REQ-GRP-11, 13", "MISSING"),
-    ("Host: Stop the speaker", "Ends the group; every phone stops; each phone deletes the received songs", "S-55 not started", "REQ-GRP-07", "MISSING"),
-    ("Guest: Leave", "This phone leaves; the group goes on", "S-55 not started", "REQ-GRP-10", "MISSING"),
-    ("Guest: Mute this phone", "Silences this phone without leaving", "A muted row on the host's list", "REQ-GRP-09", "MISSING"),
-    ("Guest: − 5 ms / + 5 ms / 0", "Moves this phone's sound earlier or later by 5 ms steps, up to 300 ms either way; kept for next time on this phone", "—", "REQ-GRP-11", "MISSING"),
-    ("The permission and \"turn on Bluetooth / Wi-Fi\" cards", "Explain in words what is needed and open the system's page", "System settings", "REQ-GRP-14", "MISSING"),
+    K("Start a speaker", "Z4", "A button on the page (G-2). This phone becomes the host: it starts advertising its session name and asks for the permissions it needs", "L over the radio; nothing goes to the server", "The host view (G-3)", "REQ-GRP-02", "MISSING"),
+    K("Join a speaker nearby", "Z4", "A button on the page (G-2). This phone looks for hosts and lists them; it is not visible while looking", "L over the radio", "G-4", "REQ-GRP-03", "MISSING"),
+    K("A host in the list: Join", "Z5", "The word at the end of a host's row (G-4). Asks the host to let this phone in; shows \"Waiting for Sara…\"", "L the host's phone answers over the radio", "Joined, or \"Sara said no\"", "REQ-GRP-03, 04", "MISSING"),
+    K("Host: Play / Pause / Next / Previous / seek (the normal player)", "Z9", "Controls the whole group; the player is the ordinary one", "L", "Every phone follows", "REQ-GRP-05, 09", "MISSING"),
+    K("Host: the queue and Add to queue", "Z10", "Choose songs as always (the song menu's row); only songs that can be sent (downloaded or streamable by the host) are accepted", "L", "Songs of a friend's phone are not added", "REQ-GRP-07, 08", "MISSING"),
+    K("Host: a phone asks to join (✓ ✕)", "Z5", "The two marks at the end of the asking phone's row (G-3). Lets it in or refuses it; \"Let my friends in without asking\" is a switch in the ⋮ menu", "L", "The phone appears in the list", "REQ-GRP-04", "MISSING"),
+    K("Host: a phone's ⋮", "Z5", "The menu at the end of a phone's row (G-3): Remove from the group; Adjust its delay", "I", "A removed phone is told once", "REQ-GRP-11, 13", "MISSING"),
+    K("Host: Stop the speaker", "Z4", "A button at the foot of the page (G-3). Ends the group; every phone stops; each phone deletes the received songs", "L", "S-55 not started", "REQ-GRP-07", "MISSING"),
+    K("Guest: Leave", "Z4", "A button at the foot of the guest's page (drawing G-15). This phone leaves; the group goes on", "L", "S-55 not started", "REQ-GRP-10", "MISSING"),
+    K("Guest: Mute this phone", "Z4", "A switch on the guest's page (G-15). Silences this phone without leaving", "L", "A muted row on the host's list", "REQ-GRP-09", "MISSING"),
+    K("Guest: − 5 ms / + 5 ms / 0", "Z4", "Three buttons in a card on the guest's page (G-4, G-15). Moves this phone's sound earlier or later by 5 ms steps, up to 300 ms either way; kept for next time on this phone", "L", "—", "REQ-GRP-11", "MISSING"),
+    K("The permission and \"turn on Bluetooth / Wi-Fi\" cards", "Z4", "A card with one sentence and one button (G-5, G-6): explain in words what is needed and open the system's page", "L the system answers", "System settings", "REQ-GRP-14", "MISSING"),
 ]))
 b.append(h3("S-30 Mini player: one line while a group runs"))
-b.append(controls([("\"Nearby speaker · 4 phones\" and a Stop control", "Shows that this phone is in a group; tapping opens S-55", "S-55", "REQ-GRP-01", "MISSING")]))
+b.append(controls([
+    K("\"Nearby speaker · 4 phones\" and a Stop control", "Z7", "A line in the mini player while a group runs (G-3): shows that this phone is in a group; tapping opens S-55", "I", "S-55", "REQ-GRP-01", "MISSING"),
+    K("The Stop control of that line", "Z7", "Stops the speaker on the host's phone, or leaves it on a guest's phone", "L", "S-55 not started", "REQ-GRP-01, 07", "MISSING"),
+]))
 
 b.append(h2("5. Requirements"))
 b.append(req("REQ-GRP-01", "A nearby speaker is reached from Settings, never from Home", "MUST", "PROPOSAL",
