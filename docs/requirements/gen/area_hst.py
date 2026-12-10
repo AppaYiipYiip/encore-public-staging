@@ -104,6 +104,7 @@ b.append(tests([
     ("TC-HST-03 to 08", "REQ-HST-03 to 08", "Existing tests plus a walk of each page in a PC browser"),
     ("TC-HST-09, 10", "REQ-HST-09, 10", "After approval; later"),
     ("TC-HST-12", "REQ-HST-12", "Privacy tests on the server; the figures of a test server against a hand count"),
+    ("TC-HST-13", "REQ-HST-13", "A server test with a small budget and a walk on a phone"),
 ]))
 b.append(asbuilt.appendix("HST", "".join(b), "REQ-HST-11"))
 page("req-hst.html", "The Host's pages and the installer (REQ-HST)", "The Host's pages",

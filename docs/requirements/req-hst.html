@@ -179,6 +179,16 @@
 <dt>Acceptance</dt><dd><p>On a test server the figures match its plays counted by hand; no route gives the Host a figure about a person who has not switched sharing on; nothing made from fewer than 3 people is shown without a name; switching sharing off removes the person from the page; export and account deletion include the Jam records.</p></dd>
 <dt>Verification</dt><dd><p>Privacy tests on the server, a count compared with a hand count, <code>TC-HST-12</code>.</p></dd>
 </dl></div>
+<div class="req" id="REQ-HST-13"><header><span class="id">REQ-HST-13</span><span class="title">The Host sets how much disk Encore may use, and the biggest song, and the server says when it is full</span><span class="pill m-should">SHOULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">The Host shall be able to set a budget of disk space for Encore's music and a biggest-song limit; the app shall show a person plainly when the server is full or a song is over the limit, in words, instead of a song failing; and the installer shall offer to reserve the space.</div>
+<dl>
+<dt>Source</dt><dd><p>The owner, 3 Nov 2026, as the older document quotes: "reserve 100 GB for Encore's music so we do not run out of space"; board item P3-13; audit B-93.</p></dd>
+<dt>Why</dt><dd><p>Friends will fill a shared disk, and a stranger cannot be asked to make a placeholder file by hand.</p></dd>
+<dt>Reuse check</dt><dd><p>The floor that exists, the Free space line of the owner's section (ACC-10), the owner's notice when disk space is low (ACC-13).</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> (from <code>docs/tasks/P3-one-server-and-install.md</code> P3-13, an audit of 6 Nov 2026, not re-read today) only a floor exists (the keeper stops and retries every 30 minutes when free space is under ENCORE_MIN_FREE_GB, default 10), and the keeper refuses any one file over 45 minutes or 80 MB by constants in the code; the Host learns of a full disk from a failed song.</p></dd>
+<dt>Acceptance</dt><dd><p>On a test server with a small budget, keeping songs until the budget is reached shows the Host a warning before it is full, and a person who asks for one more song is told in one sentence that the server is full; a song over the biggest-song limit says so; the budget and the limit are visible in the Host's settings and in the app's Your server page.</p></dd>
+<dt>Verification</dt><dd><p>A server test with a small budget and a walk on a phone, <code>TC-HST-13</code>.</p></dd>
+</dl></div>
 <h2>4. State table</h2>
 <div class="tablewrap"><table><tr><th>State</th><th>What the person sees</th><th>Requirement</th><th>Drawn</th></tr>
 <tr><td>Installer: each page, working, done, a failed step</td><td>existing drawings of W-01</td><td>REQ-HST-02</td><td>linked</td></tr>
@@ -198,6 +208,7 @@
 <tr><td>TC-HST-03 to 08</td><td>REQ-HST-03 to 08</td><td>Existing tests plus a walk of each page in a PC browser</td></tr>
 <tr><td>TC-HST-09, 10</td><td>REQ-HST-09, 10</td><td>After approval; later</td></tr>
 <tr><td>TC-HST-12</td><td>REQ-HST-12</td><td>Privacy tests on the server; the figures of a test server against a hand count</td></tr>
+<tr><td>TC-HST-13</td><td>REQ-HST-13</td><td>A server test with a small budget and a walk on a phone</td></tr>
 </table>
 <h2>Other controls found in the code, kept as built</h2>
 <p>12 more controls are in the code of this area's screens and are not changed by any card above. They are listed here so that none is forgotten; <a href="#REQ-HST-11">REQ-HST-11</a> keeps them as they are, and a control a person finds missing from this list is a hole to report. </p>

@@ -33,6 +33,19 @@ for f in sorted(glob.glob(os.path.join(OUT, "req-*.html"))):
         st = re.search(r'class="pill s-(\w+)"', today.group(1)) if today else None
         cards[rid[4:]] = dict(id=rid[4:], title=title, must=(m.group(1) if m else "?"), tag=(t.group(1) if t else "?"), today=(st.group(1) if st else "unknown"),
                               page=os.path.basename(f))
+for _fn in ("02-nfr.html", "06-integration-release.html", "07-maintenance.html"):
+    _s = open(os.path.join(OUT, _fn), encoding="utf-8").read()
+    for _m in re.finditer(r'<tr id="(REQ-[A-Z]+-\d+)">(.*?)</tr>', _s, re.S):
+        _tds = re.findall(r"<td[^>]*>(.*?)</td>", _m.group(2), re.S)
+        if len(_tds) < 7:
+            continue
+        _k = _m.group(1)[4:]
+        _stmt = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", _tds[1])).strip()
+        _mu = re.search(r'class="pill m-(\w+)"', _tds[2])
+        _tg = re.search(r'class="pill p-(\w+)"', _tds[3])
+        _st = re.search(r'class="pill s-(\w+)"', _tds[6])
+        cards[_k] = dict(id=_k, title=_stmt[:110] + ("…" if len(_stmt) > 110 else ""), must=(_mu.group(1) if _mu else "?"), tag=(_tg.group(1) if _tg else "?"),
+                         today=(_st.group(1) if _st else "unknown"), page=_fn)
 WORK = {k: c for k, c in cards.items() if c["today"] != "exists"}
 
 
@@ -56,6 +69,10 @@ WS = {
           "The Home made for you, the kinds of shuffle, Not for me, mixes and radios, and the Year in Music."),
     "6": ("6", "Later: nearby speaker, other clients, other platforms", "Later (D-58)",
           "Written so that nothing built now makes them impossible; not scheduled."),
+    "M": ("M", "The numbers: speed, quality and limits (02-nfr)", "runs beside every workstream",
+          "Every number has a measured value on a real phone and what the others publish beside it; a requirement is accepted only against a number that exists."),
+    "R": ("R", "Release and upkeep", "before the public release",
+          "Rebuilding, updating with a rollback, keeping dependencies fresh, the first release: the requirements of the release and maintenance pages."),
 }
 _ONB_W1 = {"ONB-03", "ONB-06", "ONB-09", "ONB-10", "ONB-16"}
 _SRV_W4 = {"SRV-05", "SRV-09", "SRV-10", "SRV-11", "SRV-12"}
@@ -68,6 +85,10 @@ def ws_of(c):
         return "0"          # the filing faults the board records (N-34 and its family): known faults in built things go first (D-74)
     if c["today"] == "wrong":
         return "0"
+    if a == "NFR":
+        return "M"
+    if a in ("MNT", "REL"):
+        return "R"
     if a in ("PLR", "DLD", "LST", "PLY") or k in _ONB_W1:
         return "1"
     if a in ("BRW", "SRC", "IMP", "VIS", "SET"):
@@ -111,7 +132,7 @@ OPEN = [
     ("N-40", "KEEP", "1", ["DLD-15", "DLD-01"], "A download that stops when the app closes: DLD-15, written from the board; read, not run."),
     ("N-42", "KEEP", "2", ["IMP-07"], "The card says an import that stopped changing says so once."),
     ("N-48", "FAULT", "0", ["SRV-13"], "Songs the album pass held back: SRV-13."),
-    ("P0-16", "OBSOLETE", "-", [], "Written when the allowance was used up. The repository has been public since 13 Nov 2026, with free checks: verify, then close."),
+    ("P0-16", "CLOSED", "-", [], "Checks run on the public repository: the Hygiene workflow ran on 10 Dec 2026 and succeeded at 04:11 UTC (read with gh). Two later runs failed on a document-map rule that was fixed in the same hour."),
     ("N-14", "MEASURE", "2", ["LST-04"], "The artist page waiting two seconds becomes a number in 02-nfr and a measurement."),
     ("N-17", "KEEP", "3", ["HST-05"], "Rebuild library shows the music at once; Last sync tells the truth."),
     ("P2-12", "FAULT", "0", ["REC-01"], "REC-01 is WRONG: search and suggestions are made in the app, not on the server."),
@@ -127,7 +148,7 @@ OPEN = [
     ("P0-13", "PROCESS", "-", [], "Replaced by the walks of the release candidate (rule D-74)."),
     ("P0-14", "OWNER", "-", [], "Gate 1: the owner tries the app on their phone."),
     ("N-18", "KEEP", "3", ["ACC-14", "HST-05"], "Away from home as a button; the command over a plain ssh session."),
-    ("P3-26", "OBSOLETE", "-", [], "Written while the code was private. It is public now: verify, then close."),
+    ("P3-26", "CLOSED", "-", [], "Written while the code was private. The repository is public (gh repo view says PUBLIC, 10 Dec 2026)."),
     ("P3-29", "MEASURE", "3", ["SRV-04"], "One slow request or hiccup cannot hurt everyone: a reliability rule and number for 02-nfr."),
     ("P3-20", "DONE", "-", ["INS-12", "INS-15", "INS-16"], "Add-ons built in, bring your own, or off: designed; the cards are INS-12, 15, 16."),
     ("P3-21", "DONE", "-", ["INS-02"], "Two doors to the same installation: INS-02."),
@@ -145,18 +166,18 @@ OPEN = [
     ("P3-07", "KEEP", "3", ["INS-13"], "Proof that a fresh computer installs from the guide, also on a slow line (measurement M-row)."),
     ("P3-18", "OWNER", "-", [], "Gate 2: the owner installs their real server by clicking."),
     ("P1-20", "PROCESS", "-", ["SET-09"], "Every word in one place: the base of the language work (N-41)."),
-    ("P3-03", "CHECK", "3", ["ACC-03"], "Each phone has its own key: ACC-03 lists devices; confirm it says the key."),
+    ("P3-03", "KEEP", "3", ["SRV-15"], "Each phone holds its own key: SRV-15, written from the older documents on 10 Dec 2026."),
     ("P2-14", "FAULT", "0", ["PLR-14", "PLR-15"], "Lyrics from your own server: PLR-14 and PLR-15 are WRONG. The item's scope is these two cards."),
     ("P2-23", "KEEP", "3", ["CLT-01"], "One written rulebook that every client and the server follow."),
-    ("P2-20", "CHECK", "3", ["ACC-03"], "The app keeps only a device key; confirm the card says it."),
+    ("P2-20", "KEEP", "3", ["SRV-15"], "The app keeps only a device key, never the password: SRV-15."),
     ("P2-19", "KEEP", "3", ["ONB-13", "ONB-14"], "The app finds the server without typing."),
     ("P2-10", "KEEP", "3", ["ONB-01", "ONB-15", "IMP-01"], "Sign in by invitation and bring your own music."),
-    ("P3-10", "CHECK", "3", ["ACC-03", "ONB-15"], "Add a device with a QR code: confirm the cards say it."),
+    ("P3-10", "KEEP", "3", ["ONB-01", "ACC-03"], "Add a device by QR (ONB-01); see this phone and the others and sign one out (ACC-03)."),
     ("P5-07", "KEEP", "4", ["ONB-15"], "The install guide for a friend; the invitation carries everything."),
     ("P6-01", "DONE", "-", ["CLT-02", "CLT-09"], "The browser drawings are drawn (CLT-1 to 5); approval is the review of the CLT page."),
     ("P6-02", "LATER", "6", ["CLT-02"], "The browser version."),
     ("P4-23", "KEEP", "1", ["PLR-16"], "Crossfade (a COULD): the riskiest player extra; a one-page comparison before any code."),
-    ("P4-12", "CHECK", "6", ["CLT-05", "PLR-12"], "Android Auto and the lock screen: confirm."),
+    ("P4-12", "KEEP", "6", ["PLR-12", "CLT-05"], "The car's browse tree keeps its states (PLR-12, not walked in a car); voice on Android is CLT-05 (UNKNOWN: not tried)."),
     ("P4-22", "KEEP", "1", ["PLR-17"], "A home-screen widget (a COULD): drawn and approved first."),
     ("P4-04", "KEEP", "3", ["INS-11"], "Lossless audio: FLAC first, with its cost shown."),
     ("P4-20", "KEEP", "5", ["REC-04", "REC-23"], "Choose how suggestions are made: a ladder, each rung optional, the Host can switch off."),
@@ -166,7 +187,7 @@ OPEN = [
     ("P4-07", "KEEP", "1", ["PLR-10"], "Control one device from another."),
     ("P0-10", "PROCESS", "-", [], "Check that every library we use may legally be used."),
     ("P2-18", "KEEP", "1", ["ONB-03"], "A changed or expired sign-in is handled calmly."),
-    ("P3-13", "CHECK", "3", ["ACC-13", "HST-03"], "Storage limit and biggest song: the Free space line exists; confirm the limits."),
+    ("P3-13", "KEEP", "3", ["HST-13", "ACC-13"], "The Host's storage budget and biggest-song limit: HST-13, written from the owner's own words of 3 Nov 2026; the notice when space is low is ACC-13."),
     ("P3-15", "PROCESS", "-", ["SRV-04"], "A security check of everything reachable from the internet, before the first friend."),
     ("P3-19", "OWNER", "-", [], "The deep security review before the first friend: the owner chooses when (it costs money)."),
     ("P3-24", "OWNER", "-", [], "Gate 3: the owner invites their friend and jams with them."),
@@ -176,7 +197,7 @@ OPEN = [
     ("P2-07", "PROCESS", "-", [], "Remove leftover old code and a duplicate screen: after the freeze."),
     ("P2-13", "KEEP", "1", ["DLD-16"], "Downloads in the right format; stale files replaced: DLD-16."),
     ("P2-21", "SPLIT", "1", ["PLY-14"], "Picture has a card; description and select-many have none."),
-    ("P2-06", "CHECK", "2", ["IMP-02"], "Spotify import past 100 songs and Liked Songs: confirm IMP-02."),
+    ("P2-06", "KEEP", "2", ["IMP-02", "IMP-09"], "Spotify import and Liked Songs: IMP-02; the 100-song limit of Spotify is said plainly (IMP-09)."),
     ("P2-17", "KEEP", "2", ["IMP-09", "IMP-03"], "Imported playlists that follow the original: IMP-09."),
     ("P4-15", "KEEP", "2", ["BRW-06", "BRW-07", "BRW-09"], "Genre pages, recently played, credits."),
     ("P2-16", "KEEP", "3", ["SRV-08", "ONB-09"], "The library repairs itself after a restore; one slice with P2-27."),
@@ -189,8 +210,8 @@ OPEN = [
     ("P4-06", "PROCESS", "-", [], "Replaced by the walks of the release candidate."),
     ("P5-03", "PROCESS", "-", [], "Many phones and five days without Spotify: the five-day rule."),
     ("P5-04", "MEASURE", "2", [], "Opens in under 0.7 s becomes a number in 02-nfr with its reference."),
-    ("P5-09", "OBSOLETE", "-", [], "Says before going public; it is public since 13 Nov. A deep review is still the owner's choice: verify, then close or rename."),
-    ("P5-06", "CHECK", "-", [], "The code is public; the first release (a file on GitHub) remains."),
+    ("P5-09", "OWNER", "-", [], "Said before going public; the repository has been public since 13 Nov 2026 (confirmed). Whether to buy the deep security review now is the owner's choice; it costs money."),
+    ("P5-06", "PROCESS", "R", [], "The code is public (confirmed). No release exists yet (gh release list is empty on 10 Dec 2026): the first release, a file on GitHub, remains."),
     ("P5-08", "KEEP", "2", ["SET-11", "SET-08"], "What's new and help: SET-11."),
     ("N-09", "KEEP", "2", ["VIS-09", "VIS-10", "ONB-01"], "A first run that feels designed: VIS-09 and VIS-10 are WRONG today."),
     ("N-01", "KEEP", "4", ["SOC-24", "PLR-11"], "Share as a link: SOC-24; the Share button exists (PLR-11)."),
@@ -205,16 +226,16 @@ LATER = [
     ("P6-07", "LATER", "6", [], "Casting to other speakers: no card (the nearby speaker, GRP, is a different thing)."),
     ("P4-11", "LATER", "6", [], "Tablet version."),
     ("P6-03", "LATER", "6", ["CLT-03"], "Android TV."),
-    ("P4-16", "CHECK", "3", ["ACC-02"], "Profiles for several people on one device: confirm ACC-02."),
+    ("P4-16", "LATER", "3", [], "Profiles for several people on one device: no card says it yet (ACC-05 is the household page); written when it is scheduled."),
     ("P6-04", "LATER", "6", ["CLT-04"], "iPhone without Apple's store."),
     ("P6-05", "LATER", "6", ["CLT-04"], "iPhone version."),
     ("P6-06", "LATER", "6", ["CLT-04"], "iPhone from GitHub."),
-    ("P2-11", "OBSOLETE", "-", [], "Closed: no old installs exist."),
+    ("P2-11", "CLOSED", "-", [], "Closed on the board: no old installs exist."),
     ("P4-13", "LATER", "-", [], "Shelved."),
     ("P5-05", "LATER", "-", [], "The website, the name and the legal texts: no card."),
     ("P1-13", "LATER", "1", ["PLR-18"], "One volume and the same loudness: the owner's own volume report of 21 Oct 2026 is behind it, so the card questions leaving it in Later."),
     ("N-07", "LATER", "-", [], "A better logo."),
-    ("N-08", "CHECK", "2", ["VIS-01"], "A fresh visual design: part of this is now cards VIS-01 to 12. Promote the fixes of what is built (VIS-02, 04, 05, 08, 09 are WRONG); keep the redesign later."),
+    ("N-08", "LATER", "2", ["VIS-01"], "A fresh visual design: VIS-01 to 12 say what must be true (VIS-02, 04, 05, 08, 09 are WRONG today and are in workstream 0); a redesign is one way, decided after the review of the VIS page."),
     ("P0-15", "PROCESS", "-", [], "A plugin that will stop a future Flutter from building."),
     ("P3-36", "LATER", "2", ["IMP-06"], "Saving a playlist says how long is left: no card."),
     ("P3-37", "KEEP", "3", ["INS-14"], "Updating the server says what it did."),
@@ -225,7 +246,7 @@ LATER = [
     ("N-50", "LATER", "-", [], "A song's year from a measured rule: no card yet; written when it is scheduled."),
     ("N-51", "LATER", "-", [], "Single-only songs filed under their single: no card."),
     ("N-52", "LATER", "-", [], "Kept uploads that are the wrong song: no card."),
-    ("N-53", "DONE", "-", [], "The board says built (status) and still lists it in Later: take it out of Later."),
+    ("N-53", "CLOSED", "-", [], "The board says built (status) and still lists it in Later: take it out of Later."),
     ("P4-25", "KEEP", "4", ["JAM-09", "JAM-24"], "Join a friend's Jam without a server of your own."),
     ("P4-26", "KEEP", "4", ["JAM-08"], "Motion that shows who is listening."),
 ]
@@ -241,26 +262,54 @@ CODE_WORDS = {
     "OBSOLETE": ("Obsolete?", "probably no longer true: verify, then close"),
     "DONE": ("Done by the baseline", "the baseline did what the item says: close it"),
     "LATER": ("Later", "stays in Later"),
-    "CHECK": ("Check", "probably covered: confirm when the card is read at the review"),
+    "CLOSED": ("Close", "closed on evidence found on 10 Dec 2026: take it off the board"),
 }
-BUILT = [
-    ("P1-23", "FAULT", "The Lyrics card is there; lyrics from a song's own files never arrive: REQ-PLR-14 and 15 are WRONG."),
-    ("P1-08", "FAULT", "The owner reported a dead end on 9 Dec: REQ-PLR-01 is WRONG; PLR-02 and 03 are MISSING and PARTIAL."),
-    ("P3-04", "CONFLICT", "It removed Firefox and the Google sign-in from the server. D-84 asks for a real browser window on the server for the age-restricted add-on: a separate, opt-in, removable component (REQ-INS-21). The default install stays as P3-04 made it."),
-    ("P2-08", "NOT WALKED", "Pick up where you left off on another device: built, not walked. First in the plan by the owner's own rule."),
-    ("P2-09", "NOT WALKED", "One device plays at a time: built, not walked."),
-    ("P3-28", "OWNER STEP", "Away-from-home with real music: waits for the owner's three songs on mobile data."),
+BUILT_GROUPS = [
+    (["P0-01", "P0-06", "P0-07", "P0-08", "P0-11", "P0-12", "P1-06", "P3-01", "P3-31"], "PROCESS", [], "Engineering process or structure: no product card. The tools of P1-06 produce the measurements of 02-nfr."),
+    (["P1-23"], "FAULT", ["PLR-14", "PLR-15"], "The Lyrics card is there; lyrics from a song's own files never arrive, and the phone asks an outside service itself."),
+    (["P1-08"], "FAULT", ["PLR-01", "PLR-02", "PLR-03"], "The owner reported a dead end on 9 Dec: PLR-01 is WRONG, PLR-02 and 03 are not met."),
+    (["P2-22", "P2-29"], "FAULT", ["DLD-01", "DLD-02", "DLD-08"], "Built, but the owner's reports are the cards DLD-01 and DLD-02 (one notice with a reason; nothing posted about the past): both WRONG."),
+    (["P3-04"], "CONFLICT", ["INS-20", "INS-21"], "It removed Firefox and the Google sign-in from the server. D-84 asks for a real browser window on the server for the age-restricted add-on: a separate, opt-in, removable component. The default install stays as P3-04 made it."),
+    (["P2-08", "P2-09"], "NOT WALKED", ["PLR-10"], "Built, not walked: first in the plan by the owner's own rule (D-74)."),
+    (["P3-28"], "OWNER STEP", ["ACC-14"], "Away from home with real music: waits for the owner's three songs on mobile data."),
+    (["P1-01"], "KEEP", ["NFR-05", "NFR-04"], "Start in about 2 seconds; measured 349 ms to audible on an emulator (not a phone)."),
+    (["P1-04"], "KEEP", ["NFR-06"], "The next songs are prepared."),
+    (["P1-02"], "KEEP", ["DLD-09"], "Playing first; limits only when keeping."),
+    (["P1-03", "P2-26"], "KEEP", ["SRV-06"], "YouTube is asked gently and a hiccup does not fail a song for good."),
+    (["P1-05", "P2-04"], "KEEP", ["IMP-03", "IMP-02"], "Imported playlists play the same video and import in seconds."),
+    (["P1-09", "N-19", "N-20"], "KEEP", ["DLD-14", "PLY-11"], "Offline: no skipping, greyed songs, a downloaded song plays at once."),
+    (["P1-10", "P1-26", "N-15"], "KEEP", ["VIS-12", "VIS-03"], "Pictures: offline, a thumbnail for an imported song, artists the server has none for."),
+    (["P1-11"], "KEEP", ["PLR-12"], "Playback resumes after the phone closes the app."),
+    (["P1-24"], "KEEP", ["PLR-11"], "A Share button on the full player."),
+    (["P1-15", "P1-16", "P1-17"], "KEEP", ["ONB-06", "SRC-04"], "The app and search say when they are offline, from one reachability state."),
+    (["P1-21"], "KEEP", ["PLR-02"], "Playing a finished list again works."),
+    (["P1-22"], "KEEP", ["PLR-05"], "The full player uses the whole screen."),
+    (["P1-25"], "KEEP", ["PLR-10"], "The device the sound comes out of."),
+    (["P1-27"], "KEEP", ["PLR-05"], "No 30-second preview anywhere (D-64)."),
+    (["P2-01", "P2-02", "N-11", "N-27", "N-31", "N-35", "N-38", "N-43", "N-44", "N-45", "N-47", "N-49", "N-53", "P3-30", "P3-33"], "KEEP", ["SRV-03", "SRV-07"], "The server's data and correctness: a song is one entry, clean-ups, no re-download, merges only on a listed file. Engineering; the cards state the rules."),
+    (["P2-03"], "KEEP", ["SRC-03"], "Playing is not saving; owned and catalogue songs look the same."),
+    (["P2-25", "N-46"], "KEEP", ["SRC-06"], "Names in Arabic, Russian, Korean and Japanese are told apart and found."),
+    (["P2-28"], "KEEP", ["LST-09"], "A waiting edit is never undone on the screen."),
+    (["P3-02", "P3-05"], "KEEP", ["INS-03", "INS-02"], "One-command install; the package for Intel and AMD computers."),
+    (["P3-32"], "KEEP", ["IMP-06"], "A big import does not starve a small one."),
+    (["P3-34"], "KEEP", ["SRV-04"], "The music server's own door stays shut to visitors."),
+    (["N-10", "N-24"], "KEEP", ["BRW-05"], "Songs by several artists; Play all and Shuffle on an artist."),
+    (["N-12"], "KEEP", ["PLR-08"], "Go to artist offers every artist of the song."),
+    (["N-13", "P1-07"], "KEEP", ["SRC-05", "SRC-02"], "Search marks what the server cannot find and shows one clear best result."),
+    (["N-21"], "KEEP", ["SRC-03"], "The top result has the same three buttons."),
+    (["N-22"], "KEEP", ["BRW-01"], "Tapping the open tab again returns to its first page."),
+    (["N-25", "N-32"], "KEEP", ["PLY-03"], "Search inside a playlist and inside Liked Songs."),
+    (["N-39"], "KEEP", ["DLD-08"], "A cancelled download stays cancelled."),
+    (["P4-24"], "KEEP", ["SET-03"], "One Data saver switch."),
 ]
-BUILT_REST = ("The other 67 built or walked items were read one by one (draft list in the working notes) and match a requirement area: playback and prefetch (PLR, NFR), offline and downloads (DLD, ONB), "
-              "search and artist pages (SRC, BRW), playlists (PLY, LST), import (IMP), install (INS), the server's data and correctness (SRV), pictures (VIS-03, BRW). 13 are pure engineering or process and need no product card. "
-              "Which card covers which item is confirmed when each area is reviewed.")
-
-_TASKS = os.path.join(_ROOT, "tasks")
-older = {}
-for f in sorted(glob.glob(os.path.join(_TASKS, "*.md"))):
-    txt = open(f, encoding="utf-8").read()
-    for i in set(re.findall(r"\b(?:P\d-\d\d|N-\d\d)\b", txt)):
-        older.setdefault(i, []).append(os.path.basename(f))
+_built_seen = {}
+for _ids, _code, _refs, _note in BUILT_GROUPS:
+    for _i in _ids:
+        _built_seen[_i] = _built_seen.get(_i, 0) + 1
+BUILT_ROWS = {}
+for _ids, _code, _refs, _note in BUILT_GROUPS:
+    for _i in _ids:
+        BUILT_ROWS[_i] = (_code, _refs, _note)
 
 # ---------------------------------------------------------------- the lint: the build fails rather than printing a plan with holes
 errs = []
@@ -281,6 +330,18 @@ for r in OPEN + LATER:
             errs.append(f"{r[0]}: requirement {ref} does not exist")
     if r[1] not in CODE_WORDS:
         errs.append(f"{r[0]}: unknown code {r[1]}")
+for _i in status:
+    if _i not in BUILT_ROWS:
+        errs.append(f"built or walked item {_i} has no row")
+for _i, _n in _built_seen.items():
+    if _n > 1:
+        errs.append(f"built item {_i} is in {_n} groups")
+    if _i not in status:
+        errs.append(f"{_i} is in a built group but is not built or walked on the board")
+for _i, (_code, _refs, _note) in BUILT_ROWS.items():
+    for _r in _refs:
+        if _r not in cards:
+            errs.append(f"built item {_i}: requirement {_r} does not exist")
 for c in WORK.values():
     if c["ws"] not in WS:
         errs.append(f"{c['id']} is in no workstream")
@@ -303,6 +364,10 @@ mapped = set()
 for r in OPEN + LATER:
     mapped |= set(expand(r[3]))
 unmapped = sorted(k for k in WORK if k not in mapped)
+main_work = {k: c for k, c in WORK.items() if c["ws"] not in ("M", "R")}
+unmapped_main = [k for k in unmapped if k in main_work]
+n_numbers = sum(1 for c in WORK.values() if c["ws"] == "M")
+n_upkeep = sum(1 for c in WORK.values() if c["ws"] == "R")
 
 
 def rlink(k):
@@ -326,7 +391,7 @@ n_bts = sum(1 for i in open_ids if items[i]["title"].startswith("Behind the scen
 n_work = len(WORK)
 counts = {t: sum(1 for c in WORK.values() if c["today"] == t) for t in ("wrong", "missing", "partial", "unknown")}
 gapf = [r for r in OPEN + LATER if r[1] in ("GAP", "GAPF")]
-oblt = [r for r in OPEN + LATER if r[1] in ("OBSOLETE", "DONE")]
+oblt = [r for r in OPEN + LATER if r[1] in ("OBSOLETE", "DONE", "CLOSED")]
 
 b = []
 b.append(decided([
@@ -337,11 +402,11 @@ b.append(decided([
 
 b.append(h2("1. What is wrong with the board today (read off the board and the baseline)", "wrong"))
 b.append(ul([
-    f"<strong>It was written before the requirements.</strong> The baseline now has {len(cards)} written requirement cards on these pages (plus the numbers of 02-nfr): {n_work} of them still need work (WRONG {counts['wrong']}, MISSING {counts['missing']}, PARTIAL {counts['partial']}, UNKNOWN {counts['unknown']}); {len(unmapped)} of those {n_work} are named by no open board item (section 5).",
+    f"<strong>It was written before the requirements.</strong> The baseline now has {len(cards)} written requirements (cards on the area pages, and rows of the speed-and-quality, release and maintenance pages): {n_work} of them still need work (WRONG {counts['wrong']}, MISSING {counts['missing']}, PARTIAL {counts['partial']}, UNKNOWN {counts['unknown']}); {len(unmapped_main)} of the {len(main_work)} that belong to workstreams 0 to 6 are named by no open board item (section 5); {n_numbers} rows of the speed-and-quality page and {n_upkeep} of the release and maintenance pages are workstreams M and R by themselves.",
     f"<strong>{n_nosize} of the {len(items)} items have no size</strong>, and {n_bts} of the {n_open} open ones are called &ldquo;Behind the scenes&rdquo;: a person reading the list cannot tell what changes for them.",
     "<strong>Items are projects, not outcomes.</strong> Jam is one item (P4-02) and the Jam page has 24 cards, three of them the owner's own words and WRONG today; the installer is one item (P3-23) and the install page has 21 cards.",
-    f"<strong>Some items are no longer true.</strong> {len(oblt)} are probably obsolete or done by the baseline (section 4): the repository is public, the add-on and setup designs are written, the browser drawings are drawn, N-53 is built but still in Later.",
-    f"<strong>{len(gapf)} open items still have no requirement</strong> ({', '.join(r[0] for r in gapf) or 'none'}); on 10 Dec 2026 cards were written for the others the owner had asked for or that older task documents held (SOC-23, 24, HST-12, SRC-11, 12, DLD-15, 16, SRV-13, 14, PLR-16 to 18, BRW-11, IMP-09, 10, SET-11). The faults in what is built are in workstream 0 (N-34 and its family on SRV-13, the lyrics, the dead end), under the owner's own rule D-74.",
+    f"<strong>Some items are no longer true.</strong> {len(oblt)} can be closed (section 4): the repository is public and its checks run, the add-on and setup designs are written, the browser drawings are drawn, N-53 is built but still in Later.",
+    ("<strong>No open item is left without a requirement.</strong>" if not gapf else f"<strong>{len(gapf)} open items still have no requirement</strong> ({', '.join(r[0] for r in gapf)}).") + " On 10 Dec 2026 cards were written for the ones the owner had asked for or that older task documents held (SOC-23, 24, HST-12, 13, SRC-11, 12, DLD-15, 16, SRV-13, 14, 15, PLR-16 to 18, BRW-11, IMP-09, 10, SET-11). The faults in what is built are in workstream 0 (N-34 and its family on SRV-13, the lyrics, the dead end, the download notices), under the owner's own rule D-74.",
 ]))
 
 b.append(h2("2. The proposed order", "order"))
@@ -367,7 +432,7 @@ for k, (code, name, gate, done) in WS.items():
         b.append(p("Also in this workstream and not cards: the three-button navigation report (REQ-NFR-22, on the NFR page), the walks of P2-08 and P2-09, the owner's step P3-28, and the board items marked <em>Gap, and a fault</em> in section 4."))
 
 b.append(h2("4. Every open and Later item of the board, one by one", "items"))
-b.append(p("Read by hand, one row each. The code says what is proposed; the cards say what covers it. <strong>Check</strong> means probably covered: confirm when the card is read at the review."))
+b.append(p("Read by hand, one row each. The code says what is proposed; the cards say what covers it. Every row was settled by reading the cards or by looking at the facts (the repository, the checks, the code): none is left as a question for the owner except the rows marked Owner."))
 b.append('<div class="tablewrap">' + table(["Code", "Meaning"], [(f"<strong>{CODE_WORDS[c][0]}</strong>", CODE_WORDS[c][1]) for c in CODE_WORDS]) + "</div>")
 
 
@@ -389,19 +454,26 @@ byl = {r[0]: r for r in LATER}
 b.append('<div class="tablewrap">' + table(["Item", "Title", "Proposed", "WS", "Cards", "Reading"], item_rows([byl[i] for i in later_ids])) + "</div>")
 
 b.append(h3("What is already built or walked"))
-b.append(p(f"{len(status)} items are marked built or walked. Six need action; the rest match a requirement area and are confirmed at each area's review."))
-b.append('<div class="tablewrap">' + table(["Item", "State", "Reading"], [(f"<code>{i}</code>", s, t) for i, s, t in BUILT]) + "</div>")
-b.append(p(BUILT_REST))
+_bc = {}
+for _i, (_code, _refs, _note) in BUILT_ROWS.items():
+    _bc[_code] = _bc.get(_code, 0) + 1
+b.append(p(f"All {len(status)} items marked built or walked on the board, read one by one (10 Dec 2026): " + ", ".join(f"{n} {c.lower()}" for c, n in sorted(_bc.items(), key=lambda x: -x[1])) +
+           ". <strong>Fault</strong> rows go first (workstream 0); <strong>Conflict</strong> says what changed since; <strong>Not walked</strong> are built but never walked on a release-candidate pair. A card named in a Keep row defines what the item must still do; whether it does is confirmed when its area is reviewed."))
+_rows = []
+for _i in status:
+    _code, _refs, _note = BUILT_ROWS[_i]
+    _rows.append((f'<code style="white-space:nowrap">{_i}</code>', items[_i]["title"].replace("Behind the scenes: ", ""), status[_i]["state"] if isinstance(status[_i], dict) else status[_i], f"<strong>{_code.title()}</strong>", ", ".join(rlink(x) for x in _refs) or "—", _note))
+b.append('<div class="tablewrap">' + table(["Item", "Title", "Board", "Proposed", "Cards", "Reading"], _rows) + "</div>")
 
 b.append(h2("5. Requirements that no open board item names", "unmapped"))
-b.append(p(f"{len(unmapped)} of the {n_work} requirements that still need work are named by no open item. They join the workstream shown, as new items or as slices of an existing one. This list is the main reason the board needs reworking."))
-rows = [(rlink(k), cards[k]["title"], must(cards[k]), today(cards[k]), WS[cards[k]["ws"]][0]) for k in unmapped]
+b.append(p(f"{len(unmapped_main)} of the {len(main_work)} requirements of workstreams 0 to 6 that still need work are named by no open item. They join the workstream shown, as new items or as slices of an existing one. This list is the main reason the board needs reworking. (The {n_numbers} rows of 02-nfr and the {n_upkeep} of release and maintenance are workstreams M and R: a measurement or an upkeep job, not a board item each.)"))
+rows = [(rlink(k), cards[k]["title"], must(cards[k]), today(cards[k]), WS[cards[k]["ws"]][0]) for k in unmapped_main]
 b.append('<div class="tablewrap">' + table(["Card", "What", "Weight", "Today", "WS"], rows) + "</div>")
 
 b.append(h2("6. What this changes for the owner, and what is theirs to do", "owner"))
 b.append('<div class="callout warn"><p><strong>Your part, in four small steps (nothing here needs you to code):</strong></p><ol>'
-         "<li>Open this page and read section 2, the table of seven workstreams. Say in the chat <strong>&ldquo;yes&rdquo;</strong>, or name the workstream you want moved or removed.</li>"
-         "<li>Read section 4 only for the rows marked <em>Owner</em>, <em>Obsolete?</em> and <em>Gap</em>: those are the ones that need your word (close, write a card, or drop).</li>"
+         "<li>Open this page and read section 2, the table of workstreams (0 to 6, and M and R which run beside them). Say in the chat <strong>&ldquo;yes&rdquo;</strong>, or name the workstream you want moved or removed.</li>"
+         "<li>Read section 4 only for the rows marked <em>Owner</em> (the three gates, the release key, the deep security review): they are steps only you can take. Every other row was settled by the advisor by reading the cards or checking the facts; overrule any row by saying so.</li>"
          "<li>Approve areas one at a time when you are ready: open the area page from the left menu, read the yellow box at the top, and say in the chat &ldquo;approve&rdquo; and the area's name, or &ldquo;not yet&rdquo;. Nothing is coded until an area is approved (D-77).</li>"
          "<li>Only after that does the advisor change the board (your <code>order.json</code>) and open a pull request for you to look at. It will not be changed before.</li></ol></div>")
 b.append(p("<strong>What the advisor did not do:</strong> change the board, mark any area approved, or start any code. <strong>What this proposal cannot know:</strong> how long each slice takes (no measurements exist for building), and the owner's priorities beyond the three gates they already gave."))
@@ -410,4 +482,4 @@ page("roadmap-rework.html", "roadmap rework", "Roadmap rework (proposal)", "Road
      "Every requirement that still needs work is placed in one workstream, in the order of the owner's three gates, and every open item of the board is read once.",
      "<strong>PROPOSAL · against the DRAFT baseline of 10 Dec 2026 · nothing here is approved and the board is not changed.</strong> The advisor wrote it on the owner's order (D-85); the owner decides.",
      "".join(b))
-print("roadmap-rework written:", n_open, "open,", n_later, "later,", n_work, "cards to do,", len(unmapped), "unmapped")
+print("roadmap-rework written:", n_open, "open,", n_later, "later,", n_work, "to do,", len(unmapped_main), "of", len(main_work), "unmapped in ws 0-6")

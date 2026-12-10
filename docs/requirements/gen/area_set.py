@@ -55,7 +55,7 @@ b.append(C("REQ-SET-02", "Your server shows how this phone reaches it", "MUST",
     "Each address shows its own answer when the page opens; learned addresses are listed.", "Walk.", "inventory S-71; <code>docs/31</code> O-8; F40."))
 b.append(C("REQ-SET-03", "Playback settings, with Data saver as a cap", "SHOULD",
     "Playback shall hold crossfade, gapless, autoplay, volume levelling, equalizer, mono audio, offline mode and streaming quality per network; Data saver shall be one switch that only limits quality, new downloads, pictures and how far ahead songs are prepared while the phone is on mobile data, and shall never overwrite the person's own choices.",
-    "EXISTS", BUILT,
+    "PARTIAL", BUILT + " <strong>Crossfade does not exist</strong>: no file in <code>app/lib</code> mentions it (a search on 10 Dec 2026); it is REQ-PLR-16.",
     "With Data saver on and the phone on Wi-Fi nothing is limited and the page says so; on mobile data the four things change and the person's choices come back when it is switched off.",
     "Walk + existing tests.", "inventory S-72 (P4-24)."))
 b.append(C("REQ-SET-04", "Library and sync", "SHOULD",

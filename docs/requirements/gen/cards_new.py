@@ -187,6 +187,15 @@ def more_cards(code):
             "After installing a newer build the card shows once; the five help answers read in plain words to someone who has never seen the app.",
             "A walk and a review by the owner, <code>TC-SET-11</code>.",
             source="Board item P5-08.", why="A stranger has no one to ask.", reuse="BRW-08 (the What's new channel) and the About page."))
+    elif code == "HST":
+        out.append(req("REQ-HST-13", "The Host sets how much disk Encore may use, and the biggest song, and the server says when it is full", "SHOULD", "PROPOSAL",
+            "The Host shall be able to set a budget of disk space for Encore's music and a biggest-song limit; the app shall show a person plainly when the server is full or a song is over the limit, in words, instead of a song failing; and the installer shall offer to reserve the space.",
+            ("PARTIAL", "(from " + _OLD % "P3-one-server-and-install.md" + " P3-13, an audit of 6 Nov 2026, not re-read today) only a floor exists (the keeper stops and retries every 30 minutes when free space is under ENCORE_MIN_FREE_GB, default 10), and the keeper refuses any one file over 45 minutes or 80 MB by constants in the code; the Host learns of a full disk from a failed song."),
+            "On a test server with a small budget, keeping songs until the budget is reached shows the Host a warning before it is full, and a person who asks for one more song is told in one sentence that the server is full; a song over the biggest-song limit says so; the budget and the limit are visible in the Host's settings and in the app's Your server page.",
+            "A server test with a small budget and a walk on a phone, <code>TC-HST-13</code>.",
+            source="The owner, 3 Nov 2026, as the older document quotes: \"reserve 100 GB for Encore's music so we do not run out of space\"; board item P3-13; audit B-93.",
+            why="Friends will fill a shared disk, and a stranger cannot be asked to make a placeholder file by hand.",
+            reuse="The floor that exists, the Free space line of the owner's section (ACC-10), the owner's notice when disk space is low (ACC-13)."))
     elif code == "SRV":
         out.append(req("REQ-SRV-14", "Every request carries an id, so a failure can be followed from the phone to the server", "SHOULD", "PROPOSAL",
             "Every request from the app shall carry a request id and a device id; the server shall read them, put them in its structured log lines and return the request id in the error body; no title, password, token or signed address shall ever reach a log line.",
@@ -194,4 +203,13 @@ def more_cards(code):
             "A song that fails to play shows the same request id in the app's Diagnostics and in <code>encore logs</code>; a test pins the log fields and that no secret reaches a line.",
             "A server test and a walk, <code>TC-SRV-14</code>.",
             source="Board item P1-19; docs/30: a bug report without request ids is incomplete.", why="A failure on a stranger's server cannot otherwise be followed.", reuse="The Diagnostics screen (SET-08) and HST-07."))
+
+        out.append(req("REQ-SRV-15", "Each phone holds its own key, never the person's password", "MUST", "PROPOSAL",
+            "In Encore mode every call the app makes shall go to the Encore server with a long-lived device key that belongs to that phone, is stored hashed on the server, and can be cancelled from the app and from the admin; the phone shall never store the person's password or the music server's login, and a lost phone shall be cut off by cancelling its key alone. A pairing link, a code on a television and a browser client shall each give a device a key and no password.",
+            ("UNKNOWN", "(from " + _OLD % "P3-one-server-and-install.md" + " P3-03 and " + _OLD % "P2-songs-as-references.md" + " P2-20, written in Oct and Nov 2026, not re-read today) the app then kept the password and signed every music-server call with it; the gateway can forward requests with a trusted header so that the phone need not; both items are still open on the board."),
+            "On a phone paired in Encore mode, a capture of its traffic shows no password and no music-server login in any request; cancelling its key in the admin refuses its next request in words and leaves the other phones signed in; the key is not recoverable from the server's database.",
+            "A traffic capture on the phone, a server test of the key's hashing and cancelling, <code>TC-SRV-15</code>.",
+            source="Board items P3-03 and P2-20; ADR-R38 (clients talk only to their own server); the older documents reject resetting the person's music-server password at pairing, because it silently changes the owner's own password.",
+            why="A stolen or lost phone must not hold the keys to the whole account, and a browser or a television client cannot hold a music-server password at all (D-79).",
+            reuse="The pairing link and code, the live channel (which already sends a device token), the gateway's trusted-header path."))
     return "".join(out)

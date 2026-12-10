@@ -66,6 +66,7 @@ b.append(tests([
     ("TC-SRV-12", "REQ-SRV-12", "Server test, two-phone walk with one phone closed, and a capture of the wake message (decision A-4 first)"),
     ("TC-SRV-13", "REQ-SRV-13", "A dry run on a copy of a library, a rule test with the incident's songs"),
     ("TC-SRV-14", "REQ-SRV-14", "A server test and a walk"),
+    ("TC-SRV-15", "REQ-SRV-15", "A traffic capture on the phone and a server test of the key's hashing and cancelling"),
 ]))
 b.append(h2("3. Decision owed (A-4)"))
 b.append(table(["#", "Decision", "Options read so far", "Decides"], [cards_new.A4]))
