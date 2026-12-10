@@ -616,3 +616,233 @@ HST_FRAMES = frames([
     figure(jl_dead, "<b>Drawing JL-3 · The Jam link page, a link that is not a whole link (W-11).</b> One page for every address that is not a whole Jam link; it names nothing.", [
         (6, "The same words for every dead link, so nothing can be guessed against it. <em>REQ-JAM-09</em>")]),
 ])
+# ====================================================================== DLD: every state of a download and the offline rules (round 2, 10 Dec 2026)
+# Every sentence is the app's own (read in domain/download_line.dart, download_stop_words.dart, connection_banner.dart, playability.dart,
+# playback_engine.dart, storage_widgets.dart) or the old drawing's; the numbers are samples. Nothing here is a picture of the running app.
+def _pbar(pct, dim=False):
+    c = "var(--e-on-faint)" if dim else "var(--e-accent)"
+    return f'<div style="height:3px;background:var(--e-outline);border-radius:2px;margin:5px 0 3px"><i style="display:block;height:3px;width:{pct}%;background:{c};border-radius:2px"></i></div>'
+
+
+def _dl(name, state, pct=None, button="", reasons=(), pinhtml="", dim=False, mark=""):
+    r = "".join(f'<div style="font-size:10.5px;color:var(--e-on-muted)">{x}</div>' for x in reasons)
+    b = f'<div style="padding:6px 0 2px">{button}</div>' if button else ""
+    bar = _pbar(pct, dim) if pct is not None else ""
+    m = f'<span style="color:var(--e-accent);margin-right:5px">{mark}</span>' if mark else ""
+    return (f'<div style="padding:6px 34px 6px 12px;position:relative;border-bottom:1px solid var(--e-outline)">{pinhtml}<div style="font-weight:700;font-size:12px">{m}{name}</div>'
+            f'<div style="font-size:11px;color:var(--e-on-muted)">{state}</div>{bar}{r}{b}</div>')
+
+
+def _strip(text, pinhtml="", cross_pin=""):
+    return ('<div style="display:flex;align-items:center;gap:8px;background:var(--e-surface-high);padding:7px 12px;font-size:11px;position:relative">'
+            f'{pinhtml}<span style="color:#e8a33a;flex:none">&#9729;</span><span style="flex:1">{text}</span><span style="color:var(--e-on-muted);flex:none;position:relative;padding:0 2px">{cross_pin}&times;</span></div>')
+
+
+def _set(a, b="", end="", pinhtml=""):
+    return ('<div style="display:flex;align-items:center;gap:8px;padding:6px 12px;position:relative">' + pinhtml
+            + f'<div style="flex:1;min-width:0"><div style="font-size:12.5px;font-weight:600">{a}</div>'
+            + (f'<div style="font-size:10.5px;color:var(--e-on-muted)">{b}</div>' if b else "")
+            + f'</div><span style="font-size:11px;color:var(--e-on-muted);flex:none">{end}</span></div>')
+
+
+def _sopt(t, small="", pinhtml="", cls=""):
+    s = f'<div style="font-size:10.5px;color:var(--e-on-muted);margin-top:1px">{small}</div>' if small else ""
+    return f'<div class="opt {cls}" style="position:relative;padding-right:38px">{pinhtml}{t}{s}</div>'
+
+
+def _note(t, pinhtml=""):
+    return f'<div style="position:relative;padding:8px 34px 8px 12px;font-size:10.5px;color:var(--e-on-muted)">{pinhtml}{t}</div>'
+
+
+_STOP = act("Stop")
+_BEHIND = lambda: (top("Prog snob", "&lsaquo;", "&#8942;"), sub("Riley &bull; 217 songs &bull; 14 h 02 min"),
+                   '<div style="padding:4px 12px;font-size:11px;color:var(--e-on-muted)">12 of 217 on this phone &middot; 40 ready on your server</div>',
+                   find("Find in playlist"), row("Nude", "Radiohead &middot; In Rainbows", "", "&#8942;"), row("Paranoid Android", "Radiohead &middot; OK Computer", "", "&#8942;"),
+                   row("Sky and Sand", "Paul Kalkbrenner", "", "&#8942;"))
+
+# ---- S-16: the lines of what is coming
+dl_flight = short(top("Downloaded", "&lsaquo;", "&#8942;"), head("Downloading"),
+    _dl("Focus", "Waiting its turn on your server", None, _STOP, pinhtml=pin(1, "right:8px;top:6px")),
+    _dl("Workout", "Getting it on your server &middot; 40 of 217 ready", 18, _STOP, pinhtml=pin(2, "right:8px;top:6px")),
+    _dl("Prog snob", "12 of 217 on this phone &middot; 40 ready on your server", 6, _STOP, pinhtml=pin(3, "right:8px;top:6px")),
+    _dl("Late night drive", "Downloading to this phone &middot; 30 of 40", 75, _STOP, pinhtml=pin(4, "right:8px;top:6px")),
+    _dl("Road trip", "12 of 40 on this phone &middot; waiting for Wi-Fi", 30, _STOP, pinhtml=pin(5, "right:8px;top:6px")), h=500)
+dl_stop = short(top("Downloaded", "&lsaquo;", "&#8942;"), head("Downloading"),
+    _dl("Fairouz mornings", "Stopping&hellip;", 33, "", pinhtml=pin(1, "right:8px;top:6px"), dim=True),
+    _dl("Prog snob", "Stopped &middot; 12 of 217 on this phone &middot; 40 ready on your server", None, act("Resume"), pinhtml=pin(2, "right:8px;top:6px")),
+    _dl("Workout", "Stopped &middot; 0 of 217 on this phone &middot; 118 ready on your server", None, act("Resume")),
+    _note("The app was closed and opened again: the rows are as they were left. Nothing restarts by itself.", pin(3, "right:8px;top:6px")), h=355)
+dl_fail = short(top("Downloaded", "&lsaquo;", "&#8942;"), head("Downloading"),
+    _dl("Time machine", "7 of 10 on this phone &middot; 3 songs did not come", 70, act("Retry"),
+        reasons=("Nude: YouTube is resting.", "Reckoner: YouTube is resting.", "Weird Fishes: not found."), pinhtml=pin(1, "right:8px;top:6px")),
+    _dl("Berlin Calling", "10 of 12 on this phone &middot; 2 songs did not come", 83, act("Retry"),
+        reasons=("Nude: Interrupted before it finished.", "Reckoner: The server no longer has this song."), pinhtml=pin(2, "right:8px;top:6px")),
+    head("Downloaded"),
+    _dl("Wish You Were Here", "Downloaded &bull; 10 songs", None, "", pinhtml=pin(3, "right:8px;top:6px"), mark="&#10003;"), h=400)
+dl_off = short(top("Downloaded", "&lsaquo;", "&#8942;"), _strip("You're offline. Downloaded music still plays.", pin(1, "left:-4px;top:-8px"), ""), head("Downloading"),
+    _dl("Prog snob", "12 of 217 on this phone &middot; waiting for a connection", 6, "", pinhtml=pin(2, "right:8px;top:6px")),
+    _dl("Workout", "Waiting for a connection", None, ""),
+    _dl("Late night drive", "30 of 40 on this phone &middot; waiting for a connection", 75, ""),
+    _note("One cause for the whole screen: the strip's own. Nothing is red; what is on the phone keeps its count and its bar.", pin(3, "right:8px;top:6px")), h=480)
+dl_away = short(top("Downloaded", "&lsaquo;", "&#8942;"), _strip("Can't reach your server.", pin(1, "left:-4px;top:-8px"), ""), head("Downloading"),
+    _dl("Prog snob", "12 of 217 on this phone &middot; waiting for your server", 6, "", pinhtml=pin(2, "right:8px;top:6px")),
+    _dl("Workout", "Waiting for your server", None, ""),
+    _dl("Late night drive", "30 of 40 on this phone &middot; waiting for your server", 75, ""),
+    _note("Internet found, the server silent. The same words in the strip and in every line."), h=440)
+
+# ---- S-17 and the sheet (S-96)
+dl_page = short(top("Late night drive", "&lsaquo;", "&#8942;"), sub("Riley &bull; 10 songs &bull; 58 min"),
+    '<div style="padding:4px 12px;font-size:11px;color:var(--e-on-muted);position:relative">' + pin(1, "right:4px;top:2px") + "2 of 10 on this phone &middot; 4 ready on your server</div>",
+    '<div class="ph-actions" style="position:relative">' + pin(2, "left:4px;top:-4px") + '<span style="width:34px;height:34px;border-radius:50%;border:2px dashed #e8a33a;display:inline-flex;align-items:center;justify-content:center;font-size:14px">&#8595;</span><span style="color:var(--e-on-muted);font-size:11px">Download</span><span class="ph-play">&#9654;</span></div>',
+    find("Find in playlist"), row("Nude", "Radiohead &middot; In Rainbows", "", "&#8942;"), row("Paranoid Android", "Radiohead &middot; OK Computer", "", "&#8942;"), row("Sky and Sand", "Paul Kalkbrenner", "", "&#8942;"), h=370)
+dl_sheet = short(*_BEHIND(), '<div class="ph-dim"></div>',
+    '<div class="ph-sheet"><div class="grab"></div><div style="padding:2px 38px 6px 16px;border-bottom:1px solid var(--e-outline);position:relative">' + pin(1, "right:10px;top:10px") + '<div style="font-weight:700;font-size:14px">Prog snob</div><div style="font-size:11px;color:var(--e-on-muted)">12 of 217 on this phone &middot; 40 ready on your server</div></div>'
+    + _sopt("Stop", "Keeps the 12 songs on this phone. Your server goes on saving the rest.", pin(2, "right:10px;top:8px"))
+    + _sopt("Remove download", "Takes this download off this phone. You are asked first.", pin(3, "right:10px;top:8px"))
+    + _sopt("Keep downloaded", "", pin(4, "right:10px;top:8px")) + "</div>", h=520)
+dl_sheet_stopped = short(*_BEHIND(), '<div class="ph-dim"></div>',
+    '<div class="ph-sheet"><div class="grab"></div><div style="padding:2px 16px 6px;border-bottom:1px solid var(--e-outline)"><div style="font-weight:700;font-size:14px">Prog snob</div><div style="font-size:11px;color:var(--e-on-muted)">Stopped - 12 of 217</div></div>'
+    + _sopt("Resume", "Copies the rest to this phone.", pin(5, "right:12px;top:8px"))
+    + _sopt("Remove download", "Takes this download off this phone. You are asked first.") + _sopt("Keep downloaded") + "</div>", h=520)
+dl_question = short(*_BEHIND(), '<div class="ph-dim"></div>',
+    '<div style="position:absolute;left:16px;right:16px;top:150px;background:var(--e-surface-high);border-radius:14px;padding:16px 16px 10px;box-shadow:0 8px 24px rgba(0,0,0,.6)">'
+    '<div style="font-weight:700;font-size:14px;margin-bottom:8px;position:relative">' + pin(6, "right:-8px;top:-12px") + "Remove Prog snob from this phone?</div>"
+    '<div style="font-size:11.5px;margin-bottom:8px">The 12 songs on this phone (340 MB) are deleted, and the rest will not be downloaded.</div>'
+    '<div style="font-size:11px;color:var(--e-on-muted);margin-bottom:10px">Your music stays on your server and you can download it again. A song that another download also has stays on this phone.</div>'
+    '<div style="display:flex;justify-content:flex-end;gap:18px;font-weight:700;position:relative">' + pin(7, "right:-10px;top:-16px") + '<span style="color:var(--e-accent)">Cancel</span><span style="color:var(--e-accent)">Remove</span></div></div>', h=520)
+
+# ---- S-72: Downloads & storage, and the pause it explains
+dl_storage = short(top("Downloads &amp; storage", "&lsaquo;", ""),
+    sub("Download playlists and albums to listen without a connection. Changes on your server reach the downloaded copies by themselves.", True),
+    head("DOWNLOAD QUALITY"), _set("Quality", "Applies to new downloads. Opus 160 kbps &middot; transparent for most listening", "High"),
+    _set("Download over Wi-Fi only", "Avoid using mobile data for downloads.", tog(True)),
+    head("ON THIS PHONE"),
+    '<div style="margin:6px 12px;background:rgba(232,163,58,.16);border:1px solid rgba(232,163,58,.5);border-radius:8px;padding:9px 11px;font-size:11.5px;display:flex;gap:9px;position:relative">' + pin(1, "right:-6px;top:-8px")
+    + '<span style="color:#e8a33a">&#9208;</span><span>Downloads are paused: the storage limit of 5.00 GB is reached. Raise it in Settings or remove something you no longer need.</span></div>',
+    _set("86 songs downloaded", "3.4 GB &bull; 7.65 GB free on the phone"),
+    _set("Storage limit", "5 GB - downloads pause when it is reached.", "&rsaquo;", pin(2, "right:8px;top:6px")),
+    '<div style="padding:4px 12px;font-size:11px;color:var(--e-on-muted);position:relative">' + pin(3, "right:4px;top:2px") + "Late night drive &middot; Playlist &bull; High</div>",
+    btn("Remove all downloads", True, pin(4, "left:-2px;top:-8px")), h=540)
+
+DL_FRAMES = frames([
+    figure(dl_flight, "<b>Drawing DL-1 · A download that is coming: waiting, running, waiting for Wi-Fi (S-16).</b> One line per download, the phone's own number first. The lines are the app's own (<code>download_line.dart</code>); the names and numbers are samples.", [
+        (1, "Waiting its turn on your server: nothing is on the way yet. Stop is under the line. <em>REQ-DLD-07</em>"),
+        (2, "Getting it on your server: the songs are fetched on the server first. <em>REQ-DLD-07</em>"),
+        (3, "Both numbers, the phone's first (the stages overlap). <em>REQ-DLD-07</em>"),
+        (4, "The server has everything: the phone is copying it, with a bar. <em>REQ-DLD-07</em>"),
+        (5, "The phone's own reason for waiting (here the Wi-Fi-only setting): its words replace the server's half. <em>REQ-DLD-07, 09</em>")]),
+    figure(dl_stop, "<b>Drawing DL-2 · Stop: stopping, stopped, kept after the app is closed (S-16).</b> Stop is the phone's copy only; what is kept plays offline.", [
+        (1, "The moment after Stop: no button, the bar dimmed, nothing red; it ends by itself. <em>REQ-DLD-07</em>"),
+        (2, "Stopped, files kept, Resume in Stop's place. A stopped song is not a failure: no reason, no Retry. <em>REQ-DLD-06, 07</em>"),
+        (3, "The stop is stored: the rows are as left, nothing restarts by itself, not when the connection comes back. <em>REQ-DLD-06</em>")]),
+    figure(dl_fail, "<b>Drawing DL-3 · Songs that did not come, each with its reason, and a finished download (S-16).</b> The phone names the first three and says how many more.", [
+        (1, "\"3 songs did not come\", the songs named with the server's reason, and Retry, which is the person's choice. <em>REQ-DLD-03, 04, 06</em>"),
+        (2, "A file the phone could not take says why in the phone's words; the text the downloader recorded is never shown. <em>REQ-DLD-04</em>"),
+        (3, "Finished: \"Downloaded &bull; 10 songs\", a check, nothing to press. <em>REQ-DLD-07</em>")]),
+    figure(dl_off, "<b>Drawing DL-4 · Offline (no network, or no internet found): the lines wait for a connection (S-16).</b> What is on the phone is kept; the page says one cause once.", [
+        (1, "The strip says it once (REQ-ONB-06). <em>REQ-DLD-07, REQ-ONB-06</em>"),
+        (2, "Every line says the same reason: \"waiting for a connection\". <em>REQ-DLD-07</em>"),
+        (3, "They continue by themselves when the connection is back; the strip goes at once. <em>REQ-DLD-14</em>")]),
+    figure(dl_away, "<b>Drawing DL-5 · The internet is found but the server does not answer (S-16).</b> The same page, the other cause.", [
+        (1, "\"Can't reach your server.\" says the cause. <em>REQ-ONB-06</em>"),
+        (2, "Every line says \"waiting for your server\". <em>REQ-DLD-07</em>")]),
+    figure(dl_page, "<b>Drawing DL-6 · A playlist's page while it downloads (S-17).</b> The same line under the playlist's own line, and a Download button that shows the stage.", [
+        (1, "The line is the one of the Downloaded list; the page shows it only while the download is not complete. <em>REQ-DLD-07</em>"),
+        (2, "The Download button: a turning ring while a stage runs, a dashed ring while a reason holds it, a solid ring with a pause mark when stopped, a filled circle when done; a tap opens the sheet. <em>REQ-DLD-07</em>")]),
+    figure(dl_sheet, "<b>Drawing DL-7 · The download's sheet while songs are coming (S-96).</b> Opened by the Download button of a playlist or an album.", [
+        (1, "Its own line, so the sheet says what it is about. <em>REQ-DLD-07</em>"),
+        (2, "Stop keeps what is on the phone and does not delete anything. <em>REQ-DLD-06, 10</em>"),
+        (3, "Remove download, the one row that deletes; it asks first. <em>REQ-DLD-10</em>"),
+        (4, "Keep downloaded closes the sheet and changes nothing. <em>REQ-DLD-10</em>")]),
+    figure(dl_sheet_stopped, "<b>Drawing DL-8 · The sheet of a stopped download (S-96).</b> Stop's row becomes Resume in the same place.", [
+        (5, "Resume copies the rest to this phone; Try again now is not here: a stopped download sends no asks. <em>REQ-DLD-06</em>")]),
+    figure(dl_question, "<b>Drawing DL-9 · The question before a download is removed (S-96).</b> It reads the download as it is when it is answered.", [
+        (6, "Says what is deleted and that the music stays on the server. <em>REQ-DLD-10</em>"),
+        (7, "Cancel changes nothing; Remove deletes. <em>REQ-DLD-10</em>")]),
+    figure(dl_storage, "<b>Drawing DL-10 · Downloads &amp; storage when the storage limit is reached (S-72).</b> The page of the picture (the quality, Wi-Fi only, the limit) with its pause banner and the list of downloads below it.", [
+        (1, "Amber, not red: downloads are paused, music still plays. When the phone itself is nearly full the sentence is \"Downloads are paused: your phone is almost full. Free some space and they continue by themselves.\" <em>REQ-DLD-09</em>"),
+        (2, "The limit; a choice opens a dialog. <em>REQ-DLD-09</em>"),
+        (3, "One line per download, its kind and its quality. <em>REQ-DLD-09</em>"),
+        (4, "Remove all downloads asks first. <em>REQ-DLD-10</em>")]),
+])
+# ---- offline: the pages that keep working (S-14, S-17, S-18, S-11) and the one sentence of a tap
+_chk = '<span class="ck">&#10003;</span>'
+off_lib = short(top("Your Library", "", "&#8942;"), _strip("You're offline. Downloaded music still plays.", pin(1, "left:-4px;top:-8px"), ""),
+    chips(["Playlists", "Albums", "Artists", "Downloads"], 0),
+    row("Liked Songs", "Playlist &bull; 248 songs", "", ""), row("Late night drive", "Playlist &bull; 10 songs", "", _chk, pin(2, "right:2px;top:-6px")),
+    row("Road trip", "Not downloaded", "grey", "", pin(3, "right:2px;top:-6px")), row("Fairouz mornings", "Not downloaded", "grey", ""), row("Focus", "Not downloaded", "grey", ""), nav(2), h=430)
+off_pl = short(top("Late night drive", "&lsaquo;", "&#8942;"), _strip("You're offline. Downloaded music still plays.", "", ""),
+    row("Nude", "Radiohead &middot; In Rainbows", "", _chk, pin(1, "right:2px;top:-6px")),
+    row("Paranoid Android", "Not downloaded", "grey", "", pin(2, "right:2px;top:-6px")),
+    row("Sky and Sand", "Paul Kalkbrenner &middot; Berlin Calling", "", _chk),
+    row("Veridis Quo", "Not downloaded", "grey", ""),
+    snack("Not downloaded. Connect to play it.", "", 12, pin(3, "right:-4px;top:-10px")), h=420)
+off_next = short(top("Nude", "&#8964;", "&#8942;"), sub("Playing from Late night drive"),
+    '<div style="margin:10px auto;width:120px;height:120px;border-radius:8px;background:#3b4f6b"></div>',
+    '<div style="text-align:center;font-weight:700">Nude</div><div style="text-align:center;font-size:11px;color:var(--e-on-muted)">Radiohead</div>',
+    '<div style="display:flex;justify-content:center;gap:22px;font-size:20px;padding:12px;position:relative">' + pin(1, "right:26px;top:6px") + '<span>&#10542;</span><span>&#9198;</span><span>&#9654;</span><span>&#9197;</span><span>&#10227;</span></div>',
+    snack("The next songs are not downloaded. Connect to play them.", "", 12, pin(2, "right:-4px;top:-10px")), h=380)
+off_search = short(top("Search", "", ""), '<div class="ph-find" style="margin:4px 12px;position:relative">' + pin(1, "right:4px;top:-8px") + "&#8981; Search your music</div>",
+    '<div style="display:flex;justify-content:space-between;padding:8px 12px 0;font-weight:700;font-size:12px"><span>Recent searches</span><span style="color:var(--e-accent)">Clear</span></div>',
+    row("pink floyd", "", "", "&times;"), row("daft punk", "", "", "&times;"),
+    head("Browse all"),
+    '<div style="position:relative">' + pin(2, "right:4px;top:-12px") + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:4px 12px;opacity:.45">'
+    + "".join(f'<div style="height:44px;border-radius:6px;background:{c};padding:6px 8px;font-weight:700;font-size:11.5px">{n}</div>' for n, c in (("Chill", "#3b6b57"), ("Focus", "#3b4f6b"), ("Workout", "#6b4b3b"), ("Rock", "#6b3b5e"))) + "</div></div>",
+    nav(1), h=420)
+off_back = short(top("Late night drive", "&lsaquo;", "&#8942;"),
+    '<div style="margin:4px 12px;padding:7px 34px 7px 12px;border:1px dashed #e8c33a;border-radius:4px;font-size:10.5px;color:var(--e-on-muted);position:relative">' + pin(1, "right:8px;top:6px") + "The strip was here a moment ago and went at once, with no message. (The dashed outline is not part of the product.)</div>",
+    row("Nude", "Radiohead &middot; In Rainbows", "", ""), row("Paranoid Android", "Radiohead &middot; OK Computer", "", "", pin(2, "right:2px;top:-6px")),
+    row("Sky and Sand", "Paul Kalkbrenner", "", ""), row("Veridis Quo", "Daft Punk", "", ""),
+    '<div style="padding:8px 12px;font-size:10.5px;color:var(--e-on-muted);position:relative">' + pin(3, "right:4px;top:2px") + "Nothing starts playing by itself.</div>", h=400)
+
+OFF_FRAMES = frames([
+    figure(off_lib, "<b>Drawing OFF-1 · Your Library offline (S-14).</b> Only what is on the phone keeps its colour.", [
+        (1, "The strip says it once; nothing else on the page says it again. <em>REQ-ONB-06, REQ-BRW-04</em>"),
+        (2, "A downloaded playlist keeps its colour and a check. <em>REQ-BRW-04</em>"),
+        (3, "The rest is grey and says \"Not downloaded\" in words, not only in colour. <em>REQ-BRW-04, REQ-DLD-14</em>")]),
+    figure(off_pl, "<b>Drawing OFF-2 · A playlist offline, and a tap on a song that is not downloaded (S-17; the album S-18 is the same).</b> A downloaded song plays; a song that is not says so and nothing else happens.", [
+        (1, "A song on the phone: its colour, a check on its cover; it plays. <em>REQ-DLD-14</em>"),
+        (2, "A song that is not: grey, \"Not downloaded\" where the artist stood. <em>REQ-DLD-14</em>"),
+        (3, "A tap on it says \"Not downloaded. Connect to play it.\" (\"Not downloaded. Can't reach your server.\" when the phone has internet and the server is silent); nothing is loaded, nothing is skipped, the song that was playing goes on. <em>REQ-DLD-14</em>")]),
+    figure(off_next, "<b>Drawing OFF-3 · Next while offline (S-31).</b> Next goes on to the next song that can play.", [
+        (1, "Next lands on the next downloaded song; when there is none, nothing moves and one line says so. <em>REQ-DLD-14</em>"),
+        (2, "\"The next songs are not downloaded. Connect to play them.\" <em>REQ-DLD-14</em>")]),
+    figure(off_search, "<b>Drawing OFF-4 · Search offline (S-11).</b> The same page, working for what is on the phone.", [
+        (1, "The hint says what can still be searched: \"Search your music\". <em>REQ-SRC-04</em>"),
+        (2, "The genre tiles are dimmed (they need the server); a tap says why. Nothing is added: no banner, no line. <em>REQ-SRC-04</em>")]),
+    figure(off_back, "<b>Drawing OFF-5 · The connection is back.</b> The page recovers by itself and says nothing.", [
+        (1, "The strip goes at once, with no \"back online\" message and nothing to dismiss. <em>REQ-ONB-06</em>"),
+        (2, "The grey goes; the songs that were not downloaded play as usual. <em>REQ-DLD-14</em>"),
+        (3, "A song never starts by itself when the connection returns (a different song minutes later would be a surprise); waiting downloads do continue by themselves. <em>REQ-DLD-14</em>")]),
+])
+
+DL_CONTROLS = controls([
+    K("A download that waits (its turn, Wi-Fi, a connection, your server)", "Z4", "(read from the code, drawings DL-1, DL-4, DL-5) the line says the cause in words and a bar shows what is on the phone; the phone's reason replaces the server's half; nothing is red", "I", "—", "REQ-DLD-07", "UNKNOWN"),
+    K("The bar under a download's line", "Z4", "(read from the code, DL-1) shows how much of the download is on the phone; it is not pressed", "I", "—", "REQ-DLD-07", "UNKNOWN"),
+    K("Stopping&hellip; (a download's line)", "Z4", "(read from the code, DL-2) the moment after Stop: no button, the bar dimmed; ends by itself", "I", "The Stopped line", "REQ-DLD-07", "UNKNOWN"),
+    K("Songs that did not come: the named songs with their reasons", "Z4", "(read from the code, DL-3) the first three named, with the server's reason or the phone's, and how many more; not pressed", "I", "—", "REQ-DLD-04, 07", "UNKNOWN"),
+    K("A finished download: &ldquo;Downloaded &bull; N songs&rdquo;", "Z4", "(read from the code, DL-3) a line with a check; nothing to press", "I", "—", "REQ-DLD-07", "UNKNOWN"),
+    K("The Download button on a playlist's or album's page", "Z6", "(read from the code, DL-6) a ring with the stage; a tap opens the download's sheet", "I", "The sheet", "REQ-DLD-07", "UNKNOWN"),
+    K("The download's sheet: Stop, Resume, Remove download, Keep downloaded", "Z10", "(read from the code, DL-7, DL-8) Stop and Resume change the phone's copy only; Remove download asks first; Keep downloaded closes the sheet", "S", "The line; the question", "REQ-DLD-06, 10", "UNKNOWN"),
+    K("The question before a download is removed: Cancel, Remove", "Z11", "(read from the code, DL-9) says what is deleted; Cancel changes nothing; Remove deletes the phone's copy", "L", "The download is gone from the phone", "REQ-DLD-10", "UNKNOWN"),
+    K("The pause banner on Downloads &amp; storage", "Z4", "(read from the code, DL-10) says why downloads are paused: the limit reached or the phone nearly full; not a control", "I", "—", "REQ-DLD-09", "UNKNOWN"),
+    K("A song or list that is not on the phone, offline", "Z4", "(read from the code, OFF-1, OFF-2) greyed, with \"Not downloaded\" where the artist stood; a tap says why in a line and loads nothing", "I", "A snackbar", "REQ-DLD-14", "UNKNOWN"),
+    K("The line after a tap on a song that is not downloaded", "Z11", "(read from the code, OFF-2) \"Not downloaded. Connect to play it.\" or \"Not downloaded. Can't reach your server.\"; goes by itself", "I", "—", "REQ-DLD-14", "UNKNOWN"),
+    K("Next while offline", "Z9", "(read from the code, OFF-3) goes to the next downloaded song; with none, nothing moves and \"The next songs are not downloaded. Connect to play them.\" shows", "L", "The next downloaded song", "REQ-DLD-14", "UNKNOWN"),
+    K("Genre tiles while offline", "Z4", "(read from the code, OFF-4) dimmed, not removed; a tap says why", "I", "A line", "REQ-SRC-04", "UNKNOWN"),
+    K("Your Library opens on Downloads when the phone starts offline", "Z4", "(read from the code, OFF-1) once, unless the person already chose a tab", "L", "The Downloads tab", "REQ-BRW-04, REQ-DLD-14", "UNKNOWN"),
+])
+
+DL_SENTENCES = table(["Where", "When", "The app's sentence (read from the code)", "Class"], [
+    ("A download's line", "The server has not started it", "Waiting its turn on your server", "I"),
+    ("A download's line", "Songs are being fetched on the server", "Getting it on your server &middot; 40 of 217 ready", "I"),
+    ("A download's line", "The phone is copying", "Downloading to this phone &middot; 30 of 40", "I"),
+    ("A download's line", "The Wi-Fi-only setting holds it", "12 of 40 on this phone &middot; waiting for Wi-Fi", "I"),
+    ("A download's line", "No network, or no internet found", "12 of 217 on this phone &middot; waiting for a connection", "I"),
+    ("A download's line", "Internet found, the server silent", "12 of 217 on this phone &middot; waiting for your server", "I"),
+    ("A download's line", "The storage limit is reached / the phone is almost full", "&hellip; &middot; paused: your storage limit is reached / paused: your phone is almost full", "I"),
+    ("A download's line", "The person pressed Stop", "Stopping&hellip;, then Stopped &middot; 12 of 217 on this phone", "I"),
+    ("A download's line", "Songs did not come", "3 songs did not come, with Retry and the first three named with a reason", "I"),
+    ("A song of that list", "A transfer was cancelled by something that is not the app's download manager", "Interrupted before it finished.", "I"),
+    ("A song of that list", "The phone could not take the file", "The server no longer has this song. / There is no room on this phone. / Could not be saved on this phone.", "I"),
+])
