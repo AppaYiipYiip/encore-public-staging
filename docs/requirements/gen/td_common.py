@@ -22,7 +22,6 @@ from __future__ import annotations
 import html
 import importlib.util
 import json
-import math
 import os
 import re
 import subprocess
@@ -37,7 +36,7 @@ REPO = subprocess.run(["git", "rev-parse", "--show-toplevel"], cwd=HERE, capture
 
 DRAFT_BANNER = ("<strong>DRAFT · technical design · written by an agent on 10 Dec 2026 under D-86 · not reviewed by the owner · nothing here is approved "
                 "(D-77: no code until an area is approved).</strong> The code is the truth about what is built: every <code>path:line</code> below was read "
-                "on 10 Dec 2026 at the code commit named in section 1 and is checked by the lint; a name marked <span class=\"td-tag\">proposed</span> does not exist yet.")
+                "on 10 Dec 2026 at the code commit the page names and is checked by the lint; a name marked <span class=\"td-tag\">proposed</span> does not exist yet.")
 
 SECTIONS = [
     ("s1", "1. Requirements covered, and the files that serve them today"),
@@ -139,7 +138,7 @@ def cite(path: str, line_no: int | None = None, expect: str | None = None, end: 
     if expect is not None:
         attrs += f' data-expect="{html.escape(expect, quote=True)}"'
     c = f'<code class="td-cite"{attrs}>{html.escape(shown)}</code>'
-    return f"<code>{html.escape(label)}</code> ({c})" if label else c
+    return f'<code class="td-label">{html.escape(label)}</code> ({c})' if label else c
 
 
 def prop(name: str) -> str:
@@ -204,6 +203,7 @@ code.td-prop { border-bottom:1px dashed #c9a227; }
 .td-na { color:var(--muted); font-style:italic; }
 .td-plain p { max-width: 80ch; }
 table.td td { vertical-align: top; }
+table.td code { overflow-wrap: anywhere; word-break: break-word; }
 table.td td:first-child { white-space: nowrap; }
 .td-fault { border-left:5px solid var(--bad); background:var(--bad-soft); padding:8px 14px; margin:10px 0; border-radius:0 8px 8px 0; }
 .td-fault h3 { margin-top:4px; }
@@ -213,6 +213,8 @@ svg.dg .frame-tab { fill:#ececf0; stroke:#8a8a96; stroke-width:1; }
 svg.dg .ft { font-size:11px; font-weight:700; fill:#4a4a55; }
 svg.dg .bad-t { fill:#8e1d12; }
 svg.dg .self { stroke: var(--ink); stroke-width:1.2; fill:none; }
+svg.dg .lbl { paint-order: stroke; stroke:#fff; stroke-width:4px; stroke-linejoin:round; }
+svg.dg .ln.bad { stroke:#c0392b; }
 </style>
 """
 
@@ -285,8 +287,12 @@ def seq2(ident: str, title: str, parts: list[str], steps: list, width: int = 940
         elif k == "self":
             a = xs[s[1]]
             t = s[2]
-            o.append(f'<path d="M{a:.1f},{y0 + 6} h26 v{h - 10} h-20" class="self" marker-end="url(#{ident}-a)"/>')
-            o.append(text(a + 32, y0 + 16, t, "mt", anchor="start"))
+            if a > width * 0.6:  # a lane on the right: the loop and its words go to the left
+                o.append(f'<path d="M{a:.1f},{y0 + 6} h-26 v{h - 10} h20" class="self" marker-end="url(#{ident}-a)"/>')
+                o.append(text(a - 32, y0 + 16, t, "mt", anchor="end"))
+            else:
+                o.append(f'<path d="M{a:.1f},{y0 + 6} h26 v{h - 10} h-20" class="self" marker-end="url(#{ident}-a)"/>')
+                o.append(text(a + 32, y0 + 16, t, "mt", anchor="start"))
         else:
             a, b = xs[s[1]], xs[s[2]]
             t = s[3]
@@ -302,42 +308,44 @@ def seq2(ident: str, title: str, parts: list[str], steps: list, width: int = 940
     return "".join(o)
 
 
+def _port(states, spec):
+    """A point on a box's side: "t", "b", "l", "r", optionally with an offset along the side ("b-20", "r+12")."""
+    key, side = spec
+    x, y, bw, bh = states[key][:4]
+    m = re.match(r"([tblr])([+-]\d+)?$", side)
+    s_, off = m.group(1), int(m.group(2) or 0)
+    if s_ == "t":
+        return x + bw / 2 + off, y
+    if s_ == "b":
+        return x + bw / 2 + off, y + bh
+    if s_ == "l":
+        return x, y + bh / 2 + off
+    return x + bw, y + bh / 2 + off
+
+
+def path(points, ident, dashed=False, cls=""):
+    d = "M" + " L".join(f"{x:.1f},{y:.1f}" for x, y in points)
+    c = ("ln dash" if dashed else "ln") + (" " + cls if cls else "")
+    return f'<path d="{d}" class="{c}" fill="none" marker-end="url(#{ident}-a)"/>'
+
+
 def sm(ident: str, title: str, w: int, h: int, states: dict, edges: list, notes: list | None = None) -> str:
-    """A state machine. states: key -> (x, y, w, h, label, sub, cls). edges: (from, to, label, opts) where opts may hold
-    bend (pixels, + bends to the left of the direction), dashed, dx/dy (moves the label)."""
+    """A state machine drawn with explicit routes (no automatic layout: the labels must not overlap).
+    states: key -> (x, y, w, h, label, sub, cls).
+    edges: (from, side, to, side, label, opts): a side is "t", "b", "l" or "r" with an optional offset ("b-20");
+    opts: via = [(x, y), ...] corner points, at = (x, y) where the label sits, anchor = start|middle|end, dashed = True."""
     o = [svg_open(w, h, title, ident)]
-
-    def border(key, tx, ty):
-        x, y, bw, bh = states[key][:4]
-        cx, cy = x + bw / 2, y + bh / 2
-        dx, dy = tx - cx, ty - cy
-        if dx == 0 and dy == 0:
-            return cx, cy
-        t = min((bw / 2) / abs(dx) if dx else 1e9, (bh / 2) / abs(dy) if dy else 1e9)
-        return cx + dx * t, cy + dy * t
-
     for k, (x, y, bw, bh, label, sub, cls) in states.items():
         o.append(box(x, y, bw, bh, label, sub, cls))
-    for e in edges:
-        a, b, label = e[0], e[1], e[2]
-        opts = e[3] if len(e) > 3 else {}
-        ax, ay, aw, ah = states[a][:4]
-        bx, by, bw, bh = states[b][:4]
-        acx, acy, bcx, bcy = ax + aw / 2, ay + ah / 2, bx + bw / 2, by + bh / 2
-        bend = opts.get("bend", 0)
-        mx, my = (acx + bcx) / 2, (acy + bcy) / 2
-        ln_ = math.hypot(bcx - acx, bcy - acy) or 1
-        nx, ny = -(bcy - acy) / ln_, (bcx - acx) / ln_
-        qx, qy = mx + nx * bend, my + ny * bend
-        sx, sy = border(a, qx, qy)
-        ex, ey = border(b, qx, qy)
-        cls = "ln dash" if opts.get("dashed") else "ln"
-        o.append(f'<path d="M{sx:.1f},{sy:.1f} Q{qx:.1f},{qy:.1f} {ex:.1f},{ey:.1f}" class="{cls}" marker-end="url(#{ident}-a)"/>')
-        lx = (sx + 2 * qx + ex) / 4 + opts.get("dx", 0)
-        lyy = (sy + 2 * qy + ey) / 4 + opts.get("dy", -4)
-        o.append(text(lx, lyy, label, "nt"))
-    for (x, y, t, *rest) in notes or []:
-        o.append(text(x, y, t, rest[0] if rest else "nt", anchor=rest[1] if len(rest) > 1 else "middle"))
+    for a, sa, b, sb, label, *rest in edges:
+        opts = rest[0] if rest else {}
+        pts = [_port(states, (a, sa)), *opts.get("via", []), _port(states, (b, sb))]
+        o.append(path(pts, ident, dashed=opts.get("dashed", False)))
+        if label:
+            lx, ly = opts.get("at", ((pts[0][0] + pts[-1][0]) / 2, (pts[0][1] + pts[-1][1]) / 2 - 5))
+            o.append(text(lx, ly, label, "nt lbl", anchor=opts.get("anchor", "middle")))
+    for (x, y, t, *more) in notes or []:
+        o.append(text(x, y, t, more[0] if more else "nt", anchor=more[1] if len(more) > 1 else "middle"))
     o.append("</svg>")
     return "".join(o)
 
