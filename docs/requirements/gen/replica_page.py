@@ -30,9 +30,26 @@ DATA_WORDS = set(dc.RIG["names"]) | {"Road trip", "riley", "Sunday drive", "sara
 SDK_WORDS = {"Back"}
 
 
-def F(fid, screen, state, kind, dev, html_, capture=None, dump=None, base=None, changes=(), note="", taps=()):
-    return {"fid": fid, "screen": screen, "state": state, "kind": kind, "dev": dev, "html": html_, "capture": capture, "dump": dump,
-            "base": base, "changes": list(changes), "note": note}
+NARROW = 360.0   # dp: the narrowest phone the app supports; every target is also checked at this width (the lead's ruling 1, 10 Dec 2026)
+
+
+def narrow(dev):
+    return dict(dev, w=NARROW, name=dev["name"] + f", drawn {NARROW:g} dp wide")
+
+
+def F(fid, screen, state, kind, dev, make, capture=None, dump=None, base=None, changes=(), note="", why_differs=""):
+    """One frame. make is the frame's builder, make(fid, dev) -> html (a string is accepted for a frame of today only): a target is built a
+    second time at 360 dp wide for the visual rules. why_differs is the one sentence the page owes when the picture differs from its capture
+    by more than PIXEL_LOOK % (the lead's ruling 4)."""
+    html_ = make(fid, dev) if callable(make) else make
+    html360 = make(fid + "-360", narrow(dev)) if callable(make) and kind in ("target", "new") else None
+    return {"fid": fid, "screen": screen, "state": state, "kind": kind, "dev": dev, "html": html_, "html360": html360, "capture": capture,
+            "dump": dump, "base": base, "changes": list(changes), "note": note, "why_differs": why_differs}
+
+
+def checked(f):
+    """How a frame of today was checked: "1:1" only where a node check against a dump exists (it may still fail; the lint says so)."""
+    return "node check" if f["dump"] else ("unchecked: capture without a dump" if f["capture"] else "unchecked: no capture")
 
 
 def kit_hash():
@@ -40,14 +57,14 @@ def kit_hash():
 
 
 def frame_hash(f):
-    return hashlib.sha1((dc.kit_css() + f["html"] + json.dumps(f["changes"], sort_keys=True)).encode()).hexdigest()[:12]
+    return hashlib.sha1((dc.kit_css() + f["html"] + (f["html360"] or "") + json.dumps(f["changes"], sort_keys=True)).encode()).hexdigest()[:12]
 
 
 def measure_page(pages):
     """The page replica_check.py opens: the kit and every frame, unzoomed."""
     return ("<!DOCTYPE html><html><head><meta charset=utf-8>" + dc.style_block() + "<style>body{margin:0;background:#888}"
             ".dset{display:flex;flex-wrap:wrap;gap:40px;padding:40px}</style></head><body><div class='dset'>"
-            + "".join(f["html"] for pg in pages for f in pg.frames) + "</div></body></html>")
+            + "".join(f["html"] + (f["html360"] or "") for pg in pages for f in pg.frames) + "</div></body></html>")
 
 
 # ------------------------------------------------------------------ the lint (no browser: reads replica-check.json)
@@ -90,6 +107,10 @@ def lint(pg):
                 P += [f"{f['fid']}: {x}" for x in _string_problems(s, src.group(1), pg)]
         if f["kind"] == "target" and not f["changes"]:
             P.append(f"{f['fid']}: a target with no change listed")
+        if f["kind"] in ("target", "new") and not f["html360"]:
+            P.append(f"{f['fid']}: a {f['kind']} frame must be given as a builder, so it can be drawn and checked {NARROW:g} dp wide")
+        if f["kind"] == "target" and (f["base"] not in pg.by_id or pg.by_id[f["base"]]["kind"] != "today"):
+            P.append(f"{f['fid']}: its base {f['base']} is not a frame of today on this page")
         if f["capture"] and not os.path.exists(os.path.join(dc.OUT, f["capture"])):
             P.append(f"{f['fid']}: capture {f['capture']} is missing")
     # the measurements
@@ -102,7 +123,7 @@ def lint(pg):
             P.append(f"{f['fid']}: changed since it was measured: run gen/replica_check.py")
             continue
         for v in r["visual"]:
-            if f["kind"] == "target" or v["rule"] in ("stand-in", "spill", "placeholder", "nav-icon", "row-actions"):
+            if f["kind"] in ("target", "new") or v["rule"] in ("stand-in", "spill", "placeholder", "nav-icon", "row-actions"):
                 P.append(f"{f['fid']}: visual rule {v['rule']}: {v['what']}")
         nc = r.get("nodecheck")
         if nc and (nc["missing"] or nc["extra"] or nc["off"]):
@@ -110,7 +131,60 @@ def lint(pg):
                      f"{len(nc['off'])} more than {TOL:g} dp off")
         for d in r.get("diff_unlisted") or []:
             P.append(f"{f['fid']}: a difference from its replica no change lists: {d}")
+        if f["kind"] in ("target", "new"):
+            if "visual_360" not in r:
+                P.append(f"{f['fid']}: not checked {NARROW:g} dp wide: run gen/replica_check.py")
+            for v in r.get("visual_360") or []:
+                P.append(f"{f['fid']} at {NARROW:g} dp: visual rule {v['rule']}: {v['what']}")
+        px = r.get("pixels")
+        if px and px["off_40"] > PIXEL_LOOK and not f["why_differs"]:
+            P.append(f"{f['fid']}: {px['off_40']:g}% of its pixels differ from the capture: the page owes one sentence why (why_differs)")
+    return P + coverage(pg)
+
+
+def coverage(pg):
+    """Every inventory state of every screen of the page has frames, or n/a with its reason; every screen of the area is on the page.
+    While the area is still pending (design_common.PENDING), what is owed is listed on the page and does not fail the build."""
+    P = []
+    if pg.area:
+        for sid, a in dc.AREA_OF.items():
+            if a == pg.area and sid not in pg.screens:
+                P.append(f"{sid}: a screen of {pg.area} with no rating on this page")
+    for sid, S in pg.screens.items():
+        if sid not in dc.INV:
+            P.append(f"{sid}: not in the inventory")
+            continue
+        for st in dc.states_of(sid):
+            v = S["states"].get(st)
+            if v is None:
+                P.append(f"{sid}: inventory state {st!r} has no frame and no n/a reason")
+            elif isinstance(v, str) and not v.startswith("n/a: "):
+                P.append(f"{sid}: state {st!r}: a reason must start with 'n/a: '")
+        for st, v in S["states"].items():
+            if isinstance(v, str):
+                continue
+            for x in v:
+                if x not in pg.by_id:
+                    P.append(f"{sid}, {st}: frame {x} does not exist")
+                elif pg.by_id[x]["screen"] != sid:
+                    P.append(f"{sid}, {st}: frame {x} belongs to {pg.by_id[x]['screen']}")
+            if not any(pg.by_id.get(x, {}).get("kind") == "today" for x in v) and not any(pg.by_id.get(x, {}).get("kind") == "new" for x in v):
+                P.append(f"{sid}, {st}: no frame of today (a target is drawn beside the replica it changes)")
+    placed = {x for S in pg.screens.values() for v in S["states"].values() if not isinstance(v, str) for x in v}
+    for f in pg.frames:
+        if f["fid"] not in placed:
+            P.append(f"{f['fid']}: in no state of any screen")
     return P
+
+
+def owed(pg):
+    return coverage(pg) if pg.area in dc.PENDING else []
+
+
+def _lint_fails(pg):
+    """What fails the build: everything lint() finds, less the coverage still owed by an area that is pending."""
+    o = set(owed(pg))
+    return [p for p in lint(pg) if p not in o]
 
 
 def _string_problems(s, src, pg):
@@ -159,12 +233,12 @@ def _frame_cell(f, R):
     r = (R.get("frames") or {}).get(f["fid"], {})
     nc = r.get("nodecheck")
     score = (f'node check: {nc["matched"]} of {nc["total"]} nodes within {TOL:g} dp' if nc else
-             ("node check: no dump for this capture" if f["capture"] else "node check: no capture"))
+             (checked(f) if f["kind"] == "today" else f'{f["kind"]}: visual rules at {f["dev"]["w"]:.1f} and {NARROW:g} dp'))
     px = r.get("pixels")
     if px:
         flag = " <b>(look: the picture differs, see the note)</b>" if px["off_40"] > PIXEL_LOOK else ""
         score += f'; pixels off by more than 40: {px["off_40"]:g}%{flag}' 
-    head = "Today (replica)" if f["kind"] == "today" else "Target"
+    head = {"today": "Today (replica)", "target": "Target", "new": "New (not built)"}[f["kind"]]
     ov = (f'<img class="ovimg" src="{f["capture"]}" width="{f["dev"]["w"]:.2f}" height="{f["dev"]["h"]:.2f}" alt="">' if f["capture"] else "")
     return (f'<div class="cell"><h4>{head} <code>{f["fid"]}</code></h4><p class="score">{score}</p>'
             f'<div style="position:relative">{f["html"]}{ov}</div></div>')
@@ -191,7 +265,11 @@ def render(pg):
         "always comes from a capture of the real app; the older design files (docs/design/directions) are used only for screens that are not "
         "built, as input for their states and words, checked against the cards and redrawn in this kit.",
         f"The phone of each frame is the capture's: {html.escape(A10['name'])} ({A10['w']:.1f} x {A10['h']:.1f} dp) for the walker's captures, "
-        f"{html.escape(API['name'])} ({API['w']:.1f} x {API['h']:.1f} dp) for the first three. Not 360 dp: a check within 4 dp needs the capture's own width.",
+        f"{html.escape(API['name'])} ({API['w']:.1f} x {API['h']:.1f} dp) for the first three captures (no dump). A check within 4 dp needs the "
+        f"capture's own width; every target and every new drawing is drawn a second time {NARROW:g} dp wide, the narrowest phone the app supports, "
+        "and the visual rules run on it too (the lead's ruling, 10 Dec 2026).",
+        "A frame marked <i>unchecked: no capture</i> is built from the code alone and counted as such; “1:1” is claimed only where a node "
+        "check against the walker's dump passed.",
     ]))
     for sid, S in pg.screens.items():
         inv = dc.INV[sid]
@@ -199,41 +277,57 @@ def render(pg):
         b.append(gen.table(["Rating", "Reasons"], [(f'<span class="zn">{S["rating"]}</span>',
                                                     "<br>".join(f'<span class="zn">{c}</span> {html.escape(w)}' for c, w in S["reasons"]))]))
         rows = []
-        for st in dc.states_of(sid):
-            hit = next((k for k in S["states"] if k == st or k.split(" ")[0] == st), None)
-            if hit:
-                fr = [pg.by_id[x] for x in S["states"][hit]]
-                src = "capture" if any(x["capture"] for x in fr) else "code only (no capture)"
-                rows.append((html.escape(st), src, ", ".join(f'<a href="#{x["fid"]}">{x["fid"]}</a>' for x in fr)))
+        inv_states = dc.states_of(sid)
+        for st in inv_states + [k for k in S["states"] if k not in inv_states]:
+            v = S["states"].get(st)
+            name = html.escape(st) + ("" if st in inv_states else " (not an inventory state)")
+            if v is None:
+                rows.append((name, "—", "none (the lint fails)"))
+            elif isinstance(v, str):
+                rows.append((name, html.escape(v), "—"))
             else:
-                rows.append((html.escape(st), "awaiting capture", "—"))
-        for k in S["states"]:
-            if not any(k == st or k.split(" ")[0] == st for st in dc.states_of(sid)):
-                fr = [pg.by_id[x] for x in S["states"][k]]
-                rows.append((html.escape(k) + " (not an inventory state)", "capture" if any(x["capture"] for x in fr) else "code only",
-                             ", ".join(f'<a href="#{x["fid"]}">{x["fid"]}</a>' for x in fr)))
-        b.append(gen.table(["State (inventory)", "Source of the drawing", "Frames"], rows))
-        for st, fids in S["states"].items():
-            fr = [pg.by_id[x] for x in fids]
-            today = next(x for x in fr if x["kind"] == "today")
-            target = next((x for x in fr if x["kind"] == "target"), None)
-            b.append(gen.h3(f"{sid}, {html.escape(st)}"))
-            b.append(gen.p(html.escape(today["note"]) + (f" Capture: {WALK if today['dev'] is A10 else EMU}." if today["capture"] else "")))
-            ov_id = "ov-" + today["fid"]
-            b.append('<div class="stblock">' + (f'<input type="checkbox" class="ovt" id="{ov_id}"><label for="{ov_id}"> overlay the capture at 50%</label>'
-                                                if today["capture"] else ""))
-            cap = (f'<div class="cell only-today"><h4>Capture</h4><p class="score"><a href="{today["capture"]}">{today["capture"]}</a></p>'
-                   f'<img class="capimg" src="{today["capture"]}" width="{today["dev"]["w"]:.2f}" height="{today["dev"]["h"]:.2f}" alt="capture"></div>'
-                   if today["capture"] else
-                   f'<div class="cell only-today"><h4>Capture</h4><div class="nocap" style="width:{today["dev"]["w"]:.0f}px;height:300px">'
-                   "No capture of this state yet: the replica is built from the code only.</div></div>")
-            tgt = (f'<div class="only-target">{_frame_cell(target, R)}</div>' if target else
-                   f'<div class="cell only-target"><h4>Target</h4><div class="nocap" style="width:{today["dev"]["w"]:.0f}px;height:300px">'
-                   "No change listed: the target is the replica as it stands.</div></div>")
-            b.append(f'<div class="trio">{cap}{_frame_cell(today, R)}{tgt}</div></div>')
-            if target:
-                b.append(gen.table(["Change to the built app", "Why"], [(html.escape(c["what"]), html.escape(c["why"])) for c in target["changes"]]))
-    probs = lint(pg)
+                fr = [pg.by_id[x] for x in v if x in pg.by_id]
+                how = "; ".join(sorted({checked(x) for x in fr if x["kind"] == "today"} | ({"new: not built"} if any(x["kind"] == "new" for x in fr) else set())))
+                rows.append((name, how, ", ".join(f'<a href="#{x["fid"]}">{x["fid"]}</a>' for x in fr)))
+        b.append(gen.table(["State", "How the drawing is checked", "Frames"], rows))
+        for st, v in S["states"].items():
+            if isinstance(v, str):
+                continue
+            fr = [pg.by_id[x] for x in v if x in pg.by_id]
+            for today in [x for x in fr if x["kind"] in ("today", "new")]:
+                target = next((x for x in fr if x["kind"] == "target" and x["base"] == today["fid"]), None)
+                b.append(gen.h3(f"{sid}, {html.escape(st)}" + ("" if len([x for x in fr if x["kind"] in ("today", "new")]) == 1 else f" ({today['fid']})")))
+                cap_word = (f" Capture: {WALK if today['dev'] is A10 or today['dev'].get('name') == A10['name'] else EMU}." if today["capture"] else "")
+                b.append(gen.p(html.escape(today["note"]) + cap_word
+                               + (f" <b>Why the picture differs:</b> {html.escape(today['why_differs'])}" if today["why_differs"] else "")))
+                ov_id = "ov-" + today["fid"]
+                b.append('<div class="stblock">' + (f'<input type="checkbox" class="ovt" id="{ov_id}"><label for="{ov_id}"> overlay the capture at 50%</label>'
+                                                    if today["capture"] else ""))
+                if today["kind"] == "new":
+                    cap = (f'<div class="cell only-today"><h4>Capture</h4><div class="nocap" style="width:{today["dev"]["w"]:.0f}px;height:300px">'
+                           "Not built: there is nothing to capture. The drawing is new, from the cards (and the older design files where they "
+                           "drew this state), in the replica kit.</div></div>")
+                elif today["capture"]:
+                    cap = (f'<div class="cell only-today"><h4>Capture</h4><p class="score"><a href="{today["capture"]}">{today["capture"]}</a></p>'
+                           f'<img class="capimg" src="{today["capture"]}" width="{today["dev"]["w"]:.2f}" height="{today["dev"]["h"]:.2f}" alt="capture"></div>')
+                else:
+                    cap = (f'<div class="cell only-today"><h4>Capture</h4><div class="nocap" style="width:{today["dev"]["w"]:.0f}px;height:300px">'
+                           "Unchecked: no capture of this state yet. The replica is built from the code only.</div></div>")
+                tgt = (f'<div class="only-target">{_frame_cell(target, R)}</div>' if target else
+                       f'<div class="cell only-target"><h4>Target</h4><div class="nocap" style="width:{today["dev"]["w"]:.0f}px;height:300px">'
+                       + ("The new drawing is the target." if today["kind"] == "new" else "No change listed: the target is the replica as it stands.")
+                       + "</div></div>")
+                b.append(f'<div class="trio">{cap}{_frame_cell(today, R)}{tgt}</div></div>')
+                if target:
+                    b.append(gen.table(["Change to the built app", "Why"], [(html.escape(c["what"]), html.escape(c["why"])) for c in target["changes"]]))
+    if pg.findings:
+        b.append(gen.h2("Findings for the lead", "findings"))
+        b.append(gen.table(["Finding", "Evidence"], [(html.escape(x), html.escape(y)) for x, y in pg.findings]))
+    probs = _lint_fails(pg)
+    still = owed(pg)
+    if still:
+        b.append(gen.h2("Still owed (the area is being rolled out)", "owed"))
+        b.append(gen.p(f"{len(still)} item(s): the area stays pending until none is left. " + "<br>".join(html.escape(p) for p in still)))
     b.append(gen.h2("Lint result", "result"))
     b.append(gen.p("ok: no hole." if not probs else "<br>".join(html.escape(p) for p in probs)))
     b.append("</div></div>\n")
@@ -250,15 +344,15 @@ def write(pg):
 class Page:
     """One design page: its file, its words, its frames (made with F) and its screens (rating, reasons, state -> frame ids)."""
 
-    def __init__(self, page, title, h1, lead, frames, screens, data_words=(), findings=()):
-        self.page, self.title, self.h1, self.lead = page, title, h1, lead
+    def __init__(self, page, title, h1, lead, frames, screens, data_words=(), findings=(), area=None):
+        self.page, self.title, self.h1, self.lead, self.area = page, title, h1, lead, area
         self.frames, self.screens = frames, screens
         self.by_id = {f["fid"]: f for f in frames}
         self.data_words = set(data_words)
         self.findings = list(findings)
 
     def lint(self):
-        return lint(self)
+        return _lint_fails(self)
 
     def write(self):
         return write(self)

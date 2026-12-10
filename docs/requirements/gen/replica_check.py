@@ -182,6 +182,8 @@ def main(png_dir=None):
             for f in FRAMES:
                 m = pg.evaluate(MEASURE_JS, f["fid"])
                 rec = {"hash": dp.frame_hash(f), "kind": f["kind"], **m}
+                if f["html360"]:
+                    rec["visual_360"] = pg.evaluate(MEASURE_JS, f["fid"] + "-360")["visual"]
                 if f["dump"]:
                     rec["nodecheck"] = node_check(dump_nodes(os.path.join(dp.dc.OUT, f["dump"]), f["dev"]["dpr"]), m["nodes"])
                 out["frames"][f["fid"]] = rec

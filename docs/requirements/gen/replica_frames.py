@@ -152,10 +152,15 @@ def nav_bar(selected, dev, taps=None):
 
 
 # ------------------------------------------------------------------ covers
-def mosaic(albums, side, radius):
+def mosaic(albums, side, radius, whole_covers=False):
     """CoverMosaic (cover_art.dart:282-322) on MosaicLayout.compute (mosaic_layout.dart:20-75): the tiles of the unit square, hero first; each tile
-    is the album's own cover, cropped to the tile (BoxFit.cover)."""
-    tiles = layout(len(albums))
+    is the album's own cover, cropped to the tile (BoxFit.cover). whole_covers is the S-17 target (a change, not the app): four square tiles
+    when there are four covers or more, else the first cover whole, so no cover is cropped to a strip."""
+    if whole_covers:
+        albums = list(albums[:4]) if len(albums) >= 4 else list(albums[:1])
+        tiles = [(0, 0, .5, .5), (.5, 0, .5, .5), (0, .5, .5, .5), (.5, .5, .5, .5)] if len(albums) == 4 else [(0, 0, 1, 1)]
+    else:
+        tiles = layout(len(albums))
     out = []
     for (l, t, w, h), album in zip(tiles, albums):
         s = max(w, h) * side
@@ -209,7 +214,8 @@ def track_row(song, artist, album, downloaded, tap=None):
     return tappable(el, tap)
 
 
-def playlist(fid, dev, name, owner, state, clock, songs=(), albums_for_mosaic=(), count=None, minutes=None, playing=None, tap=None):
+def playlist(fid, dev, name, owner, state, clock, songs=(), albums_for_mosaic=(), count=None, minutes=None, playing=None, tap=None,
+             whole_covers=False):
     """detail_screens.dart:391-514 in CollectionScaffold (hero_header.dart). state: 'empty' (no songs; the person may edit it), 'loaded'
     (songs: rows, the mosaic, the album colour, Find in playlist), 'loading' (songs not on the phone yet: today a spinner,
     detail_screens.dart:498-501) or 'skeleton' (the target of REQ-PLY-08). songs: (title, artist, album, downloaded) of the first rows."""
@@ -220,7 +226,7 @@ def playlist(fid, dev, name, owner, state, clock, songs=(), albums_for_mosaic=()
     first_album = songs[0][2] if songs and state == "loaded" else None
     top = backdrop(first_album) if first_album else tok("surfaceHigh")      # hero_header.dart:57
     mid = f"color-mix(in srgb, {top} 45%, {tok('bg')} 55%)"                  # Color.lerp(top, bg, 0.55), hero_header.dart:58
-    art = mosaic(albums_for_mosaic, cover, RAD["hero"]) if albums_for_mosaic else dc.gradient_fallback(name, cover, RAD["hero"])
+    art = mosaic(albums_for_mosaic, cover, RAD["hero"], whole_covers) if albums_for_mosaic else dc.gradient_fallback(name, cover, RAD["hero"])
     header = (f'<div data-part="header" style="position:relative;height:{_px(max_extent)};background:linear-gradient(to bottom,{top},{mid})">'
               f'<div class="row" style="position:absolute;left:0;right:0;top:{_px(dev["top"])};height:{_px(TOOLBAR)}">'
               + icon_button("arrow_back", "Back", f"{HH}:212 (BackButton: its words are Flutter's)", tap=tap.get("back")) + "</div>"

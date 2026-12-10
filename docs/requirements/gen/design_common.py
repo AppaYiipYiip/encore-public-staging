@@ -539,11 +539,12 @@ def icon_button(name, tooltip, src, size=24, colour="onBg", disabled=False, tap=
     col = tok("onBg", 0.38) if disabled else colour
     inner = icon(name, size, col)
     el = f'<span class="ib"{_attrs(node=tooltip, src=src)} data-enabled="{"false" if disabled else "true"}" style="width:{_px(box)};height:{_px(box)};{extra}">{inner}</span>'
-    return f'<a class="tap" href="#{tap}">{el}</a>' if tap else el
+    return tappable(el, tap)
 
 
 def tappable(inner, tap=None):
-    return f'<a class="tap" href="#{tap}">{inner}</a>' if tap else inner
+    """tap: a frame id on the same page, or "page.html#frame" for a frame on another design page."""
+    return f'<a class="tap" href="{tap if "#" in tap else "#" + tap}">{inner}</a>' if tap else inner
 
 
 # The phones the replicas are drawn for: the phone of each capture. The walker's captures carry their phone in <state>.json (size in pixels,

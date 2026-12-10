@@ -271,12 +271,14 @@
     }
    ],
    "figures": 146,
-   "hash": "9016cbd9c942"
+   "hash": "9016cbd9c942",
+   "peeks_exempt": 0
   },
   "design/directions/index.html": {
    "failing": [],
    "figures": 0,
-   "hash": "61b10d007e33"
+   "hash": "61b10d007e33",
+   "peeks_exempt": 0
   },
   "design/directions/screens-first-run-and-settings.html": {
    "failing": [
@@ -296,7 +298,8 @@
     }
    ],
    "figures": 199,
-   "hash": "18b9f71a5425"
+   "hash": "18b9f71a5425",
+   "peeks_exempt": 0
   },
   "design/directions/screens-library-and-browse.html": {
    "failing": [
@@ -322,7 +325,8 @@
     }
    ],
    "figures": 168,
-   "hash": "b488ac6f95c7"
+   "hash": "b488ac6f95c7",
+   "peeks_exempt": 0
   },
   "design/directions/screens-player-together-and-more.html": {
    "failing": [
@@ -402,12 +406,14 @@
     }
    ],
    "figures": 167,
-   "hash": "481572d8ccfd"
+   "hash": "481572d8ccfd",
+   "peeks_exempt": 0
   },
   "design/directions/screens-server-and-browser.html": {
    "failing": [],
    "figures": 81,
-   "hash": "70b983fc9825"
+   "hash": "70b983fc9825",
+   "peeks_exempt": 0
   },
   "requirements/req-acc.html": {
    "failing": [
@@ -603,7 +609,8 @@
     }
    ],
    "figures": 7,
-   "hash": "0b5df6b4b013"
+   "hash": "f3f6ef6e170c",
+   "peeks_exempt": 0
   },
   "requirements/req-brw.html": {
    "failing": [
@@ -863,12 +870,14 @@
     }
    ],
    "figures": 9,
-   "hash": "2aa51a630973"
+   "hash": "6f4a94f53332",
+   "peeks_exempt": 0
   },
   "requirements/req-clt.html": {
    "failing": [],
    "figures": 0,
-   "hash": "75b79b152d45"
+   "hash": "42360239e3cf",
+   "peeks_exempt": 0
   },
   "requirements/req-dld.html": {
    "failing": [
@@ -1508,7 +1517,8 @@
     }
    ],
    "figures": 21,
-   "hash": "36785959ca10"
+   "hash": "09696c434558",
+   "peeks_exempt": 0
   },
   "requirements/req-grp.html": {
    "failing": [
@@ -1619,7 +1629,7 @@
      "id": "dr-G-3"
     },
     {
-     "caption": "Drawing G-4 · A guest finds a speaker and, once playing, can nudge its delay (S-55).",
+     "caption": "Drawing G-4 · A guest finds a speaker (S-55).",
      "fails": [
       {
        "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
@@ -1664,7 +1674,15 @@
        "rule": "cut"
       },
       {
-       "evidence": "\"⏸\" draws ⏸ where an icon belongs",
+       "evidence": "\"Sounds late? Check with the microphone\" needs 231 px, its box is 198 px",
+       "rule": "cut"
+      },
+      {
+       "evidence": "\"About 5 seconds; nothing is recorded or sent\" needs 218 px, its box is 198 px",
+       "rule": "cut"
+      },
+      {
+       "evidence": "\"›\" draws › where an icon belongs",
        "rule": "stand-in"
       },
       {
@@ -1680,7 +1698,7 @@
        "rule": "pin"
       },
       {
-       "evidence": "pin 4 covers \"Move this phone's sound earlier or later\"",
+       "evidence": "pin 4 sits inside the phone, not in the margin",
        "rule": "pin"
       }
      ],
@@ -1868,7 +1886,8 @@
     }
    ],
    "figures": 15,
-   "hash": "e6f8fffcc8ed"
+   "hash": "2c1ea806a8fd",
+   "peeks_exempt": 0
   },
   "requirements/req-hst.html": {
    "failing": [
@@ -1928,7 +1947,8 @@
     }
    ],
    "figures": 3,
-   "hash": "959308351a9d"
+   "hash": "8e4c989c1e61",
+   "peeks_exempt": 0
   },
   "requirements/req-imp.html": {
    "failing": [
@@ -2042,12 +2062,14 @@
     }
    ],
    "figures": 6,
-   "hash": "e3c07e863381"
+   "hash": "0f3621effa77",
+   "peeks_exempt": 0
   },
   "requirements/req-ins.html": {
    "failing": [],
    "figures": 0,
-   "hash": "a02ddfe91510"
+   "hash": "47a9f429e44c",
+   "peeks_exempt": 0
   },
   "requirements/req-jam.html": {
    "failing": [
@@ -2429,7 +2451,8 @@
     }
    ],
    "figures": 16,
-   "hash": "434be033ecf4"
+   "hash": "56d311862971",
+   "peeks_exempt": 0
   },
   "requirements/req-onb.html": {
    "failing": [
@@ -2903,12 +2926,13 @@
     }
    ],
    "figures": 22,
-   "hash": "b4075473a043"
+   "hash": "9b849275eb4c",
+   "peeks_exempt": 0
   },
   "requirements/req-playlist.html": {
    "failing": [
     {
-     "caption": "Drawing P-1 · Playlist, loaded (S-17). A mix of rows so each state is visible. Song titles and the red row's words are s",
+     "caption": "Rejected by the owner (D-87), being redrawnDrawing P-1 · Playlist, loaded (S-17). A mix of rows so each state is visible",
      "fails": [
       {
        "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
@@ -3037,7 +3061,8 @@
     }
    ],
    "figures": 4,
-   "hash": "94a9e577b8e3"
+   "hash": "8d71344bd29d",
+   "peeks_exempt": 0
   },
   "requirements/req-plr.html": {
    "failing": [
@@ -3097,12 +3122,13 @@
     }
    ],
    "figures": 3,
-   "hash": "e3854add9086"
+   "hash": "eebe209fc053",
+   "peeks_exempt": 0
   },
   "requirements/req-rec.html": {
    "failing": [
     {
-     "caption": "Drawing REC-1 · The queue while Smart Shuffle is on (S-33). A suggestion is marked and can be kept or refused in place.",
+     "caption": "Rejected by the owner (D-87), being redrawnDrawing REC-1 · The queue while Smart Shuffle is on (S-33). A suggestion is m",
      "fails": [
       {
        "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
@@ -3144,7 +3170,7 @@
      "id": "dr-REC-1"
     },
     {
-     "caption": "Drawing REC-2 · Home with suggestions (S-10). Shelves in the order of REQ-REC-07; each item says why.",
+     "caption": "Rejected by the owner (D-87), being redrawnDrawing REC-2 · Home with suggestions (S-10). Shelves in the order of REQ-REC",
      "fails": [
       {
        "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
@@ -3190,7 +3216,7 @@
      "id": "dr-REC-2"
     },
     {
-     "caption": "Drawing REC-3 · A mix opens as a playlist page (S-17, read-only kind). It says when it changes and can be kept.",
+     "caption": "Rejected by the owner (D-87), being redrawnDrawing REC-3 · A mix opens as a playlist page (S-17, read-only kind). It say",
      "fails": [
       {
        "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
@@ -3689,7 +3715,8 @@
     }
    ],
    "figures": 17,
-   "hash": "de3f891ef510"
+   "hash": "4b2214becd48",
+   "peeks_exempt": 0
   },
   "requirements/req-set.html": {
    "failing": [
@@ -3743,7 +3770,8 @@
     }
    ],
    "figures": 2,
-   "hash": "e24f52054fe5"
+   "hash": "2aa4ac64c8aa",
+   "peeks_exempt": 0
   },
   "requirements/req-soc.html": {
    "failing": [
@@ -4349,17 +4377,20 @@
     }
    ],
    "figures": 26,
-   "hash": "0041e8862414"
+   "hash": "cc45bf7913cb",
+   "peeks_exempt": 0
   },
   "requirements/req-src.html": {
    "failing": [],
    "figures": 0,
-   "hash": "9bb51a2dc4aa"
+   "hash": "9bb51a2dc4aa",
+   "peeks_exempt": 0
   },
   "requirements/req-srv.html": {
    "failing": [],
    "figures": 0,
-   "hash": "df365b1f32de"
+   "hash": "94e8ba990467",
+   "peeks_exempt": 0
   },
   "requirements/req-vis.html": {
    "failing": [
@@ -4417,7 +4448,8 @@
     }
    ],
    "figures": 2,
-   "hash": "86b7f8752e5c"
+   "hash": "1baf9b96d2ac",
+   "peeks_exempt": 0
   }
  }
 }

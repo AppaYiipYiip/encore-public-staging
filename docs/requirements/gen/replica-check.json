@@ -1,8 +1,8 @@
 {
- "about": "Written by gen/replica_check.py; read by design_pilot.lint. Bounds in dp from the frame's top left.",
+ "about": "Written by gen/replica_check.py; read by replica_page.lint. Bounds in dp from the frame's top left.",
  "frames": {
   "f-S-17-empty": {
-   "hash": "346f6ed276a9",
+   "hash": "593e945048c5",
    "kind": "today",
    "nodecheck": {
     "extra": [],
@@ -680,7 +680,7 @@
    "visual": []
   },
   "f-S-17-loaded": {
-   "hash": "21024beb3975",
+   "hash": "8a2446102c61",
    "kind": "today",
    "nodecheck": {
     "extra": [],
@@ -1374,7 +1374,7 @@
    "visual": []
   },
   "f-S-17-loading": {
-   "hash": "92d991650605",
+   "hash": "df7a947b26fa",
    "kind": "today",
    "nodes": [
     {
@@ -2144,7 +2144,7 @@
    ],
    "pixels": {
     "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
-    "off_40": 1.9
+    "off_40": 1.8
    },
    "visual": []
   },
@@ -2544,13 +2544,440 @@
    ],
    "pixels": {
     "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
-    "off_40": 2.0
+    "off_40": 1.5
    },
    "visual": []
   },
+  "t-S-17-loaded": {
+   "diff_unlisted": [],
+   "hash": "2daf94817f4a",
+   "kind": "target",
+   "nodes": [
+    {
+     "by": null,
+     "clip": [
+      0,
+      28,
+      48,
+      76
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      28,
+      48,
+      76
+     ],
+     "label": "Back"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      347.48,
+      125.19,
+      379.48
+     ],
+     "enabled": true,
+     "full": [
+      16,
+      347.48,
+      125.19,
+      379.48
+     ],
+     "label": "Road trip"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      385.48,
+      166,
+      402.48
+     ],
+     "enabled": true,
+     "full": [
+      16,
+      385.48,
+      166,
+      402.48
+     ],
+     "label": "riley \u2022 23 songs \u2022 5 min"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      416.48,
+      376.72,
+      464.48
+     ],
+     "enabled": true,
+     "full": [
+      16,
+      416.48,
+      376.72,
+      464.48
+     ],
+     "label": "Find in playlist"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      476.48,
+      64,
+      524.48
+     ],
+     "enabled": true,
+     "full": [
+      16,
+      476.48,
+      64,
+      524.48
+     ],
+     "label": "Download Road trip"
+    },
+    {
+     "by": null,
+     "clip": [
+      64,
+      476.48,
+      112,
+      524.48
+     ],
+     "enabled": true,
+     "full": [
+      64,
+      476.48,
+      112,
+      524.48
+     ],
+     "label": "More options"
+    },
+    {
+     "by": null,
+     "clip": [
+      264.72,
+      476.48,
+      312.72,
+      524.48
+     ],
+     "enabled": true,
+     "full": [
+      264.72,
+      476.48,
+      312.72,
+      524.48
+     ],
+     "label": "Shuffle"
+    },
+    {
+     "by": null,
+     "clip": [
+      320.72,
+      472.48,
+      376.72,
+      528.48
+     ],
+     "enabled": true,
+     "full": [
+      320.72,
+      472.48,
+      376.72,
+      528.48
+     ],
+     "label": "Play"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      540.48,
+      392.72,
+      596.48
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      540.48,
+      392.72,
+      596.48
+     ],
+     "label": "Salt Wind, Quiet Harbor"
+    },
+    {
+     "by": "scroll",
+     "clip": [
+      0,
+      596.48,
+      392.72,
+      631.27
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      596.48,
+      392.72,
+      652.48
+     ],
+     "label": "Old Pier, Quiet Harbor"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "enabled": true,
+     "full": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "label": "Now playing: Dawn Signal, Marlow Park. Open player"
+    },
+    {
+     "by": null,
+     "clip": [
+      336.72,
+      635.27,
+      384.72,
+      683.27
+     ],
+     "enabled": true,
+     "full": [
+      336.72,
+      635.27,
+      384.72,
+      683.27
+     ],
+     "label": "Play"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "enabled": true,
+     "full": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "label": "73"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      695.27,
+      130.91,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      695.27,
+      130.91,
+      759.27
+     ],
+     "label": "Home"
+    },
+    {
+     "by": null,
+     "clip": [
+      130.91,
+      695.27,
+      261.81,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      130.91,
+      695.27,
+      261.81,
+      759.27
+     ],
+     "label": "Search"
+    },
+    {
+     "by": null,
+     "clip": [
+      261.81,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      261.81,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "label": "Your Library"
+    }
+   ],
+   "parts": [
+    {
+     "by": null,
+     "clip": [
+      0,
+      0,
+      392.72,
+      335.48
+     ],
+     "full": [
+      0,
+      0,
+      392.72,
+      335.48
+     ],
+     "label": "header"
+    },
+    {
+     "by": null,
+     "clip": [
+      74.61,
+      80,
+      318.09,
+      323.48
+     ],
+     "full": [
+      74.61,
+      80,
+      318.09,
+      323.48
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      335.48,
+      392.72,
+      540.48
+     ],
+     "full": [
+      0,
+      335.48,
+      392.72,
+      540.48
+     ],
+     "label": "title-block"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      544.48,
+      64,
+      592.48
+     ],
+     "full": [
+      16,
+      544.48,
+      64,
+      592.48
+     ],
+     "label": "cover"
+    },
+    {
+     "by": "scroll",
+     "clip": [
+      16,
+      600.48,
+      64,
+      631.27
+     ],
+     "full": [
+      16,
+      600.48,
+      64,
+      648.48
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "full": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "label": "mini-player"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      639.27,
+      56,
+      679.27
+     ],
+     "full": [
+      16,
+      639.27,
+      56,
+      679.27
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "full": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "label": "mini-progress"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "full": [
+      0,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "label": "navigation-bar"
+    }
+   ],
+   "visual": [],
+   "visual_360": []
+  },
   "t-S-17-loading": {
    "diff_unlisted": [],
-   "hash": "e380e274ef97",
+   "hash": "aaff8444004a",
    "kind": "target",
    "nodes": [
     {
@@ -2922,11 +3349,12 @@
      "label": "navigation-bar"
     }
    ],
-   "visual": []
+   "visual": [],
+   "visual_360": []
   },
   "t-S-31-paused": {
    "diff_unlisted": [],
-   "hash": "9542ea0d3c85",
+   "hash": "23a88f1b3370",
    "kind": "target",
    "nodes": [
     {
@@ -3319,7 +3747,8 @@
      "label": "lyrics-card"
     }
    ],
-   "visual": []
+   "visual": [],
+   "visual_360": []
   }
  },
  "tolerance_dp": 4.0
