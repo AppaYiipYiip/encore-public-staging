@@ -350,6 +350,53 @@ def sm(ident: str, title: str, w: int, h: int, states: dict, edges: list, notes:
     return "".join(o)
 
 
+def comp(ident: str, title: str, zones: list, edges: list, w: int = 940, foot: str = "") -> str:
+    """A component diagram from a plan: zones = [(title, x, width, [(key, label, sub, cls), ...])], boxes stacked in each zone;
+    edges = [(from, to, opts)] with opts dashed / bad / label: drawn as elbows between the facing sides."""
+    pos = {}
+    bottom = 0
+    for zt, zx, zw, boxes in zones:
+        y = 42
+        for key, label, sub, cls in boxes:
+            pos[key] = (zx + 12, y, zw - 24, 50, label, sub, cls)
+            y += 60
+        bottom = max(bottom, y)
+    h = bottom + (34 if foot else 16)
+    o = [svg_open(w, h, title, ident)]
+    for zt, zx, zw, boxes in zones:
+        o.append(f'<rect x="{zx}" y="10" width="{zw}" height="{bottom - 8}" rx="10" class="zone"/>')
+        o.append(text(zx + zw / 2, 30, zt, "zt"))
+    for key, (x, y, bw, bh, label, sub, cls) in pos.items():
+        o.append(box(x, y, bw, bh, label, sub, cls))
+    lane = {}
+    for a, b, *rest in edges:
+        opts = rest[0] if rest else {}
+        ax, ay, aw, ah = pos[a][:4]
+        bx, by, bw, bh = pos[b][:4]
+        if bx > ax + aw:
+            sx, ex = ax + aw, bx
+        elif bx + bw < ax:
+            sx, ex = ax, bx + bw
+        else:  # the same column: along the left side
+            sx = ex = ax
+        n = lane.get((round(sx), round(ex)), 0)
+        lane[(round(sx), round(ex))] = n + 1
+        sy = ay + ah / 2 + (n % 3 - 1) * 8
+        ey = by + bh / 2 + (n % 3 - 1) * 8
+        if sx == ex:
+            pts = [(sx, sy), (sx - 10 - 5 * n, sy), (sx - 10 - 5 * n, ey), (ex, ey)]
+        else:
+            mx = (sx + ex) / 2 + (n % 3 - 1) * 8
+            pts = [(sx, sy), (mx, sy), (mx, ey), (ex, ey)]
+        o.append(path(pts, ident, dashed=opts.get("dashed", False), cls="bad" if opts.get("bad") else ""))
+        if opts.get("label"):
+            o.append(text((sx + ex) / 2, min(sy, ey) - 4, opts["label"], "nt lbl"))
+    if foot:
+        o.append(text(w / 2, h - 12, foot, "nt"))
+    o.append("</svg>")
+    return "".join(o)
+
+
 # ---------------------------------------------------------------- the page and its lint
 def disagreement_row(document: str, says: str, code: str, baseline: str, follows: str) -> dict:
     """One row of the table "Where the older documents disagree" (collected by td_index.py from every td page)."""

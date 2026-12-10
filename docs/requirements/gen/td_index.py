@@ -109,7 +109,7 @@ def main() -> int:
         d = by_page.get(fname)
         if d:
             written += 1
-            wanted = [r for r in reqs if r.split("-")[1] in areas and reqs[r]["today"] != "EXISTS"] + d.get("extra", [])
+            wanted = list(dict.fromkeys([r for r in reqs if r.split("-")[1] in areas and reqs[r]["today"] != "EXISTS"] + d.get("extra", [])))
             covered = sum(1 for r in wanted if d["entries"].get(r))
             lint = tag("lint ok", "ok") if not d["holes"] else tag(f"{len(d['holes'])} hole(s)", "bad")
             rows.append((f'<a href="{fname}">{fname}</a>', " + ".join(areas), str(total), str(open_), f"{covered} of {len(wanted)}",
