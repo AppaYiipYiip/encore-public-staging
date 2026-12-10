@@ -546,22 +546,44 @@ def tappable(inner, tap=None):
     return f'<a class="tap" href="#{tap}">{inner}</a>' if tap else inner
 
 
-# The phone the replicas are drawn for: the emulator the captures come from (its config.ini: 1080 x 2400 pixels at 420 dpi, so 2.625 pixels a
-# dp). The system bars are the phone's, not the app's: their heights are measured on the capture (the cover of S-31 starts 189 px below the
-# top of the app's content, and 128 px of status bar above it), and the dump of the walker will give them exactly.
-DEVICE = {"name": "Android 16 emulator encore_api36 (1080 x 2400 pixels, 420 dpi)", "dpr": 2.625, "w": 1080 / 2.625, "h": 2400 / 2.625,
-          "top": 128 / 2.625, "bottom": 63 / 2.625}
+# The phones the replicas are drawn for: the phone of each capture. The walker's captures carry their phone in <state>.json (size in pixels,
+# density, status bar and navigation bar in pixels: read here, never typed). The first three captures (design-assets/captures, Android 16
+# emulator encore_api36: config.ini says 1080 x 2400 pixels at 420 dpi) carry none: their bars are measured on the picture (the cover of S-31
+# starts 317 px down = 128 px of status bar + 189 px of the app's own layout; the app's content stops 63 px above the bottom).
+DEVICE_API36 = {"name": "Android 16 emulator encore_api36 (1080 x 2400 pixels, 420 dpi, gesture navigation)", "dpr": 2.625,
+                "w": 1080 / 2.625, "h": 2400 / 2.625, "top": 128 / 2.625, "bottom": 63 / 2.625, "buttons": False}
+DEVICE = DEVICE_API36
+
+
+def device_of(capture_json):
+    """The phone a walker capture was taken on, from its .json."""
+    d = json.load(open(capture_json, encoding="utf-8"))["device"]
+    k = d["px_per_dp"]
+    return {"name": f'{d["profile"]}, Android {d["android"].split()[0]} ({d["screen_px"][0]} x {d["screen_px"][1]} pixels, {d["density_dpi"]} dpi, '
+                    f'{d["nav_bar"]})', "dpr": k, "w": d["screen_px"][0] / k, "h": d["screen_px"][1] / k, "top": d["status_bar_px"] / k,
+            "bottom": (d["screen_px"][1] - d["nav_bar_top_px"]) / k, "buttons": "three-button" in d["nav_bar"]}
 
 
 def system_bars(clock, dark_icons=False, device=DEVICE):
-    """The phone's own status bar (clock, Wi-Fi, signal, battery) and gesture handle: drawn so the frame reads as the phone, never measured."""
+    """The phone's own status bar (clock, Wi-Fi, signal, battery) and its navigation (a gesture handle, or the three buttons): drawn so the frame
+    reads as the phone; never measured, never part of a check."""
     col = "rgb(0 0 0 / .87)" if dark_icons else "rgb(255 255 255 / .95)"
-    icons = "".join(f'<span class="mi" style="font-size:18px;width:18px;height:18px;color:{col}">&#x{ICONS[n]};</span>'
+    t = device["top"]
+    icons = "".join(f'<span class="mi" style="font-size:16px;width:16px;height:16px;color:{col}">&#x{ICONS[n]};</span>'
                     for n in ("wifi", "signal_cellular_4_bar", "battery_full"))
-    top = (f'<div class="sys" style="top:0;height:{_px(device["top"])};color:{col}"><span class="clock" style="top:{_px(device["top"] / 2 - 18)}">{clock}</span>'
-           f'<span class="row" style="position:absolute;right:16px;top:{_px(device["top"] / 2 - 18)};gap:2px">{icons}</span></div>')
-    bot = (f'<div class="sys" style="bottom:0;height:{_px(device["bottom"])}"><span class="handle" '
-           f'style="bottom:{_px(device["bottom"] / 2 - 2)};width:108px;height:4px;background:{col}"></span></div>')
+    top = (f'<div class="sys" style="top:0;height:{_px(t)};color:{col}"><span class="clock" style="top:{_px((t - 20) / 2)}">{clock}</span>'
+           f'<span class="row" style="position:absolute;right:12px;top:{_px((t - 16) / 2)};gap:2px">{icons}</span></div>')
+    b = device["bottom"]
+    if device.get("buttons"):
+        mid = b / 2
+        glyphs = (f'<span style="position:absolute;left:22%;top:{_px(mid - 8)};width:0;height:0;border-top:8px solid transparent;'
+                  f'border-bottom:8px solid transparent;border-right:14px solid {col}"></span>'
+                  f'<span style="position:absolute;left:50%;top:{_px(mid - 8)};margin-left:-8px;width:16px;height:16px;border-radius:8px;background:{col}"></span>'
+                  f'<span style="position:absolute;right:22%;top:{_px(mid - 7)};width:14px;height:14px;border-radius:1px;background:{col}"></span>')
+        bot = f'<div class="sys" style="bottom:0;height:{_px(b)};background:rgb(0 0 0 / .5)">{glyphs}</div>'
+    else:
+        bot = (f'<div class="sys" style="bottom:0;height:{_px(b)}"><span class="handle" '
+               f'style="bottom:{_px(b / 2 - 2)};width:108px;height:4px;background:{col}"></span></div>')
     return top + bot
 
 
