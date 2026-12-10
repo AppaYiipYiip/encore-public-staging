@@ -14,6 +14,9 @@
       ['09-architecture.html', '3 · Technical design and diagrams'],
       ['roadmap-rework.html', '4 · Roadmap rework (proposal)']
     ]],
+    ['Design set and technical design (D-86)', [
+      ['td-index.html', 'Technical design: how each area is built']
+    ]],
     ['See every screen', [
       ['atlas.html', 'All screens, with pictures (start here to look)'],
       ['controls-asbuilt.html', 'Every control the code has today']
