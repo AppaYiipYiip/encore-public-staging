@@ -504,3 +504,66 @@ CLT_VOICE = table(["You say", "Encore does", "What the person sees or is told", 
     ("Any request while the server cannot be reached", "Plays a match among the downloaded songs; otherwise nothing.", "\"Your server cannot be reached, so only downloaded music can play.\"", "S within 4 s"),
     ("Anything that changes the account or the server (a setting, an invitation, a block, a sign-out)", "Nothing: a voice request only plays, pauses and moves.", "Nothing.", "—"),
 ])
+
+
+# ---------------------------------------------------------------- ONB: Connect and Join states the old drawings do not show (10 Dec 2026)
+# The old drawings (docs/design/directions) already show Join in every state, Sign in (wrong password, not answering, another server), Sign in again,
+# Pick a server, Sign in on a TV and Update needed. Only the three states below have no drawing anywhere.
+def _field(label, value="", err="", pinhtml="", secret=False):
+    line = "var(--e-danger)" if err else "var(--e-outline)"
+    v = "&bull;" * 8 if secret else value
+    e = f'<div style="font-size:10.5px;color:var(--e-danger);margin-top:3px">&#9888; {err}</div>' if err else ""
+    return (f'<div style="margin:7px 14px;position:relative">{pinhtml}<div style="font-size:10px;color:var(--e-on-muted)">{label}</div>'
+            f'<div style="border-bottom:1.5px solid {line};padding:3px 0;font-size:12px">{v or "&nbsp;"}</div>{e}</div>')
+
+
+def _welcome_top():
+    return ('<div style="text-align:center;padding:6px 14px 0"><div style="font-size:16px;color:var(--e-accent)">&#9646;&#9646;&#9646;&#9646;</div>'
+            '<div style="font-size:15px;font-weight:800">Welcome to Encore</div>'
+            '<div style="font-size:10.5px;color:var(--e-on-muted)">Your music, from your own server.</div></div>')
+
+
+def _go(label, busy=False, pinhtml="", alt=False):
+    bg = "var(--e-surface-high)" if alt else "var(--e-accent)"
+    fg = "var(--e-on)" if alt else "var(--e-on-accent)"
+    o = ";opacity:.85" if busy else ""
+    return (f'<div style="margin:10px 14px 0;position:relative">{pinhtml}<div style="background:{bg};color:{fg};border-radius:24px;padding:13px;'
+            f'text-align:center;font-weight:800;font-size:12px{o}">{label}</div></div>')
+
+
+def _msg(html_, col="var(--e-danger)", pinhtml="", mark="&#9888;"):
+    return f'<div style="margin:8px 14px 0;font-size:11px;color:{col};position:relative">{pinhtml}{mark} {html_}</div>'
+
+
+on_busy = short(_welcome_top(), _field("Server address", "192.168.1.10:4533"), _field("Username", "sam"), _field("Password", "", secret=True),
+                _go("&#9696; Looking for your server…", True, pin(1, "right:-6px;top:-8px")), h=300)
+on_https = short(_welcome_top(), _field("Server address", "music.example.net", "An address on the internet must start with https://. Add it, or ask whoever runs the server.", pin(2, "right:-6px;top:-4px")),
+                 _field("Username", ""), _field("Password", "", secret=True), _go("Connect"), h=335)
+on_join_made = short('<div style="text-align:center;padding:4px 14px 0"><div style="font-size:15px;font-weight:800">Join Maple Street</div><div style="font-size:10.5px;color:var(--e-on-muted)">Riley invited you. Choose a username and a password: that is all.</div></div>',
+                     _field("Username", "sam"), _field("Password", "", secret=True),
+                     _msg("Your account &ldquo;sam&rdquo; is made, but signing in did not work just now. Tap &ldquo;I already have an account&rdquo; and sign in with the name and password you just chose.", pinhtml=pin(3, "right:-16px;top:-6px")),
+                     _go("Join"), _go("I already have an account", False, pin(4, "right:-6px;top:-8px"), True), h=370)
+
+ON_FRAMES = frames([
+    figure(on_busy, "<b>Drawing ON-1 · Connect: working (S-03).</b> No old drawing shows the page while it works. The button says each step; the fields cannot be edited meanwhile.", [
+        (1, "One line per step, as built: Looking for your server…, Reaching Home…, Looking at your library…, Saving…. <em>REQ-ONB-16</em>")]),
+    figure(on_https, "<b>Drawing ON-2 · Connect: an address that cannot be used is refused before anything is sent (S-03).</b> The sentence is a PROPOSAL; the one as built says &ldquo;(music.example.net is not a private address)&rdquo;.", [
+        (2, "Under the field it is about, in words a stranger knows; nothing is sent while the field is wrong, so the password never leaves the phone. <em>REQ-ONB-16</em>")]),
+    figure(on_join_made, "<b>Drawing ON-3 · Join: the account is made but the first sign-in failed (S-02).</b> The old drawings show success only; the invitation is used up here, so the page must say how to go on.", [
+        (3, "Says what is true (the account exists) and what to tap. <em>REQ-ONB-02, 16</em>"),
+        (4, "The way on as a button (PROPOSAL; today it is a text button below Join). <em>REQ-ONB-16</em>")]),
+])
+
+ONB_SENTENCES = table(["Where", "When", "As built (read from the code)", "Class"], [
+    ("Connect", "The username or password is refused", "&ldquo;The server is there, but the username or password was not accepted.&rdquo;", "S"),
+    ("Connect", "The address does not answer", "&ldquo;Can't reach <i>host</i>. Are you on the same network (or connected through Tailscale)?&rdquo; The old drawing of this state says &ldquo;Can't reach your server. Are you on the same Wi-Fi as your server?&rdquo;: no product name.", "S"),
+    ("Connect", "Another server answers at the address", "The service makes &ldquo;Another server answers at <i>host</i>, not the one you know.&rdquo;, but the page replaces every network failure with the sentence above, so this one is never shown. The old drawing says &ldquo;Another server answers at this address, not yours. Your password was not sent to it.&rdquo;", "S"),
+    ("Connect", "An address on the internet without https", "&ldquo;Servers reached over the internet must use https:// (<i>host</i> is not a private address).&rdquo; Shown under the field, before anything is sent.", "I"),
+    ("Connect", "A field is empty", "&ldquo;Enter your server address&rdquo;, &ldquo;Enter your username&rdquo;, &ldquo;Enter your password&rdquo;, under the field.", "I"),
+    ("Connect", "Paste with nothing to read in the clipboard", "A snackbar: &ldquo;No setup link found. Copy the message you were sent, then tap here again.&rdquo;", "I"),
+    ("Join", "The server named in the link is another server", "&ldquo;This is not the server that invited you. Ask for a new invitation.&rdquo;", "S"),
+    ("Join", "The invitation is used up or expired", "&ldquo;This invitation is not valid any more. Ask whoever sent it for a new one.&rdquo;", "S"),
+    ("Join", "Too many tries; a server fault", "&ldquo;Too many tries. Wait a minute and try again.&rdquo;; &ldquo;The server is having trouble. Try again in a minute.&rdquo;", "S"),
+    ("Join", "The password would go over plain http to the internet", "&ldquo;Your password was not sent.&rdquo; and the https sentence.", "I"),
+    ("Join", "The account is made, the first sign-in failed", "&ldquo;Your account &ldquo;<i>name</i>&rdquo; is made, but signing in did not work just now. Tap &ldquo;I already have an account&rdquo; and sign in with the name and password you just chose.&rdquo;", "S"),
+])
