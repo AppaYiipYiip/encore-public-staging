@@ -65,6 +65,8 @@ faults.append('<div class="td-fault" id="f-bars">' + h3("F5 · A button under th
     cite(A + "features/player/now_playing_screen.dart", 93, "SafeArea(") + ").") + "</div>")
 
 # ------------------------------------------------------------------------------------------------ section 1
+faults.append('<div class="td-fault" id="f-heads">' + h3("F6 · The queue is one Next up list (" + rq("REQ-PLR-07") + ", WRONG)") + p(
+    "Walked on build 183 (" + cite("docs/requirements/gen/rig/measurements/2026-12-10-walk-findings.txt", 54, "F-09") + "): a song added with Play next sits at the top of one list with no “Next in queue” header, and the playlist’s songs are not headed “Next from Road trip”; the sheet draws one label (" + cite(A + "features/player/queue_sheet.dart", 93, "_Label(upNext.isEmpty ? 'Nothing queued' : 'Next up'),") + "). <b>Design:</b> the queue model already knows which items were added by hand (Play next, Add to queue) and which come from the source; the sheet draws three sections, Now playing, Next in queue (the hand-added items, removable and reorderable) and Next from &lt;source name&gt;, and suggestions under their own header when Smart Shuffle is on (the REC page).") + "</div>")
 s1 = [p("Code read on 10 Dec 2026; the last commit that changed <code>server/</code> or <code>app/</code> is <b>" + code_commit() + "</b> (the owner reported on build 179, " +
         "<code>9805c26</code>). Every requirement of the player whose Today is not EXISTS has a row, and so does REQ-NFR-22 (taken on here because its one lead is the Lyrics screen). " +
         "The EXISTS rows at the end are the ones this design touches; the others (REQ-PLR-08, 09, 11, 13) are left as built.")]
@@ -615,7 +617,7 @@ entries = {
     "REQ-PLR-16": ["c-extras", "r-plr"],
     "REQ-PLR-17": ["c-extras", "r-plr"],
     "REQ-PLR-18": ["c-extras", "d-lyrics", "r-plr"],
-    "REQ-PLR-04": ["c-start"], "REQ-PLR-05": ["c-start", "c-lyrics"], "REQ-PLR-06": ["c-lyrics", "m-lyrics"], "REQ-PLR-07": ["c-stream", "q-play"], "REQ-PLR-12": ["c-start", "m-start"],
+    "REQ-PLR-04": ["c-start"], "REQ-PLR-05": ["c-start", "c-lyrics"], "REQ-PLR-06": ["c-lyrics", "m-lyrics"], "REQ-PLR-07": ["f-heads", "c-stream", "q-play"], "REQ-PLR-12": ["c-start", "m-start"],
 }
 rc = write_td_page(area="PLR", fname="td-plr.html", title="the player", lead="How the player is built and how it should change: the start that must never be a dead end, lyrics from the "
                    "server, streaming, the queue made ready, the one device that plays. Pilot of the technical design (D-86).",
