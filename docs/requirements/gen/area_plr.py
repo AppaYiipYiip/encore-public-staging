@@ -141,6 +141,22 @@ b.append(req("REQ-PLR-06", "Lyrics keep their states", "SHOULD", "CARRIED",
     "The existing tests.",
     "Existing tests.",
     source="<code>docs/design/00-screen-inventory.md</code> S-32."))
+b.append(req("REQ-PLR-14", "Lyrics that the person's own files carry reach the app", "MUST", "PROPOSAL",
+    "Lyrics that a song's own files carry (a synced <code>.lrc</code> file next to the song, or lyrics embedded in the file) shall reach the app and be shown on Now playing and on the Lyrics screen, before any outside source is asked; the request for them shall use the id that the music server knows (or the Encore server shall translate its own song id), and \"none for this song\" shall be shown only when no source has lyrics. A \"none\" kept for a song shall be forgotten when the song's files change.",
+    ("WRONG", "(seen 10 Dec 2026, build 183, Android 10 and 16 emulators) a song with a synced <code>.lrc</code> file shows \"No lyrics for this song\". The music server returns those lyrics when asked with its own song id, both directly and through the Encore server's gateway (a direct request, 5 lines synced); asked with the Encore id of the same song (<code>sr_…</code>) it answers \"data not found\" (error 70). Its own log shows the app's <code>getLyricsBySongId</code> failing with \"data not found\" each time a song was opened. So the app very probably sends the Encore id (the playback log names songs by their <code>sr_</code> id); the id in the request is not logged, so this is not yet proven. The app keeps a \"none\" for a day per song (<code>lyrics_repository.dart</code>), so a wrong \"none\" stays. Lyrics from outside sources (LRCLIB) hide the fault for well-known songs."),
+    "On the rig, a song with a synced <code>.lrc</code> file shows its lyrics on Now playing and S-32 within 1 s of opening (class L), the first time; a song with embedded lyrics the same; a song with neither shows \"none\"; after the file is added to a song that had \"none\" the lyrics appear within one sync.",
+    "A rig song with a sidecar file, the music server's log of the request, and a unit test of the id the repository sends, <code>TC-PLR-14</code>.",
+    source="<code>lyrics_repository.dart</code> says the first source is \"the user's own server (embedded/sidecar lyrics - best quality)\"; the measurement of 10 Dec 2026 (the lead's, on the rig).",
+    why="A built feature that does not do what its own code comment says; the owner reads lyrics on their phone and sees only what an outside source has for popular songs. Found while looking for the Lyrics screen to test the owner's three-button report (REQ-NFR-22).",
+    reuse="<code>lyrics_repository.dart</code>, <code>opensubsonic_client.dart</code> <code>getLyricsBySongId</code>; the music server's sidecar support."))
+b.append(req("REQ-PLR-15", "Lyrics come through the Encore server, never from the phone to an outside service", "SHOULD", "PROPOSAL",
+    "When the add-on <code>lyrics</code> is on, the phone shall ask only its own Encore server for lyrics, and the server shall ask the outside source once for everybody and keep the answer; with the add-on off, no lyrics request leaves the house (<code>docs/35</code>; ADR-R38: clients talk only to their own server).",
+    ("WRONG", "(read) the app creates <code>LrcLibClient()</code> in <code>providers.dart</code> and asks LRCLIB from the phone; the add-on <code>lyrics</code> is a line planned as P2-14 (<code>addons/lyrics.py</code>), so nothing on the server asks an outside source and the add-on's off switch cannot stop the phone."),
+    "With the add-on off, a traffic capture of the phone while three songs play shows no request to any outside lyrics host; with it on, the phone's only lyrics request goes to the Encore server and the server's capture shows one outside request per song for all listeners.",
+    "A traffic capture on the phone and on the server, <code>TC-PLR-15</code>.",
+    source="<code>CLAUDE.md</code> (clients are thin, ADR-R38: the server talks to lyrics and every other outside service); <code>docs/35</code>.",
+    why="A web client or a TV could not ask LRCLIB the way the phone does, and a Host who switches the add-on off would expect no outside request.",
+    reuse="The add-on <code>lyrics</code> (P2-14); the cover finder's pattern (<code>cover_finder.py</code>)."))
 b.append(req("REQ-PLR-07", "The queue says where songs come from", "MUST", "CARRIED",
     "The queue shall keep its sections (\"Now playing\", \"Next in queue\", \"Next from &lt;source&gt;\", recommendations when the server has them), reorder, remove and Save; inside a Jam its words are those of REQ-JAM-06.",
     ("EXISTS", "(read) <code>queue_sheet.dart</code>; the Jam wording is MISSING until REQ-JAM-06 is built."),
@@ -204,6 +220,7 @@ b.append(tests([
     ("TC-PLR-01", "REQ-PLR-01", "Failing-engine test; a search of the source for the old sentence; walk"),
     ("TC-PLR-02", "REQ-PLR-02", "Facade test with an engine that fails twice, then three times; Diagnostics shows the log"),
     ("TC-PLR-03", "REQ-PLR-03", "Database-with-songs test with the engine failing and the server stopped; reproduction attempt of \"no songs\" on a copy of the owner's data"),
+    ("TC-PLR-14, 15", "REQ-PLR-14, 15", "A rig song with a sidecar lyrics file and the music server's log; a traffic capture on the phone and on the server"),
     ("TC-PLR-04 to 12", "REQ-PLR-04 to 12", "Existing tests; one walk of every state on the release candidate on profile A and B"),
 ]))
 
