@@ -64,15 +64,15 @@ s1.append(covered_table([
 # ------------------------------------------------------------------------------------------------ section 2
 s2 = [fig("dg-srv-components", "Diagram S-1 · The server’s shared pieces", comp("tds1", "The server's shared pieces", [
     ("The phone", 10, 230, [("api", "EncoreApi", "today: login in the address", "b b-warn"), ("store", "CredentialStore", "today: the password", "b b-bad"),
-                            ("ring", "Log ring + Diagnostics", "proposed: request ids", "b b-dash"), ("wakeapp", "Wake receiver (proposed)", "fetches what waits", "b b-dash")]),
+                            ("ring", "Log ring + Diagnostics", "proposed: request ids", "b b-dash"), ("wakeapp", "Waking (proposed)", "periodic check; UnifiedPush opt-in", "b b-dash")]),
     ("The Encore server", 270, 420, [("session", "routes/session.py + auth.py", "device keys, hashed; sign-out", "b b-acc"), ("rid", "request_id.py", "read, make, log, answer the id", "b b-acc"),
                                      ("gw", "gateway.py", "/rest/ on; adds the caller's address", "b b-warn"), ("news", "notifications.py", "four kinds; notification.new", "b b-acc"),
                                      ("vis", "visibility (proposed)", "one function for every profile route", "b b-dash"), ("pass", "album_pass.py", "fills empty albums; no undo yet", "b b-warn"),
                                      ("fed", "federation (proposed)", "signed, pinned keys, off by default", "b b-dash")]),
-    ("Outside", 720, 210, [("nd", "Music server", "its own logins", "b"), ("peer", "Another Encore", "a friend's server", "b b-dash"), ("dist", "Wake service (A-4)", "carries no content", "b b-dash")]),
+    ("Outside", 720, 210, [("nd", "Music server", "its own logins", "b"), ("peer", "Another Encore", "a friend's server", "b b-dash"), ("dist", "UnifiedPush distributor", "opt-in, the person’s own", "b b-dash")]),
 ], [("api", "session"), ("api", "gw"), ("ring", "rid", {"dashed": True}), ("gw", "nd"), ("news", "wakeapp", {"dashed": True}), ("fed", "peer", {"dashed": True}), ("news", "dist", {"dashed": True})],
     foot="dashed: proposed · orange and red: where the faults are"),
-    "The phone talks to the Encore server; the server passes music-server calls on and, later, would talk to a friend’s server and to a wake service. The faults: the phone holds the password and signs with it, "
+    "The phone talks to the Encore server; the server passes music-server calls on and, later, would talk to a friend’s server and, for a person who opted in, to their UnifiedPush distributor. The faults: the phone holds the password and signs with it, "
     "the gateway adds the caller’s address, the album pass cannot undo, and the request id never starts on the phone.")]
 s2.append(anchor("c-key", "2.2 One key per phone (" + rq("REQ-SRV-15") + ")"))
 s2.append(ul([
@@ -119,9 +119,12 @@ s2.append(p(prop("PUT /encore/api/v1/me/picture") + " takes an image of at most 
             ") into a square WebP of at most 256 pixels, lowering the quality until it is at most 100 KB, and keeps it under the data folder by a random name. No new dependency. It is served by " +
             prop("GET /encore/picture/{person}/{version}") + " with <code>Cache-Control: public, max-age=31536000, immutable</code> (a new picture is a new version); deleting the account deletes the file in the same transaction’s after-step."))
 s2.append(anchor("c-wake", "2.9 Waking a closed app (" + rq("REQ-SRV-12") + ")"))
-s2.append(p("Built so that the wake route (decision A-4) can be chosen later: the server keeps, per device, " + prop("device_wake") + " (a registration the phone hands it: an opaque address given by the wake service, never the phone’s network address), "
-            "and when a piece of news of a waking kind is added, it sends that address a message with <b>no content at all</b> (a fixed body). The phone wakes, signs in with its key, fetches "
-            "<code>GET notifications</code> and shows them. A Host switch, " + prop("wake") + " (off by default), stops every message. Whatever A-4 chooses must be free (D-86); the three paths and what each costs are in section 12."))
+s2.append(p("Decision A-4 (the advisor, 10 Dec 2026, under D-86 and D-87; the owner may overrule): <b>no relay run by the project and no Firebase key inside a Host’s server</b> (no central service, " + doc(D23, "§4") + "; nothing bought). Three paths, in this order:"))
+s2.append(ul([
+    "<b>The share link, instant.</b> The person who invites sends the invitation’s link through any messenger; tapping it opens the app on the invitation (the link itself is the Jam’s, " + rq("REQ-JAM-22") + "). Nothing on the server wakes anything.",
+    "<b>The app’s periodic check, the safety net, minutes late.</b> The background job the app already registers (" + cite(A + "app/background_sync.dart", 45, "Future<bool> runBackgroundSync({") + ") also asks <code>GET notifications</code> and posts, as a phone notification, only the kinds the person switched on (ADR-R44: Jam invitations, new releases). Android’s minimum period for such a job is 15 minutes and Doze can defer it further: every word says “a few minutes”, never “at once”.",
+    "<b>UnifiedPush, an opt-in</b> for a person who runs a distributor (ntfy and the like) on their phone: the phone hands the server " + prop("device_wake") + " (the distributor’s address for this registration, never the phone’s network address), and when news of a waking kind is added the server sends that address a message with <b>no content at all</b> (a fixed body); the phone wakes, signs in with its key, fetches <code>GET notifications</code>. A Host switch, " + prop("wake") + " (off by default), stops every such message.",
+]))
 
 # ------------------------------------------------------------------------------------------------ section 3
 s3 = [anchor("d-srv", "3.1 Tables")]
@@ -134,7 +137,7 @@ s3.append(tbl(["Table", "Columns (types, keys)", "Written by", "Read by", "Chang
     ("<code>notification</code> (" + cite(S + "migrations/0008_notifications.sql", 3, "CREATE TABLE notification") + ")", "id; person → person CASCADE; kind CHECK (four kinds); title; body; route; dedupe; created_at; read_at", "notifications.add", "GET notifications", "M3: rebuilt with eight kinds"),
     (prop("profile_visibility"), "person TEXT → person CASCADE; part TEXT; relation TEXT; allowed INT; PK (person, part, relation)", "the person's settings", "visibility.allowed", "NEW (M4, with SOC)"),
     (prop("person_picture"), "person TEXT PK → person CASCADE; file TEXT; version INT; bytes INT; at INT", "PUT me/picture", "GET picture", "NEW (M4)"),
-    (prop("device_wake"), "device TEXT PK → device ON DELETE CASCADE; method TEXT; endpoint TEXT; created_at; last_ok_at; failures INT", "the phone, once per registration", "the waker", "NEW (M5, after A-4)"),
+    (prop("device_wake"), "device TEXT PK → device ON DELETE CASCADE; method TEXT; endpoint TEXT; created_at; last_ok_at; failures INT", "the phone, once per registration", "the waker (UnifiedPush only)", "NEW (M5)"),
     (prop("peer_server"), "server_id TEXT PK; public_key BLOB; name TEXT; allowed_at INT; cut_at INT NULL", "both Hosts' consent", "every federation request", "NEW (M6, with P4-09)"),
 ]))
 s3.append(h3("3.2 Migration steps"))
@@ -143,10 +146,10 @@ s3.append(tbl(["Step", "What", "Rollback", "An older app"], [
     ("M2", "the journal, the runs, <code>album_set_by</code>; the album pass and the keeper write through it", "as M1; the journal is only added to", "nothing"),
     ("M3", "rebuild <code>notification</code> with eight kinds (create the new table, copy, drop, rename, re-create the two indexes, in one transaction): SQLite cannot change a CHECK in place", "as M1", "an older app shows an unknown kind as a plain notice (title and body are text)"),
     ("M4", "profile visibility and pictures (with the SOC area)", "as M1", "sees no picture"),
-    ("M5", "wake registrations (after A-4)", "as M1", "never registers"),
+    ("M5", "UnifiedPush registrations", "as M1", "never registers; the periodic check still works"),
     ("M6", "peer servers (with P4-09)", "as M1", "nothing"),
 ]))
-s3.append(p("<b>Never stored:</b> a phone’s, a visitor’s or a public address, a prefix or a hash of one (P3-34); <code>device_wake.endpoint</code> is the wake service’s address for the registration, not the phone’s."))
+s3.append(p("<b>Never stored:</b> a phone’s, a visitor’s or a public address, a prefix or a hash of one (P3-34); <code>device_wake.endpoint</code> is the distributor’s address for the registration, which the person chose, not the phone’s network address."))
 
 # ------------------------------------------------------------------------------------------------ section 4
 s4 = [anchor("i-srv", "4.1 Routes")]
@@ -159,7 +162,7 @@ s4.append(tbl(["Route", "Request → answer", "Errors (code: sentence)", "Who", 
     (prop("GET|POST admin/filing/runs[/{run}/apply|undo]"), "the list of runs; apply a proposed run; undo an applied one → <code>{changed, skipped}</code>", "404 · 409 conflict: “This run was already applied or undone.”", "the Host", "apply and undo: yes (a second call is the 409)"),
     ("<code>GET notifications</code> (" + cite(S + "routes/people.py", 60, '@router.get("/notifications")') + ")", "→ the person’s news, the four new kinds included", "401", "the person", "yes"),
     (prop("PUT me/picture") + " · " + prop("DELETE me/picture") + " · " + prop("GET /encore/picture/{person}/{version}"), "an image body → <code>{version}</code>", "413: “That picture is too large (15 MB at most).” · 400: “That is not a picture Encore can read.”", "the person; GET: whoever the profile’s visibility allows", "yes"),
-    (prop("PUT me/wake") + " · " + prop("DELETE me/wake"), "<code>{method, endpoint}</code> → 204", "400: “That is not a way of waking this server knows.”", "a signed-in device", "yes"),
+    (prop("PUT me/wake") + " · " + prop("DELETE me/wake"), "<code>{method: unifiedpush, endpoint}</code> → 204", "400: “That is not a way of waking this server knows.”", "a signed-in device", "yes"),
     (prop("/encore/federation/v1/…"), "signed requests (well-known, friend requests, Jam join and clock, profile parts) as " + doc(D13, "§4") + " and " + doc(D17, "§3") + " list", "404 when the switch is off · 401: a bad or unpinned signature", "a pinned server", "reads yes; requests once (a nonce)"),
 ]))
 s4.append(h3("4.2 Live channel"))
@@ -168,7 +171,7 @@ s4.append(h3("4.3 Outside calls (server only)"))
 s4.append(tbl(["Service", "What leaves", "When"], [
     ("The music server", "the call, the person’s name in the trusted header (proposed), the request id; <b>no caller address</b> (proposed: X-Forwarded-For replaced by the class or nothing, R4)", "every /rest/ call"),
     ("A friend’s Encore", "signed requests, the parts the person allowed", "only with federation on"),
-    ("The wake service (A-4)", "a fixed, empty message to the registration’s address", "a news item of a waking kind, with wake on"),
+    ("A UnifiedPush distributor (opt-in)", "a fixed, empty message to the registration’s address", "a news item of a waking kind, with wake on and a registration made"),
 ]))
 
 # ------------------------------------------------------------------------------------------------ section 5
@@ -272,7 +275,7 @@ s7 = [anchor("s7-srv", "7.1 Roles, keys, addresses, logs"), tbl(["Question", "An
     ("Device keys", "Stored as SHA-256 only (" + cite(S + "auth.py", 298, "hashlib.sha256") + "), shown once; a pairing code is stored hashed too and used once. The phone keeps no password in Encore mode after the switch."),
     ("Addresses (P3-34, " + rq("REQ-NFR-30") + ")", "Nothing in this area stores a phone’s, a visitor’s or a public address, a prefix or a hash of one; a device keeps only its class (" + cite(S + "migrations/0026_device_last_seen_peer_class.sql", 1, "") + "). The gateway stops handing the caller’s address to the music server (F4): it sends what the music server’s own login throttle needs, decided by R4’s measurement."),
     ("What is logged", "The request line (route pattern, status, time, device, request id: " + cite(S + "request_id.py", 6, "route=/encore/api/v1/...") + "); a filing run logs its id and counts, never titles; a federation refusal logs the peer’s server id, never a person; the wake logs the device id and the outcome. Never a password, key, code or signed address (" + rq("REQ-NFR-34") + ")."),
-    ("Waking (" + rq("REQ-SRV-12") + ")", "The message carries no name, no title, no kind: the wake service learns only that a registration was woken."),
+    ("Waking (" + rq("REQ-SRV-12") + ")", "The message carries no name, no title, no kind: the distributor learns only that a registration was woken. The periodic check sends nothing out."),
 ])]
 
 # ------------------------------------------------------------------------------------------------ section 8
@@ -282,7 +285,7 @@ s8 = [tbl(["Operation", "Class and budget (" + rq("REQ-NFR-18") + ")", "Where th
     ("The request id", "adds nothing measurable", "a ULID made on the phone", "—"),
     ("A filing run of 1,000 songs", "J · a long job with progress", "one transaction per page of songs; the journal is one insert per changed field", "not measured"),
     ("A picture upload", "S, then J for a large photo", "ffmpeg scaling (well under a second for 12 MB on a PC; a Raspberry Pi is R5)", "not measured"),
-    ("A wake", "no figure (measurement M-12 first, as the card says)", "the wake service’s own delay", "—"),
+    ("A wake", "periodic check: “minutes late” (15 minutes at best, Doze may defer it); UnifiedPush: no figure before measurement M-12", "Android’s scheduling; the distributor’s own delay", "—"),
 ])]
 
 # ------------------------------------------------------------------------------------------------ section 9
@@ -290,7 +293,7 @@ s9 = [ul([
     "A browser is a device with a key (kind <code>web</code>, 12 hours idle, 7 days in all: " + cite(S + "auth.py", 356, "WEB_SESSION_IDLE_MS") + "); it cannot hold a music-server password at all, which is why the key path must cover every call (" + rq("REQ-CLT-02") + ").",
     "The request id is a header a browser sets the same way; the error body carries it back.",
     "Pairing: the browser (or a television) shows the 6-digit code, a phone approves it; the same three routes.",
-    "Pictures: an <code>&lt;img&gt;</code> on the immutable address. Waking: a browser has its own push (Web Push), which is another A-4 option, not a second design.",
+    "Pictures: an <code>&lt;img&gt;</code> on the immutable address. Waking: none for a closed browser in decision A-4 (no central service); an open tab gets <code>notification.new</code>.",
 ])]
 
 # ------------------------------------------------------------------------------------------------ section 10
@@ -302,7 +305,7 @@ s10 = [anchor("t-srv", "10.1 Tests"), tbl(["Test", "Proves", "Level", "File"], [
     ("TC-SRV-09", rq("REQ-SRV-09"), "each new kind reaches its person once and nobody else; the rebuilt table keeps old rows", cite(T + "test_notifications.py") + " (new cases), " + cite(T + "test_migration.py")),
     ("TC-SRV-10", rq("REQ-SRV-10"), "two-server rig: switch off → nothing in or out; a bad, old or repeated signature refused; no route answers a file", prop(T + "test_federation.py")),
     ("TC-SRV-11", rq("REQ-SRV-11"), "a 12 MB photo becomes ≤ 100 KB and ≤ 256 px; deleting the account deletes it", prop(T + "test_person_picture.py")),
-    ("TC-SRV-12", rq("REQ-SRV-12"), "server: the wake message is a fixed body; the switch stops it; a two-phone walk with one closed (after A-4)", prop(T + "test_wake.py")),
+    ("TC-SRV-12", rq("REQ-SRV-12"), "server: the wake message is a fixed body; the switch stops it; the periodic job posts only switched-on kinds; a two-phone walk with one closed, once with the periodic check, once with a distributor", prop(T + "test_wake.py")),
 ])]
 
 # ------------------------------------------------------------------------------------------------ section 11
@@ -313,7 +316,7 @@ s11 = [anchor("o-srv", "11.1 Slices, in order"), tbl(["#", "Slice", "Compatibili
     ("4", "The filing journal (M2) under the album pass and the keeper; the runs page", "—", "the switch " + cite(S + "config.py", 97, "album_pass: bool = True") + " stops new runs; the image back with the backup"),
     ("5", "Quick Connect (M1), as docs/32 AC-8", "an older app never asks", "as above"),
     ("6", "News kinds (M3), with SOC and JAM", "older app: plain notices", "as above"),
-    ("7+", "Visibility and pictures (SOC), wake (after A-4), federation (P4-09)", "feature words", "each its own switch"),
+    ("7+", "Visibility and pictures (SOC), the periodic check, then UnifiedPush, federation (P4-09)", "feature words", "each its own switch"),
 ]), p("Every server step is rehearsed on a copy with a backup and a snapshot first (" + rq("REQ-REL-07") + "); never on VM 108.")]
 
 # ------------------------------------------------------------------------------------------------ section 12
@@ -323,7 +326,7 @@ s12 = [anchor("r-srv", "12.1 Risks"), tbl(["#", "Risk", "What would prove it"], 
     ("R3", "The journal grows with every keep.", "Count rows on a copy of the owner’s data after a month of keeps; prune rows of runs older than a year whose songs were changed since."),
     ("R4", "The music server may keep the caller’s address the gateway sends today (its list of players).", "Read the music server’s own tables on the rig after a call through the gateway; if it keeps it, send no address (its login throttle then counts by name, which Encore’s own guard already does)."),
     ("R5", "Scaling a large photo may be slow on a small server.", "Time ffmpeg on a 12 MB photo on the slowest supported machine."),
-    ("R6", "Every wake path has a cost: a second app on the phone (UnifiedPush, R-12), a service the project would run (R-13), or a permanent connection that drains the battery.", "Decision A-4 (the owner’s); none is bought (D-86); measured with M-12."),
+    ("R6", "The periodic check may be later than 15 minutes on a phone that defers it (Doze, a maker’s battery saver), and UnifiedPush needs a second app few people run.", "Measurement M-12 on the old and the new emulator and one phone: the delay of the periodic check over a night; the words never promise “at once”."),
 ])]
 
 disagree = [
@@ -337,7 +340,7 @@ disagree = [
     disagreement_row("Card " + rq("REQ-SRV-13") + " (Today)", "UNKNOWN, written from board items.", cite(S + "album_pass.py", 7, "Only a ref whose album is still empty or the") + "; " + cite(T + "test_album_pass_switch.py", 6, "a stamp is permanent"),
                      "a rule’s filing is undoable", "The code: PARTIAL (fill-only, a dry run, an off switch; no undo, no journal)."),
     disagreement_row(doc(D17, "§1 (Errors)"), "The app may send <code>X-Request-Id</code> and a failure is followed from the phone’s Diagnostics.", "See the cross-area row on the index; the app half is designed here (2.3)", rq("REQ-SRV-14"), "The baseline."),
-    disagreement_row(doc(D23, "§4"), "No push service, by design; an invitation waits until the app is opened.", "Nothing wakes a closed app (" + cite(S + "notifications.py", 61, '"notification.new"') + " reaches an open one)", rq("REQ-SRV-12") + " (the owner’s request of 9 Dec 2026)", "The baseline, with the route left to decision A-4; docs/23 is amended when A-4 is made."),
+    disagreement_row(doc(D23, "§4"), "No push service, by design; an invitation waits until the app is opened.", "Nothing wakes a closed app (" + cite(S + "notifications.py", 61, '"notification.new"') + " reaches an open one)", rq("REQ-SRV-12") + " (the owner’s request of 9 Dec 2026)", "Both: decision A-4 keeps docs/23’s rule (no service run by the project) and adds the share link, the periodic check and opt-in UnifiedPush; docs/23 is amended to say so."),
 ]
 
 decided = [
@@ -347,7 +350,7 @@ decided = [
     "<b>Every filing by a rule goes through one journal with its before-values</b>, and a run that changes more than 20 songs waits for a reader; the undo never overwrites a later change.",
     "<b>Four new news kinds rebuild the notification table</b> (SQLite cannot change a CHECK): one transaction, old rows kept.",
     "<b>Profile pictures use the ffmpeg the image already has</b>: no new dependency, WebP, 256 px, ≤ 100 KB, an immutable address.",
-    "<b>The wake is built route-neutral</b> (an opaque registration, a message with no content, a Host switch off by default); A-4 stays the owner’s.",
+    "<b>Waking follows decision A-4</b> (the advisor’s, the owner may overrule): the share link, the periodic check as the safety net (“minutes late”), UnifiedPush as an opt-in with a message of no content and a Host switch off by default; no relay, no Firebase key.",
     "<b>Federation answers 404 when off</b>, signs every request over method, path, time and body, pins keys at the friendship, and has no route that answers a file.",
     "<b>The gateway stops handing the caller’s address to the music server</b> once R4 says what the music server keeps.",
 ]
