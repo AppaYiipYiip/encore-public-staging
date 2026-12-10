@@ -37,6 +37,7 @@ case "$1" in
     ui tap "Open player" > /dev/null; sleep 2.5; down; snap B-lyrics-card-visible
     ui tap "Lyrics" > /dev/null; sleep 4; snap B-lyrics-screen
     $ADB shell input keyevent KEYCODE_BACK; sleep 2.5; snap B-after-back-nowplaying
+    up   # the page keeps its scroll position: scroll to the top so the Close button is on screen again
     ui tap "Close player" > /dev/null 2>&1; sleep 2
     screens B ;;
   *) echo "usage: $0 control|treatment" ;;
