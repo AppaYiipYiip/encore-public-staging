@@ -185,11 +185,24 @@ def figure(phone_html, caption, pins):
     cls = "fig wide" if phone_html.startswith('<div class="browser"') else "fig"
     _m = re.search(r"Drawing ([A-Z]+-[0-9]+)", caption)
     fid = f' id="dr-{_m.group(1)}"' if _m else ""
+    _r = re.search(r"Drawing ([A-Z]+-[A-Z]?[0-9]+)", caption)
+    if _r and _r.group(1) in D87_REJECTED:
+        caption = D87_STAMP + caption
     return f'<figure class="{cls}"{fid}>\n{phone_html}\n<figcaption>{caption}</figcaption>\n<ol class="pinlist">{li}</ol>\n</figure>\n'
 
 
+# D-87 (owner, 10 Dec 2026): a drawing must be a 1:1 copy of the app. The sketches below were made before that rule;
+# the target look of every screen is the design set (design-index.html). The five drawings the owner showed are stamped.
+D87_NOTE = ('<p class="small d87note" style="border-left:3px solid #e0a030;padding:4px 8px;margin:6px 0">'
+            '<strong>Sketches, not the app’s look (D-87).</strong> These drawings show what a requirement asks; they were made before the owner’s rule that a drawing is a 1:1 copy of the app. '
+            'The look of every screen is being redrawn from captures of the real app in the design set; where the two differ, the design set is the target.</p>\n')
+D87_REJECTED = {"REC-1", "REC-2", "REC-3", "INS-D1", "P-1"}
+D87_STAMP = ('<span style="display:inline-block;background:#b3261e;color:#fff;font-weight:700;font-size:11px;padding:1px 6px;border-radius:4px;margin-right:6px">'
+             'Rejected by the owner (D-87), being redrawn</span>')
+
+
 def frames(figs):
-    return '<div class="frames">\n' + "\n".join(figs) + "</div>\n"
+    return D87_NOTE + '<div class="frames">\n' + "\n".join(figs) + "</div>\n"
 
 
 # ---------- page
