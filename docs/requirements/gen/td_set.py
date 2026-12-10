@@ -16,6 +16,7 @@ faults.append('<div class="td-fault" id="f-name">' + h3("F2 · Your server shows
     "Walked on build 183 (" + cite("docs/requirements/gen/rig/measurements/2026-12-10-walk-findings.txt", 84, "F-16") + "): after a fresh sign-in on Android 10 the Settings card named the server “My music server”. Sign-in writes that placeholder (" + cite(A + "features/onboarding/connect_screen.dart", 180, "name: 'My music server',") + "); the real name arrives later only if a signed-in call succeeds. <b>Design:</b> the ONB page’s F4: the name comes from <code>GET info</code> at sign-in, and the card says “Checking…” rather than a made-up name until it is known.") + "</div>")
 s1 = [p("Code read on 10 Dec 2026 at <b>" + code_commit() + "</b>.")]
 s1.append(covered_table([
+    ("REQ-SET-02", cite(A + "features/onboarding/connect_screen.dart", 180, "name: 'My music server',"), links(("f-name", "F2"))),
     ("REQ-SET-03", cite(A + "app/providers.dart", 187, "bool dataSaverInForce("), links(("c-play", "2.2"))),
     ("REQ-SET-06", cite(SC, 114, "alertsImports"), links(("f-cats", "F1"), ("c-cats", "2.3"), ("m-cat", "6.1"), ("d-set", "3"))),
     ("REQ-SET-07", cite(SC, 105, "final bool privateListening;"), links(("c-privacy", "2.4"))),
@@ -94,7 +95,7 @@ plain = ("<p>This page is about Settings. Data saver already only limits things 
          "Privacy gets one page with who can see what. After an update a short “What’s new” card shows once, and Help answers five common questions.</p>")
 sections = {"s1": "".join(s1), "s2": "".join(s2), "s3": "".join(s3), "s4": "".join(s4), "s5": "".join(s5), "s6": "".join(s6), "s7": "".join(s7),
             "s8": "".join(s8), "s9": "".join(s9), "s10": "".join(s10), "s11": "".join(s11), "s12": "".join(s12)}
-entries = {"REQ-SET-03": ["c-play"], "REQ-SET-06": ["f-cats", "c-cats", "m-cat", "d-set"], "REQ-SET-07": ["c-privacy"], "REQ-SET-09": ["c-later"], "REQ-SET-11": ["c-help", "q-new"]}
+entries = {"REQ-SET-02": ["f-name"], "REQ-SET-03": ["c-play"], "REQ-SET-06": ["f-cats", "c-cats", "m-cat", "d-set"], "REQ-SET-07": ["c-privacy"], "REQ-SET-09": ["c-later"], "REQ-SET-11": ["c-help", "q-new"]}
 rc = write_td_page(area="SET", fname="td-set.html", title="Settings", lead="Data saver as a cap, two notification categories, one privacy page, and What’s new with Help.",
-                   plain=plain, decided=decided, faults="".join(faults), sections=sections, entries=entries, extra_reqs=[], disagreements=disagree, touched_exists=[])
+                   plain=plain, decided=decided, faults="".join(faults), sections=sections, entries=entries, extra_reqs=[], disagreements=disagree, touched_exists=["REQ-SET-02"])
 sys.exit(rc)
