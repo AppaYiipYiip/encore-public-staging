@@ -65,6 +65,30 @@
   },
   {
    "screen": "S-11",
+   "state": "after-a-result-was-played",
+   "files": [
+    "S-11/after-a-result-was-played.png",
+    "S-11/after-a-result-was-played.json",
+    "S-11/after-a-result-was-played.xml"
+   ],
+   "how_reached": "Search > 'marlow' > tap Dawn Signal (played, then paused) > Clear: what Search shows next",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-11",
+   "state": "focused-empty",
+   "files": [
+    "S-11/focused-empty.png",
+    "S-11/focused-empty.json",
+    "S-11/focused-empty.xml"
+   ],
+   "how_reached": "Search tab > tap the field (empty, keyboard up)",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-11",
    "state": "offline",
    "files": [
     "S-11/offline.png",
@@ -72,6 +96,54 @@
     "S-11/offline.xml"
    ],
    "how_reached": "Offline: Search tab",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-11",
+   "state": "start",
+   "files": [
+    "S-11/start.png",
+    "S-11/start.json",
+    "S-11/start.xml"
+   ],
+   "how_reached": "Search tab, field empty, keyboard closed (several searches were made before: none is listed)",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-11",
+   "state": "start-scrolled",
+   "files": [
+    "S-11/start-scrolled.png",
+    "S-11/start-scrolled.json",
+    "S-11/start-scrolled.xml"
+   ],
+   "how_reached": "Search tab, Browse all scrolled down",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-12",
+   "state": "results-library-artist",
+   "files": [
+    "S-12/results-library-artist.png",
+    "S-12/results-library-artist.json",
+    "S-12/results-library-artist.xml"
+   ],
+   "how_reached": "Search > 'marlow' (an artist of the rig's library)",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-12",
+   "state": "results-library-artist-scrolled",
+   "files": [
+    "S-12/results-library-artist-scrolled.png",
+    "S-12/results-library-artist-scrolled.json",
+    "S-12/results-library-artist-scrolled.xml"
+   ],
+   "how_reached": "Search > 'marlow', scrolled once",
    "date": "2026-12-10",
    "xml": "ok"
   },
@@ -99,6 +171,65 @@
    "date": "2026-12-10",
    "xml": "ok",
    "note": "Rows that are not on the server (Rough & Amber, Moujo) appear although the server's catalogue is off: see walk-findings"
+  },
+  {
+   "screen": "S-13",
+   "state": "after-cascade-paused",
+   "files": [
+    "S-13/after-cascade-paused.png",
+    "S-13/after-cascade-paused.json",
+    "S-13/after-cascade-paused.xml"
+   ],
+   "how_reached": "Genre Pop: after the tap on 'Dernière danse' the app tried the next songs one by one; paused by the walker",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-13",
+   "state": "pop",
+   "files": [
+    "S-13/pop.png",
+    "S-13/pop.json",
+    "S-13/pop.xml"
+   ],
+   "how_reached": "Search > Browse all > Pop (the rig server's catalogue is off)",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-13",
+   "state": "pop-scrolled",
+   "files": [
+    "S-13/pop-scrolled.png",
+    "S-13/pop-scrolled.json",
+    "S-13/pop-scrolled.xml"
+   ],
+   "how_reached": "Genre Pop, scrolled once",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-13",
+   "state": "tap-catalogue-song-1s",
+   "files": [
+    "S-13/tap-catalogue-song-1s.png",
+    "S-13/tap-catalogue-song-1s.json"
+   ],
+   "how_reached": "Genre Pop > tap 'Dernière danse' (not on the server; the rig's YouTube is off), 1.5 s after",
+   "date": "2026-12-10",
+   "xml": "skipped"
+  },
+  {
+   "screen": "S-13",
+   "state": "tap-catalogue-song-6s",
+   "files": [
+    "S-13/tap-catalogue-song-6s.png",
+    "S-13/tap-catalogue-song-6s.json",
+    "S-13/tap-catalogue-song-6s.xml"
+   ],
+   "how_reached": "Genre Pop > tap 'Dernière danse', 6.5 s after",
+   "date": "2026-12-10",
+   "xml": "ok"
   },
   {
    "screen": "S-14",
@@ -145,6 +276,18 @@
     "S-14/loaded-owner-only-your-music.xml"
    ],
    "how_reached": "Your Library tab, riley (owner), filter 'Only your music', A-Z list",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-16",
+   "state": "road-trip-stuck",
+   "files": [
+    "S-16/road-trip-stuck.png",
+    "S-16/road-trip-stuck.json",
+    "S-16/road-trip-stuck.xml"
+   ],
+   "how_reached": "Your Library > Downloaded chip, Road trip's download started 3 minutes before (stuck at 4 of 23 on the phone)",
    "date": "2026-12-10",
    "xml": "ok"
   },
@@ -204,6 +347,30 @@
     "S-17/cannot-play-waiting-5s.xml"
    ],
    "how_reached": "Road trip > tap 'Rain on Tin' (file moved away on the rig), 5 s after the tap",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-17",
+   "state": "downloading-4s",
+   "files": [
+    "S-17/downloading-4s.png",
+    "S-17/downloading-4s.json",
+    "S-17/downloading-4s.xml"
+   ],
+   "how_reached": "Road trip > Download, 4 s after",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-17",
+   "state": "downloading-started",
+   "files": [
+    "S-17/downloading-started.png",
+    "S-17/downloading-started.json",
+    "S-17/downloading-started.xml"
+   ],
+   "how_reached": "Road trip > Download (19 songs not on the phone, one of them has no file)",
    "date": "2026-12-10",
    "xml": "ok"
   },
@@ -893,6 +1060,42 @@
   },
   {
    "screen": "S-35",
+   "state": "equalizer",
+   "files": [
+    "S-35/equalizer.png",
+    "S-35/equalizer.json",
+    "S-35/equalizer.xml"
+   ],
+   "how_reached": "Settings > Playback > Equalizer",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-35",
+   "state": "equalizer-on-bass-boost",
+   "files": [
+    "S-35/equalizer-on-bass-boost.png",
+    "S-35/equalizer-on-bass-boost.json",
+    "S-35/equalizer-on-bass-boost.xml"
+   ],
+   "how_reached": "Equalizer > switch on > Bass boost",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-35",
+   "state": "equalizer-reset-flat",
+   "files": [
+    "S-35/equalizer-reset-flat.png",
+    "S-35/equalizer-reset-flat.json",
+    "S-35/equalizer-reset-flat.xml"
+   ],
+   "how_reached": "Equalizer (on, Bass boost) > Reset to flat",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-35",
    "state": "sleep-timer-off",
    "files": [
     "S-35/sleep-timer-off.png",
@@ -1021,6 +1224,18 @@
     "S-72/downloads-and-storage-bottom.xml"
    ],
    "how_reached": "Home > Settings > Downloads & storage, scrolled down",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-72",
+   "state": "downloads-and-storage-while-stuck",
+   "files": [
+    "S-72/downloads-and-storage-while-stuck.png",
+    "S-72/downloads-and-storage-while-stuck.json",
+    "S-72/downloads-and-storage-while-stuck.xml"
+   ],
+   "how_reached": "Settings > Downloads & storage while Road trip's download is stuck at 4 of 23",
    "date": "2026-12-10",
    "xml": "ok"
   },
@@ -1202,6 +1417,18 @@
     "S-74/diagnostics.xml"
    ],
    "how_reached": "Settings > About & credits > Diagnostics",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-96",
+   "state": "sheet-while-coming",
+   "files": [
+    "S-96/sheet-while-coming.png",
+    "S-96/sheet-while-coming.json",
+    "S-96/sheet-while-coming.xml"
+   ],
+   "how_reached": "Road trip > Download > tap the ring while songs are coming",
    "date": "2026-12-10",
    "xml": "ok"
   }

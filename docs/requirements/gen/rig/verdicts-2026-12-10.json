@@ -1,0 +1,136 @@
+{
+ "about": "Verdicts of the walk of 10 Dec 2026 (the walker) on the requirements whose Today is UNKNOWN or 'not walked': each says what was done on the rig (build 183 on the Android 10 emulator encore_nb_a10, the rig's Encore server and Navidrome 0.64.2), what was seen, and the evidence (captures under design-captures/, log lines, dump excerpts). Proposed only: the lead decides what the pages say.",
+ "verdicts": [
+  {
+   "req": "REQ-ACC-04",
+   "item": "Sign out: the question and Sign out",
+   "page": "req-acc.html",
+   "proposed_today": "EXISTS",
+   "what_you_did": "Profile menu > Sign out; read the question; Sign out.",
+   "what_you_saw": "'Sign out of My music server? Your music and playlists stay on your server. This phone forgets your login and removes its copy of your library. The 1.8 MB of music you downloaded for offline listening is deleted from this phone. You can sign in again any time.' Cancel / Sign out. Sign out led to the Welcome page. (The server's name was wrong in it: F-03/F-16.)",
+   "evidence": [
+    "design-captures/S-27/sign-out-question.png",
+    "design-captures/S-03/add-account-form-empty.png"
+   ]
+  },
+  {
+   "req": "REQ-DLD-14",
+   "item": "A song or list that is not on the phone, offline",
+   "page": "req-dld.html",
+   "proposed_today": "EXISTS",
+   "what_you_did": "Downloaded the album Low Tide; switched the emulator's Wi-Fi and data off (adb svc); opened Road trip (4 downloaded songs, 19 not).",
+   "what_you_saw": "Not-downloaded rows are grey with 'Not downloaded' where the artist stood and a crossed-cloud icon; downloaded rows keep their green arrow and artist.",
+   "evidence": [
+    "design-captures/S-17/offline-top.png",
+    "design-captures/S-17/offline-scrolled-1.png"
+   ]
+  },
+  {
+   "req": "REQ-DLD-14",
+   "item": "The line after a tap on a song that is not downloaded",
+   "page": "req-dld.html",
+   "proposed_today": "EXISTS",
+   "what_you_did": "Offline, Road trip > tap 'Paper Moon' (not downloaded).",
+   "what_you_saw": "A snackbar 'Not downloaded. Connect to play it.'; nothing loads; a tap on a downloaded song (Old Pier) plays it.",
+   "evidence": [
+    "design-captures/S-17/offline-tap-not-downloaded.png (dump: 'Not downloaded. Connect to play it.')",
+    "design-captures/S-17/offline-playing-downloaded.png"
+   ]
+  },
+  {
+   "req": "REQ-ONB-03",
+   "item": "The Sign in again card on Home",
+   "page": "req-onb.html",
+   "proposed_today": "WRONG",
+   "what_you_did": "Ended riley's device at the server (the Host's 'op reset-password', which signs every device out), then opened the app and waited 3 minutes; the same on the API 36 emulator for sara.",
+   "what_you_saw": "No Sign in again card: Home showed the cached library, the profile menu said 'Your server ... Connected'; the server answered 401 to /me, /server, /playback, /imports, then 429 to everything (the phone's old music-server token counted as wrong guesses against its address).",
+   "evidence": [
+    "design-captures/S-10/session-ended-shows-cache.png",
+    "design-captures/S-27/menu-owner-session-ended.png",
+    "server.log 13:21:58 'a wrong music-server login was refused: name riley, counted against address 127.0.0.1' then 'route=/encore/api/v1/library/changes status=429'",
+    "walk-findings F-02, F-03"
+   ]
+  },
+  {
+   "req": "REQ-ONB-06",
+   "item": "The connection strip (tab pages): its sentence",
+   "page": "req-onb.html",
+   "proposed_today": "PARTIAL",
+   "what_you_did": "Switched Wi-Fi and data off while Now playing was open, then went to Home, Road trip, Search and Your Library.",
+   "what_you_saw": "On Now playing a strip at the TOP said 'You're offline. Downloaded music still plays.' with a cross (Dismiss). On the tab pages captured afterwards no strip shows (it goes after 5 s by design, and was shown once per outage), so its place above the mini player on a tab page was not seen.",
+   "evidence": [
+    "design-captures/S-31/offline-paused.png",
+    "design-captures/S-10/offline.png",
+    "design-captures/S-17/offline-top.png"
+   ]
+  },
+  {
+   "req": "REQ-PLR-09",
+   "item": "Equalizer: Reset to flat",
+   "page": "req-plr.html",
+   "proposed_today": "EXISTS",
+   "what_you_did": "Equalizer on Bass boost > Reset to flat.",
+   "what_you_saw": "Every band back to +0; the text button sits under the bands.",
+   "evidence": [
+    "design-captures/S-35/equalizer-reset-flat.png"
+   ]
+  },
+  {
+   "req": "REQ-PLR-09",
+   "item": "Equalizer: bands",
+   "page": "req-plr.html",
+   "proposed_today": "EXISTS",
+   "what_you_did": "Settings > Playback > Equalizer; switched it on; chose Bass boost; played a song; read Android's audio effects (dumpsys media.audio_flinger) while it played.",
+   "what_you_saw": "A switch, four presets (Flat, Bass boost, Bass reducer, Treble boost) and five vertical sliders (60 Hz, 230 Hz, 910 Hz, 3.6 kHz, 14 kHz). Bass boost set +6 / +4 / 0 / 0 / 0. While the song played, Android's Equalizer effect (NXP) was attached to the app's audio session 41 with Enabled = y. The sound itself was not heard (emulator).",
+   "evidence": [
+    "design-captures/S-35/equalizer.png",
+    "design-captures/S-35/equalizer-on-bass-boost.png",
+    "dumpsys media.audio_flinger: 'Effect ID 27: Session 00041 ... Registered y Enabled y ... name: Equalizer, implementor: NXP Software Ltd.' on the app's track (pid 4739)"
+   ]
+  },
+  {
+   "req": "REQ-SET-03",
+   "item": "Playback: crossfade, gapless, autoplay, mono audio, offline mode",
+   "page": "req-set.html",
+   "proposed_today": "PARTIAL",
+   "what_you_did": "Settings > Playback, read top to bottom.",
+   "what_you_saw": "The page says 'Gapless playback is always on'; it has Streaming quality (On Wi-Fi, On mobile data), Data saver, Sound (Equalizer, Volume levelling: Off / Song / Album, Quiet places). There is no crossfade, no autoplay, no mono audio and no offline mode anywhere in Settings.",
+   "evidence": [
+    "design-captures/S-72/playback.png",
+    "design-captures/S-72/playback-bottom.png",
+    "design-captures/S-70/loaded-owner.png",
+    "design-captures/S-70/loaded-owner-bottom.png"
+   ]
+  },
+  {
+   "req": "REQ-SET-05",
+   "item": "Appearance: True black background; Lyrics: Text size, Keep screen on",
+   "page": "req-set.html",
+   "proposed_today": "EXISTS",
+   "what_you_did": "Settings > Appearance; Settings > Lyrics; captured both.",
+   "what_you_saw": "Appearance: Dark, Light, Follow system, True black background ('Saves battery on OLED screens'). Lyrics: the size and keep-screen-on rows (see the capture). Their effect was not tried.",
+   "evidence": [
+    "design-captures/S-72/appearance.png",
+    "design-captures/S-72/lyrics.png",
+    "design-captures/S-72/lyrics-bottom.png"
+   ]
+  },
+  {
+   "req": "REQ-SET-08",
+   "item": "About and credits: Diagnostics (recent app activity, no passwords)",
+   "page": "req-set.html",
+   "proposed_today": "EXISTS",
+   "what_you_did": "Settings > About & credits > Diagnostics; read the report from the dump.",
+   "what_you_saw": "Buttons Run a background sync pass now, Send a test notification, Copy report; a performance counter switch; the report: app version, server (name 'My music server', tracks 1025, last sync), playback, downloads, alerts, battery while listening, performance, latencies, the recent log (sync runs every 10 min while open). No password or token seen in it.",
+   "evidence": [
+    "design-captures/S-74/about.png",
+    "design-captures/S-74/diagnostics.png (and .xml: the report text is in the dump)"
+   ]
+  }
+ ],
+ "counts": {
+  "EXISTS": 7,
+  "WRONG": 1,
+  "PARTIAL": 2
+ }
+}
