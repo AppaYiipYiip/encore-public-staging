@@ -104,6 +104,8 @@ def main() -> int:
     body.append(h2("Coverage, computed", "cov"))
     rows = []
     written = 0
+    cov_sum = 0
+    want_sum = 0
     for code, fname, areas in ORDER:
         total, open_ = area_counts(areas)
         d = by_page.get(fname)
@@ -111,6 +113,8 @@ def main() -> int:
             written += 1
             wanted = list(dict.fromkeys([r for r in reqs if r.split("-")[1] in areas and reqs[r]["today"] != "EXISTS"] + d.get("extra", [])))
             covered = sum(1 for r in wanted if d["entries"].get(r))
+            cov_sum += covered
+            want_sum += len(wanted)
             lint = tag("lint ok", "ok") if not d["holes"] else tag(f"{len(d['holes'])} hole(s)", "bad")
             rows.append((f'<a href="{fname}">{fname}</a>', " + ".join(areas), str(total), str(open_), f"{covered} of {len(wanted)}",
                          ", ".join(rq(r) for r in d.get("extra", [])) or "—", str(len(d.get("touched_exists", []))), ", ".join(d.get("na", [])) or "none", d["commit"], lint))
@@ -119,6 +123,9 @@ def main() -> int:
     total_open = sum(area_counts(a)[1] for _, _, a in ORDER)
     body.append(p(f"{written} of {len(ORDER)} pages written. {len(reqs)} requirements in all, {total_open} of them not EXISTS (each needs a design entry). "
                   "“Covered” counts the requirements of the page’s areas that are not EXISTS, plus the ones it takes on from other areas, that have a design entry."))
+    holes = sum(len(d["holes"]) for d in pages)
+    body.append(p(f"In all: <b>{cov_sum} of {want_sum}</b> design entries written (a requirement taken on by a second page counts on that page too); "
+                  f"{sum(len(d.get('disagreements', [])) for d in pages)} disagreements recorded by the pages; {holes} lint hole(s) across every page."))
     body.append(tbl(["Page", "Areas", "Requirements", "Not EXISTS", "Covered", "Taken on from other areas", "EXISTS rows touched", "Sections n/a", "Code read at", "Lint"], rows))
 
     # ---------------------------------------------------------------- disagreements
