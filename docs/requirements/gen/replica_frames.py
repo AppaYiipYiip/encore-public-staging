@@ -351,7 +351,7 @@ def stage_line(words, src, phone, server, stopped=False, button=None):
         btn = (f'<div class="row"><div data-node="{button[1]}" data-src="{DS_}:196-222" style="height:48px;display:flex;align-items:center">'
                f'<div style="height:40px;padding:0 12px;display:flex;align-items:center">'
                + text(button[0], "labelLarge", f"{DS_}:196-222", colour="accent", node=False) + "</div></div></div>")
-    return text(words, "bodyMedium", src, one_line=False) + gap(SP["xs"]) + bar + btn
+    return text(words, "bodyMedium", src, one_line=False, tag="div") + gap(SP["xs"]) + bar + btn
 
 
 def collection_frame(fid, dev, title, art, top, lines, find, actions, body, clock, playing=None, tap=None, scroll=0.0, sheet_html=None,
@@ -485,7 +485,7 @@ def album_row(no, song, artist, downloaded, current=False, playing=False, availa
 
 
 def album(fid, dev, name, artist, year, songs, minutes, clock, playing=None, tap=None, scroll=0.0, current=None, offline=False, dl=None,
-          sheet_html=None, mini_loading=False, extra_lines="", gap_count=None):
+          sheet_html=None, mini_loading=False, extra_lines="", gap_count=None, missing=()):
     """AlbumScreen (detail_screens.dart:241-322) in collection_frame: the album's own cover, the artist as a 48 dp tap target (titleMedium
     w700), the year, the songs and the time; numbered rows. songs: (title, artist, downloaded). gap_count: (owned, total) when the
     catalogue knows the album has more songs (album_gap.dart)."""
@@ -502,6 +502,9 @@ def album(fid, dev, name, artist, year, songs, minutes, clock, playing=None, tap
     actions = action_row(name, bool(songs), dl, tap)
     body = "".join(album_row(i + 1, s, a, d, current=s == current, playing=False, available=d or not offline, tap=tap.get("row"))
                    for i, (s, a, d) in enumerate(songs))
+    if missing:   # the songs the catalogue says the album lacks (detail_screens.dart:325-358), numbered by the catalogue (i + 1 when it gives none)
+        body += section_header("Not in your library", f"{DS}:333") + "".join(
+            catalogue_row(i + 1, m, artist, tap=tap.get("row")) for i, m in enumerate(missing))
     return collection_frame(fid, dev, name, art, top, lines, "", actions, body, clock, playing, tap, scroll, sheet_html, mini_loading)
 
 
@@ -630,3 +633,67 @@ def liked(fid, dev, state, clock, songs=(), playing=None, tap=None, scroll=0.0, 
                        for s in songs)
     return collection_frame(fid, dev, "Liked Songs", art, tok("accent", 0.55), lines, find, actions, body, clock, playing, tap, scroll,
                             title_src=f"{DS}:839")
+
+
+CS = "app/lib/features/catalogue/catalogue_screens.dart"
+CW = "app/lib/features/catalogue/catalogue_widgets.dart"
+AM = "app/lib/features/catalogue/adding_music_help.dart"
+
+
+def catalogue_row(no, song, artist, current=False, marked=False, tap=None):
+    """CatalogueTrackTile numbered (catalogue_widgets.dart:105-262): the 32 dp number column, 12 dp, the title (w500; muted when the server
+    knows it cannot get the song, the accent when current) and the artist (or "Not available on your server"); no ⋮. The song's length
+    stands at the end when the catalogue gives it: the replicas leave it out (the rig's catalogue is off, so no length was ever seen).
+    The row is one node: "title, artist, play[, Not available on your server]"."""
+    label = f"{song}, {artist}, play" + (f", {NOT_AVAILABLE}" if marked else "")
+    words, wsrc = (NOT_AVAILABLE, f"{PB}:62") if marked else (artist, f"{CW}:141-147 and {CW}:234")
+    lead = (icon("volume_mute_rounded", 20, "accent") if current else
+            text(str(no), "bodyMedium", f"{CW}:186", node=False, align="center", extra="display:block;width:32px"))
+    colour = "onBgMuted" if marked else ("accent" if current else None)
+    el = (f'<div class="row" data-row="1" data-node="{label}" data-src="{CW}:194-197{f" and {PB}:62" if marked else ""}" '
+          f'style="min-height:56px;padding:{_px(SP["xs"])} {_px(SP["gutter"])}">'
+          + f'<div style="width:32px;display:flex;justify-content:center;flex:none">{lead}</div>' + gap(w=SP["md"])
+          + '<div class="col fx" style="justify-content:center">'
+          + text(song, "bodyLarge", f"{CW}:220", node=False, colour=colour, weight=700 if current else None)
+          + text(words, "bodyMedium", wsrc, node=False) + "</div></div>")
+    return tappable(el, tap)
+
+
+def explain_line(words, src):
+    """_explain (catalogue_screens.dart:229-262): 16 dp sides, 8 above, 12 below; the sentence in bodyMedium, then “How does this work?” in the
+    accent, w600, on the same line."""
+    return (f'<div style="padding:{_px(SP["sm"])} {_px(SP["gutter"])} {_px(SP["md"])}">'
+            f'<span class="ts-bodyMedium" data-node="{words} How does this work?" data-src="{src} and {CS}:249">{words} '
+            f'<span class="ts-bodyMedium" data-src="{CS}:249" style="color:{tok("accent")};font-weight:600">How does this work?</span></span></div>')
+
+
+def catalogue_album(fid, dev, title, artist, year, kind, songs, clock, playing=None, tap=None, marked=(), scroll=0.0, title_src="", sheet_html=None):
+    """CatalogueAlbumScreen (catalogue_screens.dart:290-453) on an Encore server with the catalogue on, in collection_frame: the release's cover
+    (the catalogue's picture; the replica draws the app's own fallback, see the note), the artist (titleMedium w700), "year • N songs • kind",
+    then Add to library (an OutlinedButton with its icon), 4 dp, the download button, More options, and Play; the line that says what a tap
+    does; the numbered rows. songs: titles; marked: titles the server knows it cannot get."""
+    tap = tap or {}
+    cover = min(dev["w"] * 0.62, 260.0)
+    art = dc.gradient_fallback(title, cover, RAD["hero"], src=f"{CS}:347-351")
+    n = len(songs)
+    meta = " • ".join(x for x in [str(year) if year else "", f"{n} song" + ("" if n == 1 else "s"), kind] if x)
+    lines = (f'<div class="row">' + tappable(text(artist, "titleMedium", "(the catalogue's data)", weight=700), tap.get("artist")) + "</div>"
+             + text(meta, "bodyMedium", f"{CS}:338-343 and {CW}:24-30", one_line=False))
+    add = (f'<div data-node="Add to library" data-src="{CS}:117-122" style="height:48px;display:flex;align-items:center">'
+           f'<div class="row" style="height:40px;padding:0 24px 0 16px;border-radius:20px;border:1px solid {tok("outline")};box-sizing:border-box">'
+           + icon("library_add_rounded", 18, "accent") + gap(w=SP["sm"])
+           + text("Add to library", "labelLarge", f"{CS}:121", colour="accent", node=False) + "</div></div>")
+    play = (f'<div data-node="Play" data-src="{WG}:350-400" style="width:56px;height:56px;border-radius:28px;background:{tok("accent")};'
+            f'display:flex;align-items:center;justify-content:center;flex:none">' + icon("play_arrow_rounded", 56 * 0.6, "onAccent") + "</div>")
+    actions = ('<div class="row">' + add + gap(w=SP["xs"]) + download_button(title, "off")
+               + icon_button("more_vert_rounded", "More options", f"{AM}:126") + '<div class="fx"></div>' + tappable(play, tap.get("play"))
+               + "</div>")
+    body = (explain_line("Tap a song to play it. Like it or download it to keep it on your server.", f"{CS}:226-227")
+            + "".join(catalogue_row(i + 1, s, artist, marked=s in marked, tap=tap.get("row")) for i, s in enumerate(songs)))
+    return collection_frame(fid, dev, title, art, tok("surfaceHigh"), lines, "", actions, body, clock, playing, tap, scroll, sheet_html,
+                            title_src=title_src or "(the catalogue's data)")
+
+
+def section_header(words, src):
+    """SectionHeader (widgets.dart:15-50): 16 dp sides, 24 above, 12 below, headlineSmall, a header for the screen reader."""
+    return (f'<div style="padding:{_px(SP["xl"])} {_px(SP["gutter"])} {_px(SP["md"])}">' + text(words, "headlineSmall", src) + "</div>")

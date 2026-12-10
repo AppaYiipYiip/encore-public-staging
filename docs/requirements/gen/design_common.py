@@ -53,7 +53,7 @@ REASONS = collections.OrderedDict([
 ])
 # The order of the roll-out (the lead's order, 10 Dec 2026). PENDING may only shrink: an area leaves it when its page is written.
 AREA_ORDER = ["PLR", "LST", "SRC", "BRW", "ONB", "ACC", "JAM", "SOC", "DLD", "IMP", "SET", "HST", "INS", "REC", "GRP", "VIS", "CLT"]
-PENDING = ["PLR", "LST", "SRC", "BRW", "ONB", "ACC", "JAM", "SOC", "DLD", "IMP", "SET", "HST", "INS", "REC", "GRP", "VIS", "CLT"]
+PENDING = ["PLR", "SRC", "BRW", "ONB", "ACC", "JAM", "SOC", "DLD", "IMP", "SET", "HST", "INS", "REC", "GRP", "VIS", "CLT"]
 # The 18 cards written on 10 Dec 2026 from older task documents, with no drawing yet (the lead's list).
 CARDS_10DEC = ["REQ-SOC-23", "REQ-SOC-24", "REQ-HST-12", "REQ-HST-13", "REQ-SRC-11", "REQ-SRC-12", "REQ-DLD-15", "REQ-DLD-16",
                "REQ-SRV-13", "REQ-SRV-14", "REQ-SRV-15", "REQ-PLR-16", "REQ-PLR-17", "REQ-PLR-18", "REQ-BRW-11", "REQ-IMP-09",

@@ -155,6 +155,10 @@ def _s17():
     return out
 
 
+CATALOGUE = {"I'm a Little Train", "Apples and Bananas", "Super Simple Songs", "IA"}   # the catalogue's, seen on the rig (design-captures/S-19); IA: the monogram the app makes of the first
+CATALOGUE_NOTE = ("The rig's catalogue is off, so no capture shows this state: the release and songs are ones the catalogue gave on the "
+                  "rig (design-captures/S-19), standing for any; the catalogue's cover picture is drawn as the app's own fallback; "
+                  "the songs' lengths, which the catalogue gives, are left out because none was seen.")
 LOW_TIDE = [(t, "Quiet Harbor", True) for t in ("Salt Wind", "Old Pier", "Gulls at Six", "Net and Rope")]
 CAP18 = "design-captures/S-18/"
 
@@ -274,6 +278,23 @@ def _s15():
                  lambda fid, dev: rf.find_page(fid, dev, "Find in Liked Songs", "zzqx", [], "2:30", playing=MINI, no_results_in="Liked Songs",
                                                keyboard_top=510.18),
                  note="Nothing matches: the words name Liked Songs." + LIKED_NOTE))
+    # ---- the catalogue (the rig's catalogue is off: built from the code with names the walker's captures show from it, S-19)
+    tt_mini = ("Bright Wire", "Marlow Park", "Slow Light", False, 0.15)
+    out.append(F("f-S-18-partly", "S-18", "partly on the server", "today", A10,
+                 lambda fid, dev: rf.album(fid, dev, "Twinkle Twinkle Little Star", "Super Simple Songs", None,
+                                           [("Twinkle Twinkle Little Star", "Super Simple Songs", False)], 3, "7:25", playing=tt_mini, tap=tap,
+                                           gap_count=(1, 2), missing=["Apples and Bananas"]),
+                 note="Built from the code (detail_screens.dart:241-358, album_gap.dart): the catalogue knows the album has songs the library "
+                      "lacks; they follow under “Not in your library”, each a tap away. " + CATALOGUE_NOTE))
+    out.append(F("f-S-18-catalogue", "S-18", '"not on your server yet"', "today", A10,
+                 lambda fid, dev: rf.catalogue_album(fid, dev, "I'm a Little Train", "Super Simple Songs", 2026, "Single",
+                                                     ["I'm a Little Train"], "7:25", playing=tt_mini, tap=tap),
+                 note="Built from the code (catalogue_screens.dart:290-453, an Encore server with the catalogue on): a release the server does "
+                      "not have; a tap plays a song and the server gets it. " + CATALOGUE_NOTE))
+    out.append(F("f-S-18-catalogue-marked", "S-18", "a catalogue song the server cannot get", "today", A10,
+                 lambda fid, dev: rf.catalogue_album(fid, dev, "I'm a Little Train", "Super Simple Songs", 2026, "Single",
+                                                     ["I'm a Little Train"], "7:25", playing=tt_mini, tap=tap, marked={"I'm a Little Train"}),
+                 note="The server has tried and cannot get the song: its row is grey with “Not available on your server”. " + CATALOGUE_NOTE))
     return out
 
 
@@ -296,7 +317,8 @@ SCREENS = {
 SCREENS["S-18"] = {
     "rating": "KEEP", "reasons": [],
     "states": {"loaded": ["f-S-18-loaded", "f-S-18-downloaded", "f-S-18-downloaded-scrolled"], "O": ["f-S-18-offline"],
-               "L": ["f-S-18-loading", "f-S-18-missing"]}}
+               "L": ["f-S-18-loading", "f-S-18-missing"], "partly on the server": ["f-S-18-partly"],
+               '"not on your server yet"': ["f-S-18-catalogue"], "a catalogue song the server cannot get": ["f-S-18-catalogue-marked"]}}
 
 SCREENS["S-22"] = {
     "rating": "KEEP+", "reasons": [("OWNER", "The walker's U-05: the Create sheet leaves the mini player and the tab bar tappable under its scrim.")],
@@ -321,7 +343,7 @@ FINDINGS = [
 PAGE = rp.Page("design-lst.html", "Designs: lists (LST)", "Lists: Liked Songs, a playlist, an album, Create",
                "The lists area of build 183 rebuilt one to one from its code and checked against the walker's captures (D-87), with the "
                "changes the cards and the rules ask for.",
-               _s15() + _s17() + _s18() + _s22(), SCREENS, data_words=WALKER_WORDS | TYPED, findings=FINDINGS, area="LST")
+               _s15() + _s17() + _s18() + _s22(), SCREENS, data_words=WALKER_WORDS | TYPED | CATALOGUE, findings=FINDINGS, area="LST")
 
 if __name__ == "__main__":
     PAGE.main()

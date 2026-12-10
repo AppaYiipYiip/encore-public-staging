@@ -2674,12 +2674,12 @@
    ],
    "pixels": {
     "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
-    "off_40": 5.6
+    "off_40": 4.7
    },
    "visual": []
   },
   "f-S-17-downloading": {
-   "hash": "87f2fd2d0927",
+   "hash": "9690a48c7e7c",
    "kind": "today",
    "nodes": [
     {
@@ -2737,16 +2737,16 @@
      "by": null,
      "clip": [
       16,
-      385.48,
-      360.11,
-      423.48
+      404.48,
+      376.72,
+      424.48
      ],
      "enabled": true,
      "full": [
       16,
-      385.48,
-      360.11,
-      423.48
+      404.48,
+      376.72,
+      424.48
      ],
      "label": "Downloading to this phone \u00b7 6 of 23"
     },
@@ -2754,16 +2754,16 @@
      "by": null,
      "clip": [
       16,
-      432.48,
+      431.48,
       70.86,
-      480.48
+      479.48
      ],
      "enabled": true,
      "full": [
       16,
-      432.48,
+      431.48,
       70.86,
-      480.48
+      479.48
      ],
      "label": "Stop the download"
     },
@@ -2771,16 +2771,16 @@
      "by": null,
      "clip": [
       16,
-      492.48,
+      491.48,
       376.72,
-      540.48
+      539.48
      ],
      "enabled": true,
      "full": [
       16,
-      492.48,
+      491.48,
       376.72,
-      540.48
+      539.48
      ],
      "label": "Find in playlist"
     },
@@ -2788,16 +2788,16 @@
      "by": null,
      "clip": [
       16,
-      552.48,
+      551.48,
       64,
-      600.48
+      599.48
      ],
      "enabled": true,
      "full": [
       16,
-      552.48,
+      551.48,
       64,
-      600.48
+      599.48
      ],
      "label": "Downloading Road trip. Downloading to this phone \u00b7 6 of 23"
     },
@@ -2805,16 +2805,16 @@
      "by": null,
      "clip": [
       64,
-      552.48,
+      551.48,
       112,
-      600.48
+      599.48
      ],
      "enabled": true,
      "full": [
       64,
-      552.48,
+      551.48,
       112,
-      600.48
+      599.48
      ],
      "label": "More options"
     },
@@ -2822,16 +2822,16 @@
      "by": null,
      "clip": [
       264.72,
-      552.48,
+      551.48,
       312.72,
-      600.48
+      599.48
      ],
      "enabled": true,
      "full": [
       264.72,
-      552.48,
+      551.48,
       312.72,
-      600.48
+      599.48
      ],
      "label": "Shuffle"
     },
@@ -2839,16 +2839,16 @@
      "by": null,
      "clip": [
       320.72,
-      548.48,
+      547.48,
       376.72,
-      604.48
+      603.48
      ],
      "enabled": true,
      "full": [
       320.72,
-      548.48,
+      547.48,
       376.72,
-      604.48
+      603.48
      ],
      "label": "Play"
     },
@@ -2856,16 +2856,16 @@
      "by": "scroll",
      "clip": [
       0,
-      616.48,
+      615.48,
       392.72,
       631.27
      ],
      "enabled": true,
      "full": [
       0,
-      616.48,
+      615.48,
       392.72,
-      672.48
+      671.48
      ],
      "label": "Salt Wind, Quiet Harbor"
     },
@@ -3011,13 +3011,13 @@
       0,
       335.48,
       392.72,
-      616.48
+      615.48
      ],
      "full": [
       0,
       335.48,
       392.72,
-      616.48
+      615.48
      ],
      "label": "title-block"
     },
@@ -3025,15 +3025,15 @@
      "by": null,
      "clip": [
       16,
-      429.48,
+      428.48,
       376.72,
-      432.48
+      431.48
      ],
      "full": [
       16,
-      429.48,
+      428.48,
       376.72,
-      432.48
+      431.48
      ],
      "label": "download-bar"
     },
@@ -3041,15 +3041,15 @@
      "by": "scroll",
      "clip": [
       16,
-      620.48,
+      619.48,
       64,
       631.27
      ],
      "full": [
       16,
-      620.48,
+      619.48,
       64,
-      668.48
+      667.48
      ],
      "label": "cover"
     },
@@ -3645,7 +3645,7 @@
    ],
    "pixels": {
     "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
-    "off_40": 8.8
+    "off_40": 8.9
    },
    "visual": []
   },
@@ -4323,7 +4323,7 @@
    ],
    "pixels": {
     "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
-    "off_40": 20.6
+    "off_40": 21.1
    },
    "visual": []
   },
@@ -5098,7 +5098,7 @@
    ],
    "pixels": {
     "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
-    "off_40": 6.1
+    "off_40": 6.8
    },
    "visual": []
   },
@@ -5563,7 +5563,7 @@
    ],
    "pixels": {
     "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
-    "off_40": 2.9
+    "off_40": 3.2
    },
    "visual": []
   },
@@ -6305,7 +6305,7 @@
    ],
    "pixels": {
     "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
-    "off_40": 5.9
+    "off_40": 6.5
    },
    "visual": []
   },
@@ -6999,7 +6999,7 @@
    ],
    "pixels": {
     "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
-    "off_40": 2.5
+    "off_40": 3.4
    },
    "visual": []
   },
@@ -8818,7 +8818,7 @@
    ],
    "pixels": {
     "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
-    "off_40": 3.5
+    "off_40": 3.0
    },
    "visual": []
   },
@@ -9707,7 +9707,7 @@
    ],
    "pixels": {
     "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
-    "off_40": 4.1
+    "off_40": 3.6
    },
    "visual": []
   },
@@ -11005,12 +11005,12 @@
    ],
    "pixels": {
     "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
-    "off_40": 5.5
+    "off_40": 5.9
    },
    "visual": []
   },
   "f-S-17-stopped": {
-   "hash": "6050d064f012",
+   "hash": "edfdb044a304",
    "kind": "today",
    "nodes": [
     {
@@ -11067,17 +11067,17 @@
     {
      "by": null,
      "clip": [
-      166,
-      385.48,
-      371.78,
-      402.48
+      16,
+      404.48,
+      376.72,
+      424.48
      ],
      "enabled": true,
      "full": [
-      166,
-      385.48,
-      371.78,
-      402.48
+      16,
+      404.48,
+      376.72,
+      424.48
      ],
      "label": "Stopped \u00b7 4 of 23 on this phone"
     },
@@ -11085,16 +11085,16 @@
      "by": null,
      "clip": [
       16,
-      411.48,
+      431.48,
       91.47,
-      459.48
+      479.48
      ],
      "enabled": true,
      "full": [
       16,
-      411.48,
+      431.48,
       91.47,
-      459.48
+      479.48
      ],
      "label": "Resume the download"
     },
@@ -11102,16 +11102,16 @@
      "by": null,
      "clip": [
       16,
-      471.48,
+      491.48,
       376.72,
-      519.48
+      539.48
      ],
      "enabled": true,
      "full": [
       16,
-      471.48,
+      491.48,
       376.72,
-      519.48
+      539.48
      ],
      "label": "Find in playlist"
     },
@@ -11119,16 +11119,16 @@
      "by": null,
      "clip": [
       16,
-      531.48,
+      551.48,
       64,
-      579.48
+      599.48
      ],
      "enabled": true,
      "full": [
       16,
-      531.48,
+      551.48,
       64,
-      579.48
+      599.48
      ],
      "label": "Stopped, 4 of 23 on this phone. Tap for options"
     },
@@ -11136,16 +11136,16 @@
      "by": null,
      "clip": [
       64,
-      531.48,
+      551.48,
       112,
-      579.48
+      599.48
      ],
      "enabled": true,
      "full": [
       64,
-      531.48,
+      551.48,
       112,
-      579.48
+      599.48
      ],
      "label": "More options"
     },
@@ -11153,16 +11153,16 @@
      "by": null,
      "clip": [
       264.72,
-      531.48,
+      551.48,
       312.72,
-      579.48
+      599.48
      ],
      "enabled": true,
      "full": [
       264.72,
-      531.48,
+      551.48,
       312.72,
-      579.48
+      599.48
      ],
      "label": "Shuffle"
     },
@@ -11170,16 +11170,16 @@
      "by": null,
      "clip": [
       320.72,
-      527.48,
+      547.48,
       376.72,
-      583.48
+      603.48
      ],
      "enabled": true,
      "full": [
       320.72,
-      527.48,
+      547.48,
       376.72,
-      583.48
+      603.48
      ],
      "label": "Play"
     },
@@ -11187,16 +11187,16 @@
      "by": "scroll",
      "clip": [
       0,
-      595.48,
+      615.48,
       392.72,
       631.27
      ],
      "enabled": true,
      "full": [
       0,
-      595.48,
+      615.48,
       392.72,
-      651.48
+      671.48
      ],
      "label": "Salt Wind, Quiet Harbor"
     },
@@ -11342,13 +11342,13 @@
       0,
       335.48,
       392.72,
-      595.48
+      615.48
      ],
      "full": [
       0,
       335.48,
       392.72,
-      595.48
+      615.48
      ],
      "label": "title-block"
     },
@@ -11356,15 +11356,15 @@
      "by": null,
      "clip": [
       16,
-      408.48,
+      428.48,
       376.72,
-      411.48
+      431.48
      ],
      "full": [
       16,
-      408.48,
+      428.48,
       376.72,
-      411.48
+      431.48
      ],
      "label": "download-bar"
     },
@@ -11372,17 +11372,837 @@
      "by": "scroll",
      "clip": [
       16,
-      599.48,
+      619.48,
       64,
       631.27
      ],
      "full": [
       16,
-      599.48,
+      619.48,
       64,
-      647.48
+      667.48
      ],
      "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "full": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "label": "mini-player"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      639.27,
+      56,
+      679.27
+     ],
+     "full": [
+      16,
+      639.27,
+      56,
+      679.27
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "full": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "label": "mini-progress"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "full": [
+      0,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "label": "navigation-bar"
+    }
+   ],
+   "visual": []
+  },
+  "f-S-18-catalogue": {
+   "hash": "01e99ddd0430",
+   "kind": "today",
+   "nodes": [
+    {
+     "by": null,
+     "clip": [
+      148.48,
+      135.64,
+      244.2,
+      267.83
+     ],
+     "enabled": true,
+     "full": [
+      148.48,
+      135.64,
+      244.2,
+      267.83
+     ],
+     "label": "IA"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      28,
+      48,
+      76
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      28,
+      48,
+      76
+     ],
+     "label": "Back"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      347.48,
+      205.73,
+      379.48
+     ],
+     "enabled": true,
+     "full": [
+      16,
+      347.48,
+      205.73,
+      379.48
+     ],
+     "label": "I'm a Little Train"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      383.48,
+      165.11,
+      405.48
+     ],
+     "enabled": true,
+     "full": [
+      16,
+      383.48,
+      165.11,
+      405.48
+     ],
+     "label": "Super Simple Songs"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      407.48,
+      160.09,
+      424.48
+     ],
+     "enabled": true,
+     "full": [
+      16,
+      407.48,
+      160.09,
+      424.48
+     ],
+     "label": "2026 \u2022 1 song \u2022 Single"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      442.48,
+      172.3,
+      490.48
+     ],
+     "enabled": true,
+     "full": [
+      16,
+      442.48,
+      172.3,
+      490.48
+     ],
+     "label": "Add to library"
+    },
+    {
+     "by": null,
+     "clip": [
+      176.3,
+      442.48,
+      224.3,
+      490.48
+     ],
+     "enabled": true,
+     "full": [
+      176.3,
+      442.48,
+      224.3,
+      490.48
+     ],
+     "label": "Download I'm a Little Train"
+    },
+    {
+     "by": null,
+     "clip": [
+      224.3,
+      442.48,
+      272.3,
+      490.48
+     ],
+     "enabled": true,
+     "full": [
+      224.3,
+      442.48,
+      272.3,
+      490.48
+     ],
+     "label": "More options"
+    },
+    {
+     "by": null,
+     "clip": [
+      320.72,
+      438.48,
+      376.72,
+      494.48
+     ],
+     "enabled": true,
+     "full": [
+      320.72,
+      438.48,
+      376.72,
+      494.48
+     ],
+     "label": "Play"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      516.48,
+      374.08,
+      554.48
+     ],
+     "enabled": true,
+     "full": [
+      16,
+      516.48,
+      374.08,
+      554.48
+     ],
+     "label": "Tap a song to play it. Like it or download it to keep it on your server. How does this work?"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      568.48,
+      392.72,
+      624.48
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      568.48,
+      392.72,
+      624.48
+     ],
+     "label": "I'm a Little Train, Super Simple Songs, play"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "enabled": true,
+     "full": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "label": "Now playing: Bright Wire, Marlow Park. Open player"
+    },
+    {
+     "by": null,
+     "clip": [
+      336.72,
+      635.27,
+      384.72,
+      683.27
+     ],
+     "enabled": true,
+     "full": [
+      336.72,
+      635.27,
+      384.72,
+      683.27
+     ],
+     "label": "Play"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "enabled": true,
+     "full": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "label": "15"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      695.27,
+      130.91,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      695.27,
+      130.91,
+      759.27
+     ],
+     "label": "Home"
+    },
+    {
+     "by": null,
+     "clip": [
+      130.91,
+      695.27,
+      261.81,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      130.91,
+      695.27,
+      261.81,
+      759.27
+     ],
+     "label": "Search"
+    },
+    {
+     "by": null,
+     "clip": [
+      261.81,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      261.81,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "label": "Your Library"
+    }
+   ],
+   "parts": [
+    {
+     "by": null,
+     "clip": [
+      0,
+      0,
+      392.72,
+      335.48
+     ],
+     "full": [
+      0,
+      0,
+      392.72,
+      335.48
+     ],
+     "label": "header"
+    },
+    {
+     "by": null,
+     "clip": [
+      74.61,
+      80,
+      318.09,
+      323.48
+     ],
+     "full": [
+      74.61,
+      80,
+      318.09,
+      323.48
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      335.48,
+      392.72,
+      506.48
+     ],
+     "full": [
+      0,
+      335.48,
+      392.72,
+      506.48
+     ],
+     "label": "title-block"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "full": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "label": "mini-player"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      639.27,
+      56,
+      679.27
+     ],
+     "full": [
+      16,
+      639.27,
+      56,
+      679.27
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "full": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "label": "mini-progress"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "full": [
+      0,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "label": "navigation-bar"
+    }
+   ],
+   "visual": []
+  },
+  "f-S-18-catalogue-marked": {
+   "hash": "14486e93bc1b",
+   "kind": "today",
+   "nodes": [
+    {
+     "by": null,
+     "clip": [
+      148.48,
+      135.64,
+      244.2,
+      267.83
+     ],
+     "enabled": true,
+     "full": [
+      148.48,
+      135.64,
+      244.2,
+      267.83
+     ],
+     "label": "IA"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      28,
+      48,
+      76
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      28,
+      48,
+      76
+     ],
+     "label": "Back"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      347.48,
+      205.73,
+      379.48
+     ],
+     "enabled": true,
+     "full": [
+      16,
+      347.48,
+      205.73,
+      379.48
+     ],
+     "label": "I'm a Little Train"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      383.48,
+      165.11,
+      405.48
+     ],
+     "enabled": true,
+     "full": [
+      16,
+      383.48,
+      165.11,
+      405.48
+     ],
+     "label": "Super Simple Songs"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      407.48,
+      160.09,
+      424.48
+     ],
+     "enabled": true,
+     "full": [
+      16,
+      407.48,
+      160.09,
+      424.48
+     ],
+     "label": "2026 \u2022 1 song \u2022 Single"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      442.48,
+      172.3,
+      490.48
+     ],
+     "enabled": true,
+     "full": [
+      16,
+      442.48,
+      172.3,
+      490.48
+     ],
+     "label": "Add to library"
+    },
+    {
+     "by": null,
+     "clip": [
+      176.3,
+      442.48,
+      224.3,
+      490.48
+     ],
+     "enabled": true,
+     "full": [
+      176.3,
+      442.48,
+      224.3,
+      490.48
+     ],
+     "label": "Download I'm a Little Train"
+    },
+    {
+     "by": null,
+     "clip": [
+      224.3,
+      442.48,
+      272.3,
+      490.48
+     ],
+     "enabled": true,
+     "full": [
+      224.3,
+      442.48,
+      272.3,
+      490.48
+     ],
+     "label": "More options"
+    },
+    {
+     "by": null,
+     "clip": [
+      320.72,
+      438.48,
+      376.72,
+      494.48
+     ],
+     "enabled": true,
+     "full": [
+      320.72,
+      438.48,
+      376.72,
+      494.48
+     ],
+     "label": "Play"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      516.48,
+      374.08,
+      554.48
+     ],
+     "enabled": true,
+     "full": [
+      16,
+      516.48,
+      374.08,
+      554.48
+     ],
+     "label": "Tap a song to play it. Like it or download it to keep it on your server. How does this work?"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      568.48,
+      392.72,
+      624.48
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      568.48,
+      392.72,
+      624.48
+     ],
+     "label": "I'm a Little Train, Super Simple Songs, play, Not available on your server"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "enabled": true,
+     "full": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "label": "Now playing: Bright Wire, Marlow Park. Open player"
+    },
+    {
+     "by": null,
+     "clip": [
+      336.72,
+      635.27,
+      384.72,
+      683.27
+     ],
+     "enabled": true,
+     "full": [
+      336.72,
+      635.27,
+      384.72,
+      683.27
+     ],
+     "label": "Play"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "enabled": true,
+     "full": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "label": "15"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      695.27,
+      130.91,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      695.27,
+      130.91,
+      759.27
+     ],
+     "label": "Home"
+    },
+    {
+     "by": null,
+     "clip": [
+      130.91,
+      695.27,
+      261.81,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      130.91,
+      695.27,
+      261.81,
+      759.27
+     ],
+     "label": "Search"
+    },
+    {
+     "by": null,
+     "clip": [
+      261.81,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      261.81,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "label": "Your Library"
+    }
+   ],
+   "parts": [
+    {
+     "by": null,
+     "clip": [
+      0,
+      0,
+      392.72,
+      335.48
+     ],
+     "full": [
+      0,
+      0,
+      392.72,
+      335.48
+     ],
+     "label": "header"
+    },
+    {
+     "by": null,
+     "clip": [
+      74.61,
+      80,
+      318.09,
+      323.48
+     ],
+     "full": [
+      74.61,
+      80,
+      318.09,
+      323.48
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      335.48,
+      392.72,
+      506.48
+     ],
+     "full": [
+      0,
+      335.48,
+      392.72,
+      506.48
+     ],
+     "label": "title-block"
     },
     {
      "by": null,
@@ -14578,8 +15398,401 @@
    ],
    "pixels": {
     "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
-    "off_40": 1.6
+    "off_40": 2.0
    },
+   "visual": []
+  },
+  "f-S-18-partly": {
+   "hash": "1c05122ea825",
+   "kind": "today",
+   "nodes": [
+    {
+     "by": null,
+     "clip": [
+      0,
+      28,
+      48,
+      76
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      28,
+      48,
+      76
+     ],
+     "label": "Back"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      347.48,
+      329.63,
+      379.48
+     ],
+     "enabled": true,
+     "full": [
+      16,
+      347.48,
+      329.63,
+      379.48
+     ],
+     "label": "Twinkle Twinkle Little Star"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      383.48,
+      165.11,
+      431.48
+     ],
+     "enabled": true,
+     "full": [
+      16,
+      383.48,
+      165.11,
+      431.48
+     ],
+     "label": "Super Simple Songs"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      433.48,
+      143.28,
+      450.48
+     ],
+     "enabled": true,
+     "full": [
+      16,
+      433.48,
+      143.28,
+      450.48
+     ],
+     "label": "1 of 2 songs \u2022 3 min"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      468.48,
+      64,
+      516.48
+     ],
+     "enabled": true,
+     "full": [
+      16,
+      468.48,
+      64,
+      516.48
+     ],
+     "label": "Download Twinkle Twinkle Little Star"
+    },
+    {
+     "by": null,
+     "clip": [
+      64,
+      468.48,
+      112,
+      516.48
+     ],
+     "enabled": true,
+     "full": [
+      64,
+      468.48,
+      112,
+      516.48
+     ],
+     "label": "More options"
+    },
+    {
+     "by": null,
+     "clip": [
+      264.72,
+      468.48,
+      312.72,
+      516.48
+     ],
+     "enabled": true,
+     "full": [
+      264.72,
+      468.48,
+      312.72,
+      516.48
+     ],
+     "label": "Shuffle"
+    },
+    {
+     "by": null,
+     "clip": [
+      320.72,
+      464.48,
+      376.72,
+      520.48
+     ],
+     "enabled": true,
+     "full": [
+      320.72,
+      464.48,
+      376.72,
+      520.48
+     ],
+     "label": "Play"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      532.48,
+      392.72,
+      588.48
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      532.48,
+      392.72,
+      588.48
+     ],
+     "label": "Twinkle Twinkle Little Star, Super Simple Songs"
+    },
+    {
+     "by": "scroll",
+     "clip": [
+      16,
+      612.48,
+      376.72,
+      631.27
+     ],
+     "enabled": true,
+     "full": [
+      16,
+      612.48,
+      376.72,
+      640.48
+     ],
+     "label": "Not in your library"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "enabled": true,
+     "full": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "label": "Now playing: Bright Wire, Marlow Park. Open player"
+    },
+    {
+     "by": null,
+     "clip": [
+      336.72,
+      635.27,
+      384.72,
+      683.27
+     ],
+     "enabled": true,
+     "full": [
+      336.72,
+      635.27,
+      384.72,
+      683.27
+     ],
+     "label": "Play"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "enabled": true,
+     "full": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "label": "15"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      695.27,
+      130.91,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      695.27,
+      130.91,
+      759.27
+     ],
+     "label": "Home"
+    },
+    {
+     "by": null,
+     "clip": [
+      130.91,
+      695.27,
+      261.81,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      130.91,
+      695.27,
+      261.81,
+      759.27
+     ],
+     "label": "Search"
+    },
+    {
+     "by": null,
+     "clip": [
+      261.81,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      261.81,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "label": "Your Library"
+    }
+   ],
+   "parts": [
+    {
+     "by": null,
+     "clip": [
+      0,
+      0,
+      392.72,
+      335.48
+     ],
+     "full": [
+      0,
+      0,
+      392.72,
+      335.48
+     ],
+     "label": "header"
+    },
+    {
+     "by": null,
+     "clip": [
+      74.61,
+      80,
+      318.09,
+      323.48
+     ],
+     "full": [
+      74.61,
+      80,
+      318.09,
+      323.48
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      335.48,
+      392.72,
+      532.48
+     ],
+     "full": [
+      0,
+      335.48,
+      392.72,
+      532.48
+     ],
+     "label": "title-block"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "full": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "label": "mini-player"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      639.27,
+      56,
+      679.27
+     ],
+     "full": [
+      16,
+      639.27,
+      56,
+      679.27
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "full": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "label": "mini-progress"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "full": [
+      0,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "label": "navigation-bar"
+    }
+   ],
    "visual": []
   },
   "f-S-22-created": {
@@ -15256,7 +16469,7 @@
    ],
    "pixels": {
     "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
-    "off_40": 22.3
+    "off_40": 21.3
    },
    "visual": []
   },
@@ -15688,7 +16901,7 @@
    ],
    "pixels": {
     "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
-    "off_40": 6.4
+    "off_40": 6.5
    },
    "visual": []
   },
@@ -15955,7 +17168,7 @@
    ],
    "pixels": {
     "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
-    "off_40": 6.1
+    "off_40": 5.5
    },
    "visual": []
   },
@@ -16222,7 +17435,7 @@
    ],
    "pixels": {
     "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
-    "off_40": 5.8
+    "off_40": 5.3
    },
    "visual": []
   },
@@ -16622,7 +17835,7 @@
    ],
    "pixels": {
     "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
-    "off_40": 1.8
+    "off_40": 1.7
    },
    "visual": []
   },

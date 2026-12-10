@@ -155,7 +155,7 @@ def build():
     for sid, a in dc.AREA_OF.items():
         by_area[a].append(sid)
     n_screens = len(dc.INV)
-    n_rated = sum(len(a.ratings) for a in areas)
+    n_rated = sum(len(a.ratings) for a in areas) + sum(len(pg.screens) for pg in pilots)
     pending_screens = sum(len(by_area[c]) for c in dc.PENDING)
     # cells still owed by pending areas: every inventory state at C, and at X when the screen has a browser form
     owed = 0
@@ -204,7 +204,7 @@ def build():
                      ok, sum(1 for f in today if not f["capture"]), sum(1 for f in today if f["capture"] and not f["dump"]),
                      sum(1 for f in pl.frames if f["kind"] == "target"), sum(1 for f in pl.frames if f["kind"] == "new"),
                      len(rp.owed(pl)) or "none"))
-    b.append(gen.table(["Page", "Area", "Screens rated", "Inventory states drawn", "Frames of today", "1:1 (node check passed)",
+    b.append(gen.table(["Page", "Area", "Screens rated", "Inventory states drawn (or n/a with its reason)", "Frames of today", "1:1 (node check passed)",
                         "Unchecked: no capture", "Unchecked: capture without a dump", "Targets", "New (not built)", "Still owed"], rows)
              if rows else "<p>None yet.</p>\n")
     b.append(gen.h2("Findings for the lead", "findings"))
@@ -216,7 +216,14 @@ def build():
     for c in dc.AREA_ORDER:
         sids = sorted(by_area.get(c, []))
         a = next((x for x in areas if x.code == c), None)
-        if a:
+        pg = next((x for x in pilots if x.area == c), None)
+        if pg:
+            inv = sum(len(dc.states_of(sid)) for sid in pg.screens)
+            done = sum(1 for sid, S in pg.screens.items() for st in dc.states_of(sid) if st in S["states"])
+            rows.append((c, f'<a href="{pg.page}">{pg.page}</a>', len(sids), len(pg.screens), f"{done} of {inv} (replica frames or n/a)",
+                         len(pg.frames), sum(len(f["changes"]) for f in pg.frames if f["kind"] == "target"),
+                         "written" if c not in dc.PENDING else "being rolled out"))
+        elif a:
             s = sums[c]
             rows.append((c, f'<a href="{a.page}">{a.page}</a>', len(sids), s["rated"], f'{s["cells"] - s["holes"]} of {s["cells"]}',
                          f'{len(a.drawings)}', s["changes"], "written"))
