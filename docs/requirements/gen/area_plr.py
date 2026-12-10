@@ -161,7 +161,7 @@ b.append(req("REQ-PLR-15", "Lyrics come through the Encore server, never from th
     reuse="The add-on <code>lyrics</code> (P2-14); the cover finder's pattern (<code>cover_finder.py</code>)."))
 b.append(req("REQ-PLR-07", "The queue says where songs come from", "MUST", "CARRIED",
     "The queue shall keep its sections (\"Now playing\", \"Next in queue\", \"Next from &lt;source&gt;\", recommendations when the server has them), reorder, remove and Save; inside a Jam its words are those of REQ-JAM-06.",
-    ("EXISTS", "(read) <code>queue_sheet.dart</code>; the Jam wording is MISSING until REQ-JAM-06 is built."),
+    ("WRONG", "walked 10 Dec 2026 on the rig, build 183, <code>gen/rig/measurements/2026-12-10-walk-findings.txt</code> F-09: the queue is one Next up list; a song added with Play next has no Next in queue header and the playlist\u2019s songs are not headed Next from its name. (read) <code>queue_sheet.dart</code>; the Jam wording is MISSING until REQ-JAM-06 is built."),
     "The existing tests; the Jam rows are tested under TC-JAM-06.",
     "Existing tests.",
     source="<code>docs/design/00-screen-inventory.md</code> S-33."))

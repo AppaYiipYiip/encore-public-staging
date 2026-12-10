@@ -230,7 +230,7 @@
 <tr><td>Playing now</td><td>accent title</td><td>artist • album</td></tr>
 </table></dd>
 <dt>Source</dt><dd><p>S-17, S-12, N-13, B-128.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) <code>widgets.dart:188-250</code> (<code>TrackTile</code>), <code>kNotDownloadedWords</code>, <code>kNotAvailableWords</code>.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-wrong">WRONG</span> <strong>Walked 10 Dec 2026 on the rig (build 183, F-05):</strong> a song whose file is gone showed a spinner for about 8 s while the phone asked 12 times, then the app moved to the next song with no word; the row is not red and its menu says nothing.  (read) <code>widgets.dart:188-250</code> (<code>TrackTile</code>), <code>kNotDownloadedWords</code>, <code>kNotAvailableWords</code>.</p></dd>
 <dt>Acceptance</dt><dd><p>One golden per situation on profiles A and B; text never overlaps at scale 2.0 (title one line, ellipsis).</p></dd>
 <dt>Verification</dt><dd><p>Test (golden), <code>TC-PLY-04</code>. Screens: P-1 pins 6, 7, 8.</p></dd>
 </dl></div>
@@ -273,7 +273,7 @@
 <div class="req" id="REQ-PLY-09"><header><span class="id">REQ-PLY-09</span><span class="title">Empty playlist</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
 <div class="stmt">An empty playlist the person may edit shall say <q>Add songs to "&lt;name&gt;"</q> with how, and a "Find songs" button that opens Search; one they may not edit shall say "This playlist is empty".</div>
 <dl>
-<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) <code>detail_screens.dart:466-480</code>. The text says to use the three-dot menu "on a song or an album and choose Add to playlist".</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> <strong>Walked 10 Dec 2026 on the rig (build 183, F-12):</strong> on a 392 by 807 dp phone the Find songs button sits below the fold behind the mini player; the first screen shows only the sentence about the three-dot menu.  (read) <code>detail_screens.dart:466-480</code>. The text says to use the three-dot menu "on a song or an album and choose Add to playlist".</p></dd>
 <dt>Acceptance</dt><dd><p>Both variants, profiles A and B; "Find songs" lands on Search.</p></dd>
 <dt>Verification</dt><dd><p>Test, <code>TC-PLY-09</code>.</p></dd>
 </dl></div>

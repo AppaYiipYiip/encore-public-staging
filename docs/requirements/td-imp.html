@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Encore requirements: technical design: bringing music in and out</title>
+<link rel="stylesheet" href="req.css">
+</head>
+<body>
+<div class="layout"><main>
+<p class="small"><a href="index.html">Baseline</a> › Written areas › Technical design › bringing music in and out</p>
+<h1>Technical design: bringing music in and out</h1>
+<p class="lead">The first-run offer, the stalled import said once, playlists that follow their original, and export.</p>
+<div class="banner"><strong>DRAFT · technical design · written by an agent on 10 Dec 2026 under D-86 · not reviewed by the owner · nothing here is approved (D-77: no code until an area is approved).</strong> The code is the truth about what is built: every <code>path:line</code> below was read on 10 Dec 2026 at the code commit the page names and is checked by the lint; a name marked <span class="td-tag">proposed</span> does not exist yet.</div>
+
+<style>
+.td-tag { display:inline-block; font-size:10.5px; font-weight:700; padding:1px 6px; border-radius:999px; border:1px solid #c9a227; color:#7a5d00; background:#fff6d6; vertical-align:middle; }
+.td-tag.br { border-color:#7c6bd6; color:#3b2c99; background:#efeaff; }
+.td-tag.bad { border-color:#c0392b; color:#8e1d12; background:#fde8e5; }
+.td-tag.ok { border-color:#2e8b57; color:#145a32; background:#e3f5ea; }
+code.td-prop { border-bottom:1px dashed #c9a227; }
+.td-na { color:var(--muted); font-style:italic; }
+.td-plain p { max-width: 80ch; }
+table.td td { vertical-align: top; }
+table.td code { overflow-wrap: anywhere; word-break: break-word; }
+table.td td:first-child { white-space: nowrap; }
+.td-fault { border-left:5px solid var(--bad); background:var(--bad-soft); padding:8px 14px; margin:10px 0; border-radius:0 8px 8px 0; }
+.td-fault h3 { margin-top:4px; }
+svg.dg .b-bad { fill:#fde8e5; stroke:#c0392b; }
+svg.dg .frame { fill:none; stroke:#8a8a96; stroke-width:1; stroke-dasharray:4 3; }
+svg.dg .frame-tab { fill:#ececf0; stroke:#8a8a96; stroke-width:1; }
+svg.dg .ft { font-size:11px; font-weight:700; fill:#4a4a55; }
+svg.dg .bad-t { fill:#8e1d12; }
+svg.dg .self { stroke: var(--ink); stroke-width:1.2; fill:none; }
+svg.dg .lbl { paint-order: stroke; stroke:#fff; stroke-width:4px; stroke-linejoin:round; }
+svg.dg .ln.bad { stroke:#c0392b; }
+</style>
+<div class="callout ok td-plain"><p><strong>What this page says, in plain words.</strong></p><p>This page is about bringing music in and out. A new person is offered, once, to bring their playlists from Spotify or YouTube Music. An import that stops moving now says so in one sentence. An imported playlist can follow its original every night, and any playlist can be exported to a file.</p></div>
+<div class="callout warn" id="decided"><p><strong>Decided for you (by the agent, on the rules of D-86: nothing bought, the advisor decides while the owner is away).</strong> Each is a PROPOSAL until the owner says yes; say at the review if you disagree.</p><ol><li><b>The stall counts from the server’s time</b>, so every phone and every restart agree.</li><li><b>Following removes source removals only when the person did not edit here</b>; otherwise it asks.</li><li><b>Export is written by the phone</b> from its own copy.</li></ol></div>
+<h2 id="faults">0. Known faults first</h2>
+<div class="td-fault" id="f-stall"><h3>F1 · A stalled import is known but never said, and forgotten at each start (<a href="req-imp.html#REQ-IMP-07">REQ-IMP-07</a>, PARTIAL)</h3>
+<p>The phone marks an import stalled after 30 minutes without change (<code class="td-cite" data-path="app/lib/features/import/import_watch.dart" data-line="21" data-expect="kImportPatience = Duration(minutes: 30)">app/lib/features/import/import_watch.dart:21</code>, <code class="td-cite" data-path="app/lib/features/import/import_watch.dart" data-line="175" data-expect="stalled.add(i.id);">app/lib/features/import/import_watch.dart:175</code>) and uses it only to drop the import from the download card; no sentence says it (no such words in the app). The time of the last change is the phone’s own memory (<code class="td-cite" data-path="app/lib/features/import/import_watch.dart" data-line="166" data-expect="_changedAt[i.id] = now;">app/lib/features/import/import_watch.dart:166</code>), so a restart starts the 30 minutes again. <b>Design:</b> count from the server’s <code>updated_at</code> (<code class="td-cite" data-path="server/encore_server/encore_server/migrations/0003_imports.sql" data-line="14" data-expect="updated_at INTEGER NOT NULL">server/encore_server/encore_server/migrations/0003_imports.sql:14</code>) and say the sentence (2.3).</p>
+</div><h2 id="td-s1">1. Requirements covered, and the files that serve them today</h2>
+<p>Code read on 10 Dec 2026 at <b>935cef1a 2026-12-05</b>.</p>
+<div class="tablewrap"><table class="td"><tr><th>Requirement</th><th>Today</th><th>What serves it today (read)</th><th>Where its design is</th></tr>
+<tr id="td-REQ-IMP-01"><td><a href="req-imp.html#REQ-IMP-01">REQ-IMP-01</a><br><span class="small">Bring your music at the end of first run</span></td><td><span class="pill s-missing">MISSING</span></td><td><code class="td-cite" data-path="app/lib/app/share_intake.dart" data-line="22" data-expect="class ShareIntake">app/lib/app/share_intake.dart:22</code></td><td><a href="#c-first">2.2</a>, <a href="#m-first">6.1</a></td></tr>
+<tr id="td-REQ-IMP-07"><td><a href="req-imp.html#REQ-IMP-07">REQ-IMP-07</a><br><span class="small">An import that stopped changing says so once</span></td><td><span class="pill s-partial">PARTIAL</span></td><td><code class="td-cite" data-path="app/lib/features/import/import_watch.dart" data-line="21" data-expect="kImportPatience">app/lib/features/import/import_watch.dart:21</code></td><td><a href="#f-stall">F1</a>, <a href="#c-stall">2.3</a>, <a href="#t-imp">10</a></td></tr>
+<tr id="td-REQ-IMP-09"><td><a href="req-imp.html#REQ-IMP-09">REQ-IMP-09</a><br><span class="small">An imported playlist can follow the original</span></td><td><span class="pill s-missing">MISSING</span></td><td><code class="td-cite" data-path="server/encore_server/encore_server/imports/readers.py" data-line="48" data-expect="SPOTIFY_EMBED_LIMIT = 100">server/encore_server/encore_server/imports/readers.py:48</code></td><td><a href="#c-follow">2.4</a>, <a href="#d-imp">3</a>, <a href="#q-follow">5.1</a></td></tr>
+<tr id="td-REQ-IMP-10"><td><a href="req-imp.html#REQ-IMP-10">REQ-IMP-10</a><br><span class="small">A playlist can leave with the person</span></td><td><span class="pill s-missing">MISSING</span></td><td><code class="td-cite" data-path="app/lib/features/common/playlist_actions.dart" data-line="1" data-expect="">app/lib/features/common/playlist_actions.dart:1</code></td><td><a href="#c-export">2.5</a></td></tr>
+<tr id="td-REQ-IMP-02"><td><a href="req-imp.html#REQ-IMP-02">REQ-IMP-02</a><br><span class="small">Import a playlist or liked songs</span></td><td><span class="pill s-exists">EXISTS</span></td><td><code class="td-cite" data-path="server/encore_server/encore_server/migrations/0003_imports.sql" data-line="6" data-expect="source     TEXT NOT NULL CHECK">server/encore_server/encore_server/migrations/0003_imports.sql:6</code></td><td><a href="#c-first">2.2</a></td></tr>
+</table></div>
+<h2 id="td-s2">2. Components and their responsibilities</h2>
+<figure class="dgfig" id="dg-imp-components"><svg class="dg" viewBox="0 0 940 316" role="img" aria-labelledby="tdi1-t" xmlns="http://www.w3.org/2000/svg"><title id="tdi1-t">Imports</title><defs><marker id="tdi1-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs><rect x="10" y="10" width="330" height="274" rx="10" class="zone"/><text x="175.0" y="30" text-anchor="middle" class="zt">The phone</text><rect x="380" y="10" width="330" height="274" rx="10" class="zone"/><text x="545.0" y="30" text-anchor="middle" class="zt">The Encore server</text><rect x="740" y="10" width="190" height="274" rx="10" class="zone"/><text x="835.0" y="30" text-anchor="middle" class="zt">Outside</text><rect x="22" y="42" width="306" height="50" rx="6" class="b b-dash"/><text x="175.0" y="64.5" text-anchor="middle" class="bt">Bring your music (proposed)</text><text x="175.0" y="78.5" text-anchor="middle" class="st">after the first sign-in, once</text><rect x="22" y="102" width="306" height="50" rx="6" class="b b-warn"/><text x="175.0" y="124.5" text-anchor="middle" class="bt">import_watch.dart</text><text x="175.0" y="138.5" text-anchor="middle" class="st">stalled after 30 min</text><rect x="22" y="162" width="306" height="50" rx="6" class="b b-warn"/><text x="175.0" y="184.5" text-anchor="middle" class="bt">Import page</text><text x="175.0" y="198.5" text-anchor="middle" class="st">counts; the stall sentence</text><rect x="22" y="222" width="306" height="50" rx="6" class="b b-dash"/><text x="175.0" y="244.5" text-anchor="middle" class="bt">Export (proposed)</text><text x="175.0" y="258.5" text-anchor="middle" class="st">M3U, CSV, JSON</text><rect x="392" y="42" width="306" height="50" rx="6" class="b b-acc"/><text x="545.0" y="64.5" text-anchor="middle" class="bt">imports/service.py</text><text x="545.0" y="78.5" text-anchor="middle" class="st">the pipeline</text><rect x="392" y="102" width="306" height="50" rx="6" class="b b-acc"/><text x="545.0" y="124.5" text-anchor="middle" class="bt">imports/readers.py</text><text x="545.0" y="138.5" text-anchor="middle" class="st">Spotify: 100 songs</text><rect x="392" y="162" width="306" height="50" rx="6" class="b b-dash"/><text x="545.0" y="184.5" text-anchor="middle" class="bt">FollowOriginal (proposed)</text><text x="545.0" y="198.5" text-anchor="middle" class="st">nightly re-read</text><rect x="752" y="42" width="166" height="50" rx="6" class="b"/><text x="835.0" y="64.5" text-anchor="middle" class="bt">Spotify / YouTube Music</text><text x="835.0" y="78.5" text-anchor="middle" class="st">public pages</text><path d="M328.0,59.0 L352.0,59.0 L352.0,59.0 L392.0,59.0" class="ln" fill="none" marker-end="url(#tdi1-a)"/><path d="M328.0,127.0 L360.0,127.0 L360.0,67.0 L392.0,67.0" class="ln" fill="none" marker-end="url(#tdi1-a)"/><path d="M392.0,179.0 L382.0,179.0 L382.0,119.0 L392.0,119.0" class="ln dash" fill="none" marker-end="url(#tdi1-a)"/><path d="M698.0,119.0 L717.0,119.0 L717.0,59.0 L752.0,59.0" class="ln" fill="none" marker-end="url(#tdi1-a)"/><text x="470.0" y="304" text-anchor="middle" class="nt">dashed: proposed</text></svg><figcaption><b>Diagram IM-1 · Bringing music in and out</b></figcaption></figure>
+<p class="small"><b>In words:</b> Imports run on the server and read public pages; the phone watches them. Following the original re-reads the same page at night.</p>
+<h3 id="c-first">2.2 Bring your music, once (<a href="req-imp.html#REQ-IMP-01">REQ-IMP-01</a>)</h3>
+<p>After the first sign-in of a profile, <code class="td-prop">BringYourMusicScreen</code> <span class="td-tag">proposed</span> (S-06) offers Spotify and YouTube Music, each with: share from the other app (the share intake exists: <code class="td-cite" data-path="app/lib/app/share_intake.dart" data-line="22" data-expect="class ShareIntake">app/lib/app/share_intake.dart:22</code>), paste a link, and for Spotify the data file (the <code>file</code> source exists: <code class="td-cite" data-path="server/encore_server/encore_server/migrations/0003_imports.sql" data-line="6" data-expect="&#x27;file&#x27;">server/encore_server/encore_server/migrations/0003_imports.sql:6</code>), and Skip. A profile flag <code class="td-prop">bringMusicOffered</code> <span class="td-tag">proposed</span> is set when the screen is left either way; it never comes back unprompted (the Import page stays in Settings).</p>
+<h3 id="c-stall">2.3 An import that stopped changing (<a href="req-imp.html#REQ-IMP-07">REQ-IMP-07</a>)</h3>
+<p>The import answer carries <code>updatedAt</code>; the watch counts 30 minutes from it, not from its own memory, so the state is the same after a restart and on every phone. Under the counts: “No change for 30 minutes. Your server may still be working.”, once, no notification; Stop stays beside it.</p>
+<h3 id="c-follow">2.4 Follow the original (<a href="req-imp.html#REQ-IMP-09">REQ-IMP-09</a>)</h3>
+<ul><li>Each imported playlist has <code class="td-prop">import.follow</code> <span class="td-tag">proposed</span> (on by default when the source is a public playlist); <code class="td-prop">FollowOriginal</code> <span class="td-tag">proposed</span> re-reads followed sources once a night between 02:00 and 05:00 in the Host’s time zone (the setting exists for the admin Home), one source at a time at the import pace (<a href="req-imp.html#REQ-IMP-06">REQ-IMP-06</a>).</li><li>New songs at the source are added at the end; songs removed at the source are removed <b>unless the person changed the playlist here since the last read</b> (the playlist’s change log says so), in which case a notice asks “3 songs left the original. Remove them here too?”.</li><li>A quiet line on the playlist: “3 new songs from the original”. The page says plainly that Spotify shows at most 100 songs of a playlist to a reader without an account (<code class="td-cite" data-path="server/encore_server/encore_server/imports/readers.py" data-line="48" data-expect="SPOTIFY_EMBED_LIMIT = 100">server/encore_server/encore_server/imports/readers.py:48</code>).</li></ul>
+<h3 id="c-export">2.5 Export a playlist (<a href="req-imp.html#REQ-IMP-10">REQ-IMP-10</a>)</h3>
+<p>The playlist’s menu (<code class="td-cite" data-path="app/lib/features/common/playlist_actions.dart" data-line="1" data-expect="">app/lib/features/common/playlist_actions.dart:1</code>) gains Export: the phone writes the file itself from its database, M3U (<code>#EXTINF</code> with length, artist and title, then the server’s song address without a signature), CSV (title, artist, album, length, ISRC) or JSON (the same plus <code>kind</code>), and hands it to the share sheet. No server work; the account’s own export is P3-09.</p>
+<h2 id="td-s3">3. Data</h2>
+<h3 id="d-imp">3.1 Data</h3>
+<div class="tablewrap"><table class="td"><tr><th>Store</th><th>What</th><th>Change</th></tr>
+<tr><td>encore.db</td><td><code>import</code> (<code class="td-cite" data-path="server/encore_server/encore_server/migrations/0003_imports.sql" data-line="3" data-expect="CREATE TABLE import (">server/encore_server/encore_server/migrations/0003_imports.sql:3</code>)</td><td>+ <code class="td-prop">follow INT NOT NULL DEFAULT 0</code> <span class="td-tag">proposed</span>, <code class="td-prop">last_read_at INT</code> <span class="td-tag">proposed</span>, <code class="td-prop">source_hash TEXT</code> <span class="td-tag">proposed</span></td></tr>
+<tr><td>phone</td><td><code class="td-prop">bringMusicOffered</code> <span class="td-tag">proposed</span></td><td>a profile setting</td></tr>
+</table></div>
+<p>Rollback: the image back with the backup; an older server ignores nothing new. Nothing about a phone’s address is stored (P3-34).</p>
+<h2 id="td-s4">4. Interfaces</h2>
+<h3 id="i-imp">4.1 Routes</h3>
+<div class="tablewrap"><table class="td"><tr><th>Route</th><th>What</th><th>Errors</th></tr>
+<tr><td><code>GET imports</code> (existing)</td><td>+ <code>updatedAt</code>, <code>follow</code></td><td>—</td></tr>
+<tr><td><code class="td-prop">PATCH imports/{id}</code> <span class="td-tag">proposed</span></td><td><code>{follow}</code></td><td>404 · 400: “Only a public playlist can be followed.”</td></tr>
+</table></div>
+<h3>4.2 Outside calls</h3>
+<p>The public page of the followed playlist, once a night, from the server.</p>
+<h2 id="td-s5">5. Sequences, with the failure paths</h2>
+<h3 id="q-follow">5.1 Following</h3>
+<figure class="dgfig" id="dg-imp-follow"><svg class="dg" viewBox="0 0 940 290" role="img" aria-labelledby="tdi2-t" xmlns="http://www.w3.org/2000/svg"><title id="tdi2-t">A followed playlist changes at its source</title><defs><marker id="tdi2-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs><line x1="95.0" y1="44" x2="95.0" y2="282" class="ll"/><rect x="17.0" y="8" width="156" height="34" rx="6" class="b b-info"/><text x="95.0" y="29.0" text-anchor="middle" class="bt">FollowOriginal</text><line x1="345.0" y1="44" x2="345.0" y2="282" class="ll"/><rect x="267.0" y="8" width="156" height="34" rx="6" class="b b-info"/><text x="345.0" y="29.0" text-anchor="middle" class="bt">Source page</text><line x1="595.0" y1="44" x2="595.0" y2="282" class="ll"/><rect x="517.0" y="8" width="156" height="34" rx="6" class="b b-info"/><text x="595.0" y="29.0" text-anchor="middle" class="bt">Encore server</text><line x1="845.0" y1="44" x2="845.0" y2="282" class="ll"/><rect x="767.0" y="8" width="156" height="34" rx="6" class="b b-info"/><text x="845.0" y="29.0" text-anchor="middle" class="bt">Person</text><rect x="12" y="154" width="916" height="114" rx="4" class="frame"/><rect x="12" y="154" width="221" height="17" class="frame-tab"/><text x="18" y="166.5" class="ft">the person did not change it here</text><line x1="12" y1="214" x2="928" y2="214" class="frame"/><text x="18" y="227" class="ft">the person changed it here</text><text x="220.0" y="69" text-anchor="middle" class="mt">read (night window)</text><line x1="95.0" y1="82" x2="339.0" y2="82" class="ln" marker-end="url(#tdi2-a)"/><text x="220.0" y="101" text-anchor="middle" class="mt">songs</text><line x1="345.0" y1="114" x2="101.0" y2="114" class="ln dash" marker-end="url(#tdi2-a)"/><text x="345.0" y="133" text-anchor="middle" class="mt">diff with the last read</text><line x1="95.0" y1="146" x2="589.0" y2="146" class="ln" marker-end="url(#tdi2-a)"/><path d="M595.0,182 h-26 v22 h20" class="self" marker-end="url(#tdi2-a)"/><text x="563.0" y="192" text-anchor="end" class="mt">add new, remove gone</text><text x="720.0" y="243" text-anchor="middle" class="mt">notice: remove 3 songs here too?</text><line x1="595.0" y1="256" x2="839.0" y2="256" class="ln dash" marker-end="url(#tdi2-a)"/></svg><figcaption><b>Diagram IM-2 · A followed playlist changes at its source</b></figcaption></figure>
+<p class="small"><b>In words:</b> The server applies the source’s changes unless the person edited the playlist; then it asks.</p>
+<h2 id="td-s6">6. State machines</h2>
+<h3 id="m-first">6.1 The offer</h3>
+<figure class="dgfig" id="dg-imp-sm-first"><svg class="dg" viewBox="0 0 940 170" role="img" aria-labelledby="tdi3-t" xmlns="http://www.w3.org/2000/svg"><title id="tdi3-t">Bring your music</title><defs><marker id="tdi3-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs><rect x="40" y="60" width="170" height="50" rx="6" class="b"/><text x="125.0" y="89.0" text-anchor="middle" class="bt">first sign-in</text><rect x="380" y="60" width="190" height="50" rx="6" class="b b-info"/><text x="475.0" y="82.5" text-anchor="middle" class="bt">the offer</text><text x="475.0" y="96.5" text-anchor="middle" class="st">Spotify · YouTube Music</text><rect x="720" y="60" width="170" height="50" rx="6" class="b b-acc"/><text x="805.0" y="82.5" text-anchor="middle" class="bt">never again</text><text x="805.0" y="96.5" text-anchor="middle" class="st">flag set</text><path d="M210.0,85.0 L380.0,85.0" class="ln" fill="none" marker-end="url(#tdi3-a)"/><text x="295" y="54" text-anchor="middle" class="nt lbl">flag not set</text><path d="M570.0,85.0 L720.0,85.0" class="ln" fill="none" marker-end="url(#tdi3-a)"/><text x="645" y="54" text-anchor="middle" class="nt lbl">an import started, or Skip</text></svg><figcaption><b>Diagram IM-3 · Bring your music</b></figcaption></figure>
+<p class="small"><b>In words:</b> Shown once per profile, after the first sign-in.</p>
+<h2 id="td-s7">7. Security and privacy</h2>
+<div class="tablewrap"><table class="td"><tr><th>Question</th><th>Answer</th></tr>
+<tr><td>What leaves the server</td><td>Only the public page’s address, read like any visitor.</td></tr>
+<tr><td>Export</td><td>Written on the phone; the song addresses carry no signature or login.</td></tr>
+<tr><td>Privacy (P3-34)</td><td>No phone, visitor or public address is stored; imports keep the source address, which is a public page.</td></tr>
+</table></div>
+<h2 id="td-s8">8. Speed budget</h2>
+<div class="tablewrap"><table class="td"><tr><th>Operation</th><th>Budget</th><th>Measured</th></tr>
+<tr><td>Export 1,000 songs</td><td>J · under 2 s</td><td>—</td></tr>
+<tr><td>The nightly re-read</td><td>background, at the import pace</td><td>—</td></tr>
+</table></div>
+<h2 id="td-s9">9. How a browser client uses the same operations</h2>
+<ul><li>A browser offers paste a link and the data file (no share intake); export downloads the file.</li></ul>
+<h2 id="td-s10">10. Tests</h2>
+<h3 id="t-imp">10.1 Tests</h3>
+<div class="tablewrap"><table class="td"><tr><th>Test</th><th>Proves</th><th>Level</th><th>File</th></tr>
+<tr><td>TC-IMP-01</td><td><a href="req-imp.html#REQ-IMP-01">REQ-IMP-01</a></td><td>shown once</td><td><code class="td-prop">app/test/features/bring_your_music_test.dart</code> <span class="td-tag">proposed</span></td></tr>
+<tr><td>TC-IMP-07</td><td><a href="req-imp.html#REQ-IMP-07">REQ-IMP-07</a></td><td>sentence from updatedAt across a restart; no notification</td><td><code class="td-cite" data-path="app/test/features/import_watch_test.dart">app/test/features/import_watch_test.dart</code></td></tr>
+<tr><td>TC-IMP-09</td><td><a href="req-imp.html#REQ-IMP-09">REQ-IMP-09</a></td><td>add, remove, ask when edited here</td><td><code class="td-prop">server/encore_server/tests/test_follow_original.py</code> <span class="td-tag">proposed</span></td></tr>
+<tr><td>TC-IMP-10</td><td><a href="req-imp.html#REQ-IMP-10">REQ-IMP-10</a></td><td>20 lines for 20 songs</td><td><code class="td-prop">app/test/features/playlist_export_test.dart</code> <span class="td-tag">proposed</span></td></tr>
+</table></div>
+<h2 id="td-s11">11. Rollout and undo</h2>
+<div class="tablewrap"><table class="td"><tr><th>#</th><th>Slice</th><th>Undo</th></tr>
+<tr><td>1</td><td>The stall sentence; export</td><td>the previous build</td></tr>
+<tr><td>2</td><td>Bring your music</td><td>the previous build</td></tr>
+<tr><td>3</td><td>Follow the original (server, then the switch)</td><td>the image back</td></tr>
+</table></div>
+<h2 id="td-s12">12. Open risks, and what would prove each</h2>
+<div class="tablewrap"><table class="td"><tr><th>#</th><th>Risk</th><th>What would prove it</th></tr>
+<tr><td>R1</td><td>A source page changes its shape and the nightly read fails quietly.</td><td>A failed read leaves the playlist as it is and says “Could not read the original last night.”</td></tr>
+</table></div>
+<h2 id="td-disagree">Where this page disagrees with the older documents</h2>
+<p>These rows are also collected on <a href="td-index.html#disagree">the index of the technical design</a>, with every other area's.</p>
+<div class="tablewrap"><table class="td"><tr><th>Document and section</th><th>What it says</th><th>What the code says (read)</th><th>What the baseline says</th><th>Which one the design follows, and why</th></tr>
+</table></div>
+<script type="application/json" id="td-data">{"area": "IMP", "page": "td-imp.html", "title": "bringing music in and out", "entries": {"REQ-IMP-01": ["c-first", "m-first"], "REQ-IMP-07": ["f-stall", "c-stall", "t-imp"], "REQ-IMP-09": ["c-follow", "d-imp", "q-follow"], "REQ-IMP-10": ["c-export"], "REQ-IMP-02": ["c-first"]}, "extra": [], "touched_exists": ["REQ-IMP-02"], "disagreements": [], "na": [], "commit": "935cef1a 2026-12-05"}</script>
+</main></div>
+<script src="req.js"></script>
+</body>
+</html>

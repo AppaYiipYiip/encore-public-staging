@@ -53,7 +53,7 @@ b.append(C("REQ-SRC-05", "A song the server cannot get is grey, with its own wor
     "Existing tests + walk.", "<code>docs/design/00-screen-inventory.md</code> S-12 (drawn 14 Nov 2026)."))
 b.append(C("REQ-SRC-06", "Arabic, Cyrillic and other scripts search like Latin", "MUST",
     "A search for a title in any script shall find, rank and show it exactly as it does for a Latin title, and the layout shall mirror for right-to-left languages.",
-    "UNKNOWN", "not audited by this baseline (AN-1).",
+    "WRONG", "walked 10 Dec 2026 on the rig, build 183, <code>gen/rig/measurements/2026-12-10-walk-findings.txt</code> F-14: the person\u2019s own song (Twinkle Twinkle Little Star, in the library) did not appear for \u201ctwinkle\u201d or \u201clittle star\u201d: every row was the catalogue\u2019s. not audited by this baseline (AN-1).",
     "A library with Cyrillic and Arabic titles: typing a prefix finds them; the results page mirrors in an Arabic locale.",
     "Test + walk.", "REQ-NFR-23; <code>docs/19</code>."))
 b.append(C("REQ-SRC-07", "The empty page: recents, genres, \"type a song\"", "SHOULD",
