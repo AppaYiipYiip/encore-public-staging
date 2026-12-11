@@ -332,7 +332,7 @@
 <div class="stmt">The invitation link and QR for a person who has no account, and the owners' controls to make an owner, change a role, remove a person and revoke an invitation, shall stay as they are built.</div>
 <dl>
 <dt>Source</dt><dd><p>Built in #60 and later; carried unchanged.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-wrong">WRONG</span> walked 10 Dec 2026 on the rig, build 183, <code>gen/rig/measurements/2026-12-10-walk-findings.txt</code> F-19: in People, a person’s menu item Can invite does nothing and says nothing: the app sends PUT /people/{id} with role inviter (<code>people_client.dart</code>), the server has only PATCH and the roles owner and member (<code>accounts.py</code>), and answers 404. (read) <code>invite_dialog.dart</code> and <code>people_screen.dart</code>.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-wrong">WRONG</span> walked 10 Dec 2026 on the rig, build 183, <code>gen/rig/measurements/2026-12-10-walk-findings.txt</code> F-19: in People, a person’s menu item Can invite does nothing and says nothing: the server logged a 404 for the tap and nothing changed; the phone offers three roles, the server has two (owner and member) and one route, PATCH; which of the phone’s two people clients sent the request is not settled by reading (<code>td-soc.html</code> F3). (read) <code>invite_dialog.dart</code> and <code>people_screen.dart</code>.</p></dd>
 <dt>Acceptance</dt><dd><p>The existing tests stay green and the same journeys are walked once on the release candidate.</p></dd>
 <dt>Verification</dt><dd><p>Walk + existing tests., <code>TC-SOC-13</code></p></dd>
 </dl></div>

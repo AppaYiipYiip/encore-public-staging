@@ -284,7 +284,7 @@ b.append(req("REQ-SOC-12", "Three levels of consent are kept", "MUST", "CARRIED"
     source="<code>docs/13</code> section 4, D-69."))
 b.append(req("REQ-SOC-13", "Inviting people to a server and managing them is kept", "MUST", "CARRIED",
     "The invitation link and QR for a person who has no account, and the owners' controls to make an owner, change a role, remove a person and revoke an invitation, shall stay as they are built.",
-    ("WRONG", "walked 10 Dec 2026 on the rig, build 183, <code>gen/rig/measurements/2026-12-10-walk-findings.txt</code> F-19: in People, a person\u2019s menu item Can invite does nothing and says nothing: the app sends PUT /people/{id} with role inviter (<code>people_client.dart</code>), the server has only PATCH and the roles owner and member (<code>accounts.py</code>), and answers 404. (read) <code>invite_dialog.dart</code> and <code>people_screen.dart</code>."),
+    ("WRONG", "walked 10 Dec 2026 on the rig, build 183, <code>gen/rig/measurements/2026-12-10-walk-findings.txt</code> F-19: in People, a person\u2019s menu item Can invite does nothing and says nothing: the server logged a 404 for the tap and nothing changed; the phone offers three roles, the server has two (owner and member) and one route, PATCH; which of the phone’s two people clients sent the request is not settled by reading (<code>td-soc.html</code> F3). (read) <code>invite_dialog.dart</code> and <code>people_screen.dart</code>."),
     "The existing tests stay green and the same journeys are walked once on the release candidate.",
     "Walk + existing tests.",
     source="Built in #60 and later; carried unchanged."))
