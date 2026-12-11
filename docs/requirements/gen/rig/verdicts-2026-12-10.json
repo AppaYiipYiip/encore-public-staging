@@ -248,6 +248,18 @@
    ]
   },
   {
+   "req": "REQ-HST-02",
+   "item": "Installer wizard: music folder, measuring, away from home, all set",
+   "page": "req-hst.html",
+   "proposed_today": "UNKNOWN",
+   "what_you_did": "Opened /encore/setup on the rig server.",
+   "what_you_saw": "The page a finished server shows (captured at four widths).",
+   "evidence": [
+    "design-captures/W-01/setup-after-done-360.png"
+   ],
+   "why_still_unknown": "The wizard's pages show only on a server whose first run is not done; a fresh data folder was not made for this walk."
+  },
+  {
    "req": "REQ-HST-04",
    "item": "People: revoke an invitation",
    "page": "req-hst.html",
@@ -257,6 +269,40 @@
    "evidence": [
     "design-captures/W-03/people-360.png",
     "design-captures/W-03/people-1440.png"
+   ]
+  },
+  {
+   "req": "REQ-HST-05",
+   "item": "Library",
+   "page": "req-hst.html",
+   "proposed_today": "MISSING",
+   "what_you_did": "Signed in at /encore/admin and read its side list at four widths.",
+   "what_you_saw": "Home, People, Away from home, Backups, Sign out: no Library page.",
+   "evidence": [
+    "design-captures/W-02/home-1440.png",
+    "design-captures/W-02/home-1440.html"
+   ]
+  },
+  {
+   "req": "REQ-HST-06",
+   "item": "Settings: name and colour, feature switches, YouTube state",
+   "page": "req-hst.html",
+   "proposed_today": "MISSING",
+   "what_you_did": "As above.",
+   "what_you_saw": "No Settings page in the admin site's list.",
+   "evidence": [
+    "design-captures/W-02/home-1440.png"
+   ]
+  },
+  {
+   "req": "REQ-HST-07",
+   "item": "Logs and diagnostics: a copy to send, the versions",
+   "page": "req-hst.html",
+   "proposed_today": "MISSING",
+   "what_you_did": "As above.",
+   "what_you_saw": "No Logs or diagnostics page in the admin site's list.",
+   "evidence": [
+    "design-captures/W-02/home-1440.png"
    ]
   },
   {
@@ -347,17 +393,68 @@
    ]
   },
   {
+   "req": "REQ-NFR-10",
+   "item": "A change on one device shows on the person's other devices",
+   "page": "02-nfr.html",
+   "proposed_today": "UNKNOWN",
+   "what_you_did": "Deleted a playlist from a second device (the rig's API as riley) while the phone was open.",
+   "what_you_saw": "The playlist was gone from the phone's Home when next looked at (within about 30 s), but the moment was not timed.",
+   "evidence": [
+    "design-captures/S-17/after-deleted-on-server.png"
+   ],
+   "why_still_unknown": "Not timed; the 2 s target needs a stopwatch on two screens or the live channel's timestamps."
+  },
+  {
+   "req": "REQ-NFR-17",
+   "item": "say what is wrong in one calm sentence for every outage",
+   "page": "02-nfr.html",
+   "proposed_today": "PARTIAL",
+   "what_you_did": "Offline (Wi-Fi and data off) on Home, Search and a genre page; earlier, a session the server ended (F-02, F-03).",
+   "what_you_saw": "Offline: one sentence above the mini player, \"You're offline. Downloaded music still plays.\", said once; the genre page says 'Browsing needs a connection'. A session the server refused showed no sentence at all and the menu said 'Connected' (F-02, F-03). A server that does not answer was not tried.",
+   "evidence": [
+    "design-captures/S-90/strip-no-internet.png",
+    "design-captures/S-13/offline.png",
+    "design-captures/S-27/menu-owner-session-ended.png"
+   ]
+  },
+  {
+   "req": "REQ-NFR-30",
+   "item": "never store a visitor's, phone's or public IP address",
+   "page": "02-nfr.html",
+   "proposed_today": "PARTIAL",
+   "what_you_did": "Read every table of the rig's database (read-only) for address-like columns; searched the rig server's log for addresses.",
+   "what_you_saw": "The database keeps none: the device table has only last_seen and last_seen_peer_class ('unknown' on every device). The log does: 'a wrong music-server login was refused: name 'riley', counted against address 127.0.0.1' (routes/common.py lines 214 and 370) and uvicorn's own lines '127.0.0.1:53682 - \"WebSocket /encore/live\" [accepted]' (92 lines). On the rig every address is 127.0.0.1 (the emulator's traffic arrives through its NAT); on a real server those lines would name a phone's or a visitor's address.",
+   "evidence": [
+    "C:/dev/encore-shots-rig/server.log (the rig's, outside the repository): 92 lines with 127.0.0.1",
+    "encore-data2/encore.db: device(last_seen, last_seen_peer_class)"
+   ]
+  },
+  {
+   "req": "REQ-NFR-42",
+   "item": "carry a request id from the phone to the server's log",
+   "page": "02-nfr.html",
+   "proposed_today": "PARTIAL",
+   "what_you_did": "Read the server's log lines for the phone's failed calls and the app's headers.",
+   "what_you_saw": "Every server line carries an id ([01M9...]) and the phone's device (device=dv_...), and every error body has requestId. The phone sends only X-Encore-Device, never X-Request-Id (encore_api.dart), so the id is made by the server and the phone cannot name it; the Diagnostics page offers 'Copy report' (its content was not read).",
+   "evidence": [
+    "server.log 04:16:15 'method=PATCH route=/encore/api/v1/playlists/{playlist_id} status=404 ... device=dv_01M9HMJVQS59PFY6A30NK6ZC7V'",
+    "design-captures/S-74/diagnostics.png"
+   ]
+  },
+  {
    "req": "REQ-ONB-03",
    "item": "The Sign in again card on Home",
    "page": "req-onb.html",
    "proposed_today": "WRONG",
-   "what_you_did": "Ended riley's device at the server (the Host's 'op reset-password', which signs every device out), then opened the app and waited 3 minutes; the same on the API 36 emulator for sara.",
-   "what_you_saw": "No Sign in again card: Home showed the cached library, the profile menu said 'Your server ... Connected'; the server answered 401 to /me, /server, /playback, /imports, then 429 to everything (the phone's old music-server token counted as wrong guesses against its address).",
+   "what_you_did": "10 Dec: the server ended riley's session (password reset by the Host's command); 11 Dec: signed the phone's device out from another device.",
+   "what_you_saw": "No Sign in again card: Home showed the cached library, the profile menu said 'Your server ... Connected'; the server answered 401 to /me, /server, /playback, /imports, then 429 to everything (the phone's old music-server token counted as wrong guesses against its address). 11 Dec: signing the phone's device out from another device did not end it either: the phone silently made itself a new device session (F-24). The card was never seen.",
    "evidence": [
     "design-captures/S-10/session-ended-shows-cache.png",
     "design-captures/S-27/menu-owner-session-ended.png",
     "server.log 13:21:58 'a wrong music-server login was refused: name riley, counted against address 127.0.0.1' then 'route=/encore/api/v1/library/changes status=429'",
-    "walk-findings F-02, F-03"
+    "walk-findings F-02, F-03",
+    "design-captures/S-72/sync-now-after-server-sign-out.png",
+    "walk-findings F-24"
    ]
   },
   {
@@ -378,11 +475,27 @@
    "page": "req-onb.html",
    "proposed_today": "EXISTS",
    "what_you_did": "Online for 25 s, then Wi-Fi and data off, on Home.",
-   "what_you_saw": "About 3 s later a slim row above the mini player: \"You're offline. Downloaded music still plays.\" with a cross; it was gone again on the next tab a few seconds later (by design, said once). The 'server does not answer' and 'another server' sentences were not tried (would need stopping the rig server).",
+   "what_you_saw": "On Now playing a strip at the TOP said 'You're offline. Downloaded music still plays.' with a cross (Dismiss). On the tab pages captured afterwards no strip shows (it goes after 5 s by design, and was shown once per outage), so its place above the mini player on a tab page was not seen. 11 Dec, on Home: the same sentence in one slim row ABOVE the mini player about 3 s after going offline, with a Dismiss cross; gone again a few seconds later (said once). The server-away and other-server sentences were not tried.",
    "evidence": [
     "design-captures/S-90/strip-no-internet.png",
-    "design-captures/S-11/offline-genre-tiles.png"
+    "design-captures/S-31/offline-paused.png",
+    "design-captures/S-10/offline.png",
+    "design-captures/S-17/offline-top.png"
    ]
+  },
+  {
+   "req": "REQ-ONB-07",
+   "item": "Failed edits: Try again",
+   "page": "req-onb.html",
+   "proposed_today": "UNKNOWN",
+   "what_you_did": "Renamed Rig evening offline, deleted it on the server from a second device, went back online.",
+   "what_you_saw": "The server refused the rename (PATCH 404); the phone dropped the playlist and the edit without a word; Settings showed no failed edits.",
+   "evidence": [
+    "design-captures/S-17/renamed-offline.png",
+    "design-captures/S-17/after-deleted-on-server.png",
+    "server.log 04:16:15 PATCH /playlists/{playlist_id} status=404"
+   ],
+   "why_still_unknown": "A 404 is taken as 'gone', not as a failed edit; a refusal of another kind (a 400 or 403) was not made on the rig."
   },
   {
    "req": "REQ-PLR-09",
@@ -413,13 +526,23 @@
    "item": "Playback: crossfade, gapless, autoplay, mono audio, offline mode",
    "page": "req-set.html",
    "proposed_today": "PARTIAL",
-   "what_you_did": "Settings > Playback, read top to bottom.",
-   "what_you_saw": "The page says 'Gapless playback is always on'; it has Streaming quality (On Wi-Fi, On mobile data), Data saver, Sound (Equalizer, Volume levelling: Off / Song / Album, Quiet places). There is no crossfade, no autoplay, no mono audio and no offline mode anywhere in Settings.",
+   "what_you_did": "Settings > Playback, scrolled to the bottom.",
+   "what_you_saw": "'Gapless playback is always on', streaming quality per network, data saver, equalizer, volume levelling, quiet places. No crossfade, autoplay, mono audio or offline mode.",
    "evidence": [
     "design-captures/S-72/playback.png",
-    "design-captures/S-72/playback-bottom.png",
-    "design-captures/S-70/loaded-owner.png",
-    "design-captures/S-70/loaded-owner-bottom.png"
+    "design-captures/S-72/playback-bottom.png"
+   ]
+  },
+  {
+   "req": "REQ-SET-04",
+   "item": "\"Play adds a song to my library\"",
+   "page": "req-set.html",
+   "proposed_today": "MISSING",
+   "what_you_did": "Read every settings page's dump and searched the app's code for the words.",
+   "what_you_saw": "No such setting on any page; the words are not in the app.",
+   "evidence": [
+    "design-captures/S-72/library-and-sync.png",
+    "design-captures/S-72/privacy-and-your-music.png"
    ]
   },
   {
@@ -427,12 +550,11 @@
    "item": "Appearance: True black background; Lyrics: Text size, Keep screen on",
    "page": "req-set.html",
    "proposed_today": "EXISTS",
-   "what_you_did": "Settings > Appearance; Settings > Lyrics; captured both.",
-   "what_you_saw": "Appearance: Dark, Light, Follow system, True black background ('Saves battery on OLED screens'). Lyrics: the size and keep-screen-on rows (see the capture). Their effect was not tried.",
+   "what_you_did": "Settings > Appearance and Settings > Lyrics.",
+   "what_you_saw": "Appearance: Dark, Light, Follow system, 'True black background'. Lyrics: Text size 100 % with a slider, Keep screen on.",
    "evidence": [
     "design-captures/S-72/appearance.png",
-    "design-captures/S-72/lyrics.png",
-    "design-captures/S-72/lyrics-bottom.png"
+    "design-captures/S-72/lyrics.png"
    ]
   },
   {
@@ -568,9 +690,9 @@
  ],
  "counts": {
   "EXISTS": 22,
-  "PARTIAL": 12,
-  "MISSING": 2,
-  "UNKNOWN": 6,
+  "PARTIAL": 15,
+  "MISSING": 6,
+  "UNKNOWN": 9,
   "WRONG": 3
  }
 }
