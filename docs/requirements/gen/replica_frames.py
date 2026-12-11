@@ -54,9 +54,56 @@ def gap(h=None, w=None):
 
 
 # ------------------------------------------------------------------ Now playing (S-31)
-def now_playing(fid, dev, song, artist, album, position, duration, fraction, playing, liked, has_next, clock, artist_tap_48=False, tap=None):
-    """now_playing_screen.dart:78-215, upright (the phone is narrower than 560): a column with 24 dp sides; on this phone the content is
-    taller than the room (cover 363 dp + controls), so the page scrolls and the spacers are 0: the lyrics card peeks under the bottom row.
+CB = "app/lib/features/common/connection_banner.dart"
+OFFLINE_STRIP = "You're offline. Downloaded music still plays."
+
+
+def connection_strip(words=OFFLINE_STRIP, src=f"{CB}:42-43"):
+    """ConnectionBanner's strip (connection_banner.dart:64-91): surfaceHigh, 16 dp sides and 8 above and below, a cloud in the warning colour
+    (18 dp), 12 dp, the words (bodySmall), and a compact Dismiss button (40 dp). It is a live region: the phone's tree reports its node over
+    the whole window, so the replica's node does too (data-node on an element as large as the window, drawn transparent)."""
+    return (f'<div class="row" style="background:{tok("surfaceHigh")};padding:{_px(SP["sm"])} {_px(SP["gutter"])}">'
+            + icon("cloud_off_rounded", 18, "warning") + gap(w=SP["md"])
+            + f'<div class="fx">{text(words, "bodySmall", src, node=False, one_line=False)}</div>'
+            + icon_button("close_rounded", "Dismiss", f"{CB}:79-86", size=18, colour="onBgMuted", extra="width:40px;height:40px")
+            + "</div>")
+
+
+def lyrics_card(lines=None, synced=True, loading=False):
+    """_LyricsPreview (now_playing_screen.dart:574-692): 188 dp, onBg at 0.10, card corners, 16 dp padding; a 28 dp title row (“Lyrics”, or
+    “Lyrics (not synced)”; with lyrics, Share these lyrics and the open-in-full sign), 8 dp, then up to four lines (titleMedium w800, 4 dp
+    apart; a synced song's current line in onBg, the rest at 0.65), or “Looking for lyrics...” / “No lyrics for this song” (onBgMuted)."""
+    has = bool(lines)
+    label = "Lyrics preview. Open full screen lyrics" if has else "Lyrics"
+    title = "Lyrics (not synced)" if has and not synced else "Lyrics"
+    head = (f'<div class="row" style="height:28px"><div class="fx">' + text(title, "titleSmall", f"{NP}:644-649", node=False) + "</div>"
+            + ((f'<div data-node="Share these lyrics" data-src="{NP}:652-665" style="padding:4px;display:flex">'
+                + icon("ios_share_rounded", 18, "onBgMuted") + "</div>" + gap(w=SP["xs"]) + icon("open_in_full_rounded", 18, "onBgMuted"))
+               if has else "") + "</div>")
+    if has:
+        body = "".join(f'<div style="padding-bottom:4px">'
+                       + text(ln, "titleMedium", "(the song's lyrics file)", weight=800, one_line=False,
+                              colour="onBg" if (i == 0 and synced) else tok("onBg", 0.65)) + "</div>" for i, ln in enumerate(lines[:4]))
+    else:
+        body = text("Looking for lyrics..." if loading else "No lyrics for this song", "titleMedium", f"{NP}:617-618", colour="onBgMuted",
+                    one_line=False)
+    return (f'<div data-node="{label}" data-part="lyrics-card" data-src="{NP}:622-627" style="flex:none;height:188px;box-sizing:border-box;'
+            f'border-radius:{_px(RAD["card"])};background:{tok("onBg", 0.10)};padding:{_px(SP["lg"])};overflow:hidden">'
+            + head + gap(SP["sm"]) + body + "</div>")
+
+
+def _fmt_pct(f):
+    return f"{round(f * 100)}%"
+
+
+def now_playing(fid, dev, song, artist, album, position, duration, fraction, playing, liked, has_next, clock, artist_tap_48=False, tap=None,
+                source="Road trip", repeat="off", shuffle=False, lyrics=None, synced=True, lyrics_loading=False, strip=None, waiting=False,
+                loading=False, scroll=0.0, snack=None, elsewhere=None, on_dots=False):
+    """now_playing_screen.dart:78-215, upright (the phone is narrower than 560): SafeArea, the connection strip, then a scrolling column with
+    24 dp sides. On the walker's phone the content is taller than the room (the cover is the column's width), so the page scrolls and the
+    spacers are 0: the Lyrics card peeks under the bottom row. repeat: off, all, one. lyrics: the lines the card shows (None: none).
+    strip: the connection strip's words. waiting: the scrubber dashed in the warning colour (scrubber.dart:42-48, the server away and
+    nothing playing). loading: the spinner in place of Play. scroll: dp the page is swiped up. snack: (words, src).
     artist_tap_48: the target's change (the artist's tap target 48 dp tall)."""
     tap = tap or {}
     inner_w = dev["w"] - 2 * SP["xl"]
@@ -64,42 +111,62 @@ def now_playing(fid, dev, song, artist, album, position, duration, fraction, pla
                + icon_button("keyboard_arrow_down_rounded", "Close player", f"{NP}:237-241", size=32, tap=tap.get("close"))
                + '<div class="col fx" style="align-items:center">'
                + text("PLAYING FROM", "labelSmall", f"{NP}:245-247", colour="onBgMuted")
-               + text(album, "titleSmall", f"{NP}:248-253", extra="max-width:100%")
+               + text(source, "titleSmall", f"{NP}:248-253 and the queue's source", extra="max-width:100%")
                + "</div>"
-               + icon_button("more_horiz_rounded", "More options", f"{NP}:257-270", tap=tap.get("more"))
+               + icon_button("more_horiz_rounded", "More options", f"{NP}:257-273", tap=tap.get("more"))
                + "</div>")
-    cover = dc.rig_cover(album, inner_w, RAD["hero"], src=f"{NP}:296-306")
+    cover = dc.rig_cover(album, inner_w, RAD["hero"], src=f"{NP}:295-307")
     if artist_tap_48:
         artist_el = (f'<div class="row" data-node="{artist}" data-src="(the change: a 48 dp tap target)" style="height:{_px(MIN_TAP)};align-self:stretch">'
                      + text(artist, "bodyLarge", f"{NP}:385-391", colour="onBgMuted", weight=400, node=False) + "</div>")
     else:
-        # an InkWell round the text (now_playing_screen.dart:360-391): the tap target is the text's own 22 dp line
+        # an InkWell round the text (now_playing_screen.dart:362-392): the tap target is the text's own 22 dp line
         artist_el = ('<div class="row" style="align-self:flex-start">'
                      + text(artist, "bodyLarge", f"{NP}:385-391", colour="onBgMuted", weight=400) + "</div>")
     title_row = ('<div class="row">'
-                 + '<div class="col fx">' + text(song, "headlineSmall", f"{NP}:345-350") + artist_el + "</div>"
+                 + '<div class="col fx" style="min-width:0">' + '<div class="row" style="align-self:flex-start;max-width:100%">'
+                 + text(song, "headlineSmall", f"{NP}:345-350") + "</div>" + artist_el + "</div>"
                  + icon_button("favorite_rounded" if liked else "favorite_border_rounded", "Remove from Liked Songs" if liked else "Add to Liked Songs",
                                f"{NP}:396-417", size=28, colour="accent" if liked else "onBg")
                  + "</div>")
-    # Scrubber (scrubber.dart): the Slider is 32 dp tall (its overlay, radius 16, is the tallest part, theme.dart:96), the track runs 16 dp in
-    # from each end (half the overlay), 4 dp thick; the thumb has radius 6. Under it the two times, 16 dp in from the sides.
+    # Scrubber (scrubber.dart:33-72): the Slider is 32 dp tall, its track runs 16 dp in from each end, 4 dp thick; the thumb has radius 6
+    # (waiting: a hollow ring of radius 7 in the warning colour and a dashed track, scrubber.dart:42-48 and 75-161). Semantics: “<at> of
+    # <length>, Seek”, and the Slider's own value node, 48 dp square on the thumb (“17%”). Under it the two times, 16 dp in from the sides.
     track_w = inner_w - 32
     thumb_x = 16 + track_w * fraction
-    slider = (f'<div data-node="Seek" data-src="{SC}:38-60" style="position:relative;height:32px">'
-              f'<div data-part="track" style="position:absolute;left:16px;right:16px;top:14px;height:4px;border-radius:2px;background:{tok("onBgFaint", 0.35)}"></div>'
-              f'<div style="position:absolute;left:16px;width:{_px(thumb_x - 16)};top:14px;height:4px;border-radius:2px;background:{tok("onBg")}"></div>'
-              f'<div data-part="thumb" style="position:absolute;left:{_px(thumb_x - 6)};top:10px;width:12px;height:12px;border-radius:6px;background:{tok("onBg")}"></div>'
+    played = tok("warning") if waiting else tok("onBg")
+    rest = (f"repeating-linear-gradient(to right,{tok('warning', 0.9)} 0 6px,transparent 6px 11px)" if waiting else tok("onBgFaint", 0.35))
+    thumb = (f'<div data-part="thumb" style="position:absolute;left:{_px(thumb_x - 7)};top:9px;width:14px;height:14px;border-radius:7px;'
+             f'box-sizing:border-box;border:2.5px solid {played}"></div>' if waiting else
+             f'<div data-part="thumb" style="position:absolute;left:{_px(thumb_x - 6)};top:10px;width:12px;height:12px;border-radius:6px;background:{played}"></div>')
+    slider = (f'<div data-node="{position} of {duration}, Seek" data-src="{SC}:38-41" style="position:relative;height:32px">'
+              f'<div data-part="track" style="position:absolute;left:{_px(thumb_x)};right:16px;top:14px;height:4px;border-radius:2px;background:{rest}"></div>'
+              f'<div style="position:absolute;left:16px;width:{_px(thumb_x - 16)};top:14px;height:4px;border-radius:2px;background:{played}"></div>'
+              + thumb
+              + f'<div data-node="{_fmt_pct(fraction)}" data-src="{SC}:51-58 (the Slider\u2019s own value; its words are Flutter\u2019s)" '
+                f'style="position:absolute;left:{_px(thumb_x - 24)};top:-8px;width:48px;height:48px"></div>'
               "</div>")
     times = (f'<div class="row" style="justify-content:space-between;padding:0 {_px(SP["lg"])}">'
-             + text(position, "bodySmall", f"{SC}:66-68", one_line=False) + text(duration, "bodySmall", f"{SC}:66-68", one_line=False) + "</div>")
-    play = (f'<div data-node="{"Pause" if playing else "Play"}" data-src="{NP}:460-489" style="width:72px;height:72px;border-radius:36px;background:{tok("onBg")};'
-            f'display:flex;align-items:center;justify-content:center;flex:none">' + icon("pause_rounded" if playing else "play_arrow_rounded", 46, "bg") + "</div>")
+             + text(position, "bodySmall", f"{SC}:67", one_line=False) + text(duration, "bodySmall", f"{SC}:68", one_line=False) + "</div>")
+    if loading:
+        play = (f'<div data-src="{NP}:452-459" style="width:72px;height:72px;box-sizing:border-box;padding:22px;flex:none">'
+                f'<div style="width:28px;height:28px;border-radius:14px;box-sizing:border-box;border:3px solid {tok("accent")};border-right-color:transparent"></div></div>')
+    else:
+        play = (f'<div data-node="{"Pause" if playing else "Play"}" data-src="{NP}:460-489" style="width:72px;height:72px;border-radius:36px;background:{tok("onBg")};'
+                f'display:flex;align-items:center;justify-content:center;flex:none">' + icon("pause_rounded" if playing else "play_arrow_rounded", 46, "bg") + "</div>")
+    rep = {"off": ("Repeat off", "repeat_rounded", "onBg"), "all": ("Repeat all", "repeat_rounded", "accent"),
+           "one": ("Repeat one", "repeat_one_rounded", "accent")}[repeat]
+    def dot(on):   # the target's change (the walker's U-04): a 4 dp dot under Shuffle or Repeat when on
+        return (f'<span data-part="on-dot" style="position:absolute;left:22px;bottom:6px;width:4px;height:4px;border-radius:2px;'
+                f'background:{tok("accent")}"></span>' if on_dots and on else "")
     transport = ('<div class="row" style="justify-content:space-between">'
-                 + icon_button("shuffle_rounded", "Shuffle off", f"{NP}:438-444", size=26)
+                 + icon_button("shuffle_rounded", "Shuffle on" if shuffle else "Shuffle off", f"{NP}:438-444", size=26,
+                               colour="accent" if shuffle else "onBg", extra="position:relative", inner_extra=dot(shuffle))
                  + icon_button("skip_previous_rounded", "Previous", f"{NP}:445-451", size=44)
                  + play
                  + icon_button("skip_next_rounded", "Next", f"{NP}:490-495", size=44, disabled=not has_next)
-                 + icon_button("repeat_rounded", "Repeat off", f"{NP}:496-506", size=26)
+                 + icon_button(rep[1], rep[0], f"{NP}:496-506", size=26, colour=rep[2], extra="position:relative",
+                               inner_extra=dot(repeat != "off"))
                  + "</div>")
     chip = (f'<div class="row" data-node="Sound plays on This phone. Choose where to play" data-src="{OR}:28-58 and {AO}:19" '
             f'style="min-height:48px;padding:0 {_px(SP["xs"])};border-radius:{_px(RAD["card"])}">'
@@ -108,14 +175,18 @@ def now_playing(fid, dev, song, artist, album, position, duration, fraction, pla
     bottom = ('<div class="row">' + f'<div class="fx row">{tappable(chip, tap.get("devices"))}</div>'
               + icon_button("ios_share_rounded", "Share", f"{NP}:526-530", tap=tap.get("share"))
               + icon_button("queue_music_rounded", "Queue", f"{NP}:531-535", tap=tap.get("queue")) + "</div>")
-    lyrics = (f'<div data-node="Lyrics" data-part="lyrics-card" data-src="{NP}:622-690" style="flex:none;height:188px;border-radius:{_px(RAD["card"])};'
-              f'background:{tok("onBg", 0.10)};padding:{_px(SP["lg"])};overflow:hidden">'
-              f'<div class="row" style="height:28px">' + text("Lyrics", "titleSmall", f"{NP}:644-649", node=False) + "</div>" + gap(SP["sm"])
-              + text("No lyrics for this song", "titleMedium", f"{NP}:616-619", colour="onBgMuted", one_line=False, node=False) + "</div>")
     column = (top_bar + gap(SP["xl"]) + cover + gap(SP["xl"]) + title_row + gap(SP["sm"]) + slider + times + gap(SP["xs"]) + transport
-              + gap(SP["md"]) + bottom + gap(SP["lg"]) + lyrics + gap(SP["xl"]))
-    body = (f'<div data-scroll="SafeArea and the page’s scroll view" style="position:absolute;left:0;right:0;top:{_px(dev["top"])};bottom:{_px(dev["bottom"])};overflow:hidden">'
-            f'<div class="col" style="padding:0 {_px(SP["xl"])}">{column}</div></div>')
+              + gap(SP["md"]) + bottom + (elsewhere or "") + gap(SP["lg"]) + lyrics_card(lyrics, synced, lyrics_loading) + gap(SP["xl"]))
+    strip_html = connection_strip(strip) if strip else ""
+    body = (f'<div style="position:absolute;left:0;right:0;top:{_px(dev["top"])};bottom:{_px(dev["bottom"])};display:flex;flex-direction:column">'
+            + strip_html
+            + f'<div data-scroll="the page\u2019s scroll view" style="position:relative;flex:1;overflow:hidden">'
+              f'<div class="col" style="padding:0 {_px(SP["xl"])};transform:translateY(-{_px(scroll)})">{column}</div></div></div>')
+    if strip:   # the live region's node, as large as the window (see connection_strip)
+        body += (f'<div data-node="{strip}" data-src="{CB}:42-43 and {CB}:64-66" style="position:absolute;left:0;right:0;top:0;bottom:{_px(dev["bottom"])};'
+                 f'pointer-events:none"></div>')
+    if snack:
+        body += f'<div style="position:absolute;left:0;right:0;bottom:{_px(dev["bottom"])};height:0">{snackbar(*snack)}</div>'
     bg = f"linear-gradient(to bottom, {backdrop(album)} 0%, {tok('bg')} 85%)"
     return dc.frame(fid, body, background=bg, clock=clock, device=dev)
 
@@ -697,3 +768,17 @@ def catalogue_album(fid, dev, title, artist, year, kind, songs, clock, playing=N
 def section_header(words, src):
     """SectionHeader (widgets.dart:15-50): 16 dp sides, 24 above, 12 below, headlineSmall, a header for the screen reader."""
     return (f'<div style="padding:{_px(SP["xl"])} {_px(SP["gutter"])} {_px(SP["md"])}">' + text(words, "headlineSmall", src) + "</div>")
+
+
+PEB = "app/lib/features/player/playing_elsewhere_bar.dart"
+
+
+def elsewhere_bar(words, action):
+    """PlayingElsewhereBar's line (playing_elsewhere_bar.dart:33-66) under the player's bottom row (8 dp above): surfaceHigh, card corners,
+    12 dp left and 4 right, the speaker sign (20 dp, the accent), 8 dp, the words (bodyMedium in the accent), and a TextButton."""
+    return (f'<div style="padding-top:{_px(SP["sm"])}"><div class="row" data-node="{words}" data-src="{PEB}:32 and {PEB}:41-45" '
+            f'style="background:{tok("surfaceHigh")};border-radius:{_px(RAD["card"])};padding:0 {_px(SP["xs"])} 0 {_px(SP["md"])}">'
+            + icon("speaker_group_outlined", 20, "accent") + gap(w=SP["sm"])
+            + f'<div class="fx">{text(words, "bodyMedium", f"{PEB}:54-59 and {PEB}:32", node=False, colour="accent")}</div>'
+            + f'<div data-node="{action}" data-src="{PEB}:32 and {PEB}:61" style="height:48px;display:flex;align-items:center;padding:0 12px">'
+            + text(action, "labelLarge", f"{PEB}:61 and {PEB}:32", colour="accent", node=False) + "</div></div></div>")

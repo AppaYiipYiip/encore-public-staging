@@ -532,12 +532,12 @@ def text(s, style, src, colour=None, node=True, one_line=True, align=None, weigh
     return f'<{tag} class="{cls}"{_attrs(node=s if node is True else (node or None), part=part, src=src)}{sty}>{_html.escape(s)}</{tag}>'
 
 
-def icon_button(name, tooltip, src, size=24, colour="onBg", disabled=False, tap=None, extra=""):
+def icon_button(name, tooltip, src, size=24, colour="onBg", disabled=False, tap=None, extra="", inner_extra=""):
     """Material 3 IconButton: padding 8 round the icon, at least kMinInteractiveDimension square (the tap target the theme pads to).
     The tooltip is what the accessibility tree says. A disabled one draws its icon in onSurface at 0.38 (Material 3's default)."""
     box = max(KIT["constants"]["values"]["kMinInteractiveDimension"], size + 16)
     col = tok("onBg", 0.38) if disabled else colour
-    inner = icon(name, size, col)
+    inner = icon(name, size, col) + inner_extra
     el = f'<span class="ib"{_attrs(node=tooltip, src=src)} data-enabled="{"false" if disabled else "true"}" style="width:{_px(box)};height:{_px(box)};{extra}">{inner}</span>'
     return tappable(el, tap)
 
