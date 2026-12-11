@@ -1,0 +1,320 @@
+{
+ "about": "Verdicts of the walk of 10 Dec 2026 (the walker) on the requirements whose Today is UNKNOWN or 'not walked': each says what was done on the rig (build 183 on the Android 10 emulator encore_nb_a10, the rig's Encore server and Navidrome 0.64.2), what was seen, and the evidence (captures under design-captures/, log lines, dump excerpts). Proposed only: the lead decides what the pages say.",
+ "verdicts": [
+  {
+   "req": "REQ-ACC-04",
+   "item": "Sign out: the question and Sign out",
+   "page": "req-acc.html",
+   "proposed_today": "EXISTS",
+   "what_you_did": "Profile menu > Sign out; read the question; Sign out.",
+   "what_you_saw": "'Sign out of My music server? Your music and playlists stay on your server. This phone forgets your login and removes its copy of your library. The 1.8 MB of music you downloaded for offline listening is deleted from this phone. You can sign in again any time.' Cancel / Sign out. Sign out led to the Welcome page. (The server's name was wrong in it: F-03/F-16.)",
+   "evidence": [
+    "design-captures/S-27/sign-out-question.png",
+    "design-captures/S-03/add-account-form-empty.png"
+   ]
+  },
+  {
+   "req": "REQ-BRW-06",
+   "item": "A genre page: a song, an artist, an album (Top songs, Top artists, Top albums)",
+   "page": "req-brw.html",
+   "proposed_today": "PARTIAL",
+   "what_you_did": "Search > Browse all > Pop; scrolled; tapped the first song.",
+   "what_you_saw": "The page loads 'Top songs' (Deezer's chart, with pictures) although the rig server's catalogue is switched off: the phone asks Deezer itself (F-13). A song tap tries to play it (the rig cannot: YouTube off) and walks down the list on failure. Top artists and Top albums were not seen in the first two screens (see the scrolled capture).",
+   "evidence": [
+    "design-captures/S-13/pop.png",
+    "design-captures/S-13/pop-scrolled.png",
+    "design-captures/S-13/tap-catalogue-song-6s.png"
+   ]
+  },
+  {
+   "req": "REQ-DLD-07",
+   "item": "A download's line",
+   "page": "req-dld.html",
+   "proposed_today": "PARTIAL",
+   "what_you_did": "Road trip (23 songs, 4 already on the phone) > Download; watched the page, the ring's sheet, Your Library > Downloaded and Settings > Downloads & storage for 5 minutes.",
+   "what_you_saw": "The playlist page shows only the ring on the Download button ('Downloading Road trip, 17 percent'); no line or bar under the playlist's line. The sheet says 'Downloading 4 of 23 - 23 songs, 1.2 MB on this phone'; Your Library's row says 'Playlist • Downloading 4 of 23'; Downloads & storage lists 'Road trip | Playlist • High' with a trash button. The line with a bar, a cause and Stop is drawn only for two-stage downloads (the server still getting songs: app/lib/features/downloads/download_status.dart returns nothing unless line.twoStages), which the rig cannot make (no YouTube). The download stayed at 4 of 23 for 5 minutes with no cause said anywhere.",
+   "evidence": [
+    "design-captures/S-17/downloading-4s.png",
+    "design-captures/S-96/sheet-while-coming.png",
+    "design-captures/S-16/road-trip-stuck.png",
+    "design-captures/S-72/downloads-and-storage-while-stuck.png",
+    "Navidrome log 23:07:29: four 'Error sending transcoded file ... wrote more than the declared Content-Length'; Encore server log: 'unexpected error: peer closed connection without sending complete message body (received 284675 bytes, expected 286720)'"
+   ]
+  },
+  {
+   "req": "REQ-DLD-07",
+   "item": "Stop / Stop the download",
+   "page": "req-dld.html",
+   "proposed_today": "UNKNOWN",
+   "what_you_did": "Looked for Stop on the page, the sheet, Your Library and Downloads & storage during a one-stage download (songs already on the server).",
+   "what_you_saw": "No Stop anywhere; the sheet offers 'Remove download' and 'Keep downloaded' only.",
+   "evidence": [
+    "design-captures/S-96/sheet-while-coming.png"
+   ],
+   "why_still_unknown": "Stop is shown only while the server is still getting songs (two stages); the rig has no YouTube to make a server stage. A one-stage download that stalls has no Stop and no cause (a finding)."
+  },
+  {
+   "req": "REQ-DLD-14",
+   "item": "A song or list that is not on the phone, offline",
+   "page": "req-dld.html",
+   "proposed_today": "EXISTS",
+   "what_you_did": "Downloaded the album Low Tide; switched the emulator's Wi-Fi and data off (adb svc); opened Road trip (4 downloaded songs, 19 not).",
+   "what_you_saw": "Not-downloaded rows are grey with 'Not downloaded' where the artist stood and a crossed-cloud icon; downloaded rows keep their green arrow and artist.",
+   "evidence": [
+    "design-captures/S-17/offline-top.png",
+    "design-captures/S-17/offline-scrolled-1.png"
+   ]
+  },
+  {
+   "req": "REQ-DLD-14",
+   "item": "The line after a tap on a song that is not downloaded",
+   "page": "req-dld.html",
+   "proposed_today": "EXISTS",
+   "what_you_did": "Offline, Road trip > tap 'Paper Moon' (not downloaded).",
+   "what_you_saw": "A snackbar 'Not downloaded. Connect to play it.'; nothing loads; a tap on a downloaded song (Old Pier) plays it.",
+   "evidence": [
+    "design-captures/S-17/offline-tap-not-downloaded.png (dump: 'Not downloaded. Connect to play it.')",
+    "design-captures/S-17/offline-playing-downloaded.png"
+   ]
+  },
+  {
+   "req": "REQ-HST-04",
+   "item": "People: revoke an invitation",
+   "page": "req-hst.html",
+   "proposed_today": "EXISTS",
+   "what_you_did": "Signed in at /encore/admin as riley > People, at 360/600/840/1440 px.",
+   "what_you_saw": "'Waiting to join: An invitation (a member, valid until 17/12/2026)' with a 'Cancel the invitation' button. Not pressed (the phone's Revoke was used for the other invitation).",
+   "evidence": [
+    "design-captures/W-03/people-360.png",
+    "design-captures/W-03/people-1440.png"
+   ]
+  },
+  {
+   "req": "REQ-JAM-01",
+   "item": "Start a Jam, a friend joins, add songs, end it (not an UNKNOWN row: walked while there)",
+   "page": "req-jam.html",
+   "proposed_today": "PARTIAL",
+   "what_you_did": "Home > Jam > Start a Jam; sara joined from a second device through the rig's API with the code; Add songs > Dawn Signal; End Jam for everybody.",
+   "what_you_saw": "Code shown with Copy; '2 listening' and sara listed with a menu (Remove from the Jam); Add songs searches the library; End asks first and ends for the guest too (sara's /jams/current is null). The ending page lists songs that were never in the Jam and misses the one added (F-21); no link or Share for the Jam (F-22). Sound together was not tried (one emulator).",
+   "evidence": [
+    "design-captures/S-50/host-with-a-guest.png",
+    "design-captures/S-50/add-songs-results.png",
+    "design-captures/S-50/end-question.png",
+    "design-captures/S-50/after-end-scrolled.png"
+   ]
+  },
+  {
+   "req": "REQ-JAM-09",
+   "item": "Jam link page: Open in Encore",
+   "page": "req-hst.html",
+   "proposed_today": "PARTIAL",
+   "what_you_did": "Opened a whole Jam link (the running Jam's code plus the server key) in a desktop browser at four widths.",
+   "what_you_saw": "'A Jam on Maple Street' with an 'Open in Encore' button (an Android intent link). The page exists, but the app gives no way to get such a link (only the code and Copy: F-22); the button's hand-over to the app was not tried (desktop browser).",
+   "evidence": [
+    "design-captures/W-11/whole-link-360.png",
+    "design-captures/W-11/whole-link-1440.png",
+    "design-captures/S-50/host-started.png"
+   ]
+  },
+  {
+   "req": "REQ-JAM-09",
+   "item": "Jam link page: the link to copy",
+   "page": "req-hst.html",
+   "proposed_today": "EXISTS",
+   "what_you_did": "Same page as above.",
+   "what_you_saw": "A box with the whole link and the sentence 'Or copy this link and paste it in Encore, in the \"Jam code\" box'. A one-tap selection was not tried.",
+   "evidence": [
+    "design-captures/W-11/whole-link-360.html"
+   ]
+  },
+  {
+   "req": "REQ-ONB-03",
+   "item": "The Sign in again card on Home",
+   "page": "req-onb.html",
+   "proposed_today": "WRONG",
+   "what_you_did": "Ended riley's device at the server (the Host's 'op reset-password', which signs every device out), then opened the app and waited 3 minutes; the same on the API 36 emulator for sara.",
+   "what_you_saw": "No Sign in again card: Home showed the cached library, the profile menu said 'Your server ... Connected'; the server answered 401 to /me, /server, /playback, /imports, then 429 to everything (the phone's old music-server token counted as wrong guesses against its address).",
+   "evidence": [
+    "design-captures/S-10/session-ended-shows-cache.png",
+    "design-captures/S-27/menu-owner-session-ended.png",
+    "server.log 13:21:58 'a wrong music-server login was refused: name riley, counted against address 127.0.0.1' then 'route=/encore/api/v1/library/changes status=429'",
+    "walk-findings F-02, F-03"
+   ]
+  },
+  {
+   "req": "REQ-ONB-06",
+   "item": "The connection strip (tab pages): its sentence",
+   "page": "req-onb.html",
+   "proposed_today": "PARTIAL",
+   "what_you_did": "Switched Wi-Fi and data off while Now playing was open, then went to Home, Road trip, Search and Your Library.",
+   "what_you_saw": "On Now playing a strip at the TOP said 'You're offline. Downloaded music still plays.' with a cross (Dismiss). On the tab pages captured afterwards no strip shows (it goes after 5 s by design, and was shown once per outage), so its place above the mini player on a tab page was not seen.",
+   "evidence": [
+    "design-captures/S-31/offline-paused.png",
+    "design-captures/S-10/offline.png",
+    "design-captures/S-17/offline-top.png"
+   ]
+  },
+  {
+   "req": "REQ-PLR-09",
+   "item": "Equalizer: Reset to flat",
+   "page": "req-plr.html",
+   "proposed_today": "EXISTS",
+   "what_you_did": "Equalizer on Bass boost > Reset to flat.",
+   "what_you_saw": "Every band back to +0; the text button sits under the bands.",
+   "evidence": [
+    "design-captures/S-35/equalizer-reset-flat.png"
+   ]
+  },
+  {
+   "req": "REQ-PLR-09",
+   "item": "Equalizer: bands",
+   "page": "req-plr.html",
+   "proposed_today": "EXISTS",
+   "what_you_did": "Settings > Playback > Equalizer; switched it on; chose Bass boost; played a song; read Android's audio effects (dumpsys media.audio_flinger) while it played.",
+   "what_you_saw": "A switch, four presets (Flat, Bass boost, Bass reducer, Treble boost) and five vertical sliders (60 Hz, 230 Hz, 910 Hz, 3.6 kHz, 14 kHz). Bass boost set +6 / +4 / 0 / 0 / 0. While the song played, Android's Equalizer effect (NXP) was attached to the app's audio session 41 with Enabled = y. The sound itself was not heard (emulator).",
+   "evidence": [
+    "design-captures/S-35/equalizer.png",
+    "design-captures/S-35/equalizer-on-bass-boost.png",
+    "dumpsys media.audio_flinger: 'Effect ID 27: Session 00041 ... Registered y Enabled y ... name: Equalizer, implementor: NXP Software Ltd.' on the app's track (pid 4739)"
+   ]
+  },
+  {
+   "req": "REQ-SET-03",
+   "item": "Playback: crossfade, gapless, autoplay, mono audio, offline mode",
+   "page": "req-set.html",
+   "proposed_today": "PARTIAL",
+   "what_you_did": "Settings > Playback, read top to bottom.",
+   "what_you_saw": "The page says 'Gapless playback is always on'; it has Streaming quality (On Wi-Fi, On mobile data), Data saver, Sound (Equalizer, Volume levelling: Off / Song / Album, Quiet places). There is no crossfade, no autoplay, no mono audio and no offline mode anywhere in Settings.",
+   "evidence": [
+    "design-captures/S-72/playback.png",
+    "design-captures/S-72/playback-bottom.png",
+    "design-captures/S-70/loaded-owner.png",
+    "design-captures/S-70/loaded-owner-bottom.png"
+   ]
+  },
+  {
+   "req": "REQ-SET-05",
+   "item": "Appearance: True black background; Lyrics: Text size, Keep screen on",
+   "page": "req-set.html",
+   "proposed_today": "EXISTS",
+   "what_you_did": "Settings > Appearance; Settings > Lyrics; captured both.",
+   "what_you_saw": "Appearance: Dark, Light, Follow system, True black background ('Saves battery on OLED screens'). Lyrics: the size and keep-screen-on rows (see the capture). Their effect was not tried.",
+   "evidence": [
+    "design-captures/S-72/appearance.png",
+    "design-captures/S-72/lyrics.png",
+    "design-captures/S-72/lyrics-bottom.png"
+   ]
+  },
+  {
+   "req": "REQ-SET-08",
+   "item": "About and credits: Diagnostics (recent app activity, no passwords)",
+   "page": "req-set.html",
+   "proposed_today": "EXISTS",
+   "what_you_did": "Settings > About & credits > Diagnostics; read the report from the dump.",
+   "what_you_saw": "Buttons Run a background sync pass now, Send a test notification, Copy report; a performance counter switch; the report: app version, server (name 'My music server', tracks 1025, last sync), playback, downloads, alerts, battery while listening, performance, latencies, the recent log (sync runs every 10 min while open). No password or token seen in it.",
+   "evidence": [
+    "design-captures/S-74/about.png",
+    "design-captures/S-74/diagnostics.png (and .xml: the report text is in the dump)"
+   ]
+  },
+  {
+   "req": "REQ-SOC-13",
+   "item": "Change (a person's role)",
+   "page": "req-soc.html",
+   "proposed_today": "WRONG",
+   "what_you_did": "As riley (owner): Your server > People > sara's menu > Can invite, twice; then the same call through the rig's API.",
+   "what_you_saw": "Nothing changes and nothing is said; sara stays Guest. The app sends PUT /people/sara {role: inviter}; the server has PATCH /people/{person_id} with roles owner/member, and answers the PUT with 404 'That does not exist (any more).'",
+   "evidence": [
+    "design-captures/S-73/person-menu.png",
+    "design-captures/S-73/change-role-result.png",
+    "server.log 23:15:09 'route=/{path:path} status=404'",
+    "gen/rig/api.py PUT /people/sara -> 404 not_found"
+   ]
+  },
+  {
+   "req": "REQ-SOC-13",
+   "item": "Invitations: Revoke, Copy link, Share, Close",
+   "page": "req-soc.html",
+   "proposed_today": "EXISTS",
+   "what_you_did": "People > Invite someone > A guest > Create invitation link; opened the link in a desktop browser; revoked it on the phone; opened it again.",
+   "what_you_saw": "A link valid 7 days for one person with a warning that it works only on home Wi-Fi; the browser page 'Join Maple Street, Invited by Riley Park, Open in Encore'; after Revoke the row says Revoked at once and the same link shows 'This invitation did not open'.",
+   "evidence": [
+    "design-captures/S-51/invite-made.png",
+    "design-captures/S-51/revoked-at-once.png",
+    "design-captures/W-05/valid-360.png",
+    "design-captures/W-05/revoked-360.png"
+   ]
+  },
+  {
+   "req": "REQ-SOC-13",
+   "item": "Invite someone (menu and dialog)",
+   "page": "req-soc.html",
+   "proposed_today": "EXISTS",
+   "what_you_did": "As riley (owner): Your server > People > Invite someone; chose A guest; Create invitation link.",
+   "what_you_saw": "A dialog: 'They will be: A guest / Another owner', 'Create invitation link', the list of invitations (Open until.., Revoke, Used by sara); after Create, the link, 'Valid until 18 Dec, for one person', a warning that it works only on home Wi-Fi with the Tailscale hint, Close, Copy link, Share.",
+   "evidence": [
+    "design-captures/S-51/invite-choose-role.png",
+    "design-captures/S-51/invite-made.png"
+   ]
+  },
+  {
+   "req": "REQ-SOC-13",
+   "item": "Make owner / Remove from server (with questions)",
+   "page": "req-soc.html",
+   "proposed_today": "PARTIAL",
+   "what_you_did": "People > the menu at the end of sara's row.",
+   "what_you_saw": "The menu lists Owner, Can invite, Guest and Remove from server. Choosing a role does nothing (the app's PUT is answered 404, see 'Change (a person's role)'); Remove from server was not pressed (it would remove the rig's second account).",
+   "evidence": [
+    "design-captures/S-73/person-menu.png",
+    "design-captures/S-73/change-role-result.png"
+   ]
+  },
+  {
+   "req": "REQ-SRC-04",
+   "item": "A grey row: \"Not downloaded\" (offline) or \"Not available on your server\" (a song the server cannot get)",
+   "page": "req-src.html",
+   "proposed_today": "PARTIAL",
+   "what_you_did": "Offline: Road trip's rows (the same row widget as search results). Online: tapped a catalogue song the rig server cannot get (YouTube off) on the Pop genre page.",
+   "what_you_saw": "Offline: grey rows with 'Not downloaded'. A song the server cannot get is NOT grey and says nothing beforehand: the tap tries it, the mini player spins red, a snackbar says \"Couldn't play Dernière danse\" and the app moves on to try the next song of the list, and the next (each a 502 at the server), until paused. 'Not available on your server' was not seen (the rig server has no verdict for those songs: no YouTube).",
+   "evidence": [
+    "design-captures/S-17/offline-scrolled-1.png",
+    "design-captures/S-13/tap-catalogue-song-6s.png",
+    "design-captures/S-13/after-cascade-paused.png",
+    "server.log 23:13:47 to 23:13:51: six 'route=/encore/stream/{ref_id} status=502' in four seconds"
+   ]
+  },
+  {
+   "req": "REQ-SRC-07",
+   "item": "Recents",
+   "page": "req-src.html",
+   "proposed_today": "EXISTS",
+   "what_you_did": "Made five searches without tapping a result, then cleared the field; then searched 'marlow', tapped a song, cleared the field.",
+   "what_you_saw": "After searches with no result tapped, Search shows no recent searches. After a result was tapped, 'Recent searches' with a Clear button and the row 'marlow' sit above 'Browse all'. Only a search whose result was opened is kept.",
+   "evidence": [
+    "design-captures/S-11/start.png",
+    "design-captures/S-11/focused-empty.png",
+    "design-captures/S-11/after-a-result-was-played.png"
+   ]
+  },
+  {
+   "req": "REQ-SRC-09",
+   "item": "\"In your library\" chip and the other filter chips",
+   "page": "req-src.html",
+   "proposed_today": "MISSING",
+   "what_you_did": "Searched 'twinkle', 'little star', 'marlow' and scrolled the results.",
+   "what_you_saw": "The results are a Top result card, then 'Songs', then 'Artists' sections; no chip of any kind on the page.",
+   "evidence": [
+    "design-captures/S-12/results-library-artist.png",
+    "design-captures/S-12/results-library-artist-scrolled.png",
+    "design-captures/S-12/results-twinkle-catalogue-off.png"
+   ]
+  }
+ ],
+ "counts": {
+  "EXISTS": 12,
+  "PARTIAL": 8,
+  "UNKNOWN": 1,
+  "WRONG": 2,
+  "MISSING": 1
+ }
+}

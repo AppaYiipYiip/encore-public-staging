@@ -1,0 +1,16 @@
+{
+ "line": "Chrome/Edge over DevTools at window widths 360, 600, 840, 1440 CSS px, device scale 1, full-page shots; the rig's Encore server (127.0.0.1:4533, the walker's worktree code); 2026-12-10",
+ "screen": "W-05",
+ "state": "valid",
+ "url": "http://127.0.0.1:4533/encore/join/PH7F-D4DT-E3ET",
+ "signed_in_as": "nobody",
+ "titles": {
+  "360": "Join Maple Street",
+  "600": "Join Maple Street",
+  "840": "Join Maple Street",
+  "1440": "Join Maple Street"
+ },
+ "how_reached": "The guest invitation link made on the phone (People > Invite someone), opened in a desktop browser; the link was revoked afterwards",
+ "note": "",
+ "taken": "2026-12-10T23:18:59+00:00"
+}
