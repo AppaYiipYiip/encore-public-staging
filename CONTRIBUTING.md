@@ -5,6 +5,9 @@ AI coding agents follow the same rules.
 
 ## Start here
 
+**New to the project?** Read [the contributors page](docs/requirements/contributors.html) (what Encore is, where everything is, how to read a requirement). The product is being written down in full before more is built, and that page says what you can do meanwhile.
+
+
 1. **Set up your computer:** [getting started](docs/guides/getting-started-for-developers.md), sections 3 and 4. A Windows computer with
    nothing installed for this project is covered.
 2. **The rules:** [AGENTS.md](AGENTS.md) and [the engineering guide](docs/30-engineering-guide.md).

@@ -10,6 +10,8 @@ Scenarios (docs/36 section 4 has the budgets they are held against):
   scroll-library   Library tab, 12 flings up and down
   play-and-scroll  play the first song of the Library, then scroll while it plays;
                    counts audio underruns in the log (none allowed)
+  scroll-playlist  open the playlist named in ENCORE_PERF_PLAYLIST ("Liked Songs" by default)
+                   and fling up and down (REQ-LST-07: a slowness that was fixed stays fixed)
 
 It reads the app's own `[perf] frames ...` lines (written to the log every 5 s while
 frames are drawn), the process's memory (`dumpsys meminfo`) and its CPU
@@ -165,6 +167,20 @@ def scenario_scroll(tab, name):
     return window(name, lambda: fling())
 
 
+def scenario_scroll_playlist():
+    """Open one playlist (ENCORE_PERF_PLAYLIST, "Liked Songs" by default: every account has it) and fling up and down: the list the owner
+    found slow (REQ-LST-07, docs/requirements). Needs a list of a few hundred songs to mean anything; say its size in LABEL."""
+    name = os.environ.get("ENCORE_PERF_PLAYLIST", "Liked Songs")
+    go("Your Library")
+    if not go(name):
+        raise SystemExit(f"could not open {name!r}: sign in, and name a playlist of this account in ENCORE_PERF_PLAYLIST")
+    res = window("scroll-playlist", lambda: fling())
+    adb("shell", "input", "keyevent", "4")  # back
+    time.sleep(1)
+    res["playlist"] = name
+    return res
+
+
 def playback_state():
     """PLAYING / PAUSED / ... of the app's own media session (`dumpsys media_session`)."""
     out = adb("shell", "dumpsys", "media_session")
@@ -203,6 +219,7 @@ SCENARIOS = {
     "scroll-home": lambda: scenario_scroll("Home", "scroll-home"),
     "scroll-library": lambda: scenario_scroll("Your Library", "scroll-library"),
     "play-and-scroll": scenario_play_and_scroll,
+    "scroll-playlist": scenario_scroll_playlist,
 }
 
 

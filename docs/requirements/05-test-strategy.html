@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Encore requirements: 5 Testing</title>
+<link rel="stylesheet" href="req.css">
+</head>
+<body>
+<div class="layout"><main>
+<p class="small"><a href="index.html">Baseline</a> › Phase 5</p>
+<h1>5 · Testing: how a requirement is proved</h1>
+<p class="lead">Every requirement has a test case written before the code, a setup it runs on, and an evidence record. "Done" means VERIFIED: the acceptance was run on the release-candidate pair and the record is linked. This page is the strategy; <code>docs/07</code> holds the long form of devices, conditions and journeys and stays in force.</p>
+<div class="banner"><strong>DRAFT 0.1 · 9 Dec 2026.</strong> Standing rules this page enforces: the owner is not the tester; "built, not walked" is the word until walked; an emulator's speed is not a phone's speed; no result without its setup.</div>
+
+<h2>1. Principles</h2>
+<ol>
+<li><strong>Test against the requirement, not against the code.</strong> The acceptance text of the requirement is the test; a test that would pass if the feature were broken is a defect in the test.</li>
+<li><strong>Written first.</strong> The test cases exist at gate G3, before implementation, so the builder knows the target and the reviewer knows what to run.</li>
+<li><strong>Pass means walked.</strong> A requirement is VERIFIED only when a person (or an agent acting as one) used the finished feature on the release-candidate pair, to its end state, and recorded expected, got and verdict. Unit tests alone never verify (<code>docs/tasks/RELEASE-CANDIDATE.md</code> section 1).</li>
+<li><strong>Real data, real conditions.</strong> Real metadata, real server, airplane mode, killed app, slow line (<code>docs/07</code> sections 5 and 8).</li>
+<li><strong>Speed is measured on a release build on a real phone.</strong> Emulators catch regressions; they do not pass or fail a budget (REQ-NFR-01).</li>
+<li><strong>Every number names its setup:</strong> <code>p50 / p95 / max, n runs, device, build, server, line</code>.</li>
+<li><strong>The owner is never a dependency.</strong> Their reports are welcome and come first (<code>brief</code> section 3b), but no plan waits for them to test.</li>
+</ol>
+
+<h2>2. Test levels</h2>
+<div class="tablewrap"><table>
+<tr><th>Level</th><th>Proves</th><th>Tooling today</th><th>Runs</th><th>Gap on 9 Dec 2026</th></tr>
+<tr><td>Unit</td><td>One rule or function</td><td><code>flutter test</code> (<code>app/test</code>, 134 files under <code>features</code> alone), <code>pytest</code> (<code>server/encore_server</code>)</td><td>Pre-commit (<code>-Quick</code>: app <code>core</code>, <code>data</code>, <code>domain</code>, <code>playback</code>, <code>app</code> and architecture tests), CI</td><td><code>-Quick</code> runs no server tests and no app feature tests (recorded 4 Dec); a full server run takes over 10 minutes</td></tr>
+<tr><td>Widget and golden</td><td>A screen is right in every state on profiles A and B</td><td><code>flutter test</code> with goldens (<code>app/test/features/goldens</code>, 14 screens), the Goldens workflow (Linux)</td><td>CI</td><td>Most screens have no profile test; text scale 2.0 appears in one file; no right-to-left test found</td></tr>
+<tr><td>Contract</td><td>Server and app agree on the rulebook</td><td><code>docs/17</code>; server tests; the Jam's rules live only in <code>jam.py</code> (the shared package was removed with P4-02)</td><td>CI</td><td>No automatic check that a documented route exists</td></tr>
+<tr><td>Integration (server)</td><td>The installed image works as a stranger installs it</td><td>The Server image workflow (also weekly, Monday), the walk server</td><td>CI, rehearsal</td><td>The published image is documented as private (<code>docs/guides/install-test.md</code>; not re-checked on 9 Dec), so a stranger cannot pull it yet</td></tr>
+<tr><td>Journeys (end to end)</td><td>A person's path works, to its end state</td><td><code>tools/journeys</code> (<code>ui.py</code>, <code>play_timing.py</code>, <code>two_phone_timing.py</code>, <code>fault_walk.py</code> …), emulators profile A (Android 10) and B (Android 16)</td><td>Per area at G5</td><td>Written as scripts for old features; each new requirement adds its walk</td></tr>
+<tr><td>Performance</td><td>The budgets of <a href="02-nfr.html">REQ-NFR</a></td><td><code>PerfMonitor</code> (frames, spans), <code>tools/journeys/perf_session.py</code> (cold start, scroll of Home, Library and a playlist, play-and-scroll)</td><td>Per area at G5, and as a ratchet</td><td>A playlist scenario was added on 9 Dec 2026 and has not been run; no result is stored yet (finding F7); budgets undefined until the owner approves them</td></tr>
+<tr><td>Fault and failure</td><td>Every row of the failure matrix has a sentence and a way out</td><td><code>fault_walk.py</code> (a proxy takes the server away and back), <code>docs/33</code> matrix</td><td>Per area at G5</td><td>The whole matrix was never walked end to end</td></tr>
+<tr><td>Security and privacy</td><td>REQ-NFR-30 to 34</td><td>gitleaks, hooks, route tests per role (<code>docs/21</code> section 8)</td><td>CI</td><td>Not audited by the advisor yet (AN-1)</td></tr>
+<tr><td>Accessibility</td><td>REQ-NFR-22 to 24</td><td>Flutter guidelines in widget tests; manual walk at scale 2.0 and with a screen reader</td><td>Per area at G5</td><td>Flutter accessibility guidelines appear in 3 test files of the whole app</td></tr>
+<tr><td>Exploratory</td><td>What nobody wrote</td><td>Charters of 30 to 60 minutes (<code>docs/07</code> section 9)</td><td>Once per area at G5</td><td>—</td></tr>
+</table></div>
+
+<h2>3. The test case record</h2>
+<table>
+<tr><th>Field</th><th>Content</th></tr>
+<tr><td>ID</td><td><code>TC-&lt;AREA&gt;-&lt;nn&gt;</code>, one per requirement at least; the same id is in the test's name in code or in the walk script's name</td></tr>
+<tr><td>Proves</td><td>The requirement ids</td></tr>
+<tr><td>Level and tool</td><td>From section 2</td></tr>
+<tr><td>Setup</td><td>Device profile (<code>docs/07</code> section 4) or real phone; build type; server; line; test data and its size</td></tr>
+<tr><td>Steps and expected</td><td>Written as a person does them, with the expected result and its number</td></tr>
+<tr><td>Evidence</td><td>A section in <code>docs/evidence/README.md</code> (screen recording, timings, log excerpt; never a password); the walk record of <code>docs/07</code> section 12 (expected, got, verdict)</td></tr>
+<tr><td>Result</td><td>pass / fail / not run, with the build number and the date</td></tr>
+</table>
+
+<h2>4. The performance protocol (the missing piece)</h2>
+<p>The method every speed requirement uses, so a number from one day can be compared with a number from another. It is also the specification of measurements M-1 to M-3 on the limits page.</p>
+<table>
+<tr><th>Item</th><th>Rule</th></tr>
+<tr><td>Build</td><td>Release (or profile) build of the exact commit; the build number is in the result. Never debug.</td></tr>
+<tr><td>Devices</td><td>The owner's phone and the Samsung A35 decide pass or fail (question 2 of the limits page). The Android 10 and Android 16 emulators run the same script as a regression check, labelled with their renderer (a hardware-drawn emulator behaves like a good phone; a software-drawn one is the worst case).</td></tr>
+<tr><td>State of the phone</td><td>Charged or charging, not in battery saver, screen at its normal refresh rate, no other app in the foreground, signed in, the library synced, the picture cache <em>empty</em> for the first run and <em>warm</em> for the next nine.</td></tr>
+<tr><td>Data</td><td>Generated lists of 100, 1,000, 5,000 and 10,000 songs from real metadata (Arabic, Cyrillic and Latin titles; a mix of downloaded, streamed and unavailable songs), on the walk server, never the owner's live one.</td></tr>
+<tr><td>Interaction</td><td>A scripted fling top to bottom and back at a fixed speed (adb swipe), 10 runs per case; the same script every time.</td></tr>
+<tr><td>Cases</td><td>Nothing playing; a song playing; a 20-song download running; a library sync running (REQ-NFR-13).</td></tr>
+<tr><td>What is read</td><td>The app's own <code>[perf] frames</code> lines: frames, janky frames, work p50/p90/p99, late start, worst build and raster; plus memory and CPU of the process.</td></tr>
+<tr><td>Report</td><td>One row per case: n frames, % over budget, p50 / p90 / p99 work, worst frame, setup, build. Stored under <code>docs/evidence</code> (a new section) so the next run has something to be compared with. The result and the setup are never separated.</td></tr>
+<tr><td>Ratchet</td><td>After the first accepted run the numbers are the baseline; a later build that is more than 10 % worse fails its gate (E4 on the implementation page).</td></tr>
+<tr><td>Tooling work</td><td>The <code>scroll-playlist</code> scenario was added to <code>perf_session.py</code> on 9 Dec 2026 and has <strong>not been run</strong>; results go to <code>docs/resource-samples</code>, which the tool creates and which is committed with the measurement it belongs to (a section of <code>docs/evidence</code>). It is needed before M-1 can run on a real phone.</td></tr>
+</table>
+
+<h2>5. Environments and devices</h2>
+<table>
+<tr><th>Where</th><th>Used for</th><th>Rules</th></tr>
+<tr><td>Emulators: profile A (small, Android 10, 3-button, text 1.3, <code>fr-FR</code>) and B (large, Android 16, gestures, <code>en-US</code>)</td><td>Every user-facing change; regressions</td><td>Test on an old and a new Android; low RAM is fine; close them before a build on this PC</td></tr>
+<tr><td>Profiles C, D, E (<code>ar-MA</code> right-to-left at text 2.0; battery saver; foldable) </td><td>The full matrix before every release</td><td><code>docs/07</code> section 4</td></tr>
+<tr><td>Real phones: the owner's and the Samsung A35</td><td>Speed, Jam across two connections, voice-call behaviour, pocket behaviour</td><td>The A35 is a secondary test phone; one Encore app on it</td></tr>
+<tr><td>The walk server (a virtual machine kept for walks)</td><td>Journeys, generated lists, rehearsals, the release-candidate pair</td><td>Reset freely</td></tr>
+<tr><td>The owner's live server</td><td>Nothing in this section</td><td>Never walked, reset or destroyed; see <a href="06-integration-release.html">release</a></td></tr>
+</table>
+
+<h2>6. Defects</h2>
+<table>
+<tr><th>Severity</th><th>Meaning</th><th>Rule</th></tr>
+<tr><td><strong>S1</strong></td><td>Loses or corrupts data, exposes a secret, makes the app unusable, or breaks the core loop (find, play, hear)</td><td>Stops the release; the narrow freeze exception applies to data loss and secrets only</td></tr>
+<tr><td><strong>S2</strong></td><td>A MUST requirement fails, or a budget is missed on a deciding phone</td><td>Stops the gate G5</td></tr>
+<tr><td><strong>S3</strong></td><td>A SHOULD requirement fails; a wrong word; a missing state drawing</td><td>Fixed before the next release</td></tr>
+<tr><td><strong>S4</strong></td><td>Cosmetic, no requirement affected</td><td>Board note</td></tr>
+</table>
+<p>A defect is filed against a <strong>requirement id</strong> (or "no requirement: behaviour not asked for"), as a board note on that item, with the walk record. It is fixed against the requirement, retested on the same setup, and closed by a walk, never by the author's word.</p>
+
+<h2>7. Gate G5: verification is complete when</h2>
+<div class="gate"><ul>
+<li>Every acceptance of the area's requirements was run on the release-candidate pair, each with its record (build, setup, expected, got, verdict).</li>
+<li>No open S1 or S2 defect; S3 defects have a date.</li>
+<li>Every speed requirement shows its measured numbers, on its setup, in <code>docs/evidence</code>.</li>
+<li>One exploratory charter was run and its findings are filed.</li>
+<li>The traceability page shows each requirement VERIFIED with a link, or states why not.</li>
+</ul></div>
+</main></div>
+<script src="req.js"></script>
+</body>
+</html>

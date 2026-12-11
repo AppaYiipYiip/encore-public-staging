@@ -2,6 +2,8 @@
 
 > **In short.** How a change travels: a board item or note, a branch `task/<id>-<slug>`, a draft pull request, CI, a second pair of eyes that is not the author, a squash merge. It holds the Git rules (section 2), the board as the one tracker (section 3), review (section 4), the rules for implementing agents (section 5), the documentation rules (section 6), the CI workflows as they run and what is planned (section 7) and which machines an agent may touch (section 8).
 
+> **From 9 Dec 2026 (D-77) a change starts at an APPROVED requirement of `docs/requirements/`, not at an idea:** no requirement id, no task. The steps below are unchanged after that point; implementation and review follow `docs/requirements/04-implementation-rules.html`.
+
 ## 1. The life of a change
 
 ```

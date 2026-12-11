@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Encore requirements: contributors</title>
+<link rel="stylesheet" href="req.css">
+</head>
+<body>
+<div class="layout"><main>
+<p class="small"><a href="index.html">Baseline</a> › Written areas › For contributors</p>
+<h1>For anyone who wants to help</h1>
+<p class="lead">Start here if you have none of the project's history: what Encore is, which page shows what, how to read a requirement, where the code is, how to help.</p>
+<div class="banner"><strong>DRAFT 0.1 · 9 Dec 2026.</strong> Written for people who are new. The folder names in section 4 were read from the repository and not every one was opened.</div>
+<div class="callout warn"><p><strong>Decided for you by the advisor. Nothing here needs an answer now: say at your review if you disagree.</strong> These stay tagged PROPOSAL until you have said yes.</p>
+<ol>
+<li><strong>This page exists because the owner asked for it</strong> (D-79, sixth message): once the requirements are written, someone who has none of the project's history should be able to read them, understand the final vision, and help. If you are that person, you are in the right place.</li>
+<li><strong>You need no special knowledge to start reading.</strong> Section 1 is the product in plain words; section 2 says which page to open for what; section 3 teaches you to read a requirement; the rest is for when you want to change something.</li>
+</ol></div>
+<h2 id="what">1. What Encore is, in plain words</h2>
+<p>Encore is a <strong>free music server</strong> that someone installs on a spare computer at home, plus an <strong>Android app</strong>. It plays almost any song within about two seconds, keeps the music you love on your own disk so it never disappears, and lets family and friends use it too, with no subscription. The person who installs and looks after the server is called <strong>the Host</strong>; the people who just listen are <strong>listeners</strong> (the Host is one too). The product description is <code>docs/03-product.md</code>.</p>
+<p>Things Encore does that people compare with Spotify: search and play, playlists and likes, downloads for offline, a <strong>Jam</strong> (several people listening to one queue, in time), friends and profiles, bringing in a Spotify or YouTube playlist, a nearby speaker (several phones playing one song as one speaker). Things that are Encore's own: your music is yours, the server runs on your computer, and nobody can switch it off.</p>
+<p><strong>Where the project is right now.</strong> The owner stopped writing code on 9 Dec 2026 (decision D-77) and asked for the whole product to be written down first, screen by screen, so that what is built next matches what was agreed. This folder is that writing. Nothing in it is approved yet: every page is a <em>draft</em> waiting for the owner's review.</p>
+<h2 id="where">2. Which page to open for what</h2>
+<div class="tablewrap"><table><tr><th>You want to</th><th>Open</th><th>What you find</th></tr>
+<tr><td>See every screen of the app and every page of the server</td><td><a href="atlas.html">atlas.html</a></td><td>One row per screen: a picture of it today when we have one, the old drawing of it, the new drawing of what it should be, and the requirements it belongs to. Start here.</td></tr>
+<tr><td>See every button and what it does</td><td><a href="controls-asbuilt.html">controls-asbuilt.html</a></td><td>Every control the code has today, so nothing is forgotten.</td></tr>
+<tr><td>Read what one part of the product should do</td><td>the area pages in the left menu (15 of them)</td><td>Numbered requirements, drawings of every state, what exists today, how each is tested.</td></tr>
+<tr><td>Check that nothing falls between two pages</td><td><a href="traceability.html">traceability.html</a></td><td>Every requirement against its tests and its screens.</td></tr>
+<tr><td>Know how fast and how good it must be</td><td><a href="02-nfr.html">02-nfr.html</a></td><td>Speed, reliability, devices, security: with measurements still owed.</td></tr>
+<tr><td>See what Spotify, Apple Music, Jellyfin, Plex and others do</td><td><a href="08-research.html">08-research.html</a></td><td>Each claim with the address it was read at and the date, and what could not be read.</td></tr>
+<tr><td>See how the server and the clients fit together</td><td><a href="09-architecture.html">09-architecture.html</a></td><td>Diagrams, the data, the technical design of each area, and what a browser, an iPhone, a television or a voice assistant would get.</td></tr>
+<tr><td>See why a rule exists</td><td><code>docs/10-decisions-needed.md</code> (D-nn) and <code>docs/11-decision-log.md</code> (ADR-Rnn)</td><td>Decisions with the owner's own words where there are any.</td></tr>
+</table>
+</div><h2 id="read">3. How to read a requirement</h2>
+<p>Every requirement is a small card with the same parts, so you can skim many quickly. Open any area page to see them; <a href="req-jam.html#REQ-JAM-18">REQ-JAM-18</a> (inviting a friend to a Jam) is a good one.</p>
+<div class="tablewrap"><table><tr><th>Part</th><th>What it tells you</th></tr>
+<tr><td><code>REQ-JAM-18</code></td><td>The number. Areas have a three-letter code (JAM, PLR, SOC...). It never changes, so anyone can refer to it in a conversation or a pull request.</td></tr>
+<tr><td>MUST / SHOULD / COULD</td><td>How much it matters: without a MUST the product is not acceptable; a SHOULD is expected; a COULD is nice and can wait.</td></tr>
+<tr><td>OWNER / REFERENCE / CARRIED / PROPOSAL</td><td>Where it comes from. <strong>OWNER</strong>: the owner's own words are quoted. <strong>REFERENCE</strong>: what a product we compare with publishes, with its address and the date read. <strong>CARRIED</strong>: an earlier decision or drawing of the project. <strong>PROPOSAL</strong>: the advisor's idea; the owner has not said yes. A PROPOSAL is a question, not a rule.</td></tr>
+<tr><td>Today</td><td>What Encore does now: EXISTS, PARTIAL, MISSING, WRONG or UNKNOWN. <strong>"read" means somebody read the code; it does not mean somebody tried it on a phone.</strong> UNKNOWN is honest, not a gap in the work.</td></tr>
+<tr><td>Acceptance</td><td>The test in words: what a person would do and what they must see for this to count as done.</td></tr>
+<tr><td>Verification</td><td>How it is checked: a Test (a program), a Demonstration (a person tries it), an Inspection (a person reads), or an Analysis. It names a test case, <code>TC-AREA-nn</code>, that is written before the feature is built.</td></tr>
+<tr><td>DRAFT, APPROVED, IMPLEMENTED, VERIFIED</td><td>The life of a requirement. Today everything is DRAFT. Only the owner moves it to APPROVED. IMPLEMENTED and VERIFIED come after it is built and then checked by somebody who is not the builder.</td></tr>
+</table>
+</div><h3>Words you will meet</h3>
+<ul><li><b>The Host</b>: the person who runs the server. <b>Listener</b>: everyone else. <b>Jam</b>: a shared listening session. <b>Ref</b> (song ref): the server's own identity for a song, so that the same song from two sources is one song.</li><li><b>Built, not walked</b>: the code exists and tests pass, but nobody has used it on a phone like a person would. The project never calls something finished before it is walked.</li><li><b>Golden</b>: a picture a test draws of a screen, kept in the repository and compared on every run, so an unwanted change in how a screen looks fails a test.</li><li><b>Gate</b> (G1 to G6): the owner's approval that lets the project move to the next phase (planning, analysis, design, implementation, testing, release, maintenance). The phases are on <a href="index.html">the baseline's first page</a>.</li></ul>
+<h2 id="code">4. Where the code is for each area</h2>
+<p>Folder names, read from the repository on 9 Dec 2026. The app is Flutter (Dart) under <code>app/lib/</code>; the server is Python under <code>server/encore_server/encore_server/</code>. The first column is the area page's code.</p>
+<div class="tablewrap"><table><tr><th>Area</th><th>In the app</th><th>In the server</th><th>Tests</th></tr>
+<tr><td>LST lists, PLY playlists</td><td><code>features/library</code>, <code>features/detail</code></td><td><code>library.py</code>, <code>routes/playlists.py</code></td><td><code>app/test</code>, <code>server/encore_server/tests</code></td></tr>
+<tr><td>JAM</td><td><code>features/jam</code></td><td><code>jam.py</code>, <code>jam_live.py</code>, <code>jam_store.py</code>, <code>jam_page.py</code>, <code>live.py</code></td><td>same</td></tr>
+<tr><td>PLR player</td><td><code>features/player</code>, <code>playback</code></td><td><code>playback.py</code>, <code>media.py</code></td><td>same; goldens in <code>app/test/features/goldens</code></td></tr>
+<tr><td>SRC search</td><td><code>features/search</code>, <code>features/catalogue</code></td><td><code>catalogue.py</code>, <code>deezer.py</code>, <code>refs.py</code></td><td>same</td></tr>
+<tr><td>ONB first run, ACC accounts</td><td><code>features/onboarding</code>, <code>features/auth</code></td><td><code>accounts.py</code>, <code>auth.py</code>, <code>routes/session.py</code>, <code>join_page.py</code></td><td>same</td></tr>
+<tr><td>SOC friends and profiles</td><td><code>features/people</code>, <code>features/profiles</code>, <code>features/news</code></td><td><code>notifications.py</code>; the friends routes do not exist yet</td><td>same</td></tr>
+<tr><td>DLD downloads</td><td><code>features/downloads</code></td><td><code>keeper/</code>, <code>routes/keep.py</code></td><td>same</td></tr>
+<tr><td>GRP nearby speaker</td><td>nothing yet</td><td>nothing yet</td><td>none</td></tr>
+<tr><td>BRW home and browse</td><td><code>features/home</code>, <code>features/library</code>, <code>features/year</code></td><td><code>library.py</code>, <code>catalogue.py</code></td><td>same</td></tr>
+<tr><td>IMP import and requests</td><td><code>features/import</code>, <code>features/requests</code></td><td><code>imports/</code>, <code>routes/imports.py</code></td><td>same</td></tr>
+<tr><td>HST the Host's pages</td><td>(web pages, not the app)</td><td><code>routes/admin_site.py</code>, <code>routes/setup.py</code>, <code>web/</code>, <code>host_settings.py</code>, <code>health.py</code>, <code>backup.py</code></td><td>same</td></tr>
+<tr><td>SET settings</td><td><code>features/settings</code></td><td><code>host_settings.py</code></td><td>same</td></tr>
+<tr><td>VIS visual quality</td><td><code>features/*</code> (every screen), <code>common/</code></td><td><code>web/</code> (the admin and setup pages)</td><td>same</td></tr>
+<tr><td>REC suggestions and shuffle</td><td><code>features/home</code>, <code>playback/queue_model.dart</code>, <code>features/settings</code></td><td><code>addons/recommendations.py</code>, <code>catalogue.py</code>; the routes <code>recs/*</code> do not exist yet</td><td>same</td></tr>
+<tr><td>INS installing</td><td>(not in the app)</td><td><code>deploy/install.sh</code>, <code>deploy/encore</code>, <code>deploy/compose.yaml</code>, <code>routes/setup.py</code>, <code>owner_setup.py</code></td><td>same</td></tr>
+<tr><td>SRV, CLT</td><td><code>data</code>, <code>core</code></td><td><code>api.py</code>, <code>db.py</code>, <code>routes/</code>, <code>migrations/</code></td><td>same</td></tr>
+</table>
+</div><p>The map is a first guide. An area's requirement cards say exactly which files they read (look for <code>(read)</code> in the Today line). If a name here is wrong, the folder wins.</p>
+<h2 id="help">5. How to help, now and later</h2>
+<h3>Now, while the freeze lasts</h3>
+<p>The owner's rule (D-77) is: no new feature and no change of how anything behaves until the area's requirements are approved. What is allowed, and useful:</p>
+<ul><li><b>Read a page and say what is wrong.</b> A requirement that is unclear, that contradicts another, that wants something nobody would use, or that misses something you expected from Spotify or Jellyfin. Say it in a pull request comment or an issue, naming the requirement number.</li><li><b>Fix a Today mark.</b> Most say "read". If you run the app and a mark is wrong, tell us which number and what you saw.</li><li><b>Take a measurement</b> from the list at the bottom of <a href="02-nfr.html">02-nfr.html</a> (M-1 to M-11). Numbers replace opinions.</li><li><b>Add a picture</b> to the atlas: a real screenshot of a screen, taken on an emulator against a <em>test</em> server with made-up accounts and freely licensed music, never anybody's real library or account.</li><li><b>Write or improve a test</b> for what is already built, or a tool (a conformance script, a measurement), because tooling is allowed.</li></ul>
+<h3>Later, when an area is APPROVED</h3>
+<ol><li>Pick a requirement whose status is APPROVED. Ask first on the pull request list if somebody has it.</li><li>Read its card, its drawings and the state tables it names, and the diagram in <a href="09-architecture.html">09-architecture.html</a> that touches it.</li><li>Write its test case first (the card names it); watch it fail.</li><li>Build the smallest change that passes. If the card or a drawing is wrong, change the page in the same pull request and say so, instead of building something else.</li><li>Run the checks, then open a draft pull request that says what you proved and what you did <b>not</b> check. The rules and the commands are in <a href="../../CONTRIBUTING.md">CONTRIBUTING.md</a> and <a href="../guides/getting-started-for-developers.md">the setup guide</a>.</li></ol>
+<h3>The rules that do not move</h3>
+<ul><li>Never commit a password, key, token, cookie, personal data or an APK. The repository is public; use your GitHub no-reply address.</li><li>Never touch anybody's real server or account. Tests run against test servers you made.</li><li>Never weaken or skip a test to make it pass.</li><li>A security problem is not a pull request: read <code>SECURITY.md</code>.</li></ul>
+<h3>If you use an AI coding agent</h3>
+<p>Point it at <a href="../../AGENTS.md">AGENTS.md</a> and at the area page, and have a person read every line of what it produced before the pull request is opened. A change nobody read is not reviewed.</p>
+<h2 id="confused">6. If something here confuses you</h2>
+<p>That is a fault in the page, not in you. Say which page and which sentence and we will fix the page. The point of this baseline is that a person with no history can read it and know what to build.</p>
+</main></div>
+<script src="req.js"></script>
+</body>
+</html>

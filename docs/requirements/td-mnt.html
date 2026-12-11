@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Encore requirements: technical design: keeping it running</title>
+<link rel="stylesheet" href="req.css">
+</head>
+<body>
+<div class="layout"><main>
+<p class="small"><a href="index.html">Baseline</a> › Written areas › Technical design › keeping it running</p>
+<h1>Technical design: keeping it running</h1>
+<p class="lead">Logs with a cap, every backup verified, four alerts in words, moving, and the project's own checks.</p>
+<div class="banner"><strong>DRAFT · technical design · written by an agent on 10 Dec 2026 under D-86 · not reviewed by the owner · nothing here is approved (D-77: no code until an area is approved).</strong> The code is the truth about what is built: every <code>path:line</code> below was read on 10 Dec 2026 at the code commit the page names and is checked by the lint; a name marked <span class="td-tag">proposed</span> does not exist yet.</div>
+
+<style>
+.td-tag { display:inline-block; font-size:10.5px; font-weight:700; padding:1px 6px; border-radius:999px; border:1px solid #c9a227; color:#7a5d00; background:#fff6d6; vertical-align:middle; }
+.td-tag.br { border-color:#7c6bd6; color:#3b2c99; background:#efeaff; }
+.td-tag.bad { border-color:#c0392b; color:#8e1d12; background:#fde8e5; }
+.td-tag.ok { border-color:#2e8b57; color:#145a32; background:#e3f5ea; }
+code.td-prop { border-bottom:1px dashed #c9a227; }
+.td-na { color:var(--muted); font-style:italic; }
+.td-plain p { max-width: 80ch; }
+table.td td { vertical-align: top; }
+table.td code { overflow-wrap: anywhere; word-break: break-word; }
+table.td td:first-child { white-space: nowrap; }
+.td-fault { border-left:5px solid var(--bad); background:var(--bad-soft); padding:8px 14px; margin:10px 0; border-radius:0 8px 8px 0; }
+.td-fault h3 { margin-top:4px; }
+svg.dg .b-bad { fill:#fde8e5; stroke:#c0392b; }
+svg.dg .frame { fill:none; stroke:#8a8a96; stroke-width:1; stroke-dasharray:4 3; }
+svg.dg .frame-tab { fill:#ececf0; stroke:#8a8a96; stroke-width:1; }
+svg.dg .ft { font-size:11px; font-weight:700; fill:#4a4a55; }
+svg.dg .bad-t { fill:#8e1d12; }
+svg.dg .self { stroke: var(--ink); stroke-width:1.2; fill:none; }
+svg.dg .lbl { paint-order: stroke; stroke:#fff; stroke-width:4px; stroke-linejoin:round; }
+svg.dg .ln.bad { stroke:#c0392b; }
+</style>
+<div class="callout ok td-plain"><p><strong>What this page says, in plain words.</strong></p><p>This page is about keeping a server healthy without the owner remembering anything: logs that cannot fill the disk, every backup checked by putting it back once, four alerts in plain words, moving to a new computer, and the project’s own checks on security reports and licences.</p></div>
+<div class="callout warn" id="decided"><p><strong>Decided for you (by the agent, on the rules of D-86: nothing bought, the advisor decides while the owner is away).</strong> Each is a PROPOSAL until the owner says yes; say at the review if you disagree.</p><ol><li><b>Restores are verified on the Host’s own machine</b>, after each nightly backup.</li><li><b>50 MB of logs in all</b>, by explicit caps per service.</li></ol></div>
+<h2 id="faults">0. Known faults first</h2>
+<div class="td-fault" id="f-logs"><h3>F1 · No log has a size limit (<a href="07-maintenance.html#REQ-MNT-06">REQ-MNT-06</a>, WRONG)</h3>
+<p>The compose file gives its services no <code>logging</code> section (<code class="td-cite" data-path="server/encore_server/deploy/compose.yaml" data-line="44" data-end="45" data-expect="image: ${ENCORE_IMAGE:-ghcr.io/appayiipyiip/encore-server}:${ENCORE_TAG:-main}">server/encore_server/deploy/compose.yaml:44-45</code>, <code class="td-cite" data-path="server/encore_server/deploy/compose.yaml" data-line="10" data-expect="image: deluan/navidrome:0.64.2">server/encore_server/deploy/compose.yaml:10</code>), so Docker’s default driver keeps every line for ever. <b>Design:</b> each service gets the <code>local</code> driver with explicit caps: Encore 10 MB × 3, Navidrome 5 MB × 2, the helper 5 MB × 2: 50 MB in all; <code>encore logs</code> keeps working; a test reads the compose file and fails on a service without caps.</p>
+</div><div class="td-fault" id="f-restore"><h3>F2 · A restore has been proved by hand only (<a href="07-maintenance.html#REQ-MNT-05">REQ-MNT-05</a>)</h3>
+<p>Backups are made nightly and before every update (<code class="td-cite" data-path="server/encore_server/deploy/encore" data-line="9" data-expect="encore backup">server/encore_server/deploy/encore:9</code>); nothing checks that one can be put back. <b>Design:</b> after each nightly backup, <code class="td-prop">encore backup --verify</code> <span class="td-tag">proposed</span> restores it into a temporary folder with the public half of the key, opens both databases, compares the counts of people, playlists, likes and songs with the live ones, and deletes the folder; a mismatch is an alert (2.4). It runs on every Host’s own machine, so no project machine is needed.</p>
+</div><h2 id="td-s1">1. Requirements covered, and the files that serve them today</h2>
+<p>Code read on 10 Dec 2026 at <b>935cef1a 2026-12-05</b>. REQ-MNT-01, 03, 04, 09 and 10 are EXISTS.</p>
+<div class="tablewrap"><table class="td"><tr><th>Requirement</th><th>Today</th><th>What serves it today (read)</th><th>Where its design is</th></tr>
+<tr id="td-REQ-MNT-02"><td><a href="07-maintenance.html#REQ-MNT-02">REQ-MNT-02</a><br><span class="small">tell the Host, in words, when YouTube songs are not working, and say that it will try again.</span></td><td><span class="pill s-unknown">UNKNOWN</span></td><td><code class="td-cite" data-path="server/encore_server/encore_server/web/home.js" data-line="28" data-expect="if (row.id === &quot;youtube&quot; &amp;&amp; row.restingUntil)">server/encore_server/encore_server/web/home.js:28</code></td><td><a href="#c-yt">2.2</a></td></tr>
+<tr id="td-REQ-MNT-05"><td><a href="07-maintenance.html#REQ-MNT-05">REQ-MNT-05</a><br><span class="small">prove, automatically and regularly, that a real backup can be restored.</span></td><td><span class="pill s-missing">MISSING</span></td><td><code class="td-cite" data-path="server/encore_server/deploy/encore" data-line="9" data-expect="encore backup">server/encore_server/deploy/encore:9</code></td><td><a href="#f-restore">F2</a>, <a href="#q-verify">5.1</a></td></tr>
+<tr id="td-REQ-MNT-06"><td><a href="07-maintenance.html#REQ-MNT-06">REQ-MNT-06</a><br><span class="small">limit the size of its logs and rotate them, so a full disk is never caused by logs.</span></td><td><span class="pill s-wrong">WRONG</span></td><td><code class="td-cite" data-path="server/encore_server/deploy/compose.yaml" data-line="44" data-expect="image:">server/encore_server/deploy/compose.yaml:44</code></td><td><a href="#f-logs">F1</a></td></tr>
+<tr id="td-REQ-MNT-07"><td><a href="07-maintenance.html#REQ-MNT-07">REQ-MNT-07</a><br><span class="small">tell the Host, on the admin Home and by a notice on their phone, when disk is 90 % full, backups fail, the awa</span></td><td><span class="pill s-unknown">UNKNOWN</span></td><td><code class="td-cite" data-path="server/encore_server/encore_server/routes/admin_health.py" data-line="96" data-expect="def health(">server/encore_server/encore_server/routes/admin_health.py:96</code></td><td><a href="#c-alerts">2.3</a>, <a href="#m-alert">6.1</a></td></tr>
+<tr id="td-REQ-MNT-08"><td><a href="07-maintenance.html#REQ-MNT-08">REQ-MNT-08</a><br><span class="small">let a Host move to a new computer with a backup and the music folder, and say exactly what is not in the backu</span></td><td><span class="pill s-partial">PARTIAL</span></td><td><code class="td-cite" data-path="server/encore_server/deploy/encore" data-line="10" data-expect="encore restore FILE">server/encore_server/deploy/encore:10</code></td><td><a href="#c-move">2.4</a></td></tr>
+<tr id="td-REQ-MNT-11"><td><a href="07-maintenance.html#REQ-MNT-11">REQ-MNT-11</a><br><span class="small">reach a person who finds a vulnerability privately, and answer within 7 days.</span></td><td><span class="pill s-partial">PARTIAL</span></td><td><code class="td-cite" data-path="SECURITY.md" data-line="3" data-expect="Please report a vulnerability privately">SECURITY.md:3</code></td><td><a href="#c-policy">2.5</a></td></tr>
+<tr id="td-REQ-MNT-12"><td><a href="07-maintenance.html#REQ-MNT-12">REQ-MNT-12</a><br><span class="small">support each Android major version for at least two years after its release, and add each new one to its test </span></td><td><span class="pill s-partial">PARTIAL</span></td><td><p class="td-na">n/a because the matrix names Android 10 and 16; there is no written policy</p>
+</td><td><a href="#c-policy">2.5</a></td></tr>
+<tr id="td-REQ-MNT-13"><td><a href="07-maintenance.html#REQ-MNT-13">REQ-MNT-13</a><br><span class="small">check licences and third-party terms of everything shipped at each release and list them in the notices file.</span></td><td><span class="pill s-unknown">UNKNOWN</span></td><td><code class="td-cite" data-path="THIRD_PARTY_NOTICES.md" data-line="1" data-expect="# Third-party notices">THIRD_PARTY_NOTICES.md:1</code></td><td><a href="#c-policy">2.5</a></td></tr>
+<tr id="td-REQ-MNT-14"><td><a href="07-maintenance.html#REQ-MNT-14">REQ-MNT-14</a><br><span class="small">keep this baseline true: a requirement page is changed in the same pull request as the behaviour it describes </span></td><td><span class="pill s-missing">MISSING</span></td><td><p class="td-na">n/a because this baseline is new; nothing compares a card with its test yet</p>
+</td><td><a href="#c-true">2.6</a></td></tr>
+</table></div>
+<h2 id="td-s2">2. Components and their responsibilities</h2>
+<figure class="dgfig" id="dg-mnt-components"><svg class="dg" viewBox="0 0 940 196" role="img" aria-labelledby="tdmn1-t" xmlns="http://www.w3.org/2000/svg"><title id="tdmn1-t">Keeping it running</title><defs><marker id="tdmn1-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs><rect x="10" y="10" width="330" height="154" rx="10" class="zone"/><text x="175.0" y="30" text-anchor="middle" class="zt">On the Host's computer</text><rect x="380" y="10" width="330" height="154" rx="10" class="zone"/><text x="545.0" y="30" text-anchor="middle" class="zt">The Encore server</text><rect x="750" y="10" width="180" height="154" rx="10" class="zone"/><text x="840.0" y="30" text-anchor="middle" class="zt">The project</text><rect x="22" y="42" width="306" height="50" rx="6" class="b b-warn"/><text x="175.0" y="64.5" text-anchor="middle" class="bt">nightly backup</text><text x="175.0" y="78.5" text-anchor="middle" class="st">then --verify (proposed)</text><rect x="22" y="102" width="306" height="50" rx="6" class="b b-warn"/><text x="175.0" y="124.5" text-anchor="middle" class="bt">logs</text><text x="175.0" y="138.5" text-anchor="middle" class="st">50 MB cap</text><rect x="392" y="42" width="306" height="50" rx="6" class="b b-dash"/><text x="545.0" y="64.5" text-anchor="middle" class="bt">HealthWatch</text><text x="545.0" y="78.5" text-anchor="middle" class="st">the SRV and ACC pages</text><rect x="392" y="102" width="306" height="50" rx="6" class="b b-acc"/><text x="545.0" y="124.5" text-anchor="middle" class="bt">admin Home</text><text x="545.0" y="138.5" text-anchor="middle" class="st">needs you first</text><rect x="762" y="42" width="156" height="50" rx="6" class="b b-acc"/><text x="840.0" y="64.5" text-anchor="middle" class="bt">GitHub</text><text x="840.0" y="78.5" text-anchor="middle" class="st">weekly image, Dependabot</text><path d="M328.0,59.0 L352.0,59.0 L352.0,59.0 L392.0,59.0" class="ln" fill="none" marker-end="url(#tdmn1-a)"/><path d="M392.0,59.0 L382.0,59.0 L382.0,119.0 L392.0,119.0" class="ln" fill="none" marker-end="url(#tdmn1-a)"/><text x="470.0" y="184" text-anchor="middle" class="nt">the weekly image keeps the YouTube extractor fresh (EXISTS) · dashed: proposed · orange: what changes</text></svg><figcaption><b>Diagram MN-1 · Keeping it running</b></figcaption></figure>
+<p class="small"><b>In words:</b> Each failure reaches the Host in words with its one action.</p>
+<h3 id="c-yt">2.2 YouTube not working, in words (<a href="07-maintenance.html#REQ-MNT-02">REQ-MNT-02</a>)</h3>
+<p>The admin Home already words a resting YouTube (<code class="td-cite" data-path="server/encore_server/encore_server/web/home.js" data-line="28" data-expect="Resting until">server/encore_server/encore_server/web/home.js:28</code>). When every extractor copy fails, the health answer says “Songs from YouTube are not working right now. Encore will try again at 14:20.” and the app’s player says the same in one line, never a code; after 24 h it becomes an alert (2.3).</p>
+<h3 id="c-alerts">2.3 Four alerts (<a href="07-maintenance.html#REQ-MNT-07">REQ-MNT-07</a>)</h3>
+<div class="tablewrap"><table class="td"><tr><th>Condition</th><th>Words</th><th>Action</th></tr>
+<tr><td>disk 90 % full</td><td>“The music disk is 90 % full.”</td><td>Open storage</td></tr>
+<tr><td>a backup failed or did not verify</td><td>“Last night’s backup did not work.”</td><td>Open backups</td></tr>
+<tr><td>the away-from-home sign-in ends within 14 days</td><td>“Away from home stops working on 3 March.”</td><td>Renew</td></tr>
+<tr><td>YouTube not working for 24 h</td><td>“Songs from YouTube have not worked since yesterday.”</td><td>Open YouTube</td></tr>
+</table></div>
+<p>Each is a <code>needsYou</code> item of the health answer (the band of the VIS page) and, once per condition, a notice on the Host’s phone (the SRV page’s kind <code>server_needs_you</code>), within 5 minutes.</p>
+<h3 id="c-move">2.4 Moving to a new computer (<a href="07-maintenance.html#REQ-MNT-08">REQ-MNT-08</a>)</h3>
+<p><code class="td-prop">encore move</code> <span class="td-tag">proposed</span> on the new computer: install, then restore the newest backup (with the key typed), then point at the music folder; the page lists what is not in a backup (the music files, the YouTube sign-in of the INS page, the logs) and says where each comes from.</p>
+<h3 id="c-policy">2.5 Security reports, Android, licences (<a href="07-maintenance.html#REQ-MNT-11">REQ-MNT-11</a>, 12, 13)</h3>
+<ul><li>The private reporting button is a repository setting only the owner may change; a release check reads (never writes) whether it is on and, if not, leaves the owner a pink item with the exact steps. Answer within 7 days (<code class="td-cite" data-path="SECURITY.md" data-line="5" data-expect="We aim to answer within 7 days.">SECURITY.md:5</code>).</li><li>Android: each version supported two years after its release; a new one in the matrix within a month; the matrix page carries its date and a check fails when it is older than a release.</li><li>Licences: <code class="td-prop">tools/notices_check.py</code> <span class="td-tag">proposed</span> compares the names in <code class="td-cite" data-path="app/pubspec.lock">app/pubspec.lock</code> and <code class="td-cite" data-path="server/encore_server/pyproject.toml">server/encore_server/pyproject.toml</code> with <code class="td-cite" data-path="THIRD_PARTY_NOTICES.md" data-line="1" data-expect="# Third-party notices">THIRD_PARTY_NOTICES.md:1</code> and fails on one missing.</li></ul>
+<h3 id="c-true">2.6 The baseline stays true (<a href="07-maintenance.html#REQ-MNT-14">REQ-MNT-14</a>)</h3>
+<p>A pull request that changes behaviour changes its card in the same pull request; the checker (<code class="td-cite" data-path="docs/requirements/check.py">docs/requirements/check.py</code>) reads the test results of a release and reports any card whose Today disagrees with its test; the advisor re-reads every approved page at each release, logged on the index page.</p>
+<h2 id="td-s3">3. Data</h2>
+<p>No table. The verify step writes nothing outside a temporary folder it deletes. The alerts store no device or address (P3-34).</p>
+<h2 id="td-s4">4. Interfaces</h2>
+<p>Commands: <code class="td-prop">encore backup --verify</code> <span class="td-tag">proposed</span>, <code class="td-prop">encore move</code> <span class="td-tag">proposed</span>; the health answer’s <code>needsYou</code> gains the four kinds.</p>
+<h2 id="td-s5">5. Sequences, with the failure paths</h2>
+<h3 id="q-verify">5.1 Verify</h3>
+<figure class="dgfig" id="dg-mnt-verify"><svg class="dg" viewBox="0 0 940 270" role="img" aria-labelledby="tdmn2-t" xmlns="http://www.w3.org/2000/svg"><title id="tdmn2-t">The nightly backup, verified</title><defs><marker id="tdmn2-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs><line x1="95.0" y1="44" x2="95.0" y2="262" class="ll"/><rect x="17.0" y="8" width="156" height="34" rx="6" class="b b-info"/><text x="95.0" y="29.0" text-anchor="middle" class="bt">Timer</text><line x1="345.0" y1="44" x2="345.0" y2="262" class="ll"/><rect x="267.0" y="8" width="156" height="34" rx="6" class="b b-info"/><text x="345.0" y="29.0" text-anchor="middle" class="bt">encore</text><line x1="595.0" y1="44" x2="595.0" y2="262" class="ll"/><rect x="517.0" y="8" width="156" height="34" rx="6" class="b b-info"/><text x="595.0" y="29.0" text-anchor="middle" class="bt">temp folder</text><line x1="845.0" y1="44" x2="845.0" y2="262" class="ll"/><rect x="767.0" y="8" width="156" height="34" rx="6" class="b b-info"/><text x="845.0" y="29.0" text-anchor="middle" class="bt">HealthWatch</text><rect x="12" y="158" width="916" height="58" rx="4" class="frame"/><rect x="12" y="158" width="165" height="17" class="frame-tab"/><text x="18" y="170.5" class="ft">they differ, or it fails</text><text x="220.0" y="69" text-anchor="middle" class="mt">backup</text><line x1="95.0" y1="82" x2="339.0" y2="82" class="ln" marker-end="url(#tdmn2-a)"/><text x="470.0" y="101" text-anchor="middle" class="mt">restore the new file</text><line x1="345.0" y1="114" x2="589.0" y2="114" class="ln" marker-end="url(#tdmn2-a)"/><path d="M345.0,128 h26 v22 h-20" class="self" marker-end="url(#tdmn2-a)"/><text x="377.0" y="138" text-anchor="start" class="mt">compare counts</text><text x="595.0" y="191" text-anchor="middle" class="mt">alert: last night’s backup did not work</text><line x1="345.0" y1="204" x2="839.0" y2="204" class="ln" marker-end="url(#tdmn2-a)"/><text x="470.0" y="233" text-anchor="middle" class="mt">delete</text><line x1="345.0" y1="246" x2="589.0" y2="246" class="ln" marker-end="url(#tdmn2-a)"/></svg><figcaption><b>Diagram MN-2 · The nightly backup, verified</b></figcaption></figure>
+<p class="small"><b>In words:</b> Every backup is restored once before it is trusted.</p>
+<h2 id="td-s6">6. State machines</h2>
+<h3 id="m-alert">6.1 An alert</h3>
+<figure class="dgfig" id="dg-mnt-sm"><svg class="dg" viewBox="0 0 940 180" role="img" aria-labelledby="tdmn3-t" xmlns="http://www.w3.org/2000/svg"><title id="tdmn3-t">An alert</title><defs><marker id="tdmn3-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs><rect x="40" y="60" width="170" height="50" rx="6" class="b b-acc"/><text x="125.0" y="89.0" text-anchor="middle" class="bt">fine</text><rect x="380" y="60" width="170" height="50" rx="6" class="b b-warn"/><text x="465.0" y="82.5" text-anchor="middle" class="bt">needs you</text><text x="465.0" y="96.5" text-anchor="middle" class="st">band + one notice</text><rect x="720" y="60" width="170" height="50" rx="6" class="b"/><text x="805.0" y="89.0" text-anchor="middle" class="bt">acted on</text><path d="M210.0,85.0 L380.0,85.0" class="ln" fill="none" marker-end="url(#tdmn3-a)"/><text x="295" y="54" text-anchor="middle" class="nt lbl">condition true</text><path d="M550.0,85.0 L720.0,85.0" class="ln" fill="none" marker-end="url(#tdmn3-a)"/><text x="635" y="54" text-anchor="middle" class="nt lbl">action</text><path d="M805.0,110.0 L805.0,150.0 L125.0,150.0 L125.0,110.0" class="ln dash" fill="none" marker-end="url(#tdmn3-a)"/><text x="465" y="144" text-anchor="middle" class="nt lbl">condition false</text></svg><figcaption><b>Diagram MN-3 · An alert</b></figcaption></figure>
+<p class="small"><b>In words:</b> One notice per condition, cleared when the condition goes.</p>
+<h2 id="td-s7">7. Security and privacy</h2>
+<p>The verify step uses the key’s public half only and never the secret one; security reports go only through the private channel.</p>
+<h2 id="td-s8">8. Speed budget</h2>
+<p>The verify step runs after the nightly backup, in the background, and is not on any person’s path.</p>
+<h2 id="td-s9">9. How a browser client uses the same operations</h2>
+<p>The admin pages are the browser client of this area; nothing new.</p>
+<h2 id="td-s10">10. Tests</h2>
+<div class="tablewrap"><table class="td"><tr><th>Test</th><th>Proves</th><th>Where</th></tr>
+<tr><td>TC-MNT-05</td><td><a href="07-maintenance.html#REQ-MNT-05">REQ-MNT-05</a></td><td><code class="td-prop">server/encore_server/tests/test_backup_verify.py</code> <span class="td-tag">proposed</span></td></tr>
+<tr><td>TC-MNT-06</td><td><a href="07-maintenance.html#REQ-MNT-06">REQ-MNT-06</a></td><td><code class="td-prop">server/encore_server/tests/test_compose_logging.py</code> <span class="td-tag">proposed</span></td></tr>
+<tr><td>TC-MNT-07</td><td><a href="07-maintenance.html#REQ-MNT-07">REQ-MNT-07</a></td><td>each condition forced on a test server</td></tr>
+<tr><td>TC-MNT-13</td><td><a href="07-maintenance.html#REQ-MNT-13">REQ-MNT-13</a></td><td><code class="td-prop">tools/notices_check.py</code> <span class="td-tag">proposed</span></td></tr>
+</table></div>
+<h2 id="td-s11">11. Rollout and undo</h2>
+<div class="tablewrap"><table class="td"><tr><th>#</th><th>Slice</th><th>Undo</th></tr>
+<tr><td>1</td><td>Log caps (F1)</td><td>the previous compose</td></tr>
+<tr><td>2</td><td>Backup verify (F2) and the four alerts</td><td>verify off</td></tr>
+<tr><td>3</td><td>encore move; the release checks</td><td>—</td></tr>
+</table></div>
+<h2 id="td-s12">12. Open risks, and what would prove each</h2>
+<div class="tablewrap"><table class="td"><tr><th>#</th><th>Risk</th><th>What would prove it</th></tr>
+<tr><td>R1</td><td>Verify doubles the disk use for a moment.</td><td>The step checks free space first and skips with an alert when short.</td></tr>
+</table></div>
+<h2 id="td-disagree">Where this page disagrees with the older documents</h2>
+<p>These rows are also collected on <a href="td-index.html#disagree">the index of the technical design</a>, with every other area's.</p>
+<div class="tablewrap"><table class="td"><tr><th>Document and section</th><th>What it says</th><th>What the code says (read)</th><th>What the baseline says</th><th>Which one the design follows, and why</th></tr>
+</table></div>
+<script type="application/json" id="td-data">{"area": "MNT", "page": "td-mnt.html", "title": "keeping it running", "entries": {"REQ-MNT-02": ["c-yt"], "REQ-MNT-05": ["f-restore", "q-verify"], "REQ-MNT-06": ["f-logs"], "REQ-MNT-07": ["c-alerts", "m-alert"], "REQ-MNT-08": ["c-move"], "REQ-MNT-11": ["c-policy"], "REQ-MNT-12": ["c-policy"], "REQ-MNT-13": ["c-policy"], "REQ-MNT-14": ["c-true"]}, "extra": [], "touched_exists": [], "disagreements": [], "na": [], "commit": "935cef1a 2026-12-05"}</script>
+</main></div>
+<script src="req.js"></script>
+</body>
+</html>

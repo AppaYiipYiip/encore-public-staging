@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Encore requirements: The Host's pages and the installer (REQ-HST)</title>
+<link rel="stylesheet" href="req.css">
+</head>
+<body>
+<div class="layout"><main>
+<p class="small"><a href="index.html">Baseline</a> › Written areas › The Host's pages</p>
+<h1>The installer wizard and the Host's admin pages</h1>
+<p class="lead">The installer, the admin pages (health, people, library, backups, updates, settings, logs), the join page and the reset page. PC-only. Carried from <code>docs/15</code>, <code>36</code> and the inventory.</p>
+<div class="banner"><strong>DRAFT 0.1 · 9 Dec 2026 · nothing here is approved.</strong> Pages: <code>W-01</code> to <code>W-10</code> (<code>W-11</code> belongs to the Jam). "Today" means the code was read for controls, not walked.</div>
+<div class="callout warn"><p><strong>Decided for you by the advisor. Nothing here needs an answer now: say at your review if you disagree.</strong> These stay tagged PROPOSAL until you have said yes.</p>
+<ol>
+<li><strong>The Host's pages are carried from <code>docs/15</code>, <code>36</code> and the inventory</strong>; the owner has not complained about them in the words quoted in this baseline. They are PC-only (D-18): every drawing of them is a browser page, never a phone screen.</li>
+<li><strong>Every Host action is a button AND a command, built once</strong> (D-61, <code>docs/36</code>): a table test makes the two doors equal. This is the rule that the new Host settings of other areas (REQ-DLD-05, REQ-SOC-12) must follow.</li>
+<li><strong>W-09 (the pages the new rules change) and W-10 (password reset) are drawn and not built.</strong> They stay MISSING until approved.</li>
+<li><strong>Two rows are added by other areas</strong>: the optional YouTube account under Advanced (REQ-DLD-05; drawing D-4) and the switch "Friends on other servers" (REQ-SOC-12), which is the Host's level of the three levels of consent.</li>
+</ol></div>
+<h3 id="clients">Other clients (D-79: design for them, not build for them)</h3><div class="tablewrap"><table><tr><th>Browser</th><th>iOS</th><th>Android TV</th><th>Voice assistant</th></tr><tr><td><span class="pill c-ready">ready</span> The Host's pages are web pages: the browser is their client.</td><td><span class="pill c-no">no</span> The Host does not administer from an iPhone's app; the web pages work in its browser.</td><td><span class="pill c-no">no</span> Not applicable.</td><td><span class="pill c-no">no</span> Not applicable.</td></tr></table></div>
+<p class="small"><b>ready</b>: the server's contract already carries it. <b>work</b>: contract or server work first. <b>own</b>: the client does it itself. <b>no</b>: does not apply there. A reading of the documents and the code listing, not walked. The whole matrix: <a href="09-architecture.html#clients">09-architecture</a>.</p>
+<h2>1. The screens</h2>
+<div class="tablewrap"><table><tr><th>Screen</th><th>States the inventory lists</th><th>Already drawn (design files)</th><th>This page changes</th></tr>
+<tr><td class="id">W-01</td><td><strong>Installer wizard (15 section 2: name and password, music folder, measuring, away from home, "all set")</strong><br><span class="small">each page: Z, working, done, a step that failed with what to do</span></td><td><a href="../design/directions/screens-server-and-browser.html">server-and-browser</a>: 36 frames</td><td>nothing: kept as drawn</td></tr>
+<tr><td class="id">W-02</td><td><strong>Admin: health (YouTube working, disk, last backup, version, yt-dlp updated, how Encore sees visitors)</strong><br><span class="small">all good, a warning (key expires in 14 days or two signed-in devices reached Encore through its own address), a failure, too early to tell (fewer than two safe device observations)</span></td><td><a href="../design/directions/screens-server-and-browser.html">server-and-browser</a>: 3 frames</td><td>nothing: kept as drawn</td></tr>
+<tr><td class="id">W-03</td><td><strong>Admin: people and invitations</strong><br><span class="small">E, loaded, invite made, removing with a reason</span></td><td><a href="../design/directions/screens-server-and-browser.html">server-and-browser</a>: 6 frames</td><td>nothing: kept as drawn</td></tr>
+<tr><td class="id">W-04</td><td><strong>Admin: library, away from home, backups, updates</strong><br><span class="small">each: loaded, working, failed</span></td><td><a href="../design/directions/screens-server-and-browser.html">server-and-browser</a>: 12 frames</td><td>nothing: kept as drawn</td></tr>
+<tr><td class="id">W-05</td><td><strong>Join page for a person without the app (/encore/join/&lt;code&gt;)</strong><br><span class="small">valid, used, expired, the app is not installed (download), the app opens</span></td><td><a href="../design/directions/screens-server-and-browser.html">server-and-browser</a>: 4 frames</td><td>Its sibling W-11 (the Jam link page) is written by JAM (REQ-JAM-09).</td></tr>
+<tr><td class="id">W-06</td><td><strong>The web player (everything in S-10 to S-52 at class X)</strong><br><span class="small">as the app</span></td><td><a href="../design/directions/screens-server-and-browser.html">server-and-browser</a>: 1 frames</td><td>nothing: kept as drawn</td></tr>
+<tr><td class="id">W-07</td><td><strong>Admin: settings (the server's name and colour, the feature switches the app follows: "Friends on other servers", recommendations, the qualit</strong><br><span class="small">loaded, a switch changed, a switch the server cannot honour (said in words)</span></td><td><a href="../design/directions/screens-server-and-browser.html">server-and-browser</a>: 3 frames</td><td>Advanced · YouTube account (REQ-DLD-05; D-4) and the switch "Friends on other servers" (REQ-SOC-12).</td></tr>
+<tr><td class="id">W-08</td><td><strong>Admin: logs and diagnostics (what the server has been saying, a copy to send to somebody, the versions)</strong><br><span class="small">loaded, empty, a long log</span></td><td><a href="../design/directions/screens-server-and-browser.html">server-and-browser</a>: 3 frames</td><td>nothing: kept as drawn</td></tr>
+<tr><td class="id">W-09</td><td><strong>Admin: the pages the new rules change (drawn 26 Nov 2026, P3-22; D-61, 35, 36): Backups locked with Restore as a button, the question before</strong><br><span class="small">each frame is one state, see its caption</span></td><td><a href="../design/directions/screens-server-and-browser.html">server-and-browser</a>: 11 frames</td><td>nothing: kept as drawn</td></tr>
+<tr><td class="id">W-10</td><td><strong>Password reset page (drawn 26 Nov 2026, P3-22): the page the drawn password link opens; the server's reset (AC-6, AC-24) has no client today</strong><br><span class="small">a valid link, done (a dead link is W-05's identical page)</span></td><td><a href="../design/directions/screens-server-and-browser.html">server-and-browser</a>: 2 frames</td><td>nothing: kept as drawn</td></tr>
+</table></div>
+<h2>2. Every control</h2>
+<div class="tablewrap"><table class="controls">
+<tr><th>Control</th><th>Where</th><th>What it does</th><th>Takes</th><th>Leads to / changes</th><th>Requirement</th><th>Today</th></tr>
+<tr><td><strong>Installer wizard: Create my account (name, username, password, show the password)</strong></td><td><span class="zn">Z4</span> the page</td><td>A form on one page (picture W-01): makes the owner's account once; the same installation as the `encore` command makes</td><td><span class="zn">S</span> Asks the server</td><td>The recovery key page</td><td>REQ-HST-02</td><td><span class="pill s-exists">EXISTS</span></td></tr>
+<tr><td><strong>Installer wizard: music folder, measuring, away from home, all set</strong></td><td><span class="zn">Z4</span> the page</td><td>The later pages of the wizard; not pictured in this baseline</td><td><span class="zn">S</span> Asks the server</td><td>The next page</td><td>REQ-HST-02</td><td><span class="pill s-unknown">UNKNOWN</span></td></tr>
+<tr><td><strong>Health: YouTube working, disk, last backup, version, yt-dlp updated, how Encore sees visitors</strong></td><td><span class="zn">Z4</span> the page</td><td>A list of status lines, each a mark, a state and a sentence that says what to do (picture W-02); there is no button on it</td><td><span class="zn">S</span> Asks the server</td><td>—</td><td>REQ-HST-03</td><td><span class="pill s-exists">EXISTS</span></td></tr>
+<tr><td><strong>The side list: Home, People, Away from home, Backups, Sign out</strong></td><td><span class="zn">Z8</span> tab bar</td><td>Opens that page; the picture shows these four pages and Sign out (no Library, Updates, Settings or Logs page)</td><td><span class="zn">I</span> Instant</td><td>The page</td><td>REQ-HST-03, 04, 05</td><td><span class="pill s-exists">EXISTS</span></td></tr>
+<tr><td><strong>People: Invite someone</strong></td><td><span class="zn">Z3</span> top bar, right</td><td>The green button at the top right of the page (picture W-03); makes a one-use link</td><td><span class="zn">S</span> Asks the server</td><td>The invitation dialog</td><td>REQ-HST-04</td><td><span class="pill s-exists">EXISTS</span></td></tr>
+<tr><td><strong>People: a person's ⋮ (remove with a reason)</strong></td><td><span class="zn">Z5</span> end of a row</td><td>The menu at the end of a person's row (picture W-03); removing says what is deleted and what stays</td><td><span class="zn">S</span> Asks the server</td><td>The question, then the list</td><td>REQ-HST-04</td><td><span class="pill s-exists">EXISTS</span></td></tr>
+<tr><td><strong>People: revoke an invitation</strong></td><td><span class="zn">Z5</span> end of a row</td><td>A pending invitation can be cancelled; not pictured</td><td><span class="zn">S</span> Asks the server</td><td>The list</td><td>REQ-HST-04</td><td><span class="pill s-unknown">UNKNOWN</span></td></tr>
+<tr><td><strong>Library</strong></td><td><span class="zn">Z4</span> the page</td><td>A page to scan the library; the side list of the picture has no such page</td><td><span class="zn">J</span> Long job</td><td>Progress in words</td><td>REQ-HST-05</td><td><span class="pill s-unknown">UNKNOWN</span></td></tr>
+<tr><td><strong>Away from home</strong></td><td><span class="zn">Z4</span> the page</td><td>A card with the state and one button to set it up; the picture shows the state and a command to run, no button, because the helper is not installed</td><td><span class="zn">S</span> Asks the server</td><td>The same page</td><td>REQ-HST-05, REQ-ACC-14</td><td><span class="pill s-partial">PARTIAL</span></td></tr>
+<tr><td><strong>Backups: Back up now</strong></td><td><span class="zn">Z4</span> the page</td><td>A green button under the heading (picture W-04); disabled in effect until a helper is installed, and the page says so</td><td><span class="zn">J</span> Long job</td><td>Progress in words</td><td>REQ-HST-05</td><td><span class="pill s-partial">PARTIAL</span></td></tr>
+<tr><td><strong>Backups: Restore</strong></td><td><span class="zn">Z4</span> the page</td><td>The page says a restore is a command on the server computer and never a button; W-09 and D-61 want a button with its question first</td><td><span class="zn">J</span> Long job</td><td>The question, then progress</td><td>REQ-HST-05</td><td><span class="pill s-wrong">WRONG</span></td></tr>
+<tr><td><strong>Updates: Update</strong></td><td><span class="zn">Z4</span> the page</td><td>A page with an Update button and its question first (W-09); the side list of the picture has no such page</td><td><span class="zn">J</span> Long job</td><td>Progress in words</td><td>REQ-HST-05</td><td><span class="pill s-missing">MISSING</span></td></tr>
+<tr><td><strong>Settings: name and colour, feature switches, YouTube state</strong></td><td><span class="zn">Z4</span> the page</td><td>Changes what the app follows; says in words when a switch cannot be honoured; the side list of the picture has no such page</td><td><span class="zn">S</span> Asks the server</td><td>The same page</td><td>REQ-HST-06</td><td><span class="pill s-unknown">UNKNOWN</span></td></tr>
+<tr><td><strong>Settings: Advanced · YouTube account (new)</strong></td><td><span class="zn">Z4</span> the page</td><td>A row that opens the page of drawing D-4</td><td><span class="zn">S</span> Asks the server</td><td>The page of D-4</td><td>REQ-DLD-05</td><td><span class="pill s-missing">MISSING</span></td></tr>
+<tr><td><strong>Settings: Friends on other servers (new)</strong></td><td><span class="zn">Z4</span> the page</td><td>A switch: the Host's level of consent for connections between servers</td><td><span class="zn">S</span> Asks the server</td><td>The same page</td><td>REQ-SOC-12</td><td><span class="pill s-missing">MISSING</span></td></tr>
+<tr><td><strong>Logs and diagnostics: a copy to send, the versions</strong></td><td><span class="zn">Z4</span> the page</td><td>Shows what the server has been saying; never a secret; the side list of the picture has no such page</td><td><span class="zn">S</span> Asks the server</td><td>—</td><td>REQ-HST-07</td><td><span class="pill s-unknown">UNKNOWN</span></td></tr>
+<tr><td><strong>Join page: Open in Encore</strong></td><td><span class="zn">Z4</span> the page</td><td>The button on the page an invitation link opens (picture W-05); hands the link to the app</td><td><span class="zn">I</span> Instant</td><td>The app's Join page</td><td>REQ-HST-08</td><td><span class="pill s-exists">EXISTS</span></td></tr>
+<tr><td><strong>Join page: used, expired or dead link</strong></td><td><span class="zn">Z4</span> the page</td><td>A page with one sentence and no control (picture W-05, dead link)</td><td><span class="zn">I</span> Instant</td><td>—</td><td>REQ-HST-08</td><td><span class="pill s-exists">EXISTS</span></td></tr>
+<tr><td><strong>Jam link page: Open in Encore</strong></td><td><span class="zn">Z4</span> the page</td><td>The button on the page a Jam link opens (drawing JL-1); hands the link to the app</td><td><span class="zn">I</span> Instant</td><td>The app's Jam join</td><td>REQ-JAM-09</td><td><span class="pill s-unknown">UNKNOWN</span></td></tr>
+<tr><td><strong>Jam link page: the link to copy</strong></td><td><span class="zn">Z4</span> the page</td><td>A box with the whole link, selected by one tap, to paste in the app's "Jam code" box (JL-1)</td><td><span class="zn">I</span> Instant</td><td>—</td><td>REQ-JAM-09</td><td><span class="pill s-unknown">UNKNOWN</span></td></tr>
+<tr><td><strong>Password reset page</strong></td><td><span class="zn">Z4</span> the page</td><td>A link opens a page that sets a new password (old drawings of W-10)</td><td><span class="zn">S</span> Asks the server</td><td>Signed in, or a dead-link page</td><td>REQ-HST-09</td><td><span class="pill s-missing">MISSING</span></td></tr>
+</table></div>
+<h3>The Jam link page (W-11), drawn here beside the join page W-05</h3>
+<p>The Jam's own page lists the requirement (REQ-JAM-09); the page itself is one of the Host's server pages, built in <code>jam_page.py</code>, and had no drawing.</p>
+<p class="small d87note" style="border-left:3px solid #e0a030;padding:4px 8px;margin:6px 0"><strong>Sketches, not the app’s look (D-87).</strong> These drawings show what a requirement asks; they were made before the owner’s rule that a drawing is a 1:1 copy of the app. The look of every screen is being redrawn from captures of the real app in the design set; where the two differ, the design set is the target.</p>
+<div class="frames">
+<figure class="fig" id="dr-JL-1">
+<div class="phone" style="height:480px"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div style="margin:4px 10px 0;background:#1b1f1d;border-radius:14px;padding:6px 10px;font-size:10px;color:#a7b1ab;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">&#128274; home.example.net/encore/jam/K7Q4M-9XP2T</div><div style="background:#0e1110;color:#f1f4f2;padding:14px 18px;line-height:1.5;font-size:12px"><div style="font-size:9px;letter-spacing:.12em;color:#19e68c;font-weight:700;margin:6px 0 10px">ENCORE</div><div style="font-size:19px;font-weight:700;line-height:1.2;margin-bottom:8px">A Jam on Maple Street</div><div style="margin:0 0 10px;position:relative">This is a link to a Jam: listening together in Encore.</div><div style="display:inline-block;background:#19e68c;color:#05140d;font-weight:700;padding:14px 18px;border-radius:9px;margin:2px 0 12px;position:relative"><b class="pin" style="right:-8px;top:-8px">1</b>Open in Encore</div><div style="margin:0 0 10px;position:relative">Or copy this link and paste it in Encore, in the &ldquo;Jam code&rdquo; box:</div><div style="font:10px/1.4 ui-monospace,Menlo,Consolas,monospace;border:1px solid #2a302d;border-radius:8px;padding:9px;word-break:break-all;margin:0 0 10px;position:relative"><b class="pin" style="right:-6px;top:-8px">2</b>https://home.example.net/encore/jam/K7Q4M-9XP2T?id=3f9a…</div><div style="margin:0 0 10px;position:relative"><b class="pin" style="right:-20px;top:-4px">3</b>To join you need an account on Maple Street. If you have none, ask whoever sent you this link for an invitation.</div><div style="margin:0 0 10px;color:#a7b1ab;position:relative"><b class="pin" style="right:-20px;top:-4px">4</b>This page cannot tell whether the Jam is still on. Encore says so when you press Join.</div></div></div>
+<figcaption><b>Drawing JL-1 · The Jam link page, a whole link (W-11).</b> What a phone's browser shows when a Jam link opens in it. The wording is as built (<code>jam_page.py</code>); the picture is drawn from the code, not captured.</figcaption>
+<ol class="pinlist"><li><b>1</b>One 48 dp button that hands the link to the app (an Android intent). <em>REQ-JAM-09, REQ-CLT-01</em></li><li><b>2</b>The link to copy, selectable with one tap, for a phone where the button does nothing. <em>REQ-JAM-09</em></li><li><b>3</b>Says an account on this server is needed and what to do without one. <em>REQ-JAM-09</em></li><li><b>4</b>Says what the page cannot know: it looks nothing up, so a chat app that previews the link uses nothing up. <em>REQ-JAM-09</em></li></ol>
+</figure>
+
+<figure class="fig" id="dr-JL-2">
+<div class="phone" style="height:375px"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div style="margin:4px 10px 0;background:#1b1f1d;border-radius:14px;padding:6px 10px;font-size:10px;color:#a7b1ab;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">&#128274; home.example.net/encore/jam/K7Q4M-9XP2T</div><div style="background:#0e1110;color:#f1f4f2;padding:14px 18px;line-height:1.5;font-size:12px"><div style="font-size:9px;letter-spacing:.12em;color:#19e68c;font-weight:700;margin:6px 0 10px">ENCORE</div><div style="font-size:19px;font-weight:700;line-height:1.2;margin-bottom:8px">A Jam on Maple Street</div><div style="margin:0 0 10px;position:relative">This is a link to a Jam: listening together in Encore.</div><div style="margin:0 0 10px;position:relative"><b class="pin" style="right:-20px;top:-4px">5</b>Copy the link you were sent and paste it in Encore, in the &ldquo;Jam code&rdquo; box.</div><div style="margin:0 0 10px;position:relative">To join you need an account on Maple Street. If you have none, ask whoever sent you this link for an invitation.</div><div style="margin:0 0 10px;color:#a7b1ab;position:relative">This page cannot tell whether the Jam is still on. Encore says so when you press Join.</div></div></div>
+<figcaption><b>Drawing JL-2 · The Jam link page, address not confirmed (W-11).</b> When the page cannot be sure of the address the visitor used, it offers no button.</figcaption>
+<ol class="pinlist"><li><b>5</b>Only the instruction to paste, never a button that could point somewhere else. <em>REQ-JAM-09</em></li></ol>
+</figure>
+
+<figure class="fig" id="dr-JL-3">
+<div class="phone" style="height:200px"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div style="margin:4px 10px 0;background:#1b1f1d;border-radius:14px;padding:6px 10px;font-size:10px;color:#a7b1ab;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">&#128274; home.example.net/encore/jam/oops</div><div style="background:#0e1110;color:#f1f4f2;padding:14px 18px;line-height:1.5;font-size:12px"><div style="font-size:9px;letter-spacing:.12em;color:#19e68c;font-weight:700;margin:6px 0 10px">ENCORE</div><div style="font-size:19px;font-weight:700;line-height:1.2;margin-bottom:8px">This link did not open</div><div style="margin:0 0 10px;position:relative"><b class="pin" style="right:-20px;top:-4px">6</b>It is not a whole Jam link of this server. Ask for it again.</div></div></div>
+<figcaption><b>Drawing JL-3 · The Jam link page, a link that is not a whole link (W-11).</b> One page for every address that is not a whole Jam link; it names nothing.</figcaption>
+<ol class="pinlist"><li><b>6</b>The same words for every dead link, so nothing can be guessed against it. <em>REQ-JAM-09</em></li></ol>
+</figure>
+</div>
+<h2>3. Requirements</h2>
+<div class="req" id="REQ-HST-01"><header><span class="id">REQ-HST-01</span><span class="title">Every Host action is a button and a command</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">Every action a Host can take shall be one operation in the server with two doors, a button on a page and an `encore` command, and a test shall fail when a door is missing or the two disagree.</div>
+<dl>
+<dt>Source</dt><dd><p>D-61; <code>docs/36</code> section 1.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read) operations live in <code>server/encore_server/encore_server/ops/</code>; the table test is specified in <code>docs/36</code> section 1; whether it covers every operation was not checked.</p></dd>
+<dt>Acceptance</dt><dd><p>For every operation the route and the command give the same result, the same audit line and the same refusal sentences on a fake helper.</p></dd>
+<dt>Verification</dt><dd><p>Test., <code>TC-HST-01</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-HST-02"><header><span class="id">REQ-HST-02</span><span class="title">The installer wizard</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">The wizard shall take a person without a terminal from nothing to a working server through the pages name and password, music folder, measuring, away from home, and all set; a step that fails shall say what to do; it shall be closed against a takeover during first run.</div>
+<dl>
+<dt>Source</dt><dd><p>inventory W-01; <code>docs/15</code> section 2; <code>docs/36</code> (H36).</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) the file exists and its controls are listed below; the inventory calls the screen built; not walked.</p></dd>
+<dt>Acceptance</dt><dd><p>A clean install walks every page; a failed step shows its sentence; a second person cannot take over a half-finished setup.</p></dd>
+<dt>Verification</dt><dd><p>Walk (install-e2e) + tests., <code>TC-HST-02</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-HST-03"><header><span class="id">REQ-HST-03</span><span class="title">Health says what is wrong and what to do</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">The health page shall show YouTube working, disk, last backup, version, the extractor's freshness and how Encore sees visitors, with a state for all good, a warning, a failure and too early to tell.</div>
+<dl>
+<dt>Source</dt><dd><p>inventory W-02; D-45; P3-34.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) the file exists and its controls are listed below; the inventory calls the screen built; not walked.</p></dd>
+<dt>Acceptance</dt><dd><p>Each state is reached on a test server.</p></dd>
+<dt>Verification</dt><dd><p>Walk., <code>TC-HST-03</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-HST-04"><header><span class="id">REQ-HST-04</span><span class="title">People and invitations</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">The Host shall see every account, invite with a one-use link (a guest, another owner, or someone who can invite), revoke an invitation, and remove a person with a reason that says what is deleted and what stays.</div>
+<dl>
+<dt>Source</dt><dd><p>inventory W-03; <code>docs/21</code>; REQ-SOC-13.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) the file exists and its controls are listed below; the inventory calls the screen built; not walked.</p></dd>
+<dt>Acceptance</dt><dd><p>An invitation is made, used once, and refused the second time; removing a person deletes their account, playlists and likes and leaves the files.</p></dd>
+<dt>Verification</dt><dd><p>Walk + tests., <code>TC-HST-04</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-HST-05"><header><span class="id">REQ-HST-05</span><span class="title">Library, away from home, backups and updates</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">These pages shall let the Host scan the library, set how the phone reaches the server from outside, back up and restore, and update, each as a button with its question first and its progress in words; Restore and Update shall be disabled with a reason when they cannot run.</div>
+<dl>
+<dt>Source</dt><dd><p>inventory W-04, W-09; <code>docs/22</code>, <code>docs/35</code>, <code>docs/36</code>.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read 10 Dec 2026) the pages are built; the Backups page's own text says a restore “is a command on the server computer and never a button” (<code>server/encore_server/encore_server/web/backups.js:101</code>), the older rule, against W-09 and D-61 (Restore as a button after a question). <strong>Seen on build 183 (a browser on a clean test server, 9 Dec 2026, W-04 Backups):</strong> the page offers Back up now but says "This page cannot make a backup yet" until a helper is installed on the server computer (<code>sudo encore helper install</code>). The same server's Home page lists nine status lines as plain text with no state colour beyond a small dot (see REQ-VIS-08).</p></dd>
+<dt>Acceptance</dt><dd><p>Each page in each state; the new W-09 states after approval.</p></dd>
+<dt>Verification</dt><dd><p>Walk + tests., <code>TC-HST-05</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-HST-06"><header><span class="id">REQ-HST-06</span><span class="title">Settings: the switches the app follows</span><span class="pill m-should">SHOULD</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">The Host's settings page shall hold the server's name and colour and the feature switches the app follows; a switch the server cannot honour shall say so in words.</div>
+<dl>
+<dt>Source</dt><dd><p>inventory W-07; <code>docs/35</code>.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-wrong">WRONG</span> walked 10 Dec 2026 on the rig, build 183, <code>gen/rig/measurements/2026-12-10-walk-findings.txt</code> F-13: with the Host’s catalogue switch off, search and the artist page still showed the catalogue’s songs, because the phone asks api.deezer.com itself (<code>app/lib/data/catalogue/deezer_client.dart</code>); the switch does not reach the phone. (read) the file exists and its controls are listed below; the inventory calls the screen built; not walked.</p></dd>
+<dt>Acceptance</dt><dd><p>A switch is changed and the app follows it at its next refresh; an unhonourable switch says why.</p></dd>
+<dt>Verification</dt><dd><p>Walk + test., <code>TC-HST-06</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-HST-07"><header><span class="id">REQ-HST-07</span><span class="title">Logs and diagnostics</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">The logs page shall show what the server has been saying, let the Host copy it to send to somebody, and show the versions; it shall never show a password, key or login link.</div>
+<dl>
+<dt>Source</dt><dd><p>inventory W-08; REQ-NFR-34, 42.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) the file exists and its controls are listed below; the inventory calls the screen built; not walked.</p></dd>
+<dt>Acceptance</dt><dd><p>A log with a sign-in in it shows no secret.</p></dd>
+<dt>Verification</dt><dd><p>Test + inspection., <code>TC-HST-07</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-HST-08"><header><span class="id">REQ-HST-08</span><span class="title">The join page</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">A browser that opens an invitation link shall show what to do in each case: valid, used, expired, the app is not installed (download it), the app opens.</div>
+<dl>
+<dt>Source</dt><dd><p>inventory W-05.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) the file exists and its controls are listed below; the inventory calls the screen built; not walked.</p></dd>
+<dt>Acceptance</dt><dd><p>Each case is reached with a test invitation.</p></dd>
+<dt>Verification</dt><dd><p>Walk., <code>TC-HST-08</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-HST-09"><header><span class="id">REQ-HST-09</span><span class="title">The password reset page</span><span class="pill m-should">SHOULD</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">A drawn password link shall open a page that sets a new password and says when the link is dead; the server's reset exists and has no client today.</div>
+<dl>
+<dt>Source</dt><dd><p>inventory W-10; <code>docs/36</code> section 6 (P3-16); <code>docs/32</code> AC-6, AC-24.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) the page does not exist (inventory W-10).</p></dd>
+<dt>Acceptance</dt><dd><p>A valid link sets a password; a dead link shows W-05's page.</p></dd>
+<dt>Verification</dt><dd><p>Test + walk., <code>TC-HST-09</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-HST-10"><header><span class="id">REQ-HST-10</span><span class="title">The web player is parked</span><span class="pill m-could">COULD</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">A browser player shall later offer everything of S-10 to S-52 at class X, using the one server rulebook; nothing in this baseline builds it.</div>
+<dl>
+<dt>Source</dt><dd><p>inventory W-06; REQ-NFR-43.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) parked (P6, ADR-R42).</p></dd>
+<dt>Acceptance</dt><dd><p>Not before it is un-parked.</p></dd>
+<dt>Verification</dt><dd><p>Later., <code>TC-HST-10</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-HST-11"><header><span class="id">REQ-HST-11</span><span class="title">The other controls of these screens stay as built</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">Every control of the screens listed under "Other controls found in the code" shall keep doing what it does today; none is added, removed or reworded unless a card above says so.</div>
+<dl>
+<dt>Source</dt><dd><p>Built earlier under the plan's own items; carried unchanged by the baseline.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) the controls are in the code; see the list.</p></dd>
+<dt>Acceptance</dt><dd><p>The existing tests stay green and one walk of the screens on the release candidate finds each control working as before.</p></dd>
+<dt>Verification</dt><dd><p>Existing tests + walk., <code>TC-HST-11</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-HST-12"><header><span class="id">REQ-HST-12</span><span class="title">Whoever runs the server sees how it is used, without watching anyone</span><span class="pill m-should">SHOULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">The Host's admin pages shall show, without names and always: hours played per day, week and month; how many people listened; Jams held, Jam minutes in all and people per Jam; the server's most played songs and artists. A figure made from plays shall be shown only when at least 3 different people are behind it, and below that the page shall say why. A person shall appear by name only when they switched on "Let the Host see my listening" in their own app (off by default, and the app says exactly what is shown). One function of the server shall do the counting, the admin page shall draw it, and <code>encore stats</code> shall print it (a button and a command, D-61). A short record shall be kept when a Jam ends.</div>
+<dl>
+<dt>Source</dt><dd><p>The owner, 4 Dec 2026 (as the task document records it): a statistics page for the admin in the manner of Jellystat, who plays music, who uses Jam a lot, offline and online, Jam figures too, on the admin pages and not in the app; the privacy rule is docs/21 and D-73.</p></dd>
+<dt>Why</dt><dd><p>The Host's rule is that they never see members' libraries or listening; a page of named listening would break it, so names are an opt-in of the person. <strong>Decided by the advisor (D-88; the owner may overrule):</strong> &ldquo;offline and online&rdquo; is read at face value, both ways: plays from downloads against plays streamed (the phone says which with each play from the day it is built; earlier plays are shown as &ldquo;not known&rdquo;, never guessed), and who is online now (from the devices’ last seen, which exists).</p></dd>
+<dt>Reuse check</dt><dd><p>The Health page's play count (to be brought under the 3-person rule), the plays kept for suggestions and the Year in Music, <code>encore stats</code> (P3-08).</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (from <code>docs/tasks/N-54-host-statistics.md</code>, read in the code on 4 Dec 2026, not re-read today) the server keeps each play (person, song, time, length, device, context) but not whether it came from a download; it keeps no Jam history (a Jam's row is deleted when it ends); a Jam play is only partly marked.</p></dd>
+<dt>Acceptance</dt><dd><p>On a test server the figures match its plays counted by hand; no route gives the Host a figure about a person who has not switched sharing on; nothing made from fewer than 3 people is shown without a name; switching sharing off removes the person from the page; export and account deletion include the Jam records.</p></dd>
+<dt>Verification</dt><dd><p>Privacy tests on the server, a count compared with a hand count, <code>TC-HST-12</code>.</p></dd>
+</dl></div>
+<div class="req" id="REQ-HST-13"><header><span class="id">REQ-HST-13</span><span class="title">The Host sets how much disk Encore may use, and the biggest song, and the server says when it is full</span><span class="pill m-should">SHOULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">The Host shall be able to set a budget of disk space for Encore's music and a biggest-song limit; the app shall show a person plainly when the server is full or a song is over the limit, in words, instead of a song failing; and the installer shall offer to reserve the space.</div>
+<dl>
+<dt>Source</dt><dd><p>The owner, 3 Nov 2026, as the older document quotes: "reserve 100 GB for Encore's music so we do not run out of space"; board item P3-13; audit B-93.</p></dd>
+<dt>Why</dt><dd><p>Friends will fill a shared disk, and a stranger cannot be asked to make a placeholder file by hand.</p></dd>
+<dt>Reuse check</dt><dd><p>The floor that exists, the Free space line of the owner's section (ACC-10), the owner's notice when disk space is low (ACC-13).</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read 10 Dec 2026) only a floor is wired (<code>server/encore_server/encore_server/api.py:198</code>): under <code>ENCORE_MIN_FREE_GB</code> (default 10) the keeper stops and retries every 30 minutes (<code>server/encore_server/encore_server/keeper/keeper.py:263</code>). The keeper's limits for one file are 250 MB and 150 minutes (<code>server/encore_server/encore_server/keeper/keeper.py:123</code>, <code>server/encore_server/encore_server/keeper/keeper.py:124</code>), not 45 minutes and 80 MB (45 minutes was the old playing limit: <code>server/encore_server/encore_server/sources/youtube/stream.py:3</code>). There is no budget, and the Host learns of a full disk from a failed song.</p></dd>
+<dt>Acceptance</dt><dd><p>On a test server with a small budget, keeping songs until the budget is reached shows the Host a warning before it is full, and a person who asks for one more song is told in one sentence that the server is full; a song over the biggest-song limit says so; the budget and the limit are visible in the Host's settings and in the app's Your server page.</p></dd>
+<dt>Verification</dt><dd><p>A server test with a small budget and a walk on a phone, <code>TC-HST-13</code>.</p></dd>
+</dl></div>
+<div class="req" id="REQ-HST-14"><header><span class="id">REQ-HST-14</span><span class="title">The Host’s pages fit every window: a phone’s browser, half a screen, a laptop, a wide monitor</span><span class="pill m-must">MUST</span><span class="pill p-owner">OWNER</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">The setup pages and the admin pages shall be laid out for four widths and drawn at each: <strong>under 600 px</strong> (a phone’s browser: the side menu becomes a Menu button at the top; a table becomes one card per row, its most important column first; no column is hidden without its words being reachable on the card); <strong>600 to 839 px</strong> (half a screen, a small tablet: the menu is a narrow rail of icons, each with its name written under it, never shown only on hover); <strong>840 to 1439 px</strong> (a laptop: the side menu with words and one column of content); <strong>1440 px and up</strong> (a wide monitor: the content keeps a readable width and the health summary sits beside the page instead of above it). At every width nothing scrolls sideways except a wide table on purpose, every action is reachable by keyboard, and the page still works at the browser’s 200 % zoom (the reflow rule of the web’s accessibility guidelines: content reflows at 320 px without scrolling in two directions).</div>
+<dl>
+<dt>Source</dt><dd><p>The owner, 10 Dec 2026 (D-87): "admin page think about different size windows".</p></dd>
+<dt>Why</dt><dd><p>The Host may open the admin from a phone in the kitchen or a monitor at a desk; hiding a column on a narrow window hides the Host’s information.</p></dd>
+<dt>Reuse check</dt><dd><p>The two rules of admin.css; the tokens of tokens.css; the design method’s widths (03-design-method).</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read 10 Dec 2026) <code>server/encore_server/encore_server/web/admin.css</code> has two width rules: under 820 px the side rail becomes a wrapping row at the top and some columns are hidden (<code>.sp</code>, <code>.srv</code>, <code>.pt-h</code>, a row’s small text), under 520 px the numbers go two by two; the content is at most 880 px wide. Hidden columns lose their words on a narrow window. Pictures at the four widths are being taken by the walk of 10 Dec 2026.</p></dd>
+<dt>Acceptance</dt><dd><p>TC-HST-14: every admin and setup page opened at 360, 600, 840 and 1440 px and at 200 % zoom on a 1280 px window: no sideways scrolling, nothing cut off, every word a wide window shows is reachable at 360 px, every control reachable with the Tab key in order; the four drawings of each page in the design set match.</p></dd>
+<dt>Verification</dt><dd><p>Captures at four widths with a scripted browser and an inspection, <code>TC-HST-14</code>.</p></dd>
+</dl></div>
+<h2>4. State table</h2>
+<div class="tablewrap"><table><tr><th>State</th><th>What the person sees</th><th>Requirement</th><th>Drawn</th></tr>
+<tr><td>Installer: each page, working, done, a failed step</td><td>existing drawings of W-01</td><td>REQ-HST-02</td><td>linked</td></tr>
+<tr><td>Health: all good / warning / failure / too early to tell</td><td>existing drawings of W-02</td><td>REQ-HST-03</td><td>linked</td></tr>
+<tr><td>People: empty / loaded / invite made / removing</td><td>existing drawings of W-03</td><td>REQ-HST-04</td><td>linked</td></tr>
+<tr><td>Library, away from home, backups, updates: loaded / working / failed</td><td>existing drawings of W-04, W-09</td><td>REQ-HST-05</td><td>linked</td></tr>
+<tr><td>Settings: loaded / changed / cannot be honoured</td><td>existing drawings of W-07; the YouTube row is D-4</td><td>REQ-HST-06</td><td>linked</td></tr>
+<tr><td>Logs: loaded / empty / long</td><td>existing drawings of W-08</td><td>REQ-HST-07</td><td>linked</td></tr>
+<tr><td>Join page: valid / used / expired / not installed / app opens</td><td>existing drawings of W-05</td><td>REQ-HST-08</td><td>linked</td></tr>
+<tr><td>Password reset: valid link / done</td><td>existing drawings of W-10</td><td>REQ-HST-09</td><td>linked</td></tr>
+<tr><td>Jam link page (W-11): a whole link / address not confirmed / not a whole link</td><td>JL-1 to JL-3, drawn here (no drawing existed)</td><td>REQ-JAM-09</td><td>drawn</td></tr>
+</table></div>
+<h2>5. Test cases owed</h2>
+<table><tr><th>Test</th><th>Proves</th><th>How</th></tr>
+<tr><td>TC-HST-01</td><td>REQ-HST-01</td><td>The table test over every operation (route against command)</td></tr>
+<tr><td>TC-HST-02</td><td>REQ-HST-02</td><td>install-e2e on a clean machine</td></tr>
+<tr><td>TC-HST-03 to 08</td><td>REQ-HST-03 to 08</td><td>Existing tests plus a walk of each page in a PC browser</td></tr>
+<tr><td>TC-HST-09, 10</td><td>REQ-HST-09, 10</td><td>After approval; later</td></tr>
+<tr><td>TC-HST-12</td><td>REQ-HST-12</td><td>Privacy tests on the server; the figures of a test server against a hand count</td></tr>
+<tr><td>TC-HST-13</td><td>REQ-HST-13</td><td>A server test with a small budget and a walk on a phone</td></tr>
+<tr><td>TC-HST-14</td><td>REQ-HST-14</td><td>Captures of every Host page at 360, 600, 840 and 1440 px and at 200 % zoom</td></tr>
+</table>
+<h2>Other controls found in the code, kept as built</h2>
+<p>12 more controls are in the code of this area's screens and are not changed by any card above. They are listed here so that none is forgotten; <a href="#REQ-HST-11">REQ-HST-11</a> keeps them as they are, and a control a person finds missing from this list is a hole to report. </p>
+<div class="tablewrap"><table><tr><th>File : line</th><th>Screen</th><th>Kind</th><th>Words (<code>{…}</code> = filled in from data)</th><th>Requirement</th></tr>
+<tr><td><code>admin.js:20</code></td><td>W-02</td><td>button</td><td>Sign in</td><td><a href="#REQ-HST-11">REQ-HST-11</a></td></tr>
+<tr><td><code>away.js:113</code></td><td>W-04</td><td>button</td><td>Turn off</td><td><a href="#REQ-HST-11">REQ-HST-11</a></td></tr>
+<tr><td><code>away.js:114</code></td><td>W-04</td><td>button</td><td>Turn on</td><td><a href="#REQ-HST-11">REQ-HST-11</a></td></tr>
+<tr><td><code>people.js:21</code></td><td>W-03</td><td>button</td><td>Copy link</td><td><a href="#REQ-HST-11">REQ-HST-11</a></td></tr>
+<tr><td><code>people.js:121</code></td><td>W-03</td><td>button</td><td>More about {…}</td><td><a href="#REQ-HST-11">REQ-HST-11</a></td></tr>
+<tr><td><code>people.js:127</code></td><td>W-03</td><td>button</td><td>Unlock {…}</td><td><a href="#REQ-HST-11">REQ-HST-11</a></td></tr>
+<tr><td><code>people.js:205</code></td><td>W-03</td><td>button</td><td>Unlock {…}</td><td><a href="#REQ-HST-11">REQ-HST-11</a></td></tr>
+<tr><td><code>people.js:239</code></td><td>W-03</td><td>button</td><td>Cancel the invitation</td><td><a href="#REQ-HST-11">REQ-HST-11</a></td></tr>
+<tr><td><code>setup.js:19</code></td><td>W-01</td><td>link</td><td>Sign in</td><td><a href="#REQ-HST-11">REQ-HST-11</a></td></tr>
+<tr><td><code>setup.js:26</code></td><td>W-01</td><td>button</td><td>Continue</td><td><a href="#REQ-HST-11">REQ-HST-11</a></td></tr>
+<tr><td><code>setup.js:51</code></td><td>W-01</td><td>button</td><td>Continue to the admin pages</td><td><a href="#REQ-HST-11">REQ-HST-11</a></td></tr>
+<tr><td><code>setup.js:52</code></td><td>W-01</td><td>button</td><td>Print this page</td><td><a href="#REQ-HST-11">REQ-HST-11</a></td></tr>
+</table></div>
+</main></div>
+<script src="req.js"></script>
+</body>
+</html>

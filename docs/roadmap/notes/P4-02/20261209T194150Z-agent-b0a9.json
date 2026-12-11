@@ -1,0 +1,12 @@
+{
+ "id": "20261209T194150Z-agent-b0a9",
+ "item": "P4-02",
+ "role": "agent",
+ "by": "Claude (Sonnet 5.5, working agent)",
+ "at": "2026-12-09T19:41:50Z",
+ "type": "note",
+ "body": "9 Dec 2026 (D-79, later): the baseline grew on task/REQ-baseline (PR #243, draft): new pages 08-research, 09-architecture, req-clt (a 15th area), contributors, atlas (14 pictures from the app's own goldens). Owed to the owner, in plain words: A-4 how a closed app is woken for a Jam invitation (the advisor's pick, a small relay the project runs, breaks the written rule 'no central service', so it is the owner's call), A-5 support other music players through an OpenSubsonic-compatible door, A-6 voice assistants beyond Android. The old drawings were NOT redrawn: a banner points them to the atlas, which merges picture, old drawing and new drawing. Pictures: 14 of 58 built screens so far; the rest need an emulator on a clean local server (next step). Never VM 108 or 109 for pictures.",
+ "to": [
+  "owner"
+ ]
+}

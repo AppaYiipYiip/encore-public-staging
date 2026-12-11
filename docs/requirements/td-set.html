@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Encore requirements: technical design: Settings</title>
+<link rel="stylesheet" href="req.css">
+</head>
+<body>
+<div class="layout"><main>
+<p class="small"><a href="index.html">Baseline</a> › Written areas › Technical design › Settings</p>
+<h1>Technical design: Settings</h1>
+<p class="lead">Data saver as a cap, two notification categories, one privacy page, and What’s new with Help.</p>
+<div class="banner"><strong>DRAFT · technical design · written by an agent on 10 Dec 2026 under D-86 · not reviewed by the owner · nothing here is approved (D-77: no code until an area is approved).</strong> The code is the truth about what is built: every <code>path:line</code> below was read on 10 Dec 2026 at the code commit the page names and is checked by the lint; a name marked <span class="td-tag">proposed</span> does not exist yet.</div>
+
+<style>
+.td-tag { display:inline-block; font-size:10.5px; font-weight:700; padding:1px 6px; border-radius:999px; border:1px solid #c9a227; color:#7a5d00; background:#fff6d6; vertical-align:middle; }
+.td-tag.br { border-color:#7c6bd6; color:#3b2c99; background:#efeaff; }
+.td-tag.bad { border-color:#c0392b; color:#8e1d12; background:#fde8e5; }
+.td-tag.ok { border-color:#2e8b57; color:#145a32; background:#e3f5ea; }
+code.td-prop { border-bottom:1px dashed #c9a227; }
+.td-na { color:var(--muted); font-style:italic; }
+.td-plain p { max-width: 80ch; }
+table.td td { vertical-align: top; }
+table.td code { overflow-wrap: anywhere; word-break: break-word; }
+table.td td:first-child { white-space: nowrap; }
+.td-fault { border-left:5px solid var(--bad); background:var(--bad-soft); padding:8px 14px; margin:10px 0; border-radius:0 8px 8px 0; }
+.td-fault h3 { margin-top:4px; }
+svg.dg .b-bad { fill:#fde8e5; stroke:#c0392b; }
+svg.dg .frame { fill:none; stroke:#8a8a96; stroke-width:1; stroke-dasharray:4 3; }
+svg.dg .frame-tab { fill:#ececf0; stroke:#8a8a96; stroke-width:1; }
+svg.dg .ft { font-size:11px; font-weight:700; fill:#4a4a55; }
+svg.dg .bad-t { fill:#8e1d12; }
+svg.dg .self { stroke: var(--ink); stroke-width:1.2; fill:none; }
+svg.dg .lbl { paint-order: stroke; stroke:#fff; stroke-width:4px; stroke-linejoin:round; }
+svg.dg .ln.bad { stroke:#c0392b; }
+</style>
+<div class="callout ok td-plain"><p><strong>What this page says, in plain words.</strong></p><p>This page is about Settings. Data saver already only limits things on mobile data; pictures join it. The app has three notification switches where the rule allows two: they become “new music from artists you follow” and “Jam invitations”, off by default. Privacy gets one page with who can see what. After an update a short “What’s new” card shows once, and Help answers five common questions.</p></div>
+<div class="callout warn" id="decided"><p><strong>Decided for you (by the agent, on the rules of D-86: nothing bought, the advisor decides while the owner is away).</strong> Each is a PROPOSAL until the owner says yes; say at the review if you disagree.</p><ol><li><b>The two categories are new music from followed artists and Jam invitations</b>; the import switch goes.</li><li><b>What’s new ships inside the build</b>, shown once per version.</li><li><b>Report a problem opens a GitHub issue page</b> with a text the person sees first.</li></ol></div>
+<h2 id="faults">0. Known faults first</h2>
+<div class="td-fault" id="f-cats"><h3>F1 · Three alert switches where the rule allows two categories (<a href="req-set.html#REQ-SET-06">REQ-SET-06</a>, WRONG)</h3>
+<p>Settings holds three phone notification switches: music on the server, releases, imports (<code class="td-cite" data-path="app/lib/features/settings/settings_controller.dart" data-line="108" data-expect="final bool alertsOnServer;">app/lib/features/settings/settings_controller.dart:108</code>, <code class="td-cite" data-path="app/lib/features/settings/settings_controller.dart" data-line="111" data-expect="final bool alertsReleases;">app/lib/features/settings/settings_controller.dart:111</code>, <code class="td-cite" data-path="app/lib/features/settings/settings_controller.dart" data-line="114" data-expect="final bool alertsImports;">app/lib/features/settings/settings_controller.dart:114</code>); ADR-R44 and D-48 d allow two opt-in categories, and neither is the Jam invitation the owner asked for. The permission is asked at a start when any switch is on (<code class="td-cite" data-path="app/lib/app/app.dart" data-line="119" data-expect="askForNotificationsOnce(">app/lib/app/app.dart:119</code>).</p>
+</div><div class="td-fault" id="f-name"><h3>F2 · Your server shows “My music server” instead of its name (<a href="req-set.html#REQ-SET-02">REQ-SET-02</a>)</h3>
+<p>Walked on build 183 (<code class="td-cite" data-path="docs/requirements/gen/rig/measurements/2026-12-10-walk-findings.txt" data-line="86" data-expect="F-16">docs/requirements/gen/rig/measurements/2026-12-10-walk-findings.txt:86</code>): after a fresh sign-in on Android 10 the Settings card named the server “My music server”. Sign-in writes that placeholder (<code class="td-cite" data-path="app/lib/features/onboarding/connect_screen.dart" data-line="180" data-expect="name: &#x27;My music server&#x27;,">app/lib/features/onboarding/connect_screen.dart:180</code>); the real name arrives later only if a signed-in call succeeds. <b>Design:</b> the ONB page’s F4: the name comes from <code>GET info</code> at sign-in, and the card says “Checking…” rather than a made-up name until it is known.</p>
+</div><h2 id="td-s1">1. Requirements covered, and the files that serve them today</h2>
+<p>Code read on 10 Dec 2026 at <b>935cef1a 2026-12-05</b>.</p>
+<div class="tablewrap"><table class="td"><tr><th>Requirement</th><th>Today</th><th>What serves it today (read)</th><th>Where its design is</th></tr>
+<tr id="td-REQ-SET-02"><td><a href="req-set.html#REQ-SET-02">REQ-SET-02</a><br><span class="small">Your server shows how this phone reaches it</span></td><td><span class="pill s-partial">PARTIAL</span></td><td><code class="td-cite" data-path="app/lib/features/onboarding/connect_screen.dart" data-line="180" data-expect="name: &#x27;My music server&#x27;,">app/lib/features/onboarding/connect_screen.dart:180</code></td><td><a href="#f-name">F2</a></td></tr>
+<tr id="td-REQ-SET-03"><td><a href="req-set.html#REQ-SET-03">REQ-SET-03</a><br><span class="small">Playback settings, with Data saver as a cap</span></td><td><span class="pill s-partial">PARTIAL</span></td><td><code class="td-cite" data-path="app/lib/app/providers.dart" data-line="187" data-expect="bool dataSaverInForce(">app/lib/app/providers.dart:187</code></td><td><a href="#c-play">2.2</a></td></tr>
+<tr id="td-REQ-SET-06"><td><a href="req-set.html#REQ-SET-06">REQ-SET-06</a><br><span class="small">Notifications: few, opt-in, off by default</span></td><td><span class="pill s-wrong">WRONG</span></td><td><code class="td-cite" data-path="app/lib/features/settings/settings_controller.dart" data-line="114" data-expect="alertsImports">app/lib/features/settings/settings_controller.dart:114</code></td><td><a href="#f-cats">F1</a>, <a href="#c-cats">2.3</a>, <a href="#m-cat">6.1</a>, <a href="#d-set">3</a></td></tr>
+<tr id="td-REQ-SET-07"><td><a href="req-set.html#REQ-SET-07">REQ-SET-07</a><br><span class="small">Privacy and social settings</span></td><td><span class="pill s-partial">PARTIAL</span></td><td><code class="td-cite" data-path="app/lib/features/settings/settings_controller.dart" data-line="105" data-expect="final bool privateListening;">app/lib/features/settings/settings_controller.dart:105</code></td><td><a href="#c-privacy">2.4</a></td></tr>
+<tr id="td-REQ-SET-09"><td><a href="req-set.html#REQ-SET-09">REQ-SET-09</a><br><span class="small">Language and accessibility options (later)</span></td><td><span class="pill s-missing">MISSING</span></td><td><p class="td-na">n/a because later, when the owner asks (P6)</p>
+</td><td><a href="#c-later">2.5</a></td></tr>
+<tr id="td-REQ-SET-11"><td><a href="req-set.html#REQ-SET-11">REQ-SET-11</a><br><span class="small">What&#x27;s new after an update, and help inside the app</span></td><td><span class="pill s-missing">MISSING</span></td><td><p class="td-na">n/a because no What's new card, no Help page</p>
+</td><td><a href="#c-help">2.6</a>, <a href="#q-new">5.1</a></td></tr>
+</table></div>
+<h2 id="td-s2">2. Components and their responsibilities</h2>
+<figure class="dgfig" id="dg-set-components"><svg class="dg" viewBox="0 0 940 316" role="img" aria-labelledby="tdse1-t" xmlns="http://www.w3.org/2000/svg"><title id="tdse1-t">Settings</title><defs><marker id="tdse1-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs><rect x="10" y="10" width="450" height="274" rx="10" class="zone"/><text x="235.0" y="30" text-anchor="middle" class="zt">The phone</text><rect x="500" y="10" width="430" height="274" rx="10" class="zone"/><text x="715.0" y="30" text-anchor="middle" class="zt">The Encore server</text><rect x="22" y="42" width="426" height="50" rx="6" class="b b-acc"/><text x="235.0" y="64.5" text-anchor="middle" class="bt">settings_controller.dart</text><text x="235.0" y="78.5" text-anchor="middle" class="st">one settings object</text><rect x="22" y="102" width="426" height="50" rx="6" class="b b-acc"/><text x="235.0" y="124.5" text-anchor="middle" class="bt">dataSaverInForce</text><text x="235.0" y="138.5" text-anchor="middle" class="st">Wi-Fi: nothing limited</text><rect x="22" y="162" width="426" height="50" rx="6" class="b b-warn"/><text x="235.0" y="184.5" text-anchor="middle" class="bt">alert switches</text><text x="235.0" y="198.5" text-anchor="middle" class="st">three today; two categories</text><rect x="22" y="222" width="426" height="50" rx="6" class="b b-dash"/><text x="235.0" y="244.5" text-anchor="middle" class="bt">What's new + Help (proposed)</text><text x="235.0" y="258.5" text-anchor="middle" class="st">bundled with the build</text><rect x="512" y="42" width="406" height="50" rx="6" class="b b-dash"/><text x="715.0" y="64.5" text-anchor="middle" class="bt">visibility (SOC page)</text><text x="715.0" y="78.5" text-anchor="middle" class="st">the privacy rows</text><rect x="512" y="102" width="406" height="50" rx="6" class="b b-acc"/><text x="715.0" y="124.5" text-anchor="middle" class="bt">notifications</text><text x="715.0" y="138.5" text-anchor="middle" class="st">the categories' sources</text><path d="M448.0,179.0 L472.0,179.0 L472.0,119.0 L512.0,119.0" class="ln" fill="none" marker-end="url(#tdse1-a)"/><path d="M448.0,67.0 L480.0,67.0 L480.0,67.0 L512.0,67.0" class="ln dash" fill="none" marker-end="url(#tdse1-a)"/><text x="470.0" y="304" text-anchor="middle" class="nt">dashed: proposed · orange: what changes</text></svg><figcaption><b>Diagram SE-1 · Settings</b></figcaption></figure>
+<p class="small"><b>In words:</b> Settings are one object on the phone; the privacy rows are kept on the server because other people’s views depend on them.</p>
+<h3 id="c-play">2.2 Playback and Data saver (<a href="req-set.html#REQ-SET-03">REQ-SET-03</a>)</h3>
+<p>Data saver is already a cap, decided in one place (<code class="td-cite" data-path="app/lib/app/providers.dart" data-line="187" data-expect="dataSaverInForce(">app/lib/app/providers.dart:187</code>): on Wi-Fi nothing is limited; on mobile data it holds streaming quality (<code class="td-cite" data-path="app/lib/app/playback_providers.dart" data-line="101" data-expect="smallOnly:">app/lib/app/playback_providers.dart:101</code>), new downloads (<code class="td-cite" data-path="app/lib/data/downloads/download_manager.dart" data-line="61" data-expect="cappedForDataSaver()">app/lib/data/downloads/download_manager.dart:61</code>) and how far ahead songs are prepared (<code class="td-cite" data-path="app/lib/app/playback_providers.dart" data-line="53" data-expect="dataSaverInForce ? 1 : 2">app/lib/app/playback_providers.dart:53</code>). Pictures join it: covers at the small size on mobile data. Crossfade is the player page’s (<a href="req-plr.html#REQ-PLR-16">REQ-PLR-16</a>); its row is added here when it is built.</p>
+<h3 id="c-cats">2.3 Two categories, off by default (<a href="req-set.html#REQ-SET-06">REQ-SET-06</a>)</h3>
+<div class="tablewrap"><table class="td"><tr><th>Category (<code class="td-prop">NotifyCategory</code> <span class="td-tag">proposed</span>)</th><th>Sentence</th><th>Replaces</th></tr>
+<tr><td>New music from artists you follow</td><td>“A phone notification when an artist you follow releases something.”</td><td><code>alertsOnServer</code> and <code>alertsReleases</code> (<a href="req-brw.html#REQ-BRW-11">REQ-BRW-11</a>)</td></tr>
+<tr><td>Jam invitations</td><td>“A phone notification when a friend invites you to a Jam.”</td><td>new (<a href="req-jam.html#REQ-JAM-23">REQ-JAM-23</a>)</td></tr>
+</table></div>
+<p>The import switch goes: an import’s end is the download card’s (the DLD page). Both start off; Android’s permission is asked at the moment one is switched on, never at a start. The owner-only “Your server needs you” (<a href="req-acc.html#REQ-ACC-15">REQ-ACC-15</a>) is not a category for everybody: it is shown to owners only. Existing switches migrate: if either of the two music switches was on, the first category starts on (the person had chosen it).</p>
+<h3 id="c-privacy">2.4 Privacy and social (<a href="req-set.html#REQ-SET-07">REQ-SET-07</a>)</h3>
+<p>One page: Private listening (exists), the four visibility rows of <a href="req-soc.html#REQ-SOC-06">REQ-SOC-06</a> (each Only me, Friends, Everyone on this server), taste match (<a href="req-soc.html#REQ-SOC-15">REQ-SOC-15</a>), friends on other servers (<a href="req-soc.html#REQ-SOC-12">REQ-SOC-12</a>), and Blocked people. The visibility rows are read and written on the server (<code class="td-prop">PUT me/visibility</code> <span class="td-tag">proposed</span>), shown from the last answer when offline, greyed with “Changes need your server.”</p>
+<h3 id="c-later">2.5 Language and accessibility, later (<a href="req-set.html#REQ-SET-09">REQ-SET-09</a>)</h3>
+<p>What keeps them cheap later: every sentence is already in one words file per area, which becomes the translation table (Flutter’s ARB files); layouts follow the system text size and the right-to-left direction (<a href="02-nfr.html#REQ-NFR-23">REQ-NFR-23</a>). Nothing is built until the owner asks; the pages are drawn first.</p>
+<h3 id="c-help">2.6 What’s new and Help (<a href="req-set.html#REQ-SET-11">REQ-SET-11</a>)</h3>
+<ul><li><b>What’s new:</b> the release step (the REL page) writes three lines into <code class="td-prop">app/assets/whats_new.json</code> <span class="td-tag">proposed</span> inside the build; at the first start of a new version the app shows one card with them, and stores <code class="td-prop">lastSeenVersion</code> <span class="td-tag">proposed</span> so it shows once. No network.</li><li><b>Help:</b> five short answers (how songs reach you, away from home, downloads, Jams, privacy) bundled in the app, each linking to its guide on GitHub (D-56); the owner reviews the words.</li><li><b>Report a problem:</b> opens a prefilled GitHub issue page with the version and the request ids of the last failures (<a href="req-srv.html#REQ-SRV-14">REQ-SRV-14</a>), never a password, address or title; the person sees the text before sending.</li></ul>
+<h2 id="td-s3">3. Data</h2>
+<h3 id="d-set">3.1 Data</h3>
+<div class="tablewrap"><table class="td"><tr><th>Store</th><th>What</th><th>Change</th></tr>
+<tr><td>phone settings</td><td><code>alertsOnServer</code>, <code>alertsReleases</code>, <code>alertsImports</code></td><td>→ <code class="td-prop">notifyNewMusic</code> <span class="td-tag">proposed</span>, <code class="td-prop">notifyJam</code> <span class="td-tag">proposed</span> (migrated once)</td></tr>
+<tr><td>phone settings</td><td><code class="td-prop">lastSeenVersion</code> <span class="td-tag">proposed</span></td><td>new</td></tr>
+<tr><td>encore.db</td><td>visibility (SOC page)</td><td>—</td></tr>
+</table></div>
+<p>Nothing here stores an address of a phone or a visitor (P3-34).</p>
+<h2 id="td-s4">4. Interfaces</h2>
+<div class="tablewrap"><table class="td"><tr><th>Interface</th><th>What</th></tr>
+<tr><td><code>PUT me/visibility</code> (SOC page)</td><td>the privacy rows</td></tr>
+<tr><td>GitHub’s new-issue page</td><td>opened in the browser with the text the person saw</td></tr>
+</table></div>
+<h3>Outside calls</h3>
+<p>None from the app except opening GitHub pages the person chose.</p>
+<h2 id="td-s5">5. Sequences, with the failure paths</h2>
+<h3 id="q-new">5.1 What’s new</h3>
+<figure class="dgfig" id="dg-set-new"><svg class="dg" viewBox="0 0 940 242" role="img" aria-labelledby="tdse2-t" xmlns="http://www.w3.org/2000/svg"><title id="tdse2-t">The first start after an update</title><defs><marker id="tdse2-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs><line x1="95.0" y1="44" x2="95.0" y2="234" class="ll"/><rect x="17.0" y="8" width="156" height="34" rx="6" class="b b-info"/><text x="95.0" y="29.0" text-anchor="middle" class="bt">Person</text><line x1="470.0" y1="44" x2="470.0" y2="234" class="ll"/><rect x="392.0" y="8" width="156" height="34" rx="6" class="b b-info"/><text x="470.0" y="29.0" text-anchor="middle" class="bt">App</text><line x1="845.0" y1="44" x2="845.0" y2="234" class="ll"/><rect x="767.0" y="8" width="156" height="34" rx="6" class="b b-info"/><text x="845.0" y="29.0" text-anchor="middle" class="bt">whats_new.json</text><text x="282.5" y="69" text-anchor="middle" class="mt">opens Encore</text><line x1="95.0" y1="82" x2="464.0" y2="82" class="ln" marker-end="url(#tdse2-a)"/><path d="M470.0,96 h26 v22 h-20" class="self" marker-end="url(#tdse2-a)"/><text x="502.0" y="106" text-anchor="start" class="mt">version &gt; lastSeenVersion?</text><text x="657.5" y="137" text-anchor="middle" class="mt">read three lines</text><line x1="470.0" y1="150" x2="839.0" y2="150" class="ln" marker-end="url(#tdse2-a)"/><text x="282.5" y="169" text-anchor="middle" class="mt">What's new card (once)</text><line x1="470.0" y1="182" x2="101.0" y2="182" class="ln dash" marker-end="url(#tdse2-a)"/><path d="M470.0,196 h26 v22 h-20" class="self" marker-end="url(#tdse2-a)"/><text x="502.0" y="206" text-anchor="start" class="mt">lastSeenVersion = version</text></svg><figcaption><b>Diagram SE-2 · The first start after an update</b></figcaption></figure>
+<p class="small"><b>In words:</b> The lines ship inside the build and are shown once per version, with no network.</p>
+<h2 id="td-s6">6. State machines</h2>
+<h3 id="m-cat">6.1 A category</h3>
+<figure class="dgfig" id="dg-set-sm-cat"><svg class="dg" viewBox="0 0 940 170" role="img" aria-labelledby="tdse3-t" xmlns="http://www.w3.org/2000/svg"><title id="tdse3-t">A notification category</title><defs><marker id="tdse3-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs><rect x="60" y="60" width="160" height="50" rx="6" class="b"/><text x="140.0" y="89.0" text-anchor="middle" class="bt">off (default)</text><rect x="380" y="60" width="190" height="50" rx="6" class="b b-info"/><text x="475.0" y="82.5" text-anchor="middle" class="bt">asking Android</text><text x="475.0" y="96.5" text-anchor="middle" class="st">the permission</text><rect x="720" y="60" width="160" height="50" rx="6" class="b b-acc"/><text x="800.0" y="89.0" text-anchor="middle" class="bt">on</text><path d="M220.0,85.0 L380.0,85.0" class="ln" fill="none" marker-end="url(#tdse3-a)"/><text x="300" y="54" text-anchor="middle" class="nt lbl">switched on</text><path d="M570.0,85.0 L720.0,85.0" class="ln" fill="none" marker-end="url(#tdse3-a)"/><text x="645" y="54" text-anchor="middle" class="nt lbl">allowed</text><path d="M475.0,110.0 L475.0,150.0 L140.0,150.0 L140.0,110.0" class="ln dash" fill="none" marker-end="url(#tdse3-a)"/><text x="307" y="144" text-anchor="middle" class="nt lbl">refused: the switch goes back, one sentence</text></svg><figcaption><b>Diagram SE-3 · A notification category</b></figcaption></figure>
+<p class="small"><b>In words:</b> Android is asked only when a person switches a category on.</p>
+<h2 id="td-s7">7. Security and privacy</h2>
+<div class="tablewrap"><table class="td"><tr><th>Question</th><th>Answer</th></tr>
+<tr><td>Privacy rows</td><td>Kept on the server, read by the one visibility function.</td></tr>
+<tr><td>Report a problem</td><td>Shows its text first; carries no password, address or title.</td></tr>
+<tr><td>Privacy (P3-34)</td><td>No phone, visitor or public address is stored or sent.</td></tr>
+</table></div>
+<h2 id="td-s8">8. Speed budget</h2>
+<div class="tablewrap"><table class="td"><tr><th>Operation</th><th>Budget</th></tr>
+<tr><td>Settings opens</td><td>L (<a href="02-nfr.html#REQ-NFR-03">REQ-NFR-03</a>)</td></tr>
+<tr><td>What’s new</td><td>with the first frame, no network</td></tr>
+</table></div>
+<h2 id="td-s9">9. How a browser client uses the same operations</h2>
+<ul><li>A browser shows the same rows that make sense there (privacy, help); notification categories are a phone’s.</li></ul>
+<h2 id="td-s10">10. Tests</h2>
+<h3 id="t-set">10.1 Tests</h3>
+<div class="tablewrap"><table class="td"><tr><th>Test</th><th>Proves</th><th>Level</th><th>File</th></tr>
+<tr><td>TC-SET-03</td><td><a href="req-set.html#REQ-SET-03">REQ-SET-03</a></td><td>Wi-Fi: nothing limited; mobile: the four caps</td><td><code class="td-cite" data-path="app/test/app/data_saver_test.dart">app/test/app/data_saver_test.dart</code></td></tr>
+<tr><td>TC-SET-06</td><td><a href="req-set.html#REQ-SET-06">REQ-SET-06</a></td><td>two categories; migration; permission at the switch</td><td><code class="td-prop">app/test/features/notify_categories_test.dart</code> <span class="td-tag">proposed</span></td></tr>
+<tr><td>TC-SET-11</td><td><a href="req-set.html#REQ-SET-11">REQ-SET-11</a></td><td>the card once per version</td><td><code class="td-prop">app/test/features/whats_new_test.dart</code> <span class="td-tag">proposed</span></td></tr>
+</table></div>
+<h2 id="td-s11">11. Rollout and undo</h2>
+<div class="tablewrap"><table class="td"><tr><th>#</th><th>Slice</th><th>Undo</th></tr>
+<tr><td>1</td><td>Two categories with their migration</td><td>the previous build</td></tr>
+<tr><td>2</td><td>Privacy page (with SOC)</td><td>the previous build</td></tr>
+<tr><td>3</td><td>What’s new, Help, Report a problem</td><td>the previous build</td></tr>
+</table></div>
+<h2 id="td-s12">12. Open risks, and what would prove each</h2>
+<div class="tablewrap"><table class="td"><tr><th>#</th><th>Risk</th><th>What would prove it</th></tr>
+<tr><td>R1</td><td>Merging two music switches surprises a person who had only one on.</td><td>The migration keeps the category on if either was on; the row’s sentence says what it does.</td></tr>
+</table></div>
+<h2 id="td-disagree">Where this page disagrees with the older documents</h2>
+<p>These rows are also collected on <a href="td-index.html#disagree">the index of the technical design</a>, with every other area's.</p>
+<div class="tablewrap"><table class="td"><tr><th>Document and section</th><th>What it says</th><th>What the code says (read)</th><th>What the baseline says</th><th>Which one the design follows, and why</th></tr>
+</table></div>
+<script type="application/json" id="td-data">{"area": "SET", "page": "td-set.html", "title": "Settings", "entries": {"REQ-SET-02": ["f-name"], "REQ-SET-03": ["c-play"], "REQ-SET-06": ["f-cats", "c-cats", "m-cat", "d-set"], "REQ-SET-07": ["c-privacy"], "REQ-SET-09": ["c-later"], "REQ-SET-11": ["c-help", "q-new"]}, "extra": [], "touched_exists": ["REQ-SET-02"], "disagreements": [], "na": [], "commit": "935cef1a 2026-12-05"}</script>
+</main></div>
+<script src="req.js"></script>
+</body>
+</html>

@@ -1,0 +1,4423 @@
+{
+ "about": "Written by gen/visual_check.py; listed by design_index.py. Each page's hash says what was checked.",
+ "pages": {
+  "design/directions/a-cover-led.html": {
+   "failing": [
+    {
+     "caption": "S-10 Home · new person · C compact · scale 100 %",
+     "fails": [
+      {
+       "evidence": "\"Paranoid Android\" is cut by the box .shelf (side)",
+       "rule": "cut"
+      },
+      {
+       "evidence": "\"Radiohead\" is cut by the box .shelf (side)",
+       "rule": "cut"
+      }
+     ],
+     "id": "home / new / C"
+    },
+    {
+     "caption": "S-10 Home · full · C compact",
+     "fails": [
+      {
+       "evidence": "\"Rattrapage\" is cut by the box .shelf (side)",
+       "rule": "cut"
+      },
+      {
+       "evidence": "\"Album · L'morphine\" is cut by the box .shelf (side)",
+       "rule": "cut"
+      },
+      {
+       "evidence": "\"Berlin Calling\" is cut by the box .shelf (side)",
+       "rule": "cut"
+      },
+      {
+       "evidence": "\"Paul Kalkbrenner\" is cut by the box .shelf (side)",
+       "rule": "cut"
+      }
+     ],
+     "id": "home / full / C"
+    },
+    {
+     "caption": "S-10 Home · offline · C compact",
+     "fails": [
+      {
+       "evidence": "\"Berlin Calling\" is cut by the box .shelf (side)",
+       "rule": "cut"
+      },
+      {
+       "evidence": "\"Paul Kalkbrenner\" is cut by the box .shelf (side)",
+       "rule": "cut"
+      },
+      {
+       "evidence": "\"Rattrapage\" is cut by the box .shelf (side)",
+       "rule": "cut"
+      },
+      {
+       "evidence": "\"Not downloaded\" is cut by the box .shelf (side)",
+       "rule": "cut"
+      }
+     ],
+     "id": "home / offline / C"
+    },
+    {
+     "caption": "S-10 Home · server not answering · C compact",
+     "fails": [
+      {
+       "evidence": "\"Rattrapage\" is cut by the box .shelf (side)",
+       "rule": "cut"
+      },
+      {
+       "evidence": "\"Album · L'morphine\" is cut by the box .shelf (side)",
+       "rule": "cut"
+      },
+      {
+       "evidence": "\"Berlin Calling\" is cut by the box .shelf (side)",
+       "rule": "cut"
+      },
+      {
+       "evidence": "\"Paul Kalkbrenner\" is cut by the box .shelf (side)",
+       "rule": "cut"
+      }
+     ],
+     "id": "home / unreach / C"
+    },
+    {
+     "caption": "S-12/S-19 Search → Artist · results · C compact",
+     "fails": [
+      {
+       "evidence": "\"Playlists\" is cut by the box .chips (side)",
+       "rule": "cut"
+      },
+      {
+       "evidence": "\"The Wall\" is cut by the box .shelf (side)",
+       "rule": "cut"
+      },
+      {
+       "evidence": "\"Album · 1979\" is cut by the box .shelf (side)",
+       "rule": "cut"
+      }
+     ],
+     "id": "search / results / C"
+    },
+    {
+     "caption": "S-12/S-19 Search · tapping the marked song (N-13) · C compact",
+     "fails": [
+      {
+       "evidence": "\"Playlists\" is cut by the box .chips (side)",
+       "rule": "cut"
+      }
+     ],
+     "id": "search / gone-tap / C"
+    },
+    {
+     "caption": "S-12/S-19 Search · a song your server cannot find (N-13) · C compact",
+     "fails": [
+      {
+       "evidence": "\"Playlists\" is cut by the box .chips (side)",
+       "rule": "cut"
+      }
+     ],
+     "id": "search / gone / C"
+    },
+    {
+     "caption": "S-12/S-19 Search → Artist · library first · C compact",
+     "fails": [
+      {
+       "evidence": "\"Playlists\" is cut by the box .chips (side)",
+       "rule": "cut"
+      }
+     ],
+     "id": "search / partial / C"
+    },
+    {
+     "caption": "S-12/S-19 Search · offline, results (server not answering) · C compact",
+     "fails": [
+      {
+       "evidence": "\"Playlists\" is cut by the box .chips (side)",
+       "rule": "cut"
+      }
+     ],
+     "id": "search / off-srv / C"
+    },
+    {
+     "caption": "S-12/S-19 Search · offline, a song that is also marked (N-13) · C compact",
+     "fails": [
+      {
+       "evidence": "\"Playlists\" is cut by the box .chips (side)",
+       "rule": "cut"
+      }
+     ],
+     "id": "search / off-gone / C"
+    },
+    {
+     "caption": "S-12/S-19 Search · offline, results (no internet found) · C compact",
+     "fails": [
+      {
+       "evidence": "\"Playlists\" is cut by the box .chips (side)",
+       "rule": "cut"
+      }
+     ],
+     "id": "search / off-net / C"
+    },
+    {
+     "caption": "S-12 Search · also showing results for a name (P2-12 slice 4) · Top result is the guess · C compact",
+     "fails": [
+      {
+       "evidence": "\"Playlists\" is cut by the box .chips (side)",
+       "rule": "cut"
+      }
+     ],
+     "id": "search / assume-top / C"
+    },
+    {
+     "caption": "S-12 Search · also showing results for a name (P2-12 slice 4) · no Top result · C compact",
+     "fails": [
+      {
+       "evidence": "\"Playlists\" is cut by the box .chips (side)",
+       "rule": "cut"
+      }
+     ],
+     "id": "search / assume-notop / C"
+    },
+    {
+     "caption": "S-12 Search · also showing results for a name (P2-12 slice 4) · symbols typed · C compact",
+     "fails": [
+      {
+       "evidence": "\"Playlists\" is cut by the box .chips (side)",
+       "rule": "cut"
+      },
+      {
+       "evidence": "\"Rainbow\" is cut by the box .shelf (side)",
+       "rule": "cut"
+      },
+      {
+       "evidence": "\"Album · 2017\" is cut by the box .shelf (side)",
+       "rule": "cut"
+      }
+     ],
+     "id": "search / assume-symbols / C"
+    },
+    {
+     "caption": "S-12 Search · library first, the line is not there yet (P2-12 slice 4) · C compact",
+     "fails": [
+      {
+       "evidence": "\"Playlists\" is cut by the box .chips (side)",
+       "rule": "cut"
+      }
+     ],
+     "id": "search / assume-partial / C"
+    },
+    {
+     "caption": "S-12 Search · offline, the phone's own guess has no line (P2-12 slice 4) · C compact",
+     "fails": [
+      {
+       "evidence": "\"Playlists\" is cut by the box .chips (side)",
+       "rule": "cut"
+      }
+     ],
+     "id": "search / assume-off / C"
+    },
+    {
+     "caption": "S-19 Artist · loaded · C compact",
+     "fails": [
+      {
+       "evidence": "\"Singles and EPs\" is cut by the box .chips (side)",
+       "rule": "cut"
+      }
+     ],
+     "id": "artist / loaded / C"
+    },
+    {
+     "caption": "S-19 Artist · a song your server cannot find (N-13) · C compact",
+     "fails": [
+      {
+       "evidence": "\"Singles and EPs\" is cut by the box .chips (side)",
+       "rule": "cut"
+      }
+     ],
+     "id": "artist / gone / C"
+    },
+    {
+     "caption": "S-19 Artist · new release today · C compact",
+     "fails": [
+      {
+       "evidence": "\"Singles and EPs\" is cut by the box .chips (side)",
+       "rule": "cut"
+      }
+     ],
+     "id": "artist / newrelease / C"
+    },
+    {
+     "caption": "S-19 Artist · two credited artists · C compact",
+     "fails": [
+      {
+       "evidence": "\"Singles and EPs\" is cut by the box .chips (side)",
+       "rule": "cut"
+      }
+     ],
+     "id": "artist / two / C"
+    },
+    {
+     "caption": "S-19 Artist · offline · C compact",
+     "fails": [
+      {
+       "evidence": "\"Singles and EPs\" is cut by the box .chips (side)",
+       "rule": "cut"
+      }
+     ],
+     "id": "artist / offline / C"
+    }
+   ],
+   "figures": 146,
+   "hash": "9016cbd9c942"
+  },
+  "design/directions/index.html": {
+   "failing": [],
+   "figures": 0,
+   "hash": "61b10d007e33"
+  },
+  "design/directions/screens-first-run-and-settings.html": {
+   "failing": [
+    {
+     "caption": "S-06 Bring your music · skipped · C compact · rows US-05",
+     "fails": [
+      {
+       "evidence": "\"Paranoid Android\" is cut by the box .shelf (side)",
+       "rule": "cut"
+      },
+      {
+       "evidence": "\"Radiohead\" is cut by the box .shelf (side)",
+       "rule": "cut"
+      }
+     ],
+     "id": "bring / skipped / C"
+    }
+   ],
+   "figures": 199,
+   "hash": "18b9f71a5425"
+  },
+  "design/directions/screens-library-and-browse.html": {
+   "failing": [
+    {
+     "caption": "S-13 Genre or mood page · loaded · X expanded",
+     "fails": [
+      {
+       "evidence": "\"Moderat\" is cut by the box .arow (side)",
+       "rule": "cut"
+      }
+     ],
+     "id": "genre / loaded / X"
+    },
+    {
+     "caption": "S-21 Discography · empty · C compact",
+     "fails": [
+      {
+       "evidence": "\"Popular releases\" is cut by the box .chips (side)",
+       "rule": "cut"
+      }
+     ],
+     "id": "discography / empty / C"
+    }
+   ],
+   "figures": 168,
+   "hash": "b488ac6f95c7"
+  },
+  "design/directions/screens-player-together-and-more.html": {
+   "failing": [
+    {
+     "caption": "S-27 The profile menu · one profile · C compact",
+     "fails": [
+      {
+       "evidence": "\"Rattrapage\" is cut by the box .shelf (side)",
+       "rule": "cut"
+      },
+      {
+       "evidence": "\"Album · L'morphine\" is cut by the box .shelf (side)",
+       "rule": "cut"
+      },
+      {
+       "evidence": "\"Berlin Calling\" is cut by the box .shelf (side)",
+       "rule": "cut"
+      },
+      {
+       "evidence": "\"Paul Kalkbrenner\" is cut by the box .shelf (side)",
+       "rule": "cut"
+      }
+     ],
+     "id": "pmenu / one / C"
+    },
+    {
+     "caption": "S-27 The profile menu · several profiles · C compact",
+     "fails": [
+      {
+       "evidence": "\"Rattrapage\" is cut by the box .shelf (side)",
+       "rule": "cut"
+      },
+      {
+       "evidence": "\"Album · L'morphine\" is cut by the box .shelf (side)",
+       "rule": "cut"
+      },
+      {
+       "evidence": "\"Berlin Calling\" is cut by the box .shelf (side)",
+       "rule": "cut"
+      },
+      {
+       "evidence": "\"Paul Kalkbrenner\" is cut by the box .shelf (side)",
+       "rule": "cut"
+      }
+     ],
+     "id": "pmenu / several / C"
+    },
+    {
+     "caption": "S-60 Import · nothing yet · C compact",
+     "fails": [
+      {
+       "evidence": "\"Spotify or YouTube Music playlist link\" needs 268 px, its box is 256 px",
+       "rule": "cut"
+      }
+     ],
+     "id": "import / start / C"
+    },
+    {
+     "caption": "S-60 Import · link recognised · C compact",
+     "fails": [
+      {
+       "evidence": "\"https://open.spotify.com/playlist/3dEfExamplePlaylistD04\" needs 428 px, its box is 266 px",
+       "rule": "cut"
+      }
+     ],
+     "id": "import / link / C"
+    },
+    {
+     "caption": "S-60 Import · a list that cannot be read · C compact",
+     "fails": [
+      {
+       "evidence": "\"https://open.spotify.com/playlist/3dEfExamplePlaylistD04\" needs 428 px, its box is 266 px",
+       "rule": "cut"
+      }
+     ],
+     "id": "import / private / C"
+    }
+   ],
+   "figures": 167,
+   "hash": "481572d8ccfd"
+  },
+  "design/directions/screens-server-and-browser.html": {
+   "failing": [],
+   "figures": 81,
+   "hash": "70b983fc9825"
+  },
+  "requirements/req-acc.html": {
+   "failing": [
+    {
+     "caption": "Drawing ACC-2 · Your server, as an owner sees it (S-71). One app: the status card and the quick rows are added above wha",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"✓\" draws ✓ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"✓\" draws ✓ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"Pause keeping songs and imports\" needs 190 px, its box is 174 px",
+       "rule": "cut"
+      },
+      {
+       "evidence": "pin 1 covers \"Status\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 2 covers \"Quick\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 3 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 4 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "the bottom bar's \"Home\", \"Search\", \"Library\" have words and no icon",
+       "rule": "nav"
+      }
+     ],
+     "id": "dr-ACC-2"
+    },
+    {
+     "caption": "Drawing ACC-3 · After Pause. The switch acted; the page says what is paused and for whom; Undo for 5 seconds.",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"›\" draws › where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"Pause keeping songs and imports\" needs 190 px, its box is 174 px",
+       "rule": "cut"
+      },
+      {
+       "evidence": "pin 6 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 7 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 8 covers \"Undo\"",
+       "rule": "pin"
+      }
+     ],
+     "id": "dr-ACC-3"
+    },
+    {
+     "caption": "Drawing ACC-4 · When the server needs the owner (S-71). A line that is not working says what to do; destructive and slow",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"✕\" draws ✕ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"✓\" draws ✓ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"Pause keeping songs and imports\" needs 190 px, its box is 174 px",
+       "rule": "cut"
+      },
+      {
+       "evidence": "pin 9 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 10 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "the bottom bar's \"Home\", \"Search\", \"Library\" have words and no icon",
+       "rule": "nav"
+      }
+     ],
+     "id": "dr-ACC-4"
+    },
+    {
+     "caption": "Drawing ACC-5 · The bell, for an owner (S-24). A member sees none of these entries.",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 11 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "the bottom bar's \"Home\", \"Search\", \"Library\" have words and no icon",
+       "rule": "nav"
+      }
+     ],
+     "id": "dr-ACC-5"
+    },
+    {
+     "caption": "Drawing ACC-6 · Settings, Notifications, for an owner (S-72). One more row than a member has.",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 12 sits inside the phone, not in the margin",
+       "rule": "pin"
+      }
+     ],
+     "id": "dr-ACC-6"
+    },
+    {
+     "caption": "Drawing ACC-7 · Open the admin pages with no address that works from here.",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 13 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 14 sits inside the phone, not in the margin",
+       "rule": "pin"
+      }
+     ],
+     "id": "dr-ACC-7"
+    },
+    {
+     "caption": "Drawing A-1 · The profile menu with the Friends row. Only rows whose screen exists; a badge when a friend request waits.",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      }
+     ],
+     "id": "dr-A-1"
+    }
+   ],
+   "figures": 7,
+   "hash": "0b5df6b4b013"
+  },
+  "requirements/req-brw.html": {
+   "failing": [
+    {
+     "caption": "Drawing B-1 · The Friends shelf on Home.  REQ-BRW-03",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      }
+     ],
+     "id": "dr-B-1"
+    },
+    {
+     "caption": "Drawing GN-1 · A genre page, loaded (S-13). Read from the code (genre_screen.dart), not walked: three lists from the cat",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 1 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 2 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 3 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "the bottom bar's \"Home\", \"Search\", \"Library\" have words and no icon",
+       "rule": "nav"
+      }
+     ],
+     "id": "dr-GN-1"
+    },
+    {
+     "caption": "Drawing GN-2 · A genre page while the server cannot be reached (S-13). Read from the code (away_words.dart): the sentenc",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"☁\" draws ☁ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 1 covers \"☁\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 2 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 3 covers \"Browsing needs a connection.\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "the bottom bar's \"Home\", \"Search\", \"Library\" have words and no icon",
+       "rule": "nav"
+      }
+     ],
+     "id": "dr-GN-2"
+    },
+    {
+     "caption": "Drawing GN-3 · A genre page that did not load (S-13). Read from the code, not walked: the same card is shown for a failu",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"☁\" draws ☁ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 1 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 2 covers \"It needs the internet. Check your connec\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "the bottom bar's \"Home\", \"Search\", \"Library\" have words and no icon",
+       "rule": "nav"
+      }
+     ],
+     "id": "dr-GN-3"
+    },
+    {
+     "caption": "Drawing AR-1 · \"Show all\" on an artist's page (S-19, S-21). Read from the code (artist_sections.dart for the catalogue a",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 1 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 2 sits inside the phone, not in the margin",
+       "rule": "pin"
+      }
+     ],
+     "id": "dr-AR-1"
+    },
+    {
+     "caption": "Drawing RP-1 · Recently played (S-23), PROPOSAL. No screen in the app (the profile menu leaves the row out until it exis",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 1 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 2 covers \"Time\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "the bottom bar's \"Home\", \"Search\", \"Library\" have words and no icon",
+       "rule": "nav"
+      }
+     ],
+     "id": "dr-RP-1"
+    },
+    {
+     "caption": "Drawing RP-2 · Recently played, nothing yet (S-23), PROPOSAL.",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 1 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "the bottom bar's \"Home\", \"Search\", \"Library\" have words and no icon",
+       "rule": "nav"
+      }
+     ],
+     "id": "dr-RP-2"
+    },
+    {
+     "caption": "Drawing CR-1 · Song credits (S-25), PROPOSAL. A sheet from \"Show credits\" in the song menu; no screen in the app. The na",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 1 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 2 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 3 sits inside the phone, not in the margin",
+       "rule": "pin"
+      }
+     ],
+     "id": "dr-CR-1"
+    },
+    {
+     "caption": "Drawing CR-2 · Song credits, partly known (S-25), PROPOSAL. Credits come from the song's tags and the catalogue; a plain",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 1 sits inside the phone, not in the margin",
+       "rule": "pin"
+      }
+     ],
+     "id": "dr-CR-2"
+    }
+   ],
+   "figures": 9,
+   "hash": "2aa51a630973"
+  },
+  "requirements/req-clt.html": {
+   "failing": [],
+   "figures": 0,
+   "hash": "75b79b152d45"
+  },
+  "requirements/req-dld.html": {
+   "failing": [
+    {
+     "caption": "Drawing D-1 · What the owner reports (S-95). Today's behaviour, drawn so it is agreed what is wrong.",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 1 sits inside the phone, not in the margin",
+       "rule": "pin"
+      }
+     ],
+     "id": "dr-D-1"
+    },
+    {
+     "caption": "Drawing D-2 · What it should be (S-95).",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 2 covers \"Encore · Downloads\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 3 sits inside the phone, not in the margin",
+       "rule": "pin"
+      }
+     ],
+     "id": "dr-D-2"
+    },
+    {
+     "caption": "Drawing D-3 · Downloaded (S-16): a group for what cannot be had.",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"✓\" draws ✓ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 4 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 5 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 6 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "the bottom bar's \"Home\", \"Search\", \"Library\" have words and no icon",
+       "rule": "nav"
+      }
+     ],
+     "id": "dr-D-3"
+    },
+    {
+     "caption": "Drawing D-5 · The Host switched the YouTube sign-in on. The age-check refusals are forgotten; the songs are tried at the",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"✓\" draws ✓ where an icon belongs",
+       "rule": "stand-in"
+      }
+     ],
+     "id": "dr-D-5"
+    },
+    {
+     "caption": "Drawing DL-1 · A download that is coming: waiting, running, waiting for Wi-Fi (S-16). One line per download, the phone's",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 1 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 2 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 3 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 4 sits inside the phone, not in the margin",
+       "rule": "pin"
+      }
+     ],
+     "id": "dr-DL-1"
+    },
+    {
+     "caption": "Drawing DL-2 · Stop: stopping, stopped, kept after the app is closed (S-16). Stop is the phone's copy only; what is kept",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 1 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 2 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 3 sits inside the phone, not in the margin",
+       "rule": "pin"
+      }
+     ],
+     "id": "dr-DL-2"
+    },
+    {
+     "caption": "Drawing DL-3 · Songs that did not come, each with its reason, and a finished download (S-16). The phone names the first ",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"✓\" draws ✓ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 1 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 2 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 3 sits inside the phone, not in the margin",
+       "rule": "pin"
+      }
+     ],
+     "id": "dr-DL-3"
+    },
+    {
+     "caption": "Drawing DL-4 · Offline (no network, or no internet found): the lines wait for a connection (S-16). What is on the phone ",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"☁\" draws ☁ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 2 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 3 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 1 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "the bottom bar's \"Home\", \"Search\", \"Library\" have words and no icon",
+       "rule": "nav"
+      }
+     ],
+     "id": "dr-DL-4"
+    },
+    {
+     "caption": "Drawing DL-5 · The internet is found but the server does not answer (S-16). The same page, the other cause.",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"☁\" draws ☁ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 2 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 1 covers \"☁\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "the bottom bar's \"Home\", \"Search\", \"Library\" have words and no icon",
+       "rule": "nav"
+      }
+     ],
+     "id": "dr-DL-5"
+    },
+    {
+     "caption": "Drawing DL-6 · A playlist's page while it downloads (S-17). The same line under the playlist's own line, and a Download ",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"▶\" draws ▶ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 1 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 2 covers \"2 of 10 on this phone · 4 ready on your \"",
+       "rule": "pin"
+      }
+     ],
+     "id": "dr-DL-6"
+    },
+    {
+     "caption": "Drawing DL-7 · The download's sheet while songs are coming (S-96). Opened by the Download button of a playlist or an alb",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 1 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 2 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 3 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 4 sits inside the phone, not in the margin",
+       "rule": "pin"
+      }
+     ],
+     "id": "dr-DL-7"
+    },
+    {
+     "caption": "Drawing DL-8 · The sheet of a stopped download (S-96). Stop's row becomes Resume in the same place.",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 5 sits inside the phone, not in the margin",
+       "rule": "pin"
+      }
+     ],
+     "id": "dr-DL-8"
+    },
+    {
+     "caption": "Drawing DL-9 · The question before a download is removed (S-96). It reads the download as it is when it is answered.",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 6 covers \"Radiohead · In Rainbows\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 7 covers \"Your music stays on your server and you \"",
+       "rule": "pin"
+      }
+     ],
+     "id": "dr-DL-9"
+    },
+    {
+     "caption": "Drawing DL-10 · Downloads & storage when the storage limit is reached (S-72). The page of the picture (the quality, Wi-F",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⏸\" draws ⏸ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"›\" draws › where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 1 covers \"ON THIS PHONE\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 2 covers \"Storage limit\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 3 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 4 covers \"Late night drive · Playlist • High\"",
+       "rule": "pin"
+      }
+     ],
+     "id": "dr-DL-10"
+    },
+    {
+     "caption": "Drawing OFF-1 · Your Library offline (S-14). Only what is on the phone keeps its colour.",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"✓\" draws ✓ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"☁\" draws ☁ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 2 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 3 covers \"Road trip\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 1 covers \"ph-cover\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "the bottom bar's \"Home\", \"Search\", \"Library\" have words and no icon",
+       "rule": "nav"
+      }
+     ],
+     "id": "dr-OFF-1"
+    },
+    {
+     "caption": "Drawing OFF-2 · A playlist offline, and a tap on a song that is not downloaded (S-17; the album S-18 is the same). A dow",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"✓\" draws ✓ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 1 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 2 covers \"Paranoid Android\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 3 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "the bottom bar's \"Home\", \"Search\", \"Library\" have words and no icon",
+       "rule": "nav"
+      }
+     ],
+     "id": "dr-OFF-2"
+    },
+    {
+     "caption": "Drawing OFF-3 · Next while offline (S-31). Next goes on to the next song that can play.",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⏮\" draws ⏮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"▶\" draws ▶ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 1 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 2 sits inside the phone, not in the margin",
+       "rule": "pin"
+      }
+     ],
+     "id": "dr-OFF-3"
+    },
+    {
+     "caption": "Drawing OFF-4 · Search offline (S-11). The same page, working for what is on the phone.",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 1 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 2 covers \"Browse all\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "the bottom bar's \"Home\", \"Search\", \"Library\" have words and no icon",
+       "rule": "nav"
+      }
+     ],
+     "id": "dr-OFF-4"
+    },
+    {
+     "caption": "Drawing OFF-5 · The connection is back. The page recovers by itself and says nothing.",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 1 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 2 covers \"Paranoid Android\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 3 sits inside the phone, not in the margin",
+       "rule": "pin"
+      }
+     ],
+     "id": "dr-OFF-5"
+    },
+    {
+     "caption": "Drawing N-1 · The cards while downloads run, outside the app (S-95). One card on one id, refreshed in place; the words a",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 1 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 2 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 3 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 4 sits inside the phone, not in the margin",
+       "rule": "pin"
+      }
+     ],
+     "id": "dr-N-1"
+    },
+    {
+     "caption": "Drawing N-2 · The cards when a job is over (S-95). What the code posts today; REQ-DLD-01 and 02 change the second one (o",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 1 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 2 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 3 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 4 sits inside the phone, not in the margin",
+       "rule": "pin"
+      }
+     ],
+     "id": "dr-N-2"
+    }
+   ],
+   "figures": 21,
+   "hash": "36785959ca10"
+  },
+  "requirements/req-grp.html": {
+   "failing": [
+    {
+     "caption": "Drawing G-1 · The way in: Settings (S-70 row).",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"›\" draws › where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"›\" draws › where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"Play one song on several phones, no internet needed\" needs 257 px, its box is 198 px",
+       "rule": "cut"
+      },
+      {
+       "evidence": "pin 1 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 2 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "the bottom bar's \"Home\", \"Search\", \"Library\" have words and no icon",
+       "rule": "nav"
+      }
+     ],
+     "id": "dr-G-1"
+    },
+    {
+     "caption": "Drawing G-2 · Nearby speaker, not started (S-55).",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 3 covers \"Put your phones next to each other and p\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 4 covers \"Start a speaker\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 5 covers \"Join a speaker nearby\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "the bottom bar's \"Home\", \"Search\", \"Library\" have words and no icon",
+       "rule": "nav"
+      }
+     ],
+     "id": "dr-G-2"
+    },
+    {
+     "caption": "Drawing G-3 · The host's view while it plays (S-55, S-30).",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"● Playing on 4 phones\" draws ● where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 6 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 7 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 8 covers \"ph-cover\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 9 sits inside the phone, not in the margin",
+       "rule": "pin"
+      }
+     ],
+     "id": "dr-G-3"
+    },
+    {
+     "caption": "Drawing G-4 · A guest finds a speaker and, once playing, can nudge its delay (S-55).",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 10 covers \"Looking for phones near you…\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 11 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 12 covers \"After you join: the host lets you in, th\"",
+       "rule": "pin"
+      }
+     ],
+     "id": "dr-G-4"
+    },
+    {
+     "caption": "Drawing G-15 · A guest, joined (S-55). The page a guest has once the song plays; the host's page is G-3.",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"● Playing on 4 phones · this phone is in\" draws ● where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"Silences this phone; you stay in the group\" needs 202 px, its box is 174 px",
+       "rule": "cut"
+      },
+      {
+       "evidence": "\"⏸\" draws ⏸ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 1 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 2 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 3 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 4 covers \"Move this phone's sound earlier or later\"",
+       "rule": "pin"
+      }
+     ],
+     "id": "dr-G-15"
+    },
+    {
+     "caption": "Drawing G-5 · Needs a permission. One sentence per permission, then the button; after a refusal, a button to the setting",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      }
+     ],
+     "id": "dr-G-5"
+    },
+    {
+     "caption": "Drawing G-6 · Bluetooth or Wi-Fi is off. The same shape for Wi-Fi. REQ-GRP-14",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      }
+     ],
+     "id": "dr-G-6"
+    },
+    {
+     "caption": "Drawing G-7 · This phone cannot do it. Says why; the second line and button exist only when the hotspot transport is bui",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      }
+     ],
+     "id": "dr-G-7"
+    },
+    {
+     "caption": "Drawing G-8 · Waiting to be let in.  REQ-GRP-04",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      }
+     ],
+     "id": "dr-G-8"
+    },
+    {
+     "caption": "Drawing G-9 · Refused. Said once; nothing was received. REQ-GRP-04",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      }
+     ],
+     "id": "dr-G-9"
+    },
+    {
+     "caption": "Drawing G-10 · Receiving the first song. A guest waits for the file; the song starts everywhere at once. REQ-GRP-08",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      }
+     ],
+     "id": "dr-G-10"
+    },
+    {
+     "caption": "Drawing G-11 · A phone dropped (host's list). Karim's phone is marked; the group goes on. REQ-GRP-10",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      }
+     ],
+     "id": "dr-G-11"
+    },
+    {
+     "caption": "Drawing G-12 · The group is full (the ninth phone). Said to the host and to the phone that asked; the others are not dis",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      }
+     ],
+     "id": "dr-G-12"
+    },
+    {
+     "caption": "Drawing G-13 · The host's internet is lost while a streamed song is next.  REQ-GRP-06, 08",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      }
+     ],
+     "id": "dr-G-13"
+    },
+    {
+     "caption": "Drawing G-14 · Ended. Everyone is back at the start page. REQ-GRP-07",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      }
+     ],
+     "id": "dr-G-14"
+    }
+   ],
+   "figures": 15,
+   "hash": "e6f8fffcc8ed"
+  },
+  "requirements/req-hst.html": {
+   "failing": [
+    {
+     "caption": "Drawing JL-1 · The Jam link page, a whole link (W-11). What a phone's browser shows when a Jam link opens in it. The wor",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 1 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 2 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 3 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 4 sits inside the phone, not in the margin",
+       "rule": "pin"
+      }
+     ],
+     "id": "dr-JL-1"
+    },
+    {
+     "caption": "Drawing JL-2 · The Jam link page, address not confirmed (W-11). When the page cannot be sure of the address the visitor ",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 5 sits inside the phone, not in the margin",
+       "rule": "pin"
+      }
+     ],
+     "id": "dr-JL-2"
+    },
+    {
+     "caption": "Drawing JL-3 · The Jam link page, a link that is not a whole link (W-11). One page for every address that is not a whole",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 6 sits inside the phone, not in the margin",
+       "rule": "pin"
+      }
+     ],
+     "id": "dr-JL-3"
+    }
+   ],
+   "figures": 3,
+   "hash": "959308351a9d"
+  },
+  "requirements/req-imp.html": {
+   "failing": [
+    {
+     "caption": "Drawing BM-1 · Bring your music, after joining (S-06), PROPOSAL. No screen in the app. The old drawing's words (US-05): ",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 1 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 2 covers \"From Spotify\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 3 sits inside the phone, not in the margin",
+       "rule": "pin"
+      }
+     ],
+     "id": "dr-BM-1"
+    },
+    {
+     "caption": "Drawing BM-2 · The three ways for Spotify (S-06), PROPOSAL. The share route first, in plain words; each way has a small ",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 1 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 2 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 3 sits inside the phone, not in the margin",
+       "rule": "pin"
+      }
+     ],
+     "id": "dr-BM-2"
+    },
+    {
+     "caption": "Drawing BM-3 · The three ways for YouTube Music (S-06), PROPOSAL. US-05 defines a data file for Spotify only and the ser",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 1 sits inside the phone, not in the margin",
+       "rule": "pin"
+      }
+     ],
+     "id": "dr-BM-3"
+    },
+    {
+     "caption": "Drawing BM-4 · Bring your music after Skip, on Home (S-06), PROPOSAL. A card that stays, dismissible, until the first im",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 1 covers \"Bring your music\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 2 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "the bottom bar's \"Home\", \"Search\", \"Library\" have words and no icon",
+       "rule": "nav"
+      }
+     ],
+     "id": "dr-BM-4"
+    },
+    {
+     "caption": "Drawing M-1 · The download service sheet: finding.  REQ-IMP-05",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      }
+     ],
+     "id": "dr-M-1"
+    },
+    {
+     "caption": "Drawing M-2 · The download service sheet: found, signing in. A typed address and its check follow the same shape. REQ-IM",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      }
+     ],
+     "id": "dr-M-2"
+    }
+   ],
+   "figures": 6,
+   "hash": "e3c07e863381"
+  },
+  "requirements/req-ins.html": {
+   "failing": [],
+   "figures": 0,
+   "hash": "a02ddfe91510"
+  },
+  "requirements/req-jam.html": {
+   "failing": [
+    {
+     "caption": "Drawing J-1 · The Jam page, in a Jam, as host (S-50). The page scrolls; the guest's page lacks the host-only items.",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⏸ ⏭\" draws ⏸ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 1 covers \"You are hosting\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 2 covers \"You are hosting\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 3 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 4 covers \"Sunflower\"",
+       "rule": "pin"
+      }
+     ],
+     "id": "dr-J-1"
+    },
+    {
+     "caption": "Drawing J-2 · The app's own Search, in \"adding\" mode (S-12). The same Search tab, filters, results and grey rows as outs",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"✓\" draws ✓ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⏸\" draws ⏸ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 1 covers \"9:41\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 2 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 3 covers \"Songs\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 4 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "the bottom bar's \"Home\", \"Search\", \"Library\" have words and no icon",
+       "rule": "nav"
+      }
+     ],
+     "id": "dr-J-2"
+    },
+    {
+     "caption": "Drawing J-3 · A song's menu while in a Jam (S-34). The same menu as outside; only the queue words change, and they are i",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 1 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 2 sits inside the phone, not in the margin",
+       "rule": "pin"
+      }
+     ],
+     "id": "dr-J-3"
+    },
+    {
+     "caption": "Drawing J-4 · A new Jam, before anyone adds a song (the lobby).",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 1 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 2 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 3 covers \"+ Add songs\"",
+       "rule": "pin"
+      }
+     ],
+     "id": "dr-J-4"
+    },
+    {
+     "caption": "Drawing J-5 · Invite friends (S-59), from the Jam page. The sheet lists friends, on this server and on others; people al",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"✓\" draws ✓ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 1 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 2 sits inside the phone, not in the margin",
+       "rule": "pin"
+      }
+     ],
+     "id": "dr-J-5"
+    },
+    {
+     "caption": "Drawing J-6 · The invitation a friend receives (S-59, in the bell S-24). The same card shows as a sheet when the app is ",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 3 covers \"A\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 4 covers \"3 listening now\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 5 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "the bottom bar's \"Home\", \"Search\", \"Library\" have words and no icon",
+       "rule": "nav"
+      }
+     ],
+     "id": "dr-J-6"
+    },
+    {
+     "caption": "Drawing J-7 · The server has no Jam yet. One sentence, no buttons that cannot work, and who can fix it. REQ-JAM-21",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      }
+     ],
+     "id": "dr-J-7"
+    },
+    {
+     "caption": "Drawing J-8 · In a Jam, guest. As the host's page without the host's switches and without End; Leave Jam. REQ-JAM-14",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      }
+     ],
+     "id": "dr-J-8"
+    },
+    {
+     "caption": "Drawing J-9 · Reconnecting. A card; presses wait; nothing is lost. REQ-NFR-17, REQ-JAM-21",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"↻\" draws ↻ where an icon belongs",
+       "rule": "stand-in"
+      }
+     ],
+     "id": "dr-J-9"
+    },
+    {
+     "caption": "Drawing J-10 · This phone is not in your Jam yet. Two plain choices, no explanation of devices. REQ-JAM-21",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      }
+     ],
+     "id": "dr-J-10"
+    },
+    {
+     "caption": "Drawing J-11 · Paused on this phone. One button to come back. REQ-JAM-16, 21",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      }
+     ],
+     "id": "dr-J-11"
+    },
+    {
+     "caption": "Drawing J-12 · A press refused (the host turned changes off). One sentence that names the host's choice; the press does ",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      }
+     ],
+     "id": "dr-J-12"
+    },
+    {
+     "caption": "Drawing J-13 · Add refused. Two sentences, either of which leaves the song where it was. REQ-JAM-20",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      }
+     ],
+     "id": "dr-J-13"
+    },
+    {
+     "caption": "Drawing J-14 · Offline during a Jam. The connection strip's sentence; the Jam pauses here; the personal queue is untouch",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      }
+     ],
+     "id": "dr-J-14"
+    },
+    {
+     "caption": "Drawing J-15 · A friend declined. Said once to the host, in the page, never as a notification. REQ-JAM-18",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      }
+     ],
+     "id": "dr-J-15"
+    },
+    {
+     "caption": "Drawing J-16 · The invitation notification (app closed). Who, the two buttons, once per invitation; after the Jam ended ",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      }
+     ],
+     "id": "dr-J-16"
+    }
+   ],
+   "figures": 16,
+   "hash": "434be033ecf4"
+  },
+  "requirements/req-onb.html": {
+   "failing": [
+    {
+     "caption": "Drawing ON-D1 · The app finds the server by itself (S-01). The Welcome page, on the same Wi-Fi as the server.",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"▮▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 1 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 2 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 3 covers \"Other ways to connect ⌄\"",
+       "rule": "pin"
+      }
+     ],
+     "id": ""
+    },
+    {
+     "caption": "Drawing ON-D2 · An invitation that works away from home (S-51 invitation). What the owner sees when the server has no aw",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 4 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 5 covers \"Set up away from home\"",
+       "rule": "pin"
+      }
+     ],
+     "id": ""
+    },
+    {
+     "caption": "Drawing ON-1 · Connect: working (S-03). No old drawing shows the page while it works. The button says each step; the fie",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"▮▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 1 covers \"◠ Looking for your server…\"",
+       "rule": "pin"
+      }
+     ],
+     "id": "dr-ON-1"
+    },
+    {
+     "caption": "Drawing ON-2 · Connect: an address that cannot be used is refused before anything is sent (S-03). The sentence is a PROP",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"▮▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 2 covers \"Server address\"",
+       "rule": "pin"
+      }
+     ],
+     "id": "dr-ON-2"
+    },
+    {
+     "caption": "Drawing ON-3 · Join: the account is made but the first sign-in failed (S-02). The old drawings show success only; the in",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 3 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 4 covers \"I already have an account\"",
+       "rule": "pin"
+      }
+     ],
+     "id": "dr-ON-3"
+    },
+    {
+     "caption": "Drawing JO-1 · Join: the form (S-02). Drawn from the picture of the app; the server and the person who invited are sampl",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"▮▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 1 covers \"Join Maple Street\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 2 covers \"Username\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 3 covers \"Password\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 4 covers \"Join\"",
+       "rule": "pin"
+      }
+     ],
+     "id": "dr-JO-1"
+    },
+    {
+     "caption": "Drawing JO-2 · Join: checking the invitation (S-02). Read from the code, not walked.",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"▮▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 1 sits inside the phone, not in the margin",
+       "rule": "pin"
+      }
+     ],
+     "id": "dr-JO-2"
+    },
+    {
+     "caption": "Drawing JO-3 · Join: the invitation did not open (S-02). One page for every reason; the sentence is the one of its cause",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 1 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 2 sits inside the phone, not in the margin",
+       "rule": "pin"
+      }
+     ],
+     "id": "dr-JO-3"
+    },
+    {
+     "caption": "Drawing ST-1 · The connection strip on a tab page (S-90). Read from the code, not walked: on Home, Search, Your Library ",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"✓\" draws ✓ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"☁\" draws ☁ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 1 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 2 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 3 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "the bottom bar's \"Home\", \"Search\", \"Library\" have words and no icon",
+       "rule": "nav"
+      }
+     ],
+     "id": "dr-ST-1"
+    },
+    {
+     "caption": "Drawing ST-2 · The connection strip on Now playing (S-90, S-31). The picture S-31 \"waiting for the server\" shows this: o",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"☁\" draws ☁ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⤮ ⏮ ▶ ⏭ ⟳\" draws ▶ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 1 covers \"Can't reach your server.\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 2 covers \"Can't reach your server.\"",
+       "rule": "pin"
+      }
+     ],
+     "id": "dr-ST-2"
+    },
+    {
+     "caption": "Drawing SI-1 · The card that opens Sign in again (S-04). Read from the code (login_problem.dart), not walked: a quiet ca",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"✓\" draws ✓ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"✓\" draws ✓ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 1 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "the bottom bar's \"Home\", \"Search\", \"Library\" have words and no icon",
+       "rule": "nav"
+      }
+     ],
+     "id": "dr-SI-1"
+    },
+    {
+     "caption": "Drawing SI-2 · Sign in again, the new password refused (S-04). Read from the code, not walked; the server's name is a sa",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 1 covers \"Username\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 2 covers \"Password\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 3 covers \"Sign in\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 4 sits inside the phone, not in the margin",
+       "rule": "pin"
+      }
+     ],
+     "id": "dr-SI-2"
+    },
+    {
+     "caption": "Drawing PK-1 · Pick a server: two servers (S-07), PROPOSAL. The phone uses the one it used last and offers the other. No",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 1 covers \"In use\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 2 covers \"The Flat\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 3 sits inside the phone, not in the margin",
+       "rule": "pin"
+      }
+     ],
+     "id": "dr-PK-1"
+    },
+    {
+     "caption": "Drawing PK-2 · Pick a server: one is away (S-07), PROPOSAL.",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"☁ Not answering\" draws ☁ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 4 covers \"The Flat\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 5 sits inside the phone, not in the margin",
+       "rule": "pin"
+      }
+     ],
+     "id": "dr-PK-2"
+    },
+    {
+     "caption": "Drawing UP-1 · Update needed: the app is too old (S-93), PROPOSAL. The server sends the oldest app version it works with",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 1 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 2 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 3 covers \"Your downloads still play.\"",
+       "rule": "pin"
+      }
+     ],
+     "id": "dr-UP-1"
+    },
+    {
+     "caption": "Drawing UP-2 · Update needed: the server is too old (S-93), PROPOSAL. The page names the owner by role, never by name.",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 4 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 5 covers \"This Encore is newer than your server un\"",
+       "rule": "pin"
+      }
+     ],
+     "id": "dr-UP-2"
+    },
+    {
+     "caption": "Drawing TV-2 · The signed-in phone: enter the code (S-08), PROPOSAL. Reached from Settings, Sign in on a TV.",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 1 covers \"Enter the code you see on your TV.\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 2 covers \"This code works for 5 minutes.\"",
+       "rule": "pin"
+      }
+     ],
+     "id": "dr-TV-2"
+    },
+    {
+     "caption": "Drawing TV-3 · The signed-in phone: allow this TV (S-08), PROPOSAL. Nothing is signed in until the person says so.",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 1 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 2 covers \"Allow the TV?\"",
+       "rule": "pin"
+      }
+     ],
+     "id": "dr-TV-3"
+    },
+    {
+     "caption": "Drawing O-1 · Nothing to show: no server found.  REQ-ONB-10",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      }
+     ],
+     "id": "dr-O-1"
+    },
+    {
+     "caption": "Drawing O-2 · Nothing to show: the server is away.  REQ-ONB-10",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      }
+     ],
+     "id": "dr-O-2"
+    },
+    {
+     "caption": "Drawing O-3 · Nothing to show: the first sync has not finished. Shown after 3 seconds. REQ-ONB-10",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      }
+     ],
+     "id": "dr-O-3"
+    },
+    {
+     "caption": "Drawing O-4 · Nothing to show: the phone's data could not be read.  REQ-ONB-10",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      }
+     ],
+     "id": "dr-O-4"
+    }
+   ],
+   "figures": 22,
+   "hash": "b4075473a043"
+  },
+  "requirements/req-playlist.html": {
+   "failing": [
+    {
+     "caption": "Drawing P-1 · Playlist, loaded (S-17). A mix of rows so each state is visible. Song titles and the red row's words are s",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⇄\" draws ⇄ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 1 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 2 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 3 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 4 covers \"▶\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "the bottom bar's \"Home\", \"Search\", \"Library\" have words and no icon",
+       "rule": "nav"
+      }
+     ],
+     "id": "dr-P-1"
+    },
+    {
+     "caption": "Drawing P-2 · Playlist, songs still loading (state L). Replaces today's single spinner.",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⇄\" draws ⇄ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 1 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 2 covers \"▶\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 3 covers \"ph-cover\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "the bottom bar's \"Home\", \"Search\", \"Library\" have words and no icon",
+       "rule": "nav"
+      }
+     ],
+     "id": "dr-P-2"
+    },
+    {
+     "caption": "Drawing P-3 · Find in playlist (N-25). The list narrows as you type; the second half of the drawing shows the no-match w",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"✓\" draws ✓ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 1 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 2 covers \"ph-cover\"",
+       "rule": "pin"
+      }
+     ],
+     "id": "dr-P-3"
+    },
+    {
+     "caption": "Drawing P-4 · An edit was refused. Words; the list returns to the server's truth. REQ-LST-09",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      }
+     ],
+     "id": "dr-P-4"
+    }
+   ],
+   "figures": 4,
+   "hash": "94a9e577b8e3"
+  },
+  "requirements/req-plr.html": {
+   "failing": [
+    {
+     "caption": "Drawing PL-1 · The player did not start (S-30), over a library that is still there.",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 1 covers \"The player did not start\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 2 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "the bottom bar's \"Home\", \"Search\", \"Library\" have words and no icon",
+       "rule": "nav"
+      }
+     ],
+     "id": "dr-PL-1"
+    },
+    {
+     "caption": "Drawing PL-2 · The same state on Now playing (S-31).",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 3 covers \"Post Malone\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 4 covers \"Nothing was lost. Try again, or open Det\"",
+       "rule": "pin"
+      }
+     ],
+     "id": "dr-PL-2"
+    },
+    {
+     "caption": "Drawing PL-3 · The player is starting.  REQ-PLR-03",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      }
+     ],
+     "id": "dr-PL-3"
+    }
+   ],
+   "figures": 3,
+   "hash": "e3854add9086"
+  },
+  "requirements/req-rec.html": {
+   "failing": [
+    {
+     "caption": "Drawing REC-1 · The queue while Smart Shuffle is on (S-33). A suggestion is marked and can be kept or refused in place.",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"Quiet Harbor · Because you play Marlow Park\" needs 219 px, its box is 190 px",
+       "rule": "cut"
+      },
+      {
+       "evidence": "pin 1 covers \"ph-cover\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 2 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 3 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "the bottom bar's \"Home\", \"Search\", \"Library\" have words and no icon",
+       "rule": "nav"
+      }
+     ],
+     "id": "dr-REC-1"
+    },
+    {
+     "caption": "Drawing REC-2 · Home with suggestions (S-10). Shelves in the order of REQ-REC-07; each item says why.",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"Made for you 1\" is a placeholder name",
+       "rule": "name"
+      },
+      {
+       "evidence": "\"Made for you 2\" is a placeholder name",
+       "rule": "name"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"Quiet Harbor · you could ask for it\" needs 165 px, its box is 125 px",
+       "rule": "cut"
+      },
+      {
+       "evidence": "pin 4 covers \"Made for you\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 5 covers \"Because you play Marlow Park\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 6 covers \"Not in your library yet\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "the bottom bar's \"Home\", \"Search\", \"Library\" have words and no icon",
+       "rule": "nav"
+      }
+     ],
+     "id": "dr-REC-2"
+    },
+    {
+     "caption": "Drawing REC-3 · A mix opens as a playlist page (S-17, read-only kind). It says when it changes and can be kept.",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"Made for you 1\" is a placeholder name",
+       "rule": "name"
+      },
+      {
+       "evidence": "\"Quiet Harbor · Because you play Marlow Park\" needs 219 px, its box is 198 px",
+       "rule": "cut"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"Marlow Park · You have not played it for 4 months\" needs 242 px, its box is 198 px",
+       "rule": "cut"
+      },
+      {
+       "evidence": "pin 7 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 8 covers \"Save as playlist\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 9 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "the bottom bar's \"Home\", \"Search\", \"Library\" have words and no icon",
+       "rule": "nav"
+      }
+     ],
+     "id": "dr-REC-3"
+    },
+    {
+     "caption": "Drawing REC-4 · Where the person controls it (S-72: Playback and Privacy).",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"Songs you heard lately come later. This is the default.\" needs 258 px, its box is 190 px",
+       "rule": "cut"
+      },
+      {
+       "evidence": "\"Every song has the same chance, every time.\" needs 215 px, its box is 190 px",
+       "rule": "cut"
+      },
+      {
+       "evidence": "\"○\" draws ○ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"Include Smart Shuffle in play modes\" needs 205 px, its box is 194 px",
+       "rule": "cut"
+      },
+      {
+       "evidence": "\"Mixes in suggestions, marked, about one in five songs.\" needs 264 px, its box is 194 px",
+       "rule": "cut"
+      },
+      {
+       "evidence": "\"●\" draws ● where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 10 covers \"Shuffle\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 11 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 12 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "the bottom bar's \"Home\", \"Search\", \"Library\" have words and no icon",
+       "rule": "nav"
+      }
+     ],
+     "id": "dr-REC-4"
+    },
+    {
+     "caption": "Drawing REC-5 · The shuffle button, its three states and the fallback (S-31, S-17, S-18, S-14). The same button and stat",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⏮\" draws ⏮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"▶\" draws ▶ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 1 covers \"1 · Off\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 2 covers \"2 · Shuffle\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 3 covers \"3 · Smart Shuffle\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 4 covers \"In a Jam, offline, under 10 songs, or Su\"",
+       "rule": "pin"
+      }
+     ],
+     "id": "dr-REC-5"
+    },
+    {
+     "caption": "Drawing REC-6 · Smart Shuffle while the server cannot be reached (S-33). The list goes on as a plain shuffle and the que",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 5 sits inside the phone, not in the margin",
+       "rule": "pin"
+      }
+     ],
+     "id": "dr-REC-6"
+    },
+    {
+     "caption": "Drawing REC-7 · A suggestion’s menu (S-34). Three rows are added to the song menu the app has; the rest stays as built. ",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 6 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 7 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 8 sits inside the phone, not in the margin",
+       "rule": "pin"
+      }
+     ],
+     "id": "dr-REC-7"
+    },
+    {
+     "caption": "Drawing REC-8 · A radio (S-33). First sound within 2 s; every row says why.",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"Quiet Harbor · Because you play Marlow Park\" needs 219 px, its box is 190 px",
+       "rule": "cut"
+      },
+      {
+       "evidence": "\"The Lanterns · Because you play The Lanterns\" needs 219 px, its box is 190 px",
+       "rule": "cut"
+      },
+      {
+       "evidence": "pin 9 covers \"Next up · Radio\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 10 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "the bottom bar's \"Home\", \"Search\", \"Library\" have words and no icon",
+       "rule": "nav"
+      }
+     ],
+     "id": "dr-REC-8"
+    },
+    {
+     "caption": "Drawing REC-9 · Go to radio with no server. The row stays; the tap says why in one sentence.",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 11 sits inside the phone, not in the margin",
+       "rule": "pin"
+      }
+     ],
+     "id": "dr-REC-9"
+    },
+    {
+     "caption": "Drawing REC-10 · The artist page’s three dots (S-19). The dots are in the action row under the picture (Z6); the sheet i",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"▶\" draws ▶ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 12 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 13 sits inside the phone, not in the margin",
+       "rule": "pin"
+      }
+     ],
+     "id": "dr-REC-10"
+    },
+    {
+     "caption": "Drawing REC-11 · The artist page just after the block (S-19). Shuffle and Play are dimmed; the songs are greyed with Pla",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"▶\" draws ▶ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 14 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 15 covers \"Discography\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "the bottom bar's \"Home\", \"Search\", \"Library\" have words and no icon",
+       "rule": "nav"
+      }
+     ],
+     "id": "dr-REC-11"
+    },
+    {
+     "caption": "Drawing REC-12 · A list that holds a blocked artist’s songs (S-17, S-18, S-15). The rows are greyed, not removed.",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 16 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 17 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "the bottom bar's \"Home\", \"Search\", \"Library\" have words and no icon",
+       "rule": "nav"
+      }
+     ],
+     "id": "dr-REC-12"
+    },
+    {
+     "caption": "Drawing REC-13 · A block inside a Jam (S-50). The queue is shared, so nothing is skipped; the phone says so once.",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 18 sits inside the phone, not in the margin",
+       "rule": "pin"
+      }
+     ],
+     "id": "dr-REC-13"
+    },
+    {
+     "caption": "Drawing REC-14 · The Not for me sheet (from a suggestion). Three choices, from the lightest to the strongest.",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"Made for you 1\" is a placeholder name",
+       "rule": "name"
+      },
+      {
+       "evidence": "\"Made for you 2\" is a placeholder name",
+       "rule": "name"
+      },
+      {
+       "evidence": "pin 19 covers \"Never suggested again.\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 20 covers \"Not suggested. Their songs in your lists\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 21 covers \"Not suggested, and skipped in your lists\"",
+       "rule": "pin"
+      }
+     ],
+     "id": "dr-REC-14"
+    },
+    {
+     "caption": "Drawing REC-15 · Settings, Privacy, Suggestions: what was blocked and hidden (S-72). One tap brings each back.",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 22 covers \"Blocked artists · 1\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 23 sits inside the phone, not in the margin",
+       "rule": "pin"
+      }
+     ],
+     "id": "dr-REC-15"
+    },
+    {
+     "caption": "Drawing REC-16 · The same page with nothing blocked or hidden. A sentence on how to, never an empty page.",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 24 covers \"Blocked artists\"",
+       "rule": "pin"
+      }
+     ],
+     "id": "dr-REC-16"
+    },
+    {
+     "caption": "Drawing REC-17 · Home for a person just starting out, made from the library, and the age of the shelves (S-10). No empty",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"›\" draws › where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"›\" draws › where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"Made for you 1\" is a placeholder name",
+       "rule": "name"
+      },
+      {
+       "evidence": "\"Made for you 2\" is a placeholder name",
+       "rule": "name"
+      },
+      {
+       "evidence": "pin 25 covers \"Good evening\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 26 covers \"Made from your library\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 27 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "the bottom bar's \"Home\", \"Search\", \"Library\" have words and no icon",
+       "rule": "nav"
+      }
+     ],
+     "id": "dr-REC-17"
+    }
+   ],
+   "figures": 17,
+   "hash": "de3f891ef510"
+  },
+  "requirements/req-set.html": {
+   "failing": [
+    {
+     "caption": "Drawing LA-1 · Language (S-75), PROPOSAL, later. The old drawing's words. A language is listed only when its words are d",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"✓\" draws ✓ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 1 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 2 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 3 sits inside the phone, not in the margin",
+       "rule": "pin"
+      }
+     ],
+     "id": "dr-LA-1"
+    },
+    {
+     "caption": "Drawing LA-2 · Accessibility options (S-75), PROPOSAL, later. The old drawing's words. Today Encore follows Android's ow",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 1 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 2 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 3 sits inside the phone, not in the margin",
+       "rule": "pin"
+      }
+     ],
+     "id": "dr-LA-2"
+    }
+   ],
+   "figures": 2,
+   "hash": "e24f52054fe5"
+  },
+  "requirements/req-soc.html": {
+   "failing": [
+    {
+     "caption": "Drawing F-1 · Friends (S-57). One list for friends on this server and on others.",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"wants to be your friend · on another server\" needs 207 px, its box is 173 px",
+       "rule": "cut"
+      },
+      {
+       "evidence": "\"✓ ✕\" draws ✓ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 1 covers \"Requests · 1\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 2 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 3 covers \"Friends you have not given access to see\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "the bottom bar's \"Home\", \"Search\", \"Library\" have words and no icon",
+       "rule": "nav"
+      }
+     ],
+     "id": "dr-F-1"
+    },
+    {
+     "caption": "Drawing F-2 · A friend's profile (S-26). What Sara shares with friends; the rest is shown as private, not hidden.",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"Friends ✓\" draws ✓ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 4 covers \"Friends since March · on this server\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 5 covers \"Playlists\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 6 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "the bottom bar's \"Home\", \"Search\", \"Library\" have words and no icon",
+       "rule": "nav"
+      }
+     ],
+     "id": "dr-F-2"
+    },
+    {
+     "caption": "Drawing F-3 · Add a friend (S-58).",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 7 covers \"Show this to your friend, or send them t\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 8 covers \"Copy link · Share link\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 9 covers \"Scan a friend's code\"",
+       "rule": "pin"
+      }
+     ],
+     "id": "dr-F-3"
+    },
+    {
+     "caption": "Drawing F-4 · Your profile and who can see what (part of S-28; the screen belongs to ACC).",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"›\" draws › where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"›\" draws › where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 10 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 11 covers \"Who can see\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "the bottom bar's \"Home\", \"Search\", \"Library\" have words and no icon",
+       "rule": "nav"
+      }
+     ],
+     "id": "dr-F-4"
+    },
+    {
+     "caption": "Drawing YM-1 · Year in Music as built, loaded (S-52). Drawn from the picture of the app (a test image) and year_screen.d",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 1 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 2 covers \"You listened for\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 3 covers \"You are a Night Owl\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 4 covers \"Top songs\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "the bottom bar's \"Home\", \"Search\", \"Library\" have words and no icon",
+       "rule": "nav"
+      }
+     ],
+     "id": "dr-YM-1"
+    },
+    {
+     "caption": "Drawing YM-2 · Year in Music, reading the history (S-52). Read from the code, not walked.",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 1 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "the bottom bar's \"Home\", \"Search\", \"Library\" have words and no icon",
+       "rule": "nav"
+      }
+     ],
+     "id": "dr-YM-2"
+    },
+    {
+     "caption": "Drawing YM-3 · Year in Music, nothing to count yet (S-52). Drawn from the picture of the app.",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 1 covers \"✨\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "the bottom bar's \"Home\", \"Search\", \"Library\" have words and no icon",
+       "rule": "nav"
+      }
+     ],
+     "id": "dr-YM-3"
+    },
+    {
+     "caption": "Drawing YM-4 · Year in Music, the history could not be read (S-52). Read from the code, not walked.",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"☁\" draws ☁ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 1 covers \"☁\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 2 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 3 covers \"Your server keeps it. Check that it can \"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "the bottom bar's \"Home\", \"Search\", \"Library\" have words and no icon",
+       "rule": "nav"
+      }
+     ],
+     "id": "dr-YM-4"
+    },
+    {
+     "caption": "Drawing FA-1 · A friend's card on the Friends shelf as built (S-53), PARTIAL. Read from the code (friends_shelf.dart), n",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"Paranoid Android • Radiohead\" needs 140 px, its box is 125 px",
+       "rule": "cut"
+      },
+      {
+       "evidence": "\"▮▮ Listening now\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"sara\" is cut by the frame (side)",
+       "rule": "cut"
+      },
+      {
+       "evidence": "\"Nassam Alayna El Hawa • Fairouz\" needs 153 px, its box is 125 px",
+       "rule": "cut"
+      },
+      {
+       "evidence": "\"Nassam Alayna El Hawa • Fairouz\" is cut by the frame (side)",
+       "rule": "cut"
+      },
+      {
+       "evidence": "pin 1 covers \"nina\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 2 covers \"SA\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "the bottom bar's \"Home\", \"Search\", \"Library\" have words and no icon",
+       "rule": "nav"
+      }
+     ],
+     "id": "dr-FA-1"
+    },
+    {
+     "caption": "Drawing TM-1 · Taste match, off (S-54), PROPOSAL. Later (COULD, REQ-SOC-15); no screen in the app. The old drawing's wor",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 1 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 2 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 3 covers \"Choose a friend\"",
+       "rule": "pin"
+      }
+     ],
+     "id": "dr-TM-1"
+    },
+    {
+     "caption": "Drawing TM-2 · Taste match, waiting for the other (S-54), PROPOSAL.",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 1 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 2 covers \"Waiting for Nina to turn it on too.\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 3 sits inside the phone, not in the margin",
+       "rule": "pin"
+      }
+     ],
+     "id": "dr-TM-2"
+    },
+    {
+     "caption": "Drawing TM-3 · Taste match, matched (S-54), PROPOSAL. The figures are samples.",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 1 covers \"72 % match\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 2 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 3 sits inside the phone, not in the margin",
+       "rule": "pin"
+      }
+     ],
+     "id": "dr-TM-3"
+    },
+    {
+     "caption": "Drawing TM-4 · Taste match, withdrawn (S-54), PROPOSAL.",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 1 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 2 sits inside the phone, not in the margin",
+       "rule": "pin"
+      }
+     ],
+     "id": "dr-TM-4"
+    },
+    {
+     "caption": "Drawing SOC-D1 · The first card (S-52). Opened from the Home card.",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 1 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 2 sits inside the phone, not in the margin",
+       "rule": "pin"
+      }
+     ],
+     "id": ""
+    },
+    {
+     "caption": "Drawing SOC-D2 · A top-artist card. Colour taken from the cover.",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"▶ Play Dawn Signal\" draws ▶ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 3 sits inside the phone, not in the margin",
+       "rule": "pin"
+      }
+     ],
+     "id": ""
+    },
+    {
+     "caption": "Drawing SOC-D3 · The listener-type card. The figures the built page already has.",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 4 sits inside the phone, not in the margin",
+       "rule": "pin"
+      }
+     ],
+     "id": ""
+    },
+    {
+     "caption": "Drawing SOC-D4 · The closing card. One image to share.",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 5 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 6 sits inside the phone, not in the margin",
+       "rule": "pin"
+      }
+     ],
+     "id": ""
+    },
+    {
+     "caption": "Drawing F-5 · Friends: empty.  REQ-SOC-04",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      }
+     ],
+     "id": "dr-F-5"
+    },
+    {
+     "caption": "Drawing F-6 · Friends: offline. The last known list; a friend on another server is shown as last known. REQ-SOC-04, REQ-",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      }
+     ],
+     "id": "dr-F-6"
+    },
+    {
+     "caption": "Drawing F-7 · A friend's server cannot be reached.  REQ-SOC-07",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      }
+     ],
+     "id": "dr-F-7"
+    },
+    {
+     "caption": "Drawing F-8 · Add a friend: waiting, accepted, refused, expired. One line each, with what to do next. REQ-SOC-03",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"✓\" draws ✓ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"The code expired. Show a new one.\" needs 171 px, its box is 130 px",
+       "rule": "cut"
+      }
+     ],
+     "id": "dr-F-8"
+    },
+    {
+     "caption": "Drawing F-9 · Profile: a person on this server who is not a friend. Picture, name, Add friend, and only what is set to E",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      }
+     ],
+     "id": "dr-F-9"
+    },
+    {
+     "caption": "Drawing F-10 · Profile: loading, then failed. The header is at once from the phone; the sections are grey rows while loa",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      }
+     ],
+     "id": "dr-F-10"
+    },
+    {
+     "caption": "Drawing F-12 · Mute a friend: the sheet. Three durations, the owner's own; nothing else is offered. REQ-SOC-18",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      }
+     ],
+     "id": "dr-F-12"
+    },
+    {
+     "caption": "Drawing F-13 · The list of muted friends. Who and until when; an invitation from a muted friend waits quietly and nobody",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      }
+     ],
+     "id": "dr-F-13"
+    },
+    {
+     "caption": "Drawing F-11 · The Host switched connections between servers off.  REQ-SOC-12",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"‹\" draws ‹ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"⋮\" draws ⋮ where an icon belongs",
+       "rule": "stand-in"
+      }
+     ],
+     "id": "dr-F-11"
+    }
+   ],
+   "figures": 26,
+   "hash": "0041e8862414"
+  },
+  "requirements/req-src.html": {
+   "failing": [],
+   "figures": 0,
+   "hash": "9bb51a2dc4aa"
+  },
+  "requirements/req-srv.html": {
+   "failing": [],
+   "figures": 0,
+   "hash": "df365b1f32de"
+  },
+  "requirements/req-vis.html": {
+   "failing": [
+    {
+     "caption": "Drawing V-1 · Home that is never half empty (S-10). Shortcuts in a grid, the person's shelves, a closing line.",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "\"♥ Liked Songs\" draws ♥ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 1 covers \"Slow Light\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 2 covers \"Made for you\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 3 covers \"LT\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "the bottom bar's \"Home\", \"Search\", \"Library\" have words and no icon",
+       "rule": "nav"
+      }
+     ],
+     "id": "dr-V-1"
+    },
+    {
+     "caption": "Drawing V-2 · A cover that is yours when there is no picture (S-14). Each album and artist gets a colour made from its n",
+     "fails": [
+      {
+       "evidence": "\"▮▮▮\" draws ▮ where an icon belongs",
+       "rule": "stand-in"
+      },
+      {
+       "evidence": "pin 4 covers \"LT\"",
+       "rule": "pin"
+      },
+      {
+       "evidence": "pin 5 sits inside the phone, not in the margin",
+       "rule": "pin"
+      },
+      {
+       "evidence": "the bottom bar's \"Home\", \"Search\", \"Library\" have words and no icon",
+       "rule": "nav"
+      }
+     ],
+     "id": "dr-V-2"
+    }
+   ],
+   "figures": 2,
+   "hash": "86b7f8752e5c"
+  }
+ }
+}

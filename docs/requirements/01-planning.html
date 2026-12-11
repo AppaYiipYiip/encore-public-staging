@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Encore requirements: 1 Planning</title>
+<link rel="stylesheet" href="req.css">
+</head>
+<body>
+<div class="layout"><main>
+<p class="small"><a href="index.html">Baseline</a> › Phase 1</p>
+<h1>1 · Planning</h1>
+<p class="lead">What Encore is for, who it is for, what is in the first public version, what limits it, what could go wrong, who does what, and the order the work is done in. Mostly it points at decisions already made; the new parts are the order of writing and the risk list.</p>
+<div class="banner"><strong>DRAFT 0.1 · 9 Dec 2026 · gate G1 not passed.</strong> G1 means the owner approves the scope of the first public version and the order of the areas (sections 3 and 8).</div>
+
+<div class="callout warn"><p><strong>Decided for you by the advisor. Nothing here needs an answer now: say at your review if you disagree.</strong> These stay tagged PROPOSAL until you have said yes.</p>
+<ol>
+<li><strong>Answered by the owner, 9 Dec 2026 (second message): write everything, then review once.</strong> Their words: <em>"once we have the html docs that have every single page evey single button of the app and server i ll read them and let you know if there are things i dont agree with ... dont ask me ask the advisor. im afk, let me know when its ready for me to review things"</em>. <em>Decided:</em> all thirteen areas are written first, every screen and every control; the coding freeze holds until the owner has done that one review; after it, an area is coded as soon as the owner has approved its pages, in the order of section 8. The advisor decides everything the owner has not reserved and the owner is told at review.</li>
+<li><strong>What is the first thing a friend receives?</strong> You said (5 Dec) you will not share an app file that has no Jam. <em>Decided:</em> a "friend build" is released when these areas are VERIFIED: first run and connecting, accounts and invitations, search, player, lists and playlists, Jam. Everything else in the first version follows. This is the order of section 8.</li>
+<li><strong>"Everything in the first version"</strong> (your order of 21 Oct 2026, even if it delays the release by months). <em>Decided: it stands</em>, but the friend build above is released first and the rest follows in the same baseline; otherwise the friend waits for the last feature.</li>
+<li><strong>Dates.</strong> No dates are written, because none can be honest yet: the length of one area is unknown until two have been written, drawn, built and tested the new way. <em>Decided:</em> the advisor gives a first estimate after the Jam and playlist areas pass gate G5.</li>
+</ol></div>
+
+<h2>1. Vision</h2>
+<p>From <code>docs/03</code> section 1, unchanged: <em>Encore is a free music server you install on any spare computer, plus an Android app, that plays almost any song instantly, keeps the music you love on your own disk forever, and lets your family and friends use it too, with no subscription.</em></p>
+<p>The goal is <strong>a product for strangers on the internet, in any server setup</strong>. The owner's homelab is a side quest (the owner's standing rule 2).</p>
+
+<h2>2. Who it is for, and who builds it</h2>
+<div class="cols3">
+<div class="card"><h4>The Listener (first)</h4><p>A family member or friend. Not technical. Compares everything to Spotify. Will not learn what a server is, type addresses or wait minutes for a song.</p></div>
+<div class="card"><h4>The Host (second)</h4><p>Someone with a spare PC who can follow a guide. Wants to stop paying Spotify for the household. Will not edit config files, open router ports or read Docker docs.</p></div>
+<div class="card"><h4>The Tinkerer (third)</h4><p>A homelab person who already runs Docker or Navidrome. Wants a great app and a compose file they can edit.</p></div>
+</div>
+<table>
+<tr><th>Role (project)</th><th>Who</th><th>Does</th><th>May not</th></tr>
+<tr><td>Owner</td><td>The project's owner</td><td>Decides what only they can; approves at G1, G2, G3; uses the app on their own phone; receives builds</td><td>Is not asked to test, to code, or to follow steps they cannot follow (D-59)</td></tr>
+<tr><td>Advisor</td><td>The strongest model available, with the planning role</td><td>Owns this baseline: reviews it and keeps it true (the first draft was written by the working agent and reviewed by the advisor); decides on the owner's behalf what the owner has not reserved (stated as done, "yours to overrule"); approves G5</td><td>Write product code; change an approved requirement without the owner's words</td></tr>
+<tr><td>Implementing agents</td><td>Coding agents, one task per branch</td><td>Build exactly what is approved; add tests; open draft pull requests</td><td>Add behaviour that no requirement asks for; mark their own work walked</td></tr>
+<tr><td>Reviewing agents</td><td>A fresh agent, never the author</td><td>Re-run the acceptance; compare diff and requirements (G4)</td><td>Review their own work</td></tr>
+<tr><td>Contributors</td><td>An occasional developer from outside</td><td>Same rules as implementing agents; their pull request is read whole before anything of it is run</td><td>Push to <code>main</code>; add anything about the owner's machines</td></tr>
+</table>
+
+<h2>3. Scope of the first public version</h2>
+<p>The scope is the one in <code>docs/03</code> section 5. In short, so a newcomer sees it in one place:</p>
+<div class="two">
+<div class="card"><h4>In the first version</h4>
+<ul>
+<li><strong>Server:</strong> one install, a setup wizard in the browser, the music server beside it, optional away-from-home access, people and invitations (link and QR), the YouTube source, keeping saved songs, imports, playback state with one device at a time, live updates, the Host's admin pages.</li>
+<li><strong>Android app:</strong> sign in by invitation, Home, Search, Library, player and queue, lyrics, likes and playlists, downloads, resume anywhere, import, settings, Year in Music, Android Auto, lock screen, update check.</li>
+<li><strong>Also (owner, 21 Oct):</strong> per-person recommendations, <strong>Jam</strong> (also with people on other servers), friend activity, <strong>friends on other servers with private and public profiles and playlists and a profile picture</strong> (D-78), Jam invitations to friends without a code, a <strong>nearby speaker</strong> (phones merged into one speaker, no internet needed; a proposal whose feasibility is not proven), control of your other devices, the quality tier.</li>
+</ul></div>
+<div class="card"><h4>Not in the first version</h4>
+<ul>
+<li><strong>Later:</strong> iOS, a web and desktop client (the server API is built for it), casting, audiobooks and podcasts (kept possible: nothing in a profile, playlist or activity assumes every item is a song, REQ-NFR-43), languages beyond English, a flashable image.</li>
+<li><strong>Parked:</strong> tablet-specific layouts, television (D-18, D-48a, D-70).</li>
+<li><strong>Never by default:</strong> a Google account inside the server, torrents, any paid service, a cloud relay run by the project, sending anyone's listening data off their server (except what a person chose to share with a connected friend: REQ-SOC-06, 07).</li>
+</ul></div>
+</div>
+
+<h2>4. Goals and how we know they are met</h2>
+<table>
+<tr><th>Goal</th><th>Measured by</th><th>Where</th></tr>
+<tr><td>The promises N1 to N11 hold (sound in about 2 s, import in 5 s, resume in 1 s …)</td><td>Measured on the reference setups and two real phones</td><td><code>docs/03</code> section 4, <a href="02-nfr.html">limits</a></td></tr>
+<tr><td>Three gates a person passes: the owner uses the app, installs the server by clicking, invites a friend (D-61)</td><td>Each walked on the release-candidate pair</td><td><code>docs/tasks/RELEASE-CANDIDATE.md</code>, <a href="06-integration-release.html">release</a></td></tr>
+<tr><td>Quality: what is called done reaches the owner and works</td><td>"Done" only for VERIFIED requirements (<a href="02-requirements-method.html">method</a>)</td><td>D-74, D-77</td></tr>
+<tr><td>A stranger can help from GitHub alone</td><td>A newcomer builds and runs the tests from the written steps (P0-09)</td><td><code>CONTRIBUTING.md</code>, <code>docs/guides</code></td></tr>
+</table>
+
+<h2>5. Constraints</h2>
+<table>
+<tr><th>Constraint</th><th>Source</th></tr>
+<tr><td>Free for the user: no feature needs a paid account</td><td><code>docs/README.md</code> ground rules</td></tr>
+<tr><td>Thin clients: the app talks only to its own Encore server, which talks to every outside service</td><td>ADR-R38</td></tr>
+<tr><td>Phone and PC built first; foldables, tablets and the car are designed now (D-87, REQ-CLT-11, 12) and built in their turn; television designed only</td><td>D-18, D-48a, D-70, D-87</td></tr>
+<tr><td>The repository is public: nothing about the owner's machines, addresses or accounts, and no personal email, goes in it</td><td><code>CLAUDE.md</code>, <code>public-prep</code></td></tr>
+<tr><td>The owner's live server holds a real, daily-used library (downloads, plays, likes): never walked, reset or destroyed; updated only after a rehearsal on a copy, with a backup and a snapshot, logged with its undo</td><td><code>CLAUDE.md</code></td></tr>
+<tr><td>Never put a Host's internet address at risk with YouTube; paced look-ups</td><td>N11, <code>docs/04</code></td></tr>
+<tr><td>Free-tier GitHub Actions for CI</td><td>public repository</td></tr>
+<tr><td>Development happens on one development machine with limited memory: one heavy job at a time; the machine may shut off at any time, so a written trail of work in progress is kept</td><td><code>CLAUDE.md</code></td></tr>
+<tr><td>Server runs on Python 3.12 only; Flutter for the app; any 64-bit Intel or AMD host (ARM later)</td><td><code>docs/03</code>, D-58</td></tr>
+</table>
+
+<h2>6. Assumptions (each is a risk if false)</h2>
+<ul>
+<li>YouTube keeps allowing the server's extractor with regular updates (<code>docs/22</code> section 2).</li>
+<li>A friend has an Android phone. (iOS is Later.)</li>
+<li>Android allows what the app does in the background (foreground service, media session); Android versions have already broken it in both directions (on Android 16 a paused app was frozen and could not be started again from behind; on Android 11 and older a headset key on a sleeping phone could not reach the server: faults B-156 and B-177 of <code>docs/tasks/AUDIT-BUILT-2026-11-05.md</code>).</li>
+<li>The owner stays the only person who approves requirements.</li>
+</ul>
+
+<h2>7. Risks</h2>
+<div class="tablewrap"><table>
+<tr><th>#</th><th>Risk</th><th>Likelihood / impact</th><th>What we do</th><th>Trigger to act</th></tr>
+<tr><td>R1</td><td>The baseline becomes shelfware: pages written, code built from habit</td><td>High / High</td><td>Gate G3 (no code without approved design), the PR must cite requirement ids, a check that fails a PR that cites none (<a href="04-implementation-rules.html">implementation</a>)</td><td>A merged PR without ids</td></tr>
+<tr><td>R2</td><td>Requirements are wrong because the advisor guessed</td><td>Medium / High</td><td>Four source tags; every PROPOSAL shown to the owner first; "UNKNOWN" instead of guesses; references re-read with a date (an earlier draft of one page took a wrong list from a search result; corrected)</td><td>The owner corrects a requirement after approval</td></tr>
+<tr><td>R3</td><td>Writing takes so long that nothing ships</td><td>Medium / High</td><td>Area-by-area gates; friend build first; no dates promised until two areas have passed</td><td>An area takes more than twice the first estimate</td></tr>
+<tr><td>R4</td><td>YouTube changes break playback for everyone</td><td>High / High</td><td>Extractor kept fresh without an app release (<code>docs/22</code> §2), a kill switch, tests with recorded fixtures</td><td>Two failed look-ups in a row on the test server</td></tr>
+<tr><td>R5</td><td>The release key does not exist yet, so a new app file may force a reinstall (losing downloads)</td><td>Certain until fixed / High</td><td>P5-01 (make the key) is requirement REQ-REL-05 and a precondition of every handed-out file; no file is handed out as "final" until it exists; and a release built without the key today falls back to the debug key with no warning (<code>app/android/app/build.gradle.kts:56</code> to 60), so the build must refuse instead (REQ-REL-05)</td><td>Before the first handed-out file that is not a test file</td></tr>
+<tr><td>R6</td><td>A fast scroll or press feels slow on a real phone though tests pass on an emulator</td><td>High / High</td><td>REQ-NFR-01, real-phone measurements, release builds only (<a href="05-test-strategy.html">testing</a>)</td><td>A real phone misses a budget</td></tr>
+<tr><td>R7</td><td>The owner's live data is damaged by an update or a test</td><td>Low / Very high</td><td>Never walked; rehearsal on a copy, backup, snapshot, logged undo (<a href="06-integration-release.html">release</a>)</td><td>Any plan that touches it</td></tr>
+<tr><td>R8</td><td>One person (the owner) and agents are the whole team; a usage limit or a power cut stops work mid-task</td><td>Certain / Medium</td><td>The written trail; board claims kept honest; the baseline is the shared memory (a requirement not on a page is lost)</td><td>A claim quiet for 8 hours</td></tr>
+<tr><td>R9</td><td>The app file is large (75 MB reported) and the oldest supported Android is undecided</td><td>Medium / Medium</td><td>REQ-NFR-21 and REQ-NFR-25 decided by the owner; size measured (M-4)</td><td>Before G5 of the friend build</td></tr>
+<tr><td>R10</td><td>Two copies of the truth: this baseline and the 36 older documents disagree</td><td>High / Medium</td><td>Requirements cite the older ids and become binding; where they disagree the baseline wins once approved, and the older line is fixed in the same pull request</td><td>A review finds a disagreement</td></tr>
+</table></div>
+
+<h2>8. The order of the work</h2>
+<p>Decided by the advisor on the owner's behalf (yours to overrule), from what hurts most and from what a friend needs:</p>
+<div class="tablewrap"><table>
+<tr><th>#</th><th>Area (code)</th><th>Why now</th><th>Friend build?</th><th>Written</th></tr>
+<tr><td>1</td><td><a href="req-playlist.html">Lists and playlists (LST, PLY)</a></td><td>The owner's scrolling complaint; the engine every list shares</td><td>yes</td><td><span class="pill p-draft">DRAFT 0.1</span></td></tr>
+<tr><td>2</td><td><a href="req-jam.html">Jam (JAM)</a></td><td>The owner's adding-music complaint; friends are invited from the app; the friend build needs it</td><td>yes</td><td><span class="pill p-draft">DRAFT 0.1</span></td></tr>
+<tr><td>3</td><td><a href="req-plr.html">Player: mini, now playing, queue, devices, lock screen (PLR)</a></td><td>The owner's dead-end report; Jam and resume sit on it</td><td>yes</td><td><span class="pill p-draft">DRAFT 0.1</span></td></tr>
+<tr><td>4</td><td><a href="req-src.html">Search (SRC)</a></td><td>"Add songs" is Search; the first thing a friend does</td><td>yes</td><td><span class="pill p-draft">DRAFT 0.1</span></td></tr>
+<tr><td>5</td><td><a href="req-onb.html">First run, connecting and messages (ONB)</a></td><td>A friend must get in and understand an outage; the app never shows nothing without a reason</td><td>yes</td><td><span class="pill p-draft">DRAFT 0.1</span></td></tr>
+<tr><td>6</td><td><a href="req-acc.html">Accounts, people and invitations (ACC)</a></td><td>A friend joins through an invitation</td><td>yes</td><td><span class="pill p-draft">DRAFT 0.1</span></td></tr>
+<tr><td>7</td><td><a href="req-soc.html">Friends, profiles and social (SOC)</a></td><td>The owner's friends and private-profile request (D-78)</td><td>yes</td><td><span class="pill p-draft">DRAFT 0.1</span></td></tr>
+<tr><td>8</td><td><a href="req-dld.html">Downloads and offline (DLD)</a></td><td>Core promise; the owner's notification and age-restricted reports</td><td>yes</td><td><span class="pill p-draft">DRAFT 0.1</span></td></tr>
+<tr><td>9</td><td><a href="req-grp.html">Nearby speaker (GRP)</a></td><td>The owner's niche request; feasibility measurements first</td><td>after</td><td><span class="pill p-draft">DRAFT 0.1</span></td></tr>
+<tr><td>10</td><td><a href="req-brw.html">Home, browse and library (BRW)</a></td><td>Needs search and player first</td><td>after</td><td><span class="pill p-draft">DRAFT 0.1</span></td></tr>
+<tr><td>11</td><td><a href="req-imp.html">Import and requests (IMP)</a></td><td>Spotify import in 5 s</td><td>after</td><td><span class="pill p-draft">DRAFT 0.1</span></td></tr>
+<tr><td>12</td><td><a href="req-hst.html">The Host's pages and the installer (HST)</a></td><td>Second persona; the install gate</td><td>after</td><td><span class="pill p-draft">DRAFT 0.1</span></td></tr>
+<tr><td>13</td><td><a href="req-set.html">Settings and about (SET)</a></td><td>Collects options the others create</td><td>after</td><td><span class="pill p-draft">DRAFT 0.1</span></td></tr>
+<tr><td>14</td><td><a href="req-srv.html">Server platform: API, sync, data, security, operations (SRV)</a></td><td>No screens; written alongside each area that needs a server operation</td><td>alongside</td><td><span class="pill p-draft">DRAFT 0.1</span></td></tr>
+<tr><td>15</td><td><a href="req-clt.html">Other clients and voice: a browser, iOS, Android TV, voice, other players (CLT)</a></td><td>No screens; design for them, not building for them (D-79)</td><td>alongside</td><td><span class="pill p-draft">DRAFT 0.1</span></td></tr>
+<tr><td>16</td><td><a href="req-rec.html">Suggestions, radio and the kinds of shuffle (REC)</a></td><td>No screens of its own; changes Home, the queue, the song menu and two settings pages. Carries <code>docs/20</code>. The owner called it "very important" and not yet built (D-80)</td><td>after PLR, BRW and LST</td><td><span class="pill p-draft">DRAFT 0.1</span></td></tr>
+<tr><td>18</td><td><a href="req-vis.html">Visual quality: what the real pictures show is unfinished (VIS)</a></td><td>No screens of its own; a design review of the atlas pictures; the fixes land on BRW, PLR, SRC, ONB and HST (D-80)</td><td>alongside</td><td><span class="pill p-draft">DRAFT 0.1</span></td></tr>
+<tr><td>17</td><td><a href="req-ins.html">Installing Encore: where it runs, what the person has, which sources (INS)</a></td><td>No screens of its own; changes the installer W-01. Carries <code>docs/15</code>, <code>35</code>, <code>36</code> and D-61. Windows and the Raspberry Pi are design only (D-58, D-79)</td><td>alongside HST</td><td><span class="pill p-draft">DRAFT 0.1</span></td></tr>
+</table></div>
+<p class="small">The board (<code>docs/roadmap</code>) is re-ordered to match once the owner approves this order. Until then it is unchanged and its claims are paused.</p>
+</main></div>
+<script src="req.js"></script>
+</body>
+</html>

@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Encore requirements: Jam, adding music and the Jam page (REQ-JAM)</title>
+<link rel="stylesheet" href="req.css">
+</head>
+<body>
+<div class="layout"><main>
+<p class="small"><a href="index.html">Baseline</a> › Written areas › Jam</p>
+<h1>Jam: adding music, and the Jam page</h1>
+<p class="lead">What a Jam is for a person, how music gets into it, and what every screen of it shows. This replaces the ten loose rows (R1 to R10) in the task file with numbered requirements, drawings, a state table and a test for each, so they can be approved, built and checked one by one.</p>
+<div class="banner"><strong>DRAFT 0.1 · 9 Dec 2026 · nothing here is approved.</strong> Screens: <code>S-50</code> (Jam), <code>S-12</code> (Search), <code>S-33</code> (queue), <code>S-34</code> (song menu), <code>W-11</code> (the link page). Code read on <code>main</code> 935cef1a. <strong>No Jam code is to be written until the owner has approved this page</strong> (promised on 5 Dec 2026).</div>
+
+<div class="callout warn"><p><strong>Decided for you by the advisor. Nothing here needs an answer now: say at your review if you disagree.</strong> These stay tagged PROPOSAL until you have said yes.</p>
+<ol>
+<li><strong>A tap on a song while you are in a Jam.</strong> Today it plays that song now, for everybody. Spotify's pages do not say what a tap does. <em>Decided:</em> a tap <em>adds</em> the song to the Jam queue when other people are listening, so nobody's song is cut off by accident; "Play now for everybody" is a separate menu item and obeys "Let others change what's playing". Alternative: keep today's behaviour.</li>
+<li><strong>Start a Jam from a song, album or playlist</strong> (REQ-JAM-11). Spotify's page says: on a computer, the three dots on a track or playlist → Start a Jam. <em>Decided:</em> the same on the phone, for songs, albums and playlists, and the Jam starts with exactly what you pressed; the plain "Start a Jam" button starts empty (REQ-JAM-01).</li>
+<li><strong>Who may change what plays.</strong> Spotify has a host switch "Let others change what's playing"; off means guests only add songs (its default is not published). <em>Decided:</em> on by default (your Discord evening of 4 Dec: everyone presses everything), the host can switch it off.</li>
+<li><strong>The queue.</strong> Spotify says the host can change the order and remove songs; it does not say what guests may do. <em>Decided:</em> anyone may add; anyone may remove <em>their own</em> songs; the host may remove or move any.</li>
+<li><strong>The speed targets</strong> (REQ-JAM-15 and REQ-NFR-11), set earlier by the lead. <em>Decided:</em> kept until measured over the internet.</li>
+</ol></div>
+<h3 id="clients">Other clients (D-79: design for them, not build for them)</h3><div class="tablewrap"><table><tr><th>Browser</th><th>iOS</th><th>Android TV</th><th>Voice assistant</th></tr><tr><td><span class="pill c-ready">ready</span> The live channel is a WebSocket, which a browser speaks. The clock correction is client logic every client must repeat (REQ-JAM-15).</td><td><span class="pill c-own">own</span> Same channel; the invitation link today names the Android package (join_page.py, jam_page.py), so each platform needs its own "Open in Encore".</td><td><span class="pill c-own">own</span> Can listen and press; typing a code is replaced by a code shown on the screen and entered on a phone.</td><td><span class="pill c-no">no</span> A voice assistant does not run a Jam; it can start the Jam's playback on a device (REQ-CLT-05).</td></tr></table></div>
+<p class="small"><b>ready</b>: the server's contract already carries it. <b>work</b>: contract or server work first. <b>own</b>: the client does it itself. <b>no</b>: does not apply there. A reading of the documents and the code listing, not walked. The whole matrix: <a href="09-architecture.html#clients">09-architecture</a>.</p>
+
+<div class="callout"><p><strong>What the owner said of the Jam as it is (9 Dec 2026):</strong> "and the jam session is basically at alpha". And of adding music (5 Dec): "its so stupid we built a new way of searching of songs in jam while we have the real search page already built in". This page is the answer: nothing in it is built until the owner has approved it, and then it is built, walked on two phones and measured before the Jam is called done. Friends are invited without a code: "friends can be invited into jam they either accept or decline but invite them without that stupid code, that can be left for none friends invite" (9 Dec, third message).</p></div>
+
+<h2>1. Where the old rows went</h2>
+<div class="tablewrap"><table>
+<tr><th>Old row (task file P4-02)</th><th>Now</th><th>Why it changed</th></tr>
+<tr><td>R1 a new Jam is its own empty list, and my own music pauses</td><td>REQ-JAM-01 and REQ-JAM-02</td><td>Split: the owner said the first; the pause is our reading and is marked so.</td></tr>
+<tr><td>R2 my own queue is left alone and comes back</td><td>REQ-JAM-03</td><td></td></tr>
+<tr><td>R3 songs are added with the app's one Search and Library</td><td>REQ-JAM-04 and REQ-JAM-05</td><td>Split: "no second search" is the owner's; "a tap adds to the end" is ours.</td></tr>
+<tr><td>R4 every way of adding says the Jam</td><td>REQ-JAM-06</td><td></td></tr>
+<tr><td>R5 start a Jam from the three dots</td><td>REQ-JAM-11</td><td></td></tr>
+<tr><td>R6 the host can stop others changing what plays</td><td>REQ-JAM-12</td><td></td></tr>
+<tr><td>R7 every song shows who added it</td><td>REQ-JAM-07</td><td>Reference re-read and quoted (it was cited, never read, before).</td></tr>
+<tr><td>R8 what the Jam page shows</td><td>REQ-JAM-08 and drawing J-1</td><td>Now drawn.</td></tr>
+<tr><td>R9 invite with a link and a QR code</td><td>REQ-JAM-09</td><td></td></tr>
+<tr><td>R10 joining asks where the sound comes from</td><td>REQ-JAM-10</td><td></td></tr>
+<tr><td>T3, T4, O-rows (speed and odd cases)</td><td>REQ-JAM-15, 16</td><td>Targets carried; results stay in the task file's table until moved to <code>docs/evidence</code>.</td></tr>
+</table></div>
+
+<h2>2. What Spotify publishes today (read on 9 Dec 2026)</h2>
+<p>Two pages were read in full: the help page <a href="https://support.spotify.com/us/article/jam/">support.spotify.com/us/article/jam</a> (no date on the page) and the announcement <a href="https://newsroom.spotify.com/2023-09-26/spotify-jam-personalized-collaborative-listening-session-free-premium-users/">newsroom.spotify.com, 26 Sep 2023</a> (with update notes of 13 Mar 2024 and 8 Aug 2025). Old screenshots are not a source (the owner, 5 Dec 2026).</p>
+<div class="tablewrap"><table>
+<tr><th>Topic</th><th>What Spotify says</th><th>What it does not say</th></tr>
+<tr><td>Who starts</td><td>"Premium is needed to start and host a Jam." Free users can join and add songs. Encore has no such tiers: <strong>anyone on the server can start one.</strong></td><td>—</td></tr>
+<tr><td>How to start</td><td>Computer: the three dots (or right-click) on a track or playlist → "Start a Jam" → "Invite". Phone: the Connect-device icon, or from a favourite public playlist → "Start a Jam" → "Invite". A Jam also starts by itself when you connect to a smart speaker or most Bluetooth speakers.</td><td>Starting from an album; starting from the three dots of a song in the phone app.</td></tr>
+<tr><td>How to invite</td><td>A QR code; "Share link"; two phones within about 1 m with Bluetooth on; people on the same Wi-Fi get an invitation; Spotify Messages.</td><td>A typed code. (Encore's typed code <code>XXXXX-XXXXX</code> is ours.)</td></tr>
+<tr><td>Joining</td><td>Tap the link, scan the QR, or bring phones close; then "choose between listening tracks remotely or in-person", then "Join".</td><td>—</td></tr>
+<tr><td>Adding songs</td><td>"Everyone in the Jam can add songs to the queue, see who added which song, and receive recommendations, all from their own devices." On cars, friends "add songs through Search or choose from the Group Recommendations".</td><td>The exact button or screen used to add a song on a phone.</td></tr>
+<tr><td>Who controls</td><td>"Anyone in a Jam can control what's playing on the speaker." The host switch "Let others change what's playing": off means "guests will only be able to add songs". Volume has its own switch, "Let guests change volume".</td><td>The default of those switches. Whether guests may reorder or remove songs. (The announcement says the host can "change the order of the tracks, or remove a song".)</td></tr>
+<tr><td>People</td><td>The host can remove one person, or all. "If a host leaves, it'll end the Jam for everyone."</td><td>A limit on people.</td></tr>
+<tr><td>Your own queue</td><td colspan="2"><strong>Neither page says</strong> whether the Jam's queue is separate from your own queue, or what happens to your own queue when a Jam starts or ends. The owner's words (below) therefore decide this, not Spotify.</td></tr>
+</table></div>
+
+<h2>3. What the person sees (drawings)</h2>
+<p>Where a drawing and the app differ, the drawing is the requirement and the difference is a defect. Drawings use the app's real colours (<code>tokens.dart</code>) and the app's own screens; nothing here is a new screen except the Jam page's list and the "Adding to the Jam" bar on the existing Search.</p>
+<p class="small d87note" style="border-left:3px solid #e0a030;padding:4px 8px;margin:6px 0"><strong>Sketches, not the app’s look (D-87).</strong> These drawings show what a requirement asks; they were made before the owner’s rule that a drawing is a 1:1 copy of the app. The look of every screen is being redrawn from captures of the real app in the design set; where the two differ, the design set is the target.</p>
+<div class="frames">
+
+<figure class="fig" id="dr-J-1">
+<div class="phone">
+<div class="status"><span>9:41</span><span>▮▮▮</span></div>
+<div class="ph-top"><span class="ico">‹</span><span class="t">Jam</span><span class="ico">⋮</span></div>
+<div class="ph-head" style="padding-top:2px">Jam · 3 listening<b class="pin" style="right:12px;top:6px">1</b></div>
+<div class="ph-sub" style="text-align:left;padding:0 12px">You are hosting</div>
+<div class="ph-card" style="display:flex;align-items:center;gap:10px"><b class="pin" style="right:-4px;top:-8px">2</b>
+<div style="width:46px;height:46px;background:#fff;border-radius:4px;display:grid;place-items:center;color:#000;font-size:9px">QR</div>
+<div style="flex:1"><div style="font-size:10.5px;color:var(--e-on-muted)">Join code</div><div style="font-weight:800;font-size:15px;letter-spacing:1px">K7M2Q-9XRVA</div></div>
+<div style="text-align:right;font-size:10.5px;color:var(--e-accent)">Share link<br>Copy</div></div>
+<div class="ph-card" style="display:flex;gap:9px;align-items:center"><b class="pin" style="right:-4px;top:-8px">3</b>
+<span class="ph-cover" style="background:#3b6b57"></span><div style="flex:1;min-width:0"><div style="font-weight:700;font-size:12.5px;color:var(--e-accent)">Habibi ya nour el ain</div><div style="font-size:11px;color:var(--e-on-muted)">Amr Diab • added by Sara</div></div><span>⏸ ⏭</span></div>
+<div class="ph-head">Next in the Jam</div>
+<div class="ph-row"><b class="pin" style="right:30px;top:2px">4</b><span class="ph-cover" style="background:#6b4b3b"></span><div class="tx"><div class="a">Sunflower</div><div class="b">Post Malone • added by you</div></div><span class="m">⋮</span></div>
+<div class="ph-row"><span class="ph-cover" style="background:#3b4f6b"></span><div class="tx"><div class="a">Lose Yourself</div><div class="b">Eminem • added by Karim</div></div><span class="m">⋮</span></div>
+<div class="ph-row"><span class="ph-cover" style="background:#6b3b5e"></span><div class="tx"><div class="a">Dernière danse</div><div class="b">Indila • added by Sara</div></div><span class="m">⋮</span></div>
+<div class="ph-btn"><b class="pin" style="left:-2px;top:-8px">5</b>+ Add songs</div>
+<div style="padding:2px 12px;display:flex;justify-content:space-between;font-size:11.5px"><span>Play on this phone</span><span style="color:var(--e-accent)">● on</span></div>
+<div style="padding:2px 12px;display:flex;justify-content:space-between;font-size:11.5px;position:relative"><b class="pin" style="right:64px;top:-1px">6</b><span>Let others change what's playing</span><span style="color:var(--e-accent)">● on</span></div>
+<div class="ph-head">In this Jam <span style="font-weight:400;color:var(--e-on-faint)">Sara · Karim · You</span><b class="pin" style="right:12px;top:6px">7</b></div>
+<div class="ph-btn alt" style="margin-top:2px">End Jam for everybody</div>
+</div>
+<figcaption><b>Drawing J-1 · The Jam page, in a Jam, as host (S-50).</b> The page scrolls; the guest's page lacks the host-only items.</figcaption>
+<ol class="pinlist">
+<li><b>1</b>How many are listening, and who hosts. <em>REQ-JAM-08</em></li>
+<li><b>2</b>The invitation: QR, the typed code, Share link, Copy. <em>REQ-JAM-09</em></li>
+<li><b>3</b>What plays now and who added it. <em>REQ-JAM-07, 08</em></li>
+<li><b>4</b>The list of what comes next, each with who added it, a menu and, for the host or the adder, remove or move. <em>REQ-JAM-07, 08, 13</em></li>
+<li><b>5</b>"Add songs": opens the app's Search (drawing J-2), never a search of its own. <em>REQ-JAM-04</em></li>
+<li><b>6</b>The host's switch. Guests do not see it. <em>REQ-JAM-12</em></li>
+<li><b>7</b>The people; the host can remove one. <em>REQ-JAM-13</em></li>
+</ol>
+</figure>
+
+<figure class="fig" id="dr-J-2">
+<div class="phone">
+<div class="status"><span>9:41</span><span>▮▮▮</span></div>
+<div class="ph-banner"><b class="pin" style="left:-6px;top:-8px">1</b><span>Adding to the Jam</span><span style="text-decoration:underline">Done</span></div>
+<div class="ph-find" style="margin-top:6px;color:#fff">⌕ sun<b class="pin" style="right:-4px;top:-9px">2</b></div>
+<div class="ph-chips"><span class="ph-chip on">All</span><span class="ph-chip">Songs</span><span class="ph-chip">Albums</span><span class="ph-chip">Artists</span></div>
+<div class="ph-head">Songs</div>
+<div class="ph-row"><b class="pin" style="left:-2px;top:-3px">3</b><span class="ph-cover" style="background:#6b4b3b"></span><div class="tx"><div class="a">Sunflower</div><div class="b">Post Malone</div></div><span class="ck" style="font-size:15px">✓</span></div>
+<div class="ph-row"><span class="ph-cover" style="background:#3b4f6b"></span><div class="tx"><div class="a">Sunday Morning</div><div class="b">Maroon 5</div></div><span style="font-size:17px;color:var(--e-on)">＋</span></div>
+<div class="ph-row grey"><span class="ph-cover"></span><div class="tx"><div class="a">Sunset Lover</div><div class="b">Not available on your server</div></div><span class="m">⋮</span></div>
+<div class="ph-row"><span class="ph-cover" style="background:#6b3b5e"></span><div class="tx"><div class="a">Sun Is Shining</div><div class="b">Axwell Λ Ingrosso</div></div><span style="font-size:17px;color:var(--e-on)">＋</span></div>
+<div class="ph-row"><span class="ph-cover" style="background:#3b6b57"></span><div class="tx"><div class="a">Sunrise</div><div class="b">Norah Jones</div></div><span style="font-size:17px;color:var(--e-on)">＋</span></div>
+<div class="ph-toast" style="bottom:110px">Added to the Jam<b class="pin" style="right:-4px;top:-8px">4</b></div>
+<div class="ph-mini" style="background:var(--e-surface-high)"><span class="cover"></span><div style="flex:1;min-width:0"><div style="font-weight:700;font-size:11.5px">Habibi ya nour el ain</div><div style="font-size:10px;color:var(--e-on-muted)">Jam · 3 listening</div></div><span>⏸</span></div>
+<div class="ph-nav"><span>Home</span><span><b>Search</b></span><span>Library</span></div>
+</div>
+<figcaption><b>Drawing J-2 · The app's own Search, in "adding" mode (S-12).</b> The same Search tab, filters, results and grey rows as outside a Jam.</figcaption>
+<ol class="pinlist">
+<li><b>1</b>A bar that says what a tap does now, with "Done" to go back to the Jam page. <em>REQ-JAM-04, 05</em></li>
+<li><b>2</b>The normal Search field. No second search exists. <em>REQ-JAM-04</em></li>
+<li><b>3</b>Added songs show a tick; others a plus. A tap on the row adds at the end, plays nothing, replaces nothing. <em>REQ-JAM-05</em></li>
+<li><b>4</b>Every add says "Added to the Jam". <em>REQ-JAM-06</em></li>
+</ol>
+</figure>
+
+<figure class="fig" id="dr-J-3">
+<div class="phone">
+<div class="status"><span>9:41</span><span>▮▮▮</span></div>
+<div class="ph-top"><span class="ico">‹</span><span class="t">Road trip</span></div>
+<div class="ph-row"><span class="ph-cover" style="background:#6b4b3b"></span><div class="tx"><div class="a">Sunflower</div><div class="b">Post Malone • Spider-Verse</div></div><span class="m">⋮</span></div>
+<div class="ph-row"><span class="ph-cover" style="background:#3b4f6b"></span><div class="tx"><div class="a">Lose Yourself</div><div class="b">Eminem • 8 Mile</div></div><span class="m">⋮</span></div>
+<div class="ph-row"><span class="ph-cover" style="background:#6b3b5e"></span><div class="tx"><div class="a">Dernière danse</div><div class="b">Indila • Mini World</div></div><span class="m">⋮</span></div>
+<div class="ph-dim"></div>
+<div class="ph-sheet">
+<div class="grab"></div>
+<div style="padding:2px 16px 8px;display:flex;gap:10px;align-items:center"><span class="ph-cover" style="background:#6b4b3b"></span><div><div style="font-weight:700">Sunflower</div><div style="font-size:11px;color:var(--e-on-muted)">Post Malone</div></div></div>
+<div class="opt">♡ Like</div>
+<div class="opt">＋ Add to playlist</div>
+<div class="opt jam">＋ Add to Jam queue<b class="pin" style="right:12px;top:4px">1</b></div>
+<div class="opt jam">▸ Play next in the Jam<b class="pin" style="right:12px;top:4px">2</b></div>
+<div class="opt">Go to album</div>
+<div class="opt">Go to artist</div>
+<div class="opt">Share</div>
+</div>
+</div>
+<figcaption><b>Drawing J-3 · A song's menu while in a Jam (S-34).</b> The same menu as outside; only the queue words change, and they are in the accent colour.</figcaption>
+<ol class="pinlist">
+<li><b>1</b>"Add to Jam queue" replaces "Add to queue". <em>REQ-JAM-06</em></li>
+<li><b>2</b>"Play next in the Jam" replaces "Play next". <em>REQ-JAM-06</em></li>
+</ol>
+<p class="small">The same wording applies to an album's and a playlist's ⋮ ("Add to Jam queue", and afterwards "Added 12 songs to the Jam"), to the swipe right on a row ("Added to the Jam"), and to the player's queue sheet, titled "Jam queue".</p>
+</figure>
+
+<figure class="fig" id="dr-J-4">
+<div class="phone">
+<div class="status"><span>9:41</span><span>▮▮▮</span></div>
+<div class="ph-top"><span class="ico">‹</span><span class="t">Jam</span><span class="ico">⋮</span></div>
+<div class="ph-head" style="padding-top:2px">Jam · 1 listening</div>
+<div class="ph-sub" style="text-align:left;padding:0 12px">You are hosting</div>
+<div class="ph-card" style="display:flex;align-items:center;gap:10px">
+<div style="width:46px;height:46px;background:#fff;border-radius:4px;display:grid;place-items:center;color:#000;font-size:9px">QR</div>
+<div style="flex:1"><div style="font-size:10.5px;color:var(--e-on-muted)">Join code</div><div style="font-weight:800;font-size:15px;letter-spacing:1px">K7M2Q-9XRVA</div></div>
+<div style="text-align:right;font-size:10.5px;color:var(--e-accent)">Share link<br>Copy</div></div>
+<div style="padding:34px 24px 10px;text-align:center;position:relative"><b class="pin" style="left:46%;top:6px">1</b>
+<div style="font-size:30px;color:var(--e-on-faint)">♫</div>
+<div style="font-weight:700;font-size:14px;margin-top:4px">Nobody has added a song yet</div>
+<div style="color:var(--e-on-muted);font-size:11.5px;margin-top:4px">Add the first one, or send the code to a friend.</div></div>
+<div class="ph-btn"><b class="pin" style="left:-2px;top:-8px">2</b>+ Add songs</div>
+<div class="ph-card" style="font-size:11.5px;color:var(--e-on-muted)"><b class="pin" style="right:-4px;top:-8px">3</b>Your own music is paused where you left it. It will be there when you leave.</div>
+</div>
+<figcaption><b>Drawing J-4 · A new Jam, before anyone adds a song (the lobby).</b></figcaption>
+<ol class="pinlist">
+<li><b>1</b>A Jam starts empty and says so. <em>REQ-JAM-01</em></li>
+<li><b>2</b>The one thing to do. <em>REQ-JAM-04</em></li>
+<li><b>3</b>Where your own music went. <em>REQ-JAM-02, 03</em></li>
+</ol>
+</figure>
+
+<figure class="fig" id="dr-J-5">
+<div class="phone"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico">‹</span><span class="t">Jam</span><span class="ico">⋮</span></div><div class="ph-head">Jam · 1 listening</div><div class="ph-sub" style="text-align:left;padding:0 12px">You are hosting</div><div class="ph-card"><div style="font-size:10.5px;color:var(--e-on-muted)">Join code</div><div style="font-weight:800;font-size:15px;letter-spacing:1px">K7M2Q-9XRVA</div></div><div class="ph-btn">+ Add songs</div><div class="ph-sheet"><div class="grab"></div><div style="padding:2px 16px 6px;font-weight:800;font-size:13px">Invite friends</div><div class="opt "><span style="display:flex;gap:8px;align-items:center"><div style="width:22px;height:22px;border-radius:50%;background:#6b4b3b;display:grid;place-items:center;font-weight:800;font-size:9px;flex:none">S</div>Sara <span style="margin-left:auto;color:var(--e-accent)">✓</span></span></div><div class="opt "><span style="display:flex;gap:8px;align-items:center"><div style="width:22px;height:22px;border-radius:50%;background:#3b4f6b;display:grid;place-items:center;font-weight:800;font-size:9px;flex:none">K</div>Karim <span style="margin-left:auto;color:var(--e-accent)">✓</span></span></div><div class="opt "><span style="display:flex;gap:8px;align-items:center"><div style="width:22px;height:22px;border-radius:50%;background:#6b3b5b;display:grid;place-items:center;font-weight:800;font-size:9px;flex:none">M</div>Mia · on another server <span style="margin-left:auto;color:var(--e-on-faint)">○</span></span></div><div class="opt off"><span style="color:var(--e-on-faint)">Nina · is in a Jam already</span></div><div class="ph-btn" style="position:relative"><b class="pin" style="left:-2px;top:-8px">1</b>Invite 2 friends</div><div style="text-align:center;font-size:11px;color:var(--e-accent);padding:2px 0 0;position:relative"><b class="pin" style="right:30px;top:-6px">2</b>Not a friend? Share a code or link</div></div></div>
+<figcaption><b>Drawing J-5 · Invite friends (S-59), from the Jam page.</b> The sheet lists friends, on this server and on others; people already in a Jam cannot be picked.</figcaption>
+<ol class="pinlist"><li><b>1</b>One tap invites everyone ticked. <em>REQ-JAM-18</em></li><li><b>2</b>Code, QR and link stay for people who are not friends. <em>REQ-JAM-09</em></li></ol>
+</figure>
+
+<figure class="fig" id="dr-J-6">
+<div class="phone"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico">‹</span><span class="t">What's new</span><span class="ico"></span></div><div class="ph-head">Today</div><div class="ph-card"><div style="display:flex;gap:9px;align-items:center"><div style="width:34px;height:34px;border-radius:50%;background:#3b6b57;display:grid;place-items:center;font-weight:800;font-size:14px;flex:none">A</div><div><div style="font-weight:700;font-size:12.5px">Amr invited you to a Jam</div><div style="font-size:11px;color:var(--e-on-muted)">3 listening now</div></div></div><div style="display:flex;gap:8px;margin-top:8px"><span class="ph-chip on" style="position:relative"><b class="pin" style="left:-8px;top:-16px">3</b>Accept</span><span class="ph-chip" style="position:relative"><b class="pin" style="right:-8px;top:-16px">4</b>Decline</span></div></div><div class="ph-card"><div style="display:flex;gap:9px;align-items:center"><div style="width:34px;height:34px;border-radius:50%;background:#6b4b3b;display:grid;place-items:center;font-weight:800;font-size:14px;flex:none">S</div><div><div style="font-weight:700;font-size:12.5px;color:var(--e-on-muted)">Sara invited you to a Jam</div><div style="font-size:11px;color:var(--e-on-faint)">This Jam has ended</div></div></div><b class="pin" style="right:-4px;top:-8px">5</b></div><div class="ph-nav"><b>Home</b><span>Search</span><span>Library</span></div></div>
+<figcaption><b>Drawing J-6 · The invitation a friend receives (S-59, in the bell S-24).</b> The same card shows as a sheet when the app is open.</figcaption>
+<ol class="pinlist"><li><b>3</b>Accept joins and asks where the sound comes from. <em>REQ-JAM-18, 10</em></li><li><b>4</b>Decline tells the host once. <em>REQ-JAM-18</em></li><li><b>5</b>An invitation to a Jam that ended says so and offers nothing. <em>REQ-JAM-18</em></li></ol>
+</figure>
+
+
+</div>
+
+<h2>4. Requirements</h2>
+
+<div class="req" id="REQ-JAM-01"><header><span class="id">REQ-JAM-01</span><span class="title">A new Jam starts empty</span><span class="pill m-must">MUST</span><span class="pill p-owner">OWNER</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">When a person starts a Jam with the plain "Start a Jam" button, the Jam shall hold no songs: nothing of the person's queue, playlist or current song shall enter it.</div>
+<dl>
+<dt>Source</dt><dd><p>5 Dec 2026: "if im listining to a personal playlist then make a jam session my perosnal queue shouldnt go to the jam session , the jam session should be separate and clear." (D-76)</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-wrong">WRONG</span> (read) starting a Jam sends up to 500 songs of what the phone is playing, with the place: <code>features/jam/jam_providers.dart:589</code> (<code>start: await ref.read(jamStartProvider)()</code>), <code>jam_songs.dart:81</code> and <code>kJamStartSongs = 500</code>. The server accepts a Jam without them. Known as B-170.</p></dd>
+<dt>Reuse check</dt><dd><p>The Jam page's Start button; the server's <code>POST jams</code> already takes an empty start.</p></dd>
+<dt>Acceptance</dt><dd><p>Play a playlist, press Start a Jam: both phones show the empty Jam (drawing J-4) and the list has zero songs.</p></dd>
+<dt>Verification</dt><dd><p>Test (server + app) and Demonstration on two phones, <code>TC-JAM-01</code>. Screens: S-50 lobby, J-4 pin 1.</p></dd>
+</dl></div>
+
+<div class="req" id="REQ-JAM-02"><header><span class="id">REQ-JAM-02</span><span class="title">My own music pauses when I start or join a Jam</span><span class="pill m-must">MUST</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">When a person starts or joins a Jam, their own music shall pause where it is, and nothing shall sound until the Jam has a song to play.</div>
+<dl>
+<dt>Why</dt><dd><p>If the Jam is separate (REQ-JAM-01), two sources cannot play at once. The pause is our reading of "separate and clear"; the owner did not say it in words. <strong>Tell the owner</strong> when approving.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) today the Jam is given the playing songs, so music simply continues as the Jam's.</p></dd>
+<dt>Acceptance</dt><dd><p>A song plays from a playlist; start a Jam: the song stops within 1 s; no sound until a Jam song is added; then the Jam's song plays.</p></dd>
+<dt>Verification</dt><dd><p>Demonstration + Test, <code>TC-JAM-02</code>.</p></dd>
+</dl></div>
+
+<div class="req" id="REQ-JAM-03"><header><span class="id">REQ-JAM-03</span><span class="title">My own queue is left alone and comes back</span><span class="pill m-must">MUST</span><span class="pill p-owner">OWNER</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">The person's own queue, playlist and place shall not change while they are in a Jam, and when they leave or the Jam ends they shall be back exactly where they were, paused, including when the server does not answer at that moment and when the app is closed and reopened offline.</div>
+<dl>
+<dt>Source</dt><dd><p>D-76 ("my personal queue shouldnt go to the jam session"), US-61.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read) while in a Jam the phone writes nothing of its own play state and takes it back from the server afterwards (<code>app/lib/app/playback_sync.dart</code> <code>onSuspensionChanged</code>; a unit test covers it). <strong>Never watched on a phone.</strong> Not covered: leaving while the server does not answer; reopening offline after a Jam (the phone's own store holds the Jam's song); a person the server holds nothing for.</p></dd>
+<dt>Acceptance</dt><dd><p>Playlist at song 5, start a Jam, play three Jam songs, leave: song 5, same second ±1, paused. Repeat with airplane mode at the moment of leaving, and with the app killed then opened offline.</p></dd>
+<dt>Verification</dt><dd><p>Demonstration on two emulators (A10 and A36), <code>TC-JAM-03</code>. Also the walk of P2-08/P2-09, which was in progress.</p></dd>
+</dl></div>
+
+<div class="req" id="REQ-JAM-04"><header><span class="id">REQ-JAM-04</span><span class="title">Songs are added with the app's one Search, nothing else</span><span class="pill m-must">MUST</span><span class="pill p-owner">OWNER</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">"Add songs" on the Jam page shall open the app's own Search tab in adding mode (drawing J-2); the Jam shall have no search of its own.</div>
+<dl>
+<dt>Source</dt><dd><p>5 Dec 2026: "its so stupid we built a new way of searching of songs in jam while we have the real search page already built in ... i do think its stupid that the advisor asked to build a new search page for the jam while we already own a entire search page." And 9 Dec 2026: "the way you add music to a jam is shamefull aswell".</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-wrong">WRONG</span> (read) a second search of its own, 186 lines: <code>features/jam/add_songs_sheet.dart</code>, opened from <code>jam_screen.dart:236</code>. It shows at most 8 library and 6 catalogue results, with none of Search's filters or grey rows. Known as B-169.</p></dd>
+<dt>Reuse check</dt><dd><p>The Search tab (S-11, S-12) already does library + catalogue, ranking, filters, grey rows and offline. Adding mode is one flag on it.</p></dd>
+<dt>Acceptance</dt><dd><p>Press Add songs: the Search tab opens with the bar of J-2. The file <code>add_songs_sheet.dart</code> no longer exists. A search for a Cyrillic or Arabic title behaves exactly as outside a Jam.</p></dd>
+<dt>Verification</dt><dd><p>Inspection (the file is gone, no other search field in <code>features/jam</code>) + Test, <code>TC-JAM-04</code>.</p></dd>
+</dl></div>
+
+<div class="req" id="REQ-JAM-05"><header><span class="id">REQ-JAM-05</span><span class="title">In adding mode a tap adds to the end and does nothing else</span><span class="pill m-must">MUST</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">While the "Adding to the Jam" bar is shown, a tap on a song row shall add that song to the end of the Jam's list and show a tick; it shall not play it, replace the playing song or open anything; "Done" shall return to the Jam page.</div>
+<dl>
+<dt>Why</dt><dd><p>"Adding to the end" is what the old sheet did and what the old task row proposed. It is the safest meaning: five people adding songs must never cut each other's music.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (no adding mode); the old sheet added at the end with a tick (<code>add_songs_sheet.dart:52-64</code>).</p></dd>
+<dt>Acceptance</dt><dd><p>Add three songs by tapping: all three appear at the end of the list on every phone within 0.7 s (REQ-NFR-11), the playing song is unchanged, ticks show; Done lands on the Jam page.</p></dd>
+<dt>Verification</dt><dd><p>Test + Demonstration on two phones, <code>TC-JAM-05</code>.</p></dd>
+</dl></div>
+
+<div class="req" id="REQ-JAM-06"><header><span class="id">REQ-JAM-06</span><span class="title">Every way of adding says "the Jam"</span><span class="pill m-must">MUST</span><span class="pill p-owner">OWNER</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">In a Jam, the song menu shall read "Add to Jam queue" and "Play next in the Jam"; an album's and a playlist's menu shall read "Add to Jam queue"; every add, by menu, by swipe or by adding mode, shall say afterwards "Added to the Jam" (for several songs: "Added 12 songs to the Jam"); the queue sheet shall be titled "Jam queue".</div>
+<dl>
+<dt>Source</dt><dd><p>5 Dec 2026: "i did search for a song in the old way like if im using a normal playlist pressed the 3 dots and didnt find the add to jam queue, there was only add to queue . it should be different right ?"</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-wrong">WRONG</span> (read) the same words as outside a Jam: <code>features/common/track_menu.dart</code>, <code>collection_menu.dart</code> and <code>track_swipe.dart</code> contain no mention of a Jam, and the swipe still says "Added to queue". The task file's reading is that in a Jam the add does reach the Jam (the player is wrapped by the Jam) but nothing tells the person; that path was not re-traced today. Known as B-168.</p></dd>
+<dt>Acceptance</dt><dd><p>A widget test per place (song menu, album menu, playlist menu, swipe, queue sheet) in a Jam and outside it; the words above appear only in a Jam; seen on a phone.</p></dd>
+<dt>Verification</dt><dd><p>Test, <code>TC-JAM-06</code>.</p></dd>
+</dl></div>
+
+<div class="req" id="REQ-JAM-07"><header><span class="id">REQ-JAM-07</span><span class="title">Every song in the Jam's list shows who added it</span><span class="pill m-should">SHOULD</span><span class="pill p-ref">REFERENCE</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">The Jam page and the Jam queue shall show, under each song, "added by &lt;name&gt;" (or "added by you").</div>
+<dl>
+<dt>Source</dt><dd><p>Spotify's announcement, 26 Sep 2023: "Everyone in the Jam can add songs to the queue, see who added which song" and "so you know whom to thank for that crowd pleaser". Not stated on the help page.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read) the data exists for every entry (<code>data/jam/jam_models.dart:168</code>) but only the song playing shows it (<code>jam_screen.dart:395</code>); the Jam page has no list, and the task file says the queue sheet names nobody (not re-read today).</p></dd>
+<dt>Acceptance</dt><dd><p>Two people add a song each: both names appear in the list on both phones; a person who has left shows as "a former member" and does not break the row.</p></dd>
+<dt>Verification</dt><dd><p>Test, <code>TC-JAM-07</code>.</p></dd>
+</dl></div>
+
+<div class="req" id="REQ-JAM-08"><header><span class="id">REQ-JAM-08</span><span class="title">What the Jam page shows</span><span class="pill m-must">MUST</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">The Jam page shall show, top to bottom: how many are listening and who hosts; the invitation; what plays now with its controls; the list of what comes next; "Add songs"; the "Play on this phone" switch; the host's switches; the people; Leave (or End Jam for the host).</div>
+<dl>
+<dt>Why</dt><dd><p>Spotify's pages do not describe a layout. The order follows the importance of the actions in a Jam on a call: add, see what is next, see who is here.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> <strong>Walked 10 Dec 2026 on the rig (build 183, F-21):</strong> while hosting, the Jam page shows only the song playing, never the Jam’s list.  (read) <code>jam_screen.dart:198-300</code> has every item except the list of what comes next: that is only behind the player.</p></dd>
+<dt>Acceptance</dt><dd><p>Drawing J-1 matches the built page on profile A and B at text scale 1.0 and 2.0; the list shows up to 20 songs then "and 37 more" with a way to open all.</p></dd>
+<dt>Verification</dt><dd><p>Test (golden) + Inspection, <code>TC-JAM-08</code>.</p></dd>
+</dl></div>
+
+<div class="req" id="REQ-JAM-09"><header><span class="id">REQ-JAM-09</span><span class="title">Invite people who are not friends by QR code, link or typed code</span><span class="pill m-should">SHOULD</span><span class="pill p-ref">REFERENCE</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">A person in a Jam shall be able to invite people who are not their friends by showing a QR code, by sharing a link, or by reading out the code. (Friends are invited inside the app without any code: REQ-JAM-18.)</div>
+<dl>
+<dt>Source</dt><dd><p>Spotify's help page: a QR code and "Share link". The typed code is Encore's. The design of the link is in the task file ("The lobby", 4 Dec 2026).</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> <strong>Walked 10 Dec 2026 on the rig (build 183, F-22):</strong> the Jam page offers the code and Copy the code only: no link and no Share, although the server makes a whole Jam link page.  a code to type or copy; the server's page for a link is built (<code>W-11</code>); the app's half is not written.</p></dd>
+<dt>Acceptance</dt><dd><p>The link from the app opens the Jam link page in a browser and, with the app installed, joins; the QR scanned by another phone does the same.</p></dd>
+<dt>Verification</dt><dd><p>Demonstration, <code>TC-JAM-09</code>. Screens: J-1 pin 2.</p></dd>
+</dl></div>
+
+<div class="req" id="REQ-JAM-10"><header><span class="id">REQ-JAM-10</span><span class="title">Joining asks where the sound comes from</span><span class="pill m-should">SHOULD</span><span class="pill p-ref">REFERENCE</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">When a person joins a Jam they shall be asked whether this phone plays the music or only controls it.</div>
+<dl>
+<dt>Source</dt><dd><p>Spotify's help page: "Choose between listening tracks remotely or in-person", then "Join".</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> joining always plays here; the "Play on this phone" switch changes it afterwards.</p></dd>
+<dt>Acceptance</dt><dd><p>Join and choose "only control": this phone stays silent, controls work, the switch shows off.</p></dd>
+<dt>Verification</dt><dd><p>Demonstration, <code>TC-JAM-10</code>.</p></dd>
+</dl></div>
+
+<div class="req" id="REQ-JAM-11"><header><span class="id">REQ-JAM-11</span><span class="title">Start a Jam from a song, an album or a playlist</span><span class="pill m-should">SHOULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">The ⋮ menu of a song, an album and a playlist shall offer "Start a Jam", and the Jam shall start with exactly what was pressed; the plain "Start a Jam" button shall start an empty Jam (REQ-JAM-01).</div>
+<dl>
+<dt>Why</dt><dd><p>Spotify's help page describes this on a computer for a track or a playlist, and on a phone through the Connect-device icon or a public playlist; it does not mention albums or the phone's song menu. The mapping to the phone's ⋮ is ours (question 2).</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> only the Jam page's own button.</p></dd>
+<dt>Acceptance</dt><dd><p>From a playlist's ⋮: the Jam holds that playlist's songs and nothing else; from a song's: that song.</p></dd>
+<dt>Verification</dt><dd><p>Test + Demonstration, <code>TC-JAM-11</code>.</p></dd>
+</dl></div>
+
+<div class="req" id="REQ-JAM-12"><header><span class="id">REQ-JAM-12</span><span class="title">The host can limit guests to adding songs</span><span class="pill m-should">SHOULD</span><span class="pill p-ref">REFERENCE</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">The host shall have a switch "Let others change what's playing"; when it is off, a guest's pause, skip, seek and jump shall be refused with a sentence, and adding songs shall still work.</div>
+<dl>
+<dt>Source</dt><dd><p>Spotify's help page: the host switch "Let others change what's playing"; off means "guests will only be able to add songs". The default is not published; ours is on (question 3).</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) <code>server/encore_server/encore_server/jam.py:32</code>: <code>HOST_ONLY = {output, setVolume, kick, newCode, closed, end}</code>; every member may press play, pause, seek, next, previous and jump.</p></dd>
+<dt>Acceptance</dt><dd><p>Switch off: a guest's skip is refused in words and nothing changes on any phone; a guest's add works.</p></dd>
+<dt>Verification</dt><dd><p>Test (server rules + app) and Demonstration, <code>TC-JAM-12</code>.</p></dd>
+</dl></div>
+
+<div class="req" id="REQ-JAM-13"><header><span class="id">REQ-JAM-13</span><span class="title">Removing people and moving or removing songs</span><span class="pill m-should">SHOULD</span><span class="pill p-ref">REFERENCE</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">The host shall be able to remove a person, and to move or remove any song of the Jam's list; every person shall be able to remove a song they added.</div>
+<dl>
+<dt>Source</dt><dd><p>Spotify's announcement: the host "has the ability to determine who's in the Jam, change the order of the tracks, or remove a song". Rights for guests are not published; "own songs" is ours (question 4).</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read) removing a person exists (<code>kick</code>, host only). The server accepts <code>move</code> and <code>remove</code> from any member (<code>jam.py:747-748</code>); whether the app offers them on the Jam's list was not read.</p></dd>
+<dt>Acceptance</dt><dd><p>Drawing J-1 pin 4. A guest cannot move or remove someone else's song; the host can; a removed song disappears on every phone within 0.7 s.</p></dd>
+<dt>Verification</dt><dd><p>Test, <code>TC-JAM-13</code>.</p></dd>
+</dl></div>
+
+<div class="req" id="REQ-JAM-14"><header><span class="id">REQ-JAM-14</span><span class="title">Leaving and ending</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">A guest shall be able to leave at any time without ending the Jam; the host shall be asked "End the Jam?" before it ends for everybody; after the end every person shall see the songs the Jam played, with their normal menu, and can keep them.</div>
+<dl>
+<dt>Source</dt><dd><p>US-61, S-50, the ended page ("P4-02 The ended page", e15).</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-wrong">WRONG</span> <strong>Walked 10 Dec 2026 on the rig (build 183, F-21):</strong> the ending page’s Songs from this Jam listed four songs the phone had failed to play BEFORE the Jam started, and not the song added to the Jam.  (read) <code>jam_screen.dart:300-330</code> (confirm dialog, Leave Jam), <code>jam_ended.dart</code>; walked on emulators (e15).</p></dd>
+<dt>Acceptance</dt><dd><p>As written; the dialog's words: "It ends for everybody and the list is gone. The songs stay where they are."</p></dd>
+<dt>Verification</dt><dd><p>Test + Demonstration, <code>TC-JAM-14</code>.</p></dd>
+</dl></div>
+
+<div class="req" id="REQ-JAM-15"><header><span class="id">REQ-JAM-15</span><span class="title">An added song sounds in time on every phone</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">A song nobody has ready, added and skipped to at once, shall sound on every phone together within 3 s; a song added a while ago and made ready shall sound within 1 s; a press shall reach every phone within REQ-NFR-11.</div>
+<dl>
+<dt>Source</dt><dd><p>The owner, 4 Dec 2026: friends on a voice call, "every press as fast as the call"; targets T3 and T4 and US-66 written by the previous lead (not yet approved).</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> measured on the old Android emulator (<code>evidence</code> e14): T3 <strong>3.9 s: misses</strong>; T4 <strong>1.5 s: misses</strong> its 1 s. Never measured over the internet.</p></dd>
+<dt>Acceptance</dt><dd><p>As written, 10 runs, two real phones on separate connections, report p50/p95/max.</p></dd>
+<dt>Verification</dt><dd><p>Test + Analysis, <code>TC-JAM-20</code> (the task file's table T1 to T11 is the protocol).</p></dd>
+</dl></div>
+
+<div class="req" id="REQ-JAM-16"><header><span class="id">REQ-JAM-16</span><span class="title">A call in another program does not silence the Jam</span><span class="pill m-should">SHOULD</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">A voice call in another program on the same phone (Discord and similar) shall not silence the Jam; a real phone call shall.</div>
+<dl>
+<dt>Source</dt><dd><p>US-66 (owner, 4 Dec 2026).</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-unknown">UNKNOWN</span> never tried; needs a real phone.</p></dd>
+<dt>Acceptance</dt><dd><p>Real phone, a call app's voice call in progress, Jam playing: the music keeps playing at the person's chosen volume.</p></dd>
+<dt>Verification</dt><dd><p>Demonstration, <code>TC-JAM-21</code>.</p></dd>
+</dl></div>
+
+<div class="req" id="REQ-JAM-17"><header><span class="id">REQ-JAM-17</span><span class="title">Nothing in a Jam depends on the kind of device</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">Every Jam action shall be one server call whose result also arrives as a live event, and no rule shall depend on whether a member is a phone, a browser, a television or a car.</div>
+<dl>
+<dt>Source</dt><dd><p>D-69, D-70, "Ready for any client" in the task file, REQ-NFR-43.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> as designed (server module <code>jam.py</code>); phones only so far.</p></dd>
+<dt>Acceptance</dt><dd><p>A scripted client that is not the phone app joins a Jam, adds a song, plays and pauses; a phone in the same Jam shows each change as it would for another phone. Every action of the Jam in <code>docs/17</code> is one request with an event; none checks a device type.</p></dd>
+<dt>Verification</dt><dd><p>Inspection of <code>docs/17</code> Jam routes, <code>TC-JAM-22</code>.</p></dd>
+</dl></div>
+
+<div class="req" id="REQ-JAM-18"><header><span class="id">REQ-JAM-18</span><span class="title">Friends are invited inside the app, and accept or decline</span><span class="pill m-must">MUST</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">A person in a Jam shall be able to pick friends (REQ-SOC) and invite them from the app; each invited friend shall receive an invitation and Accept or Decline it; accepting shall put them in the Jam, declining shall tell the host, and no code, QR code or link shall be needed. A friend on another server shall be invited the same way when the two servers are connected.</div>
+<dl>
+<dt>Why</dt><dd><p>The need is the owner's, the 3 s is the advisor's. The owner, 9 Dec 2026 (third message): "friends can be invited into jam they either accept or decline but invite them without that stupid code, that can be left for none friends invite."</p></dd>
+<dt>Reuse check</dt><dd><p>The bell (S-24) already has a "Jam" kind; the friend list is S-57; the invitation answer reuses the join flow of REQ-JAM-10. No new search or code screen.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read) the server has a kind of news for "a Jam invitation" (<code>notifications.py</code>, <code>KINDS</code>) but nothing sends it and the app has no friend list to pick from; today only the typed code works.</p></dd>
+<dt>Acceptance</dt><dd><p>Two accounts that are friends: the host picks the friend; within 3 s the friend's phone shows the invitation (a card in the bell, and a sheet if the app is open); Accept joins the Jam and asks where the sound comes from (REQ-JAM-10); Decline shows the host "Mia declined" once. An invitation to a Jam that has ended says so and offers nothing. Repeated with the friend on a second server. A person who is not a friend cannot be invited this way. (The 3 s is the advisor's.)</p></dd>
+<dt>Verification</dt><dd><p>Test (server rules and the invitation event) + two-phone walk, then a walk across two servers., <code>TC-JAM-18</code></p></dd>
+</dl></div>
+
+<h3>Drawings of the other states (each is the part of the screen that changes)</h3>
+<p class="small d87note" style="border-left:3px solid #e0a030;padding:4px 8px;margin:6px 0"><strong>Sketches, not the app’s look (D-87).</strong> These drawings show what a requirement asks; they were made before the owner’s rule that a drawing is a 1:1 copy of the app. The look of every screen is being redrawn from captures of the real app in the design set; where the two differ, the design set is the target.</p>
+<div class="frames">
+<figure class="fig" id="dr-J-7">
+<div class="phone" style="height:250px"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico">‹</span><span class="t">Jam</span><span class="ico">⋮</span></div><div style="padding:30px 22px;text-align:center"><div style="font-weight:800;font-size:14px">Listen together</div><div style="color:var(--e-on-muted);margin-top:8px;font-size:12px">Your server does not have Jam yet. It needs an update: whoever runs it can update Encore.</div></div></div>
+<figcaption><b>Drawing J-7 · The server has no Jam yet.</b> One sentence, no buttons that cannot work, and who can fix it. <em>REQ-JAM-21</em></figcaption>
+<ol class="pinlist"></ol>
+</figure>
+<figure class="fig" id="dr-J-8">
+<div class="phone" style="height:250px"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico">‹</span><span class="t">Jam</span><span class="ico">⋮</span></div><div class="ph-sub">Listening with Sara · 3 people</div><div class="ph-card"><div style="font-size:10.5px;color:var(--e-on-muted)">You are a guest</div><div style="font-weight:700">Sunflower</div></div><div class="ph-btn">+ Add songs</div><div class="ph-btn alt">Leave Jam</div></div>
+<figcaption><b>Drawing J-8 · In a Jam, guest.</b> As the host's page without the host's switches and without End; Leave Jam. <em>REQ-JAM-14</em></figcaption>
+<ol class="pinlist"></ol>
+</figure>
+<figure class="fig" id="dr-J-9">
+<div class="phone" style="height:250px"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico">‹</span><span class="t">Jam</span><span class="ico">⋮</span></div><div class="ph-card"><div style="display:flex;gap:8px;align-items:center"><span style="color:var(--e-accent)">↻</span> Reconnecting to the Jam…</div><div style="font-size:11px;color:var(--e-on-muted);margin-top:4px">Presses wait and are sent when it is back.</div></div><div class="ph-sub">Your own queue is safe</div></div>
+<figcaption><b>Drawing J-9 · Reconnecting.</b> A card; presses wait; nothing is lost. <em>REQ-NFR-17, REQ-JAM-21</em></figcaption>
+<ol class="pinlist"></ol>
+</figure>
+<figure class="fig" id="dr-J-10">
+<div class="phone" style="height:250px"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico">‹</span><span class="t">Jam</span><span class="ico">⋮</span></div><div class="ph-sub">The Jam is playing on another of your devices</div><div class="ph-btn">Control it from this phone</div><div class="ph-btn alt">Play it on this phone</div></div>
+<figcaption><b>Drawing J-10 · This phone is not in your Jam yet.</b> Two plain choices, no explanation of devices. <em>REQ-JAM-21</em></figcaption>
+<ol class="pinlist"></ol>
+</figure>
+<figure class="fig" id="dr-J-11">
+<div class="phone" style="height:250px"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico">‹</span><span class="t">Jam</span><span class="ico">⋮</span></div><div class="ph-sub">Paused on this phone</div><div class="ph-card"><div style="font-weight:700">Sunflower</div><div style="font-size:11px;color:var(--e-on-muted)">Another app took the sound.</div></div><div class="ph-btn">Play here again</div></div>
+<figcaption><b>Drawing J-11 · Paused on this phone.</b> One button to come back. <em>REQ-JAM-16, 21</em></figcaption>
+<ol class="pinlist"></ol>
+</figure>
+<figure class="fig" id="dr-J-12">
+<div class="phone" style="height:250px"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico">‹</span><span class="t">Jam</span><span class="ico">⋮</span></div><div class="ph-sub">3 listening</div><div class="ph-card"><div style="font-weight:700">Sunflower</div></div><div class="ph-card" style="border-left:3px solid var(--e-accent);font-size:12px">Sara has turned off changes. Only she can skip.</div></div>
+<figcaption><b>Drawing J-12 · A press refused (the host turned changes off).</b> One sentence that names the host's choice; the press does nothing. <em>REQ-JAM-12</em></figcaption>
+<ol class="pinlist"></ol>
+</figure>
+<figure class="fig" id="dr-J-13">
+<div class="phone" style="height:250px"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico">‹</span><span class="t">Jam</span><span class="ico">⋮</span></div><div class="ph-sub">Adding songs</div><div class="ph-card" style="border-left:3px solid var(--e-accent);font-size:12px">The Jam's list is full. 500 songs is the most.</div><div class="ph-card" style="border-left:3px solid var(--e-accent);font-size:12px">Too many changes at once. Nothing was lost; try again in a moment.</div></div>
+<figcaption><b>Drawing J-13 · Add refused.</b> Two sentences, either of which leaves the song where it was. <em>REQ-JAM-20</em></figcaption>
+<ol class="pinlist"></ol>
+</figure>
+<figure class="fig" id="dr-J-14">
+<div class="phone" style="height:250px"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico">‹</span><span class="t">Jam</span><span class="ico">⋮</span></div><div class="ph-card" style="border-left:3px solid var(--e-accent);font-size:12px">You're offline. The Jam is paused on this phone.</div><div class="ph-card"><div style="font-weight:700">Sunflower</div><div style="font-size:11px;color:var(--e-on-muted)">Your own queue is safe and comes back with you.</div></div></div>
+<figcaption><b>Drawing J-14 · Offline during a Jam.</b> The connection strip's sentence; the Jam pauses here; the personal queue is untouched. <em>REQ-NFR-17, REQ-JAM-03</em></figcaption>
+<ol class="pinlist"></ol>
+</figure>
+<figure class="fig" id="dr-J-15">
+<div class="phone" style="height:250px"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico">‹</span><span class="t">Jam</span><span class="ico">⋮</span></div><div class="ph-sub">You are hosting · 2 listening</div><div class="ph-card" style="border-left:3px solid var(--e-accent);font-size:12px">Mia declined your invitation.</div><div class="ph-btn">+ Add songs</div></div>
+<figcaption><b>Drawing J-15 · A friend declined.</b> Said once to the host, in the page, never as a notification. <em>REQ-JAM-18</em></figcaption>
+<ol class="pinlist"></ol>
+</figure>
+<figure class="fig" id="dr-J-16">
+<div class="phone" style="height:250px"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div style="padding:8px 10px;font-size:12px;color:var(--e-on-muted)">Notifications</div><div class="ph-card" style="font-size:12px"><b>Encore · Jam invitation</b><div style="margin-top:3px">Sara invited you to a Jam.</div><div style="display:flex;gap:18px;margin-top:8px;font-weight:700;color:var(--e-accent)"><span>ACCEPT</span><span>DECLINE</span></div></div><div class="ph-card" style="font-size:12px;opacity:.6">After the Jam has ended: <b>This Jam has ended.</b></div></div>
+<figcaption><b>Drawing J-16 · The invitation notification (app closed).</b> Who, the two buttons, once per invitation; after the Jam ended it says so. <em>REQ-JAM-22, 23</em></figcaption>
+<ol class="pinlist"></ol>
+</figure>
+</div>
+<h2>5. State table: every state of the Jam screens</h2>
+<div class="tablewrap"><table>
+<tr><th>State</th><th>What the person sees</th><th>Requirement</th><th>Drawn</th></tr>
+<tr><td>Not in a Jam</td><td>"Listen together": Start a Jam, or type a code to join</td><td>REQ-JAM-01, 09</td><td>S-50 (old drawing)</td></tr>
+<tr><td>The server has no Jam yet</td><td>"Your server does not have Jam yet. It needs an update: whoever runs it can update Encore."</td><td>REQ-JAM-21</td><td>J-7</td></tr>
+<tr><td>Lobby (nobody added a song)</td><td>empty Jam, code, QR, Add songs</td><td>REQ-JAM-01, 02, 04</td><td>J-4</td></tr>
+<tr><td>In a Jam, host</td><td>as J-1 with the host's switches and End</td><td>REQ-JAM-07 to 13</td><td>J-1</td></tr>
+<tr><td>In a Jam, guest</td><td>as J-1 without the host's switches; Leave Jam</td><td>REQ-JAM-14</td><td>J-8</td></tr>
+<tr><td>Adding songs</td><td>Search with the "Adding to the Jam" bar</td><td>REQ-JAM-04, 05</td><td>J-2</td></tr>
+<tr><td>A menu in a Jam</td><td>Jam wording</td><td>REQ-JAM-06</td><td>J-3</td></tr>
+<tr><td>Reconnecting</td><td>"Reconnecting to the Jam…" card; presses wait</td><td>REQ-NFR-17, REQ-JAM-21</td><td>J-9</td></tr>
+<tr><td>This phone is not in your Jam yet (it is on another of your devices)</td><td>"Control it from this phone" / "Play it on this phone"</td><td>REQ-JAM-21</td><td>J-10</td></tr>
+<tr><td>Paused on this phone</td><td>"Play here again"</td><td>REQ-JAM-16, 21</td><td>J-11</td></tr>
+<tr><td>Press refused (host turned changes off)</td><td>one sentence naming the host's choice</td><td>REQ-JAM-12</td><td>J-12</td></tr>
+<tr><td>Add refused (list full; too many changes a minute)</td><td>one sentence; nothing is lost</td><td>REQ-JAM-20</td><td>J-13</td></tr>
+<tr><td>Offline during a Jam</td><td>connection strip; the Jam pauses locally; own queue still safe</td><td>REQ-NFR-17, REQ-JAM-03</td><td>J-14</td></tr>
+<tr><td>Inviting friends</td><td>the sheet of J-5: friends ticked, Invite, or share a code</td><td>REQ-JAM-18</td><td>J-5</td></tr>
+<tr><td>An invitation received</td><td>the card of J-6 with Accept and Decline; a sheet when the app is open</td><td>REQ-JAM-18</td><td>J-6</td></tr>
+<tr><td>An invitation whose Jam has ended</td><td>"This Jam has ended", nothing to press</td><td>REQ-JAM-18</td><td>J-6</td></tr>
+<tr><td>The invitation notification (the app is closed)</td><td>who, Accept, Decline; once per invitation; says so when the Jam has ended</td><td>REQ-JAM-22, 23</td><td>J-16</td></tr>
+<tr><td>A friend declined</td><td>"Mia declined" once, to the host</td><td>REQ-JAM-18</td><td>J-15</td></tr>
+<tr><td>Ended</td><td>the songs the Jam played, as songs of the app</td><td>REQ-JAM-14</td><td>S-50 (ended page)</td></tr>
+</table></div>
+<div class="callout"><p><strong>No holes remain on this page:</strong> the nine states that had no drawing are J-7 to J-15, and the two that had no requirement are REQ-JAM-20 and 21. They are half-height drawings of the part of the screen that changes, not whole screens.</p></div>
+
+<h2>6. Test cases owed</h2>
+<table>
+<tr><th>Test</th><th>Proves</th><th>How</th></tr>
+<tr><td>TC-JAM-01, 02</td><td>REQ-JAM-01, 02</td><td>Server test (empty start) + two-phone walk with a playlist playing</td></tr>
+<tr><td>TC-JAM-03</td><td>REQ-JAM-03</td><td>Two-emulator walk on A10 and A36; offline and killed-app variants; recorded</td></tr>
+<tr><td>TC-JAM-04, 05</td><td>REQ-JAM-04, 05</td><td>Inspection (second search gone) + widget test of adding mode + two-phone walk</td></tr>
+<tr><td>TC-JAM-06</td><td>REQ-JAM-06</td><td>Widget test for each of five places, in and out of a Jam</td></tr>
+<tr><td>TC-JAM-07 to 13</td><td>REQ-JAM-07 to 13</td><td>Widget/golden tests of J-1; server rules tests; two-phone walks</td></tr>
+<tr><td>TC-JAM-20, 21</td><td>REQ-JAM-15, 16</td><td>Timed runs on real phones over two connections; a call app on the same phone</td></tr>
+<tr><td>TC-JAM-18</td><td>REQ-JAM-18</td><td>Server test (invitation event, ended Jam, not-a-friend refused) + two-phone walk + a walk across two servers</td></tr>
+<tr><td>TC-JAM-22</td><td>REQ-JAM-17</td><td>Inspection of the route table against <code>docs/17</code></td></tr>
+<tr><td>TC-JAM-23, 24</td><td>REQ-JAM-20, 21</td><td>Server rules test (501st song, 33rd person) + walk of the four plain-words states</td></tr>
+<tr><td>TC-JAM-25, 26</td><td>REQ-JAM-22, 23</td><td>Server test of the invitation event + two-phone walk with one phone closed + widget test of the words</td></tr>
+<tr><td>TC-JAM-27</td><td>REQ-JAM-24</td><td>Test rig: direct, Funnel, a proxy without WebSocket upgrade</td></tr>
+</table>
+<div class="req" id="REQ-JAM-20"><header><span class="id">REQ-JAM-20</span><span class="title">The Jam's limits are said in words</span><span class="pill m-should">SHOULD</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">A Jam shall keep the limits the server has today (500 songs, 32 people, 8 devices of one person), and a refused add shall say so in one sentence and lose nothing.</div>
+<dl>
+<dt>Source</dt><dd><p><code>server/encore_server/encore_server/jam.py</code> and <code>jam_store.py</code> (the limits are the code's, not the advisor's).</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read) <code>jam.py</code> holds MAX_QUEUE = 500, MAX_PEOPLE = 32, MAX_DEVICES = 8 and the server answers "The Jam's list is full."; a limit on changes per minute is mentioned in the task file and was not found in the Jam code read.</p></dd>
+<dt>Acceptance</dt><dd><p>Add the 501st song: one sentence, the list unchanged, the song still wherever it came from. Join as the 33rd person: a sentence saying the Jam is full.</p></dd>
+<dt>Verification</dt><dd><p>Test (server) + walk., <code>TC-JAM-23</code></p></dd>
+</dl></div>
+
+<div class="req" id="REQ-JAM-21"><header><span class="id">REQ-JAM-21</span><span class="title">The Jam says where it is, in plain words</span><span class="pill m-should">SHOULD</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">When the server has no Jam, when the Jam is reconnecting, when it is on another of the person's devices, or when it is paused on this phone, the Jam page shall say so in one plain sentence with the one or two buttons that fit.</div>
+<dl>
+<dt>Source</dt><dd><p><code>features/jam/jam_screen.dart</code>; drawn here because the old design never drew them.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) <code>jam_screen.dart</code> holds "Your server does not have Jam yet.", "Reconnecting to the Jam…", "Control it from this phone", "Play it on this phone", "Play here again"; not walked.</p></dd>
+<dt>Acceptance</dt><dd><p>Each of the four states is reached once and matches drawings J-7, J-9, J-10 and J-11.</p></dd>
+<dt>Verification</dt><dd><p>Walk + existing tests., <code>TC-JAM-24</code></p></dd>
+</dl></div>
+
+<div class="req" id="REQ-JAM-22"><header><span class="id">REQ-JAM-22</span><span class="title">A friend's invitation reaches me when the app is closed</span><span class="pill m-must">MUST</span><span class="pill p-owner">OWNER</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">When a friend invites a person to a Jam and that person is not in the app, the invitation shall reach them as a notification on their phone.</div>
+<dl>
+<dt>Source</dt><dd><p>The owner, 9 Dec 2026 (fifth message): "i think it would be nice if im not on the app, and someone invites me in for a jam, to be able to receive a notification".</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) the list of notification kinds in <code>notifications.py</code> has a <code>jam</code> kind and nothing creates one (only <code>accounts.py</code> and the imports service send notices; REQ-SRV-09); <code>docs/23</code> section 4 says an invitation to someone who is not online waits until they open Encore. The owner's request of 9 Dec 2026 amends that. How a message reaches a closed app is decided (A-4, D-88): the inviter’s share link through any messenger is instant; otherwise the app’s own periodic check (minutes late: Android runs it at most every 15 minutes and may defer it) or UnifiedPush for people who run a distributor; never a service run by the project (D-86).</p></dd>
+<dt>Acceptance</dt><dd><p>Phone B is closed (swiped away, screen off). Friend A invites B to a Jam: B's phone shows one notification that says who invited and to what, at the next periodic check (within 30 minutes on the rig with the phone on a charger; the time measured, M-12) or within 10 seconds with UnifiedPush; opening it lands on the invitation. A's invitation screen offers the share link first and says that a closed app may see the invitation late. With the notification switched off nothing shows and the invitation waits in the app.</p></dd>
+<dt>Verification</dt><dd><p>Walk on two phones, one of them closed + server test of the event, <code>TC-JAM-25</code>., <code>TC-JAM-22</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-JAM-23"><header><span class="id">REQ-JAM-23</span><span class="title">The invitation notification says who, offers Accept and Decline, and is asked for once</span><span class="pill m-should">SHOULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">The notification shall name the friend and the Jam, offer Accept and Decline (Accept opens the Jam; Decline tells the host "declined" as REQ-JAM-18 says), say so if the Jam has already ended, appear once for each invitation, and belong to the category "Jam invitations" of D-48 d, which stays off until the person has been asked once, in the app, and said yes.</div>
+<dl>
+<dt>Why</dt><dd><p>The owner asked for the notification (REQ-JAM-22). Naming who, the two buttons, "once for each invitation" and "asked once" are the advisor's; the category and its being off by default are D-48 d.</p></dd>
+<dt>Reuse check</dt><dd><p>The "Jam invitations" category of D-48 d; the declined event of REQ-JAM-18.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) no such notification exists; the category "Jam invitations" is named in D-48 d and in the inventory (S-72) and is not built.</p></dd>
+<dt>Acceptance</dt><dd><p>Invite B twice from A: B gets two notifications, one each; Decline shows "declined" to A; Accept opens the Jam; an invitation for an ended Jam says "this Jam has ended"; a fresh install shows the one question before any such notification, and a No keeps it off.</p></dd>
+<dt>Verification</dt><dd><p>Walk on two phones + widget test of the notification's words, <code>TC-JAM-26</code>., <code>TC-JAM-23</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-JAM-24"><header><span class="id">REQ-JAM-24</span><span class="title">A Jam works through the ways a server is reached</span><span class="pill m-must">MUST</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">A Jam shall keep its live channel and its clock when the server is reached directly, through Tailscale Funnel, and through a reverse proxy that allows WebSocket upgrades; when the channel cannot be kept open the Jam page shall say so in one sentence and never leave a person in a Jam that does nothing.</div>
+<dl>
+<dt>Why</dt><dd><p>Jellyfin's SyncPlay users report failing behind a reverse proxy until WebSocket support was switched on, and behind a CDN proxy until it was turned off (<a href="08-research.html#R-07">R-07</a>). A self-hosted Jam meets the same exposures; the rule and the three runs are the advisor's.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-unknown">UNKNOWN</span> (read) <code>docs/04</code> section 9 names websockets through Funnel as experiment X-7; nothing found here says it was run for the Jam, and no test runs a proxy that drops the upgrade.</p></dd>
+<dt>Acceptance</dt><dd><p>Three runs on a test server: direct, through Funnel, through a proxy with the upgrade headers removed. The first two keep the Jam in time; the third shows the sentence within one reconnect attempt and the app plays on alone.</p></dd>
+<dt>Verification</dt><dd><p>Test rig + walk, <code>TC-JAM-27</code>., <code>TC-JAM-24</code></p></dd>
+</dl></div>
+<h2>Appendix: controls the code has today</h2>
+<div class="req" id="REQ-JAM-19"><header><span class="id">REQ-JAM-19</span><span class="title">The other controls of these screens stay as built</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">Every control of the screens listed under "Other controls found in the code" shall keep doing what it does today; none is added, removed or reworded unless a card above says so.</div>
+<dl>
+<dt>Source</dt><dd><p>Built earlier under the plan's own items; carried unchanged by the baseline.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) the controls are in the code; see the list.</p></dd>
+<dt>Acceptance</dt><dd><p>The existing tests stay green and one walk of the screens on the release candidate finds each control working as before.</p></dd>
+<dt>Verification</dt><dd><p>Existing tests + walk., <code>TC-JAM-19</code></p></dd>
+</dl></div>
+
+<h2>Other controls found in the code, kept as built</h2>
+<p>11 more controls are in the code of this area's screens and are not changed by any card above. They are listed here so that none is forgotten; <a href="#REQ-JAM-19">REQ-JAM-19</a> keeps them as they are, and a control a person finds missing from this list is a hole to report. </p>
+<div class="tablewrap"><table><tr><th>File : line</th><th>Screen</th><th>Kind</th><th>Words (<code>{…}</code> = filled in from data)</th><th>Requirement</th></tr>
+<tr><td><code>jam_ended.dart:90</code></td><td>S-50</td><td>button</td><td>Back to Home</td><td><a href="#REQ-JAM-19">REQ-JAM-19</a></td></tr>
+<tr><td><code>jam_screen.dart:98</code></td><td>S-50</td><td>button</td><td>Or join one</td><td><a href="#REQ-JAM-19">REQ-JAM-19</a></td></tr>
+<tr><td><code>jam_screen.dart:223</code></td><td>S-50</td><td>button</td><td>Show a new code</td><td><a href="#REQ-JAM-19">REQ-JAM-19</a></td></tr>
+<tr><td><code>jam_screen.dart:254</code></td><td>S-50</td><td>menu item</td><td>Only this phone plays</td><td><a href="#REQ-JAM-19">REQ-JAM-19</a></td></tr>
+<tr><td><code>jam_screen.dart:255</code></td><td>S-50</td><td>menu item</td><td>For people listening in one room.</td><td><a href="#REQ-JAM-19">REQ-JAM-19</a></td></tr>
+<tr><td><code>jam_screen.dart:283</code></td><td>S-50</td><td>button</td><td>Leave on this phone</td><td><a href="#REQ-JAM-19">REQ-JAM-19</a></td></tr>
+<tr><td><code>jam_screen.dart:305</code></td><td>S-50</td><td>button</td><td>Cancel</td><td><a href="#REQ-JAM-19">REQ-JAM-19</a></td></tr>
+<tr><td><code>jam_screen.dart:367</code></td><td>S-50</td><td>tooltip</td><td>Copy the code</td><td><a href="#REQ-JAM-19">REQ-JAM-19</a></td></tr>
+<tr><td><code>jam_screen.dart:375</code></td><td>S-50</td><td>message</td><td>Code copied.</td><td><a href="#REQ-JAM-19">REQ-JAM-19</a></td></tr>
+<tr><td><code>jam_screen.dart:478</code></td><td>S-50</td><td>tooltip</td><td>More for {…}</td><td><a href="#REQ-JAM-19">REQ-JAM-19</a></td></tr>
+<tr><td><code>jam_screen.dart:482</code></td><td>S-50</td><td>menu item</td><td>Remove from the Jam</td><td><a href="#REQ-JAM-19">REQ-JAM-19</a></td></tr>
+</table></div>
+</main></div>
+<script src="req.js"></script>
+</body>
+</html>

@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Encore requirements: Search (REQ-SRC)</title>
+<link rel="stylesheet" href="req.css">
+</head>
+<body>
+<div class="layout"><main>
+<p class="small"><a href="index.html">Baseline</a> › Written areas › Search</p>
+<h1>Search and results</h1>
+<p class="lead">Search, its results, offline and unavailable songs, and the adding mode the Jam uses. Carried from the inventory and the drawings; the one change is that the Jam stops having a search of its own.</p>
+<div class="banner"><strong>DRAFT 0.1 · 9 Dec 2026 · nothing here is approved.</strong> Screens: <code>S-11</code>, <code>S-12</code>. Most cards are carried from the inventory; "Today" means the code was read for controls and not walked.</div>
+<div class="callout warn"><p><strong>Decided for you by the advisor. Nothing here needs an answer now: say at your review if you disagree.</strong> These stay tagged PROPOSAL until you have said yes.</p>
+<ol>
+<li><strong>Search is one screen, and the Jam uses it.</strong> The Jam's own search (<code>add_songs_sheet.dart</code>) is removed in favour of this screen in adding mode (REQ-JAM-04, 05; drawing J-2). This page only requires that Search can be put in adding mode without growing a second search (REQ-SRC-08); the Jam page owns what adding mode looks like.</li>
+<li><strong>Nothing about Search changes for the owner except that.</strong> The owner has not complained about Search; the inventory specifies its states, including offline and "a song the server cannot get", and the drawings exist. This page carries them and puts a card on each so that the baseline holds them.</li>
+<li><strong>Speed and language are numbers elsewhere:</strong> REQ-NFR-07 (results as you type), REQ-NFR-12 (a full-text search in 30 ms on 50,000 songs), REQ-NFR-23 (Arabic and Cyrillic).</li>
+</ol></div>
+<h3 id="clients">Other clients (D-79: design for them, not build for them)</h3><div class="tablewrap"><table><tr><th>Browser</th><th>iOS</th><th>Android TV</th><th>Voice assistant</th></tr><tr><td><span class="pill c-ready">ready</span> Search is on the server (ADR-R38 table: the last phone-side catalogue calls are being moved).</td><td><span class="pill c-ready">ready</span> Same.</td><td><span class="pill c-own">own</span> On-screen keyboard is slow on a TV: voice or a phone as the keyboard.</td><td><span class="pill c-ready">ready</span> The spoken words are the query.</td></tr></table></div>
+<p class="small"><b>ready</b>: the server's contract already carries it. <b>work</b>: contract or server work first. <b>own</b>: the client does it itself. <b>no</b>: does not apply there. A reading of the documents and the code listing, not walked. The whole matrix: <a href="09-architecture.html#clients">09-architecture</a>.</p>
+<h2>1. The screens</h2>
+<div class="tablewrap"><table><tr><th>Screen</th><th>States the inventory lists</th><th>Already drawn (design files)</th><th>This page changes</th></tr>
+<tr><td class="id">S-11</td><td><strong>Search (empty: recents, genres, "type a song")</strong><br><span class="small">E, Z, typing, voice (later), O (offline, drawn 5 Nov 2026, P1-16: the field's hint says "Search your music" (the phone's own copy of the library, which is why results can be grey), the genre tiles are dimmed, nothing is added to the page; the page is the same for both causes, only the X sidebar's server chip differs)</span></td><td><a href="../design/directions/screens-library-and-browse.html">library-and-browse</a>: 8 frames</td><td>Adding mode for the Jam (REQ-SRC-08; the bar is drawn in J-2). Everything else is kept.</td></tr>
+<tr><td class="id">S-12</td><td><strong>Search results (Top result, songs, albums, artists, playlists; owned and catalogue look the same, with no marker of what is on the server; r</strong><br><span class="small">L, P (the library answers first, the catalogue second), loaded, no results, O (drawn 5 Nov 2026, P1-16, replaces "said once": the phone's library answers, what is not on the phone is grey with "Not downloaded", one quiet last line says what more cannot be done in the words of its cause, "More results need a connection." / "More results need your server."; no results offline says "Nothing in your music matches ..." with the same two-way split; no "Closest" and no "Ask for it"), a song the server already knows it … (the rest is in the inventory)</span></td><td><a href="../design/directions/a-cover-led.html">a-cover-led</a>: 33 frames</td><td>Adding mode: a tap adds to the end with a tick (REQ-JAM-05; drawn J-2). Everything else is kept.</td></tr>
+</table></div>
+<h2>2. Every control</h2>
+<div class="tablewrap"><table class="controls">
+<tr><th>Control</th><th>Where</th><th>What it does</th><th>Takes</th><th>Leads to / changes</th><th>Requirement</th><th>Today</th></tr>
+<tr><td><strong>The search field</strong></td><td><span class="zn">Z4</span> the page</td><td>A field under the title (picture S-11); types a query; results update as the person types, from the phone's own copy first</td><td><span class="zn">L</span> On the phone</td><td>S-12 results as the person types</td><td>REQ-SRC-01</td><td><span class="pill s-exists">EXISTS</span></td></tr>
+<tr><td><strong>Clear (tooltip and button)</strong></td><td><span class="zn">Z5</span> end of a row</td><td>The cross at the end of the field (picture S-12); empties it and returns to the empty page</td><td><span class="zn">I</span> Instant</td><td>S-11 empty</td><td>REQ-SRC-01</td><td><span class="pill s-exists">EXISTS</span></td></tr>
+<tr><td><strong>Genre tiles; Browse all</strong></td><td><span class="zn">Z4</span> the page</td><td>The heading Browse all and the coloured tiles under it (picture S-11); a tile opens that genre's page</td><td><span class="zn">S</span> Asks the server</td><td>S-13</td><td>REQ-SRC-07</td><td><span class="pill s-exists">EXISTS</span></td></tr>
+<tr><td><strong>Recents</strong></td><td><span class="zn">Z4</span> the page</td><td>Show what was searched; no picture shows a recent search, so where they sit is not known</td><td><span class="zn">L</span> On the phone</td><td>The search again</td><td>REQ-SRC-07</td><td><span class="pill s-unknown">UNKNOWN</span></td></tr>
+<tr><td><strong>Results: Top result, Songs, Albums, Artists, Playlists</strong></td><td><span class="zn">Z4</span> the page</td><td>A top card and sections under it (picture S-12); the library answers first, the catalogue second, and the two look the same</td><td><span class="zn">L</span> On the phone · the library; S the catalogue</td><td>S-17, S-18, S-19, the player</td><td>REQ-SRC-02, 03</td><td><span class="pill s-exists">EXISTS</span></td></tr>
+<tr><td><strong>"In your library" chip and the other filter chips</strong></td><td><span class="zn">Z4</span> the page</td><td>Narrow the results; no picture of the results shows a chip, so where they sit is not known</td><td><span class="zn">L</span> On the phone</td><td>The same results, fewer</td><td>REQ-SRC-09</td><td><span class="pill s-unknown">UNKNOWN</span></td></tr>
+<tr><td><strong>A row's More options (⋮)</strong></td><td><span class="zn">Z5</span> end of a row</td><td>The three dots at the end of a song row (picture S-12); opens the song menu (S-34)</td><td><span class="zn">I</span> Instant</td><td>S-34</td><td>REQ-SRC-03</td><td><span class="pill s-exists">EXISTS</span></td></tr>
+<tr><td><strong>A grey row: "Not downloaded" (offline) or "Not available on your server" (a song the server cannot get)</strong></td><td><span class="zn">Z4</span> the page</td><td>Shows the song cannot be played now; a tap says why in the words of its cause; no picture shows one</td><td><span class="zn">I</span> Instant</td><td>—</td><td>REQ-SRC-04, 05</td><td><span class="pill s-unknown">UNKNOWN</span></td></tr>
+<tr><td><strong>"Adding to the Jam" bar</strong></td><td><span class="zn">Z4</span> the page</td><td>A bar above the field with Done at its end (drawing J-2); shown only in adding mode</td><td><span class="zn">I</span> Instant</td><td>The Jam page</td><td>REQ-SRC-08</td><td><span class="pill s-missing">MISSING</span></td></tr>
+</table></div>
+<h2>3. Requirements</h2>
+<div class="req" id="REQ-SRC-01"><header><span class="id">REQ-SRC-01</span><span class="title">Search as you type, the same on every device</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">Search shall update its results as the person types, from the phone's own copy of the library first and the catalogue second, and shall be the only search the app has.</div>
+<dl>
+<dt>Source</dt><dd><p><code>docs/design/00-screen-inventory.md</code> S-11, S-12; <code>docs/19</code>; owner, 5 Dec 2026 (one search page).</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) the file exists and its controls are listed below; the inventory calls the screen built; not walked. The Jam has a second search until REQ-JAM-04 removes it.</p></dd>
+<dt>Acceptance</dt><dd><p>Type three letters: library rows appear first, catalogue rows after, with the numbers of REQ-NFR-07 and 12.</p></dd>
+<dt>Verification</dt><dd><p>Test + measurement M-9 (REQ-NFR-07)., <code>TC-SRC-01</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-SRC-02"><header><span class="id">REQ-SRC-02</span><span class="title">The library answers first, the catalogue second</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">The results page shall show what is in the person's library at once and add catalogue results as they arrive, without moving the rows already shown.</div>
+<dl>
+<dt>Source</dt><dd><p><code>docs/design/00-screen-inventory.md</code> S-12 (state P).</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-wrong">WRONG</span> walked 10 Dec 2026 on the rig, build 183, <code>gen/rig/measurements/2026-12-10-walk-findings.txt</code> F-14: the person’s own song (Twinkle Twinkle Little Star, in the library) did not appear for “twinkle” or “little star”: every row was the catalogue’s. (read) the file exists and its controls are listed below; the inventory calls the screen built; not walked.</p></dd>
+<dt>Acceptance</dt><dd><p>With the catalogue slowed by 3 s, the library rows are on screen at once and do not jump when the catalogue rows arrive.</p></dd>
+<dt>Verification</dt><dd><p>Test + walk., <code>TC-SRC-02</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-SRC-03"><header><span class="id">REQ-SRC-03</span><span class="title">Owned and catalogue songs look the same</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">A result shall carry only Spotify's icons (downloaded, liked, explicit) and no marker of what is on the server; a song of the catalogue and a song of the library shall look the same.</div>
+<dl>
+<dt>Source</dt><dd><p><code>docs/design/00-screen-inventory.md</code> S-12; the owner's rule "copy Spotify" (24 Oct 2026).</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) the file exists and its controls are listed below; the inventory calls the screen built; not walked.</p></dd>
+<dt>Acceptance</dt><dd><p>A search that returns both kinds: no row has a badge that tells them apart, apart from the grey rows of REQ-SRC-04 and 05.</p></dd>
+<dt>Verification</dt><dd><p>Inspection + golden test., <code>TC-SRC-03</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-SRC-04"><header><span class="id">REQ-SRC-04</span><span class="title">Offline, Search searches the phone's music</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">Offline, the field's hint shall say "Search your music", results that are not on the phone shall be grey with "Not downloaded", one quiet last line shall say what more cannot be done in the words of its cause ("More results need a connection." or "More results need your server."), and there shall be no "Closest" and no "Ask for it".</div>
+<dl>
+<dt>Source</dt><dd><p><code>docs/design/00-screen-inventory.md</code> S-11, S-12 (O); REQ-NFR-15, 17.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) the file exists and its controls are listed below; the inventory calls the screen built; not walked. Drawn 5 Nov 2026 (P1-16).</p></dd>
+<dt>Acceptance</dt><dd><p>With airplane mode and with the server stopped, the page says the matching sentence and plays downloaded rows.</p></dd>
+<dt>Verification</dt><dd><p>Walk on profiles A and B + existing tests., <code>TC-SRC-04</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-SRC-05"><header><span class="id">REQ-SRC-05</span><span class="title">A song the server cannot get is grey, with its own words</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">A result the server already knows it cannot get shall be grey like "Not downloaded", say "Not available on your server" in place of the artist, keep its place, and say the server's sentence when tapped.</div>
+<dl>
+<dt>Source</dt><dd><p><code>docs/design/00-screen-inventory.md</code> S-12 (drawn 14 Nov 2026).</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-wrong">WRONG</span> walked 10 Dec 2026 on the rig, build 183, <code>gen/rig/measurements/2026-12-10-walk-findings.txt</code> F-20: a song the server cannot get (catalogue songs with YouTube off) is not grey beforehand; a tap says Couldn’t play and the app tries the next song of the list, six failures in four seconds, until paused. (read) the file exists and its controls are listed below; the inventory calls the screen built; not walked. (N-13, B-128).</p></dd>
+<dt>Acceptance</dt><dd><p>A search that returns a song with a remembered refusal shows the grey row and the sentence when tapped; Play on the page leaves it out.</p></dd>
+<dt>Verification</dt><dd><p>Existing tests + walk., <code>TC-SRC-05</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-SRC-06"><header><span class="id">REQ-SRC-06</span><span class="title">Arabic, Cyrillic and other scripts search like Latin</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">A search for a title in any script shall find, rank and show it exactly as it does for a Latin title, and the layout shall mirror for right-to-left languages.</div>
+<dl>
+<dt>Source</dt><dd><p>REQ-NFR-23; <code>docs/19</code>.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-wrong">WRONG</span> (read 10 Dec 2026) the phone's index is SQLite full-text search with the <code>unicode61</code> tokenizer (<code>app/lib/data/db/app_database.dart:128</code>) and the query is cut into runs of letters and digits (<code>app/lib/data/db/search_dao.dart:18</code>): a Hindi word is cut at its vowel signs, and Thai, Japanese and Chinese titles, written without spaces, have no word inside to match. The project's own tests for these scripts are skipped on purpose (<code>app/test/data/db/search_scripts_gap_test.dart:7</code>). The one fold for every alphabet exists (<code>app/lib/domain/text_fold.dart:31</code>) but the index does not use it.</p></dd>
+<dt>Acceptance</dt><dd><p>A library with Cyrillic and Arabic titles: typing a prefix finds them; the results page mirrors in an Arabic locale.</p></dd>
+<dt>Verification</dt><dd><p>Test + walk., <code>TC-SRC-06</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-SRC-07"><header><span class="id">REQ-SRC-07</span><span class="title">The empty page: recents, genres, "type a song"</span><span class="pill m-should">SHOULD</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">Before anything is typed, Search shall show recent searches, the genre tiles and one line that says what to do; offline the tiles are dimmed and nothing is added.</div>
+<dl>
+<dt>Source</dt><dd><p><code>docs/design/00-screen-inventory.md</code> S-11.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) the file exists and its controls are listed below; the inventory calls the screen built; not walked.</p></dd>
+<dt>Acceptance</dt><dd><p>The empty page in online, offline and server-away states matches the drawings.</p></dd>
+<dt>Verification</dt><dd><p>Walk., <code>TC-SRC-07</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-SRC-08"><header><span class="id">REQ-SRC-08</span><span class="title">Search has an adding mode, and no second search</span><span class="pill m-must">MUST</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">Search shall be able to run in an adding mode, started by a caller (the Jam), that shows the bar of drawing J-2 and changes what a tap on a result does as REQ-JAM-05 says; no other screen shall contain a search field of its own.</div>
+<dl>
+<dt>Why</dt><dd><p>The owner, 5 Dec 2026: "its so stupid we built a new way of searching of songs in jam while we have the real search page already built in". The mode flag, as the way to meet it, is the advisor's.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) the Jam builds its own (<code>add_songs_sheet.dart</code>, 186 lines).</p></dd>
+<dt>Acceptance</dt><dd><p>Inspection: <code>features/jam</code> has no search field; the Jam's "Add songs" opens the Search tab in adding mode; a Cyrillic or Arabic query behaves as outside a Jam.</p></dd>
+<dt>Verification</dt><dd><p>Inspection + test; the test is shared with REQ-JAM-04 (one test case proves both: <code>TC-JAM-04</code>), the inspection is <code>TC-SRC-08</code>.</p></dd>
+</dl></div>
+<div class="req" id="REQ-SRC-09"><header><span class="id">REQ-SRC-09</span><span class="title">Filter chips on the results</span><span class="pill m-could">COULD</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">The results page shall keep its filter chips (for example "In your library"); more chips may be added later without changing the page.</div>
+<dl>
+<dt>Source</dt><dd><p><code>search_results.dart</code>; REQ-NFR-24.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) the file exists and its controls are listed below; the inventory calls the screen built; not walked.</p></dd>
+<dt>Acceptance</dt><dd><p>The existing chips work and are announced to a screen reader.</p></dd>
+<dt>Verification</dt><dd><p>Existing tests., <code>TC-SRC-09</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-SRC-10"><header><span class="id">REQ-SRC-10</span><span class="title">The other controls of these screens stay as built</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">Every control of the screens listed under "Other controls found in the code" shall keep doing what it does today; none is added, removed or reworded unless a card above says so.</div>
+<dl>
+<dt>Source</dt><dd><p>Built earlier under the plan's own items; carried unchanged by the baseline.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) the controls are in the code; see the list.</p></dd>
+<dt>Acceptance</dt><dd><p>The existing tests stay green and one walk of the screens on the release candidate finds each control working as before.</p></dd>
+<dt>Verification</dt><dd><p>Existing tests + walk., <code>TC-SRC-10</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-SRC-11"><header><span class="id">REQ-SRC-11</span><span class="title">Search finds the band even when a letter or two is wrong</span><span class="pill m-should">SHOULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">Search shall still show the song, album or artist a person meant when one or two letters are wrong, among the first results, for songs, albums and artists alike; what counts as close enough shall be a plain rule written here before it is built, set from a list of real mistypes.</div>
+<dl>
+<dt>Source</dt><dd><p>Owner report, 13 Nov 2026 (as the board item N-23 records it): playing Landmvrks took many tries because a letter or two were mistyped; search should guess, or still show the result.</p></dd>
+<dt>Why</dt><dd><p>A wrong letter should cost one glance, not many tries; Spotify's search forgives typos (no figure is published for how many).</p></dd>
+<dt>Reuse check</dt><dd><p>The search the app already has (SRC-01 to 05).</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read 10 Dec 2026) a one-letter typo rule exists for artists only (<code>app/lib/domain/artist_typo.dart:3</code>, five letters or more: <code>app/lib/domain/artist_typo.dart:21</code>); albums and song titles have none.</p></dd>
+<dt>Acceptance</dt><dd><p>A list of real mistyped names (for example the owner's "Landmvrks") is typed on the rig; the intended result is on the first screen. The share of the list that must pass is a number to set from the first measurement (measurement owed), not guessed here.</p></dd>
+<dt>Verification</dt><dd><p>A table-driven test over the list and a walk, <code>TC-SRC-11</code>.</p></dd>
+</dl></div>
+<div class="req" id="REQ-SRC-12"><header><span class="id">REQ-SRC-12</span><span class="title">A wrong version can be fixed</span><span class="pill m-should">SHOULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">When a song is the wrong version (a live cut for the studio song, a cover), a person shall be able to choose Wrong song? and see up to 5 alternatives from the catalogue, each playable in full (never a 30-second preview, D-64); choosing one shall replace it for everybody on the server with a history and an undo for the Host; likes, playlist places and downloads of the old one shall move to the new one; the Host shall be able to edit a song's title, artist, album and picture.</div>
+<dl>
+<dt>Source</dt><dd><p>Board item P4-14; the older document says &ldquo;alternatives and previews&rdquo;: the word previews is overruled by D-64.</p></dd>
+<dt>Why</dt><dd><p>Without it a wrong version stays wrong for everyone.</p></dd>
+<dt>Reuse check</dt><dd><p>The catalogue module (P2-12) and the re-keep of a chosen version.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (from <code>docs/tasks/P4-full-feature-set.md</code> P4-14, citing docs/19 H23, not re-read today) wrong versions will happen and nothing can fix them.</p></dd>
+<dt>Acceptance</dt><dd><p>A live version replaced by the studio version keeps its likes, playlist places and downloads (which update on Wi-Fi); the Host sees the change in a list and can undo it.</p></dd>
+<dt>Verification</dt><dd><p>Server tests and a two-phone walk, <code>TC-SRC-12</code>.</p></dd>
+</dl></div>
+<h2>4. State table</h2>
+<div class="tablewrap"><table><tr><th>State</th><th>What the person sees</th><th>Requirement</th><th>Drawn</th></tr>
+<tr><td>Empty (recents, genres, type a song)</td><td>existing drawings of S-11</td><td>REQ-SRC-07</td><td>linked</td></tr>
+<tr><td>Typing; library first, then catalogue</td><td>existing drawings of S-12</td><td>REQ-SRC-02</td><td>linked</td></tr>
+<tr><td>No results</td><td>"Nothing matches ..."; offline: "Nothing in your music matches ..."</td><td>REQ-SRC-04</td><td>linked</td></tr>
+<tr><td>Offline / server away</td><td>the same page, with the two-way sentence</td><td>REQ-SRC-04</td><td>linked</td></tr>
+<tr><td>A song the server cannot get</td><td>grey row, its own words</td><td>REQ-SRC-05</td><td>linked</td></tr>
+<tr><td>Adding mode (Jam)</td><td>J-2 in the Jam page</td><td>REQ-SRC-08</td><td>J-2</td></tr>
+<tr><td>Voice search (later)</td><td>not drawn: later</td><td>—</td><td>later</td></tr>
+</table></div>
+<h2>5. Test cases owed</h2>
+<table><tr><th>Test</th><th>Proves</th><th>How</th></tr>
+<tr><td>TC-SRC-01 to 05</td><td>REQ-SRC-01 to 05</td><td>Existing widget and golden tests, plus a walk of every state of S-11 and S-12 on profiles A and B</td></tr>
+<tr><td>TC-SRC-06</td><td>REQ-SRC-06</td><td>A library of Cyrillic and Arabic titles; search and mirror check</td></tr>
+<tr><td>TC-SRC-07, 09</td><td>REQ-SRC-07, 09</td><td>Walk</td></tr>
+<tr><td>TC-SRC-08</td><td>REQ-SRC-08</td><td>Inspection and the Jam test TC-JAM-04</td></tr>
+<tr><td>TC-SRC-11</td><td>REQ-SRC-11</td><td>A table-driven test over a list of real mistypes, and a walk</td></tr>
+<tr><td>TC-SRC-12</td><td>REQ-SRC-12</td><td>Server tests and a two-phone walk</td></tr>
+</table>
+<h2>Other controls found in the code, kept as built</h2>
+<p>1 more controls are in the code of this area's screens and are not changed by any card above. They are listed here so that none is forgotten; <a href="#REQ-SRC-10">REQ-SRC-10</a> keeps them as they are, and a control a person finds missing from this list is a hole to report. </p>
+<div class="tablewrap"><table><tr><th>File : line</th><th>Screen</th><th>Kind</th><th>Words (<code>{…}</code> = filled in from data)</th><th>Requirement</th></tr>
+<tr><td><code>widgets.dart:515</code></td><td>S-12</td><td>button</td><td>This {…} is not on this phone</td><td><a href="#REQ-SRC-10">REQ-SRC-10</a></td></tr>
+</table></div>
+</main></div>
+<script src="req.js"></script>
+</body>
+</html>

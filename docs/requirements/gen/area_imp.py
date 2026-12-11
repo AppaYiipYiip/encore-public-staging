@@ -1,0 +1,85 @@
+from carry import *
+import cards_new
+import asbuilt
+
+b = []
+b.append(decided([
+    "<strong>Importing and requesting are carried from the inventory and the earlier decisions</strong>; the owner has not complained about them in the words quoted in this baseline. D-67 is the owner's own number for speed: a 200-song YouTube Music playlist imported in 8 min 40 s at a 1.5 s pace in the test, and the pace is 3 to 8 s (4 by default, about 13 minutes) so that YouTube is not stressed.",
+    "<strong>The \"connect your download service\" sheet is here</strong>, not under downloads: it connects the server's request service (Lidarr-style) and is reached from Requests.",
+    "<strong>The \"no change for 30 minutes\" sentence is a PROPOSAL</strong> of the lead (decision D1, 17 Nov 2026), not confirmed by the owner; it is carried as drawn and tagged as such.",
+    "<strong>Bring your music (S-06)</strong> is part of first run in the plan (US-05) and does not exist yet.",
+]))
+b.append(h2("1. The screens"))
+b.append(screens_table(["S-06", "S-20", "S-60", "S-61"]))
+b.append(h2("2. Every control"))
+b.append(controls([
+    K("Import: Spotify, YouTube Music, paste a link, a file", "Z4", "One page (picture S-72, Import music): a link field with a paste icon at its end, an Import button that stays grey until there is a link, and under \"Or from a file\" a Choose a file button; starts an import of a playlist or of liked songs", "J", "S-20", "REQ-IMP-02", "EXISTS"),
+    K("Your imports: Stop", "Z4", "(read from the code) a button on the import's card; asks \"Stop this import?\" first (Keep going, Stop)", "S", "The card says it stopped", "REQ-IMP-02, 03", "UNKNOWN"),
+    K("Your imports: Open", "Z4", "(read from the code) a button on the import's card: Open playlist, Open liked songs or See the songs", "L", "The imported playlist", "REQ-IMP-02, 03", "UNKNOWN"),
+    K("Imported playlist: progress per song, a song that could not be found, failed", "Z4", "(read from the code) shows each song's state; a song can be left out; Open in library when it is done", "S", "—", "REQ-IMP-03", "UNKNOWN"),
+    K("Requests: Request, ask by name", "Z5", "(read from the code) the Request chip at the end of a result row that is not in the library; asks the server's request service for music it does not have; shows sent, done, refused", "S", "The chip changes to the state", "REQ-IMP-04", "UNKNOWN"),
+    K("Connect your download service sheet: Connect, Use another address, Search my network, Type the address, Check and connect, Sign in, I don't have one, Cancel", "Z10", "(read from the code) a sheet with these buttons in steps: finds the request service next to the server or takes its address, and signs in", "S", "S-61", "REQ-IMP-05", "UNKNOWN"),
+    K("Bring your music: Spotify, YouTube Music (new)", "Z4", "Offers Spotify and YouTube Music at the end of first run, each with three ways (share it to Encore, paste a link, a data file) as the old drawings of S-06 and US-05 say; starts an import", "J", "S-60", "REQ-IMP-01", "MISSING"),
+    K("Bring your music: Skip (new)", "Z4", "Ends the offer, once; it never appears again unprompted", "I", "Home", "REQ-IMP-01", "MISSING"),
+]))
+import holes
+b.append(h3("Bring your music, drawn (10 Dec 2026)"))
+b.append(p("<strong>Bring your music (S-06) has no screen in the app</strong>: these are the old drawings' words (US-05) drawn again as PROPOSAL, Today MISSING. The page it leads to, Import music (link, file, share from the other app), exists (picture S-72). <strong>Corrected here:</strong> the first version of this page said the three ways were \"a link, a file, the person's account\"; US-05 and the old drawings say share it to Encore, paste a link, and Spotify's data file, and the app has no sign-in to Spotify or YouTube Music."))
+b.append(holes.BM_FRAMES)
+b.append(holes.IMP_P3_CONTROLS)
+b.append(h2("3. Requirements"))
+b.append(C("REQ-IMP-01", "Bring your music at the end of first run", "SHOULD",
+    "After a person's first sign-in, the app shall offer Spotify and YouTube Music, each with three ways to bring music (share it to Encore from the other app, paste a link, Spotify's data file; the file is Spotify only) and a Skip, once.",
+    "MISSING", "(read) the screen does not exist (inventory: new, US-05).",
+    "First run offers it once; Skip ends it; it never appears again unprompted.", "Walk.", "inventory S-06; US-05."))
+b.append(C("REQ-IMP-02", "Import a playlist or liked songs", "MUST",
+    "A person shall be able to import a playlist from Spotify or YouTube Music by link or file, see counts as it runs, stop it, and find it again in Your imports; the states are zero, link recognised, running, done, a list that cannot be read.",
+    "EXISTS", BUILT,
+    "A 200-song public playlist imports; every state is reached.", "Walk + existing tests.", "inventory S-60; <code>docs/23</code>."))
+b.append(C("REQ-IMP-03", "An imported playlist shows its songs and what could not be found", "MUST",
+    "The imported playlist shall show progress per song, mark a song that could not be found, and say when an import failed.",
+    "EXISTS", BUILT,
+    "A list with one unmatched song shows it marked; a failed import says so.", "Walk.", "inventory S-20."))
+b.append(C("REQ-IMP-04", "Request music the server does not have", "SHOULD",
+    "A person shall be able to ask for music by name or by pressing Request; the screen shows sent, done and refused; an arrived request is announced once.",
+    "EXISTS", BUILT,
+    "A request goes through each state.", "Walk.", "inventory S-61."))
+b.append(C("REQ-IMP-05", "Connect a download service", "COULD",
+    "The Requests page shall let a person connect the server's download service by finding it next to the server or typing its address and signing in; \"I don't have one\" ends the sheet.",
+    "EXISTS", "(read) <code>download_service_sheet.dart</code>.",
+    "Each path of the sheet reaches a connected state or a sentence.", "Walk.", "inventory S-61 (the sheet's file is not named there)."))
+b.append(C("REQ-IMP-06", "An import runs at the pace the Host chose", "MUST",
+    "A 200-song YouTube Music playlist shall import in about 10 minutes at a 3 s pace and about 13 at the default 4 s, with none failed and no refusal by YouTube, while the person keeps using the app.",
+    "EXISTS", "measured 7 Nov 2026 by the lead (D-67): 8 min 40 s at a 1.5 s pace, none failed; the shipped default is 4 s.",
+    "Re-measured on the release candidate with the default pace.", "Measurement.", "D-67 (the owner's own numbers)."))
+b.append(P("REQ-IMP-07", "An import that stopped changing says so once", "SHOULD",
+    "An import with no change for 30 minutes shall say \"No change for 30 minutes. Your server may still be working.\" under the counts, once, and by no notification.",
+    "PARTIAL", "(read) drawn 17 Nov 2026 and proposed by the lead (decision D1); the built code was not checked.",
+    "A stalled import shows the sentence and no notification; the Stop beside it works.", "Test + walk.",
+    "The lead's proposal of 17 Nov 2026 (N-42), not confirmed by the owner."))
+b.append(asbuilt.kept_card("IMP", 8, "import and request screens"))
+import holes
+b.append(holes.IMP)
+b.append(cards_new.more_cards("IMP"))
+b.append(h2("4. State table"))
+b.append(states([
+    ("Import: every state of S-60", "existing drawings of S-60", "REQ-IMP-02, 07", "linked"),
+    ("Imported playlist: D, saved, a song not found, failed", "existing drawings of S-20", "REQ-IMP-03", "linked"),
+    ("Requests: E, sent, D, done, refused", "existing drawings of S-61", "REQ-IMP-04", "linked"),
+    ("Bring your music: Z, three ways per source, skipped", "existing drawings of S-06; drawn again as PROPOSAL", "REQ-IMP-01", "BM-1 to BM-4"),
+    ("The download service sheet: finding, found, typed, signing in", "not drawn", "REQ-IMP-05", "M-1, M-2"),
+]))
+b.append(h2("5. Test cases owed"))
+b.append(tests([
+    ("TC-IMP-01 to 05", "REQ-IMP-01 to 05", "Existing tests plus a walk on profiles A and B; Bring your music (BM-1 to BM-4) is new: a widget test of each screen, and a walk that Skip ends the offer once and the Home card stays until the first import"),
+    ("TC-IMP-06", "REQ-IMP-06", "A timed import of a real 200-song public playlist (the owner said on 14 Nov 2026 that the YouTube look-up budget is not a concern for walks)"),
+    ("TC-IMP-07", "REQ-IMP-07", "A stalled import on a test server"),
+    ("TC-IMP-09, 10", "REQ-IMP-09, 10", "A week-long rig run with a public playlist; a file check of an export"),
+]))
+b.append(asbuilt.appendix("IMP", "".join(b), "REQ-IMP-08"))
+page("req-imp.html", "Import and requests (REQ-IMP)", "Import and requests",
+     "Bring your music, import, imported playlists and requests",
+     "Bringing music from Spotify or YouTube Music, the Import page, imported playlists, requests, and connecting the server's download service. Carried from the inventory and D-67.",
+     "<strong>DRAFT 0.1 · 9 Dec 2026 · nothing here is approved.</strong> Screens: <code>S-06</code>, <code>S-20</code>, <code>S-60</code>, <code>S-61</code>. \"Today\" means the code was read for controls, not walked.",
+     "".join(b))
+print("imp written")

@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Encore requirements: Home, browse and library (REQ-BRW)</title>
+<link rel="stylesheet" href="req.css">
+</head>
+<body>
+<div class="layout"><main>
+<p class="small"><a href="index.html">Baseline</a> › Written areas › Home and browse</p>
+<h1>Home, library, artist, genres, recently played, news and credits</h1>
+<p class="lead">The pages a person browses: Home, Your Library, the artist page, genre pages, the discography, recently played, What's new and song credits. Carried from the inventory; the changes are a Friends shelf on Home and a Jam invitation in What's new.</p>
+<div class="banner"><strong>DRAFT 0.1 · 9 Dec 2026 · nothing here is approved.</strong> Screens: <code>S-10</code>, <code>S-13</code>, <code>S-14</code>, <code>S-19</code>, <code>S-21</code>, <code>S-23</code>, <code>S-24</code>, <code>S-25</code>. "Today" means the code was read for controls, not walked.</div>
+<div class="callout warn"><p><strong>Decided for you by the advisor. Nothing here needs an answer now: say at your review if you disagree.</strong> These stay tagged PROPOSAL until you have said yes.</p>
+<ol>
+<li><strong>Slow scrolling in lists is owned by LST (REQ-LST-07) and by REQ-NFR-01 and 13</strong>, which apply to every list in this area (your library tabs, the artist page, a genre page, Recently played). This page does not repeat the number; it requires that these screens meet it.</li>
+<li><strong>Home gets one new shelf, Friends</strong> (REQ-SOC-08), only for friends who share what they play. Everything else on Home, Library and the artist page is carried from the inventory.</li>
+<li><strong>What's new is the one channel for news</strong> (ADR-R44: nothing reaches the phone's notification shade from it unless the person switched that on). A Jam invitation lands here (REQ-JAM-18; drawing J-6).</li>
+<li><strong>No complaint of the owner's is on record about Home, genre pages, the artist page or credits</strong> in the words quoted in this baseline. They are carried, with a card each.</li>
+</ol></div>
+<h3 id="clients">Other clients (D-79: design for them, not build for them)</h3><div class="tablewrap"><table><tr><th>Browser</th><th>iOS</th><th>Android TV</th><th>Voice assistant</th></tr><tr><td><span class="pill c-ready">ready</span> Home, genres and the library are the API's.</td><td><span class="pill c-ready">ready</span> Same.</td><td><span class="pill c-own">own</span> Needs shelves with focus movement.</td><td><span class="pill c-ready">ready</span> "Play something I like" is a library query.</td></tr></table></div>
+<p class="small"><b>ready</b>: the server's contract already carries it. <b>work</b>: contract or server work first. <b>own</b>: the client does it itself. <b>no</b>: does not apply there. A reading of the documents and the code listing, not walked. The whole matrix: <a href="09-architecture.html#clients">09-architecture</a>.</p>
+<h2>1. The screens</h2>
+<div class="tablewrap"><table><tr><th>Screen</th><th>States the inventory lists</th><th>Already drawn (design files)</th><th>This page changes</th></tr>
+<tr><td class="id">S-10</td><td><strong>Home (greeting, shortcuts, "New from artists you play", your playlists, Year in Music card)</strong><br><span class="small">Z ("Start with something"), loaded, L, P, O, U, W, S, refreshing</span></td><td><a href="../design/directions/a-cover-led.html">a-cover-led</a>: 15 frames</td><td>A Friends shelf (REQ-SOC-08) and the scrolling rule (REQ-NFR-01, 13).</td></tr>
+<tr><td class="id">S-13</td><td><strong>Genre or mood page</strong><br><span class="small">L, loaded, E, O (drawn 5 Nov 2026, P1-16: "Not available right now", "Browsing needs a connection." when no internet is found, "Browsing needs your server." when internet is found and the server is silent)</span></td><td><a href="../design/directions/screens-library-and-browse.html">library-and-browse</a>: 13 frames</td><td>nothing: kept as drawn</td></tr>
+<tr><td class="id">S-14</td><td><strong>Your Library (Playlists, Albums, Artists, Downloads; sort and filter)</strong><br><span class="small">E per tab, loaded, O (only what is on the phone is not greyed), L</span></td><td><a href="../design/directions/screens-library-and-browse.html">library-and-browse</a>: 33 frames</td><td>The scrolling rule (REQ-NFR-01, 13; REQ-LST-07).</td></tr>
+<tr><td class="id">S-19</td><td><strong>Artist (Shuffle and the green Play under the name: every song of the artist the server holds, or on a catalogue artist its Popular list (N-2</strong><br><span class="small">L, loaded, a new release (the owner's F12), a song with two artists (F13), E, O, a Popular song the server cannot get (drawn with S-12, N-13, C and X: the same grey row and words as S-12, the song keeps its number and its place; Play and Shuffle leave it out)</span></td><td><a href="../design/directions/a-cover-led.html">a-cover-led</a>: 17 frames</td><td>nothing: kept as drawn</td></tr>
+<tr><td class="id">S-21</td><td><strong>Discography / Show all (all of an artist's albums, singles and EPs, "Appears on", a long shelf of any kind: a vertical list or grid with the</strong><br><span class="small">L, loaded, E, O</span></td><td><a href="../design/directions/screens-library-and-browse.html">library-and-browse</a>: 12 frames</td><td>nothing: kept as drawn</td></tr>
+<tr><td class="id">S-23</td><td><strong>Recently played (history, newest first, grouped by day)</strong><br><span class="small">E, loaded, O, private listening is not listed</span></td><td><a href="../design/directions/screens-player-together-and-more.html">player-together-and-more</a>: 6 frames</td><td>nothing: kept as drawn</td></tr>
+<tr><td class="id">S-24</td><td><strong>What's new, the one channel for "news" (the bell: X released a song, an invitation was used, an import finished, a Jam invitation; nothing o</strong><br><span class="small">E, loaded, a notification that no longer applies</span></td><td><a href="../design/directions/screens-player-together-and-more.html">player-together-and-more</a>: 4 frames</td><td>A Jam invitation card with Accept and Decline (REQ-JAM-18; drawing J-6).</td></tr>
+<tr><td class="id">S-25</td><td><strong>Song credits (the ⋯ menu's "Show credits": artists, writers, source)</strong><br><span class="small">L, loaded, partly known</span></td><td><a href="../design/directions/screens-player-together-and-more.html">player-together-and-more</a>: 6 frames</td><td>nothing: kept as drawn</td></tr>
+</table></div>
+<h2>2. Every control</h2>
+<div class="tablewrap"><table class="controls">
+<tr><th>Control</th><th>Where</th><th>What it does</th><th>Takes</th><th>Leads to / changes</th><th>Requirement</th><th>Today</th></tr>
+<tr><td><strong>The profile avatar (top left of Home)</strong></td><td><span class="zn">Z1</span> top bar, left</td><td>Opens the profile menu (S-27)</td><td><span class="zn">I</span> Instant</td><td>S-27</td><td>REQ-BRW-01</td><td><span class="pill s-exists">EXISTS</span></td></tr>
+<tr><td><strong>Shelves of Home: shortcuts, New from artists you play, your playlists</strong></td><td><span class="zn">Z4</span> the page</td><td>Each shelf opens its page; a tile is one tap</td><td><span class="zn">L</span> On the phone</td><td>S-17, S-18, S-19</td><td>REQ-BRW-01</td><td><span class="pill s-exists">EXISTS</span></td></tr>
+<tr><td><strong>Shelves of Home: Year in Music card</strong></td><td><span class="zn">Z4</span> the page</td><td>Opens the Year in Music cards</td><td><span class="zn">S</span> Asks the server</td><td>S-52</td><td>REQ-BRW-01</td><td><span class="pill s-exists">EXISTS</span></td></tr>
+<tr><td><strong>Shelves of Home: Friends (new)</strong></td><td><span class="zn">Z4</span> the page</td><td>Shows only friends who share what they play; a tap opens the friend's profile; drawing B-1</td><td><span class="zn">S</span> Asks the server</td><td>S-26</td><td>REQ-BRW-03</td><td><span class="pill s-partial">PARTIAL</span></td></tr>
+<tr><td><strong>Library tabs (Playlists, Albums, Artists, Downloads)</strong></td><td><span class="zn">Z4</span> the page</td><td>Switch the list; offline only what is on the phone stays unlit</td><td><span class="zn">L</span> On the phone</td><td>S-17, S-18, S-19, S-16</td><td>REQ-BRW-04</td><td><span class="pill s-exists">EXISTS</span></td></tr>
+<tr><td><strong>Library: sort and filter</strong></td><td><span class="zn">Z4</span> the page</td><td>Sort the list and filter it</td><td><span class="zn">L</span> On the phone</td><td>The same list</td><td>REQ-BRW-04</td><td><span class="pill s-exists">EXISTS</span></td></tr>
+<tr><td><strong>Artist page: Shuffle and the green Play</strong></td><td><span class="zn">Z6</span> action row under a cover</td><td>Play the artist's songs, in order or shuffled</td><td><span class="zn">L</span> On the phone</td><td>Now playing</td><td>REQ-BRW-05</td><td><span class="pill s-exists">EXISTS</span></td></tr>
+<tr><td><strong>Artist page: Popular, Songs, Albums, Appears on, Show all</strong></td><td><span class="zn">Z4</span> the page</td><td>List them. (read from the code) Show all, at the end of a section's heading, shows the rest of a long list in place and becomes Show less (drawing AR-1); it does not open a Discography page (S-21), which the app does not have</td><td><span class="zn">L</span> On the phone</td><td>S-18</td><td>REQ-BRW-05, 06</td><td><span class="pill s-partial">PARTIAL</span></td></tr>
+<tr><td><strong>Recently played</strong></td><td><span class="zn">Z4</span> the page</td><td>Newest first, grouped by day; private listening is not listed</td><td><span class="zn">L</span> On the phone</td><td>—</td><td>REQ-BRW-07</td><td><span class="pill s-missing">MISSING</span></td></tr>
+<tr><td><strong>What's new: a card and its action</strong></td><td><span class="zn">Z4</span> the page</td><td>Shows news; tapping opens what it is about</td><td><span class="zn">I</span> Instant</td><td>S-50, S-18 and others</td><td>REQ-BRW-08</td><td><span class="pill s-exists">EXISTS</span></td></tr>
+<tr><td><strong>What's new: Accept / Decline on an invitation (new)</strong></td><td><span class="zn">Z5</span> end of a row</td><td>An invitation can be answered here; drawing J-6. (read from the code) the app has no Accept or Decline text yet</td><td><span class="zn">S</span> Asks the server</td><td>The card is replaced by a line saying what happened</td><td>REQ-BRW-08</td><td><span class="pill s-missing">MISSING</span></td></tr>
+<tr><td><strong>Show credits (song menu)</strong></td><td><span class="zn">Z10</span> bottom sheet</td><td>Opens the credits: artists, writers, source</td><td><span class="zn">S</span> Asks the server</td><td>S-25</td><td>REQ-BRW-09</td><td><span class="pill s-missing">MISSING</span></td></tr>
+</table></div>
+<h2>3. Requirements</h2>
+<div class="req" id="REQ-BRW-01"><header><span class="id">REQ-BRW-01</span><span class="title">Home: what it shows, in what order</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">Home shall show a greeting and shortcuts, "New from artists you play", the person's playlists and a Year in Music card, in the states of the inventory (first use, loaded, loading, partial, offline, server away, another server, signed out, refreshing).</div>
+<dl>
+<dt>Source</dt><dd><p>inventory S-10; <code>docs/20</code>.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) the file exists and its controls are listed below; the inventory calls the screen built; not walked.</p></dd>
+<dt>Acceptance</dt><dd><p>Every state of S-10 is reached on the release candidate and matches its drawing.</p></dd>
+<dt>Verification</dt><dd><p>Walk + existing tests., <code>TC-BRW-01</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-BRW-02"><header><span class="id">REQ-BRW-02</span><span class="title">Home opens with no network</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">Home shall open to something usable with no network and with the server stopped, from the phone's own copy.</div>
+<dl>
+<dt>Source</dt><dd><p>REQ-NFR-02, 15.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-unknown">UNKNOWN</span> not audited by this baseline; the owner reports an app that sometimes shows nothing (REQ-ONB-10, REQ-PLR-03).</p></dd>
+<dt>Acceptance</dt><dd><p>REQ-NFR-02 and 15 are the acceptance; the cold start is timed with the server stopped and Wi-Fi on.</p></dd>
+<dt>Verification</dt><dd><p>Measurement (REQ-NFR-02)., <code>TC-BRW-02</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-BRW-03"><header><span class="id">REQ-BRW-03</span><span class="title">The Friends shelf shows only friends who share</span><span class="pill m-should">SHOULD</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">A Friends shelf on Home shall show only friends who have chosen to share what they are listening to, with the song, and shall not appear when there are none.</div>
+<dl>
+<dt>Source</dt><dd><p>REQ-SOC-08; inventory S-53.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read 10 Dec 2026) the shelf draws one card per friend who shares (<code>app/lib/features/people/friends_shelf.dart:10</code>), but on an Encore server its list is always empty by design (<code>app/lib/data/encore/encore_people.dart:87</code>: “Friend activity is not on an Encore server yet”); the shelf hides itself, so nothing shows. The new setting (REQ-SOC-06, 08) is MISSING too.</p></dd>
+<dt>Acceptance</dt><dd><p>See REQ-SOC-08.</p></dd>
+<dt>Verification</dt><dd><p>Test + walk., <code>TC-BRW-03</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-BRW-04"><header><span class="id">REQ-BRW-04</span><span class="title">Your Library: tabs, sort and filter</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">Your Library shall keep its four tabs, sort and filter, an empty state per tab, offline (only what is on the phone is not greyed) and loading, and its lists shall meet REQ-NFR-01 and 13.</div>
+<dl>
+<dt>Source</dt><dd><p>inventory S-14; REQ-NFR-01.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) the file exists and its controls are listed below; the inventory calls the screen built; not walked. Whether its lists meet the scrolling number is not measured (M-1 to M-3, REQ-LST-07).</p></dd>
+<dt>Acceptance</dt><dd><p>Every state of S-14; the scrolling measurement on a 1,000-song list.</p></dd>
+<dt>Verification</dt><dd><p>Walk + measurement., <code>TC-BRW-04</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-BRW-05"><header><span class="id">REQ-BRW-05</span><span class="title">The artist page</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">The artist page shall keep Shuffle and the green Play under the name, credits of every artist on a song, new releases, Songs, Albums and Appears on; a catalogue artist shall show its Popular list; a Popular song the server cannot get shall be the grey row of REQ-SRC-05 and shall be left out of Play and Shuffle.</div>
+<dl>
+<dt>Source</dt><dd><p>inventory S-19 (N-24, N-13; F12, F13).</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) the file exists and its controls are listed below; the inventory calls the screen built; not walked.</p></dd>
+<dt>Acceptance</dt><dd><p>The artist page of a library artist and of a catalogue artist; a song with two artists; a Popular song that cannot be had.</p></dd>
+<dt>Verification</dt><dd><p>Walk + existing tests., <code>TC-BRW-05</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-BRW-06"><header><span class="id">REQ-BRW-06</span><span class="title">Genre and mood pages, discography</span><span class="pill m-should">SHOULD</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">A genre or mood page and the "Show all" page of an artist shall keep their states (loading, loaded, empty, offline with its two-way sentence) and the same filter chips as the artist page.</div>
+<dl>
+<dt>Source</dt><dd><p>inventory S-13, S-21.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read) the genre page exists with its two offline sentences (<code>genre_screen.dart</code>, <code>away_words.dart</code>), but one card ("Could not load this genre") serves a failure and a chart with nothing in it; the Discography page of S-21 does not exist on either artist page: on a catalogue artist Show all expands a release section in place (<code>artist_sections.dart</code>), and the library artist page has a Discography grid of its own albums with no Show all (<code>detail_screens.dart</code>).</p></dd>
+<dt>Acceptance</dt><dd><p>Each page in each state, including "Browsing needs a connection" and "Browsing needs your server".</p></dd>
+<dt>Verification</dt><dd><p>Walk., <code>TC-BRW-06</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-BRW-07"><header><span class="id">REQ-BRW-07</span><span class="title">Recently played</span><span class="pill m-should">SHOULD</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">Recently played shall list the person's history newest first, grouped by day, shall be empty with a sentence when there is none, and shall not list plays made in private listening.</div>
+<dl>
+<dt>Source</dt><dd><p>inventory S-23; REQ-ACC-06.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) no recently-played screen was found among the controls; the inventory marks it new.</p></dd>
+<dt>Acceptance</dt><dd><p>A day of plays appears grouped; with private listening on none is added.</p></dd>
+<dt>Verification</dt><dd><p>Test + walk., <code>TC-BRW-07</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-BRW-08"><header><span class="id">REQ-BRW-08</span><span class="title">What's new is the one channel for news</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">What's new (the bell) shall be the one place for news (a release by an artist you play, an invitation used, an import finished, a Jam invitation); nothing in it shall reach the phone's notification shade unless the person switched that on; a card for something that no longer applies shall say so.</div>
+<dl>
+<dt>Source</dt><dd><p>inventory S-24; ADR-R44.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) the file exists and its controls are listed below; the inventory calls the screen built; not walked. The Jam invitation card is MISSING (REQ-JAM-18).</p></dd>
+<dt>Acceptance</dt><dd><p>Each kind of news appears once; with the notification switch off nothing reaches the shade.</p></dd>
+<dt>Verification</dt><dd><p>Walk + existing tests., <code>TC-BRW-08</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-BRW-09"><header><span class="id">REQ-BRW-09</span><span class="title">Song credits</span><span class="pill m-could">COULD</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">"Show credits" in the song menu shall open the song's artists, writers and source, saying which parts are not known.</div>
+<dl>
+<dt>Source</dt><dd><p>inventory S-25.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) the screen does not exist (inventory: new).</p></dd>
+<dt>Acceptance</dt><dd><p>A song with full credits and one with partial credits each show what is known.</p></dd>
+<dt>Verification</dt><dd><p>Test + walk., <code>TC-BRW-09</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-BRW-10"><header><span class="id">REQ-BRW-10</span><span class="title">The other controls of these screens stay as built</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">Every control of the screens listed under "Other controls found in the code" shall keep doing what it does today; none is added, removed or reworded unless a card above says so.</div>
+<dl>
+<dt>Source</dt><dd><p>Built earlier under the plan's own items; carried unchanged by the baseline.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) the controls are in the code; see the list.</p></dd>
+<dt>Acceptance</dt><dd><p>The existing tests stay green and one walk of the screens on the release candidate finds each control working as before.</p></dd>
+<dt>Verification</dt><dd><p>Existing tests + walk., <code>TC-BRW-10</code></p></dd>
+</dl></div>
+<h3>Drawings of the other states (each is the part of the screen that changes)</h3>
+<div class="frames">
+<figure class="fig" id="dr-B-1">
+<div class="phone" style="height:330px"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico"></span><span class="t">Home</span><span class="ico"></span></div><div class="ph-head">Friends</div><div class="ph-row cur"><div class="ph-cover"></div><div class="tx"><div class="a">Sara</div><div class="b">Sunflower · now</div></div><span class="m"></span></div><div class="ph-row "><div class="ph-cover"></div><div class="tx"><div class="a">Karim</div><div class="b">Last played 2 h ago</div></div><span class="m"></span></div><div class="ph-card" style="border-left:3px solid var(--e-accent);font-size:12px">Only friends who chose to share appear; the shelf is absent when there are none.</div></div>
+<figcaption><b>Drawing B-1 · The Friends shelf on Home.</b>  <em>REQ-BRW-03</em></figcaption>
+<ol class="pinlist"></ol>
+</figure>
+</div>
+<h3>Genre, Show all, Recently played and Song credits, drawn (10 Dec 2026)</h3>
+<p>The genre page and Show all are read from the code (<code>genre_screen.dart</code>, <code>artist_sections.dart</code>), not walked. <strong>Recently played (S-23) and Song credits (S-25) have no screen in the app</strong>; they are the old drawings' words drawn again as PROPOSAL, with Today MISSING (REQ-BRW-07, 09). The old drawings (<code>docs/design/directions</code>) stay as history until the owner approves this page (D-77).</p>
+<p class="small d87note" style="border-left:3px solid #e0a030;padding:4px 8px;margin:6px 0"><strong>Sketches, not the app’s look (D-87).</strong> These drawings show what a requirement asks; they were made before the owner’s rule that a drawing is a 1:1 copy of the app. The look of every screen is being redrawn from captures of the real app in the design set; where the two differ, the design set is the target.</p>
+<div class="frames">
+<figure class="fig" id="dr-GN-1">
+<div class="phone" style="height:450px"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico">&lsaquo;</span><span class="t">Electronic</span><span class="ico"></span></div><div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px 2px;font-weight:800;font-size:13px;position:relative;padding-right:40px"><b class="pin" style="right:6px;top:8px">1</b><span>Top songs</span></div><div class="ph-row "><div class="ph-cover"></div><div class="tx"><div class="a">Get Lucky</div><div class="b">Daft Punk &middot; Random Access Memories</div></div><span class="m">&#8942;</span></div><div class="ph-row "><div class="ph-cover"></div><div class="tx"><div class="a">One More Time</div><div class="b">Daft Punk &middot; Discovery</div></div><span class="m">&#8942;</span></div><div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px 2px;font-weight:800;font-size:13px;position:relative;padding-right:40px"><b class="pin" style="right:6px;top:8px">2</b><span>Top artists</span></div><div class="ph-row" style="position:relative"><div class="ph-cover" style="border-radius:50%"></div><div class="tx"><div class="a">Daft Punk</div><div class="b">Artist</div></div></div><div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px 2px;font-weight:800;font-size:13px;position:relative;padding-right:40px"><b class="pin" style="right:6px;top:8px">3</b><span>Top albums</span></div><div class="ph-row "><div class="ph-cover"></div><div class="tx"><div class="a">Discovery</div><div class="b">Daft Punk &middot; 2001</div></div><span class="m"></span></div><div class="ph-nav"><span>Home</span><b>Search</b><span>Library</span></div></div>
+<figcaption><b>Drawing GN-1 · A genre page, loaded (S-13).</b> Read from the code (<code>genre_screen.dart</code>), not walked: three lists from the catalogue's chart. The old drawing adds the genre's colour across the top; the code does not.</figcaption>
+<ol class="pinlist"><li><b>1</b>Top songs: a tap plays the list from that song. <em>REQ-BRW-06</em></li><li><b>2</b>Top artists: a tap opens the artist. <em>REQ-BRW-06</em></li><li><b>3</b>Top albums: a tap opens the release. <em>REQ-BRW-06</em></li></ol>
+</figure>
+
+<figure class="fig" id="dr-GN-2">
+<div class="phone" style="height:380px"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico">&lsaquo;</span><span class="t">Electronic</span><span class="ico"></span></div><div style="text-align:center;padding:50px 24px 8px;font-size:22px;color:var(--e-on-muted)">&#9729;</div><div style="text-align:center;font-weight:800;font-size:15px;position:relative"><b class="pin" style="right:20px;top:-4px">1</b>Not available right now</div><div style="text-align:center;padding:6px 34px 18px;font-size:12px;color:var(--e-on-muted);position:relative"><b class="pin" style="right:8px;top:4px">2</b>Browsing needs a connection.</div><div class="ph-btn"><b class="pin" style="right:-6px;top:-8px">3</b>Back to Search</div><div class="ph-nav"><span>Home</span><b>Search</b><span>Library</span></div></div>
+<figcaption><b>Drawing GN-2 · A genre page while the server cannot be reached (S-13).</b> Read from the code (<code>away_words.dart</code>): the sentence is the one of its cause, "Browsing needs a connection." (no internet found) or "Browsing needs your server." (internet found, the server silent).</figcaption>
+<ol class="pinlist"><li><b>1</b>What cannot be done, not an error; never red. <em>REQ-BRW-06</em></li><li><b>2</b>The cause in words, the same split as the connection strip. <em>REQ-BRW-06, REQ-ONB-06</em></li><li><b>3</b>A way back. <em>REQ-BRW-06</em></li></ol>
+</figure>
+
+<figure class="fig" id="dr-GN-3">
+<div class="phone" style="height:380px"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico">&lsaquo;</span><span class="t">Electronic</span><span class="ico"></span></div><div style="text-align:center;padding:50px 24px 8px;font-size:22px;color:var(--e-on-muted)">&#9729;</div><div style="text-align:center;font-weight:800;font-size:15px">Could not load this genre</div><div style="text-align:center;padding:6px 34px;font-size:12px;color:var(--e-on-muted);position:relative"><b class="pin" style="right:8px;top:6px">1</b>It needs the internet. Check your connection and try again.</div><div class="ph-btn"><b class="pin" style="right:-6px;top:-8px">2</b>Try again</div><div class="ph-nav"><span>Home</span><b>Search</b><span>Library</span></div></div>
+<figcaption><b>Drawing GN-3 · A genre page that did not load (S-13).</b> Read from the code, not walked: <strong>the same card is shown for a failure and for a chart with nothing in it</strong> (the old drawing separates them with "Nothing here yet"; the code does not).</figcaption>
+<ol class="pinlist"><li><b>1</b>Says the page needs the internet, also when the real cause is an empty chart. <em>REQ-BRW-06</em></li><li><b>2</b>Try again asks the catalogue again. <em>REQ-BRW-06</em></li></ol>
+</figure>
+
+<figure class="fig" id="dr-AR-1">
+<div class="phone" style="height:430px"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico">&lsaquo;</span><span class="t">Daft Punk</span><span class="ico">&#8942;</span></div><div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px 2px;font-weight:800;font-size:13px;position:relative;padding-right:40px"><b class="pin" style="right:2px;top:6px">1</b><span>Albums</span><span style="color:var(--e-on-muted);font-size:11px;font-weight:600">Show all</span></div><div class="ph-row "><div class="ph-cover"></div><div class="tx"><div class="a">Discovery</div><div class="b">2001</div></div><span class="m"></span></div><div class="ph-row "><div class="ph-cover"></div><div class="tx"><div class="a">Random Access Memories</div><div class="b">2013</div></div><span class="m"></span></div><div class="ph-row "><div class="ph-cover"></div><div class="tx"><div class="a">Homework</div><div class="b">1997</div></div><span class="m"></span></div><div class="ph-row "><div class="ph-cover"></div><div class="tx"><div class="a">Human After All</div><div class="b">2005</div></div><span class="m"></span></div><div class="ph-row "><div class="ph-cover"></div><div class="tx"><div class="a">Alive 2007</div><div class="b">2007</div></div><span class="m"></span></div><div style="padding:8px 12px;font-size:10.5px;color:var(--e-on-muted);position:relative"><b class="pin" style="right:8px;top:4px">2</b>Show all opens the rest of this list in place and the words become Show less. There is no Discography page, no filter chips and no list or grid switch.</div></div>
+<figcaption><b>Drawing AR-1 · "Show all" on an artist's page (S-19, S-21).</b> Read from the code (<code>artist_sections.dart</code> for the catalogue artist, <code>detail_screens.dart</code> for the library artist), not walked: on both pages there is no Discography page. On the catalogue artist Show all is an in-place toggle; the library artist page has a section titled Discography (a grid of the library's own albums, shown while the catalogue is away) with no Show all at all.</figcaption>
+<ol class="pinlist"><li><b>1</b>Shown only when the section has more than 5 or 8 releases; a tap shows them all in place. <em>REQ-BRW-06</em></li><li><b>2</b>What the app does not have on either artist page: a Discography page with the chips Popular releases, Albums, Singles and EPs, a list or grid switch and Appears on. <em>REQ-BRW-06</em></li></ol>
+</figure>
+</div>
+<p class="small d87note" style="border-left:3px solid #e0a030;padding:4px 8px;margin:6px 0"><strong>Sketches, not the app’s look (D-87).</strong> These drawings show what a requirement asks; they were made before the owner’s rule that a drawing is a 1:1 copy of the app. The look of every screen is being redrawn from captures of the real app in the design set; where the two differ, the design set is the target.</p>
+<div class="frames">
+<figure class="fig" id="dr-RP-1">
+<div class="phone" style="height:420px"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico">&lsaquo;</span><span class="t">Recently played</span><span class="ico"></span></div><div style="padding:4px 40px 4px 12px;font-size:10.5px;color:var(--e-on-muted);position:relative"><b class="pin" style="right:8px;top:2px">1</b>Songs you play in private listening are not listed here.</div><div class="ph-head">Today</div><div class="ph-row "><b class="pin" style="right:36px;top:14px">2</b><div class="ph-cover"></div><div class="tx"><div class="a">Time</div><div class="b">Pink Floyd &middot; 6:53</div></div><span class="m">&#8942;</span></div><div class="ph-row "><div class="ph-cover"></div><div class="tx"><div class="a">Paranoid Android</div><div class="b">Radiohead &middot; 6:23</div></div><span class="m">&#8942;</span></div><div class="ph-head">Yesterday</div><div class="ph-row "><div class="ph-cover"></div><div class="tx"><div class="a">Sky and Sand</div><div class="b">Paul Kalkbrenner &middot; 5:49</div></div><span class="m">&#8942;</span></div><div class="ph-nav"><b>Home</b><span>Search</span><span>Library</span></div></div>
+<figcaption><b>Drawing RP-1 · Recently played (S-23), PROPOSAL.</b> No screen in the app (the profile menu leaves the row out until it exists). The old drawing's words.</figcaption>
+<ol class="pinlist"><li><b>1</b>Says once that private listening is not listed. <em>REQ-BRW-07, REQ-ACC-06</em></li><li><b>2</b>The usual song row, newest first with a heading per day; a tap plays, the dots open the song menu. <em>REQ-BRW-07</em></li></ol>
+</figure>
+
+<figure class="fig" id="dr-RP-2">
+<div class="phone" style="height:330px"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico">&lsaquo;</span><span class="t">Recently played</span><span class="ico"></span></div><div style="text-align:center;padding:70px 30px 6px;font-weight:800;font-size:15px;position:relative"><b class="pin" style="right:14px;top:66px">1</b>Nothing played yet</div><div style="text-align:center;padding:0 34px;font-size:12px;color:var(--e-on-muted)">Songs you play show up here, newest first.</div><div class="ph-nav"><b>Home</b><span>Search</span><span>Library</span></div></div>
+<figcaption><b>Drawing RP-2 · Recently played, nothing yet (S-23), PROPOSAL.</b></figcaption>
+<ol class="pinlist"><li><b>1</b>One sentence says where plays will appear; there is no button because there is nothing to do. <em>REQ-BRW-07</em></li></ol>
+</figure>
+
+<figure class="fig" id="dr-CR-1">
+<div class="phone" style="height:470px"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico">&lsaquo;</span><span class="t">Late night drive</span><span class="ico">&#8942;</span></div><div class="ph-row "><div class="ph-cover"></div><div class="tx"><div class="a">Time</div><div class="b">Pink Floyd</div></div><span class="m">&#8942;</span></div><div class="ph-row "><div class="ph-cover"></div><div class="tx"><div class="a">Paranoid Android</div><div class="b">Radiohead</div></div><span class="m">&#8942;</span></div><div class="ph-dim"></div><div class="ph-sheet"><div class="grab"></div><div style="padding:2px 38px 6px 16px;border-bottom:1px solid var(--e-outline);position:relative"><b class="pin" style="right:10px;top:6px">1</b><div style="font-weight:700;font-size:14px">Time</div><div style="font-size:11px;color:var(--e-on-muted)">Pink Floyd</div></div><div class="opt" style="padding-right:38px;position:relative"><b class="pin" style="right:10px;top:6px">2</b><b>Performed by</b><div style="font-size:11px;color:var(--e-on-muted)">Pink Floyd</div></div><div class="opt" style="padding-right:38px"><b>Written by</b><div style="font-size:11px;color:var(--e-on-muted)">Roger Waters, David Gilmour, Nick Mason, Richard Wright</div></div><div class="opt" style="padding-right:38px;position:relative"><b class="pin" style="right:10px;top:6px">3</b><b>Source</b><div style="font-size:11px;color:var(--e-on-muted)">Our music</div></div></div></div>
+<figcaption><b>Drawing CR-1 · Song credits (S-25), PROPOSAL.</b> A sheet from "Show credits" in the song menu; no screen in the app. The names are samples.</figcaption>
+<ol class="pinlist"><li><b>1</b>The song, then who and where. <em>REQ-BRW-09</em></li><li><b>2</b>Performed by. <em>REQ-BRW-09</em></li><li><b>3</b>Source: where the song comes from (the old drawing says Our music). <em>REQ-BRW-09</em></li></ol>
+</figure>
+
+<figure class="fig" id="dr-CR-2">
+<div class="phone" style="height:470px"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico">&lsaquo;</span><span class="t">Late night drive</span><span class="ico">&#8942;</span></div><div class="ph-row "><div class="ph-cover"></div><div class="tx"><div class="a">Time</div><div class="b">Pink Floyd</div></div><span class="m">&#8942;</span></div><div class="ph-row "><div class="ph-cover"></div><div class="tx"><div class="a">Paranoid Android</div><div class="b">Radiohead</div></div><span class="m">&#8942;</span></div><div class="ph-dim"></div><div class="ph-sheet"><div class="grab"></div><div style="padding:2px 38px 6px 16px;border-bottom:1px solid var(--e-outline)"><div style="font-weight:700;font-size:14px">Paranoid Android</div><div style="font-size:11px;color:var(--e-on-muted)">Radiohead</div></div><div class="opt" style="padding-right:38px"><b>Performed by</b><div style="font-size:11px;color:var(--e-on-muted)">Radiohead</div></div><div class="opt" style="padding-right:38px;position:relative"><b class="pin" style="right:10px;top:6px">1</b><b>Written by</b><div style="font-size:11px;color:var(--e-on-muted)">Not known for this song.</div></div><div class="opt" style="padding-right:38px"><b>Source</b><div style="font-size:11px;color:var(--e-on-muted)">Our music</div></div></div></div>
+<figcaption><b>Drawing CR-2 · Song credits, partly known (S-25), PROPOSAL.</b> Credits come from the song's tags and the catalogue; a plain file may have only its artist.</figcaption>
+<ol class="pinlist"><li><b>1</b>What is not known says so in one short line and nothing is guessed. <em>REQ-BRW-09</em></li></ol>
+</figure>
+</div>
+<div class="tablewrap"><table class="controls">
+<tr><th>Control</th><th>Where</th><th>What it does</th><th>Takes</th><th>Leads to / changes</th><th>Requirement</th><th>Today</th></tr>
+<tr><td><strong>A genre page: a song, an artist, an album (Top songs, Top artists, Top albums)</strong></td><td><span class="zn">Z4</span> the page</td><td>(read from the code, drawing GN-1) three lists; a song plays the list from there, an artist and an album open their pages</td><td><span class="zn">S</span> Asks the server</td><td>The player; S-19; S-18</td><td>REQ-BRW-06</td><td><span class="pill s-unknown">UNKNOWN</span></td></tr>
+<tr><td><strong>A genre page that cannot load: Try again</strong></td><td><span class="zn">Z4</span> the page</td><td>(read from the code, GN-3) asks the catalogue again; the same card is shown for a failure and for an empty chart</td><td><span class="zn">S</span> Asks the server</td><td>The page, or the same card</td><td>REQ-BRW-06</td><td><span class="pill s-unknown">UNKNOWN</span></td></tr>
+<tr><td><strong>A genre page offline: Back to Search</strong></td><td><span class="zn">Z4</span> the page</td><td>(read from the code, GN-2) a button under the sentence of the cause; goes back</td><td><span class="zn">I</span> Instant</td><td>Search</td><td>REQ-BRW-06</td><td><span class="pill s-unknown">UNKNOWN</span></td></tr>
+<tr><td><strong>Show all / Show less (a release section of a catalogue artist's page)</strong></td><td><span class="zn">Z5</span> end of a row</td><td>(read from the code, AR-1) the words at the end of the section's heading; show every release in place; offered only for a long list</td><td><span class="zn">L</span> On the phone</td><td>The same page, longer</td><td>REQ-BRW-06</td><td><span class="pill s-unknown">UNKNOWN</span></td></tr>
+<tr><td><strong>Discography page: the chips, the list or grid switch, Appears on (new)</strong></td><td><span class="zn">Z4</span> the page</td><td>The page of the old drawing S-21; the app has no such page</td><td><span class="zn">S</span> Asks the server</td><td>S-18</td><td>REQ-BRW-06</td><td><span class="pill s-missing">MISSING</span></td></tr>
+<tr><td><strong>Recently played: the page and its row in the profile menu (new)</strong></td><td><span class="zn">Z4</span> the page</td><td>A page of rows newest first with a heading per day (drawing RP-1); reached from the profile menu</td><td><span class="zn">L</span> On the phone</td><td>The player</td><td>REQ-BRW-07</td><td><span class="pill s-missing">MISSING</span></td></tr>
+<tr><td><strong>Credits (a sheet from the song menu, new)</strong></td><td><span class="zn">Z10</span> bottom sheet</td><td>A sheet with Performed by, Written by, Source (drawings CR-1, CR-2)</td><td><span class="zn">S</span> Asks the server</td><td>—</td><td>REQ-BRW-09</td><td><span class="pill s-missing">MISSING</span></td></tr>
+</table></div>
+<div class="req" id="REQ-BRW-11"><header><span class="id">REQ-BRW-11</span><span class="title">Follow artists, and be told when one releases something</span><span class="pill m-should">SHOULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">A person shall be able to follow and unfollow an artist from the artist page and see a Following list; Home shall have a shelf New from artists you follow; a new release shall be an item in the bell (What's new); one opt-in phone notification category, New music from artists you follow, shall exist and be off by default; the server shall do the checking; a person's follows shall never be sent to an outside service.</div>
+<dl>
+<dt>Source</dt><dd><p>The owner, 3 Nov 2026, as the older document quotes: "a notification when an artist I follow releases a song"; ADR-R44 allows at most two opt-in notification categories (this one and Jam invitations); board item P4-18.</p></dd>
+<dt>Why</dt><dd><p>It is what makes a person come back; the notification stays opt-in.</p></dd>
+<dt>Reuse check</dt><dd><p>The server's follows route and the release check of P2-15 (BRW-08 is the channel).</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> (from <code>docs/tasks/P4-full-feature-set.md</code> P4-18, 7 Nov 2026, not re-read today) the server keeps a person's follows and the phone has a new-release check and the bell, but the check calls an outside catalogue from the phone.</p></dd>
+<dt>Acceptance</dt><dd><p>Following an artist whose release shows up in the server's daily check gives a bell item within the check interval; the phone notification appears only when the category is on; unfollowing stops it; two people with different follows get different items.</p></dd>
+<dt>Verification</dt><dd><p>Server tests and a two-phone walk, <code>TC-BRW-11</code>.</p></dd>
+</dl></div>
+<h2>4. State table</h2>
+<div class="tablewrap"><table><tr><th>State</th><th>What the person sees</th><th>Requirement</th><th>Drawn</th></tr>
+<tr><td>Home: every state of S-10</td><td>existing drawings of S-10</td><td>REQ-BRW-01</td><td>linked</td></tr>
+<tr><td>Library: every tab, empty, offline, loading</td><td>existing drawings of S-14</td><td>REQ-BRW-04</td><td>linked</td></tr>
+<tr><td>Artist: every state</td><td>existing drawings of S-19</td><td>REQ-BRW-05</td><td>linked</td></tr>
+<tr><td>Genre, discography, recently played, credits</td><td>existing drawings of S-13, S-21, S-23, S-25 (words not built are marked as such); drawn again here from the code</td><td>REQ-BRW-06 to 09</td><td>GN-1 to GN-3, AR-1, RP-1, RP-2, CR-1, CR-2</td></tr>
+<tr><td>What's new: empty / loaded / a notification that no longer applies</td><td>existing drawings of S-24; the invitation card is J-6</td><td>REQ-BRW-08</td><td>linked</td></tr>
+<tr><td>The Friends shelf</td><td>not drawn</td><td>REQ-BRW-03</td><td>B-1</td></tr>
+</table></div>
+<h2>5. Test cases owed</h2>
+<table><tr><th>Test</th><th>Proves</th><th>How</th></tr>
+<tr><td>TC-BRW-01, 04</td><td>REQ-BRW-01, 04</td><td>Walk of every state; scrolling measurement M-1 to M-3 on the Library lists</td></tr>
+<tr><td>TC-BRW-02</td><td>REQ-BRW-02</td><td>Cold-start timing with the server stopped (REQ-NFR-02)</td></tr>
+<tr><td>TC-BRW-03</td><td>REQ-BRW-03</td><td>See TC-SOC-08</td></tr>
+<tr><td>TC-BRW-11</td><td>REQ-BRW-11</td><td>Server tests and a two-phone walk</td></tr>
+<tr><td>TC-BRW-05 to 09</td><td>REQ-BRW-05 to 09</td><td>Existing tests plus a walk; credits and recently played are new tests; each drawing GN-1 to CR-2 reproduced from a fake state, its sentence compared with the drawing</td></tr>
+</table>
+<h2>Other controls found in the code, kept as built</h2>
+<p>21 more controls are in the code of this area's screens and are not changed by any card above. They are listed here so that none is forgotten; <a href="#REQ-BRW-10">REQ-BRW-10</a> keeps them as they are, and a control a person finds missing from this list is a hole to report. </p>
+<div class="tablewrap"><table><tr><th>File : line</th><th>Screen</th><th>Kind</th><th>Words (<code>{…}</code> = filled in from data)</th><th>Requirement</th></tr>
+<tr><td><code>home_screen.dart:270</code></td><td>S-10</td><td>tooltip</td><td>Settings</td><td><a href="#REQ-BRW-10">REQ-BRW-10</a></td></tr>
+<tr><td><code>home_screen.dart:634</code></td><td>S-10</td><td>button</td><td>Search for a song</td><td><a href="#REQ-BRW-10">REQ-BRW-10</a></td></tr>
+<tr><td><code>home_screen.dart:640</code></td><td>S-10</td><td>button</td><td>Import a playlist or artist</td><td><a href="#REQ-BRW-10">REQ-BRW-10</a></td></tr>
+<tr><td><code>home_screen.dart:646</code></td><td>S-10</td><td>button</td><td>Import a playlist or artist</td><td><a href="#REQ-BRW-10">REQ-BRW-10</a></td></tr>
+<tr><td><code>home_screen.dart:652</code></td><td>S-10</td><td>button</td><td>Search and request</td><td><a href="#REQ-BRW-10">REQ-BRW-10</a></td></tr>
+<tr><td><code>home_screen.dart:659</code></td><td>S-10</td><td>button</td><td>What does my server need?</td><td><a href="#REQ-BRW-10">REQ-BRW-10</a></td></tr>
+<tr><td><code>home_screen.dart:668</code></td><td>S-10</td><td>button</td><td>Your library will show up here</td><td><a href="#REQ-BRW-10">REQ-BRW-10</a></td></tr>
+<tr><td><code>library_screen.dart:182</code></td><td>S-14</td><td>tooltip</td><td>Create</td><td><a href="#REQ-BRW-10">REQ-BRW-10</a></td></tr>
+<tr><td><code>library_screen.dart:289</code></td><td>S-14</td><td>menu item</td><td>New playlist</td><td><a href="#REQ-BRW-10">REQ-BRW-10</a></td></tr>
+<tr><td><code>library_screen.dart:290</code></td><td>S-14</td><td>menu item</td><td>Start empty and add songs as you go.</td><td><a href="#REQ-BRW-10">REQ-BRW-10</a></td></tr>
+<tr><td><code>library_screen.dart:298</code></td><td>S-14</td><td>menu item</td><td>Import from Spotify or YouTube Music</td><td><a href="#REQ-BRW-10">REQ-BRW-10</a></td></tr>
+<tr><td><code>library_screen.dart:299</code></td><td>S-14</td><td>menu item</td><td>Paste a playlist or artist link.</td><td><a href="#REQ-BRW-10">REQ-BRW-10</a></td></tr>
+<tr><td><code>library_screen.dart:674</code></td><td>S-14</td><td>tooltip</td><td>More options for {…}</td><td><a href="#REQ-BRW-10">REQ-BRW-10</a></td></tr>
+<tr><td><code>library_screen.dart:813</code></td><td>S-14</td><td>button</td><td>Search for a song</td><td><a href="#REQ-BRW-10">REQ-BRW-10</a></td></tr>
+<tr><td><code>library_screen.dart:819</code></td><td>S-14</td><td>button</td><td>Browse the whole server</td><td><a href="#REQ-BRW-10">REQ-BRW-10</a></td></tr>
+<tr><td><code>notifications_screen.dart:34</code></td><td>S-24</td><td>menu item</td><td>New on your server</td><td><a href="#REQ-BRW-10">REQ-BRW-10</a></td></tr>
+<tr><td><code>notifications_screen.dart:35</code></td><td>S-24</td><td>menu item</td><td>An album by an artist you play reaches your server. Checked after each background sync - nothing is sent anywhere.</td><td><a href="#REQ-BRW-10">REQ-BRW-10</a></td></tr>
+<tr><td><code>notifications_screen.dart:45</code></td><td>S-24</td><td>menu item</td><td>New releases you do not have</td><td><a href="#REQ-BRW-10">REQ-BRW-10</a></td></tr>
+<tr><td><code>notifications_screen.dart:46</code></td><td>S-24</td><td>menu item</td><td>Once a day the public music catalogue is asked what the artists you play most released lately, and you are told what your server lacks. Their names are sent to that catalogue, as in search.</td><td><a href="#REQ-BRW-10">REQ-BRW-10</a></td></tr>
+<tr><td><code>notifications_screen.dart:58</code></td><td>S-24</td><td>menu item</td><td>Imports and requests</td><td><a href="#REQ-BRW-10">REQ-BRW-10</a></td></tr>
+<tr><td><code>notifications_screen.dart:59</code></td><td>S-24</td><td>menu item</td><td>Songs of an imported playlist have arrived, or it is complete.</td><td><a href="#REQ-BRW-10">REQ-BRW-10</a></td></tr>
+</table></div>
+</main></div>
+<script src="req.js"></script>
+</body>
+</html>
