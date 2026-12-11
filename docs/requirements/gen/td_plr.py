@@ -392,6 +392,7 @@ q_claim = seq2("tdp6", "One device at a time, and a stale write", ["Phone A (pla
     ("end",),
     ("m", 1, 0, "playback.changed {state}", True),
 ])
+s4.append(p("A walk finding changes two of these as built (the SRC page, 2.6, " + rq("REQ-SRC-05") + "): with no source of songs on, the stream of a song the server does not keep answers 404 <code>song_unavailable</code> with the reason no_source, not retryable, instead of 502 <code>source_unreachable</code>; and the failure rule becomes: a refusal in words is never retried, a tapped or server-wide one stops at once, and two failures in a row stop instead of three. The rows above and Diagram P-2 show the code as built until that slice lands."))
 s5 = [anchor("q-play", "5.1 Tap to sound (built), with its failure paths")]
 s5.append(fig("dg-plr-play", "Diagram P-2 · Tap to sound for a song that is not downloaded", q_play,
               "The engine asks for a signed address (kept on the phone for most of six hours), then plays it; the server serves its own file or YouTube’s bytes. The frames below are the failure paths of "
