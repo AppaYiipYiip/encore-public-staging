@@ -134,6 +134,18 @@
   },
   {
    "screen": "S-10",
+   "state": "loaded-owner-scrolled-bottom",
+   "files": [
+    "S-10/loaded-owner-scrolled-bottom.png",
+    "S-10/loaded-owner-scrolled-bottom.json",
+    "S-10/loaded-owner-scrolled-bottom.xml"
+   ],
+   "how_reached": "Home (riley) scrolled to the bottom: Your playlists, New on the server",
+   "date": "2026-12-11",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-10",
    "state": "no-account",
    "files": [
     "S-10/no-account.png",
@@ -472,6 +484,18 @@
   },
   {
    "screen": "S-16",
+   "state": "road-trip-next-day",
+   "files": [
+    "S-16/road-trip-next-day.png",
+    "S-16/road-trip-next-day.json",
+    "S-16/road-trip-next-day.xml"
+   ],
+   "how_reached": "Your Library > Downloaded, the next morning",
+   "date": "2026-12-11",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-16",
    "state": "road-trip-stuck",
    "files": [
     "S-16/road-trip-stuck.png",
@@ -494,6 +518,18 @@
    "date": "2026-12-10",
    "xml": "ok",
    "note": "Rain on Tin is not marked (not red, not grey) after its failure: the row looks like any other"
+  },
+  {
+   "screen": "S-17",
+   "state": "after-try-again",
+   "files": [
+    "S-17/after-try-again.png",
+    "S-17/after-try-again.json",
+    "S-17/after-try-again.xml"
+   ],
+   "how_reached": "Road trip page, 7 s after Try again now",
+   "date": "2026-12-11",
+   "xml": "ok"
   },
   {
    "screen": "S-17",
@@ -767,6 +803,30 @@
    ],
    "how_reached": "Offline: Home > Road trip (Low Tide's 4 songs downloaded, the rest not)",
    "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-17",
+   "state": "one-song-did-not-come-bottom",
+   "files": [
+    "S-17/one-song-did-not-come-bottom.png",
+    "S-17/one-song-did-not-come-bottom.json",
+    "S-17/one-song-did-not-come-bottom.xml"
+   ],
+   "how_reached": "Road trip page scrolled to the bottom after the 23rd song did not come",
+   "date": "2026-12-11",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-17",
+   "state": "waiting-for-wifi",
+   "files": [
+    "S-17/waiting-for-wifi.png",
+    "S-17/waiting-for-wifi.json",
+    "S-17/waiting-for-wifi.xml"
+   ],
+   "how_reached": "Road trip page while its download waits for Wi-Fi (the emulator's Wi-Fi was off, data on), 22 of 23",
+   "date": "2026-12-11",
    "xml": "ok"
   },
   {
@@ -1670,6 +1730,64 @@
    "xml": "ok"
   },
   {
+   "screen": "S-60",
+   "state": "imported-library-song-plays",
+   "files": [
+    "S-60/imported-library-song-plays.png",
+    "S-60/imported-library-song-plays.json"
+   ],
+   "how_reached": "Imported playlist > tap Dawn Signal (a song the rig's library has), 6 s after",
+   "date": "2026-12-11",
+   "xml": "skipped"
+  },
+  {
+   "screen": "S-60",
+   "state": "tap-song-not-found-2s",
+   "files": [
+    "S-60/tap-song-not-found-2s.png",
+    "S-60/tap-song-not-found-2s.json"
+   ],
+   "how_reached": "Imported playlist > tap Paper Lantern Waltz (in no library; the rig's catalogue and YouTube off), 2 s after",
+   "date": "2026-12-11",
+   "xml": "skipped"
+  },
+  {
+   "screen": "S-60",
+   "state": "tap-song-not-found-7s",
+   "files": [
+    "S-60/tap-song-not-found-7s.png",
+    "S-60/tap-song-not-found-7s.json",
+    "S-60/tap-song-not-found-7s.xml"
+   ],
+   "how_reached": "Imported playlist > tap Paper Lantern Waltz, 7 s after",
+   "date": "2026-12-11",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-60",
+   "state": "with-one-import",
+   "files": [
+    "S-60/with-one-import.png",
+    "S-60/with-one-import.json",
+    "S-60/with-one-import.xml"
+   ],
+   "how_reached": "Settings > Import music, after the file import (Your imports card)",
+   "date": "2026-12-11",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-60",
+   "state": "with-one-import-bottom",
+   "files": [
+    "S-60/with-one-import-bottom.png",
+    "S-60/with-one-import-bottom.json",
+    "S-60/with-one-import-bottom.xml"
+   ],
+   "how_reached": "Import music, scrolled to Your imports",
+   "date": "2026-12-11",
+   "xml": "ok"
+  },
+  {
    "screen": "S-70",
    "state": "loaded-owner",
    "files": [
@@ -1763,6 +1881,18 @@
    ],
    "how_reached": "Home > Settings > Downloads & storage, scrolled down",
    "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-72",
+   "state": "downloads-and-storage-next-day",
+   "files": [
+    "S-72/downloads-and-storage-next-day.png",
+    "S-72/downloads-and-storage-next-day.json",
+    "S-72/downloads-and-storage-next-day.xml"
+   ],
+   "how_reached": "Settings > Downloads & storage, the next morning (Road trip's download was left running overnight)",
+   "date": "2026-12-11",
    "xml": "ok"
   },
   {
@@ -1935,6 +2065,30 @@
    "xml": "ok"
   },
   {
+   "screen": "S-72",
+   "state": "remove-download-question",
+   "files": [
+    "S-72/remove-download-question.png",
+    "S-72/remove-download-question.json",
+    "S-72/remove-download-question.xml"
+   ],
+   "how_reached": "Downloads & storage > the trash at the end of Road trip",
+   "date": "2026-12-11",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-72",
+   "state": "sync-now-after-server-sign-out",
+   "files": [
+    "S-72/sync-now-after-server-sign-out.png",
+    "S-72/sync-now-after-server-sign-out.json",
+    "S-72/sync-now-after-server-sign-out.xml"
+   ],
+   "how_reached": "Settings > Library & sync > Sync now, after the server signed this phone out (DELETE /me/devices/<this phone> from another device of riley)",
+   "date": "2026-12-11",
+   "xml": "ok"
+  },
+  {
    "screen": "S-73",
    "state": "change-role-1s",
    "files": [
@@ -2019,6 +2173,42 @@
    "xml": "ok"
   },
   {
+   "screen": "S-95",
+   "state": "shade",
+   "files": [
+    "S-95/shade.png",
+    "S-95/shade.json",
+    "S-95/shade.xml"
+   ],
+   "how_reached": "The notification shade pulled down a few seconds after Wi-Fi came back (Road trip at 22 of 23)",
+   "date": "2026-12-11",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-96",
+   "state": "sheet-one-song-did-not-come",
+   "files": [
+    "S-96/sheet-one-song-did-not-come.png",
+    "S-96/sheet-one-song-did-not-come.json",
+    "S-96/sheet-one-song-did-not-come.xml"
+   ],
+   "how_reached": "Road trip > the download ring after the 23rd song (its file is gone from the server's folder) failed, Wi-Fi only switched off",
+   "date": "2026-12-11",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-96",
+   "state": "sheet-waiting-for-wifi",
+   "files": [
+    "S-96/sheet-waiting-for-wifi.png",
+    "S-96/sheet-waiting-for-wifi.json",
+    "S-96/sheet-waiting-for-wifi.xml"
+   ],
+   "how_reached": "Road trip > the download ring, while waiting for Wi-Fi at 22 of 23",
+   "date": "2026-12-11",
+   "xml": "ok"
+  },
+  {
    "screen": "S-96",
    "state": "sheet-while-coming",
    "files": [
@@ -2029,6 +2219,17 @@
    "how_reached": "Road trip > Download > tap the ring while songs are coming",
    "date": "2026-12-10",
    "xml": "ok"
+  },
+  {
+   "screen": "S-96",
+   "state": "try-again-now-1s",
+   "files": [
+    "S-96/try-again-now-1s.png",
+    "S-96/try-again-now-1s.json"
+   ],
+   "how_reached": "The sheet > Try again now, 1.5 s after",
+   "date": "2026-12-11",
+   "xml": "skipped"
   },
   {
    "screen": "W-01",
