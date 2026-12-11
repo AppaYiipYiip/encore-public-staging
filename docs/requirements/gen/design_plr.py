@@ -151,6 +151,69 @@ def _s33():
     return out
 
 
+import design_lst as lst
+MCAP = "design-captures/S-34/"
+NP_ROWS = ["Add to Liked Songs", "Add to playlist", "Download", "Play next", "Add to queue", "Go to album", "Go to artist", "Sleep timer"]
+PL_ROWS = ["Add to Liked Songs", "Add to playlist", "Download", "Remove from this playlist", "Play next", "Add to queue", "Go to album",
+           "Go to artist"]
+RAIN = ("Rain on Tin", "The Lanterns", "Paper Boats")
+CEDAR_MINI = ("Cedar Smoke", "Quiet Harbor", "Salt and Cedar", False, 0.17)
+
+
+def _menu_np(clock, quality="WAV", song=CEDAR, **kw):
+    return lambda fid, dev: rf.now_playing(fid, dev, *song, "0:02", "0:14", 0.17, False, False, True, clock, repeat="one",
+                                           overlay=rf.track_menu(*song, quality, NP_ROWS, dev["bottom"]), **kw)
+
+
+def _menu_pl(clock, marked=False):
+    return lambda fid, dev: rf.playlist(fid, dev, "Road trip", "riley", "loaded", clock, songs=lst.ROAD_TRIP, count=23, minutes=5,
+                                        albums_for_mosaic=lst.ROAD_TRIP_COVERS, playing=CEDAR_MINI, scroll=lst.SCROLL_2,
+                                        sheet_html=rf.track_menu(*RAIN, "WAV", PL_ROWS, 0, marked=marked))
+
+
+def _s34():
+    out = []
+    out.append(F("f-S-34-from-player", "S-34", "loaded", "today", A10, _menu_np("7:09"),
+                 capture=MCAP + "from-now-playing.png", dump=MCAP + "from-now-playing.xml",
+                 note="“...” on Now playing: the song's own menu, with the player's Sleep timer at the end. The line under the title gives "
+                      "the file's format (“WAV”: the walker's U-03)."))
+    out.append(F("t-S-34-from-player", "S-34", "loaded", "target", A10, _menu_np("7:09", quality=""),
+                 base="f-S-34-from-player",
+                 changes=[{"nodes_resized": ["Quiet Harbor • WAV"], "nodes_added": ["Quiet Harbor"], "nodes_removed": ["Quiet Harbor • WAV"],
+                           "what": "The line under the song's title names the artist only, as Spotify's; the file's format is left out of it.",
+                           "why": "OWNER-strength: the walker's U-03 (“WAV” is a technical word a listener does not need). SPOTIFY."}]))
+    out.append(F("f-S-34-timer-on", "S-34", "loaded", "today", A10, _menu_np("7:09"),
+                 capture=MCAP + "from-now-playing-timer-on.png", dump=MCAP + "from-now-playing-timer-on.xml",
+                 note="With a 30-minute sleep timer running, the row still says “Sleep timer”: the code means it to add the time left "
+                      "(now_playing_screen.dart:557-559) but reads the timer once, before it has a value (see Findings)."))
+    out.append(F("f-S-34-from-row", "S-34", "loaded", "today", A10, _menu_pl("7:07"),
+                 capture=MCAP + "from-playlist-row-expanded.png", dump=MCAP + "from-playlist-row-expanded.xml",
+                 note="“⋮” on a row of Road trip: the menu adds Remove from this playlist. It opens in the tab, so it ends at the mini player."))
+    out.append(F("f-S-34-add", "S-34", "loaded", "today", A10,
+                 lambda fid, dev: rf.shell_page(fid, dev, "2:27", playing=lst.MINI,
+                                                inner=rf.add_to_playlist_sheet([("Road trip", 0)], 0)),
+                 capture=MCAP + "add-to-playlist-sheet.png", dump=MCAP + "add-to-playlist-sheet.xml",
+                 why_differs=lst.LIBRARY_UNDER + " The Android 10 emulator draws Road trip's generated cover near-black (the walker's F-17).",
+                 note="Add to playlist: New playlist, then the playlists the person may change (here Road trip, still empty)."))
+    out.append(F("f-S-34-add-empty", "S-34", "E", "today", A10,
+                 lambda fid, dev: rf.shell_page(fid, dev, "2:27", playing=lst.MINI, inner=rf.add_to_playlist_sheet([], 0)),
+                 note="Built from the code (playlist_actions.dart:216-248): no playlist yet: only New playlist."))
+    out.append(F("f-S-34-offline", "S-34", "O", "today", A10,
+                 lambda fid, dev: rf.now_playing(fid, dev, "Bright Wire", "Marlow Park", "Slow Light", "0:02", "0:14", 0.15, False, False, False,
+                                                 "7:21", repeat="one", strip=rf.OFFLINE_STRIP, waiting=True,
+                                                 overlay=rf.track_menu("Bright Wire", "Marlow Park", "Slow Light", "WAV", NP_ROWS, dev["bottom"])),
+                 note="Built from the code: offline the menu looks as always (track_menu.dart has no offline state); a row that needs the "
+                      "server says so in a snackbar when tapped."))
+    out.append(F("f-S-34-file-missing", "S-34", "a song the server cannot get", "today", A10, _menu_pl("7:07"),
+                 capture=MCAP + "from-playlist-row-file-missing.png", dump=MCAP + "from-playlist-row-file-missing.xml",
+                 note="Rain on Tin's file is gone and it failed a minute before, yet the menu's line still says “The Lanterns • WAV”: "
+                      "the server has not marked it (the walker's F-05)."))
+    out.append(F("f-S-34-marked", "S-34", "a song the server cannot get", "today", A10, _menu_pl("7:07", marked=True),
+                 note="Built from the code (track_menu.dart:169-171): once the server has marked the song, the line says “Not available on "
+                      "your server”; every row stays, and Play next, Add to queue and Download say the server's sentence when tapped."))
+    return out
+
+
 SCREENS = {
     "S-31": {"rating": "KEEP+",
              "reasons": [("RULE", "The artist's name is a 22 dp tap target (now_playing_screen.dart:362-392)."),
@@ -167,9 +230,17 @@ SCREENS = {
                          ("WRONG", "A song that is not ready looks like any other in the queue (queue_sheet.dart:176-228).")],
              "states": {"E": ["f-S-33-empty"], "loaded": ["f-S-33-loaded", "f-S-33-play-next", "t-S-33-play-next", "f-S-33-scrolled"],
                         "a song that is not ready": ["f-S-33-not-ready"], "reordering": ["f-S-33-reordering"]}},
+    "S-34": {"rating": "KEEP+",
+             "reasons": [("OWNER", "The walker's U-03: the song's line gives the file format (“WAV”)."),
+                         ("WRONG", "The player's Sleep timer row does not say the time left while a timer runs (now_playing_screen.dart:557-559).")],
+             "states": {"loaded": ["f-S-34-from-player", "t-S-34-from-player", "f-S-34-timer-on", "f-S-34-from-row", "f-S-34-add"],
+                        "E": ["f-S-34-add-empty"], "O": ["f-S-34-offline"],
+                        "a song the server cannot get": ["f-S-34-file-missing", "f-S-34-marked"]}},
 }
 
 FINDINGS = [
+    ("S-34: with a 30-minute sleep timer running, the player's menu still says “Sleep timer” without the time left "
+     "(design-captures/S-34/from-now-playing-timer-on.png); the code reads the timer once with ref.read.", "app/lib/features/player/now_playing_screen.dart:546-560"),
     ("S-31: Dawn Signal has a synced .lrc file beside it on the server (the rig's make_music.py writes one), and the Lyrics card says "
      "“No lyrics for this song”: the file is not read, while Twinkle Twinkle Little Star's lyrics (embedded) show.",
      "design-captures/S-31/paused-scrolled-lrc-not-used.json"),
@@ -180,7 +251,7 @@ FINDINGS = [
 PAGE = rp.Page("design-plr.html", "Designs: the player (PLR)", "The player: Now playing and the screens round it",
                "The player area of build 183 rebuilt one to one from its code and checked against captures (D-87), with the changes the "
                "cards and the rules ask for.",
-               _s31() + _s33(), SCREENS, data_words=WALKER_WORDS | set(TWINKLE_LINES) | {OTHER_PHONE, "Jam"},
+               _s31() + _s33() + _s34(), SCREENS, data_words=WALKER_WORDS | set(TWINKLE_LINES) | {OTHER_PHONE, "Jam"},
                findings=FINDINGS, area="PLR")
 
 if __name__ == "__main__":

@@ -1,3 +1,4 @@
+import re
 """The replica frames of the pilot (D-87): the playlist page (S-17) and Now playing (S-31) of build 183, rebuilt from their Dart code.
 
 Each function returns one frame's HTML for one phone (dev: design_common.device_of / DEVICE_API36). Every size is the one the widget code
@@ -850,3 +851,73 @@ def queue_sheet(dev, current, upnext, playing=False, scroll=0.0, labels=None, li
                 + f'<div data-scroll="the queue’s ReorderableListView" style="flex:1;overflow:hidden;position:relative"><div class="col" style="transform:translateY(-{_px(scroll)});padding-bottom:32px">'
                 + rows + "</div></div>")
     return sheet_frame(head + now + rest, dev["bottom"], top, f"{QS}:28-35")
+
+
+TM = "app/lib/features/common/track_menu.dart"
+TM_ROWS = {   # the rows of the song menu: icon and source line (track_menu.dart)
+    "Add to Liked Songs": ("favorite_border_rounded", f"{TM}:188-192"), "Remove from Liked Songs": ("favorite_rounded", f"{TM}:188-192"),
+    "Add to playlist": ("playlist_add_rounded", f"{TM}:204-205"), "Download": ("arrow_circle_down_outlined", f"{TM}:243-244"),
+    "Remove from this playlist": ("remove_circle_outline_rounded", f"{TM}:262-263"), "Play next": ("playlist_play_rounded", f"{TM}:276-277"),
+    "Add to queue": ("queue_music_rounded", f"{TM}:290-291"), "Go to album": ("album_outlined", f"{TM}:305-306"),
+    "Go to artist": ("person_outline_rounded", f"{TM}:323-324"),
+    "Sleep timer": ("bedtime_outlined", f"{NP}:557-559"),
+}
+
+
+def menu_row(words, icon_name, src, subtitle=None):
+    """_Action (track_menu.dart:340-376): a ListTile, 56 dp (72 with a second line): the icon (24 dp), 16 dp, the words in bodyLarge."""
+    two = subtitle is not None
+    return (f'<div class="row" data-node="{words}" data-src="{src}" style="height:{72 if two else 56}px;padding:0 {_px(SP["gutter"])};flex:none">'
+            + icon(icon_name, 24, "onBg") + gap(w=16) + '<div class="col fx">' + text(words, "bodyLarge", src, node=False)
+            + (text(subtitle, "bodyMedium", src, node=False, colour="onBgMuted") if two else "") + "</div></div>")
+
+
+def track_menu(song, artist, album, quality, rows, bottom, marked=False):
+    """The song menu (track_menu.dart:84-336) in showEncoreSheet: the drag handle, the header (16 dp sides, 8 above, 12 below: the 56 dp cover,
+    12 dp, the title in titleMedium and “artist • quality” in bodyMedium, or “Not available on your server” when the server knows it cannot
+    get the song), a 0.5 dp line in the outline colour taking no room (track_menu.dart:186 and theme.dart:43), the rows, 12 dp. It is as tall as it needs; its foot
+    is `bottom` dp from the frame's foot (the mini player's top when opened from a tab, the phone's bar from Now playing)."""
+    line = NOT_AVAILABLE if marked else " • ".join(x for x in (artist, quality) if x)
+    lsrc = f"{TM}:169-171 and {PB}:62" if marked else f"{TM}:169-175 and app/lib/features/common/format.dart:47-53"
+    head = (f'<div class="row" style="padding:{_px(SP["sm"])} {_px(SP["gutter"])} {_px(SP["md"])};flex:none">'
+            + dc.rig_cover(album, 56, RAD["art"], src=f"{TM}:150-158") + gap(w=SP["md"])
+            + '<div class="col fx"><div class="row" style="align-self:flex-start">' + text(song, "titleMedium", f"{TM}:165-168") + "</div>"
+            + f'<div class="row" style="align-self:flex-start">{text(line, "bodyMedium", lsrc)}</div></div></div>'
+            + f'<div style="height:0;border-top:0.5px solid {tok("outline")}"></div>')
+    body = "".join(menu_row(w, TM_ROWS[w.split(" (")[0]][0], TM_ROWS[w.split(" (")[0]][1]) for w in rows)
+    return _auto_sheet(head + body + gap(SP["md"]), bottom, f"{TM}:30-44")
+
+
+def _auto_sheet(inner, bottom, src):
+    """A sheet as tall as its content, its foot `bottom` dp from the frame's foot, the scrim above it, the drag handle on top."""
+    return (f'<div style="position:absolute;left:0;right:0;top:0;bottom:{_px(bottom)};display:flex;flex-direction:column;z-index:5">'
+            f'<div class="fx" data-node="Scrim" data-src="{ES}:16-23 (the modal barrier: its words are Flutter’s)" style="background:rgb(0 0 0 / .54)"></div>'
+            f'<div data-part="sheet" data-src="{src}" style="flex:none;display:flex;flex-direction:column;background:{tok("surface")};'
+            f'border-radius:{_px(RAD["sheet"])} {_px(RAD["sheet"])} 0 0">'
+            f'<div class="row" style="justify-content:center;flex:none"><div data-node="Dismiss" data-src="{TH}:98-106 (the drag handle: its words are Flutter’s)" '
+            f'style="width:48px;height:48px;display:flex;align-items:center;justify-content:center">'
+            f'<div style="width:32px;height:4px;border-radius:2px;background:{tok("onBgFaint")}"></div></div></div>'
+            + inner + "</div></div>")
+
+
+def add_to_playlist_sheet(playlists, bottom):
+    """_AddToPlaylistSheet (playlist_actions.dart:159-246): “Add to playlist” (titleLarge; 16 dp above, 8 below), New playlist (a 48 dp
+    surfaceHigh tile with a plus; 56 dp), then each playlist the person may change (72 dp: its cover, its name, “N songs”), 12 dp.
+    playlists: (name, songs)."""
+    new = (f'<div class="row" data-node="New playlist" data-src="{PA}:226" style="height:56px;padding:0 {_px(SP["gutter"])};flex:none">'
+           f'<div style="width:48px;height:48px;border-radius:{_px(RAD["art"])};background:{tok("surfaceHigh")};display:flex;align-items:center;'
+           f'justify-content:center">' + icon("add_rounded", 24, "onBg") + "</div>" + gap(w=16)
+           + text("New playlist", "bodyLarge", f"{PA}:226", node=False) + "</div>")
+    def row(name, n):
+        # The ListTile merges its words: the cover's monogram comes first (RT, then Road trip, then 0 songs), so the row's label is the monogram.
+        cover = dc.gradient_fallback(name, 48, RAD["art"], src=f"{PA}:236-242")
+        mono = re.search(r'data-node="([^"]*)"', cover)
+        cover = cover.replace(' data-node="', ' data-covered="')
+        return (f'<div class="row" data-node="{mono.group(1) if mono else name}" data-src="{PA}:235-248 and {CA}:362-371" '
+                f'style="height:72px;padding:0 {_px(SP["gutter"])};flex:none">' + cover + gap(w=16) + '<div class="col fx">'
+                + text(name, "bodyLarge", "(the playlist's name)", node=False)
+                + text(f"{n} song" + ("" if n == 1 else "s"), "bodyMedium", f"{PA}:245", node=False, colour="onBgMuted") + "</div></div>")
+    rows = "".join(row(name, n) for name, n in playlists)
+    head = (f'<div class="row" style="padding:{_px(SP["lg"])} {_px(SP["gutter"])} {_px(SP["sm"])};flex:none">'
+            + text("Add to playlist", "titleLarge", f"{PA}:214") + "</div>")
+    return _auto_sheet(head + new + rows + gap(SP["md"]), bottom, f"{PA}:144-157")

@@ -54,7 +54,7 @@
 <h2 id="counts">Counts (computed when this page was written)</h2>
 <table><tr><th>What</th><th>Number</th></tr>
 <tr><td>Screens in the inventory</td><td>70</td></tr>
-<tr><td>Screens rated (a rating row on an area page)</td><td>6 of 70; 66 wait in areas not rolled out yet</td></tr>
+<tr><td>Screens rated (a rating row on an area page)</td><td>7 of 70; 66 wait in areas not rolled out yet</td></tr>
 <tr><td>KEEP / KEEP+ / REDESIGN / NEW</td><td>0 / 0 / 0 / 0</td></tr>
 <tr><td>State cells required by the inventory in the rated screens (every state at C, and at X when the screen has a browser form)</td><td>0 (0 at C, 0 at X)</td></tr>
 <tr><td>… drawn on a design page / kept from an existing drawing / n/a with the reason written / holes</td><td>0 / 0 / 0 / 0</td></tr>
@@ -69,7 +69,7 @@
 <p>The owner rejected drawings made with a drawing kit (D-87): the designs are replicas of the real app, rebuilt from its code and checked against captures of build 183 (every element of the phone's accessibility tree, by words and place within 4 dp), and a target is the replica plus only the changes written under it. The lead accepted the pilot on 10 Dec 2026 and the areas are rolled out in the lead's order, one page each. The owner asked whether the older design files (docs/design/directions, 64 screens) can be the starting point: the look of a built screen always comes from a capture of the real app; the older files are input only for screens that are not built (what was intended: the states and the words), checked against the cards and redrawn in the replica kit. The column “Source of its drawings” below says which applies to each screen. A frame with no capture is built from the code alone and counted as <i>unchecked</i>; “1:1” is claimed only where a node check passed.</p>
 <table><tr><th>Page</th><th>Area</th><th>Screens rated</th><th>Inventory states drawn (or n/a with its reason)</th><th>Frames of today</th><th>1:1 (node check passed)</th><th>Unchecked: no capture</th><th>Unchecked: capture without a dump</th><th>Targets</th><th>New (not built)</th><th>Still owed</th></tr>
 <tr><td><a href="design-lst.html">design-lst.html</a></td><td>LST</td><td>4</td><td>26 of 26</td><td>34</td><td>17</td><td>16</td><td>1</td><td>4</td><td>0</td><td>none</td></tr>
-<tr><td><a href="design-plr.html">design-plr.html</a></td><td>PLR</td><td>2</td><td>12 of 12</td><td>19</td><td>9</td><td>8</td><td>2</td><td>2</td><td>0</td><td>7</td></tr>
+<tr><td><a href="design-plr.html">design-plr.html</a></td><td>PLR</td><td>3</td><td>16 of 16</td><td>27</td><td>14</td><td>11</td><td>2</td><td>3</td><td>0</td><td>6</td></tr>
 </table>
 <h2 id="findings">Findings for the lead</h2>
 <p>What the rollout found that the requirement pages or the walker should know; the lead applies them at the next merge.</p>
@@ -84,12 +84,13 @@
 <tr><td>The three first captures (encore_api36, design-assets/captures) carry a 4 px green line round the edge: the emulator&#x27;s, left out of the pixel comparison.</td><td>replica_check.py pixel_diff masks a 2 dp edge.</td></tr>
 <tr><td>S-22 “refused (34)”: no card says what the app says when a playlist name is refused or taken; the build accepts any name. Proposed card: the name dialog stays open and says why under the field, in the server&#x27;s words. (<a href="design-lst.html#findings">design-lst.html</a>)</td><td>playlist_actions.dart:20-140</td></tr>
 <tr><td>The mosaic change contradicts ADR-024 (R-09), the golden mosaic: the lead decides whether the RULE item stands. (<a href="design-lst.html#findings">design-lst.html</a>)</td><td>mosaic_layout.dart:1-15 cites R-09 and ADR-024; the walker&#x27;s U-01 (long-top.png, long-top-api36.png).</td></tr>
+<tr><td>S-34: with a 30-minute sleep timer running, the player&#x27;s menu still says “Sleep timer” without the time left (design-captures/S-34/from-now-playing-timer-on.png); the code reads the timer once with ref.read. (<a href="design-plr.html#findings">design-plr.html</a>)</td><td>app/lib/features/player/now_playing_screen.dart:546-560</td></tr>
 <tr><td>S-31: Dawn Signal has a synced .lrc file beside it on the server (the rig&#x27;s make_music.py writes one), and the Lyrics card says “No lyrics for this song”: the file is not read, while Twinkle Twinkle Little Star&#x27;s lyrics (embedded) show. (<a href="design-plr.html#findings">design-plr.html</a>)</td><td>design-captures/S-31/paused-scrolled-lrc-not-used.json</td></tr>
 <tr><td>S-31: the line “Playing on &lt;device&gt;” cuts a device&#x27;s name to one line; a phone&#x27;s own name (Android&#x27;s model name, as the Jam shows “Android SDK built for x86_64”) is often longer than the line. Built from the code, not walked. (<a href="design-plr.html#findings">design-plr.html</a>)</td><td>app/lib/features/player/playing_elsewhere_bar.dart:54-59</td></tr>
 </table>
 <h2 id="areas">Areas</h2>
 <table><tr><th>Area</th><th>Page</th><th>Screens</th><th>Rated</th><th>State cells with a target</th><th>Drawings</th><th>Changes to the built app</th><th>State</th></tr>
-<tr><td>PLR</td><td><a href="design-plr.html">design-plr.html</a></td><td>9</td><td>2</td><td>12 of 12 (replica frames or n/a)</td><td>21</td><td>3</td><td>being rolled out</td></tr>
+<tr><td>PLR</td><td><a href="design-plr.html">design-plr.html</a></td><td>9</td><td>3</td><td>16 of 16 (replica frames or n/a)</td><td>30</td><td>4</td><td>being rolled out</td></tr>
 <tr><td>LST</td><td><a href="design-lst.html">design-lst.html</a></td><td>4</td><td>4</td><td>26 of 26 (replica frames or n/a)</td><td>38</td><td>4</td><td>written</td></tr>
 <tr><td>SRC</td><td>—</td><td>2</td><td>0</td><td>—</td><td>—</td><td>—</td><td>pending (not rolled out yet)</td></tr>
 <tr><td>BRW</td><td>—</td><td>8</td><td>0</td><td>—</td><td>—</td><td>—</td><td>pending (not rolled out yet)</td></tr>
@@ -140,7 +141,7 @@
 <tr><td><a href="design-plr.html#S-31">S-31</a></td><td>Now playing, as Spotify&#x27;s mobile screen (down chevron, &quot;Playing from …</td><td>PLR</td><td><span class="zn">KEEP+</span></td><td><span class="zn">RULE</span> <span class="zn">OWNER</span> <span class="zn">WRONG</span></td><td>built</td><td>capture: replicas on <a href="design-plr.html#S-31">design-plr.html</a></td></tr>
 <tr><td>S-32</td><td>Lyrics (synced, plain, none yet, &quot;from the web&quot;)</td><td>PLR</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>built</td><td>capture (2 in design-captures/S-32)</td></tr>
 <tr><td><a href="design-plr.html#S-33">S-33</a></td><td>Queue, as Spotify&#x27;s: &quot;Now playing&quot;, then sections whose header words s</td><td>PLR</td><td><span class="zn">KEEP+</span></td><td><span class="zn">OWNER</span> <span class="zn">WRONG</span></td><td>built</td><td>capture: replicas on <a href="design-plr.html#S-33">design-plr.html</a></td></tr>
-<tr><td>S-34</td><td>Song menu (more options) and Add to playlist</td><td>PLR</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>built</td><td>capture (6 in design-captures/S-34)</td></tr>
+<tr><td><a href="design-plr.html#S-34">S-34</a></td><td>Song menu (more options) and Add to playlist</td><td>PLR</td><td><span class="zn">KEEP+</span></td><td><span class="zn">OWNER</span> <span class="zn">WRONG</span></td><td>built</td><td>capture: replicas on <a href="design-plr.html#S-34">design-plr.html</a></td></tr>
 <tr><td>S-35</td><td>Sleep timer, Equalizer (Speed was taken out of the player, D-23)</td><td>PLR</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>built</td><td>capture (5 in design-captures/S-35)</td></tr>
 <tr><td>S-36</td><td>Devices: play here, play there (the other phone, the TV)</td><td>PLR</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>not built</td><td>directions (not built: the states and words intended, checked against the cards, redrawn in the replica kit)</td></tr>
 <tr><td>S-37</td><td>Share (a song, a playlist, &quot;listening now&quot;)</td><td>PLR</td><td><span class="small">not rated yet: the area is pending</span></td><td>—</td><td>built</td><td>capture (1 in design-captures/S-37)</td></tr>
