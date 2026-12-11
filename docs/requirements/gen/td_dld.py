@@ -27,12 +27,20 @@ faults.append('<div class="td-fault" id="f-background">' + h3("F2 · A download 
     cite(A + "app/background_sync.dart", 45, "Future<bool> runBackgroundSync({") + "). The four files in flight finish (the library runs them natively); the rest wait for the app. A file cut halfway restarts from zero: pausing is off (" +
     cite(A + "data/downloads/background_downloader_transport.dart", 116, "allowPause: false") + ").") + "</div>")
 
+faults.append('<div class="td-fault" id="f-stall">' + h3("F3 · A download that stopped coming says nothing and has no Stop (" + rq("REQ-DLD-04") + "; walk F-18)") + p(
+    "The walk (finding F-18 of 10 Dec 2026, in the walker’s findings file on the walk branch) left a playlist at “Downloading 4 of 23” for over five minutes with no cause anywhere and no Stop. <b>The causes, read.</b> "
+    "The line under a playlist, with its cause and its Stop, is drawn only for a download in two stages, the server keeping songs first (" + cite(A + "features/downloads/download_status.dart", 161, "if (line == null || !line.twoStages || line.complete) {") +
+    "); a playlist whose songs are all on the server already is a one-stage download, and its line is only a count (" + cite(A + "domain/download_line.dart", 335, "DownloadLine _legacy(DownloadFacts f) {") + "). The sheet shows its cause and Stop only for two stages too (" +
+    cite(A + "features/common/download_button.dart", 332, "line!.twoStages && !line!.complete") + "). Neither kind has a state for a song that stopped arriving: “stuck” means songs failed and nothing more is on the way (" +
+    cite(A + "domain/download_line.dart", 293, "final settled = s == null") + "), not a song in flight that never ends. On the rig the music server cut a converted song short of its declared length and the Encore server logged the cut body 14 times; "
+    "whether the rig’s conversion or Encore’s pass-through is at fault is not settled by the walk (R5); the silence is a fault either way.") + "</div>")
+
 s1 = [p("Code read on 10 Dec 2026 at <b>" + code_commit() + "</b>.")]
 s1.append(covered_table([
     ("REQ-DLD-01", cite(A + "domain/download_card.dart", 152, "int resultCardId(String key)"), links(("f-notices", "F1"), ("c-notice", "2.2"), ("q-start", "5.1"), ("m-notice", "6.1"))),
     ("REQ-DLD-02", cite(A + "domain/download_line.dart", 293, "final settled = s == null"), links(("f-notices", "F1"), ("c-notice", "2.2"), ("d-dld", "3"), ("q-start", "5.1"), ("t-dld", "10"))),
     ("REQ-DLD-03", cite(S + "missing.py", 32, 'REASONS = ("not_found", "removed", "age_restricted")'), links(("c-list", "2.3"), ("i-dld", "4"))),
-    ("REQ-DLD-04", cite(S + "sources/youtube/stream.py", 58, "MESSAGES = {"), links(("c-words", "2.4"))),
+    ("REQ-DLD-04", cite(S + "sources/youtube/stream.py", 58, "MESSAGES = {") + "; " + cite(A + "features/downloads/download_status.dart", 161, "!line.twoStages"), links(("f-stall", "F3"), ("c-words", "2.4"), ("t-dld", "10"))),
     ("REQ-DLD-05", cite(S + "sources/youtube/lean.py", 299, "def _extractor(self, cookiefile"), links(("c-signin", "2.5"), ("d-dld", "3"), ("i-dld", "4"))),
     ("REQ-DLD-13", cite(A + "features/settings/settings_controller.dart", 114, "final bool alertsImports;") + " (the switches that exist; none for this notice)", links(("c-notice", "2.2"), ("m-notice", "6.1"))),
     ("REQ-DLD-15", cite(A + "data/downloads/download_manager.dart", 45, "this.maxInFlight = 4"), links(("f-background", "F2"), ("c-bg", "2.6"), ("q-bg", "5.2"))),
@@ -71,6 +79,9 @@ s2.append(tbl(["Reason (server)", "Sentence on the phone", "What can be done"], 
     ("<code>not_found</code>", "“Nothing on YouTube matched this song well enough.”", "Retry after a week, or ask the Host to add the file"),
 ]))
 s2.append(p("The server keeps its own sentences for a tap (" + cite(S + "sources/youtube/stream.py", 58, "MESSAGES = {") + "); these three are the list’s and live in the phone’s one words file (" + cite(A + "domain/download_stop_words.dart", 1, "") + "). A copy review signs them off."))
+s2.append(p("<b>A download that stopped coming</b> (F3): one line for both kinds of download. The status under a playlist and the sheet draw every line that is not complete, not only two-stage ones; a one-stage line gets the same states as a two-stage one. "
+            "A new state, " + prop("stalled") + ": a song is in flight and no byte has arrived for 60 s (the downloader’s own progress, kept as " + prop("DownloadFacts.stalledSince") + "). It says “Waiting: a song stopped halfway. Encore tries again.” or the downloader’s own cause when it has one (“There is no room on this phone.”), "
+            "and it has <b>Stop</b>, which keeps what is on the phone (PB-44 of docs/33: Stop is the phone copy only). A cut song is tried again; a song cut three times in a row is listed under “Could not download” with “Your server stopped sending this song halfway.” (2.3)."))
 s2.append(anchor("c-signin", "2.5 An optional YouTube sign-in (" + rq("REQ-DLD-05") + ")"))
 s2.append(p("How the sign-in is made is owned by " + rq("REQ-INS-21") + " (decision A-3 closed by D-84). This page fixes only what the server does with it: it is kept only on the server, in " + prop("secrets/youtube-signin") +
             " under the data folder (mode 600), <b>never in a backup</b> (the backup skips <code>secrets/</code>), so switching it off deletes the file and nothing of it remains; the extractor takes it through its existing hook (" + cite(S + "sources/youtube/lean.py", 299, "def _extractor(self, cookiefile") +
@@ -175,6 +186,7 @@ s10 = [anchor("t-dld", "10.1 Tests"), tbl(["Test", "Proves", "Level", "File"], [
     ("TC-DLD-01", rq("REQ-DLD-01"), "five playlists, one notice for all", prop("app/test/features/download_notice_group_test.dart")),
     ("TC-DLD-02", rq("REQ-DLD-02"), "ten cold starts post nothing after the first; <b>fails on the code before the change</b>", prop("app/test/features/download_card_cold_start_test.dart")),
     ("TC-DLD-03", rq("REQ-DLD-03"), "three sub-lists; no request for those songs in 10 minutes", prop("app/test/features/could_not_download_test.dart")),
+    ("TC-DLD-04", rq("REQ-DLD-04"), "a one-stage download whose song stalls for 60 s shows the stalled line and Stop; Stop keeps what is on the phone; a walk of F-18 again", prop("app/test/features/download_stalled_line_test.dart")),
     ("TC-DLD-05", rq("REQ-DLD-05"), "off as today; on clears age memories only; off deletes the file, absent from a backup", prop(T + "test_youtube_signin.py")),
     ("TC-DLD-13", rq("REQ-DLD-13"), "the three settings", prop("app/test/features/download_notice_switch_test.dart")),
     ("TC-DLD-15", rq("REQ-DLD-15"), "a walk on the old and the new emulator and one phone", "walk"),
@@ -187,6 +199,7 @@ s11 = [anchor("o-dld", "11.1 Slices"), tbl(["#", "Slice", "Undo"], [
     ("2", "Could not download, with the words", "the previous build"),
     ("3", "The whole plan to Android’s queue; resume; safe replace", "the previous build"),
     ("4", "The YouTube sign-in’s server side (with INS-21)", "switch off"),
+    ("5", "One line for both kinds of download: the stalled state and Stop (F3)", "the previous build"),
 ])]
 
 s12 = [anchor("r-dld", "12.1 Risks"), tbl(["#", "Risk", "What would prove it"], [
@@ -194,6 +207,7 @@ s12 = [anchor("r-dld", "12.1 Risks"), tbl(["#", "Risk", "What would prove it"], 
     ("R2", "The reading of F1 may not be the only cause.", "The proof test fails before; the told ledger stops a repeat whatever the cause."),
     ("R3", "A spare YouTube account can be closed by YouTube.", "Said in words on the Host’s page (the card)."),
     ("R4", "A download at a lower quality is a transcode made as it is sent, so a cut one restarts from zero.", "Kill one at 50 % at each quality; if it matters, the server writes the transcode to a cached file first and serves ranges from it."),
+    ("R5", "The rig’s stalled song may come from Encore’s pass-through of a converted song, not the music server alone.", "Download the same song through the gateway with and without conversion and compare the bytes with the declared length (the walk’s log lines are the start)."),
 ])]
 
 disagree = []
@@ -212,7 +226,7 @@ plain = ("<p>This page is about downloads. The app shows one notice per playlist
 sections = {"s1": "".join(s1), "s2": "".join(s2), "s3": "".join(s3), "s4": "".join(s4), "s5": "".join(s5), "s6": "".join(s6), "s7": "".join(s7),
             "s8": "".join(s8), "s9": "".join(s9), "s10": "".join(s10), "s11": "".join(s11), "s12": "".join(s12)}
 entries = {"REQ-DLD-01": ["f-notices", "c-notice", "q-start", "m-notice"], "REQ-DLD-02": ["f-notices", "c-notice", "d-dld", "q-start", "t-dld"],
-           "REQ-DLD-03": ["c-list", "i-dld"], "REQ-DLD-04": ["c-words"], "REQ-DLD-05": ["c-signin", "d-dld", "i-dld"], "REQ-DLD-13": ["c-notice", "m-notice"],
+           "REQ-DLD-03": ["c-list", "i-dld"], "REQ-DLD-04": ["f-stall", "c-words", "t-dld"], "REQ-DLD-05": ["c-signin", "d-dld", "i-dld"], "REQ-DLD-13": ["c-notice", "m-notice"],
            "REQ-DLD-15": ["f-background", "c-bg", "q-bg"], "REQ-DLD-16": ["c-files", "m-file"], "REQ-DLD-08": ["c-notice"], "REQ-DLD-06": ["c-list"]}
 rc = write_td_page(area="DLD", fname="td-dld.html", title="downloads", lead="One notice and none at a start, the songs that cannot be had with their reason, downloads that go on with the app closed, and files replaced safely.",
                    plain=plain, decided=decided, faults="".join(faults), sections=sections, entries=entries, extra_reqs=[], disagreements=disagree,

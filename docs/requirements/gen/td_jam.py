@@ -20,6 +20,12 @@ faults.append('<div class="td-fault" id="f-time">' + h3("F3 · A song added and 
     "The server makes ready the two songs after the one playing (" + cite(S + "jam.py", 90, "AHEAD = 2") + "), so a song added at the end and jumped to at once is fetched only when the jump arrives. Phones keep in step by round trips on the live channel and seek above 250 ms or nudge the speed above 40 ms (" +
     cite(A + "data/jam/jam_clock.dart", 255, "this.seekAboveMs = 250", 258) + "). <b>Design:</b> make ready on add, and start every phone at a time set ahead by the server (2.6).") + "</div>")
 
+faults.append('<div class="td-fault" id="f-ended">' + h3("F4 · “Songs from this Jam” lists songs that never sounded and misses the one added (" + rq("REQ-JAM-14") + ", WRONG; walk F-21)") + p(
+    "The walk (finding F-21 of 10 Dec 2026, in the walker’s findings file on the walk branch) ended a Jam: the list held four songs the phone had failed to play before the Jam and not the song added through Add songs. <b>The causes, read.</b> "
+    "The list is every entry up to where the Jam stood, plus any this phone saw as current (" + cite(J + "jam_providers.dart", 192, "List<JamEntry> get played {") + "); it never asks whether a song sounded. "
+    "The Jam began with the phone’s own queue (F1), and the server skips a song every speaker said it cannot play by moving past it (" + cite(S + "jam.py", 254, "def _judge_cannot(state: State, now_ms: int) -> bool:") +
+    "), so a song skipped that way is “up to where the Jam stood” and is listed. A song added at the end (" + cite(S + "jam.py", 592, 'at = len(state["queue"]) if where == "end" else state["index"] + 1') + ") that the Jam never reached is not.") + "</div>")
+
 s1 = [p("Code read on 10 Dec 2026 at <b>" + code_commit() + "</b>. Waking a closed app follows the decision of the SRV page: decided (A-4, D-88).")]
 s1.append(covered_table([
     ("REQ-JAM-01", cite(J + "jam_providers.dart", 589, "jamStartProvider"), links(("f-start", "F1"), ("c-start", "2.2"), ("q-start", "5.1"))),
@@ -61,6 +67,11 @@ s2.append(ul([
     "<b>Before</b> the Jam is created or joined, the phone pauses its own player where it is and writes the person’s own state (queue, place, position) to " + prop("own_queue_snapshot") + " on the phone; the server’s copy is written by the existing play-state sync before suspension (" + cite(A + "app/playback_sync.dart", 325, "onSuspensionChanged") + "). Nothing sounds until the Jam has a song.",
     "<b>Leaving or the end</b> restores the snapshot, paused, from the phone alone: no server is needed, and a phone reopened offline reads the snapshot at start (the snapshot is removed only after it is restored).",
 ]))
+s2.append(ul([
+    "<b>The ending list</b> (" + rq("REQ-JAM-14") + ", fixing F4 at the source): the server marks an entry " + prop("heard") + " when the Jam leaves it or ends after it played at least 5 s of it (from " + cite(S + "jam.py", 76, "def position_ms(state: State, now_ms: int) -> int:") +
+    "), never when it was skipped as one nobody could play; and an entry added during the Jam carries " + prop("addedLive") + ". The ended page lists the heard entries in order under “Songs from this Jam”, then the added ones never reached under “Added, not played”, each once with its normal menu; a song only in the list the Jam began with, never heard, is not shown. "
+    "With F1 fixed a plain Jam starts empty, so the phone’s own failed songs cannot be there in the first place.",
+]))
 s2.append(anchor("c-add", "2.3 Adding: the one Search, and words that say “the Jam” (" + rq("REQ-JAM-04") + ", 05, 06)"))
 s2.append(ul([
     "“Add songs” opens Search in adding mode (the SRC page, 2.3); a tap sends <code>add</code> with <code>at: end</code> (" + cite(S + "jam.py", 29, "ADD_AT") + "), shows a tick and nothing else; Done returns to the Jam. The sheet is deleted.",
@@ -68,10 +79,10 @@ s2.append(ul([
 ]))
 s2.append(anchor("c-page", "2.4 The Jam page and joining (" + rq("REQ-JAM-07") + ", 08, " + rq("REQ-JAM-10") + ")"))
 s2.append(p("The page, top to bottom: listeners and host; the invitation; now playing and controls; <b>Next in the Jam</b> (the list, each row “added by &lt;name&gt;” or “added by you”, from " + cite(A + "data/jam/jam_models.dart", 168, "addedBy") +
-            "); Add songs; Play on this phone; the host’s switches; the people; Leave or End Jam. Joining asks first: “Play the music on this phone” or “Only control it”; the answer is the device’s <code>plays</code> flag the server already counts (" + cite(S + "jam.py", 117, 'd["plays"]') + ")."))
+            "); Add songs; Play on this phone; the host’s switches; the people; Leave or End Jam. The walk found the list missing while hosting (finding F-21, " + rq("REQ-JAM-08") + "): the page shows only the song playing; <b>Next in the Jam</b> is the same list for the host and for a guest. Joining asks first: “Play the music on this phone” or “Only control it”; the answer is the device’s <code>plays</code> flag the server already counts (" + cite(S + "jam.py", 117, 'd["plays"]') + ")."))
 s2.append(anchor("c-invite", "2.5 Invitations: link, QR, code, friends, and the closed app (" + rq("REQ-JAM-09") + ", 18, 22, 23)"))
 s2.append(ul([
-    "<b>Link and QR:</b> <code>https://&lt;server&gt;/encore/jam/&lt;code&gt;</code>, the page the server already serves; the app registers that path like the join link, and the QR holds the link (the phone’s camera opens it, as on the ONB page). The typed code stays.",
+    "<b>Link and QR:</b> <code>https://&lt;server&gt;/encore/jam/&lt;code&gt;</code>, the page the server already serves; the app registers that path like the join link, and the QR holds the link (the phone’s camera opens it, as on the ONB page). The typed code stays. The page gets <b>Share</b>, which hands the link with one sentence to the phone’s own share sheet (" + cite(A + "app/share_out.dart", 4, "Hands a text to the phone's own share sheet") + "), next to the code; today it has the code and its copy button only (" + cite(J + "jam_screen.dart", 367, "tooltip: 'Copy the code'") + "; walk finding F-22, " + rq("REQ-JAM-09") + ").",
     "<b>Friends:</b> " + prop("POST jams/{id}/invites {people}") + " adds a " + prop("jam_invite") + " notice to each friend (to that person only, once: the <code>dedupe</code> key is the invitation’s id), and records it in " + prop("jam_invite") + " (section 3). Accept joins; Decline answers " + prop("jam_invite_answer") + " to the host (“Sara declined”). A friend on another server is invited through the federation of the SRV page when the two servers are connected.",
     "<b>With the app closed</b>, decided (A-4, D-88): the inviter’s share link is the instant path; the app’s periodic check (15 minutes at best, Doze may defer it) posts the invitation if the person switched “Jam invitations” on; UnifiedPush wakes it sooner for those who run a distributor. The words never promise “at once”.",
     "<b>The notification</b> names the friend and the Jam, offers Accept and Decline, says “This Jam has ended” if it has, appears once per invitation, and belongs to “Jam invitations” (D-48 d), off until the person said yes once in the app.",
@@ -183,6 +194,7 @@ s9 = [ul(["A browser joins with the link (the server’s page), controls only (n
 s10 = [anchor("t-jam", "10.1 Tests"), tbl(["Test", "Proves", "Level", "File"], [
     ("TC-JAM-01/02/03", rq("REQ-JAM-01") + ", 02, 03", "empty start; pause; restore offline after a restart", prop("app/test/features/jam_own_music_test.dart")),
     ("TC-JAM-04", rq("REQ-JAM-04"), "adding mode; no field in features/jam", cite("app/test/architecture_test.dart")),
+    ("TC-JAM-14", rq("REQ-JAM-14"), "server: heard after 5 s, never for a song skipped as unplayable; addedLive on an add; the ended page’s two lists; a walk of F-21 again", prop(T + "test_jam_heard.py") + ", " + prop("app/test/features/jam_ended_list_test.dart")),
     ("TC-JAM-12/13", rq("REQ-JAM-12") + ", 13", "guest refused when off; own-song removal", prop(T + "test_jam_rights.py")),
     ("TC-JAM-15", rq("REQ-JAM-15"), "startAt on both emulators; T3 and T4", "measurement"),
     ("TC-JAM-18/22/23", rq("REQ-JAM-18") + ", 22, 23", "one notice per invitation; decline told; ended Jam", prop(T + "test_jam_invites.py")),
@@ -221,7 +233,7 @@ sections = {"s1": "".join(s1), "s2": "".join(s2), "s3": "".join(s3), "s4": "".jo
 E = {"01": ["f-start", "c-start", "q-start"], "02": ["c-start", "q-start"], "03": ["c-start", "d-jam", "m-own"], "04": ["f-search", "c-add"], "05": ["c-add"],
      "06": ["f-search", "c-add"], "07": ["c-page"], "08": ["c-page"], "09": ["c-invite"], "10": ["c-page", "m-join"], "11": ["c-start"], "12": ["c-rights", "i-jam"],
      "13": ["c-rights"], "15": ["f-time", "c-time", "q-time"], "16": ["c-focus"], "18": ["c-invite", "q-invite", "d-jam"], "20": ["c-rights"], "22": ["c-invite", "q-invite"],
-     "23": ["c-invite"], "24": ["c-reach", "r-jam"], "14": ["c-start"]}
+     "23": ["c-invite"], "24": ["c-reach", "r-jam"], "14": ["f-ended", "c-start", "t-jam"]}
 entries = {"REQ-JAM-" + k: v for k, v in E.items()}
 rc = write_td_page(area="JAM", fname="td-jam.html", title="the Jam", lead="An empty start, your music set aside and given back, the one Search, invitations that reach a closed app, host rights, and every phone in time.",
                    plain=plain, decided=decided, faults="".join(faults), sections=sections, entries=entries, extra_reqs=[], disagreements=disagree,
