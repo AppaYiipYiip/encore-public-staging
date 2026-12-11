@@ -48,7 +48,7 @@ b.append(C("REQ-SRC-04", "Offline, Search searches the phone's music", "MUST",
     "Walk on profiles A and B + existing tests.", "<code>docs/design/00-screen-inventory.md</code> S-11, S-12 (O); REQ-NFR-15, 17."))
 b.append(C("REQ-SRC-05", "A song the server cannot get is grey, with its own words", "MUST",
     "A result the server already knows it cannot get shall be grey like \"Not downloaded\", say \"Not available on your server\" in place of the artist, keep its place, and say the server's sentence when tapped.",
-    "EXISTS", BUILT + " (N-13, B-128).",
+    "WRONG", "walked 10 Dec 2026 on the rig, build 183, <code>gen/rig/measurements/2026-12-10-walk-findings.txt</code> F-20: a song the server cannot get (catalogue songs with YouTube off) is not grey beforehand; a tap says Couldn\u2019t play and the app tries the next song of the list, six failures in four seconds, until paused. " + BUILT + " (N-13, B-128).",
     "A search that returns a song with a remembered refusal shows the grey row and the sentence when tapped; Play on the page leaves it out.",
     "Existing tests + walk.", "<code>docs/design/00-screen-inventory.md</code> S-12 (drawn 14 Nov 2026)."))
 b.append(C("REQ-SRC-06", "Arabic, Cyrillic and other scripts search like Latin", "MUST",

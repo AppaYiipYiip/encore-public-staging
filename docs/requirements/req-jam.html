@@ -259,7 +259,7 @@
 <div class="stmt">The Jam page shall show, top to bottom: how many are listening and who hosts; the invitation; what plays now with its controls; the list of what comes next; "Add songs"; the "Play on this phone" switch; the host's switches; the people; Leave (or End Jam for the host).</div>
 <dl>
 <dt>Why</dt><dd><p>Spotify's pages do not describe a layout. The order follows the importance of the actions in a Jam on a call: add, see what is next, see who is here.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read) <code>jam_screen.dart:198-300</code> has every item except the list of what comes next: that is only behind the player.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> <strong>Walked 10 Dec 2026 on the rig (build 183, F-21):</strong> while hosting, the Jam page shows only the song playing, never the Jam’s list.  (read) <code>jam_screen.dart:198-300</code> has every item except the list of what comes next: that is only behind the player.</p></dd>
 <dt>Acceptance</dt><dd><p>Drawing J-1 matches the built page on profile A and B at text scale 1.0 and 2.0; the list shows up to 20 songs then "and 37 more" with a way to open all.</p></dd>
 <dt>Verification</dt><dd><p>Test (golden) + Inspection, <code>TC-JAM-08</code>.</p></dd>
 </dl></div>
@@ -268,7 +268,7 @@
 <div class="stmt">A person in a Jam shall be able to invite people who are not their friends by showing a QR code, by sharing a link, or by reading out the code. (Friends are invited inside the app without any code: REQ-JAM-18.)</div>
 <dl>
 <dt>Source</dt><dd><p>Spotify's help page: a QR code and "Share link". The typed code is Encore's. The design of the link is in the task file ("The lobby", 4 Dec 2026).</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> a code to type or copy; the server's page for a link is built (<code>W-11</code>); the app's half is not written.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> <strong>Walked 10 Dec 2026 on the rig (build 183, F-22):</strong> the Jam page offers the code and Copy the code only: no link and no Share, although the server makes a whole Jam link page.  a code to type or copy; the server's page for a link is built (<code>W-11</code>); the app's half is not written.</p></dd>
 <dt>Acceptance</dt><dd><p>The link from the app opens the Jam link page in a browser and, with the app installed, joins; the QR scanned by another phone does the same.</p></dd>
 <dt>Verification</dt><dd><p>Demonstration, <code>TC-JAM-09</code>. Screens: J-1 pin 2.</p></dd>
 </dl></div>
@@ -313,7 +313,7 @@
 <div class="stmt">A guest shall be able to leave at any time without ending the Jam; the host shall be asked "End the Jam?" before it ends for everybody; after the end every person shall see the songs the Jam played, with their normal menu, and can keep them.</div>
 <dl>
 <dt>Source</dt><dd><p>US-61, S-50, the ended page ("P4-02 The ended page", e15).</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) <code>jam_screen.dart:300-330</code> (confirm dialog, Leave Jam), <code>jam_ended.dart</code>; walked on emulators (e15).</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-wrong">WRONG</span> <strong>Walked 10 Dec 2026 on the rig (build 183, F-21):</strong> the ending page’s Songs from this Jam listed four songs the phone had failed to play BEFORE the Jam started, and not the song added to the Jam.  (read) <code>jam_screen.dart:300-330</code> (confirm dialog, Leave Jam), <code>jam_ended.dart</code>; walked on emulators (e15).</p></dd>
 <dt>Acceptance</dt><dd><p>As written; the dialog's words: "It ends for everybody and the list is gone. The songs stay where they are."</p></dd>
 <dt>Verification</dt><dd><p>Test + Demonstration, <code>TC-JAM-14</code>.</p></dd>
 </dl></div>

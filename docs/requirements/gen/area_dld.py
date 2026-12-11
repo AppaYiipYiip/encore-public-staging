@@ -126,7 +126,7 @@ b.append(req("REQ-DLD-03", "Songs that cannot be downloaded are listed, with a r
     reuse="<code>missing.py</code> already stores the reason; S-16 already has a place for the line."))
 b.append(req("REQ-DLD-04", "Say it in plain words, and say what can be done", "MUST", "PROPOSAL",
     "Each reason shall have one sentence of its own: for an age check, that YouTube asks for an age check and this server has no YouTube sign-in; for removed, that the upload is gone; for not found, that nothing acceptable matched; each shall say what the person can do (nothing, Retry, or ask the Host).",
-    ("PARTIAL", "(read) the server's messages exist per reason (<code>sources/youtube/stream.py</code>, <code>MESSAGES</code>); the phone shows its own line."),
+    ("PARTIAL", "walked 10 Dec 2026 on the rig, build 183, <code>gen/rig/measurements/2026-12-10-walk-findings.txt</code> F-18: a one-stage download that stalls (Road trip held at 4 of 23 for over 5 minutes) says no cause anywhere and offers no Stop: the line with a cause is drawn only for two-stage downloads (<code>download_status.dart</code>). (read) the server's messages exist per reason (<code>sources/youtube/stream.py</code>, <code>MESSAGES</code>); the phone shows its own line."),
     "A copy review of the three sentences; a walk with one song of each reason.",
     "Inspection + walk.",
     why="The owner's complaint is partly that the person cannot tell why; the words are the advisor's."))
