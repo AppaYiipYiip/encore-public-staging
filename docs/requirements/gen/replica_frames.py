@@ -98,7 +98,7 @@ def _fmt_pct(f):
 
 def now_playing(fid, dev, song, artist, album, position, duration, fraction, playing, liked, has_next, clock, artist_tap_48=False, tap=None,
                 source="Road trip", repeat="off", shuffle=False, lyrics=None, synced=True, lyrics_loading=False, strip=None, waiting=False,
-                loading=False, scroll=0.0, snack=None, elsewhere=None, on_dots=False):
+                loading=False, scroll=0.0, snack=None, elsewhere=None, on_dots=False, overlay=""):
     """now_playing_screen.dart:78-215, upright (the phone is narrower than 560): SafeArea, the connection strip, then a scrolling column with
     24 dp sides. On the walker's phone the content is taller than the room (the cover is the column's width), so the page scrolls and the
     spacers are 0: the Lyrics card peeks under the bottom row. repeat: off, all, one. lyrics: the lines the card shows (None: none).
@@ -187,6 +187,8 @@ def now_playing(fid, dev, song, artist, album, position, duration, fraction, pla
                  f'pointer-events:none"></div>')
     if snack:
         body += f'<div style="position:absolute;left:0;right:0;bottom:{_px(dev["bottom"])};height:0">{snackbar(*snack)}</div>'
+    if overlay:   # a sheet over the player: the page under its barrier leaves the phone's tree
+        body = under_modal(body) + overlay
     bg = f"linear-gradient(to bottom, {backdrop(album)} 0%, {tok('bg')} 85%)"
     return dc.frame(fid, body, background=bg, clock=clock, device=dev)
 
@@ -782,3 +784,69 @@ def elsewhere_bar(words, action):
             + f'<div class="fx">{text(words, "bodyMedium", f"{PEB}:54-59 and {PEB}:32", node=False, colour="accent")}</div>'
             + f'<div data-node="{action}" data-src="{PEB}:32 and {PEB}:61" style="height:48px;display:flex;align-items:center;padding:0 12px">'
             + text(action, "labelLarge", f"{PEB}:61 and {PEB}:32", colour="accent", node=False) + "</div></div></div>")
+
+
+QS = "app/lib/features/player/queue_sheet.dart"
+
+
+def sheet_frame(inner, bottom, top, src):
+    """A sheet of a set height (isScrollControlled, encore_sheet.dart:16-23): the scrim above `top`, the surface sheet with its drag handle
+    from `top` to `bottom` (dp from the foot), `inner` under the handle, clipped."""
+    return (f'<div style="position:absolute;left:0;right:0;top:0;bottom:{_px(bottom)};z-index:5">'
+            f'<div data-node="Scrim" data-src="{ES}:16-23 (the modal barrier: its words are Flutter’s)" style="position:absolute;left:0;right:0;'
+            f'top:0;height:{_px(top)};background:rgb(0 0 0 / .54)"></div>'
+            f'<div data-part="sheet" data-src="{src}" style="position:absolute;left:0;right:0;top:{_px(top)};bottom:0;overflow:hidden;display:flex;'
+            f'flex-direction:column;background:{tok("surface")};border-radius:{_px(RAD["sheet"])} {_px(RAD["sheet"])} 0 0">'
+            f'<div class="row" style="justify-content:center;flex:none"><div data-node="Dismiss" data-src="{TH}:98-106 (the drag handle: its words are Flutter’s)" '
+            f'style="width:48px;height:48px;display:flex;align-items:center;justify-content:center">'
+            f'<div style="width:32px;height:4px;border-radius:2px;background:{tok("onBgFaint")}"></div></div></div>'
+            + inner + "</div></div>")
+
+
+def queue_row(song, artist, album, length="0:14", current=False, playing=False, handle=True, lifted=False):
+    """_QueueRow (queue_sheet.dart:176-228): a two-line ListTile (72 dp): the 48 dp cover, the title (bodyLarge; the song playing in the
+    accent, w700), "artist • length", and at the end the drag handle (12 dp round a 24 dp sign) or, for the song playing, the speaker."""
+    trail = (icon("volume_up_rounded" if playing else "volume_mute_rounded", 24, "accent") if current else
+             (f'<div style="padding:{_px(SP["md"])};display:flex">' + icon("drag_handle_rounded", 24, "onBg") + "</div>" if handle else ""))
+    lift = (f"background:{tok('surface')};box-shadow:0 3px 6px rgb(0 0 0 / .54);position:relative;z-index:2;" if lifted else "")
+    return (f'<div class="row" data-node="{song}" data-src="{QS}:198-228" style="height:72px;box-sizing:border-box;padding:0 {_px(SP["xs"] if handle and not current else SP["lg"])} 0 {_px(SP["lg"])};flex:none;{lift}">'
+            + dc.rig_cover(album, 48, RAD["art"], src=f"{QS}:200-207") + gap(w=SP["lg"])
+            + '<div class="col fx" style="min-width:0">'
+            + text(song, "bodyLarge", f"{QS}:209-216", node=False, colour="accent" if current else None, weight=700 if current else None)
+            + text(f"{artist} • {length}", "bodyMedium", f"{QS}:194-197", node=False, colour="onBgMuted") + "</div>"
+            + trail + "</div>")
+
+
+def queue_label(words, src):
+    return (f'<div class="row" style="padding:{_px(SP["md"])} {_px(SP["gutter"])} {_px(SP["xs"])};flex:none">'
+            + text(words, "titleSmall", src) + "</div>")
+
+
+def queue_sheet(dev, current, upnext, playing=False, scroll=0.0, labels=None, lifted=None):
+    """The queue (queue_sheet.dart:28-150) as a sheet 0.9 of the room under the drag handle: Queue (headlineSmall) with Save and Clear
+    (TextButtons), “Now playing” and its row, “Next up” (or “Nothing queued” and a line) and the rows, which scroll, with 32 dp under the
+    last. current: (song, artist, album); upnext: the same. labels: the target's own section labels [(words, index of the first row)]."""
+    room = dev["h"] - dev["top"] - dev["bottom"] - 48
+    top = dev["h"] - dev["bottom"] - room * 0.9 - 48
+    btn = lambda w, src: (f'<div data-node="{w}" data-src="{src}" style="height:48px;padding:0 12px;min-width:64px;box-sizing:border-box;display:flex;'
+                          f'align-items:center;justify-content:center">' + text(w, "labelLarge", src, colour="accent", node=False) + "</div>")
+    head = (f'<div class="row" style="padding:0 {_px(SP["sm"])} {_px(SP["sm"])} {_px(SP["gutter"])};flex:none">'
+            + f'<div class="fx row">{text("Queue", "headlineSmall", f"{QS}:63", extra="flex:1")}</div>'
+            + btn("Save", f"{QS}:75") + (btn("Clear", f"{QS}:80") if upnext else "") + "</div>")
+    now = queue_label("Now playing", f"{QS}:86") + queue_row(*current, current=True, playing=playing) if current else ""
+    if not upnext:
+        rest = (queue_label("Nothing queued", f"{QS}:93") + f'<div style="padding:{_px(SP["gutter"])}">'
+                + text("Add songs with the three-dot menu or swipe a song to the right.", "bodyMedium", f"{QS}:98", colour="onBgMuted",
+                       one_line=False) + "</div>")
+    else:
+        rows = ""
+        for i, s in enumerate(upnext):
+            for w, at in (labels or []):
+                if at == i and i > 0:
+                    rows += queue_label(w, "docs/requirements/gen/area_plr.py:163 (REQ-PLR-07)")
+            rows += queue_row(*s, lifted=(s[0] == lifted))
+        first = next((w for w, at in (labels or []) if at == 0), None)
+        rest = ((queue_label(first, "docs/requirements/gen/area_plr.py:163 (REQ-PLR-07)") if first else queue_label("Next up", f"{QS}:93"))
+                + f'<div data-scroll="the queue’s ReorderableListView" style="flex:1;overflow:hidden;position:relative"><div class="col" style="transform:translateY(-{_px(scroll)});padding-bottom:32px">'
+                + rows + "</div></div>")
+    return sheet_frame(head + now + rest, dev["bottom"], top, f"{QS}:28-35")

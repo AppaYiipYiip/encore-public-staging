@@ -101,6 +101,56 @@ def _s31():
     return out
 
 
+from replica_data import ROAD_TRIP
+QCAP = "design-captures/S-33/"
+AFTER_CEDAR = [x[:3] for x in ROAD_TRIP[ROAD_TRIP.index(next(r for r in ROAD_TRIP if r[0] == "Cedar Smoke")) + 1:]]
+
+
+def _queue(clock, upnext, scroll=0.0, labels=None, lifted=None, current=CEDAR, playing=False):
+    def make(fid, dev):
+        return rf.now_playing(fid, dev, *current, "0:02", "0:14", 0.17, playing, False, True, clock, repeat="one",
+                              overlay=rf.queue_sheet(dev, current, upnext, playing=playing, scroll=scroll, labels=labels, lifted=lifted))
+    return make
+
+
+def _s33():
+    out = []
+    played_next = [CEDAR] + AFTER_CEDAR
+    out.append(F("f-S-33-loaded", "S-33", "loaded", "today", A10, _queue("7:09", AFTER_CEDAR),
+                 capture=QCAP + "loaded-from-playlist.png", dump=QCAP + "loaded-from-playlist.xml",
+                 note="The Queue button of Now playing: the song playing, then “Next up”, the rest of Road trip, each with a drag handle."))
+    out.append(F("f-S-33-play-next", "S-33", "loaded", "today", A10, _queue("7:09", played_next),
+                 capture=QCAP + "after-play-next-one-list.png", dump=QCAP + "after-play-next-one-list.xml",
+                 note="After Play next on the song playing: a second Cedar Smoke heads “Next up”, and nothing says it was added by hand and the "
+                      "rest come from Road trip (the walker's F-09)."))
+    out.append(F("t-S-33-play-next", "S-33", "loaded", "target", A10,
+                 _queue("7:09", played_next, labels=[("Next in queue", 0), ("Next from Road trip", 1)]),
+                 base="f-S-33-play-next",
+                 changes=[{"nodes_added": ["Next in queue", "Next from Road trip"], "nodes_removed": ["Next up"],
+                           "nodes_moved": [x[0] for x in AFTER_CEDAR], "parts_moved": ["cover"],
+                           "what": "The queue says where its songs come from, as Spotify's: “Next in queue” over the songs the person added, "
+                                   "then “Next from Road trip” over the rest of the list. The rows under the second header move down 36 dp.",
+                           "why": "OWNER-strength: the walker's F-09 (the queue lacks its headers). WRONG: REQ-PLR-07. SPOTIFY. The inventory's own words "
+                                  "for S-33 (“Next in queue”, “Next from <playlist or album>”)."}]))
+    n = len(AFTER_CEDAR)
+    out.append(F("f-S-33-scrolled", "S-33", "loaded", "today", A10, _queue("7:10", AFTER_CEDAR, scroll=n * 72 + 32 - (759.27 - 340.73)),
+                 capture=QCAP + "scrolled-bottom.png", dump=QCAP + "scrolled-bottom.xml",
+                 note="Swiped to the end of the list: 32 dp under the last song."))
+    out.append(F("f-S-33-empty", "S-33", "E", "today", A10, _queue("7:31", [], current=("Bright Wire", "Marlow Park", "Slow Light")),
+                 note="Built from the code (queue_sheet.dart:93-100): the last song of the list plays: “Nothing queued” and how to add "
+                      "songs; Clear is gone."))
+    out.append(F("f-S-33-reordering", "S-33", "reordering", "today", A10, _queue("7:09", AFTER_CEDAR, lifted="Lamp Oil"),
+                 note="Built from the code (queue_sheet.dart:103-141): a song held by its handle lifts out of the list (Flutter's "
+                      "ReorderableListView draws it raised) and the others make room as it moves."))
+    out.append(F("f-S-33-not-ready", "S-33", "a song that is not ready", "today", A10,
+                 lambda fid, dev: rf.now_playing(fid, dev, "Bright Wire", "Marlow Park", "Slow Light", "0:02", "0:14", 0.15, False, False, False,
+                                                 "7:22", repeat="one", strip=rf.OFFLINE_STRIP, waiting=True,
+                                                 overlay=rf.queue_sheet(dev, ("Bright Wire", "Marlow Park", "Slow Light"), [])),
+                 note="Built from the code: a queue row has no state (queue_sheet.dart:176-228): a song that is not downloaded while the "
+                      "phone is offline, or that the server cannot get, looks like any other; only the player, once it reaches it, says so."))
+    return out
+
+
 SCREENS = {
     "S-31": {"rating": "KEEP+",
              "reasons": [("RULE", "The artist's name is a 22 dp tap target (now_playing_screen.dart:362-392)."),
@@ -112,6 +162,11 @@ SCREENS = {
                         "paused": ["f-S-31-paused", "t-S-31-paused", "f-S-31-paused-scrolled", "f-S-31-lrc", "f-S-31-synced"],
                         "B": ["f-S-31-buffering"], "waiting for the server": ["f-S-31-offline"], "cannot play": ["f-S-31-cannot-play"],
                         "another device plays": ["f-S-31-elsewhere"], "ended": ["f-S-31-ended"], "a Jam song": ["f-S-31-jam"]}},
+    "S-33": {"rating": "KEEP+",
+             "reasons": [("OWNER", "The walker's F-09: the queue lacks the headers that say where its songs come from."),
+                         ("WRONG", "A song that is not ready looks like any other in the queue (queue_sheet.dart:176-228).")],
+             "states": {"E": ["f-S-33-empty"], "loaded": ["f-S-33-loaded", "f-S-33-play-next", "t-S-33-play-next", "f-S-33-scrolled"],
+                        "a song that is not ready": ["f-S-33-not-ready"], "reordering": ["f-S-33-reordering"]}},
 }
 
 FINDINGS = [
@@ -125,7 +180,7 @@ FINDINGS = [
 PAGE = rp.Page("design-plr.html", "Designs: the player (PLR)", "The player: Now playing and the screens round it",
                "The player area of build 183 rebuilt one to one from its code and checked against captures (D-87), with the changes the "
                "cards and the rules ask for.",
-               _s31(), SCREENS, data_words=WALKER_WORDS | set(TWINKLE_LINES) | {OTHER_PHONE, "Jam"},
+               _s31() + _s33(), SCREENS, data_words=WALKER_WORDS | set(TWINKLE_LINES) | {OTHER_PHONE, "Jam"},
                findings=FINDINGS, area="PLR")
 
 if __name__ == "__main__":
