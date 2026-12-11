@@ -124,6 +124,29 @@ F-22  S-50  S-50/host-started.png
       The Jam page offers the code and "Copy the code" only: no link to send and no Share. The server makes a whole Jam link page
       (W-11/whole-link-360.png, built by hand for this walk from the code and the server key), which no screen of the app hands out.
 
+F-23  S-60  S-60/with-one-import-bottom.png, S-60/imported-library-song-plays.png, S-60/tap-song-not-found-7s.png
+      An Exportify-shaped CSV of four made-up songs, three of them in the rig's own library with the same title, artist and album (Dawn
+      Signal, Glass Hours, Blue Static by Marlow Park, album Slow Light), was imported from Settings > Import music > Choose a file. The
+      playlist "Rig evening" appeared at once, but Your imports says "4 songs, 0 saved on your server, 4 not found" (GET /imports:
+      matched 0, unmatched 4), and tapping Dawn Signal in it spins and fails (502 at the server) although the same song plays from the
+      library. The import does not match songs the Host already has (on the rig the catalogue and YouTube are off, so only the library
+      could have matched). The rows of the imported playlist show no state at all: a song that was not found looks like any other until
+      it is tapped ("Couldn't play Paper Lantern Waltz", then the next song is tried).
+
+F-24  S-72  S-72/sync-now-after-server-sign-out.png
+      Signing the Android 10 phone out from another of riley's devices (DELETE /me/devices/<the phone>, answered 200) does not sign it
+      out: the app goes on working, Sync now succeeds, and /me/devices then lists a NEW device "Android SDK built for x86_64" made a few
+      seconds later. The phone silently makes itself a new device session (the server's own note: "the music server's login is what
+      proves who asks"). Also: each sign-in at the admin pages made a new "Browser (admin pages)" device (5 rows after this walk's web
+      captures).
+
+F-25  S-96/S-17  S-96/sheet-one-song-did-not-come.png, S-17/one-song-did-not-come-bottom.png, S-16/road-trip-next-day.png
+      Road trip's download, left overnight, reached 22 of 23; the 23rd (Rain on Tin, whose file was moved away for the cannot-play walk)
+      cannot come. The sheet says "Some songs could not be downloaded" with Try again now; the Library row says "22 of 23 downloaded •
+      some did not come". No screen names the song or says why (the server's reason: "the music server had no song ... to stream").
+      While Wi-Fi was down (the emulator's Wi-Fi had no connection, "Download over Wi-Fi only" on) only the Library row, the sheet and the
+      shade's card said "Waiting for Wi-Fi • 22 of 23"; the playlist page itself shows only the ring (S-17/waiting-for-wifi.png).
+
 ## Ugly, confusing or crowded
 
 U-01  S-17  S-17/long-top.png, S-17/long-top-api36.png  With five albums the mosaic has unequal tiles: one square cover is cut to a narrow strip ("Sa"), so a cover is no longer recognisable (same on both emulators).
@@ -132,6 +155,8 @@ U-03  S-34  S-34/from-now-playing.png  The song line under the title says the fi
 U-04  S-31  S-31/paused-top.png  The repeat button was on "Repeat one" from an earlier session; it is the same green as "on" for shuffle, so the three repeat states are hard to tell apart at a glance.
 U-06  S-31  With repeat on "Repeat one", Next is disabled on the last song of the queue (S-31/paused-top.png): a person expects Next to move on.
 U-07  S-11  S-11/start.png, S-11/after-a-result-was-played.png  A search is remembered only after one of its results was opened: five searches typed and left show no recents at all.
+U-08  S-05  S-05/remove-question.png, S-05/remove-question-second-time.png  The question before removing sara from this phone said "The 6.4 MB of music you downloaded ... is deleted" the first time and left that line out the second time a moment later; its title says "Sign out of My music server?" (the server's name is Maple Street, F-16).
+U-09  S-95  S-95/shade.png  The shade's download card is the clearest place for a download's state (cause, count and bar), clearer than anything inside the app.
 U-05  S-22  S-22/menu-open.png  The Create sheet opens above the mini player and the tab bar, which stay visible and tappable under its scrim.
 
 ## The rig (not the app)

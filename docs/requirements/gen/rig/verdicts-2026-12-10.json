@@ -2,15 +2,87 @@
  "about": "Verdicts of the walk of 10 Dec 2026 (the walker) on the requirements whose Today is UNKNOWN or 'not walked': each says what was done on the rig (build 183 on the Android 10 emulator encore_nb_a10, the rig's Encore server and Navidrome 0.64.2), what was seen, and the evidence (captures under design-captures/, log lines, dump excerpts). Proposed only: the lead decides what the pages say.",
  "verdicts": [
   {
+   "req": "REQ-ACC-01",
+   "item": "Add someone",
+   "page": "req-acc.html",
+   "proposed_today": "EXISTS",
+   "what_you_did": "Profile menu > Add account (the drawer's 'Add someone' when two people are on the phone).",
+   "what_you_saw": "The Welcome form (address, name, password, Connect); signing in sara added her without signing riley out.",
+   "evidence": [
+    "design-captures/S-03/add-account-from-menu.png",
+    "design-captures/S-10/sara-after-add-account.png"
+   ]
+  },
+  {
+   "req": "REQ-ACC-01",
+   "item": "More about (⋮)",
+   "page": "req-acc.html",
+   "proposed_today": "EXISTS",
+   "what_you_did": "Settings > Switch user > More about sara.",
+   "what_you_saw": "A menu with one item: Remove from this device.",
+   "evidence": [
+    "design-captures/S-05/more-about-sara.png"
+   ]
+  },
+  {
+   "req": "REQ-ACC-01",
+   "item": "Remove from this device",
+   "page": "req-acc.html",
+   "proposed_today": "PARTIAL",
+   "what_you_did": "More about sara > Remove from this device; Cancel; again, then Sign out.",
+   "what_you_saw": "Asks first ('Sign out of My music server?', music stays on the server, this phone forgets the login and its copy of the library); Sign out removed sara from the list, riley stayed. The question's download line appeared once and not the second time (U-08), and it names the server 'My music server' (F-16).",
+   "evidence": [
+    "design-captures/S-05/remove-question.png",
+    "design-captures/S-05/remove-question-second-time.png",
+    "design-captures/S-05/after-remove.png"
+   ]
+  },
+  {
+   "req": "REQ-ACC-01",
+   "item": "Who's listening: a profile row",
+   "page": "req-acc.html",
+   "proposed_today": "EXISTS",
+   "what_you_did": "Added sara on the phone (Profile menu > Add account), then in the drawer's Who's listening tapped riley.",
+   "what_you_saw": "The drawer lists 'Who's listening' with riley and sara; a tap on riley made riley the listener (Active moved, Home reloaded as riley); nobody was signed out.",
+   "evidence": [
+    "design-captures/S-27/menu-two-people.png",
+    "design-captures/S-10/after-switch-to-riley.png",
+    "design-captures/S-05/who-is-listening.png"
+   ]
+  },
+  {
+   "req": "REQ-ACC-04",
+   "item": "Sign out: Cancel",
+   "page": "req-acc.html",
+   "proposed_today": "EXISTS",
+   "what_you_did": "The sign-out question for sara (Remove from this device), Cancel.",
+   "what_you_saw": "The question closed and both people were still listed.",
+   "evidence": [
+    "design-captures/S-05/remove-cancelled.png"
+   ]
+  },
+  {
    "req": "REQ-ACC-04",
    "item": "Sign out: the question and Sign out",
    "page": "req-acc.html",
    "proposed_today": "EXISTS",
-   "what_you_did": "Profile menu > Sign out; read the question; Sign out.",
-   "what_you_saw": "'Sign out of My music server? Your music and playlists stay on your server. This phone forgets your login and removes its copy of your library. The 1.8 MB of music you downloaded for offline listening is deleted from this phone. You can sign in again any time.' Cancel / Sign out. Sign out led to the Welcome page. (The server's name was wrong in it: F-03/F-16.)",
+   "what_you_did": "As above, then Sign out.",
+   "what_you_saw": "The question says the music and playlists stay on the server and that the phone forgets the login; Sign out removed sara from the phone.",
    "evidence": [
-    "design-captures/S-27/sign-out-question.png",
-    "design-captures/S-03/add-account-form-empty.png"
+    "design-captures/S-05/remove-question.png",
+    "design-captures/S-05/after-remove.png",
+    "design-captures/S-27/sign-out-question.png"
+   ]
+  },
+  {
+   "req": "REQ-BRW-06",
+   "item": "A genre page offline: Back to Search",
+   "page": "req-brw.html",
+   "proposed_today": "EXISTS",
+   "what_you_did": "Wi-Fi and data off; Search > Pop.",
+   "what_you_saw": "'Not available right now. Browsing needs a connection.' and a 'Back to Search' button, which went back to Search.",
+   "evidence": [
+    "design-captures/S-13/offline.png"
    ]
   },
   {
@@ -24,6 +96,58 @@
     "design-captures/S-13/pop.png",
     "design-captures/S-13/pop-scrolled.png",
     "design-captures/S-13/tap-catalogue-song-6s.png"
+   ]
+  },
+  {
+   "req": "REQ-DLD-04",
+   "item": "Songs that did not come: the named songs with their reasons",
+   "page": "req-dld.html",
+   "proposed_today": "MISSING",
+   "what_you_did": "Looked at the sheet, the page and Your Library after one song of 23 could not come.",
+   "what_you_saw": "'Some songs could not be downloaded' and '22 of 23 downloaded • some did not come'; no song named, no reason anywhere (F-25).",
+   "evidence": [
+    "design-captures/S-96/sheet-one-song-did-not-come.png",
+    "design-captures/S-16/road-trip-next-day.png",
+    "design-captures/S-17/one-song-did-not-come-bottom.png"
+   ]
+  },
+  {
+   "req": "REQ-DLD-06",
+   "item": "The download's sheet: Stop, Resume, Remove download, Keep downloaded",
+   "page": "req-dld.html",
+   "proposed_today": "PARTIAL",
+   "what_you_did": "Opened the sheet while downloading, while waiting for Wi-Fi and after a song did not come.",
+   "what_you_saw": "Remove download and Keep downloaded every time; Try again now after a failure; Stop and Resume never (one-stage downloads, F-18).",
+   "evidence": [
+    "design-captures/S-96/sheet-while-coming.png",
+    "design-captures/S-96/sheet-waiting-for-wifi.png",
+    "design-captures/S-96/sheet-one-song-did-not-come.png"
+   ]
+  },
+  {
+   "req": "REQ-DLD-06",
+   "item": "Try again now (song menu)",
+   "page": "req-dld.html",
+   "proposed_today": "EXISTS",
+   "what_you_did": "The sheet > Try again now after the 23rd song failed.",
+   "what_you_saw": "The download asked again; the ring's label became 'Some downloads failed. Tap for options' (the file is still gone).",
+   "evidence": [
+    "design-captures/S-96/try-again-now-1s.png",
+    "design-captures/S-17/after-try-again.png"
+   ]
+  },
+  {
+   "req": "REQ-DLD-07",
+   "item": "A download that waits (its turn, Wi-Fi, a connection, your server)",
+   "page": "req-dld.html",
+   "proposed_today": "PARTIAL",
+   "what_you_did": "Left Road trip downloading with 'Download over Wi-Fi only' on and the emulator's Wi-Fi without a connection.",
+   "what_you_saw": "Your Library: 'Playlist • Waiting for Wi-Fi • 22 of 23'; the sheet: 'Waiting for Wi-Fi - 22 of 23'; the shade: 'Waiting for Wi-Fi • 22 of 23' with a bar. The playlist page shows only the ring.",
+   "evidence": [
+    "design-captures/S-16/road-trip-next-day.png",
+    "design-captures/S-96/sheet-waiting-for-wifi.png",
+    "design-captures/S-95/shade.png",
+    "design-captures/S-17/waiting-for-wifi.png"
    ]
   },
   {
@@ -54,15 +178,62 @@
    "why_still_unknown": "Stop is shown only while the server is still getting songs (two stages); the rig has no YouTube to make a server stage. A one-stage download that stalls has no Stop and no cause (a finding)."
   },
   {
+   "req": "REQ-DLD-07",
+   "item": "The Download button on a playlist's or album's page",
+   "page": "req-dld.html",
+   "proposed_today": "EXISTS",
+   "what_you_did": "Watched the Download button of Road trip while downloading, waiting and after a failure.",
+   "what_you_saw": "A ring with the stage ('Downloading Road trip, 17 percent', 'Waiting for Wi-Fi to download Road trip', 'Some downloads failed. Tap for options'); a tap opens the sheet.",
+   "evidence": [
+    "design-captures/S-17/downloading-4s.png",
+    "design-captures/S-17/waiting-for-wifi.xml",
+    "design-captures/S-17/after-try-again.xml"
+   ]
+  },
+  {
+   "req": "REQ-DLD-08",
+   "item": "A download card in the notification shade: a tap",
+   "page": "req-dld.html",
+   "proposed_today": "UNKNOWN",
+   "what_you_did": "From Android's home, pulled the shade to tap the card.",
+   "what_you_saw": "The card was gone from the shade at that moment (only the player's card).",
+   "evidence": [
+    "design-captures/S-95/shade.png"
+   ],
+   "why_still_unknown": "The card was not there to tap the second time."
+  },
+  {
+   "req": "REQ-DLD-08",
+   "item": "The running card",
+   "page": "req-dld.html",
+   "proposed_today": "EXISTS",
+   "what_you_did": "Pulled the shade down during the download.",
+   "what_you_saw": "An Encore card 'Downloading Road trip — Waiting for Wi-Fi • 22 of 23' with a bar, among the silent notifications.",
+   "evidence": [
+    "design-captures/S-95/shade.png"
+   ]
+  },
+  {
+   "req": "REQ-DLD-10",
+   "item": "The question before a download is removed: Cancel, Remove",
+   "page": "req-dld.html",
+   "proposed_today": "EXISTS",
+   "what_you_did": "Downloads & storage > the trash at the end of Road trip; Cancel.",
+   "what_you_saw": "'Remove Road trip from this phone? The 22 songs on this phone (6.4 MB) are deleted, and the rest will not be downloaded. Your music stays on your server ...' with Cancel and Remove; Cancel changed nothing.",
+   "evidence": [
+    "design-captures/S-72/remove-download-question.png"
+   ]
+  },
+  {
    "req": "REQ-DLD-14",
    "item": "A song or list that is not on the phone, offline",
    "page": "req-dld.html",
    "proposed_today": "EXISTS",
-   "what_you_did": "Downloaded the album Low Tide; switched the emulator's Wi-Fi and data off (adb svc); opened Road trip (4 downloaded songs, 19 not).",
-   "what_you_saw": "Not-downloaded rows are grey with 'Not downloaded' where the artist stood and a crossed-cloud icon; downloaded rows keep their green arrow and artist.",
+   "what_you_did": "Offline, Road trip and Home.",
+   "what_you_saw": "Rows and tiles greyed with 'Not downloaded' ('Empty for now | Not downloaded' on Home).",
    "evidence": [
-    "design-captures/S-17/offline-top.png",
-    "design-captures/S-17/offline-scrolled-1.png"
+    "design-captures/S-17/offline-scrolled-1.png",
+    "design-captures/S-10/offline-after-a-while.png"
    ]
   },
   {
@@ -70,11 +241,10 @@
    "item": "The line after a tap on a song that is not downloaded",
    "page": "req-dld.html",
    "proposed_today": "EXISTS",
-   "what_you_did": "Offline, Road trip > tap 'Paper Moon' (not downloaded).",
-   "what_you_saw": "A snackbar 'Not downloaded. Connect to play it.'; nothing loads; a tap on a downloaded song (Old Pier) plays it.",
+   "what_you_did": "Offline, tapped a song of Road trip that was not downloaded.",
+   "what_you_saw": "A snackbar at the bottom: 'Not downloaded. Connect to play it.'; the rows are grey with 'Not downloaded' and a crossed cloud.",
    "evidence": [
-    "design-captures/S-17/offline-tap-not-downloaded.png (dump: 'Not downloaded. Connect to play it.')",
-    "design-captures/S-17/offline-playing-downloaded.png"
+    "design-captures/S-17/offline-tap-not-downloaded.png"
    ]
   },
   {
@@ -88,6 +258,55 @@
     "design-captures/W-03/people-360.png",
     "design-captures/W-03/people-1440.png"
    ]
+  },
+  {
+   "req": "REQ-IMP-02",
+   "item": "Your imports: Open",
+   "page": "req-imp.html",
+   "proposed_today": "PARTIAL",
+   "what_you_did": "Settings > Import music > Your imports > the Rig evening card.",
+   "what_you_saw": "The card ('4 songs, 0 saved on your server, 4 not found') opens the playlist; no separate 'Open playlist' button was seen.",
+   "evidence": [
+    "design-captures/S-60/with-one-import-bottom.png",
+    "design-captures/S-60/file-imported-playlist-top.png"
+   ]
+  },
+  {
+   "req": "REQ-IMP-02",
+   "item": "Your imports: Stop",
+   "page": "req-imp.html",
+   "proposed_today": "UNKNOWN",
+   "what_you_did": "Imported a 4-song file.",
+   "what_you_saw": "The import was done at once ('state: done'); no Stop was ever shown.",
+   "evidence": [
+    "design-captures/S-60/with-one-import.png"
+   ],
+   "why_still_unknown": "Stop shows only while an import runs; the rig's import of a file ends at once (no catalogue, no YouTube)."
+  },
+  {
+   "req": "REQ-IMP-03",
+   "item": "Imported playlist: progress per song, a song that could not be found, failed",
+   "page": "req-imp.html",
+   "proposed_today": "WRONG",
+   "what_you_did": "Opened the imported playlist; tapped a song in no library and a song the rig's library has.",
+   "what_you_saw": "No row shows any state. All four songs are counted 'not found', three of which the library has; both taps fail ('Couldn't play ...', 502) and the app tries the next song (F-23).",
+   "evidence": [
+    "design-captures/S-60/file-imported-playlist-songs.png",
+    "design-captures/S-60/tap-song-not-found-7s.png",
+    "design-captures/S-60/imported-library-song-plays.png"
+   ]
+  },
+  {
+   "req": "REQ-IMP-04",
+   "item": "Requests: Request, ask by name",
+   "page": "req-imp.html",
+   "proposed_today": "UNKNOWN",
+   "what_you_did": "Looked for 'Get new music' / Requests in Settings.",
+   "what_you_saw": "Settings shows Notifications in its place: settings_screens.dart offers Requests only when a download service is offered on a plain music server, never on an Encore server.",
+   "evidence": [
+    "design-captures/S-72/notifications.png"
+   ],
+   "why_still_unknown": "Needs a plain Navidrome with a download service connected (not an Encore server): not built on the rig."
   },
   {
    "req": "REQ-JAM-01",
@@ -143,15 +362,26 @@
   },
   {
    "req": "REQ-ONB-06",
+   "item": "Dismiss (connection strip, tab pages)",
+   "page": "req-onb.html",
+   "proposed_today": "UNKNOWN",
+   "what_you_did": "Saw the strip's Dismiss cross in the dump.",
+   "what_you_saw": "A 'Dismiss' button at the right end of the strip (110 x 110 px).",
+   "evidence": [
+    "design-captures/S-90/strip-no-internet.xml"
+   ],
+   "why_still_unknown": "Not pressed: the strip had hidden itself before a tap could be made."
+  },
+  {
+   "req": "REQ-ONB-06",
    "item": "The connection strip (tab pages): its sentence",
    "page": "req-onb.html",
-   "proposed_today": "PARTIAL",
-   "what_you_did": "Switched Wi-Fi and data off while Now playing was open, then went to Home, Road trip, Search and Your Library.",
-   "what_you_saw": "On Now playing a strip at the TOP said 'You're offline. Downloaded music still plays.' with a cross (Dismiss). On the tab pages captured afterwards no strip shows (it goes after 5 s by design, and was shown once per outage), so its place above the mini player on a tab page was not seen.",
+   "proposed_today": "EXISTS",
+   "what_you_did": "Online for 25 s, then Wi-Fi and data off, on Home.",
+   "what_you_saw": "About 3 s later a slim row above the mini player: \"You're offline. Downloaded music still plays.\" with a cross; it was gone again on the next tab a few seconds later (by design, said once). The 'server does not answer' and 'another server' sentences were not tried (would need stopping the rig server).",
    "evidence": [
-    "design-captures/S-31/offline-paused.png",
-    "design-captures/S-10/offline.png",
-    "design-captures/S-17/offline-top.png"
+    "design-captures/S-90/strip-no-internet.png",
+    "design-captures/S-11/offline-genre-tiles.png"
    ]
   },
   {
@@ -270,6 +500,20 @@
    ]
   },
   {
+   "req": "REQ-SOC-14",
+   "item": "Year in Music: Try again (the history could not be read)",
+   "page": "req-soc.html",
+   "proposed_today": "UNKNOWN",
+   "what_you_did": "Opened Year in Music online (This month, 2026, All time) and tried to open it offline.",
+   "what_you_saw": "Online: minutes, plays, top songs per range. Offline the Home card stayed but was not opened in time; the failure card was not seen.",
+   "evidence": [
+    "design-captures/S-52/riley-2026.png",
+    "design-captures/S-52/riley-this-month.png",
+    "design-captures/S-52/riley-all-time.png"
+   ],
+   "why_still_unknown": "The history-could-not-be-read state needs the server to refuse or fail the history call; not made on the rig."
+  },
+  {
    "req": "REQ-SRC-04",
    "item": "A grey row: \"Not downloaded\" (offline) or \"Not available on your server\" (a song the server cannot get)",
    "page": "req-src.html",
@@ -281,6 +525,18 @@
     "design-captures/S-13/tap-catalogue-song-6s.png",
     "design-captures/S-13/after-cascade-paused.png",
     "server.log 23:13:47 to 23:13:51: six 'route=/encore/stream/{ref_id} status=502' in four seconds"
+   ]
+  },
+  {
+   "req": "REQ-SRC-04",
+   "item": "Genre tiles while offline",
+   "page": "req-dld.html",
+   "proposed_today": "PARTIAL",
+   "what_you_did": "Offline, looked at Search's Browse all and tapped Pop.",
+   "what_you_saw": "The tiles stay, their names greyed (dimmed, not removed); a tap opens the genre page that says why (not a line on Search itself).",
+   "evidence": [
+    "design-captures/S-11/offline-genre-tiles.png",
+    "design-captures/S-13/offline.png"
    ]
   },
   {
@@ -311,10 +567,10 @@
   }
  ],
  "counts": {
-  "EXISTS": 12,
-  "PARTIAL": 8,
-  "UNKNOWN": 1,
-  "WRONG": 2,
-  "MISSING": 1
+  "EXISTS": 22,
+  "PARTIAL": 12,
+  "MISSING": 2,
+  "UNKNOWN": 6,
+  "WRONG": 3
  }
 }
