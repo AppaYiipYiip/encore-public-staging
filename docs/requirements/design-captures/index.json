@@ -507,6 +507,18 @@
    "xml": "ok"
   },
   {
+   "screen": "S-15",
+   "state": "one-song-after-play-paused",
+   "files": [
+    "S-15/one-song-after-play-paused.png",
+    "S-15/one-song-after-play-paused.json",
+    "S-15/one-song-after-play-paused.xml"
+   ],
+   "how_reached": "The lock screen after pause (media key)",
+   "date": "2026-12-11",
+   "xml": "ok"
+  },
+  {
    "screen": "S-16",
    "state": "road-trip-next-day",
    "files": [
@@ -2245,6 +2257,18 @@
    "xml": "ok"
   },
   {
+   "screen": "S-94",
+   "state": "media-notification-paused",
+   "files": [
+    "S-94/media-notification-paused.png",
+    "S-94/media-notification-paused.json",
+    "S-94/media-notification-paused.xml"
+   ],
+   "how_reached": "The shade with Blue Static paused (the emulator has no screen lock, so no lock screen to show)",
+   "date": "2026-12-11",
+   "xml": "ok"
+  },
+  {
    "screen": "S-95",
    "state": "shade",
    "files": [
@@ -2502,5 +2526,161 @@
    "xml": "web: .html DOM per width"
   }
  ],
- "unreachable": []
+ "unreachable": [
+  {
+   "screen": "S-01",
+   "state": "Welcome with nobody signed in (find my server, nearby, QR)",
+   "why": "Not re-made: signing riley out would need the password typed again for every later batch; the Welcome form itself is S-03/add-account-form-empty and S-03/add-account-from-menu, the no-account Home is S-10/no-account."
+  },
+  {
+   "screen": "S-04",
+   "state": "Sign in again (the session ended)",
+   "why": "Never shown: after the Host's password reset the app kept the cached library and the server refused it (401, then 429), no card (F-02); after a device sign-out the phone silently made a new session (F-24)."
+  },
+  {
+   "screen": "S-06",
+   "state": "Bring your music (onboarding)",
+   "why": "Shown only after joining as a new person; joining would create a new real account on the rig server, which the walk did not do (the join form is S-02/join-form)."
+  },
+  {
+   "screen": "S-07",
+   "state": "Pick a server",
+   "why": "Needs one person on two servers; the rig has one Encore server."
+  },
+  {
+   "screen": "S-08",
+   "state": "Sign in on a TV with a code",
+   "why": "No TV client; not built in the app."
+  },
+  {
+   "screen": "S-20",
+   "state": "Imported playlist (progress per song)",
+   "why": "The file import ended at once (catalogue and YouTube off): no progress to show; the result is S-60/file-imported-playlist-*."
+  },
+  {
+   "screen": "S-23",
+   "state": "Recently played",
+   "why": "Not built (you_drawer.dart: 'Left out until they exist')."
+  },
+  {
+   "screen": "S-25",
+   "state": "Song credits",
+   "why": "Not built: no 'Show credits' in the app."
+  },
+  {
+   "screen": "S-26",
+   "state": "A person's profile",
+   "why": "Not built (you_drawer.dart: 'View profile' left out)."
+  },
+  {
+   "screen": "S-28",
+   "state": "Your account / Edit profile",
+   "why": "Not built."
+  },
+  {
+   "screen": "S-30",
+   "state": "Mini player: the strip above it in a server-away outage",
+   "why": "Needs the rig server stopped mid-walk; only the offline strip was captured (S-90/strip-no-internet)."
+  },
+  {
+   "screen": "S-31",
+   "state": "Now playing on another device ('Playing on ...')",
+   "why": "Needs a second phone playing; one emulator at a time (memory)."
+  },
+  {
+   "screen": "S-33",
+   "state": "Queue sections 'Next in queue' / 'Next from <playlist>'",
+   "why": "Not built: the queue has one 'Next up' list (F-09)."
+  },
+  {
+   "screen": "S-36",
+   "state": "Device picker with a second device",
+   "why": "One emulator at a time; no second Encore device to list."
+  },
+  {
+   "screen": "S-50",
+   "state": "Jam as a guest on the phone, reconnecting, sound together",
+   "why": "The guest was the rig's API (no screen); one emulator at a time."
+  },
+  {
+   "screen": "S-52",
+   "state": "Year in Music: the history could not be read (YM-4)",
+   "why": "Needs the server to fail the history call."
+  },
+  {
+   "screen": "S-53/S-54/S-55/S-57/S-58/S-59",
+   "state": "Friend activity, taste match, nearby speaker, friends, add a friend, invite friends to a Jam",
+   "why": "Later items, not built."
+  },
+  {
+   "screen": "S-61",
+   "state": "Requests",
+   "why": "Offered only on a plain music server with a download service (settings_screens.dart), never on an Encore server."
+  },
+  {
+   "screen": "S-75",
+   "state": "Language, accessibility options",
+   "why": "Not built: no such settings page."
+  },
+  {
+   "screen": "S-91",
+   "state": "Failed edits",
+   "why": "Not reached: a refused edit made on the rig (PATCH of a playlist deleted elsewhere, 404) is taken as 'gone' and dropped silently; another kind of refusal was not made."
+  },
+  {
+   "screen": "S-92",
+   "state": "A permission is needed (notifications, camera, storage)",
+   "why": "Android 10 asks no notification permission; the Android 13+ prompt would need encore_api36 and a fresh install (one emulator at a time; not done)."
+  },
+  {
+   "screen": "S-93",
+   "state": "Update needed",
+   "why": "Needs a server and an app of incompatible versions; not built on the rig."
+  },
+  {
+   "screen": "S-94",
+   "state": "Lock screen and car",
+   "why": "The emulator has no screen lock set (power off/on returns to the app); no car head unit. The shade's media card is S-94/media-notification-paused."
+  },
+  {
+   "screen": "S-95",
+   "state": "A tap on the download's card",
+   "why": "The card was gone from the shade when the second attempt was made."
+  },
+  {
+   "screen": "S-96",
+   "state": "Stop / Resume / Stopping... on a download",
+   "why": "Shown only for two-stage downloads (server keeping songs: download_status.dart needs line.twoStages); the rig keeps nothing (YouTube off)."
+  },
+  {
+   "screen": "W-01",
+   "state": "The installer wizard's pages",
+   "why": "Shown only before a server's first run is done; the rig server is set up."
+  },
+  {
+   "screen": "W-06",
+   "state": "the web player",
+   "why": "Not built: the server serves no player page (/encore/web holds only the admin site's files)."
+  },
+  {
+   "screen": "W-07",
+   "state": "Admin: settings",
+   "why": "Not in this build's admin site (side list: Home, People, Away from home, Backups)."
+  },
+  {
+   "screen": "W-08",
+   "state": "Admin: logs and diagnostics",
+   "why": "Not in this build's admin site."
+  },
+  {
+   "screen": "W-09",
+   "state": "the admin pages the new rules change",
+   "why": "Only what this build serves was captured (W-02 home, W-03 people, W-04 away-from-home and backups, each at 4 widths)."
+  },
+  {
+   "screen": "W-10",
+   "state": "Password reset page",
+   "why": "No such page is served by this build (no /encore/ route for it)."
+  }
+ ]
 }
