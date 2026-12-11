@@ -14,6 +14,113 @@
    "xml": "ok"
   },
   {
+   "screen": "S-03",
+   "state": "add-account-from-menu",
+   "files": [
+    "S-03/add-account-from-menu.png",
+    "S-03/add-account-from-menu.json",
+    "S-03/add-account-from-menu.xml"
+   ],
+   "how_reached": "Profile menu > Add account (riley signed in)",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-05",
+   "state": "after-remove",
+   "files": [
+    "S-05/after-remove.png",
+    "S-05/after-remove.json",
+    "S-05/after-remove.xml"
+   ],
+   "how_reached": "Remove question > Sign out (sara removed from this phone)",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-05",
+   "state": "more-about-sara",
+   "files": [
+    "S-05/more-about-sara.png",
+    "S-05/more-about-sara.json",
+    "S-05/more-about-sara.xml"
+   ],
+   "how_reached": "Who's listening > More about sara",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-05",
+   "state": "remove-cancelled",
+   "files": [
+    "S-05/remove-cancelled.png",
+    "S-05/remove-cancelled.json",
+    "S-05/remove-cancelled.xml"
+   ],
+   "how_reached": "Remove question > Cancel",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-05",
+   "state": "remove-question",
+   "files": [
+    "S-05/remove-question.png",
+    "S-05/remove-question.json",
+    "S-05/remove-question.xml"
+   ],
+   "how_reached": "Who's listening > More about sara > Remove from this device",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-05",
+   "state": "remove-question-second-time",
+   "files": [
+    "S-05/remove-question-second-time.png",
+    "S-05/remove-question-second-time.json",
+    "S-05/remove-question-second-time.xml"
+   ],
+   "how_reached": "Remove question > Sign out (sara removed from this phone)",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-05",
+   "state": "switch-1s",
+   "files": [
+    "S-05/switch-1s.png",
+    "S-05/switch-1s.json"
+   ],
+   "how_reached": "Drawer > Who's listening > riley (1 s after)",
+   "date": "2026-12-10",
+   "xml": "skipped"
+  },
+  {
+   "screen": "S-05",
+   "state": "who-is-listening",
+   "files": [
+    "S-05/who-is-listening.png",
+    "S-05/who-is-listening.json",
+    "S-05/who-is-listening.xml"
+   ],
+   "how_reached": "Settings > Switch user (riley and sara on this phone)",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-10",
+   "state": "after-switch-to-riley",
+   "files": [
+    "S-10/after-switch-to-riley.png",
+    "S-10/after-switch-to-riley.json",
+    "S-10/after-switch-to-riley.xml"
+   ],
+   "how_reached": "Drawer > Who's listening > riley, 4 s after",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
    "screen": "S-10",
    "state": "loaded-owner-evening",
    "files": [
@@ -47,6 +154,30 @@
     "S-10/offline.xml"
    ],
    "how_reached": "Offline (Wi-Fi and data off), Home tab",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-10",
+   "state": "offline-after-a-while",
+   "files": [
+    "S-10/offline-after-a-while.png",
+    "S-10/offline-after-a-while.json",
+    "S-10/offline-after-a-while.xml"
+   ],
+   "how_reached": "Year in Music opened with the phone offline (Wi-Fi and data off)",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-10",
+   "state": "sara-after-add-account",
+   "files": [
+    "S-10/sara-after-add-account.png",
+    "S-10/sara-after-add-account.json",
+    "S-10/sara-after-add-account.xml"
+   ],
+   "how_reached": "Profile menu > Add account > sara signed in (riley stays on this phone)",
    "date": "2026-12-10",
    "xml": "ok"
   },
@@ -96,6 +227,18 @@
     "S-11/offline.xml"
    ],
    "how_reached": "Offline: Search tab",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-11",
+   "state": "offline-genre-tiles",
+   "files": [
+    "S-11/offline-genre-tiles.png",
+    "S-11/offline-genre-tiles.json",
+    "S-11/offline-genre-tiles.xml"
+   ],
+   "how_reached": "The same outage, Search tab",
    "date": "2026-12-10",
    "xml": "ok"
   },
@@ -186,6 +329,18 @@
   },
   {
    "screen": "S-13",
+   "state": "offline",
+   "files": [
+    "S-13/offline.png",
+    "S-13/offline.json",
+    "S-13/offline.xml"
+   ],
+   "how_reached": "Search > Pop while offline",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-13",
    "state": "pop",
    "files": [
     "S-13/pop.png",
@@ -269,6 +424,30 @@
   },
   {
    "screen": "S-14",
+   "state": "grid",
+   "files": [
+    "S-14/grid.png",
+    "S-14/grid.json",
+    "S-14/grid.xml"
+   ],
+   "how_reached": "Your Library > Show as grid",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-14",
+   "state": "loaded-owner-all",
+   "files": [
+    "S-14/loaded-owner-all.png",
+    "S-14/loaded-owner-all.json",
+    "S-14/loaded-owner-all.xml"
+   ],
+   "how_reached": "Your Library (riley), no chip, list",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-14",
    "state": "loaded-owner-only-your-music",
    "files": [
     "S-14/loaded-owner-only-your-music.png",
@@ -276,6 +455,18 @@
     "S-14/loaded-owner-only-your-music.xml"
    ],
    "how_reached": "Your Library tab, riley (owner), filter 'Only your music', A-Z list",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-15",
+   "state": "one-song",
+   "files": [
+    "S-15/one-song.png",
+    "S-15/one-song.json",
+    "S-15/one-song.xml"
+   ],
+   "how_reached": "Your Library > Liked Songs (1 song)",
    "date": "2026-12-10",
    "xml": "ok"
   },
@@ -796,6 +987,18 @@
    "date": "2026-12-10",
    "xml": "ok",
    "note": "Says 'My music server · Connected' although every call is refused (401/429) and the server's name is Maple Street"
+  },
+  {
+   "screen": "S-27",
+   "state": "menu-two-people",
+   "files": [
+    "S-27/menu-two-people.png",
+    "S-27/menu-two-people.json",
+    "S-27/menu-two-people.xml"
+   ],
+   "how_reached": "Home > avatar, with riley and sara both on this phone",
+   "date": "2026-12-10",
+   "xml": "ok"
   },
   {
    "screen": "S-27",
@@ -1383,6 +1586,90 @@
    "xml": "ok"
   },
   {
+   "screen": "S-52",
+   "state": "riley-2026",
+   "files": [
+    "S-52/riley-2026.png",
+    "S-52/riley-2026.json",
+    "S-52/riley-2026.xml"
+   ],
+   "how_reached": "Home > Your Year in Music (riley; the rig's play history)",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-52",
+   "state": "riley-2026-bottom",
+   "files": [
+    "S-52/riley-2026-bottom.png",
+    "S-52/riley-2026-bottom.json",
+    "S-52/riley-2026-bottom.xml"
+   ],
+   "how_reached": "Year in Music 2026, scrolled twice",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-52",
+   "state": "riley-2026-scrolled",
+   "files": [
+    "S-52/riley-2026-scrolled.png",
+    "S-52/riley-2026-scrolled.json",
+    "S-52/riley-2026-scrolled.xml"
+   ],
+   "how_reached": "Year in Music 2026, scrolled once",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-52",
+   "state": "riley-all-time",
+   "files": [
+    "S-52/riley-all-time.png",
+    "S-52/riley-all-time.json",
+    "S-52/riley-all-time.xml"
+   ],
+   "how_reached": "Year in Music > All time",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-52",
+   "state": "riley-this-month",
+   "files": [
+    "S-52/riley-this-month.png",
+    "S-52/riley-this-month.json",
+    "S-52/riley-this-month.xml"
+   ],
+   "how_reached": "Year in Music > This month",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-60",
+   "state": "file-imported-playlist-songs",
+   "files": [
+    "S-60/file-imported-playlist-songs.png",
+    "S-60/file-imported-playlist-songs.json",
+    "S-60/file-imported-playlist-songs.xml"
+   ],
+   "how_reached": "The imported playlist, scrolled to its songs (a few seconds after)",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-60",
+   "state": "file-imported-playlist-top",
+   "files": [
+    "S-60/file-imported-playlist-top.png",
+    "S-60/file-imported-playlist-top.json",
+    "S-60/file-imported-playlist-top.xml"
+   ],
+   "how_reached": "Settings > Import music > Choose a file > Download/Rig evening.csv (an Exportify-shaped CSV of 4 made-up songs: 3 in the rig's library, 1 nowhere)",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
    "screen": "S-70",
    "state": "loaded-owner",
    "files": [
@@ -1716,6 +2003,18 @@
     "S-74/diagnostics.xml"
    ],
    "how_reached": "Settings > About & credits > Diagnostics",
+   "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-90",
+   "state": "strip-no-internet",
+   "files": [
+    "S-90/strip-no-internet.png",
+    "S-90/strip-no-internet.json",
+    "S-90/strip-no-internet.xml"
+   ],
+   "how_reached": "Home; Wi-Fi and data switched off (after 25 s online); strip seen about 3 s after",
    "date": "2026-12-10",
    "xml": "ok"
   },
