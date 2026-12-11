@@ -2,6 +2,30 @@
  "about": "Design captures of the built app and the Host's web pages (walker, 10 Dec 2026). Phone pictures are 1 px = 1 dp (393 px wide on the 440-dpi rig emulator); the .xml is the whole uiautomator dump with bounds in device px; the .json sidecar says device, density, bar mode, build and date. 'unreachable' lists states the rig cannot give, with why.",
  "captures": [
   {
+   "screen": "S-02",
+   "state": "join-form",
+   "files": [
+    "S-02/join-form.png",
+    "S-02/join-form.json",
+    "S-02/join-form.xml"
+   ],
+   "how_reached": "Profile menu > Add account > Got a setup link? Paste it (an invitation link copied from People > Invite someone; revoked after, nobody joined)",
+   "date": "2026-12-11",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-02",
+   "state": "join-name-made-lowercase",
+   "files": [
+    "S-02/join-name-made-lowercase.png",
+    "S-02/join-name-made-lowercase.json",
+    "S-02/join-name-made-lowercase.xml"
+   ],
+   "how_reached": "Join form > username 'Riley' (a capital letter)",
+   "date": "2026-12-11",
+   "xml": "ok"
+  },
+  {
    "screen": "S-03",
    "state": "add-account-form-empty",
    "files": [
@@ -521,6 +545,18 @@
   },
   {
    "screen": "S-17",
+   "state": "after-deleted-on-server",
+   "files": [
+    "S-17/after-deleted-on-server.png",
+    "S-17/after-deleted-on-server.json",
+    "S-17/after-deleted-on-server.xml"
+   ],
+   "how_reached": "The renamed playlist's page, back online, after the playlist was deleted on the server from another device",
+   "date": "2026-12-11",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-17",
    "state": "after-try-again",
    "files": [
     "S-17/after-try-again.png",
@@ -760,6 +796,18 @@
   },
   {
    "screen": "S-17",
+   "state": "more-options-own-playlist",
+   "files": [
+    "S-17/more-options-own-playlist.png",
+    "S-17/more-options-own-playlist.json",
+    "S-17/more-options-own-playlist.xml"
+   ],
+   "how_reached": "Rig evening (riley's) > More options, offline",
+   "date": "2026-12-11",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-17",
    "state": "offline-playing-downloaded",
    "files": [
     "S-17/offline-playing-downloaded.png",
@@ -814,6 +862,30 @@
     "S-17/one-song-did-not-come-bottom.xml"
    ],
    "how_reached": "Road trip page scrolled to the bottom after the 23rd song did not come",
+   "date": "2026-12-11",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-17",
+   "state": "rename-typed",
+   "files": [
+    "S-17/rename-typed.png",
+    "S-17/rename-typed.json",
+    "S-17/rename-typed.xml"
+   ],
+   "how_reached": "Rename playlist > typed ' late' (offline)",
+   "date": "2026-12-11",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-17",
+   "state": "renamed-offline",
+   "files": [
+    "S-17/renamed-offline.png",
+    "S-17/renamed-offline.json",
+    "S-17/renamed-offline.xml"
+   ],
+   "how_reached": "Rename playlist > Save, offline",
    "date": "2026-12-11",
    "xml": "ok"
   },
