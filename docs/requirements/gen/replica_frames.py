@@ -921,3 +921,119 @@ def add_to_playlist_sheet(playlists, bottom):
     head = (f'<div class="row" style="padding:{_px(SP["lg"])} {_px(SP["gutter"])} {_px(SP["sm"])};flex:none">'
             + text("Add to playlist", "titleLarge", f"{PA}:214") + "</div>")
     return _auto_sheet(head + new + rows + gap(SP["md"]), bottom, f"{PA}:144-157")
+
+
+# ------------------------------------------------------------------ settings pages (SettingsPage, settings_page.dart) and the sleep timer
+SP_ = "app/lib/features/settings/settings_page.dart"
+EQ = "app/lib/features/settings/equalizer_screen.dart"
+ST = "app/lib/features/player/sleep_timer_sheet.dart"
+
+
+def app_bar(title, title_src, back=True):
+    """Material 3's AppBar on the theme's appBarTheme (theme.dart:49-56): 56 dp, the background, BackButton (48 dp, 4 dp in), the title in
+    titleLarge 16 dp after the button's 56 dp slot (72 dp in), not centred."""
+    return (f'<div class="row" style="height:{_px(TOOLBAR)};padding-left:4px;flex:none">'
+            + (icon_button("arrow_back_rounded", "Back", "(Flutter's BackButton: its words are Flutter’s)") + gap(w=20) if back else gap(w=16))
+            + f'<div class="row" style="align-self:center">{text(title, "titleLarge", title_src)}</div></div>')
+
+
+def settings_page(fid, dev, title, title_src, description, description_src, children, clock, scroll=0.0):
+    """SettingsPage (settings_page.dart:9-47): a page of its own (no tab bar): the AppBar, then a list: the description (bodyMedium; 16 dp
+    sides, 8 above, 12 below; the phone's tree gives the node the padding's box), the page's own rows, 32 dp."""
+    desc = (f'<div data-node="{description}" data-src="{description_src} and {SP_}:30-35" style="padding:{_px(SP["sm"])} {_px(SP["gutter"])} {_px(SP["md"])}">'
+            + text(description, "bodyMedium", description_src, node=False, one_line=False) + "</div>") if description else ""
+    body = (f'<div style="position:absolute;left:0;right:0;top:{_px(dev["top"])};bottom:{_px(dev["bottom"])};display:flex;flex-direction:column">'
+            + app_bar(title, title_src)
+            + f'<div data-scroll="the page\\u2019s ListView" style="flex:1;overflow:hidden;position:relative">'
+              f'<div class="col" style="transform:translateY(-{_px(scroll)})">' + desc + children + gap(SP["xxl"]) + "</div></div></div>")
+    return dc.frame(fid, body, background=tok("bg"), clock=clock, device=dev)
+
+
+def settings_section(label, src):
+    """SettingsSection (settings_page.dart:50-70): the words in capitals, labelMedium w700 in the accent, 1.1 letter spacing; 16 dp sides,
+    24 above, 4 below. The phone's tree gives its node the padding's box, the whole width."""
+    return (f'<div data-node="{label.upper()}" data-src="{src} and {SP_}:57-68" style="padding:{_px(SP["xl"])} {_px(SP["gutter"])} {_px(SP["xs"])}">'
+            + text(label.upper(), "labelMedium", src, node=False, colour="accent", weight=700, extra="letter-spacing:1.1px") + "</div>")
+
+
+def switch_tile(words, src, on, enabled=True):
+    """SwitchListTile: 56 dp, 16 dp sides, the words in bodyLarge, Material 3's Switch (52 x 32 track; thumb 16 dp off, 24 on) on the theme's
+    switchTheme (theme.dart:125-131: on, the accent track and an onAccent thumb; off, surfaceHigh and onBgMuted). One node, the whole row."""
+    thumb = 24 if on else 16
+    sw = (f'<div style="width:52px;height:32px;border-radius:16px;background:{tok("accent" if on else "surfaceHigh")};position:relative;flex:none">'
+          f'<div style="position:absolute;top:{_px((32 - thumb) / 2)};left:{_px(52 - 4 - thumb if on else 8)};width:{_px(thumb)};height:{_px(thumb)};'
+          f'border-radius:50%;background:{tok("onAccent" if on else "onBgMuted")}"></div></div>')
+    return (f'<div class="row" data-node="{words}" data-src="{src}" data-enabled="{"true" if enabled else "false"}" '
+            f'style="height:56px;padding:0 {_px(SP["gutter"])};flex:none">'
+            + f'<div class="fx">{text(words, "bodyLarge", src, node=False)}</div>' + sw + "</div>")
+
+
+def chip_row(chips, selected, src):
+    """A sideways list of ChoiceChips, 52 dp tall, 16 dp sides, 8 dp apart, on the theme's chipTheme (theme.dart:78-88: surfaceHigh, the
+    accent when selected, no border, a stadium, 6 dp padding and Material's 8 dp round the label in labelLarge; no check mark): 32 dp drawn,
+    the tap target the row's height. It scrolls: a chip past the edge is cut there."""
+    out = ""
+    for i, c in enumerate(chips):
+        sel = c == selected
+        out += ((gap(w=SP["sm"]) if i else "")
+                + f'<div data-node="{c}" data-src="{src}" style="height:52px;display:flex;align-items:center;flex:none">'
+                f'<div style="height:32px;padding:0 14px;border-radius:16px;display:flex;align-items:center;background:{tok("accent" if sel else "surfaceHigh")}">'
+                + text(c, "labelLarge", src, node=False, colour="onAccent" if sel else "onBg") + "</div></div>")
+    return (f'<div data-scroll="the chips\\u2019 sideways ListView" style="height:52px;overflow:hidden;flex:none">'
+            f'<div class="row" style="padding:0 {_px(SP["gutter"])};width:max-content">{out}</div></div>')
+
+
+def eq_bands(gains, hz, on, lo=-15.0, hi=15.0):
+    """The bands (equalizer_screen.dart:66-108): 16 dp sides, 300 dp, one column per band: the gain (labelSmall), a vertical Slider (the theme's,
+    the track in the accent from the foot to the thumb), the centre (labelSmall); at 0.5 while the equalizer is off. The phone's tree merges
+    the words into one node over the whole width, and each slider gives its value node, 48 dp square on the thumb."""
+    words = "\n".join(f"{'+' if g >= 0 else ''}{g:.0f}\n{h}" for g, h in zip(gains, hz))
+    cols = ""
+    for g, h in zip(gains, hz):
+        f = (g - lo) / (hi - lo)
+        cols += ('<div class="col fx" style="align-items:center;position:relative">'
+                 + text(f"{'+' if g >= 0 else ''}{g:.0f}", "labelSmall", f"{EQ}:76-78", node=False)
+                 + f'<div style="flex:1;position:relative;width:32px">'
+                   f'<div style="position:absolute;left:14px;width:4px;top:16px;bottom:16px;border-radius:2px;background:{tok("onBgFaint", 0.35)}"></div>'
+                   f'<div style="position:absolute;left:14px;width:4px;bottom:16px;height:calc((100% - 32px) * {f:.4f});border-radius:2px;background:{tok("accent")}"></div>'
+                   f'<div style="position:absolute;left:10px;bottom:calc(16px + (100% - 32px) * {f:.4f} - 6px);width:12px;height:12px;border-radius:6px;background:{tok("onBg")}"></div>'
+                   f'<div data-node="{round(f * 100)}%" data-src="{EQ}:82-96 (the Slider\\u2019s own value; its words are Flutter\\u2019s)" '
+                   f'style="position:absolute;left:-8px;bottom:calc(16px + (100% - 32px) * {f:.4f} - 24px);width:48px;height:48px"></div></div>'
+                 + text(h, "labelSmall", f"{EQ}:99-101", node=False) + "</div>")
+    return (f'<div data-node="{words}" data-src="{EQ}:66-108" style="padding:0 {_px(SP["gutter"])};height:300px;display:flex;opacity:{1 if on else 0.5}">'
+            + cols + "</div>")
+
+
+def text_button_icon(words, icon_name, src):
+    """TextButton.icon: 48 dp tall (40 drawn), 12 dp before the 18 dp icon, 8 dp, the words in labelLarge, 16 dp after; the accent."""
+    return (f'<div data-node="{words}" data-src="{src}" style="height:48px;display:flex;align-items:center;align-self:flex-start">'
+            f'<div class="row" style="height:40px;padding:0 16px 0 12px">' + icon(icon_name, 18, "accent") + gap(w=SP["sm"])
+            + text(words, "labelLarge", src, node=False, colour="accent") + "</div></div>")
+
+
+def equalizer(fid, dev, on, preset, gains, clock):
+    hz = ["60 Hz", "230 Hz", "910 Hz", "3.6 kHz", "14 kHz"]
+    rows = (switch_tile("Equalizer", f"{EQ}:40", on)
+            + settings_section("Presets", f"{EQ}:44")
+            + chip_row(["Flat", "Bass boost", "Bass reducer", "Treble boost"], preset, "app/lib/domain/eq_presets.dart:19-24")
+            + settings_section("Bands", f"{EQ}:62")
+            + eq_bands(gains, hz, on)
+            + f'<div class="col" style="padding:{_px(SP["gutter"])}">' + text_button_icon("Reset to flat", "restart_alt_rounded", f"{EQ}:114-119") + "</div>")
+    return settings_page(fid, dev, "Equalizer", f"{EQ}:36", "Shape the sound. Changes apply to everything you play.", f"{EQ}:37", rows, clock)
+
+
+def sleep_sheet(bottom, remaining=None, end_of_song=False):
+    """_SleepSheet (sleep_timer_sheet.dart:41-100): “Sleep timer” (titleLarge; 16 dp above, 8 below), while a timer runs “Music stops in …”
+    (bodyMedium), then 5 to 60 minutes and End of this song (56 dp ListTiles, words only; the chosen end of song with a check in the
+    accent), Turn off while a timer runs, 12 dp."""
+    def opt(w, src, sel=False):
+        return (f'<div class="row" data-node="{w}" data-src="{src}" style="height:56px;padding:0 {_px(SP["gutter"])} 0 {_px(SP["gutter"])};flex:none">'
+                + f'<div class="fx">{text(w, "bodyLarge", src, node=False)}</div>' + (icon("check_rounded", 24, "accent") if sel else "") + "</div>")
+    on = remaining is not None or end_of_song
+    inner = (f'<div class="row" style="padding:{_px(SP["lg"])} {_px(SP["gutter"])} {_px(SP["sm"])};flex:none">' + text("Sleep timer", "titleLarge", f"{ST}:70") + "</div>"
+             + (f'<div class="row" style="padding:0 {_px(SP["gutter"])};flex:none">'
+                + text(f"Music stops in {'End of song' if end_of_song else remaining}.", "bodyMedium", f"{ST}:76 and {ST}:20-31") + "</div>" if on else "")
+             + "".join(opt(f"{m} minutes", f"{ST}:82") for m in (5, 10, 15, 30, 45, 60))
+             + opt("End of this song", f"{ST}:87", end_of_song)
+             + (opt("Turn off", f"{ST}:92") if on else "") + gap(SP["md"]))
+    return _auto_sheet(inner, bottom, f"{ST}:34-39")
