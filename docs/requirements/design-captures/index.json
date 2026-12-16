@@ -256,6 +256,18 @@
   },
   {
    "screen": "S-11",
+   "state": "focused-keyboard-empty",
+   "files": [
+    "S-11/focused-keyboard-empty.png",
+    "S-11/focused-keyboard-empty.json",
+    "S-11/focused-keyboard-empty.xml"
+   ],
+   "how_reached": "Clear pressed: field empty, keyboard up",
+   "date": "2026-12-16",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-11",
    "state": "offline",
    "files": [
     "S-11/offline.png",
@@ -304,6 +316,66 @@
   },
   {
    "screen": "S-12",
+   "state": "results-blue-scrolled-1",
+   "files": [
+    "S-12/results-blue-scrolled-1.png",
+    "S-12/results-blue-scrolled-1.json",
+    "S-12/results-blue-scrolled-1.xml"
+   ],
+   "how_reached": "scrolled down once",
+   "date": "2026-12-16",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-12",
+   "state": "results-blue-scrolled-2",
+   "files": [
+    "S-12/results-blue-scrolled-2.png",
+    "S-12/results-blue-scrolled-2.json",
+    "S-12/results-blue-scrolled-2.xml"
+   ],
+   "how_reached": "scrolled down twice",
+   "date": "2026-12-16",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-12",
+   "state": "results-blue-songs-albums",
+   "files": [
+    "S-12/results-blue-songs-albums.png",
+    "S-12/results-blue-songs-albums.json",
+    "S-12/results-blue-songs-albums.xml"
+   ],
+   "how_reached": "Search tab > field > typed 'blue' (rig library; YouTube and catalogue off, the phone asks Deezer itself, F-13)",
+   "date": "2026-12-16",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-12",
+   "state": "results-blue-top",
+   "files": [
+    "S-12/results-blue-top.png",
+    "S-12/results-blue-top.json",
+    "S-12/results-blue-top.xml"
+   ],
+   "how_reached": "Search > typed 'blue', keyboard closed (Back once)",
+   "date": "2026-12-16",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-12",
+   "state": "results-gibberish-still-matches-catalogue",
+   "files": [
+    "S-12/results-gibberish-still-matches-catalogue.png",
+    "S-12/results-gibberish-still-matches-catalogue.json",
+    "S-12/results-gibberish-still-matches-catalogue.xml"
+   ],
+   "how_reached": "typed 'zzqxjk': Deezer (asked by the phone itself) still returns songs, so 'no match' cannot be made with short gibberish",
+   "date": "2026-12-16",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-12",
    "state": "results-library-artist",
    "files": [
     "S-12/results-library-artist.png",
@@ -336,6 +408,18 @@
    ],
    "how_reached": "Search > 'little star' (the rig's new song was added to the music folder 5 minutes before; the phone has not pulled it)",
    "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-12",
+   "state": "results-no-match",
+   "files": [
+    "S-12/results-no-match.png",
+    "S-12/results-no-match.json",
+    "S-12/results-no-match.xml"
+   ],
+   "how_reached": "typed a 25-character gibberish string: nothing in the library or Deezer",
+   "date": "2026-12-16",
    "xml": "ok"
   },
   {
@@ -468,6 +552,18 @@
    ],
    "how_reached": "Your Library > Show as grid",
    "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-14",
+   "state": "library-start-after-search",
+   "files": [
+    "S-14/library-start-after-search.png",
+    "S-14/library-start-after-search.json",
+    "S-14/library-start-after-search.xml"
+   ],
+   "how_reached": "Search tab (typed text cleared) > Your Library tab",
+   "date": "2026-12-16",
    "xml": "ok"
   },
   {
