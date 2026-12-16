@@ -1,0 +1,522 @@
+The rows whose Today was UNKNOWN, walked on the rig, 10 and 11 Dec 2026 (walker agent, worktree task/REQ-walk)
+
+Rig: the Encore server of the walker's worktree on the PC (uvicorn 0.0.0.0:4533, ENCORE_YOUTUBE=0, ENCORE_CATALOGUE=0, name "Maple Street"),
+Navidrome 0.64.2 in Docker (shots-nd), the emulator encore_nb_a10 (Android 10, 1080x2220, 440 dpi, three-button bar) with build 183,
+the rig accounts riley (owner) and sara (guest), made-up songs only. The verdicts with their full text are in verdicts-2026-12-10.json
+(one entry per walked row, keyed by req and item; a verdict needs something seen on the rig). Captures: docs/requirements/design-captures/.
+
+96 rows taken from the UNKNOWN pills of req-*.html, 02-nfr.html, 06-integration-release.html, 07-maintenance.html. Per row: {"NOT WALKED": 36, "UNKNOWN": 9, "PARTIAL": 18, "EXISTS": 23, "MISSING": 7, "WRONG": 3}.
+verdicts-2026-12-10.json holds 59 verdicts in all (some on rows that were PARTIAL/EXISTS "not walked", e.g. the Jam, the equalizer).
+
+REQ-NFR-07  02-nfr.html                  NOT WALKED (stays UNKNOWN)
+    row: REQ-NFR-07 Search as you type. update the results. MUST CARRIED N7 ≤ 50 ms for the phone's own library, ≤ 300 ms after the last key for the catalogue,
+    why: Not timed: needs a key-to-result timer on the phone (no timing span exists in the app or the walk's tools).
+
+REQ-NFR-10  02-nfr.html                  UNKNOWN
+    row: REQ-NFR-10 A change on one device. show on the person's other devices. MUST CARRIED N9 ≤ 2 s over the live channel, hard limit 30 s. T · TC-NFR-10 UNK
+    did: Deleted a playlist from a second device (the rig's API as riley) while the phone was open.
+    saw: The playlist was gone from the phone's Home when next looked at (within about 30 s), but the moment was not timed.
+    evidence: design-captures/S-17/after-deleted-on-server.png
+    still unknown because: Not timed; the 2 s target needs a stopwatch on two screens or the live channel's timestamps.
+
+REQ-NFR-17  02-nfr.html                  PARTIAL
+    row: REQ-NFR-17 say what is wrong in one calm sentence for every outage (offline, server away, wrong server), in the same place on every screen. MUST CARRI
+    did: Offline (Wi-Fi and data off) on Home, Search and a genre page; earlier, a session the server ended (F-02, F-03).
+    saw: Offline: one sentence above the mini player, "You're offline. Downloaded music still plays.", said once; the genre page says 'Browsing needs a connection'. A session the server refused showed no sentence at all and the menu said 'Connected' (F-02, F-03). A server that does not answer was not tried.
+    evidence: design-captures/S-90/strip-no-internet.png; design-captures/S-13/offline.png; design-captures/S-27/menu-owner-session-ended.png
+
+REQ-NFR-23  02-nfr.html                  NOT WALKED (stays UNKNOWN)
+    row: REQ-NFR-23 mirror every screen for right-to-left languages and show non-Latin text (Arabic, Cyrillic) without breaking layout or search. MUST CARRIED 
+    why: Not walked: no right-to-left language set on the emulator (S-75 Language is not built); Arabic text did show in a genre list (S-13/pop.png: 'MASLA7JIYA / مصلحجية') without breaking the row.
+
+REQ-NFR-30  02-nfr.html                  PARTIAL
+    row: REQ-NFR-30 never store a visitor's, phone's or public IP address, nor a prefix or stable hash of one; a device keeps only its latest own / other / unk
+    did: Read every table of the rig's database (read-only) for address-like columns; searched the rig server's log for addresses.
+    saw: The database keeps none: the device table has only last_seen and last_seen_peer_class ('unknown' on every device). The log does: 'a wrong music-server login was refused: name 'riley', counted against address 127.0.0.1' (routes/common.py lines 214 and 370) and uvicorn's own lines '127.0.0.1:53682 - "WebSocket /encore/live" [accepted]' (92 lines). On the rig every address is 127.0.0.1 (the emulator'
+    evidence: C:/dev/encore-shots-rig/server.log (the rig's, outside the repository): 92 lines with 127.0.0.1; encore-data2/encore.db: device(last_seen, last_seen_peer_class)
+
+REQ-NFR-32  02-nfr.html                  NOT WALKED (stays UNKNOWN)
+    row: REQ-NFR-32 give each role (Host, Listener, guest) only what docs/21 section 2 says, on every route. MUST CARRIED docs/21 §2 docs/21 §2 matrix, section
+    why: Not walked route by route; one fault seen: the owner's role change from the phone fails (REQ-SOC-13, F-19).
+
+REQ-NFR-33  02-nfr.html                  NOT WALKED (stays UNKNOWN)
+    row: REQ-NFR-33 never put a Host's internet address at risk: look-ups paced, backing off automatically. MUST CARRIED N11, docs/04 docs/04 , docs/22 §2 T/A 
+    why: Not walkable on the rig: YouTube look-ups are off.
+
+REQ-NFR-41  02-nfr.html                  NOT WALKED (stays UNKNOWN)
+    row: REQ-NFR-41 update the server with a rollback, keep the YouTube extractor fresh without a release, back up and restore, and move to a new computer. MUS
+    why: Not walkable on the rig: no image update, no YouTube extractor.
+
+REQ-NFR-42  02-nfr.html                  PARTIAL
+    row: REQ-NFR-42 carry a request id from the phone to the server's log so a fault can be found without the owner. SHOULD CARRIED docs/24 docs/24 (no require
+    did: Read the server's log lines for the phone's failed calls and the app's headers.
+    saw: Every server line carries an id ([01M9...]) and the phone's device (device=dv_...), and every error body has requestId. The phone sends only X-Encore-Device, never X-Request-Id (encore_api.dart), so the id is made by the server and the phone cannot name it; the Diagnostics page offers 'Copy report' (its content was not read).
+    evidence: server.log 04:16:15 'method=PATCH route=/encore/api/v1/playlists/{playlist_id} status=404 ... device=dv_01M9HMJVQS59PFY6A30NK6ZC7V'; design-captures/S-74/diagnostics.png
+
+REQ-NFR-43  02-nfr.html                  NOT WALKED (stays UNKNOWN)
+    row: REQ-NFR-43 keep Later possible: no Intel-only server piece without an arm64 route; every client uses the one rulebook ( docs/17 ); layouts use size cl
+    why: A code and build question, not a screen: not walked.
+
+REQ-NFR-18  02-nfr.html                  NOT WALKED (stays UNKNOWN)
+    row: REQ-NFR-18 Four response classes. give every control one of four classes and behave as its class says: I · Instant : the screen changes within 100 ms 
+    why: A rule over every control: the walk's captures are its evidence, no single verdict made.
+
+REQ-NFR-19  02-nfr.html                  NOT WALKED (stays UNKNOWN)
+    row: REQ-NFR-19 Where a control is: eleven zones. place each control in one of eleven named zones and keep the same kind of control in the same zone on eve
+    why: A rule over every control: the walk's captures are its evidence, no single verdict made.
+
+REQ-NFR-26  02-nfr.html                  NOT WALKED (stays UNKNOWN)
+    row: REQ-NFR-26 One place for the space the phone's bars take. give every screen, sheet, dialog, snackbar and the mini player the space the status bar, the
+    why: Seen on every A10 capture (the three-button bar): nothing drawn under the bar was noticed; not measured control by control.
+
+REQ-NFR-28  02-nfr.html                  NOT WALKED (stays UNKNOWN)
+    row: REQ-NFR-28 Contrast, colour and motion. keep text at 4.5 to 1 against its background (3 to 1 for text of 18 sp or more, or 14 sp bold); never carry a 
+    why: Not measured; U-02 (the Liked Songs heart, dark green on dark grey) is a likely contrast failure.
+
+REQ-NFR-29  02-nfr.html                  NOT WALKED (stays UNKNOWN)
+    row: REQ-NFR-29 The web pages are usable with a keyboard. make every page of the browser installer and the admin pages usable with the keyboard alone (a ta
+    why: Not walked with the keyboard alone; the web pages' DOM is in design-captures/W-*/*.html.
+
+REQ-REL-02  06-integration-release.html  NOT WALKED (stays UNKNOWN)
+    row: REQ-REL-02 update a running server to a new image with a rollback that restores the previous state. MUST CARRIED docs/22 §1 On a copy: update, run a s
+    why: Not walkable on the rig: no image update with rollback.
+
+REQ-MNT-02  07-maintenance.html          NOT WALKED (stays UNKNOWN)
+    row: REQ-MNT-02 tell the Host, in words, when YouTube songs are not working, and say that it will try again. MUST CARRIED docs/22 §2, §5 With every extract
+    why: Not walkable: YouTube is off on the rig.
+
+REQ-MNT-07  07-maintenance.html          NOT WALKED (stays UNKNOWN)
+    row: REQ-MNT-07 tell the Host, on the admin Home and by a notice on their phone, when disk is 90 % full, backups fail, the away-from-home sign-in is runnin
+    why: The admin Home showed 'One thing needs you ... The music folder looks empty or partly missing' (W-02/home-*.png); the 90 % disk, backup and away-from-home notices were not made.
+
+REQ-MNT-13  07-maintenance.html          NOT WALKED (stays UNKNOWN)
+    row: REQ-MNT-13 check licences and third-party terms of everything shipped at each release and list them in the notices file. MUST CARRIED docs/25 The noti
+    why: A release check, not a screen: not walked (About > Open-source licences exists, S-74/about.png).
+
+REQ-ACC-01  req-acc.html                 EXISTS
+    row: Who's listening: a profile row Z4 the page (read from the code) switches the person who listens on this phone; nobody is signed out L On the phone · t
+    did: Added sara on the phone (Profile menu > Add account), then in the drawer's Who's listening tapped riley.
+    saw: The drawer lists 'Who's listening' with riley and sara; a tap on riley made riley the listener (Active moved, Home reloaded as riley); nobody was signed out.
+    evidence: design-captures/S-27/menu-two-people.png; design-captures/S-10/after-switch-to-riley.png; design-captures/S-05/who-is-listening.png
+
+REQ-ACC-01  req-acc.html                 EXISTS
+    row: More about (⋮) Z5 end of a row (read from the code) the menu at the end of a profile row; it has one item I Instant The one-item menu REQ-ACC-01 UNKNO
+    did: Settings > Switch user > More about sara.
+    saw: A menu with one item: Remove from this device.
+    evidence: design-captures/S-05/more-about-sara.png
+
+REQ-ACC-01  req-acc.html                 PARTIAL
+    row: Remove from this device Z10 bottom sheet (read from the code) the menu item: asks, then signs that person out of this phone; their copy of the library
+    did: More about sara > Remove from this device; Cancel; again, then Sign out.
+    saw: Asks first ('Sign out of My music server?', music stays on the server, this phone forgets the login and its copy of the library); Sign out removed sara from the list, riley stayed. The question's download line appeared once and not the second time (U-08), and it names the server 'My music server' (F-16).
+    evidence: design-captures/S-05/remove-question.png; design-captures/S-05/remove-question-second-time.png; design-captures/S-05/after-remove.png
+
+REQ-ACC-01  req-acc.html                 EXISTS
+    row: Add someone Z4 the page (read from the code) the last row of Who's listening; opens signing in or joining with an invitation I Instant S-02, S-03 REQ-
+    did: Profile menu > Add account (the drawer's 'Add someone' when two people are on the phone).
+    saw: The Welcome form (address, name, password, Connect); signing in sara added her without signing riley out.
+    evidence: design-captures/S-03/add-account-from-menu.png; design-captures/S-10/sara-after-add-account.png
+
+REQ-ACC-04  req-acc.html                 EXISTS
+    row: Sign out: Cancel Z11 dialog or snackbar (read from the code) closes the question; nothing changes I Instant — REQ-ACC-04 UNKNOWN
+    did: The sign-out question for sara (Remove from this device), Cancel.
+    saw: The question closed and both people were still listed.
+    evidence: design-captures/S-05/remove-cancelled.png
+
+REQ-ACC-04  req-acc.html                 EXISTS
+    row: Sign out: the question and Sign out Z11 dialog or snackbar Says the music and playlists stay on the server and that this phone forgets the login and r
+    did: As above, then Sign out.
+    saw: The question says the music and playlists stay on the server and that the phone forgets the login; Sign out removed sara from the phone.
+    evidence: design-captures/S-05/remove-question.png; design-captures/S-05/after-remove.png; design-captures/S-27/sign-out-question.png
+
+REQ-BRW-06  req-brw.html                 PARTIAL
+    row: A genre page: a song, an artist, an album (Top songs, Top artists, Top albums) Z4 the page (read from the code, drawing GN-1) three lists; a song play
+    did: Search > Browse all > Pop; scrolled; tapped the first song.
+    saw: The page loads 'Top songs' (Deezer's chart, with pictures) although the rig server's catalogue is switched off: the phone asks Deezer itself (F-13). A song tap tries to play it (the rig cannot: YouTube off) and walks down the list on failure. Top artists and Top albums were not seen in the first two screens (see the scrolled capture).
+    evidence: design-captures/S-13/pop.png; design-captures/S-13/pop-scrolled.png; design-captures/S-13/tap-catalogue-song-6s.png
+
+REQ-BRW-06  req-brw.html                 NOT WALKED (stays UNKNOWN)
+    row: A genre page that cannot load: Try again Z4 the page (read from the code, GN-3) asks the catalogue again; the same card is shown for a failure and for
+    why: Needs the catalogue to fail while online; the rig's phone asks Deezer itself (F-13) and it answered.
+
+REQ-BRW-06  req-brw.html                 EXISTS
+    row: A genre page offline: Back to Search Z4 the page (read from the code, GN-2) a button under the sentence of the cause; goes back I Instant Search REQ-B
+    did: Wi-Fi and data off; Search > Pop.
+    saw: 'Not available right now. Browsing needs a connection.' and a 'Back to Search' button, which went back to Search.
+    evidence: design-captures/S-13/offline.png
+
+REQ-BRW-06  req-brw.html                 EXISTS
+    row: Show all / Show less (a release section of a catalogue artist's page) Z5 end of a row (read from the code, AR-1) the words at the end of the section's
+    did: Super Simple Songs (a catalogue artist with one song on the server) > Singles and EPs > Show all.
+    saw: The section opened in place to every single and EP, and its end word became 'Show less'.
+    evidence: design-captures/S-21/singles-show-all.png; design-captures/S-21/singles-show-all.xml
+
+REQ-DLD-07  req-dld.html                 PARTIAL
+    row: A download's line Z4 the page (read from the code) shows the name, how many songs are on the phone out of the total, and its state (starting, running,
+    did: Road trip (23 songs, 4 already on the phone) > Download; watched the page, the ring's sheet, Your Library > Downloaded and Settings > Downloads & storage for 5 minutes.
+    saw: The playlist page shows only the ring on the Download button ('Downloading Road trip, 17 percent'); no line or bar under the playlist's line. The sheet says 'Downloading 4 of 23 - 23 songs, 1.2 MB on this phone'; Your Library's row says 'Playlist • Downloading 4 of 23'; Downloads & storage lists 'Road trip | Playlist • High' with a trash button. The line with a bar, a cause and Stop is drawn only 
+    evidence: design-captures/S-17/downloading-4s.png; design-captures/S-96/sheet-while-coming.png; design-captures/S-16/road-trip-stuck.png
+
+REQ-DLD-07  req-dld.html                 UNKNOWN
+    row: Stop / Stop the download Z4 the page (read from the code) a text button under the line and the bar; stops the phone's copy for that download, what is 
+    did: Looked for Stop on the page, the sheet, Your Library and Downloads & storage during a one-stage download (songs already on the server).
+    saw: No Stop anywhere; the sheet offers 'Remove download' and 'Keep downloaded' only.
+    evidence: design-captures/S-96/sheet-while-coming.png
+    still unknown because: Stop is shown only while the server is still getting songs (two stages); the rig has no YouTube to make a server stage. A one-stage download that stalls has no Stop and no cause (a finding).
+
+REQ-DLD-07  req-dld.html                 NOT WALKED (stays UNKNOWN)
+    row: Resume / Resume the download Z4 the page (read from the code) takes Stop's place on a stopped download; starts the copy again S Asks the server The li
+    why: Two-stage downloads only (download_status.dart); the rig keeps nothing.
+
+REQ-DLD-06  req-dld.html                 PARTIAL
+    row: Retry / Retry the songs that did not come Z4 the page (read from the code) shown only when songs did not come; asks the server again for the songs it 
+    did: Looked at Road trip's page after one of its 23 songs could not come.
+    saw: No Retry on the page (only the ring 'Some downloads failed. Tap for options'); the sheet the ring opens has 'Try again now'.
+    evidence: design-captures/S-17/after-try-again.png; design-captures/S-96/sheet-one-song-did-not-come.png
+
+REQ-DLD-07  req-dld.html                 MISSING
+    row: "and N more" Z4 the page (read from the code) a line under the named songs that did not come; says how many are not listed I Instant — REQ-DLD-07 UNKN
+    did: As above.
+    saw: No song that did not come is named anywhere, so there is no 'and N more' line either (see REQ-DLD-04).
+    evidence: design-captures/S-96/sheet-one-song-did-not-come.png
+
+REQ-DLD-06  req-dld.html                 EXISTS
+    row: Try again now (song menu) Z10 bottom sheet (read from the code) a row of the download's sheet; retries now instead of waiting for the back-off; not of
+    did: The sheet > Try again now after the 23rd song failed.
+    saw: The download asked again; the ring's label became 'Some downloads failed. Tap for options' (the file is still gone).
+    evidence: design-captures/S-96/try-again-now-1s.png; design-captures/S-17/after-try-again.png
+
+REQ-DLD-08  req-dld.html                 EXISTS
+    row: The running card Z11 dialog or snackbar (read from the code) outside the app, in the notification shade (Z11 is the nearest zone: a message that arriv
+    did: Pulled the shade down during the download.
+    saw: An Encore card 'Downloading Road trip — Waiting for Wi-Fi • 22 of 23' with a bar, among the silent notifications.
+    evidence: design-captures/S-95/shade.png
+
+REQ-DLD-11  req-dld.html                 NOT WALKED (stays UNKNOWN)
+    row: The notification permission prompt: Allow Z4 the page (read from the code) the full-screen sentence before the system's question, "Show download progr
+    why: Android 10 has no notification permission; needs encore_api36 and a fresh install.
+
+REQ-DLD-11  req-dld.html                 NOT WALKED (stays UNKNOWN)
+    row: The notification permission prompt: Not now Z4 the page (read from the code) ends the question; going back does the same; asked once I Instant Back to
+    why: Android 10 has no notification permission; needs encore_api36 and a fresh install.
+
+REQ-DLD-10  req-dld.html                 NOT WALKED (stays UNKNOWN)
+    row: Remove download (tooltip) Z10 bottom sheet (read from the code) the song menu's row; takes one downloaded song off the phone L On the phone The song, 
+    why: Not walked: the song menu of a downloaded song was not opened for this.
+
+REQ-DLD-07  req-dld.html                 PARTIAL
+    row: A download that waits (its turn, Wi-Fi, a connection, your server) Z4 the page (read from the code, drawings DL-1, DL-4, DL-5) the line says the cause
+    did: Left Road trip downloading with 'Download over Wi-Fi only' on and the emulator's Wi-Fi without a connection.
+    saw: Your Library: 'Playlist • Waiting for Wi-Fi • 22 of 23'; the sheet: 'Waiting for Wi-Fi - 22 of 23'; the shade: 'Waiting for Wi-Fi • 22 of 23' with a bar. The playlist page shows only the ring.
+    evidence: design-captures/S-16/road-trip-next-day.png; design-captures/S-96/sheet-waiting-for-wifi.png; design-captures/S-95/shade.png
+
+REQ-DLD-07  req-dld.html                 PARTIAL
+    row: The bar under a download's line Z4 the page (read from the code, DL-1) shows how much of the download is on the phone; it is not pressed I Instant — R
+    did: Road trip (23 songs, 4 already on the phone) > Download; watched the page, the ring's sheet, Your Library > Downloaded and Settings > Downloads & storage for 5 minutes.
+    saw: The playlist page shows only the ring on the Download button ('Downloading Road trip, 17 percent'); no line or bar under the playlist's line. The sheet says 'Downloading 4 of 23 - 23 songs, 1.2 MB on this phone'; Your Library's row says 'Playlist • Downloading 4 of 23'; Downloads & storage lists 'Road trip | Playlist • High' with a trash button. The line with a bar, a cause and Stop is drawn only 
+    evidence: design-captures/S-17/downloading-4s.png; design-captures/S-96/sheet-while-coming.png; design-captures/S-16/road-trip-stuck.png
+
+REQ-DLD-07  req-dld.html                 PARTIAL
+    row: Stopping… (a download's line) Z4 the page (read from the code, DL-2) the moment after Stop: no button, the bar dimmed; ends by itself I Instant The St
+    did: Road trip (23 songs, 4 already on the phone) > Download; watched the page, the ring's sheet, Your Library > Downloaded and Settings > Downloads & storage for 5 minutes.
+    saw: The playlist page shows only the ring on the Download button ('Downloading Road trip, 17 percent'); no line or bar under the playlist's line. The sheet says 'Downloading 4 of 23 - 23 songs, 1.2 MB on this phone'; Your Library's row says 'Playlist • Downloading 4 of 23'; Downloads & storage lists 'Road trip | Playlist • High' with a trash button. The line with a bar, a cause and Stop is drawn only 
+    evidence: design-captures/S-17/downloading-4s.png; design-captures/S-96/sheet-while-coming.png; design-captures/S-16/road-trip-stuck.png
+
+REQ-DLD-04  req-dld.html                 MISSING
+    row: Songs that did not come: the named songs with their reasons Z4 the page (read from the code, DL-3) the first three named, with the server's reason or 
+    did: Looked at the sheet, the page and Your Library after one song of 23 could not come.
+    saw: 'Some songs could not be downloaded' and '22 of 23 downloaded • some did not come'; no song named, no reason anywhere (F-25).
+    evidence: design-captures/S-96/sheet-one-song-did-not-come.png; design-captures/S-16/road-trip-next-day.png; design-captures/S-17/one-song-did-not-come-bottom.png
+
+REQ-DLD-07  req-dld.html                 PARTIAL
+    row: A finished download: “Downloaded • N songs” Z4 the page (read from the code, DL-3) a line with a check; nothing to press I Instant — REQ-DLD-07 UNKNOW
+    did: Your Library > Downloaded after Low Tide (4 songs) had finished.
+    saw: Low Tide's row: 'Album • Quiet Harbor • Downloaded • 4 songs'. On the album page itself only the filled Download button was seen, no line.
+    evidence: design-captures/S-16/road-trip-stuck.png; design-captures/S-18/downloaded.png
+
+REQ-DLD-07  req-dld.html                 EXISTS
+    row: The Download button on a playlist's or album's page Z6 action row under a cover (read from the code, DL-6) a ring with the stage; a tap opens the down
+    did: Watched the Download button of Road trip while downloading, waiting and after a failure.
+    saw: A ring with the stage ('Downloading Road trip, 17 percent', 'Waiting for Wi-Fi to download Road trip', 'Some downloads failed. Tap for options'); a tap opens the sheet.
+    evidence: design-captures/S-17/downloading-4s.png; design-captures/S-17/waiting-for-wifi.xml; design-captures/S-17/after-try-again.xml
+
+REQ-DLD-06  req-dld.html                 PARTIAL
+    row: The download's sheet: Stop, Resume, Remove download, Keep downloaded Z10 bottom sheet (read from the code, DL-7, DL-8) Stop and Resume change the phon
+    did: Opened the sheet while downloading, while waiting for Wi-Fi and after a song did not come.
+    saw: Remove download and Keep downloaded every time; Try again now after a failure; Stop and Resume never (one-stage downloads, F-18).
+    evidence: design-captures/S-96/sheet-while-coming.png; design-captures/S-96/sheet-waiting-for-wifi.png; design-captures/S-96/sheet-one-song-did-not-come.png
+
+REQ-DLD-10  req-dld.html                 EXISTS
+    row: The question before a download is removed: Cancel, Remove Z11 dialog or snackbar (read from the code, DL-9) says what is deleted; Cancel changes nothi
+    did: Downloads & storage > the trash at the end of Road trip; Cancel.
+    saw: 'Remove Road trip from this phone? The 22 songs on this phone (6.4 MB) are deleted, and the rest will not be downloaded. Your music stays on your server ...' with Cancel and Remove; Cancel changed nothing.
+    evidence: design-captures/S-72/remove-download-question.png
+
+REQ-DLD-09  req-dld.html                 NOT WALKED (stays UNKNOWN)
+    row: The pause banner on Downloads & storage Z4 the page (read from the code, DL-10) says why downloads are paused: the limit reached or the phone nearly f
+    why: Not walked: needs the storage limit reached or the phone's space low.
+
+REQ-DLD-14  req-dld.html                 EXISTS
+    row: A song or list that is not on the phone, offline Z4 the page (read from the code, OFF-1, OFF-2) greyed, with "Not downloaded" where the artist stood; 
+    did: Offline, Road trip and Home.
+    saw: Rows and tiles greyed with 'Not downloaded' ('Empty for now | Not downloaded' on Home).
+    evidence: design-captures/S-17/offline-scrolled-1.png; design-captures/S-10/offline-after-a-while.png
+
+REQ-DLD-14  req-dld.html                 EXISTS
+    row: The line after a tap on a song that is not downloaded Z11 dialog or snackbar (read from the code, OFF-2) "Not downloaded. Connect to play it." or "Not
+    did: Offline, tapped a song of Road trip that was not downloaded.
+    saw: A snackbar at the bottom: 'Not downloaded. Connect to play it.'; the rows are grey with 'Not downloaded' and a crossed cloud.
+    evidence: design-captures/S-17/offline-tap-not-downloaded.png
+
+REQ-DLD-14  req-dld.html                 NOT WALKED (stays UNKNOWN)
+    row: Next while offline Z9 player transport (read from the code, OFF-3) goes to the next downloaded song; with none, nothing moves and "The next songs are 
+    why: Not walked.
+
+REQ-SRC-04  req-dld.html                 PARTIAL
+    row: Genre tiles while offline Z4 the page (read from the code, OFF-4) dimmed, not removed; a tap says why I Instant A line REQ-SRC-04 UNKNOWN
+    did: Offline, looked at Search's Browse all and tapped Pop.
+    saw: The tiles stay, their names greyed (dimmed, not removed); a tap opens the genre page that says why (not a line on Search itself).
+    evidence: design-captures/S-11/offline-genre-tiles.png; design-captures/S-13/offline.png
+
+REQ-BRW-04  req-dld.html                 NOT WALKED (stays UNKNOWN)
+    row: Your Library opens on Downloads when the phone starts offline Z4 the page (read from the code, OFF-1) once, unless the person already chose a tab L On
+    why: Not walked: needs the app started cold while offline.
+
+REQ-DLD-08  req-dld.html                 UNKNOWN
+    row: A download card in the notification shade: a tap Z11 dialog or snackbar (read from the code, drawings N-1, N-2) outside the app, in the shade (Z11 is 
+    did: From Android's home, pulled the shade to tap the card.
+    saw: The card was gone from the shade at that moment (only the player's card).
+    evidence: design-captures/S-95/shade.png
+    still unknown because: The card was not there to tap the second time.
+
+REQ-HST-02  req-hst.html                 UNKNOWN
+    row: Installer wizard: music folder, measuring, away from home, all set Z4 the page The later pages of the wizard; not pictured in this baseline S Asks the
+    did: Opened /encore/setup on the rig server.
+    saw: The page a finished server shows (captured at four widths).
+    evidence: design-captures/W-01/setup-after-done-360.png
+    still unknown because: The wizard's pages show only on a server whose first run is not done; a fresh data folder was not made for this walk.
+
+REQ-HST-04  req-hst.html                 EXISTS
+    row: People: revoke an invitation Z5 end of a row A pending invitation can be cancelled; not pictured S Asks the server The list REQ-HST-04 UNKNOWN
+    did: Signed in at /encore/admin as riley > People, at 360/600/840/1440 px.
+    saw: 'Waiting to join: An invitation (a member, valid until 17/12/2026)' with a 'Cancel the invitation' button. Not pressed (the phone's Revoke was used for the other invitation).
+    evidence: design-captures/W-03/people-360.png; design-captures/W-03/people-1440.png
+
+REQ-HST-05  req-hst.html                 MISSING
+    row: Library Z4 the page A page to scan the library; the side list of the picture has no such page J Long job Progress in words REQ-HST-05 UNKNOWN
+    did: Signed in at /encore/admin and read its side list at four widths.
+    saw: Home, People, Away from home, Backups, Sign out: no Library page.
+    evidence: design-captures/W-02/home-1440.png; design-captures/W-02/home-1440.html
+
+REQ-HST-06  req-hst.html                 MISSING
+    row: Settings: name and colour, feature switches, YouTube state Z4 the page Changes what the app follows; says in words when a switch cannot be honoured; t
+    did: As above.
+    saw: No Settings page in the admin site's list.
+    evidence: design-captures/W-02/home-1440.png
+
+REQ-HST-07  req-hst.html                 MISSING
+    row: Logs and diagnostics: a copy to send, the versions Z4 the page Shows what the server has been saying; never a secret; the side list of the picture has
+    did: As above.
+    saw: No Logs or diagnostics page in the admin site's list.
+    evidence: design-captures/W-02/home-1440.png
+
+REQ-JAM-09  req-hst.html                 PARTIAL
+    row: Jam link page: Open in Encore Z4 the page The button on the page a Jam link opens (drawing JL-1); hands the link to the app I Instant The app's Jam jo
+    did: Opened a whole Jam link (the running Jam's code plus the server key) in a desktop browser at four widths.
+    saw: 'A Jam on Maple Street' with an 'Open in Encore' button (an Android intent link). The page exists, but the app gives no way to get such a link (only the code and Copy: F-22); the button's hand-over to the app was not tried (desktop browser).
+    evidence: design-captures/W-11/whole-link-360.png; design-captures/W-11/whole-link-1440.png; design-captures/S-50/host-started.png
+
+REQ-JAM-09  req-hst.html                 EXISTS
+    row: Jam link page: the link to copy Z4 the page A box with the whole link, selected by one tap, to paste in the app's "Jam code" box (JL-1) I Instant — RE
+    did: Same page as above.
+    saw: A box with the whole link and the sentence 'Or copy this link and paste it in Encore, in the "Jam code" box'. A one-tap selection was not tried.
+    evidence: design-captures/W-11/whole-link-360.html
+
+REQ-IMP-02  req-imp.html                 UNKNOWN
+    row: Your imports: Stop Z4 the page (read from the code) a button on the import's card; asks "Stop this import?" first (Keep going, Stop) S Asks the server
+    did: Imported a 4-song file.
+    saw: The import was done at once ('state: done'); no Stop was ever shown.
+    evidence: design-captures/S-60/with-one-import.png
+    still unknown because: Stop shows only while an import runs; the rig's import of a file ends at once (no catalogue, no YouTube).
+
+REQ-IMP-02  req-imp.html                 PARTIAL
+    row: Your imports: Open Z4 the page (read from the code) a button on the import's card: Open playlist, Open liked songs or See the songs L On the phone The
+    did: Settings > Import music > Your imports > the Rig evening card.
+    saw: The card ('4 songs, 0 saved on your server, 4 not found') opens the playlist; no separate 'Open playlist' button was seen.
+    evidence: design-captures/S-60/with-one-import-bottom.png; design-captures/S-60/file-imported-playlist-top.png
+
+REQ-IMP-03  req-imp.html                 WRONG
+    row: Imported playlist: progress per song, a song that could not be found, failed Z4 the page (read from the code) shows each song's state; a song can be l
+    did: Opened the imported playlist; tapped a song in no library and a song the rig's library has.
+    saw: No row shows any state. All four songs are counted 'not found', three of which the library has; both taps fail ('Couldn't play ...', 502) and the app tries the next song (F-23).
+    evidence: design-captures/S-60/file-imported-playlist-songs.png; design-captures/S-60/tap-song-not-found-7s.png; design-captures/S-60/imported-library-song-plays.png
+
+REQ-IMP-04  req-imp.html                 UNKNOWN
+    row: Requests: Request, ask by name Z5 end of a row (read from the code) the Request chip at the end of a result row that is not in the library; asks the s
+    did: Looked for 'Get new music' / Requests in Settings.
+    saw: Settings shows Notifications in its place: settings_screens.dart offers Requests only when a download service is offered on a plain music server, never on an Encore server.
+    evidence: design-captures/S-72/notifications.png
+    still unknown because: Needs a plain Navidrome with a download service connected (not an Encore server): not built on the rig.
+
+REQ-IMP-05  req-imp.html                 NOT WALKED (stays UNKNOWN)
+    row: Connect your download service sheet: Connect, Use another address, Search my network, Type the address, Check and connect, Sign in, I don't have one, 
+    why: Offered only on a plain music server (not an Encore server).
+
+REQ-ONB-03  req-onb.html                 NOT WALKED (stays UNKNOWN)
+    row: Sign in Z4 the page (read from the code, Sign in again) sends the new password; the phone's music, playlists and downloads stay as they are S Asks the
+    why: Sign in again never appeared (F-02, F-24).
+
+REQ-ONB-03  req-onb.html                 NOT WALKED (stays UNKNOWN)
+    row: Use a different account Z4 the page (read from the code, Sign in again) asks, then signs this account out L On the phone The Welcome page REQ-ONB-03 U
+    why: Sign in again never appeared (F-02, F-24).
+
+REQ-ONB-07  req-onb.html                 NOT WALKED (stays UNKNOWN)
+    row: Failed edits: Try all again Z5 end of a row (read from the code) at the end of the heading row, shown only with two failed edits or more; retries them
+    why: Failed edits never appeared (REQ-ONB-07 'Try again' verdict).
+
+REQ-ONB-07  req-onb.html                 UNKNOWN
+    row: Failed edits: Try again Z5 end of a row (read from the code) the round arrow at the end of one edit's row; retries that edit S Asks the server The edi
+    did: Renamed Rig evening offline, deleted it on the server from a second device, went back online.
+    saw: The server refused the rename (PATCH 404); the phone dropped the playlist and the edit without a word; Settings showed no failed edits.
+    evidence: design-captures/S-17/renamed-offline.png; design-captures/S-17/after-deleted-on-server.png; server.log 04:16:15 PATCH /playlists/{playlist_id} status=404
+    still unknown because: A 404 is taken as 'gone', not as a failed edit; a refusal of another kind (a 400 or 403) was not made on the rig.
+
+REQ-ONB-07  req-onb.html                 NOT WALKED (stays UNKNOWN)
+    row: Failed edits: Let it go Z5 end of a row (read from the code) the cross at the end of one edit's row; forgets that edit L On the phone The edit leaves 
+    why: Failed edits never appeared (REQ-ONB-07 'Try again' verdict).
+
+REQ-ONB-08  req-onb.html                 NOT WALKED (stays UNKNOWN)
+    row: Permission prompts: Allow Z4 the page (read from the code, download progress) the full-screen sentence, then the system's own question L On the phone 
+    why: Android 10 asks none; needs encore_api36 and a fresh install.
+
+REQ-ONB-08  req-onb.html                 NOT WALKED (stays UNKNOWN)
+    row: Permission prompts: Not now Z4 the page (read from the code) ends the question; there is no second question I Instant Back to the download REQ-ONB-08 
+    why: Android 10 asks none; needs encore_api36 and a fresh install.
+
+REQ-ONB-09  req-onb.html                 NOT WALKED (stays UNKNOWN)
+    row: Follow the server? Follow the server Z4 the page (read from the code) a text button under the notice "Your server lists far fewer songs than before"; 
+    why: Shown when the server suddenly lists far fewer songs than before; not made on the rig.
+
+REQ-ONB-09  req-onb.html                 NOT WALKED (stays UNKNOWN)
+    row: Follow the server? Cancel Z11 dialog or snackbar (read from the code) closes the question; the phone's library stays as it was I Instant — REQ-ONB-09 
+    why: Shown when the server suddenly lists far fewer songs than before; not made on the rig.
+
+REQ-ONB-09  req-onb.html                 NOT WALKED (stays UNKNOWN)
+    row: Follow the server? Follow the server (the question's button) Z11 dialog or snackbar (read from the code) asks the server for a full pass; songs it no 
+    why: Shown when the server suddenly lists far fewer songs than before; not made on the rig.
+
+REQ-ONB-06  req-onb.html                 EXISTS
+    row: The connection strip (tab pages): its sentence Z7 mini player (read from the code, drawing ST-1) one slim row above the mini player and the tab bar; s
+    did: Online for 25 s, then Wi-Fi and data off, on Home.
+    saw: On Now playing a strip at the TOP said 'You're offline. Downloaded music still plays.' with a cross (Dismiss). On the tab pages captured afterwards no strip shows (it goes after 5 s by design, and was shown once per outage), so its place above the mini player on a tab page was not seen. 11 Dec, on Home: the same sentence in one slim row ABOVE the mini player about 3 s after going offline, with a D
+    evidence: design-captures/S-90/strip-no-internet.png; design-captures/S-31/offline-paused.png; design-captures/S-10/offline.png
+
+REQ-ONB-06  req-onb.html                 UNKNOWN
+    row: Dismiss (connection strip, tab pages) Z7 mini player (read from the code, ST-1) the cross at the right end of the row above the mini player; hides it;
+    did: Saw the strip's Dismiss cross in the dump.
+    saw: A 'Dismiss' button at the right end of the strip (110 x 110 px).
+    evidence: design-captures/S-90/strip-no-internet.xml
+    still unknown because: Not pressed: the strip had hidden itself before a tap could be made.
+
+REQ-ONB-03  req-onb.html                 WRONG
+    row: The Sign in again card on Home Z4 the page (read from the code, drawing SI-1) a card under the top bar: the whole card is pressed and opens Sign in ag
+    did: 10 Dec: the server ended riley's session (password reset by the Host's command); 11 Dec: signed the phone's device out from another device.
+    saw: No Sign in again card: Home showed the cached library, the profile menu said 'Your server ... Connected'; the server answered 401 to /me, /server, /playback, /imports, then 429 to everything (the phone's old music-server token counted as wrong guesses against its address). 11 Dec: signing the phone's device out from another device did not end it either: the phone silently made itself a new device 
+    evidence: design-captures/S-10/session-ended-shows-cache.png; design-captures/S-27/menu-owner-session-ended.png; server.log 13:21:58 'a wrong music-server login was refused: name riley, counted against address 127.0.0.1' then 'route=/encore/api/v1/library/changes status=429'
+
+REQ-ONB-03  req-onb.html                 NOT WALKED (stays UNKNOWN)
+    row: Sign in again: the password field and Sign in Z4 the page (read from the code, drawing SI-2) the username is fixed; a refused password shows its sente
+    why: Sign in again never appeared (F-02, F-24).
+
+-           req-plr.html                 NOT WALKED (stays UNKNOWN)
+    row: Sometimes it shows no songs or anything UNKNOWN not found. The player failing does not by itself blank the library (the facade lets the screens start 
+    why: The owner's report could not be reproduced in this walk.
+
+REQ-PLR-09  req-plr.html                 EXISTS
+    row: Equalizer: bands Z4 the page (read from the code) a switch, a row of presets, and one vertical slider per band; moving a slider changes the sound at o
+    did: Settings > Playback > Equalizer; switched it on; chose Bass boost; played a song; read Android's audio effects (dumpsys media.audio_flinger) while it played.
+    saw: A switch, four presets (Flat, Bass boost, Bass reducer, Treble boost) and five vertical sliders (60 Hz, 230 Hz, 910 Hz, 3.6 kHz, 14 kHz). Bass boost set +6 / +4 / 0 / 0 / 0. While the song played, Android's Equalizer effect (NXP) was attached to the app's audio session 41 with Enabled = y. The sound itself was not heard (emulator).
+    evidence: design-captures/S-35/equalizer.png; design-captures/S-35/equalizer-on-bass-boost.png; dumpsys media.audio_flinger: 'Effect ID 27: Session 00041 ... Registered y Enabled y ... name: Equalizer, implementor: NXP Software Ltd.' on the app's track (pid 4739)
+
+REQ-PLR-09  req-plr.html                 EXISTS
+    row: Equalizer: Reset to flat Z4 the page (read from the code) a text button under the bands; returns every band to flat L On the phone The sound REQ-PLR-0
+    did: Equalizer on Bass boost > Reset to flat.
+    saw: Every band back to +0; the text button sits under the bands.
+    evidence: design-captures/S-35/equalizer-reset-flat.png
+
+REQ-SET-03  req-set.html                 PARTIAL
+    row: Playback: crossfade, gapless, autoplay, mono audio, offline mode Z4 the page Not in the part of the Playback picture that is shown (it says gapless is
+    did: Settings > Playback, scrolled to the bottom.
+    saw: 'Gapless playback is always on', streaming quality per network, data saver, equalizer, volume levelling, quiet places. No crossfade, autoplay, mono audio or offline mode.
+    evidence: design-captures/S-72/playback.png; design-captures/S-72/playback-bottom.png
+
+REQ-SET-04  req-set.html                 MISSING
+    row: "Play adds a song to my library" Z4 the page A setting of the library; it is not in the picture of Library & sync, so where it lives is not known from
+    did: Read every settings page's dump and searched the app's code for the words.
+    saw: No such setting on any page; the words are not in the app.
+    evidence: design-captures/S-72/library-and-sync.png; design-captures/S-72/privacy-and-your-music.png
+
+REQ-SET-05  req-set.html                 EXISTS
+    row: Appearance: True black background; Lyrics: Text size, Keep screen on Z4 the page Display options; their pages are not pictured L On the phone How the 
+    did: Settings > Appearance and Settings > Lyrics.
+    saw: Appearance: Dark, Light, Follow system, 'True black background'. Lyrics: Text size 100 % with a slider, Keep screen on.
+    evidence: design-captures/S-72/appearance.png; design-captures/S-72/lyrics.png
+
+REQ-SET-08  req-set.html                 EXISTS
+    row: About and credits: Diagnostics (recent app activity, no passwords) Z4 the page Shows the log and copies it; the page is not pictured I Instant The log
+    did: Settings > About & credits > Diagnostics; read the report from the dump.
+    saw: Buttons Run a background sync pass now, Send a test notification, Copy report; a performance counter switch; the report: app version, server (name 'My music server', tracks 1025, last sync), playback, downloads, alerts, battery while listening, performance, latencies, the recent log (sync runs every 10 min while open). No password or token seen in it.
+    evidence: design-captures/S-74/about.png; design-captures/S-74/diagnostics.png (and .xml: the report text is in the dump)
+
+REQ-SOC-13  req-soc.html                 EXISTS
+    row: Invite someone (menu and dialog) Z4 the page (read from the code) the first row of the page opens a dialog: makes a one-use link for a guest, another 
+    did: As riley (owner): Your server > People > Invite someone; chose A guest; Create invitation link.
+    saw: A dialog: 'They will be: A guest / Another owner', 'Create invitation link', the list of invitations (Open until.., Revoke, Used by sara); after Create, the link, 'Valid until 18 Dec, for one person', a warning that it works only on home Wi-Fi with the Tailscale hint, Close, Copy link, Share.
+    evidence: design-captures/S-51/invite-choose-role.png; design-captures/S-51/invite-made.png
+
+REQ-SOC-13  req-soc.html                 PARTIAL
+    row: Make owner / Remove from server (with questions) Z5 end of a row (read from the code) items of the menu at the end of a person's row; each asks a ques
+    did: People > the menu at the end of sara's row.
+    saw: The menu lists Owner, Can invite, Guest and Remove from server. Choosing a role does nothing (the app's PUT is answered 404, see 'Change (a person's role)'); Remove from server was not pressed (it would remove the rig's second account).
+    evidence: design-captures/S-73/person-menu.png; design-captures/S-73/change-role-result.png
+
+REQ-SOC-13  req-soc.html                 EXISTS
+    row: Invitations: Revoke, Copy link, Share, Close Z11 dialog or snackbar (read from the code) buttons of the invitation dialog; cancels or reuses a pending
+    did: People > Invite someone > A guest > Create invitation link; opened the link in a desktop browser; revoked it on the phone; opened it again.
+    saw: A link valid 7 days for one person with a warning that it works only on home Wi-Fi; the browser page 'Join Maple Street, Invited by Riley Park, Open in Encore'; after Revoke the row says Revoked at once and the same link shows 'This invitation did not open'.
+    evidence: design-captures/S-51/invite-made.png; design-captures/S-51/revoked-at-once.png; design-captures/W-05/valid-360.png
+
+REQ-SOC-13  req-soc.html                 WRONG
+    row: Change (a person's role) Z5 end of a row (read from the code) the checked role items of the same menu ("Change "); owners only S Asks the server Kept 
+    did: As riley (owner): Your server > People > sara's menu > Can invite, twice; then the same call through the rig's API.
+    saw: Nothing changes and nothing is said; sara stays Guest. The app sends PUT /people/sara {role: inviter}; the server has PATCH /people/{person_id} with roles owner/member, and answers the PUT with 404 'That does not exist (any more).'
+    evidence: design-captures/S-73/person-menu.png; design-captures/S-73/change-role-result.png; server.log 23:15:09 'route=/{path:path} status=404'
+
+REQ-SOC-14  req-soc.html                 UNKNOWN
+    row: Year in Music: Try again (the history could not be read) Z4 the page (read from the code, YM-4) reads the history again; the other states are YM-2 (re
+    did: Opened Year in Music online (This month, 2026, All time) and tried to open it offline.
+    saw: Online: minutes, plays, top songs per range. Offline the Home card stayed but was not opened in time; the failure card was not seen.
+    evidence: design-captures/S-52/riley-2026.png; design-captures/S-52/riley-this-month.png; design-captures/S-52/riley-all-time.png
+    still unknown because: The history-could-not-be-read state needs the server to refuse or fail the history call; not made on the rig.
+
+REQ-SOC-08  req-soc.html                 NOT WALKED (stays UNKNOWN)
+    row: A friend's card on the Friends shelf (name, song, Listening now / Paused) Z4 the page (read from the code, FA-1) shows what a friend plays; the card i
+    why: Needs a friend sharing what they play from another device at the same time; not done.
+
+REQ-SRC-07  req-src.html                 EXISTS
+    row: Recents Z4 the page Show what was searched; no picture shows a recent search, so where they sit is not known L On the phone The search again REQ-SRC-0
+    did: Made five searches without tapping a result, then cleared the field; then searched 'marlow', tapped a song, cleared the field.
+    saw: After searches with no result tapped, Search shows no recent searches. After a result was tapped, 'Recent searches' with a Clear button and the row 'marlow' sit above 'Browse all'. Only a search whose result was opened is kept.
+    evidence: design-captures/S-11/start.png; design-captures/S-11/focused-empty.png; design-captures/S-11/after-a-result-was-played.png
+
+REQ-SRC-09  req-src.html                 MISSING
+    row: "In your library" chip and the other filter chips Z4 the page Narrow the results; no picture of the results shows a chip, so where they sit is not kno
+    did: Searched 'twinkle', 'little star', 'marlow' and scrolled the results.
+    saw: The results are a Top result card, then 'Songs', then 'Artists' sections; no chip of any kind on the page.
+    evidence: design-captures/S-12/results-library-artist.png; design-captures/S-12/results-library-artist-scrolled.png; design-captures/S-12/results-twinkle-catalogue-off.png
+
+REQ-SRC-04  req-src.html                 PARTIAL
+    row: A grey row: "Not downloaded" (offline) or "Not available on your server" (a song the server cannot get) Z4 the page Shows the song cannot be played no
+    did: Offline: Road trip's rows (the same row widget as search results). Online: tapped a catalogue song the rig server cannot get (YouTube off) on the Pop genre page.
+    saw: Offline: grey rows with 'Not downloaded'. A song the server cannot get is NOT grey and says nothing beforehand: the tap tries it, the mini player spins red, a snackbar says "Couldn't play Dernière danse" and the app moves on to try the next song of the list, and the next (each a 502 at the server), until paused. 'Not available on your server' was not seen (the rig server has no verdict for those s
+    evidence: design-captures/S-17/offline-scrolled-1.png; design-captures/S-13/tap-catalogue-song-6s.png; design-captures/S-13/after-cascade-paused.png

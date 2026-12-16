@@ -2,6 +2,30 @@
  "about": "Design captures of the built app and the Host's web pages (walker, 10 Dec 2026). Phone pictures are 1 px = 1 dp (393 px wide on the 440-dpi rig emulator); the .xml is the whole uiautomator dump with bounds in device px; the .json sidecar says device, density, bar mode, build and date. 'unreachable' lists states the rig cannot give, with why.",
  "captures": [
   {
+   "screen": "S-02",
+   "state": "join-form",
+   "files": [
+    "S-02/join-form.png",
+    "S-02/join-form.json",
+    "S-02/join-form.xml"
+   ],
+   "how_reached": "Profile menu > Add account > Got a setup link? Paste it (an invitation link copied from People > Invite someone; revoked after, nobody joined)",
+   "date": "2026-12-11",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-02",
+   "state": "join-name-made-lowercase",
+   "files": [
+    "S-02/join-name-made-lowercase.png",
+    "S-02/join-name-made-lowercase.json",
+    "S-02/join-name-made-lowercase.xml"
+   ],
+   "how_reached": "Join form > username 'Riley' (a capital letter)",
+   "date": "2026-12-11",
+   "xml": "ok"
+  },
+  {
    "screen": "S-03",
    "state": "add-account-form-empty",
    "files": [
@@ -130,6 +154,18 @@
    ],
    "how_reached": "Home > Settings > Library & sync",
    "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-10",
+   "state": "loaded-owner-scrolled-bottom",
+   "files": [
+    "S-10/loaded-owner-scrolled-bottom.png",
+    "S-10/loaded-owner-scrolled-bottom.json",
+    "S-10/loaded-owner-scrolled-bottom.xml"
+   ],
+   "how_reached": "Home (riley) scrolled to the bottom: Your playlists, New on the server",
+   "date": "2026-12-11",
    "xml": "ok"
   },
   {
@@ -471,6 +507,30 @@
    "xml": "ok"
   },
   {
+   "screen": "S-15",
+   "state": "one-song-after-play-paused",
+   "files": [
+    "S-15/one-song-after-play-paused.png",
+    "S-15/one-song-after-play-paused.json",
+    "S-15/one-song-after-play-paused.xml"
+   ],
+   "how_reached": "The lock screen after pause (media key)",
+   "date": "2026-12-11",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-16",
+   "state": "road-trip-next-day",
+   "files": [
+    "S-16/road-trip-next-day.png",
+    "S-16/road-trip-next-day.json",
+    "S-16/road-trip-next-day.xml"
+   ],
+   "how_reached": "Your Library > Downloaded, the next morning",
+   "date": "2026-12-11",
+   "xml": "ok"
+  },
+  {
    "screen": "S-16",
    "state": "road-trip-stuck",
    "files": [
@@ -494,6 +554,30 @@
    "date": "2026-12-10",
    "xml": "ok",
    "note": "Rain on Tin is not marked (not red, not grey) after its failure: the row looks like any other"
+  },
+  {
+   "screen": "S-17",
+   "state": "after-deleted-on-server",
+   "files": [
+    "S-17/after-deleted-on-server.png",
+    "S-17/after-deleted-on-server.json",
+    "S-17/after-deleted-on-server.xml"
+   ],
+   "how_reached": "The renamed playlist's page, back online, after the playlist was deleted on the server from another device",
+   "date": "2026-12-11",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-17",
+   "state": "after-try-again",
+   "files": [
+    "S-17/after-try-again.png",
+    "S-17/after-try-again.json",
+    "S-17/after-try-again.xml"
+   ],
+   "how_reached": "Road trip page, 7 s after Try again now",
+   "date": "2026-12-11",
+   "xml": "ok"
   },
   {
    "screen": "S-17",
@@ -724,6 +808,18 @@
   },
   {
    "screen": "S-17",
+   "state": "more-options-own-playlist",
+   "files": [
+    "S-17/more-options-own-playlist.png",
+    "S-17/more-options-own-playlist.json",
+    "S-17/more-options-own-playlist.xml"
+   ],
+   "how_reached": "Rig evening (riley's) > More options, offline",
+   "date": "2026-12-11",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-17",
    "state": "offline-playing-downloaded",
    "files": [
     "S-17/offline-playing-downloaded.png",
@@ -767,6 +863,54 @@
    ],
    "how_reached": "Offline: Home > Road trip (Low Tide's 4 songs downloaded, the rest not)",
    "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-17",
+   "state": "one-song-did-not-come-bottom",
+   "files": [
+    "S-17/one-song-did-not-come-bottom.png",
+    "S-17/one-song-did-not-come-bottom.json",
+    "S-17/one-song-did-not-come-bottom.xml"
+   ],
+   "how_reached": "Road trip page scrolled to the bottom after the 23rd song did not come",
+   "date": "2026-12-11",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-17",
+   "state": "rename-typed",
+   "files": [
+    "S-17/rename-typed.png",
+    "S-17/rename-typed.json",
+    "S-17/rename-typed.xml"
+   ],
+   "how_reached": "Rename playlist > typed ' late' (offline)",
+   "date": "2026-12-11",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-17",
+   "state": "renamed-offline",
+   "files": [
+    "S-17/renamed-offline.png",
+    "S-17/renamed-offline.json",
+    "S-17/renamed-offline.xml"
+   ],
+   "how_reached": "Rename playlist > Save, offline",
+   "date": "2026-12-11",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-17",
+   "state": "waiting-for-wifi",
+   "files": [
+    "S-17/waiting-for-wifi.png",
+    "S-17/waiting-for-wifi.json",
+    "S-17/waiting-for-wifi.xml"
+   ],
+   "how_reached": "Road trip page while its download waits for Wi-Fi (the emulator's Wi-Fi was off, data on), 22 of 23",
+   "date": "2026-12-11",
    "xml": "ok"
   },
   {
@@ -1670,6 +1814,64 @@
    "xml": "ok"
   },
   {
+   "screen": "S-60",
+   "state": "imported-library-song-plays",
+   "files": [
+    "S-60/imported-library-song-plays.png",
+    "S-60/imported-library-song-plays.json"
+   ],
+   "how_reached": "Imported playlist > tap Dawn Signal (a song the rig's library has), 6 s after",
+   "date": "2026-12-11",
+   "xml": "skipped"
+  },
+  {
+   "screen": "S-60",
+   "state": "tap-song-not-found-2s",
+   "files": [
+    "S-60/tap-song-not-found-2s.png",
+    "S-60/tap-song-not-found-2s.json"
+   ],
+   "how_reached": "Imported playlist > tap Paper Lantern Waltz (in no library; the rig's catalogue and YouTube off), 2 s after",
+   "date": "2026-12-11",
+   "xml": "skipped"
+  },
+  {
+   "screen": "S-60",
+   "state": "tap-song-not-found-7s",
+   "files": [
+    "S-60/tap-song-not-found-7s.png",
+    "S-60/tap-song-not-found-7s.json",
+    "S-60/tap-song-not-found-7s.xml"
+   ],
+   "how_reached": "Imported playlist > tap Paper Lantern Waltz, 7 s after",
+   "date": "2026-12-11",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-60",
+   "state": "with-one-import",
+   "files": [
+    "S-60/with-one-import.png",
+    "S-60/with-one-import.json",
+    "S-60/with-one-import.xml"
+   ],
+   "how_reached": "Settings > Import music, after the file import (Your imports card)",
+   "date": "2026-12-11",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-60",
+   "state": "with-one-import-bottom",
+   "files": [
+    "S-60/with-one-import-bottom.png",
+    "S-60/with-one-import-bottom.json",
+    "S-60/with-one-import-bottom.xml"
+   ],
+   "how_reached": "Import music, scrolled to Your imports",
+   "date": "2026-12-11",
+   "xml": "ok"
+  },
+  {
    "screen": "S-70",
    "state": "loaded-owner",
    "files": [
@@ -1763,6 +1965,18 @@
    ],
    "how_reached": "Home > Settings > Downloads & storage, scrolled down",
    "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-72",
+   "state": "downloads-and-storage-next-day",
+   "files": [
+    "S-72/downloads-and-storage-next-day.png",
+    "S-72/downloads-and-storage-next-day.json",
+    "S-72/downloads-and-storage-next-day.xml"
+   ],
+   "how_reached": "Settings > Downloads & storage, the next morning (Road trip's download was left running overnight)",
+   "date": "2026-12-11",
    "xml": "ok"
   },
   {
@@ -1935,6 +2149,30 @@
    "xml": "ok"
   },
   {
+   "screen": "S-72",
+   "state": "remove-download-question",
+   "files": [
+    "S-72/remove-download-question.png",
+    "S-72/remove-download-question.json",
+    "S-72/remove-download-question.xml"
+   ],
+   "how_reached": "Downloads & storage > the trash at the end of Road trip",
+   "date": "2026-12-11",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-72",
+   "state": "sync-now-after-server-sign-out",
+   "files": [
+    "S-72/sync-now-after-server-sign-out.png",
+    "S-72/sync-now-after-server-sign-out.json",
+    "S-72/sync-now-after-server-sign-out.xml"
+   ],
+   "how_reached": "Settings > Library & sync > Sync now, after the server signed this phone out (DELETE /me/devices/<this phone> from another device of riley)",
+   "date": "2026-12-11",
+   "xml": "ok"
+  },
+  {
    "screen": "S-73",
    "state": "change-role-1s",
    "files": [
@@ -2019,6 +2257,54 @@
    "xml": "ok"
   },
   {
+   "screen": "S-94",
+   "state": "media-notification-paused",
+   "files": [
+    "S-94/media-notification-paused.png",
+    "S-94/media-notification-paused.json",
+    "S-94/media-notification-paused.xml"
+   ],
+   "how_reached": "The shade with Blue Static paused (the emulator has no screen lock, so no lock screen to show)",
+   "date": "2026-12-11",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-95",
+   "state": "shade",
+   "files": [
+    "S-95/shade.png",
+    "S-95/shade.json",
+    "S-95/shade.xml"
+   ],
+   "how_reached": "The notification shade pulled down a few seconds after Wi-Fi came back (Road trip at 22 of 23)",
+   "date": "2026-12-11",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-96",
+   "state": "sheet-one-song-did-not-come",
+   "files": [
+    "S-96/sheet-one-song-did-not-come.png",
+    "S-96/sheet-one-song-did-not-come.json",
+    "S-96/sheet-one-song-did-not-come.xml"
+   ],
+   "how_reached": "Road trip > the download ring after the 23rd song (its file is gone from the server's folder) failed, Wi-Fi only switched off",
+   "date": "2026-12-11",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-96",
+   "state": "sheet-waiting-for-wifi",
+   "files": [
+    "S-96/sheet-waiting-for-wifi.png",
+    "S-96/sheet-waiting-for-wifi.json",
+    "S-96/sheet-waiting-for-wifi.xml"
+   ],
+   "how_reached": "Road trip > the download ring, while waiting for Wi-Fi at 22 of 23",
+   "date": "2026-12-11",
+   "xml": "ok"
+  },
+  {
    "screen": "S-96",
    "state": "sheet-while-coming",
    "files": [
@@ -2029,6 +2315,17 @@
    "how_reached": "Road trip > Download > tap the ring while songs are coming",
    "date": "2026-12-10",
    "xml": "ok"
+  },
+  {
+   "screen": "S-96",
+   "state": "try-again-now-1s",
+   "files": [
+    "S-96/try-again-now-1s.png",
+    "S-96/try-again-now-1s.json"
+   ],
+   "how_reached": "The sheet > Try again now, 1.5 s after",
+   "date": "2026-12-11",
+   "xml": "skipped"
   },
   {
    "screen": "W-01",
@@ -2229,5 +2526,161 @@
    "xml": "web: .html DOM per width"
   }
  ],
- "unreachable": []
+ "unreachable": [
+  {
+   "screen": "S-01",
+   "state": "Welcome with nobody signed in (find my server, nearby, QR)",
+   "why": "Not re-made: signing riley out would need the password typed again for every later batch; the Welcome form itself is S-03/add-account-form-empty and S-03/add-account-from-menu, the no-account Home is S-10/no-account."
+  },
+  {
+   "screen": "S-04",
+   "state": "Sign in again (the session ended)",
+   "why": "Never shown: after the Host's password reset the app kept the cached library and the server refused it (401, then 429), no card (F-02); after a device sign-out the phone silently made a new session (F-24)."
+  },
+  {
+   "screen": "S-06",
+   "state": "Bring your music (onboarding)",
+   "why": "Shown only after joining as a new person; joining would create a new real account on the rig server, which the walk did not do (the join form is S-02/join-form)."
+  },
+  {
+   "screen": "S-07",
+   "state": "Pick a server",
+   "why": "Needs one person on two servers; the rig has one Encore server."
+  },
+  {
+   "screen": "S-08",
+   "state": "Sign in on a TV with a code",
+   "why": "No TV client; not built in the app."
+  },
+  {
+   "screen": "S-20",
+   "state": "Imported playlist (progress per song)",
+   "why": "The file import ended at once (catalogue and YouTube off): no progress to show; the result is S-60/file-imported-playlist-*."
+  },
+  {
+   "screen": "S-23",
+   "state": "Recently played",
+   "why": "Not built (you_drawer.dart: 'Left out until they exist')."
+  },
+  {
+   "screen": "S-25",
+   "state": "Song credits",
+   "why": "Not built: no 'Show credits' in the app."
+  },
+  {
+   "screen": "S-26",
+   "state": "A person's profile",
+   "why": "Not built (you_drawer.dart: 'View profile' left out)."
+  },
+  {
+   "screen": "S-28",
+   "state": "Your account / Edit profile",
+   "why": "Not built."
+  },
+  {
+   "screen": "S-30",
+   "state": "Mini player: the strip above it in a server-away outage",
+   "why": "Needs the rig server stopped mid-walk; only the offline strip was captured (S-90/strip-no-internet)."
+  },
+  {
+   "screen": "S-31",
+   "state": "Now playing on another device ('Playing on ...')",
+   "why": "Needs a second phone playing; one emulator at a time (memory)."
+  },
+  {
+   "screen": "S-33",
+   "state": "Queue sections 'Next in queue' / 'Next from <playlist>'",
+   "why": "Not built: the queue has one 'Next up' list (F-09)."
+  },
+  {
+   "screen": "S-36",
+   "state": "Device picker with a second device",
+   "why": "One emulator at a time; no second Encore device to list."
+  },
+  {
+   "screen": "S-50",
+   "state": "Jam as a guest on the phone, reconnecting, sound together",
+   "why": "The guest was the rig's API (no screen); one emulator at a time."
+  },
+  {
+   "screen": "S-52",
+   "state": "Year in Music: the history could not be read (YM-4)",
+   "why": "Needs the server to fail the history call."
+  },
+  {
+   "screen": "S-53/S-54/S-55/S-57/S-58/S-59",
+   "state": "Friend activity, taste match, nearby speaker, friends, add a friend, invite friends to a Jam",
+   "why": "Later items, not built."
+  },
+  {
+   "screen": "S-61",
+   "state": "Requests",
+   "why": "Offered only on a plain music server with a download service (settings_screens.dart), never on an Encore server."
+  },
+  {
+   "screen": "S-75",
+   "state": "Language, accessibility options",
+   "why": "Not built: no such settings page."
+  },
+  {
+   "screen": "S-91",
+   "state": "Failed edits",
+   "why": "Not reached: a refused edit made on the rig (PATCH of a playlist deleted elsewhere, 404) is taken as 'gone' and dropped silently; another kind of refusal was not made."
+  },
+  {
+   "screen": "S-92",
+   "state": "A permission is needed (notifications, camera, storage)",
+   "why": "Android 10 asks no notification permission; the Android 13+ prompt would need encore_api36 and a fresh install (one emulator at a time; not done)."
+  },
+  {
+   "screen": "S-93",
+   "state": "Update needed",
+   "why": "Needs a server and an app of incompatible versions; not built on the rig."
+  },
+  {
+   "screen": "S-94",
+   "state": "Lock screen and car",
+   "why": "The emulator has no screen lock set (power off/on returns to the app); no car head unit. The shade's media card is S-94/media-notification-paused."
+  },
+  {
+   "screen": "S-95",
+   "state": "A tap on the download's card",
+   "why": "The card was gone from the shade when the second attempt was made."
+  },
+  {
+   "screen": "S-96",
+   "state": "Stop / Resume / Stopping... on a download",
+   "why": "Shown only for two-stage downloads (server keeping songs: download_status.dart needs line.twoStages); the rig keeps nothing (YouTube off)."
+  },
+  {
+   "screen": "W-01",
+   "state": "The installer wizard's pages",
+   "why": "Shown only before a server's first run is done; the rig server is set up."
+  },
+  {
+   "screen": "W-06",
+   "state": "the web player",
+   "why": "Not built: the server serves no player page (/encore/web holds only the admin site's files)."
+  },
+  {
+   "screen": "W-07",
+   "state": "Admin: settings",
+   "why": "Not in this build's admin site (side list: Home, People, Away from home, Backups)."
+  },
+  {
+   "screen": "W-08",
+   "state": "Admin: logs and diagnostics",
+   "why": "Not in this build's admin site."
+  },
+  {
+   "screen": "W-09",
+   "state": "the admin pages the new rules change",
+   "why": "Only what this build serves was captured (W-02 home, W-03 people, W-04 away-from-home and backups, each at 4 widths)."
+  },
+  {
+   "screen": "W-10",
+   "state": "Password reset page",
+   "why": "No such page is served by this build (no /encore/ route for it)."
+  }
+ ]
 }
