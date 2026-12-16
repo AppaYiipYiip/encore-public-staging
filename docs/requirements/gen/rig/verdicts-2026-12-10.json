@@ -99,6 +99,18 @@
    ]
   },
   {
+   "req": "REQ-BRW-06",
+   "item": "Show all / Show less (a release section of a catalogue artist's page)",
+   "page": "req-brw.html",
+   "proposed_today": "EXISTS",
+   "what_you_did": "Super Simple Songs (a catalogue artist with one song on the server) > Singles and EPs > Show all.",
+   "what_you_saw": "The section opened in place to every single and EP, and its end word became 'Show less'.",
+   "evidence": [
+    "design-captures/S-21/singles-show-all.png",
+    "design-captures/S-21/singles-show-all.xml"
+   ]
+  },
+  {
    "req": "REQ-DLD-04",
    "item": "Songs that did not come: the named songs with their reasons",
    "page": "req-dld.html",
@@ -109,6 +121,18 @@
     "design-captures/S-96/sheet-one-song-did-not-come.png",
     "design-captures/S-16/road-trip-next-day.png",
     "design-captures/S-17/one-song-did-not-come-bottom.png"
+   ]
+  },
+  {
+   "req": "REQ-DLD-06",
+   "item": "Retry / Retry the songs that did not come",
+   "page": "req-dld.html",
+   "proposed_today": "PARTIAL",
+   "what_you_did": "Looked at Road trip's page after one of its 23 songs could not come.",
+   "what_you_saw": "No Retry on the page (only the ring 'Some downloads failed. Tap for options'); the sheet the ring opens has 'Try again now'.",
+   "evidence": [
+    "design-captures/S-17/after-try-again.png",
+    "design-captures/S-96/sheet-one-song-did-not-come.png"
    ]
   },
   {
@@ -138,6 +162,17 @@
   },
   {
    "req": "REQ-DLD-07",
+   "item": "\"and N more\"",
+   "page": "req-dld.html",
+   "proposed_today": "MISSING",
+   "what_you_did": "As above.",
+   "what_you_saw": "No song that did not come is named anywhere, so there is no 'and N more' line either (see REQ-DLD-04).",
+   "evidence": [
+    "design-captures/S-96/sheet-one-song-did-not-come.png"
+   ]
+  },
+  {
+   "req": "REQ-DLD-07",
    "item": "A download that waits (its turn, Wi-Fi, a connection, your server)",
    "page": "req-dld.html",
    "proposed_today": "PARTIAL",
@@ -163,6 +198,18 @@
     "design-captures/S-16/road-trip-stuck.png",
     "design-captures/S-72/downloads-and-storage-while-stuck.png",
     "Navidrome log 23:07:29: four 'Error sending transcoded file ... wrote more than the declared Content-Length'; Encore server log: 'unexpected error: peer closed connection without sending complete message body (received 284675 bytes, expected 286720)'"
+   ]
+  },
+  {
+   "req": "REQ-DLD-07",
+   "item": "A finished download: “Downloaded • N songs”",
+   "page": "req-dld.html",
+   "proposed_today": "PARTIAL",
+   "what_you_did": "Your Library > Downloaded after Low Tide (4 songs) had finished.",
+   "what_you_saw": "Low Tide's row: 'Album • Quiet Harbor • Downloaded • 4 songs'. On the album page itself only the filled Download button was seen, no line.",
+   "evidence": [
+    "design-captures/S-16/road-trip-stuck.png",
+    "design-captures/S-18/downloaded.png"
    ]
   },
   {
@@ -689,9 +736,9 @@
   }
  ],
  "counts": {
-  "EXISTS": 22,
-  "PARTIAL": 15,
-  "MISSING": 6,
+  "EXISTS": 23,
+  "PARTIAL": 17,
+  "MISSING": 7,
   "UNKNOWN": 9,
   "WRONG": 3
  }
