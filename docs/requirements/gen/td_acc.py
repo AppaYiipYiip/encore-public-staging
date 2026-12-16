@@ -19,10 +19,20 @@ faults.append('<div class="td-fault" id="f-away">' + h3("F2 · “Set up away fr
     ") for a Tailscale that is already set up, and it says why it does no more: “a sign-in link joins the computer to the network of whoever completes it, so no page is allowed to show one” (" + cite(W + "away.js", 2, "a sign-in link joins the") +
     "). <b>Design:</b> the button keeps that rule (2.9).") + "</div>")
 
+faults.append('<div class="td-fault" id="f-device-session">' + h3("F3 · Signing a device out does not hold: the phone makes itself a new device (" + rq("REQ-ACC-03") + ", PARTIAL; walk F-24)") + p(
+    "<b>Seen</b> (finding F-24, 10-11 Dec 2026, build 183): the person signed the phone out from another device, the server answered 200, and the phone went on working; Sync now succeeded and the device list showed a new device made seconds later. Each sign-in at the admin pages also made a new “Browser (admin pages)” device (five rows after the walk). "
+    "<b>The cause, read:</b> the server does end the device: the key is marked cancelled (" + cite(S + "routes/session.py", 152, "def revoke_device(") + ") and its next call is refused as “not signed in any more” (" + cite(S + "routes/common.py", 134, 'if why == "revoked"') + "). "
+    "The phone treats any such refusal as a lost token to replace: it forgets the saved key (" + cite(A + "data/encore/encore_api.dart", 241, "deviceRefused != null") + " calls " + cite(A + "data/encore/encore_device.dart", 141, "Future<void> forget()") + ") and the next call signs in again with the password it still keeps (" +
+    cite(A + "data/encore/encore_device.dart", 93, "final result = await _api.login(") + "), which makes a new device (" + cite(S + "routes/session.py", 82, "device_id, device_token = issue_device(") + "). Its ordinary calls also carry the music-server login in the address, which the server accepts with no device at all (" + cite(A + "data/encore/encore_api.dart", 49, "..._auth()") + "), so a cancelled key cuts off nothing but the live channel. "
+    "The admin pages sign in on every visit without ending the previous browser device (" + cite(S + "web/api.js", 58, 'deviceName: "Browser (admin pages)"') + ") and the server keeps them all. "
+    "<b>The fix at the source</b> belongs to " + rq("REQ-SRV-15") + " (td-srv F1): once the phone holds only a device key, a refusal that says “revoked” (the server already tells it apart from an unknown key) ends this phone’s session in the app, with the sentence “You were signed out from another device. Sign in again.”, and never signs in by itself; only a key the server has never heard of (a restored server) may be replaced, and only by asking the person. "
+    "For the admin pages: a sign-in from the same browser replaces its earlier browser device (the old token is sent as a header and cancelled in the same write) and the device list groups browsers under one line; the server also ends a browser device after 12 hours unused, as docs/36 says. "
+    "<b>Tests:</b> TC-ACC-03 (a revoked key ends the app’s session and makes no new device row; a second admin sign-in leaves one browser device). <b>Rollout:</b> app and server together; a phone that still has a password keeps working until the SRV-15 change removes it.") + "</div>")
+
 s1 = [p("Code read on 10 Dec 2026 at <b>" + code_commit() + "</b>.")]
 s1.append(covered_table([
     ("REQ-ACC-02", cite(A + "features/home/you_drawer.dart", 96, "Text('People')"), links(("c-menu", "2.2"))),
-    ("REQ-ACC-03", cite(S + "routes/session.py", 127, "def devices(") + ", " + cite(S + "routes/people.py", 164, "def change_password("), links(("c-account", "2.3"), ("i-acc", "4"))),
+    ("REQ-ACC-03", cite(S + "routes/session.py", 127, "def devices(") + ", " + cite(S + "routes/people.py", 164, "def change_password("), links(("f-device-session", "F3"), ("c-account", "2.3"), ("i-acc", "4"))),
     ("REQ-ACC-07", cite(S + "accounts.py", 570, "def remove_person("), links(("c-delete", "2.4"), ("i-acc", "4"))),
     ("REQ-ACC-09", cite(S + "routes/common.py", 409, "def require_owner(p: Principal)"), links(("c-one", "2.5"), ("s7-acc", "7"))),
     ("REQ-ACC-10", cite(S + "routes/admin_health.py", 96, "def health("), links(("f-home-only", "F1"), ("c-card", "2.6"), ("q-card", "5.1"), ("m-line", "6.2"))),
@@ -155,7 +165,7 @@ s9 = [ul(["The admin pages are the browser client of the owner’s section: the 
 
 s10 = [anchor("t-acc", "10.1 Tests"), tbl(["Test", "Proves", "Level", "File"], [
     ("TC-ACC-02", rq("REQ-ACC-02"), "rows by feature word; Friends", cite("app/test/features/you_drawer_test.dart")),
-    ("TC-ACC-03", rq("REQ-ACC-03"), "the three edits; another device signed out at its next contact", prop(T + "test_my_devices.py")),
+    ("TC-ACC-03", rq("REQ-ACC-03"), "the three edits; another device signed out at its next contact, and the signed-out phone makes no new device (F3)", prop(T + "test_my_devices.py")),
     ("TC-ACC-07", rq("REQ-ACC-07"), "self-deletion; the only owner refused", prop(T + "test_delete_me.py")),
     ("TC-ACC-10/15", rq("REQ-ACC-10") + ", " + rq("REQ-ACC-15"), "six lines in order; away shows the cache", prop("app/test/features/owner_section_test.dart")),
     ("TC-ACC-11", rq("REQ-ACC-11"), "the keeper and imports stop within 10 s; Undo", prop(T + "test_pause.py")),
@@ -194,7 +204,7 @@ plain = ("<p>This page is about your account and what the owner sees in the app.
 
 sections = {"s1": "".join(s1), "s2": "".join(s2), "s3": "".join(s3), "s4": "".join(s4), "s5": "".join(s5), "s6": "".join(s6), "s7": "".join(s7),
             "s8": "".join(s8), "s9": "".join(s9), "s10": "".join(s10), "s11": "".join(s11), "s12": "".join(s12)}
-entries = {"REQ-ACC-02": ["c-menu"], "REQ-ACC-03": ["c-account", "i-acc"], "REQ-ACC-07": ["c-delete", "i-acc"], "REQ-ACC-09": ["c-one", "s7-acc"],
+entries = {"REQ-ACC-02": ["c-menu"], "REQ-ACC-03": ["f-device-session", "c-account", "i-acc"], "REQ-ACC-07": ["c-delete", "i-acc"], "REQ-ACC-09": ["c-one", "s7-acc"],
            "REQ-ACC-10": ["f-home-only", "c-card", "q-card", "m-line"], "REQ-ACC-11": ["c-pause", "d-acc", "m-pause"], "REQ-ACC-12": ["f-home-only", "c-admin"],
            "REQ-ACC-13": ["c-notice", "q-notice", "d-acc"], "REQ-ACC-14": ["f-away", "c-away"], "REQ-ACC-15": ["c-card", "c-pause", "c-admin"], "REQ-ACC-05": ["c-delete"]}
 rc = write_td_page(area="ACC", fname="td-acc.html", title="accounts and the owner’s section", lead="Your account, deleting it, and one app with an owner section: status, pause, the admin pages, notices, and away from home.",

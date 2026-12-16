@@ -18,6 +18,7 @@ s1 = [p("Code read on 10 Dec 2026 at <b>" + code_commit() + "</b>.")]
 s1.append(covered_table([
     ("REQ-SET-02", cite(A + "features/onboarding/connect_screen.dart", 180, "name: 'My music server',"), links(("f-name", "F2"))),
     ("REQ-SET-03", cite(A + "app/providers.dart", 187, "bool dataSaverInForce("), links(("c-play", "2.2"))),
+    ("REQ-SET-04", cite(A + "features/settings/settings_screens.dart", 477, "title: const Text('Rebuild library'),"), links(("c-lib", "2.7"))),
     ("REQ-SET-06", cite(SC, 114, "alertsImports"), links(("f-cats", "F1"), ("c-cats", "2.3"), ("m-cat", "6.1"), ("d-set", "3"))),
     ("REQ-SET-07", cite(SC, 105, "final bool privateListening;"), links(("c-privacy", "2.4"))),
     ("REQ-SET-09", na("later, when the owner asks (P6)"), links(("c-later", "2.5"))),
@@ -33,7 +34,7 @@ s2 = [fig("dg-set-components", "Diagram SE-1 · Settings", comp("tdse1", "Settin
 s2.append(anchor("c-play", "2.2 Playback and Data saver (" + rq("REQ-SET-03") + ")"))
 s2.append(p("Data saver is already a cap, decided in one place (" + cite(A + "app/providers.dart", 187, "dataSaverInForce(") + "): on Wi-Fi nothing is limited; on mobile data it holds streaming quality (" + cite(A + "app/playback_providers.dart", 101, "smallOnly:") + "), new downloads (" +
             cite(A + "data/downloads/download_manager.dart", 61, "cappedForDataSaver()") + ") and how far ahead songs are prepared (" + cite(A + "app/playback_providers.dart", 53, "dataSaverInForce ? 1 : 2") + "). Pictures join it: covers at the small size on mobile data. "
-            "Crossfade is the player page’s (" + rq("REQ-PLR-16") + "); its row is added here when it is built."))
+            "Crossfade is the player page’s (" + rq("REQ-PLR-16") + "); its row is added here when it is built. <b>Walked on build 183 (" + cite("docs/requirements/gen/rig/verdicts-2026-12-10.json") + "): autoplay, mono audio and offline mode are not on the page either</b> (it holds “Gapless playback is always on”, quality per network, Data saver, equalizer, levelling and quiet places: " + cite(A + "features/settings/playback_settings_screen.dart", 26, "'Gapless playback is always on. Quality is applied by your server, '") + "). <b>Design:</b> three more rows on that same page, one switch each in the settings object (" + cite(SC, 196, "class SettingsController extends Notifier<AppSettings>") + "): <i>Autoplay</i> (when the queue ends, play on with similar songs), <i>Mono audio</i> (both ears hear the same mix, set on the player itself, not by a conversion on the server) and <i>Offline mode</i> (the app uses only what is on the phone and makes no calls to the server). Each row says in one sentence what it does and what stays the same when it is off; each is read when a song starts, so a change applies to the next one."))
 s2.append(anchor("c-cats", "2.3 Two categories, off by default (" + rq("REQ-SET-06") + ")"))
 s2.append(tbl(["Category (" + prop("NotifyCategory") + ")", "Sentence", "Replaces"], [
     ("New music from artists you follow", "“A phone notification when an artist you follow releases something.”", "<code>alertsOnServer</code> and <code>alertsReleases</code> (" + rq("REQ-BRW-11") + ")"),
@@ -52,6 +53,8 @@ s2.append(ul([
     "<b>Report a problem:</b> opens a prefilled GitHub issue page with the version and the request ids of the last failures (" + rq("REQ-SRV-14") + "), never a password, address or title; the person sees the text before sending.",
 ]))
 
+s2.append(anchor("c-lib", "2.7 “Play adds a song to my library” (" + rq("REQ-SET-04") + ")"))
+s2.append(p("Walked on build 183 (" + cite("docs/requirements/gen/rig/verdicts-2026-12-10.json") + "): the Library &amp; sync page has Songs, Last sync, Sync while closed, Sync now and Rebuild library (" + cite(A + "features/settings/settings_screens.dart", 477, "title: const Text('Rebuild library'),") + "), and no such setting; the words are nowhere in the app. <b>Design:</b> one more switch on that page, " + prop("playAddsToLibrary") + " in the settings object (" + cite(SC, 196, "class SettingsController extends Notifier<AppSettings>") + "), its sentence “Playing a song adds it to your library.” and its off state saying what stays the same. It is read at the moment a play starts, so a change applies to the next play. Its default is written into the requirement (REQ-SET-04) before it is built; until then nothing reads it."))
 s3 = [anchor("d-set", "3.1 Data"), tbl(["Store", "What", "Change"], [
     ("phone settings", "<code>alertsOnServer</code>, <code>alertsReleases</code>, <code>alertsImports</code>", "→ " + prop("notifyNewMusic") + ", " + prop("notifyJam") + " (migrated once)"),
     ("phone settings", prop("lastSeenVersion"), "new"),
@@ -83,6 +86,7 @@ s8 = [tbl(["Operation", "Budget"], [("Settings opens", "L (" + rq("REQ-NFR-03") 
 s9 = [ul(["A browser shows the same rows that make sense there (privacy, help); notification categories are a phone’s."])]
 s10 = [anchor("t-set", "10.1 Tests"), tbl(["Test", "Proves", "Level", "File"], [
     ("TC-SET-03", rq("REQ-SET-03"), "Wi-Fi: nothing limited; mobile: the four caps", cite("app/test/app/data_saver_test.dart")),
+    ("TC-SET-04", rq("REQ-SET-04"), "the switch on: a play adds the song; off: it does not; the page shows the sentence", prop("app/test/features/play_adds_to_library_test.dart")),
     ("TC-SET-06", rq("REQ-SET-06"), "two categories; migration; permission at the switch", prop("app/test/features/notify_categories_test.dart")),
     ("TC-SET-11", rq("REQ-SET-11"), "the card once per version", prop("app/test/features/whats_new_test.dart")),
 ])]
@@ -95,7 +99,7 @@ plain = ("<p>This page is about Settings. Data saver already only limits things 
          "Privacy gets one page with who can see what. After an update a short “What’s new” card shows once, and Help answers five common questions.</p>")
 sections = {"s1": "".join(s1), "s2": "".join(s2), "s3": "".join(s3), "s4": "".join(s4), "s5": "".join(s5), "s6": "".join(s6), "s7": "".join(s7),
             "s8": "".join(s8), "s9": "".join(s9), "s10": "".join(s10), "s11": "".join(s11), "s12": "".join(s12)}
-entries = {"REQ-SET-02": ["f-name"], "REQ-SET-03": ["c-play"], "REQ-SET-06": ["f-cats", "c-cats", "m-cat", "d-set"], "REQ-SET-07": ["c-privacy"], "REQ-SET-09": ["c-later"], "REQ-SET-11": ["c-help", "q-new"]}
+entries = {"REQ-SET-02": ["f-name"], "REQ-SET-03": ["c-play"], "REQ-SET-04": ["c-lib"], "REQ-SET-06": ["f-cats", "c-cats", "m-cat", "d-set"], "REQ-SET-07": ["c-privacy"], "REQ-SET-09": ["c-later"], "REQ-SET-11": ["c-help", "q-new"]}
 rc = write_td_page(area="SET", fname="td-set.html", title="Settings", lead="Data saver as a cap, two notification categories, one privacy page, and What’s new with Help.",
                    plain=plain, decided=decided, faults="".join(faults), sections=sections, entries=entries, extra_reqs=[], disagreements=disagree, touched_exists=["REQ-SET-02"])
 sys.exit(rc)

@@ -91,8 +91,8 @@ b.append(controls([
 ]))
 b.append(p("<b>The Equalizer has no picture yet</b>, so its zone is read from the code (<code>equalizer_screen.dart</code>) and its Today is UNKNOWN until the page is captured:"))
 b.append(controls([
-    K("Equalizer: bands", "Z4", "(read from the code) a switch, a row of presets, and one vertical slider per band; moving a slider changes the sound at once", "L", "The sound", "REQ-PLR-09", "UNKNOWN"),
-    K("Equalizer: Reset to flat", "Z4", "(read from the code) a text button under the bands; returns every band to flat", "L", "The sound", "REQ-PLR-09", "UNKNOWN"),
+    K("Equalizer: bands", "Z4", "(read from the code) a switch, a row of presets, and one vertical slider per band; moving a slider changes the sound at once <strong>walked 10-11 Dec 2026 on the rig, build 183, <code>gen/rig/verdicts-2026-12-10.json</code>:</strong> Settings > Playback > Equalizer has a switch, four presets (Flat, Bass boost, Bass reducer, Treble boost) and five sliders (60 Hz, 230 Hz, 910 Hz, 3.6 kHz, 14 kHz); Bass boost sets +6 / +4 / 0 / 0 / 0, and while a song played Android listed an Equalizer effect, enabled, on the app’s audio session; the sound itself was not heard on the emulator (<code>design-captures/S-35/equalizer.png</code>, <code>design-captures/S-35/equalizer-on-bass-boost.png</code>).", "L", "The sound", "REQ-PLR-09", "EXISTS"),
+    K("Equalizer: Reset to flat", "Z4", "(read from the code) a text button under the bands; returns every band to flat <strong>walked 10-11 Dec 2026 on the rig, build 183, <code>gen/rig/verdicts-2026-12-10.json</code>:</strong> after Bass boost, the text button under the bands set every band back to +0 (<code>design-captures/S-35/equalizer-reset-flat.png</code>).", "L", "The sound", "REQ-PLR-09", "EXISTS"),
 ]))
 b.append(h3("S-34 Song menu and Add to playlist, S-36 Devices, S-37 Share"))
 b.append(controls([
@@ -173,7 +173,7 @@ b.append(req("REQ-PLR-08", "The song menu keeps what it does, and says what cann
     source="<code>docs/design/00-screen-inventory.md</code> S-34 (drawn 14 Nov 2026)."))
 b.append(req("REQ-PLR-09", "Sleep timer and equalizer stay", "SHOULD", "CARRIED",
     "The sleep timer (off, on, a value) and the equalizer (bands, Reset to flat) shall stay as built; Speed stays out of the player (D-23).",
-    ("EXISTS", "(read) <code>sleep_timer_sheet.dart</code>, <code>equalizer_screen.dart</code>."),
+    ("EXISTS", "(read) <code>sleep_timer_sheet.dart</code>, <code>equalizer_screen.dart</code>. walked 10-11 Dec 2026 on the rig, build 183, <code>gen/rig/verdicts-2026-12-10.json</code>: the equalizer\u2019s switch, four presets, five bands and Reset to flat were seen and Android attached its Equalizer effect while a song played; the sound was not heard (emulator) (<code>design-captures/S-35/equalizer.png</code>, <code>design-captures/S-35/equalizer-reset-flat.png</code>)."),
     "The existing tests.",
     "Existing tests.",
     source="<code>docs/design/00-screen-inventory.md</code> S-35; D-23."))

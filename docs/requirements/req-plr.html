@@ -89,8 +89,8 @@
 <p><b>The Equalizer has no picture yet</b>, so its zone is read from the code (<code>equalizer_screen.dart</code>) and its Today is UNKNOWN until the page is captured:</p>
 <div class="tablewrap"><table class="controls">
 <tr><th>Control</th><th>Where</th><th>What it does</th><th>Takes</th><th>Leads to / changes</th><th>Requirement</th><th>Today</th></tr>
-<tr><td><strong>Equalizer: bands</strong></td><td><span class="zn">Z4</span> the page</td><td>(read from the code) a switch, a row of presets, and one vertical slider per band; moving a slider changes the sound at once</td><td><span class="zn">L</span> On the phone</td><td>The sound</td><td>REQ-PLR-09</td><td><span class="pill s-unknown">UNKNOWN</span></td></tr>
-<tr><td><strong>Equalizer: Reset to flat</strong></td><td><span class="zn">Z4</span> the page</td><td>(read from the code) a text button under the bands; returns every band to flat</td><td><span class="zn">L</span> On the phone</td><td>The sound</td><td>REQ-PLR-09</td><td><span class="pill s-unknown">UNKNOWN</span></td></tr>
+<tr><td><strong>Equalizer: bands</strong></td><td><span class="zn">Z4</span> the page</td><td>(read from the code) a switch, a row of presets, and one vertical slider per band; moving a slider changes the sound at once <strong>walked 10-11 Dec 2026 on the rig, build 183, <code>gen/rig/verdicts-2026-12-10.json</code>:</strong> Settings > Playback > Equalizer has a switch, four presets (Flat, Bass boost, Bass reducer, Treble boost) and five sliders (60 Hz, 230 Hz, 910 Hz, 3.6 kHz, 14 kHz); Bass boost sets +6 / +4 / 0 / 0 / 0, and while a song played Android listed an Equalizer effect, enabled, on the app’s audio session; the sound itself was not heard on the emulator (<code>design-captures/S-35/equalizer.png</code>, <code>design-captures/S-35/equalizer-on-bass-boost.png</code>).</td><td><span class="zn">L</span> On the phone</td><td>The sound</td><td>REQ-PLR-09</td><td><span class="pill s-exists">EXISTS</span></td></tr>
+<tr><td><strong>Equalizer: Reset to flat</strong></td><td><span class="zn">Z4</span> the page</td><td>(read from the code) a text button under the bands; returns every band to flat <strong>walked 10-11 Dec 2026 on the rig, build 183, <code>gen/rig/verdicts-2026-12-10.json</code>:</strong> after Bass boost, the text button under the bands set every band back to +0 (<code>design-captures/S-35/equalizer-reset-flat.png</code>).</td><td><span class="zn">L</span> On the phone</td><td>The sound</td><td>REQ-PLR-09</td><td><span class="pill s-exists">EXISTS</span></td></tr>
 </table></div>
 <h3>S-34 Song menu and Add to playlist, S-36 Devices, S-37 Share</h3>
 <div class="tablewrap"><table class="controls">
@@ -193,7 +193,7 @@
 <div class="stmt">The sleep timer (off, on, a value) and the equalizer (bands, Reset to flat) shall stay as built; Speed stays out of the player (D-23).</div>
 <dl>
 <dt>Source</dt><dd><p><code>docs/design/00-screen-inventory.md</code> S-35; D-23.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) <code>sleep_timer_sheet.dart</code>, <code>equalizer_screen.dart</code>.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) <code>sleep_timer_sheet.dart</code>, <code>equalizer_screen.dart</code>. walked 10-11 Dec 2026 on the rig, build 183, <code>gen/rig/verdicts-2026-12-10.json</code>: the equalizer’s switch, four presets, five bands and Reset to flat were seen and Android attached its Equalizer effect while a song played; the sound was not heard (emulator) (<code>design-captures/S-35/equalizer.png</code>, <code>design-captures/S-35/equalizer-reset-flat.png</code>).</p></dd>
 <dt>Acceptance</dt><dd><p>The existing tests.</p></dd>
 <dt>Verification</dt><dd><p>Existing tests., <code>TC-PLR-09</code></p></dd>
 </dl></div>

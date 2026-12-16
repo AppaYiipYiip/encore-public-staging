@@ -25,18 +25,18 @@ b.append(controls([
     K("Playback: Data saver", "Z4", "A switch (picture S-72); a cap that never overwrites the person's own choices", "L", "The qualities in force", "REQ-SET-03", "EXISTS"),
     K("Playback: volume levelling", "Z4", "Three choices, Off, Song, Album (picture S-72)", "L", "The volume of songs", "REQ-SET-03", "EXISTS"),
     K("Playback: equalizer", "Z4", "A row (picture S-72) that opens the Equalizer page (REQ-PLR-09)", "I", "The Equalizer page", "REQ-SET-03", "EXISTS"),
-    K("Playback: crossfade, gapless, autoplay, mono audio, offline mode", "Z4", "Not in the part of the Playback picture that is shown (it says gapless is always on); where each is, is not known from a picture", "L", "How the player behaves", "REQ-SET-03", "UNKNOWN"),
+    K("Playback: crossfade, gapless, autoplay, mono audio, offline mode", "Z4", "Not in the part of the Playback picture that is shown (it says gapless is always on); where each is, is not known from a picture <strong>walked 10-11 Dec 2026 on the rig, build 183, <code>gen/rig/verdicts-2026-12-10.json</code>:</strong> Settings > Playback, scrolled to the bottom: “Gapless playback is always on”, streaming quality per network, data saver, equalizer, volume levelling and quiet places. There is no crossfade, autoplay, mono audio or offline mode (<code>design-captures/S-72/playback.png</code>, <code>design-captures/S-72/playback-bottom.png</code>).", "L", "How the player behaves", "REQ-SET-03", "PARTIAL"),
     K("Library and sync: Songs in your library, Last sync", "Z4", "Two lines at the top of the page (picture S-72, Library &amp; sync); not controls", "I", "—", "REQ-SET-04", "EXISTS"),
     K("Library and sync: Sync while the app is closed", "Z4", "A row (picture S-72): every 6 hours, only on a network, never on a low battery", "L", "The background job", "REQ-SET-04", "EXISTS"),
     K("Library and sync: Sync now", "Z4", "A row (picture S-72): checks the server for changes", "S", "The library, as it changes", "REQ-SET-04", "EXISTS"),
     K("Library and sync: Rebuild library", "Z4", "A row (picture S-72): re-reads everything from the server; use if something looks off", "J", "The library, rebuilt", "REQ-SET-04", "EXISTS"),
-    K("\"Play adds a song to my library\"", "Z4", "A setting of the library; it is not in the picture of Library &amp; sync, so where it lives is not known from a picture", "L", "—", "REQ-SET-04", "UNKNOWN"),
-    K("Appearance: True black background; Lyrics: Text size, Keep screen on", "Z4", "Display options; their pages are not pictured", "L", "How the app looks", "REQ-SET-05", "UNKNOWN"),
+    K("\"Play adds a song to my library\"", "Z4", "A setting of the library; it is not in the picture of Library &amp; sync, so where it lives is not known from a picture <strong>walked 10-11 Dec 2026 on the rig, build 183, <code>gen/rig/verdicts-2026-12-10.json</code>:</strong> every settings page was read and the app’s code searched: no such setting, and the words are not in the app (<code>design-captures/S-72/library-and-sync.png</code>, <code>design-captures/S-72/privacy-and-your-music.png</code>).", "L", "—", "REQ-SET-04", "MISSING"),
+    K("Appearance: True black background; Lyrics: Text size, Keep screen on", "Z4", "Display options; their pages are not pictured <strong>walked 10-11 Dec 2026 on the rig, build 183, <code>gen/rig/verdicts-2026-12-10.json</code>:</strong> Appearance offers Dark, Light, Follow system and “True black background”; Lyrics offers Text size (100 % with a slider) and Keep screen on (<code>design-captures/S-72/appearance.png</code>, <code>design-captures/S-72/lyrics.png</code>).", "L", "How the app looks", "REQ-SET-05", "EXISTS"),
     K("Notifications (two opt-in categories)", "Z4", "Switch categories on; Android's permission is asked only then; drawing ACC-6 shows the extra row an owner has", "L", "What may reach the notification shade", "REQ-SET-06", "PARTIAL"),
     K("Privacy and social (new settings of SOC)", "Z4", "Who can see what; private listening; taste match. The page as built is Privacy &amp; your music (picture S-72): Show \"New on the server\", Private listening, Signed in as", "S", "The same page", "REQ-SET-07, REQ-SOC-06", "PARTIAL"),
     K("Nearby speaker (new row)", "Z4", "A row in Settings (drawing G-1); opens S-55", "I", "S-55", "REQ-GRP-01", "MISSING"),
     K("About and credits: Version, Open-source licences", "Z4", "A row of the list (picture S-70: \"Version, credits, diagnostics\") opens a page with them", "I", "The page", "REQ-SET-08", "EXISTS"),
-    K("About and credits: Diagnostics (recent app activity, no passwords)", "Z4", "Shows the log and copies it; the page is not pictured", "I", "The log", "REQ-SET-08", "UNKNOWN"),
+    K("About and credits: Diagnostics (recent app activity, no passwords)", "Z4", "Shows the log and copies it; the page is not pictured <strong>walked 10-11 Dec 2026 on the rig, build 183, <code>gen/rig/verdicts-2026-12-10.json</code>:</strong> Settings > About &amp; credits > Diagnostics holds Run a background sync pass now, Send a test notification, Copy report and a performance switch; the report shows version, server, playback, downloads, alerts, battery, latencies and the recent log, with no password or token in it (<code>design-captures/S-74/about.png</code>, <code>design-captures/S-74/diagnostics.png</code>).", "I", "The log", "REQ-SET-08", "EXISTS"),
     K("Language and Accessibility options (later)", "Z4", "Rows of the list; not built", "I", "—", "REQ-SET-09", "MISSING"),
 ]))
 import holes
@@ -55,16 +55,16 @@ b.append(C("REQ-SET-02", "Your server shows how this phone reaches it", "MUST",
     "Each address shows its own answer when the page opens; learned addresses are listed.", "Walk.", "inventory S-71; <code>docs/31</code> O-8; F40."))
 b.append(C("REQ-SET-03", "Playback settings, with Data saver as a cap", "SHOULD",
     "Playback shall hold crossfade, gapless, autoplay, volume levelling, equalizer, mono audio, offline mode and streaming quality per network; Data saver shall be one switch that only limits quality, new downloads, pictures and how far ahead songs are prepared while the phone is on mobile data, and shall never overwrite the person's own choices.",
-    "PARTIAL", BUILT + " <strong>Crossfade does not exist</strong>: no file in <code>app/lib</code> mentions it (a search on 10 Dec 2026); it is REQ-PLR-16.",
+    "PARTIAL", BUILT + " <strong>Crossfade does not exist</strong>: no file in <code>app/lib</code> mentions it (a search on 10 Dec 2026); it is REQ-PLR-16. " + "walked 10-11 Dec 2026 on the rig, build 183, <code>gen/rig/verdicts-2026-12-10.json</code>: the bottom of Settings > Playback also has <strong>no autoplay, mono audio or offline mode</strong> (<code>design-captures/S-72/playback-bottom.png</code>).",
     "With Data saver on and the phone on Wi-Fi nothing is limited and the page says so; on mobile data the four things change and the person's choices come back when it is switched off.",
     "Walk + existing tests.", "inventory S-72 (P4-24)."))
 b.append(C("REQ-SET-04", "Library and sync", "SHOULD",
     "Library and sync shall let a person see the number of songs and the last sync, sync now, sync while the app is closed (only on a network and never on a low battery), rebuild the library from the server, and choose whether Play adds a song to the library.",
-    "EXISTS", BUILT,
+    "PARTIAL", BUILT + " " + "walked 10-11 Dec 2026 on the rig, build 183, <code>gen/rig/verdicts-2026-12-10.json</code>: every settings page was read: <strong>no \u201cPlay adds a song to my library\u201d setting</strong> exists and the words are not in the app (<code>design-captures/S-72/library-and-sync.png</code>); the rest of the page is as built.",
     "Each control does what its sentence says; Rebuild asks first.", "Walk.", "inventory S-72; P1-14."))
 b.append(C("REQ-SET-05", "Appearance and lyrics options", "COULD",
     "Appearance (theme, true black, text size) and the lyrics options (text size, keep the screen on while lyrics are open) shall stay as built.",
-    "EXISTS", BUILT, "The existing tests.", "Existing tests.", "inventory S-72."))
+    "EXISTS", BUILT + " " + "walked 10-11 Dec 2026 on the rig, build 183, <code>gen/rig/verdicts-2026-12-10.json</code>: Appearance shows Dark, Light, Follow system and True black background; Lyrics shows Text size and Keep screen on (<code>design-captures/S-72/appearance.png</code>, <code>design-captures/S-72/lyrics.png</code>).", "The existing tests.", "Existing tests.", "inventory S-72."))
 b.append(C("REQ-SET-06", "Notifications: few, opt-in, off by default", "MUST",
     "Notifications shall hold at most two opt-in phone categories, both off, one sentence each; Android's permission shall be asked only when one is switched on.",
     "WRONG", "(read 10 Dec 2026) the app has three alert switches (<code>app/lib/features/settings/settings_controller.dart:108</code> server, <code>app/lib/features/settings/settings_controller.dart:111</code> releases, <code>app/lib/features/settings/settings_controller.dart:114</code> imports) and none for Jam invitations, against the two categories of D-48 d.",
@@ -75,7 +75,7 @@ b.append(C("REQ-SET-07", "Privacy and social settings", "SHOULD",
     "See REQ-SOC-06.", "Test + walk.", "inventory S-72; D-78."))
 b.append(C("REQ-SET-08", "About and diagnostics", "MUST",
     "About shall show the version, the open-source licences and Diagnostics, which shows recent app activity, copies it, and never contains a password, key or login link.",
-    "EXISTS", "(read) <code>diagnostics_screen.dart</code>, <code>settings_screens.dart</code>.",
+    "EXISTS", "(read) <code>diagnostics_screen.dart</code>, <code>settings_screens.dart</code>. walked 10-11 Dec 2026 on the rig, build 183, <code>gen/rig/verdicts-2026-12-10.json</code>: the Diagnostics page opens from About, its report was read in the dump and holds no password or token (<code>design-captures/S-74/diagnostics.png</code>).",
     "A log with a sign-in in it shows no password; Copy works.", "Existing tests + inspection.", "inventory S-74; REQ-NFR-34."))
 b.append(C("REQ-SET-09", "Language and accessibility options (later)", "COULD",
     "A Language page and Accessibility options shall be added when the owner asks; the layouts already allow them.",

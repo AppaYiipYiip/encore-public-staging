@@ -35,6 +35,14 @@ faults.append('<div class="td-fault" id="f-stall">' + h3("F3 · A download that 
     cite(A + "domain/download_line.dart", 293, "final settled = s == null") + "), not a song in flight that never ends. On the rig the music server cut a converted song short of its declared length and the Encore server logged the cut body 14 times; "
     "whether the rig’s conversion or Encore’s pass-through is at fault is not settled by the walk (R5); the silence is a fault either way.") + "</div>")
 
+faults.append('<div class="td-fault" id="f-names">' + h3("F4 · The songs that did not come are named nowhere, and a wait is shown only by the ring (" + rq("REQ-DLD-04") + ", " + rq("REQ-DLD-07") + "; walk F-25)") + p(
+    "The walk (finding F-25 of 10-11 Dec 2026, on the rig, build 183) left Road trip at 22 of 23: the 23rd song could not come. The sheet said “Some songs could not be downloaded” and Your Library said “22 of 23 downloaded • some did not come”, but no screen named the song or said why; while the phone waited for Wi-Fi only the Library row, the sheet and the shade’s card said so, and the playlist page showed the ring alone. <b>The causes, read.</b>") + ol([
+    "The names, the reasons and “and N more” are drawn in one place, the status widget, and only for a two-stage download (" + cite(A + "features/downloads/download_status.dart", 161, "if (line == null || !line.twoStages || line.complete) {") + "; “and N more” is at " + cite(A + "features/downloads/download_status.dart", 235, "Text('and ${line.failed - namedFailures} more',") + ").",
+    "A download whose songs are all on the server already is a one-stage download; its line is built by " + cite(A + "domain/download_line.dart", 335, "DownloadLine _legacy(DownloadFacts f) {") + ", which carries a count and the fixed words “some did not come” (" + cite(A + "domain/download_line.dart", 351, "'$done of $total downloaded • some did not come'") + ") and no list of songs, so nothing could be named even if the widget drew it.",
+    "The sheet’s heading for the same state is a fixed phrase for the stage (" + cite(A + "features/common/download_button.dart", 338, "PinPhase.attention => 'Some songs could not be downloaded'") + "), with no song and no reason.",
+    "The playlist page draws the ring only: the line under a playlist is drawn from the same two-stage test as the names, so “waiting for Wi-Fi” reaches the Library row, the sheet and the shade, not the page.",
+]) + p("<b>Design:</b> the line of a one-stage download carries the songs that did not come, each with its reason (the server’s when it has one, the phone’s otherwise: “the music server had no file for this song”), through the same fields the two-stage line has; the status widget draws names, reasons and “and N more” for every line with a failed song, on the Library row and on the playlist page, and shows the one waiting cause under the playlist’s line (2.4). The phone’s own words come from the words file of 2.4. Tests: TC-DLD-04 and TC-DLD-07 (section 10). Rollout: slice 5, with F3; nothing is stored, so the previous build can simply be put back.") + "</div>")
+
 s1 = [p("Code read on 10 Dec 2026 at <b>" + code_commit() + "</b>.")]
 s1.append(covered_table([
     ("REQ-DLD-01", cite(A + "domain/download_card.dart", 152, "int resultCardId(String key)"), links(("f-notices", "F1"), ("c-notice", "2.2"), ("q-start", "5.1"), ("m-notice", "6.1"))),
@@ -45,6 +53,7 @@ s1.append(covered_table([
     ("REQ-DLD-13", cite(A + "features/settings/settings_controller.dart", 114, "final bool alertsImports;") + " (the switches that exist; none for this notice)", links(("c-notice", "2.2"), ("m-notice", "6.1"))),
     ("REQ-DLD-15", cite(A + "data/downloads/download_manager.dart", 45, "this.maxInFlight = 4"), links(("f-background", "F2"), ("c-bg", "2.6"), ("q-bg", "5.2"))),
     ("REQ-DLD-16", cite(A + "data/downloads/download_manager.dart", 802, "_transport.rename(absolute, finalPath)") + ", " + cite(A + "data/sync/fingerprint.dart", 156, "download it again"), links(("c-files", "2.7"), ("m-file", "6.2"))),
+    ("REQ-DLD-07", cite(A + "domain/download_line.dart", 335, "DownloadLine _legacy(DownloadFacts f) {") + "; " + cite(A + "features/downloads/download_status.dart", 235, "Text('and ${line.failed - namedFailures} more',"), links(("f-stall", "F3"), ("f-names", "F4"), ("t-dld", "10"))),
     ("REQ-DLD-08", cite(A + "domain/download_card.dart", 147, "const int kRunningCardId = 7410;"), links(("c-notice", "2.2"))),
     ("REQ-DLD-06", cite(S + "missing.py", 14, "the only retry"), links(("c-list", "2.3"))),
 ]))
@@ -187,6 +196,7 @@ s10 = [anchor("t-dld", "10.1 Tests"), tbl(["Test", "Proves", "Level", "File"], [
     ("TC-DLD-02", rq("REQ-DLD-02"), "ten cold starts post nothing after the first; <b>fails on the code before the change</b>", prop("app/test/features/download_card_cold_start_test.dart")),
     ("TC-DLD-03", rq("REQ-DLD-03"), "three sub-lists; no request for those songs in 10 minutes", prop("app/test/features/could_not_download_test.dart")),
     ("TC-DLD-04", rq("REQ-DLD-04"), "a one-stage download whose song stalls for 60 s shows the stalled line and Stop; Stop keeps what is on the phone; a walk of F-18 again", prop("app/test/features/download_stalled_line_test.dart")),
+    ("TC-DLD-07", rq("REQ-DLD-07"), "a one-stage download with one song that cannot come: the Library row and the playlist page name the song with a reason, and “and N more” counts the rest; while the phone waits for Wi-Fi the playlist page says so; a walk of F-25 again", prop("app/test/features/download_names_one_stage_test.dart")),
     ("TC-DLD-05", rq("REQ-DLD-05"), "off as today; on clears age memories only; off deletes the file, absent from a backup", prop(T + "test_youtube_signin.py")),
     ("TC-DLD-13", rq("REQ-DLD-13"), "the three settings", prop("app/test/features/download_notice_switch_test.dart")),
     ("TC-DLD-15", rq("REQ-DLD-15"), "a walk on the old and the new emulator and one phone", "walk"),
@@ -199,7 +209,7 @@ s11 = [anchor("o-dld", "11.1 Slices"), tbl(["#", "Slice", "Undo"], [
     ("2", "Could not download, with the words", "the previous build"),
     ("3", "The whole plan to Android’s queue; resume; safe replace", "the previous build"),
     ("4", "The YouTube sign-in’s server side (with INS-21)", "switch off"),
-    ("5", "One line for both kinds of download: the stalled state and Stop (F3)", "the previous build"),
+    ("5", "One line for both kinds of download: the stalled state and Stop (F3), and the named songs, their reasons and the waiting cause on the page (F4)", "the previous build"),
 ])]
 
 s12 = [anchor("r-dld", "12.1 Risks"), tbl(["#", "Risk", "What would prove it"], [
@@ -226,7 +236,7 @@ plain = ("<p>This page is about downloads. The app shows one notice per playlist
 sections = {"s1": "".join(s1), "s2": "".join(s2), "s3": "".join(s3), "s4": "".join(s4), "s5": "".join(s5), "s6": "".join(s6), "s7": "".join(s7),
             "s8": "".join(s8), "s9": "".join(s9), "s10": "".join(s10), "s11": "".join(s11), "s12": "".join(s12)}
 entries = {"REQ-DLD-01": ["f-notices", "c-notice", "q-start", "m-notice"], "REQ-DLD-02": ["f-notices", "c-notice", "d-dld", "q-start", "t-dld"],
-           "REQ-DLD-03": ["c-list", "i-dld"], "REQ-DLD-04": ["f-stall", "c-words", "t-dld"], "REQ-DLD-05": ["c-signin", "d-dld", "i-dld"], "REQ-DLD-13": ["c-notice", "m-notice"],
+           "REQ-DLD-03": ["c-list", "i-dld"], "REQ-DLD-04": ["f-stall", "f-names", "c-words", "t-dld"], "REQ-DLD-07": ["f-stall", "f-names", "t-dld"], "REQ-DLD-05": ["c-signin", "d-dld", "i-dld"], "REQ-DLD-13": ["c-notice", "m-notice"],
            "REQ-DLD-15": ["f-background", "c-bg", "q-bg"], "REQ-DLD-16": ["c-files", "m-file"], "REQ-DLD-08": ["c-notice"], "REQ-DLD-06": ["c-list"]}
 rc = write_td_page(area="DLD", fname="td-dld.html", title="downloads", lead="One notice and none at a start, the songs that cannot be had with their reason, downloads that go on with the app closed, and files replaced safely.",
                    plain=plain, decided=decided, faults="".join(faults), sections=sections, entries=entries, extra_reqs=[], disagreements=disagree,

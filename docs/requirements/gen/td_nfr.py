@@ -29,6 +29,11 @@ faults.append('<div class="td-fault" id="f-bars">' + h3("F5 · The space of the 
 faults.append('<div class="td-fault" id="f-size">' + h3("F6 · One app file carries three processor types (" + rq("REQ-NFR-25") + ")") + p(
     "The build keeps three (" + cite(G, 38, 'abiFilters += listOf("arm64-v8a", "x86_64", "armeabi-v7a")') + "): 75 MB, of which a phone runs one. <b>Design:</b> the release publishes one file per type (arm64 about 27 MB) and the download page picks by the visitor’s phone; the universal file stays for whoever cannot tell.") + "</div>")
 
+faults.append('<div class="td-fault" id="f-log">' + h3("F7 · The log keeps callers\u2019 addresses (" + rq("REQ-NFR-30") + ", PARTIAL)") + p(
+    "The database keeps none (the walker read every table of the rig\u2019s database, read-only), but two writers put an address in the log: " + cite(S + "routes/common.py", 214, "counted against address %s") + " and " + cite(S + "routes/common.py", 370, "counted against address %s") +
+    ", and uvicorn\u2019s own line for each accepted live-channel connection (the server is started with " + cite(S + "__main__.py", 84, "access_log=False") + ", which silences request lines but not that one). <b>Fix at the source:</b> the two server lines name the device or the kind of address (own, other, unknown) instead of the address; the live-channel line is silenced by setting the <code>uvicorn.error</code> logger to warning for that message, or by a log filter " + prop(S + "log_filter.py") +
+    " that drops any text shaped like an address. The counter that locks out a guesser keeps its address in memory only. <b>Test:</b> TC-NFR-30 also searches the log of the same run. <b>Rollout:</b> with the next server image; old logs are not rewritten, and the owner is told that logs from before it may hold addresses.") + "</div>")
+
 COV = {
     "01": (cite(M, 79, "scroll-playlist"), "c-speed"), "02": (cite(M, 49, "cold (force-stop first)"), "c-speed"), "03": (cite(M, 65, "open.artist.shell"), "c-speed"),
     "04": (cite(M, 68, "play.audible"), "c-speed"), "05": (na("not measured in this run: YouTube was off on the rig"), "c-speed"), "06": (na("preparing is not measured on its own yet"), "c-speed"),
@@ -41,7 +46,7 @@ COV = {
     "23": (na("right-to-left mirroring was not walked"), "c-compat"), "24": (cite(AT + "features/screens_golden_test.dart"), "c-a11y"), "25": (cite(G, 38, "abiFilters"), "f-size"),
     "26": (cite(A + "app/app.dart", 223, "systemNavigationBarContrastEnforced"), "f-bars"), "27": (na("TalkBack and Switch Access were not walked task by task"), "c-a11y"),
     "28": (na("contrast and motion are not checked by a test yet"), "c-a11y"), "29": (cite(S + "web/home.js", 1, "The Home page (W-02"), "c-a11y"),
-    "30": (cite(S + "auth.py", 219, "Is this a device the server already knows"), "c-sec"), "31": (cite(AT + "architecture_test.dart", 119, "lrclib_client.dart"), "f-outside"),
+    "30": (cite(S + "auth.py", 219, "Is this a device the server already knows"), "f-log"), "31": (cite(AT + "architecture_test.dart", 119, "lrclib_client.dart"), "f-outside"),
     "32": (na("no route-by-role test covers every route yet"), "c-sec"), "33": (cite(S + "deezer.py", 340, "if status == 429 or status >= 500 or status == 403:"), "c-sec"),
     "41": (na("carried by the MNT and REL pages"), "c-ops"), "42": (cite(S + "request_id.py", 24, 'HEADER = "x-request-id"'), "f-rid"), "43": (cite(G, 38, "abiFilters"), "c-ops"),
 }

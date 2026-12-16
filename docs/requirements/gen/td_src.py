@@ -41,6 +41,7 @@ s1.append(covered_table([
     ("REQ-SRC-01", cite(A + "features/providers.dart", 488, "final searchResultsProvider"), links(("q-search", "5.1"))),
     ("REQ-SRC-02", cite(S + "routes/catalogue.py", 78, "def catalogue_search("), links(("q-search", "5.1"))),
     ("REQ-SRC-04", cite(A + "data/db/search_dao.dart", 17, "toFtsQuery"), links(("c-index", "2.2"))),
+    ("REQ-SRC-09", cite(A + "features/search/search_results.dart", 646, "label: const Text('In your library')") + " (a row tag, not a filter)", links(("c-chips", "2.7"), ("t-src", "10"))),
     ("REQ-SRC-05", cite(S + "routes/refs.py", 82, '@router.post("/refs/unavailable")') + ", " + cite(A + "features/catalogue/catalogue_widgets.dart", 145, "kNotAvailableWords"), links(("f-grey", "F4"), ("c-grey", "2.6"), ("i-src", "4"), ("q-grey", "5.4"), ("t-src", "10"))),
 ]))
 
@@ -92,6 +93,9 @@ s2.append(ul([
     "A song that fails with a refusal in words is not tried twice. When the person tapped that song, or the refusal is server-wide (" + prop("no_source") + "), the player stops on it with the sentence, paused, Next still there; "
     "while listening unattended, a refusal of one song moves on once, and a second failure in a row stops (two in a row instead of three, " + cite(A + "playback/playback_engine.dart", 82, "maxConsecutiveFailures = 3") + "). A failure with no answer (the network) keeps the quiet retry and the wait for the server of the player page.",
 ]))
+
+s2.append(anchor("c-chips", "2.7 Filter chips on the results (" + rq("REQ-SRC-09") + ", MISSING)"))
+s2.append(p("Walked on build 183 (the rig verdicts of 10 Dec 2026): the results page has no chip. The only “In your library” in the code is a tag at the end of an owned catalogue row (" + cite(A + "features/search/search_results.dart", 646, "label: const Text('In your library')") + "), and the search page’s own “In your library” is a section title of the empty page (" + cite(A + "features/search/search_screen.dart", 258, "SectionHeader(title: 'In your library')") + "). <b>Design:</b> " + prop("SearchFilterBar") + " (a row of chips above the results: All, Songs, Artists, In your library) in " + prop(A + "features/search/search_filters.dart") + "; the choice is a view of the results already loaded, never a second query, so it works offline; chips are announced to a screen reader with their chosen state; more chips can be added by one entry of a list without changing the page. Nothing is stored about the choice beyond the visit."))
 
 s3 = [anchor("d-src", "3.1 Tables"), tbl(["Store", "Table", "Columns", "Change"], [
     ("phone", "<code>tracks</code>, <code>albums</code>, <code>artists</code> + their FTS tables (" + cite(A + "data/db/app_database.dart", 131, "CREATE VIRTUAL TABLE IF NOT EXISTS track_fts") + ")", "+ " + prop("search_text TEXT") + "; the FTS tables index it", "drift v12+: add the column, fill it in batches of 500 at the first start, drop and re-create the three FTS tables and their triggers"),
@@ -207,6 +211,7 @@ s9 = [ul(["A browser has no copy of the library index: it asks " + prop("GET lib
 s10 = [anchor("t-src", "10.1 Tests"), tbl(["Test", "Proves", "Level", "File"], [
     ("TC-SRC-06", rq("REQ-SRC-06"), "the skipped script tests pass as they stand; Cyrillic and Arabic cases; the shared fold fixture", cite("app/test/data/db/search_scripts_gap_test.dart") + ", " + cite("app/test/domain/text_fold_test.dart")),
     ("TC-SRC-08", rq("REQ-SRC-08"), "inspection rule: no search field outside features/search; a widget test of adding mode (shared with TC-JAM-04)", cite("app/test/architecture_test.dart") + ", " + prop("app/test/features/search_adding_mode_test.dart")),
+    ("TC-SRC-09", rq("REQ-SRC-09"), "widget test: the chips narrow a results list and say their state to a screen reader; offline they still work; a walk on the results of \"marlow\"", prop("app/test/features/search_filters_test.dart")),
     ("TC-SRC-11", rq("REQ-SRC-11"), "a table of real mistypes over artists, albums and titles", cite("app/test/domain/artist_typo_test.dart") + ", " + prop("app/test/domain/title_typo_test.dart")),
     ("TC-SRC-12", rq("REQ-SRC-12"), "server: a replacement moves likes, entries, plays and keeps; the undo; a two-phone walk", prop(T + "test_replace_version.py")),
     ("TC-SRC-05", rq("REQ-SRC-05"), "server: with YouTube off, every song not kept answers no_source (and a kept one nothing), unseen catalogue songs included, nothing stored; the stream answers song_unavailable; phone: a grey row is never tried, a tapped refusal stops after one failure, a walk of F-20 again", prop(T + "test_unavailable_no_source.py") + ", " + cite("app/test/playback/playback_engine_test.dart")),
@@ -248,7 +253,7 @@ sections = {"s1": "".join(s1), "s2": "".join(s2), "s3": "".join(s3), "s4": "".jo
             "s8": "".join(s8), "s9": "".join(s9), "s10": "".join(s10), "s11": "".join(s11), "s12": "".join(s12)}
 entries = {"REQ-SRC-06": ["f-scripts", "c-index", "d-src", "q-search", "t-src"], "REQ-SRC-08": ["f-jam-search", "c-mode", "q-adding", "m-mode"],
            "REQ-SRC-11": ["c-typo", "t-src"], "REQ-SRC-12": ["c-version", "d-src", "i-src", "q-version", "m-version"],
-           "REQ-SRC-05": ["f-grey", "c-grey", "i-src", "q-grey", "t-src"], "REQ-SRC-01": ["q-search"], "REQ-SRC-02": ["f-own", "q-search"], "REQ-SRC-04": ["c-index"]}
+           "REQ-SRC-05": ["f-grey", "c-grey", "i-src", "q-grey", "t-src"], "REQ-SRC-01": ["q-search"], "REQ-SRC-02": ["f-own", "q-search"], "REQ-SRC-04": ["c-index"], "REQ-SRC-09": ["c-chips", "t-src"]}
 rc = write_td_page(area="SRC", fname="td-src.html", title="Search", lead="Every alphabet found like Latin, one Search with an adding mode, the typo rule for songs and albums, and a wrong version that can be fixed.",
                    plain=plain, decided=decided, faults="".join(faults), sections=sections, entries=entries, extra_reqs=[], disagreements=disagree,
                    touched_exists=["REQ-SRC-01", "REQ-SRC-02", "REQ-SRC-04"])

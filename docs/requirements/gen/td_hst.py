@@ -25,6 +25,7 @@ s1 = [p("Code read on 10 Dec 2026 at <b>" + code_commit() + "</b>.")]
 s1.append(covered_table([
     ("REQ-HST-06", cite("app/lib/data/catalogue/deezer_client.dart", 15, "api.deezer.com"), links(("f-switch", "F4"))),
     ("REQ-HST-01", cite(S + "ops/__init__.py", 1, "Operations (docs/36 section 1)"), links(("c-doors", "2.2"), ("t-hst", "10"))),
+    ("REQ-HST-07", cite(W + "admin.js", 53, "const PAGES = ["), links(("c-logs", "2.9"))),
     ("REQ-HST-05", cite(W + "backups.js", 101, "never a button"), links(("f-restore", "F2"), ("c-restore", "2.3"), ("q-restore", "5.1"))),
     ("REQ-HST-09", cite(S + "routes/people.py", 154, '@router.post("/auth/reset")'), links(("c-reset", "2.4"))),
     ("REQ-HST-10", na("parked (P6, ADR-R42): nothing is built in this baseline"), links(("c-player", "2.7"))),
@@ -78,6 +79,15 @@ s2.append(tbl(["Width (" + prop("--w-compact") + " …)", "Menu", "Tables", "Hea
 ]))
 s2.append(p("The rules of " + cite(W + "admin.css", 184, "max-width: 820px") + " are replaced by these three breakpoints (600, 840, 1440); no <code>display: none</code> on a cell whose words are not elsewhere. At 200 % zoom a 1280 px window is 640 px wide and takes the 600 – 839 layout; nothing scrolls sideways except a wide table on purpose; every action is reachable by keyboard."))
 
+s2.append(anchor("c-libpage", "2.8 A Library page (" + rq("REQ-HST-05") + ")"))
+s2.append(p("Walked on build 183 (" + cite("docs/requirements/gen/rig/verdicts-2026-12-10.json") + "): the admin site has no Library page. <b>Cause:</b> the page was never written; the rail lists the four that exist (" + cite(W + "admin.js", 53, "const PAGES = [", 58) + "). <b>Fix:</b> a fifth entry, “Library” (" + prop(W + "library.js") + "), drawn by W-04: the number of songs, when the library was last scanned, and a “Scan now” button that shows progress in words and a stated reason when it cannot run; the same action as " + prop("encore scan") + " (REQ-HST-01, two doors)."))
+s2.append(anchor("c-logs", "2.9 A Logs and diagnostics page (" + rq("REQ-HST-07") + ")"))
+s2.append(p("Walked on build 183 (" + cite("docs/requirements/gen/rig/verdicts-2026-12-10.json") + "): the admin site has no Logs page. <b>Cause:</b> the rail lists only the pages written, four of them (" + cite(W + "admin.js", 53, "const PAGES = [", 58) + "); the server’s version is only in the public answer of " + cite(S + "routes/info.py", 43, '"serverVersion": __version__,') + ", and its log level is a setting (" + cite(S + "config.py", 128, 'log_level=e.get("ENCORE_LOG_LEVEL", "INFO").upper(),') + ") with no page to read what was logged."))
+s2.append(ul([
+    "<b>Page:</b> a fifth entry in the list, “Logs and diagnostics” (" + prop(W + "logs.js") + "), drawn by W-08: the last lines the server said (a bounded ring kept in memory, " + prop("logbuffer.py") + "), the versions of the server, the helper and the music server it reads, and a “Copy for support” button that copies the same text.",
+    "<b>Never a secret:</b> every line goes through the one redaction the phone’s Diagnostics already follows (REQ-NFR-34, 42): passwords, keys, tokens and login links are replaced before the line enters the ring, so what the page shows and what Copy copies cannot differ.",
+    "<b>Two doors (REQ-HST-01):</b> " + prop("GET admin/logs") + " draws it; " + prop("encore logs") + " prints the same text.",
+]))
 s3 = [anchor("d-hst", "3.1 Data"), tbl(["Store", "What", "Change"], [
     ("settings", prop("ENCORE_MUSIC_BUDGET_GB") + ", " + prop("ENCORE_MAX_SONG_MB") + ", " + prop("ENCORE_MAX_SONG_MINUTES"), "new environment settings (compose and the installer write them)"),
     ("encore.db", prop("jam_record") + ": id; ended_at; minutes; people; devices", "NEW; no names, no songs"),
@@ -119,6 +129,7 @@ s9 = [ul(["These pages are the browser client of the Host; the widths of 2.8 are
 s10 = [anchor("t-hst", "10.1 Tests"), tbl(["Test", "Proves", "Level", "File"], [
     ("TC-HST-01", rq("REQ-HST-01"), "every operation has both doors and they agree", prop(T + "test_two_doors.py")),
     ("TC-HST-05", rq("REQ-HST-05"), "restore and update buttons; disabled reasons", cite(T + "test_addons.py") + " (the pattern), " + prop(T + "test_restore_button.py")),
+    ("TC-HST-07", rq("REQ-HST-07"), "a log line with a sign-in in it shows no secret on the page or in Copy; the page is in the side list at four widths", prop(T + "test_logs_page.py")),
     ("TC-HST-12", rq("REQ-HST-12"), "the rule of three; names only with the switch", prop(T + "test_stats.py")),
     ("TC-HST-13", rq("REQ-HST-13"), "a small budget: warning at 90 %, the sentence when full", prop(T + "test_music_budget.py")),
     ("TC-HST-14", rq("REQ-HST-14"), "screenshots at 360, 600, 840, 1440 px and 200 %", "a headless browser check"),
@@ -138,7 +149,7 @@ plain = ("<p>This page is about the Host’s web pages. Every action gets a butt
          "The pages are redrawn for a phone’s browser, half a screen, a laptop and a wide monitor.</p>")
 sections = {"s1": "".join(s1), "s2": "".join(s2), "s3": "".join(s3), "s4": "".join(s4), "s5": "".join(s5), "s6": "".join(s6), "s7": "".join(s7),
             "s8": "".join(s8), "s9": "".join(s9), "s10": "".join(s10), "s11": "".join(s11), "s12": "".join(s12)}
-entries = {"REQ-HST-06": ["f-switch"], "REQ-HST-01": ["c-doors", "t-hst"], "REQ-HST-05": ["f-restore", "c-restore", "q-restore"], "REQ-HST-09": ["c-reset"], "REQ-HST-10": ["c-player"],
+entries = {"REQ-HST-06": ["f-switch"], "REQ-HST-07": ["c-logs"], "REQ-HST-01": ["c-doors", "t-hst"], "REQ-HST-05": ["f-restore", "c-restore", "c-libpage", "q-restore"], "REQ-HST-09": ["c-reset"], "REQ-HST-10": ["c-player"],
            "REQ-HST-12": ["c-stats", "d-hst"], "REQ-HST-13": ["f-limits", "c-budget", "d-hst", "m-budget"], "REQ-HST-14": ["f-narrow", "c-widths"], "REQ-HST-03": ["c-budget"]}
 rc = write_td_page(area="HST", fname="td-hst.html", title="the Host’s pages", lead="Two doors for every action, restore and update as buttons, a reset page, usage without watching anyone, a disk budget, and four widths.",
                    plain=plain, decided=decided, faults="".join(faults), sections=sections, entries=entries, extra_reqs=[], disagreements=disagree, touched_exists=["REQ-HST-03", "REQ-HST-06"])

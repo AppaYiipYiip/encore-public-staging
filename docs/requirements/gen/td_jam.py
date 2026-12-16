@@ -12,7 +12,7 @@ J = A + "features/jam/"
 faults = []
 faults.append('<div class="td-fault" id="f-start">' + h3("F1 · A new Jam takes the phone’s queue (" + rq("REQ-JAM-01") + ", WRONG)") + p(
     "“Start a Jam” sends what the phone is playing (" + cite(J + "jam_providers.dart", 589, "start: await ref.read(jamStartProvider)()") + "; " + cite(J + "jam_songs.dart", 80, "What a new Jam begins with: what this phone is playing") +
-    "). <b>Design:</b> the plain button sends no songs; a start from a song, album or playlist sends exactly that (2.2).") + "</div>")
+    "). The walker started a Jam, joined it and ended it on build 183 and all of that worked; the empty start itself was not tried (the card stays WRONG on the owner\u2019s word and the code). <b>Design:</b> the plain button sends no songs; a start from a song, album or playlist sends exactly that (2.2).") + "</div>")
 faults.append('<div class="td-fault" id="f-search">' + h3("F2 · The Jam has its own search and its own words (" + rq("REQ-JAM-04") + ", " + rq("REQ-JAM-06") + ", WRONG)") + p(
     "“Add songs” opens a sheet of 186 lines with its own field (" + cite(J + "add_songs_sheet.dart", 52, "Future<void> _add(String key, JamWanted wanted)") + "); the song menu says “Add to queue” in a Jam as outside (" + cite(A + "features/common/track_menu.dart", 291, "label: 'Add to queue'") +
     "). <b>Design:</b> Search’s adding mode (the SRC page, 2.3) and words that say “the Jam” (2.3).") + "</div>")

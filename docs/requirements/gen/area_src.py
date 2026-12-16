@@ -18,11 +18,11 @@ b.append(controls([
     K("The search field", "Z4", "A field under the title (picture S-11); types a query; results update as the person types, from the phone's own copy first", "L", "S-12 results as the person types", "REQ-SRC-01", "EXISTS"),
     K("Clear (tooltip and button)", "Z5", "The cross at the end of the field (picture S-12); empties it and returns to the empty page", "I", "S-11 empty", "REQ-SRC-01", "EXISTS"),
     K("Genre tiles; Browse all", "Z4", "The heading Browse all and the coloured tiles under it (picture S-11); a tile opens that genre's page", "S", "S-13", "REQ-SRC-07", "EXISTS"),
-    K("Recents", "Z4", "Show what was searched; no picture shows a recent search, so where they sit is not known", "L", "The search again", "REQ-SRC-07", "UNKNOWN"),
+    K("Recents", "Z4", "walked 10-11 Dec 2026 on the rig, build 183, <code>gen/rig/verdicts-2026-12-10.json</code>: after a result was opened, \u201cRecent searches\u201d with a Clear button and the row \u201cmarlow\u201d sit above Browse all (<code>design-captures/S-11/after-a-result-was-played.png</code>); after five searches with no result tapped, none were kept (<code>design-captures/S-11/start.png</code>, <code>design-captures/S-11/focused-empty.png</code>). Only a search whose result was opened is kept.", "L", "The search again", "REQ-SRC-07", "EXISTS"),
     K("Results: Top result, Songs, Albums, Artists, Playlists", "Z4", "A top card and sections under it (picture S-12); the library answers first, the catalogue second, and the two look the same", "L the library; S the catalogue", "S-17, S-18, S-19, the player", "REQ-SRC-02, 03", "EXISTS"),
-    K("\"In your library\" chip and the other filter chips", "Z4", "Narrow the results; no picture of the results shows a chip, so where they sit is not known", "L", "The same results, fewer", "REQ-SRC-09", "UNKNOWN"),
+    K("\"In your library\" chip and the other filter chips", "Z4", "walked 10-11 Dec 2026 on the rig, build 183, <code>gen/rig/verdicts-2026-12-10.json</code>: the results are a Top result card, then Songs, then Artists; no filter chip of any kind is on the page (<code>design-captures/S-12/results-library-artist.png</code>, <code>design-captures/S-12/results-library-artist-scrolled.png</code>, <code>design-captures/S-12/results-twinkle-catalogue-off.png</code>). The only \u201cIn your library\u201d in the code is a tag at the end of a catalogue row the person already owns (<code>app/lib/features/search/search_results.dart:646</code>), not a filter. Intended: narrow the results.", "L", "The same results, fewer", "REQ-SRC-09", "MISSING"),
     K("A row's More options (⋮)", "Z5", "The three dots at the end of a song row (picture S-12); opens the song menu (S-34)", "I", "S-34", "REQ-SRC-03", "EXISTS"),
-    K("A grey row: \"Not downloaded\" (offline) or \"Not available on your server\" (a song the server cannot get)", "Z4", "Shows the song cannot be played now; a tap says why in the words of its cause; no picture shows one", "I", "—", "REQ-SRC-04, 05", "UNKNOWN"),
+    K("A grey row: \"Not downloaded\" (offline) or \"Not available on your server\" (a song the server cannot get)", "Z4", "walked 10-11 Dec 2026 on the rig, build 183, <code>gen/rig/verdicts-2026-12-10.json</code>: offline, the rows not on the phone are grey with \u201cNot downloaded\u201d (<code>design-captures/S-17/offline-scrolled-1.png</code>, the same row widget as the search results). A song the server cannot get is <strong>not</strong> grey and says nothing beforehand: the tap tries it, a snackbar says \u201cCouldn\u2019t play\u201d and the app tries the next songs (six answers of 502 in four seconds in the rig's server log, 11 Dec 2026; <code>design-captures/S-13/tap-catalogue-song-6s.png</code>, <code>design-captures/S-13/after-cascade-paused.png</code>; finding F-20, REQ-SRC-05). \u201cNot available on your server\u201d was never seen: the rig server has no verdict for those songs.", "I", "—", "REQ-SRC-04, 05", "PARTIAL"),
     K("\"Adding to the Jam\" bar", "Z4", "A bar above the field with Done at its end (drawing J-2); shown only in adding mode", "I", "The Jam page", "REQ-SRC-08", "MISSING"),
 ]))
 b.append(h2("3. Requirements"))
@@ -43,7 +43,7 @@ b.append(C("REQ-SRC-03", "Owned and catalogue songs look the same", "MUST",
     "Inspection + golden test.", "<code>docs/design/00-screen-inventory.md</code> S-12; the owner's rule \"copy Spotify\" (24 Oct 2026)."))
 b.append(C("REQ-SRC-04", "Offline, Search searches the phone's music", "MUST",
     "Offline, the field's hint shall say \"Search your music\", results that are not on the phone shall be grey with \"Not downloaded\", one quiet last line shall say what more cannot be done in the words of its cause (\"More results need a connection.\" or \"More results need your server.\"), and there shall be no \"Closest\" and no \"Ask for it\".",
-    "EXISTS", BUILT + " Drawn 5 Nov 2026 (P1-16).",
+    "EXISTS", BUILT + " Drawn 5 Nov 2026 (P1-16). " + "walked 10-11 Dec 2026 on the rig, build 183, <code>gen/rig/verdicts-2026-12-10.json</code>: offline, the rows not on the phone are grey with \u201cNot downloaded\u201d (<code>design-captures/S-17/offline-scrolled-1.png</code>) and the genre tiles stay with their names dimmed (<code>design-captures/S-11/offline-genre-tiles.png</code>); the genre page says why it cannot open (<code>design-captures/S-13/offline.png</code>). The grey \u201cNot available on your server\u201d row belongs to REQ-SRC-05, not to this card.",
     "With airplane mode and with the server stopped, the page says the matching sentence and plays downloaded rows.",
     "Walk on profiles A and B + existing tests.", "<code>docs/design/00-screen-inventory.md</code> S-11, S-12 (O); REQ-NFR-15, 17."))
 b.append(C("REQ-SRC-05", "A song the server cannot get is grey, with its own words", "MUST",
@@ -58,7 +58,7 @@ b.append(C("REQ-SRC-06", "Arabic, Cyrillic and other scripts search like Latin",
     "Test + walk.", "REQ-NFR-23; <code>docs/19</code>."))
 b.append(C("REQ-SRC-07", "The empty page: recents, genres, \"type a song\"", "SHOULD",
     "Before anything is typed, Search shall show recent searches, the genre tiles and one line that says what to do; offline the tiles are dimmed and nothing is added.",
-    "EXISTS", BUILT,
+    "EXISTS", BUILT + " " + "walked 10-11 Dec 2026 on the rig, build 183, <code>gen/rig/verdicts-2026-12-10.json</code>: recent searches appear only after a result was opened, with a Clear button, above Browse all (<code>design-captures/S-11/after-a-result-was-played.png</code>); with none, only the genre tiles show (<code>design-captures/S-11/start.png</code>).",
     "The empty page in online, offline and server-away states matches the drawings.",
     "Walk.", "<code>docs/design/00-screen-inventory.md</code> S-11."))
 b.append(P("REQ-SRC-08", "Search has an adding mode, and no second search", "MUST",
@@ -69,9 +69,9 @@ b.append(P("REQ-SRC-08", "Search has an adding mode, and no second search", "MUS
     "The owner, 5 Dec 2026: \"its so stupid we built a new way of searching of songs in jam while we have the real search page already built in\". The mode flag, as the way to meet it, is the advisor's."))
 b.append(C("REQ-SRC-09", "Filter chips on the results", "COULD",
     "The results page shall keep its filter chips (for example \"In your library\"); more chips may be added later without changing the page.",
-    "EXISTS", BUILT,
-    "The existing chips work and are announced to a screen reader.",
-    "Existing tests.", "<code>search_results.dart</code>; REQ-NFR-24."))
+    "MISSING", "walked 10-11 Dec 2026 on the rig, build 183, <code>gen/rig/verdicts-2026-12-10.json</code>: no filter chip is on the results page (<code>design-captures/S-12/results-library-artist.png</code>, <code>design-captures/S-12/results-library-artist-scrolled.png</code>, <code>design-captures/S-12/results-twinkle-catalogue-off.png</code>). The only \u201cIn your library\u201d is a tag on a catalogue row the person already owns (<code>app/lib/features/search/search_results.dart:646</code>). The first version of this card said the chips were built; they are not. The design is in <code>td-src.html</code> (2.7).",
+    "A row of chips (All, Songs, Artists, In your library) sits above the results; each narrows them, and a screen reader says which is chosen.",
+    "Test + walk.", "<code>search_results.dart</code>; REQ-NFR-24; the old drawings of S-12."))
 b.append(asbuilt.kept_card("SRC", 10, "search screens"))
 b.append(cards_new.gap_cards("SRC") + cards_new.more_cards("SRC"))
 b.append(h2("4. State table"))
