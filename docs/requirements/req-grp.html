@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Encore requirements: Nearby speaker (REQ-GRP)</title>
+<link rel="stylesheet" href="req.css">
+</head>
+<body>
+<div class="layout"><main>
+<p class="small"><a href="index.html">Baseline</a> › Written areas › Nearby speaker</p>
+<h1>Nearby speaker: phones merged into one speaker</h1>
+<p class="lead">Phones that are near each other play one song as one speaker, without internet, with one phone choosing the music. A niche feature: it is not on the home page. Written from the owner's words of 9 Dec 2026 and from what Android offers, with the unknowns (how tight the sound can be kept, and where the files land) stated as measurements owed.</p>
+<div class="banner"><strong>DRAFT 0.1 · 9 Dec 2026 · nothing here is approved.</strong> Screens: <code>S-55</code> (new), a row in <code>S-70</code>, a line in <code>S-30</code>. <strong>Feasibility is not proven:</strong> sources were read on 9 Dec 2026 (section 2) and three measurements are owed (section 6). Nothing may be built before the owner approves this page.</div>
+<div class="callout warn"><p><strong>Decided for you by the advisor. Nothing here needs an answer now: say at your review if you disagree.</strong> These stay tagged PROPOSAL until you have said yes.</p>
+<ol>
+<li><strong>Name and place.</strong> "Nearby speaker". It is <strong>not on Home</strong> and not on any shelf: it is reached from Settings, and while it runs the mini player shows one line, "Nearby speaker · 4 phones", because the person must be able to stop it.</li>
+<li><strong>How it works, in one paragraph.</strong> One phone is the <em>host</em> and chooses the music. The other phones are <em>guests</em>. The host sends each song to the guests <em>phone to phone</em> (no server, no internet), and tells everyone the exact moment to start; every phone plays the song itself, so the group is as loud as the number of phones. Guests need no internet and no downloaded music. The host needs internet only for songs that are not downloaded on the host.</li>
+<li><strong>Phones, not Bluetooth speakers.</strong> Bluetooth sound (A2DP) cannot play the same song on several phones in time, and Auracast, the new Bluetooth broadcast in Android 16, sends sound to headphones and speakers, not to other phones (research below). The radios are used only to find each other and to carry the files and the timing; the sound comes out of each phone's own speaker.</li>
+<li><strong>Who can join.</strong> Friends or not: the host sees "Mia wants to join" with her profile name and picture and says yes or no. The host can switch on "Let my friends in without asking" (REQ-GRP-04). A host is visible to phones nearby <strong>only while the Nearby speaker screen is open on the host</strong>, never in the background.</li>
+<li><strong>Songs.</strong> Downloaded songs of the host, and songs the host can stream from the host's server. The guests keep nothing: the files live in a private cache that is emptied when the group ends, they are never shown in the library or as a file, and they cannot be shared on (D-16: no file leaves a person's server for keeps).</li>
+<li><strong>The sound must be in time, and this is not yet proven.</strong> The numbers (30 ms steady, 50 ms worst, 8 phones) are the advisor's and are tagged PROPOSAL. Nobody has measured what Android phones can do with the sound of several phones side by side; measurements M-6 to M-8 (section 6) are owed before the numbers are approved, and the page names what changes if they cannot be met.</li>
+<li><strong>Architecture is decided before any code</strong> (a pending decision, section 6): the radio and message layer sits behind one interface; the first implementation is Google's Nearby Connections; a second one over a shared Wi-Fi or one phone's hotspot (found like a server is found today) keeps phones without Google Play services in.</li>
+</ol></div>
+<h3 id="clients">Other clients (D-79: design for them, not build for them)</h3><div class="tablewrap"><table><tr><th>Browser</th><th>iOS</th><th>Android TV</th><th>Voice assistant</th></tr><tr><td><span class="pill c-no">no</span> Not possible: a browser cannot discover nearby phones or open the radio links.</td><td><span class="pill c-own">own</span> A different radio stack from Android's (no Nearby Connections); phones of the two systems can only meet over the second transport, a local network or hotspot (REQ-GRP-15).</td><td><span class="pill c-no">no</span> A TV could be an output later; not designed.</td><td><span class="pill c-no">no</span> Not applicable.</td></tr></table></div>
+<p class="small"><b>ready</b>: the server's contract already carries it. <b>work</b>: contract or server work first. <b>own</b>: the client does it itself. <b>no</b>: does not apply there. A reading of the documents and the code listing, not walked. The whole matrix: <a href="09-architecture.html#clients">09-architecture</a>.</p>
+<h2>1. What the owner said, and what exists</h2>
+<div class="callout "><p>The owner, 9 Dec 2026 (fourth message): <em>"another important feature for me and my friends is that when we are out, we want to use our phones as a single powerful speaker, like merge our phones to play one song. i need the app to be able to sync our phones for us, bluethoth or idk, we dont need internet for that, maybe only one person with internet he plays songs from server or locally downloaded songs . friends or no, it should be able to pick up these profiles are near you, merge into one speaker. this shouldnt be in the homepage, it s a niche requirement, we do need it with my friends sometimes."</em></p></div>
+<table><tr><th>Wish</th><th>Today (read in the code, not walked)</th></tr>
+<tr><td>Phones merged into one speaker</td><td><span class="pill s-missing">MISSING</span> nothing in the app plays in step with another phone except the Jam, which needs the internet and a server; the app's package list has no Bluetooth, Wi-Fi Direct or nearby-devices package.</td></tr>
+<tr><td>No internet needed</td><td><span class="pill s-missing">MISSING</span> every shared playback today goes through the server.</td></tr>
+<tr><td>One person with internet plays songs from the server or downloaded songs</td><td><span class="pill s-partial">PARTIAL</span> the host's own player already plays both kinds; sending the file to other phones is new.</td></tr>
+<tr><td>Phones near me are found, friends or not</td><td><span class="pill s-missing">MISSING</span> no discovery of people nearby exists; finding a server by mDNS is the nearest thing (ADR-R40).</td></tr>
+<tr><td>Not on the home page</td><td><span class="pill s-exists">EXISTS</span> (nothing to remove) this is a requirement on the new screen's place.</td></tr>
+</table>
+<h2>2. What exists in the world (read 9 Dec 2026)</h2>
+<table><tr><th>Option</th><th>What the sources say</th><th>Use for Encore</th></tr>
+<tr><td>Google Nearby Connections (Android, Play services)</td><td>Works offline over Bluetooth, BLE and Wi-Fi; strategies <em>P2P_CLUSTER</em> (default, groups within radio range, about 100 m, lower bandwidth), <em>P2P_STAR</em> and <em>P2P_POINT_TO_POINT</em> (more bandwidth, stricter shape); payloads of bytes (about 1 MB each), files and streams; files land in the receiver's Downloads folder with a generic name; discovery needs the Nearby devices or location permission depending on the Android version. <a href="https://developers.google.com/nearby/connections/overview">overview</a>, <a href="https://developers.google.com/nearby/connections/strategies">strategies</a>, <a href="https://developers.google.com/android/reference/com/google/android/gms/nearby/connection/Payload">payload</a></td><td>The first transport. One host and several guests is a star; the exact strategy is chosen after M-7. The file landing place is a risk: the file must be moved to a private cache at once or sent as a stream (REQ-GRP-07).</td></tr>
+<tr><td>Bluetooth audio (A2DP)</td><td>One phone to one speaker or headset; no standard way to play one song on several phones in time.</td><td>Not usable for phones as speakers.</td></tr>
+<tr><td>Auracast / LE Audio broadcast (Android 16 and newer)</td><td>A phone broadcasts sound to several <em>headphones or speakers</em> that support LE Audio; both sides need LE Audio; supported on some Pixel, Galaxy and Xiaomi phones. <a href="https://blog.google/products-and-platforms/platforms/android/le-audio-auracast-support/">Google</a></td><td>Not a way to make phones into speakers. A future option for guests who wear LE Audio headphones.</td></tr>
+<tr><td>Synchronised playback by a clock</td><td>Patent literature describes the same design as below: a master measures the network latency to each slave, each slave computes its clock offset from the master and the latency, and playback starts at an agreed time; delays among devices under 100 ms are called acceptable "under some circumstances". No source gives measured accuracy on Android phones.</td><td>The design of REQ-GRP-05. The accuracy is unproven (M-6).</td></tr>
+</table>
+<div class="callout bad"><p>What could not be established from published sources: how closely two ordinary Android phones can be made to play the same sound over Nearby Connections, whether the host keeps its Wi-Fi internet while the group uses Wi-Fi, and where a received file ends up. These are the three measurements of section 6.</p></div>
+<h2>3. What the person sees (drawings)</h2>
+<p class="small d87note" style="border-left:3px solid #e0a030;padding:4px 8px;margin:6px 0"><strong>Sketches, not the app’s look (D-87).</strong> These drawings show what a requirement asks; they were made before the owner’s rule that a drawing is a 1:1 copy of the app. The look of every screen is being redrawn from captures of the real app in the design set; where the two differ, the design set is the target.</p>
+<div class="frames">
+<figure class="fig" id="dr-G-1">
+<div class="phone"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico">‹</span><span class="t">Settings</span><span class="ico"></span></div><div class="ph-row "><div class="ph-cover"></div><div class="tx"><div class="a">Playback</div><div class="b">Crossfade, normalise, equalizer</div></div><span class="m">›</span></div><div class="ph-row "><div class="ph-cover"></div><div class="tx"><div class="a">Downloads</div><div class="b">Where songs are kept</div></div><span class="m">›</span></div><div class="ph-row "><b class="pin" style="right:-2px;top:-6px">1</b><div class="ph-cover"></div><div class="tx"><div class="a">Nearby speaker</div><div class="b">Play one song on several phones, no internet needed</div></div><span class="m">›</span></div><div class="ph-row "><div class="ph-cover"></div><div class="tx"><div class="a">Get new music</div><div class="b">Alerts</div></div><span class="m">›</span></div><div class="ph-row "><div class="ph-cover"></div><div class="tx"><div class="a">Privacy</div><div class="b">Who can see what</div></div><span class="m">›</span></div><div class="ph-card" style="font-size:11px;color:var(--e-on-muted);position:relative"><b class="pin" style="right:-4px;top:-8px">2</b>Not on Home, not in the player menu. One line appears in the mini player only while it is running.</div><div class="ph-nav"><span>Home</span><span>Search</span><b>Library</b></div></div>
+<figcaption><b>Drawing G-1 · The way in: Settings (S-70 row).</b></figcaption>
+<ol class="pinlist"><li><b>1</b>One row, in Settings. <em>REQ-GRP-01</em></li><li><b>2</b>Nowhere else: not on Home, not in the player. <em>REQ-GRP-01</em></li></ol>
+</figure>
+
+<figure class="fig" id="dr-G-2">
+<div class="phone"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico">‹</span><span class="t">Nearby speaker</span><span class="ico"></span></div><div style="text-align:center;padding:8px 22px 2px;font-size:12px;color:var(--e-on-muted)">Put your phones next to each other and play one song on all of them. Nobody needs internet except the phone that plays songs from the server.</div><div class="ph-btn"><b class="pin" style="left:-2px;top:-8px">3</b>Start a speaker</div><div class="ph-btn alt"><b class="pin" style="left:-2px;top:-8px">4</b>Join a speaker nearby</div><div class="ph-card" style="font-size:11px;color:var(--e-on-muted);position:relative"><b class="pin" style="right:-4px;top:-8px">5</b>Uses Bluetooth and Wi-Fi to find phones near you. It does not use your mobile data. Turn on Bluetooth and Wi-Fi if they are off.</div><div class="ph-nav"><span>Home</span><span>Search</span><b>Library</b></div></div>
+<figcaption><b>Drawing G-2 · Nearby speaker, not started (S-55).</b></figcaption>
+<ol class="pinlist"><li><b>3</b>Host: start. <em>REQ-GRP-02</em></li><li><b>4</b>Guest: look for a host. <em>REQ-GRP-03</em></li><li><b>5</b>What it uses, in words. <em>REQ-GRP-14</em></li></ol>
+</figure>
+
+<figure class="fig" id="dr-G-3">
+<div class="phone"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico">‹</span><span class="t">Sara's speaker</span><span class="ico">⋮</span></div><div style="padding:2px 12px;font-size:11px;color:var(--e-accent);position:relative">● Playing on 4 phones<b class="pin" style="right:2px;top:-4px">6</b></div><div class="ph-card"><div style="display:flex;gap:9px;align-items:center"><div class="ph-cover"></div><div><div style="font-weight:700;font-size:12.5px;color:var(--e-accent)">Sunflower</div><div style="font-size:11px;color:var(--e-on-muted)">Post Malone · next song is ready on all phones</div></div></div></div><div class="ph-head">Phones</div><div class="ph-row "><div class="ph-cover"></div><div class="tx"><div class="a">Sara (this phone)</div><div class="b">Host</div></div><span class="m"></span></div><div class="ph-row "><b class="pin" style="right:-2px;top:-6px">7</b><div class="ph-cover"></div><div class="tx"><div class="a">Mia</div><div class="b">In time</div></div><span class="m">⋮</span></div><div class="ph-row "><div class="ph-cover"></div><div class="tx"><div class="a">Karim</div><div class="b">In time · Bluetooth speaker, set by itself</div></div><span class="m">⋮</span></div><div class="ph-row "><b class="pin" style="left:-4px;top:-6px">8</b><div class="ph-cover"></div><div class="tx"><div class="a">Nina wants to join</div><div class="b">Nearby · asked just now</div></div><span class="m">✓ ✕</span></div><div class="ph-btn alt"><b class="pin" style="left:-2px;top:-8px">9</b>Stop the speaker</div><div class="ph-mini"><div class="cover"></div><div style="flex:1"><div style="font-weight:700;font-size:11.5px">Sunflower</div><div style="font-size:10px;color:var(--e-on-muted)">Nearby speaker · 4 phones</div></div><span>⏸</span></div></div>
+<figcaption><b>Drawing G-3 · The host's view while it plays (S-55, S-30).</b></figcaption>
+<ol class="pinlist"><li><b>6</b>How many phones; the mini player carries the same line. <em>REQ-GRP-01, 13</em></li><li><b>7</b>A phone's menu: Remove; Check it with the microphone. <em>REQ-GRP-11</em></li><li><b>8</b>A phone asks to join: yes or no. <em>REQ-GRP-04</em></li><li><b>9</b>Stop ends it for everyone and empties the cache on every phone. <em>REQ-GRP-07</em></li></ol>
+</figure>
+
+<figure class="fig" id="dr-G-4">
+<div class="phone" style="height:380px"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico">‹</span><span class="t">Nearby speaker</span><span class="ico"></span></div><div style="padding:8px 12px 2px;font-weight:700;font-size:12px;color:var(--e-on-muted)">Looking for phones near you…</div><div class="ph-row "><b class="pin" style="left:-6px;top:-2px">10</b><div class="ph-cover"></div><div class="tx"><div class="a">Sara's speaker</div><div class="b">Nearby · you are friends</div></div><span class="m">Join</span></div><div class="ph-row "><div class="ph-cover"></div><div class="tx"><div class="a">Daniel's speaker</div><div class="b">Nearby</div></div><span class="m">Join</span></div><div class="ph-card" style="font-size:11px;color:var(--e-on-muted);position:relative"><b class="pin" style="right:-4px;top:-8px">11</b>After you join: the host lets you in, the song arrives on your phone, and it starts together with the others. You need no internet. Turn your volume up.</div><div class="ph-card" style="font-size:11.5px;position:relative"><b class="pin" style="right:-4px;top:-8px">12</b>Every phone keeps in step by itself, also with a Bluetooth speaker.</div></div>
+<figcaption><b>Drawing G-4 · A guest finds a speaker (S-55).</b></figcaption>
+<ol class="pinlist"><li><b>10</b>Hosts found nearby; a friend is marked. <em>REQ-GRP-03</em></li><li><b>11</b>What will happen, in one sentence. <em>REQ-GRP-06, 14</em></li><li><b>12</b>Nothing to set: the phones keep in step by themselves. <em>REQ-GRP-11</em></li></ol>
+</figure>
+</div>
+<p class="small d87note" style="border-left:3px solid #e0a030;padding:4px 8px;margin:6px 0"><strong>Sketches, not the app’s look (D-87).</strong> These drawings show what a requirement asks; they were made before the owner’s rule that a drawing is a 1:1 copy of the app. The look of every screen is being redrawn from captures of the real app in the design set; where the two differ, the design set is the target.</p>
+<div class="frames">
+<figure class="fig" id="dr-G-15">
+<div class="phone"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico">‹</span><span class="t">Sara's speaker</span><span class="ico"></span></div><div style="padding:2px 12px;font-size:11px;color:var(--e-accent);position:relative">● Playing on 4 phones · this phone is in step<b class="pin" style="right:2px;top:-4px">1</b></div><div class="ph-card"><div style="display:flex;gap:9px;align-items:center"><div class="ph-cover"></div><div><div style="font-weight:700;font-size:12.5px;color:var(--e-accent)">Sunflower</div><div style="font-size:11px;color:var(--e-on-muted)">Post Malone · the host controls the music</div></div></div></div><div class="ph-row "><b class="pin" style="right:-2px;top:-6px">2</b><div class="ph-cover"></div><div class="tx"><div class="a">Mute this phone</div><div class="b">Silences this phone; you stay in the group</div></div><span class="m"><span style="display:inline-block;width:30px;height:16px;border-radius:8px;background:var(--e-surface-high)"></span></span></div><div class="ph-row "><b class="pin" style="right:-2px;top:-6px">3</b><div class="ph-cover"></div><div class="tx"><div class="a">Sounds late? Check with the microphone</div><div class="b">About 5 seconds; nothing is recorded or sent</div></div><span class="m">›</span></div><div class="ph-btn alt"><b class="pin" style="left:-2px;top:-8px">4</b>Leave the speaker</div><div class="ph-mini"><div class="cover"></div><div style="flex:1"><div style="font-weight:700;font-size:11.5px">Sunflower</div><div style="font-size:10px;color:var(--e-on-muted)">Nearby speaker · 4 phones</div></div><span>⏸</span></div></div>
+<figcaption><b>Drawing G-15 · A guest, joined (S-55).</b> The page a guest has once the song plays; the host's page is G-3.</figcaption>
+<ol class="pinlist"><li><b>1</b>How many phones, and that this one is in step. <em>REQ-GRP-05, 13</em></li><li><b>2</b>Mute this phone without leaving. <em>REQ-GRP-09</em></li><li><b>3</b>The microphone check, only when a person hears this phone late. <em>REQ-GRP-11</em></li><li><b>4</b>Leave: the group goes on without this phone, and the songs it received are removed. <em>REQ-GRP-10, 07</em></li></ol>
+</figure>
+</div>
+<h2>4. Every control</h2>
+<h3>S-70 Settings: the new row</h3>
+<div class="tablewrap"><table class="controls">
+<tr><th>Control</th><th>Where</th><th>What it does</th><th>Takes</th><th>Leads to / changes</th><th>Requirement</th><th>Today</th></tr>
+<tr><td><strong>Nearby speaker</strong></td><td><span class="zn">Z4</span> the page</td><td>A row in Settings (drawing G-1); opens S-55</td><td><span class="zn">I</span> Instant</td><td>S-55</td><td>REQ-GRP-01</td><td><span class="pill s-missing">MISSING</span></td></tr>
+</table></div>
+<h3>S-55 Nearby speaker (new)</h3>
+<div class="tablewrap"><table class="controls">
+<tr><th>Control</th><th>Where</th><th>What it does</th><th>Takes</th><th>Leads to / changes</th><th>Requirement</th><th>Today</th></tr>
+<tr><td><strong>Start a speaker</strong></td><td><span class="zn">Z4</span> the page</td><td>A button on the page (G-2). This phone becomes the host: it starts advertising its session name and asks for the permissions it needs</td><td><span class="zn">L</span> On the phone · over the radio; nothing goes to the server</td><td>The host view (G-3)</td><td>REQ-GRP-02</td><td><span class="pill s-missing">MISSING</span></td></tr>
+<tr><td><strong>Join a speaker nearby</strong></td><td><span class="zn">Z4</span> the page</td><td>A button on the page (G-2). This phone looks for hosts and lists them; it is not visible while looking</td><td><span class="zn">L</span> On the phone · over the radio</td><td>G-4</td><td>REQ-GRP-03</td><td><span class="pill s-missing">MISSING</span></td></tr>
+<tr><td><strong>A host in the list: Join</strong></td><td><span class="zn">Z5</span> end of a row</td><td>The word at the end of a host's row (G-4). Asks the host to let this phone in; shows "Waiting for Sara…"</td><td><span class="zn">L</span> On the phone · the host's phone answers over the radio</td><td>Joined, or "Sara said no"</td><td>REQ-GRP-03, 04</td><td><span class="pill s-missing">MISSING</span></td></tr>
+<tr><td><strong>Host: Play / Pause / Next / Previous / seek (the normal player)</strong></td><td><span class="zn">Z9</span> player transport</td><td>Controls the whole group; the player is the ordinary one</td><td><span class="zn">L</span> On the phone</td><td>Every phone follows</td><td>REQ-GRP-05, 09</td><td><span class="pill s-missing">MISSING</span></td></tr>
+<tr><td><strong>Host: the queue and Add to queue</strong></td><td><span class="zn">Z10</span> bottom sheet</td><td>Choose songs as always (the song menu's row); only songs that can be sent (downloaded or streamable by the host) are accepted</td><td><span class="zn">L</span> On the phone</td><td>Songs of a friend's phone are not added</td><td>REQ-GRP-07, 08</td><td><span class="pill s-missing">MISSING</span></td></tr>
+<tr><td><strong>Host: a phone asks to join (✓ ✕)</strong></td><td><span class="zn">Z5</span> end of a row</td><td>The two marks at the end of the asking phone's row (G-3). Lets it in or refuses it; "Let my friends in without asking" is a switch in the ⋮ menu</td><td><span class="zn">L</span> On the phone</td><td>The phone appears in the list</td><td>REQ-GRP-04</td><td><span class="pill s-missing">MISSING</span></td></tr>
+<tr><td><strong>Host: Check every phone</strong></td><td><span class="zn">Z4</span> the page</td><td>A row on the host’s page (G-3): asks for the microphone at that tap; every phone plays its tone in turn while this phone listens (about 1 s per phone); then one sentence per phone that was moved or not heard</td><td><span class="zn">J</span> Long job</td><td>The same page; each row says In step</td><td>REQ-GRP-11</td><td><span class="pill s-missing">MISSING</span></td></tr>
+<tr><td><strong>Host: a phone's ⋮</strong></td><td><span class="zn">Z5</span> end of a row</td><td>The menu at the end of a phone's row (G-3): Remove from the group; Check it with the microphone (runs the check of REQ-GRP-11 on that phone)</td><td><span class="zn">I</span> Instant</td><td>A removed phone is told once</td><td>REQ-GRP-11, 13</td><td><span class="pill s-missing">MISSING</span></td></tr>
+<tr><td><strong>Host: Stop the speaker</strong></td><td><span class="zn">Z4</span> the page</td><td>A button at the foot of the page (G-3). Ends the group; every phone stops; each phone deletes the received songs</td><td><span class="zn">L</span> On the phone</td><td>S-55 not started</td><td>REQ-GRP-07</td><td><span class="pill s-missing">MISSING</span></td></tr>
+<tr><td><strong>Guest: Leave</strong></td><td><span class="zn">Z4</span> the page</td><td>A button at the foot of the guest's page (drawing G-15). This phone leaves; the group goes on</td><td><span class="zn">L</span> On the phone</td><td>S-55 not started</td><td>REQ-GRP-10</td><td><span class="pill s-missing">MISSING</span></td></tr>
+<tr><td><strong>Guest: Mute this phone</strong></td><td><span class="zn">Z4</span> the page</td><td>A switch on the guest's page (G-15). Silences this phone without leaving</td><td><span class="zn">L</span> On the phone</td><td>A muted row on the host's list</td><td>REQ-GRP-09</td><td><span class="pill s-missing">MISSING</span></td></tr>
+<tr><td><strong>Guest: Sounds late? Check with the microphone</strong></td><td><span class="zn">Z4</span> the page</td><td>A row on the guest's page (G-15). Asks for the microphone only now, with the sentence of REQ-GRP-11; plays a short tone, listens for about 5 seconds, corrects this phone and says by how much in words ("Your phone was a little late; it is in step now")</td><td><span class="zn">S</span> Asks the server</td><td>The same page; the row says "Checked just now"</td><td>REQ-GRP-11</td><td><span class="pill s-missing">MISSING</span></td></tr>
+<tr><td><strong>Advanced: move the sound by hand</strong></td><td><span class="zn">Z11</span> dialog or snackbar</td><td>Under the guest page's ⋮, Advanced (not on the page itself): − 5 ms / + 5 ms / Reset, up to 300 ms either way, for earbuds the microphone cannot hear; kept for this phone and this output</td><td><span class="zn">I</span> Instant</td><td>—</td><td>REQ-GRP-11</td><td><span class="pill s-missing">MISSING</span></td></tr>
+<tr><td><strong>The permission and "turn on Bluetooth / Wi-Fi" cards</strong></td><td><span class="zn">Z4</span> the page</td><td>A card with one sentence and one button (G-5, G-6): explain in words what is needed and open the system's page</td><td><span class="zn">L</span> On the phone · the system answers</td><td>System settings</td><td>REQ-GRP-14</td><td><span class="pill s-missing">MISSING</span></td></tr>
+</table></div>
+<h3>S-30 Mini player: one line while a group runs</h3>
+<div class="tablewrap"><table class="controls">
+<tr><th>Control</th><th>Where</th><th>What it does</th><th>Takes</th><th>Leads to / changes</th><th>Requirement</th><th>Today</th></tr>
+<tr><td><strong>"Nearby speaker · 4 phones" and a Stop control</strong></td><td><span class="zn">Z7</span> mini player</td><td>A line in the mini player while a group runs (G-3): shows that this phone is in a group; tapping opens S-55</td><td><span class="zn">I</span> Instant</td><td>S-55</td><td>REQ-GRP-01</td><td><span class="pill s-missing">MISSING</span></td></tr>
+<tr><td><strong>The Stop control of that line</strong></td><td><span class="zn">Z7</span> mini player</td><td>Stops the speaker on the host's phone, or leaves it on a guest's phone</td><td><span class="zn">L</span> On the phone</td><td>S-55 not started</td><td>REQ-GRP-01, 07</td><td><span class="pill s-missing">MISSING</span></td></tr>
+</table></div>
+<h2>5. Requirements</h2>
+<div class="req" id="REQ-GRP-01"><header><span class="id">REQ-GRP-01</span><span class="title">A nearby speaker is reached from Settings, never from Home</span><span class="pill m-must">MUST</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">The nearby speaker shall be started and joined only from S-55, which is opened from a row in Settings; no shelf, card or button on Home shall offer it; while a group runs, the mini player shall show one line naming it and the number of phones, which opens S-55.</div>
+<dl>
+<dt>Why</dt><dd><p>The owner, 9 Dec 2026: "this shouldnt be in the homepage, it s a niche requirement". Settings as the place, and the mini-player line, are the advisor's.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) nothing exists.</p></dd>
+<dt>Acceptance</dt><dd><p>Inspection of Home and the player for any entry (none); Settings has the row; with a group running the mini player shows the line and a tap opens S-55.</p></dd>
+<dt>Verification</dt><dd><p>Inspection + demonstration., <code>TC-GRP-01</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-GRP-02"><header><span class="id">REQ-GRP-02</span><span class="title">Start a speaker</span><span class="pill m-must">MUST</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">A person shall be able to start a speaker from their phone; their phone shall then be the host, visible to phones nearby under a session name (their profile name by default, which they can change) for as long as S-55 is open on it.</div>
+<dl>
+<dt>Why</dt><dd><p>The owner, 9 Dec 2026: "it should be able to pick up these profiles are near you, merge into one speaker". The numbers, and "visible only while the screen is open", are the advisor's, for privacy and battery.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) nothing exists.</p></dd>
+<dt>Acceptance</dt><dd><p>Start: a second phone within 10 m lists it within 10 s (the numbers are the advisor's); leave S-55 or lock the screen for a minute: the host is no longer visible (a new phone does not list it) but the group that exists goes on.</p></dd>
+<dt>Verification</dt><dd><p>Demonstration on two real phones., <code>TC-GRP-02</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-GRP-03"><header><span class="id">REQ-GRP-03</span><span class="title">Find and join a speaker nearby</span><span class="pill m-must">MUST</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">A person shall be able to look for hosts near them, see each host's session name (and mark it if the host is a friend), and ask to join; the looking phone shall not itself be visible.</div>
+<dl>
+<dt>Why</dt><dd><p>The owner, 9 Dec 2026: "friends or no, it should be able to pick up these profiles are near you". That the looking phone is itself invisible is the advisor's.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) nothing exists.</p></dd>
+<dt>Acceptance</dt><dd><p>Three phones: two hosts and a guest: the guest lists both and joins either; a friend host shows the friend mark; the looking guest is not listed by anyone.</p></dd>
+<dt>Verification</dt><dd><p>Demonstration., <code>TC-GRP-03</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-GRP-04"><header><span class="id">REQ-GRP-04</span><span class="title">The host lets people in</span><span class="pill m-must">MUST</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">Every phone that asks to join shall be shown to the host with its profile name and picture, and shall be let in only when the host says yes; the host shall be able to switch on "Let my friends in without asking".</div>
+<dl>
+<dt>Why</dt><dd><p>The need ("friends or no") is the owner's; refusing by default is the advisor's, so that a stranger in a crowd cannot attach to a person's speaker.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) nothing exists.</p></dd>
+<dt>Acceptance</dt><dd><p>A stranger's phone asks: the host sees the name and picture and refuses: the stranger is told once and receives nothing, not even the song's name. With friends on, a friend is let in at once.</p></dd>
+<dt>Verification</dt><dd><p>Demonstration + test of the message layer., <code>TC-GRP-04</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-GRP-05"><header><span class="id">REQ-GRP-05</span><span class="title">One song, in time, on every phone</span><span class="pill m-must">MUST</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">A song shall start on every phone of the group at the same moment and stay together: no two phones shall differ by more than 30 ms for 95 % of a song and never by more than 50 ms, measured at the speakers on real phones; a phone that drifts shall correct itself without an audible jump.</div>
+<dl>
+<dt>Why</dt><dd><p>"Sync our phones" is the owner's need. 30 ms and 50 ms are the advisor's (several phones in one room are heard as an echo when they differ by much more than a few tens of milliseconds; the patents quoted in section 2 call under 100 ms acceptable only "under some circumstances").</p></dd>
+<dt>Reuse check</dt><dd><p>The design is a shared clock plus a start time, as the Jam does over the internet; the new part is that the clock and the audio come over the nearby link.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) nothing exists; the Jam's clock exchange (<code>docs/13</code> section 5) is the nearest design and is server-based.</p></dd>
+<dt>Acceptance</dt><dd><p>Measurement M-6: three real phones play a 4-minute test song; a fourth device records them; the delay between phones is read from the recording at 20 points; also with one guest wearing Bluetooth earbuds before and after its nudge (REQ-GRP-11). <strong>If the figures cannot be met on the owner's phones, the number is changed with the evidence, not the test.</strong></p></dd>
+<dt>Verification</dt><dd><p>Test (M-6) + demonstration., <code>TC-GRP-05</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-GRP-06"><header><span class="id">REQ-GRP-06</span><span class="title">Guests need no internet</span><span class="pill m-must">MUST</span><span class="pill p-owner">OWNER</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">A guest phone shall need no mobile data, no Wi-Fi network and no Encore server to take part, and shall be able to take part with its internet switched off; the host shall need internet only for songs that are not downloaded on the host.</div>
+<dl>
+<dt>Source</dt><dd><p>The owner, 9 Dec 2026: "we dont need internet for that, maybe only one person with internet he plays songs from server or locally downloaded songs".</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) nothing exists.</p></dd>
+<dt>Acceptance</dt><dd><p>Guests in airplane mode with Bluetooth and Wi-Fi switched back on: they join and play a downloaded song of the host; the host plays a streamed song with its own internet and the guests hear it.</p></dd>
+<dt>Verification</dt><dd><p>Demonstration (airplane mode)., <code>TC-GRP-06</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-GRP-07"><header><span class="id">REQ-GRP-07</span><span class="title">Songs travel phone to phone and are never kept</span><span class="pill m-must">MUST</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">The host shall send each song to the guests over the nearby link; a guest shall hold it only in a private cache of the app, never in the library, never in a folder the person can open, and never shared on; every phone shall delete what it received when the group ends, when it leaves, and at the next start of the app.</div>
+<dl>
+<dt>Why</dt><dd><p>D-16 and <code>docs/13</code> section 5: no file stays with a person who does not own it. The advisor's rule applies it to phones nearby; if the transport cannot honour it, a stream payload or the other transport is used instead of weakening the rule.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read 10 Dec 2026) nothing of the nearby speaker exists. The worry that a received file lands in the Downloads folder belongs to Nearby Connections' file payloads; the design sends songs as stream payloads instead, decided (A-1, D-88), which should leave no file on the guest phone; that is the design, not something read in code, and M-8 confirms it on a guest phone after a group.</p></dd>
+<dt>Acceptance</dt><dd><p>After a group ends and after a leave, an inspection of the guest phone's storage finds no audio file of the group (app cache, Downloads, media store); a song cannot be found in the library, and the app cannot share it.</p></dd>
+<dt>Verification</dt><dd><p>Test + inspection on a real phone (M-8)., <code>TC-GRP-07</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-GRP-08"><header><span class="id">REQ-GRP-08</span><span class="title">The next songs are sent ahead</span><span class="pill m-should">SHOULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">While a song plays, the host shall send the next two songs to every guest, so that a skip or the end of a song starts the next one at once on every phone; when a guest does not have the next song yet, the group shall wait for it for at most 5 s and say so.</div>
+<dl>
+<dt>Why</dt><dd><p>Without it every song would begin with a pause while the file is sent.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) nothing exists.</p></dd>
+<dt>Acceptance</dt><dd><p>A queue of three 4 MB songs on four phones: songs two and three start within 1 s of the skip on every phone; with one slow guest the group waits no more than 5 s and the screen says "Waiting for Karim's phone". The numbers are the advisor's.</p></dd>
+<dt>Verification</dt><dd><p>Demonstration + timing run (M-7)., <code>TC-GRP-08</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-GRP-09"><header><span class="id">REQ-GRP-09</span><span class="title">Host controls; guests can mute or leave</span><span class="pill m-should">SHOULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">Only the host shall play, pause, skip, seek and change the queue; a guest shall be able to mute its own phone and to leave.</div>
+<dl>
+<dt>Why</dt><dd><p>A small group in a room has one person choosing the music. Letting guests add songs is a later option (a Jam is for that).</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) nothing exists.</p></dd>
+<dt>Acceptance</dt><dd><p>A guest's pause attempt (the lock screen button) pauses only itself and says "Only Sara controls the speaker"; the host's pause pauses every phone within 0.3 s.</p></dd>
+<dt>Verification</dt><dd><p>Demonstration., <code>TC-GRP-09</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-GRP-10"><header><span class="id">REQ-GRP-10</span><span class="title">A phone that drops or joins late catches up</span><span class="pill m-should">SHOULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">A phone that loses the link shall try to rejoin for 60 s and, when it is back, shall catch up to the song and the second the group is at; a phone that joins late shall start the current song in time, from the right second.</div>
+<dl>
+<dt>Why</dt><dd><p>People move around when out.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) nothing exists.</p></dd>
+<dt>Acceptance</dt><dd><p>Walk a guest out of range and back within 30 s: it is silent while away and back in time (REQ-GRP-05's figures) within 5 s of returning; a late joiner starts mid-song in time.</p></dd>
+<dt>Verification</dt><dd><p>Demonstration., <code>TC-GRP-10</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-GRP-11"><header><span class="id">REQ-GRP-11</span><span class="title">Phones keep in step by themselves; a microphone check when one sounds late</span><span class="pill m-must">MUST</span><span class="pill p-owner">OWNER</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">Each phone shall be put in step without anybody setting anything: the group's shared clock plus the delay the phone's own audio system reports for the output in use (its speaker, a cable, Bluetooth earbuds or a speaker, a car), read when a song starts and whenever the output changes; no delay setting shall be on the main page. When a person still hears a phone late (a Bluetooth speaker or a soundbar that reports its delay wrongly), that phone's page (guest) or its row's menu (host) shall offer <em>Check with the microphone</em>: the microphone permission is asked only at that tap, with the words <em>“The microphone listens for about 5 seconds to a short tone. Nothing is recorded or sent.”</em>; the check measures how late that phone's sound arrives and corrects it; the result is kept for that phone and that output and said in words. <strong>For a whole group</strong> (five friends, five phones), the host’s page shall offer <em>Check every phone</em>: one phone listens (the host’s, or any phone the host picks, held where the people are) while every phone in turn plays a short tone of its own, about one second each, so five phones take about eight seconds; each phone’s lateness is measured against the listening phone and corrected; a phone the microphone could not hear (another room, too quiet) is named in a sentence and keeps its automatic figure. Sound itself takes about 3 ms per metre, so the phones are put in step <em>where the listening phone is</em>; the page says to hold it where people sit. A refusal of the microphone changes nothing else. A move of the sound by hand (minus 300 to plus 300 ms in 5 ms steps) stays only under Advanced, for earbuds no microphone can hear.</div>
+<dl>
+<dt>Source</dt><dd><p>The owner, 10 Dec 2026 (D-87): "im not a fan of the out of step thingy, maybe use the microphone to calibrate it or think about something".</p></dd>
+<dt>Why</dt><dd><p>Apple TV's Wireless Audio Sync measures wireless speakers with the iPhone's microphone once (<a href="08-research.html#R-72">R-72</a>); Google's speaker groups only offer a hand slider under Advanced, with typical delays of 0 to 40 ms for speakers and 0 to 80 ms for soundbars (<a href="08-research.html#R-73">R-73</a>); Snapcast keeps clients in step by a continuous clock exchange plus a fixed latency per sound card (<a href="08-research.html#R-75">R-75</a>). Two copies of one sound are heard as one up to a few tens of milliseconds and as an echo from about 40 to 50 ms (<a href="08-research.html#R-74">R-74</a>), which is why REQ-GRP-05 asks for 30 ms. How well each phone reports a Bluetooth delay varies and is measured, not assumed (M-21).</p></dd>
+<dt>Reuse check</dt><dd><p>The shared clock of REQ-GRP-05; the Jam's clock exchange (docs/13 section 5).</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) nothing exists.</p></dd>
+<dt>Acceptance</dt><dd><p>Measurement M-21 on two real phones and one Bluetooth speaker: with no check the automatic figure alone keeps the phones within REQ-GRP-05's numbers for the built-in speakers; with the Bluetooth speaker the check brings the offset from its measured value back within 30 ms in one run; the permission is asked only at the tap; an inspection finds no audio file written and no network traffic during the check; with the permission refused the group plays on unchanged; with five phones in one room, one Check every phone run (about 8 s) brings every phone within 30 ms of the others at the listening point, and a sixth phone in another room is named as not heard.</p></dd>
+<dt>Verification</dt><dd><p>Test (M-21) + inspection., <code>TC-GRP-11</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-GRP-12"><header><span class="id">REQ-GRP-12</span><span class="title">A call or another app does not break the group</span><span class="pill m-should">SHOULD</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">A phone call or another app taking the sound on a guest shall make that phone leave the group quietly and rejoin by itself afterwards; on the host it shall pause the group and offer Resume.</div>
+<dl>
+<dt>Source</dt><dd><p>The owner's voice-call evening of 4 Dec 2026 (US-66); REQ-JAM-16.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) nothing exists; the Jam has the same rule (REQ-JAM-16).</p></dd>
+<dt>Acceptance</dt><dd><p>Call a guest: it drops, the group continues; the call ends: the guest is back in time without anyone pressing anything. Call the host: the group pauses; Resume restarts all phones together.</p></dd>
+<dt>Verification</dt><dd><p>Demonstration on two real phones., <code>TC-GRP-12</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-GRP-13"><header><span class="id">REQ-GRP-13</span><span class="title">The group's size</span><span class="pill m-should">SHOULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">A group shall support the host and at least seven guests; beyond what the link can carry, the host shall say "The speaker is full" instead of degrading the others.</div>
+<dl>
+<dt>Why</dt><dd><p>Eight is the advisor's number for "a group of friends out".</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-unknown">UNKNOWN</span> not measured; Nearby Connections' own limit on simultaneous connections is not stated in the pages read.</p></dd>
+<dt>Acceptance</dt><dd><p>Eight phones play for 10 minutes inside REQ-GRP-05's figures; a ninth is refused with the sentence.</p></dd>
+<dt>Verification</dt><dd><p>Test on eight phones (M-7), or on the largest number available, reported as such., <code>TC-GRP-13</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-GRP-14"><header><span class="id">REQ-GRP-14</span><span class="title">Say what is needed, in words</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">Before starting or joining, the app shall explain in words which permissions it needs (nearby devices; location on older Android) and that Bluetooth and Wi-Fi must be on, and shall open the right system page when a person agrees or has refused once; it shall say it does not use mobile data.</div>
+<dl>
+<dt>Source</dt><dd><p>S-92 ("A permission is needed") and the design rule that every failure has a sentence and a way out.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) the pattern exists for other permissions (S-92).</p></dd>
+<dt>Acceptance</dt><dd><p>On Android 10 and 16 emulators or phones: with each permission refused, the screen shows the matching sentence and a button to the setting, never a dead end.</p></dd>
+<dt>Verification</dt><dd><p>Walk on profiles A and B., <code>TC-GRP-14</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-GRP-15"><header><span class="id">REQ-GRP-15</span><span class="title">Phones without Google's services are not left out</span><span class="pill m-could">COULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">A group shall also be possible over a shared Wi-Fi network or one phone's hotspot with the same behaviour, found the way the app finds a server today, so that a phone without Google Play services can take part.</div>
+<dl>
+<dt>Why</dt><dd><p>Encore is free and open for everyone; a feature that works only with one company's services should say so and have a way round (principle 8 of <code>docs/03</code>).</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) nothing exists; the first transport (Nearby Connections) needs Google Play services.</p></dd>
+<dt>Acceptance</dt><dd><p>On a test phone without Play services, or with the Play-based transport disabled, a group works over a hotspot with the figures of REQ-GRP-05.</p></dd>
+<dt>Verification</dt><dd><p>Demonstration., <code>TC-GRP-15</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-GRP-16"><header><span class="id">REQ-GRP-16</span><span class="title">A stereo pair</span><span class="pill m-could">COULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">When exactly two phones are in a group, the host may set one to play the left channel and the other the right.</div>
+<dl>
+<dt>Why</dt><dd><p>A natural use of two phones; not asked for, so COULD.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) nothing exists.</p></dd>
+<dt>Acceptance</dt><dd><p>Two phones play the left and the right channel of a test song and nothing else.</p></dd>
+<dt>Verification</dt><dd><p>Demonstration., <code>TC-GRP-16</code></p></dd>
+</dl></div>
+<div class="req" id="REQ-GRP-17"><header><span class="id">REQ-GRP-17</span><span class="title">A running group does not drain or kill the phone</span><span class="pill m-should">SHOULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">While a group runs, each phone shall keep it alive with a visible notification (as a download or a Jam does), shall survive the screen turning off, and a ten-minute group shall use no more than 4 % of the battery on the host beyond ordinary playback.</div>
+<dl>
+<dt>Why</dt><dd><p>The 4 % is the advisor's guess for a figure to be replaced by a measurement.</p></dd>
+<dt>Today</dt><dd><p><span class="pill s-unknown">UNKNOWN</span> not measured.</p></dd>
+<dt>Acceptance</dt><dd><p>Ten minutes with the screen off on two real phones; battery before and after; the group is still in step.</p></dd>
+<dt>Verification</dt><dd><p>Test (M-7)., <code>TC-GRP-17</code></p></dd>
+</dl></div>
+<h2>6. Measurements owed, and the decisions taken</h2>
+<table><tr><th>#</th><th>Measurement or decision</th><th>How</th><th>Decides</th></tr>
+<tr><td>M-6</td><td>How tightly can three real phones be kept in step, with the guests' clock offset measured over the nearby link?</td><td>Spike build on the owner's phone and a second real phone; a recording of all phones at once; 20 points in 4 minutes; with and without Bluetooth earbuds</td><td>REQ-GRP-05, 11: the 30 ms and 50 ms</td></tr>
+<tr><td>M-7</td><td>File transfer rate between two phones for a 4 MB song, over Bluetooth only and after Wi-Fi is used; whether the host keeps its Wi-Fi internet while the group is running; how many guests the link carries</td><td>The same spike; a stopwatch and the phones' own network state</td><td>REQ-GRP-06, 08, 13, 17; the strategy (star or cluster)</td></tr>
+<tr><td>M-21</td><td>Does the automatic figure keep built-in speakers in step, and does the microphone check bring a phone with a Bluetooth speaker back within 30 ms in one run?</td><td>Two real phones and one Bluetooth speaker; a recording at 20 points before and after one check; the same with the microphone refused</td><td>REQ-GRP-11: keep the check, or change the number with the evidence</td></tr>
+<tr><td>M-8</td><td>Where a received file ends up and whether the app can keep it private</td><td>Inspect the receiving phone's storage after a transfer</td><td>REQ-GRP-07: file payload, stream payload or the other transport</td></tr>
+<tr><td>A-1 (decided)</td><td>The radio and message layer</td><td><strong>Decided by the advisor, 10 Dec 2026 (D-88, under D-86/D-87); the owner may overrule.</strong> One transport interface in front of the radios: Google’s Nearby Connections first, a local-network transport second (for phones without Google’s services, REQ-GRP-15); songs travel as a stream, never as a file, so nothing lands in the Downloads folder whatever M-8 finds (REQ-GRP-07).</td><td>REQ-GRP-07, 15 and the build plan</td></tr>
+<tr><td>A-2 (decided)</td><td>The shared clock and the start-time rule</td><td><strong>Decided by the advisor, 10 Dec 2026 (D-88, under D-86/D-87); the owner may overrule.</strong> The Jam’s clock exchange and correction rule (REQ-JAM-15) is reused unchanged over the nearby link, with the host’s phone as the clock; the rule is written once for every client. The exact message is in the technical design (td-grp).</td><td>REQ-GRP-05, 10</td></tr>
+</table>
+<p>A spike is an experiment, not the feature. It is built on a branch, measured, thrown away or kept as the start of the feature, and its results are stored in <code>docs/evidence</code>. It is analysis, so it is allowed under the coding freeze (D-77) once the owner has approved this page's direction; until then the measurements are only specified.</p>
+<h3>Drawings of the other states (each is the part of the screen that changes)</h3>
+<div class="frames">
+<figure class="fig" id="dr-G-5">
+<div class="phone" style="height:290px"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico">‹</span><span class="t">Nearby speaker</span><span class="ico">⋮</span></div><div class="ph-card" style="border-left:3px solid var(--e-accent);font-size:12px"><b>Encore needs to see phones near you.</b><div style='color:var(--e-on-muted);margin-top:3px'>Allow Nearby devices so Encore can find and connect to phones around you. Nothing is sent to the internet.</div></div><div class="ph-btn">Allow</div><div class="ph-btn alt">Not now</div></div>
+<figcaption><b>Drawing G-5 · Needs a permission.</b> One sentence per permission, then the button; after a refusal, a button to the setting. <em>REQ-GRP-14</em></figcaption>
+<ol class="pinlist"></ol>
+</figure>
+<figure class="fig" id="dr-G-6">
+<div class="phone" style="height:250px"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico">‹</span><span class="t">Nearby speaker</span><span class="ico">⋮</span></div><div class="ph-card" style="border-left:3px solid #ff8a8a;font-size:12px"><b>Bluetooth is off.</b><div style='color:var(--e-on-muted);margin-top:3px'>Turn it on to find phones near you. Wi-Fi is needed too.</div></div><div class="ph-btn">Turn on Bluetooth</div></div>
+<figcaption><b>Drawing G-6 · Bluetooth or Wi-Fi is off.</b> The same shape for Wi-Fi. <em>REQ-GRP-14</em></figcaption>
+<ol class="pinlist"></ol>
+</figure>
+<figure class="fig" id="dr-G-7">
+<div class="phone" style="height:250px"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico">‹</span><span class="t">Nearby speaker</span><span class="ico">⋮</span></div><div class="ph-card" style="border-left:3px solid #ff8a8a;font-size:12px"><b>This phone cannot start or join a nearby speaker.</b><div style='color:var(--e-on-muted);margin-top:3px'>It needs Google's Play services. Phones on the same Wi-Fi or hotspot can still join.</div></div><div class="ph-btn alt">Use a Wi-Fi or hotspot instead</div></div>
+<figcaption><b>Drawing G-7 · This phone cannot do it.</b> Says why; the second line and button exist only when the hotspot transport is built. <em>REQ-GRP-15</em></figcaption>
+<ol class="pinlist"></ol>
+</figure>
+<figure class="fig" id="dr-G-8">
+<div class="phone" style="height:250px"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico">‹</span><span class="t">Nearby speaker</span><span class="ico">⋮</span></div><div class="ph-sub">Asking Sara's speaker…</div><div class="ph-card" style="border-left:3px solid var(--e-accent);font-size:12px"><b>Waiting for Sara…</b><div style='color:var(--e-on-muted);margin-top:3px'>She sees your name and picture and decides.</div></div><div class="ph-btn alt">Cancel</div></div>
+<figcaption><b>Drawing G-8 · Waiting to be let in.</b>  <em>REQ-GRP-04</em></figcaption>
+<ol class="pinlist"></ol>
+</figure>
+<figure class="fig" id="dr-G-9">
+<div class="phone" style="height:230px"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico">‹</span><span class="t">Nearby speaker</span><span class="ico">⋮</span></div><div class="ph-card" style="border-left:3px solid #ff8a8a;font-size:12px"><b>Sara did not let you in.</b></div><div class="ph-btn">Look for another speaker</div></div>
+<figcaption><b>Drawing G-9 · Refused.</b> Said once; nothing was received. <em>REQ-GRP-04</em></figcaption>
+<ol class="pinlist"></ol>
+</figure>
+<figure class="fig" id="dr-G-10">
+<div class="phone" style="height:240px"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico">‹</span><span class="t">Sara's speaker</span><span class="ico">⋮</span></div><div class="ph-card"><div style="display:flex;gap:9px;align-items:center"><div class="ph-cover"></div><div><div style="font-weight:700">Getting the song from Sara…</div><div style="font-size:11px;color:var(--e-on-muted)">60 %. It starts together with the others.</div></div></div></div></div>
+<figcaption><b>Drawing G-10 · Receiving the first song.</b> A guest waits for the file; the song starts everywhere at once. <em>REQ-GRP-08</em></figcaption>
+<ol class="pinlist"></ol>
+</figure>
+<figure class="fig" id="dr-G-11">
+<div class="phone" style="height:330px"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico">‹</span><span class="t">Sara's speaker</span><span class="ico">⋮</span></div><div class="ph-head">Phones</div><div class="ph-row "><div class="ph-cover"></div><div class="tx"><div class="a">Mia</div><div class="b">In time</div></div><span class="m"></span></div><div class="ph-row grey"><div class="ph-cover"></div><div class="tx"><div class="a">Karim</div><div class="b">Out of reach · trying to rejoin</div></div><span class="m"></span></div><div class="ph-card" style="border-left:3px solid var(--e-accent);font-size:12px">Guest side of Karim's phone: silence, and "Trying to rejoin…" under the song.</div></div>
+<figcaption><b>Drawing G-11 · A phone dropped (host's list).</b> Karim's phone is marked; the group goes on. <em>REQ-GRP-10</em></figcaption>
+<ol class="pinlist"></ol>
+</figure>
+<figure class="fig" id="dr-G-12">
+<div class="phone" style="height:240px"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico">‹</span><span class="t">Sara's speaker</span><span class="ico">⋮</span></div><div class="ph-card" style="border-left:3px solid #ff8a8a;font-size:12px"><b>The speaker is full.</b><div style='color:var(--e-on-muted);margin-top:3px'>Eight phones is the most. Nina can try again when one leaves.</div></div></div>
+<figcaption><b>Drawing G-12 · The group is full (the ninth phone).</b> Said to the host and to the phone that asked; the others are not disturbed. <em>REQ-GRP-13</em></figcaption>
+<ol class="pinlist"></ol>
+</figure>
+<figure class="fig" id="dr-G-13">
+<div class="phone" style="height:240px"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico">‹</span><span class="t">Sara's speaker</span><span class="ico">⋮</span></div><div class="ph-card" style="border-left:3px solid #ff8a8a;font-size:12px"><b>Sara has no internet.</b><div style='color:var(--e-on-muted);margin-top:3px'>The next song is not downloaded, so the speaker plays what it has.</div></div></div>
+<figcaption><b>Drawing G-13 · The host's internet is lost while a streamed song is next.</b>  <em>REQ-GRP-06, 08</em></figcaption>
+<ol class="pinlist"></ol>
+</figure>
+<figure class="fig" id="dr-G-14">
+<div class="phone" style="height:290px"><div class="status"><span>9:41</span><span>▮▮▮</span></div><div class="ph-top"><span class="ico">‹</span><span class="t">Nearby speaker</span><span class="ico">⋮</span></div><div class="ph-card" style="border-left:3px solid var(--e-accent);font-size:12px"><b>The speaker ended.</b><div style='color:var(--e-on-muted);margin-top:3px'>The songs were removed from this phone.</div></div><div class="ph-btn">Start a speaker</div><div class="ph-btn alt">Join a speaker nearby</div></div>
+<figcaption><b>Drawing G-14 · Ended.</b> Everyone is back at the start page. <em>REQ-GRP-07</em></figcaption>
+<ol class="pinlist"></ol>
+</figure>
+</div>
+<h2>7. State table</h2>
+<div class="tablewrap"><table><tr><th>State</th><th>What the person sees</th><th>Requirement</th><th>Drawn</th></tr>
+<tr><td>Not started</td><td>G-2</td><td>REQ-GRP-02, 03</td><td>G-2</td></tr>
+<tr><td>Needs a permission</td><td>one sentence per permission and a button to the setting</td><td>REQ-GRP-14</td><td>G-5</td></tr>
+<tr><td>Bluetooth or Wi-Fi is off</td><td>"Turn on Bluetooth" / "Turn on Wi-Fi" with a button</td><td>REQ-GRP-14</td><td>G-6</td></tr>
+<tr><td>This phone cannot do it (no Play services, no radio)</td><td>"This phone cannot start or join a nearby speaker" and, if the second transport exists, the hotspot way</td><td>REQ-GRP-15</td><td>G-7</td></tr>
+<tr><td>Looking for hosts</td><td>G-4 top; "No phone found yet. Is the host's screen open?" after 20 s</td><td>REQ-GRP-03</td><td>G-4</td></tr>
+<tr><td>Waiting to be let in</td><td>"Waiting for Sara…", Cancel</td><td>REQ-GRP-04</td><td>G-8</td></tr>
+<tr><td>Refused</td><td>"Sara did not let you in", once</td><td>REQ-GRP-04</td><td>G-9</td></tr>
+<tr><td>Receiving the first song</td><td>"Getting the song from Sara… 60 %"</td><td>REQ-GRP-08</td><td>G-10</td></tr>
+<tr><td>Playing in a group (host)</td><td>G-3</td><td>REQ-GRP-05, 09</td><td>G-3</td></tr>
+<tr><td>Playing in a group (guest)</td><td>the ordinary player with the line "Nearby speaker · Sara · 4 phones"; G-4 for the delay</td><td>REQ-GRP-05, 11</td><td>G-4</td></tr>
+<tr><td>A phone dropped</td><td>"Karim's phone is out of reach" on the host; silence and "Trying to rejoin…" on the guest</td><td>REQ-GRP-10</td><td>G-11</td></tr>
+<tr><td>The group is full</td><td>"The speaker is full" for the ninth</td><td>REQ-GRP-13</td><td>G-12</td></tr>
+<tr><td>The host's internet is lost while a streamed song is next</td><td>"Sara has no internet: the next song is not downloaded"; the group plays what it has</td><td>REQ-GRP-06, 08</td><td>G-13</td></tr>
+<tr><td>Ended</td><td>everyone returns to S-55 not started; "The speaker ended. The songs were removed from this phone."</td><td>REQ-GRP-07</td><td>G-14</td></tr>
+</table></div>
+<h2>8. Test cases owed</h2>
+<table><tr><th>Test</th><th>Proves</th><th>How</th></tr>
+<tr><td>TC-GRP-01</td><td>REQ-GRP-01</td><td>Inspection of Home and the player; walk</td></tr>
+<tr><td>TC-GRP-02 to 04</td><td>REQ-GRP-02 to 04</td><td>Three real phones; a stranger, a friend and the host; screenshots of each state</td></tr>
+<tr><td>TC-GRP-05</td><td>REQ-GRP-05, 11</td><td>M-6: recorded playback on three phones with and without earbuds; the figures stored in <code>docs/evidence</code></td></tr>
+<tr><td>TC-GRP-06</td><td>REQ-GRP-06</td><td>Airplane-mode walk</td></tr>
+<tr><td>TC-GRP-07</td><td>REQ-GRP-07</td><td>M-8 inspection of every storage location on a guest after end and after leave</td></tr>
+<tr><td>TC-GRP-08, 13</td><td>REQ-GRP-08, 13</td><td>M-7 timing runs; eight-phone run or the largest available, stated</td></tr>
+<tr><td>TC-GRP-09, 10, 12</td><td>REQ-GRP-09, 10, 12</td><td>Two-phone walks: control, drop and return, call on a guest and on the host</td></tr>
+<tr><td>TC-GRP-14</td><td>REQ-GRP-14</td><td>Walks on profiles A and B with each permission refused</td></tr>
+<tr><td>TC-GRP-15, 16, 17</td><td>REQ-GRP-15, 16, 17</td><td>Later or after M-7; battery runs on two real phones</td></tr>
+</table>
+</main></div>
+<script src="req.js"></script>
+</body>
+</html>

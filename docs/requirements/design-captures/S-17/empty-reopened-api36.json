@@ -1,0 +1,52 @@
+{
+ "line": "encore_api36 (Pixel-class default AVD, Android 16), 1080x2400 px at 420 dpi = 2.625 px per dp (411.4 x 914.3 dp), gesture (a handle, no buttons), Encore build 183 (ef59b21f), 2026-12-10",
+ "screen": "S-17",
+ "state": "empty-reopened-api36",
+ "device": {
+  "avd": "encore_api36",
+  "android": "16 (API 36, x86_64)",
+  "profile": "Pixel-class default AVD",
+  "screen_px": [
+   1080,
+   2400
+  ],
+  "density_dpi": 420,
+  "px_per_dp": 2.625,
+  "screen_dp": [
+   411.4,
+   914.3
+  ],
+  "nav_bar": "gesture (a handle, no buttons)",
+  "nav_bar_top_px": null,
+  "status_bar_px": null,
+  "gpu": "swiftshader_indirect"
+ },
+ "app": {
+  "build": 183,
+  "commit": "ef59b21f",
+  "apk": "releases-archive/walk-183-ef59b21f/encore-183-ef59b21f-x64-walk-only.apk",
+  "package": "app.encore.player"
+ },
+ "server": {
+  "what": "the rig's Encore server (native, port 4533, reached as 10.0.2.2:4533) on Navidrome 0.64.2 (Docker shots-nd)",
+  "name": "Maple Street",
+  "youtube": "off",
+  "catalogue": "off",
+  "music": "made-up tone songs (make_music.py)"
+ },
+ "account": "riley (owner)",
+ "png": {
+  "size_px": [
+   411,
+   914
+  ],
+  "scale": "1 px = 1 dp (downscaled from the device's 1080x2400 px by 2.625, Lanczos)"
+ },
+ "xml": {
+  "status": "ok",
+  "bounds": "device px (divide by 2.625 for dp)"
+ },
+ "how_reached": "encore_api36 (Android 16), signed in as riley: Your Library > Playlists > 'Empty for now' (the same playlist as S-17/empty-reopened)",
+ "note": "Settles the dark cover of the A10 captures: here the cover is the code's gradient (olive, seeded by the name) and a 'Find songs' button shows under the text",
+ "taken": "2026-12-10T18:29:50+00:00"
+}

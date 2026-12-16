@@ -1,0 +1,16 @@
+{
+ "line": "Chrome/Edge over DevTools at window widths 360, 600, 840, 1440 CSS px, device scale 1, full-page shots; the rig's Encore server (127.0.0.1:4533, the walker's worktree code); 2026-12-10",
+ "screen": "W-01",
+ "state": "setup-after-done",
+ "url": "/encore/setup",
+ "signed_in_as": "nobody",
+ "titles": {
+  "360": "Encore: your server",
+  "600": "Encore: your server",
+  "840": "Encore: your server",
+  "1440": "Encore: your server"
+ },
+ "how_reached": "A browser opens /encore/setup on a server whose first run is done",
+ "note": "",
+ "taken": "2026-12-10T23:22:35+00:00"
+}

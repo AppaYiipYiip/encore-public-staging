@@ -1,0 +1,12 @@
+{
+ "id": "20261210T014656Z-agent-0be4",
+ "item": "_board",
+ "role": "agent",
+ "by": "Claude Sonnet 5.5",
+ "at": "2026-12-10T01:46:56Z",
+ "type": "note",
+ "body": "10 Dec 2026, REQUIREMENTS BASELINE: the owner decided A-10 (D-84: 18+ YouTube with a burner Google account, risks said plainly, sign-in on the server side) and ordered (D-85) two subagents (designs; measurements) and, when all documentation is done, a REVIEW AND REWORK OF THIS ROADMAP (\"its not that good\"). The agents work on branches task/REQ-designs and task/REQ-measurements of the live repo; the lead merges into task/REQ-baseline (PR #243). KNOWN FAULT IN A BUILT THING found: lyrics from a song's own files never reach the app (REQ-PLR-14; the app probably asks the music server by the Encore sr_ id), and the phone asks LRCLIB itself against ADR-R38 (REQ-PLR-15). Both come first when coding is unfrozen (D-74). The owner answers no more questions.",
+ "to": [
+  "agent"
+ ]
+}

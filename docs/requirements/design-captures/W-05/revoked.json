@@ -1,0 +1,16 @@
+{
+ "line": "Chrome/Edge over DevTools at window widths 360, 600, 840, 1440 CSS px, device scale 1, full-page shots; the rig's Encore server (127.0.0.1:4533, the walker's worktree code); 2026-12-10",
+ "screen": "W-05",
+ "state": "revoked",
+ "url": "http://127.0.0.1:4533/encore/join/PH7F-D4DT-E3ET",
+ "signed_in_as": "nobody",
+ "titles": {
+  "360": "This invitation did not open",
+  "600": "This invitation did not open",
+  "840": "This invitation did not open",
+  "1440": "This invitation did not open"
+ },
+ "how_reached": "The same link after Revoke on the phone (a used or expired link shows the same page, per the inventory)",
+ "note": "",
+ "taken": "2026-12-10T23:19:45+00:00"
+}

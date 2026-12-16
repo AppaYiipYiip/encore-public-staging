@@ -1,0 +1,12 @@
+{
+ "id": "20261209T233500Z-agent-0bb2",
+ "item": "P4-02",
+ "role": "agent",
+ "by": "Claude (Sonnet 5.5, working agent)",
+ "at": "2026-12-09T23:35:00Z",
+ "type": "note",
+ "body": "9 Dec 2026 (D-77, D-78): all 14 requirement areas are drafted as HTML in docs/requirements (PR #243, draft) and the advisor has reviewed them; ready for the owner's reading, nothing approved. 238 requirements; Today (read, not walked): 98 EXISTS, 48 PARTIAL, 51 MISSING, 9 WRONG, 32 UNKNOWN. Every state is drawn or linked to an existing drawing. Still frozen: no code until the owner approves an area. The three reported defects are written up with failing-first tests and NOT fixed (REQ-LST-07, REQ-DLD-01/02, REQ-PLR-01/02). Decisions owed: A-1/A-2 (nearby speaker), A-3 (YouTube sign-in). Measurements M-1..M-9 not run; perf_session.py has a scroll-playlist scenario now (not run).",
+ "to": [
+  "agent"
+ ]
+}

@@ -1,0 +1,31 @@
+<?xml version='1.0' encoding='UTF-8' standalone='yes' ?><hierarchy rotation="0">
+<node index="0" text="" resource-id="" class="android.widget.FrameLayout" package="app.encore.player" content-desc="" checkable="false" checked="false" clickable="false" enabled="true" focusable="false" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[0,0][1080,2088]">
+<node index="0" text="" resource-id="" class="android.widget.LinearLayout" package="app.encore.player" content-desc="" checkable="false" checked="false" clickable="false" enabled="true" focusable="false" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[0,0][1080,2088]">
+<node index="0" text="" resource-id="android:id/content" class="android.widget.FrameLayout" package="app.encore.player" content-desc="" checkable="false" checked="false" clickable="false" enabled="true" focusable="false" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[0,0][1080,2088]">
+<node index="0" text="" resource-id="" class="android.widget.FrameLayout" package="app.encore.player" content-desc="" checkable="false" checked="false" clickable="false" enabled="true" focusable="false" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[0,0][1080,2088]">
+<node index="0" text="" resource-id="" class="android.widget.FrameLayout" package="app.encore.player" content-desc="" checkable="false" checked="false" clickable="false" enabled="true" focusable="true" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[0,0][1080,2088]">
+<node index="0" text="" resource-id="" class="android.view.View" package="app.encore.player" content-desc="" checkable="false" checked="false" clickable="false" enabled="true" focusable="false" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[0,0][1080,2088]">
+<node index="0" text="" resource-id="" class="android.view.View" package="app.encore.player" content-desc="" checkable="false" checked="false" clickable="false" enabled="true" focusable="false" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[0,0][1080,2088]">
+<node index="0" text="" resource-id="" class="android.view.View" package="app.encore.player" content-desc="" checkable="false" checked="false" clickable="false" enabled="true" focusable="false" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[0,0][1080,2088]">
+<node index="0" text="" resource-id="" class="android.view.View" package="app.encore.player" content-desc="" checkable="false" checked="false" clickable="false" enabled="true" focusable="false" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[0,0][836,2088]">
+<node index="0" text="" resource-id="" class="android.view.View" package="app.encore.player" content-desc="" checkable="false" checked="false" clickable="false" enabled="true" focusable="false" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[0,66][836,2088]">
+<node index="0" text="" resource-id="" class="android.view.View" package="app.encore.player" content-desc="" checkable="false" checked="false" clickable="false" enabled="true" focusable="false" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[0,66][836,2088]">
+<node index="0" text="" resource-id="" class="android.view.View" package="app.encore.player" content-desc="R&#10;riley" checkable="false" checked="false" clickable="false" enabled="true" focusable="true" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[0,99][836,297]" />
+<node index="1" text="" resource-id="" class="android.widget.Button" package="app.encore.player" content-desc="What's new" checkable="false" checked="false" clickable="true" enabled="true" focusable="true" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[0,297][836,451]" />
+<node index="2" text="" resource-id="" class="android.widget.Button" package="app.encore.player" content-desc="Jam" checkable="false" checked="false" clickable="true" enabled="true" focusable="true" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[0,451][836,605]" />
+<node index="3" text="" resource-id="" class="android.widget.Button" package="app.encore.player" content-desc="Settings" checkable="false" checked="false" clickable="true" enabled="true" focusable="true" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[0,605][836,759]" />
+<node index="4" text="" resource-id="" class="android.widget.Button" package="app.encore.player" content-desc="Your server&#10;My music server · Connected" checkable="false" checked="false" clickable="true" enabled="true" focusable="true" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[0,759][836,957]" />
+<node index="5" text="" resource-id="" class="android.widget.Button" package="app.encore.player" content-desc="Add account" checkable="false" checked="false" clickable="true" enabled="true" focusable="true" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[0,957][836,1111]" />
+<node index="6" text="" resource-id="" class="android.widget.Button" package="app.encore.player" content-desc="Sign out" checkable="false" checked="false" clickable="true" enabled="true" focusable="true" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[0,1111][836,1265]" />
+</node>
+</node>
+</node>
+</node>
+</node>
+</node>
+</node>
+</node>
+</node>
+</node>
+<node index="1" text="" resource-id="android:id/navigationBarBackground" class="android.view.View" package="app.encore.player" content-desc="" checkable="false" checked="false" clickable="false" enabled="true" focusable="false" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[0,0][0,0]" />
+</node></hierarchy>

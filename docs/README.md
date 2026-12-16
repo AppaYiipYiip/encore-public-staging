@@ -51,6 +51,7 @@ Rules that follow from this:
 
 ## Where to start
 
+* **What Encore must be, in numbered requirements with drawings (D-77, 9 Dec 2026): `docs/requirements/index.html`** (open it in a browser). Coding is frozen until an area's requirements are approved there.
 * **An AI agent or a developer:** `AGENTS.md`, then `python tools/roadmap.py brief --role agent` (the state), then your task in `docs/tasks/`, then the truth documents it cites. `docs/guides/getting-started-for-developers.md` is the first hour.
 * **The owner:** the board (`roadmap.bat`); the pink items are the only things asked of him.
 * **Somebody who wants to know why something is the way it is:** the decision log (`10`, `11`), then `docs/history/`.

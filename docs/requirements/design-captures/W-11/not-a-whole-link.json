@@ -1,0 +1,16 @@
+{
+ "line": "Chrome/Edge over DevTools at window widths 360, 600, 840, 1440 CSS px, device scale 1, full-page shots; the rig's Encore server (127.0.0.1:4533, the walker's worktree code); 2026-12-10",
+ "screen": "W-11",
+ "state": "not-a-whole-link",
+ "url": "/encore/jam/ABCDE-FGHIJ",
+ "signed_in_as": "nobody",
+ "titles": {
+  "360": "This link did not open",
+  "600": "This link did not open",
+  "840": "This link did not open",
+  "1440": "This link did not open"
+ },
+ "how_reached": "A Jam link address with no Jam behind it and no server key",
+ "note": "",
+ "taken": "2026-12-10T23:22:45+00:00"
+}

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Encore requirements: 7 Maintenance</title>
+<link rel="stylesheet" href="req.css">
+</head>
+<body>
+<div class="layout"><main>
+<p class="small"><a href="index.html">Baseline</a> › Phase 7</p>
+<h1>7 · Maintenance: how Encore is kept alive</h1>
+<p class="lead">A music server that plays "anything" depends on things that change without asking: YouTube, Android, packages, the Host's disk. This page says what decays, who looks after it, how often, what the Host does and does not have to do, and how this baseline itself stays true. The operational detail is in <code>docs/22</code>; this page makes its promises into numbered requirements.</p>
+<div class="banner"><strong>DRAFT 0.1 · 9 Dec 2026.</strong> "Today" lines come from reading <code>docs/22</code>, the workflows and <code>dependabot.yml</code> on 9 Dec 2026. Most are <strong>read, not walked</strong>: a feature described as built in a document was not re-run for this page.</div>
+
+<h2>1. What decays, and who looks after it</h2>
+<div class="tablewrap"><table>
+<tr><th>Thing</th><th>How it decays</th><th>Looked after by</th><th>How often</th><th>If it is missed</th></tr>
+<tr><td>The YouTube extractor</td><td>YouTube changes; a stale extractor breaks "play anything" for everyone the same day</td><td>The server itself (daily check, canary, self-restart when idle), and the weekly image rebuild</td><td>Daily / weekly</td><td>The admin Home says YouTube is not working and Encore retries every hour</td></tr>
+<tr><td>The server image</td><td>Base images and Python packages get security fixes</td><td>The weekly "Server image" workflow rebuilds from scratch</td><td>Weekly (Monday)</td><td>The Host updates with one command; a backup is taken first</td></tr>
+<tr><td>The Host's data</td><td>Disk failure, a bad update, a deleted file</td><td>The Host (music files); Encore (its two databases, backed up and checked)</td><td>Backups as the Host chose; before every update</td><td>Restore from the last backup; music files are never backed up automatically</td></tr>
+<tr><td>Automatic checks (CI)</td><td>Actions are deprecated and stop running</td><td>Dependabot: one pull request a month for every action</td><td>Monthly</td><td>A warning in a green run goes unread for months (what P0-11 was made to stop)</td></tr>
+<tr><td>Packages and toolchain (Flutter, Android build, Python)</td><td>Old packages get unsupported; a new Android breaks a background rule</td><td>Deliberate pull requests, with a build and a walk on both phones' processors; not automatic on purpose</td><td>At least every release</td><td>A build breaks on a new Android before a friend notices</td></tr>
+<tr><td>Android itself</td><td>A new version changes what apps may do in the background</td><td>The test matrix keeps one old and one current Android; each new major version is added when it is released</td><td>Each Android release</td><td>Playback or Jam stops on a friend's updated phone</td></tr>
+<tr><td>Security</td><td>A vulnerability in Encore or a dependency</td><td>Private reports (<code>SECURITY.md</code>, answer within 7 days); secret scanning</td><td>Continuous</td><td>See the policy</td></tr>
+<tr><td>Licences and third-party terms</td><td>A dependency changes its terms; a service changes its rules</td><td>The notices file and <code>docs/25</code>, checked at each release</td><td>Each release</td><td>A release ships with a term it cannot honour</td></tr>
+<tr><td>This baseline</td><td>Code moves on, pages stay: a second copy of the truth</td><td>The advisor (section 4)</td><td>Each release, and in each change request</td><td>The next team repeats what was found on 9 Dec 2026</td></tr>
+</table></div>
+
+<h2>2. Maintenance requirements</h2>
+<div class="tablewrap"><table>
+<tr><th>ID</th><th>Encore shall …</th><th>Pri</th><th>Source</th><th>Acceptance</th><th>Verify</th><th>Today</th></tr>
+<tr id="REQ-MNT-01"><td class="id">REQ-MNT-01</td><td>keep playback from YouTube working without a new app and without the Host's action, by updating its extractor itself and proving the new one on a canary before using it.</td><td><span class="pill m-must">MUST</span></td><td><span class="pill p-carried">CARRIED</span> <code>docs/22</code> §2, ADR-R39</td><td>On a test server with an old extractor and a newer release more than 24 hours old: it updates, the canary passes, the server restarts only when idle, and <code>/info</code> shows the new version. With a failing canary it stays on the old one and says <em>degraded</em>.</td><td>D · TC-MNT-01</td><td><span class="pill s-exists">EXISTS</span> described as built and run on the development machine (<code>evidence c04</code>); not re-run for this page</td></tr>
+<tr id="REQ-MNT-02"><td class="id">REQ-MNT-02</td><td>tell the Host, in words, when YouTube songs are not working, and say that it will try again.</td><td><span class="pill m-must">MUST</span></td><td><span class="pill p-carried">CARRIED</span> <code>docs/22</code> §2, §5</td><td>With every extractor copy failing: the admin Home and the app both say so within one look-up; neither shows a code.</td><td>D · TC-MNT-02</td><td><span class="pill s-unknown">UNKNOWN</span> not audited (AN-1)</td></tr>
+<tr id="REQ-MNT-03"><td class="id">REQ-MNT-03</td><td>rebuild its server image from scratch every week and publish which extractor version each build carries.</td><td><span class="pill m-should">SHOULD</span></td><td><span class="pill p-carried">CARRIED</span> <code>docs/22</code> §2</td><td>The Server image workflow shows a green run in each of the last four weeks, with the version in the run's page.</td><td>I · TC-MNT-03</td><td><span class="pill s-exists">EXISTS</span> a weekly schedule is in the workflow; recent runs not checked</td></tr>
+<tr id="REQ-MNT-04"><td class="id">REQ-MNT-04</td><td>back up its two databases and its settings before every update, keep each backup locked, and restore one with a single command that sets the current files aside rather than deleting them.</td><td><span class="pill m-must">MUST</span></td><td><span class="pill p-carried">CARRIED</span> <code>docs/22</code> §3, ADR-R37</td><td>On a copy: update; confirm a backup file exists and opens with the Host's key; restore it; counts of people, playlists, likes and plays equal those before.</td><td>D · TC-MNT-04</td><td><span class="pill s-exists">EXISTS</span> by hand on real machines (<code>evidence c02</code>)</td></tr>
+<tr id="REQ-MNT-05"><td class="id">REQ-MNT-05</td><td>prove, automatically and regularly, that a real backup can be restored.</td><td><span class="pill m-should">SHOULD</span></td><td><span class="pill p-carried">CARRIED</span> <code>docs/22</code> §3 ("planned, not built")</td><td>A nightly job restores the newest backup of a test server onto a fresh one and compares counts; a mismatch fails the job.</td><td>T · TC-MNT-05</td><td><span class="pill s-missing">MISSING</span> restore was proved by hand only</td></tr>
+<tr id="REQ-MNT-06"><td class="id">REQ-MNT-06</td><td>limit the size of its logs and rotate them, so a full disk is never caused by logs.</td><td><span class="pill m-must">MUST</span></td><td><span class="pill p-carried">CARRIED</span> <code>docs/22</code> §5, B-72</td><td>On a test server with logging forced at maximum for an hour: total log size stays under its cap (50 MB proposed in the existing text).</td><td>T · TC-MNT-06</td><td><span class="pill s-wrong">WRONG</span> the document records that the compose file sets no limit, so Docker's default never rotates</td></tr>
+<tr id="REQ-MNT-07"><td class="id">REQ-MNT-07</td><td>tell the Host, on the admin Home and by a notice on their phone, when disk is 90 % full, backups fail, the away-from-home sign-in is running out, or YouTube has not worked for 24 hours.</td><td><span class="pill m-should">SHOULD</span></td><td><span class="pill p-carried">CARRIED</span> <code>docs/22</code> §5</td><td>Each condition is forced on a test server; each notice appears with its action within 5 minutes.</td><td>D · TC-MNT-07</td><td><span class="pill s-unknown">UNKNOWN</span> not audited (AN-1)</td></tr>
+<tr id="REQ-MNT-08"><td class="id">REQ-MNT-08</td><td>let a Host move to a new computer with a backup and the music folder, and say exactly what is not in the backup.</td><td><span class="pill m-should">SHOULD</span></td><td><span class="pill p-carried">CARRIED</span> <code>docs/22</code> §4</td><td>A move is performed on two test machines by following the written steps only; a person can sign in and play a kept song afterwards.</td><td>D · TC-MNT-08</td><td><span class="pill s-partial">PARTIAL</span> works by commands; the one-step restore and the guide page are not built</td></tr>
+<tr id="REQ-MNT-09"><td class="id">REQ-MNT-09</td><td>keep its automatic checks current without a person remembering to, by one pull request a month for the actions in its workflows.</td><td><span class="pill m-should">SHOULD</span></td><td><span class="pill p-carried">CARRIED</span> P0-11</td><td>Dependabot's configuration is present and a monthly pull request has been opened in the last 60 days (or none was due).</td><td>I · TC-MNT-09</td><td><span class="pill s-exists">EXISTS</span> configuration present; no run checked</td></tr>
+<tr id="REQ-MNT-10"><td class="id">REQ-MNT-10</td><td>upgrade packages and the Android toolchain only as deliberate pull requests built and walked on both phones' processors.</td><td><span class="pill m-must">MUST</span></td><td><span class="pill p-carried">CARRIED</span> <code>docs/30</code>, the dependabot file's comment</td><td>Each such pull request names the build and the walk record; none arrives from a bot.</td><td>I · TC-MNT-10</td><td><span class="pill s-exists">EXISTS</span> as a rule</td></tr>
+<tr id="REQ-MNT-11"><td class="id">REQ-MNT-11</td><td>reach a person who finds a vulnerability privately, and answer within 7 days.</td><td><span class="pill m-must">MUST</span></td><td><span class="pill p-carried">CARRIED</span> <code>SECURITY.md</code></td><td>A test report through the private channel is answered within 7 days.</td><td>D · TC-MNT-11</td><td><span class="pill s-partial">PARTIAL</span> policy written; the private reporting button's presence was not checked</td></tr>
+<tr id="REQ-MNT-12"><td class="id">REQ-MNT-12</td><td>support each Android major version for at least two years after its release, and add each new one to its test matrix within one month of its public release.</td><td><span class="pill m-should">SHOULD</span></td><td><span class="pill p-prop">PROPOSAL</span> (both numbers are the advisor's; the oldest supported version is an owner question, REQ-NFR-25)</td><td>The matrix on <code>docs/07</code> names the oldest and newest version and is dated within the last month of a release.</td><td>I · TC-MNT-12</td><td><span class="pill s-partial">PARTIAL</span> the matrix has Android 10 and 16; no policy</td></tr>
+<tr id="REQ-MNT-13"><td class="id">REQ-MNT-13</td><td>check licences and third-party terms of everything shipped at each release and list them in the notices file.</td><td><span class="pill m-must">MUST</span></td><td><span class="pill p-carried">CARRIED</span> <code>docs/25</code></td><td>The notices file matches the dependency lists of the release (compared by a person at G6).</td><td>I · TC-MNT-13</td><td><span class="pill s-unknown">UNKNOWN</span> not audited (AN-1)</td></tr>
+<tr id="REQ-MNT-14"><td class="id">REQ-MNT-14</td><td>keep this baseline true: a requirement page is changed in the same pull request as the behaviour it describes (through a change request when approved), and the advisor re-reads every approved page at each release.</td><td><span class="pill m-must">MUST</span></td><td><span class="pill p-prop">PROPOSAL</span></td><td>At each release the check script reports no requirement with a status that disagrees with its test result; the re-read is logged on the index page.</td><td>I · TC-MNT-14</td><td><span class="pill s-missing">MISSING</span> this baseline is new</td></tr>
+</table></div>
+
+<h2>3. Support and feedback</h2>
+<table>
+<tr><th>Channel</th><th>For</th><th>What happens</th></tr>
+<tr><td>GitHub issues (templates exist)</td><td>Bugs and ideas from anyone</td><td>Filed against a requirement id or "no requirement"; severity per the <a href="05-test-strategy.html">testing page</a>; a bug that is not a requirement becomes a change request first</td></tr>
+<tr><td>Private security report</td><td>Vulnerabilities</td><td>REQ-MNT-11; never in a public issue</td></tr>
+<tr><td>The owner</td><td>What the owner sees on their own phone</td><td>Comes first on the board (<code>brief</code> section 3b); becomes a requirement or a defect within one working session</td></tr>
+<tr><td>A diagnostics bundle (S-74)</td><td>A Host or friend who cannot say what is wrong</td><td>Contains no personal data and no addresses (P3-34); the person chooses to send it</td></tr>
+</table>
+
+<h2>4. Keeping this baseline true</h2>
+<ul>
+<li><strong>One copy.</strong> Once approved, a requirement here is the source; the older documents carry a pointer to it and are corrected in the pull request that notices a disagreement (risk R10 of planning).</li>
+<li><strong>Change requests.</strong> A board note on the requirement id, with the reason; the advisor decides; the owner is asked only when it changes what a person sees or the owner's own words. Approved pages are edited only through one, recorded on the index page's change list.</li>
+<li><strong>Retirement.</strong> A requirement that is no longer wanted is WITHDRAWN with a reason and kept; ids are never reused.</li>
+<li><strong>Release re-read.</strong> At G6 the advisor runs <code>check.py</code> and reads every page changed since the last release.</li>
+<li><strong>Decay of "Today".</strong> A "Today" line is true on its date only. A line older than two releases is shown as UNKNOWN by the check script.</li>
+</ul>
+
+<h2>5. What the Host has to do (the promise to strangers)</h2>
+<p>The maintenance promise to a Host, in the words the website and the installer will use. Everything else above is Encore's job.</p>
+<ol>
+<li>Run <code>encore update</code> now and then. It backs up first and says what changed.</li>
+<li>Look at the Home page when Encore tells them something needs them.</li>
+<li>Back up their <em>music files</em> if they care about them. Encore backs up its own data, not the music.</li>
+</ol>
+</main></div>
+<script src="req.js"></script>
+</body>
+</html>

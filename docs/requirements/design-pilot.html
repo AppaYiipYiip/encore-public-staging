@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Encore requirements: Designs: the replica pilot</title>
+<link rel="stylesheet" href="req.css">
+</head>
+<body>
+<div class="layout"><main>
+<p class="small"><a href="index.html">Baseline</a> › Written areas › Designs</p>
+<h1>The replica pilot moved to its area pages</h1>
+<p class="lead">The pilot of the replica method (D-87), accepted on 10 Dec 2026: its screens are now on the lists and player pages.</p>
+<div class="banner"><strong>DRAFT · written by an agent on 10 Dec 2026 under D-86 · not reviewed by the owner.</strong> Nothing on this page is approved (D-77): a drawing here becomes the reference only when the owner approves its area. The drawings are made by <code>gen/design_*.py</code> and checked by the lint in <code>gen/design_common.py</code>; the counts are computed, never typed.</div>
+<style>
+.dset{--t-bg:#0e0e10;--t-surface:#18181b;--t-surface-high:#26262b;--t-outline:#34343a;--t-on:#ffffff;--t-on-muted:rgb(255 255 255 / 0.70);--t-on-faint:rgb(255 255 255 / 0.45);--t-accent:#19e68c;--t-on-accent:#05140d;--t-danger:#ff5c5c;--t-warning:#ffb020;--t-art-0:#256a51;--t-art-1:#25536a;--t-art-2:#3e256a;--t-art-3:#6a2553;--t-art-4:#6a3325;--t-art-5:#6a5125;--t-art-6:#416a25;--t-art-7:#25356a}
+@font-face{font-family:Figtree;src:url(design-assets/fonts/Figtree-Regular.ttf) format('truetype');font-weight:400;font-display:block}
+@font-face{font-family:Figtree;src:url(design-assets/fonts/Figtree-Medium.ttf) format('truetype');font-weight:500;font-display:block}
+@font-face{font-family:Figtree;src:url(design-assets/fonts/Figtree-SemiBold.ttf) format('truetype');font-weight:600;font-display:block}
+@font-face{font-family:Figtree;src:url(design-assets/fonts/Figtree-Bold.ttf) format('truetype');font-weight:700;font-display:block}
+@font-face{font-family:Figtree;src:url(design-assets/fonts/Figtree-ExtraBold.ttf) format('truetype');font-weight:800;font-display:block}
+@font-face{font-family:EncoreIcons;src:url(design-assets/fonts/MaterialIcons-subset.otf) format('opentype');font-display:block}
+.rk .ts-displaySmall{font-family:Figtree;font-size:32px;font-weight:800;line-height:38px;letter-spacing:-0.5px;color:var(--t-on)}
+.rk .ts-headlineMedium{font-family:Figtree;font-size:26px;font-weight:800;line-height:32px;letter-spacing:-0.3px;color:var(--t-on)}
+.rk .ts-headlineSmall{font-family:Figtree;font-size:22px;font-weight:700;line-height:28px;letter-spacing:0px;color:var(--t-on)}
+.rk .ts-titleLarge{font-family:Figtree;font-size:20px;font-weight:700;line-height:26px;letter-spacing:0px;color:var(--t-on)}
+.rk .ts-titleMedium{font-family:Figtree;font-size:16px;font-weight:600;line-height:22px;letter-spacing:0.15px;color:var(--t-on)}
+.rk .ts-titleSmall{font-family:Figtree;font-size:14px;font-weight:600;line-height:20px;letter-spacing:0.1px;color:var(--t-on)}
+.rk .ts-bodyLarge{font-family:Figtree;font-size:16px;font-weight:500;line-height:22px;letter-spacing:0.5px;color:var(--t-on)}
+.rk .ts-bodyMedium{font-family:Figtree;font-size:14px;font-weight:400;line-height:20px;letter-spacing:0.25px;color:var(--t-on-muted)}
+.rk .ts-bodySmall{font-family:Figtree;font-size:12px;font-weight:400;line-height:16px;letter-spacing:0.4px;color:var(--t-on-muted)}
+.rk .ts-labelLarge{font-family:Figtree;font-size:14px;font-weight:600;line-height:20px;letter-spacing:0.1px;color:var(--t-on)}
+.rk .ts-labelMedium{font-family:Figtree;font-size:12px;font-weight:600;line-height:16px;letter-spacing:0.5px;color:var(--t-on)}
+.rk .ts-labelSmall{font-family:Figtree;font-size:11px;font-weight:700;line-height:14px;letter-spacing:0.4px;color:var(--t-on)}
+
+.rk{position:relative;overflow:hidden;font-family:Figtree;color:var(--t-on);background:var(--t-bg);-webkit-font-smoothing:antialiased;flex:none;
+  text-rendering:geometricPrecision;font-kerning:normal}
+.rk *{box-sizing:border-box}
+.rk .mi{font-family:EncoreIcons;font-weight:400;font-style:normal;line-height:1;display:inline-flex;align-items:center;justify-content:center;flex:none;
+  overflow:hidden;white-space:nowrap}
+.rk .t1{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rk .row{display:flex;flex-direction:row;align-items:center}
+.rk .col{display:flex;flex-direction:column}
+.rk .fx{flex:1 1 0;min-width:0}
+.rk .ib{display:flex;align-items:center;justify-content:center;flex:none;border-radius:999px}
+.rk .sys{position:absolute;left:0;right:0;pointer-events:none;z-index:9}
+.rk .sys .clock{position:absolute;left:21px;font:500 15px/20px sans-serif;letter-spacing:.2px}
+.rk .handle{position:absolute;left:50%;transform:translateX(-50%);border-radius:2px}
+.rk a.tap{color:inherit;text-decoration:none;display:contents}
+.rk a.tap:hover > *{outline:2px solid var(--t-accent);outline-offset:-2px}
+
+</style>
+<div class="dset"><p>The pilot (the playlist page and Now playing rebuilt from the code of build 183 and checked against captures of the real app) was accepted by the lead on 10 Dec 2026 and became the method of every area page. Its frames moved to their areas, where every state of each screen is drawn:</p>
+<ul><li>S-17, a playlist: <a href="design-lst.html#S-17">design-lst.html</a></li><li>S-31, Now playing: <a href="design-plr.html#S-31">design-plr.html</a></li><li>Every design page, its counts and the drawings that fail the visual check: <a href="design-index.html">design-index.html</a></li></ul>
+</div>
+</main></div>
+<script src="req.js"></script>
+</body>
+</html>

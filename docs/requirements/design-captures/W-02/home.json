@@ -1,0 +1,16 @@
+{
+ "line": "Chrome/Edge over DevTools at window widths 360, 600, 840, 1440 CSS px, device scale 1, full-page shots; the rig's Encore server (127.0.0.1:4533, the walker's worktree code); 2026-12-10",
+ "screen": "W-02",
+ "state": "home",
+ "url": "/encore/admin",
+ "signed_in_as": "riley (owner)",
+ "titles": {
+  "360": "Encore: your server",
+  "600": "Encore: your server",
+  "840": "Encore: your server",
+  "1440": "Encore: your server"
+ },
+ "how_reached": "Signed in as riley (owner) at /encore/admin > Home",
+ "note": "",
+ "taken": "2026-12-10T23:20:53+00:00"
+}

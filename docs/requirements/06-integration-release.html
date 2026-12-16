@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Encore requirements: 6 Integration and release</title>
+<link rel="stylesheet" href="req.css">
+</head>
+<body>
+<div class="layout"><main>
+<p class="small"><a href="index.html">Baseline</a> › Phase 6</p>
+<h1>6 · Integration and release</h1>
+<p class="lead">How verified areas are joined into one product, what a "release candidate" is, how a file reaches the owner's phone and a friend's, how the owner's real server is updated without risk, and how to go back. Builds on <code>docs/22</code> (operations), <code>docs/18</code> (data), <code>docs/tasks/RELEASE-CANDIDATE.md</code> and <code>docs/06</code> section 2.</p>
+<div class="banner"><strong>DRAFT 0.1 · 9 Dec 2026 · gate G6 not approved.</strong> The REQ-REL rows below are requirements of the release process itself, written in the same form as the others.</div>
+
+<h2>1. Integration: how areas come together</h2>
+<ul>
+<li><strong>Trunk-based.</strong> <code>main</code> is always releasable. An area's pull requests merge once they pass G4; an area is not "integrated" until it passes G5 on the pair below.</li>
+<li><strong>Order.</strong> Areas integrate in the order of the <a href="01-planning.html">planning page</a>; a server operation an area needs is integrated before the app part that calls it.</li>
+<li><strong>The contract is the join.</strong> App and server meet only at the rulebook (<code>docs/17</code>). A change to it is a requirement of the SRV area, approved first, then built on both sides.</li>
+<li><strong>Old server, new app.</strong> The server tells the app which features it has; a feature the server lacks is said in words, never a failure ("Your server does not have Jam yet. It needs an update", as the Jam page already says). This is REQ-REL-03.</li>
+<li><strong>Data.</strong> A change to the server's database or the phone's is a migration (<code>docs/18</code>): it keeps working for the previous release (add first, remove a release later), is rehearsed on a copy of real data, and has a way back (REQ-REL-07).</li>
+</ul>
+
+<h2>2. Environments</h2>
+<table>
+<tr><th>Environment</th><th>Purpose</th><th>Who may change it</th></tr>
+<tr><td>Developer machine: emulators and a local server</td><td>Building, unit and widget tests, first walks</td><td>Anyone building</td></tr>
+<tr><td>The walk server (a virtual machine)</td><td>Journeys, generated lists, release-candidate pair, rehearsals</td><td>Agents; resettable</td></tr>
+<tr><td>Release-candidate pair</td><td>The published server image installed as a stranger would, plus the app built from the same commit; the only place a requirement becomes VERIFIED</td><td>Agents, per release</td></tr>
+<tr><td>The owner's live server</td><td>A real, daily-used library (downloads, plays, likes); the owner's phone uses it every day</td><td>Only by the procedure in section 5; never a test bed</td></tr>
+</table>
+
+<h2>3. The release candidate and its gates</h2>
+<ol>
+<li><strong>Freeze.</strong> The commit is chosen; the server image and the app file are built from it (REQ-REL-08). <code>main</code> is frozen for features until the candidate is judged.</li>
+<li><strong>Clean-machine install.</strong> The guide is followed as a stranger would, with a stopwatch (<code>docs/guides/install-test.md</code>): fresh Linux machine to first song in 15 minutes (N10).</li>
+<li><strong>Walk.</strong> Every VERIFIED claim of the release is walked on the pair on profiles A and B and recorded; the failure matrix rows touched are walked; one exploratory charter is run.</li>
+<li><strong>Update test.</strong> The new app file is installed over the previous handed-out one (downloads, likes, history and sign-in survive), and the new server image over the previous one with its data, then the rollback is tried (REQ-REL-01, 02).</li>
+<li><strong>G6.</strong> The advisor approves; the owner is told in two lines what changed and what is not tested.</li>
+</ol>
+
+<h2>4. How a file reaches a person</h2>
+<table>
+<tr><th>Stage</th><th>Who gets it</th><th>Condition</th></tr>
+<tr><td>S1</td><td>Agents (the pair)</td><td>G4 passed</td></tr>
+<tr><td>S2</td><td>The owner's phone (and their server after section 5)</td><td>G5 passed and the release key exists (REQ-REL-05); a file is never called final before then</td></tr>
+<tr><td>S3</td><td>A friend (the friend build of the <a href="01-planning.html">planning page</a>)</td><td>The areas of the friend build are VERIFIED, including Jam; the friend's guide is walked</td></tr>
+</table>
+<ul>
+<li><strong>Numbers.</strong> The app's build number is given to the build (<code>--build-number</code>, D-25; "build 179" is a build number); the server image carries the same version.</li>
+<li><strong>Delivery today:</strong> a file in a folder for the owner; <strong>later:</strong> the app checks for updates by itself (P5-02, N-55), which must be tested before it is trusted.</li>
+<li><strong>The server image</strong> is documented as published to a registry that is still private (<code>docs/guides/install-test.md</code>; not re-checked on 9 Dec), so a stranger cannot install it yet. Making it public is not a one-click choice: the package also holds builds from before the source was cleaned, which become visible when it is flipped (recorded in the 4 Dec 2026 state); old versions are removed first. This is a precondition of the "install by clicking" gate and is written as a requirement of the SRV area.</li>
+</ul>
+
+<h2>5. Updating the owner's live server (never skipped)</h2>
+<div class="gate"><ol>
+<li><strong>Rehearse</strong> the update, with its data migration, on a copy of the real data. A copy, not the original.</li>
+<li><strong>Back up</strong> and take a snapshot of the live machine. Check that the backup restores (on the walk server).</li>
+<li><strong>Write the undo</strong> first, in the private change log kept outside the repository: what is changed and how to put it back.</li>
+<li><strong>Update</strong> at a time the owner is not using it, watch the health page and a short walk (a song plays, a like arrives).</li>
+<li><strong>If anything is wrong</strong>, restore the snapshot. Do not repair forward on live data.</li>
+</ol></div>
+
+<h2>6. The way back</h2>
+<table>
+<tr><th>Part</th><th>How to go back</th><th>Limit</th></tr>
+<tr><td>Server</td><td>Previous image tag plus the database backup taken before the migration (<code>docs/22</code> section 1)</td><td>Anything written after the update is lost on a restore: so the update is done when it can be</td></tr>
+<tr><td>App</td><td>Android refuses a lower version code over a higher one. "Back" means a <em>new</em> build number made from the previous code, signed with the same key</td><td>Needs the release key; without it a reinstall is forced and downloads are lost (R5 of planning)</td></tr>
+<tr><td>Data on the phone</td><td>The phone's database migrations are one-way; a build that cannot read a newer database must not be handed out after a newer one</td><td>Migration rule in section 1</td></tr>
+</table>
+
+<h2>7. Release requirements</h2>
+<div class="tablewrap"><table>
+<tr><th>ID</th><th>The release process shall …</th><th>Pri</th><th>Source</th><th>Acceptance</th><th>Verify</th><th>Today</th></tr>
+<tr id="REQ-REL-01"><td class="id">REQ-REL-01</td><td>let a new app file install over the previous handed-out one with downloads, plays, likes and sign-in kept, and then check itself.</td><td><span class="pill m-must">MUST</span></td><td><span class="pill p-carried">CARRIED</span> N-55</td><td>Install build N over N-1 on a phone that has downloads and history: all present; plays with and without a network.</td><td>D · TC-REL-01</td><td><span class="pill s-partial">PARTIAL</span> the task is written and its WIP is paused on a branch</td></tr>
+<tr id="REQ-REL-02"><td class="id">REQ-REL-02</td><td>update a running server to a new image with a rollback that restores the previous state.</td><td><span class="pill m-must">MUST</span></td><td><span class="pill p-carried">CARRIED</span> <code>docs/22</code> §1</td><td>On a copy: update, run a short walk, roll back, run the same walk: identical results and data.</td><td>D · TC-REL-02</td><td><span class="pill s-unknown">UNKNOWN</span> not audited (AN-1)</td></tr>
+<tr id="REQ-REL-03"><td class="id">REQ-REL-03</td><td>let the app work with a server one release older for everything it does not newly need, and say in plain words what that server lacks.</td><td><span class="pill m-should">SHOULD</span></td><td><span class="pill p-prop">PROPOSAL</span></td><td>Run the new app against the previous server image: every old feature works; each new one shows its sentence, never a spinner or an error code.</td><td>T/D · TC-REL-03</td><td><span class="pill s-partial">PARTIAL</span> the Jam page says it; no general rule</td></tr>
+<tr id="REQ-REL-04"><td class="id">REQ-REL-04</td><td>hand no file to the owner or a friend before its release-candidate walk is recorded.</td><td><span class="pill m-must">MUST</span></td><td><span class="pill p-carried">CARRIED</span> <code>docs/tasks/RELEASE-CANDIDATE.md</code> §1</td><td>The walk record exists and is linked on the traceability page before the file is copied.</td><td>I · TC-REL-04</td><td><span class="pill s-partial">PARTIAL</span> a written rule, not enforced</td></tr>
+<tr id="REQ-REL-05"><td class="id">REQ-REL-05</td><td>sign every handed-out app file with one release key, so an update never forces a reinstall.</td><td><span class="pill m-must">MUST</span></td><td><span class="pill p-carried">CARRIED</span> P5-01, <code>docs/12</code></td><td>Two builds with different build numbers install one over the other without uninstalling.</td><td>D · TC-REL-05</td><td><span class="pill s-missing">MISSING</span> (read 10 Dec 2026) the key does not exist yet (P5-01 is to do), and a release build made without <code>key.properties</code> is signed with the debug key without a word (<code>app/android/app/build.gradle.kts:56</code>–60): such a file installs once and forces a reinstall, losing downloads, at the next update.</td></tr>
+<tr id="REQ-REL-06"><td class="id">REQ-REL-06</td><td>name what changed for a person, in plain words, in the CHANGELOG of every release.</td><td><span class="pill m-should">SHOULD</span></td><td><span class="pill p-carried">CARRIED</span> <code>docs/06</code> §1</td><td>Each release has an entry a non-developer understands.</td><td>I · TC-REL-06</td><td><span class="pill s-exists">EXISTS</span> <code>CHANGELOG.md</code> (not re-read for currency)</td></tr>
+<tr id="REQ-REL-07"><td class="id">REQ-REL-07</td><td>rehearse every migration on a copy of real data, with a backup and a snapshot, before it runs on the owner's live server.</td><td><span class="pill m-must">MUST</span></td><td><span class="pill p-owner">OWNER</span> (standing rule, 4 Dec 2026: the live server "holds the owner's real data")</td><td>The rehearsal record and the undo file exist before the update.</td><td>I · TC-REL-07</td><td><span class="pill s-exists">EXISTS</span> as a rule in <code>CLAUDE.md</code></td></tr>
+<tr id="REQ-REL-08"><td class="id">REQ-REL-08</td><td>build the app file and the server image of one release from the same commit, with the same version.</td><td><span class="pill m-must">MUST</span></td><td><span class="pill p-carried">CARRIED</span> <code>docs/06</code> §2, release-candidate pair</td><td>The build number and commit hash of both are on the walk record and equal.</td><td>I · TC-REL-08</td><td><span class="pill s-partial">PARTIAL</span> by practice</td></tr>
+</table></div>
+
+<h2>8. Gate G6: a release is approved when</h2>
+<div class="gate"><ul>
+<li>G5 passed for every area in it; the pair was built from one commit (REQ-REL-08).</li>
+<li>The clean-machine install, the update test and the rollback were run and recorded.</li>
+<li>For the owner's server: section 5 was followed; the undo file exists.</li>
+<li>The owner was told, in two lines, what changed and what was not tested.</li>
+</ul></div>
+</main></div>
+<script src="req.js"></script>
+</body>
+</html>

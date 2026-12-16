@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Encore requirements: 3 Design</title>
+<link rel="stylesheet" href="req.css">
+</head>
+<body>
+<div class="layout"><main>
+<p class="small"><a href="index.html">Baseline</a> › Phase 3</p>
+<h1>3 · Design: how a screen is specified</h1>
+<p class="lead">Design says <em>how</em> a requirement is met: what the screen looks like in every state, the exact words, which existing parts are reused, and how the pieces of the system fit. It is approved before any code. A drawing in this baseline is a requirement, not an illustration.</p>
+<div class="banner"><strong>DRAFT 0.1 · 9 Dec 2026 · gate G3 not defined by the owner yet.</strong> This page replaces the rule D-43 ("the built screen is the reference; the drawings are history") with its opposite: <strong>the approved drawing is the reference; a built screen that differs is a defect.</strong> Recorded in D-77.</div>
+
+<h2>1. The rules every screen follows</h2>
+<p>These are not new. They are collected from existing documents so that one page can be checked against.</p>
+<table>
+<tr><th>Rule</th><th>Meaning</th><th>From</th></tr>
+<tr><td>Copy Spotify where nothing else is said</td><td>Where people have muscle memory, use the same arrangement and words; invent nothing they must learn. The reference is read afresh, with link and date, before each area (D-75).</td><td><code>docs/03</code> principle 1, D-75</td></tr>
+<tr><td>Reuse before new</td><td>A screen is added only with the sentence "no existing screen can do this because …". A second search, a second queue, a second menu beside an existing one is a defect.</td><td>D-75, D-76</td></tr>
+<tr><td>Every window width</td><td>Every screen is drawn at C (compact: phone, 360 dp wide, portrait), M (medium: an unfolded foldable, a small tablet, 600 to 839 dp) and X (expanded: a tablet on its side, a browser or PC, 840 dp and up), and in the foldable’s tabletop posture where the screen plays music (REQ-CLT-11). The car draws its own screens from the tree of REQ-CLT-12. T (television) is designed only (REQ-CLT-09). The Host’s web pages are drawn at 360, 600, 840 and 1440 px (REQ-HST, D-87).</td><td>ADR-R42, D-18, D-48a, amended by D-87</td></tr>
+<tr><td>Every state is drawn</td><td>L loading (a skeleton, never a lone spinner), E empty, Z first use, O offline, U server does not answer, W another server answers, X error with one plain sentence and a retry, P partly loaded, S signed out, D in progress with a number, B waiting, C a refused or conflicting edit.</td><td><code>docs/design/00-screen-inventory.md</code></td></tr>
+<tr><td>Colours from tokens, words as text</td><td>No hard-coded colour; no words inside pictures; every string is a real string (translatable).</td><td><code>app/lib/design/tokens.dart</code></td></tr>
+<tr><td>Plain words for listeners</td><td>No "Navidrome", "Subsonic", "codec", "port", "server address" outside Host and Advanced screens. One calm sentence for every outage.</td><td><code>AGENTS.md</code>, S-90</td></tr>
+<tr><td>Works for everyone</td><td>Text scale 0.85 to 2.0; 3-button, 2-button and gesture navigation; right-to-left; non-Latin text; tap targets 48 dp; a semantics label on every control.</td><td>REQ-NFR-22, 23, 24</td></tr>
+<tr><td>Local first</td><td>A screen is drawn from the phone's own database; the network fills it in; nothing waits on the network for something the app could have known.</td><td><code>docs/03</code> principle 2, REQ-NFR-03</td></tr>
+<tr><td>Client-neutral</td><td>No server behaviour exists only for the phone; every client can use the same operation.</td><td>ADR-R38, D-69, D-70, REQ-NFR-43</td></tr>
+<tr><td>Free</td><td>No feature depends on a paid account.</td><td>REQ-NFR-40</td></tr>
+</table>
+
+<h2>2. The specification of one screen</h2>
+<p>An area page contains, for each screen it covers, all of the following. A screen with a missing section is not ready for G3.</p>
+<div class="tablewrap"><table>
+<tr><th>#</th><th>Section</th><th>What it must contain</th></tr>
+<tr><td>1</td><td>Purpose and story</td><td>One sentence of what the person is doing; the user stories (<code>US-nn</code>); the persona.</td></tr>
+<tr><td>2</td><td>Reuse check</td><td>Existing screens, widgets, routes and server operations that do part of this; what is reused unchanged.</td></tr>
+<tr><td>3</td><td>Entry and exit</td><td>How the person arrives (tap, link, notification, back stack) and where each control leads; what Back does at every point.</td></tr>
+<tr><td>4</td><td>Layout, one drawing per state</td><td>Drawn at the app's real size with tokens; pinned numbers matching the requirement ids; X (PC) layout when it differs.</td></tr>
+<tr><td>5</td><td>Copy deck</td><td>Every string, exactly, including toasts, empty states, errors and the words that depend on a condition (for example "Not downloaded").</td></tr>
+<tr><td>6</td><td>Interactions</td><td>Tap, long press, swipe, drag, pull to refresh, keyboard (PC); what each does and what it says afterwards.</td></tr>
+<tr><td>7</td><td>Data</td><td>What the screen reads and writes: local tables and server operations (<code>docs/17</code>); which are needed before anything can show.</td></tr>
+<tr><td>8</td><td>Performance</td><td>The budgets of <a href="02-nfr.html">the limits page</a> that apply, with the list sizes and devices to measure on.</td></tr>
+<tr><td>9</td><td>Offline and failure</td><td>What shows with no network and when the server does not answer; what is queued and how it is told.</td></tr>
+<tr><td>10</td><td>Accessibility</td><td>Order of focus, labels, announcements, text scale and right-to-left behaviour that is not automatic.</td></tr>
+<tr><td>11</td><td>Diagnostics</td><td>The spans and counters the screen emits so a slow or failing path can be found without the owner (<code>PerfMonitor</code>, <code>docs/24</code>).</td></tr>
+<tr><td>12</td><td>Requirements and tests</td><td>The requirement ids it satisfies and the test case id of each.</td></tr>
+</table></div>
+<p>Examples: <a href="req-playlist.html">playlist</a> (sections 1 to 6, 8, 9, 12) and <a href="req-jam.html">Jam</a> (sections 1 to 6, 9, 12). Sections 7, 10 and 11 are written for each screen as the area is completed; they are not yet filled in the two drafts. That is a known gap, stated here so it is not mistaken for finished.</p>
+
+<h2>3. Design tokens (from the app, read 9 Dec 2026)</h2>
+<div class="tablewrap"><table>
+<tr><th>Token</th><th>Dark</th><th>Light</th><th>Use</th></tr>
+<tr><td>bg</td><td><span style="background:#0e0e10;color:#fff;padding:2px 8px">#0E0E10</span></td><td><span style="border:1px solid #ccc;padding:2px 8px">#FFFFFF</span></td><td>page</td></tr>
+<tr><td>surface / surfaceHigh</td><td><span style="background:#18181b;color:#fff;padding:2px 8px">#18181B</span> <span style="background:#26262b;color:#fff;padding:2px 8px">#26262B</span></td><td><span style="background:#f4f4f6;padding:2px 8px">#F4F4F6</span> <span style="background:#e9e9ed;padding:2px 8px">#E9E9ED</span></td><td>cards, sheets, rows' placeholders</td></tr>
+<tr><td>accent</td><td><span style="background:#19e68c;color:#05140d;padding:2px 8px">#19E68C</span></td><td><span style="background:#07703f;color:#fff;padding:2px 8px">#07703F</span></td><td>current song, primary buttons</td></tr>
+<tr><td>danger / warning</td><td><span style="background:#ff5c5c;padding:2px 8px">#FF5C5C</span> <span style="background:#ffb020;padding:2px 8px">#FFB020</span></td><td><span style="background:#bc2318;color:#fff;padding:2px 8px">#BC2318</span> <span style="background:#a63f06;color:#fff;padding:2px 8px">#A63F06</span></td><td>a failure that may pass; a caution</td></tr>
+<tr><td>text</td><td>white; muted 70 %; faint 45 %</td><td>near-black; muted 65 %; faint 42 %</td><td>titles, subtitles, disabled</td></tr>
+<tr><td>spacing</td><td colspan="2">2, 4, 8, 12, 16, 24, 32 dp; page gutter 16 dp</td><td><code>Space</code></td></tr>
+<tr><td>radii</td><td colspan="2">art 4, card 8, hero 12, sheet 20, pill 999</td><td><code>Radii</code></td></tr>
+<tr><td>motion</td><td colspan="2">120, 220, 320 and 450 ms, ease-out-cubic</td><td><code>Motion</code></td></tr>
+</table></div>
+<p class="small">The accent is a placeholder identity, easy to change (the code says so). The tokens are the only place a colour is written; a drawing uses these exact values.</p>
+
+<h2>4. The system, in one picture</h2>
+<p>What runs where. Detail and the reasons: <code>docs/04</code> (architecture) and <code>docs/28</code> (module by module).</p>
+<svg viewBox="0 0 960 420" width="100%" role="img" aria-label="System context: phone app, Encore server, music server, outside services, the Host's browser, other Encore servers and later clients" style="background:#fff;border:1px solid var(--line);border-radius:10px;max-width:960px">
+<defs><marker id="a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto-start-reverse"><path d="M0,0 L9,4.5 L0,9 z" fill="#5a5a63"/></marker></defs>
+<g font-family="system-ui,Segoe UI,sans-serif" font-size="13" fill="#17171a">
+<rect x="20" y="40" width="200" height="120" rx="10" fill="#e3f4ea" stroke="#07703f" stroke-width="2"/>
+<text x="120" y="66" text-anchor="middle" font-weight="700">Android app (Flutter)</text>
+<text x="120" y="88" text-anchor="middle" font-size="12">features · playback · data</text>
+<text x="120" y="106" text-anchor="middle" font-size="12">domain · design · core</text>
+<text x="120" y="130" text-anchor="middle" font-size="12">the phone's own database</text>
+<text x="120" y="148" text-anchor="middle" font-size="11" fill="#5a5a63">draws from it first</text>
+
+<rect x="20" y="240" width="200" height="70" rx="10" fill="#f4f4f7" stroke="#8a8a94" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="120" y="268" text-anchor="middle" font-weight="700">Later clients</text>
+<text x="120" y="288" text-anchor="middle" font-size="12">browser · television · iPhone</text>
+
+<rect x="350" y="30" width="240" height="270" rx="10" fill="#e5eefa" stroke="#1d4f91" stroke-width="2"/>
+<text x="470" y="58" text-anchor="middle" font-weight="700">Encore server</text>
+<text x="470" y="76" text-anchor="middle" font-size="12">(one Python program)</text>
+<text x="470" y="108" text-anchor="middle" font-size="12">the one rulebook (HTTP + live channel)</text>
+<text x="470" y="130" text-anchor="middle" font-size="12">people · devices · playback state</text>
+<text x="470" y="152" text-anchor="middle" font-size="12">Jam · sync · notifications</text>
+<text x="470" y="174" text-anchor="middle" font-size="12">song references · the keeper</text>
+<text x="470" y="196" text-anchor="middle" font-size="12">YouTube, Deezer, lyrics (only here)</text>
+<text x="470" y="218" text-anchor="middle" font-size="12">admin pages · installer</text>
+<text x="470" y="278" text-anchor="middle" font-size="11" fill="#5a5a63">the only thing a client talks to</text>
+
+<rect x="350" y="334" width="240" height="64" rx="10" fill="#fff7d1" stroke="#9a8200" stroke-width="2"/>
+<text x="470" y="360" text-anchor="middle" font-weight="700">Music server (Navidrome)</text>
+<text x="470" y="380" text-anchor="middle" font-size="12">the Host's files, library index</text>
+
+<rect x="720" y="30" width="220" height="100" rx="10" fill="#fff" stroke="#5a5a63" stroke-width="2"/>
+<text x="830" y="56" text-anchor="middle" font-weight="700">Outside services</text>
+<text x="830" y="78" text-anchor="middle" font-size="12">YouTube · Deezer · lyrics · covers</text>
+<text x="830" y="98" text-anchor="middle" font-size="12">paced, never from a client</text>
+<text x="830" y="118" text-anchor="middle" font-size="11" fill="#5a5a63">the Host's address is protected</text>
+
+<rect x="720" y="150" width="220" height="70" rx="10" fill="#fff" stroke="#5a5a63" stroke-width="2"/>
+<text x="830" y="178" text-anchor="middle" font-weight="700">The Host's browser</text>
+<text x="830" y="198" text-anchor="middle" font-size="12">installer · admin pages</text>
+
+<rect x="720" y="240" width="220" height="80" rx="10" fill="#fde8e6" stroke="#a3201a" stroke-width="2"/>
+<text x="830" y="266" text-anchor="middle" font-weight="700">Other Encore servers</text>
+<text x="830" y="286" text-anchor="middle" font-size="12">friends, Jam across servers (D-69)</text>
+<text x="830" y="306" text-anchor="middle" font-size="11" fill="#5a5a63">only if the Host turns it on</text>
+</g>
+<g stroke="#5a5a63" stroke-width="2" fill="none">
+<path d="M220 100 H350" marker-start="url(#a)" marker-end="url(#a)"/>
+<path d="M470 300 V334" marker-start="url(#a)" marker-end="url(#a)"/>
+<path d="M590 80 H720" marker-end="url(#a)"/>
+<path d="M720 185 H590" marker-end="url(#a)"/>
+<path d="M590 280 H720" marker-start="url(#a)" marker-end="url(#a)"/>
+<path d="M220 275 H350" stroke-dasharray="6 4" marker-end="url(#a)"/>
+</g>
+</svg>
+<p class="small">When the phone is away from home it reaches the server through an optional address (Tailscale Funnel) that the Host turns on; the arrows are the same.</p>
+<p class="small">Read it as: the app never talks to anything but the Encore server; the server alone reaches outside services and the music server; later clients use the same rulebook (<code>docs/17</code>).</p>
+
+<h3>The app's layers (<code>app/lib</code>)</h3>
+<table>
+<tr><th>Folder</th><th>Holds</th><th>Rule</th></tr>
+<tr><td><code>features/</code></td><td>One folder per area (home, search, library, detail, player, jam, downloads, import, settings …)</td><td>Screens and their wiring; shared pieces in <code>features/common</code></td></tr>
+<tr><td><code>playback/</code></td><td>The engine: one player, the queue, the state machine</td><td>Screens talk to it only through the facade</td></tr>
+<tr><td><code>data/</code></td><td>The local database, the server clients, sync</td><td>The only place that knows the network and the database</td></tr>
+<tr><td><code>domain/</code></td><td>Plain rules (names, matching, formats)</td><td>No Flutter, no I/O</td></tr>
+<tr><td><code>design/</code></td><td>Tokens, theme, scroll behaviour</td><td>The only place colours and spacing are defined</td></tr>
+<tr><td><code>app/</code>, <code>core/</code></td><td>Routes, session, bootstrap, wiring; performance and logging helpers</td><td></td></tr>
+</table>
+
+<h2>5. Architecture decisions a requirement may depend on</h2>
+<p>Architecture is decided before code, with the options compared and the reasons recorded (<code>docs/11</code>, 48 decisions so far). A requirement that needs a new architecture decision names it, and the advisor writes it first. Open ones that the first two areas already need:</p>
+<table>
+<tr><th>Needed by</th><th>Decision needed</th><th>Status</th></tr>
+<tr><td>REQ-LST-01, 02, 06</td><td>How the list engine keeps a row's cost constant: where a row reads state from, so one change does not rebuild every visible row. Decided only after measurement M-1 shows which suspect is real.</td><td><span class="pill s-missing">not started</span></td></tr>
+<tr><td>REQ-JAM-04, 05</td><td>Adding mode: a flag on the Search tab, who owns it, how it ends when the Jam ends.</td><td><span class="pill s-missing">not started</span></td></tr>
+<tr><td>REQ-JAM-11</td><td>"Start a Jam with what I pressed": which server operation carries the starting songs.</td><td><span class="pill s-missing">not started</span></td></tr>
+<tr><td>REQ-PLY-12, 13</td><td>Playlist order and sort: where the custom order is stored and how two devices' moves merge (<code>docs/34</code>).</td><td><span class="pill s-missing">not started</span></td></tr>
+</table>
+
+<h2>6. Gate G3: design is complete when</h2>
+<div class="gate"><ul>
+<li>Every requirement of the area has a drawing or a copy-deck line it is checked against, and every state of every screen is drawn or explicitly marked "not applicable" with the reason.</li>
+<li>The owner has approved the drawings in their own words (recorded on the index page).</li>
+<li>The reuse check names what is reused, and no screen is new without its sentence.</li>
+<li>Every architecture decision the area needs is recorded in <code>docs/11</code>.</li>
+<li><strong>Cross-area screens.</strong> If the area changes a screen that another area owns (the Jam changes Search, the song menu and the queue), the changed parts of that screen are specified with states, copy and drawing, either on this area's page or first in the other area, and the screen's row on the <a href="02-coverage.html">coverage page</a> names them. An area does not pass G3 until this holds.</li>
+<li>Every requirement has a test case written, with its setup (see <a href="05-test-strategy.html">testing</a>), <em>before</em> any code.</li>
+</ul></div>
+</main></div>
+<script src="req.js"></script>
+</body>
+</html>
