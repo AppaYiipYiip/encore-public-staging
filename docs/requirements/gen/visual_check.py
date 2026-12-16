@@ -11,6 +11,8 @@ The rules are measured in the browser, never judged by eye:
   stand-in  a character standing in for an icon (bars, three dots, arrows, a heart drawn as text)
   nav       a bottom bar whose entries are words without an icon
   name      a placeholder name ("Made for you 1", "Song 2", "Lorem")
+A tile cut by the side of a row is exempt (the peek pattern) only when the row really scrolls sideways and at least 30 % of the tile shows
+(the lead's ruling, 10 Dec 2026); otherwise it is a cut.
 Not machine-checked here: "at most one main action per list row" (a row's actions are not marked in these files).
 Not named design_*.py, so build.py never runs it.
 """
@@ -31,11 +33,22 @@ JS = r"""
   const frames = [...document.querySelectorAll(sel)];
   const PH = /\b(Song|Artist|Album|Playlist|Mix|Made for you|Track|Title|User)\s?\d+\b|\b(Lorem|ipsum|placeholder|TBD|XXX)\b/i;
   const isScroll = (a) => /scroll|auto/.test(getComputedStyle(a).overflowY) || /\bscroll\b/.test(a.className || '');
+  // the peek pattern (the lead's ruling 5, 10 Dec 2026): a tile cut by the side of a row is exempt only when the row really scrolls
+  // sideways (overflow-x auto or scroll, and more content than it shows) and at least 30 % of the cut tile is visible
+  const peek = (e, a) => {
+    const as = getComputedStyle(a);
+    if (!/auto|scroll/.test(as.overflowX) || a.scrollWidth <= a.clientWidth + 1) return false;
+    let tile = e; const q = a.getBoundingClientRect();
+    while (tile.parentElement && tile.parentElement !== a && tile.parentElement.getBoundingClientRect().width < q.width - 1) tile = tile.parentElement;
+    const t = tile.getBoundingClientRect();
+    return t.width > 0 && (Math.min(t.right, q.right) - Math.max(t.left, q.left)) / t.width >= 0.3;
+  };
+  let peeks = 0;
   for (const f of frames) {
     const fig = f.closest('figure');
     const id = new Function('f', 'fig', idOf)(f, fig);
     const fr = f.getBoundingClientRect(); const k = fr.width / (f.offsetWidth || fr.width) || 1;
-    const fails = [];
+    const fails = []; peeks = 0;
     const add = (rule, ev) => { if (fails.filter(x => x.rule === rule).length < 4) fails.push({rule, evidence: ev}); };
     const own = (e) => [...e.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim();
     for (const e of f.querySelectorAll('*')) {
@@ -52,6 +65,7 @@ JS = r"""
           const side = r.left < q.left - 1 || r.right > q.right + 1;
           // cut top or bottom: only by a box under three lines tall (a cut line of words); a taller box is a list that goes on, as on a phone
           const vert = (r.top < q.top - 1 || r.bottom > q.bottom + 1) && r.bottom > q.top && r.top < q.bottom && q.height < 3 * r.height;
+          if (side && r.left < q.right && r.right > q.left && a !== f && peek(e, a)) { peeks++; break; }
           if ((side && r.left < q.right && r.right > q.left) || (vert && a !== f && !isScroll(a)))
             { add('cut', `"${t.slice(0, 60)}" is cut by ${a === f ? 'the frame' : (a.className ? 'the box .' + String(a.className).split(' ')[0] : 'its box')} (${side ? 'side' : 'top or bottom'})`); break; }
           if (a === f) break;
@@ -82,7 +96,7 @@ JS = r"""
       const bare = items.filter(c => !c.querySelector('svg, img, .ic, .mi'));
       if (items.length >= 3 && bare.length) add('nav', `the bottom bar's ${bare.map(c => '"' + c.textContent.trim() + '"').join(', ')} have words and no icon`);
     }
-    out.push({id, caption: (fig && fig.querySelector('figcaption') ? fig.querySelector('figcaption').textContent.trim().slice(0, 120) : ''), fails});
+    out.push({id, peeks, caption: (fig && fig.querySelector('figcaption') ? fig.querySelector('figcaption').textContent.trim().slice(0, 120) : ''), fails});
   }
   return out;
 }
@@ -112,7 +126,8 @@ def main():
             pg.wait_for_timeout(300)
             figs = pg.evaluate(JS, [sel, id_of, STANDINS])
             rel = os.path.relpath(path, os.path.dirname(REQ)).replace("\\", "/")
-            result["pages"][rel] = {"hash": sha(path), "figures": len(figs), "failing": [x for x in figs if x["fails"]]}
+            result["pages"][rel] = {"hash": sha(path), "figures": len(figs), "peeks_exempt": sum(x["peeks"] for x in figs),
+                                    "failing": [{k: v for k, v in x.items() if k != "peeks"} for x in figs if x["fails"]]}
             print(f"{rel}: {len(figs)} drawings, {len(result['pages'][rel]['failing'])} fail")
         b.close()
     with open(OUT, "w", encoding="utf-8", newline="\n") as fh:

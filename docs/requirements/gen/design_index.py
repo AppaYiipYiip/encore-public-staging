@@ -14,6 +14,7 @@ import os
 import sys
 
 import design_common as dc
+import replica_page as rp
 import gen
 
 MODS = sorted(os.path.basename(p)[:-3] for p in glob.glob(os.path.join(dc.HERE, "design_*.py"))
@@ -21,19 +22,33 @@ MODS = sorted(os.path.basename(p)[:-3] for p in glob.glob(os.path.join(dc.HERE, 
 
 
 def load():
-    """Area pages (a module with A) and replica pilots (a module with PILOT, D-87)."""
+    """Area pages drawn before D-87 (a module with A) and replica pages (any module global that is a replica_page.Page, D-87)."""
     areas, pilots = [], []
     for m in MODS:
         mod = importlib.import_module(m)
         if hasattr(mod, "A"):
             areas.append(mod.A)
-        if hasattr(mod, "PILOT"):
-            pilots.append(mod.PILOT)
+        pilots += [v for v in vars(mod).values() if isinstance(v, rp.Page) and v not in pilots]
     areas.sort(key=lambda a: dc.AREA_ORDER.index(a.code) if a.code in dc.AREA_ORDER else 99)
     return areas, pilots
 
 
 CAPS = os.path.join(dc.OUT, "design-captures")
+# Found while building the replicas (10 Dec 2026), for the lead to apply at the next merge (the lead's list, plus three of mine).
+FINDINGS = [
+    ("REQ-PLR-04 and REQ-PLR-07 say Today EXISTS: the build has less than they state.",
+     "Read against now_playing_screen.dart and mini_player.dart while building the S-31 replica, 10 Dec 2026."),
+    ("req-plr.html calls S-30's states “linked”: they are not.", "The walker's capture S-30/stuck-playing-after-skip.png."),
+    ("Is the mini player's 1.2 text-scale clamp allowed? No card states it.", "mini_player.dart:74-75."),
+    ("The home-screen widget needs the proposed S-97 inventory row; where its strip goes is S-90's decision.", "The PLR pilot, 10 Dec 2026."),
+    ("The proposed “Clear queue” K row may repeat the existing “Queue: Clear” row.", "The inventory's K rows."),
+    ("The dark generated cover on the walker's Android 10 emulator is that emulator's drawing, not the app's: the same playlist on "
+     "the Android 16 emulator draws the code's gradient. Captures of GradientFallback on encore_nb_a10 differ in colour for that reason.",
+     "design-captures/S-17/empty-reopened.png beside empty-reopened-api36.png (the walker, 10 Dec 2026)."),
+    ("The capture S-31--emu-now-playing-playing-and-liked.webp shows the heart empty: its name says liked.", "design-assets/captures."),
+    ("The three first captures (encore_api36, design-assets/captures) carry a 4 px green line round the edge: the emulator's, left "
+     "out of the pixel comparison.", "replica_check.py pixel_diff masks a 2 dp edge."),
+]
 VISUAL = os.path.join(dc.HERE, "visual-check.json")
 
 
@@ -46,8 +61,8 @@ def source_of(sid, pilots):
     """Where a screen's drawings come from (D-87; the lead, 10 Dec 2026): the look always from a capture of the real app; the older design
     files (docs/design/directions) only for a screen that is not built, as input for its states and words; else the cards alone."""
     for pl in pilots:
-        if sid in pl["screens"]:
-            return f'capture: replicas on <a href="{pl["page"]}#{sid}">{pl["page"]}</a>'
+        if sid in pl.screens:
+            return f'capture: replicas on <a href="{pl.page}#{sid}">{pl.page}</a>'
     caps = captures_of(sid)
     if dc.is_built(sid):
         return f"capture ({len(caps)} in design-captures/{sid})" if caps else "capture (built; awaiting the walker)"
@@ -88,9 +103,17 @@ def visual_section():
     return "".join(out)
 
 
-def lint_index(areas):
+def lint_index(areas, pilots=()):
     P = []
-    codes = [a.code for a in areas]
+    codes = [a.code for a in areas] + [pg.area for pg in pilots if pg.area and pg.area not in dc.PENDING]
+    homes = collections.Counter(sid for pg in pilots for sid in pg.screens) + collections.Counter(sid for a in areas for sid in a.ratings)
+    for sid, n in homes.items():
+        if n > 1:
+            P.append(f"design-index: {sid} is rated on {n} pages (one screen, one home)")
+    fids = collections.Counter(f["fid"] for pg in pilots for f in pg.frames)
+    for fid, n in fids.items():
+        if n > 1:
+            P.append(f"design-index: frame id {fid} is used on {n} pages (they share replica-check.json)")
     for c in codes:
         if c in dc.PENDING:
             P.append(f"design-index: {c} has a page but is still listed as pending in design_common.PENDING")
@@ -102,7 +125,7 @@ def lint_index(areas):
     missing = [c for c in dc.AREA_ORDER if c not in codes and c not in dc.PENDING]
     for c in missing:
         P.append(f"design-index: {c} is neither written nor pending (PENDING may only shrink when a page exists)")
-    rated = {sid for a in areas for sid in a.ratings}
+    rated = {sid for a in areas for sid in a.ratings} | {sid for pg in pilots for sid in pg.screens}
     for sid, area in dc.AREA_OF.items():
         if area not in dc.PENDING and sid not in rated:
             P.append(f"design-index: {sid} ({area}) has no rating row")
@@ -118,8 +141,8 @@ def build():
     for a in areas:
         probs += dc.write(a)
     for pl in pilots:
-        probs += pl["write"]()
-    probs += lint_index(areas)
+        probs += pl.write()
+    probs += lint_index(areas, pilots)
     # a hand-read state list fails only in a rolled-out area; in a pending one it is re-read when that area is written
     for sid, (h, _) in dc.STATE_OVERRIDES.items():
         if dc.cell_hash(dc.INV[sid]["states_cell"]) != h and dc.AREA_OF.get(sid) not in dc.PENDING:
@@ -132,7 +155,7 @@ def build():
     for sid, a in dc.AREA_OF.items():
         by_area[a].append(sid)
     n_screens = len(dc.INV)
-    n_rated = sum(len(a.ratings) for a in areas)
+    n_rated = sum(len(a.ratings) for a in areas) + sum(len(pg.screens) for pg in pilots)
     pending_screens = sum(len(by_area[c]) for c in dc.PENDING)
     # cells still owed by pending areas: every inventory state at C, and at X when the screen has a browser form
     owed = 0
@@ -157,26 +180,50 @@ def build():
         ("Cards this design needs (proposed, no id)", sum(len(a.needs) for a in areas)),
         ("Lint", "ok, no hole" if not probs else f"{len(probs)} hole(s): see the end of this page"),
     ]))
-    b.append(gen.h2("The replica pilot (D-87)", "pilot"))
-    b.append(gen.p("The owner rejected drawings made with a drawing kit (D-87): the designs are now replicas of the real app, rebuilt from its code "
+    b.append(gen.h2("Replica pages (D-87)", "pilot"))
+    b.append(gen.p("The owner rejected drawings made with a drawing kit (D-87): the designs are replicas of the real app, rebuilt from its code "
                    "and checked against captures of build 183 (every element of the phone's accessibility tree, by words and place within 4 dp), "
-                   "and a target is the replica plus only the changes written under it. The pilot below waits for the lead's review before any area is rolled out. "
+                   "and a target is the replica plus only the changes written under it. The lead accepted the pilot on 10 Dec 2026 and the "
+                   "areas are rolled out in the lead's order, one page each. "
                    "The owner asked whether the older design files (docs/design/directions, 64 screens) can be the starting point: the look of a built "
                    "screen always comes from a capture of the real app; the older files are input only for screens that are not built (what was "
                    "intended: the states and the words), checked against the cards and redrawn in the replica kit. The column “Source of its "
-                   "drawings” below says which applies to each screen."))
+                   "drawings” below says which applies to each screen. A frame with no capture is built from the code alone and counted "
+                   "as <i>unchecked</i>; “1:1” is claimed only where a node check passed."))
+    R = json.load(open(rp.CHECK, encoding="utf-8")) if os.path.exists(rp.CHECK) else {"frames": {}}
     rows = []
     for pl in pilots:
-        for f in pl["frames"]:
-            rows.append((f'<a href="{pl["page"]}#{f["fid"]}">{f["fid"]}</a>', f["screen"], html.escape(f["state"]), f["kind"],
-                         "capture with a dump" if f["dump"] else ("capture, no dump" if f["capture"] else "code only")))
-    b.append(gen.table(["Frame", "Screen", "State", "Kind", "Checked against"], rows) if rows else "<p>None yet.</p>\n")
+        if not pl.area:
+            continue
+        today = [f for f in pl.frames if f["kind"] == "today"]
+        ok = sum(1 for f in today if (R["frames"].get(f["fid"], {}).get("nodecheck") or {}).get("missing") == []
+                 and not R["frames"][f["fid"]]["nodecheck"]["extra"] and not R["frames"][f["fid"]]["nodecheck"]["off"])
+        inv = sum(len(dc.states_of(sid)) for sid in pl.screens)
+        done = sum(1 for sid, S in pl.screens.items() for st in dc.states_of(sid) if st in S["states"])
+        rows.append((f'<a href="{pl.page}">{pl.page}</a>', pl.area, len(pl.screens), f"{done} of {inv}", len(today),
+                     ok, sum(1 for f in today if not f["capture"]), sum(1 for f in today if f["capture"] and not f["dump"]),
+                     sum(1 for f in pl.frames if f["kind"] == "target"), sum(1 for f in pl.frames if f["kind"] == "new"),
+                     len(rp.owed(pl)) or "none"))
+    b.append(gen.table(["Page", "Area", "Screens rated", "Inventory states drawn (or n/a with its reason)", "Frames of today", "1:1 (node check passed)",
+                        "Unchecked: no capture", "Unchecked: capture without a dump", "Targets", "New (not built)", "Still owed"], rows)
+             if rows else "<p>None yet.</p>\n")
+    b.append(gen.h2("Findings for the lead", "findings"))
+    b.append(gen.p("What the rollout found that the requirement pages or the walker should know; the lead applies them at the next merge."))
+    b.append(gen.table(["Finding", "Evidence"], [(html.escape(x), html.escape(y)) for x, y in FINDINGS]
+                       + [(html.escape(x) + f' (<a href="{pl.page}#findings">{pl.page}</a>)', html.escape(y)) for pl in pilots for x, y in pl.findings]))
     b.append(gen.h2("Areas", "areas"))
     rows = []
     for c in dc.AREA_ORDER:
         sids = sorted(by_area.get(c, []))
         a = next((x for x in areas if x.code == c), None)
-        if a:
+        pg = next((x for x in pilots if x.area == c), None)
+        if pg:
+            inv = sum(len(dc.states_of(sid)) for sid in pg.screens)
+            done = sum(1 for sid, S in pg.screens.items() for st in dc.states_of(sid) if st in S["states"])
+            rows.append((c, f'<a href="{pg.page}">{pg.page}</a>', len(sids), len(pg.screens), f"{done} of {inv} (replica frames or n/a)",
+                         len(pg.frames), sum(len(f["changes"]) for f in pg.frames if f["kind"] == "target"),
+                         "written" if c not in dc.PENDING else "being rolled out"))
+        elif a:
             s = sums[c]
             rows.append((c, f'<a href="{a.page}">{a.page}</a>', len(sids), s["rated"], f'{s["cells"] - s["holes"]} of {s["cells"]}',
                          f'{len(a.drawings)}', s["changes"], "written"))
@@ -189,10 +236,10 @@ def build():
     rating_of = {sid: (a, a.ratings[sid]) for a in areas for sid in a.ratings}
     for sid, inv in dc.INV.items():
         area = dc.AREA_OF.get(sid, "?")
-        pilot = next((pl for pl in pilots if sid in pl["screens"]), None)
+        pilot = next((pl for pl in pilots if sid in pl.screens), None)
         if pilot and sid not in rating_of:
-            S = pilot["screens"][sid]
-            rows.append((f'<a href="{pilot["page"]}#{sid}">{sid}</a>', html.escape(inv["name"][:70]), area, f'<span class="zn">{S["rating"]}</span>',
+            S = pilot.screens[sid]
+            rows.append((f'<a href="{pilot.page}#{sid}">{sid}</a>', html.escape(inv["name"][:70]), area, f'<span class="zn">{S["rating"]}</span>',
                          " ".join(f'<span class="zn">{c}</span>' for c, _ in S["reasons"]), "built" if dc.is_built(sid) else "not built"))
         elif sid in rating_of:
             a, r = rating_of[sid]

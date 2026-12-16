@@ -53,7 +53,7 @@ REASONS = collections.OrderedDict([
 ])
 # The order of the roll-out (the lead's order, 10 Dec 2026). PENDING may only shrink: an area leaves it when its page is written.
 AREA_ORDER = ["PLR", "LST", "SRC", "BRW", "ONB", "ACC", "JAM", "SOC", "DLD", "IMP", "SET", "HST", "INS", "REC", "GRP", "VIS", "CLT"]
-PENDING = ["PLR", "LST", "SRC", "BRW", "ONB", "ACC", "JAM", "SOC", "DLD", "IMP", "SET", "HST", "INS", "REC", "GRP", "VIS", "CLT"]
+PENDING = ["PLR", "SRC", "BRW", "ONB", "ACC", "JAM", "SOC", "DLD", "IMP", "SET", "HST", "INS", "REC", "GRP", "VIS", "CLT"]
 # The 18 cards written on 10 Dec 2026 from older task documents, with no drawing yet (the lead's list).
 CARDS_10DEC = ["REQ-SOC-23", "REQ-SOC-24", "REQ-HST-12", "REQ-HST-13", "REQ-SRC-11", "REQ-SRC-12", "REQ-DLD-15", "REQ-DLD-16",
                "REQ-SRV-13", "REQ-SRV-14", "REQ-SRV-15", "REQ-PLR-16", "REQ-PLR-17", "REQ-PLR-18", "REQ-BRW-11", "REQ-IMP-09",
@@ -532,18 +532,19 @@ def text(s, style, src, colour=None, node=True, one_line=True, align=None, weigh
     return f'<{tag} class="{cls}"{_attrs(node=s if node is True else (node or None), part=part, src=src)}{sty}>{_html.escape(s)}</{tag}>'
 
 
-def icon_button(name, tooltip, src, size=24, colour="onBg", disabled=False, tap=None, extra=""):
+def icon_button(name, tooltip, src, size=24, colour="onBg", disabled=False, tap=None, extra="", inner_extra=""):
     """Material 3 IconButton: padding 8 round the icon, at least kMinInteractiveDimension square (the tap target the theme pads to).
     The tooltip is what the accessibility tree says. A disabled one draws its icon in onSurface at 0.38 (Material 3's default)."""
     box = max(KIT["constants"]["values"]["kMinInteractiveDimension"], size + 16)
     col = tok("onBg", 0.38) if disabled else colour
-    inner = icon(name, size, col)
+    inner = icon(name, size, col) + inner_extra
     el = f'<span class="ib"{_attrs(node=tooltip, src=src)} data-enabled="{"false" if disabled else "true"}" style="width:{_px(box)};height:{_px(box)};{extra}">{inner}</span>'
-    return f'<a class="tap" href="#{tap}">{el}</a>' if tap else el
+    return tappable(el, tap)
 
 
 def tappable(inner, tap=None):
-    return f'<a class="tap" href="#{tap}">{inner}</a>' if tap else inner
+    """tap: a frame id on the same page, or "page.html#frame" for a frame on another design page."""
+    return f'<a class="tap" href="{tap if "#" in tap else "#" + tap}">{inner}</a>' if tap else inner
 
 
 # The phones the replicas are drawn for: the phone of each capture. The walker's captures carry their phone in <state>.json (size in pixels,
