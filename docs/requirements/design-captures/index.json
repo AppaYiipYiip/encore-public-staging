@@ -2,6 +2,54 @@
  "about": "Design captures of the built app and the Host's web pages (walker, 10 Dec 2026). Phone pictures are 1 px = 1 dp (393 px wide on the 440-dpi rig emulator); the .xml is the whole uiautomator dump with bounds in device px; the .json sidecar says device, density, bar mode, build and date. 'unreachable' lists states the rig cannot give, with why.",
  "captures": [
   {
+   "screen": "S-01",
+   "state": "welcome-add-another-address",
+   "files": [
+    "S-01/welcome-add-another-address.png",
+    "S-01/welcome-add-another-address.json",
+    "S-01/welcome-add-another-address.xml"
+   ],
+   "how_reached": "Welcome > 'Add another address'",
+   "date": "2026-12-16",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-01",
+   "state": "welcome-connect-with-empty-form",
+   "files": [
+    "S-01/welcome-connect-with-empty-form.png",
+    "S-01/welcome-connect-with-empty-form.json",
+    "S-01/welcome-connect-with-empty-form.xml"
+   ],
+   "how_reached": "Connect pressed with every field empty",
+   "date": "2026-12-16",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-01",
+   "state": "welcome-empty",
+   "files": [
+    "S-01/welcome-empty.png",
+    "S-01/welcome-empty.json",
+    "S-01/welcome-empty.xml"
+   ],
+   "how_reached": "Profile menu > Sign out of the only account > Sign out: the app returns to the Welcome page",
+   "date": "2026-12-16",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-01",
+   "state": "welcome-what-is-a-music-server-open",
+   "files": [
+    "S-01/welcome-what-is-a-music-server-open.png",
+    "S-01/welcome-what-is-a-music-server-open.json",
+    "S-01/welcome-what-is-a-music-server-open.xml"
+   ],
+   "how_reached": "Welcome > 'New here? What is a music server?' opened",
+   "date": "2026-12-16",
+   "xml": "ok"
+  },
+  {
    "screen": "S-02",
    "state": "join-form",
    "files": [
@@ -142,6 +190,18 @@
    ],
    "how_reached": "Drawer > Who's listening > riley, 4 s after",
    "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-10",
+   "state": "home-new-account-on-vm109",
+   "files": [
+    "S-10/home-new-account-on-vm109.png",
+    "S-10/home-new-account-on-vm109.json",
+    "S-10/home-new-account-on-vm109.xml"
+   ],
+   "how_reached": "Signed in as riley on the VM 109 rig: fresh account, no history yet (Home before anything was played)",
+   "date": "2026-12-16",
    "xml": "ok"
   },
   {
@@ -1177,6 +1237,18 @@
    ],
    "how_reached": "Create > New playlist, 'Road trip' typed",
    "date": "2026-12-10",
+   "xml": "ok"
+  },
+  {
+   "screen": "S-24",
+   "state": "loaded-fresh-account",
+   "files": [
+    "S-24/loaded-fresh-account.png",
+    "S-24/loaded-fresh-account.json",
+    "S-24/loaded-fresh-account.xml"
+   ],
+   "how_reached": "Home > What's new on the fresh VM 109 account",
+   "date": "2026-12-16",
    "xml": "ok"
   },
   {

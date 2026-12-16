@@ -52,6 +52,10 @@ APP = {"build": 183, "commit": "ef59b21f", "apk": "releases-archive/walk-183-ef5
        "package": "app.encore.player"}
 SERVER = {"what": "the rig's Encore server (native, port 4533, reached as 10.0.2.2:4533) on Navidrome 0.64.2 (Docker shots-nd)",
           "name": "Maple Street", "youtube": "off", "catalogue": "off", "music": "made-up tone songs (make_music.py)"}
+if os.environ.get("RIG_SERVER") == "vm109":  # from 16 Dec 2026 the rig's server is VM 109 (the owner's order), not the PC's native server
+    SERVER = {"what": "the rig's Encore server on Proxmox VM 109 'encore-walk' (Docker, image built from main 935cef1a, reached over the LAN) with Navidrome 0.64.2 (Docker, same VM)",
+              "name": "Maple Street", "youtube": "off", "catalogue": "off", "music": "the same made-up tone songs (make_music.py), 23 of them scanned",
+              "differs_from_pc_rig": "a fresh library state (no playlists, likes or history until made); riley and sara re-made; server 935cef1a instead of the walker's worktree code; real LAN address instead of 10.0.2.2"}
 
 
 def adb(*a, timeout=30):

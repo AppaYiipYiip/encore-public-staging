@@ -1,0 +1,53 @@
+{
+ "line": "encore_nb_a10 (Pixel 3a, Android 10), 1080x2220 px at 440 dpi = 2.75 px per dp (392.7 x 807.3 dp), three-button (back, home, recents), Encore build 183 (ef59b21f), 2026-12-16",
+ "screen": "S-01",
+ "state": "welcome-connect-with-empty-form",
+ "device": {
+  "avd": "encore_nb_a10",
+  "android": "10 (API 29, x86_64, Google APIs image)",
+  "profile": "Pixel 3a",
+  "screen_px": [
+   1080,
+   2220
+  ],
+  "density_dpi": 440,
+  "px_per_dp": 2.75,
+  "screen_dp": [
+   392.7,
+   807.3
+  ],
+  "nav_bar": "three-button (back, home, recents)",
+  "nav_bar_top_px": 2088,
+  "status_bar_px": 66,
+  "gpu": "swiftshader_indirect"
+ },
+ "app": {
+  "build": 183,
+  "commit": "ef59b21f",
+  "apk": "releases-archive/walk-183-ef59b21f/encore-183-ef59b21f-x64-walk-only.apk",
+  "package": "app.encore.player"
+ },
+ "server": {
+  "what": "the rig's Encore server on Proxmox VM 109 'encore-walk' (Docker, image built from main 935cef1a, reached over the LAN) with Navidrome 0.64.2 (Docker, same VM)",
+  "name": "Maple Street",
+  "youtube": "off",
+  "catalogue": "off",
+  "music": "the same made-up tone songs (make_music.py), 23 of them scanned",
+  "differs_from_pc_rig": "a fresh library state (no playlists, likes or history until made); riley and sara re-made; server 935cef1a instead of the walker's worktree code; real LAN address instead of 10.0.2.2"
+ },
+ "account": "riley (owner)",
+ "png": {
+  "size_px": [
+   393,
+   807
+  ],
+  "scale": "1 px = 1 dp (downscaled from the device's 1080x2220 px by 2.75, Lanczos)"
+ },
+ "xml": {
+  "status": "ok",
+  "bounds": "device px (divide by 2.75 for dp)"
+ },
+ "how_reached": "Connect pressed with every field empty",
+ "note": "",
+ "taken": "2026-12-16T18:32:33+00:00"
+}
