@@ -1,0 +1,18 @@
+{
+  "scenario": "scroll-playlist",
+  "frames": 230,
+  "jank": 36,
+  "jank_pct": 15.7,
+  "severe": 4,
+  "work_p50_ms": 6.7,
+  "work_p90_ms": 19.4,
+  "work_p99_ms": 24.2,
+  "late_p90_ms": 370.9,
+  "worst_build_ms": 17.4,
+  "worst_raster_ms": 18.6,
+  "cpu_pct_of_one_core": 148,
+  "pss_mb": 429,
+  "rss_mb": 460,
+  "playlist": "Favorite Songs",
+  "label": "a35-build162-real-phone-2000-r1"
+}
