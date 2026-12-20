@@ -327,6 +327,90 @@ b.append(cards_new.soc_cards())
 b.append(asbuilt.kept_card("SOC", 17, "friends, profile and social screens"))
 import holes
 b.append(holes.SOC)
+# ---------------------------------------------------------------- Invite collaborators and a share link (drawn 20 Dec 2026)
+# Read from the code, not walked. S-17 (playlist) and S-37 (Share) exist; the menu entry, the members list, the added-by line and the Encore link are new.
+soc_pl_menu = short(top("Road trip", "‹", "⋮"),
+    '<div class="ph-hero" style="padding:8px 12px 2px"><div class="ph-cover" style="width:56px;height:56px;border-radius:8px"></div><div class="ph-h1">Road trip</div><div class="ph-sub">42 songs · Nina made it · 2 people can edit</div></div>',
+    row("Sunflower", "Post Malone · added by Nina", "", pin(1, "right:34px;top:-6px") + "⋮"),
+    row("Slow Light", "Marlow Park · added by Karim", "", "⋮"),
+    '<div class="ph-dim"></div>',
+    '<div class="ph-sheet"><div class="grab"></div>'
+    '<div class="opt">Play next</div><div class="opt">Add to queue</div><div class="opt">Add to playlist</div><div class="opt">Rename playlist</div><div class="opt">Delete playlist</div>'
+    '<div class="opt jam" style="position:relative">' + pin(2, "right:14px;top:7px") + 'Invite collaborators</div>'
+    '<div class="opt off">Only this playlist is shared, never your library or likes.</div></div>',
+    h=560)
+soc_members_maker = short(top("Road trip", "‹", "⋮"),
+    '<div class="ph-hero" style="padding:8px 12px 2px"><div class="ph-h1">Road trip</div><div class="ph-sub">Nina made it · 42 songs</div></div>',
+    '<div class="ph-dim"></div>',
+    '<div class="ph-sheet" style="min-height:260px"><div class="grab"></div>'
+    '<div style="padding:4px 16px 2px;font-weight:800">People who can edit</div>'
+    '<div class="opt" style="display:flex;justify-content:space-between;align-items:center"><span>Nina <span style="color:var(--e-on-muted)">· made it</span></span></div>'
+    '<div class="opt" style="display:flex;justify-content:space-between;align-items:center"><span>Karim <span style="color:var(--e-on-muted)">· can edit</span></span><span style="color:var(--e-accent);position:relative">' + pin(3, "right:-8px;top:-8px") + 'Remove</span></div>'
+    '<div class="opt jam" style="position:relative">' + pin(4, "right:14px;top:7px") + 'Invite someone</div>'
+    '<div class="opt" style="font-size:11px;color:var(--e-on-muted)">The link works for 7 days and can be withdrawn.</div></div>',
+    h=380)
+soc_members_member = short(top("Road trip", "‹", "⋮"),
+    '<div class="ph-hero" style="padding:8px 12px 2px"><div class="ph-h1">Road trip</div><div class="ph-sub">Nina made it · 42 songs</div></div>',
+    '<div class="ph-dim"></div>',
+    '<div class="ph-sheet" style="min-height:190px"><div class="grab"></div>'
+    '<div style="padding:4px 16px 2px;font-weight:800">People who can edit</div>'
+    '<div class="opt" style="display:flex;justify-content:space-between;align-items:center"><span>Nina <span style="color:var(--e-on-muted)">· made it</span></span></div>'
+    '<div class="opt" style="display:flex;justify-content:space-between;align-items:center"><span>Karim <span style="color:var(--e-on-muted)">· you</span></span><span style="color:var(--e-danger);position:relative">' + pin(5, "right:-8px;top:-8px") + 'Leave</span></div>'
+    '<div class="opt off">It leaves your library; the songs stay with the playlist.</div></div>',
+    h=320)
+soc_share_sheet = short(top("Now playing", "⌄", "⋮"),
+    '<div class="ph-hero" style="padding:10px 12px"><div class="ph-cover" style="width:110px;height:110px;border-radius:8px"></div><div class="ph-h1">Sunflower</div><div class="ph-sub">Post Malone</div></div>',
+    '<div class="ph-dim"></div>',
+    '<div class="ph-sheet"><div class="grab"></div>'
+    '<div class="opt" style="font-weight:800">Share</div>'
+    '<div class="opt" style="font-size:11px;color:var(--e-on-muted);position:relative">' + pin(7, "right:14px;top:7px") + 'Sunflower by Post Malone</div>'
+    '<div class="opt jam" style="position:relative">' + pin(6, "right:14px;top:7px") + 'Copy Encore link</div>'
+    '<div class="opt" style="position:relative">Share link · it opens the song in Encore, or this page in a browser</div>'
+    '<div class="opt off">The link holds no password and no address of your phone.</div></div>',
+    h=520)
+soc_share_page = (
+    '<div class="browser" style="max-width:430px;margin:0 auto">'
+    '<div class="bar"><i></i><i></i><i></i><span class="url" style="position:relative">' + pin(10, "right:-4px;top:-6px") + 'encore.example.net/share/…</span></div>'
+    '<div style="padding:20px 18px 24px;text-align:center;position:relative">'
+    '<div style="width:96px;height:96px;border-radius:8px;background:#3b6b57;margin:0 auto"></div>'
+    '<div style="font-size:18px;font-weight:800;margin-top:10px">Sunflower</div>'
+    '<div style="color:#9a9aa3">Post Malone</div>'
+    '<div style="color:#9a9aa3;font-size:11px;margin-top:2px">Shared by Sara · Maple Street</div>'
+    '<div class="abtn" style="position:relative">' + pin(8, "right:-8px;top:-8px") + 'Open in Encore</div>'
+    '<div style="margin-top:14px;font-size:11px;color:#9a9aa3">Do not have Encore yet? <span style="color:#19E68C">Download the app</span></div>'
+    '<div class="note" style="text-align:left;position:relative">' + pin(9, "right:-6px;top:-10px") + 'This page holds one song Sara chose to share. Nothing else of her library, likes or playlists is here.</div>'
+    '</div></div>'
+)
+b.append(h3("Invite collaborators, a song's adder and a share link, drawn (20 Dec 2026)"))
+b.append(p("The playlist page (S-17) and the Share screen (S-37) exist in the app; the menu entry, the members list, the added-by line and the Encore link are new. Read from the code, not walked. The drawings are sketches, not the app's look (D-87)."))
+b.append(frames([
+    figure(soc_pl_menu, "<b>Drawing F-14 · A shared playlist with its menu (S-17).</b> The playlist page exists; the added-by line and Invite collaborators are new.", [
+        (1, "Each song says who added it; the server already stores it and does not send it yet. <em>REQ-SOC-23</em>"),
+        (2, "Invite collaborators, in the playlist's own menu: makes a link good for 7 days. <em>REQ-SOC-23</em>")]),
+    figure(soc_members_maker, "<b>Drawing F-15 · The members list, as the maker sees it.</b> Opened from Invite collaborators.", [
+        (3, "Remove, on someone else's row; only the maker has it. <em>REQ-SOC-23</em>"),
+        (4, "Invite someone: the link works for 7 days and can be withdrawn. <em>REQ-SOC-23</em>")]),
+    figure(soc_members_member, "<b>Drawing F-16 · The same list, as a member sees it.</b>", [
+        (5, "Leave: a member leaves with one tap; the playlist stays with the others. <em>REQ-SOC-23</em>")]),
+    figure(soc_share_sheet, "<b>Drawing F-17 · Sharing a song (S-37 Share exists; capture in <code>design-captures/S-37</code>).</b> Today's text and the new link.", [
+        (6, "Copy Encore link (new): the song opens in Encore on another phone, or its page in a browser. <em>REQ-SOC-24</em>"),
+        (7, "Today's share text: the name and artist, and a YouTube Music address when it is known. <em>REQ-SOC-24</em>")]),
+    figure(soc_share_page, "<b>Drawing F-18 · The page for someone without the app.</b> The shape of the invitation page, for one shared song.", [
+        (8, "Open in Encore: the app, if it is installed; the same shape as the invitation page. <em>REQ-SOC-24</em>"),
+        (9, "Only what the sharer chose: one song, never her library, likes or playlists. <em>REQ-SOC-24</em>"),
+        (10, "A public address of Sara's server; never a password and never an address of her phone. <em>REQ-SOC-24</em>")]),
+]))
+b.append(controls([
+    K("Playlist menu: Invite collaborators", "Z5", "An item of the playlist's menu (drawing F-14); makes a link good for 7 days and opens the members list (F-15)", "S", "F-15; the link goes through the share sheet", "REQ-SOC-23", "MISSING"),
+    K("A song's row: added by <name>", "Z4", "A line under the artist on each song (F-14); read from the entry's added_by", "I", "Nothing; it is information", "REQ-SOC-23", "MISSING"),
+    K("Members list: Remove", "Z5", "At the end of someone else's row (F-15), for the maker only, with a question first; the removed person's phone loses the playlist and is told", "S", "The row goes; the person's phone is told", "REQ-SOC-23", "MISSING"),
+    K("Members list: Invite someone", "Z4", "A row of the list (F-15); shows the same 7-day link to send or copy", "S", "Android share sheet", "REQ-SOC-23", "MISSING"),
+    K("Members list: Leave", "Z5", "At the end of the person's own row (F-16), with a question first; the playlist stays with the others", "S", "The playlist leaves this phone's library", "REQ-SOC-23", "MISSING"),
+    K("Share sheet: Copy Encore link", "Z10", "The player's Share now offers a link that opens the song in Encore (F-17)", "I", "The clipboard", "REQ-SOC-24", "MISSING"),
+    K("Share sheet: Share link", "Z10", "Hands the same link to the phone's share sheet (F-17)", "I", "Android share sheet", "REQ-SOC-24", "MISSING"),
+    K("The shared page: Open in Encore", "Z4", "The button on the browser page (F-18); opens the song in the app, or says how to get it", "I", "The app, on the song", "REQ-SOC-24", "MISSING"),
+    K("The shared page: Download the app", "Z4", "The line under the button (F-18); the same as the invitation page's", "I", "The app's download page", "REQ-SOC-24", "MISSING"),
+]))
 b.append(cards_new.gap_cards("SOC") + cards_new.more_cards("SOC"))
 b.append(h2("5. State table"))
 b.append(states([
