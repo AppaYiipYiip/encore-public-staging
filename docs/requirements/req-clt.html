@@ -78,7 +78,7 @@
 </div>
 <h3>Every control of the two layouts</h3>
 <div class="tablewrap"><table class="controls">
-<tr><th>Control</th><th>Where</th><th>What it does</th><th>Takes</th><th>Leads to / changes</th><th>Requirement</th><th>Today</th></tr>
+<tr><th>Control</th><th>Where</th><th>What it does</th><th>Takes</th><th>Leads to / changes</th><th>Requirement</th><th>Status</th></tr>
 <tr><td><strong>Browser: the side list (Home, Search, Your Library)</strong></td><td><span class="zn">Z8</span> tab bar</td><td>Opens that page; the same three places as the phone's tab bar</td><td><span class="zn">I</span> Instant</td><td>The page</td><td>REQ-CLT-02, 09</td><td><span class="pill s-missing">MISSING</span></td></tr>
 <tr><td><strong>Browser: the profile, the bell, settings and Jam (top right of the page)</strong></td><td><span class="zn">Z3</span> top bar, right</td><td>As on the phone</td><td><span class="zn">I</span> Instant</td><td>The same pages and menu as the phone</td><td>REQ-CLT-02, 09</td><td><span class="pill s-missing">MISSING</span></td></tr>
 <tr><td><strong>Browser: a tile or a row (click)</strong></td><td><span class="zn">Z4</span> the page</td><td>Opens the album, artist or playlist</td><td><span class="zn">S</span> Asks the server</td><td>The page, with a skeleton after 300 ms</td><td>REQ-CLT-02, 09</td><td><span class="pill s-missing">MISSING</span></td></tr>
@@ -118,7 +118,7 @@
 <dl>
 <dt>Why</dt><dd><p>The owner's fifth message asks for the server to be thought through for a browser, iOS and Android TV as well as Android (D-79). The rule is ADR-R38's; making it a checkable script and listing the Android-only steps are the advisor's.</p></dd>
 <dt>Reuse check</dt><dd><p>ADR-R38; the signed addresses of <code>docs/17</code> section 1.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-wrong">WRONG</span> walked 10 Dec 2026 on the rig, build 183, <code>gen/rig/measurements/2026-12-10-walk-findings.txt</code> F-13, F-07: the phone calls two outside services itself, the catalogue (<code>deezer_client.dart</code>) and lyrics (<code>lrclib_client.dart</code>), against ADR-R38. (read) ADR-R38 states the rule and lists the outside calls the phone still made on 23 Oct 2026; the signed stream address is built; the four Android-only steps of section 1 were found. <strong>Seen on 9 Dec 2026 (build 183, an emulator on a clean test server with the catalogue and YouTube switched off on the server):</strong> the search of the app still returned real-world songs and artists while the server logged no catalogue request, so the phone asks an outside service for search itself (docs/17 says nothing in the app calls the catalogue routes yet). The phone traffic was not captured, so the destination is not known.</p></dd>
+<dt>As recorded on 10 Dec 2026</dt><dd><p><span class="pill s-wrong">WRONG</span> walked 10 Dec 2026 on the rig, build 183, <code>gen/rig/measurements/2026-12-10-walk-findings.txt</code> F-13, F-07: the phone calls two outside services itself, the catalogue (<code>deezer_client.dart</code>) and lyrics (<code>lrclib_client.dart</code>), against ADR-R38. (read) ADR-R38 states the rule and lists the outside calls the phone still made on 23 Oct 2026; the signed stream address is built; the four Android-only steps of section 1 were found. <strong>Seen on 9 Dec 2026 (build 183, an emulator on a clean test server with the catalogue and YouTube switched off on the server):</strong> the search of the app still returned real-world songs and artists while the server logged no catalogue request, so the phone asks an outside service for search itself (docs/17 says nothing in the app calls the catalogue routes yet). The phone traffic was not captured, so the destination is not known.</p></dd>
 <dt>Acceptance</dt><dd><p>A script written from <code>docs/17</code> alone (no app code) signs in, lists the library, searches, plays a song through its signed address, edits a playlist, joins a Jam and presses play; section 1 is empty or every row has a card.</p></dd>
 <dt>Verification</dt><dd><p>Conformance script (tooling) + inspection of the route table, <code>TC-CLT-01</code>.</p></dd>
 </dl></div>
@@ -127,7 +127,7 @@
 <dl>
 <dt>Why</dt><dd><p>Written because the owner asked that a server feature also be thought through for a browser (D-79); that it is COULD and design-only is the advisor's.</p></dd>
 <dt>Reuse check</dt><dd><p>The class X drawings in <code>docs/design/directions</code>.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) <code>docs/design/00-screen-inventory.md</code> draws class X for most screens; REQ-HST-10 parks the web player; no browser client exists. The Host's pages are web pages today.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-missing">MISSING</span> (read) <code>docs/design/00-screen-inventory.md</code> draws class X for most screens; REQ-HST-10 parks the web player; no browser client exists. The Host's pages are web pages today.</p></dd>
 <dt>Acceptance</dt><dd><p>The class X drawings exist for every screen a browser shows (they do: see the atlas); a browser build is a later plan, not part of this baseline's schedule.</p></dd>
 <dt>Verification</dt><dd><p>Inspection of the drawings, <code>TC-CLT-02</code>.</p></dd>
 </dl></div>
@@ -135,7 +135,7 @@
 <div class="stmt">A television client shall reach every control with a D-pad and show which one has focus, need no touchscreen, pause and resume on the centre press, rewind and fast-forward on left and right, keep the screen from going ambient while it plays, and sign in by a code shown on the screen and entered on a phone.</div>
 <dl>
 <dt>Why</dt><dd><p>The owner asked for Android TV to be thought through (D-79). The list is Google's own quality list for TV apps (<a href="08-research.html#R-17">R-17</a>), read from a search summary; which items apply to a music app is the advisor's reading.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) nothing exists; D-18 parks it. The sign-in by code needs a server route (REQ-ONB, REQ-ACC).</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-missing">MISSING</span> (read) nothing exists; D-18 parks it. The sign-in by code needs a server route (REQ-ONB, REQ-ACC).</p></dd>
 <dt>Acceptance</dt><dd><p>A drawing of Home, Now playing and sign-in for a 10-foot screen with the focus drawn; the code route listed in <code>docs/17</code> as planned.</p></dd>
 <dt>Verification</dt><dd><p>Inspection of the drawings and the route list, <code>TC-CLT-03</code>.</p></dd>
 </dl></div>
@@ -144,7 +144,7 @@
 <dl>
 <dt>Why</dt><dd><p>The owner asked for iOS to be thought through (D-79). That it is written as a list of prerequisites and never a task is the advisor's, because nobody is known to hold the prerequisites.</p></dd>
 <dt>Reuse check</dt><dd><p>The Siri media intent and its limits are in <a href="08-research.html#R-15">R-15</a>.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) nothing exists; nobody on the project is known to have a Mac or an Apple account (D-59: the owner is not a coder).</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-missing">MISSING</span> (read) nothing exists; nobody on the project is known to have a Mac or an Apple account (D-59: the owner is not a coder).</p></dd>
 <dt>Acceptance</dt><dd><p>The prerequisites are listed; no task is created.</p></dd>
 <dt>Verification</dt><dd><p>Inspection, <code>TC-CLT-04</code>.</p></dd>
 </dl></div>
@@ -153,7 +153,7 @@
 <dl>
 <dt>Why</dt><dd><p>The owner asked that voice requests be considered (D-79). Android documents this as the standard way for a media app (<a href="08-research.html#R-14">R-14</a>); the three behaviours are that page's, the sentence is the advisor's.</p></dd>
 <dt>Reuse check</dt><dd><p><code>playFromSearch</code> already exists in the handler.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-wrong">WRONG</span> (read 10 Dec 2026) <code>playFromSearch</code> (<code>app/lib/playback/encore_audio_handler.dart:475</code>) asks the media browser, which searches the phone's own copy of the library, not the server (<code>app/lib/playback/library_browser.dart:271</code>), ignores the request's extras (what kind of thing was named), and returns silently when nothing is found (<code>app/lib/playback/encore_audio_handler.dart:479</code>), so a missing name is never said. Whether Google Assistant reaches it was not tried.</p></dd>
+<dt>As read on 10 Dec 2026</dt><dd><p><span class="pill s-wrong">WRONG</span> (read 10 Dec 2026) <code>playFromSearch</code> (<code>app/lib/playback/encore_audio_handler.dart:475</code>) asks the media browser, which searches the phone's own copy of the library, not the server (<code>app/lib/playback/library_browser.dart:271</code>), ignores the request's extras (what kind of thing was named), and returns silently when nothing is found (<code>app/lib/playback/encore_audio_handler.dart:479</code>), so a missing name is never said. Whether Google Assistant reaches it was not tried.</p></dd>
 <dt>Acceptance</dt><dd><p>On a real phone with the assistant: "play &lt;a song in the library&gt; on Encore" plays it; "play music on Encore" resumes; a name that does not exist gets the sentence; the same on the emulator with the Android command that sends the same request.</p></dd>
 <dt>Verification</dt><dd><p>Demonstration on a real phone + a test of the handler with a search query, <code>TC-CLT-05</code>.</p></dd>
 </dl></div>
@@ -161,7 +161,7 @@
 <div class="stmt">Alexa shall be supported only after a decision (A-6): it needs a public HTTPS address that checks the request signature, account linking by OAuth with a certificate from an approved authority, and certification with test credentials; Siri needs the iOS app first (REQ-CLT-04).</div>
 <dl>
 <dt>Why</dt><dd><p>The owner floated "alexa play x song or idk" (D-79). The costs are Amazon's and Apple's own rules (<a href="08-research.html#R-16">R-16</a>, <a href="08-research.html#R-15">R-15</a>), read from search summaries; making it a decision is the advisor's.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) nothing exists.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-missing">MISSING</span> (read) nothing exists.</p></dd>
 <dt>Acceptance</dt><dd><p>No work is done before the decision; the costs are on this page.</p></dd>
 <dt>Verification</dt><dd><p>Inspection, <code>TC-CLT-06</code>.</p></dd>
 </dl></div>
@@ -169,7 +169,7 @@
 <div class="stmt">If decision A-5 is yes, a person shall be able to use an existing OpenSubsonic player against their Encore server for the library and playback, knowing that friends, Jams, likes sync and downloads of Encore do not exist there; the Host shall be able to switch it off.</div>
 <dl>
 <dt>Why</dt><dd><p>OpenSubsonic is a documented, extensible contract that existing players speak (<a href="08-research.html#R-11">R-11</a>); whether to support it officially is the advisor's question to the owner (A-5).</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-unknown">UNKNOWN</span> (read) the gateway passes the music server's <code>/rest/</code> to the internet (<code>docs/04</code> section 9, <code>gateway.py</code>); whether an Encore device token or a music-server login is accepted there, and which OpenSubsonic extensions the music server offers, was not read.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-unknown">UNKNOWN</span> (read) the gateway passes the music server's <code>/rest/</code> to the internet (<code>docs/04</code> section 9, <code>gateway.py</code>); whether an Encore device token or a music-server login is accepted there, and which OpenSubsonic extensions the music server offers, was not read.</p></dd>
 <dt>Acceptance</dt><dd><p>With the option on, a third-party player connects with a login, lists the library and plays a song; with it off the request is refused with a sentence.</p></dd>
 <dt>Verification</dt><dd><p>Walk with one open-source player on a test server, <code>TC-CLT-07</code>.</p></dd>
 </dl></div>
@@ -177,7 +177,7 @@
 <div class="stmt">A wake-up shall use what each platform gives for free and with no service run by the project (A-4, D-88): on Android the app's own periodic check (minutes late) and UnifiedPush for people who run a distributor (seconds); Web Push for a browser; Apple's service for iOS when there is one; nothing for a television; the content is never in the wake (REQ-SRV-12). No Firebase key is shipped inside a Host's server.</div>
 <dl>
 <dt>Why</dt><dd><p>Follows from REQ-SRV-12 and the owner's wish that an invitation reach a closed app (REQ-JAM-22); the provider list is the standard set of each platform.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) nothing exists.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-missing">MISSING</span> (read) nothing exists.</p></dd>
 <dt>Acceptance</dt><dd><p>A device registers with a provider; the server wakes it with no content; the client fetches. Per provider, the same test as REQ-SRV-12.</p></dd>
 <dt>Verification</dt><dd><p>Test per provider, <code>TC-CLT-08</code>.</p></dd>
 </dl></div>
@@ -186,7 +186,7 @@
 <dl>
 <dt>Why</dt><dd><p>The owner asked that a server feature also be thought through for a browser and Android TV (D-79) and wants a one-to-one picture of everything (D-79); the mapping, the 10-second step and the keys are the advisor's, the rules for the television are Google's list as read (<a href="08-research.html#R-17">R-17</a>).</p></dd>
 <dt>Reuse check</dt><dd><p>REQ-NFR-19 (the zones); the class X and T drawings of the inventory; REQ-CLT-02, 03.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) the inventory lists class X and T for most screens and draws some of them (the old drawings in <code>docs/design/directions</code>); the pictures of the app show only the phone; no client other than the phone exists.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-missing">MISSING</span> (read) the inventory lists class X and T for most screens and draws some of them (the old drawings in <code>docs/design/directions</code>); the pictures of the app show only the phone; no client other than the phone exists.</p></dd>
 <dt>Acceptance</dt><dd><p>TC-CLT-09: for each screen drawn in CLT-1 to CLT-5 the controls of the phone's table are present, in the zone of section 2; on a television a script walks the focus with the arrows from the first control of Home to the last and finds none that cannot be reached and none without a visible focus; Back works on every screen.</p></dd>
 <dt>Verification</dt><dd><p>Inspection of the drawings; a focus-walk script when a television client exists, <code>TC-CLT-09</code>.</p></dd>
 </dl></div>
@@ -195,7 +195,7 @@
 <dl>
 <dt>Why</dt><dd><p>The owner floated "alexa play x song" (D-79); the table is what the handler must decide, written so that Android's request (R-14) and a later assistant use one behaviour. Nothing here is an Alexa or Siri design (REQ-CLT-06). The defaults (most recent list, Liked Songs shuffled, best match without asking) are the advisor's.</p></dd>
 <dt>Reuse check</dt><dd><p>REQ-CLT-05; <code>playFromSearch</code>; the server's search (REQ-SRC).</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-wrong">WRONG</span> (read 10 Dec 2026) <code>playFromSearch</code> ignores the extras, so an album or a playlist named by voice is searched as plain words (<code>app/lib/playback/encore_audio_handler.dart:475</code>), and a name that is not found changes nothing and says nothing (<code>app/lib/playback/encore_audio_handler.dart:479</code>): the table's sentence is missing. Whether the assistant reaches it and reads a sentence aloud was not tried.</p></dd>
+<dt>As read on 10 Dec 2026</dt><dd><p><span class="pill s-wrong">WRONG</span> (read 10 Dec 2026) <code>playFromSearch</code> ignores the extras, so an album or a playlist named by voice is searched as plain words (<code>app/lib/playback/encore_audio_handler.dart:475</code>), and a name that is not found changes nothing and says nothing (<code>app/lib/playback/encore_audio_handler.dart:479</code>): the table's sentence is missing. Whether the assistant reaches it and reads a sentence aloud was not tried.</p></dd>
 <dt>Acceptance</dt><dd><p>TC-CLT-10: with the Android command that sends the same request as the assistant, each row of the table is tried on the rig: the song plays, the playlist plays in its order, a missing name plays nothing and shows the sentence, with the server stopped a downloaded song plays and a not downloaded one shows the offline sentence, and no setting changes.</p></dd>
 <dt>Verification</dt><dd><p>A handler test and a demonstration on a real phone, <code>TC-CLT-10</code>.</p></dd>
 </dl></div>
@@ -205,7 +205,7 @@
 <dl>
 <dt>Source</dt><dd><p>The owner, 10 Dec 2026 (D-87): "how would the app behind on foldable phones ? tablets ?". This amends D-18's parking of tablets for design (as D-79 did for other clients): the layouts are drawn now in the design set; building them is planned in its turn.</p></dd>
 <dt>Reuse check</dt><dd><p>REQ-CLT-09 (the zones become a rail and panes); the X drawings of the inventory; the full player's layout.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read 10 Dec 2026) a phone is kept upright and a screen whose shorter side is 600 dp or more turns freely (<code>app/lib/app/orientation_policy.dart:24</code>); the activity may be resized (<code>AndroidManifest.xml</code> line 46); no screen changes its layout by width: no rail, no second pane, no tabletop layout. Never tried on a foldable or a tablet.</p></dd>
+<dt>As read on 10 Dec 2026</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read 10 Dec 2026) a phone is kept upright and a screen whose shorter side is 600 dp or more turns freely (<code>app/lib/app/orientation_policy.dart:24</code>); the activity may be resized (<code>AndroidManifest.xml</code> line 46); no screen changes its layout by width: no rail, no second pane, no tabletop layout. Never tried on a foldable or a tablet.</p></dd>
 <dt>Acceptance</dt><dd><p>TC-CLT-11: on Android's resizable emulator (compact, medium, expanded, and the foldable profile folded, half-open and open) every screen of the inventory is opened at each width: the layout of the table above is used, no text is cut off and nothing sits under a bar or the hinge; while a song plays the window is folded, unfolded, turned and resized ten times: the sound never stops and the list keeps its place.</p></dd>
 <dt>Verification</dt><dd><p>A walk on the resizable emulator at every width and posture, <code>TC-CLT-11</code>; a real foldable when one is available.</p></dd>
 </dl></div>
@@ -214,7 +214,7 @@
 <dl>
 <dt>Source</dt><dd><p>The owner, 10 Dec 2026 (D-87): "android auto ?". The tab and depth limits are Google's (R-76); the tabs chosen are the advisor's.</p></dd>
 <dt>Reuse check</dt><dd><p><code>library_browser.dart</code>, <code>media_service.dart</code>, REQ-PLR-12, REQ-CLT-10.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read 10 Dec 2026) a tree exists and is read from the phone's own database: six top-level items, Recently played, Playlists, Albums, Artists, Liked songs, Downloaded (<code>app/lib/playback/library_browser.dart:74</code> to 79), which is two more than the car's limit of four; search is offered (<code>app/lib/app/media_service.dart:22</code>); the lock-screen and car states are REQ-PLR-12. Never tried with the desktop head unit or a car.</p></dd>
+<dt>As read on 10 Dec 2026</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read 10 Dec 2026) a tree exists and is read from the phone's own database: six top-level items, Recently played, Playlists, Albums, Artists, Liked songs, Downloaded (<code>app/lib/playback/library_browser.dart:74</code> to 79), which is two more than the car's limit of four; search is offered (<code>app/lib/app/media_service.dart:22</code>); the lock-screen and car states are REQ-PLR-12. Never tried with the desktop head unit or a car.</p></dd>
 <dt>Acceptance</dt><dd><p>TC-CLT-12: on Google's desktop head unit (free, part of the Android tools) the tree shows 4 tabs, no path deeper than three levels, a cover on every item, a long list ending with Shuffle all; a spoken "play Sunflower" plays at once; with the server stopped the Downloaded tab comes first with its sentence; no screen asks for typing. M-22 measures how many items a list may hold before the car cuts it.</p></dd>
 <dt>Verification</dt><dd><p>A walk on the desktop head unit, <code>TC-CLT-12</code>; a real car when one is available.</p></dd>
 </dl></div>

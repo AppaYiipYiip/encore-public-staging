@@ -31,7 +31,7 @@
 </table></div>
 <h2>2. Every control</h2>
 <div class="tablewrap"><table class="controls">
-<tr><th>Control</th><th>Where</th><th>What it does</th><th>Takes</th><th>Leads to / changes</th><th>Requirement</th><th>Today</th></tr>
+<tr><th>Control</th><th>Where</th><th>What it does</th><th>Takes</th><th>Leads to / changes</th><th>Requirement</th><th>Status</th></tr>
 <tr><td><strong>Search settings</strong></td><td><span class="zn">Z4</span> the page</td><td>A field at the top of the page (picture S-70); finds a settings page by its words (including "data saver", "mobile data", "metered")</td><td><span class="zn">L</span> On the phone</td><td>S-72</td><td>REQ-SET-01</td><td><span class="pill s-exists">EXISTS</span></td></tr>
 <tr><td><strong>The server card (working, offline, server away, another server)</strong></td><td><span class="zn">Z4</span> the page</td><td>The card under the search field (picture S-70): the server's name, who is signed in, how it is reached, when it last synced; shows the state in one sentence; opens Your server <strong>walked 20 Dec 2026 on the owner's Galaxy A35 (Android 16), build 162:</strong> once the app was signed in the card showed the server's name, qaowner and “Synced just now”; before that, Home's sentence pointed at “Settings &gt; Your server” while the list had no such row (the drawer's row is shown only when a server is saved; the saved server could not be read at that moment) - <code>gen/rig/measurements/2026-12-20-real-phone-findings.txt</code> F-26 (<code>design-captures/S-10/real-phone-no-server-2026-12-20.png</code>, <code>design-captures/S-70/real-phone-settings-2026-12-20.png</code>).</td><td><span class="zn">I</span> Instant</td><td>S-71</td><td>REQ-SET-02</td><td><span class="pill s-exists">EXISTS</span></td></tr>
 <tr><td><strong>Your server: how this phone reaches it (At home, Away), each address checks itself, no test button, learned addresses</strong></td><td><span class="zn">Z4</span> the page</td><td>One row per address with its answer at the end (picture S-71: a tick and "711 ms"); each checks itself when the page opens</td><td><span class="zn">S</span> Asks the server</td><td>—</td><td>REQ-SET-02</td><td><span class="pill s-exists">EXISTS</span></td></tr>
@@ -71,7 +71,7 @@
 </figure>
 </div>
 <div class="tablewrap"><table class="controls">
-<tr><th>Control</th><th>Where</th><th>What it does</th><th>Takes</th><th>Leads to / changes</th><th>Requirement</th><th>Today</th></tr>
+<tr><th>Control</th><th>Where</th><th>What it does</th><th>Takes</th><th>Leads to / changes</th><th>Requirement</th><th>Status</th></tr>
 <tr><td><strong>Language: Follow the phone, a language (later, LA-1)</strong></td><td><span class="zn">Z4</span> the page</td><td>Chooses the language of the app; a language is listed only when its words are done</td><td><span class="zn">L</span> On the phone</td><td>The same page, in that language</td><td>REQ-SET-09</td><td><span class="pill s-missing">MISSING</span></td></tr>
 <tr><td><strong>Accessibility options: Text size, Stop motion (later, LA-2)</strong></td><td><span class="zn">Z4</span> the page</td><td>Encore's own text size on top of the phone's; stops the motion of covers, bars and rings</td><td><span class="zn">L</span> On the phone</td><td>How the app looks</td><td>REQ-SET-09</td><td><span class="pill s-missing">MISSING</span></td></tr>
 </table></div>
@@ -97,7 +97,7 @@
 </div>
 <h3>What's new, Help and Report a problem (new)</h3>
 <div class="tablewrap"><table class="controls">
-<tr><th>Control</th><th>Where</th><th>What it does</th><th>Takes</th><th>Leads to / changes</th><th>Requirement</th><th>Today</th></tr>
+<tr><th>Control</th><th>Where</th><th>What it does</th><th>Takes</th><th>Leads to / changes</th><th>Requirement</th><th>Status</th></tr>
 <tr><td><strong>What's new card: Read the notes</strong></td><td><span class="zn">Z4</span> the page</td><td>The card at the first start after an update (drawing SET-1); opens the What's new page with the same three lines</td><td><span class="zn">I</span> Instant</td><td>S-24 What's new</td><td>REQ-SET-11</td><td><span class="pill s-missing">MISSING</span></td></tr>
 <tr><td><strong>What's new card: Okay</strong></td><td><span class="zn">Z4</span> the page</td><td>Closes the card and remembers the version, so it does not come back</td><td><span class="zn">I</span> Instant</td><td>The card goes; the What's new page keeps the notes</td><td>REQ-SET-11</td><td><span class="pill s-missing">MISSING</span></td></tr>
 <tr><td><strong>Help: the five answers (How songs reach you, Listening away from home, Downloads, Jams, Privacy)</strong></td><td><span class="zn">Z4</span> the page</td><td>One short answer each, in the app (drawing SET-2); a link at its end opens the full guide</td><td><span class="zn">I</span> Instant</td><td>The guide in the browser</td><td>REQ-SET-11</td><td><span class="pill s-missing">MISSING</span></td></tr>
@@ -111,7 +111,7 @@
 <div class="stmt">Settings shall be a list of pages with a search field, a server card at the top and the account rows (Switch user, Sign out), as drawn.</div>
 <dl>
 <dt>Source</dt><dd><p>inventory S-70; D-61.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) the file exists and its controls are listed below; the inventory calls the screen built; not walked.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) the file exists and its controls are listed below; the inventory calls the screen built; not walked.</p></dd>
 <dt>Acceptance</dt><dd><p>Search for "data saver" finds Playback; the server card shows each connection state.</p></dd>
 <dt>Verification</dt><dd><p>Walk + existing tests., <code>TC-SET-01</code></p></dd>
 </dl></div>
@@ -119,7 +119,7 @@
 <div class="stmt">Your server shall show a hero card with the server's name and one sentence of status, "How this phone reaches it" with an address for home and one for away, each checking itself when the page opens, with no test button.</div>
 <dl>
 <dt>Source</dt><dd><p>inventory S-71; <code>docs/31</code> O-8; F40.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> walked 10 Dec 2026 on the rig, build 183, <code>gen/rig/measurements/2026-12-10-walk-findings.txt</code> F-16: after a fresh sign-in on the Android 10 emulator the Settings card named the server “My music server” instead of its name; on Android 16 the name was right. (read) the file exists and its controls are listed below; the inventory calls the screen built; not walked. <strong>Walked 20 Dec 2026 on the owner's Galaxy A35 (Android 16), build 162</strong> (<code>gen/rig/measurements/2026-12-20-real-phone-findings.txt</code> F-26): once signed in the card showed the name and “Synced just now”; in the stale start before it, Home pointed at a “Your server” row that did not exist.</p></dd>
+<dt>As recorded on 10 Dec 2026</dt><dd><p><span class="pill s-partial">PARTIAL</span> walked 10 Dec 2026 on the rig, build 183, <code>gen/rig/measurements/2026-12-10-walk-findings.txt</code> F-16: after a fresh sign-in on the Android 10 emulator the Settings card named the server “My music server” instead of its name; on Android 16 the name was right. (read) the file exists and its controls are listed below; the inventory calls the screen built; not walked. <strong>Walked 20 Dec 2026 on the owner's Galaxy A35 (Android 16), build 162</strong> (<code>gen/rig/measurements/2026-12-20-real-phone-findings.txt</code> F-26): once signed in the card showed the name and “Synced just now”; in the stale start before it, Home pointed at a “Your server” row that did not exist.</p></dd>
 <dt>Acceptance</dt><dd><p>Each address shows its own answer when the page opens; learned addresses are listed.</p></dd>
 <dt>Verification</dt><dd><p>Walk., <code>TC-SET-02</code></p></dd>
 </dl></div>
@@ -127,7 +127,7 @@
 <div class="stmt">Playback shall hold crossfade, gapless, autoplay, volume levelling, equalizer, mono audio, offline mode and streaming quality per network; Data saver shall be one switch that only limits quality, new downloads, pictures and how far ahead songs are prepared while the phone is on mobile data, and shall never overwrite the person's own choices.</div>
 <dl>
 <dt>Source</dt><dd><p>inventory S-72 (P4-24).</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read) the file exists and its controls are listed below; the inventory calls the screen built; not walked. <strong>Crossfade does not exist</strong>: no file in <code>app/lib</code> mentions it (a search on 10 Dec 2026); it is REQ-PLR-16. walked 10-11 Dec 2026 on the rig, build 183, <code>gen/rig/verdicts-2026-12-10.json</code>: the bottom of Settings > Playback also has <strong>no autoplay, mono audio or offline mode</strong> (<code>design-captures/S-72/playback-bottom.png</code>).</p></dd>
+<dt>As recorded on 10 Dec 2026</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read) the file exists and its controls are listed below; the inventory calls the screen built; not walked. <strong>Crossfade does not exist</strong>: no file in <code>app/lib</code> mentions it (a search on 10 Dec 2026); it is REQ-PLR-16. walked 10-11 Dec 2026 on the rig, build 183, <code>gen/rig/verdicts-2026-12-10.json</code>: the bottom of Settings > Playback also has <strong>no autoplay, mono audio or offline mode</strong> (<code>design-captures/S-72/playback-bottom.png</code>).</p></dd>
 <dt>Acceptance</dt><dd><p>With Data saver on and the phone on Wi-Fi nothing is limited and the page says so; on mobile data the four things change and the person's choices come back when it is switched off.</p></dd>
 <dt>Verification</dt><dd><p>Walk + existing tests., <code>TC-SET-03</code></p></dd>
 </dl></div>
@@ -135,7 +135,7 @@
 <div class="stmt">Library and sync shall let a person see the number of songs and the last sync, sync now, sync while the app is closed (only on a network and never on a low battery), rebuild the library from the server, and choose whether Play adds a song to the library.</div>
 <dl>
 <dt>Source</dt><dd><p>inventory S-72; P1-14.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read) the file exists and its controls are listed below; the inventory calls the screen built; not walked. walked 10-11 Dec 2026 on the rig, build 183, <code>gen/rig/verdicts-2026-12-10.json</code>: every settings page was read: <strong>no “Play adds a song to my library” setting</strong> exists and the words are not in the app (<code>design-captures/S-72/library-and-sync.png</code>); the rest of the page is as built.</p></dd>
+<dt>As recorded on 10-11 Dec 2026</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read) the file exists and its controls are listed below; the inventory calls the screen built; not walked. walked 10-11 Dec 2026 on the rig, build 183, <code>gen/rig/verdicts-2026-12-10.json</code>: every settings page was read: <strong>no “Play adds a song to my library” setting</strong> exists and the words are not in the app (<code>design-captures/S-72/library-and-sync.png</code>); the rest of the page is as built.</p></dd>
 <dt>Acceptance</dt><dd><p>Each control does what its sentence says; Rebuild asks first.</p></dd>
 <dt>Verification</dt><dd><p>Walk., <code>TC-SET-04</code></p></dd>
 </dl></div>
@@ -143,7 +143,7 @@
 <div class="stmt">Appearance (theme, true black, text size) and the lyrics options (text size, keep the screen on while lyrics are open) shall stay as built.</div>
 <dl>
 <dt>Source</dt><dd><p>inventory S-72.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) the file exists and its controls are listed below; the inventory calls the screen built; not walked. walked 10-11 Dec 2026 on the rig, build 183, <code>gen/rig/verdicts-2026-12-10.json</code>: Appearance shows Dark, Light, Follow system and True black background; Lyrics shows Text size and Keep screen on (<code>design-captures/S-72/appearance.png</code>, <code>design-captures/S-72/lyrics.png</code>).</p></dd>
+<dt>As recorded on 10-11 Dec 2026</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) the file exists and its controls are listed below; the inventory calls the screen built; not walked. walked 10-11 Dec 2026 on the rig, build 183, <code>gen/rig/verdicts-2026-12-10.json</code>: Appearance shows Dark, Light, Follow system and True black background; Lyrics shows Text size and Keep screen on (<code>design-captures/S-72/appearance.png</code>, <code>design-captures/S-72/lyrics.png</code>).</p></dd>
 <dt>Acceptance</dt><dd><p>The existing tests.</p></dd>
 <dt>Verification</dt><dd><p>Existing tests., <code>TC-SET-05</code></p></dd>
 </dl></div>
@@ -151,7 +151,7 @@
 <div class="stmt">Notifications shall hold at most two opt-in phone categories, both off, one sentence each; Android's permission shall be asked only when one is switched on.</div>
 <dl>
 <dt>Source</dt><dd><p>inventory S-72; D-48 (d); ADR-R44.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-wrong">WRONG</span> (read 10 Dec 2026) the app has three alert switches (<code>app/lib/features/settings/settings_controller.dart:108</code> server, <code>app/lib/features/settings/settings_controller.dart:111</code> releases, <code>app/lib/features/settings/settings_controller.dart:114</code> imports) and none for Jam invitations, against the two categories of D-48 d.</p></dd>
+<dt>As read on 10 Dec 2026</dt><dd><p><span class="pill s-wrong">WRONG</span> (read 10 Dec 2026) the app has three alert switches (<code>app/lib/features/settings/settings_controller.dart:108</code> server, <code>app/lib/features/settings/settings_controller.dart:111</code> releases, <code>app/lib/features/settings/settings_controller.dart:114</code> imports) and none for Jam invitations, against the two categories of D-48 d.</p></dd>
 <dt>Acceptance</dt><dd><p>A fresh install posts no notification except the download card the person started; each category appears with its sentence.</p></dd>
 <dt>Verification</dt><dd><p>Walk + tests., <code>TC-SET-06</code></p></dd>
 </dl></div>
@@ -159,7 +159,7 @@
 <div class="stmt">Privacy and social shall hold private listening, the visibility settings of REQ-SOC-06 and taste match, all opt-in.</div>
 <dl>
 <dt>Source</dt><dd><p>inventory S-72; D-78.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read) private listening exists; the others are MISSING (REQ-SOC-06, 15).</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read) private listening exists; the others are MISSING (REQ-SOC-06, 15).</p></dd>
 <dt>Acceptance</dt><dd><p>See REQ-SOC-06.</p></dd>
 <dt>Verification</dt><dd><p>Test + walk., <code>TC-SET-07</code></p></dd>
 </dl></div>
@@ -167,7 +167,7 @@
 <div class="stmt">About shall show the version, the open-source licences and Diagnostics, which shows recent app activity, copies it, and never contains a password, key or login link.</div>
 <dl>
 <dt>Source</dt><dd><p>inventory S-74; REQ-NFR-34.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) <code>diagnostics_screen.dart</code>, <code>settings_screens.dart</code>. walked 10-11 Dec 2026 on the rig, build 183, <code>gen/rig/verdicts-2026-12-10.json</code>: the Diagnostics page opens from About, its report was read in the dump and holds no password or token (<code>design-captures/S-74/diagnostics.png</code>).</p></dd>
+<dt>As recorded on 10-11 Dec 2026</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) <code>diagnostics_screen.dart</code>, <code>settings_screens.dart</code>. walked 10-11 Dec 2026 on the rig, build 183, <code>gen/rig/verdicts-2026-12-10.json</code>: the Diagnostics page opens from About, its report was read in the dump and holds no password or token (<code>design-captures/S-74/diagnostics.png</code>).</p></dd>
 <dt>Acceptance</dt><dd><p>A log with a sign-in in it shows no password; Copy works.</p></dd>
 <dt>Verification</dt><dd><p>Existing tests + inspection., <code>TC-SET-08</code></p></dd>
 </dl></div>
@@ -175,7 +175,7 @@
 <div class="stmt">A Language page and Accessibility options shall be added when the owner asks; the layouts already allow them.</div>
 <dl>
 <dt>Source</dt><dd><p>inventory S-75.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) later (<code>docs/tasks/P6-later.md</code>).</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-missing">MISSING</span> (read) later (<code>docs/tasks/P6-later.md</code>).</p></dd>
 <dt>Acceptance</dt><dd><p>Drawn first, then built.</p></dd>
 <dt>Verification</dt><dd><p>Later., <code>TC-SET-09</code></p></dd>
 </dl></div>
@@ -183,7 +183,7 @@
 <div class="stmt">Every control of the screens listed under "Other controls found in the code" shall keep doing what it does today; none is added, removed or reworded unless a card above says so.</div>
 <dl>
 <dt>Source</dt><dd><p>Built earlier under the plan's own items; carried unchanged by the baseline.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) the controls are in the code; see the list.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) the controls are in the code; see the list.</p></dd>
 <dt>Acceptance</dt><dd><p>The existing tests stay green and one walk of the screens on the release candidate finds each control working as before.</p></dd>
 <dt>Verification</dt><dd><p>Existing tests + walk., <code>TC-SET-10</code></p></dd>
 </dl></div>
@@ -193,7 +193,7 @@
 <dt>Source</dt><dd><p>Board item P5-08.</p></dd>
 <dt>Why</dt><dd><p>A stranger has no one to ask.</p></dd>
 <dt>Reuse check</dt><dd><p>BRW-08 (the What's new channel) and the About page.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read 20 Dec 2026) no card is shown at the first start of a new version: the app keeps no last-seen version and reads no release notes, and <code>app/assets</code> holds only fonts, with no <code>whats_new.json</code> (<code>app/pubspec.yaml:76</code>). The What's new page that exists lists news from the server, not the release notes (<code>app/lib/features/news/news_screen.dart:12</code>), and the bell on Home opens it (<code>app/lib/features/home/home_screen.dart:256</code>). Settings has no Help page: its list is Playback, Downloads &amp; storage, Library &amp; sync, Privacy &amp; your music, Import music, Lyrics, Appearance and About &amp; credits (<code>app/lib/features/settings/settings_screens.dart:76</code> to 120), and the only help is &ldquo;How does this work?&rdquo; in a song's menu, which opens the adding-music help sheet (<code>app/lib/features/catalogue/adding_music_help.dart:152</code>). There is no Report a problem entry: About &amp; credits holds the version, the open-source licences and Diagnostics only (<code>app/lib/features/settings/settings_screens.dart:694</code> to 726), and Diagnostics can copy its report (<code>app/lib/features/settings/diagnostics_screen.dart:167</code>).</p></dd>
+<dt>As read on 20 Dec 2026</dt><dd><p><span class="pill s-missing">MISSING</span> (read 20 Dec 2026) no card is shown at the first start of a new version: the app keeps no last-seen version and reads no release notes, and <code>app/assets</code> holds only fonts, with no <code>whats_new.json</code> (<code>app/pubspec.yaml:76</code>). The What's new page that exists lists news from the server, not the release notes (<code>app/lib/features/news/news_screen.dart:12</code>), and the bell on Home opens it (<code>app/lib/features/home/home_screen.dart:256</code>). Settings has no Help page: its list is Playback, Downloads &amp; storage, Library &amp; sync, Privacy &amp; your music, Import music, Lyrics, Appearance and About &amp; credits (<code>app/lib/features/settings/settings_screens.dart:76</code> to 120), and the only help is &ldquo;How does this work?&rdquo; in a song's menu, which opens the adding-music help sheet (<code>app/lib/features/catalogue/adding_music_help.dart:152</code>). There is no Report a problem entry: About &amp; credits holds the version, the open-source licences and Diagnostics only (<code>app/lib/features/settings/settings_screens.dart:694</code> to 726), and Diagnostics can copy its report (<code>app/lib/features/settings/diagnostics_screen.dart:167</code>).</p></dd>
 <dt>Acceptance</dt><dd><p>After installing a newer build the card shows once; the five help answers read in plain words to someone who has never seen the app.</p></dd>
 <dt>Verification</dt><dd><p>A walk and a review by the owner, <code>TC-SET-11</code>.</p></dd>
 </dl></div>

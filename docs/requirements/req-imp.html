@@ -30,7 +30,7 @@
 </table></div>
 <h2>2. Every control</h2>
 <div class="tablewrap"><table class="controls">
-<tr><th>Control</th><th>Where</th><th>What it does</th><th>Takes</th><th>Leads to / changes</th><th>Requirement</th><th>Today</th></tr>
+<tr><th>Control</th><th>Where</th><th>What it does</th><th>Takes</th><th>Leads to / changes</th><th>Requirement</th><th>Status</th></tr>
 <tr><td><strong>Import: Spotify, YouTube Music, paste a link, a file</strong></td><td><span class="zn">Z4</span> the page</td><td>One page (picture S-72, Import music): a link field with a paste icon at its end, an Import button that stays grey until there is a link, and under "Or from a file" a Choose a file button; starts an import of a playlist or of liked songs</td><td><span class="zn">J</span> Long job</td><td>S-20</td><td>REQ-IMP-02</td><td><span class="pill s-exists">EXISTS</span></td></tr>
 <tr><td><strong>Your imports: Stop</strong></td><td><span class="zn">Z4</span> the page</td><td>(read from the code) a button on the import's card; asks "Stop this import?" first (Keep going, Stop). Walked 10-11 Dec 2026 on the rig, build 183: the import of a four-song file was done at once (<code>design-captures/S-60/with-one-import.png</code>), so Stop was never shown; it needs a long import (the rig has no catalogue and no YouTube).</td><td><span class="zn">S</span> Asks the server</td><td>The card says it stopped</td><td>REQ-IMP-02, 03</td><td><span class="pill s-unknown">UNKNOWN</span></td></tr>
 <tr><td><strong>Your imports: Open</strong></td><td><span class="zn">Z4</span> the page</td><td>walked 10-11 Dec 2026 on the rig, build 183, <code>gen/rig/verdicts-2026-12-10.json</code>: the import's card (“4 songs, 0 saved on your server, 4 not found”) opens the imported playlist when pressed (<code>design-captures/S-60/with-one-import-bottom.png</code>, <code>design-captures/S-60/file-imported-playlist-top.png</code>); no separate button called Open playlist was seen, so the words of the code (Open playlist, Open liked songs, See the songs) are not confirmed.</td><td><span class="zn">L</span> On the phone</td><td>The imported playlist</td><td>REQ-IMP-02, 03</td><td><span class="pill s-partial">PARTIAL</span></td></tr>
@@ -69,7 +69,7 @@
 </figure>
 </div>
 <div class="tablewrap"><table class="controls">
-<tr><th>Control</th><th>Where</th><th>What it does</th><th>Takes</th><th>Leads to / changes</th><th>Requirement</th><th>Today</th></tr>
+<tr><th>Control</th><th>Where</th><th>What it does</th><th>Takes</th><th>Leads to / changes</th><th>Requirement</th><th>Status</th></tr>
 <tr><td><strong>Bring your music: From Spotify, From YouTube Music, Skip for now (BM-1, new)</strong></td><td><span class="zn">Z4</span> the page</td><td>The welcome screen after joining (old drawing S-06); a source opens its ways, Skip ends the offer once</td><td><span class="zn">I</span> Instant</td><td>BM-2, BM-3, or Home</td><td>REQ-IMP-01</td><td><span class="pill s-missing">MISSING</span></td></tr>
 <tr><td><strong>Bring your music: Share it to Encore, Paste a link, Use Spotify's data file (BM-2, new)</strong></td><td><span class="zn">Z4</span> the page</td><td>Three ways, the share route first; the link and the file are the page Import music as built (picture S-72)</td><td><span class="zn">J</span> Long job</td><td>S-20</td><td>REQ-IMP-01</td><td><span class="pill s-missing">MISSING</span></td></tr>
 <tr><td><strong>Bring your music: Back (BM-2, BM-3, new)</strong></td><td><span class="zn">Z4</span> the page</td><td>Returns to the two sources</td><td><span class="zn">I</span> Instant</td><td>BM-1</td><td>REQ-IMP-01</td><td><span class="pill s-missing">MISSING</span></td></tr>
@@ -105,7 +105,7 @@
 </div>
 <h3>Following and export: every control (the switch, the ask, Export and the format steps are new)</h3>
 <div class="tablewrap"><table class="controls">
-<tr><th>Control</th><th>Where</th><th>What it does</th><th>Takes</th><th>Leads to / changes</th><th>Requirement</th><th>Today</th></tr>
+<tr><th>Control</th><th>Where</th><th>What it does</th><th>Takes</th><th>Leads to / changes</th><th>Requirement</th><th>Status</th></tr>
 <tr><td><strong>Imported playlist: Follow the original</strong></td><td><span class="zn">Z4</span> the page</td><td>A switch on the imported playlist (drawing IMP-1), on by default for a public playlist; off stops the nightly read</td><td><span class="zn">S</span> Asks the server</td><td>The server follows or stops following</td><td>REQ-IMP-09</td><td><span class="pill s-missing">MISSING</span></td></tr>
 <tr><td><strong>Imported playlist: the ask after a change at the original (Keep mine, Remove 3)</strong></td><td><span class="zn">Z11</span> dialog or snackbar</td><td>Shown when songs left the original and the person edited the playlist here (IMP-2)</td><td><span class="zn">S</span> Asks the server</td><td>The playlist stays as edited, or loses the 3 songs</td><td>REQ-IMP-09</td><td><span class="pill s-missing">MISSING</span></td></tr>
 <tr><td><strong>Playlist More sheet: Export playlist</strong></td><td><span class="zn">Z10</span> bottom sheet</td><td>A row in the playlist's More sheet (IMP-3); opens the export sheet</td><td><span class="zn">I</span> Instant</td><td>The export sheet (IMP-4)</td><td>REQ-IMP-10</td><td><span class="pill s-missing">MISSING</span></td></tr>
@@ -117,7 +117,7 @@
 <div class="stmt">After a person's first sign-in, the app shall offer Spotify and YouTube Music, each with three ways to bring music (share it to Encore from the other app, paste a link, Spotify's data file; the file is Spotify only) and a Skip, once.</div>
 <dl>
 <dt>Source</dt><dd><p>inventory S-06; US-05.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) the screen does not exist (inventory: new, US-05).</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-missing">MISSING</span> (read) the screen does not exist (inventory: new, US-05).</p></dd>
 <dt>Acceptance</dt><dd><p>First run offers it once; Skip ends it; it never appears again unprompted.</p></dd>
 <dt>Verification</dt><dd><p>Walk., <code>TC-IMP-01</code></p></dd>
 </dl></div>
@@ -125,7 +125,7 @@
 <div class="stmt">A person shall be able to import a playlist from Spotify or YouTube Music by link or file, see counts as it runs, stop it, and find it again in Your imports; the states are zero, link recognised, running, done, a list that cannot be read.</div>
 <dl>
 <dt>Source</dt><dd><p>inventory S-60; <code>docs/23</code>.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read) the file exists and its controls are listed below; the inventory calls the screen built; not walked. Walked 10-11 Dec 2026 on the rig, build 183 (<code>gen/rig/verdicts-2026-12-10.json</code>): a four-song file imported, the playlist appeared at once and Your imports shows the card with its counts (<code>design-captures/S-60/with-one-import-bottom.png</code>); Stop never showed because the import ended at once. <strong>The counts are wrong for songs the Host already has</strong> (<code>gen/rig/measurements/2026-12-10-walk-findings.txt</code> F-23): of four songs, three in the library with the same title, artist and album, the card said 0 saved on your server and 4 not found. Imported songs are not matched to what the server has; the fault is carried on REQ-IMP-03 and in <code>td-imp.html</code> (F2). The card is PARTIAL until a song the server already has is counted as saved.</p></dd>
+<dt>As recorded on 10-11 Dec 2026</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read) the file exists and its controls are listed below; the inventory calls the screen built; not walked. Walked 10-11 Dec 2026 on the rig, build 183 (<code>gen/rig/verdicts-2026-12-10.json</code>): a four-song file imported, the playlist appeared at once and Your imports shows the card with its counts (<code>design-captures/S-60/with-one-import-bottom.png</code>); Stop never showed because the import ended at once. <strong>The counts are wrong for songs the Host already has</strong> (<code>gen/rig/measurements/2026-12-10-walk-findings.txt</code> F-23): of four songs, three in the library with the same title, artist and album, the card said 0 saved on your server and 4 not found. Imported songs are not matched to what the server has; the fault is carried on REQ-IMP-03 and in <code>td-imp.html</code> (F2). The card is PARTIAL until a song the server already has is counted as saved.</p></dd>
 <dt>Acceptance</dt><dd><p>A 200-song public playlist imports; every state is reached; a song the server already has is counted as saved.</p></dd>
 <dt>Verification</dt><dd><p>Walk + existing tests., <code>TC-IMP-02</code></p></dd>
 </dl></div>
@@ -133,7 +133,7 @@
 <div class="stmt">The imported playlist shall show progress per song, mark a song that could not be found, and say when an import failed.</div>
 <dl>
 <dt>Source</dt><dd><p>inventory S-20.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-wrong">WRONG</span> walked 10-11 Dec 2026 on the rig, build 183, <code>gen/rig/verdicts-2026-12-10.json</code>: no row shows any state, and a song not found looks like any other until it is tapped (<code>design-captures/S-60/file-imported-playlist-songs.png</code>). Worse, an imported CSV of songs the Host already has in its library matched 0 of 4 (finding F-23, gen/rig/measurements/2026-12-10-walk-findings.txt F-23): the card counts all four not found, and tapping one fails with a 502 (<code>design-captures/S-60/tap-song-not-found-7s.png</code>) while the same song plays from the library (<code>design-captures/S-60/imported-library-song-plays.png</code>). The cause is read in the server code: <code>td-imp.html</code> F2.</p></dd>
+<dt>As recorded on 10-11 Dec 2026</dt><dd><p><span class="pill s-wrong">WRONG</span> walked 10-11 Dec 2026 on the rig, build 183, <code>gen/rig/verdicts-2026-12-10.json</code>: no row shows any state, and a song not found looks like any other until it is tapped (<code>design-captures/S-60/file-imported-playlist-songs.png</code>). Worse, an imported CSV of songs the Host already has in its library matched 0 of 4 (finding F-23, gen/rig/measurements/2026-12-10-walk-findings.txt F-23): the card counts all four not found, and tapping one fails with a 502 (<code>design-captures/S-60/tap-song-not-found-7s.png</code>) while the same song plays from the library (<code>design-captures/S-60/imported-library-song-plays.png</code>). The cause is read in the server code: <code>td-imp.html</code> F2.</p></dd>
 <dt>Acceptance</dt><dd><p>A list with one unmatched song shows it marked; a song the server already has is matched and plays; a failed import says so.</p></dd>
 <dt>Verification</dt><dd><p>Walk., <code>TC-IMP-03</code></p></dd>
 </dl></div>
@@ -141,7 +141,7 @@
 <div class="stmt">A person shall be able to ask for music by name or by pressing Request; the screen shows sent, done and refused; an arrived request is announced once.</div>
 <dl>
 <dt>Source</dt><dd><p>inventory S-61.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) the file exists and its controls are listed below; the inventory calls the screen built; not walked.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) the file exists and its controls are listed below; the inventory calls the screen built; not walked.</p></dd>
 <dt>Acceptance</dt><dd><p>A request goes through each state.</p></dd>
 <dt>Verification</dt><dd><p>Walk., <code>TC-IMP-04</code></p></dd>
 </dl></div>
@@ -149,7 +149,7 @@
 <div class="stmt">The Requests page shall let a person connect the server's download service by finding it next to the server or typing its address and signing in; "I don't have one" ends the sheet.</div>
 <dl>
 <dt>Source</dt><dd><p>inventory S-61 (the sheet's file is not named there).</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) <code>download_service_sheet.dart</code>.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) <code>download_service_sheet.dart</code>.</p></dd>
 <dt>Acceptance</dt><dd><p>Each path of the sheet reaches a connected state or a sentence.</p></dd>
 <dt>Verification</dt><dd><p>Walk., <code>TC-IMP-05</code></p></dd>
 </dl></div>
@@ -157,7 +157,7 @@
 <div class="stmt">A 200-song YouTube Music playlist shall import in about 10 minutes at a 3 s pace and about 13 at the default 4 s, with none failed and no refusal by YouTube, while the person keeps using the app.</div>
 <dl>
 <dt>Source</dt><dd><p>D-67 (the owner's own numbers).</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> measured 7 Nov 2026 by the lead (D-67): 8 min 40 s at a 1.5 s pace, none failed; the shipped default is 4 s.</p></dd>
+<dt>As recorded on 7 Nov 2026</dt><dd><p><span class="pill s-exists">EXISTS</span> measured 7 Nov 2026 by the lead (D-67): 8 min 40 s at a 1.5 s pace, none failed; the shipped default is 4 s.</p></dd>
 <dt>Acceptance</dt><dd><p>Re-measured on the release candidate with the default pace.</p></dd>
 <dt>Verification</dt><dd><p>Measurement., <code>TC-IMP-06</code></p></dd>
 </dl></div>
@@ -165,7 +165,7 @@
 <div class="stmt">An import with no change for 30 minutes shall say "No change for 30 minutes. Your server may still be working." under the counts, once, and by no notification.</div>
 <dl>
 <dt>Why</dt><dd><p>The lead's proposal of 17 Nov 2026 (N-42), not confirmed by the owner.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read) drawn 17 Nov 2026 and proposed by the lead (decision D1); the built code was not checked.</p></dd>
+<dt>As recorded on 17 Nov 2026</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read) drawn 17 Nov 2026 and proposed by the lead (decision D1); the built code was not checked.</p></dd>
 <dt>Acceptance</dt><dd><p>A stalled import shows the sentence and no notification; the Stop beside it works.</p></dd>
 <dt>Verification</dt><dd><p>Test + walk., <code>TC-IMP-07</code></p></dd>
 </dl></div>
@@ -173,7 +173,7 @@
 <div class="stmt">Every control of the screens listed under "Other controls found in the code" shall keep doing what it does today; none is added, removed or reworded unless a card above says so.</div>
 <dl>
 <dt>Source</dt><dd><p>Built earlier under the plan's own items; carried unchanged by the baseline.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) the controls are in the code; see the list.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) the controls are in the code; see the list.</p></dd>
 <dt>Acceptance</dt><dd><p>The existing tests stay green and one walk of the screens on the release candidate finds each control working as before.</p></dd>
 <dt>Verification</dt><dd><p>Existing tests + walk., <code>TC-IMP-08</code></p></dd>
 </dl></div>
@@ -196,7 +196,7 @@
 <dt>Source</dt><dd><p>Board item P2-17.</p></dd>
 <dt>Why</dt><dd><p>Following public and editorial playlists for free is a reason to leave Spotify.</p></dd>
 <dt>Reuse check</dt><dd><p>The import pipeline and its night window.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read 20 Dec 2026) nothing can follow an original. For a link import the import row keeps the pasted address (<code>server/encore_server/encore_server/migrations/0003_imports.sql:7</code>, written at <code>server/encore_server/encore_server/imports/service.py:172</code> to 173 from the link at <code>:212</code> to 223), but nothing reads it again: <code>read_playlist</code> is called only when an import is made (<code>service.py:216</code>), and a search of <code>server/</code> for <code>import.url</code>, <code>row[&quot;url&quot;]</code> and <code>FROM import</code> found no re-read. The copy is an ordinary playlist with no link of its own (<code>service.py:167</code>; the <code>playlist.source_id</code> column of <code>0006_playlist_source.sql:4</code> is for bringing a library over from the music server, <code>migration.py:6</code>). The phone is not told the address either: the import answer carries <code>source</code> but not <code>url</code> (<code>service.py:328</code> to 337) and <code>ImportJob</code> has no field for it (<code>app/lib/data/fetch/import_models.dart:183</code> to 266). The imported playlist page has no Follow switch: its action row is Open in library and Play (<code>app/lib/features/import/imported_playlist_screen.dart:131</code> to 158). The 100-song cap is said in the import review (<code>app/lib/features/import/import_screen.dart:591</code> to 600) and in the Encore import card's words (<code>app/lib/features/import/encore_import_screen.dart:363</code> to 367), not on the imported playlist.</p></dd>
+<dt>As read on 20 Dec 2026</dt><dd><p><span class="pill s-missing">MISSING</span> (read 20 Dec 2026) nothing can follow an original. For a link import the import row keeps the pasted address (<code>server/encore_server/encore_server/migrations/0003_imports.sql:7</code>, written at <code>server/encore_server/encore_server/imports/service.py:172</code> to 173 from the link at <code>:212</code> to 223), but nothing reads it again: <code>read_playlist</code> is called only when an import is made (<code>service.py:216</code>), and a search of <code>server/</code> for <code>import.url</code>, <code>row[&quot;url&quot;]</code> and <code>FROM import</code> found no re-read. The copy is an ordinary playlist with no link of its own (<code>service.py:167</code>; the <code>playlist.source_id</code> column of <code>0006_playlist_source.sql:4</code> is for bringing a library over from the music server, <code>migration.py:6</code>). The phone is not told the address either: the import answer carries <code>source</code> but not <code>url</code> (<code>service.py:328</code> to 337) and <code>ImportJob</code> has no field for it (<code>app/lib/data/fetch/import_models.dart:183</code> to 266). The imported playlist page has no Follow switch: its action row is Open in library and Play (<code>app/lib/features/import/imported_playlist_screen.dart:131</code> to 158). The 100-song cap is said in the import review (<code>app/lib/features/import/import_screen.dart:591</code> to 600) and in the Encore import card's words (<code>app/lib/features/import/encore_import_screen.dart:363</code> to 367), not on the imported playlist.</p></dd>
 <dt>Acceptance</dt><dd><p>A real public playlist that changes during a week stays in step; a person's own additions are never removed.</p></dd>
 <dt>Verification</dt><dd><p>A week-long rig run with a public playlist, <code>TC-IMP-09</code>.</p></dd>
 </dl></div>
@@ -206,7 +206,7 @@
 <dt>Source</dt><dd><p>Board item N-02: portability a stranger expects before trusting a new app.</p></dd>
 <dt>Why</dt><dd><p>Leaving must be possible.</p></dd>
 <dt>Reuse check</dt><dd><p>The playlist's menu.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read 20 Dec 2026) no playlist can leave as a file. The playlist's More sheet (<code>app/lib/features/common/collection_menu.dart:19</code>) holds Play next, Add to queue, Add to playlist, Rename playlist and Delete playlist (<code>:97</code> to <code>142</code>), with no Export. A search of <code>app/lib</code> and <code>server/</code> for <code>m3u</code> and <code>exportPlaylist</code> found nothing; the only CSV is read in, never written (<code>app/lib/domain/import_file.dart:13</code>, <code>:55</code>). The server's playlist routes are list, create, get, patch, delete and the entry changes, with no export (<code>server/encore_server/encore_server/routes/playlists.py:39</code> to 125). The app can write a file (<code>path_provider</code>, <code>app/pubspec.yaml:31</code>; <code>app/lib/data/covers/pinning_cache.dart:74</code>) and can open the phone's share sheet for text (<code>app/lib/app/share_out.dart:7</code> to 9, <code>app/android/app/src/main/kotlin/app/encore/player/MainActivity.kt:279</code> to 283), used by an invitation (<code>app/lib/features/people/invite_dialog.dart:287</code>) and the player (<code>app/lib/features/player/now_playing_screen.dart:544</code>), but it shares no file. The account's own export is a separate card (P3-09).</p></dd>
+<dt>As read on 20 Dec 2026</dt><dd><p><span class="pill s-missing">MISSING</span> (read 20 Dec 2026) no playlist can leave as a file. The playlist's More sheet (<code>app/lib/features/common/collection_menu.dart:19</code>) holds Play next, Add to queue, Add to playlist, Rename playlist and Delete playlist (<code>:97</code> to <code>142</code>), with no Export. A search of <code>app/lib</code> and <code>server/</code> for <code>m3u</code> and <code>exportPlaylist</code> found nothing; the only CSV is read in, never written (<code>app/lib/domain/import_file.dart:13</code>, <code>:55</code>). The server's playlist routes are list, create, get, patch, delete and the entry changes, with no export (<code>server/encore_server/encore_server/routes/playlists.py:39</code> to 125). The app can write a file (<code>path_provider</code>, <code>app/pubspec.yaml:31</code>; <code>app/lib/data/covers/pinning_cache.dart:74</code>) and can open the phone's share sheet for text (<code>app/lib/app/share_out.dart:7</code> to 9, <code>app/android/app/src/main/kotlin/app/encore/player/MainActivity.kt:279</code> to 283), used by an invitation (<code>app/lib/features/people/invite_dialog.dart:287</code>) and the player (<code>app/lib/features/player/now_playing_screen.dart:544</code>), but it shares no file. The account's own export is a separate card (P3-09).</p></dd>
 <dt>Acceptance</dt><dd><p>Export a playlist of 20 songs: the file opens in a text editor and holds 20 lines with title and artist.</p></dd>
 <dt>Verification</dt><dd><p>A widget test and a file check, <code>TC-IMP-10</code>.</p></dd>
 </dl></div>

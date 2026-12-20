@@ -38,7 +38,7 @@
 </table></div>
 <h2>3. Every control</h2>
 <div class="tablewrap"><table class="controls">
-<tr><th>Control</th><th>Where</th><th>What it does</th><th>Takes</th><th>Leads to / changes</th><th>Requirement</th><th>Today</th></tr>
+<tr><th>Control</th><th>Where</th><th>What it does</th><th>Takes</th><th>Leads to / changes</th><th>Requirement</th><th>Status</th></tr>
 <tr><td><strong>Got a setup link? Paste it</strong></td><td><span class="zn">Z4</span> the page</td><td>Reads the clipboard: an invitation opens Join, a setup link fills in the form, anything else shows a snackbar</td><td><span class="zn">I</span> Instant · the clipboard is read on the phone</td><td>Join (S-02), or the form</td><td>REQ-ONB-01</td><td><span class="pill s-exists">EXISTS</span></td></tr>
 <tr><td><strong>Scan an invite / I have an invite link</strong></td><td><span class="zn">Z4</span> the page</td><td>(read from the code) neither label is in the Welcome page's code and the app has no scanner library (<code>qr_flutter</code> only draws a code); REQ-ONB-01 asks for scan or paste</td><td><span class="zn">L</span> On the phone · the camera is read on the phone</td><td>Join (S-02)</td><td>REQ-ONB-01</td><td><span class="pill s-missing">MISSING</span></td></tr>
 <tr><td><strong>Other ways to connect: Add another address (for when you are away from home)</strong></td><td><span class="zn">Z4</span> the page</td><td>Shows a second address field under the first; the heading "Other ways to connect" is the design (REQ-ONB-01, 13), the button is as built</td><td><span class="zn">I</span> Instant</td><td>The second address field</td><td>REQ-ONB-01</td><td><span class="pill s-exists">EXISTS</span></td></tr>
@@ -67,7 +67,7 @@
 </table></div>
 <h3>Connect and Join (drawings ON-1 to ON-3)</h3>
 <div class="tablewrap"><table class="controls">
-<tr><th>Control</th><th>Where</th><th>What it does</th><th>Takes</th><th>Leads to / changes</th><th>Requirement</th><th>Today</th></tr>
+<tr><th>Control</th><th>Where</th><th>What it does</th><th>Takes</th><th>Leads to / changes</th><th>Requirement</th><th>Status</th></tr>
 <tr><td><strong>Connect: the button while it works</strong></td><td><span class="zn">Z4</span> the page</td><td>Shows each step (Looking for your server…, Reaching Home…, Looking at your library…, Saving…); the fields are locked meanwhile</td><td><span class="zn">S</span> Asks the server</td><td>Home (a first sign-in) or the sentence of a refusal</td><td>REQ-ONB-16</td><td><span class="pill s-exists">EXISTS</span></td></tr>
 <tr><td><strong>Connect: a refused sign-in, an address that does not answer</strong></td><td><span class="zn">Z4</span> the page</td><td>One red sentence above the button; what was typed stays</td><td><span class="zn">S</span> Asks the server</td><td>The same page</td><td>REQ-ONB-04, 16</td><td><span class="pill s-partial">PARTIAL</span></td></tr>
 <tr><td><strong>Connect: another server answers at the address</strong></td><td><span class="zn">Z4</span> the page</td><td>The service has the sentence; the page replaces it with the one for an address that does not answer</td><td><span class="zn">S</span> Asks the server</td><td>The same page</td><td>REQ-ONB-16</td><td><span class="pill s-wrong">WRONG</span></td></tr>
@@ -77,7 +77,7 @@
 </table></div>
 <h3>Welcome, found nearby (new)</h3>
 <div class="tablewrap"><table class="controls">
-<tr><th>Control</th><th>Where</th><th>What it does</th><th>Takes</th><th>Leads to / changes</th><th>Requirement</th><th>Today</th></tr>
+<tr><th>Control</th><th>Where</th><th>What it does</th><th>Takes</th><th>Leads to / changes</th><th>Requirement</th><th>Status</th></tr>
 <tr><td><strong>Found-nearby card: server name, Continue</strong></td><td><span class="zn">Z4</span> the page</td><td>Shown when a server answers the probe; Continue goes to joining or signing in</td><td><span class="zn">S</span> Asks the server · within 3 s of opening Welcome; the card appears when the answer arrives</td><td>S-02 or Sign in</td><td>REQ-ONB-13</td><td><span class="pill s-missing">MISSING</span></td></tr>
 <tr><td><strong>The line "Looking on this Wi-Fi..."</strong></td><td><span class="zn">Z4</span> the page</td><td>Tells the person the phone is looking; becomes the found card, a list of several, or "No server found on this Wi-Fi"</td><td><span class="zn">I</span> Instant · the line is there at once</td><td>—</td><td>REQ-ONB-13</td><td><span class="pill s-missing">MISSING</span></td></tr>
 <tr><td><strong>"Other ways to connect": scan an invitation, paste a link, type an address</strong></td><td><span class="zn">Z4</span> the page</td><td>Opens the three other ways; the typed address stays the last</td><td><span class="zn">I</span> Instant</td><td>S-01 forms</td><td>REQ-ONB-01, 13</td><td><span class="pill s-exists">EXISTS</span></td></tr>
@@ -177,7 +177,7 @@
 <tr><td><strong>Not in the code</strong>, drawn in the old S-90 frames</td><td>A Try again button, "Looking for your server&hellip;", a button "Your server" and "Reconnecting to the Jam&hellip;" in the strip: the code has none of them. The Jam page has its own card "Reconnecting to the Jam&hellip;"; Connect says "Looking for your server&hellip;" while it looks.</td><td>—</td></tr>
 </table>
 <div class="tablewrap"><table class="controls">
-<tr><th>Control</th><th>Where</th><th>What it does</th><th>Takes</th><th>Leads to / changes</th><th>Requirement</th><th>Today</th></tr>
+<tr><th>Control</th><th>Where</th><th>What it does</th><th>Takes</th><th>Leads to / changes</th><th>Requirement</th><th>Status</th></tr>
 <tr><td><strong>The connection strip (tab pages): its sentence</strong></td><td><span class="zn">Z7</span> mini player</td><td>(read from the code, drawing ST-1) one slim row above the mini player and the tab bar; says the cause in one sentence; not pressed; goes by itself after 5 seconds</td><td><span class="zn">I</span> Instant</td><td>—</td><td>REQ-ONB-06</td><td><span class="pill s-unknown">UNKNOWN</span></td></tr>
 <tr><td><strong>Dismiss (connection strip, tab pages)</strong></td><td><span class="zn">Z7</span> mini player</td><td>(read from the code, ST-1) the cross at the right end of the row above the mini player; hides it; there is no Try again</td><td><span class="zn">I</span> Instant</td><td>—</td><td>REQ-ONB-06</td><td><span class="pill s-unknown">UNKNOWN</span></td></tr>
 <tr><td><strong>The connection strip (Now playing): its sentence</strong></td><td><span class="zn">Z2</span> top bar, title</td><td>The row across the top of the page (picture S-31); says the cause in one sentence; not pressed</td><td><span class="zn">I</span> Instant</td><td>—</td><td>REQ-ONB-06</td><td><span class="pill s-exists">EXISTS</span></td></tr>
@@ -245,7 +245,7 @@
 </figure>
 </div>
 <div class="tablewrap"><table class="controls">
-<tr><th>Control</th><th>Where</th><th>What it does</th><th>Takes</th><th>Leads to / changes</th><th>Requirement</th><th>Today</th></tr>
+<tr><th>Control</th><th>Where</th><th>What it does</th><th>Takes</th><th>Leads to / changes</th><th>Requirement</th><th>Status</th></tr>
 <tr><td><strong>The Sign in again card on Home</strong></td><td><span class="zn">Z4</span> the page</td><td>(read from the code, drawing SI-1) a card under the top bar: the whole card is pressed and opens Sign in again</td><td><span class="zn">I</span> Instant</td><td>Sign in again</td><td>REQ-ONB-03</td><td><span class="pill s-unknown">UNKNOWN</span></td></tr>
 <tr><td><strong>Sign in again: the password field and Sign in</strong></td><td><span class="zn">Z4</span> the page</td><td>(read from the code, drawing SI-2) the username is fixed; a refused password shows its sentence under the field; Sign in sends the new one</td><td><span class="zn">S</span> Asks the server</td><td>The page closes and the phone syncs</td><td>REQ-ONB-03, 04</td><td><span class="pill s-unknown">UNKNOWN</span></td></tr>
 <tr><td><strong>Pick a server: the list, Switch to &lt;server&gt;, Try again (new)</strong></td><td><span class="zn">Z4</span> the page</td><td>A page with a card per server (drawings PK-1, PK-2); the one in use says so in words; a server that is away shows its state and Try again</td><td><span class="zn">I</span> Instant</td><td>That server's Home</td><td>REQ-ONB-05</td><td><span class="pill s-missing">MISSING</span></td></tr>
@@ -257,7 +257,7 @@
 <div class="stmt">The Welcome screen shall lead with an invitation (scan a QR or paste a link) or with a server this phone found nearby; the typed address shall be under "Other ways to connect" and never first.</div>
 <dl>
 <dt>Source</dt><dd><p><code>docs/15</code> section 2 (A1); inventory S-01.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-wrong">WRONG</span> (read 10 Dec 2026) the Welcome page shows a “Got a setup link? Paste it” button (<code>app/lib/features/onboarding/connect_screen.dart:236</code>) and directly under it the address field (<code>app/lib/features/onboarding/connect_screen.dart:247</code>): typing an address comes first, which docs/15 A1 forbids. The app can draw a QR code but cannot read one, and nothing looks for a server nearby (REQ-ONB-13).</p></dd>
+<dt>As read on 10 Dec 2026</dt><dd><p><span class="pill s-wrong">WRONG</span> (read 10 Dec 2026) the Welcome page shows a “Got a setup link? Paste it” button (<code>app/lib/features/onboarding/connect_screen.dart:236</code>) and directly under it the address field (<code>app/lib/features/onboarding/connect_screen.dart:247</code>): typing an address comes first, which docs/15 A1 forbids. The app can draw a QR code but cannot read one, and nothing looks for a server nearby (REQ-ONB-13).</p></dd>
 <dt>Acceptance</dt><dd><p>A fresh install: the first screen offers scan or paste; the typed address is one step away; with a server nearby, the screen names it.</p></dd>
 <dt>Verification</dt><dd><p>Walk on a fresh install + widget test., <code>TC-ONB-01</code></p></dd>
 </dl></div>
@@ -265,7 +265,7 @@
 <div class="stmt">An invitation shall show "Join &lt;server&gt;, invited by &lt;name&gt;", ask for a name and a password, and handle: not the server that invited you, a code expired or used, offline, success.</div>
 <dl>
 <dt>Source</dt><dd><p>inventory S-02; <code>docs/32</code>.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) the file exists and its controls are listed below; the inventory calls the screen built; not walked.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) the file exists and its controls are listed below; the inventory calls the screen built; not walked.</p></dd>
 <dt>Acceptance</dt><dd><p>Each listed state is reached once on the release candidate and shows its sentence.</p></dd>
 <dt>Verification</dt><dd><p>Walk + existing tests., <code>TC-ONB-02</code></p></dd>
 </dl></div>
@@ -273,7 +273,7 @@
 <div class="stmt">Signing in shall handle a wrong password, offline, another server and a code from another device; when a session ends, "Sign in again" shall keep the phone's library and offer "Use a different account".</div>
 <dl>
 <dt>Source</dt><dd><p>inventory S-03, S-04; <code>docs/32</code>.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-wrong">WRONG</span> walked 10 Dec 2026 on the rig, build 183, <code>gen/rig/measurements/2026-12-10-walk-findings.txt</code> F-02, F-03: after the server ended the phone’s session, the app never showed Sign in again; it kept the cached Home, sent the old music-server token on every call, and the server counted those as wrong guesses until it refused every device behind the same address (429); the menu said Connected and showed a wrong server name. On 11 Dec, signing the phone’s device out from another device did not end it either: the phone quietly made itself a new session (F-24, <code>design-captures/S-72/sync-now-after-server-sign-out.png</code>). (read) the sign-in controls exist; "a code from another device" was not found in the controls scan.</p></dd>
+<dt>As recorded on 10 Dec 2026</dt><dd><p><span class="pill s-wrong">WRONG</span> walked 10 Dec 2026 on the rig, build 183, <code>gen/rig/measurements/2026-12-10-walk-findings.txt</code> F-02, F-03: after the server ended the phone’s session, the app never showed Sign in again; it kept the cached Home, sent the old music-server token on every call, and the server counted those as wrong guesses until it refused every device behind the same address (429); the menu said Connected and showed a wrong server name. On 11 Dec, signing the phone’s device out from another device did not end it either: the phone quietly made itself a new session (F-24, <code>design-captures/S-72/sync-now-after-server-sign-out.png</code>). (read) the sign-in controls exist; "a code from another device" was not found in the controls scan.</p></dd>
 <dt>Acceptance</dt><dd><p>Each listed state is reached and shows its sentence; the code from another device is <strong>UNKNOWN</strong> (the inventory lists it; the code has no control for it): whether it is wanted is the owner's to say.</p></dd>
 <dt>Verification</dt><dd><p>Walk + tests., <code>TC-ONB-03</code></p></dd>
 </dl></div>
@@ -281,7 +281,7 @@
 <div class="stmt">A refused sign-in shall say whether the password is wrong, the account is gone, or the server is another server, in one calm sentence each.</div>
 <dl>
 <dt>Source</dt><dd><p>inventory S-03; REQ-NFR-17.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) <code>login_problem.dart</code>.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) <code>login_problem.dart</code>.</p></dd>
 <dt>Acceptance</dt><dd><p>The three causes show three sentences.</p></dd>
 <dt>Verification</dt><dd><p>Existing tests., <code>TC-ONB-04</code></p></dd>
 </dl></div>
@@ -289,7 +289,7 @@
 <div class="stmt">A person who is a member of two servers shall be able to pick which one this phone shows, with a server that is away greyed and explained.</div>
 <dl>
 <dt>Source</dt><dd><p>inventory S-07; <code>docs/31</code> O-3.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) the screen does not exist (inventory: new).</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-missing">MISSING</span> (read) the screen does not exist (inventory: new).</p></dd>
 <dt>Acceptance</dt><dd><p>Two accounts on two servers: the picker lists both; the away one says so; picking switches Home at once, from the local database.</p></dd>
 <dt>Verification</dt><dd><p>Test + walk., <code>TC-ONB-05</code></p></dd>
 </dl></div>
@@ -297,7 +297,7 @@
 <div class="stmt">Every outage shall be said once, in one calm sentence, in the same place on every screen (offline, server away, another server answers, Jam reconnecting), with a cross to dismiss it, gone by itself after 5 s, and no Try again.</div>
 <dl>
 <dt>Source</dt><dd><p>inventory S-90; <code>docs/31</code> CN-1; D-45; REQ-NFR-17.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read) <code>connection_banner.dart</code> holds the four sentences, a cross and no Try again, as the card says, and says each once for 5 seconds; <strong>but it is not in the same place on every screen</strong>: on tab pages it is a row above the mini player and the tab bar (<code>shell.dart</code>), on Now playing it is at the top (picture S-31), and outside the tabs it is absent. The "Jam reconnecting" case is not in the strip: the Jam page has its own card. walked 10-11 Dec 2026 on the rig, build 183, <code>gen/rig/verdicts-2026-12-10.json</code>: the offline sentence was seen at the top of Now playing and, on Home, in one slim row above the mini player, said once and gone after a few seconds; the server-away and other-server sentences were not tried (<code>design-captures/S-90/strip-no-internet.png</code>, <code>design-captures/S-17/offline-top.png</code>).</p></dd>
+<dt>As recorded on 10-11 Dec 2026</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read) <code>connection_banner.dart</code> holds the four sentences, a cross and no Try again, as the card says, and says each once for 5 seconds; <strong>but it is not in the same place on every screen</strong>: on tab pages it is a row above the mini player and the tab bar (<code>shell.dart</code>), on Now playing it is at the top (picture S-31), and outside the tabs it is absent. The "Jam reconnecting" case is not in the strip: the Jam page has its own card. walked 10-11 Dec 2026 on the rig, build 183, <code>gen/rig/verdicts-2026-12-10.json</code>: the offline sentence was seen at the top of Now playing and, on Home, in one slim row above the mini player, said once and gone after a few seconds; the server-away and other-server sentences were not tried (<code>design-captures/S-90/strip-no-internet.png</code>, <code>design-captures/S-17/offline-top.png</code>).</p></dd>
 <dt>Acceptance</dt><dd><p>Each outage shows its sentence once and clears itself.</p></dd>
 <dt>Verification</dt><dd><p>Walk + existing tests., <code>TC-ONB-06</code></p></dd>
 </dl></div>
@@ -305,7 +305,7 @@
 <div class="stmt">An edit the server turned down shall be listed with Try again and Let it go, singly and for all.</div>
 <dl>
 <dt>Source</dt><dd><p>inventory S-91; <code>docs/34</code>.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) <code>failed_edits.dart</code>.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) <code>failed_edits.dart</code>.</p></dd>
 <dt>Acceptance</dt><dd><p>One failed edit is listed and retried or dropped.</p></dd>
 <dt>Verification</dt><dd><p>Existing tests., <code>TC-ONB-07</code></p></dd>
 </dl></div>
@@ -313,7 +313,7 @@
 <div class="stmt">A permission (notifications, camera, storage) shall be asked once, after a sentence saying why; "Not now" or a refusal shall end it with no second question, and the app shall say how to allow it later.</div>
 <dl>
 <dt>Source</dt><dd><p>inventory S-92; D-52.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) <code>download_notifications_prompt.dart</code>; the camera and storage prompts were not found separately.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) <code>download_notifications_prompt.dart</code>; the camera and storage prompts were not found separately.</p></dd>
 <dt>Acceptance</dt><dd><p>Refuse once: no second prompt; the page shows how to allow it.</p></dd>
 <dt>Verification</dt><dd><p>Walk on Android 12 and 16., <code>TC-ONB-08</code></p></dd>
 </dl></div>
@@ -321,7 +321,7 @@
 <div class="stmt">When the app is too old for the server, or the server too old for the app, the app shall say which; when the server lists far fewer songs than before it shall keep the phone's library and ask before following.</div>
 <dl>
 <dt>Source</dt><dd><p>inventory S-93; <code>docs/31</code>.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read) the shrink notice exists (<code>shrink_notice.dart</code>); no screen says the app is too old: the server sends <code>minAppVersion</code> (<code>routes/info.py</code>) and the app reads it into its model (<code>encore_models.dart</code>), and nothing else uses it; the only "needs an update" sentence in the app is the Import page's row for the song service. The old drawings of S-93 (<code>docs/design/directions</code>: a page with one button, "Update Encore") are the design.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read) the shrink notice exists (<code>shrink_notice.dart</code>); no screen says the app is too old: the server sends <code>minAppVersion</code> (<code>routes/info.py</code>) and the app reads it into its model (<code>encore_models.dart</code>), and nothing else uses it; the only "needs an update" sentence in the app is the Import page's row for the song service. The old drawings of S-93 (<code>docs/design/directions</code>: a page with one button, "Update Encore") are the design.</p></dd>
 <dt>Acceptance</dt><dd><p>The two update states and the shrink question each show their sentence and a way forward.</p></dd>
 <dt>Verification</dt><dd><p>Walk + tests., <code>TC-ONB-09</code></p></dd>
 </dl></div>
@@ -329,7 +329,7 @@
 <div class="stmt">When the app opens and the library is empty, still loading for more than 3 s, or unreadable, the screen shall say in one sentence which of these it is (no server found, the server is away, the first sync has not finished, the phone's data could not be read) and shall offer the one button that fits (Check your server, Sign in, Try again); it shall never show a blank screen.</div>
 <dl>
 <dt>Why</dt><dd><p>The owner, 9 Dec 2026: "sometimes when i open the app it doesnt show any songs or anything". The three seconds, the four causes and the buttons are the advisor's; REQ-NFR-03 and 14 are the numbers and the principle this applies.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-unknown">UNKNOWN</span> the owner reports a screen with no songs (build 179); the cause is not found (REQ-PLR-03); whether any path today shows nothing without a sentence is not audited.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-unknown">UNKNOWN</span> the owner reports a screen with no songs (build 179); the cause is not found (REQ-PLR-03); whether any path today shows nothing without a sentence is not audited.</p></dd>
 <dt>Acceptance</dt><dd><p>TC-ONB-10: with each of the four causes injected on a copy of the owner's data, the page shows its sentence and button within 3 s; with songs present no such sentence appears.</p></dd>
 <dt>Verification</dt><dd><p>Test + walk on a copy of the owner's data., <code>TC-ONB-10</code></p></dd>
 </dl></div>
@@ -337,7 +337,7 @@
 <div class="stmt">A television (later) shall show a short code that a signed-in phone confirms, so that nobody types a password with a remote.</div>
 <dl>
 <dt>Source</dt><dd><p>inventory S-08; D-18, ADR-R42.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) the screen does not exist (inventory: new); television is parked (D-18).</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-missing">MISSING</span> (read) the screen does not exist (inventory: new); television is parked (D-18).</p></dd>
 <dt>Acceptance</dt><dd><p>A code is shown, waiting, signed in or expired, drawn at class T; nothing is built before television is un-parked.</p></dd>
 <dt>Verification</dt><dd><p>Later; demonstration., <code>TC-ONB-11</code></p></dd>
 </dl></div>
@@ -346,7 +346,7 @@
 <dl>
 <dt>Source</dt><dd><p>The owner (D-82): "the app automaticaly detects server in network is not yet setup ?"; on 23 Oct 2026 (ADR-R40): a non-technical user will not know what an IP address is, and in Plex and other media apps the server is detected automatically on the same Wi-Fi. They are right: it is not built.</p></dd>
 <dt>Reuse check</dt><dd><p>ADR-R40; <code>endpoint_resolver.dart</code> (the race of addresses); the checked probe.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) not built: the Welcome page (picture S-01) offers a pasted setup link and a typed address; the app has no discovery library (<code>pubspec.yaml</code>); ADR-R40 (23 Oct 2026) decided it and only its first part shipped (the server's key and the checked probe); the old drawing of "this phone found a server nearby" was never built. The built owner phone showed the server only because it had been signed in before.</p></dd>
+<dt>As recorded on 23 Oct 2026</dt><dd><p><span class="pill s-missing">MISSING</span> (read) not built: the Welcome page (picture S-01) offers a pasted setup link and a typed address; the app has no discovery library (<code>pubspec.yaml</code>); ADR-R40 (23 Oct 2026) decided it and only its first part shipped (the server's key and the checked probe); the old drawing of "this phone found a server nearby" was never built. The built owner phone showed the server only because it had been signed in before.</p></dd>
 <dt>Acceptance</dt><dd><p>On a clean phone on the same Wi-Fi as a test server, the Welcome page shows the server by name within 3 s (class S) of opening and one tap goes to sign-in or joining; with two servers it lists both; with none it says nothing was found on this Wi-Fi and keeps the invitation and the typed address; on another network nothing is offered.</p></dd>
 <dt>Verification</dt><dd><p>A walk on the rig with the server in each way of running (REQ-ONB-14), <code>TC-ONB-13</code>.</p></dd>
 </dl></div>
@@ -355,7 +355,7 @@
 <dl>
 <dt>Why</dt><dd><p>Needed because the Welcome page cannot find a server that a container hides. The two ways, the fixed port and what the answer may hold are the advisor's; Jellyfin's design is the reference; the rule that no address is kept follows P3-34. An iOS app would need the system's permission to look for devices on the local network; not read (D-79: iOS is designed for, not built).</p></dd>
 <dt>Reuse check</dt><dd><p>ADR-R40; the server's <code>/info</code>; the installer's helper on Windows and Mac (<code>docs/36</code>).</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) the server has <code>/info</code> with a challenge and a key (ADR-R40) and no discovery answer; <code>encore.local</code> was planned for the browser wizard only. Docker's own pages say host networking exists on Linux and, from Docker Desktop 4.34, as an opt-in that works on TCP and UDP only, and are silent on whether broadcast or multicast from a container on the default bridge network reaches the home network (<a href="08-research.html#R-39">R-39</a>); forum reports say Jellyfin's UDP discovery fails on a bridge unless the port is published, unconfirmed (R-40). Which way works where is <strong>not known</strong> (M-19).</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-missing">MISSING</span> (read) the server has <code>/info</code> with a challenge and a key (ADR-R40) and no discovery answer; <code>encore.local</code> was planned for the browser wizard only. Docker's own pages say host networking exists on Linux and, from Docker Desktop 4.34, as an opt-in that works on TCP and UDP only, and are silent on whether broadcast or multicast from a container on the default bridge network reaches the home network (<a href="08-research.html#R-39">R-39</a>); forum reports say Jellyfin's UDP discovery fails on a bridge unless the port is published, unconfirmed (R-40). Which way works where is <strong>not known</strong> (M-19).</p></dd>
 <dt>Acceptance</dt><dd><p>TC-ONB-14: on a Linux container with the port published, Docker Desktop on Windows, a virtual machine and a host-network container, a phone on the same Wi-Fi gets an answer within 2 s with exactly the name, the key and the port, and a phone on mobile data gets none; the way that fails on a platform is not offered there by the installer (REQ-INS-16).</p></dd>
 <dt>Verification</dt><dd><p>Measurement M-19 on each of the four, then a test, <code>TC-ONB-14</code>.</p></dd>
 </dl></div>
@@ -364,7 +364,7 @@
 <dl>
 <dt>Why</dt><dd><p>The owner (D-82) asked: "me inviting a friend would automatically give them ip address of server and tailscale stuff ?" As built the answer is half: one address is carried, the rest is learned after sign-in, and the away address needs a command. Carrying every address and replacing the command with a button are the advisor's; the home-versus-away rule is D-61's.</p></dd>
 <dt>Reuse check</dt><dd><p>The invitation dialog; <code>learnedAddresses</code>; ADR-R25 (the away address, <code>docs/35</code> add-on <code>away</code>).</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read, <code>invite_dialog.dart</code>) the link made carries <b>one</b> address, the one the owner's phone is connected to; with no internet address the dialog says "This link only works on your home Wi-Fi" and tells the owner to run <code>encore funnel on</code> on the server computer: a command and no button, against D-61; after signing in, the phone learns the server's other addresses (the dialog's own comment; <code>learnedAddresses</code> in <code>session.dart</code>). Not walked with a friend away from home.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read, <code>invite_dialog.dart</code>) the link made carries <b>one</b> address, the one the owner's phone is connected to; with no internet address the dialog says "This link only works on your home Wi-Fi" and tells the owner to run <code>encore funnel on</code> on the server computer: a command and no button, against D-61; after signing in, the phone learns the server's other addresses (the dialog's own comment; <code>learnedAddresses</code> in <code>session.dart</code>). Not walked with a friend away from home.</p></dd>
 <dt>Acceptance</dt><dd><p>TC-ONB-15: with the away address set, a link made at home opens on a phone on mobile data, joins, and works at home and away afterwards with nothing installed; with it unset the dialog shows the button of REQ-ACC-14 and no command.</p></dd>
 <dt>Verification</dt><dd><p>A walk with a second phone on mobile data, <code>TC-ONB-15</code>.</p></dd>
 </dl></div>
@@ -373,7 +373,7 @@
 <dl>
 <dt>Why</dt><dd><p>The words are the advisor's, from reading the code; the old drawings of S-02 and S-03 (<code>docs/design/directions</code>) already say &ldquo;Can't reach your server. Are you on the same Wi-Fi as your server?&rdquo; and &ldquo;Another server answers at this address, not yours. Your password was not sent to it.&rdquo;, which the app does not. REQ-NFR-17 is the rule for words; D-61 is why a stranger is not told a product's name.</p></dd>
 <dt>Reuse check</dt><dd><p>The two pages and the setup service as they are; only the page's <code>_explain</code> and the sentences change.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read, <code>connect_screen.dart</code>, <code>join_screen.dart</code>, <code>server_setup_service.dart</code>) the refusals are sentences and what was typed stays; the sentence for an address that does not answer names Tailscale; the sentence for another server answering is made by the service and replaced by the page, so it is never shown (<code>_explain</code> matches every network failure first); the https refusal says "is not a private address"; the way on after a failed first sign-in is a text button. Not walked.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read, <code>connect_screen.dart</code>, <code>join_screen.dart</code>, <code>server_setup_service.dart</code>) the refusals are sentences and what was typed stays; the sentence for an address that does not answer names Tailscale; the sentence for another server answering is made by the service and replaced by the page, so it is never shown (<code>_explain</code> matches every network failure first); the https refusal says "is not a private address"; the way on after a failed first sign-in is a text button. Not walked.</p></dd>
 <dt>Acceptance</dt><dd><p>TC-ONB-16: each sentence of the table is reached on the rig with an injected fault (a wrong password, a stopped server, a second server at the address, an address without https, a used invitation, a server that makes the account and then refuses the first sign-in); each shows its sentence, keeps the typed values and offers only the buttons drawn.</p></dd>
 <dt>Verification</dt><dd><p>Walk on the rig with injected faults, plus widget tests of the page's sentences., <code>TC-ONB-16</code></p></dd>
 </dl></div>
@@ -381,7 +381,7 @@
 <div class="stmt">Every control of the screens listed under "Other controls found in the code" shall keep doing what it does today; none is added, removed or reworded unless a card above says so.</div>
 <dl>
 <dt>Source</dt><dd><p>Built earlier under the plan's own items; carried unchanged by the baseline.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) the controls are in the code; see the list.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) the controls are in the code; see the list.</p></dd>
 <dt>Acceptance</dt><dd><p>The existing tests stay green and one walk of the screens on the release candidate finds each control working as before.</p></dd>
 <dt>Verification</dt><dd><p>Existing tests + walk., <code>TC-ONB-12</code></p></dd>
 </dl></div>

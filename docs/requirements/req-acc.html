@@ -30,7 +30,7 @@
 </table></div>
 <h2>2. Every control</h2>
 <div class="tablewrap"><table class="controls">
-<tr><th>Control</th><th>Where</th><th>What it does</th><th>Takes</th><th>Leads to / changes</th><th>Requirement</th><th>Today</th></tr>
+<tr><th>Control</th><th>Where</th><th>What it does</th><th>Takes</th><th>Leads to / changes</th><th>Requirement</th><th>Status</th></tr>
 <tr><td><strong>Who's listening: a profile row</strong></td><td><span class="zn">Z4</span> the page</td><td>(read from the code) switches the person who listens on this phone; nobody is signed out. Walked 10-11 Dec 2026 on the rig, build 183, <code>gen/rig/verdicts-2026-12-10.json</code>: with two people on the phone the drawer lists Who’s listening with riley and sara; a tap on riley made riley the listener and Home reloaded as riley, nobody was signed out (<code>design-captures/S-27/menu-two-people.png</code>, <code>design-captures/S-10/after-switch-to-riley.png</code>, <code>design-captures/S-05/who-is-listening.png</code>).</td><td><span class="zn">L</span> On the phone · the switch is on the phone</td><td>Home of that person</td><td>REQ-ACC-01</td><td><span class="pill s-exists">EXISTS</span></td></tr>
 <tr><td><strong>More about (⋮)</strong></td><td><span class="zn">Z5</span> end of a row</td><td>(read from the code) the menu at the end of a profile row; it has one item. Walked 10-11 Dec 2026 on the rig, build 183, <code>gen/rig/verdicts-2026-12-10.json</code>: Settings, Switch user, More about sara opens a menu with one item, Remove from this device (<code>design-captures/S-05/more-about-sara.png</code>).</td><td><span class="zn">I</span> Instant</td><td>The one-item menu</td><td>REQ-ACC-01</td><td><span class="pill s-exists">EXISTS</span></td></tr>
 <tr><td><strong>Remove from this device</strong></td><td><span class="zn">Z10</span> bottom sheet</td><td>(read from the code) the menu item: asks, then signs that person out of this phone; their copy of the library and downloads go, the server keeps everything. Walked 10-11 Dec 2026 on the rig, build 183, <code>gen/rig/verdicts-2026-12-10.json</code>: it asks first and Sign out removed sara while riley stayed (<code>design-captures/S-05/remove-question.png</code>, <code>design-captures/S-05/after-remove.png</code>); but the question’s line about the downloaded music appeared the first time and not the second (U-08, <code>design-captures/S-05/remove-question-second-time.png</code>), and its title names the server “My music server” instead of its own name (F-16).</td><td><span class="zn">L</span> On the phone</td><td>S-04 words, then the list</td><td>REQ-ACC-01</td><td><span class="pill s-partial">PARTIAL</span></td></tr>
@@ -51,7 +51,7 @@
 <div class="stmt">A phone shall hold several profiles, each with its own library, playlists and downloads; switching shall sign nobody out; removing one shall give a reason first.</div>
 <dl>
 <dt>Source</dt><dd><p>inventory S-05; <code>docs/32</code>.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> walked 10-11 Dec 2026 on the rig, build 183, <code>gen/rig/verdicts-2026-12-10.json</code>: with riley and sara on one phone, Add account added sara without signing riley out, a tap on riley in Who’s listening switched the listener, and Remove from this device asked first and removed only sara (<code>design-captures/S-10/sara-after-add-account.png</code>, <code>design-captures/S-27/menu-two-people.png</code>, <code>design-captures/S-05/after-remove.png</code>). Two small faults in the question are in the controls table (U-08, F-16); the acceptance below holds.</p></dd>
+<dt>As recorded on 10-11 Dec 2026</dt><dd><p><span class="pill s-exists">EXISTS</span> walked 10-11 Dec 2026 on the rig, build 183, <code>gen/rig/verdicts-2026-12-10.json</code>: with riley and sara on one phone, Add account added sara without signing riley out, a tap on riley in Who’s listening switched the listener, and Remove from this device asked first and removed only sara (<code>design-captures/S-10/sara-after-add-account.png</code>, <code>design-captures/S-27/menu-two-people.png</code>, <code>design-captures/S-05/after-remove.png</code>). Two small faults in the question are in the controls table (U-08, F-16); the acceptance below holds.</p></dd>
 <dt>Acceptance</dt><dd><p>Two profiles on one phone: switching shows each person's own library at once, from the phone's own database; removing one asks and deletes only that profile's copy.</p></dd>
 <dt>Verification</dt><dd><p>Walk + existing tests., <code>TC-ACC-01</code></p></dd>
 </dl></div>
@@ -59,7 +59,7 @@
 <div class="stmt">The profile menu shall list only rows whose screen exists (D-34) and shall gain a Friends row that opens the friends list (S-57).</div>
 <dl>
 <dt>Why</dt><dd><p>Friends are the owner's request of 9 Dec 2026; where to reach them is not said, so the advisor puts the entry beside the other account rows.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read) <code>you_drawer.dart</code> lists seven rows; no Friends row.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read) <code>you_drawer.dart</code> lists seven rows; no Friends row.</p></dd>
 <dt>Acceptance</dt><dd><p>The menu shows no row that leads nowhere; Friends opens S-57 and shows a badge when a request waits.</p></dd>
 <dt>Verification</dt><dd><p>Walk + widget test., <code>TC-ACC-02</code></p></dd>
 </dl></div>
@@ -67,7 +67,7 @@
 <div class="stmt">Your account shall let a person change their display name and password, see this phone and their other devices, and sign one out.</div>
 <dl>
 <dt>Source</dt><dd><p>inventory S-28 (<code>docs/32</code> DV-3).</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read) the household page shows who is signed in; the full account screen with devices is marked new in the inventory. walked 10-11 Dec 2026 on the rig, build 183, <code>gen/rig/verdicts-2026-12-10.json</code> and <code>gen/rig/measurements/2026-12-10-walk-findings.txt</code> F-24: the acceptance’s last sentence does NOT hold. Signing the phone out from another of the person’s devices (the server answered 200) did not sign it out: the app went on working, Sync now succeeded, and the device list then showed a new device “Android SDK built for x86_64” made seconds later (<code>design-captures/S-72/sync-now-after-server-sign-out.png</code>), because the phone signs itself in again with the password it still keeps (td-acc F3, REQ-SRV-15). Each sign-in at the admin pages also made a new “Browser (admin pages)” device, five rows after the walk. The name and password edits were not walked.</p></dd>
+<dt>As recorded on 10-11 Dec 2026</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read) the household page shows who is signed in; the full account screen with devices is marked new in the inventory. walked 10-11 Dec 2026 on the rig, build 183, <code>gen/rig/verdicts-2026-12-10.json</code> and <code>gen/rig/measurements/2026-12-10-walk-findings.txt</code> F-24: the acceptance’s last sentence does NOT hold. Signing the phone out from another of the person’s devices (the server answered 200) did not sign it out: the app went on working, Sync now succeeded, and the device list then showed a new device “Android SDK built for x86_64” made seconds later (<code>design-captures/S-72/sync-now-after-server-sign-out.png</code>), because the phone signs itself in again with the password it still keeps (td-acc F3, REQ-SRV-15). Each sign-in at the admin pages also made a new “Browser (admin pages)” device, five rows after the walk. The name and password edits were not walked.</p></dd>
 <dt>Acceptance</dt><dd><p>The three edits work; signing out another device signs it out at its next contact with the server.</p></dd>
 <dt>Verification</dt><dd><p>Test + two-device walk., <code>TC-ACC-03</code></p></dd>
 </dl></div>
@@ -75,7 +75,7 @@
 <div class="stmt">Signing out shall ask first and say that the music and playlists stay on the server and that this phone forgets the login and removes its copy of the library.</div>
 <dl>
 <dt>Source</dt><dd><p>inventory S-27, S-28.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) <code>sign_out.dart</code>. walked 10-11 Dec 2026 on the rig, build 183, <code>gen/rig/verdicts-2026-12-10.json</code>: the question says the music and playlists stay on the server and that the phone forgets the login; Cancel closed it with nothing changed and Sign out removed the profile (<code>design-captures/S-05/remove-question.png</code>, <code>design-captures/S-05/remove-cancelled.png</code>, <code>design-captures/S-05/after-remove.png</code>).</p></dd>
+<dt>As recorded on 10-11 Dec 2026</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) <code>sign_out.dart</code>. walked 10-11 Dec 2026 on the rig, build 183, <code>gen/rig/verdicts-2026-12-10.json</code>: the question says the music and playlists stay on the server and that the phone forgets the login; Cancel closed it with nothing changed and Sign out removed the profile (<code>design-captures/S-05/remove-question.png</code>, <code>design-captures/S-05/remove-cancelled.png</code>, <code>design-captures/S-05/after-remove.png</code>).</p></dd>
 <dt>Acceptance</dt><dd><p>The question and its two sentences appear before anything is removed.</p></dd>
 <dt>Verification</dt><dd><p>Existing tests., <code>TC-ACC-04</code></p></dd>
 </dl></div>
@@ -83,7 +83,7 @@
 <div class="stmt">The household page shall let an owner see who has accounts, show or hide the "New on the server" shelf, and see who is signed in.</div>
 <dl>
 <dt>Source</dt><dd><p>inventory S-73.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) the file exists and its controls are listed below; the inventory calls the screen built; not walked.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) the file exists and its controls are listed below; the inventory calls the screen built; not walked.</p></dd>
 <dt>Acceptance</dt><dd><p>The page matches the drawing for each state.</p></dd>
 <dt>Verification</dt><dd><p>Walk., <code>TC-ACC-05</code></p></dd>
 </dl></div>
@@ -91,7 +91,7 @@
 <div class="stmt">Private listening shall stop a person's plays from being added to their history, counted, or shown as "now playing" to others.</div>
 <dl>
 <dt>Source</dt><dd><p>inventory S-73; D-78.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) the setting exists (<code>household_settings_screen.dart</code>); what REQ-SOC-08 now says about it (a person with private listening on is never shown) is MISSING.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) the setting exists (<code>household_settings_screen.dart</code>); what REQ-SOC-08 now says about it (a person with private listening on is never shown) is MISSING.</p></dd>
 <dt>Acceptance</dt><dd><p>With it on, no friend sees the person's song and the history does not grow.</p></dd>
 <dt>Verification</dt><dd><p>Test + walk., <code>TC-ACC-06</code></p></dd>
 </dl></div>
@@ -99,7 +99,7 @@
 <div class="stmt">A person shall later be able to delete their account and everything the server holds for them, after an explicit question.</div>
 <dl>
 <dt>Source</dt><dd><p><code>docs/21</code> section 6.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) not built; later.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-missing">MISSING</span> (read) not built; later.</p></dd>
 <dt>Acceptance</dt><dd><p>Deleting removes the account, its playlists, likes and history from the server, and says so.</p></dd>
 <dt>Verification</dt><dd><p>Later; test., <code>TC-ACC-07</code></p></dd>
 </dl></div>
@@ -109,7 +109,7 @@
 <dl>
 <dt>Why</dt><dd><p>The owner asked whether the admin and the listener app should differ and said an admin "would have more informations, can switch up things in the server quickly" (D-80). One build keeps one thing to test, to sign and to update on every phone; the people who need the extra are the same people who already carry the app. The two builds option was not chosen because every owner is also a listener.</p></dd>
 <dt>Reuse check</dt><dd><p><code>you_drawer.dart</code> and <code>people_screen.dart</code> already branch on the role.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read) the app already has one build and already branches on the role: the profile menu shows an extra row only to an owner (<code>you_drawer.dart</code>), the invitation dialog and the people page change for an owner (<code>invite_dialog.dart</code>, <code>people_screen.dart</code>); the role comes from <code>me.isOwner</code> in <code>encore_people.dart</code>. The real pictures of a member (build 183) show no owner row. A picture of the owner's view is not taken yet (the atlas says so).</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read) the app already has one build and already branches on the role: the profile menu shows an extra row only to an owner (<code>you_drawer.dart</code>), the invitation dialog and the people page change for an owner (<code>invite_dialog.dart</code>, <code>people_screen.dart</code>); the role comes from <code>me.isOwner</code> in <code>encore_people.dart</code>. The real pictures of a member (build 183) show no owner row. A picture of the owner's view is not taken yet (the atlas says so).</p></dd>
 <dt>Acceptance</dt><dd><p>A member and an owner sign in on two emulators: the owner sees the section and the member does not; a member who calls an owner route with a hand-made request gets the refusal sentence; the route list shows each owner action served by one route for both the app and the web pages.</p></dd>
 <dt>Verification</dt><dd><p>Walk with two accounts + a route table test, <code>TC-ACC-09</code>.</p></dd>
 </dl></div>
@@ -118,7 +118,7 @@
 <dl>
 <dt>Why</dt><dd><p>The owner expects "more informations" for an admin (D-80). Reusing <code>admin/health</code> costs no second implementation; the six lines are the ones the web Home already shows.</p></dd>
 <dt>Reuse check</dt><dd><p><code>admin/health</code> and the web admin Home (W-02).</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) Your server today shows the server's name, the addresses with a timing, the switch for songs the server does not have and the lyrics source (real picture of a member, build 183); no health line. The web admin Home shows nine such lines (real picture, build 183, a browser); its route exists.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-missing">MISSING</span> (read) Your server today shows the server's name, the addresses with a timing, the switch for songs the server does not have and the lyrics source (real picture of a member, build 183); no health line. The web admin Home shows nine such lines (real picture, build 183, a browser); its route exists.</p></dd>
 <dt>Acceptance</dt><dd><p>On an owner's phone the card shows the six lines within 2 s on the home network; stopping the music server on the rig turns its line to not working within one minute and says what to do; the same lines are on the web Home.</p></dd>
 <dt>Verification</dt><dd><p>Walk on the rig + a route test, <code>TC-ACC-10</code>.</p></dd>
 </dl></div>
@@ -127,7 +127,7 @@
 <dl>
 <dt>Why</dt><dd><p>"can switch up things in the server quickly" (D-80). The list is cut to what is immediate and reversible, so a slip of a thumb costs nothing and nothing here promises what the server cannot yet do.</p></dd>
 <dt>Reuse check</dt><dd><p>The invitation dialog; the keeper and import services.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read) Invite someone exists for owners (<code>invite_someone.dart</code>, <code>invite_dialog.dart</code>); a live pause does not exist; whether any add-on applies live today was not found (the stored choices apply at the next start).</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read) Invite someone exists for owners (<code>invite_someone.dart</code>, <code>invite_dialog.dart</code>); a live pause does not exist; whether any add-on applies live today was not found (the stored choices apply at the next start).</p></dd>
 <dt>Acceptance</dt><dd><p>Invite someone makes a link in under 2 s; Pause stops new keeping and importing within 10 s and its Undo resumes them; the web admin shows the pause on its next refresh.</p></dd>
 <dt>Verification</dt><dd><p>Walk with two accounts + a server test of the pause, <code>TC-ACC-11</code>.</p></dd>
 </dl></div>
@@ -136,7 +136,7 @@
 <dl>
 <dt>Why</dt><dd><p>D-18 says the admin is PC-only. A keyboard, a large screen and a copy-paste of a recovery key suit the risky jobs, and every one of them is also a command (D-61); the app gains the quick, reversible part only (D-81).</p></dd>
 <dt>Reuse check</dt><dd><p>D-18; D-61; <code>docs/36</code>.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) the link does not exist; the admin pages exist and are reached by typing an address; the Backups page as built says that a restore "is a command on the server computer and never a button" (real picture, build 183), which differs from <code>docs/36</code> and the drawing W-09 (Restore as a button after a question): that is a finding against the build, written on the HST page.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-missing">MISSING</span> (read) the link does not exist; the admin pages exist and are reached by typing an address; the Backups page as built says that a restore "is a command on the server computer and never a button" (real picture, build 183), which differs from <code>docs/36</code> and the drawing W-09 (Restore as a button after a question): that is a finding against the build, written on the HST page.</p></dd>
 <dt>Acceptance</dt><dd><p>The link opens the admin sign-in page in the phone's browser on the home network (every admin route answers only there: <code>server/encore_server/encore_server/routes/common.py:401</code>), says so in one sentence away from home, and is absent for a member.</p></dd>
 <dt>Verification</dt><dd><p>Walk, <code>TC-ACC-12</code>.</p></dd>
 </dl></div>
@@ -145,7 +145,7 @@
 <dl>
 <dt>Why</dt><dd><p>A spare laptop or a Pi sleeps, loses power and runs out of disk more than a rack server (REQ-INS-05, 06); the owner is the only person who can fix it and may not look at an admin page for weeks. The thresholds are ours.</p></dd>
 <dt>Reuse check</dt><dd><p><code>notifications.py</code> and the bell (S-24).</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read) the notification kinds today are release, jam, invite_used and import_done (<code>notifications.py</code>); only accounts and the import service send; nothing sends a health notice.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read) the notification kinds today are release, jam, invite_used and import_done (<code>notifications.py</code>); only accounts and the import service send; nothing sends a health notice.</p></dd>
 <dt>Acceptance</dt><dd><p>Stopping the rig's music server makes one entry appear on the owner's phone within 5 minutes and none on a member's; the entry clears itself when it works again.</p></dd>
 <dt>Verification</dt><dd><p>Walk on the rig, <code>TC-ACC-13</code>.</p></dd>
 </dl></div>
@@ -154,7 +154,7 @@
 <dl>
 <dt>Why</dt><dd><p>D-61 (a button and a command are equal doors) and the owner's (D-82) question about the "tailscale stuff" in an invitation; the steps are Tailscale's own and were not read; the three-minute estimate is ours until measured (M-14).</p></dd>
 <dt>Reuse check</dt><dd><p>Add-on <code>away</code>; the admin Away page (W-0x); <code>encore funnel</code>.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read 10 Dec 2026) the admin Away page exists and switches the address on or off for a Tailscale that is already set up (<code>server/encore_server/encore_server/web/away.js:117</code>, through the helper: <code>server/encore_server/encore_server/routes/admin_helper.py:123</code>); installing Tailscale and signing in are never shown on a page, by the code's own rule (<code>server/encore_server/encore_server/web/away.js:2</code>); the one-button set-up with its steps, and the invitation dialog's link to it, do not exist.</p></dd>
+<dt>As read on 10 Dec 2026</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read 10 Dec 2026) the admin Away page exists and switches the address on or off for a Tailscale that is already set up (<code>server/encore_server/encore_server/web/away.js:117</code>, through the helper: <code>server/encore_server/encore_server/routes/admin_helper.py:123</code>); installing Tailscale and signing in are never shown on a page, by the code's own rule (<code>server/encore_server/encore_server/web/away.js:2</code>); the one-button set-up with its steps, and the invitation dialog's link to it, do not exist.</p></dd>
 <dt>Acceptance</dt><dd><p>From a clean server, one button ends in a working away address within about 3 minutes (class J, with "about N minutes" and a Stop), the page shows the address and a test from outside, and the command and the button end in the same state.</p></dd>
 <dt>Verification</dt><dd><p>A walk on the rig and a state comparison, <code>TC-ACC-14</code>.</p></dd>
 </dl></div>
@@ -163,7 +163,7 @@
 <dl>
 <dt>Why</dt><dd><p>The owner asked what an admin would have more of, "can switch up things in the server quickly" (D-80). The cut to what is immediate and reversible, the exact lines, the marks, the Resume banner and the hand-off for everything slow follow decision D-81 and REQ-ACC-10 to 12; the words are the advisor's.</p></dd>
 <dt>Reuse check</dt><dd><p>REQ-ACC-10 to 14; <code>admin/health</code>; the invitation dialog; the bell (S-24).</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) none of it exists; the member's Your server page is in the atlas (S-71, build 183) and has no health line; <code>docs/35</code> section 4 says an add-on switch takes effect at the next start, which is why no add-on switch and no Restart is drawn here.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-missing">MISSING</span> (read) none of it exists; the member's Your server page is in the atlas (S-71, build 183) and has no health line; <code>docs/35</code> section 4 says an add-on switch takes effect at the next start, which is why no add-on switch and no Restart is drawn here.</p></dd>
 <dt>Acceptance</dt><dd><p>TC-ACC-15: on an owner's phone the card shows the six lines in the order above within the class S time; a stopped music server shows a cross and its sentence within one minute; Pause acts within 10 s, shows its banner and Undo, and Undo resumes; with no reachable address the sentence appears and no browser opens; on a member's phone nothing of it is present; every line, switch and button is at least 48 dp tall and the last one is above the three-button bar.</p></dd>
 <dt>Verification</dt><dd><p>A walk with two accounts on the rig, <code>TC-ACC-15</code>.</p></dd>
 </dl></div>
@@ -207,7 +207,7 @@
 </figure>
 </div>
 <div class="tablewrap"><table class="controls">
-<tr><th>Control</th><th>Where</th><th>What it does</th><th>Takes</th><th>Leads to / changes</th><th>Requirement</th><th>Today</th></tr>
+<tr><th>Control</th><th>Where</th><th>What it does</th><th>Takes</th><th>Leads to / changes</th><th>Requirement</th><th>Status</th></tr>
 <tr><td><strong>Server status card on Your server</strong></td><td><span class="zn">Z4</span> the page</td><td>Shows six health lines and what to do about any that needs the owner.</td><td><span class="zn">S</span> Asks the server</td><td>Cached lines with their time when the server is away.</td><td>REQ-ACC-10, 15</td><td><span class="pill s-missing">MISSING</span></td></tr>
 <tr><td><strong>Pause keeping songs and imports</strong></td><td><span class="zn">Z4</span> the page</td><td>Stops the server's keeping and importing for everybody until resumed; says first what it does to other people.</td><td><span class="zn">S</span> Asks the server · owed: a live pause; the switch shows its state at once</td><td>The jobs wait; the web admin shows the pause; a banner and Undo for 5 s.</td><td>REQ-ACC-11, 15</td><td><span class="pill s-missing">MISSING</span></td></tr>
 <tr><td><strong>Resume (the banner of ACC-3)</strong></td><td><span class="zn">Z4</span> the page</td><td>Lets keeping and imports go on for everybody.</td><td><span class="zn">I</span> Instant · the banner goes at once; the server is told behind it</td><td>The jobs go on; the switch is off.</td><td>REQ-ACC-11, 15</td><td><span class="pill s-missing">MISSING</span></td></tr>
@@ -222,7 +222,7 @@
 <div class="stmt">Every control of the screens listed under "Other controls found in the code" shall keep doing what it does today; none is added, removed or reworded unless a card above says so.</div>
 <dl>
 <dt>Source</dt><dd><p>Built earlier under the plan's own items; carried unchanged by the baseline.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) the controls are in the code; see the list.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) the controls are in the code; see the list.</p></dd>
 <dt>Acceptance</dt><dd><p>The existing tests stay green and one walk of the screens on the release candidate finds each control working as before.</p></dd>
 <dt>Verification</dt><dd><p>Existing tests + walk., <code>TC-ACC-08</code></p></dd>
 </dl></div>

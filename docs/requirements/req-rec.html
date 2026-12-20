@@ -145,7 +145,7 @@
 </div>
 <h3>Every control these drawings show</h3>
 <div class="tablewrap"><table class="controls">
-<tr><th>Control</th><th>Where</th><th>What it does</th><th>Takes</th><th>Leads to / changes</th><th>Requirement</th><th>Today</th></tr>
+<tr><th>Control</th><th>Where</th><th>What it does</th><th>Takes</th><th>Leads to / changes</th><th>Requirement</th><th>Status</th></tr>
 <tr><td><strong>The shuffle button (Now playing): one tap steps off, shuffle, Smart Shuffle</strong></td><td><span class="zn">Z9</span> player transport</td><td>Steps to the next state and shows it with the icon</td><td><span class="zn">I</span> Instant</td><td>The order of the queue changes at once; the third state needs the server for its suggestions</td><td>REQ-REC-10, 26</td><td><span class="pill s-partial">PARTIAL</span></td></tr>
 <tr><td><strong>The one-line message after each tap ("Shuffle is on")</strong></td><td><span class="zn">Z11</span> dialog or snackbar</td><td>Names the state that is now on; goes by itself after 2 s; no button</td><td><span class="zn">I</span> Instant</td><td>—</td><td>REQ-REC-26</td><td><span class="pill s-missing">MISSING</span></td></tr>
 <tr><td><strong>The shuffle button on a list's action row</strong></td><td><span class="zn">Z6</span> action row under a cover</td><td>The same button with the same three states for that list; the state is kept for that list</td><td><span class="zn">I</span> Instant</td><td>The list's play order</td><td>REQ-REC-26</td><td><span class="pill s-partial">PARTIAL</span></td></tr>
@@ -168,7 +168,7 @@
 <h3>The shape of it</h3>
 <h3>Blocking and not liking (new, D-82)</h3>
 <div class="tablewrap"><table class="controls">
-<tr><th>Control</th><th>Where</th><th>What it does</th><th>Takes</th><th>Leads to / changes</th><th>Requirement</th><th>Today</th></tr>
+<tr><th>Control</th><th>Where</th><th>What it does</th><th>Takes</th><th>Leads to / changes</th><th>Requirement</th><th>Status</th></tr>
 <tr><td><strong>Don't play this artist (the artist page's three dots, which are in the action row under the picture)</strong></td><td><span class="zn">Z6</span> action row under a cover</td><td>Blocks the artist for this account, says what it did and shows Undo for 5 s</td><td><span class="zn">I</span> Instant · the page shows the Blocked banner at once; the server is told behind it and, if it cannot be, the banner says so and tries again</td><td>The artist page with a banner; Settings, Suggestions, Blocked artists</td><td>REQ-REC-27, 28</td><td><span class="pill s-missing">MISSING</span></td></tr>
 <tr><td><strong>Don't play this artist (a song's menu)</strong></td><td><span class="zn">Z10</span> bottom sheet</td><td>The same, from any song</td><td><span class="zn">I</span> Instant</td><td>—</td><td>REQ-REC-27, 28</td><td><span class="pill s-missing">MISSING</span></td></tr>
 <tr><td><strong>The banner on a blocked artist's page: Unblock</strong></td><td><span class="zn">Z4</span> the page</td><td>Removes the block; suggestions that were hidden come back at the next run</td><td><span class="zn">I</span> Instant</td><td>The artist page</td><td>REQ-REC-28</td><td><span class="pill s-missing">MISSING</span></td></tr>
@@ -180,7 +180,7 @@
 <dl>
 <dt>Why</dt><dd><p>The thin-client rule is ADR-R38; the finding is this baseline's own measurement. It is also why a browser or television client is cheap (REQ-CLT-01).</p></dd>
 <dt>Reuse check</dt><dd><p>ADR-R38 and its table of the calls still made from the phone; the rig in <code>docs/requirements/gen/rig/</code>.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-wrong">WRONG</span> (seen on build 183, 9 Dec 2026, an emulator on a clean test server with the catalogue and YouTube switched off on the server) the app's search returned real-world songs and artists while the server logged no catalogue request: the phone asked an outside service itself. <code>docs/17</code> lists <code>recs/home</code>, <code>recs/radio</code> and <code>recs/feedback</code> as planned and none exists. The destination of the phone's request was not captured.</p></dd>
+<dt>As recorded on 9 Dec 2026</dt><dd><p><span class="pill s-wrong">WRONG</span> (seen on build 183, 9 Dec 2026, an emulator on a clean test server with the catalogue and YouTube switched off on the server) the app's search returned real-world songs and artists while the server logged no catalogue request: the phone asked an outside service itself. <code>docs/17</code> lists <code>recs/home</code>, <code>recs/radio</code> and <code>recs/feedback</code> as planned and none exists. The destination of the phone's request was not captured.</p></dd>
 <dt>Acceptance</dt><dd><p>With the server's catalogue off, a search from the app causes no request from the phone to any address but the server's (read from the server's access log and a capture of the phone's traffic); with the catalogue on, the same search is one call to the server. A request to <code>recs/home</code> from a script with a device token returns the rows.</p></dd>
 <dt>Verification</dt><dd><p>A traffic capture on the emulator (tooling) + route tests, <code>TC-REC-01</code>.</p></dd>
 </dl></div>
@@ -189,7 +189,7 @@
 <dl>
 <dt>Source</dt><dd><p>D-2 (owner, 21 Oct 2026): "each one has his own ... recommendation system profile tailored to him"; D-4 puts recommendations in the first full version. The weights are <code>docs/20</code> section 1.</p></dd>
 <dt>Reuse check</dt><dd><p><code>docs/20</code> section 1; the table <code>play_event</code>.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read) the table <code>play_event</code> exists (person, song, time, milliseconds played, device, context; migration 0001) and the app reports plays; no profile is made from it. The add-on <code>addons/recommendations.py</code> is a stub whose state is always off and which says it is planned as P4-05.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read) the table <code>play_event</code> exists (person, song, time, milliseconds played, device, context; migration 0001) and the app reports plays; no profile is made from it. The add-on <code>addons/recommendations.py</code> is a stub whose state is always off and which says it is planned as P4-05.</p></dd>
 <dt>Acceptance</dt><dd><p>For a made-up person with a known history, the profile's top artists equal the ones the weights give by hand (a table test); a second person with a different history gets a different profile; deleting a person deletes the profile.</p></dd>
 <dt>Verification</dt><dd><p>Unit tests on made-up histories, <code>TC-REC-02</code>.</p></dd>
 </dl></div>
@@ -198,7 +198,7 @@
 <dl>
 <dt>Source</dt><dd><p><code>docs/20</code> section 1 (the half-lives and the adventurousness share).</p></dd>
 <dt>Reuse check</dt><dd><p><code>docs/20</code> section 1.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) nothing computes it.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-missing">MISSING</span> (read) nothing computes it.</p></dd>
 <dt>Acceptance</dt><dd><p>A made-up history whose taste changed 40 days ago: the recent reading follows the change and the long-term reading still shows the old taste; the numbers equal the half-life formula to 3 decimals.</p></dd>
 <dt>Verification</dt><dd><p>Unit tests, <code>TC-REC-03</code>.</p></dd>
 </dl></div>
@@ -208,7 +208,7 @@
 <dl>
 <dt>Why</dt><dd><p><code>docs/20</code> section 2 has only rung 3 (and the person's past). Rung 1 and 2 are added because a Host may switch the catalogue off, because many of the people this is for have a library of their own and few plays, and because the music server already offers rung 2. Navidrome's similarity depends on outside services it asks itself and has an open issue about one fallback (R-26), so rung 2 is a bonus and is never relied on.</p></dd>
 <dt>Reuse check</dt><dd><p><code>docs/20</code> section 2; Navidrome's similar-songs call; the catalogue module.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) nothing exists; the catalogue module (<code>catalogue.py</code>, <code>deezer.py</code>) already reads Deezer for pictures and search; the music server is Navidrome, whose similar-songs call was not tried on a test server.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-missing">MISSING</span> (read) nothing exists; the catalogue module (<code>catalogue.py</code>, <code>deezer.py</code>) already reads Deezer for pictures and search; the music server is Navidrome, whose similar-songs call was not tried on a test server.</p></dd>
 <dt>Acceptance</dt><dd><p>With every outside service switched off (rung 1 only) a person with 50 plays gets Home rows made only from files they own, each with a reason; adding rung 2 or 3 adds songs and changes nothing the rung below gave; the settings page lists exactly the rungs that answered in the last run.</p></dd>
 <dt>Verification</dt><dd><p>A run on a test server with each rung switched on and off, <code>TC-REC-04</code>.</p></dd>
 </dl></div>
@@ -217,7 +217,7 @@
 <dl>
 <dt>Why</dt><dd><p>A Host can turn the catalogue off (ADR-R47, <code>docs/35</code>) and the product is for strangers in any setup; a feature that only works with a third party's service would fail the ones who most wanted no outside calls.</p></dd>
 <dt>Reuse check</dt><dd><p>ADR-R47; the catalogue switch.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) nothing exists. The catalogue switch is built and, off, "no request is ever opened" (<code>config.py</code>).</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-missing">MISSING</span> (read) nothing exists. The catalogue switch is built and, off, "no request is ever opened" (<code>config.py</code>).</p></dd>
 <dt>Acceptance</dt><dd><p>On a server with <code>ENCORE_CATALOGUE=0</code> and the network cable out, a person with 200 plays gets at least two Home rows and a working song radio; the server's access log and the capture show no outside request.</p></dd>
 <dt>Verification</dt><dd><p>Test server with the catalogue off and the network blocked, <code>TC-REC-05</code>.</p></dd>
 </dl></div>
@@ -226,7 +226,7 @@
 <dl>
 <dt>Why</dt><dd><p><code>docs/20</code> says "every suggestion is playable (owned or from YouTube)". The owner's setups include servers with no YouTube and with Soulseek only, so the rule is written for each source; the separate row keeps a song nobody can play now out of the listening flow.</p></dd>
 <dt>Reuse check</dt><dd><p>REQ-IMP (requests); <code>docs/35</code> section 2.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) nothing exists; the YouTube add-on and the request routes exist (<code>docs/35</code>, REQ-IMP); how a catalogue song is proved playable before it is shown was not checked.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-missing">MISSING</span> (read) nothing exists; the YouTube add-on and the request routes exist (<code>docs/35</code>, REQ-IMP); how a catalogue song is proved playable before it is shown was not checked.</p></dd>
 <dt>Acceptance</dt><dd><p>Switch YouTube off and the Soulseek add-on off: no row contains a song that is not in the library. Switch YouTube on: songs from the web appear marked, and each one plays within the time of REQ-NFR-04 or is removed on the next run. Switch Soulseek on: "Not in your library yet" appears with the button, and the button makes a request that REQ-IMP shows.</p></dd>
 <dt>Verification</dt><dd><p>A run on a test server in each of the four add-on settings, <code>TC-REC-06</code>.</p></dd>
 </dl></div>
@@ -236,7 +236,7 @@
 <dl>
 <dt>Source</dt><dd><p><code>docs/20</code> section 3 (the rows and their refresh) and ADR-R44 (the bell).</p></dd>
 <dt>Reuse check</dt><dd><p><code>docs/20</code> section 3; the Home screen S-10.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) Home today has the greeting, shortcuts, "New from artists you play" (what everybody added), the person's playlists and the Year in Music card; the real picture on build 183 shows them (S-10). No shelf above exists.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-missing">MISSING</span> (read) Home today has the greeting, shortcuts, "New from artists you play" (what everybody added), the person's playlists and the Year in Music card; the real picture on build 183 shows them (S-10). No shelf above exists.</p></dd>
 <dt>Acceptance</dt><dd><p>A made-up person with 500 plays gets the shelves above with the stated sizes; none has a song twice or more than two of one artist; a new release by a followed artist adds one bell entry.</p></dd>
 <dt>Verification</dt><dd><p>Unit tests on made-up histories + a picture of Home with each shelf, <code>TC-REC-07</code>.</p></dd>
 </dl></div>
@@ -245,7 +245,7 @@
 <dl>
 <dt>Source</dt><dd><p><code>docs/20</code> section 3 ("every item carries its reason").</p></dd>
 <dt>Reuse check</dt><dd><p><code>docs/20</code> section 3.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) nothing exists.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-missing">MISSING</span> (read) nothing exists.</p></dd>
 <dt>Acceptance</dt><dd><p>Every item the REC tests make has a non-empty reason that names an artist or a rule that exists in the person's profile; a screenshot of each of the four surfaces shows the reason in the same place.</p></dd>
 <dt>Verification</dt><dd><p>Inspection of the pictures + a test on the lists, <code>TC-REC-08</code>.</p></dd>
 </dl></div>
@@ -254,7 +254,7 @@
 <dl>
 <dt>Why</dt><dd><p>The owner asked for a visually appealing app (D-80); a collage is the usual answer. The generated name and 2 by 2 cover are ours; Spotify's own are not copied.</p></dd>
 <dt>Reuse check</dt><dd><p>The playlist screen S-17 (<code>features/library</code>); the lettered, tinted tile the app uses for a missing cover.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) the playlist page exists; no read-only suggestion kind exists. The real Home picture shows lettered tiles for covers ("SL"), which a mix cover must not repeat.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-missing">MISSING</span> (read) the playlist page exists; no read-only suggestion kind exists. The real Home picture shows lettered tiles for covers ("SL"), which a mix cover must not repeat.</p></dd>
 <dt>Acceptance</dt><dd><p>A mix opens within the time of REQ-NFR-03; Save as playlist makes a playlist of the same 30 songs in under 2 s and the mix is unchanged afterwards; a mix with fewer than four covers shows the tinted tiles of the rest of the app.</p></dd>
 <dt>Verification</dt><dd><p>Walk on the emulator + a picture, <code>TC-REC-09</code>.</p></dd>
 </dl></div>
@@ -264,7 +264,7 @@
 <dl>
 <dt>Source</dt><dd><p>The owner (D-80): "we have different type of shuffles just like in spotify but we dont have it ready yet". Spotify's kinds are in its own support page: shuffle, two styles and Smart Shuffle (<a href="08-research.html#R-25">R-25</a>).</p></dd>
 <dt>Reuse check</dt><dd><p>Spotify's shuffle kinds (R-25); the queue model.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read) <code>playback/queue_model.dart</code> has a boolean shuffle (on or off; the order is a random permutation, <code>_shuffled</code>); the button and the media-session shuffle mode exist; there is no Smart Shuffle and no style. Not walked.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read) <code>playback/queue_model.dart</code> has a boolean shuffle (on or off; the order is a random permutation, <code>_shuffled</code>); the button and the media-session shuffle mode exist; there is no Smart Shuffle and no style. Not walked.</p></dd>
 <dt>Acceptance</dt><dd><p>A person can switch from a plain shuffle to a Smart Shuffle on a playlist and can see which is on.</p></dd>
 <dt>Verification</dt><dd><p>Walk on the emulator + a handler test of the media-session shuffle mode, <code>TC-REC-10</code>.</p></dd>
 </dl></div>
@@ -273,7 +273,7 @@
 <dl>
 <dt>Why</dt><dd><p>Spotify's two styles and the idea (five orders, a freshness score) are from its own pages (R-25: "chooses the best option from multiple random sequences based on a freshness score"); the pages give no formula, so the five, the 7 days, the 30 % and the 100 ms are ours.</p></dd>
 <dt>Reuse check</dt><dd><p>Spotify's styles (R-25); the play history on the phone.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) only the standard random order exists.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-missing">MISSING</span> (read) only the standard random order exists.</p></dd>
 <dt>Acceptance</dt><dd><p>On a list of 100 songs where 20 were played yesterday, over 1,000 runs the mean number of those 20 in the first 20 places is at least 30 % lower with Fewer repeats than with Standard, and no song is missing or doubled; the order is made in under 100 ms for 5,000 songs on the mid-range phone.</p></dd>
 <dt>Verification</dt><dd><p>A statistical unit test + a timing, <code>TC-REC-11</code>.</p></dd>
 </dl></div>
@@ -282,7 +282,7 @@
 <dl>
 <dt>Why</dt><dd><p><code>docs/20</code> says about one in five and marked; the minimum of 10 songs and the three places the mark must show are ours. Spotify's pages do not state a share or a minimum (R-25: a search summary said one in three above 15 songs; that was not on the page and is not used). The ratio is the first thing to tune after the owner's week.</p></dd>
 <dt>Reuse check</dt><dd><p><code>docs/20</code> section 3; the queue screen.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) nothing exists. The queue screen exists (S-33; real picture on build 183: Now playing, Next up, Save and Clear).</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-missing">MISSING</span> (read) nothing exists. The queue screen exists (S-33; real picture on build 183: Now playing, Next up, Save and Clear).</p></dd>
 <dt>Acceptance</dt><dd><p>On a 20-song playlist 3 or 4 of every 20 played songs are suggestions, each marked in all three places; Add keeps one in the playlist; the third tap of the shuffle button is absent in a Jam and offline; with the server stopped the next song still plays.</p></dd>
 <dt>Verification</dt><dd><p>Walk on the emulator + a handler test, <code>TC-REC-12</code>.</p></dd>
 </dl></div>
@@ -291,7 +291,7 @@
 <dl>
 <dt>Why</dt><dd><p>Spotify added exactly this for free and paid listeners in November 2025 (R-25); it is the complaint everybody has about a shuffled list.</p></dd>
 <dt>Reuse check</dt><dd><p>Spotify's behaviour (R-25).</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-wrong">WRONG</span> (read 10 Dec 2026) a tap on a song of a list plays the list again through the queue's <code>replace</code> with the shuffle kept on (<code>app/lib/playback/playback_engine.dart:734</code>–735), and <code>replace</code> draws a new random order for every song after the tapped one (<code>app/lib/playback/queue_model.dart:227</code>–234): the rest is reshuffled.</p></dd>
+<dt>As read on 10 Dec 2026</dt><dd><p><span class="pill s-wrong">WRONG</span> (read 10 Dec 2026) a tap on a song of a list plays the list again through the queue's <code>replace</code> with the shuffle kept on (<code>app/lib/playback/playback_engine.dart:734</code>–735), and <code>replace</code> draws a new random order for every song after the tapped one (<code>app/lib/playback/queue_model.dart:227</code>–234): the rest is reshuffled.</p></dd>
 <dt>Acceptance</dt><dd><p>On a shuffled 20-song list, a tap on a song makes it the next song and the songs after it are the same as before the tap.</p></dd>
 <dt>Verification</dt><dd><p>Walk on the emulator, <code>TC-REC-13</code>.</p></dd>
 </dl></div>
@@ -301,7 +301,7 @@
 <dl>
 <dt>Source</dt><dd><p><code>docs/20</code> section 3 (Radio from any song or artist, on demand, within 2 seconds); the route is <code>recs/radio?seed=</code> (<code>docs/17</code>).</p></dd>
 <dt>Reuse check</dt><dd><p><code>docs/20</code> section 3; the song menu.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) nothing exists; the song menu today (real picture, build 183) offers Add to Liked Songs, Add to playlist, Download, Play next, Add to queue, Go to album, Go to artist and Sleep timer.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-missing">MISSING</span> (read) nothing exists; the song menu today (real picture, build 183) offers Add to Liked Songs, Add to playlist, Download, Play next, Add to queue, Go to album, Go to artist and Sleep timer.</p></dd>
 <dt>Acceptance</dt><dd><p>From a song a radio of 50 songs is made; first sound within 2 seconds of the tap on the home network with the data cached (REQ-NFR-04 for a server song); with the catalogue off (REQ-REC-05) the radio is made from the library.</p></dd>
 <dt>Verification</dt><dd><p>Route test + walk, <code>TC-REC-14</code>.</p></dd>
 </dl></div>
@@ -310,7 +310,7 @@
 <dl>
 <dt>Why</dt><dd><p>A radio that ends is a playlist; the point of a radio is that it goes on. The five and the twenty are ours.</p></dd>
 <dt>Reuse check</dt><dd><p>REQ-REC-14.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) nothing exists.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-missing">MISSING</span> (read) nothing exists.</p></dd>
 <dt>Acceptance</dt><dd><p>A radio left to play for 3 hours never runs out and never repeats a song within 100 songs.</p></dd>
 <dt>Verification</dt><dd><p>Test over a long run, <code>TC-REC-15</code>.</p></dd>
 </dl></div>
@@ -319,7 +319,7 @@
 <dl>
 <dt>Source</dt><dd><p><code>docs/20</code> section 1 (-10 and hide the artist) and the roadmap's P4-01 ("Not for me" is part of the first version).</p></dd>
 <dt>Reuse check</dt><dd><p><code>docs/20</code> section 1.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) nothing exists; <code>recs/feedback</code> is planned (<code>docs/17</code>).</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-missing">MISSING</span> (read) nothing exists; <code>recs/feedback</code> is planned (<code>docs/17</code>).</p></dd>
 <dt>Acceptance</dt><dd><p>A person hides a song and an artist: neither appears in any shelf, mix, radio or Smart Shuffle on the next run, nor in the current queue; another person's suggestions are unchanged; Undo within 5 seconds restores both.</p></dd>
 <dt>Verification</dt><dd><p>Route test + walk, <code>TC-REC-16</code>.</p></dd>
 </dl></div>
@@ -328,7 +328,7 @@
 <dl>
 <dt>Why</dt><dd><p>A person must be able to steer and undo what a system learns about them; Spotify's support page shows a switch for Smart Shuffle (<a href="08-research.html#R-25">R-25</a>) and, from a search summary of its newsroom, a taste profile that lets a person exclude plays (<a href="08-research.html#R-34">R-34</a>). The four controls are ours.</p></dd>
 <dt>Reuse check</dt><dd><p>Settings, Privacy & your music (S-72).</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) Private listening exists and keeps a play out of the history (real picture of Settings, Privacy & your music, build 183); the rest does not.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-missing">MISSING</span> (read) Private listening exists and keeps a play out of the history (real picture of Settings, Privacy & your music, build 183); the rest does not.</p></dd>
 <dt>Acceptance</dt><dd><p>Each of the four works on the emulator; after Reset the Home shelves are those of a new person; after Show suggestions off nothing is requested from <code>recs/*</code> (server log).</p></dd>
 <dt>Verification</dt><dd><p>Walk on the emulator + a route test, <code>TC-REC-17</code>.</p></dd>
 </dl></div>
@@ -337,7 +337,7 @@
 <dl>
 <dt>Why</dt><dd><p><code>docs/20</code> cold start uses country charts, which need the catalogue; strangers' servers will often have neither history nor catalogue, so the library itself is the first source.</p></dd>
 <dt>Reuse check</dt><dd><p><code>docs/20</code> sections 1 and 2.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read) Home has a "Start with something" empty state drawn in the inventory (state Z); the artist picks of <code>docs/20</code> (A5) are not built.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read) Home has a "Start with something" empty state drawn in the inventory (state Z); the artist picks of <code>docs/20</code> (A5) are not built.</p></dd>
 <dt>Acceptance</dt><dd><p>A new person on a 22-song library sees a Home with at least one shelf within 2 seconds of opening; picking three artists changes the shelf; no shelf is empty.</p></dd>
 <dt>Verification</dt><dd><p>Walk on the emulator on the rig, <code>TC-REC-18</code>.</p></dd>
 </dl></div>
@@ -346,7 +346,7 @@
 <dl>
 <dt>Source</dt><dd><p><code>docs/20</code> section 5 and <code>docs/21</code>.</p></dd>
 <dt>Reuse check</dt><dd><p><code>docs/20</code> section 5.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) nothing exists to check.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-missing">MISSING</span> (read) nothing exists to check.</p></dd>
 <dt>Acceptance</dt><dd><p>A test with two people on one server: person A's plays never change person B's shelves; the server's outbound requests during a run contain artist names only, no person id, no device, no time of listening; the privacy text on the settings page says this.</p></dd>
 <dt>Verification</dt><dd><p>Test with a capture of the outbound requests, <code>TC-REC-19</code>.</p></dd>
 </dl></div>
@@ -356,7 +356,7 @@
 <dl>
 <dt>Source</dt><dd><p><code>docs/20</code> section 4. The numbers are its own and are only tested here.</p></dd>
 <dt>Reuse check</dt><dd><p><code>docs/20</code> section 4.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-unknown">UNKNOWN</span> (read) nothing exists to measure; the measurement is M-13 on the NFR page.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-unknown">UNKNOWN</span> (read) nothing exists to measure; the measurement is M-13 on the NFR page.</p></dd>
 <dt>Acceptance</dt><dd><p>M-13 gives at most 2 s (10,000 plays) and 100 calls on the lowest machine the installer supports.</p></dd>
 <dt>Verification</dt><dd><p>Measurement M-13, <code>TC-REC-20</code>.</p></dd>
 </dl></div>
@@ -365,7 +365,7 @@
 <dl>
 <dt>Why</dt><dd><p>The owner expects the server to run on a spare Windows laptop or a Raspberry Pi (D-80); both sleep and lose power more often than a rack machine (REQ-INS-05, 06).</p></dd>
 <dt>Reuse check</dt><dd><p>The server's job timer.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) the server's hourly jobs (<code>scanner</code>, <code>cover_finder</code>) run on a timer in the process; whether they catch up after a gap was not checked.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-missing">MISSING</span> (read) the server's hourly jobs (<code>scanner</code>, <code>cover_finder</code>) run on a timer in the process; whether they catch up after a gap was not checked.</p></dd>
 <dt>Acceptance</dt><dd><p>Stop the server for 30 hours, start it: within 10 minutes the pass has run once and the shelves carry that day's date.</p></dd>
 <dt>Verification</dt><dd><p>Test with a stopped server, <code>TC-REC-21</code>.</p></dd>
 </dl></div>
@@ -374,7 +374,7 @@
 <dl>
 <dt>Source</dt><dd><p><code>docs/20</code> section 4 ("the app caches rows for offline").</p></dd>
 <dt>Reuse check</dt><dd><p><code>docs/20</code> section 4.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) nothing exists.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-missing">MISSING</span> (read) nothing exists.</p></dd>
 <dt>Acceptance</dt><dd><p>With the server stopped, Home shows the last shelves within the time of REQ-NFR-02 and each has its time; a radio from a song says it needs the server.</p></dd>
 <dt>Verification</dt><dd><p>Walk on the emulator with the rig's server stopped, <code>TC-REC-22</code>.</p></dd>
 </dl></div>
@@ -383,7 +383,7 @@
 <dl>
 <dt>Source</dt><dd><p><code>docs/35</code> section 2 ("Suggestions (recommendations), made-for-you shelves, runs or off, default runs") and the rule that off is safe.</p></dd>
 <dt>Reuse check</dt><dd><p><code>docs/35</code>; the add-on model.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read) the add-on exists as a manifest whose state is always off (<code>addons/recommendations.py</code>, <code>planned=P4-05</code>); the switch and the feature word are not built.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read) the add-on exists as a manifest whose state is always off (<code>addons/recommendations.py</code>, <code>planned=P4-05</code>); the switch and the feature word are not built.</p></dd>
 <dt>Acceptance</dt><dd><p>Switching it off on the test server removes the three things from the app on the next refresh; switching it on brings them back with the same profile.</p></dd>
 <dt>Verification</dt><dd><p>Route test + walk, <code>TC-REC-23</code>.</p></dd>
 </dl></div>
@@ -392,7 +392,7 @@
 <dl>
 <dt>Why</dt><dd><p>Plexamp does exactly this on the person's own server and users report a first analysis of days to weeks (<a href="08-research.html#R-27">R-27</a>), a cost the Host must see first. COULD because nothing else in this area depends on it.</p></dd>
 <dt>Reuse check</dt><dd><p>Navidrome's plugin interface (R-26) before anything of our own.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) nothing exists; the music server has a plugin route for audio-based similarity (R-26).</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-missing">MISSING</span> (read) nothing exists; the music server has a plugin route for audio-based similarity (R-26).</p></dd>
 <dt>Acceptance</dt><dd><p>M-15 gives the time and cost for a 5,000-song FLAC library on the lowest machine; with it on, a radio from a song with no tags returns songs that sound alike (judged by the owner's ear on the rig library, since a sound measure has no other judge).</p></dd>
 <dt>Verification</dt><dd><p>Measurement M-15 + a listening test, <code>TC-REC-24</code>.</p></dd>
 </dl></div>
@@ -401,7 +401,7 @@
 <dl>
 <dt>Source</dt><dd><p><code>docs/20</code> section 6; the 20 % is ours.</p></dd>
 <dt>Reuse check</dt><dd><p><code>docs/20</code> section 6.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) no measurement exists.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-missing">MISSING</span> (read) no measurement exists.</p></dd>
 <dt>Acceptance</dt><dd><p>The hit rate at 30 songs beats the baseline by at least 20 % (relative) on the made-up histories and the number is written in <code>docs/evidence</code>; the owner's verdict after a week of his own listening is the P4 exit criterion (<code>docs/08</code>).</p></dd>
 <dt>Verification</dt><dd><p>A script and a written result, <code>TC-REC-25</code>.</p></dd>
 </dl></div>
@@ -410,7 +410,7 @@
 <dl>
 <dt>Why</dt><dd><p>Spotify's support page gives this cycle (off, shuffle, Smart Shuffle) and says Smart Shuffle is for playlists and Liked Songs (<a href="08-research.html#R-25">R-25</a>); the messages, the per-list memory and the two-state fallback are ours.</p></dd>
 <dt>Reuse check</dt><dd><p>Spotify's cycle (R-25); the shuffle button of the app.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read) the button exists with two states (see REQ-REC-10).</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read) the button exists with two states (see REQ-REC-10).</p></dd>
 <dt>Acceptance</dt><dd><p>A person taps the button three times on a playlist of 20 songs: the order is the list's, then random, then random with marked suggestions; the third tap is absent when suggestions are off; the state of a list is the same when the person comes back to it.</p></dd>
 <dt>Verification</dt><dd><p>Walk on the emulator, <code>TC-REC-26</code>.</p></dd>
 </dl></div>
@@ -419,7 +419,7 @@
 <dl>
 <dt>Source</dt><dd><p>The owner (D-82): "i would imagine blocking an artist for my account to be a thing, or having something recommended that i dont like".</p></dd>
 <dt>Reuse check</dt><dd><p>REQ-REC-16 (Not for me); <code>docs/20</code> section 1 (minus 10 for the song and hide the artist).</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) nothing exists: no block, no hidden artist and no Not for me (REQ-REC-16) in <code>app/lib</code> or the server; <code>recs/feedback</code> is planned (<code>docs/17</code>).</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-missing">MISSING</span> (read) nothing exists: no block, no hidden artist and no Not for me (REQ-REC-16) in <code>app/lib</code> or the server; <code>recs/feedback</code> is planned (<code>docs/17</code>).</p></dd>
 <dt>Acceptance</dt><dd><p>A person blocks an artist from the artist page and from a song's menu: none of that artist's songs appear in any shelf, mix, radio or Smart Shuffle on the next run nor in the current queue; another person's suggestions are unchanged; Undo works for 5 s; the blocked list is in Settings with Unblock; Not for me is on every suggestion.</p></dd>
 <dt>Verification</dt><dd><p>A walk with two accounts and a test of the next run, <code>TC-REC-27</code>.</p></dd>
 </dl></div>
@@ -428,7 +428,7 @@
 <dl>
 <dt>Why</dt><dd><p>Spotify's feature is reported to leak (playlists, recommendations, devices), so every case is written down to be checkable. Skipping in the person's own lists (rather than playing them) is the advisor's pick because a block that still plays the artist is the complaint; the owner may overrule it and choose "play but mark". The Jam rule follows from the queue being shared (<code>docs/33</code>).</p></dd>
 <dt>Reuse check</dt><dd><p>REQ-REC-16; the Undo snackbar; the suggestion pass filter; Settings, Suggestions (REQ-REC-17).</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) nothing exists. Spotify's mobile app has Don't play this artist in the artist page's menu; staff say it stops the artist being played but songs can still appear in playlists and recommendations, and users report it is not reliable or synced across devices (<a href="08-research.html#R-43">R-43</a>: forum posts and press, from a search summary).</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-missing">MISSING</span> (read) nothing exists. Spotify's mobile app has Don't play this artist in the artist page's menu; staff say it stops the artist being played but songs can still appear in playlists and recommendations, and users report it is not reliable or synced across devices (<a href="08-research.html#R-43">R-43</a>: forum posts and press, from a search summary).</p></dd>
 <dt>Acceptance</dt><dd><p>TC-REC-28: with an artist blocked, a 20-song playlist of which 4 are the artist's plays 16 songs through Play, Next and shuffle and shows 4 greyed rows; a radio, a mix and Smart Shuffle of 50 songs contain none; the same account on a second phone shows the block within 10 s; in a Jam the block changes nothing and the note appears once; Unblock brings the songs back to the next suggestion run.</p></dd>
 <dt>Verification</dt><dd><p>A walk with two phones and a Jam, a test of the filter in the suggestion pass, <code>TC-REC-28</code>.</p></dd>
 </dl></div>
@@ -437,7 +437,7 @@
 <dl>
 <dt>Why</dt><dd><p>The owner named two things in one sentence, blocking an artist and having something recommended that they do not like (D-82). REQ-REC-16 and 28 give both; one sheet puts them side by side in words so the person can tell a dislike of one song, a dislike of what is suggested from an artist, and a block of an artist apart. The three choices and their order are the advisor's.</p></dd>
 <dt>Reuse check</dt><dd><p>REQ-REC-16 and 28; the bottom sheet of the song menu (S-34).</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) nothing exists. REQ-REC-16 gives two choices (the song, the artist) without a sheet; REQ-REC-28 adds the block.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-missing">MISSING</span> (read) nothing exists. REQ-REC-16 gives two choices (the song, the artist) without a sheet; REQ-REC-28 adds the block.</p></dd>
 <dt>Acceptance</dt><dd><p>TC-REC-29: on a suggestion the sheet shows the three lines; each choice does what its line says and no more (This song leaves the artist's other songs; This artist leaves a playlist that holds the artist's songs untouched; Block follows the cases of REQ-REC-28); Undo restores each; the sheet is not offered on a song of the person's own playlist; the sheet's rows are 48 dp tall.</p></dd>
 <dt>Verification</dt><dd><p>A walk with two accounts and a test of the suggestion pass, <code>TC-REC-29</code>.</p></dd>
 </dl></div>
@@ -446,7 +446,7 @@
 <dl>
 <dt>Why</dt><dd><p>The words follow the rule of the whole baseline that an error is one sentence with what to do (<code>docs/15</code>); a note that repeats at every tap is the kind of noise the owner complained about for the notification per playlist (D-77). The sentences are the advisor's.</p></dd>
 <dt>Reuse check</dt><dd><p>The connection strip S-90 (REQ-ONB); the snackbar of the app.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) none of the five exists; the connection strip (S-90) is the app's one standing sentence for an outage and is not changed by this card.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-missing">MISSING</span> (read) none of the five exists; the connection strip (S-90) is the app's one standing sentence for an outage and is not changed by this card.</p></dd>
 <dt>Acceptance</dt><dd><p>TC-REC-30: each note appears on its cause and not before; a second tap on the same cause does not repeat it; it is gone within 2 s of the cause ending; a TalkBack walk reads each as one sentence; none reaches the notification shade.</p></dd>
 <dt>Verification</dt><dd><p>A walk with the server stopped and a TalkBack walk, <code>TC-REC-30</code>.</p></dd>
 </dl></div>
@@ -459,7 +459,7 @@
 </div><h2 id="controls">4. Every control that suggestions add or change</h2>
 <p>Zones and classes are the rules of <a href="02-nfr.html#rules">REQ-NFR-18 and 19</a>. Screens are the other areas'; this table says what is added to them.</p>
 <div class="tablewrap"><table class="controls">
-<tr><th>Control</th><th>Where</th><th>What it does</th><th>Takes</th><th>Leads to / changes</th><th>Requirement</th><th>Today</th></tr>
+<tr><th>Control</th><th>Where</th><th>What it does</th><th>Takes</th><th>Leads to / changes</th><th>Requirement</th><th>Status</th></tr>
 <tr><td><strong>Shuffle button (three states)</strong></td><td><span class="zn">Z9</span> player transport</td><td>Steps off, shuffle, Smart Shuffle and shows the state.</td><td><span class="zn">I</span> Instant</td><td>Re-orders the queue; names the state in one line.</td><td>REQ-REC-10, 26</td><td><span class="pill s-partial">PARTIAL</span></td></tr>
 <tr><td><strong>Shuffle button on a list's action row</strong></td><td><span class="zn">Z6</span> action row under a cover</td><td>The same button, on a playlist, album or Liked Songs page.</td><td><span class="zn">I</span> Instant</td><td>Starts the list in that state.</td><td>REQ-REC-10, 26</td><td><span class="pill s-partial">PARTIAL</span></td></tr>
 <tr><td><strong>Sparkle badge and reason on a suggestion</strong></td><td><span class="zn">Z5</span> end of a row</td><td>Marks a suggestion in the queue, on Now playing and in the notification.</td><td><span class="zn">I</span> Instant</td><td>Nothing: it is a label.</td><td>REQ-REC-08, 12</td><td><span class="pill s-missing">MISSING</span></td></tr>

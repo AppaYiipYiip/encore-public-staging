@@ -25,7 +25,7 @@
 <div class="stmt">Every client (the phone now, a browser, a television or an iPhone later) shall use the one API of <code>docs/17</code>; a client carries a request id that appears in the server's log.</div>
 <dl>
 <dt>Source</dt><dd><p><code>docs/17</code>; REQ-NFR-42, 43.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read 10 Dec 2026) one API serves the phone (<code>server/encore_server/encore_server/api.py</code>) and the server reads, makes and logs a request id (<code>server/encore_server/encore_server/request_id.py:6</code>); the phone sends none (nothing under <code>app/lib</code>), so the acceptance below holds only once REQ-SRV-14's app half exists.</p></dd>
+<dt>As read on 10 Dec 2026</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read 10 Dec 2026) one API serves the phone (<code>server/encore_server/encore_server/api.py</code>) and the server reads, makes and logs a request id (<code>server/encore_server/encore_server/request_id.py:6</code>); the phone sends none (nothing under <code>app/lib</code>), so the acceptance below holds only once REQ-SRV-14's app half exists.</p></dd>
 <dt>Acceptance</dt><dd><p>A request from the phone is found in the server's log by its id.</p></dd>
 <dt>Verification</dt><dd><p>Test., <code>TC-SRV-01</code></p></dd>
 </dl></div>
@@ -33,7 +33,7 @@
 <div class="stmt">Changes (a like, a playlist edit, a position, a Jam press, an invitation) shall reach a person's other devices through the live channel, within the numbers of REQ-NFR-08 to 11, and a lost connection shall catch up by sync, never lose an edit.</div>
 <dl>
 <dt>Source</dt><dd><p><code>docs/17</code>; REQ-NFR-08 to 11, 16.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) <code>live.py</code>, <code>jam_live.py</code>.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) <code>live.py</code>, <code>jam_live.py</code>.</p></dd>
 <dt>Acceptance</dt><dd><p>A change on one device shows on a second within the numbers; killing the app and rebooting loses no offline edit.</p></dd>
 <dt>Verification</dt><dd><p>Test + measurement., <code>TC-SRV-02</code></p></dd>
 </dl></div>
@@ -41,7 +41,7 @@
 <div class="stmt">A change to the database shall be a numbered migration that is additive, shall run after an automatic backup, and shall be undone by restoring it.</div>
 <dl>
 <dt>Source</dt><dd><p><code>docs/18</code>; REQ-NFR-41; the rule of 4 Dec 2026 about the owner's data.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) <code>migration.py</code>, <code>migrations/</code>.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) <code>migration.py</code>, <code>migrations/</code>.</p></dd>
 <dt>Acceptance</dt><dd><p>Migrating a copy of the owner's data forward and restoring it gives the same data.</p></dd>
 <dt>Verification</dt><dd><p>Test on a copy; never on the live server without a rehearsal, a backup and a snapshot., <code>TC-SRV-03</code></p></dd>
 </dl></div>
@@ -49,7 +49,7 @@
 <div class="stmt">Every route shall check the caller's role (Host, listener, guest) as <code>docs/21</code> says; a route test shall exist for each role and for a caller with no session.</div>
 <dl>
 <dt>Source</dt><dd><p><code>docs/21</code> sections 2 to 4; REQ-NFR-32.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) <code>auth.py</code>, <code>identity.py</code>; coverage by role was not audited.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) <code>auth.py</code>, <code>identity.py</code>; coverage by role was not audited.</p></dd>
 <dt>Acceptance</dt><dd><p>A table of routes by role: each cell is tested and refuses with a sentence.</p></dd>
 <dt>Verification</dt><dd><p>Test., <code>TC-SRV-04</code></p></dd>
 </dl></div>
@@ -57,7 +57,7 @@
 <div class="stmt">A route that returns a person's profile, their listening, their top artists or a playlist shall return only what that person's visibility setting (REQ-SOC-06) allows for the caller's relation (the person, a friend, someone on this server, a friend of another server), and nothing for a stranger.</div>
 <dl>
 <dt>Why</dt><dd><p>Follows from the owner's request that profiles have private parts (9 Dec 2026); the table is the advisor's way to make the rule checkable.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) no visibility setting exists.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-missing">MISSING</span> (read) no visibility setting exists.</p></dd>
 <dt>Acceptance</dt><dd><p>A table of every route that returns profile content by relation: each cell shows exactly what the setting allows; changing a setting changes the cell on the next request.</p></dd>
 <dt>Verification</dt><dd><p>Test (route tests per relation)., <code>TC-SRV-05</code></p></dd>
 </dl></div>
@@ -65,7 +65,7 @@
 <div class="stmt">Look-ups at YouTube shall be paced at 3 to 8 seconds on average (4 by default), back off when YouTube refuses, and a refusal the source answered (not found, removed, age-restricted) shall be remembered for seven days and never retried by a background sweep.</div>
 <dl>
 <dt>Source</dt><dd><p>D-67; N-13 (<code>missing.py</code>); REQ-NFR-33.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) <code>missing.py</code> and the source code; the default pace and the window are specified in D-67 and N-13.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) <code>missing.py</code> and the source code; the default pace and the window are specified in D-67 and N-13.</p></dd>
 <dt>Acceptance</dt><dd><p>A refused song is not looked up again for seven days unless a person taps it; the pace stays inside 3 to 8 seconds.</p></dd>
 <dt>Verification</dt><dd><p>Test + log inspection., <code>TC-SRV-06</code></p></dd>
 </dl></div>
@@ -73,7 +73,7 @@
 <div class="stmt">Keeping a playlist's songs shall be a job that reports how many are ready, queued, keeping and failed, with a reason for each failure, and that stops by itself when everything is done or refused.</div>
 <dl>
 <dt>Source</dt><dd><p><code>docs/23</code>; P2-22.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) <code>keeper/</code>, <code>keep_progress.py</code>.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) <code>keeper/</code>, <code>keep_progress.py</code>.</p></dd>
 <dt>Acceptance</dt><dd><p>A playlist with a refused song ends with its failure counted and no further work.</p></dd>
 <dt>Verification</dt><dd><p>Test., <code>TC-SRV-07</code></p></dd>
 </dl></div>
@@ -81,7 +81,7 @@
 <div class="stmt">The server shall update with a rollback, keep the YouTube extractor fresh without a release, back up and restore, and move to a new computer, each as an operation with two doors (REQ-HST-01).</div>
 <dl>
 <dt>Source</dt><dd><p><code>docs/22</code>; REQ-NFR-41.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) <code>backup.py</code>, <code>ops/</code>; the update channel (P3-27) is partly built.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) <code>backup.py</code>, <code>ops/</code>; the update channel (P3-27) is partly built.</p></dd>
 <dt>Acceptance</dt><dd><p>A backup restores on a clean machine; an update that fails rolls back.</p></dd>
 <dt>Verification</dt><dd><p>Test + walk., <code>TC-SRV-08</code></p></dd>
 </dl></div>
@@ -89,7 +89,7 @@
 <div class="stmt">The server shall raise live events and news items for a friend request, an accepted request, a Jam invitation and its answer, to the person concerned only, in addition to the four kinds it has (release, jam, invite_used, import_done).</div>
 <dl>
 <dt>Why</dt><dd><p>Needed by REQ-SOC-04 and REQ-JAM-18, which are the owner's requests of 9 Dec 2026; the kinds and "to that person only" are the advisor's.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) <code>notifications.py</code> has the four kinds only; nothing sends a Jam invitation.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-missing">MISSING</span> (read) <code>notifications.py</code> has the four kinds only; nothing sends a Jam invitation.</p></dd>
 <dt>Acceptance</dt><dd><p>A request, an acceptance, an invitation and a decline each reach the right person once and nobody else.</p></dd>
 <dt>Verification</dt><dd><p>Test., <code>TC-SRV-09</code></p></dd>
 </dl></div>
@@ -98,7 +98,7 @@
 <dl>
 <dt>Why</dt><dd><p><code>docs/13</code> section 4 and D-69 designed it; D-78 amends its rule on profiles. The "never a file" and "cut at once" are carried, the test shape is the advisor's.</p></dd>
 <dt>Reuse check</dt><dd><p>One channel for the Jam and for friends, not two.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) <code>docs/13</code> section 4 is a design; no code exists.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-missing">MISSING</span> (read) <code>docs/13</code> section 4 is a design; no code exists.</p></dd>
 <dt>Acceptance</dt><dd><p>With the Host's switch off, the log shows no outgoing or incoming server request; with it on and a bad signature, the request is refused; no audio file crosses.</p></dd>
 <dt>Verification</dt><dd><p>Test (two-server rig)., <code>TC-SRV-10</code></p></dd>
 </dl></div>
@@ -106,7 +106,7 @@
 <div class="stmt">The server shall accept a profile picture, keep a square version of at most 256 pixels and 100 KB, serve it with a long-lived cache header, and delete it with the account.</div>
 <dl>
 <dt>Why</dt><dd><p>Supports REQ-SOC-10; the numbers are the advisor's.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) no route.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-missing">MISSING</span> (read) no route.</p></dd>
 <dt>Acceptance</dt><dd><p>A 12 MB photo uploaded: the stored file is at most 100 KB; deleting the account deletes the picture.</p></dd>
 <dt>Verification</dt><dd><p>Test., <code>TC-SRV-11</code></p></dd>
 </dl></div>
@@ -114,7 +114,7 @@
 <div class="stmt">A person's own server shall be able to wake a closed app to say that something is waiting (a Jam invitation, a friend request), carrying no names, titles or other content; the app shall then fetch what is waiting from its own server; the ways of waking are those of decision A-4 (the share link, the app’s periodic check, UnifiedPush; no service run by the project); the server shall store only what waking needs (a registration for the device, never an address of the phone: the P3-34 convention).</div>
 <dl>
 <dt>Why</dt><dd><p>The owner wants an invitation notification when the app is closed (REQ-JAM-22), which <code>docs/23</code> section 4 and ADR-R44 ruled out ("no central service, by design"). Home Assistant says push is the one feature that sends content outside the user's instance and offers a connection of its own as the alternative (<a href="08-research.html#R-13">R-13</a>); UnifiedPush needs a second app (<a href="08-research.html#R-12">R-12</a>). Waking with no content and fetching from the person's own server keeps what the design protects. <strong>Which wake route is used is the owner's decision (A-4), because one of them is a service the project runs.</strong></p></dd>
-<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) <code>notifications.py</code> only lists notices to be fetched; <code>docs/23</code> section 4 says there is no push service by design and that an invitation waits until the app is opened; self-hosted UnifiedPush is listed there as Later.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-missing">MISSING</span> (read) <code>notifications.py</code> only lists notices to be fetched; <code>docs/23</code> section 4 says there is no push service by design and that an invitation waits until the app is opened; self-hosted UnifiedPush is listed there as Later.</p></dd>
 <dt>Acceptance</dt><dd><p>Close the app on phone B; trigger an invitation: B shows the notification within a time set by measurement M-12 (no figure exists yet, so none is promised here); a capture of what leaves the server for the wake shows no name and no title; with the Host's switch off nothing is sent.</p></dd>
 <dt>Verification</dt><dd><p>Test (server) + two-phone walk + a capture of the wake message, <code>TC-SRV-12</code>.</p></dd>
 </dl></div>
@@ -124,7 +124,7 @@
 <dt>Source</dt><dd><p>Board items N-34 (real albums stop losing songs to &ldquo;Songs without an album&rdquo;), N-26 (imported songs filed under the performer), N-48 (songs the album pass held back), N-28 (the artist of a channel-only upload); <code>docs/tasks/P2-songs-as-references.md</code>.</p></dd>
 <dt>Why</dt><dd><p>A permanent wrong filing on the library the owner uses daily is the worst kind of fault: invisible and hard to undo (the 25 Nov incident).</p></dd>
 <dt>Reuse check</dt><dd><p>The album pass, the song references, the dry-run habit of the incident's fix.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read 20 Dec 2026) the pass fills only an empty album or the music server's placeholder, never a filing someone made: it selects only those songs and leaves out a channel's or nobody's name (<code>server/encore_server/encore_server/album_pass.py:159</code> to <code>:163</code>, <code>artist_basis.py:39</code> to <code>:42</code>), reads the row again before writing (<code>album_pass.py:347</code>) and fills, never rewrites (<code>refs.py:411</code> to <code>:424</code>). It runs by itself in the hourly library link (<code>api.py:314</code> to <code>:317</code>) and for each new keep (<code>keeper/keeper.py:335</code>). The dry run exists only as a developer command, <code>python -m encore_server.album_dryrun</code> (<code>album_dryrun.py:561</code>): it opens a COPY read-only (<code>:597</code>) and writes nothing (<code>:26</code> to <code>:27</code>). No undo: what a song held before a filing is not kept (the write overwrites the album, <code>album_pass.py:390</code>; migration <code>server/encore_server/encore_server/migrations/0019_album_identity.sql:1</code> to <code>:14</code> adds only the answer's columns, and the planned <code>refile_log</code> is not there, <code>:3</code>), a matched song is never asked again (<code>album_finder.py:62</code>), and the add-on's own warning says a stamp is permanent (<code>addons/album_pass.py:16</code>). The Host can switch it off by command, not on a page: <code>encore addon set album-pass off</code> (<code>ops/cli.py:5</code>, <code>:162</code> to <code>:190</code>) or <code>ENCORE_ALBUM_PASS</code> (<code>config.py:97</code>, <code>:143</code>); the admin pages are only Home, People, Away from home and Backups (<code>web/admin.js:53</code> to <code>:58</code>), and no <code>encore</code> command runs the dry run (<code>ops/cli.py:37</code>).</p></dd>
+<dt>As read on 20 Dec 2026</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read 20 Dec 2026) the pass fills only an empty album or the music server's placeholder, never a filing someone made: it selects only those songs and leaves out a channel's or nobody's name (<code>server/encore_server/encore_server/album_pass.py:159</code> to <code>:163</code>, <code>artist_basis.py:39</code> to <code>:42</code>), reads the row again before writing (<code>album_pass.py:347</code>) and fills, never rewrites (<code>refs.py:411</code> to <code>:424</code>). It runs by itself in the hourly library link (<code>api.py:314</code> to <code>:317</code>) and for each new keep (<code>keeper/keeper.py:335</code>). The dry run exists only as a developer command, <code>python -m encore_server.album_dryrun</code> (<code>album_dryrun.py:561</code>): it opens a COPY read-only (<code>:597</code>) and writes nothing (<code>:26</code> to <code>:27</code>). No undo: what a song held before a filing is not kept (the write overwrites the album, <code>album_pass.py:390</code>; migration <code>server/encore_server/encore_server/migrations/0019_album_identity.sql:1</code> to <code>:14</code> adds only the answer's columns, and the planned <code>refile_log</code> is not there, <code>:3</code>), a matched song is never asked again (<code>album_finder.py:62</code>), and the add-on's own warning says a stamp is permanent (<code>addons/album_pass.py:16</code>). The Host can switch it off by command, not on a page: <code>encore addon set album-pass off</code> (<code>ops/cli.py:5</code>, <code>:162</code> to <code>:190</code>) or <code>ENCORE_ALBUM_PASS</code> (<code>config.py:97</code>, <code>:143</code>); the admin pages are only Home, People, Away from home and Backups (<code>web/admin.js:53</code> to <code>:58</code>), and no <code>encore</code> command runs the dry run (<code>ops/cli.py:37</code>).</p></dd>
 <dt>Acceptance</dt><dd><p>A dry run on a copy of the owner's library lists every song a rule would move; the owner or the advisor reads it; applying it moves exactly those; undo restores them; a song with a hand-made filing is not in the list.</p></dd>
 <dt>Verification</dt><dd><p>A dry-run test on a copy, a rule test with the incident's five songs, <code>TC-SRV-13</code>.</p></dd>
 </dl></div>
@@ -135,7 +135,7 @@
 <dt>Source</dt><dd><p>Board item P1-19; docs/30: a bug report without request ids is incomplete.</p></dd>
 <dt>Why</dt><dd><p>A failure on a stranger's server cannot otherwise be followed.</p></dd>
 <dt>Reuse check</dt><dd><p>The Diagnostics screen (SET-08) and HST-07.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read 20 Dec 2026) the server half is built: it reads <code>X-Request-Id</code> and <code>X-Device-Id</code> when they are plain and makes an id otherwise (<code>server/encore_server/encore_server/request_id.py:24</code> to <code>:31</code>, <code>:84</code> to <code>:89</code>), answers every request with <code>X-Request-Id</code> (<code>:93</code> to <code>:99</code>), writes it with the route's pattern only into each log line (<code>:121</code> to <code>:129</code>) and into every error body (<code>errors.py:55</code> to <code>:68</code>), and passes it to the music server (<code>gateway.py:264</code> to <code>:266</code>). The app half is missing: nothing under <code>app/lib</code> sends or keeps a request id, or reads the error body's <code>requestId</code> (searched <code>X-Request-Id|X-Device-Id|requestId|request_id</code>: no matches); it sends only its device id, <code>X-Encore-Device</code> (<code>app/lib/data/encore/encore_api.dart:61</code>), which the server reads as the device when no <code>X-Device-Id</code> is sent (<code>request_id.py:26</code> to <code>:28</code>).</p></dd>
+<dt>As read on 20 Dec 2026</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read 20 Dec 2026) the server half is built: it reads <code>X-Request-Id</code> and <code>X-Device-Id</code> when they are plain and makes an id otherwise (<code>server/encore_server/encore_server/request_id.py:24</code> to <code>:31</code>, <code>:84</code> to <code>:89</code>), answers every request with <code>X-Request-Id</code> (<code>:93</code> to <code>:99</code>), writes it with the route's pattern only into each log line (<code>:121</code> to <code>:129</code>) and into every error body (<code>errors.py:55</code> to <code>:68</code>), and passes it to the music server (<code>gateway.py:264</code> to <code>:266</code>). The app half is missing: nothing under <code>app/lib</code> sends or keeps a request id, or reads the error body's <code>requestId</code> (searched <code>X-Request-Id|X-Device-Id|requestId|request_id</code>: no matches); it sends only its device id, <code>X-Encore-Device</code> (<code>app/lib/data/encore/encore_api.dart:61</code>), which the server reads as the device when no <code>X-Device-Id</code> is sent (<code>request_id.py:26</code> to <code>:28</code>).</p></dd>
 <dt>Acceptance</dt><dd><p>A song that fails to play shows the same request id in the app's Diagnostics and in <code>encore logs</code>; a test pins the log fields and that no secret reaches a line.</p></dd>
 <dt>Verification</dt><dd><p>A server test and a walk, <code>TC-SRV-14</code>.</p></dd>
 </dl></div>
@@ -145,7 +145,7 @@
 <dt>Source</dt><dd><p>Board items P3-03 and P2-20; ADR-R38 (clients talk only to their own server); the older documents reject resetting the person's music-server password at pairing, because it silently changes the owner's own password.</p></dd>
 <dt>Why</dt><dd><p>A stolen or lost phone must not hold the keys to the whole account, and a browser or a television client cannot hold a music-server password at all (D-79).</p></dd>
 <dt>Reuse check</dt><dd><p>The pairing link and code, the live channel (which already sends a device token), the device key the server already issues and hashes (auth.py).</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-wrong">WRONG</span> (read 20 Dec 2026) the server gives each phone its own key (<code>server/encore_server/encore_server/auth.py:293</code> to <code>:322</code>), keeps only its SHA-256 (<code>:297</code> to <code>:298</code>, <code>:315</code>) and has a route to cancel one device (<code>routes/session.py:151</code> to <code>:163</code>); the app also stores a device token (<code>app/lib/data/encore/encore_device.dart:32</code>, <code>:106</code>) but uses it only for the live channel's calls (<code>encore_api.dart:37</code> to <code>:38</code>, <code>:203</code> to <code>:210</code>). It still keeps the person's password (<code>app/lib/data/auth/credential_store.dart:23</code> to <code>:31</code>), reads it to build the session (<code>app/lib/app/providers.dart:115</code> to <code>:128</code>) and signs its ordinary Encore calls with the music-server login (<code>encore_api.dart:15</code> to <code>:16</code>, <code>:45</code> to <code>:58</code>). The app has no list of devices to cancel a key from (<code>/me/devices</code> is called nowhere in <code>app/lib</code>: searched <code>/me/devices|revokeDevice</code>: no matches); the admin page shows a device count (<code>web/people.js:162</code>) and signs out all of a person's devices at a lock (<code>accounts.py:564</code> to <code>:565</code>) or a password change (<code>routes/people.py:181</code> to <code>:185</code>), not one key. The gateway adds no trusted header (<code>gateway.py:1</code> to <code>:7</code>).</p></dd>
+<dt>As read on 20 Dec 2026</dt><dd><p><span class="pill s-wrong">WRONG</span> (read 20 Dec 2026) the server gives each phone its own key (<code>server/encore_server/encore_server/auth.py:293</code> to <code>:322</code>), keeps only its SHA-256 (<code>:297</code> to <code>:298</code>, <code>:315</code>) and has a route to cancel one device (<code>routes/session.py:151</code> to <code>:163</code>); the app also stores a device token (<code>app/lib/data/encore/encore_device.dart:32</code>, <code>:106</code>) but uses it only for the live channel's calls (<code>encore_api.dart:37</code> to <code>:38</code>, <code>:203</code> to <code>:210</code>). It still keeps the person's password (<code>app/lib/data/auth/credential_store.dart:23</code> to <code>:31</code>), reads it to build the session (<code>app/lib/app/providers.dart:115</code> to <code>:128</code>) and signs its ordinary Encore calls with the music-server login (<code>encore_api.dart:15</code> to <code>:16</code>, <code>:45</code> to <code>:58</code>). The app has no list of devices to cancel a key from (<code>/me/devices</code> is called nowhere in <code>app/lib</code>: searched <code>/me/devices|revokeDevice</code>: no matches); the admin page shows a device count (<code>web/people.js:162</code>) and signs out all of a person's devices at a lock (<code>accounts.py:564</code> to <code>:565</code>) or a password change (<code>routes/people.py:181</code> to <code>:185</code>), not one key. The gateway adds no trusted header (<code>gateway.py:1</code> to <code>:7</code>).</p></dd>
 <dt>Acceptance</dt><dd><p>On a phone paired in Encore mode, a capture of its traffic shows no password and no music-server login in any request; cancelling its key in the admin refuses its next request in words and leaves the other phones signed in; the key is not recoverable from the server's database.</p></dd>
 <dt>Verification</dt><dd><p>A traffic capture on the phone, a server test of the key's hashing and cancelling, <code>TC-SRV-15</code>.</p></dd>
 </dl></div>
