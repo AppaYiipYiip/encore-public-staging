@@ -147,52 +147,195 @@ b.append(holes.SOC_P3_CONTROLS)
 
 
 # ---------------------------------------------------------------- Year in Music as cards (D-82)
-def _yc(bg, *inner):
-    return ('<div style="height:640px;background:' + bg + ';padding:12px 16px;position:relative;color:#fff">' + "".join(inner) + '</div>')
-
-
-def _segs(n, on):
-    return ('<div style="display:flex;gap:3px;margin-bottom:10px">' + "".join(
+def _segs(n, on, pinhtml=""):
+    return ('<div style="display:flex;gap:3px;position:relative">' + pinhtml + "".join(
         f'<div style="flex:1;height:3px;border-radius:2px;background:{"#fff" if i < on else "rgba(255,255,255,.3)"}"></div>' for i in range(n)) + '</div>')
 
 
-def _pill(txt, bg="#fff", fg="#000"):
-    return f'<div style="display:inline-block;background:{bg};color:{fg};border-radius:18px;padding:6px 14px;font-weight:800;font-size:11px;margin-top:10px">{txt}</div>'
+def _top(pinhtml=""):
+    return ('<div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px">'
+            '<span style="font-size:11px;font-weight:600;letter-spacing:.22em;opacity:.7">2026</span>'
+            f'<span style="font-size:15px;line-height:1;position:relative">{pinhtml}×</span></div>')
 
 
-y1 = phone(_yc("linear-gradient(160deg,#1d6b4f,#0e1a2b)", _segs(10, 1),
-    '<div style="position:absolute;right:14px;top:22px;font-size:15px">' + pin(1, "right:26px;top:-8px") + '×</div>',
-    '<div style="margin-top:58px;font-size:12px;opacity:.8">Your year in Maple Street</div><div style="font-size:54px;font-weight:900;line-height:1">2026</div>',
-    '<div style="margin-top:16px;font-size:20px;font-weight:800">You listened for 42 minutes</div><div style="font-size:12px;opacity:.85;margin-top:4px">12 plays · 3 songs · 3 artists</div>',
-    '<div style="position:absolute;left:16px;right:16px;bottom:14px">' + pin(2, "right:-4px;top:-18px") + '<span style="font-size:10px;opacity:.8">This month · </span><b style="font-size:10px">2026</b><span style="font-size:10px;opacity:.8"> · All time</span><div style="font-size:10px;opacity:.7;margin-top:6px">Tap to begin</div></div>'))
-y2 = phone(_yc("linear-gradient(160deg,#6b4b1d,#2b1a0e)", _segs(10, 3),
-    '<div style="margin-top:26px;font-size:12px;opacity:.85">Your top artist</div>',
-    '<div style="width:118px;height:118px;border-radius:50%;background:#8f5a2b;display:grid;place-items:center;font-size:40px;font-weight:900;margin:12px 0;box-shadow:0 6px 20px rgba(0,0,0,.4)">MP</div>',
-    '<div style="font-size:24px;font-weight:900">Marlow Park</div><div style="font-size:12px;opacity:.85">22 minutes · 6 plays</div>',
-    '<div style="position:relative">' + pin(3, "left:150px;top:2px") + _pill("▶ Play Dawn Signal") + '</div>'))
-y3 = phone(_yc("linear-gradient(160deg,#2b1d6b,#0e0e2b)", _segs(10, 6),
-    '<div style="margin-top:26px;font-size:12px;opacity:.85">Your listener type</div><div style="font-size:30px;font-weight:900;line-height:1.1;margin-top:4px">You are a Night Owl</div>',
-    '<div style="margin-top:8px;font-size:12px;opacity:.9">42 % of your listening was between 10 pm and 4 am</div>',
-    '<div style="display:flex;align-items:flex-end;gap:5px;height:110px;margin-top:18px;position:relative">' + pin(4, "right:-6px;top:-10px") + "".join(
-        f'<div style="flex:1;height:{h}px;background:{"#19E68C" if h > 60 else "rgba(255,255,255,.35)"};border-radius:3px 3px 0 0"></div>' for h in (6, 4, 4, 8, 14, 22, 30, 24, 14, 10, 26, 52, 96, 64, 40, 20))
-    + '</div><div style="display:flex;justify-content:space-between;font-size:9px;opacity:.7;margin-top:3px"><span>12 am</span><span>6 am</span><span>12 pm</span><span>6 pm</span></div>'))
-y4 = phone(_yc("#101018", _segs(10, 10),
-    '<div style="margin-top:14px;background:linear-gradient(160deg,#1d6b4f,#0e1a2b);border-radius:14px;padding:16px;height:196px;position:relative">' + pin(5, "right:-6px;top:-8px") +
-    '<div style="font-size:10px;opacity:.8">My 2026 in music</div><div style="font-size:15px;font-weight:900;margin-top:6px">1 Dawn Signal<br>2 Salt Wind<br>3 Paper Moon</div><div style="font-size:11px;margin-top:10px;opacity:.9">Top artist · Marlow Park<br>42 minutes · a Night Owl</div></div>',
-    '<div style="display:flex;gap:8px;margin-top:14px;position:relative">' + pin(6, "right:-4px;top:-6px") + _pill("Share image") + _pill("Save", "#2c2c33", "#fff") + '</div>'))
-b.append(h3("Year in Music as cards (new, D-82)"))
-b.append(frames([
-    figure(y1, "<b>Drawing SOC-D1 · The first card (S-52).</b> Opened from the Home card.", [
-        (1, "A progress bar with one segment per card and a close button; the card never advances by itself. <em>REQ-SOC-22</em>"),
-        (2, "The three periods stay; the person's own listening only. <em>REQ-SOC-14, 22</em>")]),
-    figure(y2, "<b>Drawing SOC-D2 · A top-artist card.</b> Colour taken from the cover.", [
-        (3, "A Play button plays the whole song, never a 30-second clip (D-64). <em>REQ-SOC-22</em>")]),
-    figure(y3, "<b>Drawing SOC-D3 · The listener-type card.</b> The figures the built page already has.", [
-        (4, "The when-you-listen chart, larger and in colour, with its hours named. <em>REQ-SOC-22</em>")]),
-    figure(y4, "<b>Drawing SOC-D4 · The closing card.</b> One image to share.", [
-        (5, "The image is made on the phone and holds only the year and the person's own figures: no address, no account name, nobody else. <em>REQ-SOC-22</em>"),
-        (6, "Share opens the system's sharing; Save keeps the image on the phone. <em>REQ-SOC-22</em>")]),
+def _card(i, a, b, inner, segpin="", xpin=""):
+    """One full-bleed card: the same grid on all ten, one hue each, white text."""
+    return ('<div style="height:640px;background:linear-gradient(168deg,' + a + ',' + b + ');color:#fff;'
+            'padding:14px 24px 24px;box-sizing:border-box;position:relative;overflow:hidden">'
+            + _segs(10, i, segpin) + _top(xpin) + "".join(inner) + '</div>')
+
+
+def _body(mt, *inner):
+    return f'<div style="margin-top:{mt}px">' + "".join(inner) + '</div>'
+
+
+def _label(t):
+    return f'<div style="font-size:11px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;opacity:.7">{t}</div>'
+
+
+def _hero(t, size=96):
+    return f'<div style="font-size:{size}px;font-weight:900;line-height:.95;letter-spacing:-.03em;margin-top:8px">{t}</div>'
+
+
+def _sub(t):
+    return f'<div style="font-size:15px;font-weight:500;line-height:1.35;opacity:.8;margin-top:8px">{t}</div>'
+
+
+def _tile(size, tint=.22, radius=14):
+    return f'<div style="width:{size}px;height:{size}px;border-radius:{radius}px;background:rgba(255,255,255,{tint});flex:none"></div>'
+
+
+def _lrow(rank, name, sub, tint=.22, last=False):
+    return ('<div style="display:flex;align-items:center;gap:10px;padding:8px 0;'
+            + ('' if last else 'border-bottom:1px solid rgba(255,255,255,.15)') + '">'
+            f'<span style="width:24px;flex:none;font-size:22px;font-weight:300;opacity:.75;text-align:right">{rank}</span>'
+            + _tile(30, tint, 6) +
+            '<span style="flex:1;min-width:0">'
+            f'<span style="display:block;font-size:18px;font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{name}</span>'
+            f'<span style="display:block;font-size:13px;opacity:.65;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{sub}</span>'
+            '</span></div>')
+
+
+def _songrow(when, name, sub, tint=.22, last=False):
+    return ('<div style="display:flex;align-items:center;gap:10px;padding:10px 0;'
+            + ('' if last else 'border-bottom:1px solid rgba(255,255,255,.15)') + '">'
+            + _tile(30, tint, 6) +
+            '<span style="flex:1;min-width:0">'
+            f'<span style="display:block;font-size:10px;letter-spacing:.16em;text-transform:uppercase;opacity:.6">{when}</span>'
+            f'<span style="display:block;font-size:18px;font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{name}</span>'
+            f'<span style="display:block;font-size:13px;opacity:.65;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{sub}</span>'
+            '</span></div>')
+
+
+def _bars(vals, height=96, gap=3, full=None):
+    full = full or (lambda i: True)
+    return ('<div style="display:flex;align-items:flex-end;gap:' + str(gap) + 'px;height:' + str(height) + 'px">'
+            + "".join(f'<div style="flex:1;height:{v}px;border-radius:2px 2px 0 0;background:rgba(255,255,255,{".9" if full(i) else ".35"})"></div>' for i, v in enumerate(vals))
+            + '</div>')
+
+
+def _pill(txt, solid=True, pinhtml=""):
+    st = 'background:#fff;color:#181818' if solid else 'border:1px solid #fff;color:#fff'
+    return f'<span style="display:inline-flex;align-items:center;{st};border-radius:999px;padding:10px 18px;font-size:14px;font-weight:800;position:relative">{pinhtml}{txt}</span>'
+
+
+def _actions(*inner):
+    return '<div style="position:absolute;left:24px;right:24px;bottom:24px">' + "".join(inner) + '</div>'
+
+
+# Ten cards, in the order of REQ-SOC-22, one hue each as if taken from a cover.
+y1 = phone(_card(1, "#0c3527", "#175842", [
+    '<div style="display:flex;gap:6px;margin-top:12px;position:relative">' + pin(3, "right:-12px;top:-14px")
+    + '<span style="background:#fff;color:#0c3527;border-radius:999px;padding:5px 9px;font-size:10px;font-weight:800;white-space:nowrap">This month</span>'
+    + '<span style="border:1px solid rgba(255,255,255,.45);border-radius:999px;padding:5px 9px;font-size:10px;font-weight:700;white-space:nowrap">This year</span>'
+    + '<span style="border:1px solid rgba(255,255,255,.45);border-radius:999px;padding:5px 9px;font-size:10px;font-weight:700;white-space:nowrap">All time</span></div>',
+    _body(128,
+        _label("You listened for"),
+        _hero('42<span style="font-size:24px;font-weight:800;letter-spacing:0;margin-left:6px;opacity:.85">min</span>'),
+        _sub("12 plays · 3 songs · 3 artists"),
+        '<div style="display:flex;gap:8px;margin-top:32px">' + "".join(_tile(55, .14 + i * .05, 12) for i in range(4)) + '</div>'),
+    '<div style="position:absolute;left:24px;right:24px;bottom:24px;font-size:12px;font-weight:600;opacity:.7">Tap the right side to begin →</div>',
+], segpin=pin(1, "right:-16px;top:-10px"), xpin=pin(2, "right:-12px;top:-10px")))
+y2 = phone(_card(2, "#2a1650", "#4a2a80", [
+    _body(168,
+        _label("Your top song"),
+        '<div style="margin-top:16px">' + _tile(96, .2) + '</div>',
+        _hero("Dawn Signal", 36),
+        _sub("Marlow Park · 6 plays")),
+    _actions('<div style="display:flex;gap:10px">' + _pill("Play", pinhtml=pin(4, "right:-10px;top:-10px")) + '</div>'),
 ]))
+y3 = phone(_card(3, "#4a2a08", "#7a4a12", [
+    _body(168,
+        _label("Your top artist"),
+        '<div style="margin-top:16px">' + _tile(96, .2) + '</div>',
+        _hero("Marlow Park", 38),
+        _sub("22 minutes · 6 plays")),
+]))
+albums = [("Slow Light", "Marlow Park · 9 plays"), ("Paper Moon", "Nina · 7 plays"),
+          ("Salt Wind", "Sara · 6 plays"), ("Riverbend", "Karim · 5 plays"), ("A Small Hour", "Mia · 4 plays")]
+y4 = phone(_card(4, "#0e2a4d", "#1d4a7a", [
+    _body(168,
+        _label("Your top five albums"),
+        '<div style="margin-top:12px">' + "".join(_lrow(i + 1, n, s, .14 + i * .04, last=(i == 4)) for i, (n, s) in enumerate(albums)) + '</div>'),
+]))
+y5 = phone(_card(5, "#4a1030", "#7a1d52", [
+    _body(168,
+        _label("Your top genres"),
+        _hero("Indie folk", 36),
+        _sub("38% of what you played"),
+        '<div style="display:flex;height:12px;border-radius:6px;overflow:hidden;margin-top:32px">'
+        + "".join(f'<div style="width:{w}%;background:rgba(255,255,255,{o})"></div>' for w, o in ((38, .95), (26, .7), (20, .5), (16, .32))) + '</div>',
+        '<div style="margin-top:14px;font-size:13px;opacity:.8;line-height:1.9">Indie folk 38%<br>Electronic 26%<br>Jazz 20%<br>Ambient 16%</div>'),
+]))
+hours = (4, 3, 3, 5, 8, 14, 22, 18, 10, 8, 20, 40, 72, 96, 60, 34, 18, 12, 8, 26, 44, 30, 16, 8)
+y6 = phone(_card(6, "#073a3a", "#0f5f5c", [
+    _body(168,
+        _label("Your listener type"),
+        _hero("Night Owl", 40),
+        _sub("42% of your listening was between 10 pm and 4 am"),
+        '<div style="margin-top:32px">' + _bars(hours, 96, 3, lambda i: i >= 22 or i < 4) + '</div>',
+        '<div style="display:flex;justify-content:space-between;font-size:10px;opacity:.6;margin-top:6px"><span>12 am</span><span>6 am</span><span>12 pm</span><span>6 pm</span></div>'),
+]))
+y7 = phone(_card(7, "#4a1e08", "#7a3612", [
+    _body(168,
+        _label("Your busiest day"),
+        _hero("Friday", 40),
+        _sub("38 plays · your longest streak: 12 days"),
+        '<div style="margin-top:32px">' + _bars((26, 39, 33, 54, 72, 48, 30), 72, 8, lambda i: i == 4) + '</div>',
+        '<div style="display:flex;gap:8px;margin-top:6px;font-size:10px;opacity:.6">'
+        + "".join(f'<span style="flex:1;text-align:center">{d}</span>' for d in "MTWTFSS") + '</div>'),
+]))
+y8 = phone(_card(8, "#1a1a4d", "#2f2f7a", [
+    _body(168,
+        _label("New to you"),
+        _hero("18"),
+        _sub("songs you had never played before"),
+        '<div style="display:flex;gap:8px;margin-top:32px">' + "".join(_tile(42, .12 + i * .05, 10) for i in range(5)) + '</div>'),
+]))
+y9 = phone(_card(9, "#4a1220", "#7a2038", [
+    _body(168,
+        _label("Your first and latest"),
+        _hero('352<span style="font-size:24px;font-weight:800;letter-spacing:0;margin-left:6px;opacity:.85">days</span>', 64),
+        _sub("between your first song and your latest"),
+        '<div style="margin-top:16px">'
+        + _songrow("First · 1 Jan", "Dawn Signal", "Marlow Park", .16)
+        + _songrow("Latest · 19 Dec", "Paper Moon", "Nina", .26, last=True) + '</div>'),
+]))
+y10 = phone(_card(10, "#1e2430", "#333d4d", [
+    _body(168,
+        _label("Your 2026"),
+        '<div style="margin-top:16px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:18px;height:212px;box-sizing:border-box">'
+        '<div style="font-size:10px;letter-spacing:.18em;text-transform:uppercase;opacity:.6">My year in music</div>'
+        '<div style="font-size:44px;font-weight:900;line-height:1;margin-top:8px">42<span style="font-size:15px;font-weight:700;margin-left:4px;opacity:.8">minutes</span></div>'
+        '<div style="border-top:1px solid rgba(255,255,255,.15);margin-top:12px;padding-top:10px;font-size:15px;font-weight:700">Dawn Signal</div>'
+        '<div style="font-size:13px;opacity:.65">your top song · Marlow Park</div>'
+        '<div style="font-size:15px;font-weight:700;margin-top:8px">Night Owl</div>'
+        '<div style="font-size:13px;opacity:.65">your listener type</div></div>'),
+    _actions('<div style="display:flex;gap:10px">' + _pill("Share image", pinhtml=pin(5, "left:-8px;top:-10px")) + _pill("Save", False, pin(6, "right:-8px;top:-10px")) + '</div>'
+             '<div style="text-align:center;margin-top:14px;font-size:13px;font-weight:700;position:relative">' + pin(7, "right:calc(50% - 34px);top:-8px") + 'Done</div>'),
+]))
+b.append(h3("Year in Music as ten cards (new, D-82)"))
+b.append(p("Every card REQ-SOC-22 names, in its order, one idea each. The hue of each card stands for a colour taken from a cover; the tiles are plain squares, never letters or real covers. Sketches of a design that does not exist yet, not the app's look (D-87)."))
+b.append(D87_NOTE + '<div class="frames">\n' + "\n".join([
+    figure(y1, "<b>Drawing SOC-D1 · The year and the minutes (S-52).</b> The first card, opened from the Home card.", [
+        (1, "A progress bar with one segment per card; a card never advances by itself. <em>REQ-SOC-22</em>"),
+        (2, "× leaves Year in Music and returns to Home. <em>REQ-SOC-22</em>"),
+        (3, "The three periods stay; only the person's own listening is used. <em>REQ-SOC-14, 22</em>")]),
+    figure(y2, "<b>Drawing SOC-D2 · The top song.</b> One idea, a cover tile and a Play.", [
+        (4, "Play plays the whole song, never a 30-second clip (D-64). <em>REQ-SOC-22</em>")]),
+    figure(y3, "<b>Drawing SOC-D3 · The top artist.</b>", []),
+    figure(y4, "<b>Drawing SOC-D4 · The top five albums.</b>", []),
+    figure(y5, "<b>Drawing SOC-D5 · The top genres.</b> The mix as one bar.", []),
+]) + "\n</div>\n" + '<div class="frames">\n' + "\n".join([
+    figure(y6, "<b>Drawing SOC-D6 · The listener type and the hours.</b>", []),
+    figure(y7, "<b>Drawing SOC-D7 · The busiest day and the longest streak.</b>", []),
+    figure(y8, "<b>Drawing SOC-D8 · New to you.</b>", []),
+    figure(y9, "<b>Drawing SOC-D9 · The first and the latest song.</b>", []),
+    figure(y10, "<b>Drawing SOC-D10 · The closing card.</b> One summary tile to share.", [
+        (5, "The image is made on the phone and holds only the year and the person's own figures: no server address, no account name, nobody else. <em>REQ-SOC-22</em>"),
+        (6, "Save keeps the image on the phone. <em>REQ-SOC-22</em>"),
+        (7, "Done closes the sequence. <em>REQ-SOC-22</em>")]),
+]) + "\n</div>\n")
 b.append(controls([
     K("Close (×, top right)", "Z3", "Leaves Year in Music and returns to Home", "I", "Home", "REQ-SOC-22", "MISSING"),
     K("The progress bar (one segment per card)", "Z2", "Shows where the person is; it is not pressed", "I", "—", "REQ-SOC-22", "MISSING"),
@@ -202,6 +345,7 @@ b.append(controls([
     K("Play (a card's song)", "Z6", "Plays the whole song and shows the mini player", "S within 2 s at home unless downloaded", "S-31", "REQ-SOC-22", "MISSING"),
     K("Share image (closing card)", "Z6", "Makes one image on the phone and opens the system's sharing", "L the image in under 1 s", "System share", "REQ-SOC-22", "MISSING"),
     K("Save (closing card)", "Z6", "Keeps the image on the phone and says where", "L", "—", "REQ-SOC-22", "MISSING"),
+    K("Done (closing card)", "Z4", "A plain action under Share and Save (drawing SOC-D10); closes the sequence", "I", "Home", "REQ-SOC-22", "MISSING"),
 ]))
 
 b.append(h2("4. Requirements"))
