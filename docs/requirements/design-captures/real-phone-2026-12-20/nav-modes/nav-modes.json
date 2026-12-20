@@ -1,0 +1,36 @@
+{
+ "line": "Samsung Galaxy A35 (SM-A356B), Android 16, 1080x2340 px at 450 dpi (2.8125 px per dp, 384 x 832 dp), three-button and swipe-gesture navigation, 2026-12-20",
+ "walk": "real-phone-2026-12-20, navigation modes",
+ "device": {
+  "model": "Samsung Galaxy A35 (SM-A356B)",
+  "android": "16"
+ },
+ "date": "2026-12-20",
+ "modes": {
+  "three-button": {"navigation_mode": 0, "overlay": "com.android.internal.systemui.navbar.threebutton"},
+  "gesture": {"navigation_mode": 2, "overlay": "com.android.internal.systemui.navbar.gestural"}
+ },
+ "song": "Break Stuff (Limp Bizkit), paused at 0:37 of 2:48 in every capture",
+ "screens": ["Library (S-15)", "Home (S-10)", "Now playing (S-31)", "Lyrics (S-32)"],
+ "captures": [
+  "three-button-1-library.png - Library, three-button",
+  "three-button-2-home.png - Home, three-button",
+  "three-button-3-nowplaying.png - Now playing, three-button; the Lyrics card runs under the system bar (F-37)",
+  "three-button-4-lyrics.png - Lyrics, three-button; the last line is behind the progress bar (F-37)",
+  "gesture-1-library.png - Library, swipe gestures",
+  "gesture-2-home.png - Home, swipe gestures",
+  "gesture-3-nowplaying.png - Now playing, swipe gestures; the Lyrics card sits above the handle",
+  "gesture-4-lyrics.png - Lyrics, swipe gestures; the whole last line shows",
+  "pair-1-library.png - Library, three-button left, gesture right",
+  "pair-2-home.png - Home, three-button left, gesture right",
+  "pair-3-nowplaying.png - Now playing, three-button left, gesture right",
+  "pair-4-lyrics.png - Lyrics, three-button left, gesture right"
+ ],
+ "pairs": [
+  {"file": "pair-1-library.png", "three-button": "three-button-1-library.png", "gesture": "gesture-1-library.png"},
+  {"file": "pair-2-home.png", "three-button": "three-button-2-home.png", "gesture": "gesture-2-home.png"},
+  {"file": "pair-3-nowplaying.png", "three-button": "three-button-3-nowplaying.png", "gesture": "gesture-3-nowplaying.png"},
+  {"file": "pair-4-lyrics.png", "three-button": "three-button-4-lyrics.png", "gesture": "gesture-4-lyrics.png"}
+ ],
+ "png": {"single": "1080x2340 device px, not downscaled", "pair": "a side-by-side composite, three-button on the left, gesture on the right"}
+}

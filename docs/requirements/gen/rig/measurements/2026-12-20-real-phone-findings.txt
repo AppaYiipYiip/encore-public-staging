@@ -157,6 +157,29 @@ F-36  tooling  a "kept as built" list can hide a control behind a word in prose
       Suggested: key each control by its code location (file and line) instead of by words;
       until then treat the "kept as built" lists as a lower bound.
 
+F-37  S-31, S-32  with three-button navigation the Lyrics card on Now playing runs under the system bar
+      On 20 Dec 2026 the same four screens were captured on the owner's phone (Samsung Galaxy
+      A35, Android 16, 1080x2340 px) once with three-button navigation and once with swipe
+      gestures, the song paused at 0:37 of 2:48 in both. Pictures in
+      `design-captures/real-phone-2026-12-20/nav-modes/`: three-button-1-library.png to
+      three-button-4-lyrics.png, gesture-1-library.png to gesture-4-lyrics.png, and
+      pair-1-library.png to pair-4-lyrics.png (three-button on the left, gesture on the right).
+      Now playing, three-button (three-button-3-nowplaying.png, pair-3-nowplaying.png): the
+      Lyrics card at the foot of the page runs under the system bar; its text is cut and the
+      Back, Home and Recents icons print over it. In gesture mode the same card sits above the
+      handle with two lines of lyrics visible (gesture-3-nowplaying.png). Lyrics page
+      (three-button-4-lyrics.png, pair-4-lyrics.png): the last lyric line is partly hidden
+      behind the progress bar; in gesture mode the whole line shows (gesture-4-lyrics.png). No
+      overlap on Library and Home: the tab bar and the mini player sit above the system area in
+      both modes, and in gesture mode the tab bar sits lower and one more list row shows under
+      the mini player (pair-1-library.png, pair-2-home.png). This is the earlier finding of this
+      walk, F-28, that content runs under the transparent three-button bar, now on a screen
+      where the card itself is what the bar covers. REQ-NFR-22 asks the app to work with
+      3-button, 2-button and gesture navigation with no control under the system bar;
+      REQ-NFR-26 gives every screen the space the bars take from one place in the app.
+      Suggested: the page's bottom space must come from the one place of REQ-NFR-26 so the card
+      stays above the bar in both modes; nothing is fixed here (D-77).
+
 ## Not recorded as a finding
 
 The Settings search field has no text or content-desc in the dump, but its hint is
