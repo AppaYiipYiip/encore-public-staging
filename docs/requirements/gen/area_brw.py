@@ -75,6 +75,42 @@ b.append(p("The genre page and Show all are read from the code (<code>genre_scre
 b.append(holes.BRW_FRAMES)
 b.append(holes.NEW_FRAMES)
 b.append(holes.BRW_CONTROLS)
+b.append(h3("Following an artist and a release notice, drawn (20 Dec 2026)"))
+b.append(p("The artist page (S-19) and What's new (S-24) exist in the app; the Follow chip, the release item and the notification category are new. Read from the code, not walked. The drawings are sketches, not the app's look (D-87)."))
+fa_artist = short(top("Aurora", "‹", "⋮"),
+    '<div class="ph-hero">' + circle_avatar("A", 84, "#6b4b3b") + '<div class="ph-h1">Aurora</div><div class="ph-sub">4 albums</div></div>',
+    '<div class="ph-actions"><span class="ph-chip" style="position:relative">' + pin(1, "right:-6px;top:-10px") + 'Follow</span><span style="flex:1"></span><span class="ph-chip">Shuffle</span><span class="ph-play">▶</span></div>',
+    head("Popular"), row("Runaway", "Aurora · 4:08", "", "⋮"), row("The Seed", "Aurora · 4:26", "", "⋮"),
+    head("Discography"), row("All My Demons Greeting Me as a Friend", "2016", "", ""),
+    h=430)
+fa_following = short(top("Aurora", "‹", "⋮"),
+    '<div class="ph-hero">' + circle_avatar("A", 84, "#6b4b3b") + '<div class="ph-h1">Aurora</div><div class="ph-sub">4 albums</div></div>',
+    '<div class="ph-actions"><span class="ph-chip on" style="position:relative">' + pin(1, "right:-6px;top:-10px") + 'Following ✓</span><span style="flex:1"></span><span class="ph-chip">Shuffle</span><span class="ph-play">▶</span></div>',
+    head("Popular"), row("Runaway", "Aurora · 4:08", "", "⋮"), row("The Seed", "Aurora · 4:26", "", "⋮"),
+    head("Discography"), row("All My Demons Greeting Me as a Friend", "2016", "", ""),
+    h=430)
+fa_bell = short(top("What's new", "‹", ""),
+    head("New"),
+    '<div class="ph-card" style="position:relative">' + pin(1, "right:-6px;top:-8px") + '<div style="font-weight:700;font-size:12.5px">Aurora has new music</div><div style="font-size:11px;color:var(--e-on-muted)">&ldquo;The Gods We Can Touch&rdquo; (album) is out and not on your server yet. Tap to see it and request it.</div></div>',
+    head("Earlier"),
+    '<div class="ph-card" style="position:relative">' + pin(2, "right:-6px;top:-8px") + '<div style="font-weight:700;font-size:12.5px">Sara joined your server</div><div style="font-size:11px;color:var(--e-on-muted)">With the invitation you made.</div></div>',
+    h=330)
+b.append(frames([
+    figure(fa_artist, "<b>Drawing B-2 · The artist page, not following (S-19).</b> The page exists in the app (<code>detail_screens.dart</code>, <code>catalogue_screens.dart</code>); the Follow chip is new. Read from the code, not walked.", [
+        (1, "Follow (new): the chip writes through the outbox, so it works offline and holds on every phone; the server stores it. <em>REQ-BRW-11</em>")]),
+    figure(fa_following, "<b>Drawing B-3 · The artist page, following (S-19).</b> The same page with the chip on; no Following list exists to go with it.", [
+        (1, "Following ✓ (new): a tap unfollows and the chip goes back to Follow. <em>REQ-BRW-11</em>")]),
+    figure(fa_bell, "<b>Drawing B-4 · What's new with a release from a followed artist (S-24).</b> The bell exists (<code>news_screen.dart</code>); the release item is new: nothing on the server makes one today.", [
+        (1, "The release (new): who, what, and that your server does not have it; a tap opens the release. <em>REQ-BRW-11</em>"),
+        (2, "An item the server makes today, for comparison (an invitation used). <em>REQ-BRW-08</em>")]),
+]))
+b.append(h3("Following and the release notice: every control (the Follow chip, the Following chip, the release item and the category are new)"))
+b.append(controls([
+    K("Artist page: Follow", "Z6", "A chip in the action row under the cover (drawing B-2); follows the artist on your server through the outbox", "I", "The chip becomes Following ✓; the server is told behind it", "REQ-BRW-11", "MISSING"),
+    K("Artist page: Following ✓", "Z6", "The same chip, on (B-3); a tap unfollows", "I", "The chip becomes Follow; the server is told behind it", "REQ-BRW-11", "MISSING"),
+    K("What's new: a release item", "Z4", "A card in the bell (B-4): the artist, the release and that your server does not have it; a tap opens the release", "I", "The release's page", "REQ-BRW-11", "MISSING"),
+    K("Settings › Notifications: New music from artists you follow", "Z4", "An opt-in switch, off by default (not drawn); the closest today is New releases you do not have, which watches the artists you play most", "L", "The phone's notification of a release", "REQ-BRW-11", "MISSING"),
+]))
 b.append(cards_new.more_cards("BRW"))
 b.append(h2("4. State table"))
 b.append(states([
