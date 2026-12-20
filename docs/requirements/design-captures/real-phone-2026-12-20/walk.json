@@ -1,0 +1,36 @@
+{
+ "line": "SM-A356B (Samsung Galaxy A35), Android 16, 1080x2340 px at 450 dpi = 2.8125 px per dp (384 x 832 dp), three-button, Encore build 162 (b575189), 2026-12-20",
+ "walk": "real-phone-2026-12-20",
+ "device": {
+  "model": "SM-A356B (Samsung Galaxy A35)",
+  "android": "16",
+  "screen_px": [1080, 2340],
+  "density_dpi": 450,
+  "px_per_dp": 2.8125,
+  "screen_dp": [384, 832],
+  "nav_bar": "three-button (back, home, recents)"
+ },
+ "app": {"build": 162, "commit": "b575189", "kind": "release", "package": "app.encore.player"},
+ "server": {
+  "what": "signed in as qaowner; the app names the server 'Navidrome' (Home, Synced just now); the machine behind it was not established",
+  "account": "qaowner"
+ },
+ "captures": [
+  "01-home.png - Home, signed in (S-10)",
+  "02-search.png - Search with recents (S-11)",
+  "03-your-library.png - Your Library (S-15)",
+  "04-liked-songs.png - Liked Songs, 3 songs (S-14)",
+  "05-settings-top.png - Settings, top with the server card (S-70)",
+  "06-settings-playback.png - Settings > Playback (S-72)",
+  "07-downloads-storage.png - Settings > Downloads & storage (S-72)",
+  "08-library-and-sync.png - Settings > Library & sync (S-72)",
+  "09-your-server.png - Your server, reached by tapping the server card (S-71)",
+  "10-profile-menu.png - the profile menu from the avatar (S-27)"
+ ],
+ "not_the_app": "05-albums, 06-liked-songs, 11-your-server and 12-profile-menu in this folder are not the app: a Samsung system update dialog took over the phone mid-walk and the captures after it show the update/weather screen. Kept, not deleted (the owner's rule). Nothing on the dialog was tapped.",
+ "nav_bar_overlap": "09-your-server.png: at the bottom of the page the text under the toggle ('They are fetched from the web as you play them...') runs under the three-button navigation bar. The Settings list itself is inset right (its last row ends at y=2205, the top of the bar). Finding F-28.",
+ "note": "the walk with findings F-26 and F-27 is docs/requirements/gen/rig/measurements/2026-12-20-real-phone-findings.txt; the Settings page's own captures are in design-captures/S-70 and S-74",
+ "png": {"size_px": [1080, 2340], "scale": "device px, not downscaled"},
+ "xml": {"status": "ok", "bounds": "device px (divide by 2.8125 for dp)"},
+ "taken": "2026-12-20T13:20:00+00:00"
+}
