@@ -1,0 +1,18 @@
+{
+  "scenario": "scroll-playlist",
+  "frames": 195,
+  "jank": 32,
+  "jank_pct": 16.4,
+  "severe": 4,
+  "work_p50_ms": 6.8,
+  "work_p90_ms": 30.0,
+  "work_p99_ms": 30.4,
+  "late_p90_ms": 369.3,
+  "worst_build_ms": 23.5,
+  "worst_raster_ms": 18.6,
+  "cpu_pct_of_one_core": 156,
+  "pss_mb": 377,
+  "rss_mb": 466,
+  "playlist": "Favorite Songs",
+  "label": "a35-2000-cold-r3"
+}
