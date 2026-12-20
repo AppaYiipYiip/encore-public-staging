@@ -175,7 +175,10 @@ b.append(req("REQ-DLD-11", "The notification permission is asked once, in words"
     "Walk.",
     source="S-92."))
 
-b.append(cards_new.gap_cards("DLD") + cards_new.more_cards("DLD"))
+b.append(cards_new.gap_cards("DLD"))
+b.append(p("REQ-DLD-15 has no screen of its own: it is about what the app's process and the system do after the app is swiped away, so nothing is drawn for it. The running card a person sees is S-95, already drawn as D-1 and D-2 above."))
+b.append(cards_new.more_cards("DLD"))
+b.append(p("REQ-DLD-16 has no screen of its own either: it is about how a file is fetched, checked, swapped and kept in step, and the states of a download are already drawn on this page. It adds no control."))
 b.append(h2("6. Decision taken (A-3)"))
 b.append(table(["#", "Decision", "Options read so far", "Decides"], [
     ["A-3", "How the Host signs in to YouTube for age-restricted songs", "<strong>Closed by the owner\u2019s own decision D-84 (10 Dec 2026).</strong> A real browser window run by the server, a Google account the Host does not care about, the risks said first; a cookies file only as the fallback. Written once, in REQ-INS-20 and 21.", "REQ-DLD-05, REQ-INS-21"],
