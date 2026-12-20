@@ -95,6 +95,148 @@ b.append(controls([
     K("Installer: reserve space for Encore&rsquo;s music", "Z4", "A question in the installer that reserves the space; today the installer only refuses under 6 GB free (<code>install.sh</code>)", "S", "The reserved space", "REQ-HST-13", "MISSING"),
     K("A download line: the server&rsquo;s reason", "Z11", "&ldquo;The server has no room for now.&rdquo; for a member, the cause for the Host, and &ldquo;Too long to keep.&rdquo; (<code>failures.py</code>); a message, not a button", "I", "&mdash;", "REQ-HST-13", "PARTIAL"),
 ]))
+# ---------------------------------------------------------------- Settings and logs (W-07, W-08; drawn 20 Dec 2026)
+# Neither page exists yet: the admin site's side list holds Home, People, Away from home and Backups (admin.js:53-58).
+# Sketches, not the app's look (D-87); every control drawn here is marked MISSING in the rows below.
+_ADM_RAIL = ["Home", "People", "Away from home", "Backups", "Settings", "Logs"]
+_ADM_SIDE = "The left rail is the real one (Home, People, Away from home, Backups) plus <b>Settings</b> and <b>Logs</b>, the two new pages."
+
+
+def _adm_head(t, sub, pinh=""):
+    return (f'<div style="font-size:16px;font-weight:800;margin-bottom:4px">{t}</div>'
+            f'<div style="color:#9a9aa3;font-size:11px;margin-bottom:8px;position:relative;padding-right:24px">{pinh}{sub}</div>')
+
+
+def _adm_h(t):
+    return f'<div style="font-weight:800;font-size:12px;margin-bottom:8px">{t}</div>'
+
+
+def _adm_card(inner, pinh="", style=""):
+    return (f'<div style="position:relative;background:#1b1b20;border-radius:16px;padding:20px;margin:8px 0;{style}">'
+            f'{pinh}{inner}</div>')
+
+
+def _adm_sw(t, expl, on=True, disabled=False, pinh="", end=""):
+    track = "#19E68C" if on else "#3a3a42"
+    knob = "16px" if on else "2px"
+    dim = ";opacity:.45" if disabled else ""
+    if end:
+        tail = f'<span style="flex:none;color:#9a9aa3;font-size:11px">{end} &rsaquo;</span>'
+    else:
+        tail = (f'<span style="flex:none;display:inline-block;width:34px;height:20px;border-radius:10px;background:{track};position:relative{dim}">'
+                f'<i style="position:absolute;left:{knob};top:2px;width:16px;height:16px;border-radius:50%;background:#EDEDEF;display:block"></i></span>')
+    return (f'<div style="display:flex;align-items:flex-start;gap:12px;padding:8px 30px 8px 0;position:relative">'
+            f'{pinh}<div style="flex:1;min-width:0"><div style="font-weight:700;font-size:12px">{t}</div>'
+            f'<div style="font-size:13px;opacity:.7;margin-top:1px">{expl}</div></div>{tail}</div>')
+
+
+def _adm_field(label, value, expl):
+    return (f'<div style="padding:8px 30px 8px 0"><div style="font-weight:700;font-size:12px">{label}</div>'
+            f'<div style="margin-top:4px;border:1px solid #3a3a42;border-radius:8px;padding:5px 9px;font-size:12px">{value}</div>'
+            f'<div style="font-size:13px;opacity:.7;margin-top:2px">{expl}</div></div>')
+
+
+_ADM_LOG = [
+    ("09:38", "encore", "sync finished, 3 changes"),
+    ("09:41", "youtube", "YouTube asked for a pause; resting until 16:40"),
+    ("09:44", "encore", "Sara signed in on a new phone"),
+    ("09:52", "encore", "an invitation was made (valid 7 days)"),
+    ("10:03", "music", "answered slowly (2.4 s), then back to normal"),
+    ("10:15", "tools", "the fetching tool is current (2026.10.20)"),
+    ("10:30", "encore", "health check: everything works"),
+]
+
+
+def _adm_log(lines, older=False, pinh=""):
+    body = "".join(
+        f'<div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'
+        f'<span style="color:#9a9aa3">{t}</span> <b style="color:#19E68C;display:inline-block;width:54px">{src}</b> {msg}</div>'
+        for t, src, msg in lines)
+    more = '<div style="margin-top:4px;color:#19E68C">Show older</div>' if older else ""
+    return (f'<div style="position:relative;background:#101012;border:1px solid #2a2a30;border-radius:8px;padding:8px 10px;'
+            f'font-family:ui-monospace,Consolas,monospace;font-size:10.5px;line-height:1.7;max-height:150px;overflow:auto">'
+            f'{pinh}{body}{more}</div>')
+
+
+def _adm_versions(pinh=""):
+    rows = [("Encore", "0.1.0"), ("Music server", "0.64.2"), ("Fetching tool", "yt-dlp 2026.10.20"),
+            ("This computer", "Encore server &middot; 8 GB memory")]
+    kv = "".join(f'<span style="color:#9a9aa3">{a}</span><span>{bb}</span>' for a, bb in rows)
+    return _adm_card(_adm_h("Versions") + f'<div style="display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:11px">{kv}</div>', pinh)
+
+
+adm_set_on = browser("encore.local/admin/settings", _ADM_RAIL, "Settings",
+    _adm_head("Settings", "Only owners see this page. The people on this server never see these switches: the app just follows them."),
+    _adm_card(_adm_h("Your server")
+              + _adm_field("Name", "Maple Street", "Shown to people you invite, and at the top of the app.")
+              + _adm_field("Colour", '<span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#19E68C;margin-right:6px"></span>Green', "The buttons and highlights in the app."),
+              pin(1, "right:6px;top:-10px")),
+    _adm_card(_adm_h("What the app offers")
+              + _adm_sw("Friends on other servers", "People on your server can add friends who run their own Encore, listen together in a Jam, and share songs. Nothing is shared until two people both agree.", pinh=pin(2, "right:6px;top:-10px"))
+              + '<div style="position:relative;padding-right:24px;margin:2px 0 8px;color:#19E68C;font-size:11px">' + pin(3, "right:2px;top:-4px") + 'Saved. The app follows this at its next refresh.</div>'
+              + _adm_sw("Recommendations", "Made for you, song radio and Smart Shuffle.")
+              + _adm_sw("The highest quality away from home", "People away from home choose up to this quality. The app mentions a cap only when there is one.", end="No cap")
+              + _adm_sw("Plays any song", "When somebody searches for a song you don&rsquo;t have, Encore plays it from YouTube and keeps it here if they save it.")),
+    _adm_card(_adm_h("Songs from YouTube")
+              + '<b style="color:#e8a33a">Resting until 16:40</b><br>YouTube asked this server to slow down. Songs you already have still play; the rest waits and starts again by itself.',
+              pin(4, "right:6px;top:-10px")))
+
+adm_set_cannot = browser("encore.local/admin/settings", _ADM_RAIL, "Settings",
+    _adm_head("Settings", "Only owners see this page. The people on this server never see these switches: the app just follows them."),
+    _adm_card(_adm_h("What the app offers")
+              + _adm_sw("Friends on other servers", "People on your server can add friends who run their own Encore, listen together in a Jam, and share songs.", False, True, pinh=pin(1, "right:6px;top:-10px"))
+              + '<div style="position:relative;padding-right:24px;margin:2px 0 8px;color:#e8a33a;font-size:11px">' + pin(2, "right:2px;top:-4px") + 'This needs away-from-home access. You can turn it on later.</div>'
+              + '<span class="abtn" style="background:#2a2a30;color:#EDEDEF">Set up Away from home' + pin(3, "right:-6px;top:-8px") + '</span>'
+              + _adm_sw("Plays any song", "When somebody searches for a song you don&rsquo;t have, Encore plays it from YouTube and keeps it here if they save it.")),
+    _adm_card(_adm_h("Songs from YouTube")
+              + '<b style="color:#e8a33a">Resting until 16:40</b><br>YouTube asked this server to slow down. Songs you already have still play; the rest waits and starts again by itself.'))
+
+adm_logs = browser("encore.local/admin/logs", _ADM_RAIL, "Logs",
+    _adm_head("Logs", "What this server has been saying in the last hour. Nothing in this list is an address, a password, a token or the title of a song somebody played.", pin(1, "right:2px;top:-4px")),
+    '<div style="display:flex;align-items:center;gap:8px;position:relative;padding-right:30px;margin-bottom:8px">'
+    '<span class="abtn" style="margin-top:0">Copy for support</span>' + pin(2, "right:2px;top:-4px") + '</div>',
+    _adm_log(_ADM_LOG, older=True, pinh=pin(3, "right:6px;top:-10px")),
+    _adm_versions(pin(4, "right:6px;top:-10px")))
+
+adm_logs_empty = browser("encore.local/admin/logs", _ADM_RAIL, "Logs",
+    _adm_head("Logs", "What this server has been saying in the last hour. Nothing in this list is an address, a password, a token or the title of a song somebody played."),
+    '<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><span class="abtn" style="margin-top:0">Copy for support</span></div>',
+    _adm_card('<div style="text-align:center;color:#9a9aa3;padding:16px 0"><div style="font-size:18px;margin-bottom:6px">&#9675;</div>'
+              '<b style="color:#EDEDEF">Nothing has been said yet.</b><br>Encore keeps the last hour and has only just started.</div>', pin(1, "right:6px;top:-10px")),
+    _adm_versions(pin(2, "right:6px;top:-10px")))
+
+b.append(h3("Settings and logs (new)"))
+b.append(frames([
+    figure(adm_set_on, "<b>Drawing ADM-1 &middot; Settings, loaded, one switch just changed (W-07).</b> A sketch (D-87), not a capture: the page does not exist yet, so every control is MISSING. " + _ADM_SIDE + " Invented data.", [
+        (1, "The server&rsquo;s name and colour: what the app shows at its top and on its buttons. <em>REQ-HST-06</em>"),
+        (2, "Friends on other servers, just switched on: the Host&rsquo;s level of consent between servers. <em>REQ-HST-06, REQ-SOC-12</em>"),
+        (3, "The saved line in green: one sentence that says the switch took and when the app follows it. <em>REQ-HST-06</em>"),
+        (4, "The YouTube state and its rest in words, with no button: what waits and what starts again by itself. <em>REQ-HST-06</em>")]),
+    figure(adm_set_cannot, "<b>Drawing ADM-2 &middot; Settings, a switch the server cannot honour (W-07).</b> A sketch (D-87). The switch is disabled and the reason is said in words, with the one button that can fix it.", [
+        (1, "The same switch, disabled and dimmed: nothing happens when it is pressed. <em>REQ-HST-06</em>"),
+        (2, "The reason in words and what can be done, instead of a switch that pretends. <em>REQ-HST-06</em>"),
+        (3, "The button that opens the page which would make it possible. <em>REQ-HST-06, REQ-HST-05</em>")]),
+    figure(adm_logs, "<b>Drawing ADM-3 &middot; Logs, loaded, a long hour (W-08).</b> A sketch (D-87): the page does not exist yet, so every control is MISSING. The box scrolls and Show older brings the rest; every line is invented and holds no address, password, token or song title.", [
+        (1, "One line that says what the list never holds: no address, password, token or song title tied to a person (P3-34, F-35). <em>REQ-HST-07</em>"),
+        (2, "Copy for support: the hour&rsquo;s lines and the versions, as one text to send. <em>REQ-HST-07</em>"),
+        (3, "Plain lines with a time and a source; the box scrolls and Show older loads the rest of the hour. <em>REQ-HST-07</em>"),
+        (4, "The versions: Encore, the music server, the fetching tool and the computer, so whoever helps knows what they are reading. <em>REQ-HST-07</em>")]),
+    figure(adm_logs_empty, "<b>Drawing ADM-4 &middot; Logs, empty (W-08).</b> A sketch (D-87). One calm sentence instead of an empty box; the versions stay so a support question can still be answered.", [
+        (1, "A calm sentence that says why it is empty and that nothing is lost. <em>REQ-HST-07</em>"),
+        (2, "The versions are still shown when there is nothing else. <em>REQ-HST-07</em>")]),
+]))
+b.append(controls([
+    K("Settings: the server&rsquo;s name", "Z4", "A field with the name people see in the app and on invitations (ADM-1); the same name the Home page shows at the foot of the side list", "S", "The same page", "REQ-HST-06", "MISSING"),
+    K("Settings: the colour", "Z4", "The app&rsquo;s buttons and highlights (ADM-1)", "S", "The same page", "REQ-HST-06", "MISSING"),
+    K("Settings: Friends on other servers", "Z5", "A switch, the Host&rsquo;s level of consent for connections between servers (ADM-1); off by default, and nothing is shared until two people agree", "S", "The same page, with a saved line", "REQ-HST-06, REQ-SOC-12", "MISSING"),
+    K("Settings: a switch the server cannot honour", "Z5", "Shown disabled, with one sentence that says why and what to do (ADM-2): &ldquo;This needs away-from-home access. You can turn it on later.&rdquo;", "S", "The same page", "REQ-HST-06", "MISSING"),
+    K("Settings: Set up Away from home", "Z4", "The button under that sentence (ADM-2); opens the Away from home page", "S", "The Away from home page", "REQ-HST-06, REQ-HST-05", "MISSING"),
+    K("Settings: Recommendations", "Z5", "A switch: Made for you, song radio and Smart Shuffle in the app (ADM-1)", "S", "The same page", "REQ-HST-06", "MISSING"),
+    K("Settings: the quality tier away from home", "Z4", "A choice of the highest quality people away from home can ask for (ADM-1); the app mentions a cap only when there is one", "S", "The same page", "REQ-HST-06", "MISSING"),
+    K("Settings: Plays any song", "Z5", "A switch: when a song is not on the server, Encore plays it from YouTube and keeps it if the person saves it (ADM-1)", "S", "The same page", "REQ-HST-06", "MISSING"),
+    K("Logs: Copy for support", "Z4", "One button that copies the hour&rsquo;s lines and the versions, ready to send to whoever helps (ADM-3)", "I", "&ldquo;Copied&rdquo; in words", "REQ-HST-07", "MISSING"),
+    K("Logs: Show older", "Z4", "At the foot of the scrolling log box: the rest of the hour&rsquo;s lines (ADM-3)", "S", "More lines in the box", "REQ-HST-07", "MISSING"),
+]))
 b.append(h2("3. Requirements"))
 b.append(C("REQ-HST-01", "Every Host action is a button and a command", "MUST",
     "Every action a Host can take shall be one operation in the server with two doors, a button on a page and an `encore` command, and a test shall fail when a door is missing or the two disagree.",
