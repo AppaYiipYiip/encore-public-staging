@@ -36,6 +36,127 @@ F-28  S-71  real-phone-2026-12-20/09-your-server.png, 13-your-server-bottom.png
       top at 2205 (13-your-server-bottom.png, 14-playback-bottom.png), and the Settings list is
       inset right too. The emulators did not show it; this phone does.
 
+F-29  S-31  the lyrics card highlights the first line when nothing is being sung yet
+      The owner noticed this on 20 Dec 2026: before the singer starts, the card's first line
+      is bright; opening the full lyrics screen shows the same moment correctly, with no line
+      highlighted. Cause read in code: `TrackLyrics.activeIndex` returns -1 before the first
+      line (`app/lib/domain/lyrics.dart` lines 29-37). The full screen colours a line only
+      when `lyrics.synced && i == active` (`app/lib/features/player/lyrics_screen.dart` line
+      439). The card computes `active` too (`app/lib/features/player/now_playing_screen.dart`
+      lines 584-590) but colours by list position: `i == 0 && lyrics.synced` (line 607), so its
+      first displayed line is always bright. No test covers the card before the first line
+      (`app/test/domain/lyrics_test.dart` lines 64-66 covers only the function). The baseline
+      says nothing: REQ-PLR-06 lists only the lyrics states; `gen/design_plr.py` line 61 says
+      "the card starts at the current line (in white)".
+      Suggested: add to REQ-PLR-06 that before the first line's time no line of the card is
+      highlighted.
+
+F-30  S-11  the recent-search list keeps 10 entries, a number no requirement states
+      The owner thought the list has no limit (20 Dec 2026). The code keeps the last 10: it
+      trims on every add (`app/lib/features/search/search_screen.dart` lines 36-41, `take(10)`;
+      comment at line 17), but the list read back at start is not trimmed (lines 28-31). The
+      number 10 is written in no requirement. The list is kept on the phone in its preferences
+      under one fixed key: not per account, not per server, not synced (`search_screen.dart`
+      line 19; `gen/td_src.py` line 107: "Recent searches stay on the phone, as built"). There
+      is a Clear button for all entries (`search_screen.dart` lines 216-219) and no way to
+      remove one entry, although the baseline's own drawing of the empty search page shows a
+      small x on each recent row (`docs/requirements/gen/holes.py` lines 792-793). No test
+      asserts a limit (`app/test/features/search_offline_test.dart` only checks that recents
+      stay visible offline). Other apps: Spotify, YouTube Music and Apple Music publish no
+      number (support.spotify.com/us/article/search/ and /search-autocomplete/,
+      support.google.com/youtube/answer/57711,
+      support.apple.com/guide/iphone/search-for-music-iph4b506b24d/27/ios/27, read 20 Dec
+      2026); a third-party guide of 13 Mar 2023 (groovypost.com) describes, for Spotify's
+      mobile app, an X beside each recent search and a "Clear recent searches" button.
+      Suggested: write "the last 10, newest first" and "one entry can be removed" into
+      REQ-SRC-07 (today it only asks for recents to be shown), and trim on read.
+
+F-31  S-51  the invitation dialog is a stacked Material dialog, not the drawn page
+      The owner called the invitation dialog ugly (20 Dec 2026). It is a Material AlertDialog
+      (`app/lib/features/people/invite_dialog.dart` lines 106 and 22), its three actions
+      Close, Copy link and Share sit on three rows (`actions:` at lines 264-299): an
+      AlertDialog puts its actions in an overflow bar that stacks them one per line when they
+      do not fit side by side. The QR is 168 logical pixels in a padded white box, below all
+      the text (lines 226; `app/lib/features/common/link_code.dart` line 13); between them are
+      a "home Wi-Fi only" note and two paragraphs about Tailscale (lines 174-221). The design
+      drew something else: a full page where the QR is inside one invitation card and Copy
+      link and Share are two buttons side by side
+      (`docs/design/directions/screens-player-together-and-more.html`, S-51 "invitation
+      made", around line 2082); it has no Tailscale block. The baseline's card REQ-SOC-13
+      (MUST, CARRIED) says the invitation link and QR "shall stay as they are built".
+      Suggested: replace "as built" in REQ-SOC-13 by "as drawn in S-51" (QR in the card, two
+      buttons side by side) and move the home-Wi-Fi note into a short line linked to the
+      away-from-home setup (REQ-ACC-14); owner to approve.
+
+F-32  S-52  the Year in Music screen and its sketch need a designed set of cards
+      The owner called both the built screen and the card sketch ugly (20 Dec 2026). Built:
+      one scrolling list page (`app/lib/features/year/year_screen.dart` lines 26-50): period
+      chips, a gradient hero with minutes, a personality card, ranked rows with small cover
+      tiles, genre bars, facts and an hours chart. The baseline asks for more: REQ-SOC-21
+      (MUST, OWNER) a designed experience of full-screen cards, one idea each, big type,
+      colours taken from the person's covers; REQ-SOC-22 names ten cards, tap/swipe/hold, a
+      close x, never auto-advance, the three periods, whole-song Play, a shareable image,
+      reduced motion and screen-reader support (`req-soc.html` and `gen/area_soc.py` lines
+      304-310). The sketch in `req-soc.html` (generated by `gen/area_soc.py` lines 149-195)
+      draws four of the ten cards.
+      Suggested: redraw all ten cards as a designed set before anything is built; the
+      current sketch stays labelled "not the app's look".
+
+F-33  S-30 and S-31  the atlas pictures show letters where cover art should be
+      The owner noticed that the player pictures in `atlas.html` show letters where cover art
+      should be (20 Dec 2026). Two causes: (a) the "golden" pictures come from the app's own
+      test, which supplies no cover art (`app/test/support/test_app.dart` lines 508-509:
+      covers overridden with null), so the real no-cover fallback shows; (b) the emulator
+      pictures come from the rig's made-up library whose cover files are literally the album
+      initials (`docs/requirements/gen/rig/make_music.py` line 54). What the real app shows
+      for a song with no cover: a coloured gradient with the first letters of the title or
+      album (`app/lib/features/common/cover_art.dart` lines 355-388; a music-note icon only
+      when there is no label at all, lines 357-361; Now playing passes
+      `track.album ?? track.title` at `now_playing_screen.dart` line 304). The baseline's
+      REQ-VIS-03 (SHOULD, PROPOSAL, DRAFT) endorses initials as the no-picture fallback ("a
+      person who has a picture shall always see the picture").
+      Suggested: for the atlas, make the rig's covers look like real art so the pictures show
+      the app as a person sees it; and the owner to decide whether the no-picture fallback
+      stays as initials or becomes a music-note icon (REQ-VIS-03).
+
+F-34  S-93, S-01  two screens are listed as built that are not as drawn
+      S-93 has no screen of its own: nothing in `app/lib` or the server compares versions to
+      demand an update; the only related thing is the shrink notice
+      (`app/lib/features/settings/shrink_notice.dart` lines 23-41, "Your server lists far
+      fewer songs than before"), a different message. S-01 as drawn (invitation or QR first,
+      "this phone found a server nearby") is not built: the app opens a form that asks for an
+      address (`app/lib/features/onboarding/connect_screen.dart` line 55; the inventory row
+      says so itself).
+      Suggested: mark S-93 not built in the inventory (done in this commit) and keep S-01 as
+      "built as the connect form".
+
+F-35  W-07, W-08  the admin site has four pages, not the two more that were listed
+      Both were listed as built; the admin site has only four pages: Home, People, Away from
+      home and Backups (`server/encore_server/encore_server/web/admin.js` lines 53-58, whose
+      comment says "a page that is not built is not a dead button"). Corrected in the
+      inventory on 20 Dec 2026: both are marked not built. The logs page, when built, must not
+      show an address: the server logs one line with a name and the address a wrong login was
+      counted against (`server/encore_server/encore_server/routes/common.py` line 214,
+      P3-34).
+      Suggested: strip the address from that log line before W-08 is built.
+
+F-36  tooling  a "kept as built" list can hide a control behind a word in prose
+      A control counts as described on a page if its words appear anywhere in the page's
+      text, including inside file names in citations (`docs/requirements/gen/asbuilt.py` line
+      41 and `docs/requirements/check.py` lines 256-261: a plain substring test). So prose can
+      hide a control: the Home screen's Settings button
+      (`app/lib/features/home/home_screen.dart` line 270) and three notification switches
+      (`app/lib/features/settings/notifications_screen.dart` lines 34, 45, 58) left the BRW
+      page's "kept as built" list after REQ-BRW-11's text was written, because the words
+      "settings" and the switches' titles now appear in it. An experiment on a scratch copy
+      (whole-word match and code citations removed) adds 4 rows across all pages and still
+      passes; a stricter variant (only table cells and captions count) adds 23 rows and makes
+      check.py fail on 8 controls of the two hand-edited pages (req-playlist.html, req-jam.html),
+      and still cannot reveal the Settings button, because a generic word like "settings" also
+      occurs in a table cell.
+      Suggested: key each control by its code location (file and line) instead of by words;
+      until then treat the "kept as built" lists as a lower bound.
+
 ## Not recorded as a finding
 
 The Settings search field has no text or content-desc in the dump, but its hint is
