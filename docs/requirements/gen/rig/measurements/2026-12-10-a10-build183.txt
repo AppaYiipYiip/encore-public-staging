@@ -138,6 +138,10 @@ Samsung Galaxy A35 (SM-A356B), Android 16, three-button bar, 1080x2340 at 450 dp
 
 Read against the emulator runs above: far fewer frames over the budget (13.2 % against 42 to 58 %), and the worst frames are only just over it (17.2 / 17.4 ms), but p99 is still 25.1 ms and the late start p90 is 343 ms; REQ-NFR-01 asks for no frame over 16.7 ms. The list is 189 songs, not 1,000, and nothing was playing - so this does not decide B-113 (a playlist of 2,000): it is a partial datapoint. The full result: `docs/resource-samples/perf-a35-build162-real-phone--scroll-playlist.json`. Open gap: M-2 is not done at 1,000 rows or while a song plays.
 
+Correction, 20 Dec 2026 (the code read again afterwards): the budget was the screen's, not 16.7 ms. The app computes it from the refresh rate (`budget = 1e6 / refreshRate`, `app/lib/core/perf.dart` lines 106-110) and counts a frame as janky when `max(build, raster)` is over it (`app/lib/core/perf.dart` lines 84-86); on this 120 Hz phone that is 8.3 ms, so the `work > 16.7 ms` column of this row means over 8.3 ms. The 13.2 % is over 8.3 ms, and "the worst frames are only just over it (17.2 / 17.4 ms)" is withdrawn: they are about 9 ms over the budget.
+
+Also corrected, 20 Dec 2026: the p50 / p90 / p99, late start p90 and worst build / raster figures are not percentiles of all frames. `tools/journeys/perf_session.py` lines 124-137 pools only the frame count and the jank count (jank % = sum of jank / sum of n); each of those columns is the maximum over the app's 5-second log windows, so 25.1 ms and 343 ms describe the worst window, not the run.
+
 ### More runs the same day (the 2,000-song list, cold against warm; still M-2)
 
 Later on 20 Dec the real 2,000-song list was found in Your Library ("Favorite Songs", 2,000 and 2,251 songs). Three cold runs (force-stop, launch, open, scroll) each followed by a warm one, then the 684-song list cold as a size control; battery 55 to 57 % (charging) and 31.8 to 32.0 °C, so no heat effect:
@@ -153,4 +157,6 @@ Later on 20 Dec the real 2,000-song list was found in Your Library ("Favorite So
 | 684 cold               | 150    | 22 (14.7 %) | 7.5 / 18.3 / 41.8 | 34.7 / 20.8 | 157 % |
 ```
 
-What it says: the jank is a warm-up cost, not the size of the list - every cold run is 14.7 to 18.9 % and every warm one 0.2 to 5.1 %, and the 684-song list cold is no better than the 2,000-song one. Cold runs use about 156 % of a core against 64 to 124 % warm. The display is 120 Hz (8.3 ms budget; whether the app's counter uses it is not established). No pass/fail threshold is set. A song playing did not make it worse (the Downloaded repeats: 10.9 / 10.2 / 15.2 %).
+Correction, 20 Dec 2026: the p50 / p90 / p99 and worst build / raster columns above are the worst 5-second window's values (the maximum over the windows, `tools/journeys/perf_session.py` lines 132-137), not percentiles of all frames; the jank % is pooled. Read the rows that way.
+
+What it says: the jank is a warm-up cost, not the size of the list - every cold run is 14.7 to 18.9 % and every warm one 0.2 to 5.1 %, and the 684-song list cold is no better than the 2,000-song one. Cold runs use about 156 % of a core against 64 to 124 % warm. The display is 120 Hz (8.3 ms budget; whether the app's counter uses it is not established). Correction, 20 Dec 2026: it is established - the counter uses the display's refresh rate (`app/lib/core/perf.dart` lines 106-110; 8.3 ms at 120 Hz), and lines 84-86 judge each frame by it. No pass/fail threshold is set. A song playing did not make it worse (the Downloaded repeats: 10.9 / 10.2 / 15.2 %).

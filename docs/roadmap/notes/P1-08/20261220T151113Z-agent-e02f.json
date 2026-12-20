@@ -1,0 +1,12 @@
+{
+ "id": "20261220T151113Z-agent-e02f",
+ "item": "P1-08",
+ "role": "agent",
+ "by": "SubQ Savant 1.4 (opencode)",
+ "at": "2026-12-20T15:11:13Z",
+ "type": "note",
+ "body": "Scroll-jank readings corrected, 20 Dec 2026 (from the code):\n1. The A35 is 120 Hz, so the app judged every frame against 8.3 ms, not 16.7 ms (budget = 1,000,000 / refresh rate).\n2. p50/p90/p99, late start and worst build/raster are the worst 5-second window values, not percentiles of all frames; only the jank % is pooled.\n3. A frame-by-frame timeline of the worst frames is not possible on a release build (no per-frame record; dumpsys gfxinfo cannot see Flutter); the 5-second window is the finest detail.\n4. A–Z is a two-state sort button (A–Z / Recently added); the tap that seemed to change nothing was missed.\nThe 189-song figures stand; only how they are read changed.",
+ "to": [
+  "owner"
+ ]
+}

@@ -40,3 +40,10 @@ F-28  S-71  real-phone-2026-12-20/09-your-server.png, 13-your-server-bottom.png
 
 The Settings search field has no text or content-desc in the dump, but its hint is
 "Search settings", which is what a screen reader reads as its name; it was not recorded as a fault.
+
+## Correction, 20 Dec 2026 (the code read again after the walk)
+
+- The app judges a frame against the screen's own refresh rate: the budget is 1,000,000 / refresh rate, so 8.3 ms on this 120 Hz phone, and a frame is janky when the slower of its build and draw time is over that budget (`app/lib/core/perf.dart` lines 106-110 and 84-86). Every `[perf] frames` line of the A35 ends `budget=8.3ms`. Any figure of this walk read against 16.7 ms is read again against 8.3 ms.
+- The script pools only the frame count and the jank count: jank % = sum of jank / sum of frames (`tools/journeys/perf_session.py` lines 124-137). Its p50, p90, p99, late-start p90 and worst build / raster columns take the largest value of the app's 5-second windows, so they describe the worst window, not the whole run. Sentences that called them percentiles of all frames, or said the worst frames were "only just over" the budget, are withdrawn.
+- A frame-by-frame timeline of the worst frames cannot be recorded on a release build: the app keeps no per-frame record (`app/lib/core/perf.dart` line 25, a window that is reset every 5 s) and `dumpsys gfxinfo` cannot see Flutter's surface (`tools/resource_profile.py` line 335). The finest detail that exists is the worst build and raster time of a 5-second window; that follow-up is closed as not possible.
+- The A–Z control in Your Library is a two-state sort button, not a chip and not a letter index: it shows "A–Z" and after a tap "Recently added" (`app/lib/features/library/library_screen.dart` lines 208-219). A tap on the phone on 20 Dec 2026 changed the label and the order, and a second tap restored "A–Z"; an earlier note saying the tap changed nothing was a missed tap.
