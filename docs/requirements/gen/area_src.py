@@ -73,6 +73,93 @@ b.append(C("REQ-SRC-09", "Filter chips on the results", "COULD",
     "A row of chips (All, Songs, Artists, In your library) sits above the results; each narrows them, and a screen reader says which is chosen.",
     "Test + walk.", "<code>search_results.dart</code>; REQ-NFR-24; the old drawings of S-12."))
 b.append(asbuilt.kept_card("SRC", 10, "search screens"))
+
+# ---------------------------------------------------------------- typo search and Wrong song? (drawn 20 Dec 2026)
+# No new screen is in the app today (see the cards' Today). Sketches of what the requirements ask (D-87).
+typo_artist = short(find("Marlow Patk"), head("Artists"),
+    row("Marlow Park", "Artist · 3 releases", "", "›", pin(1, "right:-2px;top:-6px")), h=170)
+typo_song = short(find("Dawn Signl"), head("Songs"),
+    row("Dawn Signal", "Marlow Park · 3:42", "", "⋮", pin(1, "right:-2px;top:-6px")), h=140)
+typo_album = short(find("Slow Lght"), head("Albums"),
+    row("Slow Light", "Marlow Park · 2024 · 9 songs", "", "›", pin(1, "right:-2px;top:-6px")), h=140)
+
+b.append(h3("Typo search, drawn (20 Dec 2026)"))
+b.append(p("The results page (S-12) exists; the forgiveness of a typo exists for artist names only. Each drawing shows one kind of result with one letter wrong. Read from the code, not walked; sketches, not the app's look (D-87)."))
+b.append(frames([
+    figure(typo_artist, "<b>Drawing SRC-1 · An artist's name with one letter wrong (S-12).</b> The one kind the code forgives today.", [
+        (1, "Marlow Park is shown although no name begins with \u201cMarlow Patk\u201d; the artist alone, without their songs or albums. <em>REQ-SRC-11</em>")]),
+    figure(typo_song, "<b>Drawing SRC-2 · A song's title with one letter wrong (S-12).</b> Not in the code: songs are matched by the exact start of each word.", [
+        (1, "The song the person meant is among the first results. <em>REQ-SRC-11</em>")]),
+    figure(typo_album, "<b>Drawing SRC-3 · An album's title with one letter wrong (S-12).</b> Not in the code: albums are matched like songs.", [
+        (1, "The album the person meant is among the first results. <em>REQ-SRC-11</em>")]),
+]))
+
+
+def _opt(t, pinhtml=""):
+    return f'<div class="opt" style="position:relative">{pinhtml}{t}</div>'
+
+
+song_menu = short(top("Search", "‹", "⋮"), find("Dawn Signal"), head("Songs"),
+    row("Dawn Signal", "Marlow Park · 3:42", "", "⋮"), row("Glass Hours", "Marlow Park · 4:05", "", "⋮"),
+    '<div class="ph-dim"></div>',
+    '<div class="ph-sheet"><div class="grab"></div>'
+    '<div style="display:flex;gap:9px;padding:2px 16px 6px;align-items:center;border-bottom:1px solid var(--e-outline)"><div class="ph-cover"></div><div><b>Dawn Signal</b><div style="font-size:11px;color:var(--e-on-muted)">Marlow Park · 3:42</div></div></div>'
+    + _opt("Add to Liked Songs") + _opt("Add to playlist") + _opt("Download") + _opt("Play next")
+    + _opt("Add to queue") + _opt("Go to album") + _opt("Go to artist")
+    + _opt("Wrong song?", pin(1, "right:12px;top:6px"))
+    + '</div>', h=520)
+
+
+def _alt(title, subline, chosen=False, pinhtml=""):
+    chip = '<span class="ph-chip on">Chosen ✓</span>' if chosen else '<span class="ph-chip">Use</span>'
+    return ('<div class="opt" style="display:flex;align-items:center;gap:8px;position:relative">' + pinhtml +
+            '<span style="flex:1"><b>' + title + '</b><div style="font-size:10.5px;color:var(--e-on-muted)">' + subline + '</div></span>'
+            '<span style="color:var(--e-accent);font-size:13px">▶</span>' + chip + '</div>')
+
+
+wrong_sheet = short(top("Search", "‹", "⋮"), find("Dawn Signal"), head("Songs"), row("Dawn Signal", "Marlow Park · 3:42", "", "⋮"),
+    '<div class="ph-dim"></div>',
+    '<div class="ph-sheet"><div class="grab"></div>'
+    '<div style="padding:2px 16px 6px;border-bottom:1px solid var(--e-outline)"><b>Wrong song?</b><div style="font-size:11px;color:var(--e-on-muted)">Up to 5 alternatives from the catalogue. Each plays in full.</div></div>'
+    + _alt("Dawn Signal", "Studio · Marlow Park · 3:42", chosen=True, pinhtml=pin(1, "right:-2px;top:-6px"))
+    + _alt("Dawn Signal", "Live at the Lighthouse · Marlow Park · 4:18", pinhtml=pin(2, "right:-2px;top:-6px"))
+    + _alt("Dawn Signal", "Acoustic · Marlow Park · 3:37")
+    + _alt("Dawn Signal", "Radio edit · Marlow Park · 3:20")
+    + _alt("Dawn Signal", "Remastered · Marlow Park · 3:44")
+    + '<div style="padding:4px 16px;font-size:10.5px;color:var(--e-on-muted);position:relative">' + pin(3, "right:-2px;top:-6px")
+    + 'Likes, playlist places and downloads move to the new version. The Host can undo it.</div>'
+    + '</div>', h=430)
+
+adm_music = browser("encore.local/admin", ["Home", "People", "Away from home", "Backups", "Music"], "Music",
+    '<div style="font-size:16px;font-weight:800;margin-bottom:4px">Music</div><div style="color:#9a9aa3;font-size:11px;margin-bottom:8px">Fixes you made, newest first. Each can be undone.</div>',
+    '<div class="rowx"><span><b>Dawn Signal</b><small>Live version replaced by the studio one · 2 minutes ago · by you</small></span><span><span class="abtn" style="margin:0">Undo</span>' + pin(1, "right:-4px;top:-8px") + '</span></div>',
+    '<div class="rowx"><span><b>Glass Hours</b><small>Title fixed · yesterday · by you</small></span><span style="color:#9a9aa3">Undo</span></div>',
+    '<div class="note" style="margin-top:10px">' + pin(2, "right:-4px;top:-8px") + '<b>Edit a song</b><br>Title, artist, album and picture. Nothing changes until you save.</div>',
+    '<div class="abtn">Edit a song</div>')
+
+b.append(h3("Wrong song?, drawn (20 Dec 2026)"))
+b.append(p("The song menu (S-34) exists; the Wrong song? entry, the alternatives and the Host's undo do not. Read from the code, not walked; sketches, not the app's look (D-87)."))
+b.append(frames([
+    figure(song_menu, "<b>Drawing SRC-4 · The song menu with Wrong song? (S-34).</b> The menu exists; the last row is new.", [
+        (1, "Wrong song?: opens the alternatives (SRC-5). <em>REQ-SRC-12</em>")]),
+    figure(wrong_sheet, "<b>Drawing SRC-5 · Wrong song? (new).</b> Up to 5 alternatives from the catalogue, each playable in full.", [
+        (1, "Chosen ✓: the version that will replace the old one for everybody on the server. <em>REQ-SRC-12</em>"),
+        (2, "The ▶ of any row plays that alternative in full, never a 30-second preview (D-64). <em>REQ-SRC-12</em>"),
+        (3, "Likes, playlist places and downloads move with it; the Host can undo it (SRC-6). <em>REQ-SRC-12</em>")]),
+    figure(adm_music, "<b>Drawing SRC-6 · The Host's Music page (admin, new).</b> The admin exists with Home, People, Away from home and Backups; this page is not in it.", [
+        (1, "Undo puts the old version back for everyone. <em>REQ-SRC-12</em>"),
+        (2, "The Host's edit of a song's title, artist, album and picture. <em>REQ-SRC-12</em>")]),
+]))
+
+b.append(h3("Wrong song?: every control (the menu entry, the alternatives and the Host's undo are new)"))
+b.append(controls([
+    K("Song menu: Wrong song?", "Z10", "A row at the end of the song menu (drawing SRC-4); opens the alternatives", "S", "The alternatives sheet (SRC-5)", "REQ-SRC-12", "MISSING"),
+    K("Wrong song?: an alternative's ▶", "Z10", "Plays that alternative in full, never a 30-second preview (D-64; SRC-5)", "S", "The player", "REQ-SRC-12", "MISSING"),
+    K("Wrong song?: Use / Chosen ✓", "Z10", "Picks one of the 5 alternatives (SRC-5); Chosen ✓ replaces the old version for everyone on the server", "S", "The new version everywhere; a history line for the Host", "REQ-SRC-12", "MISSING"),
+    K("Admin › Music: Undo", "Z4", "A button on each fix in the Host's list (SRC-6); puts the old version back", "S", "The old version again", "REQ-SRC-12", "MISSING"),
+    K("Admin › Music: Edit a song", "Z4", "Title, artist, album and picture of a song (SRC-6); saved to the server", "S", "Every phone's library", "REQ-SRC-12", "MISSING"),
+]))
+
 b.append(cards_new.gap_cards("SRC") + cards_new.more_cards("SRC"))
 b.append(h2("4. State table"))
 b.append(states([
@@ -82,6 +169,8 @@ b.append(states([
     ("Offline / server away", "the same page, with the two-way sentence", "REQ-SRC-04", "linked"),
     ("A song the server cannot get", "grey row, its own words", "REQ-SRC-05", "linked"),
     ("Adding mode (Jam)", "J-2 in the Jam page", "REQ-SRC-08", "J-2"),
+    ("A name typed with a letter or two wrong", "the result the person meant, among the first (SRC-1 to SRC-3)", "REQ-SRC-11", "SRC-1 to SRC-3"),
+    ("Wrong song?: the alternatives, a chosen one, the Host's undo", "the sheet and the Host's list (SRC-4 to SRC-6)", "REQ-SRC-12", "SRC-4 to SRC-6"),
     ("Voice search (later)", "not drawn: later", "—", "later"),
 ]))
 b.append(h2("5. Test cases owed"))
