@@ -1,0 +1,512 @@
+{
+  "NB-01--emu-3button-home.webp": {
+    "taken": "2026-12-09",
+    "taken_source": "added: first commit",
+    "build": "183 (ef59b21f)",
+    "origin": "emu"
+  },
+  "NB-02--emu-3button-now-playing-scrolled.webp": {
+    "taken": "2026-12-09",
+    "taken_source": "added: first commit",
+    "build": "183 (ef59b21f)",
+    "origin": "emu"
+  },
+  "NB-03--emu-3button-song-menu.webp": {
+    "taken": "2026-12-09",
+    "taken_source": "added: first commit",
+    "build": "183 (ef59b21f)",
+    "origin": "emu"
+  },
+  "NB-04--emu-3button-settings-bottom.webp": {
+    "taken": "2026-12-09",
+    "taken_source": "added: first commit",
+    "build": "183 (ef59b21f)",
+    "origin": "emu"
+  },
+  "NB-05--emu-3button-year-in-music-bottom.webp": {
+    "taken": "2026-12-09",
+    "taken_source": "added: first commit",
+    "build": "183 (ef59b21f)",
+    "origin": "emu"
+  },
+  "NB-06--emu-a10-3button-now-playing-scrolled.webp": {
+    "taken": "2026-12-10",
+    "taken_source": "added: first commit",
+    "build": "183 (ef59b21f)",
+    "origin": "emu"
+  },
+  "NB-07--emu-a10-3button-dialog-with-keyboard.webp": {
+    "taken": "2026-12-10",
+    "taken_source": "added: first commit",
+    "build": "183 (ef59b21f)",
+    "origin": "emu"
+  },
+  "NB-08--emu-a10-2button-home.webp": {
+    "taken": "2026-12-10",
+    "taken_source": "added: first commit",
+    "build": "183 (ef59b21f)",
+    "origin": "emu"
+  },
+  "S-01--emu-welcome.webp": {
+    "taken": "2026-12-09",
+    "taken_source": "taken: raw capture P-first.png",
+    "build": "183 (ef59b21f)",
+    "origin": "emu"
+  },
+  "S-01--golden-welcome-and-connect-form.webp": {
+    "taken": "2026-12-09",
+    "taken_source": "added: first commit",
+    "build": null,
+    "origin": "golden"
+  },
+  "S-02--emu-join-invitation.webp": {
+    "taken": "2026-12-09",
+    "taken_source": "taken: raw capture P-join.png",
+    "build": "183 (ef59b21f)",
+    "origin": "emu"
+  },
+  "S-03--emu-sign-in-form-add-someone.webp": {
+    "taken": "2026-12-10",
+    "taken_source": "taken: raw capture S-05--emu-add-someone.png",
+    "build": "183 (ef59b21f)",
+    "origin": "emu"
+  },
+  "S-05--emu-whos-listening.webp": {
+    "taken": "2026-12-10",
+    "taken_source": "taken: raw capture S-05--emu-whos-listening.png",
+    "build": "183 (ef59b21f)",
+    "origin": "emu"
+  },
+  "S-10--emu-home-offline-downloaded.webp": {
+    "taken": "2026-12-10",
+    "taken_source": "taken: raw capture S-10--emu-home-offline-downloaded.png",
+    "build": "183 (ef59b21f)",
+    "origin": "emu"
+  },
+  "S-10--emu-home.webp": {
+    "taken": "2026-12-09",
+    "taken_source": "taken: raw capture S-10--emu-home.png",
+    "build": "183 (ef59b21f)",
+    "origin": "emu"
+  },
+  "S-10--golden-home-with-mini-player.webp": {
+    "taken": "2026-12-09",
+    "taken_source": "added: first commit",
+    "build": null,
+    "origin": "golden"
+  },
+  "S-11--emu-search-start.webp": {
+    "taken": "2026-12-09",
+    "taken_source": "taken: raw capture S-11--emu-search-start.png",
+    "build": "183 (ef59b21f)",
+    "origin": "emu"
+  },
+  "S-11--golden-browse-all.webp": {
+    "taken": "2026-12-09",
+    "taken_source": "added: first commit",
+    "build": null,
+    "origin": "golden"
+  },
+  "S-12--emu-results-for-marlow-park.webp": {
+    "taken": "2026-12-09",
+    "taken_source": "taken: raw capture S-12--emu-results-for-marlow-park.png",
+    "build": "183 (ef59b21f)",
+    "origin": "emu"
+  },
+  "S-12--golden-results-for-peri.webp": {
+    "taken": "2026-12-09",
+    "taken_source": "added: first commit",
+    "build": null,
+    "origin": "golden"
+  },
+  "S-14--emu-your-library-empty.webp": {
+    "taken": "2026-12-09",
+    "taken_source": "taken: raw capture S-14--emu-your-library-empty.png",
+    "build": "183 (ef59b21f)",
+    "origin": "emu"
+  },
+  "S-14--emu-your-library-with-content.webp": {
+    "taken": "2026-12-09",
+    "taken_source": "taken: raw capture S-14--emu-your-library.png",
+    "build": "183 (ef59b21f)",
+    "origin": "emu"
+  },
+  "S-14--golden-your-library.webp": {
+    "taken": "2026-12-09",
+    "taken_source": "added: first commit",
+    "build": null,
+    "origin": "golden"
+  },
+  "S-15--emu-liked-songs.webp": {
+    "taken": "2026-12-09",
+    "taken_source": "taken: raw capture S-15--emu-liked-songs.png",
+    "build": "183 (ef59b21f)",
+    "origin": "emu"
+  },
+  "S-16--emu-downloaded-empty.webp": {
+    "taken": "2026-12-10",
+    "taken_source": "taken: raw capture S-16--emu-downloaded-empty.png",
+    "build": "183 (ef59b21f)",
+    "origin": "emu"
+  },
+  "S-16--emu-downloaded-one-album.webp": {
+    "taken": "2026-12-10",
+    "taken_source": "taken: raw capture S-16--emu-downloaded.png",
+    "build": "183 (ef59b21f)",
+    "origin": "emu"
+  },
+  "S-17--emu-playlist-empty.webp": {
+    "taken": "2026-12-09",
+    "taken_source": "taken: raw capture S-17--emu-playlist-empty.png",
+    "build": "183 (ef59b21f)",
+    "origin": "emu"
+  },
+  "S-17--golden-playlist-with-mosaic-cover.webp": {
+    "taken": "2026-12-09",
+    "taken_source": "added: first commit",
+    "build": null,
+    "origin": "golden"
+  },
+  "S-18--emu-album-downloaded-playing.webp": {
+    "taken": "2026-12-10",
+    "taken_source": "taken: raw capture S-18--emu-album-downloaded-playing.png",
+    "build": "183 (ef59b21f)",
+    "origin": "emu"
+  },
+  "S-18--emu-album.webp": {
+    "taken": "2026-12-09",
+    "taken_source": "taken: raw capture S-18--emu-album.png",
+    "build": "183 (ef59b21f)",
+    "origin": "emu"
+  },
+  "S-18--golden-album.webp": {
+    "taken": "2026-12-09",
+    "taken_source": "added: first commit",
+    "build": null,
+    "origin": "golden"
+  },
+  "S-19--emu-artist.webp": {
+    "taken": "2026-12-09",
+    "taken_source": "taken: raw capture S-19--emu-artist.png",
+    "build": "183 (ef59b21f)",
+    "origin": "emu"
+  },
+  "S-22--emu-create-menu.webp": {
+    "taken": "2026-12-09",
+    "taken_source": "taken: raw capture S-22--emu-create-menu.png",
+    "build": "183 (ef59b21f)",
+    "origin": "emu"
+  },
+  "S-22--emu-new-playlist-name.webp": {
+    "taken": "2026-12-09",
+    "taken_source": "taken: raw capture S-22--emu-new-playlist-name.png",
+    "build": "183 (ef59b21f)",
+    "origin": "emu"
+  },
+  "S-24--emu-whats-new-empty.webp": {
+    "taken": "2026-12-09",
+    "taken_source": "taken: raw capture S-24--emu-whats-new.png",
+    "build": "183 (ef59b21f)",
+    "origin": "emu"
+  },
+  "S-27--emu-profile-menu-member.webp": {
+    "taken": "2026-12-09",
+    "taken_source": "taken: raw capture S-27--emu-profile-menu.png",
+    "build": "183 (ef59b21f)",
+    "origin": "emu"
+  },
+  "S-27--golden-profile-menu.webp": {
+    "taken": "2026-12-09",
+    "taken_source": "added: first commit",
+    "build": null,
+    "origin": "golden"
+  },
+  "S-30--emu-mini-player-on-album.webp": {
+    "taken": "2026-12-09",
+    "taken_source": "taken: raw capture S-30--emu-mini-player-on-album.png",
+    "build": "183 (ef59b21f)",
+    "origin": "emu"
+  },
+  "S-31--emu-now-playing-lyrics-card.webp": {
+    "taken": "2026-12-10",
+    "taken_source": "added: first commit",
+    "build": "183 (ef59b21f)",
+    "origin": "emu"
+  },
+  "S-31--emu-now-playing-playing.webp": {
+    "taken": "2026-12-09",
+    "taken_source": "taken: raw capture S-31--emu-now-playing-playing-and-liked.png",
+    "build": "183 (ef59b21f)",
+    "origin": "emu"
+  },
+  "S-31--emu-now-playing.webp": {
+    "taken": "2026-12-09",
+    "taken_source": "taken: raw capture S-31--emu-now-playing.png",
+    "build": "183 (ef59b21f)",
+    "origin": "emu"
+  },
+  "S-31--golden-now-playing-waiting-for-server.webp": {
+    "taken": "2026-12-09",
+    "taken_source": "added: first commit",
+    "build": null,
+    "origin": "golden"
+  },
+  "S-31--golden-now-playing.webp": {
+    "taken": "2026-12-09",
+    "taken_source": "added: first commit",
+    "build": null,
+    "origin": "golden"
+  },
+  "S-32--emu-lyrics-synced.webp": {
+    "taken": "2026-12-10",
+    "taken_source": "added: first commit",
+    "build": "183 (ef59b21f)",
+    "origin": "emu"
+  },
+  "S-32--golden-lyrics-synced.webp": {
+    "taken": "2026-12-09",
+    "taken_source": "added: first commit",
+    "build": null,
+    "origin": "golden"
+  },
+  "S-32--golden-lyrics-with-controls.webp": {
+    "taken": "2026-12-09",
+    "taken_source": "added: first commit",
+    "build": null,
+    "origin": "golden"
+  },
+  "S-33--emu-queue.webp": {
+    "taken": "2026-12-09",
+    "taken_source": "taken: raw capture S-33--emu-queue.png",
+    "build": "183 (ef59b21f)",
+    "origin": "emu"
+  },
+  "S-34--emu-song-menu.webp": {
+    "taken": "2026-12-09",
+    "taken_source": "taken: raw capture S-34--emu-song-menu.png",
+    "build": "183 (ef59b21f)",
+    "origin": "emu"
+  },
+  "S-35--emu-sleep-timer.webp": {
+    "taken": "2026-12-09",
+    "taken_source": "taken: raw capture S-35--emu-sleep-timer.png",
+    "build": "183 (ef59b21f)",
+    "origin": "emu"
+  },
+  "S-37--emu-share-sheet-phones-own.webp": {
+    "taken": "2026-12-10",
+    "taken_source": "taken: raw capture S-37--emu-share-sheet.png",
+    "build": "183 (ef59b21f)",
+    "origin": "emu"
+  },
+  "S-50--emu-jam-add-songs-sheet.webp": {
+    "taken": "2026-12-09",
+    "taken_source": "taken: raw capture S-50--emu-jam-add-songs-sheet.png",
+    "build": "183 (ef59b21f)",
+    "origin": "emu"
+  },
+  "S-50--emu-jam-lobby-host.webp": {
+    "taken": "2026-12-09",
+    "taken_source": "taken: raw capture S-50--emu-jam-lobby.png",
+    "build": "183 (ef59b21f)",
+    "origin": "emu"
+  },
+  "S-50--emu-jam-start.webp": {
+    "taken": "2026-12-09",
+    "taken_source": "taken: raw capture S-50--emu-jam-start.png",
+    "build": "183 (ef59b21f)",
+    "origin": "emu"
+  },
+  "S-51--emu-invite-link-made.webp": {
+    "taken": "2026-12-10",
+    "taken_source": "taken: raw capture S-51--emu-invite-link-made.png",
+    "build": "183 (ef59b21f)",
+    "origin": "emu"
+  },
+  "S-51--emu-invite-someone.webp": {
+    "taken": "2026-12-10",
+    "taken_source": "taken: raw capture S-51--emu-invite-someone.png",
+    "build": "183 (ef59b21f)",
+    "origin": "emu"
+  },
+  "S-51--emu-people-on-this-server.webp": {
+    "taken": "2026-12-10",
+    "taken_source": "taken: raw capture S-51--emu-people-on-this-server.png",
+    "build": "183 (ef59b21f)",
+    "origin": "emu"
+  },
+  "S-52--emu-year-in-music-empty.webp": {
+    "taken": "2026-12-09",
+    "taken_source": "taken: raw capture S-52--emu-year-in-music.png",
+    "build": "183 (ef59b21f)",
+    "origin": "emu"
+  },
+  "S-52--golden-year-in-music.webp": {
+    "taken": "2026-12-09",
+    "taken_source": "added: first commit",
+    "build": null,
+    "origin": "golden"
+  },
+  "S-60--emu-import-music.webp": {
+    "taken": "2026-12-10",
+    "taken_source": "taken: raw capture S-60--emu-import-music.png",
+    "build": "183 (ef59b21f)",
+    "origin": "emu"
+  },
+  "S-70--emu-settings-member.webp": {
+    "taken": "2026-12-09",
+    "taken_source": "taken: raw capture S-70--emu-settings.png",
+    "build": "183 (ef59b21f)",
+    "origin": "emu"
+  },
+  "S-70--golden-settings.webp": {
+    "taken": "2026-12-09",
+    "taken_source": "added: first commit",
+    "build": null,
+    "origin": "golden"
+  },
+  "S-71--emu-your-server-member.webp": {
+    "taken": "2026-12-09",
+    "taken_source": "taken: raw capture S-71--emu-your-server.png",
+    "build": "183 (ef59b21f)",
+    "origin": "emu"
+  },
+  "S-72--emu-settings-downloads-and-storage.webp": {
+    "taken": "2026-12-09",
+    "taken_source": "taken: raw capture S-72--emu-settings-Downloads.png",
+    "build": "183 (ef59b21f)",
+    "origin": "emu"
+  },
+  "S-72--emu-settings-import-music.webp": {
+    "taken": "2026-12-09",
+    "taken_source": "taken: raw capture S-72--emu-settings-Import.png",
+    "build": "183 (ef59b21f)",
+    "origin": "emu"
+  },
+  "S-72--emu-settings-library-and-sync.webp": {
+    "taken": "2026-12-09",
+    "taken_source": "taken: raw capture S-72--emu-settings-Library.png",
+    "build": "183 (ef59b21f)",
+    "origin": "emu"
+  },
+  "S-72--emu-settings-playback.webp": {
+    "taken": "2026-12-09",
+    "taken_source": "taken: raw capture S-72--emu-settings-Playback.png",
+    "build": "183 (ef59b21f)",
+    "origin": "emu"
+  },
+  "S-72--emu-settings-privacy.webp": {
+    "taken": "2026-12-09",
+    "taken_source": "taken: raw capture S-72--emu-settings-Privacy.png",
+    "build": "183 (ef59b21f)",
+    "origin": "emu"
+  },
+  "S-73--emu-people-owner-view.webp": {
+    "taken": "2026-12-10",
+    "taken_source": "taken: raw capture S-51--emu-people-on-this-server.png",
+    "build": "183 (ef59b21f)",
+    "origin": "emu"
+  },
+  "S-74--emu-about.webp": {
+    "taken": "2026-12-10",
+    "taken_source": "taken: raw capture S-74--emu-about.png",
+    "build": "183 (ef59b21f)",
+    "origin": "emu"
+  },
+  "S-74--emu-diagnostics-report.webp": {
+    "taken": "2026-12-10",
+    "taken_source": "taken: raw capture S-74--emu-diagnostics.png",
+    "build": "183 (ef59b21f)",
+    "origin": "emu"
+  },
+  "S-94--emu-notification-shade-media.webp": {
+    "taken": "2026-12-10",
+    "taken_source": "taken: raw capture S-94--emu-notification-shade.png",
+    "build": "183 (ef59b21f)",
+    "origin": "emu"
+  },
+  "S-95--emu-download-ready-notification.webp": {
+    "taken": "2026-12-10",
+    "taken_source": "taken: raw capture S-94--emu-notification-shade.png",
+    "build": "183 (ef59b21f)",
+    "origin": "emu"
+  },
+  "S-96--emu-album-downloaded.webp": {
+    "taken": "2026-12-10",
+    "taken_source": "taken: raw capture S-96--emu-album-downloaded.png",
+    "build": "183 (ef59b21f)",
+    "origin": "emu"
+  },
+  "S-96--emu-album-downloading.webp": {
+    "taken": "2026-12-10",
+    "taken_source": "taken: raw capture S-96--emu-album-downloading.png",
+    "build": "183 (ef59b21f)",
+    "origin": "emu"
+  },
+  "S-96--emu-download-sheet.webp": {
+    "taken": "2026-12-10",
+    "taken_source": "taken: raw capture S-96--emu-remove-download-question.png",
+    "build": "183 (ef59b21f)",
+    "origin": "emu"
+  },
+  "S-96--emu-remove-download-question.webp": {
+    "taken": "2026-12-10",
+    "taken_source": "taken: raw capture S-96--emu-remove-download-confirm.png",
+    "build": "183 (ef59b21f)",
+    "origin": "emu"
+  },
+  "W-01--web-first-run-create-owner.webp": {
+    "taken": "2026-12-09",
+    "taken_source": "taken: raw capture setup0.png",
+    "build": null,
+    "origin": "web"
+  },
+  "W-01--web-recovery-key.webp": {
+    "taken": "2026-12-09",
+    "taken_source": "taken: raw capture setup2-after.png",
+    "build": null,
+    "origin": "web"
+  },
+  "W-02--web-admin-home.webp": {
+    "taken": "2026-12-09",
+    "taken_source": "taken: raw capture W-02--web-admin-home.png",
+    "build": null,
+    "origin": "web"
+  },
+  "W-03--web-admin-people.webp": {
+    "taken": "2026-12-09",
+    "taken_source": "taken: raw capture W-03--web-admin-people.png",
+    "build": null,
+    "origin": "web"
+  },
+  "W-04--web-admin-away-from-home.webp": {
+    "taken": "2026-12-09",
+    "taken_source": "taken: raw capture W-04--web-admin-away-from-home.png",
+    "build": null,
+    "origin": "web"
+  },
+  "W-04--web-admin-backups.webp": {
+    "taken": "2026-12-09",
+    "taken_source": "taken: raw capture W-04--web-admin-backups.png",
+    "build": null,
+    "origin": "web"
+  },
+  "W-05--web-join-page-dead-link.webp": {
+    "taken": "2026-12-09",
+    "taken_source": "taken: raw capture W-05--web-join-page-dead-link.png",
+    "build": null,
+    "origin": "web"
+  },
+  "W-05--web-join-page-valid.webp": {
+    "taken": "2026-12-09",
+    "taken_source": "taken: raw capture W-05--web-join-page-valid.png",
+    "build": null,
+    "origin": "web"
+  },
+  "W-11--web-jam-link-not-whole.webp": {
+    "taken": "2026-12-10",
+    "taken_source": "taken: raw capture W-11--web-jam-link-page-not-whole.png",
+    "build": null,
+    "origin": "web"
+  }
+}

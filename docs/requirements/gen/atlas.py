@@ -7,8 +7,10 @@ Per screen (from docs/design/00-screen-inventory.md): the name, the file, the cl
 Run through gen/build.py. Nothing here is typed by hand: add a screenshot file or a drawing and rebuild.
 """
 import collections
+import datetime
 import glob
 import html
+import json
 import os
 import re
 
@@ -72,25 +74,108 @@ def area_drawings(page_name):
 
 
 
-def shot_html(path, sid):
+GESTURE = "+gesture"
+ORIGINS = ("phone", "emu", "golden", "web")
+DATES = {}
+
+
+def load_dates():
+    p = os.path.join(SHOTS, "dates.json")
+    if not os.path.exists(p):
+        return {}
+    with open(p, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def origin_of(state):
+    for o in ORIGINS:
+        if state.startswith(o + "-"):
+            return o
+    return None
+
+
+def date_line(entry):
+    """The caption's date, build and redaction note, all from the registry."""
+    d = entry.get("taken")
+    if d:
+        day = datetime.date.fromisoformat(d)
+        word = "added" if entry.get("taken_source", "").startswith("added") else "taken"
+        out = [f"{word} {day.day} {day.strftime('%b')} {day.year}"]
+    else:
+        out = ["date not recorded"]
+    if entry.get("build"):
+        out.append("build " + entry["build"])
+    if entry.get("redacted"):
+        out.append("personal details covered")
+    return " · ".join(out)
+
+
+def shot_html(path, sid, nav="", older=False):
     """One picture with its caption: where it came from is part of the caption, so nobody mistakes a test picture for a walk."""
     fn = os.path.basename(path)
-    state = fn.split("--")[1].rsplit(".", 1)[0]
-    if state.startswith("golden-"):
+    state = fn.split("--", 1)[1].rsplit(".", 1)[0]
+    if state.endswith(GESTURE):
+        state = state[:-len(GESTURE)]
+    origin = origin_of(state)
+    if origin == "golden":
         kind, label = "from the app's own test (the real screen code, made-up songs)", state[len("golden-"):]
-    elif state.startswith("web-"):
+    elif origin == "web":
         kind, label = "from a browser on a clean test server", state[len("web-"):]
-    elif state.startswith("emu-"):
-        kind, label = "from an emulator on a clean test server, build 183 (ef59b21f), made-up library", state[len("emu-"):]
+    elif origin == "emu":
+        kind, label = "from an emulator on a clean test server, made-up library", state[len("emu-"):]
+    elif origin == "phone":
+        kind, label = "from the owner's phone (Samsung Galaxy A35, Android 16)", state[len("phone-"):]
     else:
         kind, label = "source not recorded", state
     label = label.replace("-", " ")
+    tags = ""
+    if nav:
+        tags += f'<br><span class="small"><b>{html.escape(nav)}</b></span>'
+    if older:
+        tags += '<br><span class="small"><b>older emulator picture, to be replaced</b></span>'
     return (f'<span class="shotbox"><a href="atlas-shots/{fn}"><img class="shot" loading="lazy" src="atlas-shots/{fn}" '
-            f'alt="{sid}: {html.escape(label)}"></a><br><span class="small"><b>{html.escape(label)}</b><br>{kind}</span></span>')
+            f'alt="{sid}: {html.escape(label)}"></a><br><span class="small"><b>{html.escape(label)}</b><br>{html.escape(kind)}<br>'
+            f'{html.escape(date_line(DATES.get(fn, {})))}</span>{tags}</span>')
+
+
+def empty_box(text):
+    """The same slot as a picture, dashed, saying what is not captured."""
+    return ('<span class="shotbox"><span style="display:inline-block;box-sizing:border-box;width:150px;min-height:267px;'
+            'border:1px dashed #9a9aa3;border-radius:6px;margin:4px 0 0;padding:10px;text-align:center;color:#6b6b73;font-size:13px;">'
+            f'{html.escape(text)}</span></span>')
 
 
 def shots_for(sid):
     return sorted(glob.glob(os.path.join(SHOTS, f"{sid}--*.webp")) + glob.glob(os.path.join(SHOTS, f"{sid}--*.png")))
+
+
+def groups_for(sid):
+    """state (without +gesture) -> {"base": path, "gesture": path} for one screen, phone pictures first."""
+    groups = {}
+    for p in shots_for(sid):
+        state = os.path.basename(p).split("--", 1)[1].rsplit(".", 1)[0]
+        gesture = state.endswith(GESTURE)
+        if gesture:
+            state = state[:-len(GESTURE)]
+        groups.setdefault(state, {})["gesture" if gesture else "base"] = p
+    rank = {o: i for i, o in enumerate(ORIGINS)}
+    return dict(sorted(groups.items(), key=lambda kv: (rank.get(origin_of(kv[0]), 99), kv[0])))
+
+
+def pair_html(state, group, sid, has_phone):
+    """One state: a phone picture beside its swipe-gesture twin, or the box that says the twin is missing."""
+    origin = origin_of(state)
+    base, gesture = group.get("base"), group.get("gesture")
+    if base is None:
+        return shot_html(gesture, sid) if gesture else ""
+    if origin == "web":
+        return shot_html(base, sid)
+    if origin == "golden":
+        return shot_html(base, sid) + empty_box("Swipe-gesture version: not captured (this picture comes from the app's own test)")
+    left = shot_html(base, sid, nav="with the three buttons", older=(origin == "emu" and has_phone))
+    right = (shot_html(gesture, sid, nav="without buttons (swipe gestures)") if gesture
+             else empty_box("Swipe-gesture version: not captured yet"))
+    return left + right
 
 
 def build():
@@ -109,10 +194,11 @@ def build():
     pages = {c: ("req-playlist.html" if c == "LST" else "req-jam.html" if c == "JAM" else f"req-{c.lower()}.html") for c in order}
 
     n_shots = 0
+    DATES.update(load_dates())
     body = []
     body.append('<h2>How to read this page</h2>\n<ul>\n'
-                '<li><strong>One row per screen.</strong> The row says what the screen is called, which file draws it today, and where its pictures are. Click an area to jump to it.</li>\n'
-                '<li><strong>Today</strong> is a picture of the app as built, the one-to-one copy, not a redrawing. Each picture says where it came from: <em>from the app\'s own test</em> (the real screen code with made-up songs) or <em>from an emulator on a clean test server</em>. A cell that says <em>built, not captured yet</em> means the screen exists and nobody has taken its picture yet; <em>not built</em> means there is nothing to take. The page says so rather than hiding it.</li>\n'
+                '<li><strong>One row per screen.</strong> The row says what the screen is called, which file draws it now, and where its pictures are. Click an area to jump to it.</li>\n'
+                '<li><strong>The app as built</strong> is a picture of the app, the one-to-one copy, not a redrawing. Each picture is dated and says where it came from: <em>from the app\'s own test</em> (the real screen code with made-up songs), <em>from an emulator on a clean test server</em>, or <em>from the owner\'s phone</em>. A phone picture is shown beside the swipe-gesture version of the same state when it exists; a dashed box says when it is not captured yet (a picture from the app\'s own test has no gesture version). A cell that says <em>built, not captured yet</em> means the screen exists and nobody has taken its picture yet; <em>not built</em> means there is nothing to take. The page says so rather than hiding it.</li>\n'
                 '<li><strong>Old drawing</strong> opens the design file the project used before this baseline, on that exact screen and state (one link per state). Those drawings are older than the app in places: <em>where the drawing and a screenshot differ, the requirement card of the area says which one is the target</em> (the earlier rule "the app wins" was replaced by D-77).</li>\n'
                 '<li><strong>Requirement drawings</strong> are the pictures on the area page, drawn only for what a requirement changes or adds (the number is the figure\'s name, for example J-7).</li>\n'
                 '</ul>\n')
@@ -132,7 +218,7 @@ def build():
         dr = area_drawings(pg) if exists else []
         if dr:
             body.append('<p class="small">Requirement drawings on that page: ' + " · ".join(f'<a href="{pg}#{i}" title="{html.escape(t)}">{n}</a>' for i, n, t in dr) + "</p>\n")
-        body.append('<div class="tablewrap"><table><tr><th>Screen</th><th>Today (screenshot of the app)</th><th>Old drawing (one link per state)</th><th>States the inventory lists</th></tr>\n')
+        body.append('<div class="tablewrap"><table><tr><th>Screen</th><th>The app as built (screenshots, each dated)</th><th>Old drawing (one link per state)</th><th>States the inventory lists</th></tr>\n')
         for sid in sids:
             c = inv[sid]
             name = _plain(c[0])
@@ -141,10 +227,20 @@ def build():
             if len(states) > 360:
                 states = states[:360].rsplit(" ", 1)[0] + " …"
             classes = c[3] if len(c) > 3 else ""
-            sh = shots_for(sid)
-            if sh:
-                totals["shots"] += len(sh)
-                cell = " ".join(shot_html(x, sid) for x in sh)
+            groups = groups_for(sid)
+            has_phone = any(origin_of(s) == "phone" for s in groups)
+            if re.search(r"(^|[\s,])C($|[\s,])", classes):
+                totals["phone_screens"] += 1
+                if has_phone:
+                    totals["phone_photographed"] += 1
+            if groups:
+                totals["shots"] += sum(len(g) for g in groups.values())
+                for state, g in groups.items():
+                    if origin_of(state) in ("phone", "emu"):
+                        totals["pair_states"] += 1
+                        if g.get("base") and g.get("gesture"):
+                            totals["pair_both"] += 1
+                cell = " ".join(pair_html(state, g, sid, has_phone) for state, g in groups.items())
             else:
                 notbuilt = src.strip().lower().startswith("new") or "not built" in src.lower()[:60]
                 if notbuilt:
@@ -168,12 +264,14 @@ def build():
         body.append("</table></div>\n")
     summary = (f'{totals["drawn"] + totals["no_old"]} screens: {totals["drawn"]} have an old drawing, {totals["no_old"]} do not; '
                f'{totals["shots"]} pictures of the app as built are in this page (for {len(set(os.path.basename(x).split("--")[0] for x in glob.glob(os.path.join(SHOTS, "*--*"))))} screens); '
-               f'of the screens with no picture, {totals["no_shot_built"]} are built and not captured yet, and {totals["no_shot_notbuilt"]} are not built, so there is nothing to capture.')
+               f'of the screens with no picture, {totals["no_shot_built"]} are built and not captured yet, and {totals["no_shot_notbuilt"]} are not built, so there is nothing to capture. '
+               f'Phone pictures with both navigation versions: {totals["pair_both"]} of {totals["pair_states"]}. '
+               f'Screens photographed on the owner\'s phone: {totals["phone_photographed"]} of {totals["phone_screens"]} phone screens.')
     body.insert(1, f'<div class="callout"><p><strong>Counts (rebuilt every time):</strong> {summary}</p></div>\n')
     page("atlas.html", "all screens, with pictures", "All screens, with pictures", "All screens, with pictures",
-         "Where every screen of the app, the Host's pages and the installer is drawn, and what the app really shows today.",
+         "Where every screen of the app, the Host's pages and the installer is drawn, and what the app really shows.",
          "<strong>Built from the inventory, the old design files and the screenshots by <code>gen/atlas.py</code>; nothing is typed by hand.</strong> "
-         "A picture is either <b>from the app's own test</b> (the real screen code drawn with made-up songs; the test fails if the screen changes, so it is the app as built, but nobody has walked it) or <b>from an emulator on a clean test server</b>. Never from anybody's real library or account. A screen with no picture says so: nothing is faked.",
+         "A picture is <b>from the app's own test</b> (the real screen code drawn with made-up songs; the test fails if the screen changes, so it is the app as built, but nobody has walked it), <b>from an emulator on a clean test server</b>, or <b>from the owner's phone</b>. Never from anybody's real library or account. A screen with no picture says so: nothing is faked.",
          "".join(body))
     print("atlas written:", summary)
 
