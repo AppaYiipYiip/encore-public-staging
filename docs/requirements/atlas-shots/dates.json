@@ -90,6 +90,22 @@
     "origin": "emu",
     "nav": "three-button"
   },
+  "S-05--phone-one-profile+gesture.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-05--one-profile+gesture.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "gesture",
+    "redacted": true
+  },
+  "S-05--phone-one-profile.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-05--one-profile.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "three-button",
+    "redacted": true
+  },
   "S-10--emu-home-offline-downloaded.webp": {
     "taken": "2026-12-10",
     "taken_source": "taken: raw capture S-10--emu-home-offline-downloaded.png",
@@ -111,6 +127,34 @@
     "origin": "golden",
     "nav": null
   },
+  "S-10--phone-home-loaded+gesture.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-10--home-loaded+gesture.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "gesture"
+  },
+  "S-10--phone-home-loaded-scrolled+gesture.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-10--home-loaded-scrolled+gesture.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "gesture"
+  },
+  "S-10--phone-home-loaded-scrolled.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-10--home-loaded-scrolled.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "three-button"
+  },
+  "S-10--phone-home-loaded.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-10--home-loaded.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "three-button"
+  },
   "S-11--emu-search-start.webp": {
     "taken": "2026-12-09",
     "taken_source": "taken: raw capture S-11--emu-search-start.png",
@@ -125,6 +169,20 @@
     "origin": "golden",
     "nav": null
   },
+  "S-11--phone-search-empty-recents+gesture.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-11--search-empty-recents+gesture.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "gesture"
+  },
+  "S-11--phone-search-empty-recents.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-11--search-empty-recents.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "three-button"
+  },
   "S-12--emu-results-for-marlow-park.webp": {
     "taken": "2026-12-09",
     "taken_source": "taken: raw capture S-12--emu-results-for-marlow-park.png",
@@ -138,6 +196,34 @@
     "build": null,
     "origin": "golden",
     "nav": null
+  },
+  "S-12--phone-search-results-keyboard-open+gesture.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-12--search-results-keyboard-open+gesture.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "gesture"
+  },
+  "S-12--phone-search-results-keyboard-open.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-12--search-results-keyboard-open.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "three-button"
+  },
+  "S-13--phone-genre-loaded+gesture.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-13--genre-loaded+gesture.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "gesture"
+  },
+  "S-13--phone-genre-loaded.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-13--genre-loaded.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "three-button"
   },
   "S-14--emu-your-library-empty.webp": {
     "taken": "2026-12-09",
@@ -160,11 +246,109 @@
     "origin": "golden",
     "nav": null
   },
+  "S-14--phone-library-albums+gesture.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-14--library-albums+gesture.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "gesture"
+  },
+  "S-14--phone-library-albums.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-14--library-albums.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "three-button"
+  },
+  "S-14--phone-library-artists+gesture.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-14--library-artists+gesture.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "gesture"
+  },
+  "S-14--phone-library-artists.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-14--library-artists.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "three-button"
+  },
+  "S-14--phone-library-downloaded+gesture.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-14--library-downloaded+gesture.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "gesture"
+  },
+  "S-14--phone-library-downloaded.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-14--library-downloaded.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "three-button"
+  },
+  "S-14--phone-library-liked+gesture.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-14--library-liked+gesture.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "gesture"
+  },
+  "S-14--phone-library-liked.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-14--library-liked.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "three-button"
+  },
+  "S-14--phone-library-playlists+gesture.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-14--library-playlists+gesture.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "gesture"
+  },
+  "S-14--phone-library-playlists-selected+gesture.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-14--library-playlists-selected+gesture.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "gesture"
+  },
+  "S-14--phone-library-playlists-selected.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-14--library-playlists-selected.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "three-button"
+  },
+  "S-14--phone-library-playlists.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-14--library-playlists.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "three-button"
+  },
   "S-15--emu-liked-songs.webp": {
     "taken": "2026-12-09",
     "taken_source": "taken: raw capture S-15--emu-liked-songs.png",
     "build": "183 (ef59b21f)",
     "origin": "emu",
+    "nav": "three-button"
+  },
+  "S-15--phone-liked-songs-loaded+gesture.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-15--liked-songs-loaded+gesture.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "gesture"
+  },
+  "S-15--phone-liked-songs-loaded.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-15--liked-songs-loaded.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
     "nav": "three-button"
   },
   "S-16--emu-downloaded-empty.webp": {
@@ -195,6 +379,22 @@
     "origin": "golden",
     "nav": null
   },
+  "S-17--phone-playlist-loaded+gesture.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-17--playlist-loaded+gesture.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "gesture",
+    "redacted": true
+  },
+  "S-17--phone-playlist-loaded.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-17--playlist-loaded.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "three-button",
+    "redacted": true
+  },
   "S-18--emu-album-downloaded-playing.webp": {
     "taken": "2026-12-10",
     "taken_source": "taken: raw capture S-18--emu-album-downloaded-playing.png",
@@ -216,11 +416,39 @@
     "origin": "golden",
     "nav": null
   },
+  "S-18--phone-album-loaded+gesture.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-18--album-loaded+gesture.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "gesture"
+  },
+  "S-18--phone-album-loaded.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-18--album-loaded.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "three-button"
+  },
   "S-19--emu-artist.webp": {
     "taken": "2026-12-09",
     "taken_source": "taken: raw capture S-19--emu-artist.png",
     "build": "183 (ef59b21f)",
     "origin": "emu",
+    "nav": "three-button"
+  },
+  "S-19--phone-artist-loaded-popular-empty+gesture.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-19--artist-loaded-popular-empty+gesture.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "gesture"
+  },
+  "S-19--phone-artist-loaded-popular-empty.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-19--artist-loaded-popular-empty.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
     "nav": "three-button"
   },
   "S-22--emu-create-menu.webp": {
@@ -235,6 +463,20 @@
     "taken_source": "taken: raw capture S-22--emu-new-playlist-name.png",
     "build": "183 (ef59b21f)",
     "origin": "emu",
+    "nav": "three-button"
+  },
+  "S-22--phone-create-menu-open+gesture.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-22--create-menu-open+gesture.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "gesture"
+  },
+  "S-22--phone-create-menu-open.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-22--create-menu-open.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
     "nav": "three-button"
   },
   "S-24--emu-whats-new-empty.webp": {
@@ -257,6 +499,22 @@
     "build": null,
     "origin": "golden",
     "nav": null
+  },
+  "S-27--phone-profile-menu-open+gesture.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-27--profile-menu-open+gesture.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "gesture",
+    "redacted": true
+  },
+  "S-27--phone-profile-menu-open.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-27--profile-menu-open.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "three-button",
+    "redacted": true
   },
   "S-30--emu-mini-player-on-album.webp": {
     "taken": "2026-12-09",
@@ -300,6 +558,20 @@
     "origin": "golden",
     "nav": null
   },
+  "S-31--phone-now-playing-playing+gesture.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-31--now-playing-playing+gesture.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "gesture"
+  },
+  "S-31--phone-now-playing-playing.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-31--now-playing-playing.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "three-button"
+  },
   "S-32--emu-lyrics-synced.webp": {
     "taken": "2026-12-10",
     "taken_source": "added: first commit",
@@ -321,11 +593,39 @@
     "origin": "golden",
     "nav": null
   },
+  "S-32--phone-lyrics-synced+gesture.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-32--lyrics-synced+gesture.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "gesture"
+  },
+  "S-32--phone-lyrics-synced.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-32--lyrics-synced.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "three-button"
+  },
   "S-33--emu-queue.webp": {
     "taken": "2026-12-09",
     "taken_source": "taken: raw capture S-33--emu-queue.png",
     "build": "183 (ef59b21f)",
     "origin": "emu",
+    "nav": "three-button"
+  },
+  "S-33--phone-queue-empty+gesture.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-33--queue-empty+gesture.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "gesture"
+  },
+  "S-33--phone-queue-empty.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-33--queue-empty.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
     "nav": "three-button"
   },
   "S-34--emu-song-menu.webp": {
@@ -335,11 +635,67 @@
     "origin": "emu",
     "nav": "three-button"
   },
+  "S-34--phone-song-menu+gesture.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-34--song-menu+gesture.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "gesture"
+  },
+  "S-34--phone-song-menu.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-34--song-menu.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "three-button"
+  },
   "S-35--emu-sleep-timer.webp": {
     "taken": "2026-12-09",
     "taken_source": "taken: raw capture S-35--emu-sleep-timer.png",
     "build": "183 (ef59b21f)",
     "origin": "emu",
+    "nav": "three-button"
+  },
+  "S-35--phone-equalizer+gesture.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-35--equalizer+gesture.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "gesture"
+  },
+  "S-35--phone-equalizer.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-35--equalizer.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "three-button"
+  },
+  "S-35--phone-sleep-timer+gesture.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-35--sleep-timer+gesture.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "gesture"
+  },
+  "S-35--phone-sleep-timer.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-35--sleep-timer.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "three-button"
+  },
+  "S-36--phone-devices-sheet+gesture.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-36--devices-sheet+gesture.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "gesture"
+  },
+  "S-36--phone-devices-sheet.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-36--devices-sheet.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
     "nav": "three-button"
   },
   "S-37--emu-share-sheet-phones-own.webp": {
@@ -391,6 +747,22 @@
     "origin": "emu",
     "nav": "three-button"
   },
+  "S-51--phone-invite-dialog+gesture.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-51--invite-dialog+gesture.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "gesture",
+    "redacted": true
+  },
+  "S-51--phone-invite-dialog.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-51--invite-dialog.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "three-button",
+    "redacted": true
+  },
   "S-52--emu-year-in-music-empty.webp": {
     "taken": "2026-12-09",
     "taken_source": "taken: raw capture S-52--emu-year-in-music.png",
@@ -405,11 +777,53 @@
     "origin": "golden",
     "nav": null
   },
+  "S-52--phone-year-in-music-2026+gesture.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-52--year-in-music-2026+gesture.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "gesture"
+  },
+  "S-52--phone-year-in-music-2026.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-52--year-in-music-2026.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "three-button"
+  },
+  "S-52--phone-year-in-music-bottom+gesture.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-52--year-in-music-bottom+gesture.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "gesture"
+  },
+  "S-52--phone-year-in-music-bottom.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-52--year-in-music-bottom.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "three-button"
+  },
   "S-60--emu-import-music.webp": {
     "taken": "2026-12-10",
     "taken_source": "taken: raw capture S-60--emu-import-music.png",
     "build": "183 (ef59b21f)",
     "origin": "emu",
+    "nav": "three-button"
+  },
+  "S-60--phone-import+gesture.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-60--import+gesture.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "gesture"
+  },
+  "S-60--phone-import.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-60--import.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
     "nav": "three-button"
   },
   "S-70--emu-settings-member.webp": {
@@ -426,12 +840,76 @@
     "origin": "golden",
     "nav": null
   },
+  "S-70--phone-settings-loaded+gesture.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-70--settings-loaded+gesture.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "gesture",
+    "redacted": true
+  },
+  "S-70--phone-settings-loaded-bottom+gesture.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-70--settings-loaded-bottom+gesture.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "gesture",
+    "redacted": true
+  },
+  "S-70--phone-settings-loaded-bottom.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-70--settings-loaded-bottom.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "three-button",
+    "redacted": true
+  },
+  "S-70--phone-settings-loaded.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-70--settings-loaded.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "three-button",
+    "redacted": true
+  },
   "S-71--emu-your-server-member.webp": {
     "taken": "2026-12-09",
     "taken_source": "taken: raw capture S-71--emu-your-server.png",
     "build": "183 (ef59b21f)",
     "origin": "emu",
     "nav": "three-button"
+  },
+  "S-71--phone-your-server-working+gesture.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-71--your-server-working+gesture.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "gesture",
+    "redacted": true
+  },
+  "S-71--phone-your-server-working-scrolled+gesture.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-71--your-server-working-scrolled+gesture.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "gesture",
+    "redacted": true
+  },
+  "S-71--phone-your-server-working-scrolled.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-71--your-server-working-scrolled.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "three-button",
+    "redacted": true
+  },
+  "S-71--phone-your-server-working.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-71--your-server-working.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "three-button",
+    "redacted": true
   },
   "S-72--emu-settings-downloads-and-storage.webp": {
     "taken": "2026-12-09",
@@ -468,12 +946,156 @@
     "origin": "emu",
     "nav": "three-button"
   },
+  "S-72--phone-appearance+gesture.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-72--appearance+gesture.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "gesture"
+  },
+  "S-72--phone-appearance.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-72--appearance.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "three-button"
+  },
+  "S-72--phone-downloads-and-storage+gesture.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-72--downloads-and-storage+gesture.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "gesture"
+  },
+  "S-72--phone-downloads-and-storage-bottom+gesture.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-72--downloads-and-storage-bottom+gesture.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "gesture"
+  },
+  "S-72--phone-downloads-and-storage-bottom.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-72--downloads-and-storage-bottom.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "three-button"
+  },
+  "S-72--phone-downloads-and-storage.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-72--downloads-and-storage.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "three-button"
+  },
+  "S-72--phone-library-and-sync+gesture.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-72--library-and-sync+gesture.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "gesture"
+  },
+  "S-72--phone-library-and-sync.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-72--library-and-sync.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "three-button"
+  },
+  "S-72--phone-lyrics-settings+gesture.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-72--lyrics-settings+gesture.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "gesture"
+  },
+  "S-72--phone-lyrics-settings.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-72--lyrics-settings.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "three-button"
+  },
+  "S-72--phone-notifications+gesture.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-72--notifications+gesture.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "gesture"
+  },
+  "S-72--phone-notifications.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-72--notifications.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "three-button"
+  },
+  "S-72--phone-playback+gesture.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-72--playback+gesture.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "gesture"
+  },
+  "S-72--phone-playback-bottom+gesture.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-72--playback-bottom+gesture.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "gesture"
+  },
+  "S-72--phone-playback-bottom.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-72--playback-bottom.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "three-button"
+  },
+  "S-72--phone-playback.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-72--playback.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "three-button"
+  },
+  "S-72--phone-privacy-and-social+gesture.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-72--privacy-and-social+gesture.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "gesture",
+    "redacted": true
+  },
+  "S-72--phone-privacy-and-social.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-72--privacy-and-social.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "three-button",
+    "redacted": true
+  },
   "S-73--emu-people-owner-view.webp": {
     "taken": "2026-12-10",
     "taken_source": "taken: raw capture S-51--emu-people-on-this-server.png",
     "build": "183 (ef59b21f)",
     "origin": "emu",
     "nav": "three-button"
+  },
+  "S-73--phone-people-and-household-loaded+gesture.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-73--people-and-household-loaded+gesture.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "gesture",
+    "redacted": true
+  },
+  "S-73--phone-people-and-household-loaded.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-73--people-and-household-loaded.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "three-button",
+    "redacted": true
   },
   "S-74--emu-about.webp": {
     "taken": "2026-12-10",
@@ -488,6 +1110,36 @@
     "build": "183 (ef59b21f)",
     "origin": "emu",
     "nav": "three-button"
+  },
+  "S-74--phone-about-and-credits+gesture.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-74--about-and-credits+gesture.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "gesture"
+  },
+  "S-74--phone-about-and-credits.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-74--about-and-credits.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "three-button"
+  },
+  "S-74--phone-diagnostics-loaded+gesture.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-74--diagnostics-loaded+gesture.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "gesture",
+    "redacted": true
+  },
+  "S-74--phone-diagnostics-loaded.webp": {
+    "taken": "2026-12-20",
+    "taken_source": "taken: raw capture S-74--diagnostics-loaded.png",
+    "build": "162 (b575189)",
+    "origin": "phone",
+    "nav": "three-button",
+    "redacted": true
   },
   "S-94--emu-notification-shade-media.webp": {
     "taken": "2026-12-10",
