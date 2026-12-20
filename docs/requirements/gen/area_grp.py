@@ -17,7 +17,7 @@ b.append(decided([
 
 b.append(h2("1. What the owner said, and what exists"))
 b.append(callout('The owner, 9 Dec 2026 (fourth message): <em>"' + Q4 + '"</em>'))
-b.append(table(["Wish", "Today (read in the code, not walked)"], [
+b.append(table(["Wish", "As built (read in the code, not walked)"], [
     ["Phones merged into one speaker", pill("s-missing", "MISSING") + " nothing in the app plays in step with another phone except the Jam, which needs the internet and a server; the app's package list has no Bluetooth, Wi-Fi Direct or nearby-devices package."],
     ["No internet needed", pill("s-missing", "MISSING") + " every shared playback today goes through the server."],
     ["One person with internet plays songs from the server or downloaded songs", pill("s-partial", "PARTIAL") + " the host's own player already plays both kinds; sending the file to other phones is new."],

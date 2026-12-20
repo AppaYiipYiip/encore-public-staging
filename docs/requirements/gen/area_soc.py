@@ -19,7 +19,7 @@ b.append(decided([
 
 b.append(h2("1. What the owner said, and what exists"))
 b.append(callout('The owner, 9 Dec 2026 (third message): <em>"' + Q3 + '"</em>'))
-b.append(table(["Wish", "Today (read in the code, not walked)"], [
+b.append(table(["Wish", "As built (read in the code, not walked)"], [
     ["Friends on the app, same server or not", pill("s-partial", "PARTIAL") + " people of one server are listed for an owner (<code>people_screen.dart</code>: invite, make owner, remove); there is no friend link between two people, and nothing between servers (<code>docs/13</code> section 4 is a design, not code)."],
     ["Access a friend's profile", pill("s-missing", "MISSING") + " the screen S-26 does not exist; the Home shelf <code>friends_shelf.dart</code> shows a few names and whether they are playing."],
     ["See what they listen to", pill("s-partial", "PARTIAL") + " a menu item \"Share what I'm listening to\" and the Friends shelf exist on the phone, and they talk to the older <em>people service</em> (<code>app/lib/data/people</code>, <code>server/legacy/encore-people</code>), not to the Encore server's own routes. Whether that service is still run in an install is not established."],

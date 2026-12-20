@@ -230,6 +230,22 @@ def _css():
 </style>"""
 
 
+_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+
+
+def captured(capture):
+    """The date of a capture, from its sidecar .json line ("... 2026-12-10"): "captured 10 Dec 2026", or "" when there is none."""
+    if not capture:
+        return ""
+    side = os.path.splitext(os.path.join(dc.OUT, capture))[0] + ".json"
+    if not os.path.exists(side):
+        return ""
+    m = re.search(r"\b(20\d\d)-(\d\d)-(\d\d)\b", json.load(open(side, encoding="utf-8")).get("line", ""))
+    if not m:
+        return ""
+    return f"captured {int(m.group(3))} {_MONTHS[int(m.group(2)) - 1]} {m.group(1)}"
+
+
 def _frame_cell(f, R):
     r = (R.get("frames") or {}).get(f["fid"], {})
     nc = r.get("nodecheck")
@@ -239,7 +255,10 @@ def _frame_cell(f, R):
     if px:
         flag = " <b>(look: the picture differs, see the note)</b>" if px["off_40"] > PIXEL_LOOK else ""
         score += f'; pixels off by more than 40: {px["off_40"]:g}%{flag}' 
-    head = {"today": "Today (replica)", "target": "Target", "new": "New (not built)"}[f["kind"]]
+    head = {"today": "As built (replica of a capture, dated)", "target": "Target", "new": "New (not built)"}[f["kind"]]
+    cap_date = captured(f["capture"]) if f["kind"] == "today" else ""
+    if cap_date:
+        head += f' · {cap_date}'
     ov = (f'<img class="ovimg" src="{f["capture"]}" width="{f["dev"]["w"]:.2f}" height="{f["dev"]["h"]:.2f}" alt="">' if f["capture"] else "")
     return (f'<div class="cell"><h4>{head} <code>{f["fid"]}</code></h4><p class="score">{score}</p>'
             f'<div style="position:relative">{f["html"]}{ov}</div></div>')
@@ -249,7 +268,7 @@ def render(pg):
     R = json.load(open(CHECK, encoding="utf-8")) if os.path.exists(CHECK) else {"frames": {}}
     b = [dc.style_block(), _css(), '<div class="dset">\n']
     b.append('<input type="radio" name="dmode" id="dm-today" checked><input type="radio" name="dmode" id="dm-target">'
-             '<div class="pmode"><label for="dm-today"><b>Today</b>: the capture beside its replica</label>'
+             '<div class="pmode"><label for="dm-today"><b>As built</b>: the capture beside its replica</label>'
              '<label for="dm-target"><b>Target</b>: the replica beside the target</label></div>\n')
     b.append('<div class="pilot">')
     b.append(gen.h2("What this page is", "what"))

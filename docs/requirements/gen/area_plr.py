@@ -15,7 +15,7 @@ b.append(decided([
 
 b.append(h2("1. What the owner said, and what exists"))
 b.append(callout('The owner, 9 Dec 2026 (second message): <em>"' + QP + '"</em> (build 179, <code>9805c26</code>)'))
-b.append(table(["Report", "Today (read in the code, not walked)"], [
+b.append(table(["Report", "As built (read in the code, not walked)"], [
     ["The app asks to be closed and opened again", pill("s-wrong", "WRONG") + " <code>DeferredPlaybackFacade._startFailed</code> (<code>features/player/deferred_playback_facade.dart</code>) shows \"Playback is not available right now. Close the app and open it again.\" when the audio engine's one start throws, and from then on every command goes to a silent stand-in: there is no second try and no button. What made the engine fail to start is <strong>UNKNOWN</strong>: the provider that builds it (<code>playbackEngineProvider</code>) waits for the active server, the audio handler, the library browser and more, and any of them failing gives this message."],
     ["Sometimes it shows no songs or anything", pill("s-unknown", "UNKNOWN") + " not found. The player failing does not by itself blank the library (the facade lets the screens start first). Causes still open: no active server found at start (the engine and the screens both read <code>activeServerIdProvider</code>), the first sync not finished, a database that did not open. Owed: reproduce on a copy of the owner's data (never on VM 108) and read the startup log."],
 ]))

@@ -29,7 +29,7 @@ for f in sorted(glob.glob(os.path.join(OUT, "req-*.html"))):
         title = re.sub(r"<[^>]+>", "", re.search(r'class="title">(.*?)</span>', part, re.S).group(1))
         m = re.search(r'class="pill m-(\w+)"', part)
         t = re.search(r'class="pill p-(\w+)"', part)
-        today = re.search(r"<dt>Today</dt><dd>(.*?)</dd>", part, re.S)
+        today = re.search(r"<dt>(?:Today|As [^<]*)</dt><dd>(.*?)</dd>", part, re.S)
         st = re.search(r'class="pill s-(\w+)"', today.group(1)) if today else None
         cards[rid[4:]] = dict(id=rid[4:], title=title, must=(m.group(1) if m else "?"), tag=(t.group(1) if t else "?"), today=(st.group(1) if st else "unknown"),
                               page=os.path.basename(f))
@@ -427,7 +427,7 @@ for k, (code, name, gate, done) in WS.items():
     b.append(h3(f"Workstream {code}: {name}"))
     b.append(p(f"<em>{gate}.</em> {done}"))
     rows = [(rlink(c["id"]), c["title"], must(c), today(c), c["tag"].upper().replace("PROP", "PROPOSAL").replace("REF", "REFERENCE")) for c in cs]
-    b.append('<div class="tablewrap">' + table(["Card", "What", "Weight", "Today", "Source"], rows) + "</div>")
+    b.append('<div class="tablewrap">' + table(["Card", "What", "Weight", "Status", "Source"], rows) + "</div>")
     if k == "0":
         b.append(p("Also in this workstream and not cards: the three-button navigation report (REQ-NFR-22, on the NFR page), the walks of P2-08 and P2-09, the owner's step P3-28, and the board items marked <em>Gap, and a fault</em> in section 4."))
 
@@ -468,7 +468,7 @@ b.append('<div class="tablewrap">' + table(["Item", "Title", "Board", "Proposed"
 b.append(h2("5. Requirements that no open board item names", "unmapped"))
 b.append(p(f"{len(unmapped_main)} of the {len(main_work)} requirements of workstreams 0 to 6 that still need work are named by no open item. They join the workstream shown, as new items or as slices of an existing one. This list is the main reason the board needs reworking. (The {n_numbers} rows of 02-nfr and the {n_upkeep} of release and maintenance are workstreams M and R: a measurement or an upkeep job, not a board item each.)"))
 rows = [(rlink(k), cards[k]["title"], must(cards[k]), today(cards[k]), WS[cards[k]["ws"]][0]) for k in unmapped_main]
-b.append('<div class="tablewrap">' + table(["Card", "What", "Weight", "Today", "WS"], rows) + "</div>")
+b.append('<div class="tablewrap">' + table(["Card", "What", "Weight", "Status", "WS"], rows) + "</div>")
 
 b.append(h2("6. What this changes for the owner, and what is theirs to do", "owner"))
 b.append('<div class="callout warn"><p><strong>Your part, in four small steps (nothing here needs you to code):</strong></p><ol>'

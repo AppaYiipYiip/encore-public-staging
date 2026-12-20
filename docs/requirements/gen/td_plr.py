@@ -273,7 +273,7 @@ s4.append(tbl(["Message", "Direction", "When", "Change"], [
     ("(none for lyrics)", "—", "lyrics are pulled and cached; nothing about them is pushed", "none: the design adds no message"),
 ]))
 s4.append(h3("4.3 Calls to the outside (made by the server only; ADR-R38)"))
-s4.append(tbl(["Service", "What is asked", "What leaves the house", "Today → designed"], [
+s4.append(tbl(["Service", "What is asked", "What leaves the house", "As built → designed"], [
     ("YouTube", "search, extract, bytes (" + cite(S + "sources/youtube/stream.py", 133, "info_ttl_s") + ")", "the song’s description; the Host’s address", "unchanged"),
     ("The music server (inside the house)", "<code>stream.view</code> (" + cite(S + "navidrome.py", 65, "def open_stream(") + "), " + prop("getLyricsBySongId by the server") + "", "nothing leaves the house", "lyrics: phone through the gateway → server as its own account"),
     ("LRCLIB", "<code>/api/get</code> then <code>/api/search</code>: artist, title, album, length", "those four values and the Host’s address; never a person, a device, a ref id", "phone → server, only while the add-on runs"),

@@ -876,7 +876,7 @@ def _reasons_html(r):
 
 
 def rating_table(A):
-    out = ['<div class="tablewrap"><table class="dz-rate"><tr><th>Screen</th><th>Today</th><th>Pictures</th><th>Rating</th><th>Target</th>'
+    out = ['<div class="tablewrap"><table class="dz-rate"><tr><th>Screen</th><th>Status</th><th>Pictures</th><th>Rating</th><th>Target</th>'
            '<th>Reasons (the fixed list) and evidence</th><th>Changes to the built app</th></tr>']
     for sid, r in A.ratings.items():
         inv = INV[sid]

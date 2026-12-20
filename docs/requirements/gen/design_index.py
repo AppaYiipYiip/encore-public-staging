@@ -204,7 +204,7 @@ def build():
                      ok, sum(1 for f in today if not f["capture"]), sum(1 for f in today if f["capture"] and not f["dump"]),
                      sum(1 for f in pl.frames if f["kind"] == "target"), sum(1 for f in pl.frames if f["kind"] == "new"),
                      len(rp.owed(pl)) or "none"))
-    b.append(gen.table(["Page", "Area", "Screens rated", "Inventory states drawn (or n/a with its reason)", "Frames of today", "1:1 (node check passed)",
+    b.append(gen.table(["Page", "Area", "Screens rated", "Inventory states drawn (or n/a with its reason)", "Frames as built", "1:1 (node check passed)",
                         "Unchecked: no capture", "Unchecked: capture without a dump", "Targets", "New (not built)", "Still owed"], rows)
              if rows else "<p>None yet.</p>\n")
     b.append(gen.h2("Findings for the lead", "findings"))
@@ -250,7 +250,7 @@ def build():
             rows.append((sid, html.escape(inv["name"][:70]), area, '<span class="small">not rated yet: the area is pending</span>', "—",
                          "built" if dc.is_built(sid) else "not built"))
     rows = [r + (source_of(r[0].split('>')[1].split('<')[0] if r[0].startswith("<a") else r[0], pilots),) for r in rows]
-    b.append('<div class="tablewrap">' + gen.table(["Screen", "Name", "Area", "Rating", "Reasons", "Today", "Source of its drawings"], rows) + "</div>")
+    b.append('<div class="tablewrap">' + gen.table(["Screen", "Name", "Area", "Rating", "Reasons", "Status", "Source of its drawings"], rows) + "</div>")
     b.append(gen.h2("Drawings that fail the visual check", "visualfail"))
     b.append(visual_section())
 

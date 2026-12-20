@@ -103,7 +103,7 @@ s2.append(ul([
     "When Android stops the work, the next start counts what did not arrive and says it once: “Android stopped the downloads while Encore was closed. 12 songs are left; they continue now.”",
 ]))
 s2.append(anchor("c-files", "2.7 The right file, replaced safely (" + rq("REQ-DLD-16") + ")"))
-s2.append(tbl(["Part of the card", "Today (read)", "Design"], [
+s2.append(tbl(["Part of the card", "As built (read)", "Design"], [
     ("a temporary file, checked, renamed", cite(A + "data/downloads/download_manager.dart", 802, "_transport.rename(absolute, finalPath)") + "; the check " + cite(A + "data/downloads/download_verify.dart", 1, "Is a finished download really the audio") , "kept"),
     ("a killed download resumes", "restarts: " + cite(A + "data/downloads/background_downloader_transport.dart", 116, "allowPause: false"), "<code>allowPause: true</code>; at original quality the stream route answers ranges (" + cite(S + "routes/media.py", 77, "with Range") + "); at a lower quality the file is a transcode made as it is sent (" + cite(A + "features/downloads/download_providers.dart", 324, "return withQuality(") + "), which cannot resume: R4. A resumed file is checked like any other"),
     ("a fixed song is replaced on Wi-Fi", cite(A + "data/sync/fingerprint.dart", 156, "download it again") + " (the sound changed)", "the new copy is downloaded under a temporary name and renamed over the old one only after the check, so the song is never unplayable"),

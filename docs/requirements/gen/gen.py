@@ -23,6 +23,19 @@ def today_pill(t):
     return pill(TODAY[t], t)
 
 
+_DATE = re.compile(r"\d{1,2}(?:-\d{1,2})? (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) 20\d\d")
+
+
+def today_label(text):
+    """The label of a card's state line: a real date from its own text, never the word "Today" (which goes stale)."""
+    m = _DATE.search(text or "")
+    if not m:
+        return "As recorded in an older document (no date)"
+    if (text or "").lstrip().startswith("(read "):
+        return f"As read on {m.group(0)}"
+    return f"As recorded on {m.group(0)}"
+
+
 def req(rid, title, prio, src, stmt, today, accept, verify, why=None, source=None, reuse=None):
     """today = (STATE, 'text')."""
     area = rid.split("-")[1]
@@ -36,7 +49,7 @@ def req(rid, title, prio, src, stmt, today, accept, verify, why=None, source=Non
         parts.append(f"<dt>Why</dt><dd><p>{why}</p></dd>")
     if reuse:
         parts.append(f"<dt>Reuse check</dt><dd><p>{reuse}</p></dd>")
-    parts.append(f"<dt>Today</dt><dd><p>{today_pill(today[0])} {today[1]}</p></dd>")
+    parts.append(f"<dt>{today_label(today[1])}</dt><dd><p>{today_pill(today[0])} {today[1]}</p></dd>")
     parts.append(f"<dt>Acceptance</dt><dd><p>{accept}</p></dd>")
     tc = f"TC-{area}-{num}"
     if tc not in verify:
@@ -59,7 +72,7 @@ def K(control, zone, does, takes, leads, reqs, today):
 
 def _controls_zoned(rows):
     out = ['<div class="tablewrap"><table class="controls">']
-    out.append("<tr><th>Control</th><th>Where</th><th>What it does</th><th>Takes</th><th>Leads to / changes</th><th>Requirement</th><th>Today</th></tr>")
+    out.append("<tr><th>Control</th><th>Where</th><th>What it does</th><th>Takes</th><th>Leads to / changes</th><th>Requirement</th><th>Status</th></tr>")
     for r in rows:
         takes = r["takes"]
         cls = takes[0]
@@ -75,7 +88,7 @@ def controls(rows, caption=None):
     if rows and isinstance(rows[0], dict):
         return _controls_zoned(rows)
     out = ['<div class="tablewrap"><table class="controls">']
-    out.append("<tr><th>Control</th><th>What it does</th><th>Leads to / changes</th><th>Requirement</th><th>Today</th></tr>")
+    out.append("<tr><th>Control</th><th>What it does</th><th>Leads to / changes</th><th>Requirement</th><th>Status</th></tr>")
     for r in rows:
         control, does, leads, reqs, today = r[:5]
         out.append(f"<tr><td><strong>{control}</strong></td><td>{does}</td><td>{leads}</td><td>{reqs}</td><td>{today_pill(today)}</td></tr>")

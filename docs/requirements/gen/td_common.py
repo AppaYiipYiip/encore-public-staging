@@ -544,7 +544,7 @@ def lint_page(fname: str, *, area: str | None, extra: list[str]) -> list[str]:
 
 def covered_table(rows: list[tuple[str, str, str]]) -> str:
     """Section 1's table: (requirement id, files that serve it today, the design entry links). Each row carries id="td-<REQ>"."""
-    out = ['<div class="tablewrap"><table class="td"><tr><th>Requirement</th><th>Today</th><th>What serves it today (read)</th><th>Where its design is</th></tr>']
+    out = ['<div class="tablewrap"><table class="td"><tr><th>Requirement</th><th>Status</th><th>What serves it today (read)</th><th>Where its design is</th></tr>']
     for rid, today_files, design in rows:
         title = html.escape(requirements()[rid]["title"])
         out.append(f'<tr id="td-{rid}"><td>{rq(rid)}<br><span class="small">{title}</span></td><td>{today_pill(rid)}</td><td>{today_files}</td><td>{design}</td></tr>')

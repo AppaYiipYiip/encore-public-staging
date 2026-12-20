@@ -15,7 +15,7 @@ b.append(decided([
 
 b.append(h2("1. What the owner said, and what exists"))
 b.append(callout('The owner, 9 Dec 2026 (second message): <em>"' + QD + '"</em>'))
-b.append(table(["Report", "Today (read in the code, not walked)"], [
+b.append(table(["Report", "As built (read in the code, not walked)"], [
     ["Songs fail to download because the server has no Google sign-in and they are age restricted", pill("s-partial", "PARTIAL") + " the server answers \"age_restricted\" as a reason of its own and remembers it for 7 days (<code>missing.py</code>, N-13); the phone shows \"N did not come\" on the job's line and a Retry button (<code>download_status.dart</code>). A sign-in option for the server was deferred in D-67 and does not exist as a setting (the cookie hook is in the extractor)."],
     ["A notification per playlist that has a missing song, each time the app is opened", pill("s-wrong", "WRONG") + " on the owner's word; <strong>cause UNKNOWN</strong>. See section 2."],
 ]))
