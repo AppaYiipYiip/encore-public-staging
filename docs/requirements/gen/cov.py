@@ -3,6 +3,8 @@ import html
 import os
 import re
 
+from gen import cell_is_built
+
 import os as _os
 R = _os.path.dirname(_os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))))  # docs
 OUT = R + "/requirements"
@@ -134,8 +136,12 @@ out.append('<p>Titles are the inventory\'s. "Built?" is the inventory\'s own wor
 out.append('<div class="tablewrap"><table><tr><th>ID</th><th>Screen or page</th><th>Area</th><th>Built?</th><th>Requirements</th></tr>')
 for i in sorted(today, key=lambda x: (x[0], int(x[2:]))):
     td = today[i]
-    nb = td.strip().lower().startswith('new') or 'not built' in td.lower()[:60]
-    built = '<span class="pill s-missing">not built</span>' if nb else '<span class="pill s-exists">built</span>'
+    if not cell_is_built(td):
+        built = '<span class="pill s-missing">not built</span>'
+    elif "redraw proposed:" in td:
+        built = '<span class="pill s-exists">built</span> <span class="pill s-partial">(redraw proposed, not built yet)</span>'
+    else:
+        built = '<span class="pill s-exists">built</span>'
     a = area_of[i]
     ok = a in written
     req = f'<a href="{PAGE[a]}">{a}: draft</a>' if ok else '<span class="pill s-missing">NOT WRITTEN</span>'

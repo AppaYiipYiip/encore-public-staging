@@ -14,7 +14,7 @@ import json
 import os
 import re
 
-from gen import OUT, page, _DIR, _INV, _plain  # noqa: F401
+from gen import OUT, page, _DIR, _INV, _plain, cell_is_built  # noqa: F401
 
 SHOTS = os.path.join(OUT, "atlas-shots")
 FILES = ["screens-first-run-and-settings.html", "screens-library-and-browse.html", "screens-player-together-and-more.html",
@@ -110,7 +110,16 @@ def date_line(entry):
     return " · ".join(out)
 
 
-def shot_html(path, sid, nav="", older=False):
+NAV_WORDS = {"three-button": "with the three buttons", "two-button": "with the two-button bar",
+             "gesture": "without buttons (swipe gestures)"}
+
+
+def nav_label(path):
+    """The navigation version a picture shows, in words, from its registry entry's nav field (dates.json)."""
+    return NAV_WORDS.get(DATES.get(os.path.basename(path), {}).get("nav"), "")
+
+
+def shot_html(path, sid, older=False):
     """One picture with its caption: where it came from is part of the caption, so nobody mistakes a test picture for a walk."""
     fn = os.path.basename(path)
     state = fn.split("--", 1)[1].rsplit(".", 1)[0]
@@ -129,6 +138,7 @@ def shot_html(path, sid, nav="", older=False):
         kind, label = "source not recorded", state
     label = label.replace("-", " ")
     tags = ""
+    nav = nav_label(path)
     if nav:
         tags += f'<br><span class="small"><b>{html.escape(nav)}</b></span>'
     if older:
@@ -172,8 +182,8 @@ def pair_html(state, group, sid, has_phone):
         return shot_html(base, sid)
     if origin == "golden":
         return shot_html(base, sid) + empty_box("Swipe-gesture version: not captured (this picture comes from the app's own test)")
-    left = shot_html(base, sid, nav="with the three buttons", older=(origin == "emu" and has_phone))
-    right = (shot_html(gesture, sid, nav="without buttons (swipe gestures)") if gesture
+    left = shot_html(base, sid, older=(origin == "emu" and has_phone))
+    right = (shot_html(gesture, sid) if gesture
              else empty_box("Swipe-gesture version: not captured yet"))
     return left + right
 
@@ -242,13 +252,15 @@ def build():
                             totals["pair_both"] += 1
                 cell = " ".join(pair_html(state, g, sid, has_phone) for state, g in groups.items())
             else:
-                notbuilt = src.strip().lower().startswith("new") or "not built" in src.lower()[:60]
+                notbuilt = not cell_is_built(src)
                 if notbuilt:
                     cell = '<span class="pill s-unknown">not built: nothing to capture</span>'
                     totals["no_shot_notbuilt"] += 1
                 else:
                     cell = '<span class="pill s-missing">built, not captured yet</span>'
                     totals["no_shot_built"] += 1
+            if "redraw proposed:" in src:
+                cell = '<span class="pill s-partial">built today · redraw proposed, NOT BUILT YET</span> ' + cell
             od = drawn.get(sid)
             if od:
                 links = []
@@ -262,12 +274,19 @@ def build():
             body.append(f'<tr><td class="id" id="{sid}">{sid}</td><td><strong>{name[:150]}</strong><br><span class="small"><code>{html.escape(src[:120])}</code> · classes {html.escape(classes)}</span><br><span class="small">{cell}</span></td>'
                         f'<td>{oldcell}</td><td><span class="small">{html.escape(states)}</span></td></tr>\n')
         body.append("</table></div>\n")
+    screen_shots = [x for x in glob.glob(os.path.join(SHOTS, "*--*")) if not os.path.basename(x).startswith("NB-")]
     summary = (f'{totals["drawn"] + totals["no_old"]} screens: {totals["drawn"]} have an old drawing, {totals["no_old"]} do not; '
-               f'{totals["shots"]} pictures of the app as built are in this page (for {len(set(os.path.basename(x).split("--")[0] for x in glob.glob(os.path.join(SHOTS, "*--*"))))} screens); '
+               f'{totals["shots"]} pictures of the app as built are in this page (for {len(set(os.path.basename(x).split("--")[0] for x in screen_shots))} screens); '
                f'of the screens with no picture, {totals["no_shot_built"]} are built and not captured yet, and {totals["no_shot_notbuilt"]} are not built, so there is nothing to capture. '
                f'Phone pictures with both navigation versions: {totals["pair_both"]} of {totals["pair_states"]}. '
                f'Screens photographed on the owner\'s phone: {totals["phone_photographed"]} of {totals["phone_screens"]} phone screens.')
     body.insert(1, f'<div class="callout"><p><strong>Counts (rebuilt every time):</strong> {summary}</p></div>\n')
+    nb = sorted(glob.glob(os.path.join(SHOTS, "NB-*--*.webp")) + glob.glob(os.path.join(SHOTS, "NB-*--*.png")))
+    if nb:
+        body.append('<h2 id="nav-bar">The navigation bar itself</h2>\n')
+        body.append('<p>These pictures measure the phone\'s navigation bar against the app\'s controls; they are not screens, '
+                    'so each stands alone: nothing is paired, no "not captured yet" box is drawn, and they are not in the counts above.</p>\n')
+        body.append('<p>' + " ".join(shot_html(p, os.path.basename(p).split("--")[0]) for p in nb) + '</p>\n')
     page("atlas.html", "all screens, with pictures", "All screens, with pictures", "All screens, with pictures",
          "Where every screen of the app, the Host's pages and the installer is drawn, and what the app really shows.",
          "<strong>Built from the inventory, the old design files and the screenshots by <code>gen/atlas.py</code>; nothing is typed by hand.</strong> "

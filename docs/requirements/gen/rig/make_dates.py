@@ -45,6 +45,15 @@ def origin_of(name):
     return None
 
 
+def nav_of(name):
+    """The navigation version a picture shows: a swipe-gesture twin, the two-button bar, or the three-button bar of a phone or emulator picture."""
+    if "gesture" in name:
+        return "gesture"
+    if "2button" in name:
+        return "two-button"
+    return "three-button" if origin_of(name) in ("emu", "phone") else None
+
+
 def main():
     raw = raw_days()
     dates = {}
@@ -61,8 +70,10 @@ def main():
             continue
         if origin == "phone":
             # the phone converter (gen/rig/phone_shots.py) owns these: it knows the build and keeps the redaction flag
-            dates[name] = old.get(name, {"taken": first_commit(name), "taken_source": "added: first commit",
-                                         "build": None, "origin": origin})
+            entry = dict(old.get(name, {"taken": first_commit(name), "taken_source": "added: first commit",
+                                        "build": None, "origin": origin}))
+            entry["nav"] = nav_of(name)
+            dates[name] = entry
             continue
         if name in raw:
             day, raw_name = raw[name]
@@ -71,7 +82,7 @@ def main():
             day = first_commit(name)
             source = "added: first commit"
         entry = {"taken": day, "taken_source": source,
-                 "build": keep_shots.BUILD if origin == "emu" else None, "origin": origin}
+                 "build": keep_shots.BUILD if origin == "emu" else None, "origin": origin, "nav": nav_of(name)}
         if old.get(name, {}).get("redacted"):
             entry["redacted"] = True
         dates[name] = entry

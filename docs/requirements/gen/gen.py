@@ -308,6 +308,19 @@ def _plain(t):
     return t.replace("<", "&lt;").replace(">", "&gt;")
 
 
+_REDRAW_MARK = _re.compile(r"\[redraw proposed:[^\]]*\]")
+
+
+def cell_is_built(cell):
+    """Whether an inventory Today cell means the screen exists.
+
+    A '[redraw proposed: ...]' marker is about the redraw, not the screen: its words are removed first, so
+    'not built yet' inside it does not make a built screen look unbuilt.
+    """
+    t = _REDRAW_MARK.sub("", cell or "").strip().lower()
+    return not (t.startswith("new") or "not built" in t[:60])
+
+
 def screens_table(ids, notes=None):
     """notes: {sid: html} what this page changes on the screen (drawing / card), shown in the last column."""
     notes = notes or {}

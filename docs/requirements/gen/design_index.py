@@ -71,6 +71,14 @@ def source_of(sid, pilots):
     return "card only (not built, never drawn)"
 
 
+def built_word(sid, built=None):
+    """The Status column: a screen whose redraw is proposed says that it is built and that the redraw is not."""
+    b = dc.is_built(sid) if built is None else built
+    if b and "redraw proposed:" in dc.INV[sid]["today"]:
+        return "built (redraw proposed, not built yet)"
+    return "built" if b else "not built"
+
+
 def visual_section():
     """The drawings made before D-87 that break a measured rule (gen/visual_check.py writes visual-check.json; run by hand, it needs a browser)."""
     if not os.path.exists(VISUAL):
@@ -240,15 +248,15 @@ def build():
         if pilot and sid not in rating_of:
             S = pilot.screens[sid]
             rows.append((f'<a href="{pilot.page}#{sid}">{sid}</a>', html.escape(inv["name"][:70]), area, f'<span class="zn">{S["rating"]}</span>',
-                         " ".join(f'<span class="zn">{c}</span>' for c, _ in S["reasons"]), "built" if dc.is_built(sid) else "not built"))
+                         " ".join(f'<span class="zn">{c}</span>' for c, _ in S["reasons"]), built_word(sid)))
         elif sid in rating_of:
             a, r = rating_of[sid]
             codes = " ".join(f'<span class="zn">{c}</span>' for c, _ in r["reasons"]) or "—"
             rows.append((f'<a href="{a.page}#{sid}">{sid}</a>', html.escape(inv["name"][:70]), area, f'<span class="zn">{r["rating"]}</span>', codes,
-                         "built" if a.built(sid) else "not built"))
+                         built_word(sid, a.built(sid))))
         else:
             rows.append((sid, html.escape(inv["name"][:70]), area, '<span class="small">not rated yet: the area is pending</span>', "—",
-                         "built" if dc.is_built(sid) else "not built"))
+                         built_word(sid)))
     rows = [r + (source_of(r[0].split('>')[1].split('<')[0] if r[0].startswith("<a") else r[0], pilots),) for r in rows]
     b.append('<div class="tablewrap">' + gen.table(["Screen", "Name", "Area", "Rating", "Reasons", "Status", "Source of its drawings"], rows) + "</div>")
     b.append(gen.h2("Drawings that fail the visual check", "visualfail"))

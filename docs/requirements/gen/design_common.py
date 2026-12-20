@@ -223,8 +223,7 @@ def needs_x(sid, inv=None):
 
 def is_built(sid, inv=None):
     inv = inv or INV
-    t = inv[sid]["today"].strip().lower()
-    return not (t.startswith("new") or "not built" in t[:80])
+    return gen.cell_is_built(inv[sid]["today"])
 
 
 INV = inventory()
