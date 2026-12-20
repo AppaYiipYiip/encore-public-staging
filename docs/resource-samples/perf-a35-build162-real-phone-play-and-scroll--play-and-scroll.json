@@ -1,0 +1,19 @@
+{
+  "scenario": "play-and-scroll",
+  "frames": 196,
+  "jank": 22,
+  "jank_pct": 11.2,
+  "severe": 2,
+  "work_p50_ms": 5.1,
+  "work_p90_ms": 12.4,
+  "work_p99_ms": 24.1,
+  "late_p90_ms": 306.2,
+  "worst_build_ms": 19.3,
+  "worst_raster_ms": 12.7,
+  "cpu_pct_of_one_core": 163,
+  "pss_mb": 383,
+  "rss_mb": 472,
+  "playback_state": "PLAYING",
+  "audio_underruns_during": 0,
+  "label": "a35-build162-real-phone-play-and-scroll"
+}
