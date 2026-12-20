@@ -14,6 +14,7 @@ b.append(h2("1. The screens"))
 b.append(screens_table(["W-01", "W-02", "W-03", "W-04", "W-05", "W-06", "W-07", "W-08", "W-09", "W-10"], {
     "W-07": "Advanced · YouTube account (REQ-DLD-05; D-4) and the switch \"Friends on other servers\" (REQ-SOC-12).",
     "W-05": "Its sibling W-11 (the Jam link page) is written by JAM (REQ-JAM-09).",
+    "W-02": "The statistics and the disk budget drawn here (H-1, H-2): read from the code, not walked (REQ-HST-12, 13).",
 }))
 b.append(h2("2. Every control"))
 b.append(controls([
@@ -42,6 +43,58 @@ b.append(controls([
 b.append(h3("The Jam link page (W-11), drawn here beside the join page W-05"))
 b.append(p("The Jam's own page lists the requirement (REQ-JAM-09); the page itself is one of the Host's server pages, built in <code>jam_page.py</code>, and had no drawing."))
 b.append(holes.HST_FRAMES)
+# ---------------------------------------------------------------- Statistics and the disk budget (HST-12, HST-13; drawn 20 Dec 2026)
+# The admin Home (W-02) exists and its captures are in docs/requirements/design-captures/W-02: only what the two cards add is drawn. Sketches, not the app's look (D-87).
+hst_stats = browser("encore.local/admin", ["Home", "People", "Away from home", "Backups"], "Home",
+    '<div style="font-size:16px;font-weight:800;margin-bottom:4px">Home</div>'
+    '<div style="color:#9a9aa3;font-size:11px;margin-bottom:8px">Everything is working. Last checked a moment ago.</div>'
+    '<div class="note" style="opacity:.55">The page as built: Music server, songs from YouTube, Disk, Away from home, Last backup, People and Today stay as they are.</div>'
+    '<div class="note" style="color:#EDEDEF">'
+    '<b style="color:#EDEDEF">How the server is used</b>'
+    '<div style="margin-top:4px;position:relative;padding-right:24px">' + pin(1, "right:-6px;top:-4px") + '<b>Hours played</b> &middot; today 1 h 20 min &middot; this week 12 h 40 min &middot; this month 41 h</div>'
+    '<div style="margin-top:4px;position:relative;padding-right:24px">' + pin(2, "right:-6px;top:-4px") + '<b>People who listened</b> 6 &middot; <b>Jams</b> 4 &middot; <b>Jam minutes</b> 190 &middot; <b>People per Jam</b> 2 to 4</div>'
+    '<div style="margin-top:4px;position:relative;padding-right:24px">' + pin(3, "right:-6px;top:-4px") + '<b>Most played songs</b> Dawn Signal (18) &middot; Glass Hours (9)<br><b>Most played artists</b> Marlow Park (27) &middot; The Lanterns (11)</div>'
+    '<div style="margin-top:4px;position:relative;padding-right:24px;color:#9a9aa3">' + pin(4, "right:-6px;top:-4px") + 'With fewer than 3 people: &ldquo;Shown when at least 3 people have listened.&rdquo;</div>'
+    '<div style="margin-top:4px;position:relative;padding-right:24px">' + pin(5, "right:-6px;top:-4px") + '<b>Sara</b> &middot; 9 h this month <span style="color:#19E68C">(she switched sharing on; everyone else is a number)</span></div>'
+    '</div>') + \
+    '<div style="margin-top:6px;background:#101012;border:1px solid #2a2a30;border-radius:6px;padding:5px 9px;font-family:ui-monospace,Consolas,monospace;font-size:10.5px;color:#EDEDEF;position:relative">' + pin(6, "right:6px;top:-10px") + '$ encore stats<br><span style="color:#9a9aa3">Hours played &middot; people &middot; Jams &middot; most played</span></div>'
+
+hst_disk = browser("encore.local/admin", ["Home", "People", "Away from home", "Backups"], "Home",
+    '<div style="font-size:16px;font-weight:800;margin-bottom:4px">Home</div>'
+    '<div style="color:#9a9aa3;font-size:11px;margin-bottom:8px">One thing needs you. Last checked a moment ago.</div>'
+    '<div class="note" style="color:#EDEDEF;border-left:3px solid #e8a33a">' + pin(1, "right:-6px;top:-10px")
+    + '<b style="color:#e8a33a">Disk &middot; almost full</b><br>'
+    'Encore uses <b>450 GB of its 500 GB</b> budget. Keeping songs stops at 500 GB.<br>'
+    '<span style="color:#9a9aa3">18 GB free on the computer; Encore leaves 10 GB free for the rest of it.</span>'
+    '<div style="margin-top:5px"><span class="abtn" style="background:#2a2a30;color:#EDEDEF">Change the budget</span> <span class="abtn" style="background:#2a2a30;color:#EDEDEF">Keep more</span></div></div>'
+    '<div class="note" style="color:#EDEDEF">' + pin(2, "right:-6px;top:-10px")
+    + '<b style="color:#EDEDEF">Biggest song</b><br>250 MB or 150 minutes <span class="abtn" style="background:#2a2a30;color:#EDEDEF">Change the limit</span></div>'
+    '<div class="note" style="color:#EDEDEF">' + pin(3, "right:-6px;top:-10px")
+    + '<b style="color:#EDEDEF">When it is full, in words</b><br>&ldquo;The server is full. Free some space or make the budget bigger; what you have still plays.&rdquo;</div>')
+
+b.append(frames([
+    figure(hst_stats, "<b>Drawing H-1 &middot; The admin Home with statistics (W-02).</b> The page exists (<code>design-captures/W-02</code>); the statistics card and the <code>encore stats</code> line are new. Read from the code, not walked.", [
+        (1, "Hours played per day, week and month, from the plays the server keeps. <em>REQ-HST-12</em>"),
+        (2, "How many people listened; Jams held, Jam minutes in all and people per Jam. <em>REQ-HST-12</em>"),
+        (3, "The server&rsquo;s most played songs and artists. <em>REQ-HST-12</em>"),
+        (4, "A figure made from plays only with at least 3 different people behind it; below that the page says why. <em>REQ-HST-12</em>"),
+        (5, "A name only when the person switched on &ldquo;Let the Host see my listening&rdquo; in their app; off by default. <em>REQ-HST-12</em>"),
+        (6, "The same figures printed by the command, the second door (D-61). <em>REQ-HST-12</em>")]),
+    figure(hst_disk, "<b>Drawing H-2 &middot; The admin Home&rsquo;s disk card with a budget and the biggest-song limit (W-02).</b> The disk row exists (<code>design-captures/W-02</code>); the budget, the used space, the limit and the full sentence are new. Read from the code, not walked.", [
+        (1, "A budget for Encore&rsquo;s music, how much of it is used, and a warning before it is full; Change the budget asks for the number first. <em>REQ-HST-13</em>"),
+        (2, "The biggest song, in size and minutes, as a setting; today it is fixed at 250 MB and 150 minutes. <em>REQ-HST-13</em>"),
+        (3, "Full said in words, never a song that just fails; the app&rsquo;s download line says &ldquo;The server has no room for now.&rdquo; <em>REQ-HST-13</em>")]),
+]))
+b.append(h3("Statistics and the disk budget (new)"))
+b.append(controls([
+    K("Home: the statistics", "Z4", "The card of H-1: hours per day, week and month; people who listened; Jams held, Jam minutes and people per Jam; most played songs and artists; a figure only with at least 3 different people behind it, else the sentence that says why", "S", "Nothing: it is read, not pressed", "REQ-HST-12", "MISSING"),
+    K("Home: a person&rsquo;s name in the statistics", "Z4", "Shown only when the person switched on &ldquo;Let the Host see my listening&rdquo; in their app (H-1); everyone else is counted, never named", "S", "Nothing: it is read", "REQ-HST-12", "MISSING"),
+    K("Home: the disk card", "Z4", "Free space and the floor as built (<code>health.py</code>), plus the budget, the used space and a warning before the budget is full (H-2)", "S", "Nothing until a button is pressed", "REQ-HST-13", "PARTIAL"),
+    K("Home: Change the budget", "Z4", "A question with the number, the space it leaves and what stopping at it means (H-2); nothing of the kind exists today", "S", "The budget changes; the keeper reads it", "REQ-HST-13", "MISSING"),
+    K("Home: Change the limit for one song", "Z4", "The biggest song in MB and minutes (H-2); today it is fixed at 250 MB and 150 minutes and cannot be changed", "S", "The limit changes", "REQ-HST-13", "MISSING"),
+    K("Installer: reserve space for Encore&rsquo;s music", "Z4", "A question in the installer that reserves the space; today the installer only refuses under 6 GB free (<code>install.sh</code>)", "S", "The reserved space", "REQ-HST-13", "MISSING"),
+    K("A download line: the server&rsquo;s reason", "Z11", "&ldquo;The server has no room for now.&rdquo; for a member, the cause for the Host, and &ldquo;Too long to keep.&rdquo; (<code>failures.py</code>); a message, not a button", "I", "&mdash;", "REQ-HST-13", "PARTIAL"),
+]))
 b.append(h2("3. Requirements"))
 b.append(C("REQ-HST-01", "Every Host action is a button and a command", "MUST",
     "Every action a Host can take shall be one operation in the server with two doors, a button on a page and an `encore` command, and a test shall fail when a door is missing or the two disagree.",
