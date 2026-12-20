@@ -225,17 +225,17 @@ def _actions(*inner):
 
 # Ten cards, in the order of REQ-SOC-22, one hue each as if taken from a cover.
 y1 = phone(_card(1, "#0c3527", "#175842", [
-    '<div style="display:flex;gap:6px;margin-top:12px;position:relative">' + pin(3, "right:-12px;top:-14px")
+    '<div style="display:flex;gap:6px;margin-top:12px;position:relative">'
     + '<span style="background:#fff;color:#0c3527;border-radius:999px;padding:5px 9px;font-size:10px;font-weight:800;white-space:nowrap">This month</span>'
     + '<span style="border:1px solid rgba(255,255,255,.45);border-radius:999px;padding:5px 9px;font-size:10px;font-weight:700;white-space:nowrap">This year</span>'
-    + '<span style="border:1px solid rgba(255,255,255,.45);border-radius:999px;padding:5px 9px;font-size:10px;font-weight:700;white-space:nowrap">All time</span></div>',
+    + '<span style="border:1px solid rgba(255,255,255,.45);border-radius:999px;padding:5px 9px;font-size:10px;font-weight:700;white-space:nowrap;position:relative">All time' + pin(3, "right:-24px;top:-2px") + '</span></div>',
     _body(128,
         _label("You listened for"),
         _hero('42<span style="font-size:24px;font-weight:800;letter-spacing:0;margin-left:6px;opacity:.85">min</span>'),
         _sub("12 plays · 3 songs · 3 artists"),
         '<div style="display:flex;gap:8px;margin-top:32px">' + "".join(_tile(55, .14 + i * .05, 12) for i in range(4)) + '</div>'),
     '<div style="position:absolute;left:24px;right:24px;bottom:24px;font-size:12px;font-weight:600;opacity:.7">Tap the right side to begin →</div>',
-], segpin=pin(1, "right:-16px;top:-10px"), xpin=pin(2, "right:-12px;top:-10px")))
+], segpin=pin(1, "right:0;top:-14px"), xpin=pin(2, "right:16px;top:-6px")))
 y2 = phone(_card(2, "#2a1650", "#4a2a80", [
     _body(168,
         _label("Your top song"),
@@ -311,11 +311,14 @@ y10 = phone(_card(10, "#1e2430", "#333d4d", [
         '<div style="font-size:13px;opacity:.65">your top song · Marlow Park</div>'
         '<div style="font-size:15px;font-weight:700;margin-top:8px">Night Owl</div>'
         '<div style="font-size:13px;opacity:.65">your listener type</div></div>'),
-    _actions('<div style="display:flex;gap:10px">' + _pill("Share image", pinhtml=pin(5, "left:-8px;top:-10px")) + _pill("Save", False, pin(6, "right:-8px;top:-10px")) + '</div>'
-             '<div style="text-align:center;margin-top:14px;font-size:13px;font-weight:700;position:relative">' + pin(7, "right:calc(50% - 34px);top:-8px") + 'Done</div>'),
+    _actions('<div style="display:inline-block">'
+             '<div style="display:flex;gap:10px">' + _pill("Share image", pinhtml=pin(5, "right:-8px;top:-10px")) + _pill("Save", False, pin(6, "right:-8px;top:-10px")) + '</div>'
+             '<div style="text-align:center;margin-top:14px;font-size:13px;font-weight:700"><span style="position:relative">Done' + pin(7, "right:-22px;top:-2px") + '</span></div>'
+             '</div>'),
 ]))
 b.append(h3("Year in Music as ten cards (new, D-82)"))
 b.append(p("Every card REQ-SOC-22 names, in its order, one idea each. The hue of each card stands for a colour taken from a cover; the tiles are plain squares, never letters or real covers. Sketches of a design that does not exist yet, not the app's look (D-87)."))
+b.append(redraw_status("a plain scrolling list page (read 20 Dec 2026; <code>app/lib/features/year/year_screen.dart</code>, captures <code>docs/requirements/design-captures/S-52/</code>)", "the owner called it ugly (20 Dec 2026); drawings SOC-D1 to SOC-D10 are the proposal", "D-90"))
 b.append(D87_NOTE + '<div class="frames">\n' + "\n".join([
     figure(y1, "<b>Drawing SOC-D1 · The year and the minutes (S-52).</b> The first card, opened from the Home card.", [
         (1, "A progress bar with one segment per card; a card never advances by itself. <em>REQ-SOC-22</em>"),
@@ -428,7 +431,7 @@ b.append(req("REQ-SOC-12", "Three levels of consent are kept", "MUST", "CARRIED"
     source="<code>docs/13</code> section 4, D-69."))
 b.append(req("REQ-SOC-13", "Inviting people to a server and managing them is kept", "MUST", "CARRIED",
     "The invitation link and QR for a person who has no account, and the owners' controls to make an owner, change a role, remove a person and revoke an invitation, shall stay as they are built.",
-    ("WRONG", "walked 10 Dec 2026 on the rig, build 183, <code>gen/rig/measurements/2026-12-10-walk-findings.txt</code> F-19: in People, a person\u2019s menu item Can invite does nothing and says nothing: the server logged a 404 for the tap and nothing changed; the phone offers three roles, the server has two (owner and member) and one route, PATCH; which of the phone’s two people clients sent the request is not settled by reading (<code>td-soc.html</code> F3). (read) <code>invite_dialog.dart</code> and <code>people_screen.dart</code>. Also walked 10-11 Dec 2026 (<code>gen/rig/verdicts-2026-12-10.json</code>): inviting (the dialog, Copy link, Share, Close) and revoking work, the link opened in a browser and stopped opening after Revoke (<code>design-captures/S-51/revoked-at-once.png</code>, <code>design-captures/W-05/revoked-360.png</code>); the menu’s role items and Make owner do nothing (<code>design-captures/S-73/change-role-result.png</code>), so the card stays WRONG; Remove from server was not pressed."),
+    ("WRONG", "BUILT TODAY as a dialog the owner calls ugly (20 Dec 2026); the redraw F-19/F-20 is NOT BUILT YET. walked 10 Dec 2026 on the rig, build 183, <code>gen/rig/measurements/2026-12-10-walk-findings.txt</code> F-19: in People, a person\u2019s menu item Can invite does nothing and says nothing: the server logged a 404 for the tap and nothing changed; the phone offers three roles, the server has two (owner and member) and one route, PATCH; which of the phone’s two people clients sent the request is not settled by reading (<code>td-soc.html</code> F3). (read) <code>invite_dialog.dart</code> and <code>people_screen.dart</code>. Also walked 10-11 Dec 2026 (<code>gen/rig/verdicts-2026-12-10.json</code>): inviting (the dialog, Copy link, Share, Close) and revoking work, the link opened in a browser and stopped opening after Revoke (<code>design-captures/S-51/revoked-at-once.png</code>, <code>design-captures/W-05/revoked-360.png</code>); the menu’s role items and Make owner do nothing (<code>design-captures/S-73/change-role-result.png</code>), so the card stays WRONG; Remove from server was not pressed."),
     "The existing tests stay green and the same journeys are walked once on the release candidate.",
     "Walk + existing tests.",
     source="Built in #60 and later; carried unchanged."))
@@ -441,13 +444,13 @@ b.append(req("REQ-SOC-14", "Year in Music keeps its figures and its privacy rule
 
 b.append(req("REQ-SOC-21", "Year in Music is designed as an experience, not a list", "MUST", "OWNER",
     "Year in Music shall be a designed, visually appealing experience in the manner of Spotify's yearly recap, not a list of figures: full-screen cards one after another, each with one idea, big type and colour taken from the person's own covers.",
-    ("PARTIAL", "(read, picture S-52) built as one scrolling list with the figures under plain headings; the Home card announces it; no cards, no motion, nothing to share; the covers in the picture are the test library's made-up tiles. The figures themselves are right and kept."),
+    ("PARTIAL", "BUILT TODAY as a plain list the owner calls ugly (20 Dec 2026); the ten-card redraw SOC-D1 to SOC-D10 is NOT BUILT YET. (read, picture S-52) built as one scrolling list with the figures under plain headings; the Home card announces it; no cards, no motion, nothing to share; the covers in the picture are the test library's made-up tiles. The figures themselves are right and kept."),
     "The owner, looking at the drawings SOC-D1 to D4 and then at the built cards on the rig, does not name anything that looks unfinished; the person's own figures are the same on the cards as in the old list.",
     "The owner's review at the area's approval, <code>TC-SOC-21</code>.",
     source="The owner (D-82): \"your year in music not yet designed ?\". Spotify's own recap is \"bigger than ever with more layers, stories, and connection\" (R-44, press summary of the newsroom)."))
 b.append(req("REQ-SOC-22", "The cards, how they move, and what they share", "SHOULD", "PROPOSAL",
     "The cards shall be: (1) the year and the minutes listened; (2) the top song with its cover; (3) the top artist; (4) the top five albums; (5) the top genres; (6) the listener type with the hours chart; (7) the busiest day and the longest streak; (8) new to you; (9) the first and latest song of the year; (10) a closing card with Share. A tap on the right side or a swipe goes to the next card, the left side goes back, a hold keeps it still, × leaves; <b>a card never advances by itself</b>; the three periods (this month, the year, all time) stay; only the person's own listening is used and no friend is named (REQ-SOC-14); a card with a song has a Play button that plays the <b>whole song</b>, never a 30-second clip (D-64); a card can be shared as an image made on the phone that holds the year, the person's own figures and covers (or the generated tiles of REQ-VIS-03) and <b>never</b> a server address, an account name or another person's data; with Android's remove-animations on, cards change without movement; with TalkBack on, each card reads its figures as one sentence and still does not advance by itself.",
-    ("MISSING", "(read) the built page has the figures of cards 1 to 9 as list sections (<code>year_screen.dart</code>); no card view, no share, no reduced-motion handling (<code>disableAnimations</code> is not used anywhere in <code>app/lib</code>)."),
+    ("MISSING", "BUILT TODAY as a plain list the owner calls ugly (20 Dec 2026); the ten-card redraw SOC-D1 to SOC-D10 is NOT BUILT YET. (read) the built page has the figures of cards 1 to 9 as list sections (<code>year_screen.dart</code>); no card view, no share, no reduced-motion handling (<code>disableAnimations</code> is not used anywhere in <code>app/lib</code>)."),
     "TC-SOC-22: with 500 plays all ten cards appear and their figures equal the old list's; a card shares an image of 1080 by 1350 pixels whose metadata and pixels hold no address and no name but the person's chosen display name; Play plays the whole song (the no-preview test stays green); with animations removed nothing moves; with TalkBack on a card is read whole and does not advance by itself.",
     "A walk on the rig, a golden picture per card, a read of the shared image's metadata, <code>TC-SOC-22</code>.",
     why="The cards, the sequence and the no-auto-advance rule are the advisor's (a screen that moves on its own cannot be read by everybody, REQ-NFR-27); the share image carries nothing private because a shared picture is outside anyone's control (P3-34 spirit). Spotify's recap also has a quiz, a race of the top artists, a listening age, listening styles (\"clubs\") and a party that compares friends (<a href=\"08-research.html#R-44\">R-44</a>, press summary): the quiz and the artist race may come later as COULD; the age is left out (press called it divisive) and clubs and the party are the Taste match (S-54) by another name, which friends opt into.",
@@ -474,8 +477,8 @@ b.append(holes.SOC)
 # ---------------------------------------------------------------- Invite collaborators and a share link (drawn 20 Dec 2026)
 # Read from the code, not walked. S-17 (playlist) and S-37 (Share) exist; the menu entry, the members list, the added-by line and the Encore link are new.
 soc_pl_menu = short(top("Road trip", "‹", "⋮"),
-    '<div class="ph-hero" style="padding:8px 12px 2px"><div class="ph-cover" style="width:56px;height:56px;border-radius:8px"></div><div class="ph-h1">Road trip</div><div class="ph-sub">42 songs · Nina made it · 2 people can edit</div></div>',
-    row("Sunflower", "Post Malone · added by Nina", "", pin(1, "right:34px;top:-6px") + "⋮"),
+    '<div class="ph-hero" style="padding:8px 12px 2px"><div class="ph-cover" style="width:56px;height:56px;border-radius:8px"></div><div class="ph-h1">Road trip</div><div class="ph-sub">42 songs · Nina made it · 2 people can edit' + pin(1, "right:0;top:-8px") + '</div></div>',
+    row("Sunflower", "Post Malone · added by Nina", "", "⋮"),
     row("Slow Light", "Marlow Park · added by Karim", "", "⋮"),
     '<div class="ph-dim"></div>',
     '<div class="ph-sheet"><div class="grab"></div>'
@@ -489,7 +492,7 @@ soc_members_maker = short(top("Road trip", "‹", "⋮"),
     '<div class="ph-sheet" style="min-height:260px"><div class="grab"></div>'
     '<div style="padding:4px 16px 2px;font-weight:800">People who can edit</div>'
     '<div class="opt" style="display:flex;justify-content:space-between;align-items:center"><span>Nina <span style="color:var(--e-on-muted)">· made it</span></span></div>'
-    '<div class="opt" style="display:flex;justify-content:space-between;align-items:center"><span>Karim <span style="color:var(--e-on-muted)">· can edit</span></span><span style="color:var(--e-accent);position:relative">' + pin(3, "right:-8px;top:-8px") + 'Remove</span></div>'
+    '<div class="opt" style="display:flex;justify-content:space-between;align-items:center"><span>Karim <span style="color:var(--e-on-muted)">· can edit</span></span><span style="color:var(--e-accent);position:relative">' + pin(3, "right:-16px;top:-20px") + 'Remove</span></div>'
     '<div class="opt jam" style="position:relative">' + pin(4, "right:14px;top:7px") + 'Invite someone</div>'
     '<div class="opt" style="font-size:11px;color:var(--e-on-muted)">The link works for 7 days and can be withdrawn.</div></div>',
     h=380)
@@ -499,7 +502,7 @@ soc_members_member = short(top("Road trip", "‹", "⋮"),
     '<div class="ph-sheet" style="min-height:190px"><div class="grab"></div>'
     '<div style="padding:4px 16px 2px;font-weight:800">People who can edit</div>'
     '<div class="opt" style="display:flex;justify-content:space-between;align-items:center"><span>Nina <span style="color:var(--e-on-muted)">· made it</span></span></div>'
-    '<div class="opt" style="display:flex;justify-content:space-between;align-items:center"><span>Karim <span style="color:var(--e-on-muted)">· you</span></span><span style="color:var(--e-danger);position:relative">' + pin(5, "right:-8px;top:-8px") + 'Leave</span></div>'
+    '<div class="opt" style="display:flex;justify-content:space-between;align-items:center"><span>Karim <span style="color:var(--e-on-muted)">· you</span></span><span style="color:var(--e-danger);position:relative">' + pin(5, "right:-16px;top:-20px") + 'Leave</span></div>'
     '<div class="opt off">It leaves your library; the songs stay with the playlist.</div></div>',
     h=320)
 soc_share_sheet = short(top("Now playing", "⌄", "⋮"),
@@ -569,11 +572,11 @@ def _inv_covers():
 def _inv_page(home_only=False, shown=()):
     def P(n, pos):
         return pin(n, pos) if n in shown else ""
-    pg = ('<div class="ph-top"><span class="ico" style="position:relative">×' + P(1, "left:-8px;top:-8px") +
+    pg = ('<div class="ph-top"><span class="ico" style="position:relative">×' + P(1, "left:18px;top:-16px") +
           '</span><span class="t">Invite someone</span><span class="ico"></span></div>')
     pg += ('<div style="display:flex;gap:8px;padding:8px 24px 0">'
            '<span class="ph-chip">For Sara</span>'
-           '<span class="ph-chip" style="position:relative">' + P(2, "right:-6px;top:-10px") + 'Plays the music</span></div>')
+           '<span class="ph-chip" style="position:relative">' + P(2, "right:-22px;top:-10px") + 'Plays the music</span></div>')
     pg += ('<div style="margin:8px 24px 0;background:#0f5a3e;border-radius:16px;padding:20px;color:#fff;position:relative">'
            '<div style="display:flex;gap:12px;align-items:center">' + _inv_covers() +
            '<div><div style="font-size:10px;opacity:.8">You are invited to</div><div style="font-weight:800;font-size:16px">Maple Street</div></div></div>'
@@ -583,9 +586,9 @@ def _inv_page(home_only=False, shown=()):
     if home_only:
         pg += ('<div style="padding:0 24px;position:relative">' + P(6, "right:2px;top:-6px") +
                '<div style="font-size:11px;color:var(--e-on-muted);margin-top:12px">This link only works on your home Wi-Fi.</div>'
-               '<div style="position:relative;display:inline-block;color:var(--e-accent);font-weight:800;font-size:12px;margin-top:8px">' + P(7, "right:-10px;top:-8px") + 'Set up away from home</div></div>')
+               '<div style="position:relative;display:inline-block;color:var(--e-accent);font-weight:800;font-size:12px;margin-top:8px">' + P(7, "right:-22px;top:-8px") + 'Set up away from home</div></div>')
     pg += ('<div style="display:flex;gap:12px;padding:16px 24px 0">'
-           '<div style="position:relative;flex:1;height:48px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;border-radius:999px;border:1px solid var(--e-outline);font-weight:700;font-size:12.5px">' + P(4, "left:-4px;top:-8px") + 'Copy link</div>'
+           '<div style="position:relative;flex:1;height:48px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;border-radius:999px;border:1px solid var(--e-outline);font-weight:700;font-size:12.5px">' + P(4, "right:-4px;top:-8px") + 'Copy link</div>'
            '<div style="position:relative;flex:1;height:48px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;border-radius:999px;background:var(--e-accent);color:var(--e-on-accent);font-weight:800;font-size:12.5px">' + P(5, "right:-4px;top:-8px") + 'Share</div></div>')
     pg += ('<div style="padding:16px 24px 0;text-align:center;font-size:10.5px;color:var(--e-on-muted)">'
            'Each link works once. They choose their own name and password.<br>Valid for 7 days.</div>')
@@ -594,6 +597,7 @@ def _inv_page(home_only=False, shown=()):
 
 b.append(h3("The invitation made, as designed, and when the server is reachable only at home (S-51), drawn (20 Dec 2026)"))
 b.append(p("The design set draws the invitation as a page (<code>docs/design/directions/screens-player-together-and-more.html</code>, the S-51 frame); the app shows a dialog (<code>app/lib/features/people/invite_dialog.dart</code>). These two drawings put the design beside what is shown today, as a proposal for the owner to approve: nothing is changed here, and REQ-SOC-13's sentence (the link and QR stay as they are built) is not changed; the owner decides. Read from the code and the design set, not walked. The drawings are sketches, not the app's look (D-87)."))
+b.append(redraw_status("a dialog with the QR below the text and three stacked buttons (read 20 Dec 2026; <code>app/lib/features/people/invite_dialog.dart</code>)", "the owner called it ugly (20 Dec 2026); drawings F-19 and F-20 are the proposal", "D-89"))
 b.append(frames([
     figure(_inv_page(shown={1, 2, 3, 4, 5}), "<b>Drawing F-19 · The invitation made, as designed (S-51).</b> A proposal for the owner to approve, not approved: the design's page, with the role chips, one card (the server's covers and name, Invited by Riley, the QR inside it, the link), then Copy link and Share side by side. The app shows a dialog today, with the QR below all the text and three stacked buttons: <code>app/lib/features/people/invite_dialog.dart</code> lines 106, 160-168, 226, 264-299.", [
         (1, "Close: the × at the top left leaves the invitation. <em>REQ-SOC-13</em>"),

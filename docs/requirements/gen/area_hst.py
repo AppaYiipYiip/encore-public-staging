@@ -186,7 +186,7 @@ adm_set_cannot = browser("encore.local/admin/settings", _ADM_RAIL, "Settings",
     _adm_card(_adm_h("What the app offers")
               + _adm_sw("Friends on other servers", "People on your server can add friends who run their own Encore, listen together in a Jam, and share songs.", False, True, pinh=pin(1, "right:6px;top:-10px"))
               + '<div style="position:relative;padding-right:24px;margin:2px 0 8px;color:#e8a33a;font-size:11px">' + pin(2, "right:2px;top:-4px") + 'This needs away-from-home access. You can turn it on later.</div>'
-              + '<span class="abtn" style="background:#2a2a30;color:#EDEDEF">Set up Away from home' + pin(3, "right:-6px;top:-8px") + '</span>'
+              + '<span class="abtn" style="background:#2a2a30;color:#EDEDEF">Set up Away from home' + pin(3, "right:-24px;top:-8px") + '</span>'
               + _adm_sw("Plays any song", "When somebody searches for a song you don&rsquo;t have, Encore plays it from YouTube and keeps it here if they save it.")),
     _adm_card(_adm_h("Songs from YouTube")
               + '<b style="color:#e8a33a">Resting until 16:40</b><br>YouTube asked this server to slow down. Songs you already have still play; the rest waits and starts again by itself.'))
@@ -195,7 +195,7 @@ adm_logs = browser("encore.local/admin/logs", _ADM_RAIL, "Logs",
     _adm_head("Logs", "What this server has been saying in the last hour. Nothing in this list is an address, a password, a token or the title of a song somebody played.", pin(1, "right:2px;top:-4px")),
     '<div style="display:flex;align-items:center;gap:8px;position:relative;padding-right:30px;margin-bottom:8px">'
     '<span class="abtn" style="margin-top:0">Copy for support</span>' + pin(2, "right:2px;top:-4px") + '</div>',
-    _adm_log(_ADM_LOG, older=True, pinh=pin(3, "right:6px;top:-10px")),
+    _adm_log(_ADM_LOG, older=True, pinh=pin(3, "right:6px;top:6px")),
     _adm_versions(pin(4, "right:6px;top:-10px")))
 
 adm_logs_empty = browser("encore.local/admin/logs", _ADM_RAIL, "Logs",
@@ -206,6 +206,7 @@ adm_logs_empty = browser("encore.local/admin/logs", _ADM_RAIL, "Logs",
     _adm_versions(pin(2, "right:6px;top:-10px")))
 
 b.append(h3("Settings and logs (new)"))
+b.append(proposal_status("the admin site has only Home, People, Away from home and Backups (<code>server/encore_server/encore_server/web/admin.js</code> lines 53-58). <strong>THESE FOUR DRAWINGS ARE A FIRST PROPOSAL.</strong>"))
 b.append(frames([
     figure(adm_set_on, "<b>Drawing ADM-1 &middot; Settings, loaded, one switch just changed (W-07).</b> A sketch (D-87), not a capture: the page does not exist yet, so every control is MISSING. " + _ADM_SIDE + " Invented data.", [
         (1, "The server&rsquo;s name and colour: what the app shows at its top and on its buttons. <em>REQ-HST-06</em>"),

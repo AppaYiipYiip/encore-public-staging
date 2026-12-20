@@ -334,3 +334,23 @@ def short(*parts, h=250):
 
 def stateframe(phone_html, title, words, reqs):
     return figure(phone_html, f"<b>{title}</b> {words} <em>{reqs}</em>", [])
+
+
+# ---------- the status of a screen that is built but drawn again (D-89, D-90)
+_REDRAW_STYLE = ("border-left:4px solid #e0a030;background:rgba(224,160,48,.12);"
+                 "font-size:12.5px;padding:8px;margin:6px 0")
+
+
+def redraw_status(built_today, why, decision_id):
+    """The line above a redrawn drawing: what is built today, where the redraw is, and that it is not built yet (D-89, D-90)."""
+    return ('<p class="small" style="' + _REDRAW_STYLE + '">'
+            f'<strong>BUILT TODAY</strong>: {built_today} '
+            f'<strong>REDRAWN HERE</strong>: {why} '
+            '<strong>THE REDRAWN VERSION IS NOT BUILT YET.</strong> '
+            f'(decision {decision_id})</p>\n')
+
+
+def proposal_status(text):
+    """The same line for drawings of a page that does not exist at all (the Host's Settings and Logs)."""
+    return ('<p class="small" style="' + _REDRAW_STYLE + '">'
+            f'<strong>NOT BUILT AT ALL</strong>: {text}</p>\n')
