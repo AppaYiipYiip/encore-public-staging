@@ -411,6 +411,64 @@ b.append(controls([
     K("The shared page: Open in Encore", "Z4", "The button on the browser page (F-18); opens the song in the app, or says how to get it", "I", "The app, on the song", "REQ-SOC-24", "MISSING"),
     K("The shared page: Download the app", "Z4", "The line under the button (F-18); the same as the invitation page's", "I", "The app's download page", "REQ-SOC-24", "MISSING"),
 ]))
+
+# ---------------------------------------------------------------- The invitation made, as designed (S-51; drawn 20 Dec 2026)
+# The design set draws the invitation as a page; the app shows a dialog whose QR is below all the text and whose three
+# actions are stacked (app/lib/features/people/invite_dialog.dart:106, 160-168, 226, 264-299). Read from the code and the
+# design set, not walked. A proposal for the owner: REQ-SOC-13's sentence is not changed here.
+def _inv_covers():
+    return ('<div style="display:grid;grid-template-columns:26px 26px;gap:2px">' + "".join(
+        f'<div style="width:26px;height:26px;border-radius:4px;background:{c}"></div>'
+        for c in ("#3b6b57", "#6b4b3b", "#3b4f6b", "#5a3b6b")) + '</div>')
+
+
+def _inv_page(home_only=False, shown=()):
+    def P(n, pos):
+        return pin(n, pos) if n in shown else ""
+    pg = ('<div class="ph-top"><span class="ico" style="position:relative">×' + P(1, "left:-8px;top:-8px") +
+          '</span><span class="t">Invite someone</span><span class="ico"></span></div>')
+    pg += ('<div style="display:flex;gap:8px;padding:8px 24px 0">'
+           '<span class="ph-chip">For Sara</span>'
+           '<span class="ph-chip" style="position:relative">' + P(2, "right:-6px;top:-10px") + 'Plays the music</span></div>')
+    pg += ('<div style="margin:8px 24px 0;background:#0f5a3e;border-radius:16px;padding:20px;color:#fff;position:relative">'
+           '<div style="display:flex;gap:12px;align-items:center">' + _inv_covers() +
+           '<div><div style="font-size:10px;opacity:.8">You are invited to</div><div style="font-weight:800;font-size:16px">Maple Street</div></div></div>'
+           '<div style="font-size:11px;opacity:.85;margin-top:8px">Invited by Riley</div>'
+           '<div style="position:relative;width:165px;height:165px;margin:16px auto 8px;background:#fff;border-radius:8px;display:grid;place-items:center;color:#000;font-size:12px">QR' + P(3, "right:2px;top:-4px") + '</div>'
+           '<div style="text-align:center;font-size:11px;word-break:break-all">encore.example/join/AB3D-EF5G</div></div>')
+    if home_only:
+        pg += ('<div style="padding:0 24px;position:relative">' + P(6, "right:2px;top:-6px") +
+               '<div style="font-size:11px;color:var(--e-on-muted);margin-top:12px">This link only works on your home Wi-Fi.</div>'
+               '<div style="position:relative;display:inline-block;color:var(--e-accent);font-weight:800;font-size:12px;margin-top:8px">' + P(7, "right:-10px;top:-8px") + 'Set up away from home</div></div>')
+    pg += ('<div style="display:flex;gap:12px;padding:16px 24px 0">'
+           '<div style="position:relative;flex:1;height:48px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;border-radius:999px;border:1px solid var(--e-outline);font-weight:700;font-size:12.5px">' + P(4, "left:-4px;top:-8px") + 'Copy link</div>'
+           '<div style="position:relative;flex:1;height:48px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;border-radius:999px;background:var(--e-accent);color:var(--e-on-accent);font-weight:800;font-size:12.5px">' + P(5, "right:-4px;top:-8px") + 'Share</div></div>')
+    pg += ('<div style="padding:16px 24px 0;text-align:center;font-size:10.5px;color:var(--e-on-muted)">'
+           'Each link works once. They choose their own name and password.<br>Valid for 7 days.</div>')
+    return phone(pg)
+
+
+b.append(h3("The invitation made, as designed, and when the server is reachable only at home (S-51), drawn (20 Dec 2026)"))
+b.append(p("The design set draws the invitation as a page (<code>docs/design/directions/screens-player-together-and-more.html</code>, the S-51 frame); the app shows a dialog (<code>app/lib/features/people/invite_dialog.dart</code>). These two drawings put the design beside what is shown today, as a proposal for the owner to approve: nothing is changed here, and REQ-SOC-13's sentence (the link and QR stay as they are built) is not changed; the owner decides. Read from the code and the design set, not walked. The drawings are sketches, not the app's look (D-87)."))
+b.append(frames([
+    figure(_inv_page(shown={1, 2, 3, 4, 5}), "<b>Drawing F-19 · The invitation made, as designed (S-51).</b> A proposal for the owner to approve, not approved: the design's page, with the role chips, one card (the server's covers and name, Invited by Riley, the QR inside it, the link), then Copy link and Share side by side. The app shows a dialog today, with the QR below all the text and three stacked buttons: <code>app/lib/features/people/invite_dialog.dart</code> lines 106, 160-168, 226, 264-299.", [
+        (1, "Close: the × at the top left leaves the invitation. <em>REQ-SOC-13</em>"),
+        (2, "The role chips: who it is for and what they may do, chosen before the link is made. <em>REQ-SOC-13</em>"),
+        (3, "The QR, large (about 55 % of the phone's width), inside the card; it holds the same link. <em>REQ-SOC-13</em>"),
+        (4, "Copy link, outlined. <em>REQ-SOC-13</em>"),
+        (5, "Share, the main button. <em>REQ-SOC-13</em>")]),
+    figure(_inv_page(home_only=True, shown={6, 7}), "<b>Drawing F-20 · The same invitation when the server is reachable only at home (S-51).</b> A proposal for the owner to approve, not approved: one calm line under the card and a text button, Set up away from home (REQ-ACC-14), in place of the two paragraphs about Tailscale. The app shows the dialog of F-19 today: <code>invite_dialog.dart</code> lines 106, 160-168, 226, 264-299.", [
+        (6, "One calm line, not two paragraphs: the link only works at home. <em>REQ-ACC-14</em>"),
+        (7, "Set up away from home opens the admin page at Away from home, where one button does what <code>encore funnel on</code> does. <em>REQ-ACC-14</em>")]),
+]))
+b.append(controls([
+    K("Close (×, top left)", "Z1", "The × at the top left of the page (F-19): leaves the invitation and returns to People; today a button of the dialog (Z11), only its place changes", "I", "S-51", "REQ-SOC-13", "EXISTS"),
+    K("The role chips (\"For Sara\", \"Plays the music\")", "Z4", "Two chips above the card (F-19): who it is for and what they may do; the choice exists today (\"They will be\": A guest / Another owner) and is not shown after the link is made", "I", "The card's words", "REQ-SOC-13", "EXISTS"),
+    K("The QR code", "Z4", "The same link as a code, inside the card and large (F-19); a camera opens it. Today small, below all the text (<code>invite_dialog.dart:226</code>)", "I", "A camera reads it; the invitation page", "REQ-SOC-13", "EXISTS"),
+    K("Copy link", "Z4", "The outlined button beside Share (F-19): copies the link; today a text action in the dialog's bottom row", "I", "The clipboard; \"Link copied.\"", "REQ-SOC-13", "EXISTS"),
+    K("Share", "Z4", "The filled button at the right (F-19): hands the link to the phone's share sheet; today a text action in the same row", "I", "Android share sheet", "REQ-SOC-13", "EXISTS"),
+    K("Set up away from home", "Z4", "A text button under the card (F-20), only when the link has a home-network address; opens the admin pages at Away from home, where one button does what <code>encore funnel on</code> does", "L", "The browser, at the Away from home page; the set-up there is a long job with a Stop", "REQ-ACC-14", "MISSING"),
+]))
 b.append(cards_new.gap_cards("SOC") + cards_new.more_cards("SOC"))
 b.append(h2("5. State table"))
 b.append(states([
