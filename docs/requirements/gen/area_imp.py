@@ -27,6 +27,71 @@ b.append(h3("Bring your music, drawn (10 Dec 2026)"))
 b.append(p("<strong>Bring your music (S-06) has no screen in the app</strong>: these are the old drawings' words (US-05) drawn again as PROPOSAL, Today MISSING. The page it leads to, Import music (link, file, share from the other app), exists (picture S-72). <strong>Corrected here:</strong> the first version of this page said the three ways were \"a link, a file, the person's account\"; US-05 and the old drawings say share it to Encore, paste a link, and Spotify's data file, and the app has no sign-in to Spotify or YouTube Music."))
 b.append(holes.BM_FRAMES)
 b.append(holes.IMP_P3_CONTROLS)
+
+# ---------------------------------------------------------------- Follow the original and export (drawn 20 Dec 2026)
+# Both cards are MISSING in the app (their Today is in cards_new.py): these are sketches of what the requirements ask (D-87).
+imp_follow = short(top("Road trip", "&lsaquo;", "&#8942;"),
+    '<div class="ph-hero">' + circle_avatar("RT", 84, "#3b4f6b") + '<div class="ph-h1">Road trip</div>'
+    '<div class="ph-sub">24 songs - 20 in your library, fetching the other 4</div></div>',
+    '<div class="ph-actions"><span class="ph-chip">Open in library</span><span style="flex:1"></span><span class="ph-play">&#9654;</span></div>',
+    '<div class="ph-card" style="position:relative">' + pin(1, "right:2px;top:-4px") +
+    '<div style="display:flex;align-items:center;gap:8px"><div style="flex:1"><div style="font-weight:700;font-size:12.5px">Follow the original</div>'
+    '<div style="font-size:10.5px;color:var(--e-on-muted)">Checked once a night, 02:00-05:00</div></div>' + holes.tog(True) + '</div></div>',
+    '<div style="padding:6px 14px 2px;font-size:11px;color:var(--e-on-muted);position:relative">' + pin(2, "right:6px;top:0px") + '3 new songs from the original</div>',
+    '<div style="padding:2px 14px 6px;font-size:10.5px;color:var(--e-on-faint);position:relative">' + pin(3, "right:6px;top:-2px") + 'Spotify shows at most 100 songs of a playlist through its link.</div>',
+    head("Songs"),
+    row("Glass Hours", "Marlow Park", "", "&#8942;"), row("Quiet Orbit", "Marlow Park", "", "&#8942;"), row("Salt Wind", "Nina Hale", "", "&#8942;"),
+    h=470)
+imp_follow_ask = short(top("Road trip", "&lsaquo;", "&#8942;"),
+    row("Glass Hours", "Marlow Park", "", "&#8942;"), row("Quiet Orbit", "Marlow Park", "", "&#8942;"),
+    '<div class="ph-dim"></div>',
+    '<div class="ph-sheet"><div class="grab"></div><div style="padding:2px 16px 6px">'
+    '<div style="font-weight:700;font-size:13px">The original changed</div>'
+    '<div style="font-size:11px;color:var(--e-on-muted)">3 songs left the Spotify playlist. You changed this playlist here, so nothing was removed.</div>'
+    '<div style="display:flex;gap:16px;margin-top:10px;font-size:11.5px;font-weight:700;color:var(--e-accent);position:relative">'
+    + pin(1, "right:2px;top:-4px") + '<span>Keep mine</span><span style="color:var(--e-on)">Remove 3</span></div></div></div>',
+    h=330)
+imp_menu = short(top("Road trip", "&lsaquo;", "&#8942;"),
+    row("Glass Hours", "Marlow Park", "", "&#8942;"), row("Quiet Orbit", "Marlow Park", "", "&#8942;"),
+    '<div class="ph-dim"></div>',
+    '<div class="ph-sheet"><div class="grab"></div>'
+    '<div style="padding:2px 16px 6px;border-bottom:1px solid var(--e-outline)"><b>Road trip</b><div style="font-size:11px;color:var(--e-on-muted)">Playlist - 24 songs</div></div>'
+    '<div class="opt">Play next</div><div class="opt">Add to queue</div><div class="opt">Add to playlist</div>'
+    '<div class="opt" style="position:relative">' + pin(1, "right:12px;top:6px") + 'Export playlist</div>'
+    '<div class="opt">Rename playlist</div><div class="opt">Delete playlist</div></div>',
+    h=430)
+imp_export = short(top("Road trip", "&lsaquo;", "&#8942;"),
+    '<div class="ph-dim"></div>',
+    '<div class="ph-sheet"><div class="grab"></div><div style="padding:2px 16px 6px">'
+    '<div style="font-weight:700;font-size:13px">Export Road trip</div>'
+    '<div style="font-size:11px;color:var(--e-on-muted)">24 songs. The file is made on this phone; nothing is sent.</div></div>'
+    '<div class="opt" style="position:relative">' + pin(1, "right:12px;top:6px") + 'M3U - length, artist and title</div>'
+    '<div class="opt">CSV - title, artist, album, length</div><div class="opt">JSON - the same, with the kind</div>'
+    '<div style="padding:10px 16px 0;position:relative">' + pin(2, "right:16px;top:2px") + btn("Share the file") + '</div></div>',
+    h=340)
+b.append(h3("Following an original and exporting a playlist, drawn (20 Dec 2026)"))
+b.append(p("The imported playlist page (S-20) and the playlist's More sheet (S-17) exist; the Follow switch, the quiet line and Export are new. Read from the code, not walked."))
+b.append(frames([
+    figure(imp_follow, "<b>Drawing IMP-1 - The imported playlist with Follow the original (S-20).</b> The page exists (S-20); the switch, the line and the 100-song sentence are new. There is no S-20 capture folder yet; the page was captured under S-60 (<code>design-captures/S-60/file-imported-playlist-top.png</code>).", [
+        (1, "Follow the original (new): on by default for a public playlist; off stops the nightly read. <em>REQ-IMP-09</em>"),
+        (2, "The quiet line (new): what changed at the original. <em>REQ-IMP-09</em>"),
+        (3, "The 100-song sentence (new here): Spotify shows at most 100 songs through its link (<code>readers.py:48</code>); the import review already says it. <em>REQ-IMP-09</em>")]),
+    figure(imp_follow_ask, "<b>Drawing IMP-2 - The ask after a change at the original (new).</b> Shown only when the person changed the playlist here since the last read; otherwise the server applies the change.", [
+        (1, "Keep mine, or remove the 3 songs the original lost. <em>REQ-IMP-09</em>")]),
+    figure(imp_menu, "<b>Drawing IMP-3 - The playlist's More sheet with Export playlist (S-17).</b> The playlist page and its More sheet exist (S-17; capture <code>design-captures/S-17/more-options-own-playlist.png</code>); Export playlist is new.", [
+        (1, "Export playlist (new): opens the export sheet (IMP-4). <em>REQ-IMP-10</em>")]),
+    figure(imp_export, "<b>Drawing IMP-4 - Export (new).</b> The format and the share step; the phone writes the file from its own copy.", [
+        (1, "M3U, CSV or JSON (new): the file's format. <em>REQ-IMP-10</em>"),
+        (2, "Share the file (new): hands it to the phone's share step; nothing goes to the server. <em>REQ-IMP-10</em>")]),
+]))
+b.append(h3("Following and export: every control (the switch, the ask, Export and the format steps are new)"))
+b.append(controls([
+    K("Imported playlist: Follow the original", "Z4", "A switch on the imported playlist (drawing IMP-1), on by default for a public playlist; off stops the nightly read", "S", "The server follows or stops following", "REQ-IMP-09", "MISSING"),
+    K("Imported playlist: the ask after a change at the original (Keep mine, Remove 3)", "Z11", "Shown when songs left the original and the person edited the playlist here (IMP-2)", "S", "The playlist stays as edited, or loses the 3 songs", "REQ-IMP-09", "MISSING"),
+    K("Playlist More sheet: Export playlist", "Z10", "A row in the playlist's More sheet (IMP-3); opens the export sheet", "I", "The export sheet (IMP-4)", "REQ-IMP-10", "MISSING"),
+    K("Export: M3U, CSV or JSON", "Z10", "The file's format (IMP-4): M3U with length, artist and title; CSV and JSON with the songs' facts", "L", "The file to share", "REQ-IMP-10", "MISSING"),
+    K("Export: Share the file", "Z10", "Hands the written file to the phone's share step (IMP-4); nothing is sent to the server", "L", "The phone's share sheet", "REQ-IMP-10", "MISSING"),
+]))
 b.append(h2("3. Requirements"))
 b.append(C("REQ-IMP-01", "Bring your music at the end of first run", "SHOULD",
     "After a person's first sign-in, the app shall offer Spotify and YouTube Music, each with three ways to bring music (share it to Encore from the other app, paste a link, Spotify's data file; the file is Spotify only) and a Skip, once.",
