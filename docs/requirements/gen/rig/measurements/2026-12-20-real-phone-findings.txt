@@ -1,0 +1,34 @@
+# Real-phone findings, 20 Dec 2026
+
+A walk on the owner's own phone: Samsung Galaxy A35 (SM-A356B), Android 16, three-button bar,
+1080x2340 px at 450 dpi (2.8125 px per dp, 384 x 832 dp), Encore build 162 (b575189, release).
+The app started with no server session ("nobody is signed in, or it is still starting") and
+Home said "We'll keep trying to reach your server"; after a force-stop and relaunch it opened
+signed in as qaowner with a server card in Settings (the server the app names "Navidrome").
+Nothing here was fixed (D-77: a fault becomes a requirement or change request first).
+
+Ids continue the 10 Dec walk file (F-25 and U-09 were the last).
+Captures: docs/requirements/design-captures/S-xx/real-phone-*-2026-12-20.png with the .xml dump.
+
+## Faults
+
+F-26  S-10/S-70  S-10/real-phone-no-server-2026-12-20.png, S-70/real-phone-settings-2026-12-20.png
+      Home's empty state says "You can check what it provides under Settings > Your server", but
+      the Settings list of this build has no "Your server" row: the profile menu's row is shown
+      only when a server is saved (`you_drawer.dart` line 113, `if (server != null)`), and on this
+      phone the saved server could not be read at that moment (F-27). So the sentence pointed at
+      exactly the one row that was missing. After the relaunch the Settings page showed the
+      server card (qaowner, "Navidrome", "Synced just now").
+
+F-27  S-74  S-74/real-phone-diagnostics-2026-12-20.png
+      In that same start the Diagnostics log repeated `SqliteException(261): database is locked`
+      on `PRAGMA user_version`, "the playback engine did not start", and "the saved server could
+      not be read" (warn, router). After a force-stop and relaunch the app opened signed in and
+      the lines no longer appeared (not deliberately reproduced). It looks like the same
+      stale-start family as F-01, now with the mechanism seen: the app's own database is locked
+      while it starts.
+
+## Not recorded as a finding
+
+The Settings search field has no text or content-desc in the dump, but its hint is
+"Search settings", which is what a screen reader reads as its name; it was not recorded as a fault.

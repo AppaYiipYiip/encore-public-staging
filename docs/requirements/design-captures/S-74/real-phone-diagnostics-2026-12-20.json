@@ -1,0 +1,24 @@
+{
+ "line": "SM-A356B (Samsung Galaxy A35), Android 16, 1080x2340 px at 450 dpi = 2.8125 px per dp (384 x 832 dp), three-button, Encore build 162 (b575189), 2026-12-20",
+ "screen": "S-74",
+ "state": "real-phone-diagnostics-2026-12-20",
+ "device": {
+  "model": "SM-A356B (Samsung Galaxy A35)",
+  "android": "16",
+  "screen_px": [1080, 2340],
+  "density_dpi": 450,
+  "px_per_dp": 2.8125,
+  "screen_dp": [384, 832],
+  "nav_bar": "three-button (back, home, recents)"
+ },
+ "app": {"build": 162, "commit": "b575189", "kind": "release", "package": "app.encore.player"},
+ "server": {
+  "what": "signed in as qaowner; the app names the server 'Navidrome', network wifi, last sync 2026-12-20T13:19:53",
+  "account": "qaowner"
+ },
+ "png": {"size_px": [1080, 2340], "scale": "device px, not downscaled"},
+ "xml": {"status": "ok", "bounds": "device px (divide by 2.8125 for dp)"},
+ "how_reached": "Home > the gear (Settings) > scrolled to the bottom > About & credits > Diagnostics, after the app was relaunched",
+ "note": "the log of the earlier start (before the relaunch) held the repeated 'database is locked' lines; this capture is after the relaunch, when they no longer appeared. Finding F-27.",
+ "taken": "2026-12-20T13:21:00+00:00"
+}

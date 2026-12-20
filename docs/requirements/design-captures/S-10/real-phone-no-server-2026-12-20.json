@@ -1,0 +1,24 @@
+{
+ "line": "SM-A356B (Samsung Galaxy A35), Android 16, 1080x2340 px at 450 dpi = 2.8125 px per dp (384 x 832 dp), three-button, Encore build 162 (b575189), 2026-12-20",
+ "screen": "S-10",
+ "state": "real-phone-no-server-2026-12-20",
+ "device": {
+  "model": "SM-A356B (Samsung Galaxy A35)",
+  "android": "16",
+  "screen_px": [1080, 2340],
+  "density_dpi": 450,
+  "px_per_dp": 2.8125,
+  "screen_dp": [384, 832],
+  "nav_bar": "three-button (back, home, recents)"
+ },
+ "app": {"build": 162, "commit": "b575189", "kind": "release", "package": "app.encore.player"},
+ "server": {
+  "what": "not read at first: Home said 'We'll keep trying to reach your server' and Diagnostics said no session; after a force-stop and relaunch, signed in as qaowner to the server the app names 'Navidrome'",
+  "account": "qaowner"
+ },
+ "png": {"size_px": [1080, 2340], "scale": "device px, not downscaled"},
+ "xml": {"status": "ok", "bounds": "device px (divide by 2.8125 for dp)"},
+ "how_reached": "launched from the launcher (monkey), after a force-stop and relaunch",
+ "note": "the first look at the same state, before the relaunch, was the signed-out start (Home with 'We'll keep trying to reach your server', no account); no dump of it was kept. Findings F-26 and F-27.",
+ "taken": "2026-12-20T13:20:00+00:00"
+}
