@@ -30,7 +30,7 @@ def today_label(text):
     """The label of a card's state line: a real date from its own text, never the word "Today" (which goes stale)."""
     m = _DATE.search(text or "")
     if not m:
-        return "As recorded in an older document (no date)"
+        return "As recorded (no date given)"
     if (text or "").lstrip().startswith("(read "):
         return f"As read on {m.group(0)}"
     return f"As recorded on {m.group(0)}"
