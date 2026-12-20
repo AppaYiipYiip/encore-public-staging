@@ -128,7 +128,7 @@
 <div class="stmt">The app shall scroll a list of 5,000 songs as smoothly as a list of 100, and every length in between shall meet REQ-NFR-01.</div>
 <dl>
 <dt>Why</dt><dd><p>The owner: "its a shame how slow scrolling is in a playlist" (9 Dec 2026, build 179, their own phone). A playlist that is slow only when it is long is the usual cause and the usual excuse. The number 5,000 and the 10 % are ours.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-unknown">UNKNOWN</span> Cause not proven. Read 9 Dec on <code>main</code>: the list is a lazy <code>SliverList.builder</code> (<code>features/detail/detail_screens.dart:173</code>), so length alone should not matter, but each visible row watches several providers and wraps a swipe handler (suspects, section 6). Nothing measured.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-unknown">UNKNOWN</span> Cause not proven. Read 9 Dec on <code>main</code>: the list is a lazy <code>SliverList.builder</code> (<code>features/detail/detail_screens.dart:173</code>), so length alone should not matter, but each visible row watches several providers and wraps a swipe handler (suspects, section 6). Nothing measured.</p></dd>
 <dt>Reuse check</dt><dd><p>One list engine for every list (<code>_TrackList</code>). A fix is made once, there.</p></dd>
 <dt>Acceptance</dt><dd><p>Fling test of REQ-NFR-01 at 100, 1,000 and 5,000 songs, same phone, same build: the worst of the three meets NFR-01, and p90 frame work at 5,000 is within 10 % of the value at 100.</p></dd>
 <dt>Verification</dt><dd><p>Analysis + Test, <code>TC-LST-01</code>. Needs generated playlists on the test server (never the owner's).</p></dd>
@@ -139,7 +139,7 @@
 <div class="stmt">While a list is scrolling, a song starting or pausing, the next song beginning, a like, a download finishing and a sync arriving shall each cause no frame longer than twice the frame budget.</div>
 <dl>
 <dt>Why</dt><dd><p>People scroll while music plays; that is the normal case, not the exception. Songs change every three minutes and downloads finish while the phone is in a pocket.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-unknown">UNKNOWN</span> <strong>Suspect, not proven:</strong> <code>_TrackList.build</code> watches the playback snapshot, the whole set of downloaded song ids and the playability function at the list level (<code>detail_screens.dart:154-156</code>), so each of those events rebuilds every visible row.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-unknown">UNKNOWN</span> <strong>Suspect, not proven:</strong> <code>_TrackList.build</code> watches the playback snapshot, the whole set of downloaded song ids and the playability function at the list level (<code>detail_screens.dart:154-156</code>), so each of those events rebuilds every visible row.</p></dd>
 <dt>Acceptance</dt><dd><p>Fling a 1,000-song playlist while a script triggers, one at a time: skip, pause/play, like a song, finish a 20-song download, receive a sync. Report the worst frame per event; none over 33 ms at 60 Hz.</p></dd>
 <dt>Verification</dt><dd><p>Test/Analysis, <code>TC-LST-02</code>.</p></dd>
 </dl></div>
@@ -148,7 +148,7 @@
 <div class="stmt">Scrolling a list shall send at most one request to the server per 100 newly shown rows, and none when every song of the list has a file.</div>
 <dl>
 <dt>Why</dt><dd><p>A playlist of two thousand songs the server never fetched must not become twenty requests the moment it opens (the design of N-13, drawn in S-15 and S-17).</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) one question per stretch of <code>kSongMarksPerAsk = 100</code> built rows, only for rows with no file that are not on the phone (<code>features/instant/song_marks.dart:72</code>; <code>detail_screens.dart:158-170</code>). A fling that builds 2,000 rows quickly may still send 20 requests in a second: not measured.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) one question per stretch of <code>kSongMarksPerAsk = 100</code> built rows, only for rows with no file that are not on the phone (<code>features/instant/song_marks.dart:72</code>; <code>detail_screens.dart:158-170</code>). A fling that builds 2,000 rows quickly may still send 20 requests in a second: not measured.</p></dd>
 <dt>Acceptance</dt><dd><p>Fling a 2,000-song playlist whose songs have no file: the server log shows at most one request per 100 rows shown and none for rows never shown; a playlist whose songs all have files: zero.</p></dd>
 <dt>Verification</dt><dd><p>Test, <code>TC-LST-03</code> (server request log).</p></dd>
 </dl></div>
@@ -157,7 +157,7 @@
 <div class="stmt">A row shall draw its title, artist and a placeholder tile in the same frame it appears, and its cover shall fade in when ready without moving anything and without blocking the scroll.</div>
 <dl>
 <dt>Why</dt><dd><p>A list that waits for pictures feels broken, and a list whose rows jump feels worse.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-unknown">UNKNOWN</span> Covers are decoded at a size bucketed to the tile (<code>cover_art.dart</code> uses <code>memCacheWidth: CoverArtResolver.bucket(px)</code>), which is the right idea; whether a fast fling decodes too many at once was not measured.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-unknown">UNKNOWN</span> Covers are decoded at a size bucketed to the tile (<code>cover_art.dart</code> uses <code>memCacheWidth: CoverArtResolver.bucket(px)</code>), which is the right idea; whether a fast fling decodes too many at once was not measured.</p></dd>
 <dt>Acceptance</dt><dd><p>Fling with an empty picture cache: no row appears without text; no row changes height when its cover arrives; NFR-01 holds with covers on.</p></dd>
 <dt>Verification</dt><dd><p>Test, <code>TC-LST-04</code>; screen recording read frame by frame.</p></dd>
 </dl></div>
@@ -166,7 +166,7 @@
 <div class="stmt">When a person opens a song's page, the find page or a menu and comes back, the list shall be at the same row.</div>
 <dl>
 <dt>Why</dt><dd><p>Losing your place in a 214-song playlist is the most annoying thing a list can do.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) <code>PageStorageKey('playlist-ID')</code> at <code>detail_screens.dart:431</code>; the same for Liked at line 842. Not walked.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) <code>PageStorageKey('playlist-ID')</code> at <code>detail_screens.dart:431</code>; the same for Liked at line 842. Not walked.</p></dd>
 <dt>Acceptance</dt><dd><p>Scroll to row 150, open Find, close it: row 150 is where it was. Open a song's artist, press Back: same row.</p></dd>
 <dt>Verification</dt><dd><p>Test + Demonstration, <code>TC-LST-05</code>.</p></dd>
 </dl></div>
@@ -175,7 +175,7 @@
 <div class="stmt">The app shall open and scroll a playlist or Liked Songs of 10,000 songs within REQ-NFR-01 and REQ-NFR-03.</div>
 <dl>
 <dt>Why</dt><dd><p>A large Liked Songs (10,000 likes) is named as a hidden risk in <code>docs/14</code> H21. 10,000 is that number, nothing more.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-unknown">UNKNOWN</span> The page loads every entry of the playlist into one list in memory each time it builds (<code>detail_screens.dart:395-397</code>: <code>playlistEntriesProvider</code>, then a list of all tracks, then a sum of all durations).</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-unknown">UNKNOWN</span> The page loads every entry of the playlist into one list in memory each time it builds (<code>detail_screens.dart:395-397</code>: <code>playlistEntriesProvider</code>, then a list of all tracks, then a sum of all durations).</p></dd>
 <dt>Acceptance</dt><dd><p>A generated 10,000-song playlist: first rows ≤ 300 ms (p50) after the tap; fling meets NFR-01.</p></dd>
 <dt>Verification</dt><dd><p>Test/Analysis, <code>TC-LST-06</code>.</p></dd>
 </dl></div>
@@ -184,7 +184,7 @@
 <div class="stmt">For every list screen, the recorded scrolling figures of the best earlier build on the same phone and the same data shall be the limit: a build that is more than 10 % worse on any recorded figure, or that misses the budget of REQ-NFR-01, shall not be handed to anyone.</div>
 <dl>
 <dt>Why</dt><dd><p>The need is the owner's, 9 Dec 2026 (second message): "here is the issue, slow scrolling was an issue before, we fixed it and now we have that issue again". The 10 % is the advisor's. Nothing stopped the slowness coming back because nothing was recorded the first time: the measuring tool keeps no results (finding F7 of the method page), and the public history starts at one import commit ("earlier history is kept in a private archive"), so the earlier fix and its figures cannot be found in it.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-unknown">UNKNOWN</span> not measured, so a regression is reported but not proven. <strong>Where to look first (read, not measured):</strong> commit <code>80c5017e</code> (14 Nov 2026, #64) put a per-row provider <code>_MarkedRow</code> into the playlist and Liked Songs rows so that songs the server cannot get show grey (N-13/B-128), and commit <code>3da07456</code> (4 Dec 2026, #224) made <code>TrackSwipe</code> watch the same provider a second time. Both add work to every visible row (suspect S1 below).</p></dd>
+<dt>As recorded on 14 Nov 2026</dt><dd><p><span class="pill s-unknown">UNKNOWN</span> not measured, so a regression is reported but not proven. <strong>Where to look first (read, not measured):</strong> commit <code>80c5017e</code> (14 Nov 2026, #64) put a per-row provider <code>_MarkedRow</code> into the playlist and Liked Songs rows so that songs the server cannot get show grey (N-13/B-128), and commit <code>3da07456</code> (4 Dec 2026, #224) made <code>TrackSwipe</code> watch the same provider a second time. Both add work to every visible row (suspect S1 below).</p></dd>
 <dt>Acceptance</dt><dd><p>Bisect with the performance protocol (<a href="05-test-strategy.html">testing, section 4</a>): the same release-build setup on the same phone, the same 1,000-song playlist, builds from before <code>80c5017e</code>, from after it, and from after <code>3da07456</code>; the three sets of figures are stored in <code>docs/evidence</code>. After the fix, the current build is inside the budget of REQ-NFR-01 and within 10 % of the best of the three on every figure. From then on the stored figures are the ratchet (check E4 on the implementation page).</p></dd>
 <dt>Verification</dt><dd><p>Test (performance protocol with a stored baseline), <code>TC-LST-07</code>.</p></dd>
 </dl></div>
@@ -195,7 +195,7 @@
 <div class="stmt">The playlist page shall show the playlist's own picture, or a 2×2 mosaic of the covers of its first songs, its name, one line "owner • N songs • total time", and, while it is downloading, the download's stage line under it; the header shall take its colour from the first song's album and collapse to a title bar as the list scrolls.</div>
 <dl>
 <dt>Source</dt><dd><p>S-17 (docs/design/00-screen-inventory.md), P2-22 part 2 for the stage line. Spotify's layout, per the owner's standing rule to copy it where nothing else is said.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) <code>detail_screens.dart:427-456</code>, <code>hero_header.dart</code>; golden <code>playlist_mosaic.png</code>.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) <code>detail_screens.dart:427-456</code>, <code>hero_header.dart</code>; golden <code>playlist_mosaic.png</code>.</p></dd>
 <dt>Acceptance</dt><dd><p>Drawing P-1 pins 1 and 2 match the built page on profile A and B at text scale 1.0 and 2.0, light and dark.</p></dd>
 <dt>Verification</dt><dd><p>Test (golden) + Inspection, <code>TC-PLY-01</code>. Screens: S-17 pins 1, 2.</p></dd>
 </dl></div>
@@ -204,7 +204,7 @@
 <div class="stmt">Under the header the page shall show, left to right: Download, More options (⋮), then at the right edge Shuffle and a large round Play; when this playlist is the one playing, Play shows Pause; Play and Shuffle skip songs the server already knows it cannot get.</div>
 <dl>
 <dt>Source</dt><dd><p>S-17, N-13 (B-128), Spotify's arrangement.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) <code>detail_screens.dart:45-120</code>.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) <code>detail_screens.dart:45-120</code>.</p></dd>
 <dt>Acceptance</dt><dd><p>Order and states as drawn (P-1 pins 3 and 4); Play on an empty playlist is disabled, not hidden (P-2).</p></dd>
 <dt>Verification</dt><dd><p>Test, <code>TC-PLY-02</code>.</p></dd>
 </dl></div>
@@ -213,7 +213,7 @@
 <div class="stmt">A playlist that has songs shall offer "Find in playlist"; typing shall narrow the list with the same matching as Search restricted to this playlist; no match shall say <q>Couldn't find '…' in this playlist.</q>; it shall work with no network, and a tap on a result shall play from its place in the whole playlist.</div>
 <dl>
 <dt>Source</dt><dd><p>N-25 (owner, 13 Nov 2026), drawn in S-17.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) <code>playlist_find.dart</code>, <code>detail_screens.dart:519-553</code>; tests <code>playlist_find_test.dart</code>.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) <code>playlist_find.dart</code>, <code>detail_screens.dart:519-553</code>; tests <code>playlist_find_test.dart</code>.</p></dd>
 <dt>Acceptance</dt><dd><p>As drawn in P-3. Offline: songs found but not downloaded are grey with "Not downloaded".</p></dd>
 <dt>Verification</dt><dd><p>Test + Demonstration, <code>TC-PLY-03</code>.</p></dd>
 </dl></div>
@@ -230,7 +230,7 @@
 <tr><td>Playing now</td><td>accent title</td><td>artist • album</td></tr>
 </table></dd>
 <dt>Source</dt><dd><p>S-17, S-12, N-13, B-128.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-wrong">WRONG</span> <strong>Walked 10 Dec 2026 on the rig (build 183, F-05):</strong> a song whose file is gone showed a spinner for about 8 s while the phone asked 12 times, then the app moved to the next song with no word; the row is not red and its menu says nothing.  (read) <code>widgets.dart:188-250</code> (<code>TrackTile</code>), <code>kNotDownloadedWords</code>, <code>kNotAvailableWords</code>.</p></dd>
+<dt>As recorded on 10 Dec 2026</dt><dd><p><span class="pill s-wrong">WRONG</span> <strong>Walked 10 Dec 2026 on the rig (build 183, F-05):</strong> a song whose file is gone showed a spinner for about 8 s while the phone asked 12 times, then the app moved to the next song with no word; the row is not red and its menu says nothing.  (read) <code>widgets.dart:188-250</code> (<code>TrackTile</code>), <code>kNotDownloadedWords</code>, <code>kNotAvailableWords</code>.</p></dd>
 <dt>Acceptance</dt><dd><p>One golden per situation on profiles A and B; text never overlaps at scale 2.0 (title one line, ellipsis).</p></dd>
 <dt>Verification</dt><dd><p>Test (golden), <code>TC-PLY-04</code>. Screens: P-1 pins 6, 7, 8.</p></dd>
 </dl></div>
@@ -239,7 +239,7 @@
 <div class="stmt">A tap on a row shall play the playlist from that row with the whole playlist queued, by the entry's place and not by the song (a song in the list twice plays from the right one); a tap on a grey row shall say why in one sentence and try nothing.</div>
 <dl>
 <dt>Source</dt><dd><p>S-17, N-13, N-25.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) <code>detail_screens.dart:195-196</code>, <code>playLibraryTracks</code>.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) <code>detail_screens.dart:195-196</code>, <code>playLibraryTracks</code>.</p></dd>
 <dt>Acceptance</dt><dd><p>A playlist with the same song at places 3 and 9: tap place 9, place 9 plays and the queue continues from 10. A grey row: a message, no network call, nothing changes.</p></dd>
 <dt>Verification</dt><dd><p>Test, <code>TC-PLY-05</code>. <strong>In a Jam</strong> the meaning changes: see REQ-JAM-04.</p></dd>
 </dl></div>
@@ -248,7 +248,7 @@
 <div class="stmt">Swiping a row right shall add the song to the queue and say "Added to queue"; swiping left shall like or unlike it and say which; a song the server cannot get shall say why instead of being added.</div>
 <dl>
 <dt>Source</dt><dd><p>Spotify's gestures; N-13.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) <code>features/common/track_swipe.dart</code>. <strong>Wrong in a Jam</strong>: the words stay "Added to queue" (REQ-JAM-05).</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) <code>features/common/track_swipe.dart</code>. <strong>Wrong in a Jam</strong>: the words stay "Added to queue" (REQ-JAM-05).</p></dd>
 <dt>Acceptance</dt><dd><p>Swipe each way on three rows; toast words as above; the like is queued for the server if offline (REQ-NFR-16).</p></dd>
 <dt>Verification</dt><dd><p>Test, <code>TC-PLY-06</code>.</p></dd>
 </dl></div>
@@ -256,7 +256,7 @@
 <div class="req" id="REQ-PLY-07"><header><span class="id">REQ-PLY-07</span><span class="title">A row's menu</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
 <div class="stmt">A row's ⋮ shall open the song menu (S-34); on a playlist the person may edit it shall also offer "Remove from this playlist".</div>
 <dl>
-<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) <code>track_menu.dart:28,263</code>.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) <code>track_menu.dart:28,263</code>.</p></dd>
 <dt>Acceptance</dt><dd><p>On an editable playlist the item is present and removes that entry only; on a playlist shared with you and not editable it is absent.</p></dd>
 <dt>Verification</dt><dd><p>Test, <code>TC-PLY-07</code>. The full song menu is written in its own area (S-34).</p></dd>
 </dl></div>
@@ -265,7 +265,7 @@
 <div class="stmt">While a playlist's songs are not on the phone yet, the page shall show its frame, name, cover tile and song count at once, dimmed Play and Shuffle, and placeholder rows of the real row height; it shall never show an empty page with only a spinner.</div>
 <dl>
 <dt>Why</dt><dd><p>Skeleton, never a spinner on an empty page is already the rule of the screen inventory (state L); the playlist page was never drawn for it.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-wrong">WRONG</span> (read) one centred <code>CircularProgressIndicator</code> under the header while songs load: <code>detail_screens.dart:498-501</code>.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-wrong">WRONG</span> (read) one centred <code>CircularProgressIndicator</code> under the header while songs load: <code>detail_screens.dart:498-501</code>.</p></dd>
 <dt>Acceptance</dt><dd><p>Drawing P-2. Slow the network to the SLOW setup and open a playlist never opened: header at once, placeholders until songs arrive, no layout jump on arrival.</p></dd>
 <dt>Verification</dt><dd><p>Test (widget + golden) + Demonstration, <code>TC-PLY-08</code>.</p></dd>
 </dl></div>
@@ -273,7 +273,7 @@
 <div class="req" id="REQ-PLY-09"><header><span class="id">REQ-PLY-09</span><span class="title">Empty playlist</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
 <div class="stmt">An empty playlist the person may edit shall say <q>Add songs to "&lt;name&gt;"</q> with how, and a "Find songs" button that opens Search; one they may not edit shall say "This playlist is empty".</div>
 <dl>
-<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> <strong>Walked 10 Dec 2026 on the rig (build 183, F-12):</strong> on a 392 by 807 dp phone the Find songs button sits below the fold behind the mini player; the first screen shows only the sentence about the three-dot menu.  (read) <code>detail_screens.dart:466-480</code>. The text says to use the three-dot menu "on a song or an album and choose Add to playlist".</p></dd>
+<dt>As recorded on 10 Dec 2026</dt><dd><p><span class="pill s-partial">PARTIAL</span> <strong>Walked 10 Dec 2026 on the rig (build 183, F-12):</strong> on a 392 by 807 dp phone the Find songs button sits below the fold behind the mini player; the first screen shows only the sentence about the three-dot menu.  (read) <code>detail_screens.dart:466-480</code>. The text says to use the three-dot menu "on a song or an album and choose Add to playlist".</p></dd>
 <dt>Acceptance</dt><dd><p>Both variants, profiles A and B; "Find songs" lands on Search.</p></dd>
 <dt>Verification</dt><dd><p>Test, <code>TC-PLY-09</code>.</p></dd>
 </dl></div>
@@ -281,7 +281,7 @@
 <div class="req" id="REQ-PLY-10"><header><span class="id">REQ-PLY-10</span><span class="title">The playlist cannot be loaded</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
 <div class="stmt">If a playlist's songs cannot be loaded the page shall keep its header and say <q>Couldn't load this playlist.</q> with a "Try again" button; if the playlist no longer exists it shall say so and offer a way back.</div>
 <dl>
-<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) <code>detail_screens.dart:483-497</code>; the "no longer exists" page is <code>DetailPlaceholder(missing: true)</code> (line 406).</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) <code>detail_screens.dart:483-497</code>; the "no longer exists" page is <code>DetailPlaceholder(missing: true)</code> (line 406).</p></dd>
 <dt>Acceptance</dt><dd><p>Make the server answer an error for a playlist: sentence and button appear; Try again loads when the server answers.</p></dd>
 <dt>Verification</dt><dd><p>Test, <code>TC-PLY-10</code>.</p></dd>
 </dl></div>
@@ -290,7 +290,7 @@
 <div class="stmt">With no network, the page shall open from the phone's own copy, grey every song that is not downloaded with "Not downloaded", let Play and Shuffle play what is downloaded, and keep Find working.</div>
 <dl>
 <dt>Source</dt><dd><p>US-14, S-17 state O, <code>docs/31</code> CN-1.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read; an early-build walk exists: <code>docs/evidence</code> c08, not repeated on build 179).</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-exists">EXISTS</span> (read; an early-build walk exists: <code>docs/evidence</code> c08, not repeated on build 179).</p></dd>
 <dt>Acceptance</dt><dd><p>Airplane mode, a playlist with 10 downloaded and 10 streamed songs: ten grey rows with the words; Play plays the ten; no spinner.</p></dd>
 <dt>Verification</dt><dd><p>Demonstration + Test, <code>TC-PLY-11</code>.</p></dd>
 </dl></div>
@@ -299,7 +299,7 @@
 <div class="stmt">The playlist page shall let the person sort by Custom order (the default), Title, Artist, Album and Date added; choosing the same option again shall reverse it, except Custom order; the choice shall be remembered for that playlist on this phone.</div>
 <dl>
 <dt>Source</dt><dd><p>Spotify's help page <a href="https://support.spotify.com/us/article/sort-and-filter/">"Sort and filter"</a>, read in full on 9 Dec 2026 (it carries no date). <strong>It says:</strong> on a phone, open the playlist, "pull down and release to display filters and a search bar", then tap filters "for sorting options"; on a computer, click a column header (Title, Album, Date added, or the clock for length) and click the column again to reverse; "the app saves your sort and filter options for your next sessions". <strong>It does not say:</strong> the names of the phone's sort options for a playlist, how to reverse on a phone, which devices the saved choice applies to, or anything about "Added by". <strong>So the option list is ours:</strong> Custom order (the order songs were added or dragged), Title, Artist, Album, Date added. An earlier version of this page took a list from a search result that came from community posts; that was wrong and is corrected here.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) no sort on the playlist page; the Library has its own two-way sort for albums (<code>library_screen.dart:34</code>).</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-missing">MISSING</span> (read) no sort on the playlist page; the Library has its own two-way sort for albums (<code>library_screen.dart:34</code>).</p></dd>
 <dt>Acceptance</dt><dd><p>Not written until the owner answers question 2: the Sort sheet must be drawn first (a new screen).</p></dd>
 <dt>Verification</dt><dd><p>Test, <code>TC-PLY-12</code> (to be written).</p></dd>
 </dl></div>
@@ -308,7 +308,7 @@
 <div class="stmt">On a playlist the person may edit, in Custom order only, the person shall be able to drag a song to another place and the new order shall be saved on the server and shown on their other devices (REQ-NFR-10).</div>
 <dl>
 <dt>Source</dt><dd><p>Spotify's own help page (above) says nothing about dragging songs inside a playlist; it describes dragging only for the order of playlists in the library (desktop). So this is our proposal, not a reference fact. Reason: a shared playlist (N-56) needs an order people can change and agree on. Conflicts between two devices editing the order: <code>docs/34</code> (to be extended).</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read 10 Dec 2026) the only reorderable list in the app is the queue (<code>app/lib/features/player/queue_sheet.dart:104</code>). The server half exists: the route puts the listed entries in their new places and leaves an entry another device added meanwhile where it is (<code>server/encore_server/encore_server/routes/playlists.py:117</code>, <code>server/encore_server/encore_server/library.py:256</code>), and the phone's call exists and is never used (<code>app/lib/data/encore/encore_api.dart:603</code>).</p></dd>
+<dt>As read on 10 Dec 2026</dt><dd><p><span class="pill s-missing">MISSING</span> (read 10 Dec 2026) the only reorderable list in the app is the queue (<code>app/lib/features/player/queue_sheet.dart:104</code>). The server half exists: the route puts the listed entries in their new places and leaves an entry another device added meanwhile where it is (<code>server/encore_server/encore_server/routes/playlists.py:117</code>, <code>server/encore_server/encore_server/library.py:256</code>), and the phone's call exists and is never used (<code>app/lib/data/encore/encore_api.dart:603</code>).</p></dd>
 <dt>Acceptance</dt><dd><p>On a playlist the person may edit, in Custom order, a song dragged to another place keeps that place after the page is closed and opened again, is in that place on the person's second phone after its next sync (REQ-NFR-10), and a song a second phone added during the drag keeps its own place; offline, the move is kept and sent when the server is back.</p></dd>
 <dt>Verification</dt><dd><p><code>TC-PLY-13</code> (to be written).</p></dd>
 </dl></div>
@@ -317,7 +317,7 @@
 <div class="stmt">The person who made a playlist shall be able to choose its picture from the phone's gallery or take one with the camera, and to remove it to return to the automatic picture; the server shall keep it, every device of that person shall show it, and a friend who may see the playlist (REQ-SOC) shall see it too.</div>
 <dl>
 <dt>Why</dt><dd><p>The need is the owner's, the numbers and rules are the advisor's. The owner, 9 Dec 2026 (third message): "i can have a profile picture and shit like that. edit the image of a plyslits and things like that."</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) a playlist's picture is a mosaic of its songs' covers; the app's package list has no picture picker or camera package, and the server has no route to store a playlist picture.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-missing">MISSING</span> (read) a playlist's picture is a mosaic of its songs' covers; the app's package list has no picture picker or camera package, and the server has no route to store a playlist picture.</p></dd>
 <dt>Acceptance</dt><dd><p>On a test server: choose a picture for a playlist; it shows on the playlist page, in Your Library and in the mini player's queue within 3 s on this phone, and on a second phone of the same person after its next sync; remove it and the mosaic returns; a picture of 8 MB is shrunk before it is sent and the server keeps a version no larger than 512 px on the long side (the numbers are the advisor's).</p></dd>
 <dt>Verification</dt><dd><p>Test + Demonstration on two phones, <code>TC-PLY-14</code>.</p></dd>
 </dl></div>
@@ -326,7 +326,7 @@
 <div class="stmt">A playlist's menu shall have "Who can see this" with the choices <em>Only me</em>, <em>Friends</em> and <em>Everyone on this server</em>; a new playlist shall start as <em>Only me</em>; the playlist page shall show the current choice in words.</div>
 <dl>
 <dt>Why</dt><dd><p>The need is the owner's, the numbers and rules are the advisor's. The owner, 9 Dec 2026 (third message): "profiles can be private like you can still see them just private content, some playlists private others public". The model (profile and playlist visibility, what a friend on another server sees) is REQ-SOC.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) playlists belong to one person and nobody else can see them; there is no visibility setting.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-missing">MISSING</span> (read) playlists belong to one person and nobody else can see them; there is no visibility setting.</p></dd>
 <dt>Acceptance</dt><dd><p>Set a playlist to Friends: a friend sees it on the profile (REQ-SOC) and can play it; set it back to Only me: the friend's view loses it within one sync; a person who is not a friend never sees it in any state.</p></dd>
 <dt>Verification</dt><dd><p>Test (server route rules) + two-account walk, <code>TC-PLY-15</code>.</p></dd>
 </dl></div>
@@ -382,7 +382,7 @@
 <div class="stmt">When the server turns down a change to a playlist (a rename, a removal, a reorder), the list shall say so in one plain sentence, offer Try again, and show what the server has, never keep showing the refused change.</div>
 <dl>
 <dt>Source</dt><dd><p><code>docs/34</code> (conflicts and offline edits).</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) failed edits are listed and can be retried or let go (<code>failed_edits.dart</code>, REQ-ONB-07); that the list itself returns to the server's truth was not walked.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) failed edits are listed and can be retried or let go (<code>failed_edits.dart</code>, REQ-ONB-07); that the list itself returns to the server's truth was not walked.</p></dd>
 <dt>Acceptance</dt><dd><p>Refuse a rename on a test server: the page shows the sentence and the old name; Try again re-sends; Let it go drops it.</p></dd>
 <dt>Verification</dt><dd><p>Test + walk., <code>TC-LST-09</code></p></dd>
 </dl></div>
@@ -392,7 +392,7 @@
 <div class="stmt">Every control of the screens listed under "Other controls found in the code" shall keep doing what it does today; none is added, removed or reworded unless a card above says so.</div>
 <dl>
 <dt>Source</dt><dd><p>Built earlier under the plan's own items; carried unchanged by the baseline.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) the controls are in the code; see the list.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) the controls are in the code; see the list.</p></dd>
 <dt>Acceptance</dt><dd><p>The existing tests stay green and one walk of the screens on the release candidate finds each control working as before.</p></dd>
 <dt>Verification</dt><dd><p>Existing tests + walk., <code>TC-LST-08</code></p></dd>
 </dl></div>

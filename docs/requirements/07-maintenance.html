@@ -11,7 +11,7 @@
 <p class="small"><a href="index.html">Baseline</a> › Phase 7</p>
 <h1>7 · Maintenance: how Encore is kept alive</h1>
 <p class="lead">A music server that plays "anything" depends on things that change without asking: YouTube, Android, packages, the Host's disk. This page says what decays, who looks after it, how often, what the Host does and does not have to do, and how this baseline itself stays true. The operational detail is in <code>docs/22</code>; this page makes its promises into numbered requirements.</p>
-<div class="banner"><strong>DRAFT 0.1 · 9 Dec 2026.</strong> "Today" lines come from reading <code>docs/22</code>, the workflows and <code>dependabot.yml</code> on 9 Dec 2026. Most are <strong>read, not walked</strong>: a feature described as built in a document was not re-run for this page.</div>
+<div class="banner"><strong>DRAFT 0.1 · 9 Dec 2026.</strong> State lines come from reading <code>docs/22</code>, the workflows and <code>dependabot.yml</code> on 9 Dec 2026. Most are <strong>read, not walked</strong>: a feature described as built in a document was not re-run for this page.</div>
 
 <h2>1. What decays, and who looks after it</h2>
 <div class="tablewrap"><table>
@@ -29,7 +29,7 @@
 
 <h2>2. Maintenance requirements</h2>
 <div class="tablewrap"><table>
-<tr><th>ID</th><th>Encore shall …</th><th>Pri</th><th>Source</th><th>Acceptance</th><th>Verify</th><th>Today</th></tr>
+<tr><th>ID</th><th>Encore shall …</th><th>Pri</th><th>Source</th><th>Acceptance</th><th>Verify</th><th>Status</th></tr>
 <tr id="REQ-MNT-01"><td class="id">REQ-MNT-01</td><td>keep playback from YouTube working without a new app and without the Host's action, by updating its extractor itself and proving the new one on a canary before using it.</td><td><span class="pill m-must">MUST</span></td><td><span class="pill p-carried">CARRIED</span> <code>docs/22</code> §2, ADR-R39</td><td>On a test server with an old extractor and a newer release more than 24 hours old: it updates, the canary passes, the server restarts only when idle, and <code>/info</code> shows the new version. With a failing canary it stays on the old one and says <em>degraded</em>.</td><td>D · TC-MNT-01</td><td><span class="pill s-exists">EXISTS</span> described as built and run on the development machine (<code>evidence c04</code>); not re-run for this page</td></tr>
 <tr id="REQ-MNT-02"><td class="id">REQ-MNT-02</td><td>tell the Host, in words, when YouTube songs are not working, and say that it will try again.</td><td><span class="pill m-must">MUST</span></td><td><span class="pill p-carried">CARRIED</span> <code>docs/22</code> §2, §5</td><td>With every extractor copy failing: the admin Home and the app both say so within one look-up; neither shows a code.</td><td>D · TC-MNT-02</td><td><span class="pill s-unknown">UNKNOWN</span> not audited (AN-1)</td></tr>
 <tr id="REQ-MNT-03"><td class="id">REQ-MNT-03</td><td>rebuild its server image from scratch every week and publish which extractor version each build carries.</td><td><span class="pill m-should">SHOULD</span></td><td><span class="pill p-carried">CARRIED</span> <code>docs/22</code> §2</td><td>The Server image workflow shows a green run in each of the last four weeks, with the version in the run's page.</td><td>I · TC-MNT-03</td><td><span class="pill s-exists">EXISTS</span> a weekly schedule is in the workflow; recent runs not checked</td></tr>
@@ -61,7 +61,7 @@
 <li><strong>Change requests.</strong> A board note on the requirement id, with the reason; the advisor decides; the owner is asked only when it changes what a person sees or the owner's own words. Approved pages are edited only through one, recorded on the index page's change list.</li>
 <li><strong>Retirement.</strong> A requirement that is no longer wanted is WITHDRAWN with a reason and kept; ids are never reused.</li>
 <li><strong>Release re-read.</strong> At G6 the advisor runs <code>check.py</code> and reads every page changed since the last release.</li>
-<li><strong>Decay of "Today".</strong> A "Today" line is true on its date only. A line older than two releases is shown as UNKNOWN by the check script.</li>
+<li><strong>Decay of a state line.</strong> A state line is true on its date only. A line older than two releases is shown as UNKNOWN by the check script.</li>
 </ul>
 
 <h2>5. What the Host has to do (the promise to strangers)</h2>

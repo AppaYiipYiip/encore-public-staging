@@ -194,7 +194,7 @@
 <div class="stmt">When a person starts a Jam with the plain "Start a Jam" button, the Jam shall hold no songs: nothing of the person's queue, playlist or current song shall enter it.</div>
 <dl>
 <dt>Source</dt><dd><p>5 Dec 2026: "if im listining to a personal playlist then make a jam session my perosnal queue shouldnt go to the jam session , the jam session should be separate and clear." (D-76)</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-wrong">WRONG</span> walked 10-11 Dec 2026 on the rig, build 183, <code>gen/rig/verdicts-2026-12-10.json</code>: a Jam was started, a second person joined with the code, a song was added, and End Jam ended it for everybody; the code shows with Copy, “2 listening” lists the guest, and the end asks first (<code>design-captures/S-50/host-with-a-guest.png</code>, <code>add-songs-results.png</code>, <code>end-question.png</code>). Those parts of the Jam work, but this card asks something else: that a Jam started while a playlist plays holds zero songs. That was not tried, and the code read earlier still sends what the phone is playing, so the card stays WRONG; the owner says the Jam is basically at alpha, which agrees. The ending page also lists songs that were never in the Jam and misses the one added (F-21). Starting a Jam sends up to 500 songs of what the phone is playing, with the place: <code>features/jam/jam_providers.dart:589</code> (<code>start: await ref.read(jamStartProvider)()</code>), <code>jam_songs.dart:81</code> and <code>kJamStartSongs = 500</code>. The server accepts a Jam without them. Known as B-170.</p></dd>
+<dt>As recorded on 10-11 Dec 2026</dt><dd><p><span class="pill s-wrong">WRONG</span> walked 10-11 Dec 2026 on the rig, build 183, <code>gen/rig/verdicts-2026-12-10.json</code>: a Jam was started, a second person joined with the code, a song was added, and End Jam ended it for everybody; the code shows with Copy, “2 listening” lists the guest, and the end asks first (<code>design-captures/S-50/host-with-a-guest.png</code>, <code>add-songs-results.png</code>, <code>end-question.png</code>). Those parts of the Jam work, but this card asks something else: that a Jam started while a playlist plays holds zero songs. That was not tried, and the code read earlier still sends what the phone is playing, so the card stays WRONG; the owner says the Jam is basically at alpha, which agrees. The ending page also lists songs that were never in the Jam and misses the one added (F-21). Starting a Jam sends up to 500 songs of what the phone is playing, with the place: <code>features/jam/jam_providers.dart:589</code> (<code>start: await ref.read(jamStartProvider)()</code>), <code>jam_songs.dart:81</code> and <code>kJamStartSongs = 500</code>. The server accepts a Jam without them. Known as B-170.</p></dd>
 <dt>Reuse check</dt><dd><p>The Jam page's Start button; the server's <code>POST jams</code> already takes an empty start.</p></dd>
 <dt>Acceptance</dt><dd><p>Play a playlist, press Start a Jam: both phones show the empty Jam (drawing J-4) and the list has zero songs.</p></dd>
 <dt>Verification</dt><dd><p>Test (server + app) and Demonstration on two phones, <code>TC-JAM-01</code>. Screens: S-50 lobby, J-4 pin 1.</p></dd>
@@ -204,7 +204,7 @@
 <div class="stmt">When a person starts or joins a Jam, their own music shall pause where it is, and nothing shall sound until the Jam has a song to play.</div>
 <dl>
 <dt>Why</dt><dd><p>If the Jam is separate (REQ-JAM-01), two sources cannot play at once. The pause is our reading of "separate and clear"; the owner did not say it in words. <strong>Tell the owner</strong> when approving.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) today the Jam is given the playing songs, so music simply continues as the Jam's.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-missing">MISSING</span> (read) today the Jam is given the playing songs, so music simply continues as the Jam's.</p></dd>
 <dt>Acceptance</dt><dd><p>A song plays from a playlist; start a Jam: the song stops within 1 s; no sound until a Jam song is added; then the Jam's song plays.</p></dd>
 <dt>Verification</dt><dd><p>Demonstration + Test, <code>TC-JAM-02</code>.</p></dd>
 </dl></div>
@@ -213,7 +213,7 @@
 <div class="stmt">The person's own queue, playlist and place shall not change while they are in a Jam, and when they leave or the Jam ends they shall be back exactly where they were, paused, including when the server does not answer at that moment and when the app is closed and reopened offline.</div>
 <dl>
 <dt>Source</dt><dd><p>D-76 ("my personal queue shouldnt go to the jam session"), US-61.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read) while in a Jam the phone writes nothing of its own play state and takes it back from the server afterwards (<code>app/lib/app/playback_sync.dart</code> <code>onSuspensionChanged</code>; a unit test covers it). <strong>Never watched on a phone.</strong> Not covered: leaving while the server does not answer; reopening offline after a Jam (the phone's own store holds the Jam's song); a person the server holds nothing for.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read) while in a Jam the phone writes nothing of its own play state and takes it back from the server afterwards (<code>app/lib/app/playback_sync.dart</code> <code>onSuspensionChanged</code>; a unit test covers it). <strong>Never watched on a phone.</strong> Not covered: leaving while the server does not answer; reopening offline after a Jam (the phone's own store holds the Jam's song); a person the server holds nothing for.</p></dd>
 <dt>Acceptance</dt><dd><p>Playlist at song 5, start a Jam, play three Jam songs, leave: song 5, same second ±1, paused. Repeat with airplane mode at the moment of leaving, and with the app killed then opened offline.</p></dd>
 <dt>Verification</dt><dd><p>Demonstration on two emulators (A10 and A36), <code>TC-JAM-03</code>. Also the walk of P2-08/P2-09, which was in progress.</p></dd>
 </dl></div>
@@ -222,7 +222,7 @@
 <div class="stmt">"Add songs" on the Jam page shall open the app's own Search tab in adding mode (drawing J-2); the Jam shall have no search of its own.</div>
 <dl>
 <dt>Source</dt><dd><p>5 Dec 2026: "its so stupid we built a new way of searching of songs in jam while we have the real search page already built in ... i do think its stupid that the advisor asked to build a new search page for the jam while we already own a entire search page." And 9 Dec 2026: "the way you add music to a jam is shamefull aswell".</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-wrong">WRONG</span> (read) a second search of its own, 186 lines: <code>features/jam/add_songs_sheet.dart</code>, opened from <code>jam_screen.dart:236</code>. It shows at most 8 library and 6 catalogue results, with none of Search's filters or grey rows. Known as B-169.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-wrong">WRONG</span> (read) a second search of its own, 186 lines: <code>features/jam/add_songs_sheet.dart</code>, opened from <code>jam_screen.dart:236</code>. It shows at most 8 library and 6 catalogue results, with none of Search's filters or grey rows. Known as B-169.</p></dd>
 <dt>Reuse check</dt><dd><p>The Search tab (S-11, S-12) already does library + catalogue, ranking, filters, grey rows and offline. Adding mode is one flag on it.</p></dd>
 <dt>Acceptance</dt><dd><p>Press Add songs: the Search tab opens with the bar of J-2. The file <code>add_songs_sheet.dart</code> no longer exists. A search for a Cyrillic or Arabic title behaves exactly as outside a Jam.</p></dd>
 <dt>Verification</dt><dd><p>Inspection (the file is gone, no other search field in <code>features/jam</code>) + Test, <code>TC-JAM-04</code>.</p></dd>
@@ -232,7 +232,7 @@
 <div class="stmt">While the "Adding to the Jam" bar is shown, a tap on a song row shall add that song to the end of the Jam's list and show a tick; it shall not play it, replace the playing song or open anything; "Done" shall return to the Jam page.</div>
 <dl>
 <dt>Why</dt><dd><p>"Adding to the end" is what the old sheet did and what the old task row proposed. It is the safest meaning: five people adding songs must never cut each other's music.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (no adding mode); the old sheet added at the end with a tick (<code>add_songs_sheet.dart:52-64</code>).</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-missing">MISSING</span> (no adding mode); the old sheet added at the end with a tick (<code>add_songs_sheet.dart:52-64</code>).</p></dd>
 <dt>Acceptance</dt><dd><p>Add three songs by tapping: all three appear at the end of the list on every phone within 0.7 s (REQ-NFR-11), the playing song is unchanged, ticks show; Done lands on the Jam page.</p></dd>
 <dt>Verification</dt><dd><p>Test + Demonstration on two phones, <code>TC-JAM-05</code>.</p></dd>
 </dl></div>
@@ -241,7 +241,7 @@
 <div class="stmt">In a Jam, the song menu shall read "Add to Jam queue" and "Play next in the Jam"; an album's and a playlist's menu shall read "Add to Jam queue"; every add, by menu, by swipe or by adding mode, shall say afterwards "Added to the Jam" (for several songs: "Added 12 songs to the Jam"); the queue sheet shall be titled "Jam queue".</div>
 <dl>
 <dt>Source</dt><dd><p>5 Dec 2026: "i did search for a song in the old way like if im using a normal playlist pressed the 3 dots and didnt find the add to jam queue, there was only add to queue . it should be different right ?"</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-wrong">WRONG</span> (read) the same words as outside a Jam: <code>features/common/track_menu.dart</code>, <code>collection_menu.dart</code> and <code>track_swipe.dart</code> contain no mention of a Jam, and the swipe still says "Added to queue". The task file's reading is that in a Jam the add does reach the Jam (the player is wrapped by the Jam) but nothing tells the person; that path was not re-traced today. Known as B-168.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-wrong">WRONG</span> (read) the same words as outside a Jam: <code>features/common/track_menu.dart</code>, <code>collection_menu.dart</code> and <code>track_swipe.dart</code> contain no mention of a Jam, and the swipe still says "Added to queue". The task file's reading is that in a Jam the add does reach the Jam (the player is wrapped by the Jam) but nothing tells the person; that path was not re-traced today. Known as B-168.</p></dd>
 <dt>Acceptance</dt><dd><p>A widget test per place (song menu, album menu, playlist menu, swipe, queue sheet) in a Jam and outside it; the words above appear only in a Jam; seen on a phone.</p></dd>
 <dt>Verification</dt><dd><p>Test, <code>TC-JAM-06</code>.</p></dd>
 </dl></div>
@@ -250,7 +250,7 @@
 <div class="stmt">The Jam page and the Jam queue shall show, under each song, "added by &lt;name&gt;" (or "added by you").</div>
 <dl>
 <dt>Source</dt><dd><p>Spotify's announcement, 26 Sep 2023: "Everyone in the Jam can add songs to the queue, see who added which song" and "so you know whom to thank for that crowd pleaser". Not stated on the help page.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read) the data exists for every entry (<code>data/jam/jam_models.dart:168</code>) but only the song playing shows it (<code>jam_screen.dart:395</code>); the Jam page has no list, and the task file says the queue sheet names nobody (not re-read today).</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read) the data exists for every entry (<code>data/jam/jam_models.dart:168</code>) but only the song playing shows it (<code>jam_screen.dart:395</code>); the Jam page has no list, and the task file says the queue sheet names nobody (not re-read today).</p></dd>
 <dt>Acceptance</dt><dd><p>Two people add a song each: both names appear in the list on both phones; a person who has left shows as "a former member" and does not break the row.</p></dd>
 <dt>Verification</dt><dd><p>Test, <code>TC-JAM-07</code>.</p></dd>
 </dl></div>
@@ -259,7 +259,7 @@
 <div class="stmt">The Jam page shall show, top to bottom: how many are listening and who hosts; the invitation; what plays now with its controls; the list of what comes next; "Add songs"; the "Play on this phone" switch; the host's switches; the people; Leave (or End Jam for the host).</div>
 <dl>
 <dt>Why</dt><dd><p>Spotify's pages do not describe a layout. The order follows the importance of the actions in a Jam on a call: add, see what is next, see who is here.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> <strong>Walked 10 Dec 2026 on the rig (build 183, F-21):</strong> while hosting, the Jam page shows only the song playing, never the Jam’s list.  (read) <code>jam_screen.dart:198-300</code> has every item except the list of what comes next: that is only behind the player.</p></dd>
+<dt>As recorded on 10 Dec 2026</dt><dd><p><span class="pill s-partial">PARTIAL</span> <strong>Walked 10 Dec 2026 on the rig (build 183, F-21):</strong> while hosting, the Jam page shows only the song playing, never the Jam’s list.  (read) <code>jam_screen.dart:198-300</code> has every item except the list of what comes next: that is only behind the player.</p></dd>
 <dt>Acceptance</dt><dd><p>Drawing J-1 matches the built page on profile A and B at text scale 1.0 and 2.0; the list shows up to 20 songs then "and 37 more" with a way to open all.</p></dd>
 <dt>Verification</dt><dd><p>Test (golden) + Inspection, <code>TC-JAM-08</code>.</p></dd>
 </dl></div>
@@ -268,7 +268,7 @@
 <div class="stmt">A person in a Jam shall be able to invite people who are not their friends by showing a QR code, by sharing a link, or by reading out the code. (Friends are invited inside the app without any code: REQ-JAM-18.)</div>
 <dl>
 <dt>Source</dt><dd><p>Spotify's help page: a QR code and "Share link". The typed code is Encore's. The design of the link is in the task file ("The lobby", 4 Dec 2026).</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> <strong>Walked 10 Dec 2026 on the rig (build 183, F-22):</strong> the Jam page offers the code and Copy the code only: no link and no Share (<code>design-captures/S-50/host-started.png</code>). The server’s page for a link exists: opened in a desktop browser it shows “A Jam on Maple Street”, a button “Open in Encore” and a box with the whole link to copy (<code>design-captures/W-11/whole-link-360.png</code>, <code>whole-link-1440.png</code>); the button’s hand-over to the app was not tried. The app’s half, getting that link, is not written.</p></dd>
+<dt>As recorded on 10 Dec 2026</dt><dd><p><span class="pill s-partial">PARTIAL</span> <strong>Walked 10 Dec 2026 on the rig (build 183, F-22):</strong> the Jam page offers the code and Copy the code only: no link and no Share (<code>design-captures/S-50/host-started.png</code>). The server’s page for a link exists: opened in a desktop browser it shows “A Jam on Maple Street”, a button “Open in Encore” and a box with the whole link to copy (<code>design-captures/W-11/whole-link-360.png</code>, <code>whole-link-1440.png</code>); the button’s hand-over to the app was not tried. The app’s half, getting that link, is not written.</p></dd>
 <dt>Acceptance</dt><dd><p>The link from the app opens the Jam link page in a browser and, with the app installed, joins; the QR scanned by another phone does the same.</p></dd>
 <dt>Verification</dt><dd><p>Demonstration, <code>TC-JAM-09</code>. Screens: J-1 pin 2.</p></dd>
 </dl></div>
@@ -277,7 +277,7 @@
 <div class="stmt">When a person joins a Jam they shall be asked whether this phone plays the music or only controls it.</div>
 <dl>
 <dt>Source</dt><dd><p>Spotify's help page: "Choose between listening tracks remotely or in-person", then "Join".</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> joining always plays here; the "Play on this phone" switch changes it afterwards.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-partial">PARTIAL</span> joining always plays here; the "Play on this phone" switch changes it afterwards.</p></dd>
 <dt>Acceptance</dt><dd><p>Join and choose "only control": this phone stays silent, controls work, the switch shows off.</p></dd>
 <dt>Verification</dt><dd><p>Demonstration, <code>TC-JAM-10</code>.</p></dd>
 </dl></div>
@@ -286,7 +286,7 @@
 <div class="stmt">The ⋮ menu of a song, an album and a playlist shall offer "Start a Jam", and the Jam shall start with exactly what was pressed; the plain "Start a Jam" button shall start an empty Jam (REQ-JAM-01).</div>
 <dl>
 <dt>Why</dt><dd><p>Spotify's help page describes this on a computer for a track or a playlist, and on a phone through the Connect-device icon or a public playlist; it does not mention albums or the phone's song menu. The mapping to the phone's ⋮ is ours (question 2).</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> only the Jam page's own button.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-missing">MISSING</span> only the Jam page's own button.</p></dd>
 <dt>Acceptance</dt><dd><p>From a playlist's ⋮: the Jam holds that playlist's songs and nothing else; from a song's: that song.</p></dd>
 <dt>Verification</dt><dd><p>Test + Demonstration, <code>TC-JAM-11</code>.</p></dd>
 </dl></div>
@@ -295,7 +295,7 @@
 <div class="stmt">The host shall have a switch "Let others change what's playing"; when it is off, a guest's pause, skip, seek and jump shall be refused with a sentence, and adding songs shall still work.</div>
 <dl>
 <dt>Source</dt><dd><p>Spotify's help page: the host switch "Let others change what's playing"; off means "guests will only be able to add songs". The default is not published; ours is on (question 3).</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) <code>server/encore_server/encore_server/jam.py:32</code>: <code>HOST_ONLY = {output, setVolume, kick, newCode, closed, end}</code>; every member may press play, pause, seek, next, previous and jump.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-missing">MISSING</span> (read) <code>server/encore_server/encore_server/jam.py:32</code>: <code>HOST_ONLY = {output, setVolume, kick, newCode, closed, end}</code>; every member may press play, pause, seek, next, previous and jump.</p></dd>
 <dt>Acceptance</dt><dd><p>Switch off: a guest's skip is refused in words and nothing changes on any phone; a guest's add works.</p></dd>
 <dt>Verification</dt><dd><p>Test (server rules + app) and Demonstration, <code>TC-JAM-12</code>.</p></dd>
 </dl></div>
@@ -304,7 +304,7 @@
 <div class="stmt">The host shall be able to remove a person, and to move or remove any song of the Jam's list; every person shall be able to remove a song they added.</div>
 <dl>
 <dt>Source</dt><dd><p>Spotify's announcement: the host "has the ability to determine who's in the Jam, change the order of the tracks, or remove a song". Rights for guests are not published; "own songs" is ours (question 4).</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read) removing a person exists (<code>kick</code>, host only). The server accepts <code>move</code> and <code>remove</code> from any member (<code>jam.py:747-748</code>); whether the app offers them on the Jam's list was not read.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read) removing a person exists (<code>kick</code>, host only). The server accepts <code>move</code> and <code>remove</code> from any member (<code>jam.py:747-748</code>); whether the app offers them on the Jam's list was not read.</p></dd>
 <dt>Acceptance</dt><dd><p>Drawing J-1 pin 4. A guest cannot move or remove someone else's song; the host can; a removed song disappears on every phone within 0.7 s.</p></dd>
 <dt>Verification</dt><dd><p>Test, <code>TC-JAM-13</code>.</p></dd>
 </dl></div>
@@ -313,7 +313,7 @@
 <div class="stmt">A guest shall be able to leave at any time without ending the Jam; the host shall be asked "End the Jam?" before it ends for everybody; after the end every person shall see the songs the Jam played, with their normal menu, and can keep them.</div>
 <dl>
 <dt>Source</dt><dd><p>US-61, S-50, the ended page ("P4-02 The ended page", e15).</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-wrong">WRONG</span> <strong>Walked 10 Dec 2026 on the rig (build 183, F-21):</strong> the ending page’s Songs from this Jam listed four songs the phone had failed to play BEFORE the Jam started, and not the song added to the Jam.  (read) <code>jam_screen.dart:300-330</code> (confirm dialog, Leave Jam), <code>jam_ended.dart</code>; walked on emulators (e15).</p></dd>
+<dt>As recorded on 10 Dec 2026</dt><dd><p><span class="pill s-wrong">WRONG</span> <strong>Walked 10 Dec 2026 on the rig (build 183, F-21):</strong> the ending page’s Songs from this Jam listed four songs the phone had failed to play BEFORE the Jam started, and not the song added to the Jam.  (read) <code>jam_screen.dart:300-330</code> (confirm dialog, Leave Jam), <code>jam_ended.dart</code>; walked on emulators (e15).</p></dd>
 <dt>Acceptance</dt><dd><p>As written; the dialog's words: "It ends for everybody and the list is gone. The songs stay where they are."</p></dd>
 <dt>Verification</dt><dd><p>Test + Demonstration, <code>TC-JAM-14</code>.</p></dd>
 </dl></div>
@@ -322,7 +322,7 @@
 <div class="stmt">A song nobody has ready, added and skipped to at once, shall sound on every phone together within 3 s; a song added a while ago and made ready shall sound within 1 s; a press shall reach every phone within REQ-NFR-11.</div>
 <dl>
 <dt>Source</dt><dd><p>The owner, 4 Dec 2026: friends on a voice call, "every press as fast as the call"; targets T3 and T4 and US-66 written by the previous lead (not yet approved).</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> measured on the old Android emulator (<code>evidence</code> e14): T3 <strong>3.9 s: misses</strong>; T4 <strong>1.5 s: misses</strong> its 1 s. Never measured over the internet.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-partial">PARTIAL</span> measured on the old Android emulator (<code>evidence</code> e14): T3 <strong>3.9 s: misses</strong>; T4 <strong>1.5 s: misses</strong> its 1 s. Never measured over the internet.</p></dd>
 <dt>Acceptance</dt><dd><p>As written, 10 runs, two real phones on separate connections, report p50/p95/max.</p></dd>
 <dt>Verification</dt><dd><p>Test + Analysis, <code>TC-JAM-20</code> (the task file's table T1 to T11 is the protocol).</p></dd>
 </dl></div>
@@ -331,7 +331,7 @@
 <div class="stmt">A voice call in another program on the same phone (Discord and similar) shall not silence the Jam; a real phone call shall.</div>
 <dl>
 <dt>Source</dt><dd><p>US-66 (owner, 4 Dec 2026).</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-unknown">UNKNOWN</span> never tried; needs a real phone.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-unknown">UNKNOWN</span> never tried; needs a real phone.</p></dd>
 <dt>Acceptance</dt><dd><p>Real phone, a call app's voice call in progress, Jam playing: the music keeps playing at the person's chosen volume.</p></dd>
 <dt>Verification</dt><dd><p>Demonstration, <code>TC-JAM-21</code>.</p></dd>
 </dl></div>
@@ -340,7 +340,7 @@
 <div class="stmt">Every Jam action shall be one server call whose result also arrives as a live event, and no rule shall depend on whether a member is a phone, a browser, a television or a car.</div>
 <dl>
 <dt>Source</dt><dd><p>D-69, D-70, "Ready for any client" in the task file, REQ-NFR-43.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> as designed (server module <code>jam.py</code>); phones only so far.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-exists">EXISTS</span> as designed (server module <code>jam.py</code>); phones only so far.</p></dd>
 <dt>Acceptance</dt><dd><p>A scripted client that is not the phone app joins a Jam, adds a song, plays and pauses; a phone in the same Jam shows each change as it would for another phone. Every action of the Jam in <code>docs/17</code> is one request with an event; none checks a device type.</p></dd>
 <dt>Verification</dt><dd><p>Inspection of <code>docs/17</code> Jam routes, <code>TC-JAM-22</code>.</p></dd>
 </dl></div>
@@ -350,7 +350,7 @@
 <dl>
 <dt>Why</dt><dd><p>The need is the owner's, the 3 s is the advisor's. The owner, 9 Dec 2026 (third message): "friends can be invited into jam they either accept or decline but invite them without that stupid code, that can be left for none friends invite."</p></dd>
 <dt>Reuse check</dt><dd><p>The bell (S-24) already has a "Jam" kind; the friend list is S-57; the invitation answer reuses the join flow of REQ-JAM-10. No new search or code screen.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read) the server has a kind of news for "a Jam invitation" (<code>notifications.py</code>, <code>KINDS</code>) but nothing sends it and the app has no friend list to pick from; today only the typed code works.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read) the server has a kind of news for "a Jam invitation" (<code>notifications.py</code>, <code>KINDS</code>) but nothing sends it and the app has no friend list to pick from; today only the typed code works.</p></dd>
 <dt>Acceptance</dt><dd><p>Two accounts that are friends: the host picks the friend; within 3 s the friend's phone shows the invitation (a card in the bell, and a sheet if the app is open); Accept joins the Jam and asks where the sound comes from (REQ-JAM-10); Decline shows the host "Mia declined" once. An invitation to a Jam that has ended says so and offers nothing. Repeated with the friend on a second server. A person who is not a friend cannot be invited this way. (The 3 s is the advisor's.)</p></dd>
 <dt>Verification</dt><dd><p>Test (server rules and the invitation event) + two-phone walk, then a walk across two servers., <code>TC-JAM-18</code></p></dd>
 </dl></div>
@@ -453,7 +453,7 @@
 <div class="stmt">A Jam shall keep the limits the server has today (500 songs, 32 people, 8 devices of one person), and a refused add shall say so in one sentence and lose nothing.</div>
 <dl>
 <dt>Source</dt><dd><p><code>server/encore_server/encore_server/jam.py</code> and <code>jam_store.py</code> (the limits are the code's, not the advisor's).</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read) <code>jam.py</code> holds MAX_QUEUE = 500, MAX_PEOPLE = 32, MAX_DEVICES = 8 and the server answers "The Jam's list is full."; a limit on changes per minute is mentioned in the task file and was not found in the Jam code read.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read) <code>jam.py</code> holds MAX_QUEUE = 500, MAX_PEOPLE = 32, MAX_DEVICES = 8 and the server answers "The Jam's list is full."; a limit on changes per minute is mentioned in the task file and was not found in the Jam code read.</p></dd>
 <dt>Acceptance</dt><dd><p>Add the 501st song: one sentence, the list unchanged, the song still wherever it came from. Join as the 33rd person: a sentence saying the Jam is full.</p></dd>
 <dt>Verification</dt><dd><p>Test (server) + walk., <code>TC-JAM-23</code></p></dd>
 </dl></div>
@@ -462,7 +462,7 @@
 <div class="stmt">When the server has no Jam, when the Jam is reconnecting, when it is on another of the person's devices, or when it is paused on this phone, the Jam page shall say so in one plain sentence with the one or two buttons that fit.</div>
 <dl>
 <dt>Source</dt><dd><p><code>features/jam/jam_screen.dart</code>; drawn here because the old design never drew them.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) <code>jam_screen.dart</code> holds "Your server does not have Jam yet.", "Reconnecting to the Jam…", "Control it from this phone", "Play it on this phone", "Play here again"; not walked.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) <code>jam_screen.dart</code> holds "Your server does not have Jam yet.", "Reconnecting to the Jam…", "Control it from this phone", "Play it on this phone", "Play here again"; not walked.</p></dd>
 <dt>Acceptance</dt><dd><p>Each of the four states is reached once and matches drawings J-7, J-9, J-10 and J-11.</p></dd>
 <dt>Verification</dt><dd><p>Walk + existing tests., <code>TC-JAM-24</code></p></dd>
 </dl></div>
@@ -471,7 +471,7 @@
 <div class="stmt">When a friend invites a person to a Jam and that person is not in the app, the invitation shall reach them as a notification on their phone.</div>
 <dl>
 <dt>Source</dt><dd><p>The owner, 9 Dec 2026 (fifth message): "i think it would be nice if im not on the app, and someone invites me in for a jam, to be able to receive a notification".</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) the list of notification kinds in <code>notifications.py</code> has a <code>jam</code> kind and nothing creates one (only <code>accounts.py</code> and the imports service send notices; REQ-SRV-09); <code>docs/23</code> section 4 says an invitation to someone who is not online waits until they open Encore. The owner's request of 9 Dec 2026 amends that. How a message reaches a closed app is decided (A-4, D-88): the inviter’s share link through any messenger is instant; otherwise the app’s own periodic check (minutes late: Android runs it at most every 15 minutes and may defer it) or UnifiedPush for people who run a distributor; never a service run by the project (D-86).</p></dd>
+<dt>As recorded on 9 Dec 2026</dt><dd><p><span class="pill s-missing">MISSING</span> (read) the list of notification kinds in <code>notifications.py</code> has a <code>jam</code> kind and nothing creates one (only <code>accounts.py</code> and the imports service send notices; REQ-SRV-09); <code>docs/23</code> section 4 says an invitation to someone who is not online waits until they open Encore. The owner's request of 9 Dec 2026 amends that. How a message reaches a closed app is decided (A-4, D-88): the inviter’s share link through any messenger is instant; otherwise the app’s own periodic check (minutes late: Android runs it at most every 15 minutes and may defer it) or UnifiedPush for people who run a distributor; never a service run by the project (D-86).</p></dd>
 <dt>Acceptance</dt><dd><p>Phone B is closed (swiped away, screen off). Friend A invites B to a Jam: B's phone shows one notification that says who invited and to what, at the next periodic check (within 30 minutes on the rig with the phone on a charger; the time measured, M-12) or within 10 seconds with UnifiedPush; opening it lands on the invitation. A's invitation screen offers the share link first and says that a closed app may see the invitation late. With the notification switched off nothing shows and the invitation waits in the app.</p></dd>
 <dt>Verification</dt><dd><p>Walk on two phones, one of them closed + server test of the event, <code>TC-JAM-25</code>., <code>TC-JAM-22</code></p></dd>
 </dl></div>
@@ -480,7 +480,7 @@
 <dl>
 <dt>Why</dt><dd><p>The owner asked for the notification (REQ-JAM-22). Naming who, the two buttons, "once for each invitation" and "asked once" are the advisor's; the category and its being off by default are D-48 d.</p></dd>
 <dt>Reuse check</dt><dd><p>The "Jam invitations" category of D-48 d; the declined event of REQ-JAM-18.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-missing">MISSING</span> (read) no such notification exists; the category "Jam invitations" is named in D-48 d and in the inventory (S-72) and is not built.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-missing">MISSING</span> (read) no such notification exists; the category "Jam invitations" is named in D-48 d and in the inventory (S-72) and is not built.</p></dd>
 <dt>Acceptance</dt><dd><p>Invite B twice from A: B gets two notifications, one each; Decline shows "declined" to A; Accept opens the Jam; an invitation for an ended Jam says "this Jam has ended"; a fresh install shows the one question before any such notification, and a No keeps it off.</p></dd>
 <dt>Verification</dt><dd><p>Walk on two phones + widget test of the notification's words, <code>TC-JAM-26</code>., <code>TC-JAM-23</code></p></dd>
 </dl></div>
@@ -488,7 +488,7 @@
 <div class="stmt">A Jam shall keep its live channel and its clock when the server is reached directly, through Tailscale Funnel, and through a reverse proxy that allows WebSocket upgrades; when the channel cannot be kept open the Jam page shall say so in one sentence and never leave a person in a Jam that does nothing.</div>
 <dl>
 <dt>Why</dt><dd><p>Jellyfin's SyncPlay users report failing behind a reverse proxy until WebSocket support was switched on, and behind a CDN proxy until it was turned off (<a href="08-research.html#R-07">R-07</a>). A self-hosted Jam meets the same exposures; the rule and the three runs are the advisor's.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-unknown">UNKNOWN</span> (read) <code>docs/04</code> section 9 names websockets through Funnel as experiment X-7; nothing found here says it was run for the Jam, and no test runs a proxy that drops the upgrade.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-unknown">UNKNOWN</span> (read) <code>docs/04</code> section 9 names websockets through Funnel as experiment X-7; nothing found here says it was run for the Jam, and no test runs a proxy that drops the upgrade.</p></dd>
 <dt>Acceptance</dt><dd><p>Three runs on a test server: direct, through Funnel, through a proxy with the upgrade headers removed. The first two keep the Jam in time; the third shows the sentence within one reconnect attempt and the app plays on alone.</p></dd>
 <dt>Verification</dt><dd><p>Test rig + walk, <code>TC-JAM-27</code>., <code>TC-JAM-24</code></p></dd>
 </dl></div>
@@ -497,7 +497,7 @@
 <div class="stmt">Every control of the screens listed under "Other controls found in the code" shall keep doing what it does today; none is added, removed or reworded unless a card above says so.</div>
 <dl>
 <dt>Source</dt><dd><p>Built earlier under the plan's own items; carried unchanged by the baseline.</p></dd>
-<dt>Today</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) the controls are in the code; see the list.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) the controls are in the code; see the list.</p></dd>
 <dt>Acceptance</dt><dd><p>The existing tests stay green and one walk of the screens on the release candidate finds each control working as before.</p></dd>
 <dt>Verification</dt><dd><p>Existing tests + walk., <code>TC-JAM-19</code></p></dd>
 </dl></div>
