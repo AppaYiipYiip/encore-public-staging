@@ -1037,3 +1037,104 @@ def sleep_sheet(bottom, remaining=None, end_of_song=False):
              + opt("End of this song", f"{ST}:87", end_of_song)
              + (opt("Turn off", f"{ST}:92") if on else "") + gap(SP["md"]))
     return _auto_sheet(inner, bottom, f"{ST}:34-39")
+
+
+# ------------------------------------------------------------------ Lyrics (S-32)
+LS = "app/lib/features/player/lyrics_screen.dart"
+LYRIC_SIZE = 28.0   # _LyricsBody's size (lyrics_screen.dart:409), before settings.lyricsTextScale
+
+
+def _white(op):
+    return f"color-mix(in srgb, rgb(255 255 255) {op * 100:g}%, transparent)"
+
+
+def lyric_line(words, i, active):
+    """One item of _LyricsBody's list (lyrics_screen.dart:428-487): Figtree w800 at 28 dp, height 1.18, 10 dp above and below; a synced song's
+    active line in white, a past one at 0.42, a future one at 0.62; a blank line is a 1.1 x 28 dp box holding “• • •” (19.6 dp, 4 dp apart, 0.4).
+    The node is the whole item, as the phone's tree gives it (the words are the line's)."""
+    if not words:
+        return (f'<div data-node="• • •" data-src="{LS}:449-465" style="height:{_px(LYRIC_SIZE * 1.1)};display:flex;align-items:center">'
+                f'<span style="font:400 {_px(LYRIC_SIZE * 0.7)}/1 Figtree;letter-spacing:4px;{_white(0.4)}">• • •</span></div>')
+    op = 1.0 if i == active else (0.42 if i < active else 0.62)
+    w = dc._html.escape(words)
+    return (f'<div data-node="{w}" data-src="{LS}:466-486" style="padding:{_px(SP["sm"] + 2)} 0">'
+            f'<span style="display:block;font-family:Figtree;font-weight:800;font-size:{_px(LYRIC_SIZE)};line-height:1.18;letter-spacing:0;'
+            f'{_white(op)}">{w}</span></div>')
+
+
+def lyrics(fid, dev, song, artist, album, lines, active, position, duration, fraction, playing, clock, scroll):
+    """LyricsScreen (lyrics_screen.dart:180-271): the backdrop of the song's cover, the 72 dp header (Close lyrics, the title and artist), the
+    list of lines (24 dp sides, the first line 20% of the screen down, 55% under the last, clipped, 48 dp fade at its top), and the controls
+    (the Scrubber, then Previous, the 64 dp Play, Next; 12 dp sides, 8 above, 16 below). scroll: dp the list is scrolled, read from the dump."""
+    W, H = dev["w"], dev["h"]
+    tint = backdrop(album)
+    header = (f'<div class="row" style="padding:{_px(SP["sm"])} {_px(SP["lg"])} {_px(SP["lg"])} {_px(SP["sm"])};flex:none;'
+              f'background:linear-gradient(to bottom,rgb(0 0 0 / .35),transparent)">'
+              + icon_button("keyboard_arrow_down_rounded", "Close lyrics", f"{LS}:302-306", size=32)
+              + '<div class="col fx" style="min-width:0">'
+              + text(song, "titleMedium", f"{LS}:311-314", node=False)
+              + text(artist, "bodyMedium", f"{LS}:315-318", node=False) + "</div></div>")
+    lines_html = "".join(lyric_line(w, i, active) for i, w in enumerate(lines))
+    inner = (f'<div class="col" style="padding:{_px(H * 0.20)} {_px(SP["xl"])} {_px(H * 0.55)};transform:translateY(-{_px(scroll)})">'
+             + lines_html + "</div>")
+    viewport = (f'<div data-scroll="the lyrics list" style="position:relative;flex:1;overflow:hidden">{inner}</div>')
+    fade = (f'<div style="position:absolute;left:0;right:0;top:0;height:48px;pointer-events:none;'
+            f'background:linear-gradient(to bottom,{tint},transparent)"></div>')
+    # Scrubber (scrubber.dart:37-73): the Slider is 32 dp tall, its track 16 dp in from each end, 4 dp thick; the thumb 12 dp; the value node
+    # is the Slider's own 48 dp box on the thumb, 8 dp above the slider's top. Under it the two times (bodySmall), 16 dp in from the sides.
+    slider_w = W - 2 * SP["md"]
+    thumb_x = 16 + (slider_w - 32) * fraction
+    slider = (f'<div style="position:relative;height:32px;flex:none">'
+              f'<div style="position:absolute;left:{_px(thumb_x)};right:16px;top:14px;height:4px;border-radius:2px;background:{tok("onBgFaint", 0.35)}"></div>'
+              f'<div style="position:absolute;left:16px;width:{_px(thumb_x - 16)};top:14px;height:4px;border-radius:2px;background:{tok("onBg")}"></div>'
+              f'<div data-part="thumb" style="position:absolute;left:{_px(thumb_x - 6)};top:10px;width:12px;height:12px;border-radius:6px;background:{tok("onBg")}"></div>'
+              f'<div data-node="{round(fraction * 100)}%" data-src="{SC}:51-58 (the Slider\'s own value; its words are Flutter\'s)" '
+              f'style="position:absolute;left:{_px(thumb_x - 24)};top:-8px;width:48px;height:48px"></div></div>')
+    times = (f'<div class="row" style="justify-content:space-between;padding:0 {_px(SP["lg"])};flex:none">'
+             + text(position, "bodySmall", f"{SC}:67", node=False) + text(duration, "bodySmall", f"{SC}:68", node=False) + "</div>")
+    play = (f'<div data-src="{LS}:360-364" style="width:64px;height:64px;border-radius:32px;background:{tok("accent")};display:flex;'
+            f'align-items:center;justify-content:center;flex:none">' + icon("pause_rounded" if playing else "play_arrow_rounded", 64 * 0.6, "onAccent") + "</div>")
+    transport = ('<div class="row" style="justify-content:center;height:64px;flex:none">'
+                 + icon_button("skip_previous_rounded", "Previous", f"{LS}:353-358", size=40) + gap(w=SP["lg"]) + play + gap(w=SP["lg"])
+                 + icon_button("skip_next_rounded", "Next", f"{LS}:366-371", size=40) + "</div>")
+    controls = (f'<div style="padding:{_px(SP["sm"])} {_px(SP["md"])} {_px(SP["lg"])};flex:none">' + slider + times + transport + "</div>")
+    body = (f'<div style="position:absolute;left:0;right:0;top:{_px(dev["top"])};bottom:{_px(dev["bottom"])};display:flex;flex-direction:column">'
+            + header + f'<div style="position:relative;flex:1;display:flex;flex-direction:column;min-height:0">{viewport}{fade}</div>' + controls + "</div>")
+    # The phone's tree gives one merged button over the whole window (the slider's words, the song, the times and Play are its own):
+    # drawn as large as the window, transparent, so the node check meets it.
+    merged = (f'<div data-node="{position} of {duration}, {song}" data-src="{SC}:39-41 and {LS}:200-334" '
+              f'style="position:absolute;left:0;right:0;top:0;bottom:{_px(dev["bottom"])};pointer-events:none"></div>')
+    # the app's gradient: tint at the top to Color.lerp(tint, bg, 0.65) at the foot (lyrics_screen.dart:190-194); the stop past the frame's
+    # foot is that 0.65 (100 / 153.85), written as a stop so the two colours stay the app's own
+    bg = f"linear-gradient(to bottom,{tint} 0%,{tok('bg')} 153.85%)"
+    return dc.frame(fid, body + merged, background=bg, clock=clock, device=dev)
+
+
+# ------------------------------------------------------------------ Devices sheet (S-36)
+def devices_sheet(dev):
+    """DevicesSheet (output_row.dart:69-140) in showEncoreSheet: “Play on” (titleLarge, 16 dp sides, 16 above, 8 below), THIS PHONE and the
+    tile of where the sound goes now (a check in the accent), the tile that opens Android's list, the line, YOUR OTHER DEVICES and the tile
+    that says playing elsewhere is not built, 12 dp. A ListTile: 16 dp sides, the 24 dp leading icon, 16 dp, the words; 8 dp above and below,
+    at least 72 dp tall (the dump's heights)."""
+    def tile(icon_name, title, subtitle, src, trailing="", title_colour=None, icon_colour="onBg", enabled=True):
+        return (f'<div class="row" data-node="{title}" data-src="{src}" style="min-height:72px;padding:{_px(SP["sm"])} {_px(SP["gutter"])};'
+                f'flex:none;box-sizing:border-box{"" if enabled else ";opacity:.38"}">'
+                + icon(icon_name, 24, icon_colour) + gap(w=SP["lg"])
+                + '<div class="col fx" style="min-width:0">' + text(title, "bodyLarge", src, node=False, colour=title_colour)
+                + text(subtitle, "bodyMedium", src, node=False, one_line=False, colour="onBgMuted") + "</div>" + trailing + "</div>")
+    section = lambda w, src, top: (f'<div style="padding:{_px(top)} {_px(SP["gutter"])} {_px(SP["xs"])};line-height:0">'
+                                   + text(w, "labelSmall", src, colour="onBgMuted", one_line=False) + "</div>")
+    inner = (f'<div style="padding:{_px(SP["lg"])} {_px(SP["gutter"])} {_px(SP["sm"])};line-height:0">'
+             + text("Play on", "titleLarge", f"{OR}:86", one_line=False) + "</div>"
+             + section("THIS PHONE", f"{OR}:91-92", SP["sm"])
+             + tile("speaker_phone_outlined", "This phone", "The sound is playing here", f"{OR}:94-103 and {AO}:18-19",
+                    trailing=icon("check_rounded", 24, "accent"), title_colour="accent", icon_colour="accent")
+             + tile("swap_horiz_rounded", "Choose another sound output",
+                    "Opens Android's own list (speaker, headphones, Bluetooth). It changes the sound of the whole phone, not only Encore.",
+                    f"{OR}:104-119")
+             + f'<div style="height:{_px(SP["xl"])};display:flex;align-items:center"><div style="height:1px;width:100%;background:{tok("outline")}"></div></div>'
+             + section("YOUR OTHER DEVICES", f"{OR}:121-125", 0)
+             + tile("devices_other_outlined", "Another phone or a browser", "Playing on your other devices from here is not built yet.",
+                    f"{OR}:127-134", icon_colour="onBgMuted", enabled=False)
+             + gap(SP["md"]))
+    return _auto_sheet(inner, dev["bottom"], f"{ES}:16-23 and {OR}:62-65")

@@ -101,7 +101,7 @@ def _s31():
     return out
 
 
-from replica_data import ROAD_TRIP
+from replica_data import ROAD_TRIP, ROAD_TRIP_COVERS
 QCAP = "design-captures/S-33/"
 AFTER_CEDAR = [x[:3] for x in ROAD_TRIP[ROAD_TRIP.index(next(r for r in ROAD_TRIP if r[0] == "Cedar Smoke")) + 1:]]
 
@@ -214,7 +214,55 @@ def _s34():
     return out
 
 
+S30CAP = "design-captures/S-30/"
+S32CAP = "design-captures/S-32/"
+S36CAP = "design-captures/S-36/"
+S32_LINES = ["Twinkle, twinkle, little star", "How I wonder what you are", "Up above the world so high", "Like a diamond in the sky",
+             "Twinkle, twinkle, little star", "How I wonder what you are", "", "Twinkle, twinkle, little star", ""]
+# synced-paused.xml: the second line starts 8.36 dp under the list's top; the first is 86.08 dp tall, so it starts 77.72 dp above it:
+# the list is scrolled 161.46 (its 20% padding) + 77.72 = 239.18 dp.
+S32_SCROLL = 239.18
+
+
+def _s30():
+    """One frame: the mini player over the playlist it was opened from, as the walker's capture shows it (no dump)."""
+    return [F("f-S-30-playing", "S-30", "playing", "today", A10,
+              lambda fid, dev: rf.playlist(fid, dev, "Road trip", "riley", "loaded", "7:06", songs=ROAD_TRIP, count=23, minutes=5,
+                                           albums_for_mosaic=ROAD_TRIP_COVERS, playing=("Cedar Smoke", "Quiet Harbor", "Salt and Cedar", True, 0.05),
+                                           current="Cedar Smoke", scroll=762.0),
+              capture=S30CAP + "stuck-playing-after-skip.png",
+              note="The mini player while Cedar Smoke plays over Road trip (the pause sign: playing). No dump: the walker's capture of the "
+                   "stuck-playing fault (F-06), so the scroll is read off the picture.")]
+
+
+def _s32():
+    return [F("f-S-32-synced-paused", "S-32", "synced", "today", A10,
+              lambda fid, dev: rf.lyrics(fid, dev, TWINKLE[0], TWINKLE[1], TWINKLE[2], S32_LINES, 3, "0:36", "2:31", 36 / 151, False, "7:26",
+                                         S32_SCROLL),
+              capture=S32CAP + "synced-paused.png", dump=S32CAP + "synced-paused.xml",
+              note="Synced lyrics, paused: the active line (“Like a diamond in the sky”) in white, the lines before it at 0.42, the ones after "
+                   "at 0.62, blank lines as dots.",
+              why_differs="The dump matches 14 of 14 nodes within 4 dp; what differs is the edge of the 28 dp letters (Figtree drawn by the "
+                          "browser, not by Flutter) and the last step of the backdrop's gradient.")]
+
+
+def _s36():
+    return [F("f-S-36-one-device", "S-36", "one device", "today", A10,
+              lambda fid, dev: rf.now_playing(fid, dev, "Cedar Smoke", "Quiet Harbor", "Salt and Cedar", "0:02", "0:14", 0.17, False, False, True,
+                                              "7:10", repeat="one", overlay=rf.devices_sheet(dev)),
+              capture=S36CAP + "device-picker-one-device.png", dump=S36CAP + "device-picker-one-device.xml",
+              note="The sound chip on Now playing opens Encore's own Devices sheet: where the sound goes now (This phone), Android's list one "
+                   "tap away, and Your other devices saying playing elsewhere is not built yet.",
+              why_differs="The sheet matches the dump (8 of 8 nodes within 4 dp); the picture differs under it: the player's backdrop fades to "
+                          "the background at 85% of the height where the app's gradient has gone only 65% of the way, and the scrim darkens both.")]
+
+
 SCREENS = {
+    "S-30": {"rating": "KEEP",
+             "reasons": [],
+             "states": {"playing": ["f-S-30-playing"], "paused": "n/a: no capture yet", "B": "n/a: no capture yet",
+                        "waiting for the server": "n/a: no capture yet", "cannot play": "n/a: no capture yet",
+                        "another device plays": "n/a: no capture yet", "the connection strip O/U": "n/a: no capture yet"}},
     "S-31": {"rating": "KEEP+",
              "reasons": [("RULE", "The artist's name is a 22 dp tap target (now_playing_screen.dart:362-392)."),
                          ("OWNER", "The walker's U-04: the repeat states are hard to tell apart; U-06: with Repeat one, Next is greyed on the "
@@ -225,6 +273,10 @@ SCREENS = {
                         "paused": ["f-S-31-paused", "t-S-31-paused", "f-S-31-paused-scrolled", "f-S-31-lrc", "f-S-31-synced"],
                         "B": ["f-S-31-buffering"], "waiting for the server": ["f-S-31-offline"], "cannot play": ["f-S-31-cannot-play"],
                         "another device plays": ["f-S-31-elsewhere"], "ended": ["f-S-31-ended"], "a Jam song": ["f-S-31-jam"]}},
+    "S-32": {"rating": "KEEP",
+             "reasons": [],
+             "states": {"L": "n/a: no capture yet", "synced": ["f-S-32-synced-paused"],
+                        "plain": "n/a: no capture yet", "none": "n/a: no capture yet", "O": "n/a: no capture yet"}},
     "S-33": {"rating": "KEEP+",
              "reasons": [("OWNER", "The walker's F-09: the queue lacks the headers that say where its songs come from."),
                          ("WRONG", "A song that is not ready looks like any other in the queue (queue_sheet.dart:176-228).")],
@@ -236,6 +288,19 @@ SCREENS = {
              "states": {"loaded": ["f-S-34-from-player", "t-S-34-from-player", "f-S-34-timer-on", "f-S-34-from-row", "f-S-34-add"],
                         "E": ["f-S-34-add-empty"], "O": ["f-S-34-offline"],
                         "a song the server cannot get": ["f-S-34-file-missing", "f-S-34-marked"]}},
+    "S-36": {"rating": "KEEP",
+             "reasons": [],
+             "states": {"one device": ["f-S-36-one-device"], "several": "n/a: no capture yet",
+                        "one is unreachable": "n/a: no capture yet", "take over": "n/a: no capture yet"}},
+    "S-37": {"rating": "KEEP",
+             "reasons": [],
+             "states": {"loaded": "n/a: the capture is Android's share sheet, not a screen Encore draws (design-captures/S-37)",
+                        "O": "n/a: no capture yet"}},
+    "S-94": {"rating": "KEEP",
+             "reasons": [],
+             "states": {"playing": "n/a: Android's lock screen and notification, not a screen Encore draws",
+                        "paused": "n/a: Android's notification, not a screen Encore draws (the capture is the shade, design-captures/S-94)",
+                        "B": "n/a: no capture yet", "cannot play": "n/a: no capture yet"}},
 }
 
 FINDINGS = [
@@ -246,12 +311,26 @@ FINDINGS = [
      "design-captures/S-31/paused-scrolled-lrc-not-used.json"),
     ("S-31: the line “Playing on <device>” cuts a device's name to one line; a phone's own name (Android's model name, as the Jam shows "
      "“Android SDK built for x86_64”) is often longer than the line. Built from the code, not walked.", "app/lib/features/player/playing_elsewhere_bar.dart:54-59"),
+    ("S-30: after a skip the mini player showed Cedar Smoke as playing (pause sign, progress frozen) while Android's media session still "
+     "said playing 4.5 hours later; the walker says it may be the emulator's audio, so the same run on a real phone is owed (the walker's F-06).",
+     "design-captures/S-30/stuck-playing-after-skip.png"),
+    ("S-32: the Lyrics card and screen say “No lyrics for this song” for songs whose .lrc file sits beside them on the server, and the phone "
+     "asks lrclib.net itself for lyrics (against ADR-R38); Twinkle Twinkle Little Star showed lrclib's lines, more than the Host's 6-line file "
+     "(the walker's F-07).", "design-captures/S-32/synced-paused.png"),
+    ("S-36: “Choose another sound output” opens Android 10's Connected devices settings page, not a list of outputs; the way back is the "
+     "Back key (the walker's F-11).", "design-captures/S-36/android-output-switcher.png"),
+    ("S-32: the playing capture is not drawn: its lyrics (lrclib's, more lines than the Host's file) are cut by the screen, so the list "
+     "cannot be read whole from the picture; only the paused capture, whose dump lists it, is a replica.",
+     "design-captures/S-32/synced-playing.png"),
+    ("S-37: Share hands Android only the text “Cedar Smoke by Quiet Harbor”: no link a friend could open (the walker's F-10).",
+     "design-captures/S-37/share-from-now-playing.png"),
 ]
 
 PAGE = rp.Page("design-plr.html", "Designs: the player (PLR)", "The player: Now playing and the screens round it",
                "The player area of build 183 rebuilt one to one from its code and checked against captures (D-87), with the changes the "
                "cards and the rules ask for.",
-               _s31() + _s33() + _s34(), SCREENS, data_words=WALKER_WORDS | set(TWINKLE_LINES) | {OTHER_PHONE, "Jam"},
+               _s30() + _s31() + _s32() + _s33() + _s34() + _s36(), SCREENS,
+               data_words=WALKER_WORDS | set(TWINKLE_LINES) | set(S32_LINES) | {OTHER_PHONE, "Jam"},
                findings=FINDINGS, area="PLR")
 
 if __name__ == "__main__":
