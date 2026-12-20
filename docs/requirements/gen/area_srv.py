@@ -58,7 +58,11 @@ b.append(P("REQ-SRV-11", "Profile pictures are stored small", "SHOULD",
     "A 12 MB photo uploaded: the stored file is at most 100 KB; deleting the account deletes the picture.", "Test.",
     "Supports REQ-SOC-10; the numbers are the advisor's."))
 b.append(cards_new.srv_cards())
-b.append(cards_new.gap_cards("SRV") + cards_new.more_cards("SRV"))
+b.append(cards_new.gap_cards("SRV"))
+b.append(p("REQ-SRV-13 has no screen of its own: the dry run is a command's report on a copy, and no Host page shows the list or an undo, so nothing is drawn."))
+b.append(cards_new.more_cards("SRV"))
+b.append(p("REQ-SRV-14 has no screen of its own: a request id travels with every request and is written in the server's log and error body, so nothing is drawn."))
+b.append(p("REQ-SRV-15 has no screen of its own yet: it is about what the phone stores and sends, and the list of devices with a sign-out per device (S-28, area SET) is not built, so nothing is drawn."))
 b.append(h2("2. State and test table"))
 b.append(tests([
     ("TC-SRV-01 to 04, 06 to 08", "REQ-SRV-01 to 04, 06 to 08", "Existing server tests (152 test files under <code>server/encore_server</code> at the time of writing) plus the checks named in each card"),
