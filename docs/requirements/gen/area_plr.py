@@ -199,7 +199,83 @@ b.append(asbuilt.kept_card("PLR", 13, "player screens"))
 
 import holes
 b.append(holes.PLR)
+
+# ---------------------------------------------------------------- Crossfade, the home-screen widget and one loudness (drawn 20 Dec 2026)
+# The Playback page exists (docs/requirements/design-captures/S-72/playback.png); the Crossfade row is new. Read from the code, not walked.
+
+
+def setrow(title, subline="", right="", pinhtml=""):
+    return ('<div style="padding:6px 12px;position:relative">' + pinhtml +
+            '<div style="display:flex;align-items:center;gap:10px"><div style="flex:1;min-width:0">'
+            '<div style="font-weight:600;font-size:12px">' + title + '</div>' +
+            ('<div style="font-size:10.5px;color:var(--e-on-muted)">' + subline + '</div>' if subline else "") +
+            '</div>' + right + '</div></div>')
+
+
+def sechead(t):
+    return '<div class="ph-head" style="color:var(--e-accent);font-size:10px;letter-spacing:.6px">' + t + '</div>'
+
+
+playback_page = short(top("Playback", "‹", ""),
+    '<div style="padding:2px 12px 8px;font-size:10.5px;color:var(--e-on-muted)">Gapless playback is always on. Quality is applied by your server, so it costs the phone no battery.</div>',
+    sechead("PLAYBACK"),
+    setrow("Crossfade", "Fade the end of one song into the next.",
+           '<span style="font-size:10.5px;color:var(--e-on-muted)">Off</span>', pin(1, "right:2px;top:-4px")),
+    '<div style="padding:0 12px 4px;display:flex;align-items:center;gap:8px;font-size:9px;color:var(--e-on-muted)"><span>Off</span><span style="flex:1;height:3px;border-radius:2px;background:var(--e-surface-high);position:relative"><i style="position:absolute;left:1px;top:-4px;width:10px;height:10px;border-radius:50%;background:var(--e-accent)"></i></span><span>12 s</span></div>',
+    '<div style="padding:0 12px 8px;font-size:10.5px;color:var(--e-on-muted);position:relative">' + pin(2, "right:2px;top:-4px") + 'Songs of one album that are gapless stay gapless.</div>',
+    sechead("STREAMING QUALITY"),
+    setrow("On Wi-Fi", "", '<span style="font-size:10.5px;color:var(--e-on-muted)">Original</span>'),
+    setrow("On mobile data", "", '<span style="font-size:10.5px;color:var(--e-on-muted)">High</span>'),
+    sechead("SOUND"),
+    setrow("Equalizer", "Presets and 5-band control.", '<span style="color:var(--e-on-muted)">›</span>'),
+    setrow("Volume levelling", "Makes loud and quiet songs play at a similar volume (ReplayGain).",
+           '<span style="font-size:10.5px;color:var(--e-on-muted)">Song</span>'),
+    h=420)
+
+# A launcher widget is not a phone screen: a small box wireframe of the widget itself.
+_w_cover = '<div style="width:38px;height:38px;border-radius:6px;background:#3b6b57;flex:none"></div>'
+w_small = ('<div style="width:150px;background:#141418;border:1px solid #3a3a42;border-radius:14px;padding:8px;position:relative;color:#fff">' + pin(1, "right:-6px;top:-8px") +
+    '<div style="display:flex;gap:8px;align-items:center">' + _w_cover +
+    '<div style="min-width:0;flex:1;font-weight:700;font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Sunflower</div></div>'
+    '<div style="display:flex;justify-content:flex-end;margin-top:6px;font-size:12px">⏸</div></div>')
+w_wide = ('<div style="width:224px;background:#141418;border:1px solid #3a3a42;border-radius:14px;padding:8px;position:relative;color:#fff">' + pin(2, "right:-6px;top:-8px") +
+    '<div style="display:flex;gap:8px;align-items:center">' + _w_cover +
+    '<div style="min-width:0;flex:1"><div style="font-weight:700;font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Sunflower</div><div style="font-size:9px;color:#9a9aa3">Post Malone</div></div>'
+    '<div style="display:flex;gap:9px;font-size:12px">⏮<span>⏸</span>⏭</div></div></div>')
+w_empty = ('<div style="width:224px;background:#141418;border:1px dashed #55555e;border-radius:14px;padding:8px 9px;position:relative;color:#c9c9cf;font-size:9.5px">' + pin(3, "right:-6px;top:-8px") +
+    '<div style="font-weight:700;font-size:10.5px;color:#fff">Nothing is playing</div>'
+    '<div style="margin-top:2px">Tap to open Encore and choose a song.</div>'
+    '<div style="margin-top:2px">Offline: your server cannot be reached; the last song stays named.</div>'
+    '<div style="margin-top:2px">Never opened: open Encore once to finish setting up.</div></div>')
+widget_boxes = ('<div style="width:270px;padding:12px;background:var(--e-surface);border-radius:12px;display:flex;flex-direction:column;gap:10px">'
+    '<div style="font-size:9px;letter-spacing:.6px;color:var(--e-on-muted)">HOME SCREEN</div>' + w_small + w_wide + w_empty + '</div>')
+
+b.append(frames([
+    figure(playback_page, "<b>Drawing PL-4 · The Playback page with the new Crossfade row (S-72).</b> The page exists: <code>docs/requirements/design-captures/S-72/playback.png</code>; the Crossfade row, its slider and the gapless note are new. Read from the code, not walked; a sketch, not the app's look (D-87).", [
+        (1, "Crossfade (new): Off by default, or 1 to 12 seconds; the value is kept on the phone. <em>REQ-PLR-16</em>"),
+        (2, "A gapless album is not faded between its songs, whatever the setting. <em>REQ-PLR-16</em>")]),
+    figure(widget_boxes, "<b>Drawing PL-5 · The home-screen widget, small and wide (new).</b> A launcher widget, not a screen of the app; drawn for approval before it is built, which the card asks for. Read from the code, not walked.", [
+        (1, "Small (new): cover, title, and one button that is play or pause. <em>REQ-PLR-17</em>"),
+        (2, "Wide (new): cover, title, artist, previous, play or pause, next. <em>REQ-PLR-17</em>"),
+        (3, "In words, never a blank box: nothing playing, offline, or never opened. <em>REQ-PLR-17</em>")]),
+]))
+
+b.append(h3("Crossfade and the home-screen widget: every control (the Crossfade row and the widget are new)"))
+b.append(controls([
+    K("Settings › Playback: Crossfade (Off, 1 to 12 seconds)", "Z4", "A slider from Off to 12 s (drawing PL-4); the value is kept on the phone and is off by default", "L", "The next song fades in while this one fades out; gapless songs of an album are not faded", "REQ-PLR-16", "MISSING"),
+    K("Home-screen widget (small): cover, title, play / pause", "Z7", "A launcher widget that works with the app closed (PL-5); the one button pauses or resumes", "I", "The song", "REQ-PLR-17", "MISSING"),
+    K("Home-screen widget (wide): cover, title, artist, previous, play / pause, next", "Z7", "The same widget, wide (PL-5); previous and next move the queue", "I for play and pause; S for previous and next", "The song; the queue", "REQ-PLR-17", "MISSING"),
+    K("Home-screen widget: the words when nothing plays, offline or never opened", "Z7", "One line of words instead of a blank box (PL-5)", "L", "What the widget says", "REQ-PLR-17", "MISSING"),
+]))
+
 b.append(cards_new.more_cards("PLR"))
+
+b.append(h3("One loudness: every control (both exist today)"))
+b.append(controls([
+    K("Settings › Playback: Volume levelling (Off / Song / Album)", "Z4", "Chooses which ReplayGain value is followed (S-72, <code>design-captures/S-72/playback.png</code>); applied when a song becomes current", "L", "The loudness of the songs that follow", "REQ-PLR-18", "EXISTS"),
+    K("Settings › Playback: Quiet places", "Z4", "Shown when levelling is on; allows a quiet song to be made louder, up to +9 dB through Android's loudness enhancer", "L", "The loudness of the songs that follow", "REQ-PLR-18", "EXISTS"),
+]))
+b.append(p("REQ-PLR-18 has no new screen: the Volume levelling controls it speaks of are already on the Playback page (S-72, <code>design-captures/S-72/playback.png</code>) and the statement names no new control. What it still asks for is a measured loudness for a song without tags, so that no song is left louder or quieter than its neighbours."))
 b.append(h2("6. State table"))
 b.append(states([
     ("Mini player: playing, paused, buffering", f'<a href="{DRAW}">S-30 in the existing drawings</a>', "REQ-PLR-04", "linked"),
