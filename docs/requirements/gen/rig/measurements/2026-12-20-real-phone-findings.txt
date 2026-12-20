@@ -28,6 +28,14 @@ F-27  S-74  S-74/real-phone-diagnostics-2026-12-20.png
       stale-start family as F-01, now with the mechanism seen: the app's own database is locked
       while it starts.
 
+F-28  S-71  real-phone-2026-12-20/09-your-server.png, 13-your-server-bottom.png
+      On the owner's A35, scrolling content runs under the transparent three-button bar with no
+      scrim, and the buttons overprint the text (the owner's own words: "sometimes in menus you
+      can see navigation buttons overlaying text in settings and such"). Not a fault at rest: at
+      the end of Your server and of Playback the last row ends at y=2115 of 2340, above the bar's
+      top at 2205 (13-your-server-bottom.png, 14-playback-bottom.png), and the Settings list is
+      inset right too. The emulators did not show it; this phone does.
+
 ## Not recorded as a finding
 
 The Settings search field has no text or content-desc in the dump, but its hint is
