@@ -127,3 +127,13 @@ run 47376893744 (main a8d0e67, 4 Dec 2026): browser 64 s, headless 66 s
 ```
 
 In the first run the image build and push step before it took 74 s (browser job) and 65 s (headless job). These are GitHub's hosted Linux machines with a fast link, and the run is a script, not a person.
+
+## The owner's phone, 20 Dec 2026 (M-2, the first real-phone run)
+
+Samsung Galaxy A35 (SM-A356B), Android 16, three-button bar, 1080x2340 at 450 dpi; Encore build 162 (b575189, release); signed in as qaowner to VM 108 (Navidrome, 3,321 songs); the playlist "'00s Hip Hop" (189 songs); `perf_session.py a35-build162-real-phone scroll-playlist`, one run:
+
+```
+| scroll-playlist | 151 | 20 (13.2 %) | 5.9 / 14.9 / 25.1 | 343.0 | 17.2 / 17.4 | 155 % | 398 / 485 |
+```
+
+Read against the emulator runs above: far fewer frames over the budget (13.2 % against 42 to 58 %), and the worst frames are only just over it (17.2 / 17.4 ms), but p99 is still 25.1 ms and the late start p90 is 343 ms; REQ-NFR-01 asks for no frame over 16.7 ms. The list is 189 songs, not 1,000, and nothing was playing - so this does not decide B-113 (a playlist of 2,000): it is a partial datapoint. The full result: `docs/resource-samples/perf-a35-build162-real-phone--scroll-playlist.json`. Open gap: M-2 is not done at 1,000 rows or while a song plays.

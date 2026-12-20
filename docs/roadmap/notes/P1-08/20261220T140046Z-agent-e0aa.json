@@ -1,0 +1,12 @@
+{
+ "id": "20261220T140046Z-agent-e0aa",
+ "item": "P1-08",
+ "role": "agent",
+ "by": "SubQ Savant 1.4 (opencode)",
+ "at": "2026-12-20T14:00:46Z",
+ "type": "note",
+ "body": "B-113 partial datapoint (20 Dec 2026, the owner's A35, Android 16, build 162): the 189-song playlist scrolled with 13.2 % janky frames (p50 5.9 / p90 14.9 / p99 25.1 ms, worst build 17.2 / raster 17.4 ms, CPU 155 % of one core, PSS 398 MB) against the emulator's 42 to 58 %. The 2,000-song list is not reachable from the phone's library UI ('Everything on the server' is a plain label), so B-113 is NOT decided. Result: docs/resource-samples/perf-a35-build162-real-phone--scroll-playlist.json; M-2 row appended to the measurements log. Open gap: M-2 at 1,000 rows and while a song plays.",
+ "to": [
+  "agent"
+ ]
+}
