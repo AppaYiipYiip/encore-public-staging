@@ -1,0 +1,18 @@
+{
+  "scenario": "scroll-playlist",
+  "frames": 151,
+  "jank": 20,
+  "jank_pct": 13.2,
+  "severe": 3,
+  "work_p50_ms": 5.9,
+  "work_p90_ms": 14.9,
+  "work_p99_ms": 25.1,
+  "late_p90_ms": 343.0,
+  "worst_build_ms": 17.2,
+  "worst_raster_ms": 17.4,
+  "cpu_pct_of_one_core": 155,
+  "pss_mb": 398,
+  "rss_mb": 485,
+  "playlist": "'00s Hip Hop",
+  "label": "a35-build162-real-phone"
+}
