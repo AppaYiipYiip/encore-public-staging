@@ -44,6 +44,62 @@ b.append(h3("Language and Accessibility options, drawn (10 Dec 2026)"))
 b.append(p("<strong>S-75 is later and has no screen in the app</strong>: the old drawings' words drawn again as PROPOSAL (LA-1, LA-2), Today MISSING. They are layouts only, so the decision about where they live is already made when they are built."))
 b.append(holes.LA_FRAMES)
 b.append(holes.SET_P3_CONTROLS)
+# ---------------------------------------------------------------- What's new, Help and Report a problem (drawn 20 Dec 2026)
+# New screens: none of them is in the app today (see REQ-SET-11's Today). Sketches of what the requirement asks (D-87).
+wn_card = short(top("Home", "", ""),
+    '<div style="padding:10px 12px 2px;font-size:18px;font-weight:800">Good evening</div>',
+    '<div class="ph-card" style="border-left:3px solid var(--e-accent)">' + pin(4, "right:-6px;top:-8px") +
+    '<div style="font-weight:800;font-size:13px">What&rsquo;s new in 0.9.5</div>'
+    '<div style="font-size:11px;color:var(--e-on-muted);margin-top:2px">Three lines from the release notes</div>'
+    '<div style="font-size:11.5px;margin-top:5px">&bull; Downloads finish in the background.<br>&bull; A Jam link opens the Jam for everyone.<br>&bull; The queue keeps its place.</div>'
+    '<div style="display:flex;gap:16px;margin-top:8px;font-size:11.5px;font-weight:700;color:var(--e-accent);position:relative">' + pin(5, "right:2px;top:-4px") +
+    '<span>Read the notes</span><span>Okay</span></div></div>',
+    '<div class="ph-card" style="font-size:11px;color:var(--e-on-muted)">' + pin(6, "right:-4px;top:-8px") +
+    'Once after an update, not on every start.</div>',
+    h=300)
+
+help_page = short(top("Help", "&larr;", ""),
+    sub("Short answers. Each one opens its guide.", True),
+    row("How songs reach you", "Your server keeps them; this phone plays them", "", "&rsaquo;", pin(7, "right:-2px;top:-6px")),
+    row("Listening away from home", "At home, away, and what to do when neither works", "", "&rsaquo;"),
+    row("Downloads", "What stays on the phone, and how to free space", "", "&rsaquo;"),
+    row("Jams", "Listening together, and who can join", "", "&rsaquo;"),
+    row("Privacy", "What is shared, and with whom", "", "&rsaquo;"),
+    row("Report a problem", "Shows what will be sent before anything is", "", "&rsaquo;", pin(8, "right:-2px;top:-6px")),
+    '<div class="ph-card" style="font-size:11px;color:var(--e-on-muted)">The full guides open in the browser; the short answers are in the app.</div>',
+    h=400)
+
+report_sheet = short(top("Help", "&larr;", ""),
+    row("How songs reach you", "Your server keeps them; this phone plays them", "", "&rsaquo;"),
+    '<div class="ph-dim"></div>',
+    '<div class="ph-sheet"><div class="grab"></div><div style="padding:2px 16px 4px">'
+    '<b>Report a problem</b>'
+    '<div style="font-size:11px;color:var(--e-on-muted)">This is what will be sent. Nothing else.</div>'
+    '<div style="font-size:10.5px;background:var(--e-surface);border-radius:8px;padding:6px;margin-top:4px">Encore 0.9.5 (162) &middot; Android 16<br>Server: encore 0.9.5<br>Last errors: req-8f2a, req-91c4</div></div>'
+    '<div class="opt" style="display:flex;gap:14px;font-weight:700;color:var(--e-accent)">' + pin(9, "right:4px;top:-10px") + 'Open GitHub<span style="color:var(--e-on)">Copy</span><span style="color:var(--e-on-muted)">Close</span></div></div>',
+    h=330)
+
+b.append(frames([
+    figure(wn_card, "<b>Drawing SET-1 · The What's new card at the first start of a new version (shown on Home, S-10; Read the notes opens S-24).</b> One card with three lines from the release notes, once per version.", [
+        (4, "The card, after an update and not on every start. <em>REQ-SET-11</em>"),
+        (5, "Read the notes opens the What's new page; Okay closes the card. <em>REQ-SET-11</em>"),
+        (6, "Kept by the version, so a restart does not show it again. <em>REQ-SET-11</em>")]),
+    figure(help_page, "<b>Drawing SET-2 · Help (new).</b> Five short answers, each opening its guide, and Report a problem at the foot.", [
+        (7, "One answer per question, in plain words. <em>REQ-SET-11</em>"),
+        (8, "Report a problem: from the same place as Help. <em>REQ-SET-11</em>")]),
+    figure(report_sheet, "<b>Drawing SET-3 · Report a problem (new).</b> What will be sent is shown first: the version, the server's version and the last request ids; never a password, an address or a song title.", [
+        (9, "Open GitHub, Copy or Close; nothing is sent by the app itself. <em>REQ-SET-11, REQ-SRV-14</em>")]),
+]))
+b.append(h3("What's new, Help and Report a problem (new)"))
+b.append(controls([
+    K("What's new card: Read the notes", "Z4", "The card at the first start after an update (drawing SET-1); opens the What's new page with the same three lines", "I", "S-24 What's new", "REQ-SET-11", "MISSING"),
+    K("What's new card: Okay", "Z4", "Closes the card and remembers the version, so it does not come back", "I", "The card goes; the What's new page keeps the notes", "REQ-SET-11", "MISSING"),
+    K("Help: the five answers (How songs reach you, Listening away from home, Downloads, Jams, Privacy)", "Z4", "One short answer each, in the app (drawing SET-2); a link at its end opens the full guide", "I", "The guide in the browser", "REQ-SET-11", "MISSING"),
+    K("Help: Report a problem", "Z4", "A row at the foot of Help (SET-2); opens what will be sent (SET-3)", "I", "SET-3", "REQ-SET-11", "MISSING"),
+    K("The report: Open GitHub", "Z10", "Opens the prefilled report page in the browser; the person sees the text first (SET-3)", "I", "The browser", "REQ-SET-11, REQ-SRV-14", "MISSING"),
+    K("The report: Copy", "Z10", "Copies the same text, for a person who sends it another way", "L", "The clipboard", "REQ-SET-11", "MISSING"),
+    K("The report: Close", "Z10", "Closes the sheet; nothing is sent", "I", "Help", "REQ-SET-11", "MISSING"),
+]))
 b.append(h2("3. Requirements"))
 b.append(C("REQ-SET-01", "Settings is a list with a search", "MUST",
     "Settings shall be a list of pages with a search field, a server card at the top and the account rows (Switch user, Sign out), as drawn.",
