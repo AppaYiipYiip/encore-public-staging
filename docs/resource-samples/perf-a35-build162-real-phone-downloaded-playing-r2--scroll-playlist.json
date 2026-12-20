@@ -1,0 +1,18 @@
+{
+  "scenario": "scroll-playlist",
+  "frames": 215,
+  "jank": 22,
+  "jank_pct": 10.2,
+  "severe": 1,
+  "work_p50_ms": 6.9,
+  "work_p90_ms": 16.7,
+  "work_p99_ms": 27.5,
+  "late_p90_ms": 343.7,
+  "worst_build_ms": 23.5,
+  "worst_raster_ms": 14.4,
+  "cpu_pct_of_one_core": 165,
+  "pss_mb": 358,
+  "rss_mb": 448,
+  "playlist": "Downloaded",
+  "label": "a35-build162-real-phone-downloaded-playing-r2"
+}
