@@ -17439,6 +17439,598 @@
    },
    "visual": []
   },
+  "f-S-30-playing": {
+   "hash": "69545b15b1e2",
+   "kind": "today",
+   "nodes": [
+    {
+     "by": null,
+     "clip": [
+      0,
+      28,
+      48,
+      76
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      28,
+      48,
+      76
+     ],
+     "label": "Back"
+    },
+    {
+     "by": null,
+     "clip": [
+      48,
+      41,
+      376.72,
+      63
+     ],
+     "enabled": true,
+     "full": [
+      48,
+      41,
+      376.72,
+      63
+     ],
+     "label": "Road trip"
+    },
+    {
+     "by": "scroll",
+     "clip": [
+      0,
+      80,
+      392.72,
+      114.5
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      58.5,
+      392.72,
+      114.5
+     ],
+     "label": "Copper Street, The Lanterns"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      114.5,
+      392.72,
+      170.5
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      114.5,
+      392.72,
+      170.5
+     ],
+     "label": "Lantern Row, The Lanterns"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      170.5,
+      392.72,
+      226.5
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      170.5,
+      392.72,
+      226.5
+     ],
+     "label": "Last Tram, The Lanterns"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      226.5,
+      392.72,
+      282.5
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      226.5,
+      392.72,
+      282.5
+     ],
+     "label": "Sugar and Smoke, The Lanterns"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      282.5,
+      392.72,
+      338.5
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      282.5,
+      392.72,
+      338.5
+     ],
+     "label": "Small Waves, The Lanterns"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      338.5,
+      392.72,
+      394.5
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      338.5,
+      392.72,
+      394.5
+     ],
+     "label": "Harbour Light, The Lanterns"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      394.5,
+      392.72,
+      450.5
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      394.5,
+      392.72,
+      450.5
+     ],
+     "label": "Folded Map, The Lanterns"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      450.5,
+      392.72,
+      506.5
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      450.5,
+      392.72,
+      506.5
+     ],
+     "label": "Rain on Tin, The Lanterns"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      506.5,
+      392.72,
+      562.5
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      506.5,
+      392.72,
+      562.5
+     ],
+     "label": "Cedar Smoke, Quiet Harbor"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      562.5,
+      392.72,
+      618.5
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      562.5,
+      392.72,
+      618.5
+     ],
+     "label": "The Long Field, Quiet Harbor"
+    },
+    {
+     "by": "scroll",
+     "clip": [
+      0,
+      618.5,
+      392.72,
+      631.27
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      618.5,
+      392.72,
+      674.5
+     ],
+     "label": "Lamp Oil, Quiet Harbor"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "enabled": true,
+     "full": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "label": "Now playing: Cedar Smoke, Quiet Harbor. Open player"
+    },
+    {
+     "by": null,
+     "clip": [
+      336.72,
+      635.27,
+      384.72,
+      683.27
+     ],
+     "enabled": true,
+     "full": [
+      336.72,
+      635.27,
+      384.72,
+      683.27
+     ],
+     "label": "Pause"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "enabled": true,
+     "full": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "label": "5"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      695.27,
+      130.91,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      695.27,
+      130.91,
+      759.27
+     ],
+     "label": "Home"
+    },
+    {
+     "by": null,
+     "clip": [
+      130.91,
+      695.27,
+      261.81,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      130.91,
+      695.27,
+      261.81,
+      759.27
+     ],
+     "label": "Search"
+    },
+    {
+     "by": null,
+     "clip": [
+      261.81,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      261.81,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "label": "Your Library"
+    }
+   ],
+   "parts": [
+    {
+     "by": null,
+     "clip": [
+      0,
+      0,
+      392.72,
+      80
+     ],
+     "full": [
+      0,
+      0,
+      392.72,
+      80
+     ],
+     "label": "header"
+    },
+    {
+     "by": "scroll",
+     "clip": [
+      16,
+      80,
+      64,
+      110.5
+     ],
+     "full": [
+      16,
+      62.5,
+      64,
+      110.5
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      118.5,
+      64,
+      166.5
+     ],
+     "full": [
+      16,
+      118.5,
+      64,
+      166.5
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      174.5,
+      64,
+      222.5
+     ],
+     "full": [
+      16,
+      174.5,
+      64,
+      222.5
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      230.5,
+      64,
+      278.5
+     ],
+     "full": [
+      16,
+      230.5,
+      64,
+      278.5
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      286.5,
+      64,
+      334.5
+     ],
+     "full": [
+      16,
+      286.5,
+      64,
+      334.5
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      342.5,
+      64,
+      390.5
+     ],
+     "full": [
+      16,
+      342.5,
+      64,
+      390.5
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      398.5,
+      64,
+      446.5
+     ],
+     "full": [
+      16,
+      398.5,
+      64,
+      446.5
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      454.5,
+      64,
+      502.5
+     ],
+     "full": [
+      16,
+      454.5,
+      64,
+      502.5
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      510.5,
+      64,
+      558.5
+     ],
+     "full": [
+      16,
+      510.5,
+      64,
+      558.5
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      566.5,
+      64,
+      614.5
+     ],
+     "full": [
+      16,
+      566.5,
+      64,
+      614.5
+     ],
+     "label": "cover"
+    },
+    {
+     "by": "scroll",
+     "clip": [
+      16,
+      622.5,
+      64,
+      631.27
+     ],
+     "full": [
+      16,
+      622.5,
+      64,
+      670.5
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "full": [
+      8,
+      631.27,
+      384.72,
+      689.27
+     ],
+     "label": "mini-player"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      639.27,
+      56,
+      679.27
+     ],
+     "full": [
+      16,
+      639.27,
+      56,
+      679.27
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "full": [
+      8,
+      687.27,
+      384.72,
+      689.27
+     ],
+     "label": "mini-progress"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "full": [
+      0,
+      695.27,
+      392.72,
+      759.27
+     ],
+     "label": "navigation-bar"
+    }
+   ],
+   "pixels": {
+    "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
+    "off_40": 4.8
+   },
+   "visual": []
+  },
   "f-S-31-buffering": {
    "hash": "96fa346a8e82",
    "kind": "today",
@@ -21651,7 +22243,7 @@
    ],
    "pixels": {
     "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
-    "off_40": 2.0
+    "off_40": 2.3
    },
    "visual": []
   },
@@ -23077,7 +23669,7 @@
    ],
    "pixels": {
     "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
-    "off_40": 2.6
+    "off_40": 2.0
    },
    "visual": []
   },
@@ -23494,7 +24086,7 @@
    ],
    "pixels": {
     "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
-    "off_40": 2.1
+    "off_40": 2.3
    },
    "visual": []
   },
@@ -23928,7 +24520,7 @@
    ],
    "pixels": {
     "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
-    "off_40": 2.6
+    "off_40": 2.7
    },
    "visual": []
   },
@@ -24707,7 +25299,507 @@
    ],
    "pixels": {
     "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
-    "off_40": 3.1
+    "off_40": 2.9
+   },
+   "visual": []
+  },
+  "f-S-32-synced-paused": {
+   "hash": "e80c59b49d95",
+   "kind": "today",
+   "nodecheck": {
+    "extra": [],
+    "matched": 14,
+    "missing": [],
+    "off": [],
+    "ok": [
+     {
+      "diff": 0.01,
+      "dump": [
+       0.0,
+       0.0,
+       392.73,
+       759.27
+      ],
+      "label": "0:36 of 2:31, Twinkle Twinkle Little Star",
+      "replica": [
+       0,
+       0,
+       392.72,
+       759.27
+      ]
+     },
+     {
+      "diff": 0.0,
+      "dump": [
+       8.0,
+       32.0,
+       56.0,
+       80.0
+      ],
+      "label": "Close lyrics",
+      "replica": [
+       8,
+       32,
+       56,
+       80
+      ]
+     },
+     {
+      "diff": 0.04,
+      "dump": [
+       24.0,
+       96.0,
+       368.73,
+       104.36
+      ],
+      "label": "Twinkle, twinkle, little star",
+      "replica": [
+       24,
+       96,
+       368.72,
+       104.32
+      ]
+     },
+     {
+      "diff": 0.2,
+      "dump": [
+       24.0,
+       104.36,
+       368.73,
+       190.18
+      ],
+      "label": "How I wonder what you are",
+      "replica": [
+       24,
+       104.32,
+       368.72,
+       190.38
+      ]
+     },
+     {
+      "diff": 0.2,
+      "dump": [
+       24.0,
+       190.18,
+       368.73,
+       276.36
+      ],
+      "label": "Up above the world so high",
+      "replica": [
+       24,
+       190.38,
+       368.72,
+       276.45
+      ]
+     },
+     {
+      "diff": 0.09,
+      "dump": [
+       24.0,
+       276.36,
+       368.73,
+       329.45
+      ],
+      "label": "Like a diamond in the sky",
+      "replica": [
+       24,
+       276.45,
+       368.72,
+       329.48
+      ]
+     },
+     {
+      "diff": 0.27,
+      "dump": [
+       24.0,
+       329.45,
+       368.73,
+       415.27
+      ],
+      "label": "Twinkle, twinkle, little star",
+      "replica": [
+       24,
+       329.48,
+       368.72,
+       415.54
+      ]
+     },
+     {
+      "diff": 0.27,
+      "dump": [
+       24.0,
+       415.27,
+       368.73,
+       501.45
+      ],
+      "label": "How I wonder what you are",
+      "replica": [
+       24,
+       415.54,
+       368.72,
+       501.6
+      ]
+     },
+     {
+      "diff": 0.4,
+      "dump": [
+       24.0,
+       501.45,
+       368.73,
+       532.0
+      ],
+      "label": "\u2022 \u2022 \u2022",
+      "replica": [
+       24,
+       501.6,
+       368.72,
+       532.4
+      ]
+     },
+     {
+      "diff": 0.4,
+      "dump": [
+       24.0,
+       532.0,
+       368.73,
+       618.18
+      ],
+      "label": "Twinkle, twinkle, little star",
+      "replica": [
+       24,
+       532.4,
+       368.72,
+       618.46
+      ]
+     },
+     {
+      "diff": 0.28,
+      "dump": [
+       24.0,
+       618.18,
+       368.73,
+       623.27
+      ],
+      "label": "\u2022 \u2022 \u2022",
+      "replica": [
+       24,
+       618.46,
+       368.72,
+       623.27
+      ]
+     },
+     {
+      "diff": 0.09,
+      "dump": [
+       84.36,
+       623.27,
+       132.36,
+       671.27
+      ],
+      "label": "24%",
+      "replica": [
+       84.27,
+       623.27,
+       132.27,
+       671.27
+      ]
+     },
+     {
+      "diff": 0.0,
+      "dump": [
+       92.36,
+       683.27,
+       148.36,
+       739.27
+      ],
+      "label": "Previous",
+      "replica": [
+       92.36,
+       683.27,
+       148.36,
+       739.27
+      ]
+     },
+     {
+      "diff": 0.0,
+      "dump": [
+       244.36,
+       683.27,
+       300.36,
+       739.27
+      ],
+      "label": "Next",
+      "replica": [
+       244.36,
+       683.27,
+       300.36,
+       739.27
+      ]
+     }
+    ],
+    "total": 14
+   },
+   "nodes": [
+    {
+     "by": null,
+     "clip": [
+      8,
+      32,
+      56,
+      80
+     ],
+     "enabled": true,
+     "full": [
+      8,
+      32,
+      56,
+      80
+     ],
+     "label": "Close lyrics"
+    },
+    {
+     "by": "scroll",
+     "clip": [
+      24,
+      96,
+      368.72,
+      104.32
+     ],
+     "enabled": true,
+     "full": [
+      24,
+      18.26,
+      368.72,
+      104.32
+     ],
+     "label": "Twinkle, twinkle, little star"
+    },
+    {
+     "by": null,
+     "clip": [
+      24,
+      104.32,
+      368.72,
+      190.38
+     ],
+     "enabled": true,
+     "full": [
+      24,
+      104.32,
+      368.72,
+      190.38
+     ],
+     "label": "How I wonder what you are"
+    },
+    {
+     "by": null,
+     "clip": [
+      24,
+      190.38,
+      368.72,
+      276.45
+     ],
+     "enabled": true,
+     "full": [
+      24,
+      190.38,
+      368.72,
+      276.45
+     ],
+     "label": "Up above the world so high"
+    },
+    {
+     "by": null,
+     "clip": [
+      24,
+      276.45,
+      368.72,
+      329.48
+     ],
+     "enabled": true,
+     "full": [
+      24,
+      276.45,
+      368.72,
+      329.48
+     ],
+     "label": "Like a diamond in the sky"
+    },
+    {
+     "by": null,
+     "clip": [
+      24,
+      329.48,
+      368.72,
+      415.54
+     ],
+     "enabled": true,
+     "full": [
+      24,
+      329.48,
+      368.72,
+      415.54
+     ],
+     "label": "Twinkle, twinkle, little star"
+    },
+    {
+     "by": null,
+     "clip": [
+      24,
+      415.54,
+      368.72,
+      501.6
+     ],
+     "enabled": true,
+     "full": [
+      24,
+      415.54,
+      368.72,
+      501.6
+     ],
+     "label": "How I wonder what you are"
+    },
+    {
+     "by": null,
+     "clip": [
+      24,
+      501.6,
+      368.72,
+      532.4
+     ],
+     "enabled": true,
+     "full": [
+      24,
+      501.6,
+      368.72,
+      532.4
+     ],
+     "label": "\u2022 \u2022 \u2022"
+    },
+    {
+     "by": null,
+     "clip": [
+      24,
+      532.4,
+      368.72,
+      618.46
+     ],
+     "enabled": true,
+     "full": [
+      24,
+      532.4,
+      368.72,
+      618.46
+     ],
+     "label": "Twinkle, twinkle, little star"
+    },
+    {
+     "by": "scroll",
+     "clip": [
+      24,
+      618.46,
+      368.72,
+      623.27
+     ],
+     "enabled": true,
+     "full": [
+      24,
+      618.46,
+      368.72,
+      649.26
+     ],
+     "label": "\u2022 \u2022 \u2022"
+    },
+    {
+     "by": null,
+     "clip": [
+      84.27,
+      623.27,
+      132.27,
+      671.27
+     ],
+     "enabled": true,
+     "full": [
+      84.27,
+      623.27,
+      132.27,
+      671.27
+     ],
+     "label": "24%"
+    },
+    {
+     "by": null,
+     "clip": [
+      92.36,
+      683.27,
+      148.36,
+      739.27
+     ],
+     "enabled": true,
+     "full": [
+      92.36,
+      683.27,
+      148.36,
+      739.27
+     ],
+     "label": "Previous"
+    },
+    {
+     "by": null,
+     "clip": [
+      244.36,
+      683.27,
+      300.36,
+      739.27
+     ],
+     "enabled": true,
+     "full": [
+      244.36,
+      683.27,
+      300.36,
+      739.27
+     ],
+     "label": "Next"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      0,
+      392.72,
+      759.27
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      0,
+      392.72,
+      759.27
+     ],
+     "label": "0:36 of 2:31, Twinkle Twinkle Little Star"
+    }
+   ],
+   "parts": [
+    {
+     "by": null,
+     "clip": [
+      102.27,
+      641.27,
+      114.27,
+      653.27
+     ],
+     "full": [
+      102.27,
+      641.27,
+      114.27,
+      653.27
+     ],
+     "label": "thumb"
+    }
+   ],
+   "pixels": {
+    "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
+    "off_40": 7.2
    },
    "visual": []
   },
@@ -25624,7 +26716,7 @@
    ],
    "pixels": {
     "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
-    "off_40": 4.5
+    "off_40": 4.6
    },
    "visual": []
   },
@@ -26525,7 +27617,7 @@
    ],
    "pixels": {
     "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
-    "off_40": 4.8
+    "off_40": 4.5
    },
    "visual": []
   },
@@ -27640,7 +28732,7 @@
    ],
    "pixels": {
     "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
-    "off_40": 3.9
+    "off_40": 3.6
    },
    "visual": []
   },
@@ -28121,7 +29213,7 @@
    ],
    "pixels": {
     "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
-    "off_40": 7.3
+    "off_40": 6.5
    },
    "visual": []
   },
@@ -29284,7 +30376,7 @@
    ],
    "pixels": {
     "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
-    "off_40": 3.3
+    "off_40": 3.0
    },
    "visual": []
   },
@@ -29798,7 +30890,7 @@
    ],
    "pixels": {
     "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
-    "off_40": 2.5
+    "off_40": 2.8
    },
    "visual": []
   },
@@ -32112,7 +33204,373 @@
    ],
    "pixels": {
     "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
-    "off_40": 2.8
+    "off_40": 3.2
+   },
+   "visual": []
+  },
+  "f-S-36-one-device": {
+   "hash": "81203efbd654",
+   "kind": "today",
+   "nodecheck": {
+    "extra": [],
+    "matched": 8,
+    "missing": [],
+    "off": [],
+    "ok": [
+     {
+      "diff": 0.18,
+      "dump": [
+       0.0,
+       0.0,
+       392.73,
+       333.45
+      ],
+      "label": "Scrim",
+      "replica": [
+       0,
+       0,
+       392.72,
+       333.27
+      ]
+     },
+     {
+      "diff": 0.18,
+      "dump": [
+       172.36,
+       333.45,
+       220.36,
+       381.45
+      ],
+      "label": "Dismiss",
+      "replica": [
+       172.36,
+       333.27,
+       220.36,
+       381.27
+      ]
+     },
+     {
+      "diff": 1.0,
+      "dump": [
+       16.0,
+       397.45,
+       82.55,
+       423.27
+      ],
+      "label": "Play on",
+      "replica": [
+       16,
+       398.27,
+       82.63,
+       422.27
+      ]
+     },
+     {
+      "diff": 1.18,
+      "dump": [
+       16.0,
+       439.27,
+       85.82,
+       453.45
+      ],
+      "label": "THIS PHONE",
+      "replica": [
+       16,
+       439.27,
+       85.67,
+       452.27
+      ]
+     },
+     {
+      "diff": 0.18,
+      "dump": [
+       0.0,
+       457.45,
+       392.73,
+       529.45
+      ],
+      "label": "This phone",
+      "replica": [
+       0,
+       457.27,
+       392.72,
+       529.27
+      ]
+     },
+     {
+      "diff": 0.18,
+      "dump": [
+       0.0,
+       529.45,
+       392.73,
+       627.27
+      ],
+      "label": "Choose another sound output",
+      "replica": [
+       0,
+       529.27,
+       392.72,
+       627.27
+      ]
+     },
+     {
+      "diff": 1.18,
+      "dump": [
+       16.0,
+       651.27,
+       142.18,
+       665.45
+      ],
+      "label": "YOUR OTHER DEVICES",
+      "replica": [
+       16,
+       651.27,
+       142.17,
+       664.27
+      ]
+     },
+     {
+      "diff": 0.18,
+      "dump": [
+       0.0,
+       669.45,
+       392.73,
+       747.27
+      ],
+      "label": "Another phone or a browser",
+      "replica": [
+       0,
+       669.27,
+       392.72,
+       747.27
+      ]
+     }
+    ],
+    "total": 8
+   },
+   "nodes": [
+    {
+     "by": null,
+     "clip": [
+      0,
+      0,
+      392.72,
+      333.27
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      0,
+      392.72,
+      333.27
+     ],
+     "label": "Scrim"
+    },
+    {
+     "by": null,
+     "clip": [
+      172.36,
+      333.27,
+      220.36,
+      381.27
+     ],
+     "enabled": true,
+     "full": [
+      172.36,
+      333.27,
+      220.36,
+      381.27
+     ],
+     "label": "Dismiss"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      398.27,
+      82.63,
+      422.27
+     ],
+     "enabled": true,
+     "full": [
+      16,
+      398.27,
+      82.63,
+      422.27
+     ],
+     "label": "Play on"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      439.27,
+      85.67,
+      452.27
+     ],
+     "enabled": true,
+     "full": [
+      16,
+      439.27,
+      85.67,
+      452.27
+     ],
+     "label": "THIS PHONE"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      457.27,
+      392.72,
+      529.27
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      457.27,
+      392.72,
+      529.27
+     ],
+     "label": "This phone"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      529.27,
+      392.72,
+      627.27
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      529.27,
+      392.72,
+      627.27
+     ],
+     "label": "Choose another sound output"
+    },
+    {
+     "by": null,
+     "clip": [
+      16,
+      651.27,
+      142.17,
+      664.27
+     ],
+     "enabled": true,
+     "full": [
+      16,
+      651.27,
+      142.17,
+      664.27
+     ],
+     "label": "YOUR OTHER DEVICES"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      669.27,
+      392.72,
+      747.27
+     ],
+     "enabled": true,
+     "full": [
+      0,
+      669.27,
+      392.72,
+      747.27
+     ],
+     "label": "Another phone or a browser"
+    }
+   ],
+   "parts": [
+    {
+     "by": null,
+     "clip": [
+      24,
+      96,
+      368.72,
+      440.72
+     ],
+     "full": [
+      24,
+      96,
+      368.72,
+      440.72
+     ],
+     "label": "cover"
+    },
+    {
+     "by": null,
+     "clip": [
+      93.16,
+      536.72,
+      352.72,
+      540.72
+     ],
+     "full": [
+      93.16,
+      536.72,
+      352.72,
+      540.72
+     ],
+     "label": "track"
+    },
+    {
+     "by": null,
+     "clip": [
+      87.16,
+      532.72,
+      99.16,
+      544.72
+     ],
+     "full": [
+      87.16,
+      532.72,
+      99.16,
+      544.72
+     ],
+     "label": "thumb"
+    },
+    {
+     "by": "scroll",
+     "clip": [
+      24,
+      722.72,
+      368.72,
+      759.27
+     ],
+     "full": [
+      24,
+      722.72,
+      368.72,
+      910.72
+     ],
+     "label": "lyrics-card"
+    },
+    {
+     "by": null,
+     "clip": [
+      0,
+      333.27,
+      392.72,
+      759.27
+     ],
+     "full": [
+      0,
+      333.27,
+      392.72,
+      759.27
+     ],
+     "label": "sheet"
+    }
+   ],
+   "pixels": {
+    "note": "share of the app's pixels (the phone's bars left out) off by more than 40",
+    "off_40": 3.4
    },
    "visual": []
   },
