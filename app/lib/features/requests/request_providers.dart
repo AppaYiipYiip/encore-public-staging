@@ -106,10 +106,10 @@ final catalogueOfferedProvider = Provider<bool>((ref) {
 
 /// Catalogue artwork for albums the server has no cover for.
 ///
-/// Not on an Encore server: its catalogue calls are the person's, at 30 outside
-/// requests a minute (docs/17), and a library grid of coverless albums scrolling
-/// by would spend them all (one search is up to three), leaving the person's
-/// own searches refused. The server's cover finder fills the covers it can, on
+/// Not on an Encore server: its catalogue calls are the person's, a limited
+/// number of outside requests a minute (docs/17), and a library grid of
+/// coverless albums scrolling by would spend them all (one search is up to
+/// three), leaving the person's own searches refused. The server's cover finder fills the covers it can, on
 /// the server's own budget; the phone shows its gradient otherwise.
 final coverFallbackRepositoryProvider =
     Provider<CoverFallbackRepository?>((ref) {

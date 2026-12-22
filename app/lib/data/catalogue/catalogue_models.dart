@@ -214,6 +214,9 @@ abstract interface class CatalogueClient {
   /// Only the artists whose name matches [query] (the full [search] also asks for albums and songs).
   Future<List<CatalogueArtist>> searchArtists(String query, {int limit = 5});
 
+  /// Only the albums that match [query]: for looking one release up, where the full [search] would cost three requests.
+  Future<List<CatalogueAlbum>> searchAlbums(String query, {int limit = 5});
+
   /// One artist / album by catalogue id (`null` when unknown or offline).
   Future<CatalogueArtist?> artist(String artistId);
   Future<CatalogueAlbum?> album(String albumId);

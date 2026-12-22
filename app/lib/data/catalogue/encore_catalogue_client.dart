@@ -74,6 +74,20 @@ class EncoreCatalogueClient implements CatalogueClient {
     };
   }
 
+  @override
+  Future<List<CatalogueAlbum>> searchAlbums(String query,
+      {int limit = 5}) async {
+    final q = query.trim();
+    if (q.length < 2) return const [];
+    if (!_offered()) return const [];
+    final answer = await _api.catalogue('search',
+        query: {'q': q, 'types': 'albums', 'limit': limit});
+    return switch (answer) {
+      Ok(:final value) => _items(value['albums'], _album),
+      Err() => const [],
+    };
+  }
+
   // ----------------------------------------------------------------- pages
 
   @override

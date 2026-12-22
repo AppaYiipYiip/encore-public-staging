@@ -89,6 +89,15 @@ class DeezerClient implements CatalogueClient {
   }
 
   @override
+  Future<List<CatalogueAlbum>> searchAlbums(String query,
+      {int limit = 5}) async {
+    final q = query.trim();
+    if (q.length < 2) return const [];
+    final json = await _get('/search/album', {'q': q, 'limit': limit});
+    return _list(json).map(_album).whereType<CatalogueAlbum>().toList();
+  }
+
+  @override
   Future<CatalogueArtist?> artist(String artistId) async {
     final json = await _get('/artist/$artistId');
     return json == null ? null : _artist(json);

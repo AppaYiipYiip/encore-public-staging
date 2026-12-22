@@ -66,6 +66,17 @@ class FakeCatalogue implements CatalogueClient {
         ];
   }
 
+  final List<String> albumSearches = [];
+
+  @override
+  Future<List<CatalogueAlbum>> searchAlbums(String query,
+      {int limit = 5}) async {
+    queries.add(query);
+    albumSearches.add(query);
+    await _searchGate?.future;
+    return results.albums;
+  }
+
   @override
   Future<CatalogueArtist?> artist(String artistId) async {
     lookups.add('artist:$artistId');

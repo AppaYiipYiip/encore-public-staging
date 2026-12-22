@@ -61,6 +61,13 @@ void main() {
   }) =>
       findAlbumGap(catalogue: c, artist: artist, album: title, owned: owned);
 
+  test('the look for the album asks for albums only, once', () async {
+    final c = catalogue();
+    await look(c);
+    expect(c.albumSearches, ['Pink Floyd Animals']);
+    expect(c.searches, 1, reason: 'no search of artists and songs besides');
+  });
+
   test('names what is missing from a partly owned album', () async {
     final gap = await look(catalogue());
 

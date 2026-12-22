@@ -128,6 +128,13 @@ void main() {
         reason: 'the server never names a video (B-86)');
   });
 
+  test('looking one release up asks the server for albums only', () async {
+    final albums = await client.searchAlbums('lateralus');
+    expect(albums.single.title, 'Lateralus');
+    expect(server.adapter.requests.last.uri.queryParameters['types'], 'albums',
+        reason: 'one outside request for the server, not three');
+  });
+
   test('an artist page is asked in parts: who, popular, releases', () async {
     final artist = await client.artist('1');
     expect(artist?.name, 'Tool');

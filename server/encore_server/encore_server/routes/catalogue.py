@@ -27,8 +27,11 @@ router = APIRouter(prefix=API_PREFIX)
 
 #: A catalogue id (Deezer's) is digits, and only digits ever reach the catalogue's address.
 CATALOGUE_ID = re.compile(r"[0-9]{1,15}")
-#: One person may cause this many outside requests a minute (a cached answer costs none): what one keeps typing cannot use the whole server's budget.
-CATALOGUE_PER_MINUTE = 30
+#: One person may cause this many outside requests a minute (a cached answer costs none): what one keeps typing cannot use the whole server's budget
+#: (the gate lets 240 a minute through, for everybody). Sized to what one search in the app really costs: the text search is 3, and when it must read the
+#: typed words as an artist and a song it asks up to six names and two artists' popular songs on top, about 16 in all; a search typed slowly asks more
+#: than once. At 30 (the first value) the second such search of a minute was refused.
+CATALOGUE_PER_MINUTE = 90
 SEARCH_LIMIT_MAX = 25
 ARTIST_PARTS = ("popular", "releases")
 

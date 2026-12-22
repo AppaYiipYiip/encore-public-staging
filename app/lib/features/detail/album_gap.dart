@@ -59,10 +59,11 @@ Future<AlbumGap?> findAlbumGap({
   required List<OwnedTrack> owned,
 }) async {
   try {
-    final found = await catalogue.search('$artist $album', limit: 10);
+    // Albums only: the full search also asks for artists and songs, and this runs on every album page that is opened.
+    final found = await catalogue.searchAlbums('$artist $album', limit: 10);
     final want = matchKey(artist, album);
     final candidates = [
-      for (final a in found.albums)
+      for (final a in found)
         if (matchKey(a.artistName, a.title) == want &&
             (a.trackCount ?? 0) >= owned.length)
           a,

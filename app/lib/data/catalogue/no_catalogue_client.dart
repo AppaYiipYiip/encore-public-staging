@@ -19,6 +19,11 @@ class NoCatalogueClient implements CatalogueClient {
       const [];
 
   @override
+  Future<List<CatalogueAlbum>> searchAlbums(String query,
+          {int limit = 5}) async =>
+      const [];
+
+  @override
   Future<CatalogueArtist?> artist(String artistId) async => null;
 
   @override
