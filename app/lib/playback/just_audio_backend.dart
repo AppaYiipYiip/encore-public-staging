@@ -63,7 +63,9 @@ class JustAudioBackend implements AudioBackend, AudioEffects {
               error is ja.PlayerException ? error.message : error.toString();
           Log.warn('audio', 'player error: $message');
           _errors.add(BackendError(message ?? 'Playback error',
-              index: _player.currentIndex, cause: error));
+              index: _player.currentIndex,
+              cause: error,
+              loadAttempt: _loadAttempt));
         },
       ));
   }
@@ -89,6 +91,11 @@ class JustAudioBackend implements AudioBackend, AudioEffects {
 
   ja.ConcatenatingAudioSource? _playlist;
   BackendState _state = const BackendState();
+
+  /// The load the player was last asked for; the errors of the player's own
+  /// event stream are the current load's. An error of an older load is
+  /// reported by the [setSources] call that made it, with its own value.
+  int? _loadAttempt;
 
   static BackendProcessing _map(ja.ProcessingState s) => switch (s) {
         ja.ProcessingState.idle => BackendProcessing.idle,
@@ -153,11 +160,15 @@ class JustAudioBackend implements AudioBackend, AudioEffects {
     List<AudioSourceSpec> sources, {
     int index = 0,
     Duration position = Duration.zero,
+    int? loadAttempt,
   }) async {
     if (sources.isEmpty) {
       await stop();
       return;
     }
+    // Remembered for the event stream, which speaks of whatever load is newest; this
+    // call's own failure keeps the value it was given (a later load may have replaced it).
+    _loadAttempt = loadAttempt;
     final playlist = ja.ConcatenatingAudioSource(
       children: [for (final s in sources) _source(s)],
     );
@@ -173,7 +184,7 @@ class JustAudioBackend implements AudioBackend, AudioEffects {
       // A newer load superseded this one; the engine owns what happens next.
     } on ja.PlayerException catch (error) {
       _errors.add(BackendError(error.message ?? 'Playback error',
-          index: _player.currentIndex, cause: error));
+          index: _player.currentIndex, cause: error, loadAttempt: loadAttempt));
     }
   }
 

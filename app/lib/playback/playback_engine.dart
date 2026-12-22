@@ -1688,7 +1688,8 @@ class PlaybackEngine implements PlaybackFacade {
     // load that should not start audio really does not.
     if (!autoplay) await _pause('a load that must not start audio');
     await _backend.setLoopOne(_loopOne);
-    final load = _backend.setSources(specs, index: 0, position: position);
+    final load = _backend.setSources(specs,
+        index: 0, position: position, loadAttempt: _loadAttempt);
     final superseded = _loadSuperseded = Completer<void>();
     try {
       await Future.any([load, superseded.future]).timeout(loadTimeout);
@@ -1954,7 +1955,10 @@ class PlaybackEngine implements PlaybackFacade {
   }
 
   void _onBackendError(BackendError error) {
-    final attempt = _loadAttempt;
+    // Which load the error belongs to: the backend says it for an error of its own load. An error with no
+    // attempt is the current load's, as before. An abort of a load that a newer one replaced arrives late,
+    // after the newer load began: it is counted against the older one and left alone (B-178).
+    final attempt = error.loadAttempt ?? _loadAttempt;
     // Whether anybody was meant to be hearing something when it failed, asked now, before anything is done about it: the player is playing,
     // or a load that is to play is under way and no pause has been asked for since.
     final wanted =
@@ -1965,6 +1969,13 @@ class PlaybackEngine implements PlaybackFacade {
     _fire(() async {
       final item = _queue.current;
       if (item == null) return;
+      // A load the engine has left behind is not the load that replaced it: its late abort spends no
+      // retry, starts no third load and skips no good song (B-178).
+      if (error.loadAttempt != null && error.loadAttempt != _loadAttempt) {
+        Log.info('playback',
+            'a late error of load ${error.loadAttempt} (now $_loadAttempt) is left alone: ${error.message}');
+        return;
+      }
       // The preload of the next song failed while this one plays fine: leave
       // this one alone; the failure shows again if playback ever gets there.
       final last = _lastIndex;

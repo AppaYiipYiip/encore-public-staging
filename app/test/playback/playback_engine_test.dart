@@ -1226,6 +1226,63 @@ void main() {
       await h.dispose();
     });
 
+    test(
+        'B-178: an abort of a load that was replaced is no failure of the load that replaced it',
+        () async {
+      final h = await Harness.start(tracks: 3);
+      await h.engine.playTracks(h.tracks.sublist(0, 1));
+      await h.settle();
+
+      final gate = h.backend.setSourcesGate = Completer<void>();
+      h.backend
+          .failCurrent(); // the song fails once: its quiet retry (load 2) is held
+      await h.settle();
+      final again = h.engine.playTracks(h.tracks.sublist(0, 1));
+      await h.settle(); // load 3 replaces load 2
+      expect(h.backend.setSourcesCount, 3);
+
+      h.backend.abortReplacedLoad(); // load 2's late abort, after load 3 began
+      await h.settle();
+      h.backend.setSourcesGate = null;
+      gate.complete();
+      await again;
+      await h.settle();
+
+      expect(h.currentId, 't1');
+      expect(h.notices, isEmpty, reason: 'the abort is not a failure of t1');
+      expect(h.backend.setSourcesCount, 3,
+          reason: 'the abort started no third load');
+      await h.dispose();
+    });
+
+    test(
+        'B-178: after a replaced load aborted, a real error of the current load is still counted',
+        () async {
+      final h = await Harness.start(tracks: 3);
+      await h.engine.playTracks(h.tracks.sublist(0, 1));
+      await h.settle();
+
+      final gate = h.backend.setSourcesGate = Completer<void>();
+      h.backend.failCurrent(); // load 2, held
+      await h.settle();
+      final again = h.engine.playTracks(h.tracks.sublist(0, 1));
+      await h.settle(); // load 3
+      h.backend.abortReplacedLoad();
+      await h.settle();
+      h.backend.setSourcesGate = null;
+      gate.complete();
+      await again;
+      await h.settle();
+
+      final loads = h.backend.setSourcesCount;
+      h.backend.failCurrent(); // the current load's own failure
+      await h.settle();
+      expect(h.backend.setSourcesCount, loads + 1, reason: 'the quiet retry');
+      expect(h.currentId, 't1');
+      expect(h.notices, isEmpty);
+      await h.dispose();
+    });
+
     test('a failing preload of the next song does not interrupt this one (B15)',
         () async {
       final h = await Harness.start();
