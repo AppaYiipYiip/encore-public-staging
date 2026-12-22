@@ -33,11 +33,9 @@ Goal: a clean, safe, honest repository and process. Read `../05` first (where it
 * **Context.** Today: `AppaYiipYiip/encore`, private, default branch `better-audio-player` (stale since 2026-10-16, README emptied),
   branches `master` (the upstream project) and `work/eng-review` (with passwords), 16 upstream tags, no releases, no description.
 * **Do.** (Needs D-8 for pushing.) Rename the old repo to `old-repo`, archive it; create the new `encore` (private), push `main`;
-  description, topics; branch protection on `main` (PR + green CI + 1 review, no force push); labels and issue templates
-  (`bug.yml` with the fields of `../06` §3, `feature.yml`); a Project board (Backlog/Ready/In progress/Review/Done); one issue per
-  task in `tasks/`, linked.
-* **Acceptance.** A visitor sees: a README that explains Encore in 30 s, only `main`, no foreign tags, issues and a board that
-  match `tasks/`.
+  description, topics; branch protection on `main` (PR + green CI + 0 approvals, no force push); labels and issue templates
+  (`bug.yml` with the fields of `../06` §3, `feature.yml`). No project board and no issue per task (dropped, above).
+* **Acceptance.** A visitor sees: a README that explains Encore in 30 s, only `main`, no foreign tags.
 * **Depends on.** P0-04, D-8. **Size.** S.
 
 ## P0-08 — Files that guide agents
