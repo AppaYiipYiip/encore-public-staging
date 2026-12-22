@@ -79,6 +79,26 @@ services:
       # How many seconds, on average, apart the server's background requests to YouTube are (imports and keeping songs; a tap is never paced). Raise it if YouTube
       # ever refuses this address; 0 switches pacing off (not advised).
       ENCORE_YOUTUBE_PACE_S: ${ENCORE_YOUTUBE_PACE_S:-4}
+      # The rest of the Host's settings (docs/21, 22, 35). Each carries the server's own default after `:-`: compose turns a variable that is not in `.env`
+      # into an EMPTY string, and an empty number (`int("")`) or log level stops the server at start (tests/test_compose_settings.py proves the defaults).
+      # The proxies whose X-Forwarded-For is believed, when one stands in front of this server (docs/21).
+      ENCORE_TRUSTED_PROXIES: ${ENCORE_TRUSTED_PROXIES:-}
+      # Where a friend gets the app: the join page offers "Get Encore" only when this is set.
+      ENCORE_APP_URL: ${ENCORE_APP_URL:-}
+      # The music server's own web page, to devices proved to be home (docs/35, P3-34); 0 keeps it shut.
+      ENCORE_MUSIC_WEB_PAGE: ${ENCORE_MUSIC_WEB_PAGE:-0}
+      # Minutes between the library link passes and the errands; 0 switches the link off (docs/22).
+      ENCORE_SCAN_EVERY_MIN: ${ENCORE_SCAN_EVERY_MIN:-60}
+      # Free space always left on the music's disk before a song is kept, in GB.
+      ENCORE_MIN_FREE_GB: ${ENCORE_MIN_FREE_GB:-10}
+      # Keep saved songs on the disk (off: everything still plays by streaming).
+      ENCORE_KEEP: ${ENCORE_KEEP:-1}
+      # A song nobody saved is kept after it was played on this many different days.
+      ENCORE_KEEP_AFTER_PLAY_DAYS: ${ENCORE_KEEP_AFTER_PLAY_DAYS:-2}
+      # The server's log level: INFO, DEBUG, WARNING...
+      ENCORE_LOG_LEVEL: ${ENCORE_LOG_LEVEL:-INFO}
+      # Background work (the keeper and the finders); tests run it by hand.
+      ENCORE_WORKERS: ${ENCORE_WORKERS:-1}
       # The addresses the server tells its phones (GET /encore/api/v1/server): the installer writes the first, `encore funnel on` the second.
       ENCORE_HOME_URL: ${ENCORE_HOME_URL:-}
       ENCORE_AWAY_URL: ${ENCORE_AWAY_URL:-}
