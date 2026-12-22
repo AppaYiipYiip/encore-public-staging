@@ -8,7 +8,6 @@ import 'package:go_router/go_router.dart';
 import '../../data/jam/jam_models.dart';
 import '../../data/jam/jam_server.dart';
 import '../../design/tokens.dart';
-import 'add_songs_sheet.dart';
 import 'jam_ended.dart';
 import 'jam_providers.dart';
 import 'jam_wiring.dart';
@@ -233,7 +232,11 @@ class _InJam extends ConsumerWidget {
         _PlayerCard(jam: jam),
         const SizedBox(height: Space.md),
         FilledButton.icon(
-          onPressed: () => unawaited(showAddSongsSheet(context)),
+          // The app's one Search, in adding mode (P4-02 R3): no search of the Jam's own.
+          onPressed: () {
+            ref.read(jamAddingProvider.notifier).setAdding(true);
+            context.go('/search');
+          },
           icon: const Icon(Icons.add_rounded),
           label: const Text('Add songs'),
         ),

@@ -20,6 +20,9 @@ import '../common/widgets.dart';
 import '../instant/instant_controller.dart';
 import '../instant/song_marks.dart';
 import '../instant/tap_play.dart';
+import '../jam/jam_providers.dart';
+import '../jam/jam_songs.dart';
+import '../player/playback_facade.dart';
 import '../providers.dart';
 import '../requests/request_providers.dart';
 import '../requests/request_ui.dart';
@@ -214,6 +217,7 @@ class _TopResult extends ConsumerWidget {
       {required VoidCallback? onMore}) {
     final c = context.colors;
     final playable = ref.watch(playabilityProvider);
+    final adding = ref.watch(jamAddingProvider);
     final h = hit;
     // A song of the library that is not on the phone cannot be played without a connection.
     final unavailable =
@@ -326,11 +330,14 @@ class _TopResult extends ConsumerWidget {
                       mark != null
                           ? Icon(Icons.remove_circle_outline_rounded,
                               size: 44, color: c.onBgFaint)
-                          : unavailable
-                              ? Icon(Icons.cloud_off_rounded,
-                                  size: 28, color: c.onBgFaint)
-                              : Icon(Icons.play_circle_fill_rounded,
-                                  size: 44, color: c.accent),
+                          : adding
+                              ? Icon(Icons.add_circle_outline_rounded,
+                                  size: 44, color: c.accent)
+                              : unavailable
+                                  ? Icon(Icons.cloud_off_rounded,
+                                      size: 28, color: c.onBgFaint)
+                                  : Icon(Icons.play_circle_fill_rounded,
+                                      size: 44, color: c.accent),
                     ],
                   ),
               ],
@@ -366,9 +373,14 @@ class _SongActions extends StatelessWidget {
   }
 }
 
-/// What a tap on a result does: a song plays, an artist or an album opens its page.
+/// What a tap on a result does: a song plays, an artist or an album opens its page. In adding mode a song goes to the end of the Jam
+/// instead, and nothing plays or opens (P4-02 R3).
 void _open(
     BuildContext context, WidgetRef ref, SearchHit hit, VoidCallback onOpen) {
+  if (hit is SongHit && ref.read(jamAddingProvider)) {
+    unawaited(_addToJam(ref, context, _wantedOf(hit)));
+    return;
+  }
   onOpen();
   switch (hit) {
     case final SongHit h:
@@ -409,6 +421,42 @@ void _play(WidgetRef ref, SongHit hit, {List<SongHit> songs = const []}) {
   unawaited(tapPlayOne(ref, track));
 }
 
+/// A song of a search as what a Jam takes: the phone's own row when it has one, else the catalogue's description.
+JamWanted _wantedOf(SongHit hit) {
+  final local = hit.local;
+  if (local != null) return wantedRow(local);
+  final track = hit.catalogue!;
+  return wantedStreamed(StreamedTrack(
+    id: track.id,
+    title: track.title,
+    uri: Uri.parse('jam:${track.id}'),
+    artist: track.artistName,
+    album: track.albumTitle,
+    duration: track.duration,
+  ));
+}
+
+JamWanted _wantedOfCatalogue(CatalogueTrack track) => wantedStreamed(
+      StreamedTrack(
+        id: track.id,
+        title: track.title,
+        uri: Uri.parse('jam:${track.id}'),
+        artist: track.artistName,
+        album: track.albumTitle,
+        duration: track.duration,
+      ),
+    );
+
+/// Puts a song at the end of the Jam while Search is in adding mode: it plays nothing and replaces nothing. Each add says it happened.
+Future<void> _addToJam(
+    WidgetRef ref, BuildContext context, JamWanted wanted) async {
+  final ok = await ref.read(jamControllerProvider.notifier).addSong(wanted);
+  if (!ok || !context.mounted) return;
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(const SnackBar(content: Text('Added to the Jam')));
+}
+
 // ------------------------------------------------------------------- songs
 
 class _SongRow extends ConsumerWidget {
@@ -441,6 +489,10 @@ class _SongRow extends ConsumerWidget {
           isCurrent: playing?.track?.id == local.id,
           isPlaying: playing?.isPlaying ?? false,
           onTap: () {
+            if (ref.read(jamAddingProvider)) {
+              unawaited(_addToJam(ref, context, _wantedOf(hit)));
+              return;
+            }
             onOpen();
             _play(ref, hit, songs: songs);
           },
@@ -450,7 +502,13 @@ class _SongRow extends ConsumerWidget {
     }
     return _CatalogueSongRow(
         track: hit.catalogue!,
+        adding: ref.watch(jamAddingProvider),
         onTap: () {
+          if (ref.read(jamAddingProvider)) {
+            unawaited(
+                _addToJam(ref, context, _wantedOfCatalogue(hit.catalogue!)));
+            return;
+          }
           onOpen();
           _play(ref, hit);
         });
@@ -459,10 +517,14 @@ class _SongRow extends ConsumerWidget {
 
 /// A catalogue song looks like a library song (same cover size, same two lines); only the work in progress shows.
 class _CatalogueSongRow extends ConsumerWidget {
-  const _CatalogueSongRow({required this.track, required this.onTap});
+  const _CatalogueSongRow(
+      {required this.track, required this.onTap, this.adding = false});
 
   final CatalogueTrack track;
   final VoidCallback onTap;
+
+  /// Search is adding to a Jam: a tap adds this song, whatever the player is doing with it.
+  final bool adding;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -491,7 +553,9 @@ class _CatalogueSongRow extends ConsumerWidget {
 
     return InkWell(
       onTap: () {
-        if (isThis) {
+        if (adding) {
+          onTap();
+        } else if (isThis) {
           unawaited(facade.togglePlayPause());
         } else if (!working) {
           onTap();
@@ -547,6 +611,11 @@ class _CatalogueSongRow extends ConsumerWidget {
                   dimension: 22,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 ),
+              )
+            else if (adding)
+              const Padding(
+                padding: EdgeInsets.all(Space.sm),
+                child: Icon(Icons.add_circle_outline_rounded),
               )
             else if (portal)
               RequestChip(artist: track.artistName, album: track.albumTitle),
