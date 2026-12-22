@@ -8,7 +8,7 @@ wrong are what this test is for: write down what you see, even small things.
 
 ## What you need
 
-* A **fresh computer or VM with Ubuntu Server or Debian**, 64-bit Intel/AMD, **2 GB memory or more**, **10 GB free disk or more on the
+* A **fresh computer or VM with Ubuntu Server or Debian**, 64-bit Intel/AMD, **2 GB memory or more**, **6 GB free where Encore is installed and 10 GB free on the
   disk that holds your music**, on the internet. Nothing else has to be installed; the installer asks before it installs anything. On a computer below a limit the installer stops at the very start, before it
   installs anything, and says in one sentence what is short, for example "This computer has 1024 MB of memory; Encore needs at least 2 GB." or "There is 4 GB of free space on the disk that holds your music
   (/srv/music); Encore needs at least 10 GB there, because it stops keeping songs when less is free." (`deploy/install.sh`; the same goes for a system that is not Ubuntu or Debian or a computer that is not 64-bit Intel/AMD).

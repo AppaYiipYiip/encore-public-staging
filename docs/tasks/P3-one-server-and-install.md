@@ -50,7 +50,7 @@ installer and a browser wizard that a person who never used Docker can follow. R
 * **Order.** Needs: none.
 * **Why.** ADR-R7; owner has never used Docker and does not expect users to.
 * **Do.** `server/deploy/install.sh` (served at a stable URL): checks 64-bit Linux (Debian/Ubuntu first), CPU arch, RAM ≥ 2 GB, disk
-  ≥ 20 GB (**built as one 10 GB floor** on the disk that holds the music, the keeper's own: `install.sh` refuses below 10 GB free there, and `guides/install-test.md` says so); asks before installing Docker from Docker's own repository; creates `/opt/encore` (compose + generated `.env` with
+  ≥ 20 GB (**built as two floors**: 6 GB where Encore is installed, and on the disk that holds the music the keeper's own 10 GB, which a new install refuses below and an existing one only says; `guides/install-test.md` says both); asks before installing Docker from Docker's own repository; creates `/opt/encore` (compose + generated `.env` with
   secrets); asks for the music folder (default `/srv/music`, created if missing; existing folders are mounted read-only for scanning
   and `/music/Encore` read-write for kept songs); pulls images, starts, waits for health; enables mDNS (`avahi`) so the server answers
   at `encore.local`; prints the address (**no QR code since F16**: it encoded the bare address and a phone opened the music server's page; a QR that carries the Encore setup link comes with the pairing link, P2-19 slice B). `encore` CLI: `status`, `update`, `logs`, `backup`, `restore`,

@@ -139,7 +139,10 @@ MEM_MB=$(awk '/^MemTotal:/ {print int($2/1024)}' /proc/meminfo)
 [ "${MEM_MB:-0}" -ge 1800 ] || die "This computer has ${MEM_MB} MB of memory; Encore needs at least 2 GB."
 
 mkdir -p "$(dirname "$DIR")"
-ok "This computer: 64-bit Intel/AMD, $(((MEM_MB + 512) / 1024)) GB memory"
+# Room for the program and its images, where it is installed. The music folder's disk has a floor of its own, checked once that folder is known.
+SYSTEM_GB=$(df --output=avail -BG "$(dirname "$DIR")" | tail -1 | tr -dc '0-9')
+[ "${SYSTEM_GB:-0}" -ge 6 ] || die "There is ${SYSTEM_GB} GB of free space where Encore keeps its program; it needs at least 6 GB."
+ok "This computer: 64-bit Intel/AMD, $(((MEM_MB + 512) / 1024)) GB memory, ${SYSTEM_GB} GB free"
 
 command -v curl >/dev/null 2>&1 || { apt-get update -qq >>"$LOG" 2>&1 && apt-get install -y -qq curl ca-certificates >>"$LOG" 2>&1; } || die "Encore needs curl and could not install it."
 case "$(curl -s -m 15 -o /dev/null -w '%{http_code}' https://ghcr.io/v2/ 2>>"$LOG" || true)" in
@@ -254,11 +257,13 @@ fi
 trap '' HUP
 
 mkdir -p "$MUSIC_DIR" || die "The music folder ${MUSIC_DIR} could not be made."
-# The one free-space floor, on the disk that matters: the keeper measures the music folder's disk and keeps nothing below it, so the installer must not accept a
-# computer that can install and play but never keep a song. (The program and the images are elsewhere; this is about the person's music disk.)
+# The keeper's floor, on the disk the keeper measures: it keeps nothing below it, so a new install must not accept a computer that can install and play but never
+# keep a song. An install that is already here is never refused for it (kept songs fill that disk over time, and running the installer again is how it is repaired
+# or brought up to date): it is told that keeping has paused.
 FREE_GB=$(df --output=avail -BG "$MUSIC_DIR" | tail -1 | tr -dc '0-9')
 if [ "${FREE_GB:-0}" -lt "$MIN_FREE_GB" ]; then
-    die "There is ${FREE_GB} GB of free space on the disk that holds your music (${MUSIC_DIR}); Encore needs at least ${MIN_FREE_GB} GB there, because it stops keeping songs when less is free."
+    [ "$FRESH" = 0 ] || die "There is ${FREE_GB} GB of free space on the disk that holds your music (${MUSIC_DIR}); Encore needs at least ${MIN_FREE_GB} GB there, because it stops keeping songs when less is free."
+    note "Only ${FREE_GB} GB is free on the disk that holds your music: Encore keeps no new songs until ${MIN_FREE_GB} GB is free."
 fi
 # The one folder the server may write in (the library is mounted read-only, Encore/ read-write): made here so the first start finds
 # it. Its owner is fixed by the entrypoint, inside the container, as the user the server runs as (a host `chown 1000` would be wrong

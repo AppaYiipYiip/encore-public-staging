@@ -234,7 +234,8 @@ def test_the_installer_and_the_keeper_share_one_free_space_floor_on_the_musics_d
     assert floor == KeepSettings(music_dir=Path("/music")).min_free_gb, "the keeper's floor and the installer's are one number"
     assert floor == Settings().min_free_gb, "and the setting's default is the same one"
     assert 'df --output=avail -BG "$MUSIC_DIR"' in install, "measured where the songs are kept, not where the program is"
-    assert 'df --output=avail -BG "$(dirname "$DIR")"' not in install, "the old /opt measurement is gone"
+    assert 'df --output=avail -BG "$(dirname "$DIR")"' in install, "the program's disk is still checked: the images need room"
+    assert '[ "$FRESH" = 0 ] || die "There is ${FREE_GB} GB of free space' in install, "an install that is here is never refused for it"
 
 
 def test_every_service_of_the_install_compose_rotates_its_logs() -> None:
