@@ -246,10 +246,11 @@ def build():
             if groups:
                 totals["shots"] += sum(len(g) for g in groups.values())
                 for state, g in groups.items():
-                    if origin_of(state) in ("phone", "emu"):
-                        totals["pair_states"] += 1
+                    taken_on = origin_of(state)
+                    if taken_on in ("phone", "emu"):
+                        totals["pair_states_" + taken_on] += 1
                         if g.get("base") and g.get("gesture"):
-                            totals["pair_both"] += 1
+                            totals["pair_both_" + taken_on] += 1
                 cell = " ".join(pair_html(state, g, sid, has_phone) for state, g in groups.items())
             else:
                 notbuilt = not cell_is_built(src)
@@ -278,7 +279,8 @@ def build():
     summary = (f'{totals["drawn"] + totals["no_old"]} screens: {totals["drawn"]} have an old drawing, {totals["no_old"]} do not; '
                f'{totals["shots"]} pictures of the app as built are in this page (for {len(set(os.path.basename(x).split("--")[0] for x in screen_shots))} screens); '
                f'of the screens with no picture, {totals["no_shot_built"]} are built and not captured yet, and {totals["no_shot_notbuilt"]} are not built, so there is nothing to capture. '
-               f'Phone pictures with both navigation versions: {totals["pair_both"]} of {totals["pair_states"]}. '
+               f'Pictures with both navigation versions (buttons and gestures): {totals["pair_both_phone"]} of {totals["pair_states_phone"]} from the owner\'s phone, '
+               f'{totals["pair_both_emu"]} of {totals["pair_states_emu"]} from an emulator. '
                f'Screens photographed on the owner\'s phone: {totals["phone_photographed"]} of {totals["phone_screens"]} phone screens.')
     body.insert(1, f'<div class="callout"><p><strong>Counts (rebuilt every time):</strong> {summary}</p></div>\n')
     nb = sorted(glob.glob(os.path.join(SHOTS, "NB-*--*.webp")) + glob.glob(os.path.join(SHOTS, "NB-*--*.png")))
