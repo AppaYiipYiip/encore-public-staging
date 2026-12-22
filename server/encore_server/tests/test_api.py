@@ -257,6 +257,19 @@ class TestTheLibrary:
         assert client.post(f"{V1}/plays", params=creds("marwa"), json=play).json()["stored"] is True
         assert client.post(f"{V1}/plays", params=creds("marwa"), json=play).json()["stored"] is False
 
+    def test_a_play_stamped_past_the_database_range_is_refused_not_a_500(self, client: TestClient) -> None:
+        ref = resolve(client, "marwa", song())[0]["id"]
+        play = {"id": "01JA0000000000000000000002", "ref": ref, "at": 2**63, "msPlayed": 200000}
+
+        response = client.post(f"{V1}/plays", params=creds("marwa"), json=play)
+
+        assert response.status_code == 400, response.text
+
+    def test_a_body_nested_too_deep_to_read_is_a_validation_error_not_a_500(self, client: TestClient) -> None:
+        response = client.post(f"{V1}/plays", params=creds("marwa"), content=b"[" * 100_000)
+
+        assert response.status_code == 400, response.text
+
     def test_every_response_carries_the_servers_clock(self, client: TestClient) -> None:
         assert "serverTime" in client.get(f"{V1}/library/changes", params=creds("marwa")).json()
 

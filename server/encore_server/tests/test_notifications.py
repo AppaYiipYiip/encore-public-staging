@@ -108,6 +108,15 @@ def test_reading_marks_everything_up_to_an_id_and_is_safe_to_repeat(client: Test
     assert client.post(f"{V1}/notifications/read", params=creds("marwa"), json={}).json()["unread"] == 0
 
 
+def test_a_number_too_large_for_the_database_is_refused_and_marks_nothing(client: TestClient) -> None:
+    news(client).push(person_id(client, "marwa"), "invite_used", "One")
+
+    response = client.post(f"{V1}/notifications/read", params=creds("marwa"), json={"upTo": 2**63})
+
+    assert response.status_code == 400, response.text
+    assert listed(client)["unread"] == 1
+
+
 def test_somebody_cannot_read_away_the_news_of_another_person(client: TestClient) -> None:
     marwa = person_id(client, "marwa")
     person_id(client, "nina")

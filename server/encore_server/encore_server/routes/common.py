@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import logging
 import re
 import sqlite3
@@ -284,10 +285,23 @@ def _refuse_locked(svc: Services, user: str) -> None:
         raise ApiError("forbidden", "This account is locked. Ask the owner of this server to unlock it.")
 
 
+def _integer(text: str) -> int:
+    """A whole number of a request body. The database holds 64 bits (SQLite's INTEGER); a longer number was an OverflowError,
+    a 500, wherever it met a query. It is refused here, once, for every route."""
+    number = int(text) if len(text) <= 20 else None
+    if number is None or not -(2**63) <= number < 2**63:
+        raise ApiError("validation", "A number in the request is too large.")
+    return number
+
+
+async def _parsed_body(request: Request) -> object:
+    return json.loads(await request.body(), parse_int=_integer)
+
+
 async def json_body(request: Request) -> dict[str, Any]:
     try:
-        data = await request.json()
-    except ValueError:
+        data = await _parsed_body(request)
+    except (ValueError, RecursionError):  # not JSON, or nested so deep that reading it fails
         raise ApiError("validation", "The request body must be JSON.") from None
     if not isinstance(data, dict):
         raise ApiError("validation", "The request body must be a JSON object.")
@@ -295,10 +309,11 @@ async def json_body(request: Request) -> dict[str, Any]:
 
 
 async def optional_body(request: Request) -> dict[str, Any]:
-    """The JSON body when there is one (a like needs none); anything else is no body."""
+    """The JSON body when there is one (a like needs none); anything else is no body. A number too large is still refused: read as
+    "no body", `{"upTo": <that>}` would have marked all the news read."""
     try:
-        data = await request.json()
-    except ValueError:
+        data = await _parsed_body(request)
+    except (ValueError, RecursionError):
         return {}
     return data if isinstance(data, dict) else {}
 
