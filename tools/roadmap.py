@@ -187,6 +187,7 @@ def main(argv: list[str]) -> int:
     sub.add_parser("working", help="claims and open pull requests")
     pg = sub.add_parser("progress", help="count the picture book's numbers again and record when (docs/requirements/progress.json)")
     pg.add_argument("--script", default="", help="the counting script (default: docs/requirements/gen/progress.py under --root)")
+    pg.add_argument("--root", default=argparse.SUPPRESS, help="a checkout (also accepted before the command)")
 
     a = ap.parse_args(argv)
     root = Path(a.root).resolve()

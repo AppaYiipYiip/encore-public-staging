@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import http.client
 import json
+import os
 import sys
 import threading
 import unittest
 from datetime import datetime, timezone
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import roadmap_board as rb  # noqa: E402
@@ -143,15 +145,21 @@ class ProgressTests(Base):
         self.assertLess(guard, poll.index("renderAll()"))          # the guard comes before the re-draw
         self.assertIn("return", poll[guard:poll.index("renderAll()")])
 
-    def test_the_one_command_counts_again_and_records_when(self):
-        self.start()
+    def counter(self, body: str | None = None) -> Path:
+        """A stand-in for the picture book's counter: it writes progress.json like gen/progress.py does."""
         gen = self.root / "docs/requirements/gen"
-        gen.mkdir(parents=True)
-        (gen / "progress.py").write_text(
+        gen.mkdir(parents=True, exist_ok=True)
+        script = gen / "progress.py"
+        script.write_text(body or (
             "import json, pathlib\n"
             "p = pathlib.Path(__file__).resolve().parents[1] / 'progress.json'\n"
             "p.write_text(json.dumps({'generated': '2026-01-01', 'bars': [{'key': 'a', 'label': 'Shots', 'done': 1, 'total': 2}]}))\n"
-            "print('a: 1 of 2')\n", encoding="utf-8")
+            "print('a: 1 of 2')\n"), encoding="utf-8")
+        return script
+
+    def test_the_one_command_counts_again_and_records_when(self):
+        self.start()
+        self.counter()
         moment = datetime(2026, 1, 2, 3, 4, 5, tzinfo=timezone.utc)
         r = rb.count_bars(self.root, now=moment)
         self.assertEqual((r["bars"], r["generated"]), (1, moment.isoformat(timespec="seconds")))
@@ -159,6 +167,50 @@ class ProgressTests(Base):
         self.assertEqual(data["generated"], moment.isoformat(timespec="seconds"))     # the moment is in the data
         self.assertEqual(data["bars"][0]["label"], "Shots")                            # the numbers stay the book's
         self.assertEqual(self.state()["progress"]["bars"]["generated"], moment.isoformat(timespec="seconds"))
+
+    def test_the_counts_file_is_replaced_in_one_step_never_rewritten_in_place(self):
+        self.start()
+        self.counter()
+        path = self.root / "docs/requirements/progress.json"
+        with mock.patch.object(rb.os, "replace", wraps=os.replace) as replaced:
+            rb.count_bars(self.root, now=datetime(2026, 1, 2, 3, 4, 5, tzinfo=timezone.utc))
+        replaced.assert_called_once()                          # one rename: a reader sees the old file or the new one
+        src, dst = (Path(x) for x in replaced.call_args.args)
+        self.assertEqual(dst, path)
+        self.assertEqual(src.parent, path.parent)              # the temp file in the same folder, never another disk
+        self.assertFalse(src.exists())                        # and it is gone afterwards
+        self.assertEqual(json.loads(path.read_text(encoding="utf-8"))["bars"][0]["label"], "Shots")
+
+    def test_a_counter_that_writes_nothing_is_an_error_and_the_date_stays(self):
+        self.start()
+        d = self.root / "docs/requirements"
+        d.mkdir(parents=True, exist_ok=True)
+        path = d / "progress.json"
+        path.write_text(json.dumps({"generated": "2026-01-01", "bars": []}), encoding="utf-8")
+        self.counter("print('nothing to do')\n")
+        with self.assertRaisesRegex(RuntimeError, "did not rewrite"):
+            rb.count_bars(self.root, now=datetime(2026, 1, 2, tzinfo=timezone.utc))
+        self.assertEqual(json.loads(path.read_text(encoding="utf-8"))["generated"], "2026-01-01")   # no false "counted now"
+
+    def test_a_counter_that_writes_junk_is_an_error_and_nothing_is_stamped(self):
+        self.start()
+        self.counter("open('docs/requirements/progress.json', 'w').write('not json')\n")
+        with self.assertRaisesRegex(RuntimeError, "not the picture book's progress file"):
+            rb.count_bars(self.root, now=datetime(2026, 1, 2, tzinfo=timezone.utc))
+
+    def test_a_script_outside_the_checkout_is_refused(self):
+        self.start()
+        d = self.root / "docs/requirements"
+        d.mkdir(parents=True, exist_ok=True)
+        mine = d / "progress.json"
+        mine.write_text(json.dumps({"generated": "2026-01-01", "bars": []}), encoding="utf-8")
+        other = kit.tree()
+        (other / "docs/requirements/gen").mkdir(parents=True)
+        script = other / "docs/requirements/gen/progress.py"
+        script.write_text("print('nothing')\n", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "must be inside"):
+            rb.count_bars(self.root, script=script)
+        self.assertEqual(json.loads(mine.read_text(encoding="utf-8"))["generated"], "2026-01-01")
 
     def test_counting_without_the_book_says_what_is_missing(self):
         self.start()

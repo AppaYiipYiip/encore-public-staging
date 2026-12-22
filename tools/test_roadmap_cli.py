@@ -136,6 +136,20 @@ class CliTests(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertIn("could not count: no counting script", err)
 
+    def test_progress_accepts_root_before_and_after_the_command(self) -> None:
+        gen = self.root / "docs/requirements/gen"
+        gen.mkdir(parents=True)
+        (gen / "progress.py").write_text(
+            "import json, pathlib\n"
+            "p = pathlib.Path(__file__).resolve().parents[1] / 'progress.json'\n"
+            "p.write_text(json.dumps({'generated': '2026-01-01', 'bars': []}))\n",
+            encoding="utf-8")
+        for argv in (["progress", "--root", str(self.root)], ["--root", str(self.root), "progress"]):
+            out, err = io.StringIO(), io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                code = cli.main(argv)
+            self.assertEqual(code, 0, (argv, err.getvalue()))
+
 
 if __name__ == "__main__":
     unittest.main()
