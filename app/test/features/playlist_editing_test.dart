@@ -4,6 +4,8 @@ import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:encore/app/providers.dart';
 import 'package:encore/app/session.dart';
 import 'package:encore/data/db/app_database.dart';
+import 'package:encore/features/common/widgets.dart';
+import 'package:encore/features/detail/hero_header.dart';
 import 'package:encore/features/player/mini_player.dart';
 import 'package:encore/features/player/playback_facade.dart';
 import 'package:flutter/material.dart';
@@ -69,31 +71,26 @@ void main() {
     await settle(tester);
   }
 
-  /// Opens an empty playlist named [name] on [size] with a song playing, and
-  /// checks the page's only button is fully above the mini player.
+  /// Opens an empty playlist named [name] on [size] with a song playing, so
+  /// the mini player takes its room above the tabs.
   /// [padding] is the phone's system bars in dp (the test screen is drawn 3x).
-  /// With [scrollFirst] it is scrolled into view first: on a short phone with
-  /// large text and a long name the header alone is taller than the screen, so
-  /// the button starts below the fold (the page scrolls).
-  /// With [ordinary] it also checks the page has room for the ordinary empty
-  /// state (the icon), so a larger screen still looks as it did.
-  Future<void> expectPlaylistButtonAboveMiniPlayer(
+  Future<({AppDatabase db, FakePlaybackFacade facade, int serverId})>
+      openEmptyPlaylist(
     WidgetTester tester, {
     String name = 'Blank',
-    double textScale = 1,
-    bool scrollFirst = false,
     Size size = const Size(392, 807),
     EdgeInsets padding = EdgeInsets.zero,
-    bool ordinary = false,
+    double textScale = 1,
+    Locale? locale,
   }) async {
     tester.platformDispatcher.textScaleFactorTestValue = textScale;
+    if (locale != null) tester.platformDispatcher.localeTestValue = locale;
     addTearDown(tester.platformDispatcher.clearAllTestValues);
     tester.view.padding =
         FakeViewPadding(top: padding.top * 3, bottom: padding.bottom * 3);
     tester.view.viewPadding = tester.view.padding;
     addTearDown(tester.view.resetPadding);
     addTearDown(tester.view.resetViewPadding);
-    // A song is playing, so the mini player takes its room above the tabs.
     final app = await pump(tester, size: size, playing: samplePlaying());
     final id = await (await ProviderScope.containerOf(
                 tester.element(find.byType(Scaffold).first))
@@ -101,27 +98,79 @@ void main() {
         .playlists
         .create(name);
     await open(tester, '/home/playlist/$id');
+    return app;
+  }
 
+  /// The hero artwork's size, read from the header itself: every page that
+  /// uses it draws the same ordinary cover unless it asks for less.
+  double heroCover(WidgetTester tester) {
+    final header = tester.widget<SliverPersistentHeader>(
+        find.byType(SliverPersistentHeader).first);
+    return (header.delegate as HeroHeaderDelegate).coverSize;
+  }
+
+  /// Opens an empty playlist on [size] with a song playing and checks that
+  /// the page's only button is fully above the mini player without scrolling.
+  Future<void> expectFindSongsAboveMiniPlayer(
+    WidgetTester tester, {
+    String name = 'Blank',
+    Size size = const Size(392, 807),
+    EdgeInsets padding = EdgeInsets.zero,
+    Locale? locale,
+  }) async {
+    final app = await openEmptyPlaylist(tester,
+        name: name, size: size, padding: padding, locale: locale);
     final mini = tester.getRect(find.byType(MiniPlayer));
     expect(mini.height, greaterThan(0),
         reason: 'the mini player is really there (a song is playing)');
-    if (ordinary) {
-      expect(find.byIcon(Icons.queue_music_rounded), findsOneWidget,
-          reason: 'a page with room draws the ordinary empty state');
-    }
-    final findButton = find.widgetWithText(FilledButton, 'Find songs');
-    if (scrollFirst) {
-      await tester.ensureVisible(findButton);
-      await settle(tester);
-    }
-    final button = tester.getRect(findButton);
+    final button =
+        tester.getRect(find.widgetWithText(FilledButton, 'Find songs'));
     expect(button.top, greaterThanOrEqualTo(0),
         reason: 'the button starts on screen');
     expect(button.bottom, lessThanOrEqualTo(mini.top),
-        reason: 'the button is fully above the mini player, so no part of '
-            'it is behind it');
+        reason: 'the button is fully above the mini player, without scrolling');
     expect(tester.takeException(), isNull,
         reason: 'nothing overflows on ${size.width}x${size.height} dp');
+    await closeApp(tester, app.db);
+  }
+
+  /// At large text the page is allowed to scroll, but no word of the empty
+  /// state may be cut off, and each must be reachable by scrolling.
+  Future<void> expectEmptyStateWhole(
+    WidgetTester tester, {
+    String name = 'Blank',
+    double textScale = 2,
+    Size size = const Size(360, 640),
+    EdgeInsets padding = const EdgeInsets.only(top: 24, bottom: 48),
+  }) async {
+    final app = await openEmptyPlaylist(tester,
+        name: name, size: size, padding: padding, textScale: textScale);
+    final viewport = tester.getRect(find.byType(CustomScrollView));
+    final scrollable = find.descendant(
+        of: find.byType(CustomScrollView), matching: find.byType(Scrollable));
+    expect(tester.takeException(), isNull,
+        reason: 'nothing overflows at text scale $textScale');
+
+    Future<void> whole(Finder target) async {
+      await tester.scrollUntilVisible(target, 100, scrollable: scrollable);
+      await tester.ensureVisible(target);
+      await settle(tester);
+      final part = tester.getRect(target);
+      final state = tester.getRect(find.byType(EmptyState));
+      expect(part.top, greaterThanOrEqualTo(viewport.top - 0.5),
+          reason: 'the top of $target is on screen after scrolling');
+      expect(part.bottom, lessThanOrEqualTo(viewport.bottom + 0.5),
+          reason: 'the bottom of $target is on screen after scrolling');
+      expect(part.top, greaterThanOrEqualTo(state.top - 0.5),
+          reason: 'the top of $target is inside the empty state, not cut off');
+      expect(part.bottom, lessThanOrEqualTo(state.bottom + 0.5),
+          reason:
+              'the bottom of $target is inside the empty state, not cut off');
+    }
+
+    await whole(find.text('Add songs to "$name"'));
+    await whole(find.textContaining('Use the three-dot menu'));
+    await whole(find.widgetWithText(FilledButton, 'Find songs'));
     await closeApp(tester, app.db);
   }
 
@@ -323,48 +372,73 @@ void main() {
 
     testWidgets(
         'on a short phone with the mini player up, the only button is above it, not behind it',
-        (tester) => expectPlaylistButtonAboveMiniPlayer(tester));
-
-    testWidgets(
-        'the same with large system text and a long playlist name',
-        (tester) => expectPlaylistButtonAboveMiniPlayer(
-              tester,
-              name: 'Late night songs from the other side of the city, '
-                  'collected over many years and several servers',
-              textScale: 1.3,
-              // The header alone is taller than the short phone: the button starts
-              // below the fold and the page scrolls to it.
-              scrollFirst: true,
-            ));
+        (tester) => expectFindSongsAboveMiniPlayer(tester));
 
     // The bars of a phone: the status bar above, the three navigation buttons
     // below (24 and 48 dp; the test screen is drawn 3x).
     const bars = EdgeInsets.only(top: 24, bottom: 48);
 
     testWidgets(
-        'on the A35 screen with the system bars, the only button is above the mini player',
-        (tester) => expectPlaylistButtonAboveMiniPlayer(tester,
+        'on the A35 screen with the system bars, the only button is above the mini player without scrolling',
+        (tester) => expectFindSongsAboveMiniPlayer(tester,
             size: const Size(384, 832), padding: bars));
 
     testWidgets(
-        'on a 411x891 phone with the system bars, the only button is above the mini player',
-        (tester) => expectPlaylistButtonAboveMiniPlayer(tester,
+        'on a 411x891 phone with the system bars, the only button is above the mini player without scrolling',
+        (tester) => expectFindSongsAboveMiniPlayer(tester,
             size: const Size(411, 891), padding: bars));
 
     testWidgets(
-        'on a small 360x640 phone with the system bars, the only button is above the mini player',
-        (tester) => expectPlaylistButtonAboveMiniPlayer(tester,
+        'on a small 360x640 phone with the system bars, the only button is above the mini player without scrolling',
+        (tester) => expectFindSongsAboveMiniPlayer(tester,
             size: const Size(360, 640), padding: bars));
 
     testWidgets(
-        'the same on the small phone at text 1.6: no overflow, the button still above the mini player',
-        (tester) => expectPlaylistButtonAboveMiniPlayer(tester,
-            size: const Size(360, 640), padding: bars, textScale: 1.6));
+        'with the phone set to Arabic, the only button is still above the mini player',
+        (tester) => expectFindSongsAboveMiniPlayer(tester,
+            size: const Size(360, 640),
+            padding: bars,
+            locale: const Locale('ar')));
 
     testWidgets(
-        'a large screen keeps the ordinary empty state',
-        (tester) => expectPlaylistButtonAboveMiniPlayer(tester,
-            size: const Size(800, 1280), ordinary: true));
+        'at text 1.6 on the small phone, every word is whole and reachable by scrolling',
+        (tester) => expectEmptyStateWhole(tester,
+            textScale: 1.6,
+            name: 'Late night songs from the other side of the city, '
+                'collected over many years and several servers'));
+
+    testWidgets(
+        'at text 2.0 on the small phone, every word is whole and reachable by scrolling',
+        (tester) => expectEmptyStateWhole(tester, textScale: 2.0));
+  });
+
+  group('the ordinary pages are unchanged', () {
+    testWidgets('a playlist with songs keeps its ordinary cover and songs',
+        (tester) async {
+      final app = await pump(tester);
+      await open(tester, '/home/playlist/pl1');
+
+      expect(heroCover(tester), closeTo(390 * 0.62, 0.5),
+          reason: 'a playlist with songs draws the ordinary hero cover');
+      expect(find.byType(EmptyState), findsNothing);
+      expect(find.text('Opening The'), findsOneWidget);
+      await closeApp(tester, app.db);
+    });
+
+    for (final (location, what) in [
+      ('/home/liked', 'Liked Songs'),
+      ('/home/album/al1', 'an album'),
+      ('/home/artist/ar1', 'an artist'),
+    ]) {
+      testWidgets('$what keeps its ordinary cover', (tester) async {
+        final app = await pump(tester);
+        await open(tester, location);
+
+        expect(heroCover(tester), closeTo(390 * 0.62, 0.5),
+            reason: 'only an empty playlist asks for a smaller cover');
+        await closeApp(tester, app.db);
+      });
+    }
   });
 
   group('library', () {

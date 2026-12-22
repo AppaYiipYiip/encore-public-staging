@@ -415,6 +415,11 @@ class _PlaylistScreenState extends ConsumerState<PlaylistScreen> {
       return _findingPage(playlist, entries, editable);
     }
     final total = tracks.fold<int>(0, (s, t) => s + (t.durationSec ?? 0));
+    // A playlist with no songs shows only words and, when it can be edited,
+    // one button: its cover gives most of its room so that button stays above
+    // the mini player even on a 360x640 phone.
+    final emptyPlaylist = tracks.isEmpty && playlist.songCount == 0;
+    final emptyAndEditable = emptyPlaylist && editable != null;
     // The header takes the colour of the first song's album.
     final first = tracks.firstOrNull;
     final swatch = first == null
@@ -424,124 +429,98 @@ class _PlaylistScreenState extends ConsumerState<PlaylistScreen> {
                 (albumId: first.albumId, coverArtId: first.coverArt)))
             .value;
 
-    Widget page({double? maxArtSize}) => CollectionScaffold(
-          title: playlist.name,
-          tint: swatch == null ? null : backdropFor(swatch),
-          maxArtSize: maxArtSize,
-          // The finding page replaces this one for a moment: the page comes back where it was.
-          scrollKey: PageStorageKey<String>('playlist-${playlist.id}'),
-          find: entries.isEmpty
-              ? null
-              : PlaylistFindField(onTap: _finder.openFinding),
-          art: CoverArt(
-            coverArtId: playlist.coverArt,
-            mosaicIds: mosaic,
-            fallbackLabel: playlist.name,
-            radius: Radii.hero,
-          ),
-          subtitleLines: [
-            if (playlist.comment?.isNotEmpty == true)
-              _meta(context, playlist.comment!),
-            _meta(
-              context,
-              [
-                if (playlist.owner != null) playlist.owner!,
-                plural(tracks.isEmpty ? playlist.songCount : tracks.length,
-                    'song'),
-                formatTotalDuration(total),
-              ].where((e) => e.isNotEmpty).join(' • '),
+    return CollectionScaffold(
+      title: playlist.name,
+      tint: swatch == null ? null : backdropFor(swatch),
+      maxArtSize: emptyAndEditable ? 80 : null,
+      // The finding page replaces this one for a moment: the page comes back where it was.
+      scrollKey: PageStorageKey<String>('playlist-${playlist.id}'),
+      find: entries.isEmpty
+          ? null
+          : PlaylistFindField(onTap: _finder.openFinding),
+      art: CoverArt(
+        coverArtId: playlist.coverArt,
+        mosaicIds: mosaic,
+        fallbackLabel: playlist.name,
+        radius: Radii.hero,
+      ),
+      subtitleLines: [
+        if (playlist.comment?.isNotEmpty == true)
+          _meta(context, playlist.comment!),
+        _meta(
+          context,
+          [
+            if (playlist.owner != null) playlist.owner!,
+            plural(tracks.isEmpty ? playlist.songCount : tracks.length, 'song'),
+            formatTotalDuration(total),
+          ].where((e) => e.isNotEmpty).join(' • '),
+        ),
+        // How far the two stages of the download have got (docs/design S-17); nothing when it is not downloaded or finished.
+        DownloadStatus(
+            showNames: true,
+            target: DownloadTarget.pin(PinTargetType.playlist, playlist.id)),
+      ],
+      actions: _ActionRow(
+        tracks: tracks,
+        sourceName: playlist.name,
+        sourceId: 'playlist:${playlist.id}',
+        pinType: PinTargetType.playlist,
+        pinId: playlist.id,
+        playlist: editable,
+      ),
+      slivers: [
+        if (emptyPlaylist)
+          SliverToBoxAdapter(
+            child: EmptyState(
+              // The one action needs the room more than a large decoration.
+              icon: emptyAndEditable ? null : Icons.queue_music_rounded,
+              title: editable == null
+                  ? 'This playlist is empty'
+                  : 'Add songs to "${playlist.name}"',
+              message: editable == null
+                  ? null
+                  : 'Use the three-dot menu on a song or an album and '
+                      'choose "Add to playlist".',
+              actionLabel: editable == null ? null : 'Find songs',
+              onAction: editable == null ? null : () => context.go('/search'),
+              // On a short phone with the mini player up, the explanation
+              // below would put the page's only button behind it.
+              actionFirst: true,
             ),
-            // How far the two stages of the download have got (docs/design S-17); nothing when it is not downloaded or finished.
-            DownloadStatus(
-                showNames: true,
-                target:
-                    DownloadTarget.pin(PinTargetType.playlist, playlist.id)),
-          ],
-          actions: _ActionRow(
+          )
+        else if (tracks.isEmpty && playlist.songCount > 0)
+          SliverToBoxAdapter(
+            child: ensure.hasError
+                ? Padding(
+                    padding: const EdgeInsets.all(Space.xl),
+                    child: Column(
+                      children: [
+                        const Text("Couldn't load this playlist."),
+                        const SizedBox(height: Space.sm),
+                        TextButton(
+                          onPressed: () => ref
+                              .invalidate(ensurePlaylistProvider(playlistId)),
+                          child: const Text('Try again'),
+                        ),
+                      ],
+                    ),
+                  )
+                : const Padding(
+                    padding: EdgeInsets.all(Space.xl),
+                    child: Center(child: CircularProgressIndicator()),
+                  ),
+          )
+        else
+          _TrackList(
             tracks: tracks,
             sourceName: playlist.name,
             sourceId: 'playlist:${playlist.id}',
-            pinType: PinTargetType.playlist,
-            pinId: playlist.id,
-            playlist: editable,
+            showAlbum: true,
+            editablePlaylist: editable,
+            positions: [for (final e in entries) e.position],
           ),
-          slivers: [
-            if (tracks.isEmpty && playlist.songCount == 0)
-              SliverLayoutBuilder(
-                builder: (context, constraints) {
-                  // What the header above leaves of the page, above the mini player:
-                  // the empty state keeps its one action inside that room.
-                  final room = math.max(
-                      0.0,
-                      constraints.viewportMainAxisExtent -
-                          constraints.precedingScrollExtent);
-                  return SliverToBoxAdapter(
-                    child: EmptyState(
-                      icon: Icons.queue_music_rounded,
-                      title: editable == null
-                          ? 'This playlist is empty'
-                          : 'Add songs to "${playlist.name}"',
-                      message: editable == null
-                          ? null
-                          : 'Use the three-dot menu on a song or an album and '
-                              'choose "Add to playlist".',
-                      actionLabel: editable == null ? null : 'Find songs',
-                      onAction:
-                          editable == null ? null : () => context.go('/search'),
-                      // On a short phone with the mini player up, the explanation
-                      // below would put the page's only button behind it.
-                      actionFirst: true,
-                      maxHeight: room,
-                    ),
-                  );
-                },
-              )
-            else if (tracks.isEmpty && playlist.songCount > 0)
-              SliverToBoxAdapter(
-                child: ensure.hasError
-                    ? Padding(
-                        padding: const EdgeInsets.all(Space.xl),
-                        child: Column(
-                          children: [
-                            const Text("Couldn't load this playlist."),
-                            const SizedBox(height: Space.sm),
-                            TextButton(
-                              onPressed: () => ref.invalidate(
-                                  ensurePlaylistProvider(playlistId)),
-                              child: const Text('Try again'),
-                            ),
-                          ],
-                        ),
-                      )
-                    : const Padding(
-                        padding: EdgeInsets.all(Space.xl),
-                        child: Center(child: CircularProgressIndicator()),
-                      ),
-              )
-            else
-              _TrackList(
-                tracks: tracks,
-                sourceName: playlist.name,
-                sourceId: 'playlist:${playlist.id}',
-                showAlbum: true,
-                editablePlaylist: editable,
-                positions: [for (final e in entries) e.position],
-              ),
-          ],
-        );
-
-    if (tracks.isEmpty && playlist.songCount == 0) {
-      // The page's header (a cover up to 260 dp, the title line, the buttons)
-      // can fill a short phone on its own, leaving the empty state's one action
-      // no room above the mini player. The cover gives way first: 420 dp are
-      // the header's other parts and the empty state's words and action, and
-      // the cover keeps at least 96 dp.
-      return LayoutBuilder(
-        builder: (context, constraints) =>
-            page(maxArtSize: math.max(96, constraints.maxHeight - 420)),
-      );
-    }
-    return page();
+      ],
+    );
   }
 
   /// The page while the person is finding a song: the field at the top, and under it the playlist's songs, all of them or the ones the

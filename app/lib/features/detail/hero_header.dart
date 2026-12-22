@@ -50,9 +50,9 @@ class CollectionScaffold extends StatelessWidget {
   /// Keeps the scroll position when the page is replaced for a moment and comes back (a playlist's find opens a page of its own).
   final Key? scrollKey;
 
-  /// The largest the hero artwork may be: a page whose content must stay
-  /// above the mini player (an empty playlist) gives it less room on a short
-  /// screen. Null keeps the ordinary size.
+  /// The largest the hero artwork may be: a page with little to show (an empty
+  /// playlist) gives it less room so what follows stays above the mini player.
+  /// Null keeps the ordinary size.
   final double? maxArtSize;
 
   @override

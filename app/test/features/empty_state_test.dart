@@ -1,6 +1,7 @@
 import 'package:encore/design/theme.dart';
 import 'package:encore/design/tokens.dart';
 import 'package:encore/features/common/widgets.dart';
+import 'package:encore/features/detail/hero_header.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -8,18 +9,26 @@ import 'package:flutter_test/flutter_test.dart';
 /// under the title, before the one action, unless the page asks otherwise
 /// (an empty playlist above the mini player is the one that does).
 void main() {
-  Future<void> show(WidgetTester tester, {bool actionFirst = false}) =>
+  Future<void> show(
+    WidgetTester tester, {
+    bool actionFirst = false,
+    TextDirection direction = TextDirection.ltr,
+    String title = 'Nothing to show right now',
+  }) =>
       tester.pumpWidget(MaterialApp(
         theme:
             buildEncoreTheme(EncoreColors.dark(), brightness: Brightness.dark),
-        home: Scaffold(
-          body: EmptyState(
-            icon: Icons.cloud_off_rounded,
-            title: 'Nothing to show right now',
-            message: 'The music catalogue could not be reached.',
-            actionLabel: 'Try again',
-            onAction: () {},
-            actionFirst: actionFirst,
+        home: Directionality(
+          textDirection: direction,
+          child: Scaffold(
+            body: EmptyState(
+              icon: Icons.cloud_off_rounded,
+              title: title,
+              message: 'The music catalogue could not be reached.',
+              actionLabel: 'Try again',
+              onAction: () {},
+              actionFirst: actionFirst,
+            ),
           ),
         ),
       ));
@@ -47,47 +56,73 @@ void main() {
         reason: 'only the page that asked gets the action above the words');
   });
 
-  /// The shared state in a measured room (an empty playlist hands it what the
-  /// header leaves above the mini player).
-  Future<void> showInRoom(WidgetTester tester, double room) =>
-      tester.pumpWidget(MaterialApp(
-        theme:
-            buildEncoreTheme(EncoreColors.dark(), brightness: Brightness.dark),
-        home: Scaffold(
-          body: Align(
-            alignment: Alignment.topLeft,
-            child: SizedBox(
-              width: 320,
-              child: EmptyState(
-                icon: Icons.cloud_off_rounded,
-                title: 'Nothing to show right now',
-                message: 'The music catalogue could not be reached.',
-                actionLabel: 'Try again',
-                onAction: () {},
-                actionFirst: true,
-                maxHeight: room,
-              ),
-            ),
-          ),
-        ),
-      ));
-
-  testWidgets('a room too small for the state keeps the action inside it',
+  testWidgets('right to left, the action still follows the words it belongs to',
       (tester) async {
-    await showInRoom(tester, 60);
+    await show(
+      tester,
+      actionFirst: true,
+      direction: TextDirection.rtl,
+      title: 'لا شيء لنعرضه الآن',
+    );
+    final explanation =
+        tester.getRect(find.text('The music catalogue could not be reached.'));
     final action =
         tester.getRect(find.widgetWithText(FilledButton, 'Try again'));
 
-    expect(action.bottom, lessThanOrEqualTo(60),
-        reason: 'the button is never the part that is clipped');
-    expect(tester.takeException(), isNull);
+    expect(tester.takeException(), isNull,
+        reason: 'an Arabic reading direction lays the state out without error');
+    expect(action.bottom, lessThanOrEqualTo(explanation.top),
+        reason: 'the action keeps its place above the explanation');
   });
 
-  testWidgets('a room with space draws the ordinary state', (tester) async {
-    await showInRoom(tester, 500);
+  testWidgets(
+      'the empty playlist page keeps its action and words inside one another right to left',
+      (tester) async {
+    // The compact playlist header: a small cover and the state's action, laid
+    // out in an Arabic reading direction.
+    await tester.pumpWidget(MaterialApp(
+      theme: buildEncoreTheme(EncoreColors.dark(), brightness: Brightness.dark),
+      home: Directionality(
+        textDirection: TextDirection.rtl,
+        child: CollectionScaffold(
+          title: 'قائمتي',
+          art: const SizedBox.shrink(),
+          subtitleLines: const [],
+          actions: const SizedBox.shrink(),
+          slivers: const [
+            SliverToBoxAdapter(
+              child: EmptyState(
+                icon: Icons.queue_music_rounded,
+                title: 'أضف أغاني إلى "قائمتي"',
+                message: 'استخدم قائمة الثلاث نقاط على أغنية أو ألبوم ثم '
+                    '"أضف إلى قائمة التشغيل".',
+                actionLabel: 'ابحث عن أغان',
+                onAction: _nothing,
+                actionFirst: true,
+              ),
+            ),
+          ],
+        ),
+      ),
+    ));
 
-    expect(find.byIcon(Icons.cloud_off_rounded), findsOneWidget,
-        reason: 'nothing changes where the state already fits');
-    expect(tester.takeException(), isNull);
+    final state = tester.getRect(find.byType(EmptyState));
+    final title = tester.getRect(find.text('أضف أغاني إلى "قائمتي"'));
+    final explanation = tester.getRect(find.textContaining('استخدم قائمة'));
+    final action =
+        tester.getRect(find.widgetWithText(FilledButton, 'ابحث عن أغان'));
+
+    expect(tester.takeException(), isNull,
+        reason: 'Arabic words wrap without overflowing');
+    for (final part in [title, explanation, action]) {
+      expect(part.top, greaterThanOrEqualTo(state.top - 0.5),
+          reason: 'no part of the state is cut off above it');
+      expect(part.bottom, lessThanOrEqualTo(state.bottom + 0.5),
+          reason: 'no part of the state is cut off below it');
+    }
+    expect(action.bottom, lessThanOrEqualTo(explanation.top),
+        reason: 'the action stays above the explanation');
   });
 }
+
+void _nothing() {}
