@@ -28,16 +28,14 @@ Goal: a clean, safe, honest repository and process. Read `../05` first (where it
 
 ## P0-07 — GitHub set-up
 * **Order.** Needs: none.
-* **Open inside this task (2026-11-04).** Only one thing is left: protect `main` (a GitHub setting, the owner's). The GitHub project board and one issue per task are **dropped**: the owner does not use GitHub, and the roadmap board (`docs/roadmap/`, `roadmap.bat`) replaces them. The rules, decided by the advisor: a pull request is required with 0 approvals (he is the only person), the two checks that run on every change (`checks`, `secrets`) must pass (the others are path-filtered and would block documentation changes forever), no force push, no deletion. The exact clicks are pinned on the item.
+* The GitHub project board and one issue per task are **dropped**: the owner does not use GitHub, and the roadmap board (`docs/roadmap/`, `roadmap.bat`) replaces them. The rules, decided by the advisor: a pull request is required with 0 approvals (he is the only person), the two checks that run on every change (`checks`, `secrets`) must pass (the others are path-filtered and would block documentation changes forever), no force push, no deletion. The exact clicks are pinned on the item.
 * **Why.** Owner: "the GitHub is shit, confusing and weird". `../05` §4.
 * **Context.** Today: `AppaYiipYiip/encore`, private, default branch `better-audio-player` (stale since 2026-10-16, README emptied),
   branches `master` (the upstream project) and `work/eng-review` (with passwords), 16 upstream tags, no releases, no description.
 * **Do.** (Needs D-8 for pushing.) Rename the old repo to `old-repo`, archive it; create the new `encore` (private), push `main`;
-  description, topics; branch protection on `main` (PR + green CI + 1 review, no force push); labels and issue templates
-  (`bug.yml` with the fields of `../06` §3, `feature.yml`); a Project board (Backlog/Ready/In progress/Review/Done); one issue per
-  task in `tasks/`, linked.
-* **Acceptance.** A visitor sees: a README that explains Encore in 30 s, only `main`, no foreign tags, issues and a board that
-  match `tasks/`.
+  description, topics; branch protection on `main` (PR + green CI + 0 approvals, no force push); labels and issue templates
+  (`bug.yml` with the fields of `../06` §3, `feature.yml`). No project board and no issue per task (dropped, above).
+* **Acceptance.** A visitor sees: a README that explains Encore in 30 s, only `main`, no foreign tags.
 * **Depends on.** P0-04, D-8. **Size.** S.
 
 ## P0-08 — Files that guide agents
