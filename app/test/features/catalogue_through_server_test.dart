@@ -7,6 +7,7 @@ import 'package:encore/app/session.dart';
 import 'package:encore/data/db/app_database.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 
 import '../support/fake_encore_server.dart';
 import '../support/test_app.dart';
@@ -164,6 +165,29 @@ void main() {
     expect(find.text('The catalogue is not available'), findsOneWidget);
     expect(
         find.textContaining('Could not reach the catalogue'), findsOneWidget);
+    await close(tester, app.db);
+  });
+
+  testWidgets(
+      'an album page with no catalogue: the off words, no spinner, nothing to retry',
+      (tester) async {
+    final encore = FakeEncoreServer()
+      ..catalogueOff = true
+      ..hasCatalogue = false;
+    final app = await open(tester, encore);
+
+    final element = tester.element(find.byType(Scaffold).first);
+    GoRouter.of(element).go('/search/catalogue/album/10');
+    await settle(tester);
+
+    expect(find.text('The catalogue is not available'), findsOneWidget);
+    expect(find.textContaining('switched the catalogue off'), findsOneWidget);
+    expect(find.text('Try again'), findsNothing,
+        reason: 'there is nothing to retry: the catalogue is off');
+    expect(find.text("Couldn't load this release"), findsNothing,
+        reason: 'the words are not the generic connection ones');
+    expect(encore.catalogueCalls, isEmpty,
+        reason: 'a server that does not list the catalogue is never asked');
     await close(tester, app.db);
   });
 }
