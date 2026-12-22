@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/providers.dart';
+import '../../core/logger.dart';
 import '../../core/result.dart';
 import '../../core/server_name.dart';
 import '../../data/auth/server_setup_service.dart';
@@ -101,29 +102,41 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
       _problem = null;
     });
     final delays = ref.read(joinRetryDelaysProvider);
-    var result = await _ask();
-    for (final pause in delays) {
-      if (!mounted) return;
-      if (result case Err(:final failure) when failure is NetworkFailure) {
-        setState(() => _reaching = true);
-        await Future<void>.delayed(pause);
+    try {
+      var result = await _ask();
+      for (final pause in delays) {
         if (!mounted) return;
-        result = await _ask();
-      } else {
-        break;
+        if (result case Err(:final failure) when failure is NetworkFailure) {
+          setState(() => _reaching = true);
+          await Future<void>.delayed(pause);
+          if (!mounted) return;
+          result = await _ask();
+        } else {
+          break;
+        }
       }
+      if (!mounted) return;
+      setState(() {
+        _checking = false;
+        _reaching = false;
+        switch (result) {
+          case Ok(:final value):
+            _info = value;
+          case Err(:final failure):
+            _problem = failure;
+        }
+      });
+    } on Object catch (error) {
+      // The look itself can fail (a broken answer, an address that is not a
+      // server): never leave the person on a spinner for ever.
+      Log.warn('join', 'the invitation look failed', error);
+      if (!mounted) return;
+      setState(() {
+        _checking = false;
+        _reaching = false;
+        _problem = const UnexpectedFailure('Something went wrong. Try again.');
+      });
     }
-    if (!mounted) return;
-    setState(() {
-      _checking = false;
-      _reaching = false;
-      switch (result) {
-        case Ok(:final value):
-          _info = value;
-        case Err(:final failure):
-          _problem = failure;
-      }
-    });
   }
 
   Future<void> _join() async {
@@ -136,67 +149,84 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
       _step = 'Making your account…';
     });
 
-    final joined = await ref
-        .read(peopleJoinClientProvider)
-        .redeem(widget.link, username: name, password: password);
-    if (!mounted) return;
-    if (joined case Err(:final failure)) {
-      setState(() {
-        _busy = false;
-        _step = null;
-        _error = failure.message;
-      });
-      return;
-    }
-    final account = (joined as Ok<JoinedAccount>).value;
+    try {
+      final joined = await ref
+          .read(peopleJoinClientProvider)
+          .redeem(widget.link, username: name, password: password);
+      if (!mounted) return;
+      if (joined case Err(:final failure)) {
+        setState(() {
+          _step = null;
+          _error = failure.message;
+        });
+        return;
+      }
+      final account = (joined as Ok<JoinedAccount>).value;
 
-    setState(() => _step = 'Signing you in…');
-    final address = ServerSetupService.normalizeUrl(
-          '${account.address ?? _info?.address ?? widget.link.server}',
-        ) ??
-        widget.link.server;
-    final endpoints = [
-      ServerEndpoint(
-          label: ServerSetupService.firstAddressLabel(address), url: address),
-    ];
-    final service = ref.read(serverSetupServiceProvider);
-    final checked = await service.check(
-      endpoints: endpoints,
-      username: account.username,
-      password: password,
-      expectedId: widget.link.serverId ?? _provenId,
-    );
-    if (!mounted) return;
-    switch (checked) {
-      case Err():
-        // The account exists (the invitation is used): say how to go on.
+      setState(() => _step = 'Signing you in…');
+      final address = ServerSetupService.normalizeUrl(
+            '${account.address ?? _info?.address ?? widget.link.server}',
+          ) ??
+          widget.link.server;
+      final endpoints = [
+        ServerEndpoint(
+            label: ServerSetupService.firstAddressLabel(address), url: address),
+      ];
+      final service = ref.read(serverSetupServiceProvider);
+      final checked = await service.check(
+        endpoints: endpoints,
+        username: account.username,
+        password: password,
+        expectedId: widget.link.serverId ?? _provenId,
+      );
+      if (!mounted) return;
+      switch (checked) {
+        case Err():
+          // The account exists (the invitation is used): say how to go on.
+          setState(() {
+            _step = null;
+            _error = 'Your account "${account.username}" is made, but signing '
+                'in did not work just now. Tap "I already have an account" and '
+                'sign in with the name and password you just chose.';
+          });
+        case Ok(:final value):
+          final serverId = await service.save(
+            name: _info?.serverName.isNotEmpty == true
+                ? _info!.serverName
+                : defaultServerName,
+            endpoints: endpoints,
+            username: account.username,
+            password: password,
+            ping: value.ping,
+            serverId: value.serverId ?? _provenId,
+          );
+          // The device the server made while it made the account is this phone's: keep it, so the live channel does not sign in again.
+          final token = account.deviceToken;
+          if (token != null) {
+            await ref.read(credentialStoreProvider).writeSecret(
+                EncoreDevice.secretKey(serverId),
+                EncoreDevice.encode(token, account.deviceId));
+          }
+          // On a device that already had somebody, the new person is the one listening now.
+          if (mounted) context.go('/home');
+      }
+    } on Object catch (error) {
+      // One plain sentence, never the exception; the name and password typed
+      // stay in the form so the person can just press Join again.
+      Log.warn('join', 'joining failed', error);
+      if (mounted) {
+        setState(() {
+          _step = null;
+          _error = 'Something went wrong while joining. Try again.';
+        });
+      }
+    } finally {
+      if (mounted) {
         setState(() {
           _busy = false;
           _step = null;
-          _error = 'Your account "${account.username}" is made, but signing '
-              'in did not work just now. Tap "I already have an account" and '
-              'sign in with the name and password you just chose.';
         });
-      case Ok(:final value):
-        final serverId = await service.save(
-          name: _info?.serverName.isNotEmpty == true
-              ? _info!.serverName
-              : defaultServerName,
-          endpoints: endpoints,
-          username: account.username,
-          password: password,
-          ping: value.ping,
-          serverId: value.serverId ?? _provenId,
-        );
-        // The device the server made while it made the account is this phone's: keep it, so the live channel does not sign in again.
-        final token = account.deviceToken;
-        if (token != null) {
-          await ref.read(credentialStoreProvider).writeSecret(
-              EncoreDevice.secretKey(serverId),
-              EncoreDevice.encode(token, account.deviceId));
-        }
-        // On a device that already had somebody, the new person is the one listening now.
-        if (mounted) context.go('/home');
+      }
     }
   }
 

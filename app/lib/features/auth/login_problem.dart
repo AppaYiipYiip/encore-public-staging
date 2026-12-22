@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/providers.dart';
+import '../../core/logger.dart';
 import '../../core/result.dart';
 import '../../data/encore/encore_device.dart';
 import '../../design/tokens.dart';
@@ -151,35 +152,46 @@ class _SignInAgainScreenState extends ConsumerState<SignInAgainScreen> {
       _busy = true;
       _error = null;
     });
-    final result = await ref
-        .read(serverSetupServiceProvider)
-        .replacePassword(server, _password.text);
-    if (!mounted) return;
-    switch (result) {
-      case Err(:final failure):
-        setState(() {
-          _busy = false;
-          _error = switch (failure) {
-            AuthFailure() =>
-              'That password was not accepted. Check it and try again.',
-            NetworkFailure() =>
-              'Cannot reach your server right now. Check your connection and try again.',
-            _ => failure.message,
-          };
-        });
-      case Ok():
-        // A device key the server ended is dropped with the password just accepted: the next session makes a new one,
-        // and until then nothing signs in by itself. A key that was not ended is kept: a changed password does not end it,
-        // and dropping it would leave a second, forgotten device in the person's list.
-        if (ref.read(loginProblemProvider).signedOut) {
-          await ref
-              .read(credentialStoreProvider)
-              .deleteSecret(EncoreDevice.secretKey(server.id));
-        }
-        // A new session with the new password; the old data is untouched and syncs again at once.
-        ref.invalidate(sessionProvider);
-        ref.read(loginProblemProvider.notifier).accepted();
-        if (mounted) context.pop();
+    try {
+      final result = await ref
+          .read(serverSetupServiceProvider)
+          .replacePassword(server, _password.text);
+      if (!mounted) return;
+      switch (result) {
+        case Err(:final failure):
+          setState(() {
+            _error = switch (failure) {
+              AuthFailure() =>
+                'That password was not accepted. Check it and try again.',
+              NetworkFailure() =>
+                'Cannot reach your server right now. Check your connection and try again.',
+              _ => failure.message,
+            };
+          });
+        case Ok():
+          // A device key the server ended is dropped with the password just accepted: the next session makes a new one,
+          // and until then nothing signs in by itself. A key that was not ended is kept: a changed password does not end it,
+          // and dropping it would leave a second, forgotten device in the person's list.
+          if (ref.read(loginProblemProvider).signedOut) {
+            await ref
+                .read(credentialStoreProvider)
+                .deleteSecret(EncoreDevice.secretKey(server.id));
+          }
+          // A new session with the new password; the old data is untouched and syncs again at once.
+          ref.invalidate(sessionProvider);
+          ref.read(loginProblemProvider.notifier).accepted();
+          if (mounted) context.pop();
+      }
+    } on Object catch (error) {
+      // One plain sentence, never the exception; the password typed stays in
+      // the field so the person can just press Sign in again.
+      Log.warn('auth', 'signing in again failed', error);
+      if (mounted) {
+        setState(
+            () => _error = 'Something went wrong while signing in. Try again.');
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
 

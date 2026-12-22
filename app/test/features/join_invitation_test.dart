@@ -3,11 +3,14 @@ import 'dart:convert';
 
 import 'package:encore/app/providers.dart';
 import 'package:encore/app/share_intake.dart';
+import 'package:encore/core/result.dart';
+import 'package:encore/data/api/opensubsonic/models.dart';
 import 'package:encore/data/auth/credential_store.dart';
 import 'package:encore/data/auth/server_setup_service.dart';
 import 'package:encore/data/db/app_database.dart';
 import 'package:encore/data/encore/encore_device.dart';
 import 'package:encore/data/people/people_join_client.dart';
+import 'package:encore/data/sync/endpoint_resolver.dart';
 import 'package:encore/data/sync/server_identity.dart';
 import 'package:encore/domain/invite_link.dart';
 import 'package:encore/features/onboarding/join_screen.dart'
@@ -15,6 +18,7 @@ import 'package:encore/features/onboarding/join_screen.dart'
 import 'package:encore/features/people/people_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -97,16 +101,24 @@ void main() {
     await settle(tester);
   }
 
-  Future<AppDatabase> open(WidgetTester tester) async {
+  Future<AppDatabase> open(
+    WidgetTester tester, {
+    PeopleJoinClient Function()? joinClient,
+    ServerSetupService Function(Ref)? setup,
+    ServerIdentityProbe? probe,
+  }) async {
     final app = await pumpApp(tester, seeded: false, overrides: [
       joinRetryDelaysProvider.overrideWithValue(retryDelays),
-      peopleJoinClientProvider
-          .overrideWith((ref) => PeopleJoinClient(dio: fakeDio(adapter))),
-      serverSetupServiceProvider.overrideWith((ref) => ServerSetupService(
+      peopleJoinClientProvider.overrideWith((ref) =>
+          joinClient?.call() ?? PeopleJoinClient(dio: fakeDio(adapter))),
+      serverSetupServiceProvider.overrideWith((ref) =>
+          setup?.call(ref) ??
+          ServerSetupService(
             db: ref.watch(databaseProvider),
             credentials: ref.watch(credentialStoreProvider),
             dioFactory: () => fakeDio(adapter),
           )),
+      if (probe != null) serverIdentityProbeProvider.overrideWithValue(probe),
     ]);
     final element = tester.element(find.byType(Scaffold).first);
     GoRouter.of(element).go('/join', extra: link);
@@ -316,6 +328,86 @@ void main() {
         findsOneWidget);
     expect(find.text('Join'), findsOneWidget, reason: 'can be pressed again');
     expect(find.text('mia'), findsOneWidget, reason: 'what was typed is kept');
+    await closeApp(tester, db);
+  });
+
+  testWidgets(
+      'making the account THROWS: the form comes back with one plain sentence '
+      'and what was typed is kept', (tester) async {
+    server();
+    final db = await open(tester, joinClient: () => _ThrowingJoinClient());
+
+    await fill(tester, 'mia', 'a long password');
+    await tester.tap(find.text('Join'));
+    await settle(tester);
+
+    expect(find.text('Something went wrong while joining. Try again.'),
+        findsOneWidget);
+    expect(find.textContaining('StateError'), findsNothing,
+        reason: 'never the exception class');
+    expect(find.textContaining('example.com'), findsNothing,
+        reason: 'never the exception message (it can hold an address)');
+    expect(find.text('Join'), findsOneWidget, reason: 'can be pressed again');
+    expect(find.text('mia'), findsOneWidget, reason: 'what was typed is kept');
+    await closeApp(tester, db);
+  });
+
+  testWidgets(
+      'signing in after the account is made THROWS: the form comes back with '
+      'one plain sentence', (tester) async {
+    server();
+    final db = await open(
+      tester,
+      setup: (ref) => _ThrowingSetup(
+        db: ref.watch(databaseProvider),
+        credentials: ref.watch(credentialStoreProvider),
+        throwOnCheck: true,
+      ),
+    );
+
+    await fill(tester, 'mia', 'a long password');
+    await tester.tap(find.text('Join'));
+    await settle(tester);
+
+    expect(find.text('Something went wrong while joining. Try again.'),
+        findsOneWidget);
+    expect(find.textContaining('StateError'), findsNothing);
+    expect(find.text('Join'), findsOneWidget, reason: 'can be pressed again');
+    await closeApp(tester, db);
+  });
+
+  testWidgets(
+      'keeping the account THROWS: the form comes back with one plain '
+      'sentence', (tester) async {
+    server();
+    final db = await open(
+      tester,
+      setup: (ref) => _ThrowingSetup(
+        db: ref.watch(databaseProvider),
+        credentials: ref.watch(credentialStoreProvider),
+        throwOnSave: true,
+      ),
+    );
+
+    await fill(tester, 'mia', 'a long password');
+    await tester.tap(find.text('Join'));
+    await settle(tester);
+
+    expect(find.text('Something went wrong while joining. Try again.'),
+        findsOneWidget);
+    expect(find.text('Join'), findsOneWidget, reason: 'can be pressed again');
+    await closeApp(tester, db);
+  });
+
+  testWidgets(
+      'the invitation look THROWS: no spinner for ever, the way on is shown',
+      (tester) async {
+    server();
+    final db = await open(tester, probe: _ThrowingProbe());
+
+    expect(find.text('This invitation did not open'), findsOneWidget);
+    expect(find.text('Something went wrong. Try again.'), findsOneWidget);
+    expect(find.text('I already have an account'), findsOneWidget);
     await closeApp(tester, db);
   });
 
@@ -572,4 +664,74 @@ void main() {
       await closeApp(tester, db);
     });
   });
+}
+
+/// A people service whose redeem step THROWS (a broken answer, a bug), not one
+/// that returns Err: the form must still come back.
+class _ThrowingJoinClient extends PeopleJoinClient {
+  @override
+  Future<Result<InvitationInfo>> info(InviteLink link) async =>
+      Result.ok(const InvitationInfo(
+        inviter: 'owner',
+        serverName: 'Our music',
+        address: null,
+      ));
+
+  @override
+  Future<Result<JoinedAccount>> redeem(
+    InviteLink link, {
+    required String username,
+    required String password,
+  }) async =>
+      throw StateError('https://example.com/people/join refused the login');
+}
+
+/// The setup service with one step that THROWS: the check, or the saving.
+class _ThrowingSetup extends ServerSetupService {
+  _ThrowingSetup({
+    required super.db,
+    required super.credentials,
+    this.throwOnCheck = false,
+    this.throwOnSave = false,
+  });
+
+  final bool throwOnCheck;
+  final bool throwOnSave;
+
+  @override
+  Future<Result<ServerCheckReport>> check({
+    required List<ServerEndpoint> endpoints,
+    required String username,
+    required String password,
+    void Function(String step)? onStep,
+    String? expectedId,
+  }) async {
+    if (throwOnCheck) {
+      throw StateError('https://example.com refused the login');
+    }
+    return Result.ok(ServerCheckReport(
+      ping: const SsPing(apiVersion: '1.16.1'),
+      reachableEndpoints: endpoints,
+    ));
+  }
+
+  @override
+  Future<int> save({
+    required String name,
+    required List<ServerEndpoint> endpoints,
+    required String username,
+    required String password,
+    SsPing? ping,
+    String? serverId,
+  }) async {
+    if (throwOnSave) throw StateError('https://example.com could not write');
+    return 1;
+  }
+}
+
+/// An identity probe that THROWS instead of answering "unreachable".
+class _ThrowingProbe extends ServerIdentityProbe {
+  @override
+  Future<EndpointProof> check(Uri base, {String? expectedId}) async =>
+      throw StateError('the answer was not a server at all');
 }

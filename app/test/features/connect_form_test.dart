@@ -45,6 +45,17 @@ void main() {
     return _TypedFormSetup(answer, db);
   }
 
+  _TypedFormSetup setupThrowing({
+    Object? onCheck,
+    Object? onSave,
+    Result<ServerCheckReport> answer = const Result.err(AuthFailure('unused')),
+  }) {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    return _TypedFormSetup(answer, db,
+        throwOnCheck: onCheck, throwOnSave: onSave);
+  }
+
   Future<void> connect(WidgetTester tester) async {
     await tester.tap(find.text('Connect'));
     await settle(tester);
@@ -159,15 +170,86 @@ void main() {
       expect(setup.saved, isEmpty);
       await closeApp(tester, app.db);
     });
+
+    testWidgets(
+        'a check that THROWS comes back to the form, keeps what was typed and says one plain sentence',
+        (tester) async {
+      final setup = setupThrowing(
+        onCheck:
+            StateError('http://192.168.1.10:4533 refused the login of ana'),
+      );
+      final app = await pumpApp(tester, seeded: false, overrides: [
+        serverSetupServiceProvider.overrideWith((ref) => setup),
+      ]);
+
+      await fill(tester);
+      await connect(tester);
+
+      expect(find.text('Something went wrong while connecting. Try again.'),
+          findsOneWidget);
+      expect(find.textContaining('StateError'), findsNothing,
+          reason: 'never the exception class');
+      expect(find.textContaining('refused the login'), findsNothing,
+          reason: 'never the exception message (it can hold an address)');
+      expect(find.text('Connect'), findsOneWidget,
+          reason: 'the form can be used again');
+
+      await connect(tester);
+      expect(setup.checks, hasLength(2));
+      expect(setup.checks.last.username, 'ana',
+          reason: 'what was typed is still there');
+      expect(setup.checks.last.password, 'a-test-password');
+      expect(setup.checks.last.urls, ['http://192.168.1.10:4533']);
+      await closeApp(tester, app.db);
+    });
+
+    testWidgets(
+        'a save that THROWS comes back to the form, keeps what was typed and says one plain sentence',
+        (tester) async {
+      final setup = setupThrowing(
+        onSave: StateError('the database refused'),
+        answer: Result.ok(ServerCheckReport(
+          ping: const SsPing(apiVersion: '1.16.1', type: 'navidrome'),
+          reachableEndpoints: [
+            ServerEndpoint(
+                label: 'Home', url: Uri.parse('http://192.168.1.10:4533')),
+          ],
+        )),
+      );
+      final app = await pumpApp(tester, seeded: false, overrides: [
+        serverSetupServiceProvider.overrideWith((ref) => setup),
+      ]);
+
+      await fill(tester);
+      await connect(tester);
+
+      expect(setup.saved, hasLength(1));
+      expect(find.text('Something went wrong while connecting. Try again.'),
+          findsOneWidget);
+      expect(find.textContaining('StateError'), findsNothing);
+      expect(find.text('Connect'), findsOneWidget,
+          reason: 'the form can be used again');
+
+      await connect(tester);
+      expect(setup.checks, hasLength(2));
+      expect(setup.checks.last.username, 'ana',
+          reason: 'what was typed is still there');
+      expect(setup.checks.last.password, 'a-test-password');
+      await closeApp(tester, app.db);
+    });
   });
 }
 
-/// A setup service whose answer to "Test & continue" the test chooses; it records what the form asked and what it kept.
+/// A setup service whose answer to "Test & continue" the test chooses; it records what the form asked and what it kept. A step can also
+/// THROW (a broken network, a database that refuses): the form must come back from that too.
 class _TypedFormSetup extends ServerSetupService {
-  _TypedFormSetup(this.answer, AppDatabase db)
+  _TypedFormSetup(this.answer, AppDatabase db,
+      {this.throwOnCheck, this.throwOnSave})
       : super(db: db, credentials: InMemoryCredentialStore());
 
   final Result<ServerCheckReport> answer;
+  final Object? throwOnCheck;
+  final Object? throwOnSave;
   final List<({List<String> urls, String username, String password})> checks =
       [];
   final List<
@@ -187,6 +269,7 @@ class _TypedFormSetup extends ServerSetupService {
       username: username,
       password: password,
     ));
+    if (throwOnCheck != null) throw throwOnCheck!;
     return answer;
   }
 
@@ -205,6 +288,7 @@ class _TypedFormSetup extends ServerSetupService {
       password: password,
       name: name,
     ));
+    if (throwOnSave != null) throw throwOnSave!;
     return 1;
   }
 }
