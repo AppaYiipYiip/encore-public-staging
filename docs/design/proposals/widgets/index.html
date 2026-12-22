@@ -1,0 +1,994 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Encore home-screen widgets — PROPOSED, NOT BUILT</title>
+<style>
+/* ==========================================================================
+   Encore design proposal: Android home-screen widgets (P4-22 / REQ-PLR-17)
+   PROPOSED, NOT BUILT. 1 dp = 1 CSS px at 100 %.
+   The widget tokens are the app's (app/lib/design/tokens.dart); the only
+   additions are the artwork tint mixes and the launcher's corner radius.
+   ========================================================================== */
+:root {
+  --bg: #0E0E10; --surface: #18181B; --surface-high: #26262B; --outline: #34343A;
+  --on-bg: #FFFFFF; --muted: rgba(255,255,255,.70); --faint: rgba(255,255,255,.45);
+  --accent: #19E68C; --on-accent: #05140D; --danger: #FF5C5C; --warning: #FFB020;
+  --font: "Figtree", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  --font-ar: "Segoe UI", "Noto Sans Arabic", Tahoma, Arial, sans-serif;
+  --font-ja: "Yu Gothic UI", "Meiryo", "Noto Sans JP", "MS Gothic", sans-serif;
+  --page: #0A0A0C; --panel: #131317; --panel-2: #1A1A20; --line: #2A2A32;
+  --chip: #202027;
+}
+* { box-sizing: border-box; }
+html { color-scheme: dark; }
+body { margin: 0; background: var(--page); color: #ECECF0; font-family: var(--font); line-height: 1.5; -webkit-font-smoothing: antialiased; }
+h1, h2, h3, h4, p, ul, ol, figure { margin: 0; }
+a { color: var(--accent); text-decoration: none; border-bottom: 1px solid rgba(25,230,140,.35); }
+a:hover { border-bottom-color: var(--accent); }
+code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: .92em; background: rgba(255,255,255,.07); padding: 1px 5px; border-radius: 5px; }
+.wrap { max-width: 1240px; margin: 0 auto; padding: 0 24px; }
+.narrow { max-width: 900px; }
+
+/* ---- page chrome ---- */
+.hero { padding: 44px 0 26px; border-bottom: 1px solid var(--line); background:
+  radial-gradient(70% 90% at 12% 0%, rgba(25,230,140,.10), transparent 60%),
+  radial-gradient(50% 70% at 95% 0%, rgba(107,63,160,.14), transparent 60%); }
+.kicker { font-size: 12px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); }
+.hero h1 { font-size: clamp(34px, 5vw, 54px); line-height: 1.04; letter-spacing: -.03em; font-weight: 800; margin: 10px 0 12px; }
+.lede { font-size: 18px; line-height: 1.45; color: var(--muted); max-width: 780px; }
+.badges { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.badge { font-size: 11px; font-weight: 800; letter-spacing: .10em; text-transform: uppercase; padding: 6px 10px; border-radius: 999px; background: var(--chip); color: #D8D8E0; border: 1px solid var(--line); }
+.badge.proposed { background: rgba(255,176,32,.14); color: #FFC761; border-color: rgba(255,176,32,.35); }
+.badge.notbuilt { background: rgba(255,92,92,.12); color: #FF8E8E; border-color: rgba(255,92,92,.32); }
+.badge.ok { background: rgba(25,230,140,.12); color: var(--accent); border-color: rgba(25,230,140,.32); }
+.meta { margin-top: 14px; font-size: 13px; color: var(--faint); }
+
+nav.toc { position: sticky; top: 0; z-index: 40; background: rgba(10,10,12,.92); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+nav.toc .wrap { display: flex; gap: 4px 18px; flex-wrap: wrap; padding-top: 10px; padding-bottom: 10px; }
+nav.toc a { border: 0; color: var(--muted); font-size: 12.5px; font-weight: 700; }
+nav.toc a:hover { color: var(--accent); }
+
+section { padding: 38px 0; border-bottom: 1px solid var(--line); }
+section:last-of-type { border-bottom: 0; }
+.sec-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px 14px; margin-bottom: 14px; }
+h2 { font-size: clamp(24px, 3vw, 32px); line-height: 1.1; letter-spacing: -.02em; font-weight: 800; }
+h3 { font-size: 17px; font-weight: 800; letter-spacing: -.01em; margin-bottom: 8px; }
+h4 { font-size: 13px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); margin: 14px 0 6px; }
+p { margin: 8px 0; }
+.intro p { color: #D5D5DC; max-width: 900px; }
+.small { font-size: 13px; color: var(--faint); }
+.mut { color: var(--muted); }
+.stamp { display: inline-block; font-size: 10px; font-weight: 800; letter-spacing: .10em; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; background: rgba(255,176,32,.13); color: #FFC761; border: 1px solid rgba(255,176,32,.30); white-space: nowrap; }
+.stamp.red { background: rgba(255,92,92,.12); color: #FF8E8E; border-color: rgba(255,92,92,.30); }
+
+/* ---- research cards ---- */
+.research { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start; }
+@media (max-width: 980px) { .research { grid-template-columns: 1fr; } }
+.rcard { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 16px 16px 12px; }
+.rcard h3 { display: flex; align-items: center; gap: 8px; }
+.rcard h3 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+.rcard ul { padding-left: 18px; margin: 6px 0 0; }
+.rcard li { margin: 7px 0; font-size: 13.5px; line-height: 1.45; color: #D8D8DF; }
+.rcard li b { color: #fff; }
+.rcard .src { display: block; margin-top: 10px; font-size: 11.5px; color: var(--faint); }
+
+/* ---- tokens ---- */
+.tokens { display: grid; grid-template-columns: 1.1fr 1fr 1fr; gap: 14px; align-items: start; }
+@media (max-width: 980px) { .tokens { grid-template-columns: 1fr; } }
+.tcard { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
+.swatches { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 6px; }
+.sw { display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--muted); }
+.sw i { width: 22px; height: 22px; border-radius: 6px; flex: none; border: 1px solid rgba(255,255,255,.22); box-shadow: inset 0 0 0 1px rgba(0,0,0,.25); }
+.type-row { display: flex; align-items: baseline; gap: 10px; padding: 4px 0; border-bottom: 1px dashed rgba(255,255,255,.08); }
+.type-row:last-child { border-bottom: 0; }
+.type-row .sample { flex: 1; }
+.type-row .spec { font-size: 10.5px; color: var(--faint); white-space: nowrap; }
+.radii { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; }
+.rad { text-align: center; font-size: 10.5px; color: var(--faint); }
+.rad i { display: block; width: 48px; height: 48px; background: var(--surface-high); border: 1px solid var(--outline); margin-bottom: 4px; }
+
+/* ---- phone mocks ---- */
+.phones { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 22px; align-items: start; }
+@media (max-width: 900px) { .phones { grid-template-columns: 1fr; } }
+.pfig { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.pcap { text-align: center; font-size: 13px; color: var(--muted); max-width: 430px; }
+.pcap b { color: #fff; }
+.phone { width: 360px; height: 780px; padding: 8px; border-radius: 42px; background: #050506; box-shadow: 0 30px 60px rgba(0,0,0,.55), inset 0 0 0 2px #303038; flex: none; }
+.screen { width: 100%; height: 100%; border-radius: 34px; overflow: hidden; position: relative; display: flex; flex-direction: column;
+  background: radial-gradient(90% 55% at 20% 8%, #233044 0%, transparent 60%), radial-gradient(80% 50% at 90% 30%, #2A1E38 0%, transparent 55%), linear-gradient(170deg, #141821 0%, #0A0C10 55%, #101016 100%); }
+.statusbar { height: 28px; display: flex; align-items: center; justify-content: space-between; padding: 0 18px; font-size: 11px; font-weight: 700; color: rgba(255,255,255,.9); letter-spacing: .02em; }
+.statusbar .sright { display: flex; align-items: center; gap: 5px; }
+.sig { display: inline-flex; align-items: flex-end; gap: 2px; height: 9px; }
+.sig i { width: 2.5px; background: currentColor; border-radius: 1px; }
+.sig i:nth-child(1){height:3px}.sig i:nth-child(2){height:5px}.sig i:nth-child(3){height:7px}.sig i:nth-child(4){height:9px}
+.batt { width: 18px; height: 9px; border: 1px solid currentColor; border-radius: 2px; padding: 1px; position: relative; }
+.batt::after { content:""; position:absolute; right:-3px; top:2px; width:2px; height:4px; background:currentColor; border-radius:0 1px 1px 0; }
+.batt i { display:block; height:100%; width:72%; background: currentColor; border-radius: 1px; }
+.home-top { padding: 4px 16px 8px; display: flex; align-items: center; gap: 10px; }
+.googlepill { flex: 1; height: 34px; border-radius: 999px; background: rgba(255,255,255,.13); display: flex; align-items: center; gap: 8px; padding: 0 14px; font-size: 11.5px; color: rgba(255,255,255,.72); font-weight: 600; }
+.gdot { width: 14px; height: 14px; border-radius: 50%; background: conic-gradient(#4285F4 0 25%, #EA4335 0 50%, #FBBC05 0 75%, #34A853 0); flex: none; }
+.avatar { width: 30px; height: 30px; border-radius: 50%; background: linear-gradient(135deg,#19E68C,#0E7A4C); color: #05140D; display: grid; place-items: center; font-weight: 800; font-size: 12px; flex: none; }
+.phone-widget-slot { padding: 10px 42px 6px; display: flex; justify-content: center; }
+.phone-widget-slot.narrow { padding-left: 0; padding-right: 0; }
+.appgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px 6px; padding: 17px 20px 6px; }
+.appicon { display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 9.5px; color: rgba(255,255,255,.86); font-weight: 600; }
+.appicon .g { width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; color: #fff; box-shadow: inset 0 0 0 1px rgba(255,255,255,.10); }
+.appicon svg { width: 24px; height: 24px; fill: currentColor; }
+.g1 { background: linear-gradient(150deg,#19E68C,#0B6B43); color:#05140D; }
+.g2 { background: linear-gradient(150deg,#3B4FB8,#1A2366); }
+.g3 { background: linear-gradient(150deg,#8A3FB8,#3D1657); }
+.g4 { background: linear-gradient(150deg,#D05A3A,#69200F); }
+.g5 { background: linear-gradient(150deg,#2A7A8A,#0F343D); }
+.g6 { background: linear-gradient(150deg,#6B6B78,#2B2B33); }
+.g7 { background: linear-gradient(150deg,#C9A227,#5C4509); }
+.g8 { background: linear-gradient(150deg,#B83F6B,#55152E); }
+.dock { margin-top: auto; margin-bottom: 10px; margin-left: 12px; margin-right: 12px; height: 74px; border-radius: 26px; background: rgba(255,255,255,.10); backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: space-around; padding: 0 10px; }
+.dock .appicon .g { width: 46px; height: 46px; }
+.pager { display: flex; justify-content: center; gap: 5px; padding: 2px 0 8px; }
+.pager i { width: 5px; height: 5px; border-radius: 50%; background: rgba(255,255,255,.35); }
+.pager i.on { background: #fff; }
+
+/* ---- legends ---- */
+.legend { list-style: none; padding: 0; margin: 0; display: grid; gap: 3px; text-align: left; max-width: 430px; }
+.legend li { font-size: 11.5px; color: var(--muted); display: flex; gap: 7px; align-items: baseline; line-height: 1.35; }
+.legend b { flex: none; width: 16px; height: 16px; border-radius: 50%; background: #F2B45A; color: #1A1205; font: 800 10px/16px ui-monospace, Consolas, monospace; text-align: center; transform: translateY(1px); }
+.legend li.dis b { background: #3A3A42; color: #A9A9B4; }
+
+/* ---- the widget itself ---- */
+.wg { position: relative; display: flex; flex-direction: column; padding: 8px; flex: none; overflow: hidden;
+  border-radius: var(--wr, 24px); background: color-mix(in srgb, var(--art, #1E6B5C) 24%, #0E0E10);
+  color: #fff; font-family: var(--font); --accent: #19E68C; --on-accent: #05140D; }
+.wg.light { background: color-mix(in srgb, var(--art, #1E6B5C) 12%, #FFFFFF); color: #0E0E10; --accent: #07703F; --on-accent: #FFFFFF; }
+.wg.s4x1 { width: 276px; height: 102px; }
+.wg.s4x2 { width: 276px; height: 220px; }
+.wg.s2x2 { width: 130px; height: 220px; }
+.wg.s4x4 { width: 276px; height: 455px; }
+
+.art-a { --art: #1E6B5C; }
+.art-b { --art: #6B3FA0; }
+.art-c { --art: #2C5C8F; }
+.art-d { --art: #A33A2A; }
+.art-e { --art: #2E5B34; }
+
+.cov { position: relative; flex: none; overflow: hidden; border-radius: 4px; background:
+  radial-gradient(circle at 72% 24%, rgba(255,255,255,.62) 0 11%, transparent 12%),
+  radial-gradient(circle at 22% 82%, rgba(0,0,0,.50) 0 30%, transparent 31%),
+  conic-gradient(from 210deg at 50% 55%, var(--art), color-mix(in srgb, var(--art) 45%, #000), color-mix(in srgb, var(--art) 70%, #F2B45A), var(--art));
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.10); }
+.cov.v2 { background:
+  radial-gradient(circle at 30% 25%, rgba(255,255,255,.55) 0 9%, transparent 10%),
+  linear-gradient(145deg, color-mix(in srgb, var(--art) 70%, #F2B45A) 0 38%, var(--art) 38% 100%),
+  var(--art); }
+.cov.v3 { background:
+  repeating-linear-gradient(115deg, rgba(255,255,255,.14) 0 6px, transparent 6px 14px),
+  radial-gradient(circle at 75% 70%, rgba(0,0,0,.55) 0 34%, transparent 35%),
+  linear-gradient(160deg, var(--art), color-mix(in srgb, var(--art) 50%, #000)); }
+.cov.v4 { background:
+  radial-gradient(circle at 50% 50%, transparent 0 26%, rgba(0,0,0,.45) 27% 28%, transparent 29%),
+  radial-gradient(circle at 50% 50%, #F2B45A 0 16%, transparent 17%),
+  linear-gradient(150deg, color-mix(in srgb, var(--art) 60%, #000), var(--art)); }
+
+.txt { min-width: 0; flex: 1; }
+.t1 { font-weight: 700; letter-spacing: -.012em; }
+.t2 { opacity: .72; }
+.t3 { opacity: .60; }
+.one { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.clamp2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.clamp3 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+[dir="rtl"] { font-family: var(--font-ar); }
+[dir="rtl"] .t1, [dir="rtl"] .t2, [dir="rtl"] .t3 { text-align: right; }
+[dir="rtl"] .flip { transform: scaleX(-1); }
+
+.btn { position: relative; flex: none; width: 48px; height: 48px; border: 0; padding: 0; margin: 0; background: none; color: inherit; display: grid; place-items: center; font: inherit; }
+.btn svg { width: 24px; height: 24px; fill: currentColor; display: block; }
+.btn.play { width: 48px; height: 48px; border-radius: 50%; background: var(--accent); color: var(--on-accent); }
+.btn.play svg { width: 22px; height: 22px; }
+.btn.plain { opacity: .92; }
+.btn.dis { opacity: .40; }
+.btn .spin { width: 20px; height: 20px; border-radius: 50%; border: 2.5px solid currentColor; border-top-color: transparent; animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .btn .spin { animation: none; border-top-color: currentColor; opacity: .4; } }
+
+.pin { position: absolute; z-index: 6; width: 16px; height: 16px; border-radius: 50%; background: #F2B45A; color: #1A1205;
+  font: 800 10px/16px ui-monospace, Consolas, monospace; text-align: center; pointer-events: none; box-shadow: 0 0 0 2px rgba(10,10,12,.85); }
+.p-tl { top: 1px; inset-inline-start: 1px; }
+.p-tr { top: 1px; inset-inline-end: 1px; }
+.p-bl { bottom: 1px; inset-inline-start: 1px; }
+.p-br { bottom: 1px; inset-inline-end: 1px; }
+
+.prog { height: 2px; border-radius: 2px; background: rgba(255,255,255,.18); overflow: hidden; flex: none; }
+.wg.light .prog { background: rgba(0,0,0,.14); }
+.prog i { display: block; height: 100%; border-radius: 2px; background: var(--accent); }
+
+/* 4x1 */
+.s4x1 .lead { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; }
+.s4x1 .cov { width: 56px; height: 56px; }
+.s4x1 .t1 { font-size: 13px; line-height: 16px; }
+.s4x1 .t2 { font-size: 11px; line-height: 14px; }
+.s4x1 .btn { align-self: center; }
+
+/* 4x2 */
+.s4x2 .lead { display: flex; gap: 12px; align-items: flex-start; min-width: 0; }
+.s4x2 .cov { width: 96px; height: 96px; border-radius: 8px; }
+.s4x2 .t1 { font-size: 15px; line-height: 19px; }
+.s4x2 .t2 { font-size: 12px; line-height: 15px; }
+.s4x2 .t3 { font-size: 11px; line-height: 14px; }
+.s4x2 .prog { margin: auto 2px 6px; }
+.s4x2 .controls { display: flex; align-items: center; justify-content: center; gap: 10px; }
+
+/* 2x2 */
+.s2x2 .cov { width: 96px; height: 96px; border-radius: 8px; align-self: center; }
+.s2x2 .txt { flex: none; margin-top: 8px; }
+.s2x2 .t1 { font-size: 13px; line-height: 17px; }
+.s2x2 .t2 { font-size: 11px; line-height: 14px; }
+.s2x2 .controls { margin-top: auto; display: flex; justify-content: flex-end; align-items: center; }
+
+/* 4x4 */
+.s4x4 .lead { display: flex; flex-direction: column; min-width: 0; }
+.s4x4 .cov { width: 236px; height: 236px; border-radius: 12px; align-self: center; }
+.s4x4 .txt { margin-top: 10px; flex: none; }
+.s4x4 .t1 { font-size: 20px; line-height: 25px; }
+.s4x4 .t2 { font-size: 14px; line-height: 18px; }
+.s4x4 .prog { margin: 10px 2px 0; }
+.s4x4 .controls { display: flex; align-items: center; justify-content: center; gap: 18px; margin-top: 6px; }
+.s4x4 .upnext { margin-top: auto; display: flex; align-items: center; gap: 10px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,.12); min-width: 0; }
+.wg.light .s4x4 .upnext, .wg.light .upnext { border-top-color: rgba(0,0,0,.10); }
+.s4x4 .upnext .cov { width: 32px; height: 32px; border-radius: 4px; align-self: auto; }
+.s4x4 .u1 { font-size: 9.5px; line-height: 12px; letter-spacing: .06em; text-transform: uppercase; opacity: .55; font-weight: 800; }
+.s4x4 .u2 { font-size: 12px; line-height: 15px; font-weight: 600; }
+.s4x4 .upnext .btn { width: 40px; height: 40px; margin-inline-start: auto; }
+.s4x4 .upnext .btn svg { width: 20px; height: 20px; }
+
+/* empty states */
+.wg-empty { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 4px; min-width: 0; padding: 2px; }
+.wg-empty .glyph { color: var(--accent); margin-bottom: 2px; }
+.wg-empty .glyph svg { width: 26px; height: 26px; fill: currentColor; display: block; }
+.wg-empty .e1 { font-size: 13px; line-height: 17px; font-weight: 700; }
+.wg-empty .e2 { font-size: 11px; line-height: 14px; opacity: .62; }
+.s4x1 .wg-empty { flex-direction: row; align-items: center; gap: 10px; }
+.s4x1 .wg-empty .glyph { margin: 0; }
+.s4x1 .wg-empty .e1 { font-size: 12.5px; }
+.s4x1 .wg-empty .e2 { font-size: 10.5px; }
+.s2x2 .wg-empty { justify-content: center; padding-bottom: 0; }
+
+/* ---- stage / gallery ---- */
+.gallery { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 1100px) { .gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 720px) { .gallery { grid-template-columns: 1fr; } }
+.wcard { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.wcard .stage { flex: 1; min-height: 260px; border-radius: 12px; display: flex; align-items: center; justify-content: center; padding: 18px;
+  background: radial-gradient(80% 70% at 20% 10%, #232B3B, #101116 70%); }
+.wcard .stage.light { background: radial-gradient(80% 70% at 20% 10%, #EFE9DD, #C3C9D4 70%); }
+.wcard .stage.tall { min-height: 500px; }
+.wcap { font-size: 12.5px; color: var(--muted); line-height: 1.4; }
+.wcap b { color: #fff; font-size: 13px; }
+.wcap .stamp { margin-left: 4px; }
+
+/* ---- interaction table ---- */
+.tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 14px; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { padding: 10px 12px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { background: var(--panel-2); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--faint); }
+tr:last-child td { border-bottom: 0; }
+td b { color: #fff; }
+td .num { display: inline-block; width: 16px; height: 16px; border-radius: 50%; background: #F2B45A; color: #1A1205; font: 800 10px/16px ui-monospace, Consolas, monospace; text-align: center; margin-right: 5px; }
+
+/* ---- decisions ---- */
+.cols2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+@media (max-width: 900px) { .cols2 { grid-template-columns: 1fr; } }
+.dlist { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.dlist li { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 11px 13px; font-size: 13px; line-height: 1.45; color: #D8D8DF; }
+.dlist li b { color: #fff; }
+.dlist li .tag { font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin-right: 6px; }
+.qlist { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; counter-reset: q; }
+.qlist li { counter-increment: q; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 11px 13px 11px 40px; position: relative; font-size: 13px; color: #D8D8DF; line-height: 1.45; }
+.qlist li::before { content: "Q" counter(q); position: absolute; left: 12px; top: 11px; font: 800 11px/1 var(--font); color: var(--warning); }
+
+/* ---- sources ---- */
+.sources { columns: 2; column-gap: 28px; font-size: 12.5px; color: var(--muted); }
+@media (max-width: 800px) { .sources { columns: 1; } }
+.sources p { break-inside: avoid; margin: 0 0 8px; }
+.sources .d { color: var(--faint); }
+
+footer { padding: 30px 0 44px; color: var(--faint); font-size: 12.5px; }
+footer b { color: #D8D8DF; }
+
+/* the print / no-JS view is the same: everything is static */
+</style>
+</head>
+<body>
+
+<header class="hero" id="top">
+  <div class="wrap">
+    <div class="kicker">Encore design · P4-22 · REQ-PLR-17</div>
+    <h1>Home-screen widgets</h1>
+    <p class="lede">One resizable Encore widget for the Android home screen: what is playing, and the controls a person expects, in the app's look. Four sizes, every state in words, nothing that needs the app open to draw.</p>
+    <div class="badges">
+      <span class="badge proposed">PROPOSED</span>
+      <span class="badge notbuilt">NOT BUILT</span>
+      <span class="badge">Design only · no app code</span>
+      <span class="badge ok">REQ-PLR-17 is a COULD</span>
+    </div>
+    <p class="meta">22 December 2026 · branch <code>design/widgets</code> · drawn at 1 dp = 1 CSS px · dark and light · invented songs and artists, generated cover art</p>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Sections">
+  <div class="wrap">
+    <a href="#read-me">What this is</a>
+    <a href="#research">Research</a>
+    <a href="#look">The app's look</a>
+    <a href="#sizes">The four sizes</a>
+    <a href="#states">Every state</a>
+    <a href="#matrix">State matrix</a>
+    <a href="#actions">What each tap does</a>
+    <a href="#build">The build, in short</a>
+    <a href="#decisions">Decisions and questions</a>
+    <a href="#sources">Sources</a>
+  </div>
+</nav>
+
+<main>
+
+<!-- ============================================================ read me -->
+<section id="read-me">
+  <div class="wrap intro">
+    <div class="sec-head"><h2>What this is</h2><span class="stamp">PROPOSED</span><span class="stamp red">NOT BUILT</span></div>
+    <p>A design proposal, not a build. It is the drawing that task <b>P4-22</b> asks for before any code (<code>docs/tasks/P4-full-feature-set.md</code>), and the states that <b>REQ-PLR-17</b> names. The requirement is a <b>COULD</b> and is still <b>DRAFT</b> in the requirements baseline; under the coding freeze (D-77) nothing is built until the owner approves it.</p>
+    <p>The design reuses what exists: the app's design tokens, the media session that already publishes the song and the previous / play-pause / next controls, and the Android widget surface the phone already draws. It adds no second player and no server call from the widget.</p>
+    <p class="small">What I could not verify is listed at the end, with every source I read and the date I read it.</p>
+  </div>
+</section>
+
+<!-- ============================================================ research -->
+<section id="research">
+  <div class="wrap">
+    <div class="sec-head"><h2>Research</h2><span class="stamp">read 22 Dec 2026</span></div>
+    <div class="research">
+
+      <article class="rcard">
+        <h3><span class="dot"></span>Android's widget rules</h3>
+        <ul>
+          <li><b>A widget is <code>RemoteViews</code> hosted by the launcher</b>, not a Flutter view. Only touch and vertical swipe gestures reach it, and only a fixed set of views can be used. <a href="https://developer.android.com/develop/ui/views/appwidgets/overview">overview</a></li>
+          <li><b>Sizes are in grid cells since Android 12:</b> <code>targetCellWidth/Height</code>, <code>maxResizeWidth/Height</code>, and responsive or exact layouts with a <code>RemoteViews</code> size mapping. Reference portrait sizes on a 5×4 phone: 2×2 = 130×220 dp, 4×1 = 276×102 dp, 4×2 = 276×220 dp, 5×4 = 349×455 dp. <a href="https://developer.android.com/develop/ui/views/appwidgets/layouts">layouts</a></li>
+          <li><b>The outer corner belongs to the launcher:</b> <code>system_app_widget_background_radius</code> (never more than 28 dp); the inner radius is the system radius minus the padding. <a href="https://developer.android.com/develop/ui/compose/glance/create-app-widget">Glance</a></li>
+          <li><b>Dynamic colour exists from Android 12</b> through theme attributes; this proposal keeps Encore's own colours instead (a proposal, not a platform limit). <a href="https://developer.android.com/develop/ui/views/appwidgets/enhance">enhance</a></li>
+          <li><b>Update limits:</b> <code>updatePeriodMillis</code> has a 30-minute floor (0 turns it off); a receiver has 10 s; partial updates must not replace images; the current docs also warn of Android 17's per-widget bitmap ceiling, <code>6 × width × height</code> bytes. <a href="https://developer.android.com/develop/ui/views/appwidgets/advanced">advanced</a> · <a href="https://developer.android.com/develop/ui/views/appwidgets">simple widget</a></li>
+          <li><b>While the app process is dead</b> the widget still draws its last <code>RemoteViews</code>; no Encore code runs. A tap can only start an activity, send a broadcast or start a service through a <code>PendingIntent</code> (mutability must be explicit since Android 12), under the background-start rules. <a href="https://developer.android.com/about/versions/12/behavior-changes-12">Android 12 changes</a></li>
+          <li><b>Lock screen:</b> <code>widgetCategory</code> accepts <code>keyguard</code> only below Android 5.0; from Android 5.0 on, only <code>home_screen</code> is valid. On a modern phone the lock screen's music controls are the system's media controls, fed by Encore's media session (S-94). <a href="https://developer.android.com/develop/ui/compose/glance/create-app-widget">Glance</a></li>
+          <li><b>Android 12 to 16:</b> Android 12 is the widget API this design relies on; Android 15 adds generated picker previews; the Android 16 feature page (read 22 Dec 2026) lists nothing widget-specific. <a href="https://developer.android.com/about/versions/15/features">Android 15</a> · <a href="https://developer.android.com/about/versions/16/features">Android 16</a></li>
+        </ul>
+        <span class="src">Fetched 22 Dec 2026 from developer.android.com.</span>
+      </article>
+
+      <article class="rcard">
+        <h3><span class="dot"></span>Spotify, today</h3>
+        <ul>
+          <li>Spotify ships <b>one Android home-screen widget</b>, added from the launcher's widget picker and resizable; its own page says a larger size gives richer functionality (app 8.9.60 or above).</li>
+          <li>The page does <b>not list the controls or the exact sizes</b>, and I read it as text without its screenshots: I did not verify the control set and do not copy it. Spotify also documents an iPhone lock-screen widget.</li>
+          <li>What this design takes from it is only the <b>size ladder and resizing</b>; the controls follow Encore's own player and the media session.</li>
+        </ul>
+        <span class="src">support.spotify.com/us/article/spotify-android-widget/ and .../spotify-iphone-widget/, read 22 Dec 2026.</span>
+      </article>
+
+      <article class="rcard">
+        <h3><span class="dot"></span>The Flutter options</h3>
+        <ul>
+          <li><b>home_widget 0.11.0</b> (published 14 Dec 2026) is a bridge, not a renderer: the widget is still native Kotlin/XML or Glance. It sends data and updates, saves files and images, runs interactive taps in a background Dart isolate, and can update in the background through WorkManager. Android and iOS; not web.</li>
+          <li><b>Jetpack Glance</b> is Google's recommended Compose-style widget toolkit: responsive size modes, state through DataStore, but it cannot draw Flutter UI.</li>
+          <li><b>Rendering Flutter into the widget</b> (<code>renderFlutterWidget</code>) makes a static PNG. Controls would have to be native overlays, and each update costs a Flutter render and a bitmap: rejected for a player that updates on every song and pause.</li>
+          <li><b>Album art:</b> <code>RemoteViews</code> shows a bitmap or a URI, and the launcher cannot read the app's private files. The cover is decoded and downsampled in the app process and sent as a bitmap (or through a granted content URI). <b>Play/pause:</b> no Dart runs inside the widget, so the button is a <code>PendingIntent</code> into the media session (or a receiver), never a Flutter callback.</li>
+          <li><b>Chosen (PROPOSED):</b> a Glance layout plus the home_widget data bridge; the transport buttons are native <code>PendingIntent</code>s into the existing media session.</li>
+        </ul>
+        <span class="src">pub.dev/packages/home_widget (0.11.0, 14 Dec 2026) and docs.page/ABausG/home_widget, read 22 Dec 2026.</span>
+      </article>
+
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ look -->
+<section id="look">
+  <div class="wrap">
+    <div class="sec-head"><h2>The app's look</h2><span class="stamp">PROPOSED</span></div>
+    <p class="mut" style="max-width:880px">The tokens are the app's (<code>app/lib/design/tokens.dart</code>). The widget adds only two things: the cover tint mixes and the launcher's corner radius. Dark is the app's default; light is drawn with the same care.</p>
+    <div class="tokens">
+      <div class="tcard">
+        <h3>Colour</h3>
+        <div class="swatches">
+          <div class="sw"><i style="background:#0E0E10"></i>bg · #0E0E10</div>
+          <div class="sw"><i style="background:#18181B"></i>surface · #18181B</div>
+          <div class="sw"><i style="background:#26262B"></i>surface high · #26262B</div>
+          <div class="sw"><i style="background:#34343A"></i>outline · #34343A</div>
+          <div class="sw"><i style="background:#19E68C"></i>accent · #19E68C</div>
+          <div class="sw"><i style="background:#05140D"></i>on accent · #05140D</div>
+          <div class="sw"><i style="background:#FF5C5C"></i>danger · #FF5C5C</div>
+          <div class="sw"><i style="background:#FFB020"></i>warning · #FFB020</div>
+          <div class="sw"><i style="background:#07703F"></i>light accent · #07703F</div>
+          <div class="sw"><i style="background:#F4F4F6"></i>light surface · #F4F4F6</div>
+        </div>
+        <p class="small" style="margin-top:10px">The widget background is <b>24 % of the cover colour into #0E0E10</b> (dark) or <b>12 % into #FFFFFF</b> (light). Words stay white or #0E0E10, as the mini player already does with a dark cover tint.</p>
+      </div>
+      <div class="tcard">
+        <h3>Type</h3>
+        <div class="type-row"><span class="sample" style="font-size:20px;font-weight:700">Night Bus Home</span><span class="spec">title · 20 / 25 · 4×4</span></div>
+        <div class="type-row"><span class="sample" style="font-size:15px;font-weight:700">Night Bus Home</span><span class="spec">title · 15 / 19 · 4×2</span></div>
+        <div class="type-row"><span class="sample" style="font-size:13px;font-weight:700">Night Bus Home</span><span class="spec">title · 13 / 17 · 2×2, 4×1</span></div>
+        <div class="type-row"><span class="sample" style="font-size:14px;opacity:.7">Mira Vale</span><span class="spec">artist · 14 · 4×4</span></div>
+        <div class="type-row"><span class="sample" style="font-size:12px;opacity:.7">Mira Vale</span><span class="spec">artist · 12 · 4×2</span></div>
+        <div class="type-row"><span class="sample" style="font-size:11px;opacity:.46">Paper Harbour</span><span class="spec">album · 11 · 4×2</span></div>
+        <p class="small" style="margin-top:10px">Figtree, bundled in the app. The widget must carry the font in <code>res/font</code> (the licence already allows it); text uses <code>sp</code>, so the phone's text size scales it. Titles clamp, never push the controls out.</p>
+      </div>
+      <div class="tcard">
+        <h3>Radius and space</h3>
+        <div class="radii">
+          <div class="rad"><i style="border-radius:16px"></i>outer · launcher (≤ 28)</div>
+          <div class="rad"><i style="border-radius:8px"></i>inner · outer − 8</div>
+          <div class="rad"><i style="border-radius:8px"></i>cover · 8</div>
+          <div class="rad"><i style="border-radius:12px"></i>large cover · 12</div>
+          <div class="rad"><i style="border-radius:50%"></i>play · 50 %</div>
+        </div>
+        <p class="small" style="margin-top:10px">Pad 8 dp. Gaps 8 / 10 / 12 dp. Every control has a <b>48 dp</b> touch target, even where the icon is 22 or 24 dp.</p>
+        <h4>Anatomy</h4>
+        <p class="small">Outer shell and radius come from the launcher; inside: cover, title, artist, album, a 2 dp progress line, the controls, and (4×4 only) one "Up next" row. Nothing is drawn that the widget cannot keep true while the app is dead.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ sizes -->
+<section id="sizes">
+  <div class="wrap">
+    <div class="sec-head"><h2>The four sizes, on a phone</h2><span class="stamp">PROPOSED</span><span class="stamp red">NOT BUILT</span></div>
+    <p class="mut" style="max-width:900px">A 360 dp phone, 5-column launcher grid; each widget at its Android reference size. The numbers beside each widget are its tap targets, with what each one does.</p>
+    <div class="phones" style="margin-top:22px">
+
+      <!-- 4x1 -->
+      <figure class="pfig">
+        <div class="phone">
+          <div class="screen">
+            <div class="statusbar"><span>9:41</span><span class="sright"><span class="sig"><i></i><i></i><i></i><i></i></span><span class="batt"><i></i></span></span></div>
+            <div class="home-top"><div class="googlepill"><span class="gdot"></span>Search</div><div class="avatar">M</div></div>
+            <div class="phone-widget-slot">
+              <div class="wg s4x1 art-a">
+                <div class="lead">
+                  <div class="cov v1"><span class="pin p-tl">1</span></div>
+                  <div class="txt"><div class="t1 one">Night Bus Home</div><div class="t2 one">Mira Vale</div></div>
+                  <button class="btn play" type="button" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg><span class="pin p-tr">2</span></button>
+                </div>
+              </div>
+            </div>
+            <div class="appgrid">
+              <div class="appicon"><span class="g g1"><svg viewBox="0 0 24 24"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3z"/></svg></span>Music</div>
+              <div class="appicon"><span class="g g2"><svg viewBox="0 0 24 24"><path d="M10 4a6 6 0 1 0 3.5 10.9l4.8 4.8 1.4-1.4-4.8-4.8A6 6 0 0 0 10 4m0 2a4 4 0 1 1 0 8 4 4 0 0 1 0-8"/></svg></span>Search</div>
+              <div class="appicon"><span class="g g3"><svg viewBox="0 0 24 24"><path d="M4 5h16v2H4zm0 6h16v2H4zm0 6h10v2H4z"/></svg></span>Library</div>
+              <div class="appicon"><span class="g g4"><svg viewBox="0 0 24 24"><path d="M12 21s-8-4.7-8-10.4A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 3.6C20 16.3 12 21 12 21"/></svg></span>Liked</div>
+              <div class="appicon"><span class="g g5"><svg viewBox="0 0 24 24"><path d="M12 3v12l-4-4H4v6h4l4 4V5l4 4h4V3z"/></svg></span>Jam</div>
+              <div class="appicon"><span class="g g6"><svg viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8m0 2c-4 0-8 2-8 5v1h16v-1c0-3-4-5-8-5"/></svg></span>People</div>
+              <div class="appicon"><span class="g g7"><svg viewBox="0 0 24 24"><path d="m12 3 2.6 5.6 6.1.8-4.5 4.2 1.2 6L12 16.7 6.6 19.6l1.2-6L3.3 9.4l6.1-.8z"/></svg></span>New</div>
+              <div class="appicon"><span class="g g8"><svg viewBox="0 0 24 24"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8m9 4a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L16 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 3 12a7 7 0 0 0 .1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L8 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6A7 7 0 0 0 21 12"/></svg></span>Settings</div>
+            </div>
+            <div class="pager"><i class="on"></i><i></i><i></i></div>
+            <div class="dock">
+              <div class="appicon"><span class="g g1"><svg viewBox="0 0 24 24"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3z"/></svg></span></div>
+              <div class="appicon"><span class="g g2"><svg viewBox="0 0 24 24"><path d="M10 4a6 6 0 1 0 3.5 10.9l4.8 4.8 1.4-1.4-4.8-4.8A6 6 0 0 0 10 4m0 2a4 4 0 1 1 0 8 4 4 0 0 1 0-8"/></svg></span></div>
+              <div class="appicon"><span class="g g3"><svg viewBox="0 0 24 24"><path d="M4 5h16v2H4zm0 6h16v2H4zm0 6h10v2H4z"/></svg></span></div>
+              <div class="appicon"><span class="g g4"><svg viewBox="0 0 24 24"><path d="M12 21s-8-4.7-8-10.4A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 3.6C20 16.3 12 21 12 21"/></svg></span></div>
+            </div>
+          </div>
+        </div>
+        <figcaption class="pcap"><b>4×1 · 276×102 dp · the bar.</b> Cover, one-line title, artist, play or pause. <span class="stamp">PROPOSED</span></figcaption>
+        <ul class="legend">
+          <li><b>1</b> Cover or title: open Now playing</li>
+          <li><b>2</b> Play or pause: pause or resume this song</li>
+        </ul>
+      </figure>
+
+      <!-- 4x2 -->
+      <figure class="pfig">
+        <div class="phone">
+          <div class="screen">
+            <div class="statusbar"><span>9:41</span><span class="sright"><span class="sig"><i></i><i></i><i></i><i></i></span><span class="batt"><i></i></span></span></div>
+            <div class="home-top"><div class="googlepill"><span class="gdot"></span>Search</div><div class="avatar">M</div></div>
+            <div class="phone-widget-slot">
+              <div class="wg s4x2 art-b">
+                <div class="lead">
+                  <div class="cov v2"><span class="pin p-tl">1</span></div>
+                  <div class="txt"><div class="t1 clamp2">Slow Tide</div><div class="t2 one">Mira Vale</div><div class="t3 one">Paper Harbour</div></div>
+                </div>
+                <div class="prog"><i style="width:41%"></i></div>
+                <div class="controls">
+                  <button class="btn plain" type="button" aria-label="Previous"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2v14H6zM20 5.2v13.6L9.5 12z"/></svg><span class="pin p-bl">2</span></button>
+                  <button class="btn play" type="button" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6L19 12z"/></svg><span class="pin p-tr">3</span></button>
+                  <button class="btn plain" type="button" aria-label="Next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5h2v14h-2zM4 5.2v13.6L14.5 12z"/></svg><span class="pin p-br">4</span></button>
+                </div>
+              </div>
+            </div>
+            <div class="appgrid">
+              <div class="appicon"><span class="g g1"><svg viewBox="0 0 24 24"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3z"/></svg></span>Music</div>
+              <div class="appicon"><span class="g g2"><svg viewBox="0 0 24 24"><path d="M10 4a6 6 0 1 0 3.5 10.9l4.8 4.8 1.4-1.4-4.8-4.8A6 6 0 0 0 10 4m0 2a4 4 0 1 1 0 8 4 4 0 0 1 0-8"/></svg></span>Search</div>
+              <div class="appicon"><span class="g g3"><svg viewBox="0 0 24 24"><path d="M4 5h16v2H4zm0 6h16v2H4zm0 6h10v2H4z"/></svg></span>Library</div>
+              <div class="appicon"><span class="g g4"><svg viewBox="0 0 24 24"><path d="M12 21s-8-4.7-8-10.4A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 3.6C20 16.3 12 21 12 21"/></svg></span>Liked</div>
+              <div class="appicon"><span class="g g5"><svg viewBox="0 0 24 24"><path d="M12 3v12l-4-4H4v6h4l4 4V5l4 4h4V3z"/></svg></span>Jam</div>
+              <div class="appicon"><span class="g g6"><svg viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8m0 2c-4 0-8 2-8 5v1h16v-1c0-3-4-5-8-5"/></svg></span>People</div>
+              <div class="appicon"><span class="g g7"><svg viewBox="0 0 24 24"><path d="m12 3 2.6 5.6 6.1.8-4.5 4.2 1.2 6L12 16.7 6.6 19.6l1.2-6L3.3 9.4l6.1-.8z"/></svg></span>New</div>
+              <div class="appicon"><span class="g g8"><svg viewBox="0 0 24 24"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8m9 4a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L16 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 3 12a7 7 0 0 0 .1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L8 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6A7 7 0 0 0 21 12"/></svg></span>Settings</div>
+            </div>
+            <div class="pager"><i class="on"></i><i></i><i></i></div>
+            <div class="dock">
+              <div class="appicon"><span class="g g1"><svg viewBox="0 0 24 24"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3z"/></svg></span></div>
+              <div class="appicon"><span class="g g2"><svg viewBox="0 0 24 24"><path d="M10 4a6 6 0 1 0 3.5 10.9l4.8 4.8 1.4-1.4-4.8-4.8A6 6 0 0 0 10 4m0 2a4 4 0 1 1 0 8 4 4 0 0 1 0-8"/></svg></span></div>
+              <div class="appicon"><span class="g g3"><svg viewBox="0 0 24 24"><path d="M4 5h16v2H4zm0 6h16v2H4zm0 6h10v2H4z"/></svg></span></div>
+              <div class="appicon"><span class="g g4"><svg viewBox="0 0 24 24"><path d="M12 21s-8-4.7-8-10.4A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 3.6C20 16.3 12 21 12 21"/></svg></span></div>
+            </div>
+          </div>
+        </div>
+        <figcaption class="pcap"><b>4×2 · 276×220 dp · the wide one.</b> Cover, two-line title, artist, album, progress, previous / play / next. <span class="stamp">PROPOSED</span></figcaption>
+        <ul class="legend">
+          <li><b>1</b> Cover or title: open Now playing</li>
+          <li><b>2</b> Previous: the previous song in the queue</li>
+          <li><b>3</b> Play or pause: resume or pause</li>
+          <li><b>4</b> Next: the next song in the queue</li>
+        </ul>
+      </figure>
+
+      <!-- 2x2 -->
+      <figure class="pfig">
+        <div class="phone">
+          <div class="screen">
+            <div class="statusbar"><span>9:41</span><span class="sright"><span class="sig"><i></i><i></i><i></i><i></i></span><span class="batt"><i></i></span></span></div>
+            <div class="home-top"><div class="googlepill"><span class="gdot"></span>Search</div><div class="avatar">M</div></div>
+            <div class="phone-widget-slot narrow">
+              <div class="wg s2x2 art-c">
+                <div class="wg-empty">
+                  <div class="glyph"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="3" height="9" rx="1.5"/><rect x="10.5" y="5" width="3" height="14" rx="1.5"/><rect x="17" y="8" width="3" height="11" rx="1.5"/></svg></div>
+                  <div class="e1">Nothing is playing</div>
+                  <div class="e2">Tap to choose music</div>
+                </div>
+                <span class="pin p-tr">1</span>
+              </div>
+            </div>
+            <div class="appgrid">
+              <div class="appicon"><span class="g g1"><svg viewBox="0 0 24 24"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3z"/></svg></span>Music</div>
+              <div class="appicon"><span class="g g2"><svg viewBox="0 0 24 24"><path d="M10 4a6 6 0 1 0 3.5 10.9l4.8 4.8 1.4-1.4-4.8-4.8A6 6 0 0 0 10 4m0 2a4 4 0 1 1 0 8 4 4 0 0 1 0-8"/></svg></span>Search</div>
+              <div class="appicon"><span class="g g3"><svg viewBox="0 0 24 24"><path d="M4 5h16v2H4zm0 6h16v2H4zm0 6h10v2H4z"/></svg></span>Library</div>
+              <div class="appicon"><span class="g g4"><svg viewBox="0 0 24 24"><path d="M12 21s-8-4.7-8-10.4A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 3.6C20 16.3 12 21 12 21"/></svg></span>Liked</div>
+              <div class="appicon"><span class="g g5"><svg viewBox="0 0 24 24"><path d="M12 3v12l-4-4H4v6h4l4 4V5l4 4h4V3z"/></svg></span>Jam</div>
+              <div class="appicon"><span class="g g6"><svg viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8m0 2c-4 0-8 2-8 5v1h16v-1c0-3-4-5-8-5"/></svg></span>People</div>
+              <div class="appicon"><span class="g g7"><svg viewBox="0 0 24 24"><path d="m12 3 2.6 5.6 6.1.8-4.5 4.2 1.2 6L12 16.7 6.6 19.6l1.2-6L3.3 9.4l6.1-.8z"/></svg></span>New</div>
+              <div class="appicon"><span class="g g8"><svg viewBox="0 0 24 24"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8m9 4a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L16 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 3 12a7 7 0 0 0 .1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L8 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6A7 7 0 0 0 21 12"/></svg></span>Settings</div>
+            </div>
+            <div class="pager"><i class="on"></i><i></i><i></i></div>
+            <div class="dock">
+              <div class="appicon"><span class="g g1"><svg viewBox="0 0 24 24"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3z"/></svg></span></div>
+              <div class="appicon"><span class="g g2"><svg viewBox="0 0 24 24"><path d="M10 4a6 6 0 1 0 3.5 10.9l4.8 4.8 1.4-1.4-4.8-4.8A6 6 0 0 0 10 4m0 2a4 4 0 1 1 0 8 4 4 0 0 1 0-8"/></svg></span></div>
+              <div class="appicon"><span class="g g3"><svg viewBox="0 0 24 24"><path d="M4 5h16v2H4zm0 6h16v2H4zm0 6h10v2H4z"/></svg></span></div>
+              <div class="appicon"><span class="g g4"><svg viewBox="0 0 24 24"><path d="M12 21s-8-4.7-8-10.4A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 3.6C20 16.3 12 21 12 21"/></svg></span></div>
+            </div>
+          </div>
+        </div>
+        <figcaption class="pcap"><b>2×2 · 130×220 dp · the small one.</b> Cover, two-line title, play or pause; here the first-run state. <span class="stamp">PROPOSED</span></figcaption>
+        <ul class="legend">
+          <li><b>1</b> The card: open Encore to choose a song</li>
+        </ul>
+      </figure>
+
+      <!-- 4x4 -->
+      <figure class="pfig">
+        <div class="phone">
+          <div class="screen">
+            <div class="statusbar"><span>9:41</span><span class="sright"><span class="sig"><i></i><i></i><i></i><i></i></span><span class="batt"><i></i></span></span></div>
+            <div class="home-top"><div class="googlepill"><span class="gdot"></span>Search</div><div class="avatar">M</div></div>
+            <div class="phone-widget-slot">
+              <div class="wg s4x4 art-a">
+                <div class="lead">
+                  <div class="cov v1"><span class="pin p-tl">1</span></div>
+                  <div class="txt"><div class="t1 clamp2">Night Bus Home</div><div class="t2 one">Mira Vale</div></div>
+                </div>
+                <div class="prog"><i style="width:37%"></i></div>
+                <div class="controls">
+                  <button class="btn plain" type="button" aria-label="Previous"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2v14H6zM20 5.2v13.6L9.5 12z"/></svg><span class="pin p-bl">2</span></button>
+                  <button class="btn play" type="button" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg><span class="pin p-tr">3</span></button>
+                  <button class="btn plain" type="button" aria-label="Next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5h2v14h-2zM4 5.2v13.6L14.5 12z"/></svg><span class="pin p-br">4</span></button>
+                </div>
+                <div class="upnext">
+                  <div class="cov v4"></div>
+                  <div class="txt"><div class="u1">Up next</div><div class="u2 one">Golden Hour · Niko Arden</div></div>
+                  <button class="btn plain" type="button" aria-label="Open the queue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h12v2H4zm0 5h12v2H4zm0 5h8v2H4zm12-9v8.2a3 3 0 1 0 2 2.8V9h3V5z"/></svg><span class="pin p-br">5</span></button>
+                </div>
+              </div>
+            </div>
+            <div class="pager"><i class="on"></i><i></i><i></i></div>
+            <div class="dock">
+              <div class="appicon"><span class="g g1"><svg viewBox="0 0 24 24"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3z"/></svg></span></div>
+              <div class="appicon"><span class="g g2"><svg viewBox="0 0 24 24"><path d="M10 4a6 6 0 1 0 3.5 10.9l4.8 4.8 1.4-1.4-4.8-4.8A6 6 0 0 0 10 4m0 2a4 4 0 1 1 0 8 4 4 0 0 1 0-8"/></svg></span></div>
+              <div class="appicon"><span class="g g3"><svg viewBox="0 0 24 24"><path d="M4 5h16v2H4zm0 6h16v2H4zm0 6h10v2H4z"/></svg></span></div>
+              <div class="appicon"><span class="g g4"><svg viewBox="0 0 24 24"><path d="M12 21s-8-4.7-8-10.4A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 3.6C20 16.3 12 21 12 21"/></svg></span></div>
+            </div>
+          </div>
+        </div>
+        <figcaption class="pcap"><b>4×4 · 276×455 dp · the large one.</b> A now-playing panel: 236 dp cover, title, artist, progress, controls, one "Up next" row. <span class="stamp">PROPOSED</span></figcaption>
+        <ul class="legend">
+          <li><b>1</b> Cover or title: open Now playing</li>
+          <li><b>2</b> Previous: the previous song</li>
+          <li><b>3</b> Play or pause</li>
+          <li><b>4</b> Next: the next song</li>
+          <li><b>5</b> Up next row: open the queue</li>
+        </ul>
+      </figure>
+
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ states -->
+<section id="states">
+  <div class="wrap">
+    <div class="sec-head"><h2>Every state</h2><span class="stamp">PROPOSED</span><span class="stamp red">NOT BUILT</span></div>
+    <p class="mut" style="max-width:900px">The same widget in each state, at real size. Every state is complete in words: there is no blank box, and no state needs the app open to explain itself. What the widget cannot know after a force-stop is one of the open questions below.</p>
+
+    <div class="gallery" style="margin-top:20px">
+
+      <!-- playing 4x2 -->
+      <figure class="wcard">
+        <div class="stage">
+          <div class="wg s4x2 art-a">
+            <div class="lead">
+              <div class="cov v1"><span class="pin p-tl">1</span></div>
+              <div class="txt"><div class="t1 clamp2">Night Bus Home</div><div class="t2 one">Mira Vale</div><div class="t3 one">Paper Harbour</div></div>
+            </div>
+            <div class="prog"><i style="width:37%"></i></div>
+            <div class="controls">
+              <button class="btn plain" type="button" aria-label="Previous"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2v14H6zM20 5.2v13.6L9.5 12z"/></svg><span class="pin p-bl">2</span></button>
+              <button class="btn play" type="button" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg><span class="pin p-tr">3</span></button>
+              <button class="btn plain" type="button" aria-label="Next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5h2v14h-2zM4 5.2v13.6L14.5 12z"/></svg><span class="pin p-br">4</span></button>
+            </div>
+          </div>
+        </div>
+        <figcaption class="wcap"><b>Playing, dark (the app's default).</b> The button is Pause; the progress line is the song's. <span class="stamp">PROPOSED</span></figcaption>
+        <ul class="legend"><li><b>1</b> Open Now playing</li><li><b>2</b> Previous</li><li><b>3</b> Pause</li><li><b>4</b> Next</li></ul>
+      </figure>
+
+      <!-- paused 4x2 -->
+      <figure class="wcard">
+        <div class="stage">
+          <div class="wg s4x2 art-b">
+            <div class="lead">
+              <div class="cov v2"><span class="pin p-tl">1</span></div>
+              <div class="txt"><div class="t1 clamp2">Slow Tide</div><div class="t2 one">Mira Vale</div><div class="t3 one">Paper Harbour</div></div>
+            </div>
+            <div class="prog"><i style="width:41%"></i></div>
+            <div class="controls">
+              <button class="btn plain" type="button" aria-label="Previous"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2v14H6zM20 5.2v13.6L9.5 12z"/></svg><span class="pin p-bl">2</span></button>
+              <button class="btn play" type="button" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6L19 12z"/></svg><span class="pin p-tr">3</span></button>
+              <button class="btn plain" type="button" aria-label="Next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5h2v14h-2zM4 5.2v13.6L14.5 12z"/></svg><span class="pin p-br">4</span></button>
+            </div>
+          </div>
+        </div>
+        <figcaption class="wcap"><b>Paused.</b> The button is Play; the cover and song stay. <span class="stamp">PROPOSED</span></figcaption>
+        <ul class="legend"><li><b>1</b> Open Now playing</li><li><b>2</b> Previous</li><li><b>3</b> Resume</li><li><b>4</b> Next</li></ul>
+      </figure>
+
+      <!-- loading 4x1 -->
+      <figure class="wcard">
+        <div class="stage">
+          <div class="wg s4x1 art-c">
+            <div class="lead">
+              <div class="cov v3"><span class="pin p-tl">1</span></div>
+              <div class="txt"><div class="t1 one">Night Bus Home</div><div class="t2 one">Starting…</div></div>
+              <button class="btn" type="button" aria-label="Waiting for the song" style="color:var(--accent)" disabled><span class="spin"></span><span class="pin p-tr">2</span></button>
+            </div>
+          </div>
+        </div>
+        <figcaption class="wcap"><b>Loading.</b> A spinner where play would be, and words under the title. <span class="stamp">PROPOSED</span></figcaption>
+        <ul class="legend"><li><b>1</b> Open Now playing</li><li class="dis"><b>2</b> Disabled until the song is ready</li></ul>
+      </figure>
+
+      <!-- nothing played 2x2 -->
+      <figure class="wcard">
+        <div class="stage">
+          <div class="wg s2x2 art-c">
+            <div class="wg-empty">
+              <div class="glyph"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="3" height="9" rx="1.5"/><rect x="10.5" y="5" width="3" height="14" rx="1.5"/><rect x="17" y="8" width="3" height="11" rx="1.5"/></svg></div>
+              <div class="e1">Nothing is playing</div>
+              <div class="e2">Tap to choose music</div>
+            </div>
+            <span class="pin p-tr">1</span>
+          </div>
+        </div>
+        <figcaption class="wcap"><b>Nothing played yet.</b> The app is signed in; no song has played. <span class="stamp">PROPOSED</span></figcaption>
+        <ul class="legend"><li><b>1</b> Open Encore to choose a song</li></ul>
+      </figure>
+
+      <!-- offline 4x2 -->
+      <figure class="wcard">
+        <div class="stage">
+          <div class="wg s4x2 art-e">
+            <div class="lead">
+              <div class="cov v4"><span class="pin p-tl">1</span></div>
+              <div class="txt"><div class="t1 clamp2">Night Bus Home</div><div class="t2 one">Mira Vale</div><div class="t3 clamp2">You're offline. Downloaded music still plays.</div></div>
+            </div>
+            <div class="prog"><i style="width:37%"></i></div>
+            <div class="controls">
+              <button class="btn plain" type="button" aria-label="Previous"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2v14H6zM20 5.2v13.6L9.5 12z"/></svg><span class="pin p-bl">2</span></button>
+              <button class="btn play" type="button" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg><span class="pin p-tr">3</span></button>
+              <button class="btn plain" type="button" aria-label="Next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5h2v14h-2zM4 5.2v13.6L14.5 12z"/></svg><span class="pin p-br">4</span></button>
+            </div>
+          </div>
+        </div>
+        <figcaption class="wcap"><b>Offline.</b> The app's own strip words; the buttons stay because a downloaded song still plays. <span class="stamp">PROPOSED</span></figcaption>
+        <ul class="legend"><li><b>1</b> Open Now playing</li><li><b>2</b> Previous</li><li><b>3</b> Pause</li><li><b>4</b> Next</li></ul>
+      </figure>
+
+      <!-- signed out 2x2 -->
+      <figure class="wcard">
+        <div class="stage">
+          <div class="wg s2x2 art-d">
+            <div class="wg-empty">
+              <div class="glyph"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8m0 2c-4 0-8 2-8 5v1h16v-1c0-3-4-5-8-5"/></svg></div>
+              <div class="e1">Signed out</div>
+              <div class="e2">Tap to sign in</div>
+            </div>
+            <span class="pin p-tr">1</span>
+          </div>
+        </div>
+        <figcaption class="wcap"><b>Signed out.</b> No song, no controls; the card is the way back in. <span class="stamp">PROPOSED</span></figcaption>
+        <ul class="legend"><li><b>1</b> Open Encore to sign in</li></ul>
+      </figure>
+
+      <!-- long titles 4x1 -->
+      <figure class="wcard">
+        <div class="stage">
+          <div class="wg s4x1 art-e">
+            <div class="lead">
+              <div class="cov v2"><span class="pin p-tl">1</span></div>
+              <div class="txt"><div class="t1 one">The Long Way Around the Harbour Lights (Live from the Old Boathouse, 2026)</div><div class="t2 one">The Paper Lanterns</div></div>
+              <button class="btn play" type="button" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg><span class="pin p-tr">2</span></button>
+            </div>
+          </div>
+        </div>
+        <figcaption class="wcap"><b>A very long title.</b> One line at 4×1, two at 4×2 and 2×2, two at 4×4; always an ellipsis, never a pushed-out button. <span class="stamp">PROPOSED</span></figcaption>
+        <ul class="legend"><li><b>1</b> Open Now playing</li><li><b>2</b> Pause</li></ul>
+      </figure>
+
+      <!-- RTL -->
+      <figure class="wcard">
+        <div class="stage">
+          <div class="wg s4x2 art-c" dir="rtl" lang="ar">
+            <div class="lead">
+              <div class="cov v1"><span class="pin p-tl">1</span></div>
+              <div class="txt"><div class="t1 clamp2">ليلة على النهر</div><div class="t2 one">سلمى نور</div><div class="t3 one">أغاني المساء</div></div>
+            </div>
+            <div class="prog"><i style="width:52%"></i></div>
+            <div class="controls">
+              <button class="btn plain" type="button" aria-label="السابق"><svg class="flip" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2v14H6zM20 5.2v13.6L9.5 12z"/></svg><span class="pin p-br">2</span></button>
+              <button class="btn play" type="button" aria-label="إيقاف مؤقت"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg><span class="pin p-tl">3</span></button>
+              <button class="btn plain" type="button" aria-label="التالي"><svg class="flip" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5h2v14h-2zM4 5.2v13.6L14.5 12z"/></svg><span class="pin p-bl">4</span></button>
+            </div>
+          </div>
+        </div>
+        <figcaption class="wcap"><b>Right to left.</b> The cover starts on the right, the controls mirror, the icons flip, the ellipsis sits on the left. <span class="stamp">PROPOSED</span></figcaption>
+        <ul class="legend"><li><b>1</b> افتح المشغّل الآن</li><li><b>2</b> السابق</li><li><b>3</b> إيقاف مؤقت</li><li><b>4</b> التالي</li></ul>
+      </figure>
+
+      <!-- non-Latin -->
+      <figure class="wcard">
+        <div class="stage">
+          <div class="wg s2x2 art-d" lang="ja">
+            <div class="cov v4"><span class="pin p-tl">1</span></div>
+            <div class="txt"><div class="t1 clamp2">星の舟が夜を渡る</div></div>
+            <div class="controls">
+              <button class="btn play" type="button" aria-label="一時停止"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg><span class="pin p-br">2</span></button>
+            </div>
+          </div>
+        </div>
+        <figcaption class="wcap"><b>Non-Latin.</b> Japanese keeps its own line breaks and glyphs; no letter spacing tricks, no cut descenders. <span class="stamp">PROPOSED</span></figcaption>
+        <ul class="legend"><li><b>1</b> 再生中の画面を開く</li><li><b>2</b> 一時停止</li></ul>
+      </figure>
+
+      <!-- light -->
+      <figure class="wcard">
+        <div class="stage light">
+          <div class="wg s4x2 light art-b">
+            <div class="lead">
+              <div class="cov v2"><span class="pin p-tl">1</span></div>
+              <div class="txt"><div class="t1 clamp2">Slow Tide</div><div class="t2 one">Mira Vale</div><div class="t3 one">Paper Harbour</div></div>
+            </div>
+            <div class="prog"><i style="width:41%"></i></div>
+            <div class="controls">
+              <button class="btn plain" type="button" aria-label="Previous"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2v14H6zM20 5.2v13.6L9.5 12z"/></svg><span class="pin p-bl">2</span></button>
+              <button class="btn play" type="button" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6L19 12z"/></svg><span class="pin p-tr">3</span></button>
+              <button class="btn plain" type="button" aria-label="Next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5h2v14h-2zM4 5.2v13.6L14.5 12z"/></svg><span class="pin p-br">4</span></button>
+            </div>
+          </div>
+        </div>
+        <figcaption class="wcap"><b>Light.</b> The same widget with the light tokens (the accent becomes #07703F for contrast); dark is the first card and the app's default. <span class="stamp">PROPOSED</span></figcaption>
+        <ul class="legend"><li><b>1</b> Open Now playing</li><li><b>2</b> Previous</li><li><b>3</b> Resume</li><li><b>4</b> Next</li></ul>
+      </figure>
+
+      <!-- 200% text -->
+      <figure class="wcard">
+        <div class="stage">
+          <div class="wg s4x2 art-a" style="--ts:2">
+            <div class="lead">
+              <div class="cov v1"><span class="pin p-tl">1</span></div>
+              <div class="txt"><div class="t1 clamp2" style="font-size:30px;line-height:38px">Night Bus Home</div></div>
+            </div>
+            <div class="prog"><i style="width:37%"></i></div>
+            <div class="controls">
+              <button class="btn plain" type="button" aria-label="Previous"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2v14H6zM20 5.2v13.6L9.5 12z"/></svg><span class="pin p-bl">2</span></button>
+              <button class="btn play" type="button" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg><span class="pin p-tr">3</span></button>
+              <button class="btn plain" type="button" aria-label="Next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5h2v14h-2zM4 5.2v13.6L14.5 12z"/></svg><span class="pin p-br">4</span></button>
+            </div>
+          </div>
+        </div>
+        <figcaption class="wcap"><b>Text at 200 %.</b> The title clamps, the artist goes first, the controls keep their 48 dp. The album line is dropped, not clipped. <span class="stamp">PROPOSED</span></figcaption>
+        <ul class="legend"><li><b>1</b> Open Now playing</li><li><b>2</b> Previous</li><li><b>3</b> Pause</li><li><b>4</b> Next</li></ul>
+      </figure>
+
+      <!-- disabled edges 4x2 -->
+      <figure class="wcard">
+        <div class="stage">
+          <div class="wg s4x2 art-a">
+            <div class="lead">
+              <div class="cov v1"><span class="pin p-tl">1</span></div>
+              <div class="txt"><div class="t1 clamp2">The Long Way Around the Harbour Lights (Live from the Old Boathouse, 2026)</div><div class="t2 one">The Paper Lanterns</div><div class="t3 one">One song, at the end</div></div>
+            </div>
+            <div class="prog"><i style="width:100%"></i></div>
+            <div class="controls">
+              <button class="btn plain" type="button" aria-label="Previous"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2v14H6zM20 5.2v13.6L9.5 12z"/></svg><span class="pin p-bl">2</span></button>
+              <button class="btn play" type="button" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6L19 12z"/></svg><span class="pin p-tr">3</span></button>
+              <button class="btn plain dis" type="button" aria-label="Next, nothing after this song" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5h2v14h-2zM4 5.2v13.6L14.5 12z"/></svg><span class="pin p-br">4</span></button>
+            </div>
+          </div>
+        </div>
+        <figcaption class="wcap"><b>At the end of the queue.</b> Next is dimmed and disabled, not hidden; the target stays in place. <span class="stamp">PROPOSED</span></figcaption>
+        <ul class="legend"><li><b>1</b> Open Now playing</li><li><b>2</b> Previous</li><li><b>3</b> Play</li><li class="dis"><b>4</b> Disabled: no next song</li></ul>
+      </figure>
+
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ matrix -->
+<section id="matrix">
+  <div class="wrap">
+    <div class="sec-head"><h2>Every state at every size</h2><span class="stamp">PROPOSED</span></div>
+    <p class="mut">What each size shows. The drawing above gives the detail; this table is the promise the build must keep.</p>
+    <div class="tablewrap" style="margin-top:14px">
+      <table>
+        <thead><tr><th style="width:150px">State</th><th>2×2 · 130×220</th><th>4×1 · 276×102</th><th>4×2 · 276×220</th><th>4×4 · 276×455</th></tr></thead>
+        <tbody>
+          <tr><td><b>Playing</b></td><td>cover, 2-line title, pause</td><td>cover, 1-line title, artist, pause</td><td>cover, 2-line title, artist, album, progress, prev / pause / next</td><td>236 cover, 2-line title, artist, progress, prev / pause / next, up next</td></tr>
+          <tr><td><b>Paused</b></td><td>the same, play</td><td>the same, play</td><td>the same, play</td><td>the same, play</td></tr>
+          <tr><td><b>Loading</b></td><td>spinner in the button slot; title stays</td><td>spinner, "Starting…"; prev / next stay</td><td>spinner, "Starting…"; prev / next stay</td><td>spinner, "Starting…"; prev / next stay</td></tr>
+          <tr><td><b>Nothing played yet</b></td><td colspan="4">the bars mark, "Nothing is playing", "Tap to choose music"; the whole card opens Encore</td></tr>
+          <tr><td><b>Offline</b></td><td>the last song, title, the offline line (2 lines)</td><td>the offline line replaces the artist</td><td>the app's strip words under the artist; controls stay</td><td>the same, with the full panel</td></tr>
+          <tr><td><b>Signed out</b></td><td colspan="4">"Signed out", "Tap to sign in"; the whole card opens Encore; no controls</td></tr>
+          <tr><td><b>Another device plays</b></td><td>cover, title, "Playing on &lt;name&gt;", Play here</td><td>"Playing on &lt;name&gt;" in the text; the button says Play here</td><td>the same; prev / next disabled</td><td>the same, plus "Play here" as the main button</td></tr>
+          <tr><td><b>Very long title</b></td><td>2 lines, ellipsis</td><td>1 line, ellipsis</td><td>2 lines, ellipsis</td><td>2 lines, ellipsis</td></tr>
+          <tr><td><b>Right to left</b></td><td colspan="4">the whole layout mirrors; icons flip; the ellipsis moves to the left; numbers and durations stay left-to-right</td></tr>
+          <tr><td><b>Non-Latin</b></td><td colspan="4">the same boxes; the script's own line breaks and fonts; no letter-spacing on Arabic or Japanese</td></tr>
+          <tr><td><b>Light / dark</b></td><td colspan="4">the same layout in both; light uses #07703F for the accent and #0E0E10 words; dark uses #19E68C and white</td></tr>
+          <tr><td><b>200 % text</b></td><td>title 2 lines, artist hidden, button stays</td><td>title 1 line, artist hidden, button stays</td><td>title 2 lines, artist hidden, album hidden, controls stay</td><td>title 2 lines, artist hidden, up-next line hidden, controls stay</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small" style="margin-top:10px">"Another device plays" and the 200 % row are promises for the build; only the states drawn above are drawn.</p>
+  </div>
+</section>
+
+<!-- ============================================================ actions -->
+<section id="actions">
+  <div class="wrap">
+    <div class="sec-head"><h2>What each tap does</h2><span class="stamp">PROPOSED</span></div>
+    <p class="mut">Every target is at least 48 dp. Nothing here starts a second player or asks the server for anything: the controls speak to the one media session the app already has.</p>
+    <div class="tablewrap" style="margin-top:14px">
+      <table>
+        <thead><tr><th>Target</th><th>Sizes</th><th>Action</th><th>When the app process is not running</th></tr></thead>
+        <tbody>
+          <tr><td><span class="num">1</span><b>Cover or title</b></td><td>all</td><td>Opens Now playing (or the full player, if that is the screen)</td><td>A <code>PendingIntent</code> to the activity; it starts the app like a tap on its icon.</td></tr>
+          <tr><td><span class="num">2</span><b>Previous</b></td><td>4×2, 4×4</td><td>The previous song in the queue</td><td>Sends the media key to the media session; Android starts the media service if it can. Disabled when there is nothing before.</td></tr>
+          <tr><td><span class="num">3</span><b>Play or pause</b></td><td>all with a song</td><td>Pauses a playing song, resumes a paused one; takes over from another device only where the app already does</td><td>The same media key; from a dead app this is the one path Android allows to a media service. If the app was force-stopped, Android drops the tap: the card keeps its last words and a tap on the cover opens the app.</td></tr>
+          <tr><td><span class="num">4</span><b>Next</b></td><td>4×2, 4×4</td><td>The next song in the queue</td><td>The same media key. Disabled at the end of the queue.</td></tr>
+          <tr><td><span class="num">5</span><b>Up next row</b></td><td>4×4</td><td>Opens the queue sheet</td><td>Opens the activity on the queue, like 1.</td></tr>
+          <tr><td><span class="num">1</span><b>The whole empty card</b></td><td>all, when nothing plays or signed out</td><td>Opens Encore (choose music, or sign in)</td><td>Opens the activity; nothing else is offered.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small" style="margin-top:10px">Semantics labels are what a screen reader reads: "Pause", "Play", "Next", "Previous", "Now playing: &lt;title&gt;, &lt;artist&gt;. Open player", "Signed out. Open Encore to sign in". In an RTL language they are translated, not mirrored English.</p>
+  </div>
+</section>
+
+<!-- ============================================================ build -->
+<section id="build">
+  <div class="wrap">
+    <div class="sec-head"><h2>The build, in short</h2><span class="stamp">PROPOSED</span></div>
+    <div class="cols2">
+      <div>
+        <h3>What it is made of</h3>
+        <p class="mut">One resizable provider (default 4×2, from 2×2 to 4×4) with four responsive layouts, written in Kotlin with Jetpack Glance. Dart only publishes state: the existing playback snapshot, the session, the connection state and a downsampled cover. The media session is the only control path. <code>updatePeriodMillis</code> is 0: the widget never wakes the app by itself.</p>
+        <h3>Why not Flutter inside the widget</h3>
+        <p class="mut">A launcher widget is <code>RemoteViews</code>. Flutter can only be rasterised into it as a picture: no live button, no 2 s update without a full render, and a bitmap cost on every pause. The native layout plus the existing Dart state is the smaller, more correct answer.</p>
+      </div>
+      <div>
+        <h3>Slices</h3>
+        <ol style="padding-left:20px;margin:6px 0;color:var(--muted);font-size:13.5px;line-height:1.5">
+          <li><b>Approval</b> of this drawing (owner) and of REQ-PLR-17's design; no code.</li>
+          <li><b>The state bridge:</b> a <code>WidgetState</code> model, a debounced publisher, the cover file, no UI.</li>
+          <li><b>The shell:</b> provider, four layouts, the empty / offline / signed-out states.</li>
+          <li><b>The controls:</b> media keys, open-the-app intents, disabled states, dead-process behaviour.</li>
+          <li><b>The stress pass:</b> RTL, non-Latin, 200 %, light, long titles.</li>
+          <li><b>The measured pass:</b> the acceptance walk, TalkBack, and the battery comparison.</li>
+        </ol>
+        <p class="small">The detail (files, data flow, battery budget, tests, open questions) is in <a href="plan.md">plan.md</a> beside this page.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ decisions -->
+<section id="decisions">
+  <div class="wrap">
+    <div class="sec-head"><h2>Decisions and open questions</h2><span class="stamp">PROPOSED</span></div>
+    <div class="cols2">
+      <div>
+        <h3>Decisions for the owner</h3>
+        <ul class="dlist">
+          <li><span class="tag">D1</span><b>Four sizes, one widget.</b> 2×2, 4×1, 4×2, 4×4, resizable; default 4×2. The alternative is four separate picker entries, which is more names in the picker for the same thing.</li>
+          <li><span class="tag">D2</span><b>The controls are the media session's.</b> No second player; the widget follows the lock screen's behaviour, including "Playing on another device".</li>
+          <li><span class="tag">D3</span><b>Encore's colours, not the wallpaper's.</b> The widget follows the app's light / dark theme; it does not take Material You's dynamic colour, so it still looks like Encore.</li>
+          <li><span class="tag">D4</span><b>No periodic updates.</b> The widget updates on real events only; progress at most every 30 s while a song plays.</li>
+          <li><span class="tag">D5</span><b>Words, never a blank box.</b> Empty, offline and signed out are drawn, not left to the launcher's placeholder.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Questions I could not settle</h3>
+        <ul class="qlist">
+          <li><b>Force-stop.</b> A widget cannot observe a force-stop; its last <code>RemoteViews</code> stay. The acceptance asks for "the empty state in words" after a force-stop. I can promise no blank box and words for the last known state, but not that the last state is always <i>empty</i>. Proposed reading: the card shows what it last knew, in words, and a tap opens the app to reconcile. Needs the owner's word.</li>
+          <li><b>Play from a dead app.</b> Whether the media-key path may start the media service from a widget tap on every supported Android version must be measured on the phones, not assumed (Android 12's foreground-service rules).</li>
+          <li><b>The exact Spotify control set</b> could not be verified from its page as text; nothing is copied from it.</li>
+          <li><b>The 4×4 bitmap budget.</b> A 236 dp cover is about 0.45 MB as RGB_565 at 2× and about 1 MB at 3×; it must be downsampled to the widget's real size, and the Android 17 ceiling is checked in the build.</li>
+          <li><b>The progress line.</b> It is in the drawing; if the 30 s refresh costs more than the measured budget, it is the first thing to drop.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ sources -->
+<section id="sources">
+  <div class="wrap">
+    <div class="sec-head"><h2>Sources</h2><span class="stamp">read 22 Dec 2026</span></div>
+    <div class="sources">
+      <p>Android app widgets overview. <a href="https://developer.android.com/develop/ui/views/appwidgets/overview">developer.android.com/develop/ui/views/appwidgets/overview</a> <span class="d">· fetched 22 Dec 2026</span></p>
+      <p>Provide flexible widget layouts (Android 12 sizes, responsive and exact layouts, cell-size table). <a href="https://developer.android.com/develop/ui/views/appwidgets/layouts">.../appwidgets/layouts</a> <span class="d">· 22 Dec 2026</span></p>
+      <p>Create an advanced widget (update types, 30-minute floor, 10 s receiver, memory). <a href="https://developer.android.com/develop/ui/views/appwidgets/advanced">.../appwidgets/advanced</a> <span class="d">· 22 Dec 2026</span></p>
+      <p>Enhance your widget (dynamic colours, runtime RemoteViews). <a href="https://developer.android.com/develop/ui/views/appwidgets/enhance">.../appwidgets/enhance</a> <span class="d">· 22 Dec 2026</span></p>
+      <p>Create a simple widget (RemoteViews limits, memory, foreground-service warning). <a href="https://developer.android.com/develop/ui/views/appwidgets">.../appwidgets</a> <span class="d">· 22 Dec 2026</span></p>
+      <p>Jetpack Glance: create a widget (rounded corners, sizing, <code>widgetCategory</code>). <a href="https://developer.android.com/develop/ui/compose/glance/create-app-widget">.../glance/create-app-widget</a> <span class="d">· 22 Dec 2026</span></p>
+      <p>Jetpack Glance: manage state and updates. <a href="https://developer.android.com/develop/ui/compose/glance/glance-app-widget">.../glance/glance-app-widget</a> <span class="d">· 22 Dec 2026</span></p>
+      <p>Android 12 behaviour changes (PendingIntent mutability, foreground-service start, trampolines). <a href="https://developer.android.com/about/versions/12/behavior-changes-12">.../versions/12/behavior-changes-12</a> <span class="d">· 22 Dec 2026</span></p>
+      <p>Android 15 features (generated widget previews). <a href="https://developer.android.com/about/versions/15/features">.../versions/15/features</a> <span class="d">· 22 Dec 2026</span></p>
+      <p>Android 16 features (read for widget changes: none found). <a href="https://developer.android.com/about/versions/16/features">.../versions/16/features</a> <span class="d">· 22 Dec 2026</span></p>
+      <p>Spotify: Home screen widget on Android. <a href="https://support.spotify.com/us/article/spotify-android-widget/">support.spotify.com/us/article/spotify-android-widget/</a> <span class="d">· 22 Dec 2026</span></p>
+      <p>Spotify: lock screen widget on iPhone (for contrast only). <a href="https://support.spotify.com/us/article/spotify-iphone-widget/">.../spotify-iphone-widget/</a> <span class="d">· 22 Dec 2026</span></p>
+      <p>home_widget 0.11.0, published 14 Dec 2026. <a href="https://pub.dev/packages/home_widget">pub.dev/packages/home_widget</a> <span class="d">· 22 Dec 2026</span></p>
+      <p>home_widget documentation (Android setup, interactive widgets, files and images, background updates). <a href="https://docs.page/ABausG/home_widget">docs.page/ABausG/home_widget</a> <span class="d">· 22 Dec 2026</span></p>
+    </div>
+    <p class="small" style="margin-top:16px">The repository's own reading: <code>docs/16-look-and-feel.md</code>, <code>docs/design/00-screen-inventory.md</code>, <code>docs/tasks/P4-full-feature-set.md</code> (P4-22), <code>docs/requirements/req-plr.html</code> (REQ-PLR-17, drawing PL-5), <code>docs/26-lifecycles-and-processes.md</code> §8, <code>app/lib/design/tokens.dart</code>, <code>app/lib/playback/encore_audio_handler.dart</code>, <code>app/lib/features/player/playback_facade.dart</code>, <code>app/lib/playback/playback_state_store.dart</code>, <code>app/lib/features/common/connection_banner.dart</code>.</p>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <p><b>PROPOSED, NOT BUILT.</b> This page is a design drawing for P4-22 / REQ-PLR-17. It changes no app code and no app behaviour. Drawn 22 Dec 2026 on branch <code>design/widgets</code>; 1 dp = 1 CSS px; samples and cover art are invented and generated.</p>
+  </div>
+</footer>
+
+</body>
+</html>

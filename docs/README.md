@@ -156,6 +156,7 @@ Kinds: `entry`, `truth`, `decision`, `plan`, `history`, `evidence`, `guide`, `re
 | `docs/design/proposals/other-screens/notes.md` | record | The design inventory of the other clients (TV, browser, tablet, foldable, car) and what to draw next; its gallery is `index.html` beside it | keep |
 | `docs/design/proposals/speakers/report.md` | plan | Speakers, voice and alarms: what Alexa, Google and Apple allow, Music Assistant through the gateway, and the design of Encore's own phone alarm | keep |
 | `docs/design/proposals/admin-web/notes.md` | plan | The admin-site proposal: who the Host is, the jobs ranked, the information architecture, and every page's data against what the server answers today | keep |
+| `docs/design/proposals/widgets/plan.md` | plan | P4-22 home-screen widget: the build slices, the data flow when the app is not running, the battery budget and the tests (the drawing is `index.html` beside it) | keep |
 | `docs/evidence/README.md` | evidence | All the proofs behind the board's marks, one section per ID (`b01` to `c08` and the dated walks); a new proof is a new section here | append only; cited by the board |
 | `docs/guides/dev-gotchas.md` | guide | Developer gotchas: traps met on this project's Windows PC and the pattern that works | keep |
 | `docs/guides/friend.md` | guide | Using Encore on a friend's server (a one-page guide for the first outside user) | keep |
