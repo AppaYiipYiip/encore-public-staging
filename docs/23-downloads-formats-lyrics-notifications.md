@@ -1,9 +1,9 @@
 # 23 — Downloads, audio formats, lyrics and notifications
 
-> **In short.** Four things that decide the day-to-day feel on a phone: audio formats and the quality per network, downloads (written safely, never half a file), lyrics, and notifications without a push service (by default none: the in-app bell, ADR-R44). The app's quality settings and safe download writing are built. The download manifest, lyrics from the server (P2-14, held) and the six notification channels are targets.
+> **In short.** Four things that decide the day-to-day feel on a phone: audio formats and the quality per network, downloads (written safely, never half a file), lyrics, and notifications without a push service (by default none: the in-app bell, ADR-R44). The app's quality settings and safe download writing are built, and so is lyrics from the server (REQ-PLR-15). The download manifest and the six notification channels are targets.
 
 Why: these four decide how Encore feels day to day on a phone, and each had a hidden problem: downloads go stale when a file is
-upgraded or fixed, nothing says which format a phone gets on mobile data, lyrics are fetched by the phone from outside services, and
+upgraded or fixed, nothing says which format a phone gets on mobile data, lyrics were fetched by the phone from outside services, and
 Encore has no push service, so "notifications" cannot simply arrive.
 
 ## 1. Audio formats
@@ -36,8 +36,10 @@ Gapless: Opus and FLAC files carry the encoder delay/padding; the player uses it
 
 ## 3. Lyrics
 
-* The **server** finds lyrics once per song ref and caches them for everyone: (1) embedded tags and `.lrc` next to the file,
-  (2) LRCLIB by artist/title/album/duration, (3) none ("No lyrics for this song", quietly). The phone stops calling LRCLIB directly.
+* The **app** reads the song's own file first (embedded tags and `.lrc` next to it, through the music server); then the **server**
+  asks LRCLIB by artist/title/album/duration, once per song ref, and keeps the answer for everyone - a miss too, with a growing pause -
+  or none ("No lyrics for this song", quietly). On an Encore server the phone never calls LRCLIB itself; on a plain music server (no
+  Encore server to ask) it keeps its own LRCLIB client, as before.
 * Synced lyrics full screen (R-02) with tap-to-seek; right-to-left lyrics render right-to-left; a per-person timing offset (±) when
   a version's intro differs; lyrics travel with downloads.
 
