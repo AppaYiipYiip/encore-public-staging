@@ -250,32 +250,15 @@ def test_a_status_that_says_neither_a_count_nor_a_time_never_asks_for_a_pass() -
 # --------------------------------------------------------------------------------------------- a person asks
 
 
-def test_a_poke_runs_after_the_short_poke_gap_even_inside_the_long_floor() -> None:
-    """The floor of a 100 s pass is 900 s; a poke waits only the 60 s min gap."""
+def test_a_poke_runs_at_once_even_inside_the_floor() -> None:
     plan = make()
     after_the_first_tick(plan)
-    do(plan, 300.0, status(count=101, last="scan-2"), "scan", took=100.0)  # ends at 400; the floor ends at 1300
+    do(plan, 300.0, status(count=101, last="scan-2"), "scan")
 
     plan.poke()
-    assert plan.next(405.0, status(count=101, last="scan-2")).run is None
-    assert plan.next(459.0, status(count=101, last="scan-2")).run is None
-    assert plan.next(460.0, status(count=101, last="scan-2")).run == "poke"
+    step = plan.next(305.0, status(count=101, last="scan-2"))
 
-
-def test_a_burst_of_pokes_is_one_pass() -> None:
-    """A download queue or many imports poke again and again; the flag is one, and one pass runs per gap."""
-    plan = make()
-    after_the_first_tick(plan)  # ends at 21
-
-    for _ in range(20):
-        plan.poke()
-    do(plan, 30.0, status(), None)  # the gap began at the tick's end (21): it ends at 81
-    do(plan, 81.0, status(), "poke", took=2.0)  # ends at 83
-    for _ in range(20):
-        plan.poke()
-    do(plan, 90.0, status(), None)
-    do(plan, 143.0, status(), "poke")
-    do(plan, 150.0, status(), None)  # the burst is over: nothing is run again
+    assert step.run == "poke"
 
 
 def test_a_poke_waits_for_a_running_scan() -> None:

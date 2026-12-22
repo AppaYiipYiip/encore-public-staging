@@ -33,13 +33,7 @@ def create_import(
     request: Request, body: dict[str, Any] = Depends(json_body), p: Principal = Depends(get_principal)
 ) -> JSONResponse:
     """A link or a list of songs becomes a playlist at once; matching and keeping go on in the background (docs/tasks P2-04)."""
-    answer = imports_of(request).create(p.person_id, body)
-    linker = services(request).linker
-    if linker is not None:
-        # The refs may match files the library already has: the link looks now instead of at its next tick. A burst of imports is one pass
-        # (the plan keeps a poke as one flag).
-        linker.poke()
-    return _ok(answer, 201)
+    return _ok(imports_of(request).create(p.person_id, body), 201)
 
 
 @router.get("/imports")

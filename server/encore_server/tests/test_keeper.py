@@ -245,17 +245,6 @@ def test_a_kept_song_lands_in_the_shared_folder_tagged_found_and_attached(rig: R
     )
 
 
-def test_a_kept_file_asks_the_library_link_to_run_now(rig: Rig) -> None:
-    """F-B22: the keeper is what puts new music in the folder. Once the music server knows the file, the link is asked to run
-    (one poke for a burst: the plan keeps it as one flag), instead of waiting for its next look."""
-    pokes: list[int] = []
-    rig.keeper.on_file_stored(lambda: pokes.append(1))
-
-    rig.keep(rig.make_ref())
-
-    assert pokes == [1]
-
-
 def test_a_song_by_several_artists_is_tagged_with_each_of_them_on_its_own(rig: Rig) -> None:
     ref = rig.make_ref(artists=["Post Malone", "Swae Lee"], title="Sunflower")
 

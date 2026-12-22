@@ -339,9 +339,6 @@ def create_app(
         if client.configured and settings.scan_every_min > 0
         else None
     )
-    if keeper is not None and linker is not None:
-        # A kept file is new music in the folder: the link is asked to run now (its plan keeps a burst as one pass), not at its next look.
-        keeper.on_file_stored(linker.poke)
 
     # Not counted: the Docker health check, which would break every quiet moment.
     in_flight = InFlight(ignore=(f"{API_PREFIX}/info",))
