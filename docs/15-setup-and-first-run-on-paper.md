@@ -170,7 +170,7 @@ Nothing to fill. Shows the computer's name and that it is ready.
 
   Where songs come from:
   (•) YouTube
-  ( ) Higher quality from Soulseek   (off by default; later: P4-04)   ⓘ it has legal risks
+  – Higher quality from Soulseek   (grey; later: P4-04)   ⓘ it has legal risks
 
   Downloads in the background:  [ Automatic ▾ ]   (Automatic · Gentle — leaves room for others at home · Only at night)
   ⓘ Where songs come from and your responsibility                           [ Skip ]  [ Continue ]

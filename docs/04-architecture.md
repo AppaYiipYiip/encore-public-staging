@@ -34,7 +34,7 @@ What runs where, how the parts talk, and why each choice beats the alternatives.
 Two containers by default (+ the computer's own Tailscale for away from home, which is not a container; + Lidarr, slskd, Soularr when the Host switches the quality tier on).
 One published port. One database file plus Navidrome's own.
 
-**This picture is the target (checked against `main` on 5 Nov 2026).** Built: the two containers (`deploy/compose.yaml` has `navidrome` and `encore-server`), the gateway, the app's local database, the admin web app and the setup wizard (`api.py` registers `/encore/admin`, `/encore/web/{path}`, `/admin`, `/encore/setup`, `/setup`). **Not built: `http://encore.local` (no mDNS or avahi anywhere in `deploy/` or the server). The fetch session of section 10 and the hand-off of the played bytes to the keeper in section 4 are not built either (register B-69).**
+**This picture is the target (checked against `main` on 5 Nov 2026).** Built: the two containers (`deploy/compose.yaml` has `navidrome` and `encore-server`), the gateway, the app's local database, the admin site (partly: Home, People, Backups and Away) and the setup wizard (`api.py` registers `/encore/admin`, `/encore/web/{path}`, `/admin`, `/encore/setup`, `/setup`). **Not built: `http://encore.local` (no mDNS or avahi anywhere in `deploy/` or the server). The fetch session of section 10 and the hand-off of the played bytes to the keeper in section 4 are not built either (register B-69).**
 
 ## 2. Server: one program with modules (ADR-R3)
 

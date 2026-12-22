@@ -117,7 +117,7 @@ Kinds: `entry`, `truth`, `decision`, `plan`, `history`, `evidence`, `guide`, `re
 | `docs/06-sdlc-and-agent-workflow.md` | truth | Life of a change, review, tracking, CI, doc rules, live-environment safety | keep |
 | `docs/07-testing-and-device-matrix.md` | truth | How to test like people use phones: profiles, conditions, journeys, test data, charters, checklist | keep |
 | `docs/08-roadmap.md` | plan | The plan explained, and the generated list (`tools/check_order.py --write`); the plan itself is `docs/roadmap/order.json` | generated part stays; the prose is cleaned on touch |
-| `docs/09-research-and-measurements.md` | history | Every number and external fact, with setup and sources | keep |
+| `docs/09-research-and-measurements.md` | history | Every number and external fact, with setup and sources | read-only; not instructions |
 | `docs/10-decisions-needed.md` | decision | The owner's decisions (D-xx) and the open experiments; a decision is recorded once, here | keep; dated by nature (it is a log) |
 | `docs/11-decision-log.md` | decision | The architecture decisions (ADR-R1 and later) with the options compared | keep; dated by nature (it is a log) |
 | `docs/12-app-signing-key.md` | truth | What it is, why losing it is bad, the agreed plan (plain words) | clean on touch (dated narrative) |
@@ -134,9 +134,9 @@ Kinds: `entry`, `truth`, `decision`, `plan`, `history`, `evidence`, `guide`, `re
 | `docs/23-downloads-formats-lyrics-notifications.md` | truth | Formats per situation, the download manifest, server-side lyrics, notifications without push | keep |
 | `docs/24-developer-observability-and-test-environments.md` | truth | Request ids end to end, debug bundles, environments as code, recorded fixtures, kill switches | keep |
 | `docs/25-licences-and-third-party-terms.md` | truth | Every component's licence and every outside service's terms, with obligations | keep |
-| `docs/26-lifecycles-and-processes.md` | history | Deep read of the code (sync storm, restore and stuck-player root causes), Android developer verification, the life of a song / playlist / phone / person / server, the server's day, the phone's battery budget | keep |
-| `docs/27-story-map.md` | history | Every step of the Listener, the Host and the Tinkerer, marked designed / partial / missing, and the tasks the holes became | keep |
-| `docs/28-code-level-re-engineering.md` | history | Module by module: what the code does today, what is structurally wrong, the target shape (player state machine, change feed, feature folders, one server package) | keep |
+| `docs/26-lifecycles-and-processes.md` | history | Deep read of the code (sync storm, restore and stuck-player root causes), Android developer verification, the life of a song / playlist / phone / person / server, the server's day, the phone's battery budget | read-only; not instructions |
+| `docs/27-story-map.md` | history | Every step of the Listener, the Host and the Tinkerer, marked designed / partial / missing, and the tasks the holes became | read-only; not instructions |
+| `docs/28-code-level-re-engineering.md` | history | Module by module: what the code does today, what is structurally wrong, the target shape (player state machine, change feed, feature folders, one server package) | read-only; not instructions |
 | `docs/29-spotify-gap-review.md` | truth | Where Spotify does better, from the owner's walks | clean on touch (dated narrative) |
 | `docs/30-engineering-guide.md` | truth | **Read before coding.** What to do and not to do, taken from what went wrong here, and which rules a machine checks; the thin-client rule; when to ask a stronger model; the PR self-review | keep |
 | `docs/31-connecting-to-a-server.md` | truth | The network, one address, who answers (the key), the race, signed in or not: states, words, tests | clean on touch (dated narrative) |
