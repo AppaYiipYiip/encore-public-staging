@@ -676,7 +676,7 @@ figure.shot{margin:0 0 40px}
 
 <p class="intro"><b>What is built today.</b> The terminal installer (<code>sudo bash install.sh</code>), the setup code gate, the owner form, and the recovery-key page. <b>Everything after the owner’s account is designed here and not built:</b> <code>docs/36</code> §2 plans the pages after the owner at <code>/encore/admin/setup/&lt;step&gt;</code>, and the progress as <code>setup_step</code>, which is not in the code yet. Each frame says which it is.</p>
 <p class="intro"><b>The step line.</b> The progress line reads “Step n of 9” (<code>docs/15</code> line 9, after the two-keys page was added). The nine drawn here are: 1 Welcome, 2 Your account (with the recovery key, the two keys, the server’s name and colour), 3 Your music, 4 Checking this computer, 5 Songs you don’t have, 6 Away from home, 7 Friends on other servers, 8 Your phone and your people (pairing and the first invitation), 9 All set. <span class="openq"><b>OPEN</b> Is Welcome step 1 (as drawn here, per the brief), or a cover page, as <code>docs/15</code> counts “You” as step 1 and “All set” as step 8 (9 with the two-keys page)?</span></p>
-<p class="intro"><b>How to read it.</b> Every frame is drawn at PC width (1280) and echoed from the same markup at tablet (820) and phone (390), so a word cannot drift between them. <span class="openq"><b>OPEN</b> A note marked OPEN is a place the documents are silent or disagree and D-94 does not settle it; the note asks the question in one sentence and the drawing does not decide it.</span></p>
+<p class="intro"><b>How to read it.</b> Every frame is drawn at PC width (1280) and echoed from the same markup at tablet (820 and 1180) and phone (390), so a word cannot drift between them. <span class="openq"><b>OPEN</b> A note marked OPEN is a place the documents are silent or disagree and D-94 does not settle it; the note asks the question in one sentence and the drawing does not decide it.</span></p>
 
 <!-- ================================================================== 01 WELCOME -->
 <section class="part" id="welcome">
@@ -713,6 +713,7 @@ figure.shot{margin:0 0 40px}
     <p class="frame-cap"><b>Faithful to the code:</b> the code field, the message after a wrong code, the wait, and the closed page (<code>web/setup.js:18-45</code>, <code>routes/setup.py:36-85</code>). The code is taken out of the address bar at once (<code>setup.js:9-12</code>). If the server does not answer at all: "Your server did not answer. Check that it is on, then reload this page." Every address of the wizard answers this, or nothing, once the owner exists: no page can take over a finished server. The wait says how long. Five a minute from one address, thirty a minute in all (<code>routes/setup.py:31-54</code>). The same box, after too many tries from this address or from everywhere on the network.</p>
   </figure>
   <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t1180"><div class="copy no-pad" data-from="#wz-gate"></div></div><p class="frame-cap">1180 px: the tablet on its side.</p></figure>
     <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-gate"></div></div><p class="frame-cap">820 px.</p></figure>
     <figure class="shot m0"><div class="phone auto" data-clone="#wz-gate" data-title="Setup code"></div><p class="frame-cap">390 px: the three answers stack.</p></figure>
   </div>
@@ -746,6 +747,7 @@ figure.shot{margin:0 0 40px}
     <p class="frame-cap">REQ-INS-01 (every question resumable and skippable), <code>docs/15</code> page 1. The language picker is drawn from <code>docs/15</code>’s “Language picker in the corner (English first)”; no numbered requirement names it. English is the first language; the list of the others is not written yet. Every language is meant to work.</p>
   </figure>
   <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t1180"><div class="copy no-pad" data-from="#wz-welcome"></div></div><p class="frame-cap">1180 px: the tablet on its side.</p></figure>
     <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-welcome"></div></div><p class="frame-cap">820 px.</p></figure>
     <figure class="shot m0"><div class="phone auto" data-clone="#wz-welcome" data-title="Welcome"></div><p class="frame-cap">390 px.</p></figure>
   </div>
@@ -797,6 +799,7 @@ figure.shot{margin:0 0 40px}
     <p class="frame-cap"><b>Faithful fields:</b> name (80), username (3 to 32, required), password and again (8 to 128, required), the reveal box, and the one check the page makes itself, “The two passwords are not the same.” (<code>web/setup.js:78-131</code>). The server’s own sentences for a taken name and a bad character set are examples: their exact words live in <code>owner_setup</code>. The step line, the Back and Skip, and the strength line are the new part (REQ-INS-01, <code>docs/15</code> page 2). If the setup code is wrong, the page says so and stays; if the server is already set up, it goes to the closed page.</p>
   </figure>
   <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t1180"><div class="copy no-pad" data-from="#wz-account"></div></div><p class="frame-cap">1180 px: the tablet on its side.</p></figure>
     <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-account"></div></div><p class="frame-cap">820 px: one column, every error kept.</p></figure>
     <figure class="shot m0"><div class="phone auto" data-clone="#wz-account" data-title="Your account"></div><p class="frame-cap">390 px: the fields keep their sentences; the buttons wrap.</p></figure>
   </div>
@@ -820,6 +823,7 @@ figure.shot{margin:0 0 40px}
     <p class="frame-cap">The same box the built page has (<code>setup.js:84-87</code>): ticked, both fields become text. The strength line is a drawing, not a rule in the code.</p>
   </figure>
   <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t1180"><div class="copy no-pad" data-from="#wz-reveal"></div></div><p class="frame-cap">1180 px: the tablet on its side.</p></figure>
     <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-reveal"></div></div><p class="frame-cap">820 px.</p></figure>
     <figure class="shot m0"><div class="phone auto" data-clone="#wz-reveal" data-title="Show the password"></div><p class="frame-cap">390 px.</p></figure>
   </div>
@@ -848,6 +852,7 @@ figure.shot{margin:0 0 40px}
     <p class="frame-cap"><b>Faithful to the code:</b> the print button, the lost-key help, the box and the dim Continue (<code>web/setup.js:47-76</code>). Only a hash is kept; a lost key is replaced at the computer, never looked up (<code>docs/36</code> §6).</p>
   </figure>
   <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t1180"><div class="copy no-pad" data-from="#wz-key-a"></div></div><p class="frame-cap">1180 px: the tablet on its side.</p></figure>
     <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-key-a"></div></div><p class="frame-cap">820 px.</p></figure>
     <figure class="shot m0"><div class="phone auto" data-clone="#wz-key-a" data-title="Recovery key"></div><p class="frame-cap">390 px.</p></figure>
   </div>
@@ -869,6 +874,7 @@ figure.shot{margin:0 0 40px}
     <p class="frame-cap">The tick enables Continue (<code>setup.js:53-55</code>). The print button opens the browser’s own print dialog; the page is not drawn as a paper sheet here.</p>
   </figure>
   <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t1180"><div class="copy no-pad" data-from="#wz-key-b"></div></div><p class="frame-cap">1180 px: the tablet on its side.</p></figure>
     <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-key-b"></div></div><p class="frame-cap">820 px.</p></figure>
     <figure class="shot m0"><div class="phone auto" data-clone="#wz-key-b" data-title="Recovery key"></div><p class="frame-cap">390 px.</p></figure>
   </div>
@@ -913,6 +919,7 @@ figure.shot{margin:0 0 40px}
     <p class="frame-cap">W-09 state 11 and <code>docs/15</code> line 9: the page that makes the wizard 9 steps. The recovery key half is built on its own page (<code>web/setup.js:47-76</code>); the backup key is printed today by the installer (<code>encore secure</code>, <code>docs/15</code> §1). <span class="openq"><b>OPEN</b> Which comes first: this page right after the account (as drawn here, per the brief) or just before “All set” (<code>docs/15</code>)?</span> <b>OPEN</b> How can this page show the backup key without it passing through the server, when <code>docs/36</code> §3 says the key’s secret half never may?</p>
   </figure>
   <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t1180"><div class="copy no-pad" data-from="#wz-twokeys"></div></div><p class="frame-cap">1180 px: the tablet on its side.</p></figure>
     <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-twokeys"></div></div><p class="frame-cap">820 px: the two key cards stack.</p></figure>
     <figure class="shot m0"><div class="phone auto" data-clone="#wz-twokeys" data-title="Two keys"></div><p class="frame-cap">390 px: the keys wrap inside their own boxes, nothing scrolls sideways.</p></figure>
   </div>
@@ -957,6 +964,7 @@ figure.shot{margin:0 0 40px}
     <p class="frame-cap">REQ-HST-06 (the server’s name and colour) and <code>docs/15</code> page 2. The name is real in <code>install.sh:244</code>; the colour is a Host setting with no route (<code>notes.md</code> §4.9).</p>
   </figure>
   <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t1180"><div class="copy no-pad" data-from="#wz-name"></div></div><p class="frame-cap">1180 px: the tablet on its side.</p></figure>
     <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-name"></div></div><p class="frame-cap">820 px.</p></figure>
     <figure class="shot m0"><div class="phone auto" data-clone="#wz-name" data-title="Name and colour"></div><p class="frame-cap">390 px.</p></figure>
   </div>
@@ -1003,6 +1011,7 @@ figure.shot{margin:0 0 40px}
     <p class="frame-cap">REQ-INS-01, REQ-HST-13 (the disk budget and reserve), <code>docs/15</code> page 3, and H-04’s “browsable media-folder picker with validation”. The second folder and the “no music” choice are <code>docs/15</code>’s own rows. <b>OPEN</b> The server’s container is given only the music folder, and the helper’s fixed list has no action to browse disks, so how this page lists “this computer’s disks” is not written; something else must do it.</p>
   </figure>
   <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t1180"><div class="copy no-pad" data-from="#wz-music"></div></div><p class="frame-cap">1180 px: the tablet on its side.</p></figure>
     <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-music"></div></div><p class="frame-cap">820 px.</p></figure>
     <figure class="shot m0"><div class="phone auto" data-clone="#wz-music" data-title="Your music"></div><p class="frame-cap">390 px: the disk rows become stacked lines, the buttons keep their words.</p></figure>
   </div>
@@ -1023,6 +1032,7 @@ figure.shot{margin:0 0 40px}
     <p class="frame-cap"><code>docs/15</code> page 3’s last row: “start empty (songs you play and save will be kept here)”.</p>
   </figure>
   <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t1180"><div class="copy no-pad" data-from="#wz-music-empty"></div></div><p class="frame-cap">1180 px: the tablet on its side.</p></figure>
     <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-music-empty"></div></div><p class="frame-cap">820 px.</p></figure>
     <figure class="shot m0"><div class="phone auto" data-clone="#wz-music-empty" data-title="No music yet"></div><p class="frame-cap">390 px.</p></figure>
   </div>
@@ -1039,6 +1049,7 @@ figure.shot{margin:0 0 40px}
     <p class="frame-cap">REQ-INS-13: every wall has a sentence and a way out. The first sentence is the one the audit’s wall set already draws in <code>index.html</code> part 12; this page puts it inside the wizard. The same page for a folder that is not allowed: “This folder belongs to another person on this computer. Choose one Encore may read.”</p>
   </figure>
   <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t1180"><div class="copy no-pad" data-from="#wz-music-bad"></div></div><p class="frame-cap">1180 px: the tablet on its side.</p></figure>
     <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-music-bad"></div></div><p class="frame-cap">820 px.</p></figure>
     <figure class="shot m0"><div class="phone auto" data-clone="#wz-music-bad" data-title="Folder unreadable"></div><p class="frame-cap">390 px.</p></figure>
   </div>
@@ -1073,6 +1084,7 @@ figure.shot{margin:0 0 40px}
     <p class="frame-cap"><code>docs/15</code> page 4, REQ-HST-02 (“a step that fails shall say what to do”), REQ-INS-13. The memory and storage checks are in <code>install.sh:135-141</code>; the internet check is <code>install.sh:143-147</code>; the speed line and the clock fix are <code>docs/15</code>’s drawing. <span class="openq"><b>OPEN</b> How the page measures the internet’s speed is not written anywhere; the numbers here are examples.</span></p>
   </figure>
   <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t1180"><div class="copy no-pad" data-from="#wz-check-ok"></div></div><p class="frame-cap">1180 px: the tablet on its side.</p></figure>
     <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-check-ok"></div></div><p class="frame-cap">820 px.</p></figure>
     <figure class="shot m0"><div class="phone auto" data-clone="#wz-check-ok" data-title="Checking"></div><p class="frame-cap">390 px.</p></figure>
   </div>
@@ -1096,6 +1108,7 @@ figure.shot{margin:0 0 40px}
     <p class="frame-cap">The real sentences of <code>install.sh</code>: “This computer has N MB of memory; Encore needs at least 2 GB”, “No internet connection: check the cable or the Wi-Fi and run the same line again”, “There is N GB of free space where Encore keeps its files; it needs at least 6 GB”. YouTube’s sentence is <code>docs/15</code> page 4.</p>
   </figure>
   <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t1180"><div class="copy no-pad" data-from="#wz-check-bad"></div></div><p class="frame-cap">1180 px: the tablet on its side.</p></figure>
     <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-check-bad"></div></div><p class="frame-cap">820 px.</p></figure>
     <figure class="shot m0"><div class="phone auto" data-clone="#wz-check-bad" data-title="Some checks failed"></div><p class="frame-cap">390 px.</p></figure>
   </div>
@@ -1131,6 +1144,7 @@ figure.shot{margin:0 0 40px}
     <p class="frame-cap">REQ-INS-12 (each source on or off alone), REQ-INS-16 (the card), D-19 and D-20, <code>docs/15</code> page 5. Choosing No hides the pace row and leaves your own music working. The note opens from “Where songs come from and your responsibility” (D-19, D-20; the facts are <code>docs/09</code> §5). The three pace words are <code>docs/15</code>’s; the server’s real setting is a number of seconds (<code>ENCORE_YOUTUBE_PACE_S</code>, default 4). <span class="openq"><b>OPEN</b> How “Automatic · Gentle · Only at night” map to that number is not written.</span></p>
   </figure>
   <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t1180"><div class="copy no-pad" data-from="#wz-songs"></div></div><p class="frame-cap">1180 px: the tablet on its side.</p></figure>
     <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-songs"></div></div><p class="frame-cap">820 px.</p></figure>
     <figure class="shot m0"><div class="phone auto" data-clone="#wz-songs" data-title="Songs you don’t have"></div><p class="frame-cap">390 px.</p></figure>
   </div>
@@ -1168,6 +1182,7 @@ figure.shot{margin:0 0 40px}
     <p class="frame-cap">REQ-ACC-14, REQ-INS-01, <code>docs/15</code> page 6, D-94(2). The failure sentence is <code>encore funnel on</code>’s own (<code>deploy/encore:344-347</code>).</p>
   </figure>
   <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t1180"><div class="copy no-pad" data-from="#wz-away"></div></div><p class="frame-cap">1180 px: the tablet on its side.</p></figure>
     <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-away"></div></div><p class="frame-cap">820 px.</p></figure>
     <figure class="shot m0"><div class="phone auto" data-clone="#wz-away" data-title="Away from home"></div><p class="frame-cap">390 px: the command wraps inside its box.</p></figure>
   </div>
@@ -1188,6 +1203,7 @@ figure.shot{margin:0 0 40px}
     <p class="frame-cap">The success line is <code>encore funnel on</code>’s own (<code>deploy/encore:349-350</code>); the spinner is the “Check” state, which has no motion under “Remove animations” (REQ-NFR-28).</p>
   </figure>
   <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t1180"><div class="copy no-pad" data-from="#wz-away-ok"></div></div><p class="frame-cap">1180 px: the tablet on its side.</p></figure>
     <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-away-ok"></div></div><p class="frame-cap">820 px.</p></figure>
     <figure class="shot m0"><div class="phone auto" data-clone="#wz-away-ok" data-title="The check worked"></div><p class="frame-cap">390 px.</p></figure>
   </div>
@@ -1218,6 +1234,7 @@ figure.shot{margin:0 0 40px}
     <p class="frame-cap"><code>docs/15</code> page 7, D-13, D-69, REQ-INS-16 page 2 (friends sits under Away from home and disappears when it is off, D-94(6)). The screens of this feature, with their states and failures, are in friends.html. If Away from home was skipped, this page says: “This needs away-from-home access. You can turn it on later.” (the choice is saved and takes effect then).</p>
   </figure>
   <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t1180"><div class="copy no-pad" data-from="#wz-friends"></div></div><p class="frame-cap">1180 px: the tablet on its side.</p></figure>
     <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-friends"></div></div><p class="frame-cap">820 px.</p></figure>
     <figure class="shot m0"><div class="phone auto" data-clone="#wz-friends" data-title="Friends"></div><p class="frame-cap">390 px.</p></figure>
   </div>
@@ -1257,6 +1274,7 @@ figure.shot{margin:0 0 40px}
     <p class="frame-cap"><code>docs/15</code> page 8 and §1b, ADR-R40, G-13. The page turns green when the phone signs in.</p>
   </figure>
   <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t1180"><div class="copy no-pad" data-from="#wz-pair"></div></div><p class="frame-cap">1180 px: the tablet on its side.</p></figure>
     <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-pair"></div></div><p class="frame-cap">820 px.</p></figure>
     <figure class="shot m0"><div class="phone auto" data-clone="#wz-pair" data-title="Your phone"></div><p class="frame-cap">390 px: the two QR cards stack.</p></figure>
   </div>
@@ -1274,6 +1292,7 @@ figure.shot{margin:0 0 40px}
     <p class="frame-cap"><code>docs/15</code> §1b, marked “after P2-20”. <code>deploy/encore</code> has no <code>pair</code> command today (read: its case list ends at <code>uninstall</code>). Nothing in it shows a password or a pairing code in a log (ADR-R40 D7).</p>
   </figure>
   <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t1180"><div class="copy no-pad" data-from="#wz-pair-term"></div></div><p class="frame-cap">1180 px: the tablet on its side.</p></figure>
     <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-pair-term"></div></div><p class="frame-cap">820 px.</p></figure>
     <figure class="shot m0"><div class="phone auto" data-clone="#wz-pair-term" data-title="encore pair"></div><p class="frame-cap">390 px: the link wraps inside the box.</p></figure>
   </div>
@@ -1312,6 +1331,7 @@ figure.shot{margin:0 0 40px}
     <p class="frame-cap"><code>docs/15</code> page 8, REQ-HST-04, <code>notes.md</code> §4.3: the admin’s invite sheet is built, the QR is not (F-23), and this wizard page is not.</p>
   </figure>
   <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t1180"><div class="copy no-pad" data-from="#wz-invite"></div></div><p class="frame-cap">1180 px: the tablet on its side.</p></figure>
     <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-invite"></div></div><p class="frame-cap">820 px.</p></figure>
     <figure class="shot m0"><div class="phone auto" data-clone="#wz-invite" data-title="Invite someone"></div><p class="frame-cap">390 px.</p></figure>
   </div>
@@ -1352,6 +1372,7 @@ figure.shot{margin:0 0 40px}
     <p class="frame-cap"><code>docs/15</code> page 9. With a music folder chosen it reads “✓ 2,340 songs”; an empty server shows the illustration instead. The “Finish setting up” card on Home is what is left if the Host closes this page (section 19).</p>
   </figure>
   <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t1180"><div class="copy no-pad" data-from="#wz-allset"></div></div><p class="frame-cap">1180 px: the tablet on its side.</p></figure>
     <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-allset"></div></div><p class="frame-cap">820 px.</p></figure>
     <figure class="shot m0"><div class="phone auto" data-clone="#wz-allset" data-title="All set"></div><p class="frame-cap">390 px.</p></figure>
   </div>
@@ -1381,6 +1402,7 @@ figure.shot{margin:0 0 40px}
     <p class="frame-cap">REQ-INS-01 (“every question except where it runs shall be skippable and answerable later from the admin pages”), <code>docs/15</code>’s principles. No question has a Skip today (audit C-01).</p>
   </figure>
   <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t1180"><div class="copy no-pad" data-from="#wz-question"></div></div><p class="frame-cap">1180 px: the tablet on its side.</p></figure>
     <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-question"></div></div><p class="frame-cap">820 px.</p></figure>
     <figure class="shot m0"><div class="phone auto" data-clone="#wz-question" data-title="Ways out"></div><p class="frame-cap">390 px.</p></figure>
   </div>
@@ -1400,6 +1422,7 @@ figure.shot{margin:0 0 40px}
     <p class="frame-cap">The sentence names the page where the question comes back. The admin Settings page it names is not built either.</p>
   </figure>
   <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t1180"><div class="copy no-pad" data-from="#wz-later"></div></div><p class="frame-cap">1180 px: the tablet on its side.</p></figure>
     <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-later"></div></div><p class="frame-cap">820 px.</p></figure>
     <figure class="shot m0"><div class="phone auto" data-clone="#wz-later" data-title="Skipped for now"></div><p class="frame-cap">390 px.</p></figure>
   </div>
@@ -1423,6 +1446,7 @@ figure.shot{margin:0 0 40px}
     <p class="frame-cap">REQ-INS-01: closing the page, the terminal or losing power leaves an installation that continues from the last finished step. The install-page half is <code>index.html</code> part 12, “Stopped, and started again”. The wizard keeps what you finished, one step at a time (<code>setup_step</code> in <code>docs/36</code> §2; not in the code yet).</p>
   </figure>
   <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t1180"><div class="copy no-pad" data-from="#wz-resume"></div></div><p class="frame-cap">1180 px: the tablet on its side.</p></figure>
     <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-resume"></div></div><p class="frame-cap">820 px.</p></figure>
     <figure class="shot m0"><div class="phone auto" data-clone="#wz-resume" data-title="Welcome back"></div><p class="frame-cap">390 px.</p></figure>
   </div>
@@ -1442,6 +1466,7 @@ figure.shot{margin:0 0 40px}
     <p class="frame-cap">REQ-INS-18: Stop “stops at the next safe point and says what is half done”; the stopped page has “Start again” (drawn above). Cancel is the calm choice, the danger button is the stop.</p>
   </figure>
   <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t1180"><div class="copy no-pad" data-from="#wz-stop"></div></div><p class="frame-cap">1180 px: the question keeps its width.</p></figure>
     <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-stop"></div></div><p class="frame-cap">820 px.</p></figure>
     <figure class="shot m0"><div class="phone auto" data-clone="#wz-stop" data-title="Stop setting up?"></div><p class="frame-cap">390 px: the question becomes a sheet, its buttons stay visible.</p></figure>
   </div>
@@ -1471,6 +1496,7 @@ figure.shot{margin:0 0 40px}
     <p class="frame-cap">REQ-INS-18: “a failed stage says which, in a sentence, with Try again and the log”. The log lines are examples; the command is real.</p>
   </figure>
   <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t1180"><div class="copy no-pad" data-from="#wz-failed"></div></div><p class="frame-cap">1180 px: the tablet on its side.</p></figure>
     <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-failed"></div></div><p class="frame-cap">820 px.</p></figure>
     <figure class="shot m0"><div class="phone auto" data-clone="#wz-failed" data-title="A stage failed"></div><p class="frame-cap">390 px.</p></figure>
   </div>
@@ -1507,6 +1533,7 @@ figure.shot{margin:0 0 40px}
     <p class="frame-cap">REQ-INS-16 (“Continue shows exactly what will be installed”), REQ-INS-15, and the audit’s suggestion for a summary with a way back. The fixed “6 minutes · 2.1 GB” is an example until M-14 measures it. The time is measured once and shown as “about N minutes” (M-14). <span class="openq"><b>OPEN</b> This summary belongs to the installer (REQ-INS-16: 1 Basics, 2 What you want, 3 Installing, 4 Ready), which asks for the add-ons before installing; the nine-step first-run wizard (<code>docs/15</code>) asks some of the same things again afterwards. Recommended: the installer asks each question once, and the wizard after it only makes the account and keys, pairs the phone and invites. The wizard is not yet redrawn that way.</span></p>
   </figure>
   <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t1180"><div class="copy no-pad" data-from="#wz-summary"></div></div><p class="frame-cap">1180 px: the tablet on its side.</p></figure>
     <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-summary"></div></div><p class="frame-cap">820 px.</p></figure>
     <figure class="shot m0"><div class="phone auto" data-clone="#wz-summary" data-title="Check the answers"></div><p class="frame-cap">390 px: each row keeps its Change.</p></figure>
   </div>
@@ -1544,6 +1571,7 @@ figure.shot{margin:0 0 40px}
     <p class="frame-cap"><b>Faithful to the script</b> (<code>install.sh:117-393</code>): the title, the computer line, the two questions, Docker’s question, the downloads and the start. The one line door before it is <span class="keybox">curl -fsSL https://&lt;the address on the download page&gt; | sudo sh</span> (<code>docs/15</code> §1).</p>
   </figure>
   <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t1180"><div class="copy no-pad" data-from="#wz-term-start"></div></div><p class="frame-cap">1180 px: the tablet on its side.</p></figure>
     <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-term-start"></div></div><p class="frame-cap">820 px.</p></figure>
     <figure class="shot m0"><div class="phone auto" data-clone="#wz-term-start" data-title="Terminal"></div><p class="frame-cap">390 px: the lines wrap, nothing is cut.</p></figure>
   </div>
@@ -1578,6 +1606,7 @@ figure.shot{margin:0 0 40px}
     <p class="frame-cap"><b>Faithful to the script</b> (<code>install.sh:461-508</code>). With <code>--owner NAME</code> the setup link is replaced by “Encore is ready.” and the address, username and “the one you just chose” for the password. <span class="openq"><b>OPEN</b> The script prints the number address (<code>192.168.1.23</code>) while <code>docs/15</code> draws <code>encore.local</code> first; which is shown first is not settled.</span></p>
   </figure>
   <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t1180"><div class="copy no-pad" data-from="#wz-term-end"></div></div><p class="frame-cap">1180 px: the tablet on its side.</p></figure>
     <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-term-end"></div></div><p class="frame-cap">820 px.</p></figure>
     <figure class="shot m0"><div class="phone auto" data-clone="#wz-term-end" data-title="The end of the install"></div><p class="frame-cap">390 px.</p></figure>
   </div>
@@ -1610,6 +1639,7 @@ figure.shot{margin:0 0 40px}
     <p class="frame-cap">Read from <code>install.sh:43-80</code>. The command is <code>sudo bash install.sh</code>; the old door card in <code>index.html</code> says <code>encore install</code>, which is not a command (<code>deploy/encore</code>’s case list has no <code>install</code>). REQ-INS-02 wants a flag for every question. Today there is none for the colour, the add-on cards, Soulseek, away from home, the phone or the invitation: those pages are the button door only, until they are added.</p>
   </figure>
   <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t1180"><div class="copy no-pad" data-from="#wz-flags"></div></div><p class="frame-cap">1180 px: the tablet on its side.</p></figure>
     <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-flags"></div></div><p class="frame-cap">820 px.</p></figure>
     <figure class="shot m0"><div class="phone auto" data-clone="#wz-flags" data-title="The flags"></div><p class="frame-cap">390 px: the table’s rows wrap; no column is dropped.</p></figure>
   </div>
@@ -1633,6 +1663,7 @@ figure.shot{margin:0 0 40px}
     <p class="frame-cap">The check is <code>install.sh:135-136</code>. The way out: close what you don’t need, or use another computer with 2 GB or more. Nothing was changed.</p>
   </figure>
   <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t1180"><div class="copy no-pad" data-from="#wz-wall-mem"></div></div><p class="frame-cap">1180 px: the tablet on its side.</p></figure>
     <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-wall-mem"></div></div><p class="frame-cap">820 px.</p></figure>
     <figure class="shot m0"><div class="phone auto" data-clone="#wz-wall-mem" data-title="Not enough memory"></div><p class="frame-cap">390 px.</p></figure>
   </div>
@@ -1647,6 +1678,7 @@ figure.shot{margin:0 0 40px}
     <p class="frame-cap">The check is <code>install.sh:143-147</code>. It asks ghcr.io for its version page; only a real answer lets it go on.</p>
   </figure>
   <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t1180"><div class="copy no-pad" data-from="#wz-wall-net"></div></div><p class="frame-cap">1180 px: the tablet on its side.</p></figure>
     <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-wall-net"></div></div><p class="frame-cap">820 px.</p></figure>
     <figure class="shot m0"><div class="phone auto" data-clone="#wz-wall-net" data-title="No internet"></div><p class="frame-cap">390 px.</p></figure>
   </div>
@@ -1665,6 +1697,7 @@ figure.shot{margin:0 0 40px}
     <p class="frame-cap">Read from <code>install.sh:282-298</code>: it finds an existing <code>gh</code> sign-in even under sudo, or takes <code>GH_TOKEN</code>/<code>GHCR_TOKEN</code>. The token is never printed or logged. Once Encore is public, this wall never appears.</p>
   </figure>
   <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t1180"><div class="copy no-pad" data-from="#wz-wall-image"></div></div><p class="frame-cap">1180 px: the tablet on its side.</p></figure>
     <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-wall-image"></div></div><p class="frame-cap">820 px.</p></figure>
     <figure class="shot m0"><div class="phone auto" data-clone="#wz-wall-image" data-title="Private image"></div><p class="frame-cap">390 px.</p></figure>
   </div>
@@ -1689,6 +1722,7 @@ figure.shot{margin:0 0 40px}
     <p class="frame-cap">Read from <code>deploy/encore:311-372</code>. The page never does this itself (D-94(2)); the admin’s Away page only checks and switches a Tailscale that is already set up. The 180-day key expiry is turned off in the Tailscale admin; the admin warns 14 days before it ends.</p>
   </figure>
   <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t1180"><div class="copy no-pad" data-from="#wz-wall-ts"></div></div><p class="frame-cap">1180 px: the tablet on its side.</p></figure>
     <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-wall-ts"></div></div><p class="frame-cap">820 px.</p></figure>
     <figure class="shot m0"><div class="phone auto" data-clone="#wz-wall-ts" data-title="Tailscale"></div><p class="frame-cap">390 px.</p></figure>
   </div>
@@ -1716,6 +1750,7 @@ figure.shot{margin:0 0 40px}
     <p class="frame-cap">REQ-INS-05: each wall in words, each change after a yes, Docker Desktop’s terms without deciding them, the WSL alternative named. Design only (D-58, D-79). The memory minimum of 8 GB is the requirement’s. Whether Windows Home works was not settled.</p>
   </figure>
   <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t1180"><div class="copy no-pad" data-from="#wz-wall-win"></div></div><p class="frame-cap">1180 px: the tablet on its side.</p></figure>
     <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-wall-win"></div></div><p class="frame-cap">820 px.</p></figure>
     <figure class="shot m0"><div class="phone auto" data-clone="#wz-wall-win" data-title="Windows"></div><p class="frame-cap">390 px.</p></figure>
   </div>
@@ -1733,6 +1768,7 @@ figure.shot{margin:0 0 40px}
     <p class="frame-cap">The first sentence is <code>install.sh:130-133</code>’s (it prints the real machine name). The second is REQ-INS-06’s design: a Pi 4+ with 4 GB, a 64-bit system, the music on a USB disk. The ARM image is P3-17 and not built.</p>
   </figure>
   <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t1180"><div class="copy no-pad" data-from="#wz-wall-pi"></div></div><p class="frame-cap">1180 px: the tablet on its side.</p></figure>
     <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-wall-pi"></div></div><p class="frame-cap">820 px.</p></figure>
     <figure class="shot m0"><div class="phone auto" data-clone="#wz-wall-pi" data-title="Raspberry Pi"></div><p class="frame-cap">390 px.</p></figure>
   </div>
@@ -1754,6 +1790,7 @@ figure.shot{margin:0 0 40px}
     <p class="frame-cap"><code>docs/36</code> §5: the appliance is built in CI, and <code>encore firstboot</code> makes each machine’s own secrets and prints this line. The console of the VM is the proof of ownership: only the person who controls the hypervisor can see it. Design only (P3-23).</p>
   </figure>
   <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t1180"><div class="copy no-pad" data-from="#wz-wall-vm"></div></div><p class="frame-cap">1180 px: the tablet on its side.</p></figure>
     <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-wall-vm"></div></div><p class="frame-cap">820 px.</p></figure>
     <figure class="shot m0"><div class="phone auto" data-clone="#wz-wall-vm" data-title="The VM’s console"></div><p class="frame-cap">390 px.</p></figure>
   </div>
@@ -1778,6 +1815,7 @@ figure.shot{margin:0 0 40px}
     <p class="frame-cap">The two states of Windows’ own warning: before and after “More info”. The dialog is Windows’, not ours; what we design is the page that explains it. Nothing is bought to publish Encore (D-86); the download page says the same sentence (REQ-INS-05).</p>
   </figure>
   <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t1180"><div class="copy no-pad" data-from="#wz-wall-smartscreen"></div></div><p class="frame-cap">1180 px: the two dialogs side by side.</p></figure>
     <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-wall-smartscreen"></div></div><p class="frame-cap">820 px: the two dialogs stack.</p></figure>
     <figure class="shot m0"><div class="phone auto" data-clone="#wz-wall-smartscreen" data-title="Windows warning"></div><p class="frame-cap">390 px.</p></figure>
   </div>
@@ -1836,6 +1874,7 @@ services:
     <p class="frame-cap">REQ-INS-03 (“a documented compose file with the list of its variables”). Every variable is the one <code>deploy/compose.yaml</code> reads; the defaults are its own. <b>OPEN</b> This page is a suggestion from the audit, not a numbered requirement: whether it ships the compose file for download or only shows it is not decided. The real file is 76 lines (health checks, backups, the password key).</p>
   </figure>
   <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t1180"><div class="copy no-pad" data-from="#wz-wall-nas"></div></div><p class="frame-cap">1180 px: the tablet on its side.</p></figure>
     <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-wall-nas"></div></div><p class="frame-cap">820 px.</p></figure>
     <figure class="shot m0"><div class="phone auto" data-clone="#wz-wall-nas" data-title="A NAS"></div><p class="frame-cap">390 px: the table’s meanings wrap under their names.</p></figure>
   </div>
@@ -1862,6 +1901,7 @@ services:
     <p class="frame-cap">Read from <code>deploy/encore:253-292</code> and <code>way_back()</code> (<code>:101-106</code>). The admin’s Updates page has no route and no Update button yet (<code>index.html</code> part 10 draws it; audit G-01). Automatic rollback is planned (P3-14).</p>
   </figure>
   <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t1180"><div class="copy no-pad" data-from="#wz-update"></div></div><p class="frame-cap">1180 px: the tablet on its side.</p></figure>
     <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-update"></div></div><p class="frame-cap">820 px.</p></figure>
     <figure class="shot m0"><div class="phone auto" data-clone="#wz-update" data-title="Update"></div><p class="frame-cap">390 px: the long way-back sentence wraps.</p></figure>
   </div>
@@ -1885,6 +1925,7 @@ services:
     <p class="frame-cap">The exact words of <code>deploy/encore:1074-1110</code>. There is no admin page for it yet (audit G-02). Nothing happens unless the person types <b>remove</b>.</p>
   </figure>
   <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t1180"><div class="copy no-pad" data-from="#wz-uninstall"></div></div><p class="frame-cap">1180 px: the tablet on its side.</p></figure>
     <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-uninstall"></div></div><p class="frame-cap">820 px.</p></figure>
     <figure class="shot m0"><div class="phone auto" data-clone="#wz-uninstall" data-title="Remove"></div><p class="frame-cap">390 px.</p></figure>
   </div>
@@ -1910,6 +1951,7 @@ sudo encore restore /path/to/encore-backup-....tar.gz.age <span class="tail"><sv
     <p class="frame-cap">REQ-INS-14, <code>docs/22</code> §4, G-20, H-03 (“I have a backup” at first run). The restore is proved by hand in <code>evidence/README.md#c02</code>. Planned, not built: <code>encore backup --full</code> and the installer’s <code>--restore &lt;file&gt;</code> to do it in one step (<code>docs/22</code> §4). A restore at the terminal is settled by D-94(1).</p>
   </figure>
   <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t1180"><div class="copy no-pad" data-from="#wz-move"></div></div><p class="frame-cap">1180 px: the tablet on its side.</p></figure>
     <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-move"></div></div><p class="frame-cap">820 px.</p></figure>
     <figure class="shot m0"><div class="phone auto" data-clone="#wz-move" data-title="Move to a new computer"></div><p class="frame-cap">390 px.</p></figure>
   </div>
@@ -1952,6 +1994,7 @@ sudo encore restore /path/to/encore-backup-....tar.gz.age <span class="tail"><sv
     <p class="frame-cap"><code>docs/36</code> §2 point 3: the pages after the owner appear here until the Host has done or skipped each; the progress is <code>host_setting</code> <code>setup_step</code>. The steps drawn are the journey’s. The card is new (audit A-02, F-05).</p>
   </figure>
   <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t1180"><div class="copy no-pad" data-from="#wz-finish"></div></div><p class="frame-cap">1180 px: the rail has its words again.</p></figure>
     <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-finish"></div></div><p class="frame-cap">820 px: the rail is icons with their names.</p></figure>
     <figure class="shot m0"><div class="phone auto" data-clone="#wz-finish" data-title="Home"></div><p class="frame-cap">390 px: the rail becomes the Menu button at the top (D-94).</p></figure>
   </div>
@@ -1977,6 +2020,7 @@ sudo encore restore /path/to/encore-backup-....tar.gz.age <span class="tail"><sv
     <p class="frame-cap">The quiet end: a line, not a nagging card. The card stays until every step is done or skipped (<code>docs/36</code> §2); it is not hidden without an answer.</p>
   </figure>
   <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t1180"><div class="copy no-pad" data-from="#wz-finish-done"></div></div><p class="frame-cap">1180 px: the rail has its words again.</p></figure>
     <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-finish-done"></div></div><p class="frame-cap">820 px.</p></figure>
     <figure class="shot m0"><div class="phone auto" data-clone="#wz-finish-done" data-title="Home"></div><p class="frame-cap">390 px.</p></figure>
   </div>
@@ -1985,7 +2029,7 @@ sudo encore restore /path/to/encore-backup-....tar.gz.age <span class="tail"><sv
 <!-- ================================================================== THE FRAME TABLE -->
 <section class="part" id="every-frame">
   <div class="part-head"><span class="num">20</span><h2>Every checklist item, and its frames</h2></div>
-  <p class="intro">One row per item of the brief. Each frame named here is drawn at PC 1280 and echoed from the same markup at tablet 820 and phone 390; on a phone there is no bottom bar, and the Host&rsquo;s signed-in pages have the Menu button at the top (D-94).</p>
+  <p class="intro">One row per item of the brief. Each frame named here is drawn at PC 1280 and echoed from the same markup at tablet 820 and 1180 and phone 390; on a phone there is no bottom bar, and the Host&rsquo;s signed-in pages have the Menu button at the top (D-94).</p>
   <div style="border:1px solid var(--outline);border-radius:12px;overflow:hidden">
     <table class="vt">
       <tr><th>#</th><th>The item</th><th>Its frames (each at 1280 · 820 · 390)</th></tr>
