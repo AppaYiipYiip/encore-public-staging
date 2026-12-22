@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/navigation.dart';
+import '../../core/logger.dart';
 import '../../data/db/app_database.dart';
 import '../../design/tokens.dart';
 import '../providers.dart';
@@ -37,7 +38,7 @@ Future<void> showCollectionMenu(
   );
 }
 
-class _CollectionMenu extends ConsumerWidget {
+class _CollectionMenu extends ConsumerStatefulWidget {
   const _CollectionMenu({
     required this.title,
     required this.tracks,
@@ -55,32 +56,72 @@ class _CollectionMenu extends ConsumerWidget {
   final bool leaveAfterDelete;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_CollectionMenu> createState() => _CollectionMenuState();
+}
+
+class _CollectionMenuState extends ConsumerState<_CollectionMenu> {
+  /// A pass over the list is running: the queue rows are disabled and say how
+  /// far it has got, so a second tap cannot put the same songs in twice.
+  bool _queueing = false;
+  int _queued = 0;
+
+  @override
+  Widget build(BuildContext context) {
     final facade = ref.watch(playbackFacadeProvider);
     final words = ref.watch(queueWordsProvider);
+    final tracks = widget.tracks;
 
     void done(String message) {
+      if (!mounted) return;
       Navigator.of(context).pop();
-      ScaffoldMessenger.of(parent)
+      if (!widget.parent.mounted) return;
+      ScaffoldMessenger.of(widget.parent)
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(content: Text(message)));
     }
 
     Future<void> queueAll({required bool next}) async {
+      if (_queueing) return;
+      setState(() {
+        _queueing = true;
+        _queued = 0;
+      });
       unawaited(HapticFeedback.selectionClick());
       // "Play next" inserts in reverse so the order is preserved.
       final ordered = next ? tracks.reversed.toList() : tracks;
-      for (final t in ordered) {
-        if (next) {
-          await facade.playNext(t);
-        } else {
-          await facade.addToQueue(t);
+      try {
+        for (final t in ordered) {
+          if (next) {
+            await facade.playNext(t);
+          } else {
+            await facade.addToQueue(t);
+          }
+          _queued++;
+          if (mounted) setState(() {});
+        }
+        done(next
+            ? words.nextCount(tracks.length)
+            : words.addedCount(tracks.length));
+      } on Object catch (error) {
+        Log.warn('queue', 'could not add every song', error);
+        if (mounted && widget.parent.mounted) {
+          ScaffoldMessenger.of(widget.parent)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(const SnackBar(
+                content: Text('Could not add every song. Try again.')));
+        }
+      } finally {
+        if (mounted) {
+          setState(() {
+            _queueing = false;
+            _queued = 0;
+          });
         }
       }
-      done(next
-          ? words.nextCount(tracks.length)
-          : words.addedCount(tracks.length));
     }
+
+    String working(String label) =>
+        _queueing ? '$label ($_queued of ${tracks.length})' : label;
 
     return SafeArea(
       child: Column(
@@ -90,20 +131,24 @@ class _CollectionMenu extends ConsumerWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(
                 Space.gutter, Space.lg, Space.gutter, Space.sm),
-            child: Text(title,
+            child: Text(widget.title,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: context.text.titleLarge),
           ),
           if (tracks.isNotEmpty) ...[
             ListTile(
+              key: const Key('collection-play-next'),
+              enabled: !_queueing,
               leading: const Icon(Icons.playlist_play_rounded),
-              title: Text(words.playNext),
+              title: Text(working(words.playNext)),
               onTap: () => queueAll(next: true),
             ),
             ListTile(
+              key: const Key('collection-add-to-queue'),
+              enabled: !_queueing,
               leading: const Icon(Icons.queue_music_rounded),
-              title: Text(words.addToQueue),
+              title: Text(working(words.addToQueue)),
               onTap: () => queueAll(next: false),
             ),
           ],
@@ -114,40 +159,43 @@ class _CollectionMenu extends ConsumerWidget {
               onTap: () {
                 Navigator.of(context).pop();
                 unawaited(showAddToPlaylistSheet(
-                  parent,
+                  widget.parent,
                   trackIds: [for (final t in tracks) t.id],
-                  suggestedName: title,
+                  suggestedName: widget.title,
                 ));
               },
             ),
-          if (playlist != null)
+          if (widget.playlist != null)
             ListTile(
               leading: const Icon(Icons.edit_outlined),
               title: const Text('Rename playlist'),
               onTap: () {
                 Navigator.of(context).pop();
-                unawaited(renamePlaylistFlow(parent, playlist!));
+                unawaited(renamePlaylistFlow(widget.parent, widget.playlist!));
               },
             ),
-          if (playlist != null)
+          if (widget.playlist != null)
             ListTile(
               leading: const Icon(Icons.delete_outline_rounded),
               title: const Text('Delete playlist'),
               onTap: () async {
                 Navigator.of(context).pop();
-                final deleted = await confirmDeletePlaylist(parent, playlist!);
-                if (deleted && leaveAfterDelete && parent.mounted) {
-                  Navigator.of(parent).maybePop();
+                final deleted = await confirmDeletePlaylist(
+                    widget.parent, widget.playlist!);
+                if (deleted &&
+                    widget.leaveAfterDelete &&
+                    widget.parent.mounted) {
+                  Navigator.of(widget.parent).maybePop();
                 }
               },
             ),
-          if (artistId != null)
+          if (widget.artistId != null)
             ListTile(
               leading: const Icon(Icons.person_outline_rounded),
               title: const Text('Go to artist'),
               onTap: () {
                 Navigator.of(context).pop();
-                Nav.artist(parent, artistId!);
+                Nav.artist(widget.parent, widget.artistId!);
               },
             ),
           const SizedBox(height: Space.md),
