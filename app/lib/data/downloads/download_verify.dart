@@ -31,7 +31,12 @@ String? verifyDownload({
 }
 
 String _extensionOf(String path) {
-  final name = path.split(RegExp(r'[\\/]')).last;
+  var name = path.split(RegExp(r'[\\/]')).last;
+  // A refresh is written beside the copy it replaces, as `<name>.<ext>.new` (the manager swaps it
+  // afterwards): its format is the extension before `.new`, not `new`, which no check would judge.
+  if (name.toLowerCase().endsWith('.new')) {
+    name = name.substring(0, name.length - '.new'.length);
+  }
   final dot = name.lastIndexOf('.');
   return dot < 0 ? '' : name.substring(dot + 1).toLowerCase();
 }

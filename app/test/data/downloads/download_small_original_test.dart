@@ -318,6 +318,34 @@ void main() {
         transport.deleted, contains('/app/downloads/$serverId/s12.opus.new'));
   });
 
+  test('a refresh that brings an error page keeps the good copy', () async {
+    await track('s14', suffix: 'mp3', bitRate: 128);
+    await repo.pin(PinTargetType.track, 's14', quality: AudioQuality.high);
+    await manager.reconcile();
+    completeWith('s14', 'ID3'.codeUnits, size: 4000);
+    await manager.settled();
+    final copy = (await rowOf('s14')).localPath!;
+
+    // The song changed on the server: a refresh is planned.
+    await (db.update(db.tracks)..where((t) => t.id.equals('s14')))
+        .write(const TracksCompanion(audioKey: Value('key-s14-new')));
+    await manager.reconcile();
+    final refresh = transport.requestFor('s14');
+    expect(refresh.relativePath, endsWith('.new'));
+
+    // The server answers the refresh with an error page, not audio.
+    transport.complete('s14', size: 5000);
+    transport.heads['/app/${refresh.relativePath}'] = '<html>'.codeUnits;
+    await manager.settled();
+
+    final row = await rowOf('s14');
+    expect(transport.files[copy], 4000,
+        reason: 'the good copy is not replaced by an error page');
+    expect(row.state, DownloadState.done,
+        reason: 'the old copy stays playable');
+    expect(row.localPath, copy);
+  });
+
   test('a row that failed with the old error is downloaded again by Try again',
       () async {
     await track('s13', suffix: 'mp3', bitRate: 128);

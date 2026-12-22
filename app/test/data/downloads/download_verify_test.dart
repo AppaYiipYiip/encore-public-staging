@@ -71,4 +71,22 @@ void main() {
         verifyDownload(path: 'a/t.audio', size: 5000, head: _ascii('whatever')),
         isNull);
   });
+
+  test('a refresh is checked by the extension before .new', () {
+    // A refresh is written beside the copy it replaces: `t.opus.new` is an Opus file, and an
+    // error page under that name is refused like one named `t.opus`.
+    expect(
+        verifyDownload(path: 'a/t.opus.new', size: 5000, head: _ascii('OggS')),
+        isNull);
+    expect(
+        verifyDownload(
+            path: 'a/t.opus.new', size: 5000, head: _ascii('<!DOCTYPE html>')),
+        contains('did not send audio'));
+    expect(
+        verifyDownload(
+            path: 'a/t.m4a.new',
+            size: 5000,
+            head: [0, 0, 0, 0x20, ..._ascii('ftypM4A ')]),
+        isNull);
+  });
 }
