@@ -1485,6 +1485,21 @@ void main() {
       await h.dispose();
     });
 
+    test('a next song that has no address is only a preload: this one plays on',
+        () async {
+      final h = await Harness.start();
+      h.resolver.noAddress.add('t2');
+      await h.engine.playTracks(h.tracks.sublist(0, 2));
+      await h.settle();
+      expect(h.currentId, 't1');
+      expect(h.backend.setSourcesCount, 1, reason: 'no give-up, no reload');
+      expect(h.backend.sources.length, 1,
+          reason: 'the next song is not queued');
+      expect(h.backend.state.playing, isTrue);
+      expect(h.notices, isEmpty);
+      await h.dispose();
+    });
+
     for (final move in ['Next', 'a row of the queue', 'Previous']) {
       test(
           '$move to a song with no address gives the old song up; Play retries the new one',
