@@ -921,7 +921,8 @@ class _LikedScreenState extends ConsumerState<LikedScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final tracks = ref.watch(likedTracksProvider).value ?? const [];
+    final liked = ref.watch(likedTracksProvider);
+    final tracks = liked.value ?? const [];
     if (_finder.open && tracks.isNotEmpty) return _findingPage(tracks);
     final c = context.colors;
     return CollectionScaffold(
@@ -953,7 +954,23 @@ class _LikedScreenState extends ConsumerState<LikedScreen> {
         pinId: kLikedPinId,
       ),
       slivers: [
-        if (tracks.isEmpty)
+        if (liked.hasError && !liked.hasValue)
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: EmptyState(
+              icon: Icons.error_outline_rounded,
+              title: "Couldn't load your liked songs.",
+              message: 'Try again in a moment.',
+              actionLabel: 'Try again',
+              onAction: () => ref.invalidate(likedTracksProvider),
+            ),
+          )
+        else if (!liked.hasValue)
+          const SliverFillRemaining(
+            hasScrollBody: false,
+            child: Center(child: CircularProgressIndicator()),
+          )
+        else if (tracks.isEmpty)
           const SliverFillRemaining(
             hasScrollBody: false,
             child: EmptyState(
@@ -1013,7 +1030,8 @@ class DownloadedScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final tracks = ref.watch(downloadedTracksProvider).value ?? const [];
+    final downloaded = ref.watch(downloadedTracksProvider);
+    final tracks = downloaded.value ?? const [];
     final storage = ref.watch(storageSummaryProvider).value;
     final c = context.colors;
     return CollectionScaffold(
@@ -1043,7 +1061,23 @@ class DownloadedScreen extends ConsumerWidget {
       ),
       slivers: [
         const SliverToBoxAdapter(child: DownloadsPausedBanner()),
-        if (tracks.isEmpty)
+        if (downloaded.hasError && !downloaded.hasValue)
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: EmptyState(
+              icon: Icons.error_outline_rounded,
+              title: "Couldn't load your downloads.",
+              message: 'Try again in a moment.',
+              actionLabel: 'Try again',
+              onAction: () => ref.invalidate(downloadedTracksProvider),
+            ),
+          )
+        else if (!downloaded.hasValue)
+          const SliverFillRemaining(
+            hasScrollBody: false,
+            child: Center(child: CircularProgressIndicator()),
+          )
+        else if (tracks.isEmpty)
           const SliverFillRemaining(
             hasScrollBody: false,
             child: EmptyState(
@@ -1073,35 +1107,47 @@ class GenreScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final albums = ref.watch(genreAlbumsProvider(genre)).value ?? const [];
+    final albumsAsync = ref.watch(genreAlbumsProvider(genre));
+    final albums = albumsAsync.value ?? const [];
     return Scaffold(
       appBar: AppBar(title: Text(genre)),
-      body: albums.isEmpty
-          ? const EmptyState(
-              icon: Icons.library_music_outlined,
-              title: 'Nothing here yet',
+      body: albumsAsync.hasError && !albumsAsync.hasValue
+          ? EmptyState(
+              icon: Icons.error_outline_rounded,
+              title: "Couldn't load this genre.",
+              message: 'Try again in a moment.',
+              actionLabel: 'Try again',
+              onAction: () => ref.invalidate(genreAlbumsProvider(genre)),
             )
-          : GridView.builder(
-              padding: const EdgeInsets.all(Space.gutter),
-              gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                maxCrossAxisExtent: 180,
-                mainAxisSpacing: Space.lg,
-                crossAxisSpacing: Space.md,
-                childAspectRatio: 0.78,
-              ),
-              itemCount: albums.length,
-              itemBuilder: (context, i) {
-                final a = albums[i];
-                return MediaCard(
-                  title: albumDisplayName(a.name),
-                  subtitle: a.artist,
-                  coverArtId: a.coverArt,
-                  artistName: a.artist,
-                  width: double.infinity,
-                  onTap: () => Nav.album(context, a.id),
-                );
-              },
-            ),
+          : !albumsAsync.hasValue
+              ? const Center(child: CircularProgressIndicator())
+              : albums.isEmpty
+                  ? const EmptyState(
+                      icon: Icons.library_music_outlined,
+                      title: 'Nothing here yet',
+                    )
+                  : GridView.builder(
+                      padding: const EdgeInsets.all(Space.gutter),
+                      gridDelegate:
+                          const SliverGridDelegateWithMaxCrossAxisExtent(
+                        maxCrossAxisExtent: 180,
+                        mainAxisSpacing: Space.lg,
+                        crossAxisSpacing: Space.md,
+                        childAspectRatio: 0.78,
+                      ),
+                      itemCount: albums.length,
+                      itemBuilder: (context, i) {
+                        final a = albums[i];
+                        return MediaCard(
+                          title: albumDisplayName(a.name),
+                          subtitle: a.artist,
+                          coverArtId: a.coverArt,
+                          artistName: a.artist,
+                          width: double.infinity,
+                          onTap: () => Nav.album(context, a.id),
+                        );
+                      },
+                    ),
     );
   }
 }
