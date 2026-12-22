@@ -28,7 +28,7 @@ Goal: a clean, safe, honest repository and process. Read `../05` first (where it
 
 ## P0-07 — GitHub set-up
 * **Order.** Needs: none.
-* **Open inside this task (2026-11-04).** Only one thing is left: protect `main` (a GitHub setting, the owner's). The GitHub project board and one issue per task are **dropped**: the owner does not use GitHub, and the roadmap board (`docs/roadmap/`, `roadmap.bat`) replaces them. The rules, decided by the advisor: a pull request is required with 0 approvals (he is the only person), the two checks that run on every change (`checks`, `secrets`) must pass (the others are path-filtered and would block documentation changes forever), no force push, no deletion. The exact clicks are pinned on the item.
+* The GitHub project board and one issue per task are **dropped**: the owner does not use GitHub, and the roadmap board (`docs/roadmap/`, `roadmap.bat`) replaces them. The rules, decided by the advisor: a pull request is required with 0 approvals (he is the only person), the two checks that run on every change (`checks`, `secrets`) must pass (the others are path-filtered and would block documentation changes forever), no force push, no deletion. The exact clicks are pinned on the item.
 * **Why.** Owner: "the GitHub is shit, confusing and weird". `../05` §4.
 * **Context.** Today: `AppaYiipYiip/encore`, private, default branch `better-audio-player` (stale since 2026-10-16, README emptied),
   branches `master` (the upstream project) and `work/eng-review` (with passwords), 16 upstream tags, no releases, no description.
