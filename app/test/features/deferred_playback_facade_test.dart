@@ -70,12 +70,10 @@ void main() {
     expect(notices, hasLength(1));
     expect(notices.single.isError, isTrue);
 
-    // A command waits for a player; it is not run against a stand-in that
-    // pretends it worked.
-    var played = false;
-    unawaited(facade.play().then((_) => played = true));
-    await pumpEventQueue();
-    expect(played, isFalse);
+    // A command is not run against a stand-in that pretends it worked while a
+    // start may still come; once the player is known dead it is let go at
+    // once, so no caller (a sign-out waits for stopAndClear) hangs for ever.
+    await facade.play().timeout(const Duration(seconds: 1));
   });
 
   test('an engine that fails twice is tried again and comes up', () async {
@@ -106,28 +104,99 @@ void main() {
     final states = <PlaybackStartFailure?>[];
     facade.startFailureChanges.listen(states.add);
 
-    final command = facade.play();
-    await pumpEventQueue();
+    await facade.startFailureChanges.firstWhere((f) => f != null);
 
     expect(facade.startFailure, isNotNull);
     expect(facade.startFailure!.attempts, 3);
     expect(tries, 3);
 
-    var ran = false;
-    unawaited(command.then((_) => ran = true));
-    await pumpEventQueue();
-    expect(ran, isFalse,
-        reason: 'a command must not succeed against a do-nothing player');
-
     broken = false;
     await facade.retryStart();
-    await command;
+    await pumpEventQueue();
 
     expect(tries, 4);
-    expect(inner.calls, ['play']);
     expect(facade.startFailure, isNull);
     expect(states.whereType<PlaybackStartFailure>().length, 1);
     expect(states.last, isNull);
+  });
+
+  test('a press made while the player is broken is let go and never replayed',
+      () async {
+    var broken = true;
+    final facade = deferred(() async {
+      if (broken) throw StateError('not yet');
+      return inner;
+    });
+    await facade.startFailureChanges.firstWhere((f) => f != null);
+
+    // Presses made while the failure is on screen: several of them, the way a
+    // person taps when nothing answers.
+    final pressed = <Future<void>>[
+      facade.play(),
+      facade.skipNext(),
+      facade.pause(),
+      facade.togglePlayPause(),
+      facade.stopAndClear(), // what signing out awaits
+    ];
+    // None is left hanging: each is let go against the stand-in at once.
+    await Future.wait(pressed).timeout(const Duration(seconds: 2));
+
+    broken = false;
+    await facade.retryStart();
+
+    expect(inner.calls, isEmpty,
+        reason: 'no press from before Try again may fire after it');
+  });
+
+  test('a listener that comes after the failure still hears it', () async {
+    final facade = deferred(() async => throw StateError('no engine'));
+    await pumpEventQueue();
+    expect(facade.startFailure, isNotNull);
+
+    final heard = await facade.startFailureChanges.first
+        .timeout(const Duration(seconds: 1));
+
+    expect(heard, isNotNull,
+        reason:
+            'the state is a value, not only a change for whoever was there');
+  });
+
+  test('a listener made while broken hears the player after Try again',
+      () async {
+    var broken = true;
+    final facade = deferred(() async {
+      if (broken) throw StateError('not yet');
+      return inner;
+    });
+    await facade.startFailureChanges.firstWhere((f) => f != null);
+
+    final positions = <Duration>[];
+    final changes = <PlaybackStateChange>[];
+    final snapshots = <PlaybackSnapshot>[];
+    final subs = [
+      facade.positionStream.listen(positions.add),
+      facade.stateChanges.listen(changes.add),
+      facade.snapshots.listen(snapshots.add),
+    ];
+
+    broken = false;
+    await facade.retryStart();
+    // The streams subscribe to the player that started before anything is
+    // emitted (a real player emits a frame later).
+    await pumpEventQueue();
+    inner.emitPosition(const Duration(seconds: 7));
+    inner.emitStateChange(PlaybackStateChange.startedByPerson);
+    inner.emit(const PlaybackSnapshot(isPlaying: true));
+    await pumpEventQueue();
+    for (final s in subs) {
+      await s.cancel();
+    }
+
+    expect(positions, contains(const Duration(seconds: 7)),
+        reason: 'the position stream follows the player that started');
+    expect(changes, contains(PlaybackStateChange.startedByPerson));
+    expect(snapshots.map((s) => s.isPlaying), contains(true),
+        reason: "the new player's state is said at once");
   });
 
   test('Try again while a start is running waits for that one', () async {

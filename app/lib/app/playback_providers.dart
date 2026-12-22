@@ -87,6 +87,10 @@ final playbackEngineProvider = FutureProvider<PlaybackEngine?>((ref) async {
   // has restored its queue. The library only needs the database and the server
   // id, so hand it to the media session now (docs/23, B12).
   final handler = await ref.watch(audioHandlerProvider);
+  // The server may have changed (or the person signed out) while the media
+  // session was coming up: an engine made now would belong to no one, and
+  // nothing would dispose it.
+  if (!ref.mounted) return null;
   final browser = DbLibraryBrowser(db: db, serverId: serverId);
   // Only a local file is ever published to the media session; the credentialed
   // server URL is used to fetch into the cache and for nothing else (B24).

@@ -76,7 +76,8 @@ final playbackStartFailureProvider =
     yield null;
     return;
   }
-  yield facade.startFailure;
+  // The stream says the failure that is already there when a listener
+  // arrives, not only the next change.
   yield* facade.startFailureChanges;
 });
 

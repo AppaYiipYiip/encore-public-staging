@@ -39,8 +39,14 @@ class PlaybackStartFailure {
 /// A start that fails is tried again ([maxAttempts] times, [retryDelay]
 /// apart). When every try failed, [startFailure] is set - a state the mini
 /// player and Now playing show with a Try again - and [retryStart] makes a
-/// new try. Commands are never run against a stand-in that pretends they
-/// worked: they wait for the next player that starts.
+/// new try.
+///
+/// A command pressed while the first start runs waits for it, and runs on the
+/// player that starts. Once a start has failed, a press is never replayed
+/// later: with no player it is let go against the stand-in at once (so a
+/// caller that awaits it - signing out waits for `stopAndClear` - never hangs)
+/// and after Try again only new presses reach the new player. A toggle or a
+/// skip pressed while nothing answered must not fire all at once afterwards.
 class DeferredPlaybackFacade implements PlaybackFacade {
   DeferredPlaybackFacade(
     this._start, {
@@ -66,8 +72,13 @@ class DeferredPlaybackFacade implements PlaybackFacade {
 
   PlaybackStartFailure? _failure;
 
-  /// Commands pressed while no player exists wait here, for the next one that
-  /// starts (never a no-op that says it worked).
+  /// A start has failed for good at least once: presses no longer wait for a
+  /// player, so none of them is replayed when a later Try again works.
+  bool _failed = false;
+
+  /// Commands pressed while no player exists wait here, for the start that is
+  /// running now (never a no-op that says it worked, and never a replay
+  /// after Try again).
   Completer<PlaybackFacade>? _waiting;
 
   bool _disposed = false;
@@ -81,6 +92,10 @@ class DeferredPlaybackFacade implements PlaybackFacade {
       StreamController<QueueSnapshot>.broadcast();
   final StreamController<SleepTimerStatus> _sleeps =
       StreamController<SleepTimerStatus>.broadcast();
+  final StreamController<Duration> _positions =
+      StreamController<Duration>.broadcast();
+  final StreamController<PlaybackStateChange> _stateChanges =
+      StreamController<PlaybackStateChange>.broadcast();
   final StreamController<PlaybackNotice> _noticeStream =
       StreamController<PlaybackNotice>.broadcast();
   final StreamController<PlaybackStartFailure?> _failures =
@@ -89,14 +104,24 @@ class DeferredPlaybackFacade implements PlaybackFacade {
   /// Why the player did not start, or null while it starts, works or retries.
   PlaybackStartFailure? get startFailure => _failure;
 
-  /// Every change of [startFailure]: set when the tries are over, null when a
-  /// new try begins or one succeeds.
-  Stream<PlaybackStartFailure?> get startFailureChanges => _failures.stream;
+  /// Every change of [startFailure], and the value it has now when a listener
+  /// arrives late: set when the tries are over, null when a new try begins or
+  /// one succeeds.
+  Stream<PlaybackStartFailure?> get startFailureChanges =>
+      Stream<PlaybackStartFailure?>.multi((controller) {
+        // Read and listen in the same turn, so a change between the two is
+        // not missed (the failure is a state, and a screen built after it
+        // must show it).
+        controller.add(_failure);
+        final sub = _failures.stream.listen(controller.add,
+            onError: controller.addError, onDone: controller.close);
+        controller.onCancel = sub.cancel;
+      });
 
   /// The player started: subscribe to it and let the waiting commands run.
   void _attach(PlaybackFacade f) {
-    _inner = f;
     if (_disposed) return;
+    _inner = f;
     _snapshot = f.snapshot;
     _queue = f.queue;
     _sleep = f.sleepTimer;
@@ -113,15 +138,27 @@ class DeferredPlaybackFacade implements PlaybackFacade {
         _sleep = s;
         if (!_sleeps.isClosed) _sleeps.add(s);
       }))
+      ..add(f.positionStream.listen((p) {
+        if (!_positions.isClosed) _positions.add(p);
+      }))
+      ..add(f.stateChanges.listen((c) {
+        if (!_stateChanges.isClosed) _stateChanges.add(c);
+      }))
       ..add(f.notices.listen((n) {
         if (!_noticeStream.isClosed) _noticeStream.add(n);
       }));
     if (!_snapshots.isClosed) _snapshots.add(_snapshot);
     if (!_queues.isClosed) _queues.add(_queue);
     if (!_sleeps.isClosed) _sleeps.add(_sleep);
+    _releaseWaiting(f);
+  }
+
+  /// Lets every waiter finish with [facade]: the player that started, or the
+  /// stand-in when no player will come (a failure or closing).
+  void _releaseWaiting(PlaybackFacade facade) {
     final waiting = _waiting;
     _waiting = null;
-    if (waiting != null && !waiting.isCompleted) waiting.complete(f);
+    if (waiting != null && !waiting.isCompleted) waiting.complete(facade);
   }
 
   void _begin() {
@@ -149,6 +186,7 @@ class DeferredPlaybackFacade implements PlaybackFacade {
             error,
             stack);
         if (attempt < maxAttempts) {
+          if (_disposed || generation != _generation) return;
           await Future<void>.delayed(retryDelay);
         }
         continue;
@@ -159,12 +197,16 @@ class DeferredPlaybackFacade implements PlaybackFacade {
       return;
     }
     if (_disposed || generation != _generation) return;
+    _failed = true;
     _setFailure(PlaybackStartFailure(
       attempts: maxAttempts,
       error: lastError!,
       stackTrace: lastStack!,
       at: DateTime.now(),
     ));
+    // Nothing will run these now, and a later Try again must not run them
+    // either: a press made while the player was down is not replayed.
+    _releaseWaiting(NoopPlaybackFacade());
   }
 
   void _setFailure(PlaybackStartFailure? failure) {
@@ -184,19 +226,27 @@ class DeferredPlaybackFacade implements PlaybackFacade {
   /// A new try after a failure, or the one already running (a second press
   /// never starts a second engine).
   Future<void> retryStart() {
-    final running = _attempt;
-    if (running != null) return running;
+    // A failure is set only by the end of the attempt that made it: even if
+    // its completion has not been delivered yet, that attempt is over and a
+    // press must start a new one.
+    if (_failure == null) {
+      final running = _attempt;
+      if (running != null) return running;
+    }
     if (_inner != null) return Future.value();
     _setFailure(null);
     _begin();
     return _attempt!;
   }
 
-  /// The player to run a command on: the one that started, or the next one.
+  /// The player to run a command on: the one that started, or - while the
+  /// first start is still running - the one that will. After a failure there is
+  /// no wait: the command is let go against the stand-in, so no caller hangs
+  /// and no old press replays after Try again.
   Future<PlaybackFacade> _player() {
     final inner = _inner;
     if (inner != null) return Future.value(inner);
-    if (_disposed) return Future.value(NoopPlaybackFacade());
+    if (_disposed || _failed) return Future.value(NoopPlaybackFacade());
     return (_waiting ??= Completer<PlaybackFacade>()).future;
   }
 
@@ -207,16 +257,10 @@ class DeferredPlaybackFacade implements PlaybackFacade {
   Stream<PlaybackSnapshot> get snapshots => _snapshots.stream;
 
   @override
-  Stream<Duration> get positionStream async* {
-    final f = await _player();
-    yield* f.positionStream;
-  }
+  Stream<Duration> get positionStream => _positions.stream;
 
   @override
-  Stream<PlaybackStateChange> get stateChanges async* {
-    final f = await _player();
-    yield* f.stateChanges;
-  }
+  Stream<PlaybackStateChange> get stateChanges => _stateChanges.stream;
 
   @override
   QueueSnapshot get queue => _queue;
@@ -373,20 +417,18 @@ class DeferredPlaybackFacade implements PlaybackFacade {
   Future<void> dispose() async {
     _disposed = true;
     _generation++;
-    final waiting = _waiting;
-    _waiting = null;
-    if (waiting != null && !waiting.isCompleted) {
-      // After dispose no command can reach a player any more; completing the
-      // waiters with the stand-in lets their callers finish instead of
-      // holding them for ever.
-      waiting.complete(NoopPlaybackFacade());
-    }
+    // After dispose no command can reach a player any more; letting the
+    // waiters finish against the stand-in keeps their callers from being held
+    // for ever.
+    _releaseWaiting(NoopPlaybackFacade());
     for (final s in _subs) {
       await s.cancel();
     }
     await _snapshots.close();
     await _queues.close();
     await _sleeps.close();
+    await _positions.close();
+    await _stateChanges.close();
     await _noticeStream.close();
     await _failures.close();
   }
