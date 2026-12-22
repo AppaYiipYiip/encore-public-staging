@@ -514,6 +514,12 @@ final _ftsSearchProvider = FutureProvider.autoDispose
   return SearchResults(tracks: tracks, albums: albums, artists: artists);
 });
 
+/// Asks the library's search of [query] again, from the start: the Try again
+/// of a search that failed (the page keeps no answer of its own to reuse).
+void retryLibrarySearch(WidgetRef ref, String query) {
+  ref.invalidate(_ftsSearchProvider(query));
+}
+
 /// Instant, offline search of the library: [_ftsSearchProvider]'s answer, as soon as it is there, plus the typo guess of an artist.
 ///
 /// The library's artists are found by the start of a word, so a name typed with a letter wrong is not found by it (N-23a: "landmarks"
