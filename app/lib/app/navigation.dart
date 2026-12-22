@@ -1,8 +1,22 @@
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/perf.dart';
 import '../data/catalogue/catalogue_models.dart';
+
+/// The page the router was last sent to with `go` (`/search`, `/home/jam`): it changes when another tab is chosen. A page pushed on
+/// top (an album from a search result) does not change it. A mode that belongs to one tab (adding songs to a Jam is Search's) reads it
+/// to end when that tab is left, instead of staying on unseen.
+class RouteLocation extends Notifier<String> {
+  @override
+  String build() => '/home';
+
+  void set(String path) => state = path;
+}
+
+final routeLocationProvider =
+    NotifierProvider<RouteLocation, String>(RouteLocation.new);
 
 /// Route helpers. Detail routes are declared under every tab branch so the
 /// bottom navigation and mini-player stay visible (Spotify-style); these

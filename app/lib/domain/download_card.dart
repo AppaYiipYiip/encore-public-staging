@@ -143,20 +143,10 @@ class CardSpec {
 }
 
 /// The ids of the cards. The running card has ONE id for as long as the app runs, live or dated, so that coming back to the app replaces the dated
-/// card in place instead of stacking a second one; a job that is over has an id of its own.
+/// card in place instead of stacking a second one. The result card has ONE id too: what ends in one look is one card (and a later result adds to it
+/// while it is still on screen) instead of a card per job.
 const int kRunningCardId = 7410;
-const int _kResultCardIdBase = 7500;
-
-/// Two jobs can land on the same one of the 500 ids, and the later result card then replaces the earlier one: a card is missing, never data lost;
-/// accepted for that reason (a result card is a convenience, the job's own line in Downloaded stays).
-int resultCardId(String key) {
-  // FNV-1a: the same job is the same id in every run of the app, so that a card of it is replaced, not repeated.
-  var hash = 0x811c9dc5;
-  for (final unit in key.codeUnits) {
-    hash = ((hash ^ unit) * 0x01000193) & 0x7fffffff;
-  }
-  return _kResultCardIdBase + hash % 500;
-}
+const int kResultCardId = 7499;
 
 enum CardKind { running, result }
 
@@ -187,6 +177,29 @@ abstract interface class DownloadCardSink {
   Future<void> post(CardPost card);
 
   Future<void> cancel(int id);
+
+  /// Whether the card with this id is still in the shade. A result card the
+  /// person swiped away (or tapped) is gone: the next result starts a new card
+  /// instead of bringing the old ones back with it.
+  Future<bool> isShown(int id);
+}
+
+/// What a result card says happened. Several results of one look become one card: this is what it counts them by.
+enum CardResultKind {
+  /// Every song of a download is on the phone.
+  downloadReady,
+
+  /// A download is over, but some songs did not come.
+  downloadPartly,
+
+  /// A Download the person stopped: a pause that waits for Resume.
+  downloadStopped,
+
+  /// An import is over (the songs it found are in the library).
+  importReady,
+
+  /// An import something else stopped.
+  importStopped,
 }
 
 /// A card for a job that is over: one per job, quiet, swiped away by the person.
@@ -197,12 +210,77 @@ class CardResult {
     required this.title,
     required this.body,
     required this.route,
+    this.kind = CardResultKind.downloadReady,
+    this.songs = 0,
+    this.done = 0,
+    this.failed = 0,
   });
 
   final String key;
   final String title;
   final String body;
   final String route;
+
+  /// What happened, and the songs it happened to: added up when several jobs
+  /// end in one look and become ONE card ([summarizeResults]).
+  final CardResultKind kind;
+
+  /// Songs the job was about.
+  final int songs;
+
+  /// Songs that ended where they should be: on the phone, in the library, or kept after a Stop.
+  final int done;
+
+  /// Songs that did not come.
+  final int failed;
+}
+
+/// A result as plain data, for a card that outlives the app (the one result card waits in the shade while the app is not running):
+/// the next run takes back what the card names instead of replacing it.
+Map<String, Object?> cardResultToJson(CardResult result) => {
+      'key': result.key,
+      'title': result.title,
+      'body': result.body,
+      'route': result.route,
+      'kind': result.kind.name,
+      'songs': result.songs,
+      'done': result.done,
+      'failed': result.failed,
+    };
+
+CardResult cardResultFromJson(Map<String, Object?> json) => CardResult(
+      key: json['key']! as String,
+      title: json['title']! as String,
+      body: json['body']! as String,
+      route: json['route']! as String,
+      kind: CardResultKind.values.asNameMap()[json['kind']] ??
+          CardResultKind.downloadReady,
+      songs: json['songs'] as int? ?? 0,
+      done: json['done'] as int? ?? 0,
+      failed: json['failed'] as int? ?? 0,
+    );
+
+/// Where the one result card's contents wait between runs of the app. The card is the phone's, the app can be killed and started
+/// again, and the next result must add to what it names, not replace it.
+abstract interface class ResultCardStore {
+  Future<Map<String, CardResult>> read();
+  Future<void> write(Map<String, CardResult> results);
+  Future<void> clear();
+}
+
+/// For tests and previews (and a run with nowhere to keep it).
+class InMemoryResultCardStore implements ResultCardStore {
+  Map<String, CardResult> kept = {};
+
+  @override
+  Future<Map<String, CardResult>> read() async => Map.of(kept);
+
+  @override
+  Future<void> write(Map<String, CardResult> results) async =>
+      kept = Map.of(results);
+
+  @override
+  Future<void> clear() async => kept = {};
 }
 
 // ------------------------------------------------------------------------------------------------------------------------------ the bar
@@ -401,6 +479,11 @@ CardResult? _resultOf(CardJob job, DownloadCardWords words) {
               : words.importReadyTitle(name: job.name),
           body: words.songsInLibrary(added: job.inLibrary, total: job.songs),
           route: job.importRoute ?? '/settings/import',
+          kind: CardResultKind.importReady,
+          songs: job.songs,
+          done: job.inLibrary,
+          // What the server could not find or keep did not come: the mixed card counts it as such.
+          failed: job.songs - job.inLibrary,
         );
       }
       return CardResult(
@@ -408,6 +491,9 @@ CardResult? _resultOf(CardJob job, DownloadCardWords words) {
         title: words.readyOfflineTitle(name: job.name),
         body: words.songsOnThisPhone(count: job.onPhone),
         route: kDownloadsRoute,
+        kind: CardResultKind.downloadReady,
+        songs: job.songs,
+        done: job.onPhone,
       );
     case CardPhase.partly:
       return CardResult(
@@ -415,6 +501,10 @@ CardResult? _resultOf(CardJob job, DownloadCardWords words) {
         title: words.didNotComeTitle(name: job.name, count: job.failed),
         body: words.didNotComeBody(onPhone: job.onPhone, total: job.songs),
         route: kDownloadsRoute,
+        kind: CardResultKind.downloadPartly,
+        songs: job.songs,
+        done: job.onPhone,
+        failed: job.failed,
       );
     case CardPhase.stopped:
       // A Download the person stopped (N-39): a pause that waits for Resume, in S-16's words (what is kept), tapping to Downloaded where Resume
@@ -426,6 +516,9 @@ CardResult? _resultOf(CardJob job, DownloadCardWords words) {
           body:
               words.downloadStoppedBody(onPhone: job.onPhone, total: job.songs),
           route: kDownloadsRoute,
+          kind: CardResultKind.downloadStopped,
+          songs: job.songs,
+          done: job.onPhone,
         );
       }
       return CardResult(
@@ -433,6 +526,89 @@ CardResult? _resultOf(CardJob job, DownloadCardWords words) {
         title: words.importStoppedTitle(),
         body: words.importStoppedBody(name: job.name, kept: job.inLibrary),
         route: job.importRoute ?? '/settings/import',
+        kind: CardResultKind.importStopped,
+        songs: job.songs,
+        done: job.inLibrary,
+        // The rest were not fetched: in a mixed card they are songs that did not come.
+        failed: job.songs - job.inLibrary,
       );
   }
+}
+
+/// The results of one look (and any still on the screen from before) as ONE card: how many songs they are about, and why.
+///
+/// * One result keeps its own words, word for word.
+/// * Several with one outcome say that outcome once, with the songs added up ("5 downloads are ready offline" / "1085 songs are on this phone.").
+/// * Several with different outcomes name the songs in all and count those that are in; the pulled-open card (the caller adds it) names each job.
+///
+/// Its [CardResult.key] is the card's, not a job's: the id is [kResultCardId].
+CardResult summarizeResults(
+  List<CardResult> results,
+  DownloadCardWords words,
+) {
+  if (results.length == 1) return results.single;
+  final kinds = {for (final r in results) r.kind};
+  final songs = results.fold<int>(0, (sum, r) => sum + r.songs);
+  final done = results.fold<int>(0, (sum, r) => sum + r.done);
+  final failed = results.fold<int>(0, (sum, r) => sum + r.failed);
+  final count = results.length;
+  final route = _summaryRoute(results);
+
+  if (kinds.length == 1) {
+    final kind = kinds.single;
+    return CardResult(
+      key: 'results',
+      route: route,
+      kind: kind,
+      songs: songs,
+      done: done,
+      failed: failed,
+      title: switch (kind) {
+        CardResultKind.downloadReady => words.downloadsReadyTitle(count: count),
+        CardResultKind.downloadPartly =>
+          words.downloadsPartlyTitle(count: count),
+        CardResultKind.downloadStopped =>
+          words.downloadsStoppedTitle(count: count),
+        CardResultKind.importReady => words.importsReadyTitle(count: count),
+        CardResultKind.importStopped => words.importsStoppedTitle(count: count),
+      },
+      body: switch (kind) {
+        CardResultKind.downloadReady => words.songsOnThisPhone(count: done),
+        CardResultKind.downloadPartly =>
+          words.didNotComeBody(onPhone: done, total: songs),
+        CardResultKind.downloadStopped =>
+          words.downloadStoppedBody(onPhone: done, total: songs),
+        CardResultKind.importReady =>
+          words.songsInLibrary(added: done, total: songs),
+        CardResultKind.importStopped =>
+          words.importsStoppedBody(kept: done, total: songs),
+      },
+    );
+  }
+
+  final onlyDownloads = kinds.every((k) =>
+      k != CardResultKind.importReady && k != CardResultKind.importStopped);
+  return CardResult(
+    key: 'results',
+    route: route,
+    kind: kinds.first,
+    songs: songs,
+    done: done,
+    failed: failed,
+    title: onlyDownloads
+        ? words.downloadsFinishedTitle(count: count)
+        : words.downloadsAndImportsFinishedTitle(count: count),
+    body: words.resultsInAll(songs: songs, inAll: done, failed: failed),
+  );
+}
+
+/// Where the one card opens: the common place when every result has the same one (a playlist page, the import page); otherwise Downloaded,
+/// where every download has its line, or the import page when all of them are imports.
+String _summaryRoute(List<CardResult> results) {
+  final first = results.first.route;
+  if (results.every((r) => r.route == first)) return first;
+  final imports = results.every((r) =>
+      r.kind == CardResultKind.importReady ||
+      r.kind == CardResultKind.importStopped);
+  return imports ? '/settings/import' : kDownloadsRoute;
 }

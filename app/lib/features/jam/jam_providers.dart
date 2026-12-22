@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/navigation.dart';
 import '../../app/providers.dart';
 import '../../app/session.dart';
 import '../../core/logger.dart';
@@ -581,12 +582,9 @@ class JamController extends Notifier<JamSession> {
 
   // ------------------------------------------------------------ what a person does
 
-  /// Starts a Jam this phone hosts, with what it is playing.
-  Future<void> start() => _enter((server) async => server.start(
-      plays: true,
-      ready: true,
-      can: kJamCan,
-      start: await ref.read(jamStartProvider)()));
+  /// Starts an empty Jam this phone hosts: nothing of this phone's own queue, playlist or current song goes into it (P4-02 R1).
+  Future<void> start() => _enter(
+      (server) async => server.start(plays: true, ready: true, can: kJamCan));
 
   /// Joins the Jam [code], however it is typed.
   Future<void> join(String code) {
@@ -737,6 +735,19 @@ class JamController extends Notifier<JamSession> {
   /// The host ends the Jam for everybody.
   Future<void> end() => send(JamCommand.end());
 
+  /// Puts [wanted] into the Jam at [at] (`end` for a song picked in Search's adding mode): its ref is asked of the server
+  /// when this phone has none. `true` when the server took it; a refusal is said.
+  Future<bool> addSong(JamWanted wanted, {String at = 'end'}) async {
+    if (!state.inJam || state.jam == null) return false;
+    final api = (await ref.read(sessionProvider.future))?.encoreApi;
+    final refs = api == null ? null : await jamRefs(api, [wanted]);
+    if (refs == null || refs.isEmpty) {
+      say('Could not add that song just now. Try again.');
+      return false;
+    }
+    return send(JamCommand.add(refs.first, at));
+  }
+
   /// The ended page was read.
   void close() {
     if (state.phase == JamPhase.ended) state = const JamSession();
@@ -781,6 +792,26 @@ final jamLoadingProvider = NotifierProvider<JamFlag, bool>(JamFlag.new);
 
 /// This phone stays silent although the Jam plays (headphones were unplugged); the player offers the way back.
 final jamPausedHereProvider = NotifierProvider<JamFlag, bool>(JamFlag.new);
+
+/// Whether Search is adding songs to the Jam (opened from the Jam page): there a tap puts the song at the end of the Jam's list and
+/// plays nothing. It ends with the Jam, on Done, when a result opens an artist or album page, and when another tab is chosen, so Search
+/// is an ordinary search the next time (P4-02 R3).
+class JamAdding extends Notifier<bool> {
+  @override
+  bool build() {
+    ref.listen(jamControllerProvider.select((jam) => jam.inJam), (_, inJam) {
+      if (!inJam && state) state = false;
+    });
+    ref.listen(routeLocationProvider, (_, path) {
+      if (path != '/search' && state) state = false;
+    });
+    return false;
+  }
+
+  void setAdding(bool adding) => state = adding;
+}
+
+final jamAddingProvider = NotifierProvider<JamAdding, bool>(JamAdding.new);
 
 final jamControllerProvider =
     NotifierProvider<JamController, JamSession>(JamController.new);

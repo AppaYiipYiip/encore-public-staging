@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import logging
 import re
 import sqlite3
@@ -44,6 +45,7 @@ from ..keeper.failures import describe_failure, describe_wait
 from ..keeper.keeper import Keeper
 from ..keeper.triggers import want_kept as _want_kept
 from ..live import Hub
+from ..lyrics import LyricsService
 from ..migration import SubsonicUser
 from ..navidrome import NavidromeClient
 from ..notifications import Notifications
@@ -58,13 +60,30 @@ log = logging.getLogger("encore_server.api")
 API_PREFIX = "/encore/api/v1"
 
 #: `jam-link`: the server answers the page a Jam's link opens in a browser (`/encore/jam/{code}`); an app shows no link without the word.
-FEATURES = ["library", "playback", "playback-claim", "live", "refs", "unavailable-ids", "ref-gone", "my-plays", "jam", "jam-link"]
+#: `device-auth`: an ordinary `/encore/api/v1` call may be signed with `Authorization: Bearer <device token>` and no music-server login
+#: (REQ-SRV-15); an app uses its device key only when the word is listed, and otherwise sends exactly what it sent before.
+FEATURES = [
+    "library",
+    "playback",
+    "playback-claim",
+    "live",
+    "refs",
+    "unavailable-ids",
+    "ref-gone",
+    "my-plays",
+    "jam",
+    "jam-link",
+    "device-auth",
+]
 #: What a server that keeps songs adds: `keep` (the song-by-song calls and `keep/progress`, `keep/watch`, `keep/retry`), `keep-ask` (`POST keep/ask`, a
 #: whole download asked for at once) and `import-kept` (`import.progress` is pushed when a song of an import is STORED too, not only when one is matched: a phone that finds
 #: the word may stop asking `GET imports` every few seconds, N-43). An app that finds a feature missing does without it; it never tries a route to find out (docs/17 "Versions").
 KEEP_FEATURES = ["keep", "keep-ask", "import-kept"]
 #: What a server whose Host has not switched the catalogue off adds (`ENCORE_CATALOGUE=0`): the routes under `catalogue/` (docs/17 section 3).
 CATALOGUE_FEATURES = ["catalogue"]
+#: What a server whose Host has the add-on `lyrics` on adds: `GET refs/{sr}/lyrics` (REQ-PLR-15). Off, the app shows only the lyrics a
+#: song's own file carries and never asks an outside lyrics service itself on an Encore server.
+LYRICS_FEATURES = ["lyrics"]
 
 
 @dataclass
@@ -101,6 +120,8 @@ class Services:
     artist_finder: ArtistFinder | None = None
     #: What the phones' search, artist and album pages are answered from (P2-12): the one gate to the catalogue, its cache and its shapes.
     catalogue: Catalogue | None = None
+    #: Lyrics of a song, from one outside source asked once for everybody (REQ-PLR-15); `None` when the Host has the add-on off.
+    lyrics: LyricsService | None = None
     #: Makes the music server's account for the owner of a server that is being set up in the browser (`setup.run_setup`; a test puts its own).
     make_owner_account: Callable[[Settings, dict[str, Any]], Any] | None = None
     #: The helper (docs/36 section 3): what the admin pages ask of the computer; `None` when this install has none.
@@ -112,6 +133,12 @@ class Services:
 
 def services(request: Request) -> Services:
     return request.app.state.services  # type: ignore[no-any-return]
+
+
+def music_name(svc: Services, user: str) -> str | None:
+    """The name the music server holds for [user], asked OUTSIDE any transaction (a slow answer must not hold the write lock, B-18);
+    `None` when there is no account service or the music server cannot be asked: the login is used, exactly as before (B-53)."""
+    return svc.accounts.music_name(user) if svc.accounts is not None else None
 
 
 # ------------------------------------------------------------------------------------------------ who is asking
@@ -130,11 +157,28 @@ def get_principal(request: Request) -> Principal:
                 " FROM device d JOIN person p ON p.id = d.person WHERE d.token_hash = ?",
                 (hash_token(token),),
             ).fetchone()
+        # The sentence is the one every app already shows; `details.reason` is what a newer app reads to tell "this phone was ended"
+        # (sign out, revoke, lock: sign in again, never make a new device by yourself) from "this server never heard of that key"
+        # (a restored backup: signing in again once is what the app does today). An app from before ignores it.
+        if row is None:
+            raise ApiError(
+                "unauthorized",
+                "This device is not signed in any more. Sign in again.",
+                details={"reason": "device-unknown"},
+            )
         why = signed_out(row, now_ms())
         if why == "revoked":
-            raise ApiError("unauthorized", "This device is not signed in any more. Sign in again.")
+            raise ApiError(
+                "unauthorized",
+                "This device is not signed in any more. Sign in again.",
+                details={"reason": "device-revoked"},
+            )
         if why == "expired":
-            raise ApiError("unauthorized", "This browser was signed out after a while. Sign in again.")
+            raise ApiError(
+                "unauthorized",
+                "This browser was signed out after a while. Sign in again.",
+                details={"reason": "device-expired"},
+            )
         _note_device_seen(svc, row["device"], row["seen"], request)
         return Principal(row["person"], row["user"], row["role"], row["device"])
 
@@ -146,11 +190,12 @@ def get_principal(request: Request) -> Principal:
     with svc.db.read() as conn:
         person = conn.execute("SELECT * FROM person WHERE navidrome_user = ?", (user,)).fetchone()
     if person is None:
-        # A person seen for the first time. The music server is asked OUTSIDE any transaction: a slow answer (8 s at worst) must not hold the
+        # A person seen for the first time. The music server is asked OUTSIDE any transaction: a slow answer (seconds) must not hold the
         # write lock, which would stop every other phone for as long (measured: B-18). `ensure_person` looks again inside its own transaction.
         admin = svc.verifier.is_admin(user, subsonic, salt)
+        shown = music_name(svc, user)
         with svc.db.tx() as conn:
-            person = library.ensure_person(conn, user, admin=admin)
+            person = library.ensure_person(conn, user, admin=admin, display_name=shown)
     if person["locked"]:
         raise ApiError("forbidden", "This account is locked.")
     device = request.headers.get("x-encore-device")
@@ -195,8 +240,8 @@ def check_music_login(request: Request, user: str, subsonic: str, salt: str) -> 
 
     Not a login the music server has already vouched for: a guesser is slowed before the music server is asked, a locked account says so
     whatever the password (so its answer never confirms a right one), and a wrong answer is counted (AUDIT B1, B2). A wrong answer is logged
-    with the address it was counted against, never with the token; that is at most thirty lines an address a minute, because a refused guess is
-    not counted again."""
+    with the name that was tried and the visibility class of the way it came (`own`, `other`, `unknown`), never with the address or the token;
+    that is at most thirty lines an address a minute, because a refused guess is not counted again."""
     svc = services(request)
     known = getattr(svc.verifier, "known_good", None)
     if known is not None and known(user, subsonic, salt):
@@ -211,7 +256,7 @@ def check_music_login(request: Request, user: str, subsonic: str, salt: str) -> 
         _refuse_locked(svc, user)
         if not svc.verifier.verify(user, subsonic, salt):
             guard.failed(user, address)
-            log.info("a wrong music-server login was refused: name %r, counted against address %s", user, address)
+            log.info("a wrong music-server login was refused: name %r, from %s", user, peer_class_of(request))
             raise ApiError("unauthorized", "The music server did not accept that login.")
 
 
@@ -246,10 +291,23 @@ def _refuse_locked(svc: Services, user: str) -> None:
         raise ApiError("forbidden", "This account is locked. Ask the owner of this server to unlock it.")
 
 
+def _integer(text: str) -> int:
+    """A whole number of a request body. The database holds 64 bits (SQLite's INTEGER); a longer number was an OverflowError,
+    a 500, wherever it met a query. It is refused here, once, for every route."""
+    number = int(text) if len(text) <= 20 else None
+    if number is None or not -(2**63) <= number < 2**63:
+        raise ApiError("validation", "A number in the request is too large.")
+    return number
+
+
+async def _parsed_body(request: Request) -> object:
+    return json.loads(await request.body(), parse_int=_integer)
+
+
 async def json_body(request: Request) -> dict[str, Any]:
     try:
-        data = await request.json()
-    except ValueError:
+        data = await _parsed_body(request)
+    except (ValueError, RecursionError):  # not JSON, or nested so deep that reading it fails
         raise ApiError("validation", "The request body must be JSON.") from None
     if not isinstance(data, dict):
         raise ApiError("validation", "The request body must be a JSON object.")
@@ -257,10 +315,11 @@ async def json_body(request: Request) -> dict[str, Any]:
 
 
 async def optional_body(request: Request) -> dict[str, Any]:
-    """The JSON body when there is one (a like needs none); anything else is no body."""
+    """The JSON body when there is one (a like needs none); anything else is no body. A number too large is still refused: read as
+    "no body", `{"upTo": <that>}` would have marked all the news read."""
     try:
-        data = await request.json()
-    except ValueError:
+        data = await _parsed_body(request)
+    except (ValueError, RecursionError):
         return {}
     return data if isinstance(data, dict) else {}
 
@@ -367,9 +426,9 @@ class HomeLoginGuard:
             address = client_address(request)
             LoginGuard(limiter_of(request)).failed(login.user, address)
             log.info(
-                "a wrong music-server login at the home door was counted: name %r, counted against address %s",
+                "a wrong music-server login at the home door was counted: name %r, from %s",
                 login.user,
-                address,
+                peer_class_of(request),
             )
             drop = getattr(svc.verifier, "drop_vouch", None)
             if callable(drop):

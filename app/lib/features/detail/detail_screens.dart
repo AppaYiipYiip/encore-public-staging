@@ -476,6 +476,9 @@ class _PlaylistScreenState extends ConsumerState<PlaylistScreen> {
                       'choose "Add to playlist".',
               actionLabel: editable == null ? null : 'Find songs',
               onAction: editable == null ? null : () => context.go('/search'),
+              // On a short phone with the mini player up, the explanation
+              // below would put the page's only button behind it.
+              actionFirst: true,
             ),
           )
         else if (tracks.isEmpty && playlist.songCount > 0)
@@ -749,7 +752,9 @@ class ArtistScreen extends ConsumerWidget {
       slivers: [
         if (catalogueArtist != null && releasesAsync != null) ...[
           ArtistPopularSection(
-              artist: catalogueArtist, sourceId: popularSource),
+              artist: catalogueArtist,
+              sourceId: popularSource,
+              libraryTracks: tracks),
           if (releases != null)
             ArtistReleaseSections(releases: withLibraryAlbums(releases, albums))
           else if (releasesAsync.hasError)

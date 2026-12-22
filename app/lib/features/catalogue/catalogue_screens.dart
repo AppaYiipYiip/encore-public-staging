@@ -9,6 +9,7 @@ import '../../core/perf.dart';
 import '../../data/catalogue/catalogue_models.dart';
 import '../../data/repos/downloads_repository.dart';
 import '../../design/tokens.dart';
+import '../common/away_words.dart';
 import '../common/cover_art.dart';
 import '../common/download_button.dart';
 import '../common/format.dart';
@@ -22,6 +23,7 @@ import '../instant/release_save.dart';
 import '../instant/song_marks.dart';
 import '../instant/tap_play.dart';
 import '../providers.dart';
+import '../requests/request_providers.dart' show catalogueOfferedProvider;
 import '../requests/request_ui.dart';
 import 'adding_music_help.dart';
 import 'artist_sections.dart';
@@ -262,13 +264,30 @@ SliverToBoxAdapter _explain(BuildContext context, String text,
 
 /// Shown when a page cannot get its release from the catalogue.
 class _Unavailable extends StatelessWidget {
-  const _Unavailable({required this.loading, required this.onRetry});
+  const _Unavailable({
+    required this.loading,
+    required this.onRetry,
+    this.catalogueOff = false,
+  });
 
   final bool loading;
   final VoidCallback onRetry;
 
+  /// The server has no catalogue to ask (switched off, or an older server): no spinner and nothing to retry.
+  final bool catalogueOff;
+
   @override
   Widget build(BuildContext context) {
+    if (catalogueOff) {
+      return Scaffold(
+        appBar: AppBar(),
+        body: EmptyState(
+          icon: Icons.cloud_off_rounded,
+          title: kCatalogueUnavailableTitle,
+          message: catalogueTroubleWords(CatalogueTrouble.off),
+        ),
+      );
+    }
     return Scaffold(
       appBar: AppBar(),
       body: loading
@@ -307,6 +326,7 @@ class CatalogueAlbumScreen extends ConsumerWidget {
     if (album == null) {
       return _Unavailable(
         loading: fetched?.isLoading ?? false,
+        catalogueOff: !ref.watch(catalogueOfferedProvider),
         onRetry: () => ref.invalidate(catalogueAlbumProvider(albumId)),
       );
     }
@@ -491,6 +511,7 @@ class CatalogueArtistScreen extends ConsumerWidget {
     if (artist == null) {
       return _Unavailable(
         loading: fetched?.isLoading ?? false,
+        catalogueOff: !ref.watch(catalogueOfferedProvider),
         onRetry: () => ref.invalidate(catalogueArtistProvider(artistId)),
       );
     }

@@ -1,0 +1,10 @@
+{
+ "id": "20261222T112006Z-agent-f33e",
+ "item": "P0-13",
+ "role": "agent",
+ "by": "Claude (lead, 22 Dec)",
+ "at": "2026-12-22T11:20:06Z",
+ "type": "note",
+ "body": "7 Nov: a throwaway test account's password was shown once in an agent's session by a screen dump of the sign-in form. No other secret. It is changed at the next update of that test server.",
+ "replaces": "20261107T012221Z-agent-9343"
+}

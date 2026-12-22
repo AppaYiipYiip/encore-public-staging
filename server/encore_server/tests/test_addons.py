@@ -61,7 +61,7 @@ def test_the_documents_table_and_the_manifest_list_the_same_add_ons() -> None:
 
 
 def test_only_built_add_ons_the_server_reads_at_start_have_a_setting() -> None:
-    assert {a.id for a in ADDONS if a.setting} == {"youtube", "catalogue", "album-pass", "music-web-page"}
+    assert {a.id for a in ADDONS if a.setting} == {"youtube", "catalogue", "album-pass", "music-web-page", "lyrics"}
     assert all(not (a.setting and (a.planned or a.host_managed)) for a in ADDONS)
 
 
@@ -104,6 +104,17 @@ def test_a_stored_choice_for_the_catalogue_removes_its_feature_at_the_next_start
     _, again = make_app(tmp_path)
     with TestClient(again, client=PROXY) as client:
         assert "catalogue" not in client.get(f"{V1}/info", headers=HOME).json()["features"]
+
+
+def test_a_stored_choice_for_lyrics_removes_its_feature_at_the_next_start(tmp_path: Path) -> None:
+    _, app = make_app(tmp_path)
+    with TestClient(app, client=PROXY) as client:
+        assert "lyrics" in client.get(f"{V1}/info", headers=HOME).json()["features"]
+        host_settings.HostSettings(app.state.services.db).put("addon.lyrics", "off", "command")
+    _, again = make_app(tmp_path)
+    with TestClient(again, client=PROXY) as client:
+        assert "lyrics" not in client.get(f"{V1}/info", headers=HOME).json()["features"]
+        assert again.state.services.settings.lyrics is False
 
 
 def test_a_value_that_is_not_a_state_of_the_add_on_is_ignored_at_start(tmp_path: Path) -> None:

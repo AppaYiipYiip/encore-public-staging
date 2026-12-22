@@ -45,6 +45,17 @@ void main() {
     return _TypedFormSetup(answer, db);
   }
 
+  _TypedFormSetup setupThrowing({
+    Object? onCheck,
+    Object? onSave,
+    Result<ServerCheckReport> answer = const Result.err(AuthFailure('unused')),
+  }) {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    return _TypedFormSetup(answer, db,
+        throwOnCheck: onCheck, throwOnSave: onSave);
+  }
+
   Future<void> connect(WidgetTester tester) async {
     await tester.tap(find.text('Connect'));
     await settle(tester);
@@ -119,6 +130,29 @@ void main() {
     });
 
     testWidgets(
+        'F-16: the name the server reports is the one saved, not "My music server"',
+        (tester) async {
+      final setup = setupAnswering(Result.ok(ServerCheckReport(
+        ping: const SsPing(apiVersion: '1.16.1', type: 'navidrome'),
+        reachableEndpoints: [
+          ServerEndpoint(
+              label: 'Home', url: Uri.parse('http://192.168.1.10:4533')),
+        ],
+        serverName: 'Maple Street',
+      )));
+      final app = await pumpApp(tester, seeded: false, overrides: [
+        serverSetupServiceProvider.overrideWith((ref) => setup),
+      ]);
+
+      await fill(tester);
+      await connect(tester);
+
+      expect(setup.saved.single.name, 'Maple Street',
+          reason: 'the name the server gave itself, not a made-up one');
+      await closeApp(tester, app.db);
+    });
+
+    testWidgets(
         'JN-9: an address alone joins nothing: the username and the password are asked for, and the server is not asked anything',
         (tester) async {
       final setup = setupAnswering(const Result.err(AuthFailure('refused')));
@@ -136,19 +170,149 @@ void main() {
       expect(setup.saved, isEmpty);
       await closeApp(tester, app.db);
     });
+
+    testWidgets(
+        'a check that THROWS comes back to the form, keeps what was typed and says one plain sentence',
+        (tester) async {
+      final setup = setupThrowing(
+        onCheck:
+            StateError('http://192.168.1.10:4533 refused the login of ana'),
+      );
+      final app = await pumpApp(tester, seeded: false, overrides: [
+        serverSetupServiceProvider.overrideWith((ref) => setup),
+      ]);
+
+      await fill(tester);
+      await connect(tester);
+
+      expect(find.text('Something went wrong while connecting. Try again.'),
+          findsOneWidget);
+      expect(find.textContaining('StateError'), findsNothing,
+          reason: 'never the exception class');
+      expect(find.textContaining('refused the login'), findsNothing,
+          reason: 'never the exception message (it can hold an address)');
+      expect(find.text('Connect'), findsOneWidget,
+          reason: 'the form can be used again');
+
+      await connect(tester);
+      expect(setup.checks, hasLength(2));
+      expect(setup.checks.last.username, 'ana',
+          reason: 'what was typed is still there');
+      expect(setup.checks.last.password, 'a-test-password');
+      expect(setup.checks.last.urls, ['http://192.168.1.10:4533']);
+      await closeApp(tester, app.db);
+    });
+
+    testWidgets(
+        'a save that THROWS comes back to the form, keeps what was typed and says one plain sentence',
+        (tester) async {
+      final setup = setupThrowing(
+        onSave: StateError('the database refused'),
+        answer: Result.ok(ServerCheckReport(
+          ping: const SsPing(apiVersion: '1.16.1', type: 'navidrome'),
+          reachableEndpoints: [
+            ServerEndpoint(
+                label: 'Home', url: Uri.parse('http://192.168.1.10:4533')),
+          ],
+        )),
+      );
+      final app = await pumpApp(tester, seeded: false, overrides: [
+        serverSetupServiceProvider.overrideWith((ref) => setup),
+      ]);
+
+      await fill(tester);
+      await connect(tester);
+
+      expect(setup.saved, hasLength(1));
+      expect(find.text('Something went wrong while connecting. Try again.'),
+          findsOneWidget);
+      expect(find.textContaining('StateError'), findsNothing);
+      expect(find.text('Connect'), findsOneWidget,
+          reason: 'the form can be used again');
+
+      await connect(tester);
+      expect(setup.checks, hasLength(2));
+      expect(setup.checks.last.username, 'ana',
+          reason: 'what was typed is still there');
+      expect(setup.checks.last.password, 'a-test-password');
+      await closeApp(tester, app.db);
+    });
+
+    testWidgets(
+        'a save that fails after the server row was written leaves no half-saved server, so the next try makes one',
+        (tester) async {
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      final setup = _RealSaveSetup(db: db, credentials: _FailsOnceOnPassword());
+      final app = await pumpApp(tester, seeded: false, overrides: [
+        serverSetupServiceProvider.overrideWith((ref) => setup),
+      ]);
+
+      await fill(tester);
+      await connect(tester);
+
+      expect(await db.select(db.servers).get(), isEmpty,
+          reason: 'a row without its password could never sign in');
+      expect(find.text('Something went wrong while connecting. Try again.'),
+          findsOneWidget);
+      expect(find.text('Connect'), findsOneWidget,
+          reason: 'the form can be used again');
+
+      await connect(tester);
+      expect(await db.select(db.servers).get(), hasLength(1),
+          reason: 'the retry saved one server, not a second beside a half one');
+      await closeApp(tester, app.db);
+    });
   });
 }
 
-/// A setup service whose answer to "Test & continue" the test chooses; it records what the form asked and what it kept.
+/// A setup service whose saving is the real one (the row, then the password), over a store that refuses the first password.
+class _RealSaveSetup extends ServerSetupService {
+  _RealSaveSetup({required super.db, required super.credentials});
+
+  @override
+  Future<Result<ServerCheckReport>> check({
+    required List<ServerEndpoint> endpoints,
+    required String username,
+    required String password,
+    void Function(String step)? onStep,
+    String? expectedId,
+  }) async =>
+      Result.ok(ServerCheckReport(
+        ping: const SsPing(apiVersion: '1.16.1'),
+        reachableEndpoints: endpoints,
+      ));
+}
+
+/// A store that refuses the first password it is asked to keep (a full disk for a moment).
+class _FailsOnceOnPassword extends InMemoryCredentialStore {
+  bool failed = false;
+
+  @override
+  Future<void> writePassword(int serverId, String password) async {
+    if (!failed) {
+      failed = true;
+      throw StateError('the password could not be kept');
+    }
+    await super.writePassword(serverId, password);
+  }
+}
+
+/// A setup service whose answer to "Test & continue" the test chooses; it records what the form asked and what it kept. A step can also
+/// THROW (a broken network, a database that refuses): the form must come back from that too.
 class _TypedFormSetup extends ServerSetupService {
-  _TypedFormSetup(this.answer, AppDatabase db)
+  _TypedFormSetup(this.answer, AppDatabase db,
+      {this.throwOnCheck, this.throwOnSave})
       : super(db: db, credentials: InMemoryCredentialStore());
 
   final Result<ServerCheckReport> answer;
+  final Object? throwOnCheck;
+  final Object? throwOnSave;
   final List<({List<String> urls, String username, String password})> checks =
       [];
-  final List<({List<String> urls, String username, String password})> saved =
-      [];
+  final List<
+          ({List<String> urls, String username, String password, String name})>
+      saved = [];
 
   @override
   Future<Result<ServerCheckReport>> check({
@@ -163,6 +327,7 @@ class _TypedFormSetup extends ServerSetupService {
       username: username,
       password: password,
     ));
+    if (throwOnCheck != null) throw throwOnCheck!;
     return answer;
   }
 
@@ -174,12 +339,16 @@ class _TypedFormSetup extends ServerSetupService {
     required String password,
     SsPing? ping,
     String? serverId,
+    String? deviceToken,
+    String? deviceId,
   }) async {
     saved.add((
       urls: [for (final e in endpoints) e.url.toString()],
       username: username,
       password: password,
+      name: name,
     ));
+    if (throwOnSave != null) throw throwOnSave!;
     return 1;
   }
 }

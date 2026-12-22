@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/notifications.dart';
 import '../../design/tokens.dart';
+import '../common/system_bar.dart';
 
 /// The one question about download progress (D-52): asked **once**, the first time the person presses Download, with our own sentence first and
 /// then the phone's own question. Drawn as S-92 "A permission is needed · notifications for download progress"
@@ -22,7 +23,7 @@ Future<void> askAboutDownloadNotifications(
   final notifications = ref.read(localNotificationsProvider);
   await askForDownloadNotificationsOnce(notifications, explain: () async {
     if (!navigator.mounted) return false;
-    final allow = await navigator.push<bool>(MaterialPageRoute<bool>(
+    final allow = await navigator.push<bool>(EncorePageRoute<bool>(
       fullscreenDialog: true,
       builder: (_) => const DownloadNotificationsPage(),
     ));

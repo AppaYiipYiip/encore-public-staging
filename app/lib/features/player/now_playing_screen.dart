@@ -18,9 +18,11 @@ import '../common/artwork_color.dart';
 import '../common/connection_banner.dart';
 import '../common/cover_art.dart';
 import '../common/open_artist.dart';
+import '../common/queue_words.dart';
 import '../common/track_menu.dart';
 import '../common/widgets.dart';
 import '../providers.dart';
+import '../settings/diagnostics_screen.dart';
 import 'lyrics_screen.dart';
 import 'output_row.dart';
 import 'pending_likes.dart';
@@ -42,6 +44,10 @@ class NowPlayingScreen extends ConsumerWidget {
     final snapshot = ref.watch(playbackSnapshotProvider).value;
     final track = snapshot?.track;
     final c = context.colors;
+    // The player that did not start is a state of this page too (PL-2): said
+    // with a way forward, never with a sentence telling the person to restart
+    // the whole app.
+    final startFailure = ref.watch(playbackStartFailureProvider).value;
 
     if (track == null) {
       return Scaffold(
@@ -52,11 +58,16 @@ class NowPlayingScreen extends ConsumerWidget {
             onPressed: () => context.pop(),
           ),
         ),
-        body: const EmptyState(
-          icon: Icons.music_note_rounded,
-          title: 'Nothing is playing',
-          message: 'Pick something from Home, Search or your Library.',
-        ),
+        body: startFailure != null
+            ? ListView(
+                padding: const EdgeInsets.all(Space.xl),
+                children: const [_PlayerNotStartedCard()],
+              )
+            : const EmptyState(
+                icon: Icons.music_note_rounded,
+                title: 'Nothing is playing',
+                message: 'Pick something from Home, Search or your Library.',
+              ),
       );
     }
 
@@ -128,6 +139,10 @@ class NowPlayingScreen extends ConsumerWidget {
                         row: libraryRow,
                         waiting: waiting,
                       ),
+                      if (startFailure != null) ...[
+                        const SizedBox(height: Space.sm),
+                        const _PlayerNotStartedCard(),
+                      ],
                       const SizedBox(height: Space.sm),
                       Scrubber(waiting: serverAway && !snapshot.isPlaying),
                       const SizedBox(height: Space.xs),
@@ -529,7 +544,7 @@ class _BottomRow extends ConsumerWidget {
           onPressed: () => unawaited(_share(context, ref, shareTextFor(track))),
         ),
         IconButton(
-          tooltip: 'Queue',
+          tooltip: ref.watch(queueWordsProvider).queueTitle,
           icon: const Icon(Icons.queue_music_rounded),
           onPressed: () => showQueueSheet(context),
         ),
@@ -579,15 +594,21 @@ class _LyricsPreview extends ConsumerWidget {
     final c = context.colors;
     final has = lyrics != null && !lyrics.isEmpty;
 
-    var shown = const <LyricLine>[];
+    // The lines the card shows, each with its index in the whole lyric so the
+    // highlight can be the Lyrics page's own rule (blank lines are skipped
+    // here but still counted there).
+    var active = -1;
+    final shown = <(int, LyricLine)>[];
     if (has) {
-      final active = lyrics.synced
+      active = lyrics.synced
           ? ref.watch(playbackPositionProvider
               .select((p) => lyrics.activeIndex(p.value?.inMilliseconds ?? 0)))
           : -1;
-      final start = lyrics.synced ? (active < 0 ? 0 : active) : 0;
-      shown =
-          lyrics.lines.skip(start).where((l) => !l.isBlank).take(4).toList();
+      final start = active < 0 ? 0 : active;
+      for (var i = start; i < lyrics.lines.length && shown.length < 4; i++) {
+        final line = lyrics.lines[i];
+        if (!line.isBlank) shown.add((i, line));
+      }
     }
 
     final Widget body;
@@ -595,16 +616,16 @@ class _LyricsPreview extends ConsumerWidget {
       body = Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          for (var i = 0; i < shown.length; i++)
+          for (final (index, line) in shown)
             Padding(
               padding: const EdgeInsets.only(bottom: 4),
               child: Text(
-                shown[i].text,
+                line.text,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: context.text.titleMedium?.copyWith(
                   fontWeight: FontWeight.w800,
-                  color: i == 0 && lyrics.synced
+                  color: lyrics.highlightsLine(index, active)
                       ? c.onBg
                       : c.onBg.withValues(alpha: 0.65),
                 ),
@@ -653,8 +674,8 @@ class _LyricsPreview extends ConsumerWidget {
                             onTap: () => unawaited(_share(
                                 context,
                                 ref,
-                                shareLyricsTextFor(
-                                    track, [for (final l in shown) l.text]))),
+                                shareLyricsTextFor(track,
+                                    [for (final (_, l) in shown) l.text]))),
                             radius: 20,
                             child: Padding(
                               padding: const EdgeInsets.all(4),
@@ -686,6 +707,57 @@ class _LyricsPreview extends ConsumerWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Drawing PL-2 (S-31): the player did not start - the same sentence as the
+/// mini player, the news that nothing was lost, Try again and Details. Details
+/// opens Diagnostics, whose log holds every failed try.
+class _PlayerNotStartedCard extends ConsumerWidget {
+  const _PlayerNotStartedCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.colors;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(Space.md),
+      decoration: BoxDecoration(
+        color: c.surfaceHigh,
+        borderRadius: BorderRadius.circular(Radii.card),
+        border: Border.all(color: c.danger.withValues(alpha: 0.45)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('The player did not start', style: context.text.titleSmall),
+          const SizedBox(height: Space.xs),
+          Text(
+            'Nothing was lost. Try again, or open Details to see what went wrong.',
+            style: context.text.bodySmall?.copyWith(color: c.onBgMuted),
+          ),
+          const SizedBox(height: Space.sm),
+          Wrap(
+            spacing: Space.sm,
+            runSpacing: Space.xs,
+            children: [
+              FilledButton.tonal(
+                onPressed: () =>
+                    unawaited(ref.read(retryPlaybackStartProvider)()),
+                child: const Text('Try again'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                      builder: (_) => const DiagnosticsScreen()),
+                ),
+                child: const Text('Details'),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

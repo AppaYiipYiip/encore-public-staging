@@ -364,7 +364,7 @@ def test_a_phone_that_was_away_for_weeks_is_told_that_a_song_that_lost_its_file_
         conn.execute("INSERT INTO song_file (id, ref, source, added_at) VALUES ('sf_1', ?, 'library', 1)", (ref,))
         conn.execute("INSERT INTO file_log (ref, at) VALUES (?,?)", (ref, NOW - 40 * DAY))  # the song was linked
     with world.read() as conn:
-        phone_b = library.files_since(conn, 0, gone_since=0)  # phone B read the feed here, and went away
+        phone_b = library.files_since(conn, "pn_nobody", 0, gone_since=0)  # phone B read the feed here, and went away
         phone_b_cursor, phone_b_gone = int(phone_b["cursor"]), int(phone_b["goneCursor"])
         assert [r["id"] for r in phone_b["refs"]] == [ref] and phone_b["gone"] == []
     with world.tx() as conn:
@@ -375,7 +375,7 @@ def test_a_phone_that_was_away_for_weeks_is_told_that_a_song_that_lost_its_file_
 
     assert refs_left(world) == set()
     with world.read() as conn:
-        feed = library.files_since(conn, phone_b_cursor, gone_since=phone_b_gone)
+        feed = library.files_since(conn, "pn_nobody", phone_b_cursor, gone_since=phone_b_gone)
         assert conn.execute("SELECT COUNT(*) AS n FROM file_log").fetchone()["n"] == 0
     assert {g["id"] for g in feed["gone"]} == {ref, junk}, "B hears both, whatever it held"
     assert feed["refs"] == [], "the feed itself skips a ref that is gone: only the tombstone can tell"
@@ -429,6 +429,22 @@ def test_a_retired_ref_leaves_no_row_on_the_key_repairs_worklist_and_being_on_it
     assert refs_left(world) == {kept}, "the one with a file stays; being on the worklist saved the other from nothing"
     with world.read() as conn:
         assert {r["ref"] for r in conn.execute("SELECT ref FROM ref_recheck")} == {kept}
+
+
+def test_a_retired_ref_leaves_no_row_of_cached_lyrics(world: Database) -> None:
+    """REQ-PLR-15: the lyrics cache has no foreign key (it keeps no song alive), so the janitor drops the row of every ref it retires."""
+    with world.tx() as conn:
+        retired = add_ref(conn, 1)
+        kept = add_ref(conn, 2)
+        _song_file(conn, kept)
+        for ref in (retired, kept):
+            conn.execute(
+                "INSERT INTO lyrics (ref, kind, body, source, fetched_at) VALUES (?, 'plain', 'words', 'lrclib', 1)", (ref,)
+            )
+    janitor(world).run_once()
+    assert refs_left(world) == {kept}
+    with world.read() as conn:
+        assert {r["ref"] for r in conn.execute("SELECT ref FROM lyrics")} == {kept}
 
 
 def test_the_sql_and_missing_standing_of_never_disagree_about_what_is_live(world: Database) -> None:

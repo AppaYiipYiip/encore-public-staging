@@ -18,13 +18,14 @@ from .catalogue import release_key
 from .errors import ApiError
 from .ids import new_id, now_ms
 from .keeper.covers import cover_url_ok
-from .textnorm import artist_key, is_unknown_artist, title_key, version_signature
+from .keeper.placement import DURATION_TOLERANCE_MS as DURATION_TOLERANCE_MS
+from .textnorm import artist_key, artist_parts, is_unknown_artist, title_key, version_signature
 from .textnorm import (
     is_placeholder_album as is_placeholder_album,
 )  # the one definition lives with `is_unknown_artist`; `refs.is_placeholder_album` stays the name callers use
 
-#: Two recordings with the same normalised name are the same song when their lengths differ by no more than this.
-DURATION_TOLERANCE_MS = 3000
+#: Two recordings with the same normalised name are the same song when their lengths differ by no more than this. It is DEFINED in `keeper.placement`
+#: (the keeper compares files with it and must not import `refs`, which imports the keeper); this name stays for every reader of it (`album_finder`).
 
 _TEXT_LIMIT = 300
 _MAX_ARTISTS = 20
@@ -66,7 +67,10 @@ def _clean(value: object, limit: int = _TEXT_LIMIT) -> str | None:
 def _int(value: object, lo: int, hi: int) -> int | None:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return None
-    number = int(value)
+    try:
+        number = int(value)
+    except (OverflowError, ValueError):  # a JSON body may carry Infinity or NaN, which int() refuses
+        return None
     return number if lo <= number <= hi else None
 
 
@@ -305,6 +309,57 @@ def matches(conn: sqlite3.Connection, item: dict[str, Any]) -> list[sqlite3.Row]
             break
         answers.append(row)
     return answers
+
+
+#: How far a list's length may be from the library file's own before they are not taken for one song: a listing (an import's, a phone's export) is
+#: 1 to 12 s off a file's (N-11), so the ref match's 3 s would never find the songs the Host already owns.
+LIBRARY_LISTING_TOLERANCE_MS = 15_000
+
+
+def library_copy(
+    conn: sqlite3.Connection, item: dict[str, Any], *, tolerance_ms: int = LIBRARY_LISTING_TOLERANCE_MS
+) -> sqlite3.Row | None:
+    """The ref of a song the server's own library already holds a file of, for a description that came from a list (an import, REQ-IMP-03), or `None`.
+    The music server's strongest identity first (ISRC exactly), else artist + title + version with the CLOSEST length inside [tolerance_ms]: a listing's
+    length is not a file's own (1 to 12 s off, N-11), so the 3 s rule of [find] would miss the very songs the library has. Two refs equally close with
+    DIFFERENT lengths are no answer (`None`: a wrong permanent link is worse than one more download), while twins of one recording (one length) are.
+    A ref whose file the music server does not have an id of is no copy: nothing could play it. It creates nothing and changes nothing."""
+    if item["isrc"]:
+        row = conn.execute(
+            "SELECT r.* FROM song_ref r WHERE r.isrc = ? AND EXISTS (SELECT 1 FROM song_file f WHERE f.ref = r.id AND f.navidrome_song_id IS NOT NULL)"
+            " ORDER BY r.created_at LIMIT 1",
+            (item["isrc"],),
+        ).fetchone()
+        if row is not None:
+            return row if isinstance(row, sqlite3.Row) else None
+    if is_unknown_artist(item["artists"][0]):
+        return None  # no name to go by (the same rule as [candidates])
+    # The credit as written is tried first (a library tagged with the whole string), then its first name: a list often
+    # says "Artist feat. Guest" where the file is tagged "Artist" (the cut is textnorm.artist_parts, the one definition).
+    length = item["duration_ms"]
+    for name in dict.fromkeys([item["artists"][0], *artist_parts(item["artists"][0])[:1]]):
+        rows: list[sqlite3.Row] = conn.execute(
+            "SELECT r.* FROM song_ref r WHERE r.norm_key = ? AND EXISTS (SELECT 1 FROM song_file f WHERE f.ref = r.id AND f.navidrome_song_id IS NOT NULL)"
+            " ORDER BY r.created_at, r.id",
+            (norm_key(name, item["title"]),),
+        ).fetchall()
+        if not rows:
+            continue
+        if length is None:
+            return rows[0]  # nothing tells them apart: the oldest ref, as the merge's survivor is
+
+        def distance(row: sqlite3.Row) -> int:
+            known = row["duration_ms"]
+            return tolerance_ms if known is None else abs(int(known) - length)  # an unknown length fits, but a known one wins
+
+        fitting = [row for row in rows if distance(row) <= tolerance_ms]
+        if fitting:
+            best = min(distance(row) for row in fitting)
+            closest = [row for row in fitting if distance(row) == best]
+            if len({row["duration_ms"] for row in closest}) > 1:
+                return None  # two different lengths are equally close: a coin flip would be a wrong permanent link
+            return closest[0]
+    return None
 
 
 def names_ref(conn: sqlite3.Connection, ref_id: str, item: dict[str, Any]) -> bool:

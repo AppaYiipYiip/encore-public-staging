@@ -1,3 +1,4 @@
+import '../../data/catalogue/catalogue_models.dart' show CatalogueTrouble;
 import 'playability.dart' show AwayCause;
 
 /// The words of Search while the server is away (drawn 5 Nov 2026, docs/design S-11, S-12, S-13; P1-16). They say what cannot be DONE, never
@@ -31,4 +32,18 @@ const String kGenreBack = 'Back to Search';
 String browsingNeeds(AwayCause cause) => switch (cause) {
       AwayCause.noInternet => 'Browsing needs a connection.',
       AwayCause.serverSilent => 'Browsing needs your server.',
+    };
+
+/// The title of a catalogue page or list that could not be asked.
+const String kCatalogueUnavailableTitle = 'The catalogue is not available';
+
+/// Why the catalogue gave nothing, in one plain sentence: never "No results",
+/// which would say the catalogue answered and found nothing.
+String catalogueTroubleWords(CatalogueTrouble trouble) => switch (trouble) {
+      CatalogueTrouble.off =>
+        'The person running this server has switched the catalogue off. Your own music still works.',
+      CatalogueTrouble.busy =>
+        'The catalogue is not answering just now. Try again in a little while.',
+      CatalogueTrouble.unreachable =>
+        'Could not reach the catalogue. Check your connection and try again.',
     };

@@ -43,6 +43,10 @@ _BY_CODE = {
         "The only copy on YouTube needs an age check, which this server cannot pass. Only a YouTube account signed in on the server could (not built yet); asking again will not.",
     ),
     "too_big": ("Too big to keep.", "The file is bigger than this server's limit for keeping a song."),
+    "wrong_length": (
+        "Not the right song.",
+        "The file found is not this song: its length is far from the song's. Nothing was kept; asking again will not change it.",
+    ),
 }
 _TOO_LONG = ("Too long to keep.", "Longer than this server's limit for keeping a song, so it can be played but is not kept.")
 _NOT_IN_FOLDER = ("Could not be saved.", "The saved file is not inside the music folder, so the music server cannot see it.")

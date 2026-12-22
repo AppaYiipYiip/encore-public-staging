@@ -9,6 +9,12 @@ services:
   navidrome:
     image: deluan/navidrome:0.64.2
     restart: unless-stopped
+    # Docker's default log driver never rotates (audit B-72): cap each service at 3 x 10 MB so a server left running cannot fill its disk.
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     environment:
       ND_MUSICFOLDER: /music
       ND_DATAFOLDER: /data
@@ -31,8 +37,12 @@ services:
       ND_BACKUP_COUNT: "7"
     volumes:
       - ./navidrome:/data
-      # The person's own music is only ever read.
-      - ${ENCORE_MUSIC_DIR:?set ENCORE_MUSIC_DIR in .env}:/music:ro
+      # The person's own music is only ever read. Written in the long form: a folder whose name has a colon (legal on
+      # Linux) would be cut in two by the short "host:container" form.
+      - type: bind
+        source: ${ENCORE_MUSIC_DIR:?set ENCORE_MUSIC_DIR in .env}
+        target: /music
+        read_only: true
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://localhost:4533/ping"]
       interval: 10s
@@ -43,6 +53,11 @@ services:
   encore-server:
     image: ${ENCORE_IMAGE:-ghcr.io/appayiipyiip/encore-server}:${ENCORE_TAG:-main}
     restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     depends_on:
       navidrome:
         condition: service_healthy
@@ -55,6 +70,9 @@ services:
       # The catalogue (Deezer's public search: pictures for songs and artists, and the app's search and artist pages through this server). 0 opens no connection to it
       # at all (docs/11 ADR-R47, PRIVACY.md).
       ENCORE_CATALOGUE: ${ENCORE_CATALOGUE:-1}
+      # Lyrics, asked of LRCLIB by this server once for everybody (REQ-PLR-15). 0 opens no connection to it at all, the app is not offered the
+      # feature and shows only the lyrics a song's own file carries (docs/35, PRIVACY.md).
+      ENCORE_LYRICS: ${ENCORE_LYRICS:-1}
       ENCORE_ALBUM_PASS: ${ENCORE_ALBUM_PASS:-1}
       # The server fetches, checks and switches to a newer yt-dlp by itself (docs/11 ADR-R39); 0 keeps the one in the image.
       ENCORE_AUTO_TOOLS: ${ENCORE_AUTO_TOOLS:-1}
@@ -72,5 +90,14 @@ services:
       - "${ENCORE_PORT:-4533}:4533"
     volumes:
       - ./data:/data
-      # Songs Encore keeps go into one folder of their own inside it (Encore/); the rest of the library is never written to.
-      - ${ENCORE_MUSIC_DIR}:/music
+      # The person's library is READ-ONLY: the server never changes their files. It writes only in Encore/, its own folder for
+      # the songs it keeps (and the folder and artist pictures beside them), mounted writable over the read-only library.
+      # The entrypoint (running as root, briefly) makes Encore/ belong to the server's user when Docker created it as root,
+      # so an upgrade on an install with no Encore/ folder yet still starts with a writable one.
+      - type: bind
+        source: ${ENCORE_MUSIC_DIR:?set ENCORE_MUSIC_DIR in .env}
+        target: /music
+        read_only: true
+      - type: bind
+        source: ${ENCORE_MUSIC_DIR:?set ENCORE_MUSIC_DIR in .env}/Encore
+        target: /music/Encore

@@ -1,13 +1,17 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:encore/app/providers.dart';
 import 'package:encore/app/share_intake.dart';
+import 'package:encore/core/result.dart';
+import 'package:encore/data/api/opensubsonic/models.dart';
 import 'package:encore/data/auth/credential_store.dart';
 import 'package:encore/data/auth/server_setup_service.dart';
 import 'package:encore/data/db/app_database.dart';
 import 'package:encore/data/encore/encore_device.dart';
 import 'package:encore/data/people/people_join_client.dart';
+import 'package:encore/data/sync/endpoint_resolver.dart';
 import 'package:encore/data/sync/server_identity.dart';
 import 'package:encore/domain/invite_link.dart';
 import 'package:encore/features/onboarding/join_screen.dart'
@@ -15,6 +19,7 @@ import 'package:encore/features/onboarding/join_screen.dart'
 import 'package:encore/features/people/people_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -97,16 +102,25 @@ void main() {
     await settle(tester);
   }
 
-  Future<AppDatabase> open(WidgetTester tester) async {
-    final app = await pumpApp(tester, seeded: false, overrides: [
+  Future<AppDatabase> open(
+    WidgetTester tester, {
+    bool seeded = false,
+    PeopleJoinClient Function()? joinClient,
+    ServerSetupService Function(Ref)? setup,
+    ServerIdentityProbe? probe,
+  }) async {
+    final app = await pumpApp(tester, seeded: seeded, overrides: [
       joinRetryDelaysProvider.overrideWithValue(retryDelays),
-      peopleJoinClientProvider
-          .overrideWith((ref) => PeopleJoinClient(dio: fakeDio(adapter))),
-      serverSetupServiceProvider.overrideWith((ref) => ServerSetupService(
+      peopleJoinClientProvider.overrideWith((ref) =>
+          joinClient?.call() ?? PeopleJoinClient(dio: fakeDio(adapter))),
+      serverSetupServiceProvider.overrideWith((ref) =>
+          setup?.call(ref) ??
+          ServerSetupService(
             db: ref.watch(databaseProvider),
             credentials: ref.watch(credentialStoreProvider),
             dioFactory: () => fakeDio(adapter),
           )),
+      if (probe != null) serverIdentityProbeProvider.overrideWithValue(probe),
     ]);
     final element = tester.element(find.byType(Scaffold).first);
     GoRouter.of(element).go('/join', extra: link);
@@ -317,6 +331,191 @@ void main() {
     expect(find.text('Join'), findsOneWidget, reason: 'can be pressed again');
     expect(find.text('mia'), findsOneWidget, reason: 'what was typed is kept');
     await closeApp(tester, db);
+  });
+
+  testWidgets(
+      'making the account THROWS: the form comes back with one plain sentence '
+      'and what was typed is kept', (tester) async {
+    server();
+    final db = await open(tester, joinClient: () => _ThrowingJoinClient());
+
+    await fill(tester, 'mia', 'a long password');
+    await tester.tap(find.text('Join'));
+    await settle(tester);
+
+    expect(find.text('Something went wrong while joining. Try again.'),
+        findsOneWidget);
+    expect(find.textContaining('StateError'), findsNothing,
+        reason: 'never the exception class');
+    expect(find.textContaining('example.com'), findsNothing,
+        reason: 'never the exception message (it can hold an address)');
+    expect(find.text('Join'), findsOneWidget, reason: 'can be pressed again');
+    expect(find.text('mia'), findsOneWidget, reason: 'what was typed is kept');
+    await closeApp(tester, db);
+  });
+
+  testWidgets(
+      'signing in after the account is made THROWS: the form comes back with '
+      'one plain sentence', (tester) async {
+    server();
+    final db = await open(
+      tester,
+      setup: (ref) => _ThrowingSetup(
+        db: ref.watch(databaseProvider),
+        credentials: ref.watch(credentialStoreProvider),
+        throwOnCheck: true,
+      ),
+    );
+
+    await fill(tester, 'mia', 'a long password');
+    await tester.tap(find.text('Join'));
+    await settle(tester);
+
+    expect(find.text('Something went wrong while joining. Try again.'),
+        findsOneWidget);
+    expect(find.textContaining('StateError'), findsNothing);
+    expect(find.text('Join'), findsOneWidget, reason: 'can be pressed again');
+    await closeApp(tester, db);
+  });
+
+  testWidgets(
+      'keeping the account THROWS: the form comes back with one plain '
+      'sentence', (tester) async {
+    server();
+    final db = await open(
+      tester,
+      setup: (ref) => _ThrowingSetup(
+        db: ref.watch(databaseProvider),
+        credentials: ref.watch(credentialStoreProvider),
+        throwOnSave: true,
+      ),
+    );
+
+    await fill(tester, 'mia', 'a long password');
+    await tester.tap(find.text('Join'));
+    await settle(tester);
+
+    expect(find.text('Something went wrong while joining. Try again.'),
+        findsOneWidget);
+    expect(find.text('Join'), findsOneWidget, reason: 'can be pressed again');
+    await closeApp(tester, db);
+  });
+
+  testWidgets(
+      'the invitation look THROWS: no spinner for ever, the way on is shown',
+      (tester) async {
+    server();
+    final db = await open(tester, probe: _ThrowingProbe());
+
+    expect(find.text('This invitation did not open'), findsOneWidget);
+    expect(find.text('Something went wrong. Try again.'), findsOneWidget);
+    expect(find.text('I already have an account'), findsOneWidget);
+    await closeApp(tester, db);
+  });
+
+  testWidgets(
+      'a change to the server already saved does not throw the person out of the join form',
+      (tester) async {
+    server();
+    // A phone that already has somebody on it (a shared tablet): the join page
+    // adds a person, and its saved server can change under the form.
+    final db = await open(tester, seeded: true);
+    await fill(tester, 'mia', 'a long password');
+    expect(find.text('Join Our music'), findsOneWidget);
+
+    // Something writes the saved server while the form is open (its last use, a sync).
+    await (db.update(db.servers))
+        .write(const ServersCompanion(lastUsedAtMs: Value(1)));
+    await settle(tester);
+
+    expect(find.text('Join Our music'), findsOneWidget,
+        reason:
+            'a refresh must not lose the invitation the page was opened with');
+    expect(find.text('mia'), findsOneWidget, reason: 'what was typed stays');
+    await closeApp(tester, db);
+  });
+
+  testWidgets(
+      'somebody already signed in joins a second server: the page stays through a change to their saved server, and the join '
+      'ends at home with both', (tester) async {
+    // The page is PUSHED here (app.dart), not gone to: a refresh then rebuilds it from what the router wrote down.
+    final encoreLink =
+        findInviteLink('http://192.168.1.50:4540/encore/join/ABCD-EFGH-JKLM')!;
+    adapter = _encoreServer();
+    final app = await pumpApp(tester, seeded: true, overrides: [
+      peopleJoinClientProvider
+          .overrideWith((ref) => PeopleJoinClient(dio: fakeDio(adapter))),
+      serverSetupServiceProvider.overrideWith((ref) => ServerSetupService(
+            db: ref.watch(databaseProvider),
+            credentials: ref.watch(credentialStoreProvider),
+            dioFactory: () => fakeDio(adapter),
+          )),
+    ]);
+    final router = GoRouter.of(tester.element(find.byType(Scaffold).first));
+    unawaited(router.push<void>('/join', extra: encoreLink));
+    await wait(tester);
+    await fill(tester, 'mia', 'a long password');
+
+    await (app.db.update(app.db.servers))
+        .write(const ServersCompanion(lastUsedAtMs: Value(1)));
+    await wait(tester);
+    expect(tester.takeException(), isNull);
+    expect(find.text('Join Home music'), findsOneWidget);
+    expect(find.text('mia'), findsOneWidget, reason: 'what was typed stays');
+
+    await tester.tap(find.text('Join'));
+    await wait(tester);
+    expect(tester.takeException(), isNull);
+    expect(find.text('Join Home music'), findsNothing);
+    expect(await app.db.select(app.db.servers).get(), hasLength(2));
+    await closeApp(tester, app.db);
+  });
+
+  testWidgets(
+      'a retry after the account was made finishes the sign-in: the invitation is not used again and no second server is saved',
+      (tester) async {
+    final encoreLink =
+        findInviteLink('http://192.168.1.50:4540/encore/join/ABCD-EFGH-JKLM')!;
+    var redeemed = 0;
+    adapter = _encoreServer(onJoin: () => redeemed++);
+    final store = _FailsOnceOnDeviceKey();
+    final app = await pumpApp(tester, seeded: false, overrides: [
+      credentialStoreProvider.overrideWithValue(store),
+      peopleJoinClientProvider
+          .overrideWith((ref) => PeopleJoinClient(dio: fakeDio(adapter))),
+      serverSetupServiceProvider.overrideWith((ref) => ServerSetupService(
+            db: ref.watch(databaseProvider),
+            credentials: ref.watch(credentialStoreProvider),
+            dioFactory: () => fakeDio(adapter),
+          )),
+    ]);
+    final element = tester.element(find.byType(Scaffold).first);
+    GoRouter.of(element).go('/join', extra: encoreLink);
+    await wait(tester);
+
+    await fill(tester, 'mia', 'a long password');
+    await tester.tap(find.text('Join'));
+    await wait(tester);
+    expect(find.text('Something went wrong while joining. Try again.'),
+        findsOneWidget);
+
+    // The account exists now: its name and password can no longer be edited, because an edit would be ignored.
+    for (final field in tester.widgetList<TextField>(find.byType(TextField))) {
+      expect(field.enabled, isFalse);
+    }
+
+    // The person presses Join again, as the sentence asks.
+    await tester.tap(find.text('Join'));
+    await wait(tester);
+
+    expect(redeemed, 1,
+        reason: 'the account exists: the invitation is not used again');
+    final servers = await app.db.select(app.db.servers).get();
+    expect(servers, hasLength(1), reason: 'one saved server, not two');
+    final kept =
+        await store.readSecret(EncoreDevice.secretKey(servers.single.id));
+    expect(jsonDecode(kept!), {'token': 'ed_phone', 'id': 'dv_7'});
+    await closeApp(tester, app.db);
   });
 
   testWidgets(
@@ -572,4 +771,109 @@ void main() {
       await closeApp(tester, db);
     });
   });
+}
+
+/// An Encore server that takes the invitation of [_encoreServer]'s link and makes `mia` with a device for this phone.
+FakeHttpAdapter _encoreServer({void Function()? onJoin}) =>
+    FakeHttpAdapter(routes: {
+      '/encore/api/v1/invites/check': (_) => const FakeResponse.json(
+          {'invitedBy': 'owner', 'expiresAt': 1792000000000}),
+      '/encore/api/v1/info': (_) =>
+          const FakeResponse.json({'name': 'Home music', 'apiVersion': '1.0'}),
+      '/encore/api/v1/auth/join': (_) {
+        onJoin?.call();
+        return const FakeResponse.json({
+          'deviceToken': 'ed_phone',
+          'device': {'id': 'dv_7', 'name': 'Phone'},
+          'person': {'id': 'pn_1', 'name': 'mia', 'role': 'member'},
+        }, status: 201);
+      },
+      'ping': (_) => FakeResponse.json(subsonicOk({})),
+    });
+
+/// A people service whose redeem step THROWS (a broken answer, a bug), not one
+/// that returns Err: the form must still come back.
+class _ThrowingJoinClient extends PeopleJoinClient {
+  @override
+  Future<Result<InvitationInfo>> info(InviteLink link) async =>
+      Result.ok(const InvitationInfo(
+        inviter: 'owner',
+        serverName: 'Our music',
+        address: null,
+      ));
+
+  @override
+  Future<Result<JoinedAccount>> redeem(
+    InviteLink link, {
+    required String username,
+    required String password,
+  }) async =>
+      throw StateError('https://example.com/people/join refused the login');
+}
+
+/// The setup service with one step that THROWS: the check, or the saving.
+class _ThrowingSetup extends ServerSetupService {
+  _ThrowingSetup({
+    required super.db,
+    required super.credentials,
+    this.throwOnCheck = false,
+    this.throwOnSave = false,
+  });
+
+  final bool throwOnCheck;
+  final bool throwOnSave;
+
+  @override
+  Future<Result<ServerCheckReport>> check({
+    required List<ServerEndpoint> endpoints,
+    required String username,
+    required String password,
+    void Function(String step)? onStep,
+    String? expectedId,
+  }) async {
+    if (throwOnCheck) {
+      throw StateError('https://example.com refused the login');
+    }
+    return Result.ok(ServerCheckReport(
+      ping: const SsPing(apiVersion: '1.16.1'),
+      reachableEndpoints: endpoints,
+    ));
+  }
+
+  @override
+  Future<int> save({
+    required String name,
+    required List<ServerEndpoint> endpoints,
+    required String username,
+    required String password,
+    SsPing? ping,
+    String? serverId,
+    String? deviceToken,
+    String? deviceId,
+  }) async {
+    if (throwOnSave) throw StateError('https://example.com could not write');
+    return 1;
+  }
+}
+
+/// An identity probe that THROWS instead of answering "unreachable".
+class _ThrowingProbe extends ServerIdentityProbe {
+  @override
+  Future<EndpointProof> check(Uri base, {String? expectedId}) async =>
+      throw StateError('the answer was not a server at all');
+}
+
+/// A key store that refuses the first device key it is asked to keep (a full disk for a moment): the account was made and the server
+/// saved, but the device the server made for this phone is not kept yet.
+class _FailsOnceOnDeviceKey extends InMemoryCredentialStore {
+  bool failed = false;
+
+  @override
+  Future<void> writeSecret(String key, String value) async {
+    if (!failed && key.startsWith('encore.device.')) {
+      failed = true;
+      throw StateError('the device key could not be kept');
+    }
+    await super.writeSecret(key, value);
+  }
 }

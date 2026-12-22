@@ -52,7 +52,7 @@ def create_owner(svc: Services, body: dict[str, Any], *, peer_class: str | None 
     username = clean_username(body.get("username"))
     password = clean_password(body.get("password"), username)
     shown = body.get("name")
-    display = shown.strip() if isinstance(shown, str) and shown.strip() else username
+    display = library.person_name(shown, username)
     with _LOCK:
         if not is_open(svc):
             raise ApiError("not_found")
@@ -64,15 +64,14 @@ def create_owner(svc: Services, body: dict[str, Any], *, peer_class: str | None 
         with svc.db.tx() as conn:
             if conn.execute("SELECT 1 FROM person LIMIT 1").fetchone() is not None:
                 raise ApiError("not_found")
-            person = library.ensure_person(conn, username, admin=True)
-            conn.execute("UPDATE person SET display_name = ? WHERE id = ?", (display[:80], person["id"]))
+            person = library.ensure_person(conn, username, admin=True, display_name=display)
             device_id, token = issue_device(conn, person["id"], DEVICE_NAME, "web", None, peer_class=peer_class)
             # The recovery key is made in the same breath (docs/36 section 6): shown once, in this answer, and kept only as a hash. An owner is never made without one.
             key = recovery.store(conn, person["id"])
             answer = {
                 "deviceToken": token,
                 "device": {"id": device_id, "name": DEVICE_NAME},
-                "person": {"id": person["id"], "name": display[:80], "role": "owner"},
+                "person": {"id": person["id"], "name": person["display_name"], "role": "owner"},
                 "recoveryKey": key,
             }
         _leave_marker(svc)

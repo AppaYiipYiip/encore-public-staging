@@ -8,7 +8,6 @@ import 'package:encore/data/jam/jam_clock.dart';
 import 'package:encore/data/jam/jam_models.dart';
 import 'package:encore/data/jam/jam_server.dart';
 import 'package:encore/features/jam/jam_providers.dart';
-import 'package:encore/features/jam/jam_songs.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -88,7 +87,6 @@ void main() {
   late _Channel channel;
   late _Server server;
   late ProviderContainer container;
-  JamStart? fromPlayer;
   late FakeClock wall;
 
   /// What the media service was asked, in order.
@@ -97,7 +95,6 @@ void main() {
   setUp(() {
     channel = _Channel();
     server = _Server(channel);
-    fromPlayer = null;
     wall = FakeClock();
     held = [];
     container = ProviderContainer(overrides: [
@@ -106,7 +103,6 @@ void main() {
       jamServerProvider.overrideWith((ref) async => server),
       jamChannelProvider.overrideWithValue(channel),
       jamDeviceIdProvider.overrideWithValue(() => 'dv_me'),
-      jamStartProvider.overrideWithValue(() async => fromPlayer),
       jamClockProvider.overrideWithValue((send) => JamClockSync(
           send: send,
           quickEvery: const Duration(milliseconds: 1),
@@ -205,7 +201,6 @@ void main() {
       jamServerProvider.overrideWith((ref) async => server),
       jamChannelProvider.overrideWithValue(channel),
       jamDeviceIdProvider.overrideWithValue(() => 'dv_me'),
-      jamStartProvider.overrideWithValue(() async => null),
       jamClockProvider.overrideWithValue((send) => JamClockSync(
           send: send,
           quickEvery: const Duration(milliseconds: 1),
@@ -245,18 +240,19 @@ void main() {
     expect(server.calls, isEmpty, reason: 'out of the Jam');
   });
 
-  test('starting asks the clock first, then the server, with what is playing',
+  test('starting asks the clock first, then the server, for an empty Jam',
       () async {
-    fromPlayer = const JamStart(refs: ['sr_1'], posMs: 3000, playing: true);
-    server.replies
-        .add(Result.ok(answerOf(snapshot(playing: true), code: 'ABCDE-FGHJK')));
+    server.replies.add(
+        Result.ok(answerOf(snapshot(entries: const []), code: 'ABCDE-FGHJK')));
     await controller().start();
     expect(server.askedBeforeStart, greaterThanOrEqualTo(3),
         reason: 'no sound before three clock samples');
     expect(server.calls, ['start plays=true']);
-    expect(server.startedWith!.refs, ['sr_1']);
+    expect(server.startedWith, isNull,
+        reason: 'nothing of this phone\'s queue goes into a new Jam');
     expect(session().inJam, isTrue);
     expect(session().isHost, isTrue);
+    expect(session().jam!.queue, isEmpty);
     expect(session().code, 'ABCDE-FGHJK');
     expect(controller().clockReady, isTrue);
   });

@@ -449,6 +449,7 @@ class PlaybackEngine implements PlaybackFacade {
     required bool shuffle,
     required RepeatKind repeat,
     String? context,
+    String? sourceName,
   }) {
     _newGeneration();
     return _run(() => _replaceQueue(items,
@@ -456,7 +457,8 @@ class PlaybackEngine implements PlaybackFacade {
         position: position,
         shuffle: shuffle,
         repeat: repeat,
-        context: context));
+        context: context,
+        sourceName: sourceName));
   }
 
   /// Puts another queue into the player, quiet. Only from inside [_run].
@@ -467,6 +469,7 @@ class PlaybackEngine implements PlaybackFacade {
     required bool shuffle,
     required RepeatKind repeat,
     String? context,
+    String? sourceName,
   }) async {
     _persistDebounce?.cancel();
     _endWait();
@@ -485,7 +488,7 @@ class PlaybackEngine implements PlaybackFacade {
     _expectedIndex = null;
     _keepPlace(position < Duration.zero ? Duration.zero : position);
     _lastPosition = _resumePosition;
-    _sourceName = null;
+    _sourceName = sourceName;
     _sourceId = context;
     _endedQueue = false;
     _consecutiveFailures = 0;
@@ -731,8 +734,16 @@ class PlaybackEngine implements PlaybackFacade {
           _finishItem();
           _sourceName = sourceName;
           _sourceId = sourceId;
-          _queue.replace(items,
-              startIndex: start, shuffle: shuffle || _queue.shuffle);
+          // A tap on a song of the list already playing, with shuffle kept on,
+          // plays it next and leaves the order it has: a new order would throw
+          // the rest of it away (REC-13). A different list, or the Shuffle
+          // button, still gets a new order.
+          final sameList =
+              !shuffle && _queue.shuffle && _queue.holdsExactly(items);
+          if (!(sameList && _queue.bringForward(start))) {
+            _queue.replace(items,
+                startIndex: start, shuffle: shuffle || _queue.shuffle);
+          }
           _consecutiveFailures = 0;
           _retried.clear();
           await _loadCurrent(autoplay: true, generation: generation);
@@ -996,7 +1007,10 @@ class PlaybackEngine implements PlaybackFacade {
           _keepPlace(target);
           _lastPosition = target;
           _positions.add(target);
-          _emitSnapshot();
+          // The position is not part of a snapshot's identity, and no tick follows while nothing is loaded: replaced outright, so
+          // whoever reads `snapshot.position` sees where the person put it.
+          _last = _build();
+          if (!_snapshots.isClosed) _snapshots.add(_last);
           unawaited(_persistProgress());
           if (!_stateChanges.isClosed) {
             _stateChanges.add(PlaybackStateChange.seeked);
@@ -1268,6 +1282,9 @@ class PlaybackEngine implements PlaybackFacade {
         _loaded = false;
         _startAwaited = -1;
         _resumePosition = Duration.zero;
+        // Nothing is playing any more: there is nothing to be "playing from".
+        _sourceName = null;
+        _sourceId = null;
         await _backend.stop();
         _emitAll();
         await _store.clear();
@@ -1653,8 +1670,13 @@ class PlaybackEngine implements PlaybackFacade {
       _notify(const PlaybackNotice(
           "Can't reach your server yet. Check your connection and try again.",
           isError: true));
-      PerfMonitor.instance.cancel('play.tap->playing');
-      PerfMonitor.instance.cancel('play.audible');
+      // The queue and the screen already name this song while the player still holds the one before it:
+      // what is named must be what sounds. The player is given up where it stood (PB-25), never left
+      // sounding under another song's name, and Play loads the song shown afresh.
+      await _giveUp('the song has no address: give the player up');
+      // Play tries again from where this load was to start (the start of a song the queue moved to). Not from the player, which may
+      // have hopped to another song by itself and then says nothing about this one.
+      _keepPlace(position);
       _emitAll();
       return;
     }
@@ -1680,7 +1702,8 @@ class PlaybackEngine implements PlaybackFacade {
     // load that should not start audio really does not.
     if (!autoplay) await _pause('a load that must not start audio');
     await _backend.setLoopOne(_loopOne);
-    final load = _backend.setSources(specs, index: 0, position: position);
+    final load = _backend.setSources(specs,
+        index: 0, position: position, loadAttempt: _loadAttempt);
     final superseded = _loadSuperseded = Completer<void>();
     try {
       await Future.any([load, superseded.future]).timeout(loadTimeout);
@@ -1946,7 +1969,9 @@ class PlaybackEngine implements PlaybackFacade {
   }
 
   void _onBackendError(BackendError error) {
-    final attempt = _loadAttempt;
+    // Which load the error belongs to: the backend says it for an error of its own load. An error with no
+    // attempt is the current load's, as before. (The abort of a replaced load never gets here: B-178.)
+    final attempt = error.loadAttempt ?? _loadAttempt;
     // Whether anybody was meant to be hearing something when it failed, asked now, before anything is done about it: the player is playing,
     // or a load that is to play is under way and no pause has been asked for since.
     final wanted =
@@ -1957,6 +1982,13 @@ class PlaybackEngine implements PlaybackFacade {
     _fire(() async {
       final item = _queue.current;
       if (item == null) return;
+      // A load the engine has left behind is not the load that replaced it: its late failure spends no
+      // retry, starts no third load and skips no good song (B-178).
+      if (error.loadAttempt != null && error.loadAttempt != _loadAttempt) {
+        Log.info('playback',
+            'a late error of load ${error.loadAttempt} (now $_loadAttempt) is left alone: ${error.message}');
+        return;
+      }
       // The preload of the next song failed while this one plays fine: leave
       // this one alone; the failure shows again if playback ever gets there.
       final last = _lastIndex;

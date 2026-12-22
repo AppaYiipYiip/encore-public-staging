@@ -49,7 +49,7 @@ class BackendState {
 /// A playback failure reported by the platform player.
 @immutable
 class BackendError {
-  const BackendError(this.message, {this.index, this.cause});
+  const BackendError(this.message, {this.index, this.cause, this.loadAttempt});
 
   final String message;
 
@@ -57,8 +57,15 @@ class BackendError {
   final int? index;
   final Object? cause;
 
+  /// The load this error belongs to, when known: the [loadAttempt] given to the
+  /// [AudioBackend.setSources] call that made it. A load the engine replaced can
+  /// still report its own abort afterwards; that is no failure of the load that
+  /// replaced it (B-178). Null: nothing says, so it is the current load's.
+  final int? loadAttempt;
+
   @override
-  String toString() => 'BackendError($message, index: $index)';
+  String toString() =>
+      'BackendError($message, index: $index, load: $loadAttempt)';
 }
 
 /// The thin seam between the playback engine and a platform audio player
@@ -82,10 +89,13 @@ abstract interface class AudioBackend {
   Stream<BackendError> get errors;
 
   /// Replaces the whole window. Playback state (play/pause) is unchanged.
+  /// [loadAttempt] names this load in the errors it reports, so a late error
+  /// of a load that was replaced can be told from the newer one's (B-178).
   Future<void> setSources(
     List<AudioSourceSpec> sources, {
     int index = 0,
     Duration position = Duration.zero,
+    int? loadAttempt,
   });
 
   /// Drops the first [count] sources (they are behind us) without

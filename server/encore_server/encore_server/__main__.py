@@ -23,9 +23,11 @@ def configure_logging(level: str) -> None:
     logging.basicConfig(level=level, format="%(asctime)s %(levelname)s %(name)s%(rid)s: %(message)s")
     for handler in logging.getLogger().handlers:
         handler.addFilter(RequestIdFilter())
-    # The music server is asked with the person's login token in the address, and httpx logs every address at INFO: that would put
-    # a value anyone could guess the password from (token = md5 of password and salt) into the log. Warnings and errors only.
-    for noisy in ("httpx", "httpcore"):
+    # The loggers that would write something a login is guessed from, or where somebody was. Warnings and errors are still written.
+    # * httpx logs every address it asks at INFO, and the music server is asked with the person's login token in it (token = md5 of password and salt).
+    # * uvicorn logs the CALLER's address at INFO when it accepts the live channel's handshake (`<addr>:<port> - "WebSocket /encore/live" [accepted]`),
+    #   even with its access log off; Docker keeps the log, so an address written once stays. Its own loggers therefore stay at WARNING.
+    for noisy in ("httpx", "httpcore", "uvicorn", "uvicorn.error", "uvicorn.access"):
         logging.getLogger(noisy).setLevel(logging.WARNING)
 
 
@@ -80,8 +82,10 @@ def main(argv: list[str] | None = None) -> None:
         app,
         host=settings.host,
         port=settings.port,
-        log_level=settings.log_level.lower(),
         access_log=False,
+        # No logging set-up of its own: uvicorn's would put `uvicorn.error` back to INFO (where the live channel's handshake writes the
+        # caller's address). `configure_logging` above already set the format and which loggers are quiet.
+        log_config=None,
         ws_max_size=LARGEST_FRAME,  # what a device sends on the live channel is tiny; uvicorn would take 16 MB
         # `docker stop` (so `encore update` and `encore stop`) kills the container ten seconds after SIGTERM. Uvicorn waits for every running request
         # on a stop and, with no limit of its own, was killed in the middle of its shutdown (exit code 137, AUDIT B-129). The live connections end at

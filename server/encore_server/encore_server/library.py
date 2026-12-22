@@ -8,6 +8,7 @@ stays removed, a move of a removed entry is dropped, renames are last-writer-win
 from __future__ import annotations
 
 import sqlite3
+import unicodedata
 from typing import Any
 
 from . import refs
@@ -21,13 +22,48 @@ MAX_PLAYLIST_NAME = 200
 MAX_ENTRIES_PER_CALL = 500
 CHANGES_PAGE = 500
 
+#: The largest number SQLite holds in an INTEGER column. A cursor past it can only mean "nothing newer", so it is held there: a
+#: thirty-digit cursor (or a negative one that long) was an OverflowError, a 500, from a request that only reads.
+MAX_CURSOR = 2**63 - 1
+
+
+def cursor_number(value: str) -> int:
+    """A cursor a phone sends back as a number the database can compare: held to its range; what is not a number is the client's mistake."""
+    try:
+        return min(max(int(value), 0), MAX_CURSOR)
+    except ValueError:
+        raise ApiError("validation", "The cursor is a number, as the server gave it.") from None
+
 
 # ----------------------------------------------------------------------------------------------- people
 
+#: The most a person's display name keeps: the invitation, the profile edit and the music server's own name are all cut here (B-53).
+MAX_PERSON_NAME = 60
 
-def ensure_person(conn: sqlite3.Connection, navidrome_user: str, *, admin: bool = False) -> sqlite3.Row:
-    """The person for a music-server user: made the first time they are seen. The first person on a server, or a music-server
-    administrator, is the owner."""
+#: What a name never keeps, besides every control character (`Cc`): the bidi overrides and isolates, which can make one name read as
+#: another in a list. The directional MARKS (RLM, LRM, ALM) stay: real right-to-left names use them.
+_DROPPED_IN_NAME = frozenset("\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069")
+
+
+def person_name(value: object, fallback: str) -> str:
+    """A person's display name, cleaned the one way: runs of space become one, on one line, with no control character, at most
+    [MAX_PERSON_NAME] characters; [fallback] when nothing that shows is left. The same rule for a name typed at setup, chosen by an
+    invited person, edited in the profile, or held by the music server."""
+    text = " ".join(value.split()) if isinstance(value, str) else ""
+    text = "".join(ch for ch in text if unicodedata.category(ch) != "Cc" and ch not in _DROPPED_IN_NAME)
+    shown = text[:MAX_PERSON_NAME]
+    # A name is something that shows: a zero-width space, a byte-order mark or a lone combining mark renders blank in a list.
+    if not any(unicodedata.category(ch)[0] in "LNPS" for ch in shown):
+        return fallback
+    return shown
+
+
+def ensure_person(
+    conn: sqlite3.Connection, navidrome_user: str, *, admin: bool = False, display_name: object = None
+) -> sqlite3.Row:
+    """The person for a music-server user: made the first time they are seen, with [display_name] (what the music server holds for
+    the account) or their login when there is none. The caller asks the music server OUTSIDE this transaction (B-18). The first person
+    on a server, or a music-server administrator, is the owner."""
     row = conn.execute("SELECT * FROM person WHERE navidrome_user = ?", (navidrome_user,)).fetchone()
     if row is not None:
         return row  # type: ignore[no-any-return]
@@ -35,7 +71,7 @@ def ensure_person(conn: sqlite3.Connection, navidrome_user: str, *, admin: bool 
     person_id = new_id("pn")
     conn.execute(
         "INSERT INTO person (id, navidrome_user, display_name, role, created_at) VALUES (?,?,?,?,?)",
-        (person_id, navidrome_user, navidrome_user, "owner" if first or admin else "member", now_ms()),
+        (person_id, navidrome_user, person_name(display_name, navidrome_user), "owner" if first or admin else "member", now_ms()),
     )
     return conn.execute("SELECT * FROM person WHERE id = ?", (person_id,)).fetchone()  # type: ignore[no-any-return]
 
@@ -350,7 +386,7 @@ def _play_cursor(value: str | None) -> tuple[int, str] | None:
         return None
     at_text, _, play_id = value.partition(":")
     try:
-        at = int(at_text)
+        at = min(int(at_text), MAX_CURSOR)
     except ValueError:
         raise ApiError("validation", "The cursor is the one the server gave, unchanged.") from None
     if not play_id or at < 0:
@@ -397,16 +433,43 @@ def played_on_days(conn: sqlite3.Connection, ref_id: str) -> int:
 
 FILES_PAGE = 500
 
+#: What makes a file change the person's to see (the privacy matrix of docs/21 section 2: another member's library, likes and what they play
+#: are private - "the Host cannot see what I play either", US-41). The household's own library files are no person's save, and a song the
+#: person's own like, saved release (`saved_album_ref`: a save's target is the ALBUM's id, never a song's), playlist, import, active keep,
+#: playing song or queue names is theirs. A song only ANOTHER person's save made is not told to them: the files stay shared (D-2) and the
+#: song still plays from search, but its save is not announced. A ref with no file at all is told to everybody: "this song's file is gone"
+#: says nothing about anybody, and a phone that is not told keeps a row that looks playable. `play_event` is left out on purpose: nothing
+#: indexes its ref, and one person's plays can be hundreds of thousands of rows to read for every song.
+_VISIBLE = """
+    NOT EXISTS (SELECT 1 FROM song_file f WHERE f.ref = :ref)
+    OR EXISTS (SELECT 1 FROM song_file f WHERE f.ref = :ref AND f.source = 'library')
+    OR EXISTS (SELECT 1 FROM library_item li WHERE li.person = :person AND li.kind = 'like' AND li.target = :ref)
+    OR EXISTS (SELECT 1 FROM saved_album_ref s WHERE s.person = :person AND s.ref = :ref)
+    OR EXISTS (SELECT 1 FROM playlist_entry pe JOIN playlist pl ON pl.id = pe.playlist WHERE pe.ref = :ref AND (pe.added_by = :person OR pl.owner = :person))
+    OR EXISTS (SELECT 1 FROM import_entry ie JOIN import im ON im.id = ie.import WHERE ie.ref = :ref AND im.person = :person)
+    OR EXISTS (SELECT 1 FROM work_item wi JOIN work_item_person wp ON wp.item = wi.id WHERE wi.ref = :ref AND wp.person = :person)
+    OR EXISTS (SELECT 1 FROM playback_state ps WHERE ps.person = :person AND (ps.ref = :ref OR instr(ps.queue, :ref) > 0))
+"""
+
+
+def visible_to(conn: sqlite3.Connection, person: str, ref_id: str) -> bool:
+    """Is this file change the person's to see (see [_VISIBLE])? A read that changes nothing."""
+    return conn.execute(f"SELECT 1 WHERE {_VISIBLE}", {"person": person, "ref": ref_id}).fetchone() is not None
+
 
 def files_since(
     conn: sqlite3.Connection,
+    person: str,
     since: int,
     limit: int = FILES_PAGE,
     merges_since: int | None = None,
     gone_since: int | None = None,
 ) -> dict[str, Any]:
     """The songs whose file changed after cursor [since], as they are now (`file` is null when the server no longer has one). This is the
-    app's browse index of what the server keeps: one first pass, then only what changed.
+    app's browse index of what the server keeps: one first pass, then only what changed. **What is told to [person] is theirs to know**
+    ([_VISIBLE]): another member's private save is read (the cursor moves past it, so the page is honest) but not sent, and that phone's own
+    rows are never removed by this feed - the song is still reachable from search and from the person's own change feed, which carries a like's
+    or an entry's ref with its file.
 
     `merges` is the other half of the same answer: the songs that were merged into another (N-11), after cursor [merges_since] of their own (the
     `seq` of `ref_merge`: not [since], which counts changes of files, whose rows the merge moves). Each is `{from, into, seq}`: the id that no longer
@@ -422,10 +485,11 @@ def files_since(
     ).fetchall()
     cursor = rows[-1]["seq"] if rows else since
     more = len(rows) == limit and conn.execute("SELECT 1 FROM file_log WHERE seq > ?", (cursor,)).fetchone() is not None
+    told = [row["ref"] for row in rows if visible_to(conn, person, row["ref"])]
     merges, merges_cursor, merges_more = merges_after(conn, merges_since, limit) if merges_since is not None else ([], 0, False)
     gone, gone_cursor, gone_more = gone_after(conn, gone_since, limit) if gone_since is not None else ([], 0, False)
     return {
-        "refs": [refs.get_ref(conn, row["ref"]) for row in rows if refs.ref_exists(conn, row["ref"])],
+        "refs": [refs.get_ref(conn, ref) for ref in told if refs.ref_exists(conn, ref)],
         "cursor": str(cursor),
         "more": more,
         "merges": merges,

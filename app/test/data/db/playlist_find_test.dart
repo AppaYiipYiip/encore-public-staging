@@ -4,7 +4,7 @@ import 'package:encore/data/db/app_database.dart';
 import 'package:encore/data/db/search_dao.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// N-25 (the owner, 13 Nov 2026): find a song inside a playlist. The finding is Search's own (the `track_fts` index, `toFtsQuery`), restricted
+/// N-25 (the owner, 13 Nov 2026): find a song inside a playlist. The finding is Search's own (the `track_fts` index, `searchMatch`), restricted
 /// to the entries of one playlist, so the two can never disagree about what a word finds (ADR-R42, audit B-46).
 void main() {
   late AppDatabase db;

@@ -65,6 +65,11 @@ class EncorePeopleApi implements PeopleApi {
   static String _wire(PersonRole role) =>
       role == PersonRole.owner ? 'owner' : 'member';
 
+  /// The server has two roles: an owner and a member (the screens' guest).
+  /// "Can invite" does not exist here, so it is never offered (F-B04).
+  @override
+  List<PersonRole> get roles => const [PersonRole.owner, PersonRole.guest];
+
   static DateTime _time(int ms) => DateTime.fromMillisecondsSinceEpoch(ms);
 
   @override

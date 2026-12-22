@@ -92,7 +92,14 @@ GIVE_UP = {
     "unavailable": "YouTube has no copy that can be fetched",
     "age_restricted": "the only copy needs an age check",
     "too_big": "the file is bigger than the limit for keeping",
+    # Not a source code: the keeper's own (F-B12). The file it downloaded is not the song's length: another recording.
+    "wrong_length": "the file found is not this song: its length is far from the song's",
 }
+
+#: How far the downloaded file's own length may be from the song's before it is given up as another recording (F-B12, audit B-86): the ref
+#: match's 3 s (`refs.DURATION_TOLERANCE_MS`) is too tight HERE, because the song's length may itself be an import listing's, which N-11 measured
+#: 1 to 12 s off a file's. 15 s allows that error and still refuses a different recording (the audit's case is 30 s off).
+KEEP_LENGTH_TOLERANCE_MS = 15_000
 _REST = {"blocked": 900.0, "timeout": 300.0, "slow": 300.0, "search_failed": 300.0}
 
 #: The other reasons a keep ends with, named so that `failures.py` (the sentences a person reads, and whether Retry can work) matches the SAME text:
@@ -202,8 +209,16 @@ class Keeper:
     def _existing(self, ref: dict[str, Any]) -> Path | None:
         """A file for this song already on the disk, so that it is linked and not fetched again: **first the song's OWN file, wherever it lies** (audit B-110: the keeper used to
         look only where it would put the song NOW, so a song whose album became known between two keeps was saved a second time, in the album's folder), then a file at the place
-        it would choose now (a run that died after placing it, or the same song put there by hand)."""
-        return self._own_file(ref) or find_existing(self._placement(ref), ref["title"], skip=self._taken(ref["id"]))
+        it would choose now (a run that died after placing it, or the same song put there by hand). The length it compares is the ref's own (the import's listing: 1 to 12 s off
+        a file's own, N-11), so a file just outside the tolerance is fetched and `_finish` compares it again with the downloaded file's own length before placing anything."""
+        return self._own_file(ref) or find_existing(
+            self._placement(ref),
+            ref["title"],
+            duration_ms=file_or_listing_length(None, ref.get("durationMs"))[0],
+            track=ref.get("trackNo"),
+            disc=ref.get("discNo"),
+            skip=self._taken(ref["id"]),
+        )
 
     def _own_file(self, ref: dict[str, Any]) -> Path | None:
         """A file THIS song's rows hold that the keeper wrote: `source = 'youtube'`, under `Encore/`, still on the disk, preferred one first. **Never a file of the Host's own
@@ -288,7 +303,22 @@ class Keeper:
         # The song may have changed while it downloaded (the album pass stamped its album): it is filed by what it is NOW, not by what it was when the keep began.
         ref = self._current(ref)
         # The length of the file that was just downloaded, not the import's listing (1 to 12 s off, N-11): the album question and the picture look-up are both asked with it.
-        length_ms, _ = self._length_of(audio, ref.get("durationMs"))
+        length_ms, length_source = self._length_of(audio, ref.get("durationMs"))
+        listed_ms = ref.get("durationMs")
+        # A file whose own length is far from the song's is another recording (a wrong stored video id, F-B12/audit B-86): it is given up
+        # BEFORE the album is asked and before anything is placed, tagged or attached. Only the file's own length is evidence (a listing is
+        # what the song's length may already be), and only a ref the source took an upload id from is checked: when the source SEARCHED,
+        # its matcher already judged the upload's length against the song, and re-judging the song's own listing here would refuse
+        # correct keeps of songs a list described (N-11).
+        if (
+            ref.get("videoId")
+            and length_source == "file"
+            and length_ms is not None
+            and isinstance(listed_ms, int)
+            and listed_ms > 0
+            and abs(length_ms - listed_ms) > KEEP_LENGTH_TOLERANCE_MS
+        ):
+            raise GiveUp(GIVE_UP["wrong_length"])
         ref, answer = self._identified(ref, length_ms)
         picture = (
             answer.cover if answer is not None else None
@@ -301,7 +331,14 @@ class Keeper:
         if not self._write_tags(audio, tags_of(ref), cover):
             log.info("could not write tags into %s; the file is kept with the names it has", audio.name)
         placement = self._placement(ref, audio.suffix.lower() or ".opus")
-        already = find_existing(placement, ref["title"], skip=self._taken(ref["id"]))
+        already = find_existing(
+            placement,
+            ref["title"],
+            duration_ms=length_ms,
+            track=ref.get("trackNo"),
+            disc=ref.get("discNo"),
+            skip=self._taken(ref["id"]),
+        )
         if already is not None:
             return already  # the same song was put there while this ran: that one stays
         with RESERVATIONS.exclusive():  # placed and reserved in one step: no other keep can look in between

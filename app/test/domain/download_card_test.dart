@@ -631,8 +631,9 @@ void main() {
         );
         expect(both.map((r) => r.title),
             ['Prog snob is stopped', 'Third is stopped']);
-        expect(both.map((r) => resultCardId(r.key)).toSet(), hasLength(2),
-            reason: 'one card of its own per job');
+        expect(both.map((r) => r.key).toSet(), hasLength(2),
+            reason:
+                'one result per job (the presenter adds them into one card)');
       });
 
       test("N-39: the words choose their plural inside the sentence", () {

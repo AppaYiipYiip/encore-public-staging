@@ -58,7 +58,7 @@ folders) and the installer's `--restore <file>` option in one step; a guide page
   words, with the action.
 * Owners also get an in-app notice on their phone for "needs you" items (disk 90 % full, backups failing, the Tailscale sign-in on the server's computer running out,
   YouTube not working for 24 h).
-* Logs: no personal data (`21` §2); `encore logs` shows the last hour in plain text. **Not built (register B-72): rotation and the 50 MB cap; `compose.yaml` sets no logging limit, so Docker's default never rotates.**
+* Logs: no personal data (`21` §2); `encore logs` shows the last hour in plain text. Docker's own logs of both services are capped and rotated (3 files of 10 MB each, `deploy/compose.yaml`).
 
 ## 6. Capacity: what a Host's machine can carry (to measure in X-8 and P3-07, then print on the website)
 

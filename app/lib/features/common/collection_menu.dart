@@ -9,8 +9,8 @@ import '../../data/db/app_database.dart';
 import '../../design/tokens.dart';
 import '../providers.dart';
 import 'encore_sheet.dart';
-import 'format.dart';
 import 'playlist_actions.dart';
+import 'queue_words.dart';
 
 /// "More" sheet of an album / playlist / liked-songs page: actions that apply
 /// to the whole collection (docs/06-ux-spec.md section 0).
@@ -57,6 +57,7 @@ class _CollectionMenu extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final facade = ref.watch(playbackFacadeProvider);
+    final words = ref.watch(queueWordsProvider);
 
     void done(String message) {
       Navigator.of(context).pop();
@@ -77,8 +78,8 @@ class _CollectionMenu extends ConsumerWidget {
         }
       }
       done(next
-          ? '${plural(tracks.length, 'song')} will play next'
-          : 'Added ${plural(tracks.length, 'song')} to queue');
+          ? words.nextCount(tracks.length)
+          : words.addedCount(tracks.length));
     }
 
     return SafeArea(
@@ -97,12 +98,12 @@ class _CollectionMenu extends ConsumerWidget {
           if (tracks.isNotEmpty) ...[
             ListTile(
               leading: const Icon(Icons.playlist_play_rounded),
-              title: const Text('Play next'),
+              title: Text(words.playNext),
               onTap: () => queueAll(next: true),
             ),
             ListTile(
               leading: const Icon(Icons.queue_music_rounded),
-              title: const Text('Add to queue'),
+              title: Text(words.addToQueue),
               onTap: () => queueAll(next: false),
             ),
           ],

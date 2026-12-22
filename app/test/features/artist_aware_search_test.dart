@@ -158,6 +158,23 @@ void main() {
       expect(c.artistSearches.length, first * 2,
           reason: 'but they are asked again after half a minute');
     });
+
+    test('on the server path an answer of nothing is not kept at all',
+        () async {
+      final c = FakeCatalogue();
+      // The server's own cache makes a real "nothing" free to repeat, and a
+      // failed look-up must not hide an artist that is there.
+      final memory = ArtistLookupCache(keepNothing: Duration.zero);
+
+      await withArtistSongs(c, 'Beach House Space Song', textMatches,
+          cache: memory);
+      final first = c.artistSearches.length;
+      await withArtistSongs(c, 'Beach House Space Song', textMatches,
+          cache: memory);
+
+      expect(c.artistSearches.length, first * 2,
+          reason: 'asked again at once, not half a minute later');
+    });
   });
 
   group('and nothing is spent when it is not needed', () {

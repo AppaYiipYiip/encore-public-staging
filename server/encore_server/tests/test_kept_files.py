@@ -125,6 +125,9 @@ def test_the_quality_a_phone_asks_for_is_passed_on_and_checked(rig) -> None:  # 
     assert asked["maxBitRate"] == "128" and asked["format"] == "mp3"
 
     assert client.get(url + "&maxBitRate=99999").status_code == 400
+    # Not a number for int(): thousands of digits, and a superscript that isdigit() accepts (the same unguarded parsing as F-B21).
+    assert client.get(url + "&maxBitRate=" + "9" * 5000).status_code == 400
+    assert client.get(url + "&maxBitRate=%C2%B2").status_code == 400
     assert client.get(url + "&format=exe").status_code == 400
     assert client.get(url + "&maxBitRate=0&format=raw").status_code == 200
     assert "maxBitRate" not in music.requests[-1].url.params and "format" not in music.requests[-1].url.params
@@ -198,6 +201,16 @@ def test_one_cover_pass_opens_any_picture_for_a_week_and_nothing_else(rig) -> No
     assert client.get("/encore/cover/al-1", params={**ticket, "e": "1"}).status_code == 401
     assert client.get("/encore/cover/al-1", params={**ticket, "p": "someone-else"}).status_code == 401
     assert client.get("/encore/cover/al-1", params={"size": 300}).status_code in (400, 401)
+
+
+def test_a_cover_signature_that_is_not_ascii_is_refused_like_a_wrong_one(rig) -> None:  # type: ignore[no-untyped-def]
+    """F-B21: the same unguarded `compare_digest` is on the cover address: a non-ASCII `sig` is a 401, not a 500."""
+    client, _source, _music = rig
+    ticket = client.get(f"{V1}/covers/pass", params=creds("marwa")).json()["pass"]
+
+    response = client.get("/encore/cover/al-1", params={**ticket, "sig": "ü" * 32})
+
+    assert response.status_code == 401
 
 
 def test_a_cover_pass_needs_a_signed_in_device(rig) -> None:  # type: ignore[no-untyped-def]

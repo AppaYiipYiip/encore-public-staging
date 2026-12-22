@@ -78,7 +78,7 @@ void main() {
       ..deviceToken = () async {
         return tokens.isEmpty ? null : tokens.first;
       }
-      ..deviceRefused = () async {
+      ..deviceRefused = (_) async {
         forgotten++;
         tokens.removeAt(0);
       };

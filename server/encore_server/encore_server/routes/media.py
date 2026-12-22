@@ -131,7 +131,9 @@ def _bit_rate(value: str | None) -> int | None:
     """The quality cap a phone asks for (the setting for its network): one of the usual rates, or an error in words."""
     if value is None or value == "":
         return None
-    if not value.isdigit() or int(value) not in _BIT_RATES:
+    # ASCII digits, and short: a superscript is `isdigit()` and `int()` refuses it, and thousands of digits are refused
+    # by `int()` itself (the same unguarded parsing as F-B21, after the signature check).
+    if not value.isascii() or not value.isdigit() or len(value) > 6 or int(value) not in _BIT_RATES:
         raise ApiError("validation", "That is not a quality this server offers.")
     return int(value) or None
 

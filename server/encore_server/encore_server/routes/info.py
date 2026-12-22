@@ -17,7 +17,17 @@ from ..auth import (
 )
 from ..errors import ApiError
 from ..identity import NONCE_PATTERN
-from .common import API_PREFIX, CATALOGUE_FEATURES, FEATURES, KEEP_FEATURES, _ok, _youtube_status, get_principal, services
+from .common import (
+    API_PREFIX,
+    CATALOGUE_FEATURES,
+    FEATURES,
+    KEEP_FEATURES,
+    LYRICS_FEATURES,
+    _ok,
+    _youtube_status,
+    get_principal,
+    services,
+)
 
 log = logging.getLogger("encore_server.api")
 
@@ -46,6 +56,7 @@ def info(request: Request, challenge: str | None = None) -> JSONResponse:
                 *FEATURES,
                 *(KEEP_FEATURES if svc.keeper is not None else []),
                 *(CATALOGUE_FEATURES if svc.catalogue is not None and svc.catalogue.enabled else []),
+                *(LYRICS_FEATURES if svc.lyrics is not None else []),
             ],
             "youtube": _youtube_status(svc.youtube),
             "catalogue": svc.catalogue.state() if svc.catalogue is not None else {"state": "off", "resumesInSec": 0},

@@ -30,6 +30,9 @@ class FakeResolver implements SourceResolver {
   /// The address cannot be made for another reason: nothing waits for it.
   bool broken = false;
 
+  /// These songs alone cannot be resolved for another reason than the server being away (a preload fails, the song stays).
+  final Set<String> noAddress = {};
+
   @override
   Future<bool> isOnPhone(QueueItem item) async =>
       item.directUri == null && local.contains(item.id);
@@ -41,7 +44,9 @@ class FakeResolver implements SourceResolver {
     if (direct != null) return AudioSourceSpec(uid: item.uid, uri: direct);
     final isLocal = local.contains(item.id);
     if (serverAway && !isLocal) throw const ServerNotAnswering();
-    if (broken && !isLocal) throw StateError('no address');
+    if ((broken || noAddress.contains(item.id)) && !isLocal) {
+      throw StateError('no address');
+    }
     return AudioSourceSpec(
       uid: item.uid,
       uri: isLocal
@@ -1041,6 +1046,45 @@ void main() {
       await h.dispose();
     });
 
+    test(
+        'a tap on a song of the shuffled list plays it next and keeps the order (REC-13)',
+        () async {
+      final h = await Harness.start(tracks: 20);
+      await h.engine.playTracks(h.tracks, shuffle: true);
+      final before = [for (final i in h.engine.debugQueue.ordered) i.id];
+
+      await h.engine.playTracks(h.tracks, startIndex: 6);
+      await h.settle();
+
+      expect(h.currentId, 't7');
+      final after = [for (final i in h.engine.debugQueue.ordered) i.id];
+      expect(
+          after.sublist(2),
+          [
+            for (final id in before.skip(1))
+              if (id != 't7') id
+          ],
+          reason: 'what was going to follow still follows: nothing is dropped');
+      expect(after.take(2), [before.first, 't7']);
+      expect(h.engine.snapshot.shuffle, isTrue);
+      await h.dispose();
+    });
+
+    test('a tap on a song of another list still gets a new shuffled order',
+        () async {
+      final h = await Harness.start(tracks: 20);
+      await h.engine.playTracks(h.tracks, shuffle: true);
+
+      await h.engine.playTracks(h.tracks.sublist(0, 10), startIndex: 3);
+      await h.settle();
+
+      expect(h.currentId, 't4');
+      expect(h.engine.debugQueue.ordered.first.id, 't4',
+          reason: 'a new list starts on the tapped song');
+      expect(h.engine.snapshot.shuffle, isTrue);
+      await h.dispose();
+    });
+
     test('toggling shuffle keeps the track and changes what is next', () async {
       final h = await Harness.start(tracks: 30);
       await h.engine.playTracks(h.tracks, startIndex: 4);
@@ -1183,6 +1227,64 @@ void main() {
 
       expect(h.currentId, 't1', reason: 'the retry was not burnt by the echo');
       expect(h.backend.setSourcesCount, 2);
+      expect(h.notices, isEmpty);
+      await h.dispose();
+    });
+
+    test(
+        'B-178: a late error of a load that was replaced is no failure of the load that replaced it',
+        () async {
+      final h = await Harness.start(tracks: 3);
+      await h.engine.playTracks(h.tracks.sublist(0, 1));
+      await h.settle();
+
+      final gate = h.backend.setSourcesGate = Completer<void>();
+      h.backend
+          .failCurrent(); // the song fails once: its quiet retry (load 2) is held
+      await h.settle();
+      final again = h.engine.playTracks(h.tracks.sublist(0, 1));
+      await h.settle(); // load 3 replaces load 2
+      expect(h.backend.setSourcesCount, 3);
+
+      h.backend.failReplacedLoad(); // load 2's late error, after load 3 began
+      await h.settle();
+      h.backend.setSourcesGate = null;
+      gate.complete();
+      await again;
+      await h.settle();
+
+      expect(h.currentId, 't1');
+      expect(h.notices, isEmpty,
+          reason: 'the late error is not a failure of t1');
+      expect(h.backend.setSourcesCount, 3,
+          reason: 'the late error started no third load');
+      await h.dispose();
+    });
+
+    test(
+        'B-178: after the late error of a replaced load, a real error of the current load is still counted',
+        () async {
+      final h = await Harness.start(tracks: 3);
+      await h.engine.playTracks(h.tracks.sublist(0, 1));
+      await h.settle();
+
+      final gate = h.backend.setSourcesGate = Completer<void>();
+      h.backend.failCurrent(); // load 2, held
+      await h.settle();
+      final again = h.engine.playTracks(h.tracks.sublist(0, 1));
+      await h.settle(); // load 3
+      h.backend.failReplacedLoad();
+      await h.settle();
+      h.backend.setSourcesGate = null;
+      gate.complete();
+      await again;
+      await h.settle();
+
+      final loads = h.backend.setSourcesCount;
+      h.backend.failCurrent(); // the current load's own failure
+      await h.settle();
+      expect(h.backend.setSourcesCount, loads + 1, reason: 'the quiet retry');
+      expect(h.currentId, 't1');
       expect(h.notices, isEmpty);
       await h.dispose();
     });
@@ -1351,6 +1453,120 @@ void main() {
       expect(h.currentId, 't2');
       await h.dispose();
     });
+  });
+
+  group('a song the queue moved to that has no address (B-180)', () {
+    test(
+        'the end of a song whose next song has no address gives the old song up',
+        () async {
+      final h = await Harness.start(tracks: 2);
+      h.resolver.noAddress
+          .add('t2'); // no next source: the window holds one song
+      await h.engine.playTracks(h.tracks);
+      await h.settle();
+      expect(h.window, ['t1']);
+
+      h.backend.finishCurrent();
+      await h.settle();
+
+      expect(h.currentId, 't2');
+      expect(h.backend.state.playing, isFalse,
+          reason: 'the old song must not sound under the new name');
+      expect(h.backend.sources, isEmpty);
+
+      h.resolver.noAddress.clear();
+      final loads = h.backend.setSourcesCount;
+      await h.engine.play();
+      await h.settle();
+      expect(h.backend.setSourcesCount, loads + 1,
+          reason: 'Play loads the song shown');
+      expect(h.backend.currentUid,
+          h.engine.queue.items.firstWhere((i) => i.id == 't2').uid);
+      expect(h.backend.state.playing, isTrue);
+      await h.dispose();
+    });
+
+    test(
+        'a retry whose address cannot be made keeps the place it was to retry from',
+        () async {
+      final h = await Harness.start(tracks: 2);
+      await h.engine.playTracks(h.tracks);
+      await h.settle();
+      h.backend.emitPosition(const Duration(seconds: 30));
+      await h.settle();
+
+      h.resolver.noAddress.add('t1');
+      // The platform player also hops to the next source of the window by itself (seen on a phone, b04).
+      h.backend.failCurrentAndHop();
+      await h.settle();
+      expect(h.backend.state.playing, isFalse);
+
+      h.resolver.noAddress.clear();
+      await h.engine.play();
+      await h.settle();
+      expect(h.currentId, 't1');
+      expect(h.backend.position, const Duration(seconds: 30));
+      await h.dispose();
+    });
+
+    test('a next song that has no address is only a preload: this one plays on',
+        () async {
+      final h = await Harness.start();
+      h.resolver.noAddress.add('t2');
+      await h.engine.playTracks(h.tracks.sublist(0, 2));
+      await h.settle();
+      expect(h.currentId, 't1');
+      expect(h.backend.setSourcesCount, 1, reason: 'no give-up, no reload');
+      expect(h.backend.sources.length, 1,
+          reason: 'the next song is not queued');
+      expect(h.backend.state.playing, isTrue);
+      expect(h.notices, isEmpty);
+      await h.dispose();
+    });
+
+    for (final move in ['Next', 'a row of the queue', 'Previous']) {
+      test(
+          '$move to a song with no address gives the old song up; Play retries the new one',
+          () async {
+        final h = await Harness.start(tracks: 3);
+        await h.engine
+            .playTracks(h.tracks, startIndex: move == 'Previous' ? 1 : 0);
+        // Repeat one keeps the window at one song, so Next must rebuild it.
+        if (move == 'Next') h.engine.setRepeat(RepeatKind.one);
+        await h.settle();
+        final old = h.currentId;
+
+        h.resolver.broken = true;
+        switch (move) {
+          case 'Next':
+            await h.engine.skipNext();
+          case 'a row of the queue':
+            await h.engine.jumpToQueueIndex(2);
+          default:
+            await h.engine.skipPrevious();
+        }
+        await h.settle();
+
+        final shown = h.currentId;
+        expect(shown, isNot(old));
+        expect(h.backend.state.playing, isFalse,
+            reason: 'the old song must not sound under the new name');
+        expect(h.backend.sources, isEmpty);
+        expect(h.notices.last.isError, isTrue);
+
+        h.resolver.broken = false;
+        final loads = h.backend.setSourcesCount;
+        await h.engine.play();
+        await h.settle();
+        expect(h.backend.setSourcesCount, loads + 1,
+            reason: 'Play loads the song shown, not the old audio');
+        expect(h.engine.snapshot.track?.id, shown);
+        expect(h.backend.currentUid,
+            h.engine.queue.items.firstWhere((i) => i.id == shown).uid);
+        expect(h.backend.state.playing, isTrue);
+        await h.dispose();
+      });
+    }
   });
 
   group('persistence', () {

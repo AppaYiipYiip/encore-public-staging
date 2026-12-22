@@ -9,6 +9,7 @@ import '../core/clock.dart';
 import '../core/logger.dart';
 import '../core/network_policy.dart';
 import '../core/result.dart';
+import '../core/server_name.dart';
 import '../core/server_url.dart';
 import '../data/api/opensubsonic/opensubsonic_client.dart';
 import '../data/auth/credential_store.dart';
@@ -111,12 +112,17 @@ class ServerSession {
     required Dio Function() probeDio,
     required String? Function() knownKey,
     required Future<void> Function() refreshAddresses,
+    required Set<String> features,
+    required Future<void> Function() learnFeatures,
+    required this.deviceEnded,
   })  : _encoreMode = encoreMode,
         _db = db,
         _upgradeRunner = upgradeRunner,
         _probeDio = probeDio,
         _knownKey = knownKey,
-        _refreshAddresses = refreshAddresses;
+        _refreshAddresses = refreshAddresses,
+        _features = features,
+        _learnFeatures = learnFeatures;
 
   /// Builds the network side for [server]. Cheap and non-blocking apart from
   /// one database read; no request is made until [start].
@@ -137,6 +143,9 @@ class ServerSession {
 
     /// How an address is asked who it is (tests replace it).
     ServerIdentityProbe? identityProbe,
+
+    /// How the live channel is opened (tests replace it).
+    LiveSocketOpener? liveOpener,
   }) async {
     final candidates = [
       for (final e in jsonDecode(server.endpointsJson) as List)
@@ -254,16 +263,36 @@ class ServerSession {
           url: url,
         ));
       }
-      if (found.isEmpty) return;
-      endpoints.addCandidates(found);
-      await _rememberAddresses(db, server.id, found);
+      if (found.isNotEmpty) endpoints.addCandidates(found);
+      // The name too (F-16): a server renamed on its admin pages is named right here next time.
+      await _rememberAddresses(db, server.id, found, name: told.name);
+    }
+
+    // The server's feature words (`GET info`), read by start(): `device-auth` is what lets an ordinary call go as this device.
+    final features = <String>{};
+    Future<void> learnFeatures() async {
+      final info = (await encore.info()).valueOrNull;
+      if (info == null) return;
+      features
+        ..clear()
+        ..addAll(info.features);
     }
 
     // The live channel: the server tells this phone when something changed, so another phone's edit shows within a second or two.
     EncoreLive? live;
     EncoreDevice? device;
+    // A device the server ended (revoked, or its person locked) is never replaced by the app itself: one prompt to sign in again.
+    final ended = ValueNotifier<int>(0);
+    var endedTold = false;
+    void noteEnded() {
+      if (endedTold) return;
+      endedTold = true;
+      ended.value++;
+      unawaited(live?.stop());
+    }
+
     if (encoreMode && credentialStore != null) {
-      device = EncoreDevice(
+      final phone = EncoreDevice(
         api: encore,
         store: credentialStore,
         serverId: server.id,
@@ -271,15 +300,27 @@ class ServerSession {
         password: password,
         appVersion: appVersion,
       );
+      device = phone;
       encore
-        ..deviceToken = device.token
-        ..deviceRefused = device.forget;
+        ..deviceAuth = (() => features.contains('device-auth'))
+        ..deviceToken = phone.token
+        ..savedDeviceToken = phone.savedToken
+        ..deviceRefused = ((token) => phone.forget(refused: token))
+        ..deviceRevoked = (() async => noteEnded());
       live = EncoreLive(
+        open: liveOpener ?? IoLiveSocket.open,
         baseUrl: () => endpoints.currentUrl,
-        deviceToken: device.token,
-        tokenRefused: device.forget,
+        deviceToken: phone.token,
+        tokenRefused: (reason, token) async {
+          if (reason == 'device-revoked') {
+            noteEnded();
+            return;
+          }
+          // Unknown (a restored server), expired, or no reason (an older server): as the app always did, drop it and sign in again.
+          await phone.forget(refused: token);
+        },
       );
-      await device.restore();
+      await phone.restore();
     }
     final outbox = OutboxProcessor(
       db: db,
@@ -380,13 +421,18 @@ class ServerSession {
       probeDio: () => dio ?? _buildDio(connect: const Duration(seconds: 3)),
       knownKey: () => pinned,
       refreshAddresses: refreshAddresses,
+      features: features,
+      learnFeatures: learnFeatures,
+      deviceEnded: ended,
     );
   }
 
   /// Remembers the key a server proved, with what else the phone has learned about it (`capabilitiesJson`).
-  /// Keeps the addresses the server named (new ones only), beside what else the phone has learned about it.
+  /// Keeps the addresses the server named (new ones only), beside what else the phone has learned about it, and its name when the
+  /// server reports a different one (F-16).
   static Future<void> _rememberAddresses(
-      AppDatabase db, int serverId, List<ServerEndpoint> found) async {
+      AppDatabase db, int serverId, List<ServerEndpoint> found,
+      {String? name}) async {
     try {
       final row = await (db.select(db.servers)
             ..where((s) => s.id.equals(serverId)))
@@ -397,15 +443,22 @@ class ServerSession {
         for (final e in found)
           if (!have.any((h) => h.url == e.url)) e,
       ];
-      if (fresh.isEmpty) return;
+      // The server's own name, made safe (F-16): a Host who renames it is followed. The phone has no way to
+      // name a server; if one is added, it must mark the name as the person's and this must then leave it alone.
+      final toldName = cleanServerName(name);
+      final rename = toldName != null && toldName != row.name;
+      if (fresh.isEmpty && !rename) return;
       await (db.update(db.servers)..where((s) => s.id.equals(serverId))).write(
         ServersCompanion(
-          capabilitiesJson: Value(jsonEncode({
-            ...serverCapabilities(row),
-            'learnedAddresses': [
-              for (final e in [...have, ...fresh]) e.toJson()
-            ],
-          })),
+          name: rename ? Value(toldName) : const Value.absent(),
+          capabilitiesJson: fresh.isEmpty
+              ? const Value.absent()
+              : Value(jsonEncode({
+                  ...serverCapabilities(row),
+                  'learnedAddresses': [
+                    for (final e in [...have, ...fresh]) e.toJson()
+                  ],
+                })),
         ),
       );
     } on Object catch (error) {
@@ -489,6 +542,18 @@ class ServerSession {
 
   /// This phone's sign-in on an Encore server as a device (Encore mode with a credential store); `null` otherwise.
   final EncoreDevice? device;
+
+  /// The feature words the server listed when it was last asked (`GET info`), e.g. `device-auth`: what the app may use.
+  final Set<String> _features;
+  final Future<void> Function() _learnFeatures;
+
+  /// The feature words the server listed when it was last asked (`GET info`), empty until it answered.
+  Set<String> get serverFeatures => Set.unmodifiable(_features);
+
+  /// Counts the times the server ended this phone's device (its key was revoked, or its person locked): the app answers with the
+  /// "Sign in again" screen, and nothing of the phone's (profile, library, downloads) is deleted.
+  final ValueNotifier<int> deviceEnded;
+
   StreamSubscription<LiveEvent>? _liveEvents;
   StreamSubscription<bool>? _liveConnection;
 
@@ -534,8 +599,9 @@ class ServerSession {
         live?.hurry();
       }
     });
-    unawaited(client.loadExtensions());
+    unawaited(_learnExtensions());
     if (_encoreMode) {
+      unawaited(_learnFeatures());
       scheduler.start();
       _startLive();
       unawaited(_learnAddresses());
@@ -543,6 +609,16 @@ class ServerSession {
       return;
     }
     unawaited(_detectAndUpgrade());
+  }
+
+  /// The extension list is asked in the first moments of a session, like "who
+  /// am I": it waits for an address to prove itself, or the ask goes to the
+  /// dead address and is lost for good - and Your server then says the server
+  /// has no lyrics although it has (F-B03; the same race as QA round 1, R1-1).
+  Future<void> _learnExtensions() async {
+    await whenAddressKnown();
+    if (_disposed) return;
+    await client.loadExtensions();
   }
 
   /// Once an address has proved itself, and again whenever another one wins the race, ask the server which addresses it has.

@@ -177,7 +177,11 @@ class NavidromeClient:
         for group in _as_list((body.get("artists") or {}).get("index")):
             for artist in _as_list(group.get("artist")):
                 artist_id, name = str(artist.get("id") or ""), str(artist.get("name") or "")
-                if artist_id and name and not artist.get("coverArt") and int(artist.get("albumCount") or 0) > 0:
+                try:
+                    albums = int(artist.get("albumCount") or 0)
+                except (TypeError, ValueError):  # the music server's field, read as untrusted: not a number is none
+                    albums = 0
+                if artist_id and name and not artist.get("coverArt") and albums > 0:
                     found.append((artist_id, name))
         return found
 

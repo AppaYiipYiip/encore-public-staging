@@ -225,11 +225,22 @@ void main() {
     final other =
         await _App.addSong(app.db, app.serverId, app.encore, 'Other song');
     await app.tabletPausesOn(other, 30000);
+    // The fake server's clock moves only when it is asked something, while the phone measures how long
+    // ago the person pressed Play in real time. A minute between the tablet's claim and the press (as in
+    // real life) keeps the press the newer start however slowly a busy machine answers it.
+    app.encore.clockMs += 60000;
     expect(app.session.live?.isConnected ?? false, isFalse);
     final writes = app.encore.playbackWrites.length;
 
     await app.engine.play();
-    await pumpEventQueue(times: 200);
+    // Wait for the write itself, with a bound, not for a number of event-loop turns.
+    final deadline = DateTime.now().add(const Duration(seconds: 10));
+    while (app.encore.playbackWrites.length == writes) {
+      if (DateTime.now().isAfter(deadline)) {
+        fail('no playback write within 10 s');
+      }
+      await pumpEventQueue(times: 20);
+    }
 
     expect(app.engine.snapshot.track?.id, other);
     expect(app.engine.snapshot.isPlaying, isTrue);

@@ -83,6 +83,11 @@ List<String> textWords(String folded) {
   return out;
 }
 
+/// Whether [codePoint] is a combining mark (Unicode category M): the marks
+/// [textWords] keeps inside a word. The search's unit split reads it to keep a
+/// Thai or Khmer vowel sign with the consonant it belongs to.
+bool textIsMark(int codePoint) => _inRanges(_tables.marks, codePoint);
+
 /// How [textWords] reads a code point: `l` a letter, `n` a number, `m` a mark,
 /// an empty string anything else. For the corpus test of the shared fixture
 /// (`class_pages`), which checks the generated class tables one page at a time.

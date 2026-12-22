@@ -1,13 +1,17 @@
 import 'dart:async';
 
+import 'package:dio/dio.dart';
 import 'package:encore/core/result.dart';
 import 'package:encore/data/db/app_database.dart';
+import 'package:encore/data/encore/encore_api.dart';
+import 'package:encore/data/encore/encore_people.dart';
 import 'package:encore/data/people/people_client.dart';
 import 'package:encore/features/people/people_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../support/fake_encore_server.dart';
 import '../../support/fake_people_api.dart';
 import '../../support/test_app.dart';
 
@@ -47,7 +51,18 @@ void main() {
           user: 'sara', role: PersonRole.guest, isFounding: false),
     ];
 
-  Future<AppDatabase> open(WidgetTester tester, FakePeopleApi api) async {
+  /// The people API of a real Encore server (the fake one behind it): the
+  /// roles it has are the server's, not the screens' three.
+  EncorePeopleApi encorePeople(FakeEncoreServer server) => EncorePeopleApi(
+        api: EncoreApi(
+          dio: Dio()..httpClientAdapter = server.adapter,
+          baseUrl: () => Uri.parse('http://home.test:4540'),
+          auth: () => const {'u': 'owner', 't': 'tok', 's': 'salt'},
+        ),
+        address: () => Uri.parse('http://home.test:4540'),
+      );
+
+  Future<AppDatabase> open(WidgetTester tester, PeopleApi api) async {
     final app = await pumpApp(tester, size: const Size(390, 1800), overrides: [
       peopleApiProvider.overrideWith((ref) async => api),
     ]);
@@ -149,6 +164,58 @@ void main() {
     await choose(tester, 'kim', 'Guest');
 
     expect(api.roleChanges, [('kim', PersonRole.guest)]);
+    await closeApp(tester, db);
+  });
+
+  testWidgets('a role change says what it did', (tester) async {
+    final api = server();
+    final db = await open(tester, api);
+
+    await choose(tester, 'ben', 'Can invite');
+
+    expect(find.text('ben can now invite people.'), findsOneWidget);
+    await closeApp(tester, db);
+  });
+
+  testWidgets(
+      'offers only the roles the server has: an Encore server has owners and members',
+      (tester) async {
+    final server = FakeEncoreServer(user: 'owner')
+      ..people.addAll([
+        {
+          'id': 'pn_000000000000000000000000a1',
+          'username': 'owner',
+          'name': 'owner',
+          'role': 'owner',
+          'locked': false,
+          'devices': 1,
+          'lastSeen': null,
+          'invitedBy': null,
+          'createdAt': 1780000000000,
+        },
+        {
+          'id': 'pn_000000000000000000000000b2',
+          'username': 'sara',
+          'name': 'Sara',
+          'role': 'member',
+          'locked': false,
+          'devices': 1,
+          'lastSeen': null,
+          'invitedBy': 'owner',
+          'createdAt': 1785000000000,
+        },
+      ]);
+    final db = await open(tester, encorePeople(server));
+
+    await tester.tap(find.byTooltip('Change sara'));
+    await settle(tester);
+
+    Finder inMenu(String text) => find.ancestor(
+        of: find.text(text), matching: find.bySubtype<PopupMenuItem<Object>>());
+    expect(inMenu('Owner'), findsOneWidget);
+    expect(inMenu('Guest'), findsOneWidget);
+    expect(inMenu('Can invite'), findsNothing,
+        reason: 'an Encore server has only an owner and a member');
     await closeApp(tester, db);
   });
 

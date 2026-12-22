@@ -46,6 +46,7 @@ final class ServerFailure extends AppFailure {
     this.statusCode,
     this.serverCode,
     this.code,
+    this.retryAfterMs,
     super.cause,
     super.stackTrace,
   });
@@ -56,6 +57,10 @@ final class ServerFailure extends AppFailure {
   /// The word a service of ours gives its error (the fetch service's
   /// `rate_limited`, `daily_limit`), when it gave one.
   final String? code;
+
+  /// How long the server asked the caller to wait before trying again
+  /// (`retryAfterMs` of its one error shape), when it said.
+  final int? retryAfterMs;
 
   /// Subsonic error code (e.g. 40 = wrong credentials, 70 = not found).
   final int? serverCode;

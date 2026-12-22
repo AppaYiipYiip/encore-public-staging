@@ -222,3 +222,32 @@ def file_length_ms(path: Path) -> int | None:
     except Exception:  # noqa: BLE001 - any unreadable file is "no length", never a crash of a pass
         return None
     return round(length * 1000) if length > 0 else None
+
+
+def _tag_number(path: Path, key: str) -> int | None:
+    """The number in one easy-mode tag of an audio file (`tracknumber`, `discnumber`, "2" or "2/12"), or `None` (no such file, no tag, a format
+    `mutagen` cannot read). Reads only, and never raises: what the keeper asks about a file it may take is never a reason to fail a keep."""
+    try:
+        import mutagen
+
+        audio = mutagen.File(str(path), easy=True)
+        value = audio.get(key) if audio is not None else None
+    except Exception:  # noqa: BLE001 - any unreadable file is "no number", never a crash of a keep
+        return None
+    if not value:
+        return None
+    text = str(value[0] if isinstance(value, (list, tuple)) else value).split("/")[0].strip()
+    # ASCII digits, and short: a tag can say a superscript (isdigit, int refuses) or thousands of digits (int refuses too).
+    return int(text) if text.isascii() and text.isdigit() and len(text) <= 9 and int(text) > 0 else None
+
+
+def file_track(path: Path) -> int | None:
+    """The track number in an audio file's tags, or `None`. Reads only: the keeper asks it to tell two same-titled songs of one artist apart
+    (`placement.find_existing`). `mutagen`'s easy mode gives the same `tracknumber` key for Vorbis/Opus, ID3 and MP4."""
+    return _tag_number(path, "tracknumber")
+
+
+def file_disc(path: Path) -> int | None:
+    """The disc number in an audio file's tags, or `None` (the `discnumber` key of `mutagen`'s easy mode, as [file_track] reads the track). Reads
+    only: a multi-disc release repeats a title and a track number, and the disc is what tells those two songs apart."""
+    return _tag_number(path, "discnumber")

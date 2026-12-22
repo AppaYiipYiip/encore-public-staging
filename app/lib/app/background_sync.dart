@@ -11,7 +11,7 @@ import '../core/logger.dart';
 import '../data/alerts/alerts_service.dart';
 import '../data/auth/credential_store.dart';
 import '../data/catalogue/catalogue_models.dart';
-import '../data/catalogue/deezer_client.dart';
+import '../data/catalogue/plain_catalogue.dart';
 import '../data/db/app_database.dart';
 import '../data/db/open_database.dart';
 import '../data/sync/sync_engine.dart';
@@ -81,19 +81,38 @@ Future<bool> runBackgroundSync({
         await state.set(SyncStateStore.lastBackgroundResult, 'ok');
         // New music from artists you play, new releases, import progress
         // (ADR-051). Never lets a notification problem fail the sync job.
+        // On an Encore server nothing outside is called from this phone: the
+        // server does catalogue lookups itself, and the old request portal is
+        // not asked at all - F-B10. On a plain music server the portal may be
+        // asked, with its own login or the music server's (when it was
+        // connected that way), and only while requests are switched on.
+        final encore = session.encoreApi != null;
         try {
           final report = await AlertsService(
             db: db,
             serverId: server.id,
             clock: clock,
             sink: alertSink ?? LocalNotifications(),
-            catalogue: catalogue ?? DeezerClient(),
-            importSnapshots: importSnapshots ??
-                () => readPortalImports(
-                      credentials: store,
-                      fallbackUser: server.username,
-                      fallbackPassword: password,
-                    ),
+            // On an Encore server the phone checks no releases: the server does not look for them
+            // yet (the Notifications screen says so), and the phone asks nothing outside from an
+            // Encore session (ADR-R38) - the server's catalogue is not a stand-in for an alert
+            // check that belongs on the server (P2-15). A plain music server keeps its outside
+            // catalogue, made in its one place.
+            catalogue: encore
+                ? null
+                : (catalogue ?? plainServerCatalogue(cached: false)),
+            importSnapshots: encore
+                ? null
+                : (importSnapshots ??
+                    () => readPortalImports(
+                          credentials: store,
+                          fallbackUser: server.username,
+                          // The login the person chose at setup: the portal
+                          // keeps taking the music server's when it has no
+                          // password of its own.
+                          fallbackPassword: password,
+                          dio: dio,
+                        )),
           ).run(settings: await readAlertSettings());
           Log.info(
               'background',

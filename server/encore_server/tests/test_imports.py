@@ -15,11 +15,13 @@ from encore_server.api import create_app
 from encore_server.config import Settings
 from encore_server.ids import new_id
 from encore_server.imports.readers import Playlist, PlaylistError, Track
+from encore_server.scanner import link_library
 from encore_server.sources.youtube.errors import DownloadError
 from encore_server.sources.youtube.source import Wanted
 from tests.conftest import FakeVerifier, creds
 from tests.test_keep_triggers import Configured
 from tests.test_keeper import FakeSource, fake_ffmpeg
+from tests.test_scanner import FakeLibrary, entry
 
 V1 = "/encore/api/v1"
 LINK = "https://music.youtube.com/playlist?list=PLabcdefghijkl"
@@ -331,6 +333,67 @@ def test_a_file_import_and_a_phone_that_name_a_basis_or_an_uploader_are_not_beli
     assert resolved.status_code == 200, resolved.text
 
     assert facts_by_title(rig) == {"T": (None, None), "T2": (None, None)}
+
+
+def test_a_song_the_library_already_has_is_matched_with_it_and_never_looked_up(rig: Rig) -> None:
+    """REQ-IMP-03: importing a list of songs the Host already owns marked them "not found" (and tapping them failed), while the same songs
+    played from the library: the matching asked only YouTube. The library is asked first; the finder is only for songs it lacks."""
+    link_library(rig.svc.db, FakeLibrary([entry(1)]))  # Song 1, Artist, 181 s, file nd-1
+    rig.source.missing = {"Song 1"}
+    rig.playlist = Playlist(
+        "Road trip", "youtube", "playlist", (Track("Song 1", "Artist", album="Album", duration_s=193),), False
+    )  # the listing is 12 s off the file (N-11)
+
+    made = rig.imported()
+    rig.svc.scheduler.drain("background")
+
+    record = rig.get("marwa", f"/imports/{made['import']['id']}")["import"]
+    assert (record["matched"], record["unmatched"], record["kept"]) == (1, 0, 1)
+    assert rig.source.looked_up == [], "the library has the song: YouTube is not asked"
+    with rig.svc.db.read() as conn:
+        assert conn.execute("SELECT COUNT(*) AS n FROM song_ref").fetchone()["n"] == 1, "one song, not two"
+
+
+def test_an_import_song_credited_with_a_featured_artist_finds_the_librarys(rig: Rig) -> None:
+    """A file is tagged with its main artist ("Artist"), a list may say "Artist feat. Guest": one song, so the library's copy is found."""
+    link_library(rig.svc.db, FakeLibrary([entry(1)]))
+    rig.source.missing = {"Song 1"}
+    rig.playlist = Playlist("Road trip", "youtube", "playlist", (Track("Song 1", "Artist feat. Guest"),), False)
+
+    made = rig.imported()
+    rig.svc.scheduler.drain("background")
+
+    record = rig.get("marwa", f"/imports/{made['import']['id']}")["import"]
+    assert (record["matched"], record["unmatched"]) == (1, 0)
+    assert rig.source.looked_up == []
+
+
+def _library_ref(rig: Rig, nd: str) -> str:
+    with rig.svc.db.read() as conn:
+        return str(conn.execute("SELECT ref FROM song_file WHERE navidrome_song_id = ?", (nd,)).fetchone()["ref"])
+
+
+def test_of_two_library_files_the_closest_length_is_taken(rig: Rig) -> None:
+    """Two recordings of one title in the library: the listing is closer to one, and that one is the answer."""
+    link_library(rig.svc.db, FakeLibrary([entry(1, title="Twin", duration=180), entry(2, title="Twin", duration=200)]))
+    rig.playlist = Playlist("Road trip", "youtube", "playlist", (Track("Twin", "Artist", duration_s=195),), False)
+
+    made = rig.imported()
+
+    assert made["refs"][0]["id"] == _library_ref(rig, "nd-2")
+
+
+def test_two_library_files_equally_close_are_no_answer_and_youtube_is_asked(rig: Rig) -> None:
+    """A listing 10 s from two different recordings is no evidence for either: a wrong permanent link is worse than one more download,
+    so neither is taken and the finder is asked (as for a song the library does not have)."""
+    link_library(rig.svc.db, FakeLibrary([entry(1, title="Twin", duration=180), entry(2, title="Twin", duration=200)]))
+    rig.playlist = Playlist("Road trip", "youtube", "playlist", (Track("Twin", "Artist", duration_s=190),), False)
+
+    made = rig.imported()
+    rig.svc.scheduler.drain("background")
+
+    assert made["refs"][0]["id"] not in (_library_ref(rig, "nd-1"), _library_ref(rig, "nd-2"))
+    assert rig.source.looked_up == ["Twin"]
 
 
 def test_a_playlist_without_videos_is_still_matched_by_name(rig: Rig) -> None:

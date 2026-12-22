@@ -149,8 +149,16 @@ final class SyncCompleted extends SyncOutcome {
 }
 
 final class SyncFailed extends SyncOutcome {
-  const SyncFailed(this.failure);
+  const SyncFailed(this.failure, {this.browseFailure, this.browseRan = false});
   final AppFailure failure;
+
+  /// Why the music-list browse failed, when the pass reached it before
+  /// failing: `null` with [browseRan] true means the browse itself succeeded
+  /// and the failure came later, so the screen must stop saying the list is
+  /// stale. A pass that never browsed leaves [browseRan] false and says
+  /// nothing about the list either way (F-B27).
+  final AppFailure? browseFailure;
+  final bool browseRan;
 }
 
 final class SyncCancelled extends SyncOutcome {
@@ -479,7 +487,10 @@ class SyncEngine {
     final pulled = await encore.pull();
     if (pulled case Err(:final failure)) {
       await _state.set(SyncStateStore.lastError, failure.message);
-      return SyncFailed(failure);
+      // The browse may have just succeeded before this failure: say so, or the
+      // screen keeps claiming the music list is stale (F-B27).
+      return SyncFailed(failure,
+          browseFailure: browseFailure, browseRan: needLibrary);
     }
     await encore.finishMove(); // a phone moved onto this server a moment ago
     await _keepLease();

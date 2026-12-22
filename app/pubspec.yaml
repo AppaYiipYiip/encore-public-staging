@@ -24,9 +24,14 @@ dependencies:
   go_router: ^18.1.0
   drift: ^2.35.2
   drift_flutter: ^0.3.1
+  # The SQLite handle itself, for the search fold registered on the connection
+  # (data/db/search_function.dart): drift opens it, the app adds one function.
+  sqlite3: ^3.5.2
   dio: ^5.4.0
   meta: ^1.19.0
   crypto: ^3.0.3
+  # Whole characters when a server name is cut (core/server_name.dart); already pinned by Flutter.
+  characters: ^1.4.0
   path: ^1.9.0
   path_provider: ^2.1.2
   file: ^7.0.1  # the pinned cover store implements flutter_cache_manager's FileSystem (data/covers/pinning_cache.dart)

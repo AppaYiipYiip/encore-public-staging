@@ -93,6 +93,27 @@ void main() {
     expect(catalogue.searches, 2);
   });
 
+  test('a search that could not be asked is never remembered as "no cover"',
+      () async {
+    catalogue.results = const CatalogueResults(trouble: CatalogueTrouble.busy);
+    expect(await repo.urlFor('Opeth', 'Ghost Reveries'), isNull);
+
+    catalogue.results = CatalogueResults(
+        albums: [album('Opeth', 'Ghost Reveries', cover: 'gr')]);
+    expect(await repo.urlFor('Opeth', 'Ghost Reveries'), 'https://img/gr.jpg',
+        reason: 'a resting or rate-limited catalogue must not be believed '
+            'for a week');
+  });
+
+  test('a kind that could not be asked is not "no cover" either', () async {
+    catalogue.results = const CatalogueResults(unavailable: {'albums'});
+    expect(await repo.urlFor('Opeth', 'Ghost Reveries'), isNull);
+
+    catalogue.results = CatalogueResults(
+        albums: [album('Opeth', 'Ghost Reveries', cover: 'gr')]);
+    expect(await repo.urlFor('Opeth', 'Ghost Reveries'), 'https://img/gr.jpg');
+  });
+
   test('albums without artwork in the catalogue are skipped', () async {
     catalogue.albums = [album('Opeth', 'Ghost Reveries', cover: null)];
     expect(await repo.urlFor('Opeth', 'Ghost Reveries'), isNull);

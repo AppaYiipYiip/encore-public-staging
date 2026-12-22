@@ -62,11 +62,10 @@ def list_notifications(
     request: Request, since: str = "0", limit: int = DEFAULT_PAGE, p: Principal = Depends(get_principal)
 ) -> JSONResponse:
     """The bell: the person's news, newest first (docs/tasks P2-15). `since` is the cursor the last answer gave."""
-    if not since.isdigit():
-        raise ApiError("validation", "The cursor is a number, as the server gave it.")
+    cursor = library.cursor_number(since)
     if not 1 <= limit <= MAX_PAGE:
         raise ApiError("validation", f"Ask for between 1 and {MAX_PAGE} items.")
-    return _ok(notifications_of(request).list(p.person_id, since=int(since), limit=limit))
+    return _ok(notifications_of(request).list(p.person_id, since=cursor, limit=limit))
 
 
 @router.post("/notifications/read")
@@ -196,7 +195,7 @@ def update_me(request: Request, body: dict[str, Any] = Depends(json_body), p: Pr
     sets: list[str] = []
     values: list[Any] = []
     if "name" in body:
-        shown = " ".join(str(body["name"]).split())[:60]
+        shown = library.person_name(str(body["name"]), "")
         if not shown:
             raise ApiError("validation", "A name cannot be empty.")
         sets.append("display_name = ?")

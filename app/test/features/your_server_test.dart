@@ -2,14 +2,18 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:drift/drift.dart' hide isNull, isNotNull;
+import 'package:encore/app/connection.dart'
+    show ServerReachability, serverReachabilityProvider;
 import 'package:encore/app/providers.dart';
 import 'package:encore/app/server_kind.dart';
+import 'package:encore/core/result.dart';
 import 'package:encore/data/auth/server_setup_service.dart';
 import 'package:encore/data/db/app_database.dart';
 import 'package:encore/data/sync/endpoint_resolver.dart';
 import 'package:encore/data/sync/sync_scheduler.dart';
 import 'package:encore/design/theme.dart';
 import 'package:encore/design/tokens.dart';
+import 'package:encore/features/auth/login_problem.dart';
 import 'package:encore/features/instant/instant_controller.dart';
 import 'package:encore/features/people/people_providers.dart';
 import 'package:encore/features/requests/request_providers.dart';
@@ -20,6 +24,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../support/reachability.dart';
 import '../support/test_app.dart';
 
 /// What the app tells a person about their server (ADR-052, ADR-056): the
@@ -180,6 +185,11 @@ void main() {
       expect(find.textContaining('192.168.1.10:4533'), findsWidgets);
       // One address cannot be removed: there would be nothing left.
       expect(find.byTooltip('Remove Home'), findsNothing);
+      // The advice for the second address names no product: any VPN or tunnel
+      // can give one, and a stranger may use none.
+      expect(find.textContaining('Tailscale'), findsNothing);
+      expect(find.textContaining('the name your VPN gives your server'),
+          findsOneWidget);
       await closeApp(tester, app.db);
     });
 
@@ -392,9 +402,80 @@ void main() {
   });
 
   group('Your server page', () {
+    testWidgets(
+        'F-03: the Settings server card says Sign in again while the login is refused, not Connected',
+        (tester) async {
+      final app = await pumpApp(tester, overrides: [
+        serverReachabilityProvider
+            .overrideWith(() => FixedReachability(ServerReachability.ok)),
+        syncStatusProvider.overrideWith((ref) => Stream.value(SyncStatus(
+              initialSyncDone: true,
+              lastSuccessAt: DateTime(2026, 10, 12),
+              lastFailure:
+                  const AuthFailure('The server did not accept your login'),
+            ))),
+      ]);
+      await openRoute(tester, '/settings');
+
+      expect(find.text('marwa • Sign in again'), findsOneWidget);
+      expect(find.text('marwa • Connected'), findsNothing,
+          reason: 'the address answers, but the login does not');
+      await closeApp(tester, app.db);
+    });
+
+    testWidgets(
+        'F-03: the Settings card says Not connected when the server cannot be reached, never Sign in again',
+        (tester) async {
+      final app = await pumpApp(tester, overrides: [
+        serverReachabilityProvider.overrideWith(
+            () => FixedReachability(ServerReachability.serverAway)),
+        syncStatusProvider.overrideWith((ref) => Stream.value(SyncStatus(
+              initialSyncDone: true,
+              lastSuccessAt: DateTime(2026, 10, 12),
+              lastFailure:
+                  const AuthFailure('The server did not accept your login'),
+            ))),
+      ]);
+      await openRoute(tester, '/settings');
+
+      expect(find.text('marwa • Not connected'), findsOneWidget);
+      expect(find.text('marwa • Sign in again'), findsNothing,
+          reason: 'the login was refused, but the server is not reachable');
+      await closeApp(tester, app.db);
+    });
+
+    testWidgets(
+        'F-03: once the new password is accepted, the Settings card says Connected again',
+        (tester) async {
+      final app = await pumpApp(tester, overrides: [
+        serverReachabilityProvider
+            .overrideWith(() => FixedReachability(ServerReachability.ok)),
+        syncStatusProvider.overrideWith((ref) => Stream.value(SyncStatus(
+              initialSyncDone: true,
+              lastSuccessAt: DateTime(2026, 10, 12),
+              lastFailure:
+                  const AuthFailure('The server did not accept your login'),
+            ))),
+      ]);
+      await openRoute(tester, '/settings');
+      expect(find.text('marwa • Sign in again'), findsOneWidget);
+
+      ProviderScope.containerOf(tester.element(find.byType(Scaffold).first))
+          .read(loginProblemProvider.notifier)
+          .accepted();
+      await settle(tester);
+
+      expect(find.text('marwa • Connected'), findsOneWidget);
+      expect(find.text('marwa • Sign in again'), findsNothing);
+      await closeApp(tester, app.db);
+    });
+
     testWidgets('is opened from the profile card and names the three parts',
         (tester) async {
-      final app = await pumpApp(tester, size: const Size(390, 1800));
+      final app =
+          await pumpApp(tester, size: const Size(390, 1800), overrides: [
+        isMusicServerAdminProvider.overrideWith((ref) async => true),
+      ]);
       await openRoute(tester, '/settings');
       await tester.tap(find.text('Home server'));
       await settle(tester);
@@ -476,6 +557,136 @@ void main() {
       expect(find.text('Switched off'), findsOneWidget);
       expect(find.text('Switch on'), findsOneWidget);
       await closeApp(tester, app.db);
+    });
+
+    testWidgets(
+        'a music list that could not be refreshed is said quietly, and goes when it works again (F-B27)',
+        (tester) async {
+      final statuses = StreamController<SyncStatus>.broadcast();
+      addTearDown(statuses.close);
+      final app =
+          await pumpApp(tester, size: const Size(390, 1800), overrides: [
+        syncStatusProvider.overrideWith((ref) => statuses.stream),
+      ]);
+      await openRoute(tester, '/settings/server');
+
+      statuses.add(const SyncStatus(
+          browseFailure: AuthFailure('Wrong username or password')));
+      await settle(tester);
+      expect(
+          find.text('Your music list could not be refreshed'), findsOneWidget);
+      expect(find.text('Your music server did not accept the saved sign-in.'),
+          findsOneWidget,
+          reason: 'the reason in plain words, never a class name or a login');
+
+      statuses.add(const SyncStatus());
+      await settle(tester);
+      expect(find.text('Your music list could not be refreshed'), findsNothing,
+          reason: 'the next sync refreshed it');
+      await closeApp(tester, app.db);
+    });
+
+    testWidgets(
+        'the reason is always our own sentence, never the music server\'s text '
+        '(F-B27)', (tester) async {
+      final statuses = StreamController<SyncStatus>.broadcast();
+      addTearDown(statuses.close);
+      final app =
+          await pumpApp(tester, size: const Size(390, 1800), overrides: [
+        syncStatusProvider.overrideWith((ref) => statuses.stream),
+      ]);
+      await openRoute(tester, '/settings/server');
+
+      const cases = <(AppFailure, String)>[
+        (
+          AuthFailure('Wrong username or password'),
+          'Your music server did not accept the saved sign-in.'
+        ),
+        (
+          NetworkFailure('Cannot reach the server'),
+          'Your music server could not be reached.'
+        ),
+        (
+          NotFoundFailure('Library not found or empty'),
+          'Your music server could not find the music list.'
+        ),
+        (
+          ServerFailure('Bad gateway at http://music.example:4533'),
+          'Your music server answered with an error.'
+        ),
+        (
+          StorageFailure('Could not store album'),
+          'The music list could not be saved on this phone.'
+        ),
+        (CancelledFailure(), 'The refresh was stopped before it finished.'),
+        (
+          UnexpectedFailure('Unexpected error: TypeError'),
+          'Something unexpected went wrong while reading the music list.'
+        ),
+      ];
+      for (final (failure, sentence) in cases) {
+        statuses.add(SyncStatus(browseFailure: failure));
+        await settle(tester);
+
+        expect(find.text('Your music list could not be refreshed'),
+            findsOneWidget);
+        expect(find.text(sentence), findsOneWidget, reason: failure.message);
+        expect(find.text(failure.message), findsNothing,
+            reason: 'the failure\'s own message is not for a listener: '
+                '${failure.message}');
+        expect(find.textContaining('Failure'), findsNothing,
+            reason: 'no exception class name on screen');
+      }
+      await closeApp(tester, app.db);
+    });
+  });
+
+  group('what my server needs', () {
+    Future<AppDatabase> openServerPage(WidgetTester tester,
+        {required bool administrator}) async {
+      final app =
+          await pumpApp(tester, size: const Size(390, 6000), overrides: [
+        isMusicServerAdminProvider.overrideWith((ref) async => administrator),
+      ]);
+      final element = tester.element(find.byType(Scaffold).first);
+      unawaited(GoRouter.of(element).push<void>('/settings/server'));
+      await settle(tester);
+      return app.db;
+    }
+
+    testWidgets(
+        'an administrator sees the setup advice, in words that name no product',
+        (tester) async {
+      final db = await openServerPage(tester, administrator: true);
+
+      expect(find.text('WHAT DOES MY SERVER NEED?'), findsOneWidget);
+      for (final product in [
+        'Navidrome',
+        'Subsonic',
+        'Lidarr',
+        'Soulseek',
+        'Spotify',
+        'YouTube',
+      ]) {
+        expect(find.textContaining(product), findsNothing, reason: product);
+      }
+      expect(find.textContaining('Add your Tailscale address'), findsNothing);
+      expect(
+          find.textContaining(
+              'A second address that works away from home can be added'),
+          findsOneWidget);
+      await closeApp(tester, db);
+    });
+
+    testWidgets('somebody who is not an administrator does not see it',
+        (tester) async {
+      final db = await openServerPage(tester, administrator: false);
+
+      expect(find.text('WHAT DOES MY SERVER NEED?'), findsNothing,
+          reason: 'it is advice for whoever runs the server, not for every '
+              'listener');
+      expect(find.textContaining('A music server - required'), findsNothing);
+      await closeApp(tester, db);
     });
   });
 

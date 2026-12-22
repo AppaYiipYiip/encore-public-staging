@@ -36,7 +36,7 @@ Rules that hold for every add-on:
 | Where backups go (`backups`) | A copy of the databases, nightly | runs (a folder on this computer) / yours (another place: a mounted path now; others later) / off | **runs** (nightly, seven kept) | `encore backup`, `autobackup`; the place is fixed |
 | Friends on other servers (`federation`) | Jam and sharing with people who run their own Encore (D-13) | runs / off | **off** until the Host turns it on (D-69); needs `away` to work: says so | not built (P4-09) |
 | Update by itself at night (`auto-update`) | Takes new versions without being asked, with the way back (P3-14) | runs / off | **off** (a visible choice at install, B-43) | not built |
-| Lyrics (`lyrics`) | Words that follow the song, asked of one outside source once for everybody (P2-14) | runs / off | **runs** | draft PR #1, held until the release candidate |
+| Lyrics (`lyrics`) | Words that follow the song, asked of one outside source once for everybody (REQ-PLR-15) | runs / off | **runs** | `ENCORE_LYRICS`, or the add-on page / `encore addon lyrics off`; built. Off opens no request to the outside source, the app is not offered the feature, and the songs' own files are still read |
 | Suggestions (`recommendations`) | "Made for you" shelves (P4-05) | runs / off | **runs** | not built |
 
 Two things that look like add-ons and are **not**: the owner's own account and the music folder (the wizard asks them; they are the installation), and per-person switches (a person turns off their own notifications or their own sharing: those are the person's settings in the app, `32`).

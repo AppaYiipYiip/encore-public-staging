@@ -6,10 +6,12 @@ import 'package:drift/drift.dart';
 import '../../core/clock.dart';
 import '../../core/network_policy.dart';
 import '../../core/result.dart';
+import '../../core/server_name.dart';
 import '../../core/server_url.dart';
 import '../api/opensubsonic/models.dart';
 import '../api/opensubsonic/opensubsonic_client.dart';
 import '../db/app_database.dart';
+import '../encore/encore_device.dart';
 import '../sync/endpoint_resolver.dart';
 import '../sync/server_identity.dart';
 import 'credential_store.dart';
@@ -21,6 +23,7 @@ class ServerCheckReport {
     required this.reachableEndpoints,
     this.songCount,
     this.serverId,
+    this.serverName,
   });
 
   final SsPing ping;
@@ -29,6 +32,9 @@ class ServerCheckReport {
 
   /// The key the server proved (docs/11 ADR-R40); `null` for a server that has none yet.
   final String? serverId;
+
+  /// The name the server gave itself, when it had one (F-16): the profile is saved under it.
+  final String? serverName;
 }
 
 /// Validates connection details and persists a server profile.
@@ -127,6 +133,7 @@ class ServerSetupService {
     AppFailure? lastFailure;
     OpenSubsonicClient? firstGood;
     String? provenId;
+    String? serverName;
 
     for (final endpoint in endpoints) {
       onStep?.call('Reaching ${endpoint.label}...');
@@ -140,6 +147,7 @@ class ServerSetupService {
         continue;
       }
       provenId ??= proof.serverId;
+      serverName ??= proof.serverName;
       final client = OpenSubsonicClient(
         dio: _dioFactory(),
         baseUrl: () => endpoint.url,
@@ -174,10 +182,13 @@ class ServerSetupService {
       reachableEndpoints: reachable,
       songCount: count,
       serverId: provenId,
+      serverName: serverName,
     ));
   }
 
-  /// Persists the profile and its password; returns the new server id.
+  /// Persists the profile, its password and - when an Encore server made this phone a device while it made the account - the
+  /// device's own key; returns the new server id. The row and what signs in to it are kept in one database transaction: a failure
+  /// leaves no half-saved server that could never sign in, and a retry of the form does not make a second one.
   Future<int> save({
     required String name,
     required List<ServerEndpoint> endpoints,
@@ -185,23 +196,31 @@ class ServerSetupService {
     required String password,
     SsPing? ping,
     String? serverId,
+    String? deviceToken,
+    String? deviceId,
   }) async {
-    final id = await _db.into(_db.servers).insert(ServersCompanion.insert(
-          name: name.trim().isEmpty ? 'My server' : name.trim(),
-          username: username,
-          endpointsJson: jsonEncode([for (final e in endpoints) e.toJson()]),
-          capabilitiesJson: Value(jsonEncode({
-            if (ping?.type != null) 'type': ping!.type,
-            if (ping?.serverVersion != null) 'version': ping!.serverVersion,
-            'openSubsonic': ping?.openSubsonic ?? false,
-            if (serverId != null) 'serverId': serverId,
-          })),
-          createdAtMs: _clock.now().millisecondsSinceEpoch,
-          // The person who has just signed in is the one listening now.
-          lastUsedAtMs: Value(_clock.now().millisecondsSinceEpoch),
-        ));
-    await _credentials.writePassword(id, password);
-    return id;
+    return _db.transaction(() async {
+      final id = await _db.into(_db.servers).insert(ServersCompanion.insert(
+            name: cleanServerName(name) ?? defaultServerName,
+            username: username,
+            endpointsJson: jsonEncode([for (final e in endpoints) e.toJson()]),
+            capabilitiesJson: Value(jsonEncode({
+              if (ping?.type != null) 'type': ping!.type,
+              if (ping?.serverVersion != null) 'version': ping!.serverVersion,
+              'openSubsonic': ping?.openSubsonic ?? false,
+              if (serverId != null) 'serverId': serverId,
+            })),
+            createdAtMs: _clock.now().millisecondsSinceEpoch,
+            // The person who has just signed in is the one listening now.
+            lastUsedAtMs: Value(_clock.now().millisecondsSinceEpoch),
+          ));
+      await _credentials.writePassword(id, password);
+      if (deviceToken != null) {
+        await _credentials.writeSecret(EncoreDevice.secretKey(id),
+            EncoreDevice.encode(deviceToken, deviceId));
+      }
+      return id;
+    });
   }
 
   /// A new password for an account this phone already has (it was changed on the server): checked against the server first, then

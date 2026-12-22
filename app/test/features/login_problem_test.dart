@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
@@ -8,6 +9,7 @@ import 'package:encore/core/result.dart';
 import 'package:encore/data/auth/credential_store.dart';
 import 'package:encore/data/auth/server_setup_service.dart';
 import 'package:encore/data/db/app_database.dart';
+import 'package:encore/data/encore/encore_device.dart';
 import 'package:encore/data/sync/sync_scheduler.dart';
 import 'package:encore/features/auth/login_problem.dart';
 import 'package:flutter/material.dart';
@@ -166,6 +168,44 @@ void main() {
     });
 
     testWidgets(
+        'a sign-in that THROWS says one plain sentence, keeps the password, and can be pressed again',
+        (tester) async {
+      final service = _FakeSetup(accept: 'new-password', throwOnce: true);
+      final app = await pumpApp(tester, overrides: [
+        serverSetupServiceProvider.overrideWith((ref) => service),
+      ]);
+      await settle(tester);
+      final container = ProviderScope.containerOf(
+          tester.element(find.byType(Scaffold).first));
+      container.read(loginProblemProvider.notifier).rejected(fromAction: true);
+      await settle(tester);
+
+      await tester.enterText(
+          find.byKey(const Key('sign-in-again-password')), 'new-password');
+      await tester.tap(find.text('Sign in'));
+      await settle(tester);
+
+      expect(find.text('Something went wrong while signing in. Try again.'),
+          findsOneWidget);
+      expect(find.textContaining('StateError'), findsNothing,
+          reason: 'never the exception class');
+      expect(find.textContaining('example.com'), findsNothing,
+          reason: 'never the exception message (it can hold an address)');
+      expect(find.byKey(const Key('sign-in-again-password')), findsOneWidget,
+          reason: 'still on the prompt');
+      expect(find.text('Sign in'), findsOneWidget,
+          reason: 'the button is back');
+
+      // What was typed is still there: pressing again needs no retyping.
+      await tester.tap(find.text('Sign in'));
+      await settle(tester);
+      expect(service.tried, ['new-password', 'new-password']);
+      expect(find.byKey(const Key('sign-in-again-password')), findsNothing,
+          reason: 'the second try was accepted');
+      await closeApp(tester, app.db);
+    });
+
+    testWidgets(
         'a song the person tapped that the login refused opens the prompt at once',
         (tester) async {
       final app = await pumpApp(tester);
@@ -192,6 +232,69 @@ void main() {
       expect(find.byKey(const Key('login-problem-banner')), findsOneWidget);
       await closeApp(tester, app.db);
     });
+
+    testWidgets(
+        'a phone the server signed out says that, not that the password changed, and a sync that still works keeps the card',
+        (tester) async {
+      final status = StreamController<SyncStatus>.broadcast();
+      addTearDown(status.close);
+      final app = await pumpApp(tester, overrides: [
+        syncStatusProvider.overrideWith((ref) => status.stream),
+      ]);
+      await settle(tester);
+      final container = ProviderScope.containerOf(
+          tester.element(find.byType(Scaffold).first));
+
+      container.read(loginProblemProvider.notifier).signedOutByServer();
+      await settle(tester);
+      expect(find.textContaining('This phone was signed out of Home server'),
+          findsOneWidget);
+      expect(find.textContaining('probably changed'), findsNothing);
+      expect(find.textContaining('did not accept'), findsNothing);
+
+      await tester.pageBack();
+      await settle(tester);
+      status.add(SyncStatus(
+          initialSyncDone: true, lastSuccessAt: DateTime(2026, 10, 15, 21)));
+      await settle(tester);
+
+      expect(find.textContaining('This phone was signed out of your server.'),
+          findsOneWidget);
+      await closeApp(tester, app.db);
+    });
+
+    for (final ended in [true, false]) {
+      testWidgets(
+          ended
+              ? 'signing in again after the server ended this phone drops the ended key'
+              : 'signing in with a changed password keeps the device key: it was not ended',
+          (tester) async {
+        final app = await pumpApp(tester, overrides: [
+          serverSetupServiceProvider
+              .overrideWith((ref) => _FakeSetup(accept: 'new-password')),
+        ]);
+        await settle(tester);
+        final container = ProviderScope.containerOf(
+            tester.element(find.byType(Scaffold).first));
+        final store = container.read(credentialStoreProvider);
+        final key = EncoreDevice.secretKey(app.serverId);
+        await store.writeSecret(key, EncoreDevice.encode('ed_saved', 'dv_9'));
+
+        final problem = container.read(loginProblemProvider.notifier);
+        ended
+            ? problem.signedOutByServer()
+            : problem.rejected(fromAction: true);
+        await settle(tester);
+        await tester.enterText(
+            find.byKey(const Key('sign-in-again-password')), 'new-password');
+        await tester.tap(find.text('Sign in'));
+        await settle(tester);
+
+        expect(await store.readSecret(key), ended ? isNull : isNotNull);
+        expect(find.byKey(const Key('login-problem-banner')), findsNothing);
+        await closeApp(tester, app.db);
+      });
+    }
   });
 }
 
@@ -202,18 +305,25 @@ String _tokenFor(String password, RecordedRequest request) {
 }
 
 class _FakeSetup extends ServerSetupService {
-  _FakeSetup({required this.accept})
+  _FakeSetup({required this.accept, this.throwOnce = false})
       : super(
             db: AppDatabase(NativeDatabase.memory()),
             credentials: InMemoryCredentialStore());
 
   final String accept;
+
+  /// The first try THROWS (a broken answer), then the service behaves.
+  bool throwOnce;
   final List<String> tried = [];
 
   @override
   Future<Result<void>> replacePassword(
       ServerRow server, String password) async {
     tried.add(password);
+    if (throwOnce) {
+      throwOnce = false;
+      throw StateError('https://example.com refused the login');
+    }
     return password == accept
         ? const Result.ok(null)
         : const Result.err(AuthFailure('no'));

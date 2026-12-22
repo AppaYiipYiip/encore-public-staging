@@ -32,12 +32,29 @@ class EncorePlaySection extends ConsumerWidget {
     final enabled =
         ref.watch(settingsProvider.select((s) => s.instantPlayEnabled));
     final info = ref.watch(encoreServerInfoProvider);
+    // The server itself says it cannot fetch songs from the web (only known once
+    // its answer is here): the switch then shows OFF and cannot be tapped, but
+    // the stored choice is not touched, so it comes back if the server can.
+    // While nothing has answered, or the server is unreachable, it behaves as
+    // before (a kept old answer is not used to disable it).
+    final youtubeOff = !info.hasError && info.value?.youtubeState == 'off';
     // With no internet the page's own header already says that downloaded songs play: said once.
     final hasDownloads = ref.watch(hasDownloadsProvider) &&
         !ref.watch(serverReachabilityProvider).isOffline;
     final c = context.colors;
 
     Widget status() {
+      // The server's own answer comes first: while it cannot fetch, "Switched
+      // off ... until this is switched on" would promise a tap that is not
+      // offered (the switch is disabled).
+      if (youtubeOff) {
+        return ListTile(
+          leading: Icon(Icons.cloud_off_outlined, color: c.onBgMuted),
+          title: const Text('Not available on this server'),
+          subtitle: const Text('Your server plays what it already has. '
+              'Whoever looks after it can switch on songs from the web.'),
+        );
+      }
       if (!enabled) {
         return const ListTile(
           leading: Icon(Icons.pause_circle_outline_rounded),
@@ -64,14 +81,6 @@ class EncorePlaySection extends ConsumerWidget {
                   '${restWords(value.youtubeResumesInSec)}.'),
             );
           }
-          if (value.youtubeState == 'off') {
-            return ListTile(
-              leading: Icon(Icons.cloud_off_outlined, color: c.onBgMuted),
-              title: const Text('Not available on this server'),
-              subtitle: const Text('Your server plays what it already has. '
-                  'Whoever looks after it can switch on songs from the web.'),
-            );
-          }
           return ListTile(
             leading: Icon(Icons.bolt_rounded, color: c.accent),
             title: const Text('Ready'),
@@ -90,8 +99,10 @@ class EncorePlaySection extends ConsumerWidget {
           title: const Text('Play songs your server does not have'),
           subtitle: const Text('They are fetched from the web as you play '
               'them. Nothing new to set up on the phone.'),
-          value: enabled,
-          onChanged: ref.read(settingsProvider.notifier).setInstantPlayEnabled,
+          value: youtubeOff ? false : enabled,
+          onChanged: youtubeOff
+              ? null
+              : ref.read(settingsProvider.notifier).setInstantPlayEnabled,
         ),
         status(),
       ],

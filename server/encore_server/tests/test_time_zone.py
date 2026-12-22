@@ -16,7 +16,7 @@ import pytest
 
 from encore_server.config import Settings, clean_time_zone
 from encore_server.routes.admin_health import local_midnight_ms, zone_name
-from tests.test_deploy_scripts import BASH, DEPLOY
+from tests.test_deploy_scripts import BASH, DEPLOY, settings_block
 
 INSTALL = (DEPLOY / "install.sh").read_text(encoding="utf-8")
 
@@ -151,14 +151,14 @@ def test_the_installer_never_writes_a_zone_with_a_character_a_shell_could_use(tm
 
 @pytest.mark.skipif(BASH is None, reason="needs bash")
 def test_the_installer_writes_the_zone_once_and_keeps_what_the_host_edited(tmp_path: Path) -> None:
-    env_line = next(line for line in INSTALL.splitlines() if line.startswith("env_value()"))
+    functions = settings_block(DEPLOY / "install.sh") + "\n" + function("env_line")
     (tmp_path / ".env").write_text("ENCORE_PORT=4533\n", encoding="utf-8")
     path = fake_commands(tmp_path, timedatectl="echo 'Europe/Paris'")
-    script = f"set -Eeuo pipefail\nDIR='{tmp_path}'\n{env_line}\n{function('detect_time_zone')}\n{function('ensure_time_zone')}\nensure_time_zone\nensure_time_zone\n"
+    script = f"set -Eeuo pipefail\nDIR='{tmp_path}'\n{functions}\n{function('detect_time_zone')}\n{function('ensure_time_zone')}\nensure_time_zone\nensure_time_zone\n"
 
     assert run(script, path=path).returncode == 0
     text = (tmp_path / ".env").read_text(encoding="utf-8")
-    assert text.count("ENCORE_TIME_ZONE=") == 1 and "ENCORE_TIME_ZONE=Europe/Paris" in text
+    assert text.count("ENCORE_TIME_ZONE=") == 1 and 'ENCORE_TIME_ZONE="Europe/Paris"' in text
 
     (tmp_path / ".env").write_text("ENCORE_TIME_ZONE=Asia/Tokyo\n", encoding="utf-8")  # the Host's own choice
     assert run(script, path=path).returncode == 0
@@ -167,10 +167,10 @@ def test_the_installer_writes_the_zone_once_and_keeps_what_the_host_edited(tmp_p
 
 @pytest.mark.skipif(BASH is None, reason="needs bash")
 def test_a_computer_that_cannot_say_its_zone_gets_no_line_and_the_install_goes_on(tmp_path: Path) -> None:
-    env_line = next(line for line in INSTALL.splitlines() if line.startswith("env_value()"))
+    functions = settings_block(DEPLOY / "install.sh") + "\n" + function("env_line")
     (tmp_path / ".env").write_text("ENCORE_PORT=4533\n", encoding="utf-8")
     path = fake_commands(tmp_path, timedatectl="exit 1", cat="exit 1", readlink="exit 1")
-    script = f"set -Eeuo pipefail\nDIR='{tmp_path}'\n{env_line}\n{function('detect_time_zone')}\n{function('ensure_time_zone')}\nensure_time_zone\n"
+    script = f"set -Eeuo pipefail\nDIR='{tmp_path}'\n{functions}\n{function('detect_time_zone')}\n{function('ensure_time_zone')}\nensure_time_zone\n"
 
     assert run(script, path=path).returncode == 0
     assert (tmp_path / ".env").read_text(encoding="utf-8") == "ENCORE_PORT=4533\n"

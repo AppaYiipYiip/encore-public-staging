@@ -6,9 +6,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../app/playback_providers.dart';
 import '../app/providers.dart';
+import '../app/server_kind.dart';
+import '../app/web_lyrics_wiring.dart';
 import '../core/perf.dart';
 import '../core/stream_utils.dart';
-import '../data/api/lrclib_client.dart';
 import '../data/db/app_database.dart';
 import '../data/db/search_dao.dart';
 import '../data/jam/jam_models.dart';
@@ -43,14 +44,52 @@ import 'settings/settings_controller.dart';
 /// wait for it). Only the Jam speaker, which makes the sound a Jam asks for,
 /// and the [playbackFacadeProvider] below use it; everything else goes through
 /// the latter. Tests override it with a fake.
+///
+/// It follows the server in use (another server is another player) but not the
+/// engine's own retries: a Try again after a failure stays inside the same
+/// facade, so a command that waited is not lost.
 final enginePlaybackFacadeProvider = Provider<PlaybackFacade>((ref) {
-  final facade = DeferredPlaybackFacade(
-    ref.watch(playbackEngineProvider.future).then<PlaybackFacade>(
+  ref.watch(activeServerIdProvider.select((s) => s.value));
+  Future<PlaybackFacade> start() {
+    final engine = ref.read(playbackEngineProvider);
+    if (engine.hasError) {
+      // The provider keeps a failed start for the app's whole life; drop it
+      // so this try really builds the engine again (REQ-PLR-02).
+      ref.invalidate(playbackEngineProvider);
+    }
+    return ref.read(playbackEngineProvider.future).then<PlaybackFacade>(
           (engine) => engine ?? NoopPlaybackFacade(),
-        ),
-  );
+        );
+  }
+
+  final facade = DeferredPlaybackFacade(start);
   ref.onDispose(() => unawaited(facade.dispose()));
   return facade;
+});
+
+/// Why the player did not start, as a state (REQ-PLR-01, 02): null while it
+/// starts, works or is being tried again. A facade that is not the real
+/// deferred one (a fake in a test) never failed.
+final playbackStartFailureProvider =
+    StreamProvider<PlaybackStartFailure?>((ref) async* {
+  final facade = ref.watch(enginePlaybackFacadeProvider);
+  if (facade is! DeferredPlaybackFacade) {
+    yield null;
+    return;
+  }
+  // The stream says the failure that is already there when a listener
+  // arrives, not only the next change.
+  yield* facade.startFailureChanges;
+});
+
+/// Starts a new try of the player after a failure; the engine provider's
+/// cached error is dropped inside it, so the next try is a real one.
+final retryPlaybackStartProvider = Provider<Future<void> Function()>((ref) {
+  return () {
+    final facade = ref.read(enginePlaybackFacadeProvider);
+    if (facade is DeferredPlaybackFacade) return facade.retryStart();
+    return Future.value();
+  };
 });
 
 /// The UI's only handle on playback. Outside a Jam it is the real player; in a
@@ -534,11 +573,23 @@ final lyricsRepositoryProvider = Provider<LyricsRepository?>((ref) {
   final server = ref.watch(activeServerProvider).value;
   if (server == null) return null;
   final session = ref.watch(sessionProvider).value;
+  // The web source is decided by the kind of server, in one place (webLyricsFor): an Encore
+  // server through its own API, a KNOWN plain music server through the phone's own client, and
+  // nothing while the kind is not known. Switching server or account rebuilds this provider.
+  final web = session == null
+      ? null
+      : webLyricsFor(
+          kind: ref.watch(serverKindProvider),
+          encoreApi: session.encoreApi,
+          listsLyrics: () => session.serverFeatures.contains('lyrics'),
+          // Read only when the guard above says this is a plain music server.
+          plain: () => ref.read(plainServerWebLyricsProvider),
+        );
   return LyricsRepository(
     db: ref.watch(databaseProvider),
     serverId: server.id,
     server: session?.client,
-    lrclib: LrcLibClient(),
+    web: web,
     clock: ref.watch(clockProvider),
   );
 });

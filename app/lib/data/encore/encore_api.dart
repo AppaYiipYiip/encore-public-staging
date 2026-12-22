@@ -37,16 +37,33 @@ class EncoreApi {
   /// This device's own sign-in, for the calls that accept nothing else (the Jam's, docs/17): set once the session has an `EncoreDevice`.
   Future<String?> Function()? deviceToken;
 
-  /// The server no longer knows that token: it is forgotten, so that the next [deviceToken] signs in again.
-  Future<void> Function()? deviceRefused;
+  /// The server lists `device-auth` in its features (REQ-SRV-15): an ordinary call may be made as this device, with
+  /// `Authorization: Bearer` and no music-server login in the address. The session sets this once it has read `GET info`;
+  /// until then (and on a server that does not list it) every call is exactly the one the app made before.
+  bool Function()? deviceAuth;
+
+  /// The device key this phone already holds, read without signing in (`EncoreDevice.savedToken`): an ordinary call uses
+  /// it only when there is one. It is never a reason to sign in - a call must not make a new device.
+  Future<String?> Function()? savedDeviceToken;
+
+  /// The server ended this device's key (signed out elsewhere, or its person was locked): the session is over until the
+  /// person signs in again. Nothing is forgotten here: a new device must never be made by the app itself.
+  Future<void> Function()? deviceRevoked;
+
+  /// The server no longer knows the token it was given here: it is forgotten, so that the next [deviceToken] signs in again.
+  Future<void> Function(String refused)? deviceRefused;
+
+  /// A key was already reported as ended: one prompt, not one per request.
+  bool _revokedTold = false;
 
   static const String _prefix = '/encore/api/v1';
 
-  Uri _uri(String path, [Map<String, Object?> query = const {}]) {
+  Uri _uri(String path,
+      [Map<String, Object?> query = const {}, bool withLogin = true]) {
     final base = _baseUrl();
     final pairs = <String>[
       for (final e in {
-        ..._auth(),
+        if (withLogin) ..._auth(),
         for (final q in query.entries)
           if (q.value != null) q.key: '${q.value}'
       }.entries)
@@ -60,19 +77,45 @@ class EncoreApi {
   Options get _options =>
       Options(headers: {if (deviceId != null) 'X-Encore-Device': deviceId});
 
+  /// The key an ordinary call may use: only when the server said it understands one AND this phone has one in hand.
+  Future<String?> _deviceInHand() async {
+    if (deviceAuth?.call() != true) return null;
+    final token = await savedDeviceToken?.call();
+    return (token == null || token.isEmpty) ? null : token;
+  }
+
+  /// What the server said about a refused key (`details.reason`), or null for a server from before it said anything.
+  static String? _refusalReason(DioException e) {
+    final error = readMap(readMap(e.response?.data)?['error']);
+    return readString(readMap(error?['details'])?['reason']);
+  }
+
+  Future<void> _tellRevoked() async {
+    if (_revokedTold) return;
+    _revokedTold = true;
+    await deviceRevoked?.call();
+  }
+
   Future<Map<String, dynamic>> _send(String method, String path,
       {Map<String, Object?> query = const {},
       Object? body,
       Duration? receiveTimeout,
       bool pageIsNotFound = false,
-      Set<int> acceptedStatuses = const {}}) async {
+      Set<int> acceptedStatuses = const {},
+      bool mayUseDevice = true}) async {
+    final device = mayUseDevice ? await _deviceInHand() : null;
     try {
       final response = await _dio.requestUri<Object?>(
-        _uri(path, query),
+        // The login rides in the address only when the call is not made as a device.
+        _uri(path, query, device == null),
         data: body,
         options: _options.copyWith(
             method: method,
             receiveTimeout: receiveTimeout,
+            headers: {
+              ...?_options.headers,
+              if (device != null) 'Authorization': 'Bearer $device',
+            },
             contentType: body == null ? null : Headers.jsonContentType,
             validateStatus: (status) =>
                 status != null &&
@@ -95,6 +138,26 @@ class EncoreApi {
       }
       return parsed ?? const {};
     } on DioException catch (e) {
+      if (device != null) {
+        final reason = _refusalReason(e);
+        if (reason == 'device-revoked') {
+          // Ended from another device (or locked): ask the person to sign in again, and never try the password by ourselves.
+          await _tellRevoked();
+          throw _failure(e);
+        }
+        if (reason == 'device-unknown' && mayUseDevice) {
+          // The server was restored and never heard of this key: one new device with the password, as the app always did.
+          // This call is then made with today's login, so it makes no device itself.
+          await deviceRefused?.call(device);
+          return _send(method, path,
+              query: query,
+              body: body,
+              receiveTimeout: receiveTimeout,
+              pageIsNotFound: pageIsNotFound,
+              acceptedStatuses: acceptedStatuses,
+              mayUseDevice: false);
+        }
+      }
       throw _failure(e);
     }
   }
@@ -116,7 +179,10 @@ class EncoreApi {
               cause: e);
         default:
           return ServerFailure(message ?? 'The server could not do that.',
-              statusCode: status, code: code, cause: e);
+              statusCode: status,
+              code: code,
+              retryAfterMs: readInt(error['retryAfterMs']),
+              cause: e);
       }
     }
     if (e.type.name.toLowerCase().contains('timeout')) {
@@ -238,9 +304,20 @@ class EncoreApi {
           } on DioException catch (e) {
             final error = readMap(readMap(e.response?.data)?['error']);
             final code = readString(error?['code']);
-            if (code == 'unauthorized' && !again && deviceRefused != null) {
-              await deviceRefused!();
-              continue;
+            if (code == 'unauthorized') {
+              final reason = readString(readMap(error?['details'])?['reason']);
+              if (reason == 'device-revoked') {
+                await _tellRevoked();
+                throw _failure(e);
+              }
+              // A reason-less refusal is an older server, which the app has always retried; an unknown key is a restored
+              // server, where signing in again once is what it did before. A new device must never follow a revocation.
+              final maySignInAgain =
+                  reason == null || reason == 'device-unknown';
+              if (maySignInAgain && !again && deviceRefused != null) {
+                await deviceRefused!(token);
+                continue;
+              }
             }
             if (code == 'forbidden') {
               throw ServerFailure(
@@ -335,6 +412,14 @@ class EncoreApi {
         return readInt(body['accepted']) ?? 0;
       });
 
+  /// The words of a song, asked of this server (REQ-PLR-15, docs/17): the server asks the outside lyrics service once for everybody and keeps
+  /// the answer. The phone sends the song's ref id and nothing else - the server builds the outside question from its own record - and
+  /// [refresh] ("Try again") is passed on at most once a minute per song. A server that does not list `lyrics` is never asked.
+  Future<Result<EncoreLyrics>> lyrics(String refId, {bool refresh = false}) =>
+      guard(() async => EncoreLyrics.fromJson(await _send(
+          'GET', '/refs/$refId/lyrics',
+          query: {if (refresh) 'refresh': 'true'})));
+
   /// The address to play a song from (signed, valid for hours), and when it stops working. The server picks where the audio comes from: its own
   /// kept file when it has one, YouTube otherwise.
   Future<Result<SignedAddress>> streamAddress(String refId) => guard(() async {
@@ -348,6 +433,15 @@ class EncoreApi {
             Uri.parse(url).isAbsolute ? Uri.parse(url) : base.resolve(url);
         return SignedAddress(address, _expiry(body));
       });
+
+  // ------------------------------------------------------------------ the catalogue
+
+  /// One call of the server's catalogue (docs/17 "The catalogue"): [path] under `catalogue/` with its query, answered as the server's own
+  /// JSON. The phone's limit for these calls is 4 s (docs/17 section 7); the server answers inside 2.5 s and names the part it could not ask.
+  Future<Result<Map<String, dynamic>>> catalogue(String path,
+          {Map<String, Object?> query = const {}}) =>
+      guard(() async => await _send('GET', '/catalogue/$path',
+          query: query, receiveTimeout: const Duration(seconds: 4)));
 
   // ------------------------------------------------------------------ how the server keeps the songs of a download
 

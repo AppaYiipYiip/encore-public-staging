@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from tests.test_deploy_scripts import BASH, DEPLOY, script_lines
+from tests.test_deploy_scripts import BASH, DEPLOY, function, script_lines, settings_block
 
 pytestmark = pytest.mark.skipif(BASH is None, reason="needs bash")
 
@@ -38,8 +38,11 @@ def sh(tmp_path: Path, body: str, env_text: str | None = None, marker: str | Non
         (tmp_path / ".env").write_text(env_text, encoding="utf-8", newline="\n")
     if marker is not None:
         (tmp_path / "navidrome" / ".encore-password-key.sha256").write_text(marker, encoding="utf-8", newline="\n")
-    helpers = script_lines(
-        "env_value() {", "ENV_FILE=", "set_env() {", "unset_env() {", "die() {", "backups_newest_first() {", "newest_backup() {"
+    helpers = (
+        settings_block(DEPLOY / "encore")
+        + "\n"
+        + function("unset_env")
+        + script_lines("die() {", "backups_newest_first() {", "newest_backup() {")
     )
     program = f'DIR="{tmp_path.as_posix()}"; BACKUP_DIR="$DIR/backups"; RED=""; OFF=""; set -Eeuo pipefail\n{helpers}\n{block()}\n{body}'
     return subprocess.run([BASH, "-c", program], capture_output=True, text=True, check=False, timeout=60)
@@ -72,7 +75,7 @@ def test_a_key_is_made_once_for_an_install_that_never_had_one(tmp_path: Path) ->
     result = sh(tmp_path, "ensure_password_key", "A=1\nENCORE_PORT=4533\n")
     assert result.returncode == 0, result.stderr
     text = (tmp_path / ".env").read_text(encoding="utf-8")
-    keys = re.findall(r"^ENCORE_PASSWORD_KEY=([A-Za-z0-9]{48})$", text, flags=re.M)
+    keys = re.findall(r'^ENCORE_PASSWORD_KEY="([A-Za-z0-9]{48})"$', text, flags=re.M)
     assert len(keys) == 1 and "A=1\n" in text and "ENCORE_PORT=4533\n" in text
     again = sh(tmp_path, "ensure_password_key")
     assert again.returncode == 0 and (tmp_path / ".env").read_text(encoding="utf-8") == text, (
@@ -217,7 +220,7 @@ def test_every_start_of_the_script_is_guarded_against_a_key_that_is_gone() -> No
 
 def test_the_installer_makes_the_key_before_the_first_start_and_never_lets_it_reach_the_log() -> None:
     install = (DEPLOY / "install.sh").read_text(encoding="utf-8")
-    assert install.index('echo "ENCORE_PASSWORD_KEY=') < install.index('dc up -d >>"$LOG"')
+    assert install.index("env_line ENCORE_PASSWORD_KEY ") < install.index('dc up -d >>"$LOG"')
     secure = [line for line in install.splitlines() if "encore secure --installer" in line]
     assert secure and all(">>" not in line and "$LOG" not in line and "tee" not in line for line in secure), secure
 

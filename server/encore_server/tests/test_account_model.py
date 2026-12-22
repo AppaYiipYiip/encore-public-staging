@@ -167,6 +167,79 @@ Accounts.TestCase.settings = settings(
 TestAccounts = Accounts.TestCase
 
 
+# ---------------------------------------------------------------- REQ-SRV-15 slice 1: the app calls as its own device
+
+
+def _device(client: TestClient, user: str = "marwa", name: str = "Phone") -> tuple[dict[str, str], str]:
+    """A device token, the way the app gets one, and the device's id."""
+    response = client.post(f"{V1}/auth/login", json={"username": user, "password": f"pw-{user}", "deviceName": name})
+    assert response.status_code == 200, response.text
+    body = response.json()
+    return {"Authorization": f"Bearer {body['deviceToken']}"}, str(body["device"]["id"])
+
+
+def test_info_lists_device_auth(client: TestClient) -> None:
+    """The app sends its device key on ordinary calls only when the server says it understands one."""
+    assert "device-auth" in client.get(f"{V1}/info").json()["features"]
+
+
+def test_a_bearer_call_with_no_u_t_s_anywhere_is_served(client: TestClient) -> None:
+    headers, _ = _device(client)
+
+    answer = client.get(f"{V1}/me", headers=headers)
+
+    assert answer.status_code == 200 and answer.json()["username"] == "marwa"
+
+
+def test_the_music_servers_login_still_works_with_no_device(client: TestClient) -> None:
+    """The door an app from before device auth uses: the new feature word changes nothing for it."""
+    assert client.get(f"{V1}/me", params=creds("marwa")).status_code == 200
+
+
+def test_a_revoked_device_and_an_unknown_one_are_told_apart(client: TestClient) -> None:
+    headers, device_id = _device(client)
+    assert client.delete(f"{V1}/me/devices/{device_id}", headers=headers).status_code == 200
+
+    revoked = client.get(f"{V1}/me", headers=headers)
+    unknown = client.get(f"{V1}/me", headers={"Authorization": f"Bearer ed_{'x' * 43}"})
+
+    for answer in (revoked, unknown):
+        error = answer.json()["error"]
+        assert answer.status_code == 401, "the status an app from before reads"
+        assert error["code"] == "unauthorized", "the code an app from before reads"
+        assert error["message"] == "This device is not signed in any more. Sign in again.", "the same sentence as before"
+    assert revoked.json()["error"]["details"]["reason"] == "device-revoked"
+    assert unknown.json()["error"]["details"]["reason"] == "device-unknown"
+
+
+def test_a_signed_out_device_is_still_known_not_unknown(client: TestClient) -> None:
+    """The row stays after sign-out (only removing the person deletes it, with their account): a phone that signed out is told it
+    was ended, never that the server never heard of it - which would let it sign itself back in."""
+    headers, device_id = _device(client)
+    assert client.post(f"{V1}/auth/logout", headers=headers).status_code == 200
+
+    answer = client.get(f"{V1}/me", headers=headers)
+
+    assert answer.json()["error"]["details"]["reason"] == "device-revoked"
+    with client.app.state.services.db.read() as conn:  # type: ignore[attr-defined]
+        row = conn.execute("SELECT revoked_at FROM device WHERE id = ?", (device_id,)).fetchone()
+    assert row is not None and row["revoked_at"] is not None
+
+
+def test_a_refused_device_key_never_makes_a_device_row(client: TestClient) -> None:
+    """The server makes a device only at a sign-in with the password; a refused key is answered, never replaced."""
+    headers, device_id = _device(client)
+    client.delete(f"{V1}/me/devices/{device_id}", headers=headers)
+    with client.app.state.services.db.read() as conn:  # type: ignore[attr-defined]
+        before = conn.execute("SELECT COUNT(*) FROM device").fetchone()[0]
+    for _ in range(3):
+        assert client.get(f"{V1}/me", headers=headers).status_code == 401
+    assert client.post(f"{V1}/auth/logout", headers=headers).status_code == 401
+    with client.app.state.services.db.read() as conn:  # type: ignore[attr-defined]
+        after = conn.execute("SELECT COUNT(*) FROM device").fetchone()[0]
+    assert after == before
+
+
 def test_the_model_knows_that_a_lock_ends_the_persons_devices_for_good() -> None:
     """B28: locking a person signs every device of theirs out (`UPDATE device SET revoked_at`), and unlocking does not bring them back: they
     sign in again. The model said a device works whenever its person is not locked, so the sequence sign in, lock, unlock (which random

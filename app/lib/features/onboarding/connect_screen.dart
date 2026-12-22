@@ -5,7 +5,9 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/branding.dart';
 import '../../app/providers.dart';
+import '../../core/logger.dart';
 import '../../core/result.dart';
+import '../../core/server_name.dart';
 import '../../data/auth/server_setup_service.dart';
 import '../../data/sync/endpoint_resolver.dart';
 import '../../design/tokens.dart';
@@ -139,53 +141,73 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
       _step = 'Looking for your server…';
     });
 
-    final service = ref.read(serverSetupServiceProvider);
-    final primary = ServerSetupService.normalizeUrl(_address.text)!;
-    final endpoints = [
-      ServerEndpoint(
-          label: ServerSetupService.firstAddressLabel(primary), url: primary),
-      if (_showSecond && _address2.text.trim().isNotEmpty)
-        if (ServerSetupService.normalizeUrl(_address2.text) case final u?)
-          ServerEndpoint(
-            label: _label2.text.trim().isEmpty ? 'Away' : _label2.text.trim(),
-            url: u,
-          ),
-    ];
+    try {
+      final service = ref.read(serverSetupServiceProvider);
+      final primary = ServerSetupService.normalizeUrl(_address.text)!;
+      final endpoints = [
+        ServerEndpoint(
+            label: ServerSetupService.firstAddressLabel(primary), url: primary),
+        if (_showSecond && _address2.text.trim().isNotEmpty)
+          if (ServerSetupService.normalizeUrl(_address2.text) case final u?)
+            ServerEndpoint(
+              label: _label2.text.trim().isEmpty ? 'Away' : _label2.text.trim(),
+              url: u,
+            ),
+      ];
 
-    final result = await service.check(
-      endpoints: endpoints,
-      username: _user.text.trim(),
-      password: _password.text,
-      onStep: (s) {
-        if (mounted) setState(() => _step = s);
-      },
-    );
+      final result = await service.check(
+        endpoints: endpoints,
+        username: _user.text.trim(),
+        password: _password.text,
+        onStep: (s) {
+          if (mounted) setState(() => _step = s);
+        },
+      );
 
-    if (!mounted) return;
-    switch (result) {
-      case Err(:final failure):
+      if (!mounted) return;
+      switch (result) {
+        case Err(:final failure):
+          setState(() {
+            _step = null;
+            _error = _explain(failure, primary);
+          });
+        case Ok(:final value):
+          setState(() => _step = 'Saving…');
+          // Only keep addresses that actually answered, plus the primary.
+          final keep = [
+            for (final e in endpoints)
+              if (value.reachableEndpoints.contains(e) || e == endpoints.first)
+                e,
+          ];
+          await service.save(
+            // The name the server gave itself when it answered (F-16); the plain fallback only for a server that has none.
+            name: value.serverName ?? defaultServerName,
+            endpoints: keep,
+            username: _user.text.trim(),
+            password: _password.text,
+            ping: value.ping,
+            serverId: value.serverId,
+          );
+          // The new profile is the one listening now. A first sign-in is left by the router; another person's is left here.
+          if (widget.adding && mounted) context.go('/home');
+      }
+    } on Object catch (error) {
+      // Whatever went wrong, the form comes back with what was typed and one
+      // plain sentence: never an exception, an address or the password.
+      Log.warn('connect', 'the connect form failed', error);
+      if (mounted) {
+        setState(() {
+          _step = null;
+          _error = 'Something went wrong while connecting. Try again.';
+        });
+      }
+    } finally {
+      if (mounted) {
         setState(() {
           _busy = false;
           _step = null;
-          _error = _explain(failure, primary);
         });
-      case Ok(:final value):
-        setState(() => _step = 'Saving…');
-        // Only keep addresses that actually answered, plus the primary.
-        final keep = [
-          for (final e in endpoints)
-            if (value.reachableEndpoints.contains(e) || e == endpoints.first) e,
-        ];
-        await service.save(
-          name: 'My music server',
-          endpoints: keep,
-          username: _user.text.trim(),
-          password: _password.text,
-          ping: value.ping,
-          serverId: value.serverId,
-        );
-        // The new profile is the one listening now. A first sign-in is left by the router; another person's is left here.
-        if (widget.adding && mounted) context.go('/home');
+      }
     }
   }
 

@@ -43,6 +43,10 @@ def test_the_server_is_started_with_uvicorns_own_access_log_off(tmp_path: Path, 
     main([])
 
     assert started["access_log"] is False
+    # uvicorn's own logging set-up (and a log_level) would put `uvicorn.error` back to INFO, where its websocket
+    # protocol writes the caller's address: `configure_logging` is the one place that decides which loggers are quiet.
+    assert started.get("log_config") is None
+    assert "log_level" not in started
 
 
 def test_a_secret_in_the_address_or_a_header_reaches_no_log_line_of_the_real_app(

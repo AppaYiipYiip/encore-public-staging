@@ -12,11 +12,36 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fake_encore_server.dart';
 
+/// A secure store whose write can be held after it has happened.
+class _SlowStore extends InMemoryCredentialStore {
+  Completer<void>? _written;
+  Completer<void>? _release;
+
+  /// The next write is stored and then not reported done until [release].
+  Future<void> holdNextWrite() {
+    _release = Completer<void>();
+    return (_written = Completer<void>()).future;
+  }
+
+  void release() => _release?.complete();
+
+  @override
+  Future<void> writeSecret(String key, String value) async {
+    await super.writeSecret(key, value);
+    final written = _written;
+    _written = null;
+    if (written == null) return;
+    written.complete();
+    await _release!.future;
+  }
+}
+
 /// A server's end of the live channel, driven by the test.
 class _Socket implements LiveSocket {
   final StreamController<String> _in = StreamController();
   final List<Map<String, dynamic>> sent = [];
   int? code;
+  String? reason;
   bool closed = false;
 
   @override
@@ -29,6 +54,9 @@ class _Socket implements LiveSocket {
   int? get closeCode => code;
 
   @override
+  String? get closeReason => reason;
+
+  @override
   Future<void> close() async {
     closed = true;
     if (!_in.isClosed) await _in.close();
@@ -36,9 +64,10 @@ class _Socket implements LiveSocket {
 
   void push(Map<String, Object?> event) => _in.add(jsonEncode(event));
 
-  /// The server ends the connection (with the code it chose, if any).
-  void serverCloses([int? withCode]) {
+  /// The server ends the connection (with the code and reason it chose, if any).
+  void serverCloses([int? withCode, String? withReason]) {
     code = withCode;
+    reason = withReason;
     unawaited(_in.close());
   }
 }
@@ -78,6 +107,7 @@ void main() {
   late List<_Manual> timers;
   late int tokenAsked;
   late int refused;
+  String? refusedReason;
   String? token;
   late EncoreLive live;
 
@@ -88,6 +118,7 @@ void main() {
     timers = [];
     tokenAsked = 0;
     refused = 0;
+    refusedReason = null;
     token = 'ed_abc';
     live = EncoreLive(
       baseUrl: () => Uri.parse('http://home.test:4540'),
@@ -95,7 +126,10 @@ void main() {
         tokenAsked++;
         return token;
       },
-      tokenRefused: () async => refused++,
+      tokenRefused: (reason, sent) async {
+        refused++;
+        refusedReason = reason;
+      },
       open: (uri) async {
         opened.add(uri);
         if (offered.isEmpty) throw const SocketException('no server');
@@ -197,15 +231,20 @@ void main() {
     expect(waits.last.inMilliseconds, inInclusiveRange(18000, 30000));
   });
 
-  test('a refused device token is forgotten and asked for again', () async {
+  test(
+      'a refused device token is reported with its reason, and asked for again',
+      () async {
     final socket = _Socket();
     offered.add(socket);
     live.start();
     await until(() => opened.length == 1);
 
-    socket.serverCloses(4401);
-    await until(() => refused == 1, what: 'the token to be dropped');
-    await until(() => tokenAsked >= 2, what: 'a new token to be asked for');
+    socket.serverCloses(4401, 'device-revoked');
+    await until(() => refused == 1, what: 'the refusal to be reported');
+    expect(refusedReason, 'device-revoked');
+    await until(() => tokenAsked >= 2, what: 'the token to be asked for again');
+    expect(token, 'ed_abc',
+        reason: 'the channel itself forgets nothing: the owner decides');
   });
 
   test('a message is sent only while the channel is open', () async {
@@ -292,7 +331,7 @@ void main() {
       stuck = EncoreLive(
         baseUrl: () => Uri.parse('http://home.test:4540'),
         deviceToken: () async => 'ed_abc',
-        tokenRefused: () async {},
+        tokenRefused: (reason, sent) async {},
         open: (uri) async {
           opened.add(uri);
           if (offered.isEmpty) throw const SocketException('no server');
@@ -409,6 +448,15 @@ void main() {
       expect(api.deviceId, 'dv_1');
     });
 
+    test('two asks at once make one device, not two', () async {
+      final answers = await Future.wait([device.token(), device.token()]);
+
+      expect(answers, ['ed_fake1', 'ed_fake1']);
+      expect(server.logins, 1,
+          reason: 'the live channel and a Jam may ask together; a second '
+              'device would stay in the person\'s list for ever');
+    });
+
     test(
         'restoring reads the saved device id and asks the server nothing (B-144)',
         () async {
@@ -456,6 +504,41 @@ void main() {
       expect(api.deviceId, isNull);
       expect(await device.token(), 'ed_fake2');
       expect(server.logins, 2);
+    });
+
+    test(
+        'a late refusal of an earlier key leaves the key that replaced it, so no further device is made',
+        () async {
+      final first = await device.token();
+      await device.forget(refused: first);
+      final second = await device.token();
+
+      await device.forget(refused: first);
+
+      expect(await device.token(), second);
+      expect(server.logins, 2);
+      expect(await store.readSecret('encore.device.7'), contains(second));
+    });
+
+    test('a refusal that arrives while a new key is being saved leaves it',
+        () async {
+      final slow = _SlowStore();
+      final phone = EncoreDevice(
+          api: api,
+          store: slow,
+          serverId: 7,
+          username: 'tester',
+          password: 'pw');
+      final written = slow.holdNextWrite();
+      final making = phone.token();
+      await written; // the key is in the store, the sign-in has not finished
+
+      await phone.forget(refused: 'ed_earlier');
+      slow.release();
+
+      expect(await making, 'ed_fake1');
+      expect(await slow.readSecret('encore.device.7'), contains('ed_fake1'),
+          reason: 'or the next app start would make one more device');
     });
 
     test('a server that refuses the sign-in gives no token and keeps nothing',

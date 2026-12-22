@@ -415,5 +415,11 @@
   "at": "2026-12-05T01:26:50Z",
   "by": "Claude (Sonnet 5.5)",
   "owner_step": "On your phone, turn Wi-Fi off so it uses mobile data. Open Encore and play three songs, then leave music playing for 30 minutes (about 40 MB of data). Tell Claude whether the songs started quickly and whether the music ever stopped."
+ },
+ "P0-16": {
+  "state": "walked",
+  "evidence": "Resolved: the repository is public since 13 Nov 2026 and the checks run free on every pull request; all checks green on #265 (22 Dec 2026).",
+  "at": "2026-12-22T11:20:07Z",
+  "by": "Claude"
  }
 }

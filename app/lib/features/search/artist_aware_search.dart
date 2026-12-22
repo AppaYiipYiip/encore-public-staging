@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/providers.dart';
+import '../../app/server_kind.dart';
 import '../../core/logger.dart';
 import '../../data/catalogue/catalogue_models.dart';
 import '../../domain/text_match.dart';
@@ -82,11 +84,18 @@ bool _answered(List<ArtistTitleSplit> splits, List<CatalogueTrack> tracks) {
 /// query do not ask the same thing again and again (the catalogue allows about ten requests a second). An answer is kept ten minutes;
 /// an answer of nothing only half a minute (most guessed names have no artist, but a request that failed looks the same).
 class ArtistLookupCache {
-  ArtistLookupCache({DateTime Function()? now}) : _now = now ?? DateTime.now;
+  ArtistLookupCache({
+    DateTime Function()? now,
+    this.keepNothing = const Duration(seconds: 30),
+  }) : _now = now ?? DateTime.now;
 
   static const int _most = 100;
   static const Duration _keepAnswer = Duration(minutes: 10);
-  static const Duration _keepNothing = Duration(seconds: 30);
+
+  /// How long an answer of nothing is kept. A failed look-up looks the same as
+  /// a real one, so a server path that can tell the two apart (its own cache
+  /// makes a real "nothing" free to repeat) keeps it no time at all.
+  final Duration keepNothing;
 
   final DateTime Function() _now;
   final Map<String, _Remembered<CatalogueArtist>> _artists = {};
@@ -111,7 +120,7 @@ class ArtistLookupCache {
     memory[key] = entry;
     // The time is counted from when the answer arrived.
     unawaited(entry.future.then((list) {
-      entry.until = _now().add(list.isEmpty ? _keepNothing : _keepAnswer);
+      entry.until = _now().add(list.isEmpty ? keepNothing : _keepAnswer);
     }));
     return entry.future;
   }
@@ -128,8 +137,20 @@ class _Remembered<T> {
   bool expired(DateTime now) => until != null && !now.isBefore(until!);
 }
 
-final artistLookupCacheProvider =
-    Provider<ArtistLookupCache>((ref) => ArtistLookupCache());
+final artistLookupCacheProvider = Provider<ArtistLookupCache>((ref) {
+  // Answers of one server's catalogue only: switching server or account
+  // rebuilds it, so nothing of the previous one is shown or asked again.
+  ref.watch(activeServerIdProvider);
+  // On an Encore server an answer of nothing is not kept: a busy or unreachable
+  // server answers nothing, and the server's own cache makes a real "nothing"
+  // free to repeat. A plain server keeps the half minute (its outside
+  // catalogue has no such cache).
+  final kind = ref.watch(serverKindProvider);
+  return ArtistLookupCache(
+      keepNothing: kind == ServerKind.encore
+          ? Duration.zero
+          : const Duration(seconds: 30));
+});
 
 /// [base] (the catalogue's text search for [query]) with the artist's own songs added when the typed words are an artist and a song
 /// and the text search did not find it. Never throws: a failed look-up just leaves [base] as it was.
@@ -203,5 +224,8 @@ Future<CatalogueResults> withArtistSongs(
         if (!knownTracks.contains(t.id)) t,
     ],
     ownedArtists: base.ownedArtists,
+    // What the first search could not ask stays the page's to word.
+    unavailable: base.unavailable,
+    trouble: base.trouble,
   );
 }

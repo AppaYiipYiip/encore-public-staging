@@ -531,6 +531,7 @@ class EmptyState extends StatelessWidget {
     this.message,
     this.actionLabel,
     this.onAction,
+    this.actionFirst = false,
   });
 
   final IconData icon;
@@ -539,8 +540,27 @@ class EmptyState extends StatelessWidget {
   final String? actionLabel;
   final VoidCallback? onAction;
 
+  /// Draws the one action before the explanation instead of after it. Off by
+  /// default, because the explanation belongs under the title; on only where
+  /// the action is the whole point and a short phone with the mini player
+  /// would push it behind (an empty playlist).
+  final bool actionFirst;
+
   @override
   Widget build(BuildContext context) {
+    final action = actionLabel == null
+        ? null
+        : Padding(
+            padding: const EdgeInsets.only(top: Space.xl),
+            child: FilledButton(onPressed: onAction, child: Text(actionLabel!)),
+          );
+    final explanation = message == null
+        ? null
+        : Padding(
+            padding: const EdgeInsets.only(top: Space.sm),
+            child: Text(message!,
+                style: context.text.bodyMedium, textAlign: TextAlign.center),
+          );
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(Space.xxl),
@@ -551,15 +571,9 @@ class EmptyState extends StatelessWidget {
             const SizedBox(height: Space.lg),
             Text(title,
                 style: context.text.titleLarge, textAlign: TextAlign.center),
-            if (message != null) ...[
-              const SizedBox(height: Space.sm),
-              Text(message!,
-                  style: context.text.bodyMedium, textAlign: TextAlign.center),
-            ],
-            if (actionLabel != null) ...[
-              const SizedBox(height: Space.xl),
-              FilledButton(onPressed: onAction, child: Text(actionLabel!)),
-            ],
+            if (actionFirst && action != null) action,
+            if (explanation != null) explanation,
+            if (!actionFirst && action != null) action,
           ],
         ),
       ),

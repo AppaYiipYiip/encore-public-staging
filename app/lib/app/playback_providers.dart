@@ -87,6 +87,10 @@ final playbackEngineProvider = FutureProvider<PlaybackEngine?>((ref) async {
   // has restored its queue. The library only needs the database and the server
   // id, so hand it to the media session now (docs/23, B12).
   final handler = await ref.watch(audioHandlerProvider);
+  // The server may have changed (or the person signed out) while the media
+  // session was coming up: an engine made now would belong to no one, and
+  // nothing would dispose it.
+  if (!ref.mounted) return null;
   final browser = DbLibraryBrowser(db: db, serverId: serverId);
   // Only a local file is ever published to the media session; the credentialed
   // server URL is used to fetch into the cache and for nothing else (B24).
@@ -200,6 +204,15 @@ final playbackEngineProvider = FutureProvider<PlaybackEngine?>((ref) async {
       );
     },
   );
+  // Registered before anything can fail: a start that throws after this point
+  // (restore, the database, the session) must still let its engine go, or the
+  // next try would leave two engines listening to the one shared player.
+  ref.onDispose(() {
+    unawaited(engine.dispose().catchError((Object error) {
+      Log.warn(
+          'playback', 'a player that did not start could not be let go', error);
+    }));
+  });
   await engine.restore();
   unawaited(backend.warmUp());
   tryWhatWaitedWhenTheServerIsBack(ref, engine);
@@ -221,10 +234,7 @@ final playbackEngineProvider = FutureProvider<PlaybackEngine?>((ref) async {
     coverArt: art.resolve,
   );
 
-  ref.onDispose(() {
-    handler.detach();
-    unawaited(engine.dispose());
-  });
+  ref.onDispose(handler.detach);
   return engine;
 });
 
@@ -372,10 +382,30 @@ class SessionPlayRecorder implements PlayRecorder {
     if (_isPrivate()) return;
     final s = _session();
     if (s == null) return;
-    final result = await s.client.scrobble(item.id, submission: false);
+    final id = await _musicServerIdOf(item);
+    // Nothing for a song the music server does not know (B-91): a ref it has
+    // no file of, or a catalogue stream.
+    if (id == null) return;
+    final result = await s.client.scrobble(id, submission: false);
     if (!result.isOk) {
       Log.debug('playback', 'now-playing not delivered (will not retry)');
     }
+  }
+
+  /// The music server's own id of [item], or `null` when it has none: the
+  /// server is only ever told about ids it knows (AUDIT B-91). An Encore ref
+  /// maps to the id of its kept file; a plain library row is its own id; a
+  /// streamed catalogue song counts by the library's copy, when there is one.
+  Future<String?> _musicServerIdOf(QueueItem item) async {
+    var id = item.id;
+    if (!item.isLibraryTrack) {
+      final resolved = await resolveStreamed?.call(item);
+      if (resolved == null) return null;
+      id = resolved;
+    }
+    final row = (await lookupQueueTracks(_db, _serverId, [id]))[id];
+    if (row == null) return null;
+    return row.isRef ? row.fileId : row.id;
   }
 
   @override

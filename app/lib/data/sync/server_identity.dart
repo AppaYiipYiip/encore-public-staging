@@ -7,6 +7,7 @@ import 'package:cryptography/cryptography.dart';
 import 'package:dio/dio.dart';
 
 import '../../core/logger.dart';
+import '../../core/server_name.dart';
 
 /// Who answers at an address (docs/11 ADR-R40, docs/31 CN-9 to CN-11).
 ///
@@ -31,12 +32,15 @@ enum EndpointVerdict {
 }
 
 class EndpointProof {
-  const EndpointProof(this.verdict, {this.serverId});
+  const EndpointProof(this.verdict, {this.serverId, this.serverName});
 
   final EndpointVerdict verdict;
 
   /// The id the server proved (only with [EndpointVerdict.verified]).
   final String? serverId;
+
+  /// The name the server gave itself in its answer, when it had one (F-16).
+  final String? serverName;
 
   bool get usable =>
       verdict == EndpointVerdict.verified || verdict == EndpointVerdict.legacy;
@@ -151,6 +155,9 @@ class ServerIdentityProbe {
     final body = response.data;
     final map = body is Map ? body.cast<String, dynamic>() : null;
     final claimed = map?['serverId'];
+    final givenName = map?['name'];
+    // A server is a stranger: its name is made safe before it is saved or shown anywhere (F-16).
+    final serverName = cleanServerName(givenName is String ? givenName : null);
     if (response.statusCode == 200 && claimed is String) {
       final ok = await verifyServerAnswer(
         serverId: claimed,
@@ -163,7 +170,8 @@ class ServerIdentityProbe {
             '$base answered with a key that is not the one we know');
         return const EndpointProof(EndpointVerdict.wrongKey);
       }
-      return EndpointProof(EndpointVerdict.verified, serverId: claimed);
+      return EndpointProof(EndpointVerdict.verified,
+          serverId: claimed, serverName: serverName);
     }
     // It answered, but with no key. Judge WHAT answered (B-132): the downgrade rule is about a SERVER that stops signing, so it needs an answer that is
     // Encore's own. A reverse proxy or a tunnel in front of a stopped server (Tailscale Funnel answers 502 with nothing in it), a router's page, a
@@ -180,8 +188,9 @@ class ServerIdentityProbe {
       return const EndpointProof(EndpointVerdict.unreachable);
     }
     if (looksLikeEncore) {
-      return const EndpointProof(EndpointVerdict
-          .legacy); // an Encore server that is too old to have a key
+      return EndpointProof(EndpointVerdict.legacy,
+          serverName:
+              serverName); // an Encore server that is too old to have a key
     }
     return _legacyMusicServer(base);
   }

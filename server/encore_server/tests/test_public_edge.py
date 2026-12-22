@@ -453,14 +453,16 @@ def test_the_subsonic_door_is_exactly_as_before_on_the_home_network(rig: Rig) ->
     assert len(rig.music.asked) == 2
 
 
-def test_a_refusal_at_the_subsonic_door_logs_the_address_that_was_counted_and_never_the_login(
+def test_a_refusal_at_the_subsonic_door_logs_the_name_and_never_the_address_or_the_login(
     rig: Rig, caplog: pytest.LogCaptureFixture
 ) -> None:
+    """REQ-NFR-30: what a Host needs is which login was refused, never the address it came from (Docker keeps the log for ever)."""
     caplog.set_level(logging.INFO, logger="encore_server.api")
 
     for i in range(8):
         subsonic(rig, wrong_login(i))
 
     text = " | ".join(record.getMessage() for record in caplog.records)
-    assert STRANGER in text, "the Host can see which address was counted (it settles how the proxy forwards)"
+    assert "name 'marwa'" in text, "the Host can still tell which login was refused"
+    assert STRANGER not in text, "a caller's address is never written to the log"
     assert not any(f"{i:032x}" in text for i in range(8)), "the token of a login is never written to the log"

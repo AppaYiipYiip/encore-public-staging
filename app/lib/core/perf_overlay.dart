@@ -5,6 +5,8 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
+import 'perf.dart' as perf;
+
 /// One second of how the app is drawing, for the on-screen counter (docs/22
 /// section 6). Pure numbers so the maths is tested without a screen.
 @immutable
@@ -45,9 +47,10 @@ class FrameSummary {
 
 /// Keeps the last second of frame timings.
 class FrameStats {
-  FrameStats({this.budgetMs = 16.7});
+  FrameStats({required this.budgetMs});
 
-  /// What a frame may take before it is a visible stutter (60 Hz).
+  /// What a frame may take before it is a visible stutter: the screen's own
+  /// budget (16.7 ms at 60 Hz, 8.3 ms at 120 Hz), never a fixed 60 Hz one.
   final double budgetMs;
 
   final Queue<({int at, double build, double raster})> _frames = Queue();
@@ -182,7 +185,9 @@ class PerfOverlay extends StatefulWidget {
 }
 
 class _PerfOverlayState extends State<PerfOverlay> {
-  final FrameStats _stats = FrameStats();
+  final FrameStats _stats = FrameStats(
+    budgetMs: perf.PerfMonitor.frameBudget().inMicroseconds / 1000,
+  );
   final CpuMeter _cpu = CpuMeter();
   final Stopwatch _clock = Stopwatch()..start();
   Timer? _timer;

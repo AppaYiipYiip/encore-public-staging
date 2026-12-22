@@ -209,11 +209,11 @@ def seed(db: Database) -> None:
             (rid("pe", 7), PL_B, R1, None),
             (rid("pe", 8), PL_B, R2, 9),
         ]
-        for index, (entry, playlist, ref, deleted) in enumerate(entries, start=1):
+        for index, (row_id, playlist, ref, deleted) in enumerate(entries, start=1):
             owner = P1 if playlist == PL_A else P2
             c.execute(
                 "INSERT INTO playlist_entry (id, playlist, position, ref, added_by, at, deleted_at) VALUES (?,?,?,?,?,5,?)",
-                (entry, playlist, float(index), ref, owner, deleted),
+                (row_id, playlist, float(index), ref, owner, deleted),
             )
         for person, ref, at in ((P1, L1, 5000), (P2, L1, 3000), (P2, S1, 4000), (P1, H2, 6000)):
             c.execute("INSERT INTO library_item (person, kind, target, at) VALUES (?, 'like', ?, ?)", (person, ref, at))
@@ -718,6 +718,25 @@ def test_a_file_the_survivor_does_not_have_moves_over_and_one_file_stays_preferr
     assert [r["navidrome_song_id"] for r in rows] == ["nd-1", "nd-2"] and sum(r["preferred"] for r in rows) == 1
 
 
+def test_the_lyrics_cache_of_a_song_merged_away_goes_with_it(db: Database) -> None:
+    """REQ-PLR-15: the lyrics table has no foreign key (it keeps no song alive), so the merge drops the answer of the loser instead of leaving it."""
+    with db.tx() as c:
+        add_ref(c, S1, "Same Song", ["Ana Vale"])
+        add_ref(c, L1, "Same Song", ["Ana Vale"])
+        add_file(c, S1, "nd-1", 1, source="youtube", path="a.opus")
+        add_file(c, L1, "nd-1", 2, source="library", path="b.opus")
+        for ref in (S1, L1):
+            c.execute(
+                "INSERT INTO lyrics (ref, kind, body, source, fetched_at) VALUES (?, 'plain', ?, 'lrclib', 1)",
+                (ref, f"words of {ref}"),
+            )
+
+    refmerge.repair(db, everything_listed(db))
+
+    rows = q(db, "SELECT ref FROM lyrics")
+    assert [r["ref"] for r in rows] == [S1], "the answer of the song merged away is not left behind"
+
+
 def test_the_feeds_tell_every_phone_that_has_the_song(seeded: Database) -> None:
     with seeded.read() as conn:
         files_before = int(conn.execute("SELECT MAX(seq) FROM file_log").fetchone()[0])
@@ -726,7 +745,7 @@ def test_the_feeds_tell_every_phone_that_has_the_song(seeded: Database) -> None:
     refmerge.repair(seeded, everything_listed(seeded))
 
     with seeded.read() as conn:
-        files = library.files_since(conn, files_before)
+        files = library.files_since(conn, P1, files_before)
         assert S1 in {r["id"] for r in files["refs"]}  # the survivor's file changed: phones read it again
         for person in (P1, P2):
             page = library.changes(conn, person, changes_before[person])
@@ -1263,6 +1282,14 @@ def test_the_files_response_with_merges_is_the_saved_fixture_the_phones_parser_r
     db: Database = client.app.state.services.db  # type: ignore[attr-defined]
     seed(db)
     refmerge.repair(db, everything_listed(db))
+    with db.tx() as conn:
+        # The fixture is the app parser's, not a privacy test: the person reading it has every seeded song in their
+        # library, so the saved answer still carries every field it used to (the feed tells a person their own songs).
+        me = library.ensure_person(conn, "marwa")["id"]
+        for row in conn.execute("SELECT id FROM song_ref").fetchall():
+            conn.execute(
+                "INSERT OR IGNORE INTO library_item (person, kind, target, at) VALUES (?, 'like', ?, 1)", (me, row["id"])
+            )
     body = files(client, mergesSince="0")
     body.pop("serverTime")  # the one value that is different every time
     text = json.dumps(body, indent=2, ensure_ascii=False) + "\n"

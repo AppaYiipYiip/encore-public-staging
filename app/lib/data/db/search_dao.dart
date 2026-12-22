@@ -1,51 +1,8 @@
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 
+import '../../domain/search_text.dart';
 import 'app_database.dart';
-
-/// Builds a safe FTS5 `MATCH` expression from free user input.
-///
-/// * Splits on anything that is not a letter/number (Unicode aware), so
-///   punctuation and FTS operators typed by the user can never cause a syntax
-///   error or inject query syntax.
-/// * Quotes every token and makes it a prefix match (`"alc"*`), giving
-///   search-as-you-type behaviour.
-/// * A token that may be spelled with a ligature is searched in both
-///   spellings (`aenima` also finds `Ænima`): the index folds accents but
-///   not ligatures.
-/// * Returns `null` when there is nothing searchable.
-String? toFtsQuery(String input) {
-  final tokens = RegExp(r'[\p{L}\p{N}]+', unicode: true)
-      .allMatches(input)
-      .map((m) => m.group(0)!)
-      .toList();
-  if (tokens.isEmpty) return null;
-  var grouped = false;
-  final parts = tokens.map((t) {
-    final variants = _ligatureVariants(t);
-    if (variants.isEmpty) return '"$t"*';
-    grouped = true;
-    return '("$t"* OR ${variants.map((v) => '"$v"*').join(' OR ')})';
-  }).toList();
-  // FTS5 takes a bare space between phrases, but a parenthesised group needs
-  // the explicit operator.
-  return parts.join(grouped ? ' AND ' : ' ');
-}
-
-const Map<String, String> _ligatures = {'ae': 'æ', 'oe': 'œ', 'ss': 'ß'};
-
-/// The other spellings of [token]: a ligature typed as two letters, or the
-/// two letters written as the ligature.
-Set<String> _ligatureVariants(String token) {
-  final lower = token.toLowerCase();
-  final out = <String>{};
-  _ligatures.forEach((two, one) {
-    if (lower.contains(two)) out.add(lower.replaceAll(two, one));
-    if (lower.contains(one)) out.add(lower.replaceAll(one, two));
-  });
-  out.remove(lower);
-  return out;
-}
 
 /// The one place the song index is asked (`?1` the FTS expression): the rows of `tracks` that Search's words match, as a list the caller looks its
 /// own rows up in. Every finding inside a list of the library (a playlist's, Liked Songs') restricts this one answer and never asks the index
@@ -82,7 +39,7 @@ class SearchDao {
 
   /// Tracks matching [query], best match first. Empty list if not searchable.
   Selectable<TrackRow> tracks(int serverId, String query, {int limit = 50}) {
-    final match = toFtsQuery(query);
+    final match = searchMatch(query);
     if (match == null) return _empty(_db.tracks);
     return _db.customSelect(
       'SELECT t.* FROM track_fts '
@@ -105,7 +62,7 @@ class SearchDao {
   /// has deleted) is not found, as it is not on the page. Empty when the query has nothing searchable.
   Selectable<int> playlistEntryPositions(
       int serverId, String playlistId, String query) {
-    final match = toFtsQuery(query);
+    final match = searchMatch(query);
     if (match == null) {
       return _db
           .customSelect('SELECT 0 AS position WHERE 0')
@@ -127,7 +84,7 @@ class SearchDao {
   /// order it shows (the song liked last first) and looks each of its songs up here, so there is no second ordering to keep in step with it. A
   /// like or an unlike changes the answer (it reads `tracks`). Empty when the query has nothing searchable.
   Selectable<String> likedTrackIds(int serverId, String query) {
-    final match = toFtsQuery(query);
+    final match = searchMatch(query);
     if (match == null) {
       return _db
           .customSelect("SELECT '' AS id WHERE 0")
@@ -144,7 +101,7 @@ class SearchDao {
   }
 
   Selectable<AlbumRow> albums(int serverId, String query, {int limit = 30}) {
-    final match = toFtsQuery(query);
+    final match = searchMatch(query);
     if (match == null) return _empty(_db.albums);
     return _db.customSelect(
       'SELECT a.* FROM album_fts '
@@ -162,7 +119,7 @@ class SearchDao {
   }
 
   Selectable<ArtistRow> artists(int serverId, String query, {int limit = 20}) {
-    final match = toFtsQuery(query);
+    final match = searchMatch(query);
     if (match == null) return _empty(_db.artists);
     return _db.customSelect(
       'SELECT r.* FROM artist_fts '
