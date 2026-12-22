@@ -5,13 +5,14 @@ import '../../domain/download_card.dart';
 import '../../domain/download_card_words.dart';
 
 export '../../domain/download_card.dart'
-    show CardKind, CardPost, DownloadCardSink, kRunningCardId, resultCardId;
+    show CardKind, CardPost, DownloadCardSink, kRunningCardId, kResultCardId;
 
 /// Decides WHEN the one card of the downloads is posted, refreshed, switched, ended (docs/design S-95, P2-29). No Flutter and no Riverpod: it is
 /// handed the jobs and whether the app is in front, and talks to a [DownloadCardSink]; `download_card_wiring.dart` feeds it.
 ///
 /// * **One card, one id.** While anything runs there is ONE running card on [kRunningCardId]: refreshed in place (never stacked), and only when it
-///   changed. A job that is over leaves one result card of its own.
+///   changed. What is over is ONE result card on [kResultCardId]: the results of a look are added up, and a later result is added to the card
+///   while it is still on screen (after it is dismissed, the next one starts fresh).
 /// * **In front of the person (the app is open): the live card**, S-16's line word for word, posted with a time to live ([liveTimeout]) and re-posted
 ///   every [heartbeat] while nothing changes. A killed app refreshes nothing, so the card goes away by itself instead of showing numbers that stopped
 ///   being true.
@@ -55,6 +56,13 @@ class DownloadCardPresenter {
   Timer? _beat;
   Future<void> _queue = Future<void>.value();
 
+  /// The results the one result card names, by job: a second look adds to them (the same job never twice), and they start again once the
+  /// card is gone.
+  final Map<String, CardResult> _results = {};
+
+  /// Whether the result card was really posted: only one that was can be "still on screen".
+  bool _resultPosted = false;
+
   /// Looks at the jobs again. Completes when what this look asked for has been handed to the notification manager (a card held back to keep the
   /// pace completes later, by itself).
   Future<void> update({
@@ -68,8 +76,8 @@ class DownloadCardPresenter {
     // The bar follows every look, the app in front or not: a job that ends while the app is left is still part of the card when it comes back.
     _bar.apply(jobs);
     _foreground = foreground;
-    for (final result in results) {
-      _enqueue(() => _postResult(result));
+    if (results.isNotEmpty) {
+      _enqueue(() => _postResults(results));
     }
     // Leaving the app (or coming back) is posted at once and not paced: the process can be killed any moment, and the card that stays then must be
     // the dated one.
@@ -173,18 +181,34 @@ class DownloadCardPresenter {
 
   // --------------------------------------------------------------------------------------------------------------------- result cards
 
-  Future<void> _postResult(CardResult result) async {
+  /// One card for the results of this look (and any the card on screen already names). A card that was dismissed is not brought back:
+  /// its results are gone with it, and the new one starts from the new results.
+  Future<void> _postResults(List<CardResult> results) async {
     if (_disposed) return;
+    if (_resultPosted && !await _sink.isShown(kResultCardId)) {
+      _results.clear();
+      _resultPosted = false;
+    }
+    for (final result in results) {
+      // The same job is the same entry: it is never counted twice.
+      _results[result.key] = result;
+    }
     if (!await _sink.canPost()) return;
+    final named = _results.values.toList();
+    final card = summarizeResults(named, _words);
     await _sink.post(CardPost(
-      id: resultCardId(result.key),
+      id: kResultCardId,
       kind: CardKind.result,
       spec: CardSpec(
-        title: result.title,
-        body: result.body,
-        route: result.route,
+        title: card.title,
+        body: card.body,
+        // Pulled open, one line for each job: the one card names every reason.
+        expanded:
+            named.length > 1 ? named.map((r) => r.title).join('\n') : null,
+        route: card.route,
       ),
     ));
+    _resultPosted = true;
   }
 
   void _enqueue(Future<void> Function() step) {

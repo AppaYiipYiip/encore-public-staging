@@ -13,15 +13,22 @@ class _Sink implements DownloadCardSink {
   bool allowed = true;
   final List<CardPost> posts = [];
   final List<int> cancels = [];
+  final Set<int> shownIds = {};
 
   @override
   Future<bool> canPost() async => allowed;
 
   @override
-  Future<void> post(CardPost card) async => posts.add(card);
+  Future<void> post(CardPost card) async {
+    posts.add(card);
+    shownIds.add(card.id);
+  }
 
   @override
   Future<void> cancel(int id) async => cancels.add(id);
+
+  @override
+  Future<bool> isShown(int id) async => shownIds.contains(id);
 }
 
 class _Jobs extends Notifier<List<CardJob>> {

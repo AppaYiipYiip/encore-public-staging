@@ -14,6 +14,12 @@ class _Sink implements DownloadCardSink {
   final List<CardPost> posts = [];
   final List<int> cancels = [];
 
+  /// The cards Android would report as still in the shade.
+  final Set<int> shownIds = {};
+
+  /// The person swiped a card away (or tapped it): it is gone.
+  void dismiss(int id) => shownIds.remove(id);
+
   @override
   Future<bool> canPost() async {
     await gate?.future;
@@ -21,10 +27,19 @@ class _Sink implements DownloadCardSink {
   }
 
   @override
-  Future<void> post(CardPost card) async => posts.add(card);
+  Future<void> post(CardPost card) async {
+    posts.add(card);
+    shownIds.add(card.id);
+  }
 
   @override
-  Future<void> cancel(int id) async => cancels.add(id);
+  Future<void> cancel(int id) async {
+    cancels.add(id);
+    shownIds.remove(id);
+  }
+
+  @override
+  Future<bool> isShown(int id) async => shownIds.contains(id);
 
   List<CardPost> get running => [
         for (final p in posts)
@@ -43,8 +58,11 @@ CardJob _job(
   int songs = 217,
   int onPhone = 12,
   int ready = 40,
+  int inLibrary = 0,
   bool saving = true,
   CardPhase phase = CardPhase.running,
+  CardJobKind kind = CardJobKind.download,
+  String? importRoute,
   bool starting = false,
 }) {
   final bar = downloadBar(songs: songs, onPhone: onPhone, ready: ready);
@@ -55,8 +73,11 @@ CardJob _job(
     songs: songs,
     onPhone: onPhone,
     ready: ready,
+    inLibrary: inLibrary,
     saving: saving,
     phase: phase,
+    kind: kind,
+    importRoute: importRoute,
     starting: starting,
     progressDone: bar.done,
     progressOf: bar.of,
@@ -545,7 +566,7 @@ void main() {
       expect(sink.results, hasLength(1));
       expect(sink.results.single.spec.title, 'Prog snob is ready offline');
       expect(sink.results.single.id, isNot(kRunningCardId));
-      expect(sink.results.single.id, resultCardId('playlist:p1'));
+      expect(sink.results.single.id, kResultCardId);
     });
 
     test('a result card is posted in the background too, and is not timed out',
@@ -595,7 +616,7 @@ void main() {
       expect(card.spec.title, 'Prog snob is stopped');
       expect(card.spec.body,
           '12 of 217 stay on this phone. Resume continues from there.');
-      expect(card.id, resultCardId('playlist:p1'));
+      expect(card.id, kResultCardId);
       expect(card.timeoutAfter, isNull);
       expect(card.spec.progress, isNull,
           reason: 'a result card has no bar and no Stop to press');
@@ -617,6 +638,134 @@ void main() {
       expect(sink.results, isEmpty,
           reason: 'Resume ends nothing: the live card is back');
       expect(sink.running, hasLength(1));
+    });
+  });
+
+  group('what ended is ONE card', () {
+    CardJob ready(String key, String name,
+            {int songs = 10, int onPhone = 10}) =>
+        _job(key, name,
+            songs: songs,
+            onPhone: onPhone,
+            ready: onPhone,
+            phase: CardPhase.ready,
+            saving: false);
+
+    test('five playlists that finish together make one card, not five',
+        () async {
+      await presenter.update(jobs: [
+        for (var i = 0; i < 5; i++) _job('playlist:p$i', 'List $i', songs: 217)
+      ], foreground: true);
+
+      await presenter.update(jobs: [
+        for (var i = 0; i < 5; i++)
+          ready('playlist:p$i', 'List $i', songs: 217, onPhone: 217)
+      ], foreground: true);
+
+      expect(sink.results, hasLength(1),
+          reason: 'one card for the one look, not one per playlist');
+      final card = sink.results.single;
+      expect(card.id, kResultCardId, reason: 'one fixed id');
+      expect(card.spec.title, '5 downloads are ready offline');
+      expect(card.spec.body, '1085 songs are on this phone.');
+      expect(card.spec.expanded!.split('\n'), hasLength(5),
+          reason: 'pulled open it still names every job');
+    });
+
+    test(
+        'a second look adds to the card on screen: nothing of the first is lost or counted twice',
+        () async {
+      await presenter.update(
+          jobs: [_job('playlist:a', 'Alpha', songs: 10)], foreground: true);
+      await presenter
+          .update(jobs: [ready('playlist:a', 'Alpha')], foreground: true);
+      expect(sink.results.single.spec.title, 'Alpha is ready offline');
+
+      await presenter.update(jobs: [
+        ready('playlist:a', 'Alpha'),
+        _job('playlist:b', 'Beta', songs: 20),
+      ], foreground: true);
+      await presenter.update(jobs: [
+        ready('playlist:a', 'Alpha'),
+        ready('playlist:b', 'Beta', songs: 20, onPhone: 20),
+      ], foreground: true);
+
+      expect(sink.results, hasLength(2),
+          reason: 'the second look replaces the one card, it does not stack');
+      final card = sink.results.last;
+      expect(card.id, kResultCardId);
+      expect(card.spec.title, '2 downloads are ready offline');
+      expect(card.spec.body, '30 songs are on this phone.',
+          reason: 'both jobs: 10 + 20, not 20 and not 40');
+    });
+
+    test('one job keeps its own words', () async {
+      await presenter.update(
+          jobs: [_job('playlist:p1', 'Prog snob', songs: 217)],
+          foreground: true);
+      await presenter.update(
+          jobs: [ready('playlist:p1', 'Prog snob', songs: 217, onPhone: 217)],
+          foreground: true);
+
+      final card = sink.results.single;
+      expect(card.id, kResultCardId);
+      expect(card.spec.title, 'Prog snob is ready offline');
+      expect(card.spec.body, '217 songs are on this phone.');
+      expect(card.spec.expanded, isNull,
+          reason: 'one job: nothing to pull open');
+    });
+
+    test(
+        'tapping it opens one sensible place when the jobs open different pages',
+        () async {
+      CardJob import(String key, String name, String route,
+              {CardPhase phase = CardPhase.running, int songs = 10}) =>
+          _job(key, name,
+              kind: CardJobKind.import,
+              importRoute: route,
+              songs: songs,
+              inLibrary: phase == CardPhase.ready ? songs : 0,
+              onPhone: 0,
+              ready: 0,
+              phase: phase,
+              saving: false);
+
+      await presenter.update(jobs: [
+        import('import:i1', 'Road trip', '/library/playlist/pl_a'),
+        import('import:i2', 'Mix', '/library/playlist/pl_b'),
+      ], foreground: true);
+      await presenter.update(jobs: [
+        import('import:i1', 'Road trip', '/library/playlist/pl_a',
+            phase: CardPhase.ready),
+        import('import:i2', 'Mix', '/library/playlist/pl_b',
+            phase: CardPhase.ready),
+      ], foreground: true);
+
+      expect(sink.results.single.spec.route, '/settings/import',
+          reason: 'two different playlist pages: the import page is the one '
+              'place that shows both');
+    });
+
+    test('a dismissed card is not brought back by the next result', () async {
+      await presenter.update(
+          jobs: [_job('playlist:a', 'Alpha', songs: 10)], foreground: true);
+      await presenter
+          .update(jobs: [ready('playlist:a', 'Alpha')], foreground: true);
+      sink.dismiss(kResultCardId);
+
+      await presenter.update(jobs: [
+        ready('playlist:a', 'Alpha'),
+        _job('playlist:b', 'Beta', songs: 20),
+      ], foreground: true);
+      await presenter.update(jobs: [
+        ready('playlist:a', 'Alpha'),
+        ready('playlist:b', 'Beta', songs: 20, onPhone: 20),
+      ], foreground: true);
+
+      final card = sink.results.last;
+      expect(card.spec.title, 'Beta is ready offline',
+          reason: 'the dismissed card is gone: only the new result is named');
+      expect(card.spec.body, '20 songs are on this phone.');
     });
   });
 

@@ -82,6 +82,46 @@ class DownloadCardWords {
       onPhone == 1
           ? '1 of $total stays on this phone. Resume continues from there.'
           : '$onPhone of $total stay on this phone. Resume continues from there.';
+
+  // ------------------------------------------------------------------------------------ several jobs that ended in one look, as ONE card
+
+  String downloadsReadyTitle({required int count}) => count == 1
+      ? '1 download is ready offline'
+      : '$count downloads are ready offline';
+
+  String downloadsPartlyTitle({required int count}) => count == 1
+      ? '1 download has a song that did not come'
+      : '$count downloads have songs that did not come';
+
+  String downloadsStoppedTitle({required int count}) =>
+      count == 1 ? '1 download is stopped' : '$count downloads are stopped';
+
+  String importsReadyTitle({required int count}) =>
+      count == 1 ? '1 import is ready' : '$count imports are ready';
+
+  String importsStoppedTitle({required int count}) =>
+      count == 1 ? '1 import is stopped' : '$count imports are stopped';
+
+  /// Several downloads, of more than one outcome (one ready, one stopped...).
+  String downloadsFinishedTitle({required int count}) =>
+      '$count downloads finished';
+
+  /// The same with an import among them.
+  String downloadsAndImportsFinishedTitle({required int count}) =>
+      '$count downloads and imports finished';
+
+  String importsStoppedBody({required int kept, required int total}) =>
+      '$kept of $total songs stay in your library. The rest were not fetched.';
+
+  /// Several results of different outcomes: how many songs in all, how many are in, and how many did not come.
+  String resultsInAll({
+    required int songs,
+    required int inAll,
+    required int failed,
+  }) =>
+      failed > 0
+          ? '$inAll of $songs are in. $failed did not come. Tap to see each one.'
+          : '$inAll of $songs are in. Tap to see each one.';
 }
 
 /// "9:03", "21:05": the hour as it is, the minutes with two digits (the drawing's clock).
