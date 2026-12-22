@@ -635,7 +635,11 @@ class _LyricsPreview extends ConsumerWidget {
       );
     } else {
       body = Text(
-        async.isLoading ? 'Looking for lyrics...' : 'No lyrics for this song',
+        async.hasError
+            ? 'Lyrics could not be loaded just now'
+            : async.isLoading
+                ? 'Looking for lyrics...'
+                : 'No lyrics for this song',
         style: context.text.titleMedium?.copyWith(color: c.onBgMuted),
       );
     }

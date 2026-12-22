@@ -212,7 +212,9 @@ class _LyricsScreenState extends ConsumerState<LyricsScreen> {
                         child: lyricsAsync.when(
                           loading: () =>
                               const Center(child: CircularProgressIndicator()),
-                          error: (e, _) => const _NoLyrics(),
+                          error: (e, _) => _LyricsFailed(
+                              onRetry: () => ref
+                                  .invalidate(currentLyricsProvider(track.id))),
                           data: (lyrics) {
                             PerfMonitor.instance.end('lyrics.open->visible',
                                 detail:
@@ -500,6 +502,25 @@ class _NoLyrics extends StatelessWidget {
       icon: Icons.lyrics_outlined,
       title: 'No lyrics for this song',
       message: 'We looked on your server and online. Enjoy the music.',
+    );
+  }
+}
+
+/// The lookup failed (the server is away, the service answered badly): not a
+/// fact about the song, so not the no-lyrics words - and it can be asked again.
+class _LyricsFailed extends StatelessWidget {
+  const _LyricsFailed({required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return EmptyState(
+      icon: Icons.cloud_off_rounded,
+      title: 'Lyrics could not be loaded just now',
+      message: 'Check your connection and try again.',
+      actionLabel: 'Try again',
+      onAction: onRetry,
     );
   }
 }
