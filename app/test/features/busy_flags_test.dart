@@ -50,7 +50,7 @@ void main() {
     testWidgets('Get new music: the progress line ends and the row can be used',
         (tester) async {
       SharedPreferences.setMockInitialValues({
-        'encore.requestPortal': 'http://192.168.1.113:8700',
+        'encore.requestPortal': 'http://192.168.1.10:8700',
         'encore.requestPortalUser': 'marwa',
       });
       var attempts = 0;
@@ -84,7 +84,7 @@ void main() {
     testWidgets('Your server: the progress line ends and the row can be used',
         (tester) async {
       SharedPreferences.setMockInitialValues({
-        'encore.requestPortal': 'http://192.168.1.113:8700',
+        'encore.requestPortal': 'http://192.168.1.10:8700',
         'encore.requestPortalUser': 'marwa',
       });
       var attempts = 0;
