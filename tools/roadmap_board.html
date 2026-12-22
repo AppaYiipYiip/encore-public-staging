@@ -106,6 +106,19 @@
   .filters { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
   .filters input[type=text] { width: 16rem; max-width: 100%; }
   progress { width: 100%; height: 10px; accent-color: var(--accent); }
+  .pbar { margin: 10px 0 14px; }
+  .pbar:last-child { margin-bottom: 4px; }
+  .pbar .phead { display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: baseline; justify-content: space-between; }
+  .pbar .pnum { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .pbar progress { margin-top: 4px; }
+  .pbar.pale progress { height: 7px; opacity: .45; }
+  .pbar.pale .phead b { font-weight: 500; color: var(--muted); }
+  .pbar .plist { margin: 4px 0 0 18px; padding: 0; }
+  .pbar .plist li { margin: 2px 0; }
+  .missing { color: var(--muted); font-size: .93rem; margin: 6px 0; }
+  .booklinks { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 8px 0; }
+  .booklinks[hidden] { display: none; }
+  .booklinks a { color: var(--info); font-weight: 650; }
   .ideaform { border: 1px solid var(--accent); border-radius: 12px; padding: 10px 12px; margin-top: 8px; background: var(--card); }
   .ideaform .err { color: var(--bad); font-weight: 600; min-height: 1.3em; }
   .section { margin-top: 26px; }
@@ -145,12 +158,14 @@
     <button id="reload" type="button">Reload from the files</button>
     <span class="hint" id="checked"></span>
   </div>
+  <nav id="bookLinks" class="booklinks" aria-label="The picture book and the designs" hidden></nav>
   <p id="msg" role="status" aria-live="polite"></p>
 </header>
 <main>
   <section class="card" aria-label="Working now" id="workingCard"></section>
+  <section class="card" id="progressCard" aria-label="Progress"></section>
   <section class="card" aria-label="Waiting for you" id="waitingCard" hidden></section>
-  <section class="card" id="summary" aria-live="polite" aria-label="Progress">Loading...</section>
+  <section class="card" id="summary" aria-live="polite" aria-label="The plan at a glance">Loading...</section>
   <div class="filters card" role="search" aria-label="Filter the lists">
     <label for="fq" class="sr">Search</label>
     <input type="text" id="fq" placeholder="Search items, ids, notes" autocomplete="off">
@@ -255,8 +270,73 @@ const listOf = (id) => (S.later.includes(id) ? S.later : S.order);
 const sectionOf = (id) => (S.later.includes(id) ? "later" : "now");
 
 function renderAll() {
-  renderBanners(); renderWorking(); renderWaiting(); renderLists(); renderFoot();
+  renderBanners(); renderWorking(); renderProgress(); renderBookLinks(); renderWaiting(); renderLists(); renderFoot();
   if (openId) { if (openId === "_board" || S.items[openId]) fillDrawerFacts(); }
+}
+
+// ---- the picture book and the designs: links only when the files are there (the server says which)
+function renderBookLinks() {
+  const nav = $("bookLinks"); nav.textContent = "";
+  const links = [];
+  if (S.book && S.book.atlas) links.push(["Picture book (screens)", "/book/atlas.html"]);
+  if (S.book && S.book.designs) links.push(["Designs", "/book/design-index.html"]);
+  nav.hidden = !links.length;
+  links.forEach(([label, href]) => { const a = el("a", "", label); a.href = href; nav.append(a); });
+}
+
+// ---- progress: what is built, what is proven, and what waits (a count, and the day it was counted)
+function pct(done, total) { return total > 0 ? Math.round(done / total * 100) : 0; }
+function countedOn(g) {          // "2026-12-22" or "2026-12-22T14:05:00+02:00": plain words, no time-zone guessing
+  const m = /^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2}))?/.exec(g || "");
+  return m ? m[1] + (m[2] ? " at " + m[2] : "") : g;
+}
+function barBlock(label, done, total, note, extra, pale) {
+  const box = el("div", "pbar" + (pale ? " pale" : ""));
+  const head = el("div", "phead"); head.append(el("b", "", label));
+  if (total > 0) head.append(el("span", "pnum", done + " of " + total + " (" + pct(done, total) + "%)"));
+  box.append(head);
+  if (total > 0) { const pr = el("progress"); pr.max = total; pr.value = Math.min(done, total); pr.setAttribute("aria-label", label + ": " + done + " of " + total); box.append(pr); }
+  if (note) box.append(el("div", "hint", note));
+  if (extra) box.append(extra);
+  return box;
+}
+function renderProgress() {
+  const card = $("progressCard");
+  const opened = new Set(Array.from(card.querySelectorAll("details[open]")).map((d) => d.dataset.key));   // a refresh keeps what you opened
+  card.textContent = "";
+  card.append(el("h2", "flush", "Progress"));
+  card.append(el("p", "hint", "How far the roadmap really is: a bar counts items, it is never a date. A tick means done and proven; built is not done."));
+  const P = S.progress;
+  const wait = el("details"); wait.dataset.key = "waiting"; wait.open = opened.has("waiting");
+  wait.append(el("summary", "", "What is waiting for proof (" + P.waiting.length + ")"));
+  if (P.waiting.length) {
+    const ul = el("ul", "plist");
+    P.waiting.forEach((id) => { const it = S.items[id]; const li = el("li"); const b = btn(it ? it.title : id, "link", null); b.addEventListener("click", () => openDrawer(id, b)); li.append(b, el("span", "hint", " " + id)); ul.append(li); });
+    wait.append(ul);
+  } else wait.append(el("p", "hint", "Nothing: everything built has been walked."));
+  card.append(barBlock("Roadmap items PROVEN", P.proven.done, P.proven.total, "Walked as a person on the real pair. Only these count as done.", wait));
+  card.append(barBlock("Roadmap items built", P.built.done, P.built.total, "Finished or built. A built item still needs a walk before it counts as done.", null, true));
+  const bugs = P.bugs;
+  if (bugs.state === "missing") card.append(el("p", "missing", "Faults: not on this branch yet."));
+  else if (bugs.state === "bad") card.append(el("p", "missing", "Faults: the file could not be read; the rest of the board still works."));
+  else {
+    card.append(barBlock("Faults found that are fixed", bugs.fixed, bugs.total, "A fault counts as fixed when it is fixed or fixed and proven; dropped ones are left out."));
+    card.append(barBlock("Faults fixed AND proven", bugs.proven, bugs.total, "Somebody walked the fix, so it counts as proven."));
+    const open = el("details"); open.dataset.key = "faults"; open.open = opened.has("faults");
+    open.append(el("summary", "", "Open faults that matter (" + bugs.open_high_medium.length + ")"));
+    if (bugs.open_high_medium.length) {
+      const ul = el("ul", "plist");
+      bugs.open_high_medium.forEach((b) => { const li = el("li"); li.append(el("span", "chip " + (b.severity === "high" ? "bad" : "built"), b.severity === "high" ? "High" : "Medium"), " " + b.title); ul.append(li); });
+      open.append(ul);
+    } else open.append(el("p", "hint", "None: no open high or medium fault."));
+    card.append(open);
+  }
+  if (P.bars.state === "missing") card.append(el("p", "missing", "The picture book's counts: not on this branch yet."));
+  else if (P.bars.state === "bad") card.append(el("p", "missing", "The picture book's counts could not be read; the rest of the board still works."));
+  else {
+    P.bars.bars.forEach((b) => card.append(barBlock(b.label, b.done, b.total, b.note || (b.total ? "" : "Not planned yet."))));
+    if (P.bars.generated) card.append(el("p", "hint", "Counted on " + countedOn(P.bars.generated) + "."));
+  }
 }
 
 // ---- banners: things that need a person's attention
@@ -641,6 +721,8 @@ $("reload").addEventListener("click", async () => { await load(); if (openId) aw
 try { const pv = localStorage.getItem("roadmap.plumbing"); if (pv !== null) $("plumbing").checked = pv === "1"; const fd = localStorage.getItem("roadmap.fdone"); if (fd !== null) $("fdone").checked = fd === "1"; } catch (e) { /* private window */ }
 async function poll() {
   if (document.hidden || busy) return;
+  // never re-draw the drawer under a person who is answering: the prompt is rebuilt on every refresh and their words would be lost
+  if (document.querySelector("#dFacts textarea")) return;
   try {
     const r = await api("GET", "/api/state");
     if (r.status === 200 && r.data.stamp !== (S && S.stamp)) {

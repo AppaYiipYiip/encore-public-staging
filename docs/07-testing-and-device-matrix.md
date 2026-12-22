@@ -59,8 +59,8 @@ adb shell cmd uimode night yes
 adb shell settings put global development_settings_enabled 1 && adb shell settings put global always_finish_activities 1   # "don't keep activities"
 adb shell cmd connectivity airplane-mode enable
 adb emu network speed gsm ; adb emu network delay gprs                    # slow network
-adb shell am set-standby-bucket app.encore.player restricted              # battery-saver-like restrictions
-adb shell cmd locale set-app-locales app.encore.player --locales ar-MA    # per-app locale (RTL)
+adb shell am set-standby-bucket app.encore.player restricted              # battery-saver-like restrictions; a test build: app.encore.player.test
+adb shell cmd locale set-app-locales app.encore.player --locales ar-MA    # per-app locale (RTL); a test build: app.encore.player.test
 ```
 Always reset after a run (the owner may use the emulator too).
 
@@ -90,8 +90,8 @@ What the player is **supposed to do** in each condition below (and what it does 
 | A long outage | server stopped for 10 minutes | the strip appears once and goes by itself; not again until everything has worked for 10 s; the person is never asked for a password |
 | A Wi-Fi sign-in page (captive portal) | a public Wi-Fi before its page is accepted (a real network; not simulated) | the app opens on Home with the saved server, never on the page that asks for a server; the page's answer is never read as the server's (a 200 page is no answer, a bare 401/403 is not "sign in again") |
 | YouTube refusing | server fault flag `ENCORE_FAULT=youtube_refuse` (built: `sources/youtube/stream.py`) | taps fail in ≤ 10 s with one plain sentence; imports pause; admin Health explains |
-| Hard kill while playing | `adb shell am force-stop app.encore.player` | reopen: same song, paused at the same second (± 2 s) |
-| System kill in background | HOME, then `adb shell am kill app.encore.player` | same as above |
+| Hard kill while playing | `adb shell am force-stop app.encore.player` (test build: `app.encore.player.test`) | reopen: same song, paused at the same second (± 2 s) |
+| System kill in background | HOME, then `adb shell am kill app.encore.player` (test build: `app.encore.player.test`) | same as above |
 | Reboot | `adb reboot` | same as above; downloads intact |
 | Another device takes over | play on emulator B with the same account | A pauses ≤ 2 s and says where it is playing |
 

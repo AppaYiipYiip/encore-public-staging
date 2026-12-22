@@ -314,6 +314,17 @@ final ensurePlaylistProvider =
   if (failure != null) throw failure;
 });
 
+/// Re-reads one playlist's entries from the server even when they were fetched before: the Try again of a playlist page whose stored
+/// entries point at songs this phone no longer has (nothing of them can be shown).
+final refreshPlaylistProvider =
+    FutureProvider.autoDispose.family<void, String>((ref, id) async {
+  final session = await ref.watch(sessionProvider.future);
+  if (session == null) return;
+  final result = await session.sync.refreshPlaylist(id);
+  final failure = result.failureOrNull;
+  if (failure != null) throw failure;
+});
+
 final playlistTracksProvider =
     StreamProvider.autoDispose.family<List<TrackRow>, String>(
   (ref, id) => _repo(ref)?.watchPlaylistTracks(id) ?? _none(),
@@ -513,6 +524,12 @@ final _ftsSearchProvider = FutureProvider.autoDispose
   final artists = await dao.artists(serverId, query, limit: 8).get();
   return SearchResults(tracks: tracks, albums: albums, artists: artists);
 });
+
+/// Asks the library's search of [query] again, from the start: the Try again
+/// of a search that failed (the page keeps no answer of its own to reuse).
+void retryLibrarySearch(WidgetRef ref, String query) {
+  ref.invalidate(_ftsSearchProvider(query));
+}
 
 /// Instant, offline search of the library: [_ftsSearchProvider]'s answer, as soon as it is there, plus the typo guess of an artist.
 ///

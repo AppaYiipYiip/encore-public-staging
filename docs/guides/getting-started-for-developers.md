@@ -97,6 +97,8 @@ cd app ; flutter build apk --debug --target-platform android-x64
 adb install -r build\app\outputs\flutter-apk\app-debug.apk
 ```
 
+* Debug builds need no signing key. A `--release` build needs the release signing key in `app/android/key.properties`; for a test-only file that must not be handed out, pass `-PencoreTestBuild=true` (see `dev-gotchas.md`, Building and testing).
+
 The repository is named `encore-public-staging` for now. When it is renamed, GitHub redirects this address to the new one.
 
 * The Drift code (`app_database.g.dart`) is not committed: `check.ps1` generates it (`dart run build_runner build --delete-conflicting-outputs`).

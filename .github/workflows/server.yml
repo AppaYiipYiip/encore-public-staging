@@ -51,10 +51,11 @@ jobs:
       - uses: actions/checkout@v7
       - name: shellcheck
         run: |
-          shellcheck server/encore_server/deploy/install.sh server/encore_server/deploy/encore server/encore_server/tests/e2e/install_e2e.sh
+          shellcheck server/encore_server/deploy/install.sh server/encore_server/deploy/encore server/encore_server/tests/e2e/install_e2e.sh server/encore_server/tests/e2e/install_walk.sh
           bash -n server/encore_server/deploy/install.sh
           bash -n server/encore_server/deploy/encore
           bash -n server/encore_server/tests/e2e/install_e2e.sh
+          bash -n server/encore_server/tests/e2e/install_walk.sh
 
   encore-server-navidrome:
     # The keeper, the scanner link and the refs against a real Navidrome (docs/tasks P2-01 acceptance).

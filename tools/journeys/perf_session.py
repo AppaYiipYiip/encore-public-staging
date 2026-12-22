@@ -18,6 +18,8 @@ frames are drawn), the process's memory (`dumpsys meminfo`) and its CPU
 (`/proc/<pid>/stat`). Nothing in it is a secret; the phone must be signed in already.
 The device is `emulator-5556` (ANDROID_SERIAL overrides). Results go to
 docs/resource-samples/perf-LABEL--SCENARIO.json and a markdown row is printed.
+The package is `app.encore.player` (ENCORE_PACKAGE overrides it; use
+app.encore.player.test for a test build).
 
 The emulator is a stand-in: with `-gpu host` it draws like a good phone; with
 `-gpu swiftshader_indirect` (software) it is the worst case. Say which one in LABEL.
@@ -31,8 +33,8 @@ import time
 
 ADB = r"C:\dev\android-sdk\platform-tools\adb.exe"
 SERIAL = os.environ.get("ANDROID_SERIAL", "emulator-5556")
-PKG = "app.encore.player"
-ACTIVITY = "app.encore.player/app.encore.player.MainActivity"
+PKG = os.environ.get("ENCORE_PACKAGE", "app.encore.player")  # test build: app.encore.player.test
+ACTIVITY = f"{PKG}/app.encore.player.MainActivity"
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "..", "..", "docs", "resource-samples")
 
@@ -184,7 +186,7 @@ def scenario_scroll_playlist():
 def playback_state():
     """PLAYING / PAUSED / ... of the app's own media session (`dumpsys media_session`)."""
     out = adb("shell", "dumpsys", "media_session")
-    for m in re.finditer(r"package=app\.encore\.player", out):
+    for m in re.finditer(rf"package={re.escape(PKG)}(?![\w.])", out):
         found = re.search(r"state=PlaybackState \{state=(\w+)", out[m.end():m.end() + 1500])
         if found:
             return found.group(1)

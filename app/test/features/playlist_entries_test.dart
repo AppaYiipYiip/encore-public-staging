@@ -54,6 +54,52 @@ void main() {
     await closeApp(tester, app.db);
   });
 
+  testWidgets(
+      'a playlist whose songs are all gone from this phone says so instead '
+      'of spinning for ever, and can be read again', (tester) async {
+    var rereads = 0;
+    final app = await pumpApp(tester, overrides: [
+      ensurePlaylistProvider.overrideWith((ref, id) async {}),
+      refreshPlaylistProvider.overrideWith((ref, id) async {
+        rereads++;
+      }),
+    ]);
+    // Its entries were fetched once, but every song they name was deleted
+    // from the phone's library since.
+    await app.db.into(app.db.playlists).insert(PlaylistsCompanion.insert(
+          serverId: app.serverId,
+          id: 'gone',
+          name: 'Gone',
+          songCount: const Value(3),
+          entriesFetchedAtMs: const Value(1700000000000),
+        ));
+    await app.db.into(app.db.playlistEntries).insert(
+          PlaylistEntriesCompanion.insert(
+            serverId: app.serverId,
+            playlistId: 'gone',
+            position: 0,
+            trackId: 'al3-t1',
+          ),
+        );
+    await (app.db.update(app.db.tracks)..where((t) => t.id.equals('al3-t1')))
+        .write(const TracksCompanion(deletedAtMs: Value(1700000000001)));
+
+    final element = tester.element(find.byType(Scaffold).first);
+    GoRouter.of(element).go('/home/playlist/gone');
+    await settle(tester);
+
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.text('These songs are not on this phone any more.'),
+        findsOneWidget);
+    expect(find.text('Try again'), findsOneWidget);
+
+    await tester.tap(find.text('Try again'));
+    await settle(tester);
+    expect(rereads, 1, reason: 'the playlist is read from the server again');
+
+    await closeApp(tester, app.db);
+  });
+
   testWidgets('a failed fetch offers Try again', (tester) async {
     var attempts = 0;
     final app = await pumpApp(tester, overrides: [

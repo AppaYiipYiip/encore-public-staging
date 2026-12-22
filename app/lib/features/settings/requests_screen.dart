@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/logger.dart';
+import '../../data/db/app_database.dart';
 import '../../data/repos/request_repository.dart';
 import '../../design/tokens.dart';
 import '../requests/download_service_sheet.dart';
@@ -32,25 +34,29 @@ class _RequestsSettingsScreenState
       _testing = true;
       _testResult = null;
     });
-    final backend = await ref.read(requestBackendProvider.future);
-    if (backend == null) {
+    var result = 'Could not test the connection. Try again.';
+    try {
+      // A test asks again: the answer that failed last time may be stale.
+      ref.invalidate(requestBackendProvider);
+      final backend = await ref.read(requestBackendProvider.future);
+      if (backend == null) {
+        result = 'Not connected yet.';
+      } else {
+        result = (await backend.check()).when(
+          ok: (user) => 'Connected as $user.',
+          err: (failure) => failure.message,
+        );
+      }
+    } on Object catch (error) {
+      Log.warn('requests', 'could not test the connection', error);
+    } finally {
       if (mounted) {
         setState(() {
           _testing = false;
-          _testResult = 'Not connected yet.';
+          _testResult = result;
         });
       }
-      return;
     }
-    final result = await backend.check();
-    if (!mounted) return;
-    setState(() {
-      _testing = false;
-      _testResult = result.when(
-        ok: (user) => 'Connected as $user.',
-        err: (failure) => failure.message,
-      );
-    });
   }
 
   @override
@@ -113,43 +119,72 @@ class _RequestsSettingsScreenState
   }
 }
 
-class _RequestList extends ConsumerWidget {
+class _RequestList extends ConsumerStatefulWidget {
   const _RequestList({required this.repo});
 
   final RequestRepository repo;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_RequestList> createState() => _RequestListState();
+}
+
+class _RequestListState extends ConsumerState<_RequestList> {
+  /// The last list that was read, kept while the next read runs or fails.
+  List<RequestRow> _lastRows = const [];
+
+  @override
+  Widget build(BuildContext context) {
     return StreamBuilder(
-      stream: repo.watchAll(),
+      stream: widget.repo.watchAll(),
       builder: (context, snapshot) {
-        final rows = snapshot.data ?? const [];
+        if (snapshot.hasData) _lastRows = snapshot.data!;
+        final rows = _lastRows;
+        if (snapshot.hasError) {
+          return Column(
+            children: [
+              if (rows.isNotEmpty) ..._rowWidgets(rows),
+              ListTile(
+                leading: Icon(Icons.error_outline_rounded,
+                    color: context.colors.onBgMuted),
+                title: const Text('Your requests could not be read'),
+                subtitle: const Text('Try again in a moment.'),
+                trailing: TextButton(
+                  onPressed: () => ref.invalidate(requestRepositoryProvider),
+                  child: const Text('Try again'),
+                ),
+              ),
+            ],
+          );
+        }
+        if (!snapshot.hasData) {
+          return const ListTile(title: Text('Reading your requests...'));
+        }
         if (rows.isEmpty) {
           return const ListTile(
             title: Text('Nothing requested yet'),
             subtitle: Text('Search for an artist or album you do not own.'),
           );
         }
-        return Column(
-          children: [
-            for (final r in rows)
-              ListTile(
-                title: Text(r.album ?? r.artist),
-                subtitle: Text(
-                  [
-                    if (r.album != null) r.artist,
-                    _label(r.state),
-                    if (r.state == RequestState.failed && r.detail != null)
-                      r.detail!,
-                  ].join(' - '),
-                ),
-                trailing: RequestChip(artist: r.artist, album: r.album),
-              ),
-          ],
-        );
+        return Column(children: _rowWidgets(rows));
       },
     );
   }
+
+  List<Widget> _rowWidgets(List<RequestRow> rows) => [
+        for (final r in rows)
+          ListTile(
+            title: Text(r.album ?? r.artist),
+            subtitle: Text(
+              [
+                if (r.album != null) r.artist,
+                _label(r.state),
+                if (r.state == RequestState.failed && r.detail != null)
+                  r.detail!,
+              ].join(' - '),
+            ),
+            trailing: RequestChip(artist: r.artist, album: r.album),
+          ),
+      ];
 
   static String _label(String state) => switch (state) {
         RequestState.submitted => 'Sending',

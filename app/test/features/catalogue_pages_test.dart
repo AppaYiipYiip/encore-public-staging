@@ -33,6 +33,23 @@ class _Portal implements RequestBackend {
   Future<Result<String>> check() async => const Result.ok('marwa');
 }
 
+/// A catalogue whose release list fails the first time it is asked (a flaky
+/// line) and answers the next time.
+class _FlakyReleases extends FakeCatalogue {
+  int asked = 0;
+
+  @override
+  Future<List<CatalogueAlbum>> artistAlbums(
+    String artistId, {
+    String? artistName,
+    int limit = 50,
+  }) async {
+    asked++;
+    if (asked == 1) throw StateError('the catalogue is down');
+    return const [];
+  }
+}
+
 const _folklore = CatalogueAlbum(
   id: '10',
   title: 'Folklore',
@@ -361,6 +378,34 @@ void main() {
 
       // Landed on the library album page: its own songs are listed.
       expect(find.text('Opening The'), findsOneWidget);
+      await closeApp(tester, app.db);
+    });
+
+    testWidgets(
+        'a release list that fails is said, with Try again, and is not drawn '
+        'as an artist who released nothing', (tester) async {
+      final catalogue = _FlakyReleases()..artistsById['1'] = _swift;
+      final app = await pumpApp(
+        tester,
+        size: const Size(390, 1800),
+        overrides: [
+          catalogueClientProvider.overrideWithValue(catalogue),
+          requestBackendProvider.overrideWith((ref) async => _Portal()),
+        ],
+      );
+
+      final element = tester.element(find.byType(Scaffold).first);
+      GoRouter.of(element).go('/search/catalogue/artist/1');
+      await settle(tester);
+
+      expect(find.text('Nothing to show right now'), findsOneWidget,
+          reason: 'the releases could not be loaded, and that is said');
+      final before = catalogue.asked;
+      await tester.tap(find.text('Try again'));
+      await settle(tester);
+
+      expect(catalogue.asked, greaterThan(before),
+          reason: 'Try again asks the catalogue again');
       await closeApp(tester, app.db);
     });
   });

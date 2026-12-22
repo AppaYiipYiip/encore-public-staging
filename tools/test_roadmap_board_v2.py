@@ -7,10 +7,12 @@ import http.client
 import json
 import re
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
 import threading
+import time
 import unittest
 from pathlib import Path
 
@@ -243,6 +245,7 @@ class StateAndStaleTests(Base):
         self.start()
         hello = self.call("GET", "/api/hello")[1]
         self.assertEqual((hello["board"], hello["code"], hello["root"]), ("encore-roadmap", rb.RUNNING_CODE, str(self.root)))
+        self.assertEqual(hello["code_date"], rb.CODE_DATE)
         self.assertFalse(self.state()["stale"])
         real = rb.RUNNING_CODE
         rb.RUNNING_CODE = "0000000000000000"                  # as if the files had changed after this process started
@@ -254,7 +257,8 @@ class StateAndStaleTests(Base):
     @unittest.skipUnless(shutil.which("git"), "needs git")
     def test_uncommitted_changes_under_docs_roadmap_are_reported(self) -> None:
         self.start()
-        run = lambda *a: subprocess.run(["git", *a], cwd=self.root, check=True, capture_output=True, text=True)  # noqa: E731
+        run = lambda *a: subprocess.run(["git", *a], cwd=self.root, check=True, capture_output=True, text=True,  # noqa: E731
+                                       creationflags=launch.NO_WINDOW)
         self.assertIsNone(self.state()["pending"])                               # not a git repository: unknown, not "none"
         run("init", "-q")
         run("add", "-A")
@@ -303,23 +307,55 @@ class LaunchTests(unittest.TestCase):
         try:
             other = launch.probe(port)
             self.assertEqual(other["board"], "encore-roadmap")
-            self.assertEqual(launch.decide_when_port_is_taken(other, str(root), rb.RUNNING_CODE, port)[0], "open")
-            verdict, msg = launch.decide_when_port_is_taken(other, str(root), "different-code", port)
-            self.assertEqual(verdict, "refuse")
-            self.assertIn("OLD code", msg)
-            self.assertIn("Close the window", msg)
-            verdict, msg = launch.decide_when_port_is_taken(other, str(root) + "-other", rb.RUNNING_CODE, port)
-            self.assertEqual(verdict, "refuse")
-            self.assertIn("another folder", msg)
+            self.assertEqual(launch.decide_when_port_is_taken(other, rb.RUNNING_CODE, port, 1000)[0], "open")
+            # a different hash alone is not "older": without dates the board is opened, never refused
+            verdict, msg = launch.decide_when_port_is_taken(other, "different-code", port, 1000)
+            self.assertEqual(verdict, "open")
+            self.assertIn("opening it", msg)
+            # it reports when its code was committed: that date decides
+            self.assertEqual(launch.decide_when_port_is_taken({**other, "code_date": 2000}, "different-code", port, 1000)[0], "open")
+            verdict, msg = launch.decide_when_port_is_taken({**other, "code_date": 500}, "different-code", port, 1000)
+            self.assertEqual(verdict, "replace")
+            self.assertIn("older code", msg)
+            # no code date: its start is the newest its code can be, so a later commit of ours proves ours is newer
+            self.assertEqual(launch.decide_when_port_is_taken({**other, "code_date": None, "started": "2100-01-01T00:00:00Z"}, "different-code", port, 1000)[0], "open")
+            self.assertEqual(launch.decide_when_port_is_taken({**other, "code_date": None, "started": "1970-01-01T00:00:01Z"}, "different-code", port, 1000)[0], "replace")
             with self.assertRaises(OSError):                                       # the same port cannot be bound twice: no silent second server
                 rb.make_server(root, port)
         finally:
             srv.shutdown()
             srv.server_close()
         self.assertIsNone(launch.probe(port, timeout=0.5))                         # free again
-        verdict, msg = launch.decide_when_port_is_taken(None, str(root), "c", port)
+        verdict, msg = launch.decide_when_port_is_taken(None, "c", port)
         self.assertEqual(verdict, "refuse")
         self.assertIn("another program", msg)
+
+    @unittest.skipUnless(shutil.which("git"), "needs git")
+    def test_the_code_date_is_the_newest_commit_time_or_unknown(self) -> None:
+        here = Path(__file__).resolve().parent
+        self.assertIsInstance(launch.code_date(here, ("roadmap_launch.py",)), int)              # a checkout: a real commit time
+        self.assertIsNone(launch.code_date(Path(tempfile.mkdtemp()), ("roadmap_launch.py",)))   # not a checkout: unknown, never an error
+
+    def test_replacing_stops_the_board_process_and_frees_the_port(self) -> None:
+        free = socket.socket()
+        free.bind(("127.0.0.1", 0))
+        port = free.getsockname()[1]
+        free.close()
+        child = subprocess.Popen([sys.executable, str(Path(__file__).resolve().parent / "roadmap_board.py"),
+                                  "--no-open", "--port", str(port), "--root", str(kit.tree())], creationflags=launch.NO_WINDOW)
+        try:
+            for _ in range(100):
+                if launch.probe(port) is not None:
+                    break
+                time.sleep(0.1)
+            other = launch.probe(port)
+            self.assertIsNotNone(other)
+            self.assertTrue(launch.stop_board(other, port))
+            self.assertIsNone(launch.probe(port, timeout=0.5))
+        finally:
+            if child.poll() is None:
+                child.kill()
+            child.wait()
 
     def test_another_program_on_the_port_is_not_mistaken_for_a_board(self) -> None:
         import socketserver

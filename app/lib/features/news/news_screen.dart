@@ -52,15 +52,28 @@ class _NewsScreenState extends ConsumerState<NewsScreen> {
             ? ListView(children: [
                 SizedBox(
                   height: MediaQuery.sizeOf(context).height * 0.6,
-                  child: EmptyState(
-                    icon: Icons.notifications_none_rounded,
-                    title: news.loaded ? 'Nothing new yet' : 'Looking for news',
-                    message: news.loaded
-                        ? 'New releases from artists you play, and news from '
-                            'your server, show up here. Nothing is sent to '
-                            'your phone unless you ask.'
-                        : null,
-                  ),
+                  child: news.failed
+                      ? EmptyState(
+                          icon: Icons.cloud_off_rounded,
+                          title: "Couldn't load the news",
+                          message: 'Check your connection and try again.',
+                          actionLabel: 'Try again',
+                          onAction: () =>
+                              ref.read(newsProvider.notifier).refresh(),
+                        )
+                      : news.loaded
+                          ? EmptyState(
+                              icon: Icons.notifications_none_rounded,
+                              title: 'Nothing new yet',
+                              message:
+                                  'New releases from artists you play, and '
+                                  'news from your server, show up here. Nothing '
+                                  'is sent to your phone unless you ask.',
+                            )
+                          : const EmptyState(
+                              icon: Icons.notifications_none_rounded,
+                              title: 'Looking for news',
+                            ),
                 ),
               ])
             : ListView(

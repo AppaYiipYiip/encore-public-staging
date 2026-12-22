@@ -37,7 +37,7 @@ from .errors import ApiError
 log = logging.getLogger("encore_server.lyrics")
 
 BASE_URL = "https://lrclib.net/api"
-USER_AGENT = "Encore/0.1 (https://github.com/AppaYiipYiip/encore)"
+USER_AGENT = "Encore/0.1 (https://github.com/AppaYiipYiip/encore-public-staging)"
 #: One question to LRCLIB may take this long before it counts as "not answering".
 DEADLINE_S = 10.0
 #: The most of an answer that is read: a lyrics sheet is tens of kilobytes; anything near this is not one, and is not kept.

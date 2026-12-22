@@ -16,6 +16,7 @@ class NewsState {
     this.unread = 0,
     this.cursor = '0',
     this.loaded = false,
+    this.failed = false,
     this.available = false,
   });
 
@@ -28,14 +29,20 @@ class NewsState {
   /// The server has answered at least once.
   final bool loaded;
 
+  /// The last look did not get an answer (the server is away): the page says
+  /// so, with a way to try again, instead of looking for ever.
+  final bool failed;
+
   /// There is a bell at all: only an Encore server keeps news (the screens follow what the server offers, ADR-R42).
   final bool available;
 
-  NewsState copyWith({List<EncoreNews>? items, int? unread}) => NewsState(
+  NewsState copyWith({List<EncoreNews>? items, int? unread, bool? failed}) =>
+      NewsState(
         items: items ?? this.items,
         unread: unread ?? this.unread,
         cursor: cursor,
         loaded: loaded,
+        failed: failed ?? this.failed,
         available: available,
       );
 }
@@ -76,13 +83,16 @@ class NewsController extends Notifier<NewsState> {
     return const NewsState(available: true);
   }
 
-  /// Asks the server for what is new since the last answer. A server that does not answer leaves the bell as it was.
+  /// Asks the server for what is new since the last answer. A server that does not answer leaves the bell as it was, and says the look failed.
   Future<void> refresh() async {
     final api = ref.read(newsApiProvider);
     if (api == null) return;
     final since = state.loaded ? state.cursor : null;
     final list = (await api.notifications(since: since)).valueOrNull;
-    if (list == null) return;
+    if (list == null) {
+      state = state.copyWith(failed: true);
+      return;
+    }
     final known = {for (final n in list.items) n.id};
     final merged = since == null
         ? list.items
