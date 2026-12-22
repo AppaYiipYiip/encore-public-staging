@@ -237,6 +237,19 @@ def test_the_installer_and_the_keeper_share_one_free_space_floor_on_the_musics_d
     assert 'df --output=avail -BG "$(dirname "$DIR")"' not in install, "the old /opt measurement is gone"
 
 
+def test_every_service_of_the_install_compose_rotates_its_logs() -> None:
+    """Audit F-B15: Docker's default `json-file` driver never rotates, so a server left running for years fills its disk with logs.
+    Every service of the install's compose file gets a size-limited rotation (`docs/tasks/AUDIT-BUILT-2026-11-05.md`, B-72)."""
+    compose = (DEPLOY / "compose.yaml").read_text(encoding="utf-8")
+    parts = re.split(r"(?m)^  ([a-z][a-z0-9-]*):$", compose)
+    services = dict(zip(parts[1::2], parts[2::2]))
+    assert set(services) == {"navidrome", "encore-server"}, "the services are read, not assumed"
+    for name, block in services.items():
+        assert "logging:" in block, f"{name} has a logging block"
+        assert "driver: json-file" in block, f"{name} keeps Docker's own driver"
+        assert 'max-size: "10m"' in block and 'max-file: "3"' in block, f"{name} is capped at 3 x 10 MB"
+
+
 def test_the_installer_writes_the_home_address_on_every_run_and_the_funnel_command_the_away_one() -> None:
     install = (DEPLOY / "install.sh").read_text(encoding="utf-8")
     encore = (DEPLOY / "encore").read_text(encoding="utf-8")
