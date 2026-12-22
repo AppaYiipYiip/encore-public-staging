@@ -21,7 +21,16 @@ JOBS = "/repos/acme/encore/actions/runs/{}/jobs"
 COMPARE = "/repos/acme/encore/compare/{}...main"
 
 
-def a_run(number, *, conclusion="success", head_sha=None, run_id=None):
+def a_run(
+    number,
+    *,
+    conclusion="success",
+    head_sha=None,
+    run_id=None,
+    event="push",
+    head_branch="main",
+    head_repository="acme/encore",
+):
     return {
         "id": run_id if run_id is not None else number,
         "run_number": number,
@@ -29,6 +38,9 @@ def a_run(number, *, conclusion="success", head_sha=None, run_id=None):
         "head_sha": head_sha or f"{number:040x}",
         "html_url": f"https://github.com/acme/encore/actions/runs/{number}",
         "created_at": "2026-12-20T00:00:00Z",
+        "event": event,
+        "head_branch": head_branch,
+        "head_repository": {"full_name": head_repository},
     }
 
 
@@ -183,8 +195,43 @@ class DecideTests(unittest.TestCase):
         self.assertIn("always runs", decision.reason)
 
     def test_a_push_to_a_proof_branch_always_runs(self):
-        api = FakeApi({RUNS: {"workflow_runs": []}})
+        # A green run with nothing merged: only the proof-branch rule can
+        # make this run (a plain push below the threshold would skip).
+        api = FakeApi(
+            {
+                RUNS: {"workflow_runs": [a_run(1, head_sha="e" * 40)]},
+                JOBS.format(1): {"jobs": [a_job("walk", "success")]},
+                COMPARE.format("e" * 40): compare(total=0),
+            }
+        )
         decision = self.decide(api, ref="refs/heads/ci/emulator-walk")
+        self.assertTrue(decision.run)
+        self.assertIn("always runs", decision.reason)
+
+    def test_a_fork_pull_request_run_is_not_the_baseline(self):
+        # ?branch=main also returns pull request runs by their head branch,
+        # and a fork's default branch is main. A pull request proves its own
+        # branch, not main, so neither may become the mark (the compare is
+        # never reached: FakeApi fails on an unexpected call).
+        api = FakeApi(
+            {
+                RUNS: {
+                    "workflow_runs": [
+                        a_run(6, event="pull_request", head_branch="main"),
+                        a_run(
+                            5,
+                            event="pull_request",
+                            head_branch="main",
+                            head_repository="someone/encore",
+                        ),
+                    ]
+                },
+                JOBS.format(6): {"jobs": [a_job("walk", "success")]},
+                JOBS.format(5): {"jobs": [a_job("walk", "success")]},
+            }
+        )
+        decision = self.decide(api, event="schedule")
+        self.assertIsNone(decision.last_green)
         self.assertTrue(decision.run)
 
     def test_every_leg_of_a_matrix_proof_must_succeed(self):
@@ -231,9 +278,36 @@ class DecideTests(unittest.TestCase):
         )
         self.assertIn("## Slow proofs gate", text)
         self.assertIn("Merges since then: **3**", text)
-        self.assertIn("- app: one", text)
-        self.assertIn("- docs: three", text)
+        self.assertIn("- `app: one`", text)
+        self.assertIn("- `docs: three`", text)
         self.assertIn("the suspects if this proof fails", text)
+
+    def test_a_commit_subject_cannot_render_as_markdown(self):
+        # A squash-merged PR's title is the commit subject, and the summary is
+        # rendered as markdown: a title must only ever show as text.
+        subject = (
+            "app: [install here](https://evil.example) "
+            "<img src=x onerror=alert(1)> </details>"
+        )
+        api = FakeApi(
+            {
+                RUNS: {"workflow_runs": [a_run(4, head_sha="e" * 40)]},
+                JOBS.format(4): {"jobs": [a_job("walk", "success")]},
+                COMPARE.format("e" * 40): compare(subject),
+            }
+        )
+        text = summary(
+            self.decide(api), workflow="emulator-walk.yml", proof_job="walk",
+            event="push",
+        )
+        # Only our own closing tag stands alone: the title's is inside a code
+        # span, so it cannot end the block.
+        self.assertEqual(
+            sum(1 for line in text.splitlines() if line.strip() == "</details>"), 1
+        )
+        line = next(line for line in text.splitlines() if "install here" in line)
+        self.assertTrue(line.startswith("- `"))
+        self.assertTrue(line.endswith("`"))
 
     def test_main_writes_the_output_and_the_summary(self):
         api = FakeApi(

@@ -26,6 +26,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -34,6 +35,9 @@ from dataclasses import dataclass, field
 API = "https://api.github.com"
 MAX_RUNS_LOOKED_AT = 20
 MAX_PAGES = 5
+# The events that run the proof on main itself. A pull request run is never
+# one, even when its head branch is called main (a fork's default branch is).
+MAIN_EVENTS = ("push", "schedule", "workflow_dispatch")
 
 
 class ApiError(Exception):
@@ -80,7 +84,13 @@ def proof_job_matches(name: str, wanted: str) -> bool:
 
 
 def find_last_green(get, repo: str, workflow: str, proof_job: str) -> dict | None:
-    """The newest successful run on main whose proof job really succeeded."""
+    """The newest successful run on main whose proof job really succeeded.
+
+    Only a run of main itself is a baseline: a push, the schedule or a manual
+    run there. The runs query matches a pull request by its head branch, so a
+    fork's pull request from a branch called main would otherwise be taken
+    for a run of main - it proves its own branch, not main.
+    """
     looked_at = 0
     workflow_path = urllib.parse.quote(workflow, safe="")
     for page in range(1, MAX_PAGES + 1):
@@ -93,6 +103,13 @@ def find_last_green(get, repo: str, workflow: str, proof_job: str) -> dict | Non
             return None
         for run in runs:
             if run.get("conclusion") != "success":
+                continue
+            if run.get("event") not in MAIN_EVENTS:
+                continue
+            if run.get("head_branch") != "main":
+                continue
+            head_repo = (run.get("head_repository") or {}).get("full_name")
+            if head_repo and head_repo.lower() != repo.lower():
                 continue
             if looked_at >= MAX_RUNS_LOOKED_AT:
                 return None
@@ -194,6 +211,18 @@ def decide(
     return decision
 
 
+def as_code(text: str) -> str:
+    """Markdown that shows text as it is - a commit title can hold anything.
+
+    A code span renders links and HTML as plain text, and a fence longer than
+    any backtick run inside keeps the title from ending the span early.
+    """
+    longest = max((len(run) for run in re.findall(r"`+", text)), default=0)
+    fence = "`" * (longest + 1)
+    pad = " " if text.startswith("`") or text.endswith("`") else ""
+    return f"{fence}{pad}{text}{pad}{fence}"
+
+
 def summary(decision: Decision, *, workflow: str, proof_job: str, event: str) -> str:
     """The markdown written where the run can be read, above all on a failure."""
     lines = [
@@ -221,7 +250,7 @@ def summary(decision: Decision, *, workflow: str, proof_job: str, event: str) ->
             "",
         ]
         shown = decision.commits[:100]
-        lines += [f"- {subject}" for subject in shown]
+        lines += [f"- {as_code(subject)}" for subject in shown]
         if decision.merges is not None and decision.merges > len(shown):
             lines.append(f"- and {decision.merges - len(shown)} more")
         lines += ["", "</details>"]
