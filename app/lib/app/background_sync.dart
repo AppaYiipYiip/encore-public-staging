@@ -11,7 +11,6 @@ import '../core/logger.dart';
 import '../data/alerts/alerts_service.dart';
 import '../data/auth/credential_store.dart';
 import '../data/catalogue/catalogue_models.dart';
-import '../data/catalogue/encore_catalogue_client.dart';
 import '../data/catalogue/plain_catalogue.dart';
 import '../data/db/app_database.dart';
 import '../data/db/open_database.dart';
@@ -87,26 +86,20 @@ Future<bool> runBackgroundSync({
         // not asked at all - F-B10. On a plain music server the portal may be
         // asked, with its own login or the music server's (when it was
         // connected that way), and only while requests are switched on.
-        final encoreApi = session.encoreApi;
-        final encore = encoreApi != null;
+        final encore = session.encoreApi != null;
         try {
           final report = await AlertsService(
             db: db,
             serverId: server.id,
             clock: clock,
             sink: alertSink ?? LocalNotifications(),
-            // An Encore server's own catalogue, or the plain server's outside one (made in its one
-            // place). No outside service is asked by this phone from an Encore server (ADR-R38).
-            catalogue: encoreApi != null
-                ? EncoreCatalogueClient(
-                    api: encoreApi,
-                    catalogueOffered: () {
-                      // Read at every call: the session is signed in (it made
-                      // the API above), and its words are learned after that.
-                      final words = session!.serverFeatures;
-                      return words.isEmpty || words.contains('catalogue');
-                    },
-                  )
+            // On an Encore server the phone checks no releases: the server does not look for them
+            // yet (the Notifications screen says so), and the phone asks nothing outside from an
+            // Encore session (ADR-R38) - the server's catalogue is not a stand-in for an alert
+            // check that belongs on the server (P2-15). A plain music server keeps its outside
+            // catalogue, made in its one place.
+            catalogue: encore
+                ? null
                 : (catalogue ?? plainServerCatalogue(cached: false)),
             importSnapshots: encore
                 ? null

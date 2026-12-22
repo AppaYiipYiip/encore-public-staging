@@ -1,10 +1,13 @@
 import 'package:encore/app/alerts_wiring.dart';
+import 'package:encore/app/server_kind.dart';
 import 'package:encore/data/auth/credential_store.dart';
 import 'package:encore/features/requests/request_providers.dart'
-    show kPortalPasswordKey;
+    show catalogueClientProvider, kPortalPasswordKey;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../support/fake_catalogue.dart';
 import '../support/fake_http.dart';
 
 /// `readPortalImports`: the portal's login is its own password when it has
@@ -87,6 +90,30 @@ void main() {
 
     expect(portal.requests, isEmpty);
     expect(imports, isNull);
+  });
+
+  group('the catalogue release alerts may ask', () {
+    test('an Encore server is given none; a plain server keeps the outside one',
+        () {
+      final outside = FakeCatalogue();
+
+      final encore = ProviderContainer(overrides: [
+        serverKindProvider.overrideWithValue(ServerKind.encore),
+        catalogueClientProvider.overrideWithValue(outside),
+      ]);
+      addTearDown(encore.dispose);
+      expect(encore.read(alertsCatalogueProvider), isNull,
+          reason: 'the server does not look for new releases yet (the '
+              'Notifications screen says so), and the phone asks nothing '
+              'outside from an Encore session');
+
+      final plain = ProviderContainer(overrides: [
+        serverKindProvider.overrideWithValue(ServerKind.plain),
+        catalogueClientProvider.overrideWithValue(outside),
+      ]);
+      addTearDown(plain.dispose);
+      expect(plain.read(alertsCatalogueProvider), same(outside));
+    });
   });
 
   test('no password of its own and no allowed fallback: nothing is sent',

@@ -210,7 +210,8 @@ void main() {
           reason: 'the old request portal is not asked from an Encore session');
     });
 
-    test('an Encore session looks releases up on its own server, never outside',
+    test(
+        'an Encore session checks no releases itself: nothing of its catalogue is asked, and nothing outside either',
         () async {
       SharedPreferences.setMockInitialValues({
         SettingsController.kAlertsReleases: true,
@@ -237,7 +238,7 @@ void main() {
           'releaseDate': '2016-09-30',
           'recordType': 'album',
         };
-      // An artist the person plays: the release check looks it up.
+      // An artist the person plays: a release check would look it up.
       final seed = open();
       await seed.into(seed.artists).insert(
           ArtistsCompanion.insert(serverId: id, id: 'ar1', name: 'Alcest'));
@@ -250,6 +251,7 @@ void main() {
             playCount: const Value(5),
           ));
       await seed.close();
+      final outside = FakeCatalogue();
 
       final ok = await runBackgroundSync(
         openDatabase: open,
@@ -257,12 +259,16 @@ void main() {
         clock: clock,
         dio: Dio()..httpClientAdapter = _OneDoor(server, encore),
         alertSink: _NoNotifications(),
+        catalogue: outside,
       );
 
       expect(ok, isTrue);
-      expect(encore.catalogueCalls, isNotEmpty,
-          reason: 'the background pass asks the Encore server\'s catalogue');
-      expect(encore.catalogueCalls.first, 'search');
+      expect(encore.catalogueCalls, isEmpty,
+          reason: 'the Notifications screen says the server does not look '
+              'for new releases yet, so the phone checks none there');
+      expect(outside.searches, 0,
+          reason: 'and an Encore session never falls back to an outside '
+              'catalogue');
     });
 
     test(
