@@ -162,6 +162,9 @@ Other files this one leans on, not repeats: `AGENTS.md` (the do/don't list), `06
 * A decision of the kind "from now on we do X" that is written only in a chat or a commit message.
 * A stop-gap (a placeholder, a commented-out line, a hard-coded value, a hidden symptom) with no removal trigger and no task for the proper fix.
 * Two options offered where one is there only because it is easier and costs the future (upgradeability, improvement, compatibility).
+* A widget that returns a **different tree** (`if (x) return child; return Wrapper(child: child);`) for a value that changes while the page is open: the keyboard, the screen size, the
+  connection, what is playing. Everything below is built again from nothing, so typed text and focus are lost (B-181: nobody could sign in). Keep one shape and change the values; a test
+  of a wrapper round a form **types into it**, with the keyboard up.
 
 ## 3. Asking a stronger model, and when
 

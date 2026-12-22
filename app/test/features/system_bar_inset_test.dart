@@ -258,6 +258,50 @@ void main() {
     }
   });
 
+  // The keyboard takes the bar's space, so the inset goes to zero while somebody types. The page under it must be the same page
+  // afterwards: a new one loses what was typed and the focus, which closes the keyboard again, and nobody can ever fill a form.
+  group('the keyboard opens on a page that was pushed', () {
+    // What Android reports with the keyboard up: the bar is behind it, so the bottom padding is zero and the view padding stays.
+    void openKeyboard(WidgetTester tester) {
+      tester.view.viewInsets = const FakeViewPadding(bottom: 900);
+      tester.view.padding = const FakeViewPadding();
+      addTearDown(tester.view.resetViewInsets);
+    }
+
+    void closeKeyboard(WidgetTester tester, DeviceProfile profile) {
+      tester.view.viewInsets = const FakeViewPadding();
+      tester.view.padding = FakeViewPadding(bottom: profile.bottomInset * 3);
+    }
+
+    EditableText field(WidgetTester tester) =>
+        tester.widget<EditableText>(find.byType(EditableText).first);
+
+    for (final profile in DeviceProfile.all) {
+      testWidgets(
+          '${profile.name}: what was typed in the sign-in form stays, and so does the focus',
+          (tester) async {
+        final db = await openPushed(tester, profile, '/profiles/add');
+        await tester.showKeyboard(find.byType(TextFormField).first);
+        await tester.enterText(
+            find.byType(TextFormField).first, 'music.example.org');
+
+        openKeyboard(tester);
+        await settle(tester);
+
+        expect(field(tester).controller.text, 'music.example.org');
+        expect(field(tester).focusNode.hasFocus, isTrue);
+
+        closeKeyboard(tester, profile);
+        await settle(tester);
+
+        expect(field(tester).controller.text, 'music.example.org');
+        expect(field(tester).focusNode.hasFocus, isTrue);
+
+        await closeApp(tester, db);
+      });
+    }
+  });
+
   group('the shared inset itself', () {
     Future<void> pumpPage(WidgetTester tester) => tester.pumpWidget(
           const MaterialApp(

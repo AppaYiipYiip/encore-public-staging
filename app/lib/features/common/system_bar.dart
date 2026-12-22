@@ -46,18 +46,19 @@ class SystemBarInset extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bottom = bottomOf(context);
-    final page = MediaQuery.removePadding(
-      context: context,
-      removeBottom: true,
-      child: child,
-    );
-    if (bottom == 0) return page;
+    // The same widgets in the same places whatever the height is. The keyboard
+    // takes it to zero while somebody types, and a page that moves to another
+    // place in the tree is built again from nothing: what was typed is gone,
+    // the focus is gone and the keyboard closes again.
     return ColoredBox(
       color: background ?? Theme.of(context).scaffoldBackgroundColor,
       child: Padding(
-        padding: EdgeInsets.only(bottom: bottom),
-        child: page,
+        padding: EdgeInsets.only(bottom: bottomOf(context)),
+        child: MediaQuery.removePadding(
+          context: context,
+          removeBottom: true,
+          child: child,
+        ),
       ),
     );
   }
