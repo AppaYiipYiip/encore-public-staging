@@ -200,6 +200,18 @@ def wait_ime(seconds: float = 20.0) -> None:
     raise Fail("the keyboard did not open (or closed again) after tapping the field: typing cannot be proved")
 
 
+def wait_fields(count: int, seconds: float = 20.0) -> None:
+    """[count] text fields must be on screen. A field's `labelText` is drawn, never exposed to uiautomator
+    (the walk's dump of 22 Dec showed the three sign-in fields as unlabelled EditTexts), so the class is
+    what is waited for, not a label that can never appear."""
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        if len([n for n in screen() if "EditText" in n["cls"]]) >= count:
+            return
+        time.sleep(1.0)
+    raise Fail(f"{count} text field(s) did not appear within {seconds:.0f} s")
+
+
 def tap_field(index: int, label: str) -> None:
     """The index-th text field, read from a dump; a label is the fallback for a screen that shows no EditText."""
     fields = [n for n in screen() if "EditText" in n["cls"]]
@@ -326,8 +338,7 @@ def sign_in() -> None:
     adb("shell", "pm", "clear", PACKAGE)
     adb("shell", "am", "start", "-W", "-n", ACTIVITY)
     wait_for("Welcome to", 90)
-    for label in ("Server address", "Username", "Password"):
-        wait_for(label, 20)
+    wait_fields(3)
 
     step("tapping the server address field opens the keyboard")
     tap_field(0, "Server address")
@@ -377,7 +388,7 @@ def wait_signed_in(seconds: float) -> None:
 def search_and_play() -> None:
     step("the Search tab")
     tap_tab("Search")
-    wait_for("What do you want to listen to?", 20)
+    wait_fields(1, 30)
 
     step("typing a search, which stays in the field")
     tap_field(0, "What do you want to listen to?")
