@@ -3,3 +3,5 @@ tags:
     description: "Database/engine performance budgets (docs/00-requirements.md)"
   live:
     description: "Opt-in tests against a real server (ENCORE_LIVE=1)"
+  wide:
+    description: "Every screen at every supported width and text size (slow; run by wide-layouts.yml)"

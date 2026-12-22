@@ -1,0 +1,95 @@
+name: Wide layouts
+
+# Runner: `ubuntu-26.04` on purpose, not `ubuntu-latest`. GitHub moves that label from 24.04 to 26.04 during November 2026; naming the image makes a
+# change of image a pull request that is tested, not a surprise on some run. When GitHub announces the end of the 26.04 image, move it here on
+# purpose (all workflows, one pull request; reminder: `docs/roadmap/notes/P0-11`).
+
+# The overflow matrix (app/test/features/wide_layouts_test.dart, tag `wide`):
+# every screen and sheet at phone, foldable, tablet and landscape widths, at
+# 1x and 2x text. It is slow, so it does not run on every pull request: the
+# shared gate decides (docs/06 section 7, .github/actions/slow-proofs-gate).
+# The App workflow excludes the tag; this workflow is where the test runs.
+
+on:
+  schedule:
+    # Daily, a quiet hour in UTC: the gate runs the proof when anything merged
+    # since its last green run.
+    - cron: '17 3 * * *'
+  push:
+    # A push to a proof branch (ci/**) always runs: it is how the proof itself
+    # is tried out before it lands. workflow_dispatch cannot start a workflow
+    # that is not on the default branch yet, so ci/** is the one way to run it
+    # from a branch.
+    branches: [main, 'ci/**']
+    paths:
+      - 'app/lib/**'
+      - 'app/test/features/wide_layouts_test.dart'
+      - 'app/test/support/**'
+      - 'app/dart_test.yaml'
+      - '.github/workflows/wide-layouts.yml'
+      - '.github/actions/slow-proofs-gate/**'
+      - 'tools/slow_proofs_gate.py'
+  pull_request:
+    paths:
+      - 'app/lib/**'
+      - 'app/test/features/wide_layouts_test.dart'
+      - 'app/test/support/**'
+      - 'app/dart_test.yaml'
+      - '.github/workflows/wide-layouts.yml'
+      - '.github/actions/slow-proofs-gate/**'
+      - 'tools/slow_proofs_gate.py'
+  workflow_dispatch:
+
+concurrency:
+  group: wide-layouts-${{ github.ref }}
+  cancel-in-progress: true
+
+# Least privilege: read the repository, and read this repository's own runs so
+# the gate can find its last green one. No secret beyond the workflow token.
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  gate:
+    name: Slow proofs gate
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.gate.outputs.run }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: gate
+        uses: ./.github/actions/slow-proofs-gate
+        with:
+          workflow-file: wide-layouts.yml
+          proof-job: Wide layouts
+
+  wide-layouts:
+    name: Wide layouts
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.47.7
+          channel: stable
+          cache: true
+
+      - name: Dependencies
+        run: flutter pub get
+
+      - name: Generate code (Drift)
+        run: dart run build_runner build --delete-conflicting-outputs
+
+      # The same test the App workflow skips by its `wide` tag: asked for here
+      # by tag, so a new case in the matrix runs without editing this file.
+      - name: Every screen at every supported width and text size (tag wide)
+        run: flutter test --no-pub --tags wide

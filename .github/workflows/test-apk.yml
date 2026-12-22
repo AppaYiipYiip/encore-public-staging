@@ -28,9 +28,32 @@ permissions:
   contents: read
 
 jobs:
+  gate:
+    name: Slow proofs gate
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    # Read this repository, and read its own runs so the gate can find the last
+    # green one (docs/06 section 7).
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      run: ${{ steps.gate.outputs.run }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: gate
+        uses: ./.github/actions/slow-proofs-gate
+        with:
+          workflow-file: test-apk.yml
+          proof-job: Test APK
+
   test-apk:
     name: Test APK (${{ matrix.platform }})
-    if: github.event_name != 'pull_request'
+    needs: gate
+    # The APKs are a slow proof: the gate decides when they are built. A pull
+    # request still never builds them (its run is for the release-key refusal
+    # below), so the everyday cost does not change.
+    if: github.event_name != 'pull_request' && needs.gate.outputs.run == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 45
     strategy:
