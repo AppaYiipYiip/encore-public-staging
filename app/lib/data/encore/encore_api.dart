@@ -409,6 +409,14 @@ class EncoreApi {
         return readInt(body['accepted']) ?? 0;
       });
 
+  /// The words of a song, asked of this server (REQ-PLR-15, docs/17): the server asks the outside lyrics service once for everybody and keeps
+  /// the answer. The phone sends the song's ref id and nothing else - the server builds the outside question from its own record - and
+  /// [refresh] ("Try again") is passed on at most once a minute per song. A server that does not list `lyrics` is never asked.
+  Future<Result<EncoreLyrics>> lyrics(String refId, {bool refresh = false}) =>
+      guard(() async => EncoreLyrics.fromJson(await _send(
+          'GET', '/refs/$refId/lyrics',
+          query: {if (refresh) 'refresh': 'true'})));
+
   /// The address to play a song from (signed, valid for hours), and when it stops working. The server picks where the audio comes from: its own
   /// kept file when it has one, YouTube otherwise.
   Future<Result<SignedAddress>> streamAddress(String refId) => guard(() async {

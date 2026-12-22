@@ -3,7 +3,10 @@ import 'package:drift/native.dart';
 import 'package:encore/data/api/lrclib_client.dart';
 import 'package:encore/data/api/opensubsonic/opensubsonic_client.dart';
 import 'package:encore/data/db/app_database.dart';
+import 'package:encore/data/encore/encore_api.dart';
 import 'package:encore/data/repos/lyrics_repository.dart';
+import 'package:encore/data/repos/plain_server_lyrics.dart';
+import 'package:encore/data/repos/web_lyrics.dart';
 import 'package:encore/domain/lyrics.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -77,7 +80,7 @@ void main() {
           credentials:
               const SubsonicCredentials(username: 'marwa', password: 'x'),
         ),
-        lrclib: LrcLibClient(dio: fakeDio(lrclib)),
+        web: LrcLibWebLyrics(LrcLibClient(dio: fakeDio(lrclib))),
       );
 
   Future<TrackLyrics?> load(LyricsRepository r, {int seconds = 462}) => r.load(
@@ -272,6 +275,123 @@ void main() {
 
       expect(lyrics!.synced, isFalse);
       expect(lrclib.requests, isEmpty);
+    });
+  });
+
+  group(
+      'an Encore server is asked through its own API, never the outside '
+      'service (REQ-PLR-15)', () {
+    late FakeHttpAdapter encore;
+    late bool listed;
+
+    setUp(() {
+      listed = true;
+      // The song's own file has none: the web source is the next step.
+      subsonic.routes['getLyricsBySongId'] =
+          (_) => FakeResponse.json(subsonicOk({'lyricsList': {}}));
+      encore = FakeHttpAdapter(routes: {
+        'lyrics': (_) => FakeResponse.json({
+              'kind': 'synced',
+              'lines': [
+                {'ms': 1000, 'text': 'from the server'},
+                {'ms': 2000, 'text': 'second line'},
+              ],
+              'source': 'lrclib',
+            }),
+      });
+    });
+
+    LyricsRepository serverRepo() => LyricsRepository(
+          db: db,
+          serverId: serverId,
+          server: OpenSubsonicClient(
+            dio: fakeDio(subsonic),
+            baseUrl: () => Uri.parse('http://server'),
+            credentials:
+                const SubsonicCredentials(username: 'marwa', password: 'x'),
+          ),
+          web: ServerWebLyrics(
+            EncoreApi(
+              dio: fakeDio(encore),
+              baseUrl: () => Uri.parse('http://server'),
+              auth: () => const {'u': 'marwa', 't': 'token', 's': 'salt'},
+            ),
+            listsLyrics: () => listed,
+          ),
+        );
+
+    test('the ref id goes to the server, and LRCLIB is never touched',
+        () async {
+      final lyrics = await load(serverRepo());
+
+      expect(lyrics!.synced, isTrue);
+      expect(lyrics.lines.first.text, 'from the server');
+      expect(
+          encore.requests.single.uri.path, '/encore/api/v1/refs/al4-t2/lyrics');
+      expect(lrclib.requests, isEmpty,
+          reason: 'the phone never asks the outside service on an Encore '
+              'server');
+    });
+
+    test(
+        'a server that does not list lyrics is not asked, and nothing is '
+        'remembered as "none"', () async {
+      listed = false;
+
+      expect(await load(serverRepo()), isNull);
+      expect(encore.requests, isEmpty,
+          reason: 'never try a route the server '
+              'did not list');
+
+      listed = true;
+      final lyrics = await load(serverRepo());
+
+      expect(lyrics!.lines.first.text, 'from the server',
+          reason: 'the earlier answer was not kept as a wrong "none"');
+      expect(encore.count('lyrics'), 1);
+    });
+
+    test('a failed look is not remembered as "none"', () async {
+      encore.routes['lyrics'] = (_) => FakeResponse.json({
+            'error': {
+              'code': 'source_unreachable',
+              'message': 'The lyrics service did not answer.',
+            }
+          }, status: 502);
+
+      expect(await load(serverRepo()), isNull);
+
+      encore.routes['lyrics'] = (_) => FakeResponse.json(
+          {'kind': 'plain', 'text': 'now it works', 'source': 'lrclib'});
+      final lyrics = await load(serverRepo());
+
+      expect(lyrics!.lines.single.text, 'now it works');
+      expect(encore.count('lyrics'), 2);
+    });
+
+    test('a real "none" from the server is remembered', () async {
+      encore.routes['lyrics'] = (_) => FakeResponse.json({'kind': 'none'});
+
+      expect(await load(serverRepo()), isNull);
+      expect(await load(serverRepo()), isNull);
+
+      expect(encore.count('lyrics'), 1);
+    });
+
+    test('an answer kept for one server is never shown for another', () async {
+      await load(repo());
+      expect(await repo().cached('al4-t2'), isNotNull);
+
+      final other = await db.into(db.servers).insert(ServersCompanion.insert(
+            name: 'Other server',
+            username: 'marwa',
+            endpointsJson: '[]',
+            createdAtMs: 1,
+          ));
+      final elsewhere = LyricsRepository(db: db, serverId: other);
+
+      expect(await elsewhere.cached('al4-t2'), isNull);
+      expect(await load(elsewhere), isNull);
     });
   });
 }

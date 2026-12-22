@@ -4,6 +4,7 @@ import 'package:encore/app/providers.dart';
 import 'package:encore/data/api/lrclib_client.dart';
 import 'package:encore/data/db/app_database.dart';
 import 'package:encore/data/repos/lyrics_repository.dart';
+import 'package:encore/data/repos/plain_server_lyrics.dart';
 import 'package:encore/features/downloads/lyrics_for_downloads.dart';
 import 'package:encore/features/providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -58,7 +59,7 @@ void main() {
         (ref) => LyricsRepository(
           db: db,
           serverId: serverId,
-          lrclib: LrcLibClient(dio: fakeDio(lrclib)),
+          web: LrcLibWebLyrics(LrcLibClient(dio: fakeDio(lrclib))),
         ),
       ),
     ]);

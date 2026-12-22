@@ -6,9 +6,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../app/playback_providers.dart';
 import '../app/providers.dart';
+import '../app/server_kind.dart';
+import '../app/web_lyrics_wiring.dart';
 import '../core/perf.dart';
 import '../core/stream_utils.dart';
-import '../data/api/lrclib_client.dart';
 import '../data/db/app_database.dart';
 import '../data/db/search_dao.dart';
 import '../data/jam/jam_models.dart';
@@ -572,11 +573,23 @@ final lyricsRepositoryProvider = Provider<LyricsRepository?>((ref) {
   final server = ref.watch(activeServerProvider).value;
   if (server == null) return null;
   final session = ref.watch(sessionProvider).value;
+  // The web source is decided by the kind of server, in one place (webLyricsFor): an Encore
+  // server through its own API, a KNOWN plain music server through the phone's own client, and
+  // nothing while the kind is not known. Switching server or account rebuilds this provider.
+  final web = session == null
+      ? null
+      : webLyricsFor(
+          kind: ref.watch(serverKindProvider),
+          encoreApi: session.encoreApi,
+          listsLyrics: () => session.serverFeatures.contains('lyrics'),
+          // Read only when the guard above says this is a plain music server.
+          plain: () => ref.read(plainServerWebLyricsProvider),
+        );
   return LyricsRepository(
     db: ref.watch(databaseProvider),
     serverId: server.id,
     server: session?.client,
-    lrclib: LrcLibClient(),
+    web: web,
     clock: ref.watch(clockProvider),
   );
 });

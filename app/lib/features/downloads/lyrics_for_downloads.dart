@@ -9,9 +9,9 @@ import '../providers.dart';
 import '../settings/settings_controller.dart';
 
 /// "Download the songs *and their lyrics*": once a song is on the phone its
-/// lyrics are fetched too (server first, then LRCLIB) and cached, so the
-/// lyrics screen works offline for everything that was downloaded - not only
-/// for what happened to be played while online.
+/// lyrics are fetched too (the song's own file first, then the web by the kind
+/// of server) and cached, so the lyrics screen works offline for everything
+/// that was downloaded - not only for what happened to be played while online.
 ///
 /// Gentle on purpose: one lookup at a time, a short pause between them, only
 /// when there is a connection (and Wi-Fi when downloads are Wi-Fi only), and a
@@ -61,7 +61,7 @@ final lyricsForDownloadsProvider = Provider<void>((ref) {
         } on Object catch (error) {
           Log.debug('lyrics', 'download lyrics failed for $next: $error');
         }
-        // Do not hammer the lyrics service when hundreds of songs arrive.
+        // Do not hammer the lyrics source when hundreds of songs arrive.
         await Future<void>.delayed(const Duration(milliseconds: 400));
       }
     } finally {
