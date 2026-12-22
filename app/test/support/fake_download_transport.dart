@@ -89,8 +89,11 @@ class FakeDownloadTransport implements DownloadTransport {
     final ext = name.contains('.') ? name.split('.').last : '';
     return switch (ext) {
       // The last page of a complete Ogg stream: version 0, header type 0x04
-      // (end of stream).
-      'opus' || 'ogg' || 'oga' => [0x4F, 0x67, 0x67, 0x53, 0x00, 0x04],
+      // (end of stream), no segments.
+      'opus' || 'ogg' || 'oga' => [
+          0x4F, 0x67, 0x67, 0x53, 0x00, 0x04, //
+          ...List.filled(21, 0),
+        ],
       _ => const [],
     };
   }
@@ -180,6 +183,7 @@ class FakeDownloadTransport implements DownloadTransport {
       relativePath: req.relativePath,
       // The downloader hands the task's own data back with its last word.
       qualityId: req.qualityId,
+      start: req.start,
     ));
   }
 

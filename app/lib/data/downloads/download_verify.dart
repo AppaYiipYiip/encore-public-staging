@@ -49,8 +49,10 @@ int? leastWholeMp3Bytes({int? durationSec, int? bitRateKbps}) {
 /// it is the end (header type bit 0x04). A complete file has such a page last; a stream cut anywhere after a page has
 /// none. [tail] must be the END of the file; the last 64 KiB hold the last page (an Ogg page is at most 65,307 bytes).
 bool oggHasEnd(List<int> tail) {
-  // Backwards from the end: the header of the file's last page.
-  for (var at = tail.length - 6; at >= 0; at--) {
+  // Backwards from the end: the header of the file's last page. A page is only
+  // accepted when it ends exactly at the end of the file: a payload can spell
+  // OggS too, and a coincidence almost never has a whole page's length.
+  for (var at = tail.length - 27; at >= 0; at--) {
     if (tail[at] != 0x4F || // O
         tail[at + 1] != 0x67 || // g
         tail[at + 2] != 0x67 || // g
@@ -60,6 +62,15 @@ bool oggHasEnd(List<int> tail) {
     }
     // Every Ogg page has version 0: bytes that spell OggS inside a payload are not a page header.
     if (tail[at + 4] != 0) continue;
+    // The header is 27 bytes, then one lacing byte per segment and the bytes
+    // they describe: the page ends at the end of the file or it is not the last one.
+    final segments = tail[at + 26];
+    var end = at + 27 + segments;
+    if (end > tail.length) continue;
+    for (var i = 0; i < segments; i++) {
+      end += tail[at + 27 + i];
+    }
+    if (end != tail.length) continue;
     return (tail[at + 5] & 0x04) != 0;
   }
   return false;

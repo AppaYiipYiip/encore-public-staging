@@ -1,4 +1,99 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
+
+import '../../domain/audio_quality.dart';
+
+/// What a transfer was started for, kept with the task's metadata.
+///
+/// The downloader keeps ONE string with each task and hands it back with every update of it,
+/// also after the process was killed (as it does the path, B21). The manager writes what the
+/// transfer was asked for there, so a completion replayed after a restart is judged by it and
+/// never by a track row a sync may have changed since.
+@immutable
+class TransferStart {
+  const TransferStart({
+    required this.original,
+    required this.extension,
+    this.bitRate,
+    this.durationSec,
+    this.expectedBytes,
+  });
+
+  /// The song's own file was fetched: it is served as it is, so only its size is judged.
+  final bool original;
+
+  /// The extension the file was written as, and what its bytes must look like.
+  final String extension;
+
+  /// The bit rate of the level the transfer was made at (the MP3 length floor).
+  final int? bitRate;
+
+  /// The song's duration when the transfer started (the MP3 length floor).
+  final int? durationSec;
+
+  /// The song's size when the transfer started (what an original is checked against).
+  final int? expectedBytes;
+
+  /// The target as the ONE decision made it at the start.
+  AudioTarget get target =>
+      AudioTarget(original: original, extension: extension);
+
+  Map<String, Object?> _toJson() => {
+        'o': original,
+        'e': extension,
+        if (bitRate != null) 'b': bitRate,
+        if (durationSec != null) 'd': durationSec,
+        if (expectedBytes != null) 's': expectedBytes,
+      };
+
+  static TransferStart? _fromJson(Object? json) {
+    if (json is! Map) return null;
+    final original = json['o'];
+    final extension = json['e'];
+    if (original is! bool || extension is! String || extension.isEmpty) {
+      return null;
+    }
+    int? at(String key) => json[key] is int ? json[key] as int : null;
+    return TransferStart(
+      original: original,
+      extension: extension,
+      bitRate: at('b'),
+      durationSec: at('d'),
+      expectedBytes: at('s'),
+    );
+  }
+}
+
+/// The one metadata string a task carries: its quality id and what it was started for.
+///
+/// Without a start record it is the bare quality id older builds wrote, so a task one of them
+/// left on the phone is still read as it was.
+String encodeTransferMetadata({String? qualityId, TransferStart? start}) {
+  if (start == null) return qualityId ?? '';
+  return jsonEncode({'q': qualityId, 'start': start._toJson()});
+}
+
+/// Reads [encodeTransferMetadata]. A bare quality id gives that quality and no start record;
+/// text that cannot be read gives neither, and its completion is handled as before the record.
+({String? qualityId, TransferStart? start}) decodeTransferMetadata(
+    String? metaData) {
+  final text = metaData ?? '';
+  if (!text.startsWith('{')) {
+    return (qualityId: text.isEmpty ? null : text, start: null);
+  }
+  try {
+    final json = jsonDecode(text);
+    if (json is! Map) return (qualityId: null, start: null);
+    final quality = json['q'];
+    return (
+      qualityId: quality is String && quality.isNotEmpty ? quality : null,
+      start: TransferStart._fromJson(json['start']),
+    );
+  } on FormatException {
+    return (qualityId: null, start: null);
+  }
+}
 
 /// What the manager asks the platform to fetch.
 @immutable
@@ -9,6 +104,7 @@ class TransferRequest {
     required this.relativePath,
     this.requiresWifi = true,
     this.qualityId,
+    this.start,
   });
 
   /// Stable id (`enc:<server>:<track>`), also used to cancel.
@@ -24,6 +120,10 @@ class TransferRequest {
   /// database says the song wants NOW: the person's Stop ends a refresh's intent (the row stops saying what it was asked at) while its transfer can still
   /// finish (N-39, review of PR 119, round 2).
   final String? qualityId;
+
+  /// What this transfer was started for, kept with the task like [qualityId] and handed back
+  /// with its last word ([TransferUpdate.start]) - also after a restart.
+  final TransferStart? start;
 }
 
 enum TransferStatus { enqueued, running, complete, failed, canceled, paused }
@@ -37,6 +137,7 @@ class TransferUpdate {
     this.error,
     this.relativePath,
     this.qualityId,
+    this.start,
   });
 
   final String taskId;
@@ -53,6 +154,11 @@ class TransferUpdate {
   /// What the file of the task is made at, as [TransferRequest.qualityId] asked (the platform keeps it with the task, like the path). `null` for a task
   /// that was handed over without one (a build before this field) and for updates that carry no task data (progress).
   final String? qualityId;
+
+  /// What the task was started for, as [TransferRequest.start] wrote it (the platform keeps it
+  /// with the task, like the path): `null` for a task an older build handed over, or metadata
+  /// that cannot be read.
+  final TransferStart? start;
 }
 
 /// Platform file transfer (ADR-038). The manager owns *what* to download;

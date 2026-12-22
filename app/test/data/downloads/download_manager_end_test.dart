@@ -5,6 +5,7 @@ import 'package:encore/core/logger.dart';
 import 'package:encore/data/db/app_database.dart';
 import 'package:encore/data/downloads/download_manager.dart';
 import 'package:encore/data/downloads/download_planner.dart';
+import 'package:encore/data/downloads/download_transport.dart';
 import 'package:encore/data/repos/downloads_repository.dart';
 import 'package:encore/domain/audio_quality.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -20,11 +21,26 @@ Future<Uri> _url(
 }) async =>
     Uri.parse('https://srv/get?id=$id&q=${quality.id}');
 
-/// A complete Ogg end page: version 0, header type 0x04 (end of stream).
-const List<int> _oggEnd = [0x4F, 0x67, 0x67, 0x53, 0x00, 0x04];
+/// The rest of a page header with no segments: granule, serial, sequence, CRC, segment count.
+const List<int> _pageRest = [
+  0, 0, 0, 0, 0, 0, 0, 0, // granule position
+  0, 0, 0, 0, // serial number
+  0, 0, 0, 0, // page sequence number
+  0, 0, 0, 0, // CRC
+  0, // no segments
+];
+
+/// A complete Ogg end page: version 0, header type 0x04 (end of stream), no segments.
+const List<int> _oggEnd = [
+  0x4F, 0x67, 0x67, 0x53, 0x00, 0x04, //
+  ..._pageRest,
+];
 
 /// A page that is not the end: version 0, header type 0x00.
-const List<int> _oggMore = [0x4F, 0x67, 0x67, 0x53, 0x00, 0x00];
+const List<int> _oggMore = [
+  0x4F, 0x67, 0x67, 0x53, 0x00, 0x00, //
+  ..._pageRest,
+];
 
 void main() {
   late AppDatabase db;
@@ -308,5 +324,167 @@ void main() {
     final row = await rowOf('t1');
     expect(row.state, DownloadState.done, reason: row.lastError ?? '');
     expect(transport.deleted, isEmpty);
+  });
+
+  group('a finished task handed over after a restart', () {
+    DownloadManager restarted() => DownloadManager(
+          db: db,
+          serverId: serverId,
+          repository: repo,
+          transport: transport,
+          clock: clock,
+          policy: () => policy,
+          urlBuilder: _url,
+          diskSpace: FakeDiskSpace(100 * 1024 * 1024 * 1024),
+        );
+
+    /// The completion of [trackId]'s running task as the downloader hands it back
+    /// after a restart: with everything the task carried, and the file it wrote.
+    TransferUpdate keptCompletionOf(String trackId, {int size = 4096}) {
+      final req = transport.requestFor(trackId);
+      transport.active.remove(req.taskId);
+      transport.files['/app/${req.relativePath}'] = size;
+      return TransferUpdate(
+        taskId: req.taskId,
+        status: TransferStatus.complete,
+        relativePath: req.relativePath,
+        qualityId: req.qualityId,
+        start: req.start,
+      );
+    }
+
+    test('a cut refresh does not replace the copy that is on the phone',
+        () async {
+      await track('t1');
+      await repo.pin(PinTargetType.track, 't1', quality: AudioQuality.high);
+      await manager.reconcile();
+      transport.complete('t1', size: 4000);
+      await manager.settled();
+      final old = (await rowOf('t1')).localPath!;
+
+      await (db.update(db.tracks)..where((t) => t.id.equals('t1'))).write(
+        const TracksCompanion(audioKey: Value('key-t1-new')),
+      );
+      await manager.reconcile();
+      final replay = keptCompletionOf('t1', size: 9000);
+      await manager.dispose();
+      final fresh = restarted();
+      transport.tails['/app/${replay.relativePath}'] = _oggMore;
+      transport.replayOnResume.add(replay);
+      await fresh.start();
+      await fresh.settled();
+
+      final row = await rowOf('t1');
+      expect(row.state, DownloadState.done,
+          reason: 'the copy on the phone stays playable');
+      expect(row.localPath, old);
+      expect(transport.files[old], 4000,
+          reason: 'the cut refresh replaced a good copy');
+      expect(
+          transport.files.containsKey('/app/${replay.relativePath}'), isFalse);
+      await fresh.dispose();
+    });
+
+    test('a cut first download is not recorded done', () async {
+      await track('t1');
+      await repo.pin(PinTargetType.track, 't1', quality: AudioQuality.high);
+      await manager.reconcile();
+      final replay = keptCompletionOf('t1', size: 5000);
+      await manager.dispose();
+      final fresh = restarted();
+      transport.tails['/app/${replay.relativePath}'] = _oggMore;
+      transport.replayOnResume.add(replay);
+      await fresh.start();
+      await fresh.settled();
+
+      final row = await rowOf('t1');
+      expect(row.state, DownloadState.failed);
+      expect(row.lastError, contains('cut off'));
+      await fresh.dispose();
+    });
+
+    test('a cut converted MP3 is not recorded done', () async {
+      await track('t1', durationSec: 600);
+      await repo.pin(
+        PinTargetType.track,
+        't1',
+        quality: AudioQuality.compatible,
+      );
+      await manager.reconcile();
+      expect(transport.requestFor('t1').relativePath, endsWith('.mp3'));
+      final replay = keptCompletionOf('t1', size: 5000);
+      await manager.dispose();
+      final fresh = restarted();
+      transport.replayOnResume.add(replay);
+      await fresh.start();
+      await fresh.settled();
+
+      final row = await rowOf('t1');
+      expect(row.state, DownloadState.failed,
+          reason: 'the floor needs 12,960,000 bytes');
+      expect(row.lastError, contains('incomplete'));
+      await fresh.dispose();
+    });
+
+    test('a cut original is refused by the size it was started with', () async {
+      await track('t1');
+      await (db.update(db.tracks)..where((t) => t.id.equals('t1')))
+          .write(const TracksCompanion(size: Value(9000000)));
+      await repo.pin(PinTargetType.track, 't1'); // original quality
+      await manager.reconcile();
+      final replay = keptCompletionOf('t1', size: 5000);
+      await manager.dispose();
+      final fresh = restarted();
+      transport.replayOnResume.add(replay);
+      await fresh.start();
+      await fresh.settled();
+
+      final row = await rowOf('t1');
+      expect(row.state, DownloadState.failed);
+      expect(row.lastError, contains('incomplete'));
+      await fresh.dispose();
+    });
+
+    test(
+        'a task an older build left (a bare quality, or metadata that cannot '
+        'be read) behaves as before: no check, nothing deleted by it',
+        () async {
+      await track('t1');
+      await track('t2');
+      await repo.pin(PinTargetType.album, 'al1', quality: AudioQuality.high);
+      await manager.reconcile();
+      final requests = [transport.requestFor('t1'), transport.requestFor('t2')];
+      for (final req in requests) {
+        transport.active.remove(req.taskId);
+        transport.files['/app/${req.relativePath}'] = 5000;
+        transport.tails['/app/${req.relativePath}'] = _oggMore;
+      }
+      await manager.dispose();
+      final fresh = restarted();
+      transport.replayOnResume.addAll([
+        // A bare quality id is what an older build wrote ...
+        TransferUpdate(
+          taskId: requests[0].taskId,
+          status: TransferStatus.complete,
+          relativePath: requests[0].relativePath,
+          qualityId: 'opus160',
+        ),
+        // ... and metadata that cannot be read gives nothing at all.
+        TransferUpdate(
+          taskId: requests[1].taskId,
+          status: TransferStatus.complete,
+          relativePath: requests[1].relativePath,
+        ),
+      ]);
+      await fresh.start();
+      await fresh.settled();
+
+      for (final req in requests) {
+        expect((await rowOf(req.taskId.split(':').last)).state,
+            DownloadState.done);
+        expect(transport.deleted, isNot(contains('/app/${req.relativePath}')));
+      }
+      await fresh.dispose();
+    });
   });
 }

@@ -349,10 +349,29 @@ void main() {
   });
 
   group('the end of a converted copy', () {
+    // A real Ogg page: capture pattern, version, header type, granule position,
+    // serial, sequence, CRC, the segment table and the payload it describes.
+    List<int> page({
+      required int type,
+      int version = 0,
+      List<int> payload = const [],
+    }) {
+      final lacing = [
+        ...List.filled(payload.length ~/ 255, 255),
+        payload.length % 255,
+      ];
+      return [
+        0x4F, 0x67, 0x67, 0x53, version, type, //
+        ...List.filled(8, 0), // granule position
+        ...List.filled(4, 0), // serial number
+        ...List.filled(4, 0), // page sequence number
+        ...List.filled(4, 0), // CRC
+        lacing.length, ...lacing, ...payload,
+      ];
+    }
+
     test('an Ogg stream is whole only when its last page says it is the end',
         () {
-      List<int> page({required int type, int version = 0}) =>
-          [0x4F, 0x67, 0x67, 0x53, version, type, 0, 0, 0];
       expect(oggHasEnd(page(type: 0x04)), isTrue);
       expect(oggHasEnd([...page(type: 0x00), ...page(type: 0x04)]), isTrue);
       expect(oggHasEnd([...page(type: 0x04), ...page(type: 0x00)]), isFalse,
@@ -361,11 +380,30 @@ void main() {
           reason: 'the stream a server capped stops with no end page');
       expect(oggHasEnd(const []), isFalse);
       expect(oggHasEnd(_ascii('no page at all')), isFalse);
-      // Bytes that spell OggS inside a payload are not a page header: every
-      // page has version 0.
+      // A page is accepted only when it ends exactly at the end of the file:
+      // bytes that spell OggS inside a payload are not a page header.
+      expect(
+          oggHasEnd(page(type: 0x04, payload: [
+            0x4F, 0x67, 0x67, 0x53, 0x00, 0, 0, 0, 0, 0, //
+          ])),
+          isTrue,
+          reason: 'the real end page, with OggS in its payload');
+      expect(
+          oggHasEnd(page(type: 0x00, payload: [
+            0x4F, 0x67, 0x67, 0x53, 0x04, 0, 0, 0, 0, 0, //
+          ])),
+          isFalse,
+          reason: 'a payload that says OggS with the end flag is not a page');
+      final end = page(type: 0x04);
+      expect(oggHasEnd(end.sublist(0, end.length - 1)), isFalse,
+          reason: 'a page cut in the middle is not a whole page');
+      expect(oggHasEnd([...end, 0x00]), isFalse,
+          reason: 'the page is not at the end of the file');
       expect(
           oggHasEnd([...page(type: 0x04), 0x4F, 0x67, 0x67, 0x53, 0x07, 0x04]),
-          isTrue);
+          isFalse,
+          reason: 'the bytes after it are not a page (version 7), and the '
+              'last page no longer ends at the end of the file');
     });
 
     test('the least whole MP3 is 90 % of duration x bit rate', () {
