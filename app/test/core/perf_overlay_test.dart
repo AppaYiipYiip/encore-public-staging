@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:encore/core/perf_overlay.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -5,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   group('FrameStats', () {
     test('counts the frames of the last second, nothing older', () {
-      final stats = FrameStats();
+      final stats = FrameStats(budgetMs: 16.7);
       for (var i = 0; i < 60; i++) {
         stats.add(atMs: 1000 + i * 16, buildMs: 3, rasterMs: 5);
       }
@@ -19,7 +21,7 @@ void main() {
     test(
         'says how long the UI and the raster threads took, average and '
         'worst', () {
-      final stats = FrameStats();
+      final stats = FrameStats(budgetMs: 16.7);
       stats.add(atMs: 100, buildMs: 2, rasterMs: 4);
       stats.add(atMs: 200, buildMs: 4, rasterMs: 8);
       stats.add(atMs: 300, buildMs: 12, rasterMs: 6);
@@ -32,7 +34,7 @@ void main() {
     });
 
     test('a frame over the budget on either thread is a stutter', () {
-      final stats = FrameStats();
+      final stats = FrameStats(budgetMs: 16.7);
       stats.add(atMs: 100, buildMs: 20, rasterMs: 3); // UI too slow
       stats.add(atMs: 200, buildMs: 3, rasterMs: 40); // raster too slow
       stats.add(atMs: 300, buildMs: 3, rasterMs: 3);
@@ -44,6 +46,39 @@ void main() {
       stats.add(atMs: 100, buildMs: 10, rasterMs: 2);
       expect(stats.summary(200).jank, 1);
     });
+  });
+
+  testWidgets('the counter is held to the screen it draws on, not to 60 Hz',
+      (tester) async {
+    // A 120 Hz screen has 8.3 ms per frame. A frame that built in 10 ms is
+    // slow there (but would look fine against the old fixed 16.7 ms).
+    tester.view.display.refreshRate = 120;
+    addTearDown(tester.view.display.resetRefreshRate);
+
+    await tester.pumpWidget(MaterialApp(
+      home: Stack(children: [
+        const SizedBox.expand(),
+        const PerfOverlay(),
+      ]),
+    ));
+
+    const buildUs = 10000;
+    tester.platformDispatcher.onReportTimings!([
+      ui.FrameTiming(
+        vsyncStart: 0,
+        buildStart: 0,
+        buildFinish: buildUs,
+        rasterStart: buildUs,
+        rasterFinish: buildUs + 1000,
+        rasterFinishWallTime: buildUs + 1000,
+      ),
+    ]);
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(find.textContaining('slow 100%'), findsOneWidget,
+        reason: '10 ms of work is over 120 Hz\'s 8.3 ms budget');
+
+    await tester.pumpWidget(const SizedBox.shrink());
   });
 
   group('the frame line', () {

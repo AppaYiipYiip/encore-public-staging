@@ -206,11 +206,19 @@ SCENARIOS = {
 }
 
 
+# The jank column is the app's own count, held to the screen's refresh budget,
+# so the header must not name a fixed 60 Hz one.
+TABLE_HEADER = (
+    "| scenario | frames | frames over budget | work p50 / p90 / p99 ms | "
+    "late start p90 | worst build / raster | CPU of one core | PSS / RSS MB |"
+)
+
+
 def main():
     label = sys.argv[1]
     wanted = sys.argv[2:] or list(SCENARIOS)
     os.makedirs(OUT, exist_ok=True)
-    print("| scenario | frames | work > 16.7 ms | work p50 / p90 / p99 ms | late start p90 | worst build / raster | CPU of one core | PSS / RSS MB |")
+    print(TABLE_HEADER)
     print("|---|---|---|---|---|---|---|---|")
     for name in wanted:
         r = SCENARIOS[name]()
@@ -224,4 +232,5 @@ def main():
         sys.stdout.flush()
 
 
-main()
+if __name__ == "__main__":
+    main()
