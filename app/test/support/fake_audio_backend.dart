@@ -23,7 +23,7 @@ class FakeAudioBackend implements AudioBackend {
   Completer<void>? setSourcesGate;
 
   /// The load the player was last asked for (the newest [setSources] call), and
-  /// the ones still on their way, oldest first: an abort of a load a newer one
+  /// the ones still on their way, oldest first: a failure of a load a newer one
   /// replaced names the older one, not the newer (B-178).
   int? _loadAttempt;
   final List<int?> _pendingLoads = [];
@@ -289,10 +289,10 @@ class FakeAudioBackend implements AudioBackend {
         .add(BackendError(message, index: index, loadAttempt: _loadAttempt));
   }
 
-  /// A load that a newer one replaced is aborted by the platform (B-178): like
-  /// just_audio's `setAudioSource`, the old load reports its own failure after
-  /// the newer one has begun. The oldest load still pending is the replaced one.
-  void abortReplacedLoad([String message = 'Connection aborted']) {
+  /// A replaced load reports its own failure after the newer one has begun
+  /// (B-178): the second layer behind [JustAudioBackend], which already drops
+  /// the platform's abort. The oldest load still pending is the replaced one.
+  void failReplacedLoad([String message = 'Source error']) {
     assert(_pendingLoads.length > 1, 'no replaced load is pending');
     _errors$.add(
         BackendError(message, index: _index, loadAttempt: _pendingLoads.first));

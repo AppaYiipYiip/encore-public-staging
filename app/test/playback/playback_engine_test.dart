@@ -1232,7 +1232,7 @@ void main() {
     });
 
     test(
-        'B-178: an abort of a load that was replaced is no failure of the load that replaced it',
+        'B-178: a late error of a load that was replaced is no failure of the load that replaced it',
         () async {
       final h = await Harness.start(tracks: 3);
       await h.engine.playTracks(h.tracks.sublist(0, 1));
@@ -1246,7 +1246,7 @@ void main() {
       await h.settle(); // load 3 replaces load 2
       expect(h.backend.setSourcesCount, 3);
 
-      h.backend.abortReplacedLoad(); // load 2's late abort, after load 3 began
+      h.backend.failReplacedLoad(); // load 2's late error, after load 3 began
       await h.settle();
       h.backend.setSourcesGate = null;
       gate.complete();
@@ -1254,14 +1254,15 @@ void main() {
       await h.settle();
 
       expect(h.currentId, 't1');
-      expect(h.notices, isEmpty, reason: 'the abort is not a failure of t1');
+      expect(h.notices, isEmpty,
+          reason: 'the late error is not a failure of t1');
       expect(h.backend.setSourcesCount, 3,
-          reason: 'the abort started no third load');
+          reason: 'the late error started no third load');
       await h.dispose();
     });
 
     test(
-        'B-178: after a replaced load aborted, a real error of the current load is still counted',
+        'B-178: after the late error of a replaced load, a real error of the current load is still counted',
         () async {
       final h = await Harness.start(tracks: 3);
       await h.engine.playTracks(h.tracks.sublist(0, 1));
@@ -1272,7 +1273,7 @@ void main() {
       await h.settle();
       final again = h.engine.playTracks(h.tracks.sublist(0, 1));
       await h.settle(); // load 3
-      h.backend.abortReplacedLoad();
+      h.backend.failReplacedLoad();
       await h.settle();
       h.backend.setSourcesGate = null;
       gate.complete();
