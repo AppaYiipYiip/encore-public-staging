@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Other screens: what exists for TV, browser, tablet, foldable and car</title>
+<style>
+  :root {
+    --bg: #0e1110; --surface: #171b19; --surface-2: #1d2320; --line: #2a302d;
+    --fg: #f1f4f2; --muted: #a7b1ab; --faint: #6f7a74;
+    --accent: #19e68c; --on-accent: #05140d;
+    --amber: #ffb020; --red: #ff6b6b; --blue: #8ab4ff; --grey: #98a19b;
+    --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+  }
+  * { box-sizing: border-box; }
+  html { color-scheme: dark; }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font); font-size: 16px; line-height: 1.55;
+    padding: 40px clamp(16px, 4vw, 48px) 72px;
+  }
+  main { max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 40px; }
+  h1 { font-size: clamp(1.8rem, 4vw, 2.6rem); line-height: 1.1; margin: 0 0 12px; letter-spacing: -0.015em; text-wrap: balance; }
+  h2 { font-size: 1.25rem; margin: 0 0 6px; letter-spacing: -0.01em; }
+  h3 { font-size: 1.02rem; margin: 0; overflow-wrap: anywhere; }
+  p { margin: 0; max-width: 78ch; }
+  ul { margin: 0; padding-left: 1.25em; display: flex; flex-direction: column; gap: 4px; }
+  li { max-width: 78ch; }
+  a { color: var(--accent); text-underline-offset: 3px; }
+  code { font-family: var(--mono); font-size: 0.88em; background: #202623; border: 1px solid var(--line); border-radius: 4px; padding: 1px 4px; overflow-wrap: anywhere; }
+  .kicker { font-size: 0.78rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); margin: 0 0 10px; }
+  .lead { font-size: 1.08rem; color: var(--muted); }
+  .notice { border: 1px solid #4a3a12; background: #241c08; color: #ffd98a; border-radius: 10px; padding: 12px 14px; max-width: 88ch; }
+  .meta { color: var(--faint); font-size: 0.86rem; }
+  .stats { display: flex; flex-wrap: wrap; gap: 10px; }
+  .stat { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; min-width: 130px; }
+  .stat b { display: block; font-size: 1.4rem; line-height: 1.2; }
+  .stat span { color: var(--muted); font-size: 0.82rem; }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 18px; }
+  .card {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px;
+    display: flex; flex-direction: column; gap: 12px; min-width: 0;
+  }
+  .card.wide { grid-column: 1 / -1; }
+  .card-head { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .path { font-family: var(--mono); font-size: 0.76rem; color: var(--muted); overflow-wrap: anywhere; margin: 0; }
+  .path a { color: var(--accent); }
+  .pills { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pill { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; border: 1px solid; white-space: nowrap; }
+  .p-built { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 55%, transparent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+  .p-drawn { color: var(--amber); border-color: color-mix(in srgb, var(--amber) 55%, transparent); background: color-mix(in srgb, var(--amber) 10%, transparent); }
+  .p-stale { color: var(--red); border-color: color-mix(in srgb, var(--red) 55%, transparent); background: color-mix(in srgb, var(--red) 10%, transparent); }
+  .p-parked { color: var(--blue); border-color: color-mix(in srgb, var(--blue) 55%, transparent); background: color-mix(in srgb, var(--blue) 10%, transparent); }
+  .p-history { color: var(--grey); border-color: color-mix(in srgb, var(--grey) 55%, transparent); background: color-mix(in srgb, var(--grey) 10%, transparent); }
+  .stage {
+    position: relative; height: 132px; background: #0a0c0b; border: 1px solid var(--line); border-radius: 10px;
+    display: flex; align-items: center; justify-content: center; gap: 10px; overflow: hidden; padding: 8px;
+  }
+  .stage .tag { position: absolute; right: 8px; bottom: 6px; font-size: 0.64rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--faint); }
+  .stage .stamp {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-7deg);
+    border: 2px solid var(--red); color: var(--red); font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase;
+    padding: 2px 10px; border-radius: 4px; font-size: 0.72rem; background: rgb(14 17 16 / 0.7);
+  }
+  .facts { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 12px; font-size: 0.86rem; }
+  .facts dt { color: var(--faint); }
+  .facts dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+  .card p.small, .small { font-size: 0.86rem; color: var(--muted); }
+  .classbar { display: flex; height: 22px; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); font-size: 0.64rem; font-weight: 700; letter-spacing: 0.04em; }
+  .classbar span { display: flex; align-items: center; justify-content: center; color: #04140d; min-width: 0; overflow: hidden; white-space: nowrap; }
+  .seg-c { background: #19e68c; }
+  .seg-x { background: #7aa7ff; }
+  .seg-t { background: #ffb020; }
+  .seg-m { background: #c792ea; }
+  .seg-p { background: #ff8a8a; }
+  .classbar .seg-m, .classbar .seg-p { min-width: 16px; }
+  .tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
+  table { border-collapse: collapse; width: 100%; min-width: 720px; font-size: 0.9rem; }
+  th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+  th { background: var(--surface-2); font-size: 0.8rem; letter-spacing: 0.03em; text-transform: uppercase; color: var(--muted); }
+  tr:last-child td { border-bottom: 0; }
+  td { color: var(--muted); }
+  td strong { color: var(--fg); }
+  .section-note { color: var(--muted); font-size: 0.92rem; max-width: 90ch; }
+  footer { border-top: 1px solid var(--line); padding-top: 18px; color: var(--faint); font-size: 0.84rem; display: flex; flex-direction: column; gap: 6px; }
+
+  /* ---- miniatures ---- */
+  .m { position: relative; flex: none; }
+  .m-phone { width: 58px; height: 112px; border: 2px solid #3a423e; border-radius: 9px; background: #101412; padding: 4px; display: flex; flex-direction: column; gap: 3px; }
+  .m-phone .top { height: 3px; border-radius: 2px; background: #2b322e; }
+  .m-phone .art { height: 26px; border-radius: 3px; background: linear-gradient(135deg, #256a51, #25536a); }
+  .m-phone .art.b { background: linear-gradient(135deg, #6a2553, #3e256a); }
+  .m-phone .l { height: 3px; border-radius: 2px; background: #39413c; }
+  .m-phone .l.s { width: 58%; }
+  .m-phone .l.m { width: 80%; }
+  .m-phone .row { display: flex; gap: 3px; align-items: center; }
+  .m-phone .row .bx { flex: 1; height: 10px; border-radius: 2px; background: #232b27; }
+  .m-phone .tab { margin-top: auto; height: 9px; border-radius: 2px; background: #1d2320; display: flex; justify-content: space-around; align-items: center; }
+  .m-phone .tab i { width: 4px; height: 4px; border-radius: 50%; background: #39413c; }
+  .m-phone .tab i.on { background: var(--accent); }
+  .m-tv { width: 168px; height: 95px; border-radius: 4px; border: 2px solid #3a423e; background: #0b0d0c; padding: 6px; display: flex; flex-direction: column; gap: 5px; }
+  .m-tv .nav { display: flex; gap: 4px; align-items: center; }
+  .m-tv .nav i { width: 12px; height: 3px; border-radius: 2px; background: #39413c; }
+  .m-tv .nav i.on { background: var(--accent); }
+  .m-tv .hero { height: 34px; border-radius: 3px; background: linear-gradient(135deg, #1f4a3a, #1d3340); display: flex; align-items: flex-end; padding: 4px; }
+  .m-tv .hero b { width: 42%; height: 5px; border-radius: 2px; background: #cfe9dd; }
+  .m-tv .shelf { display: flex; gap: 6px; }
+  .m-tv .tile { width: 25px; height: 25px; border-radius: 2px; background: #232b27; }
+  .m-tv .tile.on { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .m-tv .code { flex: 1; display: flex; align-items: center; justify-content: center; font: 800 15px/1 var(--mono); letter-spacing: 3px; color: #eaf6ef; }
+  .m-browser { width: 176px; height: 104px; border: 2px solid #3a423e; border-radius: 6px; background: #101412; display: flex; flex-direction: column; overflow: hidden; }
+  .m-browser .chrome { height: 13px; display: flex; align-items: center; gap: 3px; padding: 0 5px; background: #171c19; }
+  .m-browser .chrome i { width: 4px; height: 4px; border-radius: 50%; background: #4a534e; }
+  .m-browser .chrome .url { flex: 1; height: 5px; margin-left: 4px; border-radius: 2px; background: #262d29; }
+  .m-browser .body { flex: 1; display: flex; min-height: 0; }
+  .m-browser .side { width: 32px; border-right: 1px solid #232925; padding: 5px 4px; display: flex; flex-direction: column; gap: 4px; }
+  .m-browser .side i { height: 3px; border-radius: 2px; background: #39413c; }
+  .m-browser .side i.on { background: var(--accent); }
+  .m-browser .main { flex: 1; padding: 6px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .m-browser .h { height: 5px; width: 48%; border-radius: 2px; background: #4a534e; }
+  .m-browser .grid { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; }
+  .m-browser .grid span { border-radius: 2px; background: #232b27; }
+  .m-browser .grid span.big { grid-column: span 2; grid-row: span 2; background: linear-gradient(135deg, #256a51, #25536a); }
+  .m-browser .bar { height: 9px; margin: 0 6px 5px; border-radius: 2px; background: #1d2320; }
+  .m-tablet { width: 104px; height: 78px; border: 2px solid #3a423e; border-radius: 7px; background: #101412; display: flex; overflow: hidden; }
+  .m-tablet .side { width: 22px; border-right: 1px solid #232925; padding: 5px 3px; display: flex; flex-direction: column; gap: 3px; }
+  .m-tablet .side i { height: 3px; border-radius: 2px; background: #39413c; }
+  .m-tablet .side i.on { background: var(--accent); }
+  .m-tablet .main { flex: 1; padding: 5px; display: grid; grid-template-columns: 1fr 1fr; gap: 3px; }
+  .m-tablet .main span { border-radius: 2px; background: #232b27; min-height: 10px; }
+  .m-tablet .main span.big { grid-column: span 2; background: linear-gradient(135deg, #256a51, #25536a); }
+  .m-car { width: 168px; height: 64px; border: 2px solid #3a423e; border-radius: 8px; background: #101412; display: flex; align-items: center; gap: 8px; padding: 6px 10px; }
+  .m-car .cov { width: 38px; height: 38px; border-radius: 4px; background: linear-gradient(135deg, #6a2553, #3e256a); flex: none; }
+  .m-car .tx { flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .m-car .tx i { height: 4px; border-radius: 2px; background: #39413c; }
+  .m-car .tx i.h { width: 70%; height: 6px; background: #c8d4cd; }
+  .m-car .play { width: 22px; height: 22px; border-radius: 50%; background: #e8f2ec; flex: none; }
+  .gone { filter: grayscale(1); opacity: 0.55; }
+  .m-webplayer { width: 176px; height: 104px; border: 2px solid #3a423e; border-radius: 6px; background: #101412; display: flex; flex-direction: column; overflow: hidden; }
+  .m-webplayer .chrome { height: 13px; background: #171c19; display: flex; align-items: center; gap: 3px; padding: 0 5px; }
+  .m-webplayer .chrome i { width: 4px; height: 4px; border-radius: 50%; background: #4a534e; }
+  .m-webplayer .body { flex: 1; display: flex; align-items: center; justify-content: center; font: 800 13px/1 var(--font); letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
+  .m-webplayer .bar { height: 10px; background: #1d2320; }
+  .m-atlas { display: grid; grid-template-columns: repeat(3, 34px); gap: 4px; }
+  .m-atlas span { height: 52px; border-radius: 3px; background: linear-gradient(160deg, #26332c, #1a2320); border: 1px solid #343c37; }
+  .m-atlas span.web { grid-column: span 2; height: 34px; background: linear-gradient(120deg, #1f2a3a, #182019); }
+  @media (max-width: 520px) {
+    .facts { grid-template-columns: minmax(0, 1fr); }
+    .facts dt { margin-top: 4px; }
+    .stage { height: 120px; }
+  }
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <p class="kicker">Encore · design inventory · 22 Dec 2026</p>
+  <h1>Other screens: TV, browser, tablet, foldable, car</h1>
+  <p class="lead">What was drawn for every screen that is not the phone app, where each drawing is, whether it is still true, and what is missing. This page is an inventory and a set of small copies, not a new design: no app screen, layout or code was changed for it.</p>
+  <p class="notice"><strong>Design only, and frozen.</strong> Under D-77 nothing here is built or approved by being drawn. A drawing becomes the reference only when the owner approves its area in the requirements baseline. The drawings below are history, drafts or parked work; the app is the fact.</p>
+  <p class="meta">Checked in <code>wt/design-clients</code> on branch <code>design/clients</code>. Every claim gives its file; counts were measured from the files with a script, not copied from a page.</p>
+</header>
+
+<div class="stats" aria-label="The numbers">
+  <div class="stat"><b>763</b><span>frames in the old drawing set (5 files)</span></div>
+  <div class="stat"><b>289</b><span>of them at X (browser / desktop)</span></div>
+  <div class="stat"><b>128</b><span>at T (TV, ten-foot)</span></div>
+  <div class="stat"><b>4</b><span>at M (tablet / foldable): one screen</span></div>
+  <div class="stat"><b>4</b><span>at P: the car display, one screen</span></div>
+  <div class="stat"><b>1</b><span>web-player frame of its own (W-06)</span></div>
+  <div class="stat"><b>5</b><span>browser and TV drawings in the new CLT area</span></div>
+  <div class="stat"><b>0</b><span>frames for iOS or voice</span></div>
+</div>
+
+<div class="legend">
+  <span class="pill p-built">Built</span>
+  <span class="pill p-drawn">Drawn, not built</span>
+  <span class="pill p-stale">Stale</span>
+  <span class="pill p-parked">Parked</span>
+  <span class="pill p-history">History / deleted</span>
+  <span class="small">Stale means it differs from the app today; the card says how. Parked means a decision keeps the platform out of scope; the card names the decision.</span>
+</div>
+
+<!-- ============================================================ -->
+<section aria-labelledby="old">
+  <h2 id="old">1 · The old drawing set, now history</h2>
+  <p class="section-note">Five self-contained HTML files, drawn 24–25 October 2026, with later frames added up to 17 November. A redraw was tried on 31 October and withdrawn (D-43). On 9 December 2026 they were marked “Old drawings, kept as history” (D-79): where a file and the app disagree, the app is right. Together they hold <strong>763 frames: C 338, X 289, T 128, M 4, P 4</strong>. Each opens with a picker for the layout class.</p>
+  <div class="gallery">
+
+    <article class="card">
+      <div class="card-head">
+        <h3>a-cover-led.html</h3>
+        <p class="path"><a href="../../directions/a-cover-led.html">docs/design/directions/a-cover-led.html</a> · drawn 24–25 Oct 2026 · history since 9 Dec 2026</p>
+      </div>
+      <div class="pills"><span class="pill p-stale">Stale: phone</span><span class="pill p-drawn">X: drawn, not built</span><span class="pill p-parked">T: parked</span></div>
+      <div class="stage" aria-hidden="true">
+        <div class="m m-phone">
+          <span class="top"></span><span class="art"></span><span class="l m"></span><span class="l s"></span>
+          <span class="row"><span class="bx"></span><span class="bx"></span></span>
+          <span class="tab"><i class="on"></i><i></i><i></i></span>
+        </div>
+        <div class="m m-tv">
+          <div class="nav"><i class="on"></i><i></i><i></i></div>
+          <div class="hero"><b></b></div>
+          <div class="shelf"><span class="tile on"></span><span class="tile"></span><span class="tile"></span><span class="tile"></span></div>
+        </div>
+        <span class="tag">146 frames · C 54 · X 52 · T 40</span>
+      </div>
+      <div class="classbar" aria-hidden="true"><span class="seg-c" style="width:37%">C 54</span><span class="seg-x" style="width:36%">X 52</span><span class="seg-t" style="width:27%">T 40</span></div>
+      <dl class="facts">
+        <dt>What it holds</dt><dd>The anchor screens (Home, Now playing, Search with an artist page, Welcome and Your server) in dark and light, normal and double text, left-to-right and right-to-left. Its TV frames cover Home, Now playing, the queue, Search → Artist, Artist, Welcome and Your server.</dd>
+        <dt>How it is stale</dt><dd>Now playing draws a device icon and a share icon the app has neither of; Home draws the profile picture top right where the app has it top left; Your server draws a “Testing…” button the app does not have; the sleep timer and equalizer draw a speed control the app has none (<a href="../../directions/index.html">directions/index.html</a>, the known differences).</dd>
+      </dl>
+    </article>
+
+    <article class="card">
+      <div class="card-head">
+        <h3>screens-first-run-and-settings.html</h3>
+        <p class="path"><a href="../../directions/screens-first-run-and-settings.html">docs/design/directions/screens-first-run-and-settings.html</a> · 24–25 Oct 2026 · history since 9 Dec 2026</p>
+      </div>
+      <div class="pills"><span class="pill p-stale">Stale: phone</span><span class="pill p-parked">M, T, P: parked</span></div>
+      <div class="stage" aria-hidden="true">
+        <div class="m m-phone">
+          <span class="top"></span><span class="l m"></span><span class="l s"></span>
+          <span class="row"><span class="bx"></span></span><span class="row"><span class="bx"></span></span><span class="row"><span class="bx"></span></span>
+          <span class="tab"><i></i><i class="on"></i><i></i></span>
+        </div>
+        <div class="m m-tablet">
+          <div class="side"><i class="on"></i><i></i><i></i></div>
+          <div class="main"><span class="big"></span><span></span><span></span><span></span><span></span></div>
+        </div>
+        <div class="m m-car"><span class="cov"></span><span class="tx"><i class="h"></i><i></i></span><span class="play"></span></div>
+        <span class="tag">199 frames · C 109 · X 59 · T 24 · M 4 · P 4</span>
+      </div>
+      <div class="classbar" aria-hidden="true"><span class="seg-c" style="width:55%">C 109</span><span class="seg-x" style="width:30%">X 59</span><span class="seg-t" style="width:12%">T 24</span><span class="seg-m" style="width:1.5%" title="M 4"></span><span class="seg-p" style="width:1.5%" title="P 4"></span></div>
+      <dl class="facts">
+        <dt>The only M frames</dt><dd>Four, all S-05 Who is listening (one person, several, add, remove) — the only tablet-class frames in the project.</dd>
+        <dt>The only car frames</dt><dd>Four, all S-94 Car display (playing, paused, waiting for the server, cannot play).</dd>
+        <dt>Also</dt><dd>First run, accounts, Settings and its nine pages, permissions, update needed, the lock screen and a notification. Its TV frames cover sign-in, picking a server, signing in on a TV, Settings, the connection strip, Update needed and first-run pages.</dd>
+      </dl>
+    </article>
+
+    <article class="card">
+      <div class="card-head">
+        <h3>screens-library-and-browse.html</h3>
+        <p class="path"><a href="../../directions/screens-library-and-browse.html">docs/design/directions/screens-library-and-browse.html</a> · 24–25 Oct 2026 · history since 9 Dec 2026</p>
+      </div>
+      <div class="pills"><span class="pill p-stale">Stale: phone</span><span class="pill p-parked">T: parked</span></div>
+      <div class="stage" aria-hidden="true">
+        <div class="m m-browser">
+          <div class="chrome"><i></i><i></i><i></i><span class="url"></span></div>
+          <div class="body">
+            <div class="side"><i class="on"></i><i></i><i></i><i></i></div>
+            <div class="main"><span class="h"></span><div class="grid"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div></div>
+          </div>
+          <div class="bar"></div>
+        </div>
+        <div class="m m-tv">
+          <div class="nav"><i class="on"></i><i></i><i></i></div>
+          <div class="hero"><b></b></div>
+          <div class="shelf"><span class="tile on"></span><span class="tile"></span><span class="tile"></span><span class="tile"></span></div>
+        </div>
+        <span class="tag">168 frames · C 75 · X 57 · T 36</span>
+      </div>
+      <div class="classbar" aria-hidden="true"><span class="seg-c" style="width:45%">C 75</span><span class="seg-x" style="width:34%">X 57</span><span class="seg-t" style="width:21%">T 36</span></div>
+      <p class="small">Search start, genre pages, every Library tab, Liked Songs, Playlist, Album, Discography, Create, at C, X and T. It has the largest TV coverage of any file (36 frames).</p>
+    </article>
+
+    <article class="card">
+      <div class="card-head">
+        <h3>screens-player-together-and-more.html</h3>
+        <p class="path"><a href="../../directions/screens-player-together-and-more.html">docs/design/directions/screens-player-together-and-more.html</a> · 24–25 Oct 2026 · history since 9 Dec 2026</p>
+      </div>
+      <div class="pills"><span class="pill p-stale">Stale: phone</span><span class="pill p-parked">T: parked</span></div>
+      <div class="stage" aria-hidden="true">
+        <div class="m m-phone">
+          <span class="top"></span><span class="art b"></span><span class="l m"></span><span class="l s"></span>
+          <span class="tab"><i></i><i></i><i class="on"></i></span>
+        </div>
+        <div class="m m-tv">
+          <div class="nav"><i></i><i class="on"></i><i></i></div>
+          <div class="hero"><b></b></div>
+          <div class="shelf"><span class="tile"></span><span class="tile on"></span><span class="tile"></span><span class="tile"></span></div>
+        </div>
+        <span class="tag">167 frames · C 75 · X 64 · T 28</span>
+      </div>
+      <div class="classbar" aria-hidden="true"><span class="seg-c" style="width:45%">C 75</span><span class="seg-x" style="width:38%">X 64</span><span class="seg-t" style="width:17%">T 28</span></div>
+      <p class="small">Lyrics, the song menu, sleep timer and equalizer, Devices, Share, Jam, People and Invite, Year in Music, Import and Requests, What’s new, credits, a person’s profile and the profile menu, at C, X and T.</p>
+    </article>
+
+    <article class="card">
+      <div class="card-head">
+        <h3>screens-server-and-browser.html</h3>
+        <p class="path"><a href="../../directions/screens-server-and-browser.html">docs/design/directions/screens-server-and-browser.html</a> · 24–25 Oct 2026 · history since 9 Dec 2026</p>
+      </div>
+      <div class="pills"><span class="pill p-built">Partly built</span><span class="pill p-drawn">W-07…W-10: drawn, not built</span><span class="pill p-parked">W-06: parked</span></div>
+      <div class="stage" aria-hidden="true">
+        <div class="m m-browser">
+          <div class="chrome"><i></i><i></i><i></i><span class="url"></span></div>
+          <div class="body">
+            <div class="side"><i class="on"></i><i></i><i></i><i></i></div>
+            <div class="main"><span class="h"></span><div class="grid"><span class="big"></span><span></span><span></span><span></span><span></span></div></div>
+          </div>
+        </div>
+        <span class="tag">81 frames · C 25 · X 57</span>
+      </div>
+      <div class="classbar" aria-hidden="true"><span class="seg-c" style="width:31%">C 25</span><span class="seg-x" style="width:69%">X 57</span></div>
+      <dl class="facts">
+        <dt>What it holds</dt><dd>The Host’s pages: installer wizard (X and phone C), admin health / people / library / away from home / backups / updates (X), join page (C), admin settings and logs (X), password reset (C), and the web player.</dd>
+        <dt>What is real</dt><dd>The installer and the admin pages exist in the product. The admin site today has only Home, People, Away from home and Backups (<a href="../../../requirements/req-srv.html">req-srv.html</a>); W-07 and W-08 have no page yet, W-09 and W-10 are drawn only.</dd>
+      </dl>
+    </article>
+
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section aria-labelledby="webplayer">
+  <h2 id="webplayer">2 · The web player: one frame of its own</h2>
+  <div class="gallery">
+    <article class="card wide">
+      <div class="card-head">
+        <h3>W-06 the web player · Home · X laptop</h3>
+        <p class="path">One frame inside <a href="../../directions/screens-server-and-browser.html#screen=webplayer&amp;state=home&amp;cls=X">docs/design/directions/screens-server-and-browser.html</a> · 24–25 Oct 2026</p>
+      </div>
+      <div class="pills"><span class="pill p-parked">Parked (D-18, D-48 a)</span><span class="pill p-drawn">Drawn, not built</span></div>
+      <div class="stage" aria-hidden="true">
+        <div class="m m-webplayer">
+          <div class="chrome"><i></i><i></i><i></i></div>
+          <div class="body">Home</div>
+          <div class="bar"></div>
+        </div>
+        <span class="tag">1 frame</span>
+      </div>
+      <p class="small">The whole web player is this one frame: the rail, the top bar, the player bar and the shelves, Home at class X. Its caption claims that every app screen exists at class X (S-10 to S-52) and that “nothing here is drawn twice” — the X frames in the five files above are that claim’s evidence. <a href="../../README.md">docs/design/README.md</a> lists the web player as parked.</p>
+    </article>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section aria-labelledby="deleted">
+  <h2 id="deleted">3 · Directions that were dropped (deleted; git history only)</h2>
+  <p class="section-note">Found with <code>git log --diff-filter=D --name-only -- docs/design</code>. They are not in the checkout; each is recoverable at the commit named. They count as previous designs, not as existing files.</p>
+  <div class="gallery">
+
+    <article class="card">
+      <div class="card-head">
+        <h3>b-quiet-editorial.html</h3>
+        <p class="path">git history only: <code>git show d6aa9873^:docs/design/directions/b-quiet-editorial.html</code> · deleted 24 Oct 2026</p>
+      </div>
+      <div class="pills"><span class="pill p-history">Deleted</span><span class="pill p-history">History</span></div>
+      <div class="stage" aria-hidden="true">
+        <div class="gone" style="display:flex;gap:10px;align-items:center">
+          <div class="m m-phone"><span class="top"></span><span class="art"></span><span class="l m"></span><span class="l s"></span><span class="tab"><i></i><i class="on"></i><i></i></span></div>
+          <div class="m m-tv"><div class="nav"><i class="on"></i><i></i></div><div class="hero"><b></b></div><div class="shelf"><span class="tile"></span><span class="tile"></span><span class="tile"></span></div></div>
+        </div>
+        <span class="stamp">Deleted</span>
+      </div>
+      <p class="small">The second of the three directions. The owner chose the cover-led one on 24 October 2026 and this file and the next were removed in commit <code>d6aa9873</code>. Its markup names all three classes (C 23, X 22, T 22): the TV was part of the first direction attempts too, not a later idea.</p>
+    </article>
+
+    <article class="card">
+      <div class="card-head">
+        <h3>c-warm-home.html</h3>
+        <p class="path">git history only: <code>git show d6aa9873^:docs/design/directions/c-warm-home.html</code> · deleted 24 Oct 2026</p>
+      </div>
+      <div class="pills"><span class="pill p-history">Deleted</span><span class="pill p-history">History</span></div>
+      <div class="stage" aria-hidden="true">
+        <div class="gone"><div class="m m-phone"><span class="top"></span><span class="art b"></span><span class="l m"></span><span class="l s"></span><span class="tab"><i class="on"></i><i></i><i></i></span></div></div>
+        <span class="stamp">Deleted</span>
+      </div>
+      <p class="small">The third direction, dropped with the second. It is a template file (157 KB; its frame skeleton repeats <code>${cls}</code>), so its frames are not counted here. No copy of it is in the checkout.</p>
+    </article>
+
+    <article class="card">
+      <div class="card-head">
+        <h3>screens-review-2026-10-31.html</h3>
+        <p class="path">git history only: <code>git show ba59dc7d^:docs/design/directions/screens-review-2026-10-31.html</code> · deleted 31 Oct 2026</p>
+      </div>
+      <div class="pills"><span class="pill p-history">Deleted</span><span class="pill p-history">Withdrawn (D-43)</span></div>
+      <div class="stage" aria-hidden="true">
+        <div class="gone"><div class="m m-browser"><div class="chrome"><i></i><i></i><i></i><span class="url"></span></div><div class="body"><div class="side"><i class="on"></i><i></i></div><div class="main"><span class="h"></span><div class="grid"><span></span><span></span><span></span><span></span></div></div></div></div></div>
+        <span class="stamp">Deleted</span>
+      </div>
+      <p class="small">The redraw of Now playing and others tried on 31 October and not taken: the owner preferred the built Spotify-like screens. 64 figures were in it, at C 33 and X 32. Deleted with the design batch in commit <code>ba59dc7d</code> (D-43).</p>
+    </article>
+
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section aria-labelledby="baseline">
+  <h2 id="baseline">4 · The current design baseline is phone-only</h2>
+  <p class="section-note">The replica design set (D-86, D-87) is the active baseline: screens rebuilt from the app’s own code and checked against captures. Two area pages are written; both draw the phone only. Every state at X and T is still owed there.</p>
+  <div class="gallery">
+
+    <article class="card">
+      <div class="card-head">
+        <h3>design-lst.html · Lists and playlists</h3>
+        <p class="path"><a href="../../../requirements/design-lst.html">docs/requirements/design-lst.html</a> · 10 Dec 2026 · DRAFT</p>
+      </div>
+      <div class="pills"><span class="pill p-built">Built replicas: phone</span><span class="pill p-stale">No X or T frame</span></div>
+      <div class="stage" aria-hidden="true">
+        <div class="m m-phone"><span class="top"></span><span class="art"></span><span class="l m"></span><span class="l s"></span><span class="row"><span class="bx"></span></span><span class="row"><span class="bx"></span></span><span class="tab"><i class="on"></i><i></i><i></i></span></div>
+        <span class="tag">34 frames as built · phone only</span>
+      </div>
+      <p class="small">Replicas of S-15, S-17, S-18, S-22 and the new target drawings, at 392.73 dp and again at 360 dp. Measured: 0 frames at class X or T.</p>
+    </article>
+
+    <article class="card">
+      <div class="card-head">
+        <h3>design-plr.html · Player</h3>
+        <p class="path"><a href="../../../requirements/design-plr.html">docs/requirements/design-plr.html</a> · 10 Dec 2026 · DRAFT</p>
+      </div>
+      <div class="pills"><span class="pill p-built">Built replicas: phone</span><span class="pill p-stale">No X or T frame</span></div>
+      <div class="stage" aria-hidden="true">
+        <div class="m m-phone"><span class="top"></span><span class="art b"></span><span class="l m"></span><span class="l s"></span><span class="row"><span class="bx"></span></span><span class="tab"><i></i><i class="on"></i><i></i></span></div>
+        <span class="tag">30 frames as built · phone only</span>
+      </div>
+      <p class="small">Replicas and targets for S-30 to S-37, including the car and lock-screen rows. Measured: 0 frames at class X or T.</p>
+    </article>
+
+    <article class="card">
+      <div class="card-head">
+        <h3>atlas.html · every screen with pictures</h3>
+        <p class="path"><a href="../../../requirements/atlas.html">docs/requirements/atlas.html</a> · rebuilt from the inventory, the old design files and screenshots</p>
+      </div>
+      <div class="pills"><span class="pill p-built">Pictures of what is</span><span class="pill p-drawn">Phone and browser only</span></div>
+      <div class="stage" aria-hidden="true">
+        <div class="m-atlas"><span></span><span></span><span></span><span></span><span class="web"></span></div>
+        <span class="tag">70 screens · 167 pictures</span>
+      </div>
+      <p class="small">Pictures of the app as built (owner’s phone, emulator, the app’s own tests) and of the Host’s pages in a browser. No TV, tablet or car picture exists, because no such client exists.</p>
+    </article>
+
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section aria-labelledby="requirements">
+  <h2 id="requirements">5 · Other clients in the requirements baseline</h2>
+  <p class="section-note">D-79 (9 Dec 2026) asked for a server feature to be thought through for a browser, iOS and Android TV at design level; D-87 (10 Dec) added foldables, tablets and Android Auto. These pages carry the newest other-screen thinking, and none of it is approved.</p>
+  <div class="gallery">
+
+    <article class="card wide">
+      <div class="card-head">
+        <h3>req-clt.html · Other clients and voice: CLT-1 to CLT-5</h3>
+        <p class="path"><a href="../../../requirements/req-clt.html#dr-CLT-1">docs/requirements/req-clt.html#dr-CLT-1</a> (then CLT-2 … CLT-5) · 9 Dec 2026 · DRAFT 0.1, nothing approved</p>
+      </div>
+      <div class="pills"><span class="pill p-drawn">Drawn, not built</span><span class="pill p-drawn">Design only (D-79)</span></div>
+      <div class="stage" aria-hidden="true">
+        <div class="m m-browser">
+          <div class="chrome"><i></i><i></i><i></i><span class="url"></span></div>
+          <div class="body"><div class="side"><i class="on"></i><i></i><i></i></div><div class="main"><span class="h"></span><div class="grid"><span class="big"></span><span></span><span></span><span></span></div></div></div>
+          <div class="bar"></div>
+        </div>
+        <div class="m m-tv">
+          <div class="nav"><i class="on"></i><i></i><i></i><i></i></div>
+          <div class="hero"><b></b></div>
+          <div class="shelf"><span class="tile on"></span><span class="tile"></span><span class="tile"></span><span class="tile"></span></div>
+        </div>
+        <span class="tag">5 drawings · 3 browser · 2 TV</span>
+      </div>
+      <dl class="facts">
+        <dt>Browser</dt><dd>CLT-1 Home (the table bar becomes a side list; the mini player and transport become one bar), CLT-2 Your Library, CLT-3 Now playing in three columns (cover, controls, queue or lyrics beside them).</dd>
+        <dt>TV</dt><dd>CLT-4 Home and CLT-5 Now playing on a television, with a D-pad focus ring that does not rely on colour alone.</dd>
+        <dt>The cards</dt><dd>REQ-CLT-01 one contract for every client; REQ-CLT-02 the browser design; REQ-CLT-03 the TV design; REQ-CLT-09 how phone zones become a wide window or a TV; REQ-CLT-11 foldables and tablets by width class; REQ-CLT-12 Android Auto’s browse tree. Each is a PROPOSAL and a DRAFT; nothing is built.</dd>
+      </dl>
+    </article>
+
+    <article class="card">
+      <div class="card-head">
+        <h3>req-onb.html · Sign in on a TV (TV-1 to TV-3)</h3>
+        <p class="path"><a href="../../../requirements/req-onb.html#dr-TV-1">docs/requirements/req-onb.html#dr-TV-1</a> · DRAFT · parking named in the caption</p>
+      </div>
+      <div class="pills"><span class="pill p-drawn">Drawn, not built</span><span class="pill p-parked">TV parked (D-18)</span></div>
+      <div class="stage" aria-hidden="true">
+        <div class="m m-tv"><div class="code">482 917</div></div>
+        <div class="m m-phone"><span class="top"></span><span class="l m"></span><span class="l s"></span><span class="row"><span class="bx"></span><span class="bx"></span><span class="bx"></span></span><span class="tab"><i class="on"></i><i></i><i></i></span></div>
+        <span class="tag">1 TV frame · 2 phone frames</span>
+      </div>
+      <p class="small">TV-1 is the television waiting with a six-digit code and the same code as a square; TV-2 and TV-3 are the signed-in phone: enter the code, then allow the TV. The caption says design only, the television is parked; the code stays drawn and is not built (<a href="../../../tasks/P6-later.md">P6-later.md</a>).</p>
+    </article>
+
+    <article class="card">
+      <div class="card-head">
+        <h3>req-hst.html, req-ins.html, req-vis.html · the Host’s pages in a browser</h3>
+        <p class="path"><a href="../../../requirements/req-hst.html">docs/requirements/req-hst.html</a> · <a href="../../../requirements/req-ins.html">req-ins.html</a> · <a href="../../../requirements/req-vis.html">req-vis.html</a></p>
+      </div>
+      <div class="pills"><span class="pill p-built">Partly built</span><span class="pill p-drawn">Drawn, not built</span><span class="pill p-drawn">Sketches (D-87)</span></div>
+      <div class="stage" aria-hidden="true">
+        <div class="m m-browser">
+          <div class="chrome"><i></i><i></i><i></i><span class="url"></span></div>
+          <div class="body"><div class="side"><i class="on"></i><i></i><i></i><i></i></div><div class="main"><span class="h"></span><div class="grid"><span class="big"></span><span></span><span></span><span></span></div></div></div>
+        </div>
+        <span class="tag">admin · installer · Jam link</span>
+      </div>
+      <p class="small">H-1 and H-2 (admin Home with statistics and the disk card), ADM-1 to ADM-4 (admin Settings and Logs), JL-1 to JL-3 (the Jam link page W-11), INS-D2 to INS-D4 (installer stages, risk text, sign-in window) and V-3 (admin Home as cards). Some draw pages that exist; ADM-1 to ADM-4 and the installer sketches are marked “a sketch (D-87), not a capture”.</p>
+    </article>
+
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section aria-labelledby="missing">
+  <h2 id="missing">6 · What is missing, per form factor</h2>
+  <p class="section-note">Measured against the class each screen lists in <a href="../../00-screen-inventory.md">docs/design/00-screen-inventory.md</a> and the frames counted above.</p>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>Form factor</th><th>What exists</th><th>What is missing</th><th>Decision</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><strong>TV<br>(T, ten-foot)</strong></td>
+          <td>128 T frames in the old set for 25 screens, plus TV-1 in req-onb. Inventory screens with T but no T frame: S-72, S-75.</td>
+          <td>The TV client (P6-03, size L); the TV sign-in code (S-08); T drawings in the new replica baseline; a re-check of every old T frame against the app. No TV player exists.</td>
+          <td>Parked: D-18, D-48 a, D-58, D-70. P6-03 is in Later and needs P6-02.</td>
+        </tr>
+        <tr>
+          <td><strong>Browser / desktop<br>(X, 840 dp and up)</strong></td>
+          <td>289 X frames for 51 screens in the old set; W-06 (one frame); CLT-1 to CLT-3; admin and installer drawings in the requirement pages; the built admin site (installer, admin Home/People/Away from home/Backups, join page) served by the server.</td>
+          <td>The browser player (P6-02); the complete desktop layout (P6-01: rail, list and detail panes, side player, keyboard and mouse); X drawings in the new replica set; X for S-53, S-54, S-57, S-75; admin Settings/Logs pages (W-07, W-08); admin at four window widths (D-87). No offline downloads in a tab (P6-02).</td>
+          <td>P6-01 and P6-02 sit in Now in the board order; D-70 (3 Dec) said the browser waits until the server and phone are perfect after the Jam block. The board order is the owner’s.</td>
+        </tr>
+        <tr>
+          <td><strong>Tablet<br>(M, 600–839 dp)</strong></td>
+          <td>4 M frames, all S-05 Who is listening, in screens-first-run-and-settings.html. REQ-CLT-11 describes medium and expanded layouts.</td>
+          <td>Every other screen at M; both orientations; split screen; the rail; the second pane. Tablet drawings are P6-08 (Later).</td>
+          <td>Design now (D-87, amending D-18 for design); build later (D-18, D-48 a, D-58).</td>
+        </tr>
+        <tr>
+          <td><strong>Foldable</strong></td>
+          <td>No frame of its own; M is the class vocabulary for it (ADR-R42). REQ-CLT-11 names fold postures, tabletop and the hinge.</td>
+          <td>The medium and expanded layouts, the tabletop player (cover above the fold, controls below), nothing on the hinge, and “nothing restarts” after folding. The app today only keeps phones upright and lets a ≥600 dp screen turn (orientation_policy.dart:24).</td>
+          <td>Design now, build later (D-87).</td>
+        </tr>
+        <tr>
+          <td><strong>Car<br>(P, platform)</strong></td>
+          <td>4 P frames, all S-94 Car display. REQ-CLT-12 describes the Android Auto browse tree (4 tabs, 3 levels, voice).</td>
+          <td>A drawing of the car’s browse tree; the tree itself (not built); Android Automotive (where the car runs Android).</td>
+          <td>Parked by D-18; car support is not scheduled.</td>
+        </tr>
+        <tr>
+          <td><strong>iPhone / iOS</strong></td>
+          <td>REQ-CLT-04 text only. No drawing anywhere.</td>
+          <td>Everything; P6-04 checks whether an install outside Apple’s store is possible at all (a “no” is a result).</td>
+          <td>Later (P6-04 to P6-06); needs a Mac and a paid Apple account (REQ-CLT-04 says D-86 decided against buying one for now).</td>
+        </tr>
+        <tr>
+          <td><strong>Voice</strong></td>
+          <td>REQ-CLT-05, 06 and 10 text only. No drawing.</td>
+          <td>The Android “play x on Encore” path (may be half done), and the Alexa/Siri designs (later).</td>
+          <td>Android first; Alexa needs a decision (A-6) and Siri needs iOS.</td>
+        </tr>
+        <tr>
+          <td><strong>A native desktop app</strong></td>
+          <td>None, on purpose: the PC surface is the installer and admin in a browser, plus the front and invitation pages.</td>
+          <td>Nothing by decision; the browser player covers a desktop window.</td>
+          <td>D-18: “The PC surface is the installer and wizard, the admin, and the front page and invitation page a browser or QR opens.”</td>
+        </tr>
+        <tr>
+          <td><strong>Admin on a phone or TV</strong></td>
+          <td>No admin screen at C or T. The phone app gets a small owner section (D-81), not the admin.</td>
+          <td>Nothing by decision; the quick reversible things only, inside the phone app (REQ-ACC-09 to 13).</td>
+          <td>D-18, amended for the quick things by D-81.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section aria-labelledby="decided">
+  <h2 id="decided">7 · What the decisions say</h2>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>Decision</th><th>In short</th><th>Where</th></tr></thead>
+      <tbody>
+        <tr><td><strong>D-18</strong></td><td>Phone app and PC only; TV, tablet-specific layouts, web player, admin on phone/TV parked.</td><td><a href="../../../10-decisions-needed.md">docs/10-decisions-needed.md</a></td></tr>
+        <tr><td><strong>D-48 a</strong></td><td>Tablet layouts parked; the phone layout scales up.</td><td><a href="../../../10-decisions-needed.md">docs/10-decisions-needed.md</a></td></tr>
+        <tr><td><strong>D-54 / D-58</strong></td><td>Tablet, TV and iPhone come last; they stay in Later until Android and the browser are complete.</td><td>docs/10 · <a href="../../../tasks/P6-platforms.md">P6-platforms.md</a></td></tr>
+        <tr><td><strong>D-70</strong></td><td>Perfect server and app first; browser, TV and iPhone after the Jam block.</td><td><a href="../../../10-decisions-needed.md">docs/10-decisions-needed.md</a></td></tr>
+        <tr><td><strong>D-79</strong></td><td>Think through every server feature for browser, iOS and Android TV at design level; the old drawings become history.</td><td>docs/10 · <a href="../../directions/index.html">directions/index.html</a></td></tr>
+        <tr><td><strong>D-87</strong></td><td>Foldables, tablets and Android Auto designed now (design only); admin pages drawn at four window widths; drawings must be 1:1 replicas of the app.</td><td><a href="../../../10-decisions-needed.md">docs/10-decisions-needed.md</a></td></tr>
+        <tr><td><strong>D-55</strong></td><td>The browser player is built from the same Flutter code if the one-day proof passes.</td><td>docs/10 · <a href="../../../tasks/P6-platforms.md">P6-platforms.md</a></td></tr>
+        <tr><td><strong>D-81</strong></td><td>One app for listeners and owners; the owner gets a small quick-admin section in the phone app; the rest of the admin stays on the web.</td><td><a href="../../../10-decisions-needed.md">docs/10-decisions-needed.md</a></td></tr>
+        <tr><td><strong>ADR-R42</strong></td><td>The four layout classes C / M / X / T and what each must do.</td><td><a href="../../../11-decision-log.md">docs/11-decision-log.md</a></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<footer>
+  <p>Made 22 Dec 2026 in <code>wt/design-clients</code> on branch <code>design/clients</code>, from the files themselves: the five old drawing files, the deleted designs in git, the replica design pages, the CLT and TV requirement drawings, the atlas, the screen inventory and the decision log.</p>
+  <p>Design inventory only. No code, no app screen and no layout was changed. Counts were measured with a script over the HTML; where a page’s own count differs (the directions index says 68 frames for the Host’s pages file, which now holds 81 figures), the measured number is used.</p>
+</footer>
+
+</main>
+</body>
+</html>

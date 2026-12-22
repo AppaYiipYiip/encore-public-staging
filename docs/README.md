@@ -153,6 +153,7 @@ Kinds: `entry`, `truth`, `decision`, `plan`, `history`, `evidence`, `guide`, `re
 | `docs/design/proposals/other-players/report.md` | record | Research: other player apps and other music servers - what works today, the exact gaps, the adapter design and the Jellyfin/Plex client question (design only) | keep |
 | `docs/design/proposals/voice/plan.md` | plan | The voice request plan (REQ-CLT-05, 10): how a spoken "play X on Encore" reaches the app today, what it plays, the slices and their tests | keep |
 | `docs/design/proposals/connections/report.md` | plan | Connections proposal: what else Encore could connect to (Home Assistant, scrobbling, Discord, cars, watches, Tasker, lights, calendar, consoles), each with evidence, size and risks; not scope until the owner says yes | keep as a proposal; the board stays the plan |
+| `docs/design/proposals/other-screens/notes.md` | record | The design inventory of the other clients (TV, browser, tablet, foldable, car) and what to draw next; its gallery is `index.html` beside it | keep |
 | `docs/evidence/README.md` | evidence | All the proofs behind the board's marks, one section per ID (`b01` to `c08` and the dated walks); a new proof is a new section here | append only; cited by the board |
 | `docs/guides/dev-gotchas.md` | guide | Developer gotchas: traps met on this project's Windows PC and the pattern that works | keep |
 | `docs/guides/friend.md` | guide | Using Encore on a friend's server (a one-page guide for the first outside user) | keep |
