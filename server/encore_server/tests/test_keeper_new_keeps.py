@@ -35,7 +35,7 @@ from encore_server.db import Database
 from encore_server.deezer import DeezerClient, Gate
 from encore_server.keeper.covers import folder_has_a_picture, write_folder_picture
 from encore_server.keeper.keeper import RESERVATIONS, Reservations
-from encore_server.keeper.placement import is_shared_folder, plan_for_ref
+from encore_server.keeper.placement import Placement, find_existing, is_shared_folder, plan_for_ref
 from encore_server.keeper.tagging import Tags, tags_of
 from encore_server.scheduler import Retry
 from tests.catalogue_fakes import RecordedDeezer
@@ -776,6 +776,113 @@ def test_plan_for_ref_is_the_one_planner_of_a_files_place(tmp_path: Path) -> Non
         plan_for_ref(tmp_path, {**ref, "albumArtist": "Various"}, ".m4a").path
         == tmp_path / "Various" / ALBUM_TITLE / "02 - Creature.m4a"
     )
+
+
+# ------------------------------------------------------------------------------------------------------------------ two songs of one title (audit F-B09)
+
+
+def _wav(path: Path, seconds: float) -> Path:
+    """A real, readable audio file of exactly [seconds]: what `tagging.file_length_ms` reads as the file's own length."""
+    import wave
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with wave.open(str(path), "wb") as out:
+        out.setnchannels(1)
+        out.setsampwidth(2)
+        out.setframerate(8000)
+        out.writeframes(b"\x00\x00" * int(8000 * seconds))
+    return path
+
+
+def test_two_songs_of_one_title_are_told_apart_by_their_length(tmp_path: Path) -> None:
+    """Audit F-B09: `find_existing` compared only the title and the version, so the second song of one title took the first one's file."""
+    folder = tmp_path / "LANDMVRKS" / "Singles"
+    first = _wav(folder / "01 - Creature.wav", 180)
+    second = _wav(folder / "02 - Creature.wav", 240)
+    where = Placement(folder, "02 - Creature.wav")
+
+    assert find_existing(where, "Creature", duration_ms=240_000) == second
+    assert find_existing(where, "Creature", duration_ms=180_000) == first
+
+
+def test_the_same_recording_is_found_within_the_servers_three_seconds(tmp_path: Path) -> None:
+    """The tolerance is `refs.DURATION_TOLERANCE_MS` (3 s, measured): a remaster or a rounding is the same recording, half a second more is not."""
+    folder = tmp_path / "LANDMVRKS" / "Singles"
+    only = _wav(folder / "Creature.wav", 240)
+    where = Placement(folder, "Creature.wav")
+
+    assert find_existing(where, "Creature", duration_ms=243_000) == only
+    assert find_existing(where, "Creature", duration_ms=243_500) is None
+
+
+def test_a_length_that_cannot_be_read_is_no_reason_to_refuse_the_file(tmp_path: Path) -> None:
+    """A file on disk whose length cannot be read (an old format, no mutagen) is still the song: the length is compared only when both have one."""
+    folder = tmp_path / "LANDMVRKS" / "Singles"
+    folder.mkdir(parents=True)
+    only = folder / "Creature.opus"
+    only.write_bytes(b"not an audio file")
+
+    assert find_existing(Placement(folder, "Creature.opus"), "Creature", duration_ms=240_000) == only
+    assert find_existing(Placement(folder, "Creature.opus"), "Creature", duration_ms=None) == only
+
+
+def test_a_track_number_tells_two_songs_apart_when_both_have_one(tmp_path: Path) -> None:
+    folder = tmp_path / "LANDMVRKS" / "Singles"
+    _wav(folder / "01 - Creature.wav", 200)
+    second = _wav(folder / "02 - Creature.wav", 200)
+    where = Placement(folder, "02 - Creature.wav")
+
+    assert find_existing(where, "Creature", track=2) == second
+    assert find_existing(where, "Creature", track=3) is None
+
+
+def test_two_discs_of_one_title_are_told_apart_by_their_disc(tmp_path: Path) -> None:
+    """Audit F-B09, multi-disc: `01-01 - Intro` and `02-01 - Intro` have one title and one track number; only the disc tells them apart, and
+    without it the second disc's song is handed the first disc's recording."""
+    folder = tmp_path / "LANDMVRKS" / "Album"
+    first = _wav(folder / "01-01 - Intro.wav", 60)
+    second = _wav(folder / "02-01 - Intro.wav", 61)
+    where = Placement(folder, "02-01 - Intro.wav")
+
+    assert find_existing(where, "Intro", duration_ms=61_000, track=1, disc=2) == second
+    assert find_existing(where, "Intro", duration_ms=60_000, track=1, disc=1) == first
+
+
+def test_a_file_with_no_disc_is_no_reason_to_refuse_it(tmp_path: Path) -> None:
+    """A file with no disc tag and no disc in its name (kept before the disc was known) is still the song: the disc is compared only when both have one."""
+    folder = tmp_path / "LANDMVRKS" / "Singles"
+    only = _wav(folder / "01 - Creature.wav", 240)
+
+    assert find_existing(Placement(folder, "Creature.opus"), "Creature", duration_ms=240_000, track=1, disc=2) == only
+
+
+def test_a_same_titled_song_is_not_handed_another_songs_file(krig: KeepRig) -> None:
+    """Audit F-B09 through the keeper: the first song's file lies in Singles/ (a keep that died before its row), and the second song
+    of the same title has another length. It must be fetched, not linked to the first recording."""
+    krig.keeper._identify = None
+    krig.creature(duration=180_000)
+    _wav(krig.music / "Encore/LANDMVRKS/Singles/Creature.wav", 180)
+    second = krig.creature(duration=240_000)
+
+    krig.keep(second)
+
+    assert len(krig.source.asked) == 1, "the other recording is fetched"
+    assert files_of(krig, second) == ["Encore/LANDMVRKS/Singles/Creature.opus"]
+
+
+def test_a_second_discs_song_is_not_handed_the_first_discs_file(krig: KeepRig) -> None:
+    """Audit F-B09, multi-disc through the keeper: the file there is `01-01 - Creature` (disc 1, track 1) and the song is disc 2's,
+    track 1, of the same length: only the disc tells them apart, and it must be given to BOTH comparisons (the one before the
+    download and the one after it), or the wrong recording is linked."""
+    krig.keeper._identify = None
+    krig.file_length = 236_000
+    _wav(krig.music / "Encore/LANDMVRKS/Singles/01-01 - Creature.wav", 236)
+    second = krig.creature(duration=237_000, trackNo=1, discNo=2)
+
+    krig.keep(second)
+
+    assert len(krig.source.asked) == 1, "the other disc's recording is fetched"
+    assert krig.audio_paths() == ["Encore/LANDMVRKS/Singles/01 - Creature.opus"]
 
 
 # ------------------------------------------------------------------------------------------------------------------ rule 6 and audit B-110: one file per ref

@@ -18,13 +18,14 @@ from .catalogue import release_key
 from .errors import ApiError
 from .ids import new_id, now_ms
 from .keeper.covers import cover_url_ok
+from .keeper.placement import DURATION_TOLERANCE_MS as DURATION_TOLERANCE_MS
 from .textnorm import artist_key, is_unknown_artist, title_key, version_signature
 from .textnorm import (
     is_placeholder_album as is_placeholder_album,
 )  # the one definition lives with `is_unknown_artist`; `refs.is_placeholder_album` stays the name callers use
 
-#: Two recordings with the same normalised name are the same song when their lengths differ by no more than this.
-DURATION_TOLERANCE_MS = 3000
+#: Two recordings with the same normalised name are the same song when their lengths differ by no more than this. It is DEFINED in `keeper.placement`
+#: (the keeper compares files with it and must not import `refs`, which imports the keeper); this name stays for every reader of it (`album_finder`).
 
 _TEXT_LIMIT = 300
 _MAX_ARTISTS = 20
