@@ -15,7 +15,7 @@ from fastapi.responses import JSONResponse
 from .. import refs
 from ..auth import Principal
 from ..errors import ApiError
-from ..lyrics import LyricsService
+from ..lyrics import LyricsBusy, LyricsService
 from .common import API_PREFIX, _ok, get_principal, limiter_of, services
 
 router = APIRouter(prefix=API_PREFIX)
@@ -59,4 +59,14 @@ def lyrics(
     service = _lyrics_of(request)
     with services(request).db.read() as conn:
         ref = refs.get_ref(conn, ref_id)
-    return _ok(service.get(ref, refresh=refresh, charge=_lyrics_charge(request, p)))
+    try:
+        answer = service.get(ref, refresh=refresh, charge=_lyrics_charge(request, p))
+    except LyricsBusy as busy:
+        # Not now, in one sentence and one round trip: the caller is a worker thread of the whole server, and waiting is what a
+        # hanging outside service must never make many of them do.
+        raise ApiError(
+            "source_busy",
+            "The lyrics service is busy. Try again in a moment.",
+            retry_after_ms=busy.retry_after_ms,
+        ) from None
+    return _ok(answer)

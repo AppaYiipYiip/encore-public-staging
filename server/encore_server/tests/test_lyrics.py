@@ -20,7 +20,7 @@ from fastapi.testclient import TestClient
 from encore_server import refs
 from encore_server.api import create_app
 from encore_server.config import Settings
-from encore_server.lyrics import MAX_RESPONSE_BYTES, LyricsService, parse_lrc
+from encore_server.lyrics import MAX_RESPONSE_BYTES, USER_AGENT, LyricsService, parse_lrc
 from tests.conftest import FakeVerifier, creds, resolve, song
 
 V1 = "/encore/api/v1"
@@ -39,11 +39,13 @@ class FakeLrclib:
         self.down: int | None = None  # an HTTP status to fail with, or None
         self.huge = False  # an answer past the size bound
         self.calls: list[tuple[str, dict[str, str]]] = []
+        self.headers: list[httpx.Headers] = []
         self.gate: threading.Event | None = None
         self.entered = threading.Event()
 
     def handle(self, request: httpx.Request) -> httpx.Response:
         self.calls.append((request.url.path, dict(request.url.params)))
+        self.headers.append(request.headers)
         self.entered.set()
         if self.gate is not None:
             self.gate.wait(5)
@@ -165,6 +167,19 @@ def test_a_plain_exact_answer_is_upgraded_when_a_synced_one_of_the_same_length_e
 
     assert rig.lrclib.paths == ["get", "search"]
     assert body["kind"] == "synced"
+
+
+def test_nothing_about_the_person_or_the_install_leaves_with_the_question(rig: Rig) -> None:
+    """Privacy: the software's own name in the User-Agent, and no login, cookie or ref id."""
+    rig.lrclib.exact = {"syncedLyrics": SYNCED, "duration": 318}
+    ref = rig.ref()
+
+    rig.ask(ref)
+
+    headers = rig.lrclib.headers[0]
+    assert headers["user-agent"] == USER_AGENT
+    assert "authorization" not in headers and "cookie" not in headers
+    assert not any(ref in value for value in headers.values())
 
 
 def test_without_an_exact_answer_the_search_takes_the_synced_entry_nearest_in_length_and_skips_other_versions(
@@ -318,6 +333,43 @@ def test_an_answer_too_large_to_be_lyrics_is_a_failed_look_not_a_miss(rig: Rig) 
     assert rig.ask(ref).json()["kind"] == "synced", "nothing was remembered"
 
 
+class _Drip(httpx.SyncByteStream):
+    """An answer that arrives a piece at a time, each piece inside the read timeout: only a total deadline ends it."""
+
+    def __init__(self, pieces: int, pause: float) -> None:
+        self.pieces, self.pause = pieces, pause
+
+    def __iter__(self) -> Iterator[bytes]:
+        for _ in range(self.pieces):
+            time.sleep(self.pause)
+            yield b" "
+
+    def close(self) -> None:
+        pass
+
+
+class _DripTransport(httpx.BaseTransport):
+    def handle_request(self, request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, stream=_Drip(30, 0.1))  # three seconds in all
+
+
+def test_a_dripping_answer_cannot_hold_a_look_past_the_deadline(rig: Rig, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The deadline is for the WHOLE look, not for each read: a service that sends one byte every so often is given up on."""
+    monkeypatch.setattr("encore_server.lyrics.DEADLINE_S", 0.5)
+    service = LyricsService(
+        rig.service._db,
+        httpx.Client(transport=_DripTransport(), base_url="https://lrclib.net/api"),  # noqa: SLF001
+    )
+    rig.client.app.state.services.lyrics = service  # type: ignore[attr-defined]
+
+    started = time.monotonic()
+    answer = rig.ask(rig.ref())
+    elapsed = time.monotonic() - started
+
+    assert answer.status_code == 502
+    assert elapsed < 2.0, "one total deadline ends the look; without it the drip is read for all three seconds"
+
+
 # ------------------------------------------------------------------------------------------------ many at once
 
 
@@ -351,6 +403,51 @@ def test_two_people_asking_for_the_same_new_song_cause_one_question_to_lrclib(ri
     assert rig.lrclib.paths == ["get"], "the second person waited for the first one's answer"
 
 
+def test_a_hanging_service_holds_only_a_few_looks_and_the_rest_try_later(rig: Rig) -> None:
+    """The route runs on the server's worker threads: a service that never answers must not take one thread per person."""
+    rig.lrclib.gate = threading.Event()
+    refs = [rig.ref(title=f"Song {i}") for i in range(8)]
+    answers: dict[str, int] = {}
+
+    def ask(ref_id: str) -> None:
+        answers[ref_id] = rig.ask(ref_id).status_code
+
+    threads = [threading.Thread(target=ask, args=(ref,)) for ref in refs]
+    for thread in threads:
+        thread.start()
+    assert rig.lrclib.entered.wait(5), "the first question is on its way"
+    time.sleep(0.5)  # every other caller has had its chance to enter
+    entered = len(rig.lrclib.calls)
+    rig.lrclib.gate.set()
+    for thread in threads:
+        thread.join(15)
+
+    assert entered <= 2, "no more outside looks than the bound, however many people ask"
+    assert list(answers.values()).count(503) >= 5, "the rest is told to try later at once, not left waiting"
+
+
+def test_other_requests_answer_while_many_lyrics_calls_hang(rig: Rig) -> None:
+    """A hanging lyrics service must not stall the whole server: the calls that may not be served are refused at once."""
+    rig.lrclib.gate = threading.Event()
+    ref_id = rig.ref()
+    threads = [threading.Thread(target=lambda: rig.ask(ref_id)) for _ in range(50)]
+    for thread in threads:
+        thread.start()
+    time.sleep(0.5)  # let them pile up on the one song
+    release = threading.Timer(3.0, rig.lrclib.gate.set)  # so a server without the bound still finishes
+    release.start()
+    started = time.monotonic()
+    info = rig.client.get(f"{V1}/info")
+    elapsed = time.monotonic() - started
+    rig.lrclib.gate.set()
+    for thread in threads:
+        thread.join(15)
+    release.cancel()
+
+    assert info.status_code == 200
+    assert elapsed < 2.0, f"another route answered after {elapsed:.1f} s: the hanging looks occupy the pool"
+
+
 # ------------------------------------------------------------------------------------------------ the limits
 
 
@@ -371,7 +468,53 @@ def test_one_person_cannot_cause_endless_outside_looks(rig: Rig, monkeypatch: py
     assert rig.ask(first).status_code == 200, "a remembered answer is still served"
 
 
+def test_after_three_failed_looks_the_service_rests(rig: Rig) -> None:
+    """Like the catalogue's breaker: a service that keeps failing is left alone for a while, and the answer says how long."""
+    rig.lrclib.down = 500
+    for i in range(3):
+        assert rig.ask(rig.ref(title=f"Failing song {i}")).status_code == 502
+    calls = len(rig.lrclib.calls)
+
+    resting = rig.ask(rig.ref(title="One more"))
+
+    assert resting.status_code == 503 and resting.json()["error"]["code"] == "source_busy"
+    assert (resting.json()["error"]["retryAfterMs"] or 0) > 0
+    assert len(rig.lrclib.calls) == calls, "a resting service is not asked"
+    rig.clock[0] += 61
+    rig.lrclib.down = None
+    rig.lrclib.exact = {"syncedLyrics": SYNCED, "duration": 318}
+    assert rig.ask(rig.ref(title="One more")).json()["kind"] == "synced", "the rest ends and the service is tried again"
+
+
+def test_a_song_merged_away_asks_for_the_survivor(rig: Rig) -> None:
+    """A phone may still name the id of a song that was merged into another (N-11): the route follows the merge like every ref route."""
+    survivor = rig.ref(title="The Song")
+    merged_away = rig.ref(title="Another Song")
+    rig.lrclib.exact = {"syncedLyrics": SYNCED, "duration": 318}
+    assert rig.ask(survivor).json()["kind"] == "synced"
+    with rig.service._db.tx() as conn:  # noqa: SLF001
+        conn.execute("INSERT INTO ref_merge (old_id, into_id, at) VALUES (?, ?, ?)", (merged_away, survivor, 1))
+    calls = len(rig.lrclib.calls)
+
+    answer = rig.ask(merged_away)
+
+    assert answer.status_code == 200 and answer.json()["kind"] == "synced"
+    assert len(rig.lrclib.calls) == calls, "the survivor's answer is used, nothing is asked again"
+    with rig.service._db.read() as conn:  # noqa: SLF001
+        rows = [r["ref"] for r in conn.execute("SELECT ref FROM lyrics")]
+    assert rows == [survivor], "no answer is kept under the id that no longer exists"
+
+
 # ------------------------------------------------------------------------------------------------ the switch
+
+
+def test_the_lyrics_switch_reaches_the_container_and_the_settings() -> None:
+    """`ENCORE_LYRICS` is read like the other Host switches, and the compose file passes it in: without that line a Host's
+    ENCORE_LYRICS=0 in .env would do nothing in Docker."""
+    assert Settings.from_env({"ENCORE_LYRICS": "0"}).lyrics is False
+    assert Settings.from_env({"ENCORE_LYRICS": "1"}).lyrics is True
+    compose = (Path(__file__).resolve().parents[1] / "deploy" / "compose.yaml").read_text(encoding="utf-8")
+    assert "ENCORE_LYRICS: ${ENCORE_LYRICS:-1}" in compose
 
 
 def test_the_feature_is_listed_when_the_add_on_is_on(rig: Rig) -> None:
@@ -391,6 +534,11 @@ def test_switched_off_no_request_leaves_the_house_and_the_app_is_not_offered_it(
         assert answer.json()["error"]["details"]["reason"] == "lyrics_off"
         assert lrclib.calls == [], "the Host switched it off: nothing is asked outside"
 
+        again = client.get(f"{V1}/refs/{ref}/lyrics", params={**creds("marwa"), "refresh": "true"})
+
+        assert again.status_code == 404 and again.json()["error"]["details"]["reason"] == "lyrics_off"
+        assert lrclib.calls == [], "not even 'Try again' opens a request on a server with the add-on off"
+
 
 # ------------------------------------------------------------------------------------------------ who may ask
 
@@ -405,7 +553,8 @@ def test_no_login_no_lyrics(rig: Rig) -> None:
 def test_a_song_the_server_does_not_know_is_not_found_and_not_asked_about(rig: Rig) -> None:
     answer = rig.ask("sr_doesnotexist0000000000")
 
-    assert answer.status_code == 404 and rig.lrclib.calls == []
+    assert answer.status_code == 404 and answer.json()["error"]["code"] == "not_found", "our answer, not a missing route"
+    assert rig.lrclib.calls == []
 
 
 def test_a_locked_person_gets_nothing(rig: Rig) -> None:
