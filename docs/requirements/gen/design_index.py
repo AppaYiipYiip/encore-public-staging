@@ -111,6 +111,29 @@ def visual_section():
     return "".join(out)
 
 
+def lint_counts(c, homes):
+    """The Counts table must add up and agree with the screens listed below it: the four ratings are every rated screen, the rated
+    and the waiting are every screen of the inventory, and the parts of a cell count are its total."""
+    P = []
+    tally = {r: c["r_" + r] for r in dc.RATINGS}
+    if sum(tally.values()) != c["rated"]:
+        P.append(f"design-index counts: {tally} sums to {sum(tally.values())}, not the {c['rated']} screens rated")
+    if c["rated"] + c["waiting"] != c["screens"]:
+        P.append(f"design-index counts: {c['rated']} rated + {c['waiting']} waiting is {c['rated'] + c['waiting']}, "
+                 f"not the {c['screens']} screens listed")
+    if c["c_cells"] + c["x_cells"] != c["cells"]:
+        P.append(f"design-index counts: {c['c_cells']} at C + {c['x_cells']} at X is not the {c['cells']} state cells")
+    if c["own"] + c["kept"] + c["na"] + c["holes"] != c["cells"]:
+        P.append(f"design-index counts: {c['own']} drawn + {c['kept']} kept + {c['na']} n/a + {c['holes']} holes "
+                 f"is not the {c['cells']} state cells")
+    if c["c_drawings"] + c["x_drawings"] != c["drawings"]:
+        P.append(f"design-index counts: {c['c_drawings']} phone + {c['x_drawings']} browser drawings is not the {c['drawings']} drawings")
+    for sid in homes:
+        if sid not in dc.INV:
+            P.append(f"design-index counts: {sid} is rated but is not in the inventory")
+    return P
+
+
 def lint_index(areas, pilots=()):
     P = []
     codes = [a.code for a in areas] + [pg.area for pg in pilots if pg.area and pg.area not in dc.PENDING]
@@ -143,6 +166,72 @@ def lint_index(areas, pilots=()):
     return P
 
 
+def homes_of(areas, pilots):
+    """sid -> the one page that rates it: dict(page, rating, area or pilot, row). The index lists every screen once, and its Counts
+    table is read from this, never from a separate tally."""
+    homes = {}
+    for pg in pilots:
+        for sid, S in pg.screens.items():
+            homes[sid] = dict(page=pg.page, rating=S["rating"], pilot=pg, row=S)
+    for a in areas:
+        for sid, r in a.ratings.items():
+            homes[sid] = dict(page=a.page, rating=r["rating"], area=a, row=r)
+    return homes
+
+
+STATE_KEYS = ("cells", "c_cells", "x_cells", "own", "kept", "na", "holes", "extra_states", "pins", "changes",
+              "c_drawings", "x_drawings")
+
+
+def replica_summary(pg):
+    """One replica page's counters, in design_common.summarise's keys: one cell per inventory state (a replica page draws the
+    phone form, C), a state with frames is drawn here, a state with a written n/a is n/a, a missing one is a hole; every frame is
+    a drawing."""
+    s = collections.Counter()
+    for sid, S in pg.screens.items():
+        inv = dc.states_of(sid)
+        for st in inv:
+            v = S["states"].get(st)
+            s["cells"] += 1
+            s["c_cells"] += 1
+            if v is None:
+                s["holes"] += 1
+            elif isinstance(v, str):
+                s["na"] += 1
+            else:
+                s["own"] += 1
+        s["extra_states"] += sum(1 for st, v in S["states"].items() if st not in inv and not isinstance(v, str))
+    s["pins"] = 0
+    s["changes"] = sum(1 for f in pg.frames if f["kind"] == "target" for ch in f["changes"] if not ch["what"].startswith("No change"))
+    s["x_drawings"] = sum(1 for f in pg.frames if f["dev"]["w"] >= 840)  # X is expanded: 840 dp and up (ADR-R42)
+    s["c_drawings"] = len(pg.frames) - s["x_drawings"]
+    return s
+
+
+def summary(areas, pilots, homes):
+    """Every number of the Counts table: the state counters of both page kinds, and the screen counters from the homes the index
+    lists (so a rated screen is never counted twice and a screen with no home is never counted as rated)."""
+    c = collections.Counter()
+    for a in areas:
+        s = dc.summarise(a)
+        for k in STATE_KEYS:
+            c[k] += s[k]
+    for pg in pilots:
+        s = replica_summary(pg)
+        for k in STATE_KEYS:
+            c[k] += s[k]
+    c["screens"] = len(dc.INV)
+    c["rated"] = len(homes)
+    c["waiting"] = c["screens"] - c["rated"]
+    for r in dc.RATINGS:
+        c["r_" + r] = sum(1 for h in homes.values() if h["rating"] == r)
+    # a screen with no page yet is owed one drawing per inventory state (the replica pages draw the phone form)
+    c["owed"] = sum(len(dc.states_of(sid)) for sid in dc.INV if sid not in homes)
+    c["drawings"] = c["c_drawings"] + c["x_drawings"]
+    c["cards"] = sum(len(a.needs) for a in areas)
+    return c
+
+
 def build():
     areas, pilots = load()
     probs = []
@@ -151,41 +240,35 @@ def build():
     for pl in pilots:
         probs += pl.write()
     probs += lint_index(areas, pilots)
+    homes = homes_of(areas, pilots)
     # a hand-read state list fails only in a rolled-out area; in a pending one it is re-read when that area is written
     for sid, (h, _) in dc.STATE_OVERRIDES.items():
         if dc.cell_hash(dc.INV[sid]["states_cell"]) != h and dc.AREA_OF.get(sid) not in dc.PENDING:
             probs.append(f"design-index: STATE_OVERRIDES {sid}: the inventory's states changed; read them again")
     sums = {a.code: dc.summarise(a) for a in areas}
-    tot = collections.Counter()
-    for s in sums.values():
-        tot.update(s)
+    tot = summary(areas, pilots, homes)
+    probs += lint_counts(tot, homes)
     by_area = collections.defaultdict(list)
     for sid, a in dc.AREA_OF.items():
         by_area[a].append(sid)
-    n_screens = len(dc.INV)
-    n_rated = sum(len(a.ratings) for a in areas) + sum(len(pg.screens) for pg in pilots)
-    pending_screens = sum(len(by_area[c]) for c in dc.PENDING)
-    # cells still owed by pending areas: every inventory state at C, and at X when the screen has a browser form
-    owed = 0
-    for c in dc.PENDING:
-        for sid in by_area[c]:
-            owed += len(dc.states_of(sid)) * (2 if dc.needs_x(sid) else 1)
 
     b = [dc.style_block(), '<div class="dset">\n']
     b.append(gen.h2("Counts (computed when this page was written)", "counts"))
     b.append(gen.table(["What", "Number"], [
-        ("Screens in the inventory", n_screens),
-        ("Screens rated (a rating row on an area page)", f"{n_rated} of {n_screens}; {pending_screens} wait in areas not rolled out yet"),
-        ("KEEP / KEEP+ / REDESIGN / NEW", f'{tot["r_KEEP"]} / {tot["r_KEEP+"]} / {tot["r_REDESIGN"]} / {tot["r_NEW"]}'),
-        ("State cells required by the inventory in the rated screens (every state at C, and at X when the screen has a browser form)",
+        ("Screens in the inventory", tot["screens"]),
+        ("Screens rated (a rating on an area page or a replica page)",
+         f'{tot["rated"]} of {tot["screens"]}; {tot["waiting"]} wait for a rating'),
+        ("KEEP / KEEP+ / REDESIGN / NEW", " / ".join(str(tot["r_" + r]) for r in dc.RATINGS)),
+        ("State cells required by the inventory in the rated screens (one per state on a replica page; an area page also counts X "
+         "for a browser form)",
          f'{tot["cells"]} ({tot["c_cells"]} at C, {tot["x_cells"]} at X)'),
         ("… drawn on a design page / kept from an existing drawing / n/a with the reason written / holes",
          f'{tot["own"]} / {tot["kept"]} / {tot["na"]} / {tot["holes"]}'),
-        ("States added by a card (not in the inventory), with their target", tot["extra_states"]),
-        ("State cells still owed by the areas not rolled out (at least)", owed),
-        ("Drawings (phone C / browser X) and pins", f'{tot["c_drawings"] + tot["x_drawings"]} ({tot["c_drawings"]} / {tot["x_drawings"]}); {tot["pins"]} pins'),
+        ("States on a page that the inventory does not list, with their target", tot["extra_states"]),
+        ("State cells still owed by the screens with no page yet (at least; one per inventory state)", tot["owed"]),
+        ("Drawings (phone C / browser X) and pins", f'{tot["drawings"]} ({tot["c_drawings"]} / {tot["x_drawings"]}); {tot["pins"]} pins'),
         ("Changes to the built app written down", tot["changes"]),
-        ("Cards this design needs (proposed, no id)", sum(len(a.needs) for a in areas)),
+        ("Cards this design needs (proposed, no id)", tot["cards"]),
         ("Lint", "ok, no hole" if not probs else f"{len(probs)} hole(s): see the end of this page"),
     ]))
     b.append(gen.h2("Replica pages (D-87)", "pilot"))
@@ -244,13 +327,13 @@ def build():
     rating_of = {sid: (a, a.ratings[sid]) for a in areas for sid in a.ratings}
     for sid, inv in dc.INV.items():
         area = dc.AREA_OF.get(sid, "?")
-        pilot = next((pl for pl in pilots if sid in pl.screens), None)
-        if pilot and sid not in rating_of:
-            S = pilot.screens[sid]
-            rows.append((f'<a href="{pilot.page}#{sid}">{sid}</a>', html.escape(inv["name"][:70]), area, f'<span class="zn">{S["rating"]}</span>',
+        h = homes.get(sid)
+        if h and "pilot" in h:
+            S = h["row"]
+            rows.append((f'<a href="{h["page"]}#{sid}">{sid}</a>', html.escape(inv["name"][:70]), area, f'<span class="zn">{S["rating"]}</span>',
                          " ".join(f'<span class="zn">{c}</span>' for c, _ in S["reasons"]), built_word(sid)))
-        elif sid in rating_of:
-            a, r = rating_of[sid]
+        elif h:
+            a, r = h["area"], h["row"]
             codes = " ".join(f'<span class="zn">{c}</span>' for c, _ in r["reasons"]) or "—"
             rows.append((f'<a href="{a.page}#{sid}">{sid}</a>', html.escape(inv["name"][:70]), area, f'<span class="zn">{r["rating"]}</span>', codes,
                          built_word(sid, a.built(sid))))
@@ -330,16 +413,16 @@ def build():
              "the phone's size and, where the screen has one, the browser's, or a written reason it does not apply. Area pages are written one at a time, the player first.",
              dc.BANNER, "".join(b))
     probs += [f"design-index.html: {m}" for m in dc.tag_problems(open(os.path.join(dc.OUT, "design-index.html"), encoding="utf-8").read())]
-    return probs, tot, n_rated
+    return probs, tot
 
 
 if __name__ == "__main__":
-    probs, tot, n_rated = build()
+    probs, tot = build()
     if probs:
         print(f"{len(probs)} hole(s)")
         for p in probs:
             print("  " + p)
         sys.exit(1)
-    print(f"design-index: {n_rated} screens rated, {tot['cells']} state cells ({tot['own']} drawn, {tot['kept']} kept, {tot['na']} n/a), "
-          f"{tot['c_drawings'] + tot['x_drawings']} drawings, {tot['changes']} changes")
+    print(f"design-index: {tot['rated']} screens rated, {tot['cells']} state cells ({tot['own']} drawn, {tot['kept']} kept, {tot['na']} n/a), "
+          f"{tot['drawings']} drawings, {tot['changes']} changes")
     print("ok")
