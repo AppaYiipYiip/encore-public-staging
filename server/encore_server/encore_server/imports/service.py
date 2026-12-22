@@ -156,7 +156,7 @@ class ImportService:
         source, url, name, songs, extra, truncated, cover, facts = self._what(body)
         import_id = import_id or new_id("im")
         with self._db.tx() as conn:
-            made = [refs.resolve(conn, song, **fact) for song, fact in zip(songs, facts, strict=True)]
+            made = self._made(conn, songs, facts)
             now = now_ms()
             if liked:
                 # Every song is liked and no playlist is made; the first of the list is the newest like, so Liked Songs reads the way the list did.
@@ -202,6 +202,21 @@ class ImportService:
             cursor = library.latest_cursor(conn, person)
         self._hub.publish(person, {"type": "library.changed", "cursor": str(cursor)})
         return {"import": record, "playlistId": playlist_id, "playlist": playlist, "refs": made, "cursor": str(cursor)}
+
+    @staticmethod
+    def _made(conn: sqlite3.Connection, songs: list[dict[str, Any]], facts: list[dict[str, str | None]]) -> list[dict[str, Any]]:
+        """Each song's ref, the person's own library first (REQ-IMP-03): a song the music server already has a file of IS that song, however far
+        the list's length is from the file's, so it must not become a second ref that YouTube is then asked about and that can only fail. The
+        list still describes the song for everything else (its video, album, picture): the library's own title, artist and length are only
+        what finds it."""
+        made: list[dict[str, Any]] = []
+        for song, fact in zip(songs, facts, strict=True):
+            copy = refs.library_copy(conn, refs.parse_item(song))
+            if copy is not None:
+                known = refs.get_ref(conn, copy["id"])
+                song = {**song, "title": known["title"], "artists": known["artists"], "durationMs": known["durationMs"]}
+            made.append(refs.resolve(conn, song, **fact))
+        return made
 
     def _what(
         self, body: dict[str, Any]

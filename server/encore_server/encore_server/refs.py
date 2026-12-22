@@ -308,6 +308,44 @@ def matches(conn: sqlite3.Connection, item: dict[str, Any]) -> list[sqlite3.Row]
     return answers
 
 
+#: How far a list's length may be from the library file's own before they are not taken for one song: a listing (an import's, a phone's export) is
+#: 1 to 12 s off a file's (N-11), so the ref match's 3 s would never find the songs the Host already owns.
+LIBRARY_LISTING_TOLERANCE_MS = 15_000
+
+
+def library_copy(
+    conn: sqlite3.Connection, item: dict[str, Any], *, tolerance_ms: int = LIBRARY_LISTING_TOLERANCE_MS
+) -> sqlite3.Row | None:
+    """The ref of a song the server's own library already holds a file of, for a description that came from a list (an import, REQ-IMP-03), or `None`.
+    The music server's strongest identity first (ISRC exactly), else artist + title + version with the CLOSEST length inside [tolerance_ms]: a listing's
+    length is not a file's own (1 to 12 s off, N-11), so the 3 s rule of [find] would miss the very songs the library has. A ref whose file the music
+    server does not have an id of is no copy: nothing could play it. It creates nothing and changes nothing."""
+    if item["isrc"]:
+        row = conn.execute(
+            "SELECT r.* FROM song_ref r WHERE r.isrc = ? AND EXISTS (SELECT 1 FROM song_file f WHERE f.ref = r.id AND f.navidrome_song_id IS NOT NULL)"
+            " ORDER BY r.created_at LIMIT 1",
+            (item["isrc"],),
+        ).fetchone()
+        if row is not None:
+            return row if isinstance(row, sqlite3.Row) else None
+    if is_unknown_artist(item["artists"][0]):
+        return None  # no name to go by (the same rule as [candidates])
+    rows = conn.execute(
+        "SELECT r.* FROM song_ref r WHERE r.norm_key = ? AND EXISTS (SELECT 1 FROM song_file f WHERE f.ref = r.id AND f.navidrome_song_id IS NOT NULL)",
+        (norm_key(item["artists"][0], item["title"]),),
+    ).fetchall()
+    length = item["duration_ms"]
+    if length is None:
+        return rows[0] if rows else None
+
+    def distance(row: sqlite3.Row) -> int:
+        known = row["duration_ms"]
+        return tolerance_ms if known is None else abs(int(known) - length)  # an unknown length fits, but a known one wins
+
+    fitting = [row for row in rows if distance(row) <= tolerance_ms]
+    return min(fitting, key=distance) if fitting else None
+
+
 def names_ref(conn: sqlite3.Connection, ref_id: str, item: dict[str, Any]) -> bool:
     """Could this description be THIS ref's song, by ANY evidence: the ref is an answer of any tier of [candidates] (the strongest tier included: a ref that merely has the
     same name is a plausible answer next to the ref an id names), or its own artist and title are the description's (`norm_key`) **whatever its length says**. The rehome of

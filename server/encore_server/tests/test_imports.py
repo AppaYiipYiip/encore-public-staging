@@ -15,11 +15,13 @@ from encore_server.api import create_app
 from encore_server.config import Settings
 from encore_server.ids import new_id
 from encore_server.imports.readers import Playlist, PlaylistError, Track
+from encore_server.scanner import link_library
 from encore_server.sources.youtube.errors import DownloadError
 from encore_server.sources.youtube.source import Wanted
 from tests.conftest import FakeVerifier, creds
 from tests.test_keep_triggers import Configured
 from tests.test_keeper import FakeSource, fake_ffmpeg
+from tests.test_scanner import FakeLibrary, entry
 
 V1 = "/encore/api/v1"
 LINK = "https://music.youtube.com/playlist?list=PLabcdefghijkl"
@@ -331,6 +333,25 @@ def test_a_file_import_and_a_phone_that_name_a_basis_or_an_uploader_are_not_beli
     assert resolved.status_code == 200, resolved.text
 
     assert facts_by_title(rig) == {"T": (None, None), "T2": (None, None)}
+
+
+def test_a_song_the_library_already_has_is_matched_with_it_and_never_looked_up(rig: Rig) -> None:
+    """REQ-IMP-03: importing a list of songs the Host already owns marked them "not found" (and tapping them failed), while the same songs
+    played from the library: the matching asked only YouTube. The library is asked first; the finder is only for songs it lacks."""
+    link_library(rig.svc.db, FakeLibrary([entry(1)]))  # Song 1, Artist, 181 s, file nd-1
+    rig.source.missing = {"Song 1"}
+    rig.playlist = Playlist(
+        "Road trip", "youtube", "playlist", (Track("Song 1", "Artist", album="Album", duration_s=193),), False
+    )  # the listing is 12 s off the file (N-11)
+
+    made = rig.imported()
+    rig.svc.scheduler.drain("background")
+
+    record = rig.get("marwa", f"/imports/{made['import']['id']}")["import"]
+    assert (record["matched"], record["unmatched"], record["kept"]) == (1, 0, 1)
+    assert rig.source.looked_up == [], "the library has the song: YouTube is not asked"
+    with rig.svc.db.read() as conn:
+        assert conn.execute("SELECT COUNT(*) AS n FROM song_ref").fetchone()["n"] == 1, "one song, not two"
 
 
 def test_a_playlist_without_videos_is_still_matched_by_name(rig: Rig) -> None:
