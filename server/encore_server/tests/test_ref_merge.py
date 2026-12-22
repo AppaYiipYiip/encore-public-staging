@@ -209,11 +209,11 @@ def seed(db: Database) -> None:
             (rid("pe", 7), PL_B, R1, None),
             (rid("pe", 8), PL_B, R2, 9),
         ]
-        for index, (entry, playlist, ref, deleted) in enumerate(entries, start=1):
+        for index, (row_id, playlist, ref, deleted) in enumerate(entries, start=1):
             owner = P1 if playlist == PL_A else P2
             c.execute(
                 "INSERT INTO playlist_entry (id, playlist, position, ref, added_by, at, deleted_at) VALUES (?,?,?,?,?,5,?)",
-                (entry, playlist, float(index), ref, owner, deleted),
+                (row_id, playlist, float(index), ref, owner, deleted),
             )
         for person, ref, at in ((P1, L1, 5000), (P2, L1, 3000), (P2, S1, 4000), (P1, H2, 6000)):
             c.execute("INSERT INTO library_item (person, kind, target, at) VALUES (?, 'like', ?, ?)", (person, ref, at))

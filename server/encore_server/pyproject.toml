@@ -20,7 +20,9 @@ dependencies = [
 
 [project.optional-dependencies]
 youtube = ["yt-dlp", "ytmusicapi", "mutagen"]
-dev = ["pytest>=8", "hypothesis>=6", "ruff", "mypy"]
+# ruff and mypy judge the code, so their versions are fixed: a floating one turns a check red on a day nothing here changed. Upgrade them in their
+# own pull request (the rule in .github/dependabot.yml).
+dev = ["pytest>=8", "hypothesis>=6", "ruff==0.17.8", "mypy==2.5.0"]
 
 [tool.setuptools.packages.find]
 include = ["encore_server*"]
