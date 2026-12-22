@@ -13,6 +13,7 @@ import '../core/network_validation.dart';
 import '../data/auth/credential_store.dart';
 import '../data/auth/server_setup_service.dart';
 import '../data/db/app_database.dart';
+import '../data/db/profile_in_use.dart';
 import '../data/repos/library_repository.dart';
 import '../data/sync/server_identity.dart';
 import '../data/sync/sync_scheduler.dart';
@@ -36,17 +37,12 @@ final clockProvider = Provider<Clock>((ref) => const SystemClock());
 
 // ------------------------------------------------------- server / session
 
-/// The configured server (first profile). `null` => onboarding.
+/// The configured server (the profile in use). `null` => onboarding.
 ///
-/// The profile in use: of the people who signed in on this device, the one chosen last (signing in or switching stamps it); the first
-/// when none was ever chosen.
-SimpleSelectStatement<$ServersTable, ServerRow> _profileInUse(AppDatabase db) =>
-    db.select(db.servers)
-      ..orderBy([
-        (s) => OrderingTerm.desc(s.lastUsedAtMs),
-        (s) => OrderingTerm.asc(s.id),
-      ])
-      ..limit(1);
+/// The rule itself lives in `data/db/profile_in_use.dart`, shared with the
+/// background pass: of the people who signed in on this device, the one chosen
+/// last (signing in or switching stamps it); the first when none was ever
+/// chosen.
 
 /// Everybody who signed in on this device, in the order they did (a shared tablet, a family phone).
 final profilesProvider = StreamProvider<List<ServerRow>>((ref) {
@@ -71,7 +67,7 @@ final switchProfileProvider = Provider<Future<void> Function(int)>((ref) {
 /// network or secure-storage call completes (R-03).
 final activeServerProvider = StreamProvider<ServerRow?>((ref) {
   final db = ref.watch(databaseProvider);
-  return _profileInUse(db).watchSingleOrNull();
+  return profileInUse(db).watchSingleOrNull();
 });
 
 /// Id of the configured server. Emits only when it *changes*, so things that
@@ -79,14 +75,14 @@ final activeServerProvider = StreamProvider<ServerRow?>((ref) {
 /// server row is merely updated.
 final activeServerIdProvider = StreamProvider<int?>((ref) {
   final db = ref.watch(databaseProvider);
-  return _profileInUse(db).watchSingleOrNull().map((s) => s?.id).distinct();
+  return profileInUse(db).watchSingleOrNull().map((s) => s?.id).distinct();
 });
 
 /// Same stream but only re-emitting when something the *network session*
 /// depends on changes (address list, user).
 final _sessionServerProvider = StreamProvider<ServerRow?>((ref) {
   final db = ref.watch(databaseProvider);
-  return _profileInUse(db).watchSingleOrNull().distinct((a, b) =>
+  return profileInUse(db).watchSingleOrNull().distinct((a, b) =>
       a?.id == b?.id &&
       a?.endpointsJson == b?.endpointsJson &&
       stableCapabilities(a) == stableCapabilities(b) &&
