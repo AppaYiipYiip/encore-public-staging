@@ -94,8 +94,9 @@ void main() {
       await connect(tester);
 
       expect(
-          find.text("Can't reach 192.168.1.77. Are you on the same network "
-              '(or connected through Tailscale)?'),
+          find.text("Can't reach 192.168.1.77. Check the address, that the "
+              "server is switched on, and that this phone's network can "
+              'reach it.'),
           findsOneWidget);
       expect(setup.saved, isEmpty);
       await closeApp(tester, app.db);
