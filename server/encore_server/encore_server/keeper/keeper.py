@@ -209,6 +209,7 @@ class Keeper:
             ref["title"],
             duration_ms=file_or_listing_length(None, ref.get("durationMs"))[0],
             track=ref.get("trackNo"),
+            disc=ref.get("discNo"),
             skip=self._taken(ref["id"]),
         )
 
@@ -309,7 +310,12 @@ class Keeper:
             log.info("could not write tags into %s; the file is kept with the names it has", audio.name)
         placement = self._placement(ref, audio.suffix.lower() or ".opus")
         already = find_existing(
-            placement, ref["title"], duration_ms=length_ms, track=ref.get("trackNo"), skip=self._taken(ref["id"])
+            placement,
+            ref["title"],
+            duration_ms=length_ms,
+            track=ref.get("trackNo"),
+            disc=ref.get("discNo"),
+            skip=self._taken(ref["id"]),
         )
         if already is not None:
             return already  # the same song was put there while this ran: that one stays

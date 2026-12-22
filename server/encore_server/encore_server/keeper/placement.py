@@ -25,7 +25,7 @@ from ..textnorm import (
     version_signature,
     words,
 )
-from .tagging import album_artist_of, file_length_ms, file_track
+from .tagging import album_artist_of, file_disc, file_length_ms, file_track
 
 #: The folder of the songs that have no album. It is also what the planner falls back to for an album whose name cleans to nothing (`.`, `..`, `...`), so a folder with this
 #: name is SHARED by unrelated songs, whatever the album text said.
@@ -137,18 +137,19 @@ def plan_for_ref(root: Path, ref: dict[str, Any], suffix: str = ".opus") -> Plac
     )
 
 
-#: The number the keeper writes in front of a title (`track_filename`): `NN - ` or, on a multi-disc release, `DD-TT - `. The track is the last one.
+#: The numbers the keeper writes in front of a title (`track_filename`): `NN - ` or, on a multi-disc release, `DD-TT - `. The track is the last one.
 _TRACK_PREFIX = re.compile(r"^(?:(\d{1,2})-)?(\d{1,2})\s*-\s*")
 
 
-def _track_in_name(stem: str) -> tuple[int | None, str]:
-    """The track number in a kept file's name (the keeper's own rule) and the name without the prefix. A name that does not start with
-    one has no track: `2024 - Song` and `99 Problems` are not tracks, and a title the Host put there is read as it is."""
+def _numbers_in_name(stem: str) -> tuple[int | None, int | None, str]:
+    """The disc and track number in a kept file's name (the keeper's own rule) and the name without the prefix. A name that does not start
+    with one has neither: `2024 - Song` and `99 Problems` are not numbers, and a title the Host put there is read as it is."""
     match = _TRACK_PREFIX.match(stem)
     if match is None:
-        return None, stem
+        return None, None, stem
+    disc = int(match.group(1)) if match.group(1) else 0
     track = int(match.group(2))
-    return (track if track > 0 else None), stem[match.end() :]
+    return (disc if disc > 0 else None), (track if track > 0 else None), stem[match.end() :]
 
 
 def find_existing(
@@ -157,16 +158,18 @@ def find_existing(
     *,
     duration_ms: int | None = None,
     track: int | None = None,
+    disc: int | None = None,
     skip: Callable[[Path], bool] | None = None,
     length_of: Callable[[Path], int | None] = file_length_ms,
     track_of: Callable[[Path], int | None] = file_track,
+    disc_of: Callable[[Path], int | None] = file_disc,
 ) -> Path | None:
     """A file for the same song already in the target folder (any format). A file for which [skip] says yes is not the song's to take: the keeper skips the files another
     song holds (N-34 slice 3, audit B-110: two refs of one song were handed one file).
 
-    **Two songs of one title are told apart** (audit F-B09) by [duration_ms] (within [DURATION_TOLERANCE_MS]) and by [track]: each is compared only when it is known on
-    BOTH sides, so a file whose length cannot be read, a Host's file with no track tag and a song whose listing has no length are still found by title and version as
-    before (never a reason to fetch a second copy). A track number in the file's tags, else the one in its name, is the file's."""
+    **Two songs of one title are told apart** (audit F-B09) by [duration_ms] (within [DURATION_TOLERANCE_MS]), by [track] and by [disc]: each is compared only when it is
+    known on BOTH sides, so a file whose length cannot be read, a Host's file with no track tag and a song whose listing has no length are still found by title and version
+    as before (never a reason to fetch a second copy). A number in the file's tags, else the one in its name, is the file's."""
     folder = placement.folder
     if not folder.is_dir():
         return None
@@ -181,6 +184,7 @@ def find_existing(
     want_version = version_signature(name)
     want_length = duration_ms if isinstance(duration_ms, int) and duration_ms > 0 else None
     want_track = track if isinstance(track, int) and track > 0 else None
+    want_disc = disc if isinstance(disc, int) and disc > 0 else None
     try:
         files = sorted(folder.iterdir())
     except OSError:
@@ -188,14 +192,19 @@ def find_existing(
     for f in files:
         if f.suffix.lower() not in AUDIO_SUFFIXES or not f.is_file():
             continue
-        track_in_name, stem = _track_in_name(f.stem)
+        disc_in_name, track_in_name, stem = _numbers_in_name(f.stem)
         if title_key(stem) != want or version_signature(stem) != want_version:
             continue
-        # The cheap refusals before `skip`, which RESERVES the file: a file this song's length or track rules out must not be claimed.
+        # The cheap refusals before `skip`, which RESERVES the file: a file this song's length, track or disc rules out must not be claimed.
         if want_track is not None:
             there = track_of(f)
             there = track_in_name if there is None else there
             if there is not None and there != want_track:
+                continue
+        if want_disc is not None:
+            there = disc_of(f)
+            there = disc_in_name if there is None else there
+            if there is not None and there != want_disc:
                 continue
         if want_length is not None:
             there = length_of(f)

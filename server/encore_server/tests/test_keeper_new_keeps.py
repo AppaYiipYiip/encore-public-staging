@@ -836,6 +836,26 @@ def test_a_track_number_tells_two_songs_apart_when_both_have_one(tmp_path: Path)
     assert find_existing(where, "Creature", track=3) is None
 
 
+def test_two_discs_of_one_title_are_told_apart_by_their_disc(tmp_path: Path) -> None:
+    """Audit F-B09, multi-disc: `01-01 - Intro` and `02-01 - Intro` have one title and one track number; only the disc tells them apart, and
+    without it the second disc's song is handed the first disc's recording."""
+    folder = tmp_path / "LANDMVRKS" / "Album"
+    first = _wav(folder / "01-01 - Intro.wav", 60)
+    second = _wav(folder / "02-01 - Intro.wav", 61)
+    where = Placement(folder, "02-01 - Intro.wav")
+
+    assert find_existing(where, "Intro", duration_ms=61_000, track=1, disc=2) == second
+    assert find_existing(where, "Intro", duration_ms=60_000, track=1, disc=1) == first
+
+
+def test_a_file_with_no_disc_is_no_reason_to_refuse_it(tmp_path: Path) -> None:
+    """A file with no disc tag and no disc in its name (kept before the disc was known) is still the song: the disc is compared only when both have one."""
+    folder = tmp_path / "LANDMVRKS" / "Singles"
+    only = _wav(folder / "01 - Creature.wav", 240)
+
+    assert find_existing(Placement(folder, "Creature.opus"), "Creature", duration_ms=240_000, track=1, disc=2) == only
+
+
 def test_a_same_titled_song_is_not_handed_another_songs_file(krig: KeepRig) -> None:
     """Audit F-B09 through the keeper: the first song's file lies in Singles/ (a keep that died before its row), and the second song
     of the same title has another length. It must be fetched, not linked to the first recording."""
@@ -848,6 +868,21 @@ def test_a_same_titled_song_is_not_handed_another_songs_file(krig: KeepRig) -> N
 
     assert len(krig.source.asked) == 1, "the other recording is fetched"
     assert files_of(krig, second) == ["Encore/LANDMVRKS/Singles/Creature.opus"]
+
+
+def test_a_second_discs_song_is_not_handed_the_first_discs_file(krig: KeepRig) -> None:
+    """Audit F-B09, multi-disc through the keeper: the file there is `01-01 - Creature` (disc 1, track 1) and the song is disc 2's,
+    track 1, of the same length: only the disc tells them apart, and it must be given to BOTH comparisons (the one before the
+    download and the one after it), or the wrong recording is linked."""
+    krig.keeper._identify = None
+    krig.file_length = 236_000
+    _wav(krig.music / "Encore/LANDMVRKS/Singles/01-01 - Creature.wav", 236)
+    second = krig.creature(duration=237_000, trackNo=1, discNo=2)
+
+    krig.keep(second)
+
+    assert len(krig.source.asked) == 1, "the other disc's recording is fetched"
+    assert krig.audio_paths() == ["Encore/LANDMVRKS/Singles/01 - Creature.opus"]
 
 
 # ------------------------------------------------------------------------------------------------------------------ rule 6 and audit B-110: one file per ref
