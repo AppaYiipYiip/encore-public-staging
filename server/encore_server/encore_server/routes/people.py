@@ -24,6 +24,7 @@ from ..errors import ApiError
 from ..ids import now_ms
 from ..jam_live import tell
 from ..migration import SubsonicUser, migrate_from_navidrome
+from ..music_names import music_user_key, people_of_music_user
 from ..notifications import DEFAULT_PAGE, MAX_PAGE
 from .common import (
     API_PREFIX,
@@ -152,11 +153,13 @@ def start_reset(person_id: str, request: Request, p: Principal = Depends(get_pri
 
 @router.post("/auth/reset")
 def reset_password(request: Request, body: dict[str, Any] = Depends(json_body)) -> JSONResponse:
-    """A forgotten password: the one-hour link the owner sent, and a new password; signs in on this device."""
+    """A forgotten password: the one-hour link the owner sent, and a new password. It signs the old devices out; a device is
+    made only when the caller names one (`deviceName`), so a page that opens the link makes none."""
     limiter_of(request).refuse(f"join-address:{client_address(request)}", 10, 60)
-    name = body.get("deviceName") if isinstance(body.get("deviceName"), str) else "Phone"
+    asked = body.get("deviceName")
+    name = asked.strip() if isinstance(asked, str) and asked.strip() else None
     version = body.get("appVersion") if isinstance(body.get("appVersion"), str) else None
-    return _ok(accounts_of(request).reset_password(str(body.get("code", "")), body.get("password"), str(name), version))
+    return _ok(accounts_of(request).reset_password(str(body.get("code", "")), body.get("password"), name, version))
 
 
 @router.post("/me/password")
@@ -176,17 +179,25 @@ def change_password(
             guard.failed(p.navidrome_user, address)
             accounts_of(request).failed_login(p.navidrome_user)
             raise ApiError("unauthorized", "The current password was not accepted.")
+    svc = services(request)
     accounts_of(request).change_password(p.navidrome_user, body.get("newPassword"))
-    with services(request).db.tx() as conn:
-        conn.execute(
-            "UPDATE device SET revoked_at = ? WHERE person = ? AND id IS NOT ? AND revoked_at IS NULL",
-            (now_ms(), p.person_id, p.device_id),
-        )
-        told = jam_store.reconcile_person(conn, place_of(request), p.person_id)
+    heard = []
+    with svc.db.tx() as conn:
+        # Every row of the music-server account: a database from before the case rule may hold two, and the other
+        # row's devices are the same person's other phones.
+        account = [other["id"] for other in people_of_music_user(conn, p.navidrome_user)] or [p.person_id]
+        for other in account:
+            conn.execute(
+                "UPDATE device SET revoked_at = ? WHERE person = ? AND id IS NOT ? AND revoked_at IS NULL",
+                (now_ms(), other, p.device_id),
+            )
+            heard.append(jam_store.reconcile_person(conn, place_of(request), other))
     # The old password's remembered yes is forgotten, and the other devices' live connections are closed (AUDIT B4, B5).
-    forget_credentials(services(request).verifier, p.navidrome_user)
-    services(request).hub.end(p.person_id, except_device=p.device_id)
-    tell(services(request).hub, told)
+    forget_credentials(svc.verifier, p.navidrome_user)
+    for other in account:
+        svc.hub.end(other, except_device=p.device_id)
+    for told in heard:
+        tell(svc.hub, told)
     return _ok()
 
 
@@ -219,7 +230,7 @@ def migrate_navidrome(
     phone sends in the body (`u`, `t`, `s`). Safe to run again, and from a second phone."""
     svc = services(request)
     user, token, salt = str(body.get("u", "")), str(body.get("t", "")), str(body.get("s", ""))
-    if user.lower() != p.navidrome_user.lower() or not svc.verifier.verify(user, token, salt):
+    if music_user_key(user) != music_user_key(p.navidrome_user) or not svc.verifier.verify(user, token, salt):
         raise ApiError("unauthorized", "The music server did not accept that login.")
     make = svc.music_as or (lambda u, t, s: SubsonicUser(svc.settings.navidrome_url, u, t, s))
     report = migrate_from_navidrome(svc.db, p.person_id, p.navidrome_user, make(user, token, salt))

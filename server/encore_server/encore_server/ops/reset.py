@@ -23,6 +23,7 @@ from ..accounts import clean_password
 from ..db import Database
 from ..errors import ApiError
 from ..ids import now_ms
+from ..music_names import music_user_key, people_of_music_user
 from ..navidrome_admin import NavidromeAdmin
 
 
@@ -33,7 +34,14 @@ def _find(conn: sqlite3.Connection, name: object) -> sqlite3.Row:
         raise ApiError("validation", "Say whose password: the person's username.")
     row = conn.execute("SELECT * FROM person WHERE navidrome_user = ?", (text,)).fetchone()
     if row is None:
-        found = conn.execute("SELECT * FROM person WHERE lower(navidrome_user) = lower(?)", (text,)).fetchall()
+        # The music server's own case rule (ASCII letters only), never a wider one: two real accounts may differ by
+        # a non-ASCII letter's case. One match is taken; several are refused rather than guessed.
+        wanted = music_user_key(text)
+        found = [
+            person
+            for person in conn.execute("SELECT * FROM person ORDER BY created_at, id")
+            if music_user_key(person["navidrome_user"]) == wanted
+        ]
         row = found[0] if len(found) == 1 else None
     if row is None:
         raise ApiError(
@@ -75,10 +83,16 @@ def reset_password(
     used_key = keyed and given
     try:
         with db.tx() as conn:
-            ended = conn.execute(
-                "UPDATE device SET revoked_at = ? WHERE person = ? AND revoked_at IS NULL", (now_ms(), person["id"])
-            ).rowcount
-            conn.execute("UPDATE person SET failed_logins = 0, locked = 0 WHERE id = ?", (person["id"],))
+            # Every row of the music-server account, not only the one named: a database from before the case rule may
+            # hold two for one account, and a lock or a device left on the other would keep the person out after the
+            # reset this command promises. The rows are not merged or deleted.
+            account = [row["id"] for row in people_of_music_user(conn, username)] or [person["id"]]
+            ended = 0
+            for person_id in account:
+                ended += conn.execute(
+                    "UPDATE device SET revoked_at = ? WHERE person = ? AND revoked_at IS NULL", (now_ms(), person_id)
+                ).rowcount
+                conn.execute("UPDATE person SET failed_logins = 0, locked = 0, locked_by_account = 0 WHERE id = ?", (person_id,))
             new_key = recovery.store(conn, person["id"]) if is_owner else None
             how = "with the recovery key" if used_key else ("without the recovery key" if keyed else "from the server computer")
             audit.record(

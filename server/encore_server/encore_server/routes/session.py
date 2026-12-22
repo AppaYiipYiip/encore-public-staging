@@ -23,8 +23,10 @@ from ..auth import (
 from ..errors import ApiError
 from ..ids import now_ms
 from ..jam_live import tell
+from ..music_names import music_account_locked, person_of_music_user
 from .common import (
     API_PREFIX,
+    LOCKED,
     _ok,
     _refuse_locked,
     accounts_of,
@@ -76,13 +78,17 @@ def _sign_in(request: Request, body: dict[str, Any], *, status: int = 200) -> JS
     # The music server is asked OUTSIDE the write transaction below: a slow answer must not hold the write lock (B-18). Both answers are
     # only needed when this sign-in is about to make the person; `ensure_person` looks again inside its own transaction.
     with svc.db.read() as conn:
-        existing = conn.execute("SELECT 1 FROM person WHERE navidrome_user = ?", (user,)).fetchone()
+        # The music server's own account name rule: another case of the same name is the same person, so no second row is
+        # made and a music-server administrator is not asked about again (which was how a locked person came back as an owner).
+        existing = person_of_music_user(conn, user)
     admin = existing is None and svc.verifier.is_admin(user, token, salt)
     shown = music_name(svc, user) if existing is None else None
     with svc.db.tx() as conn:
         person = library.ensure_person(conn, user, admin=admin, display_name=shown)
-        if person["locked"]:
-            raise ApiError("forbidden", "This account is locked. Ask the owner of this server to unlock it.")
+        # Any row of the account, not only the one chosen: a lock is the account's (and checked here again, inside the
+        # write, so a lock made a moment ago cannot leave a new device behind).
+        if music_account_locked(conn, user):
+            raise ApiError("forbidden", LOCKED)
         conn.execute("UPDATE person SET failed_logins = 0 WHERE id = ?", (person["id"],))
         device_id, device_token = issue_device(conn, person["id"], str(name), str(kind), version, peer_class=seen_as)
         return _ok(

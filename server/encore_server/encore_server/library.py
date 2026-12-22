@@ -14,6 +14,7 @@ from typing import Any
 from . import refs
 from .errors import ApiError
 from .ids import is_id, new_id, now_ms
+from .music_names import person_of_music_user
 
 #: Positions are fractional; below this gap between neighbours the playlist is renumbered.
 _MIN_GAP = 1e-6
@@ -63,10 +64,13 @@ def ensure_person(
 ) -> sqlite3.Row:
     """The person for a music-server user: made the first time they are seen, with [display_name] (what the music server holds for
     the account) or their login when there is none. The caller asks the music server OUTSIDE this transaction (B-18). The first person
-    on a server, or a music-server administrator, is the owner."""
-    row = conn.execute("SELECT * FROM person WHERE navidrome_user = ?", (navidrome_user,)).fetchone()
+    on a server, or a music-server administrator, is the owner.
+
+    A person is found the way the music server finds the account ([person_of_music_user]): another case of the same name is the same
+    person, and a second row is never made for it."""
+    row = person_of_music_user(conn, navidrome_user)
     if row is not None:
-        return row  # type: ignore[no-any-return]
+        return row
     first = conn.execute("SELECT 1 FROM person LIMIT 1").fetchone() is None
     person_id = new_id("pn")
     conn.execute(

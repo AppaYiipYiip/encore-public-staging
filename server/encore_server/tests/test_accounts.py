@@ -335,20 +335,77 @@ def test_removing_a_person_removes_their_account_and_everything_they_had(rig: Ri
 
 
 def test_a_forgotten_password_is_reset_with_a_link_the_owner_sends(rig: Rig) -> None:
-    """AC-6, AC-24: an owner's reset link sets a new password, signs the old devices out, gives one new device, and works once."""
+    """AC-6, AC-24: an owner's reset link sets a new password, signs the old devices out, gives one new device to a caller that asks, and works once."""
     old_token = rig.client.post(f"{V1}/auth/login", json={"username": "nina", "password": "pw-nina"}).json()["deviceToken"]
     nina = rig.person_of("nina")["id"]
     reset = rig.client.post(f"{V1}/people/{nina}/reset", params=creds("marwa"))
     assert reset.status_code == 201
     code = reset.json()["reset"]["code"]
 
-    done = rig.client.post(f"{V1}/auth/reset", json={"code": code, "password": "a brand new one"})
+    done = rig.client.post(f"{V1}/auth/reset", json={"code": code, "password": "a brand new one", "deviceName": "Nina's phone"})
 
     assert done.status_code == 200
     assert rig.admin.passwords == [("nina", "a brand new one")]
     assert rig.client.get(f"{V1}/me", headers=rig.bearer(old_token)).status_code == 401, "the old devices are signed out"
+    assert done.json()["device"]["name"] == "Nina's phone"
     assert rig.client.get(f"{V1}/me", headers=rig.bearer(done.json()["deviceToken"])).status_code == 200
     assert rig.client.post(f"{V1}/auth/reset", json={"code": code, "password": "another one here"}).status_code == 400, "one use"
+
+
+def test_a_reset_link_makes_no_device_unless_the_caller_asks(rig: Rig) -> None:
+    """AC-6, AC-24: a link used by a page signs every old device out and makes none; a caller that asks for a device gets one."""
+    old_token = rig.client.post(f"{V1}/auth/login", json={"username": "nina", "password": "pw-nina"}).json()["deviceToken"]
+    nina = rig.person_of("nina")["id"]
+    first = rig.client.post(f"{V1}/people/{nina}/reset", params=creds("marwa")).json()["reset"]["code"]
+
+    page = rig.client.post(f"{V1}/auth/reset", json={"code": first, "password": "a brand new one"})
+
+    assert page.status_code == 200
+    assert "deviceToken" not in page.json() and "device" not in page.json(), "the page asks for no device"
+    assert rig.client.get(f"{V1}/me", headers=rig.bearer(old_token)).status_code == 401, (
+        "the old devices are signed out even when no new one is made"
+    )
+    with rig.client.app.state.services.db.read() as conn:  # type: ignore[attr-defined]
+        assert conn.execute("SELECT COUNT(*) FROM device WHERE person = ? AND revoked_at IS NULL", (nina,)).fetchone()[0] == 0
+
+    second = rig.client.post(f"{V1}/people/{nina}/reset", params=creds("marwa")).json()["reset"]["code"]
+    phone = rig.client.post(
+        f"{V1}/auth/reset", json={"code": second, "password": "another new one", "deviceName": "Nina's phone"}
+    )
+    assert phone.status_code == 200 and phone.json()["device"]["name"] == "Nina's phone"
+    assert rig.client.get(f"{V1}/me", headers=rig.bearer(phone.json()["deviceToken"])).status_code == 200
+
+
+def test_locking_a_person_ends_their_open_reset_link_and_the_link_never_unlocks(rig: Rig) -> None:
+    """AC-6, AC-22, AC-24: a lock ends the open link; a link is refused for a locked account and never lifts the lock."""
+    nina = rig.person_of("nina")["id"]
+    code = rig.client.post(f"{V1}/people/{nina}/reset", params=creds("marwa")).json()["reset"]["code"]
+    assert rig.client.patch(f"{V1}/people/{nina}", params=creds("marwa"), json={"locked": True}).status_code == 200
+
+    refused = rig.client.post(f"{V1}/auth/reset", json={"code": code, "password": "a brand new one"})
+    dead = rig.client.post(f"{V1}/auth/reset", json={"code": "AAAA-BBBB-CCCC", "password": "a brand new one"})
+
+    assert refused.status_code == dead.status_code == 400
+    assert says(refused.json()) == says(dead.json()), "a locked account's link gets the one refusal of any dead link"
+    assert rig.admin.passwords == [], "no password was changed"
+    assert rig.person_of("nina")["locked"] is True, "a link never unlocks"
+
+    rig.client.patch(f"{V1}/people/{nina}", params=creds("marwa"), json={"locked": False})
+    assert rig.client.post(f"{V1}/auth/reset", json={"code": code, "password": "a brand new one"}).status_code == 400, (
+        "the link ended when the account was locked"
+    )
+
+
+def test_creating_a_reset_link_for_a_locked_person_is_refused(rig: Rig) -> None:
+    """AC-6, AC-22: no link is made for a locked person (the menu does not offer it either)."""
+    nina = rig.person_of("nina")["id"]
+    rig.client.patch(f"{V1}/people/{nina}", params=creds("marwa"), json={"locked": True})
+
+    refused = rig.client.post(f"{V1}/people/{nina}/reset", params=creds("marwa"))
+
+    assert refused.status_code == 409
+    with rig.client.app.state.services.db.read() as conn:  # type: ignore[attr-defined]
+        assert conn.execute("SELECT COUNT(*) FROM reset_code WHERE person = ? AND used_at IS NULL", (nina,)).fetchone()[0] == 0
 
 
 def test_a_reset_link_expires_and_a_new_one_cancels_the_old(rig: Rig) -> None:
@@ -532,6 +589,176 @@ def test_an_owner_replacing_a_link_while_a_reset_fails_never_revives_the_old_lin
         accounts.reset_password(old, "a third new password", "Phone", None)
     working = Accounts(db, FakeAdmin(FakeVerifier()))  # type: ignore[arg-type]
     assert working.reset_password(replacement[0], "a third new password", "Phone", None) is not None
+
+
+class HeldAdmin(FakeAdmin):
+    """The music server's account API with a password change the test can hold in the middle."""
+
+    def __init__(self, verifier: FakeVerifier) -> None:
+        super().__init__(verifier)
+        self.entered = threading.Event()
+        self.release = threading.Event()
+
+    def set_password(self, username: str, password: str) -> None:
+        self.entered.set()
+        assert self.release.wait(10), "the test must let the password change go on"
+        super().set_password(username, password)
+
+
+def test_a_lock_does_not_take_a_reset_link_whose_password_change_is_under_way(tmp_path: Path, verifier: FakeVerifier) -> None:
+    """A lock and a reset of one account exclude each other, and the lock waits only a bounded time.
+
+    A lock landing between the reset's claim and its finish kept the lock but left the link's new password live after
+    the unlock. Now the lock waits for the reset (at most a moment): here the reset is held open past that wait, so the
+    lock answers `server_busy` and changes nothing, and the link finishes as a live one."""
+    admin = HeldAdmin(verifier)
+    settings = Settings(
+        data_dir=tmp_path / "data", music_dir=tmp_path / "m", navidrome_url="http://navidrome.invalid", youtube=False
+    )
+    with TestClient(create_app(settings, verifier=verifier, navidrome_admin=admin)) as client:  # type: ignore[arg-type]
+        client.get(f"{V1}/me", params=creds("marwa"))
+        client.get(f"{V1}/me", params=creds("nina"))
+        nina = next(p for p in client.get(f"{V1}/people", params=creds("marwa")).json()["items"] if p["username"] == "nina")
+        code = client.post(f"{V1}/people/{nina['id']}/reset", params=creds("marwa")).json()["reset"]["code"]
+        made: list[Any] = []
+        locked: list[Any] = []
+
+        def redeem() -> None:
+            made.append(client.post(f"{V1}/auth/reset", json={"code": code, "password": "a brand new one"}))
+
+        def lock() -> None:
+            locked.append(client.patch(f"{V1}/people/{nina['id']}", params=creds("marwa"), json={"locked": True}))
+
+        resetting = threading.Thread(target=redeem)
+        resetting.start()
+        assert admin.entered.wait(10), "the reset never reached the password change"
+        locking = threading.Thread(target=lock)
+        locking.start()
+        locking.join(5)  # the bounded wait is over: it answered, it is not waiting for ever
+        admin.release.set()
+        resetting.join(10)
+
+        assert not resetting.is_alive() and not locking.is_alive()
+        assert made[0].status_code == 200, "the reset finished as a live link, never as a dead one"
+        assert locked[0].status_code == 503, "the lock gave up instead of landing between the claim and the finish"
+        assert locked[0].json()["error"]["code"] == "server_busy"
+        assert client.patch(f"{V1}/people/{nina['id']}", params=creds("marwa"), json={"locked": True}).status_code == 200, (
+            "the owner locks once the reset is done"
+        )
+
+
+def test_a_lock_gives_up_instead_of_taking_a_reset_link_whose_password_change_is_under_way(tmp_path: Path) -> None:
+    """A lock and a reset of one account exclude each other, bounded.
+
+    While the reset is changing the music-server password the lock answers `server_busy` and changes nothing; the
+    reset then finishes as a live link. Before, the lock landed between the claim and the finish: it kept the lock,
+    the reset answered like a dead link, and the new password was live after the unlock anyway."""
+    ended: list[tuple[str, str | None]] = []
+
+    class SlowAdmin:
+        configured = True
+
+        def __init__(self) -> None:
+            self.entered = threading.Event()
+            self.release = threading.Event()
+
+        def set_password(self, username: str, password: str) -> None:
+            self.entered.set()
+            assert self.release.wait(10), "the test must let the password change go on"
+
+    db = Database(tmp_path / "lock-during-reset.db")
+    db.migrate()
+    owner, nina = "pn_" + "1" * 26, "pn_" + "2" * 26
+    with db.tx() as conn:
+        conn.execute(
+            "INSERT INTO person (id, navidrome_user, display_name, role, created_at) VALUES (?,?,?,?,?)",
+            (owner, "marwa", "Marwa", "owner", 0),
+        )
+        conn.execute(
+            "INSERT INTO person (id, navidrome_user, display_name, role, created_at) VALUES (?,?,?,?,?)",
+            (nina, "nina", "Nina", "member", 1),
+        )
+    admin = SlowAdmin()
+    accounts = Accounts(db, admin, on_ended=lambda person_id, user: ended.append((person_id, user)))  # type: ignore[arg-type]
+    code = accounts.create_reset(nina)["code"]
+    results: list[object] = []
+
+    def redeem() -> None:
+        try:
+            results.append(accounts.reset_password(code, "a brand new one", "Phone", None))
+        except BaseException as error:  # noqa: BLE001 - the test records whatever the request answered
+            results.append(error)
+
+    thread = threading.Thread(target=redeem)
+    thread.start()
+    assert admin.entered.wait(5), "the reset never reached the password change"
+    with pytest.raises(ApiError) as busy:
+        accounts.update_person(owner, nina, {"locked": True})
+    assert busy.value.code == "server_busy", "the lock neither waits without bound nor lands mid-change"
+    admin.release.set()
+    thread.join(10)
+
+    assert not thread.is_alive()
+    assert len(results) == 1 and isinstance(results[0], dict), "the link finished as a live one"
+    with db.read() as conn:
+        locked = conn.execute("SELECT locked FROM person WHERE id = ?", (nina,)).fetchone()[0]
+        live = conn.execute("SELECT COUNT(*) FROM device WHERE person = ? AND revoked_at IS NULL", (nina,)).fetchone()[0]
+    assert (locked, live) == (0, 1), "the refused lock changed nothing; the reset's own device is there"
+    assert (nina, "nina") in ended, "the reset's own ending ran"
+
+
+def test_only_owner_counts_an_owner_row_only_when_a_sign_in_can_reach_it(tmp_path: Path) -> None:
+    """A sign-in lands on the OLDEST row of an account: a later owner row is no owner anyone can sign in as, so a lock
+    (of the account) on the oldest row of one account must not lean on it, and a removal must not either."""
+    db = Database(tmp_path / "reachable-owner.db")
+    db.migrate()
+    only, oldest, later = "pn_" + "A" * 26, "pn_" + "B" * 26, "pn_" + "C" * 26
+    with db.tx() as conn:
+        for person_id, user, role, created in (
+            (only, "alice", "owner", 0),
+            (oldest, "bob", "member", 1),
+            (later, "Bob", "owner", 2),
+        ):
+            conn.execute(
+                "INSERT INTO person (id, navidrome_user, display_name, role, created_at) VALUES (?,?,?,?,?)",
+                (person_id, user, user, role, created),
+            )
+    accounts = Accounts(db, FakeAdmin(FakeVerifier()))  # type: ignore[arg-type]
+
+    with pytest.raises(ApiError) as locked:
+        accounts.update_person(oldest, only, {"locked": True})
+    with pytest.raises(ApiError) as removed:
+        accounts.remove_person(oldest, only)
+
+    assert (locked.value.code, removed.value.code) == ("conflict", "conflict")
+    with db.read() as conn:
+        assert conn.execute("SELECT COUNT(*) FROM person WHERE role = 'owner'").fetchone()[0] == 2, "nothing was changed"
+
+
+def test_only_owner_does_not_count_an_owner_whose_account_is_locked_by_a_sibling_row(tmp_path: Path) -> None:
+    """A sign-in is refused while ANY row of an account is locked: an unlocked owner row beside a locked sibling is
+    no owner anyone can reach, so locking the only other owner must be refused."""
+    db = Database(tmp_path / "sibling-lock.db")
+    db.migrate()
+    only, oldest, later = "pn_" + "D" * 26, "pn_" + "E" * 26, "pn_" + "F" * 26
+    with db.tx() as conn:
+        for person_id, user, role, created, locked in (
+            (only, "alice", "owner", 0, 0),
+            (oldest, "bob", "owner", 1, 0),
+            (later, "Bob", "member", 2, 1),
+        ):
+            conn.execute(
+                "INSERT INTO person (id, navidrome_user, display_name, role, created_at, locked) VALUES (?,?,?,?,?,?)",
+                (person_id, user, user, role, created, locked),
+            )
+    accounts = Accounts(db, FakeAdmin(FakeVerifier()))  # type: ignore[arg-type]
+
+    with pytest.raises(ApiError) as locked:
+        accounts.update_person(oldest, only, {"locked": True})
+
+    assert locked.value.code == "conflict"
+    with db.read() as conn:
+        assert conn.execute("SELECT locked FROM person WHERE id = ?", (only,)).fetchone()[0] == 0, "nothing was changed"
 
 
 def test_the_server_start_gives_back_an_unfinished_reset_claim(tmp_path: Path, verifier: FakeVerifier) -> None:

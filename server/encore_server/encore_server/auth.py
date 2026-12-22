@@ -28,6 +28,7 @@ import httpx
 from .errors import ApiError
 from .ids import new_id, now_ms
 from .login_vouch import VouchStore
+from .music_names import music_account_locked
 
 log = logging.getLogger("encore_server.auth")
 
@@ -331,8 +332,12 @@ def forget_credentials(verifier: object, user: str | None) -> None:
 
 def person_may_listen(conn, person: str) -> bool:  # type: ignore[no-untyped-def]
     """A signed address (a song, a cover pass) was made for somebody who is still here and not locked out: it is worth what its person is worth,
-    however much of its six hours or seven days is left (AUDIT B13)."""
-    return conn.execute("SELECT 1 FROM person WHERE id = ? AND locked = 0", (person,)).fetchone() is not None
+    however much of its six hours or seven days is left (AUDIT B13).
+
+    The lock is the ACCOUNT's (`music_names.music_account_locked`): a database from before the case rule may hold a
+    second row of the same music-server account, and an address signed for it must not outlive a lock on the other."""
+    row = conn.execute("SELECT navidrome_user FROM person WHERE id = ?", (person,)).fetchone()
+    return row is not None and not music_account_locked(conn, row["navidrome_user"])
 
 
 def bearer_token(authorization: str | None) -> str | None:

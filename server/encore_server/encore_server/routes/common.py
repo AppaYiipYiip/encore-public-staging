@@ -47,6 +47,7 @@ from ..keeper.triggers import want_kept as _want_kept
 from ..live import Hub
 from ..lyrics import LyricsService
 from ..migration import SubsonicUser
+from ..music_names import music_account_locked, person_of_music_user
 from ..navidrome import NavidromeClient
 from ..notifications import Notifications
 from ..scanner import LibraryLinker
@@ -157,6 +158,11 @@ def get_principal(request: Request) -> Principal:
                 " FROM device d JOIN person p ON p.id = d.person WHERE d.token_hash = ?",
                 (hash_token(token),),
             ).fetchone()
+            # A lock is the ACCOUNT's, whatever spelling or row the device belongs to (docs/32 AC-22: every request refused):
+            # a database from before the case rule may hold a second row of it, and a lock made before this rule may not have
+            # ended that row's devices. It is answered as a revoked device (the app already knows that card), never as a hint
+            # of which row is locked.
+            locked = row is not None and music_account_locked(conn, row["user"])
         # The sentence is the one every app already shows; `details.reason` is what a newer app reads to tell "this phone was ended"
         # (sign out, revoke, lock: sign in again, never make a new device by yourself) from "this server never heard of that key"
         # (a restored backup: signing in again once is what the app does today). An app from before ignores it.
@@ -167,6 +173,8 @@ def get_principal(request: Request) -> Principal:
                 details={"reason": "device-unknown"},
             )
         why = signed_out(row, now_ms())
+        if why is None and locked:
+            why = "revoked"
         if why == "revoked":
             raise ApiError(
                 "unauthorized",
@@ -188,7 +196,11 @@ def get_principal(request: Request) -> Principal:
     user, subsonic, salt = creds
     check_music_login(request, user, subsonic, salt)
     with svc.db.read() as conn:
-        person = conn.execute("SELECT * FROM person WHERE navidrome_user = ?", (user,)).fetchone()
+        # The music server's own account name rule: another case of the same name is the same person (never a second row).
+        person = person_of_music_user(conn, user)
+        # The whole account, not only that row: a remembered good login (`known_good`) skips `_refuse_locked`, and a lock on
+        # a second row of the account must still hold here (docs/32 AC-22).
+        locked = person is not None and music_account_locked(conn, user)
     if person is None:
         # A person seen for the first time. The music server is asked OUTSIDE any transaction: a slow answer (seconds) must not hold the
         # write lock, which would stop every other phone for as long (measured: B-18). `ensure_person` looks again inside its own transaction.
@@ -196,8 +208,9 @@ def get_principal(request: Request) -> Principal:
         shown = music_name(svc, user)
         with svc.db.tx() as conn:
             person = library.ensure_person(conn, user, admin=admin, display_name=shown)
-    if person["locked"]:
-        raise ApiError("forbidden", "This account is locked.")
+            locked = music_account_locked(conn, user)
+    if locked:
+        raise ApiError("forbidden", LOCKED)
     device = request.headers.get("x-encore-device")
     return Principal(person["id"], user, person["role"], device if device and is_id(device, "dv") else None)
 
@@ -283,12 +296,19 @@ def _check_public_subsonic(request: Request, user: str, subsonic: str, salt: str
     check_music_login(request, user, subsonic, salt)
 
 
+#: The one sentence of a locked account, at every door: the API, the public Subsonic door and (in a Subsonic answer) the home one.
+LOCKED = "This account is locked. Ask the owner of this server to unlock it."
+
+
 def _refuse_locked(svc: Services, user: str) -> None:
-    """A locked account is refused before its password is looked at, so the answer never tells anybody whether a guess was right."""
+    """A locked account is refused before its password is looked at, so the answer never tells anybody whether a guess was right.
+
+    The name is matched the way the music server matches it (`music_names.music_user_key`), and a lock on ANY row of
+    the account holds: a database from before that rule may hold two rows that differ only in case."""
     with svc.db.read() as conn:
-        row = conn.execute("SELECT locked FROM person WHERE navidrome_user = ?", (user,)).fetchone()
-    if row is not None and row["locked"]:
-        raise ApiError("forbidden", "This account is locked. Ask the owner of this server to unlock it.")
+        locked = music_account_locked(conn, user)
+    if locked:
+        raise ApiError("forbidden", LOCKED)
 
 
 def _integer(text: str) -> int:
@@ -400,21 +420,31 @@ class HomeLoginGuard:
         """The refusal to answer instead of passing the call on (a name, address or account with too many wrong answers, or too many checks of it under way at once), or the slot the check holds
         while the music server answers (P3-34 slice 2d): the gateway gives it back with `release`, on every way out."""
         svc = services(request)
-        vouched = getattr(svc.verifier, "vouched", None)
-        known = bool(callable(vouched) and vouched(login.user, login.token, login.salt))
-        try:
-            attempt = LoginGuard(limiter_of(request)).begin(
-                login.user, client_address(request), login.token, login.salt, vouched=known
-            )
-        except ApiError as refusal:
+        with svc.db.read() as conn:
+            # The same lock as the public door and the API (docs/32 AC-22: every request is refused): a person of this
+            # server, under any spelling of their name. A music-server account that is no Encore person is not
+            # touched (no row matches), so the apps of the household go on exactly as before.
+            locked = music_account_locked(conn, login.user)
+        if locked:
             fmt, callback = subsonic_guard.format_of(dict(request.query_params.items()))
-            body, kind = subsonic_guard.refusal_body(fmt, callback, "Too many wrong tries. Wait a moment and try again.")
-            wait_s = max(1, -(-(refusal.retry_after_ms or 1000) // 1000))
-            result = HomeAttempt(
-                (429, {"Content-Type": kind, "Retry-After": str(wait_s), "Cache-Control": "no-store"}, body), None
-            )
+            body, kind = subsonic_guard.refusal_body(fmt, callback, LOCKED)
+            result = HomeAttempt((403, {"Content-Type": kind, "Cache-Control": "no-store"}, body), None)
         else:
-            result = HomeAttempt(None, attempt)
+            vouched = getattr(svc.verifier, "vouched", None)
+            known = bool(callable(vouched) and vouched(login.user, login.token, login.salt))
+            try:
+                attempt = LoginGuard(limiter_of(request)).begin(
+                    login.user, client_address(request), login.token, login.salt, vouched=known
+                )
+            except ApiError as refusal:
+                fmt, callback = subsonic_guard.format_of(dict(request.query_params.items()))
+                body, kind = subsonic_guard.refusal_body(fmt, callback, "Too many wrong tries. Wait a moment and try again.")
+                wait_s = max(1, -(-(refusal.retry_after_ms or 1000) // 1000))
+                result = HomeAttempt(
+                    (429, {"Content-Type": kind, "Retry-After": str(wait_s), "Cache-Control": "no-store"}, body), None
+                )
+            else:
+                result = HomeAttempt(None, attempt)
         # The async request made this holder before awaiting this worker. If it was cancelled, put releases the just-acquired slot instead
         # of leaving it in memory forever; otherwise the gateway owns it until the music server has answered.
         holder.put(result)

@@ -16,6 +16,7 @@ from urllib.parse import quote
 import httpx
 
 from .errors import ApiError
+from .music_names import music_user_key
 
 log = logging.getLogger("encore_server.navidrome_admin")
 
@@ -140,8 +141,11 @@ class NavidromeAdmin:
             start += self.USERS_PAGE
 
     def find(self, username: str) -> dict[str, Any] | None:
-        wanted = username.strip().lower()
-        return next((u for u in self.users() if str(u.get("userName", "")).lower() == wanted), None)
+        """The account of exactly this music-server name, matched the way the music server matches it (ASCII case
+        only, `music_names.music_user_key`): `josé` and `JOSÉ` are two accounts there and must be two here, while `Nina`
+        is `nina`."""
+        wanted = music_user_key(username)
+        return next((u for u in self.users() if music_user_key(str(u.get("userName", ""))) == wanted), None)
 
     #: How many ids one `song_places` question names.
     PLACES_CHUNK = 100
@@ -183,11 +187,11 @@ class NavidromeAdmin:
 
     def give_libraries(self, usernames: list[str]) -> int:
         """Lets the named accounts use every library when they have none (made by hand, or before the first scan made a library); returns how many were fixed."""
-        wanted = {name.lower() for name in usernames}
+        wanted = {music_user_key(name) for name in usernames}
         libraries = self.libraries()
         fixed = 0
         for user in self.users() if libraries else []:
-            if user.get("isAdmin") or user.get("libraries") or str(user.get("userName", "")).lower() not in wanted:
+            if user.get("isAdmin") or user.get("libraries") or music_user_key(str(user.get("userName", ""))) not in wanted:
                 continue
             self.call("PUT", f"/api/user/{user['id']}/library", {"libraryIds": libraries})
             fixed += 1

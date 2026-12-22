@@ -184,7 +184,7 @@ def mount(
         counted. So a HEAD that carries a login is judged by a GET `ping` of the SAME login (the very values the HEAD carried), through the same guard, before the HEAD is passed on (P3-34 slice 2c).
         It costs one tiny call, and a HEAD with a login is rare. A music server that does not answer the ping leaves the HEAD to be answered (or not) as it would have been."""
         assert home_guard is not None
-        params = [(name, value) for name, value in query if name in ("u", "p", "t", "s")]
+        params = [(name, value) for name, value in query if name in ("u", "p", "t", "s", "jwt", "apiKey")]
         url = f"{base}/rest/ping.view?" + urlencode([*params, ("v", "1.16.1"), ("c", "encore-gateway"), ("f", "json")])
         headers = {"accept-encoding": "identity", "x-forwarded-for": request.client.host if request.client else ""}
         try:

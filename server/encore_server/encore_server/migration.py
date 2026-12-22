@@ -19,6 +19,7 @@ from . import library, refs
 from .db import Database
 from .errors import ApiError
 from .ids import new_id
+from .music_names import music_user_key
 from .navidrome import file_meta
 from .scanner import described
 
@@ -120,7 +121,9 @@ def migrate_from_navidrome(db: Database, person_id: str, user: str, music: Subso
                 report["artists"] += 1
 
     lists = _list(music.call("getPlaylists").get("playlists", {}).get("playlist"))
-    mine = [p for p in lists if str(p.get("owner") or user).lower() == user.lower() and not p.get("readonly")][:MAX_PLAYLISTS]
+    mine = [p for p in lists if music_user_key(str(p.get("owner") or user)) == music_user_key(user) and not p.get("readonly")][
+        :MAX_PLAYLISTS
+    ]
     for summary in mine:
         source_id = f"nd:{summary.get('id')}"
         detail = music.call("getPlaylist", id=summary["id"]).get("playlist") or {}
