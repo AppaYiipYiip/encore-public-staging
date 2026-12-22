@@ -1,5 +1,16 @@
 import 'package:drift/drift.dart';
+// The fold has to live on the SQLite connection itself. drift keeps the raw
+// database behind its delegate, so this reaches it the way NativeDatabase
+// does; `open_database.dart` registers the function through `setup` on the
+// production isolate, and a connection with neither fails at open (below).
+// ignore: implementation_imports
+import 'package:drift/src/runtime/executor/helpers/engines.dart'
+    show DelegatedDatabase;
+// ignore: implementation_imports, invalid_use_of_internal_member
+import 'package:drift/src/sqlite3/database.dart' show Sqlite3Delegate;
 
+import '../../domain/search_text.dart';
+import 'search_function.dart';
 import 'tables.dart';
 
 part 'app_database.g.dart';
@@ -35,7 +46,7 @@ class AppDatabase extends _$AppDatabase {
   /// Bump together with a migration step *and* a schema snapshot
   /// (`dart run drift_dev schema dump ...`) so migrations are testable.
   @override
-  int get schemaVersion => 11;
+  int get schemaVersion => 12;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -107,6 +118,35 @@ class AppDatabase extends _$AppDatabase {
             // was handed under (`enc:<server>:<track>`), and a word of that name is read as the word of that row's attempt.
             await m.addColumn(downloads, downloads.taskId);
           }
+          if (from < 12) {
+            // v12 (SRC-06): the search index stores the fold's words for every
+            // title, artist and album, and its tokenizer keeps marks inside a
+            // word, so the old raw-text index is not valid. It is derived data:
+            // dropping it loses nothing. `beforeOpen` recreates it with the new
+            // tokenizer and fills it again through the fold (a database killed
+            // between the two is repaired at its next open, see
+            // `_refreshSearchIndex`).
+            //
+            // All or nothing: the app and the background job may both upgrade
+            // (the new version number is written only when an open is done). A
+            // drop that stopped half way would leave the stored fold revision
+            // standing over an index that is gone, and search would stay empty.
+            await transaction(() async {
+              await customStatement('DROP TRIGGER IF EXISTS tracks_fts_ai');
+              await customStatement('DROP TRIGGER IF EXISTS tracks_fts_ad');
+              await customStatement('DROP TRIGGER IF EXISTS tracks_fts_au');
+              await customStatement('DROP TRIGGER IF EXISTS albums_fts_ai');
+              await customStatement('DROP TRIGGER IF EXISTS albums_fts_ad');
+              await customStatement('DROP TRIGGER IF EXISTS albums_fts_au');
+              await customStatement('DROP TRIGGER IF EXISTS artists_fts_ai');
+              await customStatement('DROP TRIGGER IF EXISTS artists_fts_ad');
+              await customStatement('DROP TRIGGER IF EXISTS artists_fts_au');
+              await customStatement('DROP TABLE IF EXISTS track_fts');
+              await customStatement('DROP TABLE IF EXISTS album_fts');
+              await customStatement('DROP TABLE IF EXISTS artist_fts');
+              await customStatement('DROP TABLE IF EXISTS search_meta');
+            });
+          }
         },
         beforeOpen: (details) async {
           await customStatement('PRAGMA foreign_keys = ON');
@@ -116,16 +156,57 @@ class AppDatabase extends _$AppDatabase {
           // The background sync job and the app may write at the same time:
           // wait up to 5 s for the other writer rather than failing.
           await customStatement('PRAGMA busy_timeout = 5000');
+          await _registerSearchFunction();
           // Idempotent: also repairs a database created before FTS existed.
           await _createSearchIndex();
+          await _refreshSearchIndex();
         },
       );
 
-  /// Full-text search tables + triggers (offline, diacritic-insensitive,
+  /// Puts the fold on the SQLite connection as `encore_search(text)`, so the
+  /// index triggers can call it. The production connection registers it in its
+  /// `setup` ([openAppDatabase]); this also finds the raw database behind a
+  /// native executor, which is how tests and the migration tools open one.
+  /// A connection that has neither fails HERE, at open, not at the first song.
+  Future<void> _registerSearchFunction() async {
+    final executor = this.executor;
+    if (executor is DelegatedDatabase) {
+      final delegate = executor.delegate;
+      if (delegate is Sqlite3Delegate) {
+        registerSearchFunction(delegate.database);
+      }
+    }
+    try {
+      await customSelect(
+        'SELECT encore_search(?)',
+        variables: [const Variable<String>('probe')],
+      ).getSingle();
+    } on Object catch (error) {
+      throw StateError(
+        'The search fold is not registered on this SQLite connection '
+        '($error). Open a NativeDatabase with '
+        '`setup: registerSearchFunction`, or use openAppDatabase().',
+      );
+    }
+  }
+
+  /// Full-text search tables + triggers (offline, marks kept inside a word,
   /// prefix-capable). External-content FTS5 keeps the index small: it stores
   /// only the inverted index, not a second copy of the text.
+  ///
+  /// What is indexed is the FOLD's words, not the raw column: the triggers
+  /// call `encore_search` on every title, artist and album. A row is written by
+  /// many code paths (the two sync writers, merges, repairs, tests); none of
+  /// them has to remember the fold, because the trigger is the only writer of
+  /// the index.
   Future<void> _createSearchIndex() async {
-    const tokenizer = "tokenize='unicode61 remove_diacritics 2'";
+    // The marks the fold KEEPS (Hindi vowel signs, Thai vowels, the Japanese
+    // voiced marks) stay inside their word: `M*` makes a mark a token
+    // character, and `remove_diacritics 0` stops the tokenizer from undoing
+    // the fold's own decisions. Case folding by the tokenizer is harmless:
+    // the text is already folded.
+    const tokenizer =
+        "tokenize='unicode61 remove_diacritics 0 categories ''L* N* Co M*'''";
 
     await customStatement('''
 CREATE VIRTUAL TABLE IF NOT EXISTS track_fts USING fts5(
@@ -143,70 +224,114 @@ CREATE VIRTUAL TABLE IF NOT EXISTS artist_fts USING fts5(
   content='artists', content_rowid='rowid', $tokenizer, prefix='2 3'
 )''');
 
+    await customStatement('''
+CREATE TABLE IF NOT EXISTS search_meta(
+  key TEXT PRIMARY KEY, value TEXT NOT NULL
+)''');
+
     // Keep the indexes in sync. UPDATE triggers only fire when an indexed
-    // value really changed, so metadata-neutral upserts stay cheap.
+    // value really changed, so metadata-neutral upserts stay cheap. The delete
+    // rows carry the SAME folded text the insert wrote (the fold is
+    // deterministic), which is what FTS5 matches them by.
     await customStatement('''
 CREATE TRIGGER IF NOT EXISTS tracks_fts_ai AFTER INSERT ON tracks BEGIN
   INSERT INTO track_fts(rowid, title, artist, album)
-  VALUES (new.rowid, new.title, new.artist, new.album);
+  VALUES (new.rowid, encore_search(new.title), encore_search(new.artist), encore_search(new.album));
 END''');
     await customStatement('''
 CREATE TRIGGER IF NOT EXISTS tracks_fts_ad AFTER DELETE ON tracks BEGIN
   INSERT INTO track_fts(track_fts, rowid, title, artist, album)
-  VALUES ('delete', old.rowid, old.title, old.artist, old.album);
+  VALUES ('delete', old.rowid, encore_search(old.title), encore_search(old.artist), encore_search(old.album));
 END''');
     await customStatement('''
 CREATE TRIGGER IF NOT EXISTS tracks_fts_au AFTER UPDATE ON tracks
 WHEN old.title IS NOT new.title OR old.artist IS NOT new.artist
   OR old.album IS NOT new.album BEGIN
   INSERT INTO track_fts(track_fts, rowid, title, artist, album)
-  VALUES ('delete', old.rowid, old.title, old.artist, old.album);
+  VALUES ('delete', old.rowid, encore_search(old.title), encore_search(old.artist), encore_search(old.album));
   INSERT INTO track_fts(rowid, title, artist, album)
-  VALUES (new.rowid, new.title, new.artist, new.album);
+  VALUES (new.rowid, encore_search(new.title), encore_search(new.artist), encore_search(new.album));
 END''');
 
     await customStatement('''
 CREATE TRIGGER IF NOT EXISTS albums_fts_ai AFTER INSERT ON albums BEGIN
   INSERT INTO album_fts(rowid, name, artist)
-  VALUES (new.rowid, new.name, new.artist);
+  VALUES (new.rowid, encore_search(new.name), encore_search(new.artist));
 END''');
     await customStatement('''
 CREATE TRIGGER IF NOT EXISTS albums_fts_ad AFTER DELETE ON albums BEGIN
   INSERT INTO album_fts(album_fts, rowid, name, artist)
-  VALUES ('delete', old.rowid, old.name, old.artist);
+  VALUES ('delete', old.rowid, encore_search(old.name), encore_search(old.artist));
 END''');
     await customStatement('''
 CREATE TRIGGER IF NOT EXISTS albums_fts_au AFTER UPDATE ON albums
 WHEN old.name IS NOT new.name OR old.artist IS NOT new.artist BEGIN
   INSERT INTO album_fts(album_fts, rowid, name, artist)
-  VALUES ('delete', old.rowid, old.name, old.artist);
+  VALUES ('delete', old.rowid, encore_search(old.name), encore_search(old.artist));
   INSERT INTO album_fts(rowid, name, artist)
-  VALUES (new.rowid, new.name, new.artist);
+  VALUES (new.rowid, encore_search(new.name), encore_search(new.artist));
 END''');
 
     await customStatement('''
 CREATE TRIGGER IF NOT EXISTS artists_fts_ai AFTER INSERT ON artists BEGIN
-  INSERT INTO artist_fts(rowid, name) VALUES (new.rowid, new.name);
+  INSERT INTO artist_fts(rowid, name) VALUES (new.rowid, encore_search(new.name));
 END''');
     await customStatement('''
 CREATE TRIGGER IF NOT EXISTS artists_fts_ad AFTER DELETE ON artists BEGIN
   INSERT INTO artist_fts(artist_fts, rowid, name)
-  VALUES ('delete', old.rowid, old.name);
+  VALUES ('delete', old.rowid, encore_search(old.name));
 END''');
     await customStatement('''
 CREATE TRIGGER IF NOT EXISTS artists_fts_au AFTER UPDATE ON artists
 WHEN old.name IS NOT new.name BEGIN
   INSERT INTO artist_fts(artist_fts, rowid, name)
-  VALUES ('delete', old.rowid, old.name);
-  INSERT INTO artist_fts(rowid, name) VALUES (new.rowid, new.name);
+  VALUES ('delete', old.rowid, encore_search(old.name));
+  INSERT INTO artist_fts(rowid, name) VALUES (new.rowid, encore_search(new.name));
 END''');
   }
 
   /// Rebuilds the FTS indexes from the content tables (maintenance / repair).
+  ///
+  /// The index holds the fold's words, not the raw columns, so this writes them
+  /// through `encore_search` instead of FTS5's own `rebuild` command (which
+  /// copies the raw text: no folded query could find it afterwards).
   Future<void> rebuildSearchIndex() async {
-    await customStatement("INSERT INTO track_fts(track_fts) VALUES('rebuild')");
-    await customStatement("INSERT INTO album_fts(album_fts) VALUES('rebuild')");
     await customStatement(
-        "INSERT INTO artist_fts(artist_fts) VALUES('rebuild')");
+        "INSERT INTO track_fts(track_fts) VALUES('delete-all')");
+    await customStatement('INSERT INTO track_fts(rowid, title, artist, album) '
+        'SELECT rowid, encore_search(title), encore_search(artist), '
+        'encore_search(album) FROM tracks');
+    await customStatement(
+        "INSERT INTO album_fts(album_fts) VALUES('delete-all')");
+    await customStatement('INSERT INTO album_fts(rowid, name, artist) '
+        'SELECT rowid, encore_search(name), encore_search(artist) FROM albums');
+    await customStatement(
+        "INSERT INTO artist_fts(artist_fts) VALUES('delete-all')");
+    await customStatement('INSERT INTO artist_fts(rowid, name) '
+        'SELECT rowid, encore_search(name) FROM artists');
+  }
+
+  /// Rebuilds the index when it was written with another fold than this
+  /// build's ([searchFoldRevision]): once per fold change, at open. The work
+  /// is [rebuildSearchIndex] in one transaction with the revision it writes,
+  /// so a database killed half way keeps the old revision and the next open
+  /// does it again; nothing is ever lost (the index is derived from the rows).
+  Future<void> _refreshSearchIndex() async {
+    if (await _storedFoldRevision() == searchFoldRevision) return;
+    await transaction(() async {
+      if (await _storedFoldRevision() == searchFoldRevision) return;
+      await rebuildSearchIndex();
+      await customStatement(
+        "INSERT OR REPLACE INTO search_meta(key, value) VALUES('fold', ?)",
+        [searchFoldRevision],
+      );
+    });
+  }
+
+  Future<String?> _storedFoldRevision() async {
+    final row = await customSelect(
+      "SELECT value FROM search_meta WHERE key = 'fold'",
+    ).getSingleOrNull();
+    return row?.read<String>('value');
   }
 }

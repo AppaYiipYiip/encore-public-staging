@@ -2,6 +2,7 @@ import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:encore/data/db/app_database.dart';
 import 'package:encore/data/db/search_dao.dart';
+import 'package:encore/domain/search_text.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 AppDatabase _memoryDb() => AppDatabase(NativeDatabase.memory());
@@ -47,27 +48,29 @@ void main() {
 
   tearDown(() => db.close());
 
-  group('toFtsQuery', () {
+  group('searchMatch', () {
     test('quotes tokens and makes them prefix matches', () {
-      expect(toFtsQuery('alcest autre'), '"alcest"* "autre"*');
+      expect(searchMatch('alcest autre'), '"alcest"* AND "autre"*');
     });
 
     test('neutralises FTS operators and punctuation', () {
-      expect(toFtsQuery('NEAR(a b) OR "x" -y*'),
-          '"NEAR"* "a"* "b"* "OR"* "x"* "y"*');
-      expect(toFtsQuery('   '), isNull);
-      expect(toFtsQuery('!!!'), isNull);
+      expect(searchMatch('NEAR(a b) OR "x" -y*'),
+          '"near"* AND "a"* AND "b"* AND "or"* AND "x"* AND "y"*');
+      expect(searchMatch('   '), isNull);
+      expect(searchMatch('!!!'), isNull);
     });
 
     test('keeps non-latin letters', () {
-      expect(toFtsQuery('Sigur Rós'), '"Sigur"* "Rós"*');
-      expect(toFtsQuery('日本語'), '"日本語"*');
+      expect(searchMatch('Sigur Rós'), '"sigur"* AND "ros"*');
+      // A script written without spaces is one phrase of its characters, so
+      // a part of the title can be found.
+      expect(searchMatch('日本語'), '"日 本 語"*');
     });
 
-    test('a ligature is searched in both spellings', () {
-      expect(toFtsQuery('aenima'), '("aenima"* OR "ænima"*)');
-      expect(toFtsQuery('Ænima tool'), '("Ænima"* OR "aenima"*) AND "tool"*');
-      expect(toFtsQuery('Straße'), '("Straße"* OR "strasse"*)');
+    test('a ligature is the fold\'s own letters', () {
+      expect(searchMatch('aenima'), '"aenima"*');
+      expect(searchMatch('Ænima tool'), '"aenima"* AND "tool"*');
+      expect(searchMatch('Straße'), '"strasse"*');
     });
   });
 

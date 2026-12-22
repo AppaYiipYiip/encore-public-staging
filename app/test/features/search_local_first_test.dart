@@ -7,6 +7,7 @@ import 'package:encore/app/providers.dart' show databaseProvider;
 import 'package:encore/data/api/opensubsonic/models.dart';
 import 'package:encore/data/catalogue/catalogue_models.dart';
 import 'package:encore/data/db/app_database.dart';
+import 'package:encore/data/db/search_function.dart';
 import 'package:encore/data/sync/library_writer.dart';
 import 'package:encore/features/providers.dart' show artistsProvider;
 import 'package:encore/features/requests/request_providers.dart'
@@ -200,7 +201,11 @@ void main() {
     Future<void> searchWhileWriting(WidgetTester tester, _Write what,
         {Duration readTime = Duration.zero}) async {
       final reads = _SlowReads();
-      final db = AppDatabase(NativeDatabase.memory().interceptWith(reads));
+      // The interceptor hides the native connection from the database, so the
+      // search fold is registered through the setup callback.
+      final db = AppDatabase(
+          NativeDatabase.memory(setup: registerSearchFunction)
+              .interceptWith(reads));
       final serverId = await Seed.library(db);
       final app = await pumpApp(tester, seeded: false, overrides: [
         databaseProvider.overrideWithValue(db),

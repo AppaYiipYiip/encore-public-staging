@@ -24,6 +24,9 @@ dependencies:
   go_router: ^18.1.0
   drift: ^2.35.2
   drift_flutter: ^0.3.1
+  # The SQLite handle itself, for the search fold registered on the connection
+  # (data/db/search_function.dart): drift opens it, the app adds one function.
+  sqlite3: ^3.5.2
   dio: ^5.4.0
   meta: ^1.19.0
   crypto: ^3.0.3
