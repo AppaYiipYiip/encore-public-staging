@@ -12,6 +12,10 @@ class FakePeopleApi implements PeopleApi {
   @override
   final bool sharesListening;
 
+  /// What this server can give a person; tests set it like a server's answer.
+  @override
+  List<PersonRole> roles = PersonRole.values;
+
   PeopleMe me_;
   Result<void> sharingAnswer = const Result<void>.ok(null);
   final friendAnswers = <Result<List<FriendActivity>>>[];

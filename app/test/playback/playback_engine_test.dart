@@ -1041,6 +1041,45 @@ void main() {
       await h.dispose();
     });
 
+    test(
+        'a tap on a song of the shuffled list plays it next and keeps the order (REC-13)',
+        () async {
+      final h = await Harness.start(tracks: 20);
+      await h.engine.playTracks(h.tracks, shuffle: true);
+      final before = [for (final i in h.engine.debugQueue.ordered) i.id];
+
+      await h.engine.playTracks(h.tracks, startIndex: 6);
+      await h.settle();
+
+      expect(h.currentId, 't7');
+      final after = [for (final i in h.engine.debugQueue.ordered) i.id];
+      expect(
+          after.sublist(2),
+          [
+            for (final id in before.skip(1))
+              if (id != 't7') id
+          ],
+          reason: 'what was going to follow still follows: nothing is dropped');
+      expect(after.take(2), [before.first, 't7']);
+      expect(h.engine.snapshot.shuffle, isTrue);
+      await h.dispose();
+    });
+
+    test('a tap on a song of another list still gets a new shuffled order',
+        () async {
+      final h = await Harness.start(tracks: 20);
+      await h.engine.playTracks(h.tracks, shuffle: true);
+
+      await h.engine.playTracks(h.tracks.sublist(0, 10), startIndex: 3);
+      await h.settle();
+
+      expect(h.currentId, 't4');
+      expect(h.engine.debugQueue.ordered.first.id, 't4',
+          reason: 'a new list starts on the tapped song');
+      expect(h.engine.snapshot.shuffle, isTrue);
+      await h.dispose();
+    });
+
     test('toggling shuffle keeps the track and changes what is next', () async {
       final h = await Harness.start(tracks: 30);
       await h.engine.playTracks(h.tracks, startIndex: 4);

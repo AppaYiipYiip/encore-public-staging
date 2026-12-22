@@ -305,6 +305,39 @@ class QueueModel {
     return true;
   }
 
+  /// Whether the queue holds exactly [items], in this order: the same list is
+  /// being played again, so a tap on one of its songs needs no new order
+  /// (REC-13). A list with one song more, fewer or another is a new list.
+  bool holdsExactly(List<QueueItem> items) {
+    if (items.length != _items.length) return false;
+    for (var i = 0; i < items.length; i++) {
+      final asked = items[i];
+      final held = _items[i];
+      if (asked.id != held.id || asked.directUri != held.directUri) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /// A tap on a song of the shuffled list already playing: that song plays
+  /// now, as the next one, and what was going to follow still follows
+  /// (REC-13). The entry at [itemIndex] of [items] is moved up to the place
+  /// after the current one - not jumped to, which would drop every song in
+  /// between. The current song is simply started again. Returns `false` when
+  /// the entry is not in the queue.
+  bool bringForward(int itemIndex) {
+    final at = _order.indexOf(itemIndex);
+    if (at < 0) return false;
+    if (at == _cursor) return true;
+    _order.removeAt(at);
+    // The current song moved down one place when an earlier one was taken out.
+    if (at < _cursor) _cursor--;
+    _cursor++;
+    _order.insert(_cursor, itemIndex);
+    return true;
+  }
+
   /// Appends to the end of the queue.
   void addToEnd(QueueItem item) {
     if (_items.isEmpty) {

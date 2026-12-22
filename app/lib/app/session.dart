@@ -534,7 +534,7 @@ class ServerSession {
         live?.hurry();
       }
     });
-    unawaited(client.loadExtensions());
+    unawaited(_learnExtensions());
     if (_encoreMode) {
       scheduler.start();
       _startLive();
@@ -543,6 +543,16 @@ class ServerSession {
       return;
     }
     unawaited(_detectAndUpgrade());
+  }
+
+  /// The extension list is asked in the first moments of a session, like "who
+  /// am I": it waits for an address to prove itself, or the ask goes to the
+  /// dead address and is lost for good - and Your server then says the server
+  /// has no lyrics although it has (F-B03; the same race as QA round 1, R1-1).
+  Future<void> _learnExtensions() async {
+    await whenAddressKnown();
+    if (_disposed) return;
+    await client.loadExtensions();
   }
 
   /// Once an address has proved itself, and again whenever another one wins the race, ask the server which addresses it has.

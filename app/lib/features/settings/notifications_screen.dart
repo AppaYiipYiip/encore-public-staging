@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/notifications.dart';
+import '../../app/server_kind.dart';
 import '../../core/logger.dart';
 import 'settings_controller.dart';
 import 'settings_page.dart';
@@ -28,6 +29,10 @@ class NotificationSwitches extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsProvider);
     final notifier = ref.read(settingsProvider.notifier);
+    // On an Encore server the phone asks nothing outside (the server does the
+    // catalogue look-ups), and the server does not look for new releases yet:
+    // the switch says so instead of doing nothing. The stored choice is kept.
+    final encore = ref.watch(serverKindProvider) == ServerKind.encore;
     return Column(
       children: [
         SwitchListTile(
@@ -43,16 +48,19 @@ class NotificationSwitches extends ConsumerWidget {
         ),
         SwitchListTile(
           title: const Text('New releases you do not have'),
-          subtitle: const Text(
-              'Once a day the public music catalogue is asked what the '
-              'artists you play most released lately, and you are told '
-              'what your server lacks. Their names are sent to that '
-              'catalogue, as in search.'),
-          value: settings.alertsReleases,
-          onChanged: (v) {
-            notifier.setAlertsReleases(v);
-            if (v) unawaited(_allow(ref));
-          },
+          subtitle: Text(encore
+              ? 'Your server does not look for new releases yet.'
+              : 'Once a day the public music catalogue is asked what the '
+                  'artists you play most released lately, and you are told '
+                  'what your server lacks. Their names are sent to that '
+                  'catalogue, as in search.'),
+          value: !encore && settings.alertsReleases,
+          onChanged: encore
+              ? null
+              : (v) {
+                  notifier.setAlertsReleases(v);
+                  if (v) unawaited(_allow(ref));
+                },
         ),
         SwitchListTile(
           title: const Text('Imports and requests'),
