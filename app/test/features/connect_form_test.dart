@@ -237,7 +237,65 @@ void main() {
       expect(setup.checks.last.password, 'a-test-password');
       await closeApp(tester, app.db);
     });
+
+    testWidgets(
+        'a save that fails after the server row was written leaves no half-saved server, so the next try makes one',
+        (tester) async {
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      final setup = _RealSaveSetup(db: db, credentials: _FailsOnceOnPassword());
+      final app = await pumpApp(tester, seeded: false, overrides: [
+        serverSetupServiceProvider.overrideWith((ref) => setup),
+      ]);
+
+      await fill(tester);
+      await connect(tester);
+
+      expect(await db.select(db.servers).get(), isEmpty,
+          reason: 'a row without its password could never sign in');
+      expect(find.text('Something went wrong while connecting. Try again.'),
+          findsOneWidget);
+      expect(find.text('Connect'), findsOneWidget,
+          reason: 'the form can be used again');
+
+      await connect(tester);
+      expect(await db.select(db.servers).get(), hasLength(1),
+          reason: 'the retry saved one server, not a second beside a half one');
+      await closeApp(tester, app.db);
+    });
   });
+}
+
+/// A setup service whose saving is the real one (the row, then the password), over a store that refuses the first password.
+class _RealSaveSetup extends ServerSetupService {
+  _RealSaveSetup({required super.db, required super.credentials});
+
+  @override
+  Future<Result<ServerCheckReport>> check({
+    required List<ServerEndpoint> endpoints,
+    required String username,
+    required String password,
+    void Function(String step)? onStep,
+    String? expectedId,
+  }) async =>
+      Result.ok(ServerCheckReport(
+        ping: const SsPing(apiVersion: '1.16.1'),
+        reachableEndpoints: endpoints,
+      ));
+}
+
+/// A store that refuses the first password it is asked to keep (a full disk for a moment).
+class _FailsOnceOnPassword extends InMemoryCredentialStore {
+  bool failed = false;
+
+  @override
+  Future<void> writePassword(int serverId, String password) async {
+    if (!failed) {
+      failed = true;
+      throw StateError('the password could not be kept');
+    }
+    await super.writePassword(serverId, password);
+  }
 }
 
 /// A setup service whose answer to "Test & continue" the test chooses; it records what the form asked and what it kept. A step can also
@@ -281,6 +339,8 @@ class _TypedFormSetup extends ServerSetupService {
     required String password,
     SsPing? ping,
     String? serverId,
+    String? deviceToken,
+    String? deviceId,
   }) async {
     saved.add((
       urls: [for (final e in endpoints) e.url.toString()],

@@ -412,6 +412,62 @@ void main() {
   });
 
   testWidgets(
+      'a retry after the account was made finishes the sign-in: the invitation is not used again and no second server is saved',
+      (tester) async {
+    final encoreLink =
+        findInviteLink('http://192.168.1.50:4540/encore/join/ABCD-EFGH-JKLM')!;
+    var redeemed = 0;
+    adapter = FakeHttpAdapter(routes: {
+      '/encore/api/v1/invites/check': (_) => const FakeResponse.json(
+          {'invitedBy': 'owner', 'expiresAt': 1792000000000}),
+      '/encore/api/v1/info': (_) =>
+          const FakeResponse.json({'name': 'Home music', 'apiVersion': '1.0'}),
+      '/encore/api/v1/auth/join': (_) {
+        redeemed++;
+        return const FakeResponse.json({
+          'deviceToken': 'ed_phone',
+          'device': {'id': 'dv_7', 'name': 'Phone'},
+          'person': {'id': 'pn_1', 'name': 'mia', 'role': 'member'},
+        }, status: 201);
+      },
+      'ping': (_) => FakeResponse.json(subsonicOk({})),
+    });
+    final store = _FailsOnceOnDeviceKey();
+    final app = await pumpApp(tester, seeded: false, overrides: [
+      credentialStoreProvider.overrideWithValue(store),
+      peopleJoinClientProvider
+          .overrideWith((ref) => PeopleJoinClient(dio: fakeDio(adapter))),
+      serverSetupServiceProvider.overrideWith((ref) => ServerSetupService(
+            db: ref.watch(databaseProvider),
+            credentials: ref.watch(credentialStoreProvider),
+            dioFactory: () => fakeDio(adapter),
+          )),
+    ]);
+    final element = tester.element(find.byType(Scaffold).first);
+    GoRouter.of(element).go('/join', extra: encoreLink);
+    await wait(tester);
+
+    await fill(tester, 'mia', 'a long password');
+    await tester.tap(find.text('Join'));
+    await wait(tester);
+    expect(find.text('Something went wrong while joining. Try again.'),
+        findsOneWidget);
+
+    // The person presses Join again, as the sentence asks.
+    await tester.tap(find.text('Join'));
+    await wait(tester);
+
+    expect(redeemed, 1,
+        reason: 'the account exists: the invitation is not used again');
+    final servers = await app.db.select(app.db.servers).get();
+    expect(servers, hasLength(1), reason: 'one saved server, not two');
+    final kept =
+        await store.readSecret(EncoreDevice.secretKey(servers.single.id));
+    expect(jsonDecode(kept!), {'token': 'ed_phone', 'id': 'dv_7'});
+    await closeApp(tester, app.db);
+  });
+
+  testWidgets(
       'an invitation that is used up says so and offers the usual '
       'sign-in', (tester) async {
     server(info: const FakeResponse.json({'valid': false}, status: 404));
@@ -723,6 +779,8 @@ class _ThrowingSetup extends ServerSetupService {
     required String password,
     SsPing? ping,
     String? serverId,
+    String? deviceToken,
+    String? deviceId,
   }) async {
     if (throwOnSave) throw StateError('https://example.com could not write');
     return 1;
@@ -734,4 +792,19 @@ class _ThrowingProbe extends ServerIdentityProbe {
   @override
   Future<EndpointProof> check(Uri base, {String? expectedId}) async =>
       throw StateError('the answer was not a server at all');
+}
+
+/// A key store that refuses the first device key it is asked to keep (a full disk for a moment): the account was made and the server
+/// saved, but the device the server made for this phone is not kept yet.
+class _FailsOnceOnDeviceKey extends InMemoryCredentialStore {
+  bool failed = false;
+
+  @override
+  Future<void> writeSecret(String key, String value) async {
+    if (!failed && key.startsWith('encore.device.')) {
+      failed = true;
+      throw StateError('the device key could not be kept');
+    }
+    await super.writeSecret(key, value);
+  }
 }

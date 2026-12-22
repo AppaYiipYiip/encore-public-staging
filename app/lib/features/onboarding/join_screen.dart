@@ -8,7 +8,6 @@ import '../../core/logger.dart';
 import '../../core/result.dart';
 import '../../core/server_name.dart';
 import '../../data/auth/server_setup_service.dart';
-import '../../data/encore/encore_device.dart';
 import '../../data/people/people_join_client.dart';
 import '../../data/sync/endpoint_resolver.dart';
 import '../../data/sync/server_identity.dart';
@@ -60,6 +59,15 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
 
   /// The key the address proved when it was asked who it is; `null` for a server that has none.
   String? _provenId;
+
+  /// The account this form already made, and the password it was made with: a retry after a late failure (saving the
+  /// server, keeping the device key) finishes the sign-in instead of using the invitation again, which the server has
+  /// already used up. The field may have been edited since; the account's own password is the one that works.
+  JoinedAccount? _made;
+  String? _madePassword;
+
+  /// The saved server of [_made]: a retry must not save a second one.
+  int? _savedServerId;
 
   @override
   void initState() {
@@ -150,66 +158,74 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
     });
 
     try {
-      final joined = await ref
-          .read(peopleJoinClientProvider)
-          .redeem(widget.link, username: name, password: password);
-      if (!mounted) return;
-      if (joined case Err(:final failure)) {
-        setState(() {
-          _step = null;
-          _error = failure.message;
-        });
-        return;
-      }
-      final account = (joined as Ok<JoinedAccount>).value;
-
-      setState(() => _step = 'Signing you in…');
-      final address = ServerSetupService.normalizeUrl(
-            '${account.address ?? _info?.address ?? widget.link.server}',
-          ) ??
-          widget.link.server;
-      final endpoints = [
-        ServerEndpoint(
-            label: ServerSetupService.firstAddressLabel(address), url: address),
-      ];
-      final service = ref.read(serverSetupServiceProvider);
-      final checked = await service.check(
-        endpoints: endpoints,
-        username: account.username,
-        password: password,
-        expectedId: widget.link.serverId ?? _provenId,
-      );
-      if (!mounted) return;
-      switch (checked) {
-        case Err():
-          // The account exists (the invitation is used): say how to go on.
+      var account = _made;
+      if (account == null) {
+        final joined = await ref
+            .read(peopleJoinClientProvider)
+            .redeem(widget.link, username: name, password: password);
+        if (!mounted) return;
+        if (joined case Err(:final failure)) {
           setState(() {
             _step = null;
-            _error = 'Your account "${account.username}" is made, but signing '
-                'in did not work just now. Tap "I already have an account" and '
-                'sign in with the name and password you just chose.';
+            _error = failure.message;
           });
-        case Ok(:final value):
-          final serverId = await service.save(
-            name: _info?.serverName.isNotEmpty == true
-                ? _info!.serverName
-                : defaultServerName,
-            endpoints: endpoints,
-            username: account.username,
-            password: password,
-            ping: value.ping,
-            serverId: value.serverId ?? _provenId,
-          );
-          // The device the server made while it made the account is this phone's: keep it, so the live channel does not sign in again.
-          final token = account.deviceToken;
-          if (token != null) {
-            await ref.read(credentialStoreProvider).writeSecret(
-                EncoreDevice.secretKey(serverId),
-                EncoreDevice.encode(token, account.deviceId));
-          }
-          // On a device that already had somebody, the new person is the one listening now.
-          if (mounted) context.go('/home');
+          return;
+        }
+        account = (joined as Ok<JoinedAccount>).value;
+        // The invitation is used up from here on: what is left must be finished, not asked for again.
+        _made = account;
+        _madePassword = password;
       }
+      final secret = _madePassword ?? password;
+      final accountName = account.username;
+      if (_savedServerId == null) {
+        setState(() => _step = 'Signing you in…');
+        final address = ServerSetupService.normalizeUrl(
+              '${account.address ?? _info?.address ?? widget.link.server}',
+            ) ??
+            widget.link.server;
+        final endpoints = [
+          ServerEndpoint(
+              label: ServerSetupService.firstAddressLabel(address),
+              url: address),
+        ];
+        final service = ref.read(serverSetupServiceProvider);
+        final checked = await service.check(
+          endpoints: endpoints,
+          username: accountName,
+          password: secret,
+          expectedId: widget.link.serverId ?? _provenId,
+        );
+        if (!mounted) return;
+        switch (checked) {
+          case Err():
+            // The account exists (the invitation is used): say how to go on.
+            setState(() {
+              _step = null;
+              _error = 'Your account "$accountName" is made, but signing '
+                  'in did not work just now. Tap "I already have an account" and '
+                  'sign in with the name and password you just chose.';
+            });
+            return;
+          case Ok(:final value):
+            _savedServerId = await service.save(
+              name: _info?.serverName.isNotEmpty == true
+                  ? _info!.serverName
+                  : defaultServerName,
+              endpoints: endpoints,
+              username: accountName,
+              password: secret,
+              ping: value.ping,
+              serverId: value.serverId ?? _provenId,
+              // Kept with the profile: the server made this phone a device while it made the account, and a failure
+              // must leave neither a half-saved server nor a lost device key.
+              deviceToken: account.deviceToken,
+              deviceId: account.deviceId,
+            );
+        }
+      }
+      // On a device that already had somebody, the new person is the one listening now.
+      if (mounted) context.go('/home');
     } on Object catch (error) {
       // One plain sentence, never the exception; the name and password typed
       // stay in the form so the person can just press Join again.

@@ -184,14 +184,23 @@ final routerProvider = Provider<GoRouter>((ref) {
   ref.onDispose(refresh.dispose);
   ref.listen(activeServerProvider, (_, __) => refresh.value++);
 
+  // The invitation the join page was opened with. It travels in the route's `extra`, which a refresh drops: a join that has saved
+  // its server but not finished (the device key, a check that threw) would otherwise be sent away from its own page, and the page
+  // itself would be rebuilt with nothing to show. Kept while the join page is the place, cleared once the person leaves it.
+  InviteLink? joinInvite;
   final router = GoRouter(
     initialLocation: '/home',
     refreshListenable: refresh,
-    redirect: (context, state) => redirectFor(
-      server: ref.read(activeServerProvider),
-      location: state.matchedLocation,
-      hasInviteLink: state.extra is InviteLink,
-    ),
+    redirect: (context, state) {
+      final extra = state.extra;
+      if (extra is InviteLink) joinInvite = extra;
+      if (state.matchedLocation != '/join') joinInvite = null;
+      return redirectFor(
+        server: ref.read(activeServerProvider),
+        location: state.matchedLocation,
+        hasInviteLink: joinInvite != null,
+      );
+    },
     routes: [
       _fullScreen(
         path: '/onboarding',
@@ -213,7 +222,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       _fullScreen(
         path: '/join',
-        builder: (_, state) => JoinScreen(link: state.extra! as InviteLink),
+        // A refresh loses the `extra`; the invitation it was opened with is kept in [joinInvite].
+        builder: (_, state) =>
+            JoinScreen(link: (state.extra as InviteLink?) ?? joinInvite!),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => AppShell(navigationShell: shell),
