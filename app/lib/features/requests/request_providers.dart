@@ -4,11 +4,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/connection.dart' show serverReachabilityProvider;
 import '../../app/providers.dart';
+import '../../app/server_kind.dart';
 import '../../core/logger.dart';
 import '../../core/result.dart';
 import '../../data/catalogue/cached_catalogue_client.dart';
 import '../../data/catalogue/catalogue_models.dart';
-import '../../data/catalogue/deezer_client.dart';
+import '../../data/catalogue/encore_catalogue_client.dart';
+import '../../data/catalogue/no_catalogue_client.dart';
+import '../../data/catalogue/plain_catalogue.dart';
 import '../../data/db/app_database.dart';
 import '../../data/repos/cover_fallback_repository.dart';
 import '../../data/repos/request_repository.dart';
@@ -22,9 +25,79 @@ import '../settings/settings_controller.dart';
 /// Where the portal password is kept.
 const String kPortalPasswordKey = 'request-portal.password';
 
+/// The outside catalogue of a plain music server, in its own provider so a test
+/// can see which path was chosen without any network. It is made only in
+/// `data/catalogue/plain_catalogue.dart` (the architecture test).
+final plainCatalogueProvider = Provider<CatalogueClient>((ref) {
+  // One server's (and person's) catalogue at a time: a switch rebuilds it
+  // with its memory, as the Encore path is rebuilt.
+  ref.watch(activeServerIdProvider);
+  return plainServerCatalogue();
+});
+
 /// Public catalogue lookup (overridden in tests).
-final catalogueClientProvider =
-    Provider<CatalogueClient>((ref) => CachedCatalogueClient(DeezerClient()));
+///
+/// **On an Encore server the phone asks only its own server** (docs/11
+/// ADR-R38): the server's catalogue routes, through the session's Encore API.
+/// A plain music server keeps the outside catalogue, exactly as before. The
+/// two paths are separate on purpose (see `plain_catalogue.dart`), and while
+/// the kind of server is not known nothing is asked: no outside call may
+/// happen before the phone knows the server is not an Encore server.
+///
+/// **The whole client and its memory are rebuilt when the server or the
+/// account changes**: a [CachedCatalogueClient] holds answers of one server
+/// only, so none of the previous one is shown or asked.
+final catalogueClientProvider = Provider<CatalogueClient>((ref) {
+  final row = ref.watch(activeServerProvider).value;
+  final kind = ref.watch(serverKindProvider);
+  final session = ref.watch(sessionProvider).value;
+  // While a switch is being made the session still holds the server or person
+  // that was in use before; nothing of it may answer.
+  if (row != null &&
+      session != null &&
+      (session.server.id != row.id ||
+          session.server.username != row.username)) {
+    return const NoCatalogueClient();
+  }
+  if (kind == ServerKind.encore) {
+    final encore = session;
+    final api = encore?.encoreApi;
+    if (encore == null || api == null) return const NoCatalogueClient();
+    return CachedCatalogueClient(
+      EncoreCatalogueClient(
+        api: api,
+        // Read at every call: the server's feature words are learned after the session starts. While they are not known yet, the
+        // route is tried (it answers quietly when it is not there); once they are, a server that does not list the catalogue is not asked
+        // at all (docs/17 "Versions").
+        catalogueOffered: () {
+          final words = encore.serverFeatures;
+          return words.isEmpty || words.contains('catalogue');
+        },
+      ),
+    );
+  }
+  if (kind == ServerKind.plain) return ref.watch(plainCatalogueProvider);
+  return const NoCatalogueClient();
+});
+
+/// Whether this server offers a catalogue at all (the Browse grid and the catalogue pages read it): true on a plain music
+/// server (the outside catalogue, as before); on an Encore server only when it lists the `catalogue` feature (an older server does
+/// not, and the Host can switch it off); false while the kind of server is not known yet (nothing may be asked before it is).
+final catalogueOfferedProvider = Provider<bool>((ref) {
+  final kind = ref.watch(serverKindProvider);
+  switch (kind) {
+    case ServerKind.plain:
+      return true;
+    case ServerKind.detecting:
+      return false;
+    case ServerKind.encore:
+      final words =
+          ref.watch(sessionProvider).value?.serverFeatures ?? const <String>{};
+      // The words are learned after the session starts: until then do not hide
+      // what may be there (the route answers quietly if it is not).
+      return words.isEmpty || words.contains('catalogue');
+  }
+});
 
 /// Catalogue artwork for albums the server has no cover for.
 final coverFallbackRepositoryProvider =
@@ -203,10 +276,12 @@ final requestStateProvider = StreamProvider.autoDispose
 /// one whose missing releases a person is looking for. Debounced (350 ms).
 ///
 /// **Not asked while the server is away** ([serverReachabilityProvider], the one state of P1-17 that the strip, the grey rows and the player read):
-/// it answers with nothing at once, no 350 ms and no request, and asks again by itself when the connection is back. Today the catalogue is
-/// Deezer, called straight from the phone, and would still answer on a network whose server is silent; Search's words ("More results need
-/// your server.", P1-16) are only true if the page really stops showing it. Once the catalogue is the server's (D-51) this line is true by
-/// itself and stays right.
+/// it answers with nothing at once, no 350 ms and no request, and asks again by itself when the connection is back. On an Encore server the
+/// catalogue is the server's own, so "More results need your server." (P1-16) is true by itself; on a plain one the outside catalogue could
+/// still answer while the server is silent, and the page stops showing it anyway so the words stay true.
+///
+/// The 350 ms wait is the search-as-you-type debounce: a newer query disposes this provider before it asks, so a burst of keystrokes is ONE
+/// request for the query that settled (the server also limits each person).
 final catalogueSearchProvider = FutureProvider.autoDispose
     .family<CatalogueResults, String>((ref, query) async {
   final q = query.trim();
@@ -214,13 +289,14 @@ final catalogueSearchProvider = FutureProvider.autoDispose
   if (ref.watch(serverReachabilityProvider).isAway) {
     return CatalogueResults.empty;
   }
+  // Watched, not read later: a switch of server or account rebuilds this provider (and its answer) instead of keeping the old one's.
+  final client = ref.watch(catalogueClientProvider);
 
   var disposed = false;
   ref.onDispose(() => disposed = true);
   await Future<void>.delayed(const Duration(milliseconds: 350));
   if (disposed) return CatalogueResults.empty;
 
-  final client = ref.read(catalogueClientProvider);
   var raw = await client.search(q);
   if (disposed || raw.isEmpty) return raw;
   // "beach house space song": the artist's own song is not among the text matches; find it through the artist.

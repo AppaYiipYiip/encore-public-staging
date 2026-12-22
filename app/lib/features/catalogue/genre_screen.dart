@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/navigation.dart';
+import '../../data/catalogue/catalogue_models.dart';
 import '../../design/tokens.dart';
 import '../common/away_words.dart';
 import '../common/cover_art.dart';
@@ -67,7 +68,20 @@ class _GenreChart extends ConsumerWidget {
           onRetry: () => ref.invalidate(catalogueGenreChartProvider(genreId))),
       data: (c) {
         if (c.isEmpty) {
+          final trouble = c.trouble;
+          // Switched off: nothing to retry, and no outside call was made. Say it and go back.
+          if (trouble == CatalogueTrouble.off) {
+            return EmptyState(
+              icon: Icons.cloud_off_rounded,
+              title: kCatalogueUnavailableTitle,
+              message: catalogueTroubleWords(trouble!),
+              actionLabel: kGenreBack,
+              onAction: () =>
+                  context.canPop() ? context.pop() : context.go('/search'),
+            );
+          }
           return _Retry(
+              message: trouble == null ? null : catalogueTroubleWords(trouble),
               onRetry: () =>
                   ref.invalidate(catalogueGenreChartProvider(genreId)));
         }
@@ -142,15 +156,19 @@ class _GenreChart extends ConsumerWidget {
 }
 
 class _Retry extends StatelessWidget {
-  const _Retry({required this.onRetry});
+  const _Retry({required this.onRetry, this.message});
 
   final VoidCallback onRetry;
+
+  /// Why it could not be loaded, when the catalogue said (the default is the plain connection line).
+  final String? message;
 
   @override
   Widget build(BuildContext context) => EmptyState(
         icon: Icons.cloud_off_rounded,
         title: 'Could not load this genre',
-        message: 'It needs the internet. Check your connection and try again.',
+        message: message ??
+            'It needs the internet. Check your connection and try again.',
         actionLabel: 'Try again',
         onAction: onRetry,
       );

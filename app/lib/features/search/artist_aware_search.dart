@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/providers.dart';
 import '../../core/logger.dart';
 import '../../data/catalogue/catalogue_models.dart';
 import '../../domain/text_match.dart';
@@ -128,8 +129,12 @@ class _Remembered<T> {
   bool expired(DateTime now) => until != null && !now.isBefore(until!);
 }
 
-final artistLookupCacheProvider =
-    Provider<ArtistLookupCache>((ref) => ArtistLookupCache());
+final artistLookupCacheProvider = Provider<ArtistLookupCache>((ref) {
+  // Answers of one server's catalogue only: switching server or account
+  // rebuilds it, so nothing of the previous one is shown or asked again.
+  ref.watch(activeServerIdProvider);
+  return ArtistLookupCache();
+});
 
 /// [base] (the catalogue's text search for [query]) with the artist's own songs added when the typed words are an artist and a song
 /// and the text search did not find it. Never throws: a failed look-up just leaves [base] as it was.
@@ -203,5 +208,8 @@ Future<CatalogueResults> withArtistSongs(
         if (!knownTracks.contains(t.id)) t,
     ],
     ownedArtists: base.ownedArtists,
+    // What the first search could not ask stays the page's to word.
+    unavailable: base.unavailable,
+    trouble: base.trouble,
   );
 }

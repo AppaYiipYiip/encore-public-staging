@@ -11,7 +11,8 @@ import '../core/logger.dart';
 import '../data/alerts/alerts_service.dart';
 import '../data/auth/credential_store.dart';
 import '../data/catalogue/catalogue_models.dart';
-import '../data/catalogue/deezer_client.dart';
+import '../data/catalogue/encore_catalogue_client.dart';
+import '../data/catalogue/plain_catalogue.dart';
 import '../data/db/app_database.dart';
 import '../data/db/open_database.dart';
 import '../data/sync/sync_engine.dart';
@@ -86,14 +87,27 @@ Future<bool> runBackgroundSync({
         // not asked at all - F-B10. On a plain music server the portal may be
         // asked, with its own login or the music server's (when it was
         // connected that way), and only while requests are switched on.
-        final encore = session.encoreApi != null;
+        final encoreApi = session.encoreApi;
+        final encore = encoreApi != null;
         try {
           final report = await AlertsService(
             db: db,
             serverId: server.id,
             clock: clock,
             sink: alertSink ?? LocalNotifications(),
-            catalogue: encore ? null : (catalogue ?? DeezerClient()),
+            // An Encore server's own catalogue, or the plain server's outside one (made in its one
+            // place). No outside service is asked by this phone from an Encore server (ADR-R38).
+            catalogue: encoreApi != null
+                ? EncoreCatalogueClient(
+                    api: encoreApi,
+                    catalogueOffered: () {
+                      // Read at every call: the session is signed in (it made
+                      // the API above), and its words are learned after that.
+                      final words = session!.serverFeatures;
+                      return words.isEmpty || words.contains('catalogue');
+                    },
+                  )
+                : (catalogue ?? plainServerCatalogue(cached: false)),
             importSnapshots: encore
                 ? null
                 : (importSnapshots ??
