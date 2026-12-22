@@ -10,6 +10,7 @@ import 'package:encore/data/sync/endpoint_resolver.dart';
 import 'package:encore/domain/server_reachability.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/fake_http.dart';
 import '../support/fake_subsonic_server.dart';
 import '../support/signing_identity.dart';
 
@@ -164,6 +165,37 @@ void main() {
     expect(result.failureOrNull, isNot(isA<NetworkFailure>()),
         reason: 'the ask reached the address (this fake has no /me)');
     expect(door.toHome().any((r) => r.uri.path == '/encore/api/v1/me'), isTrue);
+  });
+
+  test(
+      'the extension list is asked of the address that proved itself, not of the dead one (F-B03)',
+      () async {
+    await start(pinned: await real.id(), signer: real, encore: true);
+    door.music.adapter.routes['getOpenSubsonicExtensions'] =
+        (_) => FakeResponse.json(subsonicOk({
+              'openSubsonicExtensions': [
+                {
+                  'name': 'songLyrics',
+                  'versions': [1, 2],
+                },
+              ],
+            }));
+
+    await session.start();
+    for (var i = 0;
+        i < 200 && !session.client.extensions.contains('songLyrics');
+        i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+
+    expect(session.client.extensions, contains('songLyrics'),
+        reason: 'the one-shot ask must not be lost to the address race');
+    final asked = door.seen
+        .where((r) => r.uri.path.endsWith('/getOpenSubsonicExtensions'))
+        .map((r) => r.uri.host);
+    expect(asked, isNotEmpty);
+    expect(asked, everyElement('home.test'),
+        reason: 'nothing was asked of an address that has not proved itself');
   });
 
   test(
