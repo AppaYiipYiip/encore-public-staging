@@ -22,28 +22,63 @@ name: Emulator walk
 # must then FAIL at the first field (B-181); on main's app code it must PASS. After the merge the
 # `app_commit` input does the same by hand, and three passes in a row are the real proof.
 #
-# Not on pull requests yet: it is slow (an emulator and a Docker stack), so it runs on ci/** branches
-# and by hand until it has proved itself.
+# It is slow (an emulator and a Docker stack), so it is one of the slow proofs: the shared gate
+# decides (docs/06 section 7, .github/actions/slow-proofs-gate). A pull request runs it when it
+# touches what the walk proves; a ci/** push and a manual run always run it.
 
 on:
+  schedule:
+    # Daily, a quiet hour in UTC: the gate runs the walk when anything merged
+    # since its last green run.
+    - cron: '23 3 * * *'
+  push:
+    branches: ['ci/**']
+  pull_request:
+    paths:
+      - 'app/lib/features/player/**'
+      - 'app/lib/playback/**'
+      - 'app/lib/features/auth/**'
+      - 'app/lib/data/auth/**'
+      - 'app/lib/data/db/**'
+      - '.github/ci/walk/**'
+      - '.github/workflows/emulator-walk.yml'
+      - '.github/actions/slow-proofs-gate/**'
+      - 'tools/slow_proofs_gate.py'
   workflow_dispatch:
     inputs:
       app_commit:
         description: 'Walk the app code of this commit or branch (empty: this run''s own code). The regression proof uses a893614b.'
         required: false
         default: ''
-  push:
-    branches: ['ci/**']
 
+# Least privilege: read the repository, and read this repository's own runs so
+# the gate can find its last green one. No secret beyond the workflow token.
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: emulator-walk-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+  gate:
+    name: Slow proofs gate
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.gate.outputs.run }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: gate
+        uses: ./.github/actions/slow-proofs-gate
+        with:
+          workflow-file: emulator-walk.yml
+          proof-job: walk
+
   walk:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 60
     steps:
