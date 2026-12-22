@@ -19,6 +19,7 @@ class SyncStatus {
     this.lastSuccessAt,
     this.lastFailure,
     this.initialSyncDone = false,
+    this.browseFailure,
   });
 
   final bool isSyncing;
@@ -30,6 +31,13 @@ class SyncStatus {
   /// Library header card "Getting your music ready").
   final bool initialSyncDone;
 
+  /// Why the last sync that refreshed the music list (artists and albums)
+  /// failed, when it did: the music server could not be browsed, but the
+  /// rest of the pass completed (F-B27). `null` when that last attempt
+  /// succeeded or none has run. A sync that did not need to browse leaves it
+  /// as it was.
+  final AppFailure? browseFailure;
+
   SyncStatus copyWith({
     bool? isSyncing,
     SyncProgress? progress,
@@ -38,6 +46,8 @@ class SyncStatus {
     AppFailure? lastFailure,
     bool clearFailure = false,
     bool? initialSyncDone,
+    AppFailure? browseFailure,
+    bool clearBrowseFailure = false,
   }) =>
       SyncStatus(
         isSyncing: isSyncing ?? this.isSyncing,
@@ -45,6 +55,8 @@ class SyncStatus {
         lastSuccessAt: lastSuccessAt ?? this.lastSuccessAt,
         lastFailure: clearFailure ? null : (lastFailure ?? this.lastFailure),
         initialSyncDone: initialSyncDone ?? this.initialSyncDone,
+        browseFailure:
+            clearBrowseFailure ? null : (browseFailure ?? this.browseFailure),
       );
 }
 
@@ -354,7 +366,7 @@ class SyncScheduler {
     );
 
     switch (outcome) {
-      case SyncCompleted():
+      case SyncCompleted(:final stats):
         _consecutiveFailures = 0;
         _setStatus(_status.copyWith(
           isSyncing: false,
@@ -362,6 +374,11 @@ class SyncScheduler {
           clearFailure: true,
           lastSuccessAt: _clock.now(),
           initialSyncDone: true,
+          // A browse failure stays until a pass that actually browsed
+          // succeeds; a pass that skipped the browse says nothing about the
+          // music list, so it leaves it as it was (F-B27).
+          browseFailure: stats.browseFailure,
+          clearBrowseFailure: stats.libraryPhaseRan,
         ));
         _scheduleNextForeground();
         _quietProbes = 0;

@@ -467,7 +467,10 @@ void main() {
 
     testWidgets('is opened from the profile card and names the three parts',
         (tester) async {
-      final app = await pumpApp(tester, size: const Size(390, 1800));
+      final app =
+          await pumpApp(tester, size: const Size(390, 1800), overrides: [
+        isMusicServerAdminProvider.overrideWith((ref) async => true),
+      ]);
       await openRoute(tester, '/settings');
       await tester.tap(find.text('Home server'));
       await settle(tester);
@@ -549,6 +552,82 @@ void main() {
       expect(find.text('Switched off'), findsOneWidget);
       expect(find.text('Switch on'), findsOneWidget);
       await closeApp(tester, app.db);
+    });
+
+    testWidgets(
+        'a music list that could not be refreshed is said quietly, and goes when it works again (F-B27)',
+        (tester) async {
+      final statuses = StreamController<SyncStatus>.broadcast();
+      addTearDown(statuses.close);
+      final app =
+          await pumpApp(tester, size: const Size(390, 1800), overrides: [
+        syncStatusProvider.overrideWith((ref) => statuses.stream),
+      ]);
+      await openRoute(tester, '/settings/server');
+
+      statuses.add(const SyncStatus(
+          browseFailure: AuthFailure('Wrong username or password')));
+      await settle(tester);
+      expect(
+          find.text('Your music list could not be refreshed'), findsOneWidget);
+      expect(find.text('Your music server did not accept the saved sign-in.'),
+          findsOneWidget,
+          reason: 'the reason in plain words, never a class name or a login');
+
+      statuses.add(const SyncStatus());
+      await settle(tester);
+      expect(find.text('Your music list could not be refreshed'), findsNothing,
+          reason: 'the next sync refreshed it');
+      await closeApp(tester, app.db);
+    });
+  });
+
+  group('what my server needs', () {
+    Future<AppDatabase> openServerPage(WidgetTester tester,
+        {required bool administrator}) async {
+      final app =
+          await pumpApp(tester, size: const Size(390, 6000), overrides: [
+        isMusicServerAdminProvider.overrideWith((ref) async => administrator),
+      ]);
+      final element = tester.element(find.byType(Scaffold).first);
+      unawaited(GoRouter.of(element).push<void>('/settings/server'));
+      await settle(tester);
+      return app.db;
+    }
+
+    testWidgets(
+        'an administrator sees the setup advice, in words that name no product',
+        (tester) async {
+      final db = await openServerPage(tester, administrator: true);
+
+      expect(find.text('WHAT DOES MY SERVER NEED?'), findsOneWidget);
+      for (final product in [
+        'Navidrome',
+        'Subsonic',
+        'Lidarr',
+        'Soulseek',
+        'Spotify',
+        'YouTube',
+      ]) {
+        expect(find.textContaining(product), findsNothing, reason: product);
+      }
+      expect(find.textContaining('Add your Tailscale address'), findsNothing);
+      expect(
+          find.textContaining(
+              'A second address that works away from home can be added'),
+          findsOneWidget);
+      await closeApp(tester, db);
+    });
+
+    testWidgets('somebody who is not an administrator does not see it',
+        (tester) async {
+      final db = await openServerPage(tester, administrator: false);
+
+      expect(find.text('WHAT DOES MY SERVER NEED?'), findsNothing,
+          reason: 'it is advice for whoever runs the server, not for every '
+              'listener');
+      expect(find.textContaining('A music server - required'), findsNothing);
+      await closeApp(tester, db);
     });
   });
 
