@@ -384,10 +384,17 @@ class LyricsSettingsScreen extends ConsumerWidget {
             max: 1.6,
             divisions: 8,
             value: s.lyricsTextScale,
-            label: '${(s.lyricsTextScale * 100).round()}%',
+            // A screen reader heard the position in the range and the scale
+            // as two unrelated numbers ("25%, 100%", AUDIT B-52): it now
+            // reads the one value the person set, with its unit.
+            semanticFormatterCallback: (v) => '${(v * 100).round()} percent',
             onChanged: ctrl.setLyricsTextScale,
           ),
-          trailing: Text('${(s.lyricsTextScale * 100).round()}%'),
+          // The slider itself says the value now; the drawn one is a picture
+          // of it, not a second thing to read.
+          trailing: ExcludeSemantics(
+            child: Text('${(s.lyricsTextScale * 100).round()}%'),
+          ),
         ),
         SwitchListTile(
           title: const Text('Keep screen on'),
@@ -427,11 +434,9 @@ class SyncSettingsScreen extends ConsumerWidget {
                 ? 'Syncing…'
                 : status.lastSuccessAt == null
                     ? 'Not yet'
-                    : status.lastSuccessAt!
-                        .toLocal()
-                        .toString()
-                        .split('.')
-                        .first,
+                    // A date people read, in the phone's own language and
+                    // order, not the timestamp of a log line (AUDIT B-52).
+                    : _moment(context, status.lastSuccessAt!),
           ),
         ),
         if (status.lastFailure != null)
@@ -498,6 +503,16 @@ final _trackCountForSettings = StreamProvider.autoDispose<int>((ref) {
   final repo = ref.watch(libraryRepositoryProvider);
   return repo?.watchTrackCount() ?? const Stream.empty();
 });
+
+/// A moment as a person reads it, in the app's language and the locale's date
+/// order: the exact date and time behind the header's "Synced 5 min ago",
+/// never a machine timestamp such as `2026-11-06 02:23:40` (AUDIT B-52).
+String _moment(BuildContext context, DateTime at) {
+  final local = at.toLocal();
+  final words = MaterialLocalizations.of(context);
+  return '${words.formatShortDate(local)}, '
+      '${words.formatTimeOfDay(TimeOfDay.fromDateTime(local))}';
+}
 
 class PlaceholderSettingsScreen extends StatelessWidget {
   const PlaceholderSettingsScreen(
