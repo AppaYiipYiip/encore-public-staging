@@ -9,6 +9,7 @@ import '../domain/invite_link.dart';
 import '../features/auth/login_problem.dart';
 import '../features/catalogue/catalogue_screens.dart';
 import '../features/catalogue/genre_screen.dart';
+import '../features/common/system_bar.dart';
 import '../features/detail/detail_screens.dart';
 import '../features/home/home_screen.dart';
 import '../features/import/import_screen.dart';
@@ -96,6 +97,36 @@ List<RouteBase> _detailRoutes() => [
       ),
     ];
 
+/// One page pushed outside the tab shell (a settings page): the space the phone's bottom system bar takes is given once, by
+/// [SystemBarInset], never screen by screen (REQ-NFR-26).
+///
+/// The tab branches keep plain [GoRoute]s: inside the shell the
+/// [NavigationBar] already handles the bar for the whole branch, and a second
+/// inset there would lift the mini player and the tabs off the bottom.
+GoRoute _fullScreen({
+  required String path,
+  required Widget Function(BuildContext, GoRouterState) builder,
+  List<RouteBase> routes = const [],
+}) =>
+    GoRoute(
+      path: path,
+      pageBuilder: (context, state) => MaterialPage<void>(
+        key: state.pageKey,
+        name: state.name ?? state.path,
+        arguments: <String, String>{
+          ...state.pathParameters,
+          ...state.uri.queryParameters,
+        },
+        restorationId: state.pageKey.value,
+        child: SystemBarInset(child: builder(context, state)),
+      ),
+      routes: routes,
+    );
+
+/// The full-screen player and lyrics slide up from the bottom. They are NOT
+/// wrapped in [SystemBarInset]: each draws its own tinted background to the
+/// very bottom of the screen and keeps its content above the bar with a
+/// [SafeArea]; a wrapper would put a strip of the theme colour under the tint.
 Page<void> _slideUp(GoRouterState state, Widget child) =>
     CustomTransitionPage<void>(
       key: state.pageKey,
@@ -162,25 +193,25 @@ final routerProvider = Provider<GoRouter>((ref) {
       hasInviteLink: state.extra is InviteLink,
     ),
     routes: [
-      GoRoute(
+      _fullScreen(
         path: '/onboarding',
         builder: (_, __) => const ConnectScreen(),
       ),
-      GoRoute(
+      _fullScreen(
         path: '/sign-in-again',
         builder: (_, __) => const SignInAgainScreen(),
       ),
-      GoRoute(
+      _fullScreen(
         path: '/profiles',
         builder: (_, __) => const ProfilesScreen(),
         routes: [
-          GoRoute(
+          _fullScreen(
             path: 'add',
             builder: (_, __) => const ConnectScreen(adding: true),
           ),
         ],
       ),
-      GoRoute(
+      _fullScreen(
         path: '/join',
         builder: (_, state) => JoinScreen(link: state.extra! as InviteLink),
       ),
@@ -218,60 +249,60 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/lyrics',
         pageBuilder: (_, s) => _slideUp(s, const LyricsScreen()),
       ),
-      GoRoute(
+      _fullScreen(
         path: '/settings',
         builder: (_, __) => const SettingsScreen(),
         routes: [
-          GoRoute(
+          _fullScreen(
             path: 'playback',
             builder: (_, __) => const PlaybackSettingsScreen(),
           ),
-          GoRoute(
+          _fullScreen(
             path: 'equalizer',
             builder: (_, __) => const EqualizerScreen(),
           ),
-          GoRoute(
+          _fullScreen(
             path: 'downloads',
             builder: (_, __) => const DownloadsSettingsScreen(),
           ),
-          GoRoute(
+          _fullScreen(
             path: 'sync',
             builder: (_, __) => const SyncSettingsScreen(),
           ),
-          GoRoute(
+          _fullScreen(
             path: 'home',
             builder: (_, __) => const HouseholdSettingsScreen(),
           ),
-          GoRoute(
+          _fullScreen(
             path: 'import',
             builder: (_, state) =>
                 ImportScreen(sharedText: state.extra as String?),
           ),
-          GoRoute(
+          _fullScreen(
             path: 'requests',
             builder: (_, __) => const RequestsSettingsScreen(),
           ),
-          GoRoute(
+          _fullScreen(
             path: 'notifications',
             builder: (_, __) => const NotificationsSettingsScreen(),
           ),
-          GoRoute(
+          _fullScreen(
             path: 'server',
             builder: (_, __) => const YourServerScreen(),
           ),
-          GoRoute(
+          _fullScreen(
             path: 'people',
             builder: (_, __) => const PeopleScreen(),
           ),
-          GoRoute(
+          _fullScreen(
             path: 'lyrics',
             builder: (_, __) => const LyricsSettingsScreen(),
           ),
-          GoRoute(
+          _fullScreen(
             path: 'appearance',
             builder: (_, __) => const AppearanceSettingsScreen(),
           ),
-          GoRoute(
+          _fullScreen(
             path: 'about',
             builder: (_, __) => const AboutSettingsScreen(),
           ),
