@@ -1,0 +1,55 @@
+name: Install
+
+# Runner: `ubuntu-26.04` on purpose, not `ubuntu-latest`. GitHub moves that label from 24.04 to 26.04 during November 2026; naming the image makes a
+# change of image a pull request that is tested, not a surprise on some run. When GitHub announces the end of the 26.04 image, move it here on
+# purpose (all workflows, one pull request; reminder: `docs/roadmap/notes/P0-11`).
+
+# The stranger's install, on a clean runner: README "Install it" and docs/guides/install-test.md followed as written, then the first account through
+# the setup routes, a made-up song played through the server's API, a backup with the documented command, the data destroyed, the backup restored and
+# the same song played again. `server/encore_server/tests/e2e/install_walk.sh` does the sequence; this file is the trigger and the sign-in.
+#
+# A branch push (ci/**) runs it too, so a change to the guide or the installer can be proved before it merges; main does not run it on every push
+# (it is a 10 to 15 minute install, and the image is the published one, not this branch's).
+#
+# The server image is private for now: the job signs in to ghcr.io with the workflow token (`packages: read`), the CI form of the guide's
+# `read:packages` sign-in. When the package is public, the sign-in and the `packages` permission both go away.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['ci/**']
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: install-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  install:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Sign in to GitHub (the guide's step 1)
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gh jq
+          # A runner has no browser for `gh auth login`: the token is the same sign-in. The installer then
+          # finds that sign-in as the person who ran `sudo` and signs Docker in to the image registry itself
+          # (deploy/install.sh, registry_login), which is the path the guide describes.
+          printf '%s' "$TOKEN" | gh auth login --with-token
+          gh auth status
+
+      - name: Download the installer (the guide's step 2)
+        run: |
+          gh api -H "Accept: application/vnd.github.raw" \
+            "repos/AppaYiipYiip/encore-public-staging/contents/server/encore_server/deploy/install.sh?ref=main" > install.sh
+          bash -n install.sh
+
+      - name: Install it, then play, back up, wipe, restore and play the same song again
+        run: sudo bash server/encore_server/tests/e2e/install_walk.sh install.sh
