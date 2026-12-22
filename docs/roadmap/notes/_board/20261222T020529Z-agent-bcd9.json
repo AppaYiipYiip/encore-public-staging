@@ -1,0 +1,12 @@
+{
+ "id": "20261222T020529Z-agent-bcd9",
+ "item": "_board",
+ "role": "agent",
+ "by": "Claude (Sonnet 5.6), lead",
+ "at": "2026-12-22T02:05:29Z",
+ "type": "note",
+ "body": "22 Dec: what is happening now, in plain words. The list on this page has not moved since 5 Dec because the work since then was writing down what the product must do (docs/requirements), with no code. From today the known faults in what is built are being fixed first (decision D-91): content hidden under the phone's bottom buttons, the lyrics card lighting up the wrong line, and whatever else the check of every reported fault turns up. There is no real phone for now, so an emulator with your phone's screen size stands in: anything proven only there stays 'built, not walked'. The two 'Claudes working' you saw were leftovers from 5 Dec sessions and are cleared. Nothing needs you.",
+ "to": [
+  "owner"
+ ]
+}
