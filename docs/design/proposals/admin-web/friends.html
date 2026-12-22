@@ -1,0 +1,2074 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Encore: friends on other servers, the design</title>
+<style>
+
+/* =====================================================================
+   The proposal document itself
+   ===================================================================== */
+:root{
+  --bg:#0E0E10; --surface:#18181B; --surface-high:#26262B; --outline:#34343A;
+  --on-bg:#FFFFFF; --on-bg-muted:rgba(255,255,255,.7); --on-bg-faint:rgba(255,255,255,.5);
+  --accent:#19E68C; --on-accent:#05140D; --danger:#FF5C5C; --warning:#FFB020;
+  --blue:#7FB2F0;
+  --doc-bg:#08080A; --doc-line:#222226;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0; background:var(--doc-bg); color:#EDEDEF; font-size:15px; line-height:1.5;
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; -webkit-font-smoothing:antialiased;
+}
+a{color:var(--accent)}
+.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.ic.sm{width:16px;height:16px}
+
+.doc-head{max-width:1376px;margin:0 auto;padding:56px 48px 8px}
+.kicker{color:var(--accent);font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;margin:0 0 14px}
+h1.doc{font-size:clamp(34px,4vw,52px);line-height:1.04;letter-spacing:-.03em;margin:0 0 18px;font-weight:800}
+.doc-head .lead{max-width:78ch;color:var(--on-bg-muted);font-size:17px;margin:0}
+.meta{display:flex;gap:18px;flex-wrap:wrap;color:var(--on-bg-faint);font-size:13px;margin-top:22px}
+.meta span{display:inline-flex;align-items:center;gap:7px}
+.legend{display:flex;gap:10px;flex-wrap:wrap;margin:28px 0 0}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;padding:4px 9px;border-radius:6px;white-space:nowrap}
+.tag.built{color:var(--accent);background:rgba(25,230,140,.12);border:1px solid rgba(25,230,140,.35)}
+.tag.redrawn{color:var(--blue);background:rgba(127,178,240,.12);border:1px solid rgba(127,178,240,.35)}
+.tag.new{color:var(--warning);background:rgba(255,176,32,.12);border:1px solid rgba(255,176,32,.35)}
+.tag.notbuilt{color:rgba(255,255,255,.55);background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.16)}
+
+.toc{max-width:1376px;margin:34px auto 0;padding:0 48px}
+.toc ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:2px 28px;border-top:1px solid var(--doc-line);padding-top:18px}
+.toc a{display:flex;gap:12px;align-items:baseline;color:#EDEDEF;text-decoration:none;padding:5px 0;font-weight:600}
+.toc a:hover{color:var(--accent)}
+.toc .n{color:var(--on-bg-faint);font-family:ui-monospace,Consolas,monospace;font-size:12px}
+
+main.doc{max-width:1376px;margin:0 auto;padding:0 48px 140px}
+section.part{padding-top:72px;scroll-margin-top:24px}
+.part-head{display:flex;align-items:baseline;gap:18px;border-bottom:1px solid var(--doc-line);padding-bottom:14px}
+.part-head .num{font-family:ui-monospace,Consolas,monospace;color:var(--accent);font-size:13px;font-weight:700}
+.part-head h2{font-size:30px;letter-spacing:-.02em;margin:0}
+.intro{max-width:82ch;color:var(--on-bg-muted);margin:16px 0 32px;font-size:16px}
+.intro b{color:#EDEDEF}
+
+figure.shot{margin:0 0 40px}
+.shot-cap{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 12px}
+.shot-cap .name{font-weight:700;font-size:15px}
+.shot-cap .say{color:var(--on-bg-muted);font-size:13.5px}
+.frame-cap{color:var(--on-bg-faint);font-size:13px;line-height:1.55;max-width:110ch;margin:10px 0 0}
+.frame-cap b{color:var(--on-bg-muted)}
+
+.frame{
+  width:1280px;background:var(--bg);color:var(--on-bg);border:1px solid #2B2B31;border-radius:18px;overflow:hidden;
+  box-shadow:0 30px 90px rgba(0,0,0,.6);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:15px;line-height:1.45;
+}
+.frame.narrow{width:400px}
+.strip{
+  width:1280px;background:var(--bg);border:1px solid #2B2B31;border-radius:16px;overflow:hidden;
+}
+.strip-head{display:flex;align-items:center;gap:12px;padding:12px 24px;border-bottom:1px solid var(--outline);background:rgba(255,255,255,.02)}
+.strip-head .k{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--on-bg-faint)}
+.strip-head .w{font-weight:700;font-size:13.5px}
+.strip-body{padding:26px 32px}
+
+/* a dialog shown over its page, used by every section */
+.scene{position:relative;min-height:540px;display:flex;align-items:flex-start;justify-content:center;padding:48px 24px;overflow:hidden}
+.scene .behind{position:absolute;inset:0;opacity:.16;filter:saturate(.6);overflow:hidden;pointer-events:none}
+.dlg{position:relative;width:520px;max-width:100%;background:var(--surface);border:1px solid var(--outline);border-radius:18px;padding:26px 28px;box-shadow:0 30px 80px rgba(0,0,0,.65);color:var(--on-bg);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:15px;line-height:1.45}
+.dlg h2{font-size:21px;letter-spacing:-.01em;margin:0 0 8px;font-weight:750}
+.dlg p{color:var(--on-bg-muted);font-size:13.5px;margin:0 0 8px}
+.dlg .foot{display:flex;justify-content:flex-end;gap:10px;margin-top:22px}
+.dlg .keybox{font-family:ui-monospace,Consolas,monospace;font-size:13px;background:var(--surface-high);border-radius:8px;padding:9px 12px;word-break:break-all;color:var(--on-bg)}
+.dlg .input{display:flex;align-items:center;gap:8px;min-height:42px;border:1px solid var(--outline);border-radius:9px;padding:0 12px;background:var(--bg);color:var(--on-bg)}
+.dlg .input.mono{font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
+.dlg .lab{display:block;font-weight:650;font-size:13.5px;margin:14px 0 5px}
+.dlg .hint{color:var(--on-bg-faint);font-size:12px;margin-top:4px}
+
+/* =====================================================================
+   Shared pieces inside the mocks (the real admin's own values, from
+   server/encore_server/encore_server/web/admin.css and tokens.css)
+   ===================================================================== */
+:is(.frame,.strip,.phone) h1,:is(.frame,.strip,.phone) h2,:is(.frame,.strip,.phone) h3,:is(.frame,.strip,.phone) p{margin-top:0}
+:is(.frame,.strip,.phone) .muted{color:var(--on-bg-muted)}
+:is(.frame,.strip,.phone) .faint{color:var(--on-bg-faint);font-size:14px}
+:is(.frame,.strip,.phone) .lead{color:var(--on-bg-muted);max-width:62ch;margin:0}
+:is(.frame,.strip,.phone) .btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 18px;border-radius:999px;
+  border:1px solid var(--outline);background:transparent;color:var(--on-bg);font-weight:650;font-size:14.5px;white-space:nowrap;
+}
+:is(.frame,.strip,.phone) .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+:is(.frame,.strip,.phone) .btn.danger{color:var(--danger);border-color:rgba(255,92,92,.45)}
+:is(.frame,.strip,.phone) .btn.quiet{border-color:transparent;padding:0 10px;color:var(--on-bg-muted)}
+:is(.frame,.strip,.phone) .btn.small{min-height:32px;padding:0 13px;font-size:13px}
+:is(.frame,.strip,.phone) .btn[aria-disabled]{opacity:.45}
+:is(.frame,.strip,.phone) .dot{width:9px;height:9px;border-radius:50%;background:var(--on-bg-faint);flex:none;display:inline-block}
+:is(.frame,.strip,.phone) .dot.ok{background:var(--accent)} :is(.frame,.strip,.phone) .dot.warn{background:var(--warning)} :is(.frame,.strip,.phone) .dot.down{background:var(--danger)}
+:is(.frame,.strip,.phone) .chip{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--surface-high);color:var(--on-bg-muted);white-space:nowrap}
+:is(.frame,.strip,.phone) .chip.ok{color:var(--accent)} :is(.frame,.strip,.phone) .chip.warn{color:var(--warning)} :is(.frame,.strip,.phone) .chip.danger{color:var(--danger)}
+:is(.frame,.strip,.phone) .av{width:38px;height:38px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex:none;color:#0E0E10;font-weight:800;font-size:14px}
+:is(.frame,.strip,.phone) .av-0{background:#6AD6A4}:is(.frame,.strip,.phone) .av-1{background:#7FB2F0}:is(.frame,.strip,.phone) .av-2{background:#F0B27F}:is(.frame,.strip,.phone) .av-3{background:#C79AF0}:is(.frame,.strip,.phone) .av-4{background:#F08F9A}:is(.frame,.strip,.phone) .av-5{background:#E3D36C}
+:is(.frame,.strip,.phone) .keybox{
+  font-family:ui-monospace,Consolas,monospace;font-size:13px;color:var(--on-bg);background:var(--surface-high);
+  border-radius:8px;padding:9px 12px;user-select:all;word-break:break-all;
+}
+:is(.frame,.strip,.phone) .input{display:flex;align-items:center;gap:8px;min-height:42px;border:1px solid var(--outline);border-radius:9px;padding:0 12px;background:var(--bg);color:var(--on-bg)}
+:is(.frame,.strip,.phone) .input.mono{font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
+:is(.frame,.strip,.phone) .input .ph{color:var(--on-bg-faint)}
+:is(.frame,.strip,.phone) .input .tail{margin-left:auto;color:var(--on-bg-faint);display:inline-flex}
+:is(.frame,.strip,.phone) label,:is(.frame,.strip,.phone) .lab{display:block;font-weight:650;font-size:13.5px;margin:14px 0 5px}
+:is(.frame,.strip,.phone) .sk{height:11px;border-radius:6px;background:#2E2E34}
+:is(.frame,.strip,.phone) .sk.w40{width:40%}:is(.frame,.strip,.phone) .sk.w60{width:60%}:is(.frame,.strip,.phone) .sk.w80{width:80%}
+:is(.frame,.strip,.phone) .sk.h20{height:20px}
+:is(.frame,.strip,.phone) .spin{width:16px;height:16px;border-radius:50%;border:2px solid var(--outline);border-top-color:var(--accent);flex:none}
+:is(.frame,.strip,.phone) .meter{height:9px;border-radius:999px;background:var(--surface-high);overflow:hidden}
+:is(.frame,.strip,.phone) .meter i{display:block;height:100%;border-radius:999px;background:var(--accent)}
+:is(.frame,.strip,.phone) .meter i.warn{background:var(--warning)}
+
+/* ---------- BUILT TODAY: the site exactly as it is (admin.css:133-219) ---------- */
+.built .adm{display:grid;grid-template-columns:248px 1fr;min-height:700px}
+.built .rail{display:flex;flex-direction:column;gap:4px;padding:16px 12px;border-right:1px solid var(--outline);background:var(--bg)}
+.built .brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:18px;padding:0 12px 12px;letter-spacing:-.01em}
+.built .tagadm{font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--on-bg-faint)}
+.built .navi{display:flex;align-items:center;justify-content:flex-start;gap:12px;min-height:44px;padding:0 16px;border-radius:999px;color:var(--on-bg-muted);font-weight:600}
+.built .navi[aria-current]{background:var(--surface-high);color:var(--on-bg)}
+.built .sp{flex:1}
+.built .srv{display:flex;flex-direction:column;padding:12px;border-top:1px solid var(--outline);margin-top:8px}
+.built .srv .nm{font-weight:600}
+.built .srv .sm{color:var(--on-bg-muted);font-size:14px}
+.built .amain{padding:24px 16px 48px;max-width:1000px;width:100%}
+.built h1{font-size:28px;line-height:1.15;font-weight:700;margin:0 0 8px;letter-spacing:-.01em}
+.built h2{font-size:18px;font-weight:600;margin:0 0 4px}
+.built p{margin:0 0 12px}
+.built .ahead{display:flex;gap:16px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;margin-bottom:16px}
+.built .card{background:var(--surface);border:1px solid var(--outline);border-radius:12px;padding:16px;margin:0 0 12px}
+.built .card.quiet{background:var(--surface-high)}
+.built .card.need{display:flex;gap:12px;align-items:flex-start;border-color:var(--warning)}
+.built .card.need .ic{color:var(--warning);margin-top:3px}
+.built .card.need p{margin:0 0 4px}
+.built .hlist{padding:0;overflow:hidden}
+.built .hrow{display:flex;align-items:flex-start;gap:12px;padding:12px 16px;border-bottom:1px solid var(--outline)}
+.built .hrow:last-child{border-bottom:0}
+.built .hrow .dot{margin-top:7px}
+.built .tx{display:flex;flex-direction:column;min-width:0}
+.built .nm{font-weight:600}
+.built .stt{font-weight:600}
+.built .stt.ok{color:var(--accent)} .built .stt.warn{color:var(--warning)} .built .stt.down{color:var(--danger)}
+.built .stt.off,.built .stt.unknown{color:var(--on-bg-muted)}
+.built .sm{color:var(--on-bg-muted);font-size:14px}
+.built .ptab{border:1px solid var(--outline);border-radius:12px;margin:0 0 16px}
+.built .pt-h,.built .pt-r{display:grid;grid-template-columns:2.6fr 1fr 1fr 1fr 56px;gap:12px;align-items:center;padding:12px 16px}
+.built .pt-h{color:var(--on-bg-faint);font-size:13px;font-weight:600;border-bottom:1px solid var(--outline)}
+.built .pt-r{border-bottom:1px solid var(--outline)}
+.built .pt-r:last-child{border-bottom:0}
+.built .who{display:flex;align-items:center;gap:12px;min-width:0}
+.built .pill-tag{font-size:12px;font-weight:600;padding:2px 10px;border-radius:999px;background:var(--surface-high);color:var(--on-bg-muted)}
+.built .pill-tag.acc{color:var(--accent)} .built .pill-tag.warn{color:var(--warning)}
+.built .acts{display:flex;gap:8px;justify-content:flex-end;align-items:center;position:relative}
+.built .ibtn{width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--outline);border-radius:999px;color:var(--on-bg-muted)}
+.built .menu{position:absolute;right:0;top:48px;z-index:3;min-width:230px;background:var(--surface-high);border:1px solid var(--outline);border-radius:8px;padding:4px;display:flex;flex-direction:column;box-shadow:0 16px 40px rgba(0,0,0,.5)}
+.built .menu span{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 12px;border-radius:6px;font-weight:600;font-size:14px}
+.built .menu span.dgr{color:var(--danger)}
+.built .row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.built .row.end{justify-content:flex-end}
+.built .error{color:var(--danger);min-height:1.4em;margin:8px 0}
+.built .good{color:var(--accent);display:flex;align-items:center;gap:8px}
+.built .keybox{font-family:ui-monospace,Consolas,monospace;font-size:13px;background:var(--surface-high);border-radius:4px;padding:2px 6px}
+.built .linkfield{flex:1 1 260px;min-height:40px;border:1px solid var(--outline);border-radius:8px;padding:0 12px;display:flex;align-items:center;font-family:ui-monospace,Consolas,monospace;font-size:12px;color:var(--on-bg-muted);overflow:hidden;white-space:nowrap}
+.built .card.need p{color:var(--on-bg-muted)}
+.built .card.need p.nm{color:var(--on-bg);font-weight:600}
+
+/* ---------- REDRAWN / NEW: the proposal (v2) ---------- */
+.v2 .adm{display:grid;grid-template-columns:236px 1fr;min-height:760px}
+.v2 .rail{display:flex;flex-direction:column;padding:20px 14px 14px;border-right:1px solid var(--outline);background:var(--bg)}
+.v2 .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;letter-spacing:-.01em;padding:0 10px 6px}
+.v2 .brand .tagadm{font-size:10px;font-weight:800;letter-spacing:.1em;color:var(--on-bg-faint);border:1px solid var(--outline);border-radius:4px;padding:1px 4px}
+.v2 .glab{font-size:10.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--on-bg-faint);padding:15px 10px 5px}
+.v2 .nav{display:flex;align-items:center;gap:10px;min-height:38px;padding:0 10px;border-radius:9px;color:var(--on-bg-muted);font-weight:600;font-size:14.5px}
+.v2 .nav.on{background:var(--surface-high);color:var(--on-bg)}
+.v2 .nav .ic{width:18px;height:18px}
+.v2 .foot{margin-top:auto;padding-top:12px;border-top:1px solid var(--outline)}
+.v2 .srv{display:flex;flex-direction:column;padding:8px 10px 2px;gap:1px}
+.v2 .srv .nm{font-weight:700;font-size:14px}
+.v2 .srv .sm{color:var(--on-bg-muted);font-size:12.5px}
+.v2 .page{padding:30px 38px 50px;max-width:980px;width:100%}
+.v2 .head{display:flex;align-items:flex-start;justify-content:space-between;gap:24px;margin-bottom:22px}
+.v2 h1{font-size:31px;line-height:1.1;letter-spacing:-.025em;font-weight:750;margin:0 0 6px}
+.v2 .head .lead{max-width:58ch;font-size:14.5px}
+.v2 h2{font-size:15px;letter-spacing:.01em;font-weight:750;margin:0}
+.v2 h3{font-size:13.5px;font-weight:700;margin:0}
+.v2 .card{background:var(--surface);border:1px solid var(--outline);border-radius:13px;padding:18px 20px;margin:0 0 14px}
+.v2 .card.flat{background:transparent}
+.v2 .card-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:10px}
+.v2 .card-head .sub{color:var(--on-bg-faint);font-size:12.5px}
+.v2 .rows{display:flex;flex-direction:column}
+.v2 .r{display:flex;align-items:flex-start;gap:12px;padding:11px 0;border-top:1px solid var(--outline)}
+.v2 .r:first-child{border-top:0;padding-top:2px}
+.v2 .r:last-child{padding-bottom:2px}
+.v2 .r .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.v2 .r .t b{font-weight:650;font-size:14.5px}
+.v2 .r .t span{color:var(--on-bg-muted);font-size:13.5px}
+.v2 .r .t span.small{color:var(--on-bg-faint);font-size:12.5px}
+.v2 .r .val{color:var(--on-bg-muted);font-size:13px;text-align:right;white-space:nowrap;padding-top:2px}
+.v2 .hero{display:flex;align-items:center;gap:16px;border:1px solid rgba(25,230,140,.35);background:rgba(25,230,140,.07);border-radius:13px;padding:18px 20px;margin-bottom:16px}
+.v2 .hero.warn{border-color:rgba(255,176,32,.4);background:rgba(255,176,32,.07)}
+.v2 .hero .hic{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(25,230,140,.14);color:var(--accent);flex:none}
+.v2 .hero.warn .hic{background:rgba(255,176,32,.15);color:var(--warning)}
+.v2 .hero .hic .ic{width:22px;height:22px}
+.v2 .hero-line{font-size:19px;font-weight:750;letter-spacing:-.01em;margin:0 0 2px}
+.v2 .hero-sub{margin:0;color:var(--on-bg-muted);font-size:13.5px}
+.v2 .need2{border-color:rgba(255,176,32,.4)}
+.v2 .need2 .need-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:4px}
+.v2 .need2 .need-head b{font-size:14.5px}
+.v2 .need2 p{color:var(--on-bg-muted);font-size:13.5px;margin:0 0 12px;max-width:74ch}
+.v2 .acts{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.v2 .tbl{border:1px solid var(--outline);border-radius:13px;overflow:hidden;margin:0 0 14px}
+.v2 .trow{display:grid;grid-template-columns:minmax(230px,2.2fr) .9fr .8fr .9fr 40px;gap:16px;align-items:center;padding:12px 18px;border-top:1px solid var(--outline)}
+.v2 .trow:first-child{border-top:0}
+.v2 .thead{background:rgba(255,255,255,.025);color:var(--on-bg-faint);font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.v2 .trow .id{display:flex;align-items:center;gap:12px;min-width:0}
+.v2 .trow .nm{font-weight:650;font-size:14px;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.v2 .trow .sub{color:var(--on-bg-muted);font-size:12.5px}
+.v2 .trow .cell{color:var(--on-bg-muted);font-size:13px}
+.v2 .more{width:34px;height:34px;border-radius:999px;border:1px solid var(--outline);display:inline-flex;align-items:center;justify-content:center;color:var(--on-bg-muted)}
+.v2 .person-open{background:rgba(255,255,255,.02);border-top:1px solid var(--outline);padding:16px 18px 18px 68px}
+.v2 .dev{display:flex;align-items:center;gap:12px;padding:9px 0;border-top:1px dashed rgba(52,52,58,.9)}
+.v2 .dev:first-of-type{border-top:0}
+.v2 .dev .dic{width:34px;height:34px;border-radius:9px;background:var(--surface-high);display:flex;align-items:center;justify-content:center;color:var(--on-bg-muted);flex:none}
+.v2 .dev .dt{flex:1;min-width:0}
+.v2 .dev .dt b{display:block;font-size:13.5px;font-weight:650}
+.v2 .dev .dt span{display:block;color:var(--on-bg-muted);font-size:12.5px}
+.v2 .dev .btn{min-height:30px;font-size:12.5px;padding:0 11px}
+.v2 .inv{display:flex;align-items:center;gap:14px;padding:11px 0;border-top:1px solid var(--outline)}
+.v2 .inv:first-child{border-top:0}
+.v2 .inv .it{flex:1;min-width:0}
+.v2 .inv .it b{display:block;font-size:14px;font-weight:650}
+.v2 .inv .it span{display:block;color:var(--on-bg-muted);font-size:12.5px}
+.v2 .dialog-page{position:relative;min-height:640px;display:flex;align-items:flex-start;justify-content:center;padding:52px 24px}
+.v2 .behind{position:absolute;inset:0;opacity:.22;filter:saturate(.7);overflow:hidden}
+.v2 .dialog{position:relative;width:520px;max-width:100%;background:var(--surface);border:1px solid var(--outline);border-radius:18px;padding:26px 28px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.v2 .dialog h2{font-size:21px;letter-spacing:-.01em;margin:0 0 8px}
+.v2 .dialog p{color:var(--on-bg-muted);font-size:13.5px;margin:0 0 8px}
+.v2 .dialog .foot{display:flex;justify-content:flex-end;gap:10px;margin-top:22px}
+.v2 .field{margin-bottom:2px}
+.v2 .warn-text{color:var(--warning)}
+.v2 .ok-text{color:var(--accent)}
+.v2 .cmd{display:flex;align-items:center;gap:10px;background:var(--bg);border:1px solid var(--outline);border-radius:9px;padding:10px 12px;margin:10px 0;font-family:ui-monospace,Consolas,monospace;font-size:12.5px;color:var(--on-bg)}
+.v2 .cmd .tail{margin-left:auto;color:var(--on-bg-faint);display:inline-flex;align-items:center;gap:6px;font-family:system-ui,sans-serif;font-weight:650;font-size:12px}
+.v2 .note{display:flex;gap:10px;align-items:flex-start;color:var(--on-bg-muted);font-size:12.5px;line-height:1.5}
+.v2 .note .ic{color:var(--on-bg-faint);margin-top:1px}
+.v2 .segs{display:inline-flex;flex-wrap:wrap;border:1px solid var(--outline);border-radius:16px;overflow:hidden;max-width:100%}
+.v2 .segs span{padding:5px 12px;font-size:12.5px;font-weight:650;color:var(--on-bg-muted)}
+.v2 .segs span.on{background:var(--surface-high);color:var(--on-bg)}
+.v2 .logbox{background:#0A0A0C;border:1px solid var(--outline);border-radius:10px;padding:12px 14px;font-family:ui-monospace,Consolas,monospace;font-size:12px;line-height:1.8;color:var(--on-bg-muted);overflow:hidden}
+.v2 .logbox b{color:var(--on-bg);font-weight:600}
+.v2 .logbox .t{color:var(--on-bg-faint)}
+.v2 .logbox .src{color:var(--accent);display:inline-block;width:64px}
+.v2 .kv{display:grid;grid-template-columns:auto 1fr;gap:3px 16px;font-size:12.5px;color:var(--on-bg-muted)}
+.v2 .kv b{grid-column:1;color:var(--on-bg-faint);font-weight:600}
+.v2 .kv span{grid-column:2}
+.v2 .addon{display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1px solid var(--outline)}
+.v2 .addon:first-child{border-top:0}
+.v2 .addon .aic{width:36px;height:36px;border-radius:10px;background:var(--surface-high);display:flex;align-items:center;justify-content:center;color:var(--on-bg-muted);flex:none}
+.v2 .addon .at{flex:1;min-width:0}
+.v2 .addon .at b{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:650}
+.v2 .addon .at span{display:block;color:var(--on-bg-muted);font-size:12.5px;margin-top:1px}
+.v2 .addon .state{flex:none;display:flex;align-items:center;gap:8px}
+.v2 .addon.later{opacity:.55}
+.v2 .switch{width:36px;height:21px;border-radius:999px;background:var(--accent);position:relative;flex:none}
+.v2 .switch i{position:absolute;right:2px;top:2px;width:17px;height:17px;border-radius:50%;background:#fff}
+.v2 .switch.off{background:var(--surface-high)}
+.v2 .switch.off i{left:2px;right:auto;background:var(--on-bg-muted)}
+.v2 .saved{display:flex;align-items:center;gap:8px;color:var(--accent);font-size:12.5px;font-weight:650}
+.v2 .steps{display:flex;flex-direction:column;gap:0}
+.v2 .step{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--outline)}
+.v2 .step:first-child{border-top:0}
+.v2 .step .sic{width:24px;height:24px;border-radius:50%;border:1.5px solid var(--outline);display:flex;align-items:center;justify-content:center;color:var(--on-bg-faint);flex:none;margin-top:1px}
+.v2 .step.done .sic{background:rgba(25,230,140,.14);border-color:rgba(25,230,140,.4);color:var(--accent)}
+.v2 .step.now .sic{border-color:var(--accent);color:var(--accent)}
+.v2 .step .stxt b{display:block;font-size:13.5px;font-weight:650}
+.v2 .step .stxt span{display:block;color:var(--on-bg-muted);font-size:12.5px}
+
+/* ---------- narrow (400 px) ---------- */
+.narrow .topbar{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--outline);background:var(--bg)}
+.narrow .topbar .brand{font-weight:800;font-size:16px;display:flex;align-items:center;gap:8px}
+.narrow .topbar .tagadm{font-size:9px;letter-spacing:.08em;color:var(--on-bg-faint);font-weight:800}
+.narrow .topbar .menu-btn{margin-left:auto;display:inline-flex;align-items:center;gap:7px;border:1px solid var(--outline);border-radius:999px;padding:7px 12px;font-size:13px;font-weight:650;color:var(--on-bg-muted)}
+.narrow .page{padding:18px 16px 26px}
+.narrow h1{font-size:24px;letter-spacing:-.02em;margin:0 0 4px;font-weight:750}
+.narrow .lead{font-size:13px;color:var(--on-bg-muted);margin:0 0 14px}
+.narrow h2{font-size:13px;margin:0 0 8px;font-weight:750}
+.narrow .card{background:var(--surface);border:1px solid var(--outline);border-radius:12px;padding:13px 14px;margin:0 0 10px}
+.narrow .hero{display:flex;gap:10px;align-items:center;border:1px solid rgba(25,230,140,.35);background:rgba(25,230,140,.07);border-radius:12px;padding:12px 13px;margin-bottom:10px}
+.narrow .hero .hic{width:32px;height:32px;border-radius:50%;background:rgba(25,230,140,.14);color:var(--accent);display:flex;align-items:center;justify-content:center;flex:none}
+.narrow .hero-line{font-weight:750;font-size:15px;margin:0}
+.narrow .hero-sub{color:var(--on-bg-muted);font-size:12px;margin:0}
+.narrow .r{display:flex;gap:9px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--outline)}
+.narrow .r:first-child{border-top:0;padding-top:0}
+.narrow .r:last-child{padding-bottom:0}
+.narrow .r .t b{display:block;font-size:13px;font-weight:650}
+.narrow .r .t span{display:block;font-size:12px;color:var(--on-bg-muted)}
+.narrow .person{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--outline)}
+.narrow .person:first-child{border-top:0;padding-top:0}
+.narrow .person .pt{flex:1;min-width:0}
+.narrow .person .pt b{display:flex;align-items:center;gap:6px;font-size:13.5px}
+.narrow .person .pt span{display:block;color:var(--on-bg-muted);font-size:12px}
+.narrow .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--outline);font-size:12.5px;font-weight:650;color:var(--on-bg)}
+.narrow .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.narrow .btn.small{min-height:28px;font-size:11.5px;padding:0 10px}
+.narrow .chip{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:999px;background:var(--surface-high);color:var(--on-bg-muted)}
+.narrow .chip.acc{color:var(--accent)}
+.narrow .av{width:32px;height:32px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:#0E0E10;font-weight:800;font-size:12px;flex:none}
+.narrow .dot{width:8px;height:8px;border-radius:50%;background:var(--on-bg-faint);flex:none;margin-top:5px}
+.narrow .dot.ok{background:var(--accent)}.narrow .dot.warn{background:var(--warning)}.narrow .dot.down{background:var(--danger)}
+.narrow .dev{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px dashed var(--outline)}
+.narrow .dev .dt{flex:1;min-width:0}
+.narrow .dev .dt b{display:block;font-size:12px}
+.narrow .dev .dt span{display:block;color:var(--on-bg-muted);font-size:11px}
+.narrow .keybox{font-family:ui-monospace,Consolas,monospace;font-size:11px;background:var(--surface-high);border-radius:5px;padding:4px 7px;word-break:break-all}
+.narrow .meter{height:7px;border-radius:999px;background:var(--surface-high);overflow:hidden;margin:8px 0}
+.narrow .meter i{display:block;height:100%;background:var(--accent)}
+.narrow .field{border:1px solid var(--outline);border-radius:8px;padding:8px 10px;font-size:12.5px;color:var(--on-bg);display:flex;align-items:center;gap:6px}
+.narrow .field .ph{color:var(--on-bg-faint)}
+.narrow .swatches{display:flex;gap:7px;margin-top:6px}
+.narrow .sw{width:20px;height:20px;border-radius:50%}
+.narrow .addon{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--outline)}
+.narrow .addon:first-child{border-top:0}
+.narrow .addon .at{flex:1;min-width:0}
+.narrow .addon .at b{display:block;font-size:12.5px}
+.narrow .addon .at span{display:block;color:var(--on-bg-muted);font-size:11px}
+.narrow .switch{width:30px;height:18px;border-radius:999px;background:var(--accent);position:relative;flex:none}
+.narrow .switch i{position:absolute;right:2px;top:2px;width:14px;height:14px;border-radius:50%;background:#fff}
+.narrow .switch.off{background:var(--surface-high)}
+.narrow .switch.off i{left:2px;right:auto;background:var(--on-bg-muted)}
+
+/* the state gallery */
+.states{display:flex;flex-direction:column;gap:22px;margin:26px 0 0}
+.state-label{display:flex;align-items:center;gap:10px;margin:0 0 8px}
+.state-label .n{font-family:ui-monospace,Consolas,monospace;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--on-bg-faint)}
+.state-label .d{color:var(--on-bg-muted);font-size:13px}
+.wrap-row{display:flex;flex-wrap:wrap;gap:26px;align-items:flex-start}
+.wrap-row .frame{flex:none}
+.wrap-row > figure{min-width:0;max-width:100%}
+
+@media (max-width:900px){
+  .doc-head,.toc,main.doc{padding-left:22px;padding-right:22px}
+  .toc ol{grid-template-columns:1fr}
+  .frame{transform-origin:top left}
+}
+
+/* =====================================================================
+   PHONE (390) and TABLET (820 / 1180)
+   ===================================================================== */
+.phone{
+  width:390px;background:var(--bg);color:var(--on-bg);border:1px solid #2B2B31;border-radius:26px;overflow:hidden;
+  box-shadow:0 24px 60px rgba(0,0,0,.55);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:15px;line-height:1.45;
+  display:flex;flex-direction:column;
+}
+.phone .p-status{display:flex;align-items:center;justify-content:space-between;padding:9px 18px 4px;font-size:11px;color:var(--on-bg-muted)}
+.phone .p-top{display:flex;align-items:center;gap:10px;padding:4px 16px 10px;border-bottom:1px solid var(--outline)}
+.phone .p-top .pt{flex:1;font-size:18px;font-weight:750;letter-spacing:-.02em}
+.phone .p-top .pavatar{width:30px;height:30px;border-radius:50%;background:#6AD6A4;color:#0E0E10;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:12px}
+.phone .p-body{padding:14px 16px 16px;display:flex;flex-direction:column;gap:10px;flex:1}
+.phone .p-body.bare{padding:0}
+.phone .p-bar{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--outline);background:rgba(255,255,255,.02);margin-top:auto}
+.phone .p-bar span{min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10px;font-weight:650;color:var(--on-bg-muted)}
+.phone .p-bar span.on{color:var(--accent)}
+.phone .p-bar .ic{width:21px;height:21px}
+.phone h1{font-size:23px;letter-spacing:-.02em;margin:0;font-weight:750}
+.phone .lead{font-size:13px;color:var(--on-bg-muted);margin:0 0 2px}
+.phone .btn{min-height:48px;padding:0 16px;font-size:14px}
+.phone .btn.small{min-height:44px;font-size:13px;padding:0 12px}
+.phone .card{padding:13px 14px}
+.phone .head{flex-direction:column;align-items:stretch;gap:10px;margin-bottom:14px}
+.phone .head .btn{width:100%}
+.phone .head h1{display:none}
+.phone .hero{margin-bottom:12px}
+.phone .p-body > .card{margin-bottom:12px}
+.phone .p-body > *:last-child{margin-bottom:0}
+.phone .trow{display:flex;flex-direction:column;gap:3px;padding:12px 44px 12px 14px;position:relative}
+.phone .trow .more{position:absolute;right:10px;top:12px}
+.phone .thead{display:none}
+.phone .person-open{padding:14px 14px 16px}
+.phone .dev{flex-wrap:wrap}
+.phone .dev .btn{width:100%}
+.phone .inv{flex-wrap:wrap}
+.phone .hero-line{font-size:17px}
+.phone .cmd{flex-wrap:wrap;overflow-wrap:anywhere}
+.phone .cmd .tail{margin-left:0;width:100%;justify-content:flex-end}
+.phone .dialog,.phone .dlg{width:100%;border-radius:16px;padding:18px}
+.phone .dialog .foot,.phone .dlg .foot{flex-wrap:wrap}
+.phone .dialog .foot .btn,.phone .dlg .foot .btn{flex:1}
+.phone .p-keyboard{display:flex;flex-direction:column;gap:6px;background:#1A1A1E;border-top:1px solid var(--outline);padding:8px 10px 10px;margin:4px -16px -16px}
+.phone .p-keyboard i{display:block;height:32px;border-radius:6px;background:#2A2A30}
+.phone .p-dim{position:absolute;inset:0;background:rgba(0,0,0,.5)}
+.phone .p-scene{position:relative;display:flex;flex-direction:column;flex:1}
+.phone .p-sheet{margin-top:auto;position:relative}
+.phone .ipage{max-width:none;padding:0;min-height:0}
+.phone .itop{flex-wrap:wrap;gap:6px;padding:10px 12px}
+.phone .isteps{font-size:11px}
+.phone .ibody{padding:16px 16px 10px;max-width:none}
+.phone .iact{padding:12px 16px 16px;position:static;flex-wrap:wrap;gap:8px}
+.phone .iact .btn{flex:1 1 auto}
+.phone .iact .sp{display:none}
+.phone .wz-card{padding:13px}
+.phone .wz-grid{grid-template-columns:repeat(2,1fr)}
+.phone .choice{grid-template-columns:1fr}
+.phone .kbdnote{margin:0 -16px -16px}
+
+/* tablet */
+.tablet{width:820px}
+.tablet.t1180{width:1180px}
+.t820 .adm{grid-template-columns:78px 1fr}
+.t820 .rail{padding:14px 7px}
+.t820 .brand{justify-content:center;font-size:0;padding:0 0 12px}
+.t820 .brand .ic{width:24px;height:24px}
+.t820 .brand .tagadm{display:none}
+.t820 .glab{display:none}
+.t820 .nav{flex-direction:column;gap:2px;min-height:56px;padding:6px 2px;font-size:9.5px;line-height:1.1;text-align:center;border-radius:9px}
+.t820 .nav .ic{width:20px;height:20px}
+.t820 .srv{display:none}
+.t820 .page{padding:22px 22px 44px;max-width:none}
+.t820 .trow{grid-template-columns:minmax(160px,1.8fr) .8fr .7fr .8fr 34px;gap:10px;padding:11px 12px}
+.t820 .thead{font-size:10px}
+.t820 .hero-line{font-size:17px}
+.t820 .card{padding:15px 16px}
+.t1180 .page{max-width:none}
+.tablet .copy{padding:26px 30px 40px;min-height:680px}
+.tablet .copy.no-pad{padding:0}
+.tablet .ipage{max-width:none;min-height:0}
+.tablet .itop{padding:18px 26px}
+.tablet .ibody{padding:26px 30px 16px}
+.tablet .iact{padding:16px 26px 22px}
+
+/* the installer pages */
+.install .ipage{max-width:780px;margin:0 auto;padding:30px 40px 44px;min-height:720px;display:flex;flex-direction:column}
+.install .itop{display:flex;align-items:center;gap:14px;padding:0 0 22px;border-bottom:1px solid var(--outline);margin-bottom:26px}
+.install .ibrand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:16px;letter-spacing:-.01em}
+.install .ibrand .ic{color:var(--accent)}
+.install .isteps{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--on-bg-faint);flex-wrap:wrap;margin-left:auto}
+.install .isteps span{padding:4px 9px;border-radius:999px;white-space:nowrap}
+.install .isteps .on{background:var(--surface-high);color:var(--on-bg);font-weight:700}
+.install .isteps .done{color:var(--accent)}
+.install .ibody{flex:1}
+.install h1{font-size:30px;line-height:1.12;letter-spacing:-.025em;font-weight:760;margin:0 0 8px}
+.install .lead{font-size:14.5px;color:var(--on-bg-muted);max-width:62ch;margin:0 0 18px}
+.install h2{font-size:16px;font-weight:750;margin:22px 0 6px}
+.install h3{font-size:13.5px;font-weight:700;margin:0 0 2px}
+.install p{margin:0 0 10px}
+.install .iact{display:flex;align-items:center;gap:12px;padding-top:20px;border-top:1px solid var(--outline);margin-top:26px}
+.install .iact .sp{flex:1}
+.install .choice{border:1px solid var(--outline);border-radius:12px;background:var(--surface);padding:14px 16px;display:grid;grid-template-columns:38px 1fr auto;gap:12px;align-items:center;margin:0 0 9px}
+.install .choice.on{border-color:rgba(25,230,140,.55);background:rgba(25,230,140,.05)}
+.install .choice .cic{width:38px;height:38px;border-radius:10px;background:var(--surface-high);display:flex;align-items:center;justify-content:center;color:var(--on-bg-muted)}
+.install .choice .ct b{display:block;font-size:14px;font-weight:700}
+.install .choice .ct span{display:block;color:var(--on-bg-muted);font-size:12.5px;line-height:1.4}
+.install .choice .rad{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--outline);display:flex;align-items:center;justify-content:center;color:transparent}
+.install .choice.on .rad{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.install .choice .rad .ic{width:13px;height:13px}
+.install .wz-card{background:var(--surface);border:1px solid var(--outline);border-radius:12px;padding:14px 15px;margin:0 0 10px}
+.install .wz-card.on{border-color:rgba(25,230,140,.55)}
+.install .wz-card.risk{border-color:rgba(255,176,32,.45)}
+.install .wz-card .wh{display:flex;align-items:flex-start;gap:12px}
+.install .wz-card .wi{width:36px;height:36px;border-radius:10px;background:var(--surface-high);display:flex;align-items:center;justify-content:center;color:var(--on-bg-muted);flex:none}
+.install .wz-card .wt{flex:1;min-width:0}
+.install .wz-card .wt b{display:block;font-size:14px;font-weight:700}
+.install .wz-card .wt span{display:block;color:var(--on-bg-muted);font-size:12.5px;line-height:1.4;margin-top:1px}
+.install .wz-card .wfoot{display:flex;align-items:center;gap:8px;margin-top:10px;padding-top:9px;border-top:1px solid var(--outline);font-size:12px;color:var(--on-bg-faint)}
+.install .wz-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.install .wz-grid .wz-card{margin:0;min-height:118px}
+.install .wz-grid .wz-card .wh{flex-direction:column;gap:7px}
+.install .warnbox{border:1px solid rgba(255,176,32,.45);background:rgba(255,176,32,.07);border-radius:10px;padding:11px 13px;font-size:12.5px;line-height:1.45;color:var(--on-bg-muted);margin:10px 0}
+.install .warnbox b{color:var(--warning)}
+.install .warnbox.red{border-color:rgba(255,92,92,.45);background:rgba(255,92,92,.06)}
+.install .warnbox.red b{color:var(--danger)}
+.install .stage{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--outline);font-size:13px}
+.install .stage:last-child{border-bottom:0}
+.install .stage .sic{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none;border:1.5px solid var(--outline);color:var(--on-bg-faint)}
+.install .stage.done .sic{background:rgba(25,230,140,.14);border-color:rgba(25,230,140,.45);color:var(--accent)}
+.install .stage.now .sic{border-color:var(--accent);color:var(--accent)}
+.install .stage .smut{margin-left:auto;color:var(--on-bg-faint);font-size:12px}
+.install .stage b{font-weight:650}
+.install .stage.wait{color:var(--on-bg-muted)}
+.install .meter{height:7px;margin:14px 0 6px}
+.install .tiny{font-size:12px;color:var(--on-bg-faint)}
+.install .door{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:6px 0 0}
+.install .door .wz-card{margin:0}
+.install .where{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.install .where .wz-card{margin:0}
+.install .kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:12.5px;color:var(--on-bg-muted)}
+.install .kv b{color:var(--on-bg-faint);font-weight:600}
+.install .recovery{font-family:ui-monospace,Consolas,monospace;font-size:18px;letter-spacing:.12em;text-align:center;background:var(--surface-high);border-radius:10px;padding:16px;margin:12px 0;word-break:break-all}
+.install .browserwin{border:1px solid #3A3A44;border-radius:10px;background:#0B0B0F;min-height:270px;margin:10px 0;display:flex;flex-direction:column;overflow:hidden}
+.install .browserwin .bw-bar{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid #2A2A30;background:#141418}
+.install .browserwin .bw-bar i{width:8px;height:8px;border-radius:50%;background:#3A3A44;display:block}
+.install .browserwin .bw-url{flex:1;height:22px;border-radius:5px;background:#1D1D22;display:flex;align-items:center;padding:0 8px;font-size:11px;color:var(--on-bg-faint);font-family:ui-monospace,Consolas,monospace}
+.install .browserwin .bw-body{flex:1;display:grid;place-items:center;color:var(--on-bg-faint);font-size:12px;text-align:center;padding:20px}
+.install .browserwin .bw-body .gbox{width:280px;border:1px solid #2A2A30;border-radius:9px;padding:16px 18px;background:#101014;text-align:left}
+.install .browserwin .gbox b{display:block;color:var(--on-bg);font-size:15px;margin-bottom:4px}
+.install .browserwin .gbox span{display:block;font-size:11.5px;color:var(--on-bg-muted);line-height:1.5}
+.install .kbdnote{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;font-size:12px;color:var(--on-bg-faint)}
+@media (max-width:700px){
+  .doc-head,.toc,main.doc{padding-left:16px;padding-right:16px}
+  .wrap-row{gap:18px}
+}
+
+
+
+/* =====================================================================
+   Added for this proposal only: the pieces the admin page does not have.
+   Nothing here changes a copied rule.
+   ===================================================================== */
+.frame.narrow.n390{width:390px}
+/* The rail script marks the current entry with aria-current; the copied v2
+   style only knew .on, so the menu entry never looked selected. */
+.v2 .nav[aria-current]{background:var(--surface-high);color:var(--on-bg)}
+.n390 .head{flex-direction:column;gap:8px}
+.n390 .dialog-page{padding:18px 12px}
+.n390 .ipage{padding:16px 12px;min-height:0}
+.n390 .ipage .ibrand{display:none}
+.frameslot{width:100%}
+.phone.w820{width:820px}
+.phone.w1280{width:1280px}
+.phone.wide .p-body{width:100%;max-width:640px;margin:0 auto}
+.phone .menu-btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--outline);border-radius:999px;padding:5px 11px;font-size:12.5px;font-weight:650;color:var(--on-bg-muted);white-space:nowrap}
+.phone .p-top .iback{width:30px;height:30px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:var(--on-bg-muted);border:1px solid var(--outline);flex:none}
+.phone .p-top .iback .ic{transform:rotate(180deg)}
+.phone .p-top .pt{font-size:17px}
+.phone .p-body .h1{font-size:22px;letter-spacing:-.02em;margin:0;font-weight:750}
+.phone .p-body .p-lead{font-size:13px;color:var(--on-bg-muted);margin:0 0 2px}
+.phone .p-body .p-h2{font-size:13px;font-weight:750;margin:6px 0 0;color:var(--on-bg)}
+.phone .p-body .tiny{font-size:12px;color:var(--on-bg-faint);margin:0}
+.phone .p-body .act-row{display:flex;gap:8px;flex-wrap:wrap}
+.phone .p-body .act-row .btn{flex:1 1 auto}
+
+.choices .choice{border:1px solid var(--outline);border-radius:12px;background:var(--surface);padding:14px 16px;display:grid;grid-template-columns:38px 1fr auto;gap:12px;align-items:center;margin:0 0 9px}
+.choices .choice.on{border-color:rgba(25,230,140,.55);background:rgba(25,230,140,.05)}
+.choices .choice .cic{width:38px;height:38px;border-radius:10px;background:var(--surface-high);display:flex;align-items:center;justify-content:center;color:var(--on-bg-muted)}
+.choices .choice .ct b{display:block;font-size:14px;font-weight:700}
+.choices .choice .ct span{display:block;color:var(--on-bg-muted);font-size:12.5px;line-height:1.4}
+.choices .choice .rad{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--outline);display:flex;align-items:center;justify-content:center;color:transparent}
+.choices .choice.on .rad{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.choices .choice .rad .ic{width:13px;height:13px}
+.phone .choices .choice{grid-template-columns:1fr;gap:8px}
+.phone .choices .choice .cic{display:none}
+.phone .choices .choice .rad{display:none}
+
+.subhead{display:flex;align-items:baseline;gap:12px;font-size:22px;letter-spacing:-.02em;font-weight:750;margin:60px 0 6px}
+.subhead .n{font-family:ui-monospace,Consolas,monospace;color:var(--accent);font-size:12px;font-weight:700;letter-spacing:.06em}
+.subnote{color:var(--on-bg-muted);font-size:14px;margin:0 0 20px;max-width:82ch}
+.three{display:flex;flex-direction:column;gap:22px}
+.three figure.shot{margin:0}
+.wlabel{display:flex;align-items:center;gap:8px;margin:0 0 8px;color:var(--on-bg-faint);font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.wlabel .w{font-family:ui-monospace,Consolas,monospace;color:var(--on-bg-muted);letter-spacing:0}
+.tag.app{color:var(--blue);background:rgba(127,178,240,.12);border:1px solid rgba(127,178,240,.35)}
+.tag.open{color:var(--warning);background:rgba(255,176,32,.12);border:1px solid rgba(255,176,32,.35)}
+.open-note{border:1px dashed rgba(255,176,32,.5);background:rgba(255,176,32,.05);border-radius:10px;padding:10px 13px;font-size:13px;line-height:1.5;color:var(--on-bg-muted);margin:12px 0 0;max-width:100ch}
+.open-note b{display:inline-flex;align-items:center;gap:6px;color:var(--warning);font-size:11px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;margin-right:6px}
+
+.qr{display:grid;grid-template-columns:repeat(21,1fr);width:168px;max-width:100%;aspect-ratio:1;background:#fff;padding:10px;border-radius:12px;margin:0 auto}
+.qr i{display:block;aspect-ratio:1}
+.qr i.on{background:#0E0E10}
+.qr-line{display:flex;align-items:center;justify-content:center;gap:10px;font-family:ui-monospace,Consolas,monospace;font-size:14px;letter-spacing:.12em;font-weight:700;margin:10px 0 0}
+.scan{position:relative;height:230px;border-radius:14px;background:#0A0A0C;border:1px solid var(--outline);display:grid;place-items:center;overflow:hidden;margin:0 0 10px}
+.scan .corner{position:absolute;width:36px;height:36px;border:3px solid var(--accent);border-radius:4px}
+.scan .corner.tl{top:20px;left:20px;border-right:0;border-bottom:0;border-top-left-radius:10px}
+.scan .corner.tr{top:20px;right:20px;border-left:0;border-bottom:0;border-top-right-radius:10px}
+.scan .corner.bl{bottom:20px;left:20px;border-right:0;border-top:0;border-bottom-left-radius:10px}
+.scan .corner.br{bottom:20px;right:20px;border-left:0;border-top:0;border-bottom-right-radius:10px}
+.scan .aim{width:120px;height:120px;border:1px dashed rgba(255,255,255,.28);border-radius:10px;display:grid;place-items:center;color:var(--on-bg-faint)}
+.scan .aim .ic{width:42px;height:42px}
+.scan .line{position:absolute;left:22%;right:22%;top:52%;height:2px;background:var(--accent);box-shadow:0 0 18px var(--accent)}
+
+.oneway{display:flex;flex-direction:column;gap:7px;margin:10px 0 4px;font-size:12.5px}
+.oneway .ln{display:flex;align-items:center;gap:9px;color:var(--on-bg-muted)}
+.oneway .ln .who{min-width:128px;font-weight:650;color:var(--on-bg)}
+.oneway .bar{flex:1;height:2px;border-radius:2px;background:var(--accent)}
+.oneway .bar.no{background:repeating-linear-gradient(90deg,var(--danger) 0 7px,transparent 7px 13px)}
+.oneway .ln .res{min-width:66px;text-align:right;font-weight:650}
+.oneway .ln .res.ok{color:var(--accent)}
+.oneway .ln .res.no{color:var(--danger)}
+
+.sync{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--surface-high);color:var(--on-bg-muted);white-space:nowrap}
+.sync.ok{color:var(--accent)}
+.sync.warn{color:var(--warning)}
+.sync.bad{color:var(--danger)}
+
+/* A chip inside a server row must stay a chip: .v2 .inv .it span makes every
+   span a block, which stretched these into full-width bars. */
+.v2 .inv .it .chip{display:inline-flex;width:fit-content;font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--surface-high);color:var(--on-bg-muted)}
+.v2 .inv .it .chip.ok{color:var(--accent)}
+.v2 .inv .it .chip.warn{color:var(--warning)}
+.v2 .inv .it .chip.danger{color:var(--danger)}
+
+.queue-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--outline)}
+.queue-row:first-child{border-top:0}
+.queue-row .qc{width:38px;height:38px;border-radius:8px;background:var(--surface-high);display:flex;align-items:center;justify-content:center;color:var(--on-bg-faint);flex:none}
+.queue-row .qt{flex:1;min-width:0}
+.queue-row .qt b{display:block;font-size:14px;font-weight:650}
+.queue-row .qt span{display:block;color:var(--on-bg-muted);font-size:12.5px}
+.queue-row .qt span.why{color:var(--warning)}
+
+.jam-people{display:flex;flex-direction:column}
+.jam-person{display:flex;align-items:center;gap:11px;padding:9px 0;border-top:1px solid var(--outline)}
+.jam-person:first-child{border-top:0}
+.jam-person .jt{flex:1;min-width:0}
+.jam-person .jt b{display:block;font-size:14px;font-weight:650}
+.jam-person .jt span{display:block;color:var(--on-bg-muted);font-size:12.5px}
+
+.appbar-note{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--blue);margin:0 0 10px}
+.map-table{width:100%;border-collapse:collapse;font-size:13.5px;margin:10px 0 0}
+.map-table th,.map-table td{text-align:left;vertical-align:top;padding:8px 12px;border-top:1px solid var(--doc-line)}
+.map-table th{color:var(--on-bg-faint);font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+.map-table td:first-child{font-family:ui-monospace,Consolas,monospace;color:var(--accent);white-space:nowrap}
+.map-table code{font-family:ui-monospace,Consolas,monospace;font-size:12px;color:var(--on-bg-muted)}
+</style>
+</head>
+<body>
+
+<header class="doc-head">
+  <p class="kicker">Encore design proposal</p>
+  <h1 class="doc">Friends on other servers</h1>
+  <p class="lead">The Host's page on the admin site, the setup step, and the person's side in the app: connecting with someone on another Encore server, and Jamming across servers. Every screen and every state is drawn at 1280, 820 and 390 px. <b>None of it is built.</b></p>
+  <div class="meta">
+    <span>22 Dec 2026</span>
+    <span>Design only: no app or server code</span>
+    <span>Sources: docs/13 sections 3 to 6 · ADR-R16, R17, R18 · D-13, D-15, D-16, D-69, D-93, D-94 · US-72 to US-74 · the between-servers study</span>
+  </div>
+  <div class="legend">
+    <span class="tag notbuilt">Not built</span>
+    <span class="tag app">In the app</span>
+    <span class="tag open">Open question</span>
+    <span class="tag new">Needs the owner</span>
+  </div>
+</header>
+
+<nav class="toc">
+  <ol>
+    <li><a href="#a1"><span class="n">A1</span> The menu entry, and the page off</a></li>
+    <li><a href="#a2"><span class="n">A2</span> Turning it on: one choice, then the confirm</a></li>
+    <li><a href="#a3"><span class="n">A3</span> No public address</a></li>
+    <li><a href="#a4"><span class="n">A4</span> On, with nobody yet</a></li>
+    <li><a href="#a5"><span class="n">A5</span> Connected servers, remove, block, unblock</a></li>
+    <li><a href="#a6"><span class="n">A6</span> What crosses between servers</a></li>
+    <li><a href="#a7"><span class="n">A7</span> Keeping copies of songs (D-16)</a></li>
+    <li><a href="#a8"><span class="n">A8</span> Turning the whole thing off</a></li>
+    <li><a href="#a9"><span class="n">A9</span> When something goes wrong</a></li>
+    <li><a href="#a10"><span class="n">A10</span> The setup step</a></li>
+    <li><a href="#b11"><span class="n">B11</span> Privacy: connecting with me</a></li>
+    <li><a href="#b12"><span class="n">B12</span> Friends: add, scan, accept, failures</a></li>
+    <li><a href="#b13"><span class="n">B13</span> Jam across servers</a></li>
+    <li><a href="#map"><span class="n">▤</span> Which frame draws what</a></li>
+  </ol>
+</nav>
+
+<main class="doc">
+
+<!-- ================================================================== PART A -->
+<section class="part" id="part-a">
+  <div class="part-head"><span class="num">A</span><h2>The Host, on the browser</h2></div>
+  <p class="intro">Every page here is drawn at <b>1280 px</b> (the browser), then the same content at <b>820 px</b> (a tablet) and at <b>390 px</b> (a phone, with a Menu button at the top and no bottom bar: D-94 point 4, REQ-HST-14). D-93 asks for the Host's pages at phone, tablet and PC widths; this file draws 390, 820 and 1280. One source per screen, copied to the other widths, so no width can say something different. <b>Not built.</b></p>
+
+<!-- ---------------------------------------------------------------- A1 -->
+<h3 class="subhead"><span class="n">A1</span> The menu entry, and the page when it is off</h3>
+<p class="subnote">The entry sits in <b>Your people</b>, beside People. Off is the default (D-69). The page says what it is and what turning it on would mean, before anything is switched.</p>
+
+<div class="three">
+<figure class="shot">
+  <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="name">The page, off</span><span class="say">the menu entry is in the rail; nothing is happening</span></div>
+  <div class="wlabel"><span class="w">1280</span> PC, the browser</div>
+  <div class="frame v2" id="a1">
+    <div class="adm">
+      <div class="rail-slot" data-template="rail-v2" data-page="friends"></div>
+      <main class="page" id="a1-p">
+        <div class="head"><div><h1>Friends on other servers</h1><p class="lead">Connect with people who run their own Encore, and Jam across servers.</p></div><span class="chip">Off</span></div>
+        <div class="card">
+          <div class="rows">
+            <div class="r"><span class="dot down"></span><div class="t"><b>Off</b><span>This server never contacts another server, and it answers none.</span></div></div>
+            <div class="r"><span class="dot ok"></span><div class="t"><b>Everything at home still works</b><span>Your app, your music, and the people on this server.</span></div></div>
+          </div>
+          <div class="acts" style="margin-top:14px"><span class="btn primary">Turn on friends on other servers</span></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>What turning it on would allow</h2></div>
+          <div class="rows">
+            <div class="r"><span class="dot"></span><div class="t"><b>Connect with someone on another server</b><span>Only with their code, and only when both of you accept. Nobody can find you.</span></div></div>
+            <div class="r"><span class="dot"></span><div class="t"><b>Jam with people on other servers</b><span>Their songs, yours, and songs neither of you has, in one queue.</span></div></div>
+            <div class="r"><span class="dot"></span><div class="t"><b>Send a song or a playlist</b><span>You choose it. Nothing moves by itself.</span></div></div>
+          </div>
+        </div>
+        <div class="card flat" style="border-style:dashed"><div class="note"><svg class="ic sm"><use href="#i-lock"/></svg><span>It never shares your library, your listening history, or your playlists by themselves. It needs an address other servers can reach: <b>Away from home</b> gives you one.</span></div></div>
+      </main>
+    </div>
+  </div>
+  <p class="frame-cap"><b>Source:</b> D-69 (<code>docs/10-decisions-needed.md:95</code>), ADR-R16 (<code>docs/11-decision-log.md:115-121</code>), <code>docs/13-devices-jam-and-friends-across-servers.md:100-110</code>. Off is the default and the server never calls or answers another while it is off. Nothing on this page is built; the add-on is planned as <code>federation</code>.</p>
+</figure>
+
+<figure class="shot">
+  <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="name">The same page, tablet</span><span class="say">the rail becomes icons; the page keeps every word</span></div>
+  <div class="wlabel"><span class="w">820</span> Tablet</div>
+  <div class="frame v2 tablet t820"><div class="adm"><div class="rail-slot" data-template="rail-v2" data-page="friends"></div><main class="copy" data-from="#a1-p"></main></div></div>
+</figure>
+
+<figure class="shot">
+  <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="name">The same page, phone</span><span class="say">a Menu button at the top; no bottom bar</span></div>
+  <div class="wlabel"><span class="w">390</span> Phone</div>
+  <div class="frame narrow n390 v2">
+    <div class="topbar"><span class="brand"><svg class="ic" style="width:20px;height:20px;color:var(--accent)"><use href="#i-mark"/></svg> Encore <span class="tagadm">ADMIN</span></span><span class="menu-btn"><svg class="ic sm"><use href="#i-logs"/></svg> Menu</span></div>
+    <div class="page" data-from="#a1-p"></div>
+  </div>
+</figure>
+</div>
+<!-- ---------------------------------------------------------------- A2 -->
+<h3 class="subhead"><span class="n">A2</span> Turning it on: one either/or choice, then the confirm</h3>
+<p class="subnote">This is <b>one choice, not two switches</b>. The confirm says what can cross before the Host says yes. Each person's own setting and each friendship still come after this.</p>
+
+<div class="three">
+<figure class="shot">
+  <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="name">The choice</span><span class="say">"This server only" is chosen; the other option says exactly what it adds</span></div>
+  <div class="wlabel"><span class="w">1280</span> PC, the browser</div>
+  <div class="frame v2" id="a2">
+    <div class="adm">
+      <div class="rail-slot" data-template="rail-v2" data-page="friends"></div>
+      <main class="page" id="a2-p">
+        <div class="head"><div><h1>Who can connect to your server?</h1><p class="lead">This is your choice as the owner. Each person here can still say no for themselves.</p></div><span class="chip">Off</span></div>
+        <div class="card">
+          <div class="card-head"><h2>Who can connect</h2><span class="sub">one choice</span></div>
+          <div class="choices">
+            <div class="choice on"><span class="cic"><svg class="ic"><use href="#i-home"/></svg></span><div class="ct"><b>This server only</b><span>Nobody from another server can reach this one, and this one reaches nobody. Everything at home keeps working.</span></div><span class="rad"><svg class="ic"><use href="#i-check"/></svg></span></div>
+            <div class="choice"><span class="cic"><svg class="ic"><use href="#i-globe"/></svg></span><div class="ct"><b>Also friends on other Encore servers</b><span>People you both accept can connect, share what you allow, and join a Jam across servers.</span></div><span class="rad"><svg class="ic"><use href="#i-check"/></svg></span></div>
+          </div>
+          <p class="tiny" style="margin-top:10px">One choice, not two switches. You can change it later.</p>
+          <div class="acts" style="margin-top:14px"><span class="btn primary">Save</span><span class="btn">Cancel</span></div>
+        </div>
+        <div class="card quiet">
+          <div class="card-head"><h2>If you choose the second one</h2></div>
+          <div class="rows">
+            <div class="r"><span class="dot warn"></span><div class="t"><b>It needs an address outside your house</b><span>Away from home gives you one. Without it, this choice is saved but does nothing.</span></div><span class="btn small">Away from home</span></div>
+            <div class="r"><span class="dot ok"></span><div class="t"><b>Each person still chooses for themselves</b><span>Their setting is on by default. Off means their codes stop working.</span></div></div>
+            <div class="r"><span class="dot ok"></span><div class="t"><b>Each connection needs both people</b><span>Nothing happens until two people accept. There is no directory and no search.</span></div></div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+  <p class="frame-cap"><b>Source:</b> D-69: "This server only" (chosen) or "Also friends on other Encore servers", asked in the setup page and in the admin. ADR-R18: the choice is saved if Away from home is skipped and takes effect when it is switched on (<code>docs/11-decision-log.md:131-133</code>). The three levels are in <code>docs/13:100-110</code> and REQ-SOC-12.</p>
+</figure>
+
+<figure class="shot">
+  <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="name">The choice, tablet</span><span class="say">same words</span></div>
+  <div class="wlabel"><span class="w">820</span> Tablet</div>
+  <div class="frame v2 tablet t820"><div class="adm"><div class="rail-slot" data-template="rail-v2" data-page="friends"></div><main class="copy" data-from="#a2-p"></main></div></div>
+</figure>
+
+<figure class="shot">
+  <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="name">The choice, phone</span><span class="say">Menu at the top; the choices stack</span></div>
+  <div class="wlabel"><span class="w">390</span> Phone</div>
+  <div class="frame narrow n390 v2">
+    <div class="topbar"><span class="brand"><svg class="ic" style="width:20px;height:20px;color:var(--accent)"><use href="#i-mark"/></svg> Encore <span class="tagadm">ADMIN</span></span><span class="menu-btn"><svg class="ic sm"><use href="#i-logs"/></svg> Menu</span></div>
+    <div class="page" data-from="#a2-p"></div>
+  </div>
+</figure>
+</div>
+
+<div class="three">
+<figure class="shot">
+  <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="name">The confirm</span><span class="say">what can cross, and what never does, before the yes</span></div>
+  <div class="wlabel"><span class="w">1280</span> PC, the browser</div>
+  <div class="frame v2" id="a2c">
+    <div class="dialog-page">
+      <div class="behind" aria-hidden="true"><div class="adm"><div style="border-right:1px solid var(--outline);padding:18px 14px;display:flex;flex-direction:column;gap:12px"><div class="sk w80 h20"></div><div class="sk w60"></div><div class="sk w80"></div><div class="sk w40"></div><div class="sk w60"></div></div><div style="padding:28px 34px;flex:1"><div class="sk h20 w40" style="margin-bottom:18px"></div><div class="sk w80" style="height:92px;border-radius:12px;margin-bottom:12px"></div><div class="sk w60" style="height:120px;border-radius:12px"></div></div></div></div>
+      <div class="dialog" id="a2-dialog">
+        <h2>Turn on friends on other servers?</h2>
+        <p>This server will be able to reach other Encore servers, and answer them. Nothing is shared until two people accept.</p>
+        <p style="color:var(--on-bg);font-weight:650;margin-top:14px">What can cross, only when a feature needs it</p>
+        <div class="rows">
+          <div class="r"><span class="dot ok"></span><div class="t"><b>Names and pictures</b><span>Of the friends you are connected with.</span></div></div>
+          <div class="r"><span class="dot ok"></span><div class="t"><b>What someone is listening to</b><span>Only if that person shares it.</span></div></div>
+          <div class="r"><span class="dot ok"></span><div class="t"><b>A Jam's state and songs</b><span>The queue's song descriptions, who is in it, and the clock.</span></div></div>
+          <div class="r"><span class="dot ok"></span><div class="t"><b>A song's sound</b><span>Only while the song is in a live Jam.</span></div></div>
+          <div class="r"><span class="dot ok"></span><div class="t"><b>A song or playlist someone sends</b><span>One they choose, on purpose.</span></div></div>
+          <div class="r"><span class="dot down"></span><div class="t"><b>Never</b><span>A library, a history, a profile by itself, or a playlist by itself.</span></div></div>
+        </div>
+        <div class="foot"><span class="btn">Cancel</span><span class="btn primary">Turn on</span></div>
+      </div>
+    </div>
+  </div>
+  <p class="frame-cap"><b>Source:</b> the list is <code>docs/13:122-124</code> (section 4) and PRIVACY.md. The "profile by itself" line is changing: D-78 and REQ-SOC-07 now let profile content set to Friends cross. See the OPEN note below A6.</p>
+</figure>
+
+<figure class="shot">
+  <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="name">The confirm, tablet</span><span class="say">a dialog on a tablet</span></div>
+  <div class="wlabel"><span class="w">820</span> Tablet</div>
+  <div class="frame v2 tablet t820"><div style="padding:60px 30px;display:flex;justify-content:center"><div data-from="#a2-dialog"></div></div></div>
+</figure>
+
+<figure class="shot">
+  <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="name">The confirm, phone</span><span class="say">the dialog becomes a sheet; the buttons stack</span></div>
+  <div class="wlabel"><span class="w">390</span> Phone</div>
+  <div class="frame narrow n390 v2">
+    <div class="topbar"><span class="brand"><svg class="ic" style="width:20px;height:20px;color:var(--accent)"><use href="#i-mark"/></svg> Encore <span class="tagadm">ADMIN</span></span><span class="menu-btn"><svg class="ic sm"><use href="#i-logs"/></svg> Menu</span></div>
+    <div style="padding:18px 12px" data-from="#a2-dialog"></div>
+  </div>
+</figure>
+</div>
+<!-- ---------------------------------------------------------------- A3 -->
+<h3 class="subhead"><span class="n">A3</span> No public address: why it cannot work, and the way out</h3>
+<p class="subnote">Another server cannot reach a server that has no address on the internet. The page says so plainly, keeps the Host's choice, and points at Away from home (ADR-R18).</p>
+
+<div class="three">
+<figure class="shot">
+  <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="name">No address yet</span><span class="say">the reason, and the one way forward</span></div>
+  <div class="wlabel"><span class="w">1280</span> PC, the browser</div>
+  <div class="frame v2" id="a3">
+    <div class="adm">
+      <div class="rail-slot" data-template="rail-v2" data-page="friends"></div>
+      <main class="page" id="a3-p">
+        <div class="head"><div><h1>Friends on other servers</h1><p class="lead">It needs an address other servers can reach.</p></div><span class="chip warn">Needs an address</span></div>
+        <div class="card need2">
+          <div class="need-head"><b>Other servers cannot reach this one yet.</b><span class="chip warn">Away from home is off</span></div>
+          <p>An address is how another server finds yours from outside your house. At home your app works without one; a friend's server cannot.</p>
+          <div class="acts"><span class="btn primary">Set up Away from home</span><span class="btn">What is an address?</span></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>What happens next</h2></div>
+          <div class="rows">
+            <div class="r"><span class="dot ok"></span><div class="t"><b>Your choice is saved</b><span>If you picked "Also friends on other Encore servers", it starts working the moment Away from home is on.</span></div></div>
+            <div class="r"><span class="dot ok"></span><div class="t"><b>Nothing is exposed by this page</b><span>Until an address exists, this server answers no other server and calls none.</span></div></div>
+            <div class="r"><span class="dot warn"></span><div class="t"><b>The guided way needs a Tailscale account</b><span>Encore uses Tailscale Funnel for the address, or your own web address if you already have one.</span></div></div>
+          </div>
+        </div>
+        <div class="card flat" style="border-style:dashed"><div class="note"><svg class="ic sm"><use href="#i-alert"/></svg><span>If only <b>one</b> of the two homes has an address, the other side cannot reach it. Both ends need one: see the one-way problem in A9.</span></div></div>
+      </main>
+    </div>
+  </div>
+  <p class="frame-cap"><b>Source:</b> <code>docs/13:120</code> ("Both servers need a public address (Tailscale Funnel or the Caddy option); a server without one shows 'Friends on other servers need away-from-home access'"); ADR-R18 (<code>docs/11:131-133</code>); ADR-R25 (<code>docs/11:206-213</code>, Away from home uses the machine's own Tailscale). The between-servers study §2 adds that Funnel is in beta and needs a Tailscale account: it should be said, not assumed.</p>
+</figure>
+
+<figure class="shot">
+  <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="name">No address, tablet</span><span class="say">same words</span></div>
+  <div class="wlabel"><span class="w">820</span> Tablet</div>
+  <div class="frame v2 tablet t820"><div class="adm"><div class="rail-slot" data-template="rail-v2" data-page="friends"></div><main class="copy" data-from="#a3-p"></main></div></div>
+</figure>
+
+<figure class="shot">
+  <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="name">No address, phone</span><span class="say">Menu at the top; the buttons stack</span></div>
+  <div class="wlabel"><span class="w">390</span> Phone</div>
+  <div class="frame narrow n390 v2">
+    <div class="topbar"><span class="brand"><svg class="ic" style="width:20px;height:20px;color:var(--accent)"><use href="#i-mark"/></svg> Encore <span class="tagadm">ADMIN</span></span><span class="menu-btn"><svg class="ic sm"><use href="#i-logs"/></svg> Menu</span></div>
+    <div class="page" data-from="#a3-p"></div>
+  </div>
+</figure>
+</div>
+
+<!-- ---------------------------------------------------------------- A4 -->
+<h3 class="subhead"><span class="n">A4</span> On, with nobody connected yet</h3>
+<p class="subnote">The switch is on and the page is honest about the empty state: it says how the first connection happens, and that there is nothing to wait for yet.</p>
+
+<div class="three">
+<figure class="shot">
+  <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="name">On, and empty</span><span class="say">no friends, no requests, no servers</span></div>
+  <div class="wlabel"><span class="w">1280</span> PC, the browser</div>
+  <div class="frame v2" id="a4">
+    <div class="adm">
+      <div class="rail-slot" data-template="rail-v2" data-page="friends"></div>
+      <main class="page" id="a4-p">
+        <div class="head"><div><h1>Friends on other servers</h1><p class="lead">On. Other Encore servers can reach this one, and this one can reach them.</p></div><span class="switch"><i></i></span></div>
+        <div class="hero"><span class="hic"><svg class="ic"><use href="#i-globe"/></svg></span><div><p class="hero-line">On, and nobody is connected yet.</p><p class="hero-sub">That is normal. A connection starts when two people trade a code.</p></div></div>
+        <div class="card">
+          <div class="card-head"><h2>How the first connection happens</h2></div>
+          <div class="rows">
+            <div class="r"><span class="dot"></span><div class="t"><b>One person shows a code</b><span>In the Encore app: Friends → Add a friend. It is a QR code and a short link.</span></div></div>
+            <div class="r"><span class="dot"></span><div class="t"><b>The other scans it</b><span>Their server sends a signed request to yours, for that person only.</span></div></div>
+            <div class="r"><span class="dot"></span><div class="t"><b>Both accept</b><span>Then the two servers store the link, and only then is anything shared.</span></div></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>Waiting for you</h2><span class="sub">0 requests</span></div>
+          <div class="rows"><div class="r"><span class="dot"></span><div class="t"><b>No requests</b><span>When someone asks to connect with a person here, it shows on this page.</span></div></div></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>Connected servers</h2><span class="sub">0</span></div>
+          <div class="rows"><div class="r"><span class="dot"></span><div class="t"><b>No servers connected</b><span>Nothing is shared with anyone outside this house.</span></div></div></div>
+        </div>
+        <div class="card flat" style="border-style:dashed"><div class="note"><svg class="ic sm"><use href="#i-phone"/></svg><span>Codes are made in the Encore app on the phone. This page watches the connections they make; it does not need to be open.</span></div></div>
+      </main>
+    </div>
+  </div>
+  <p class="frame-cap"><b>Source:</b> <code>docs/13:112-115</code> (the QR code and short link), REQ-SOC-03 (<code>docs/requirements/req-soc.html:289-295</code>: the app makes the code; one-time, valid until used or one day). <b>Open</b> below: whether the admin should make a code too.</p>
+</figure>
+
+<figure class="shot">
+  <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="name">On and empty, tablet</span><span class="say">same words</span></div>
+  <div class="wlabel"><span class="w">820</span> Tablet</div>
+  <div class="frame v2 tablet t820"><div class="adm"><div class="rail-slot" data-template="rail-v2" data-page="friends"></div><main class="copy" data-from="#a4-p"></main></div></div>
+</figure>
+
+<figure class="shot">
+  <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="name">On and empty, phone</span><span class="say">Menu at the top</span></div>
+  <div class="wlabel"><span class="w">390</span> Phone</div>
+  <div class="frame narrow n390 v2">
+    <div class="topbar"><span class="brand"><svg class="ic" style="width:20px;height:20px;color:var(--accent)"><use href="#i-mark"/></svg> Encore <span class="tagadm">ADMIN</span></span><span class="menu-btn"><svg class="ic sm"><use href="#i-logs"/></svg> Menu</span></div>
+    <div class="page" data-from="#a4-p"></div>
+  </div>
+</figure>
+</div>
+<div class="open-note"><b>Open</b> Should the admin be able to make a friend code too, or only the app? docs/13 and REQ-SOC-03 draw it in the app, and the admin is where the Host manages the server, not where a person makes friends.</div>
+<!-- ---------------------------------------------------------------- A5 -->
+<h3 class="subhead"><span class="n">A5</span> Connected servers: who is connected with whom, remove, block, unblock</h3>
+<p class="subnote">A connection is between two people, not two servers: the page shows each server with the people on both sides of it. A request can only be accepted by the person it is for. Removing stops sharing at once; blocking also refuses the next request.</p>
+
+<div class="three">
+<figure class="shot">
+  <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="name">Connected servers and requests</span><span class="say">two servers, one not answering, a request for you and one for Tom</span></div>
+  <div class="wlabel"><span class="w">1280</span> PC, the browser</div>
+  <div class="frame v2" id="a5">
+    <div class="adm">
+      <div class="rail-slot" data-template="rail-v2" data-page="friends"></div>
+      <main class="page" id="a5-p">
+        <div class="head"><div><h1>Friends on other servers</h1><p class="lead">On. Two servers are connected. One is not answering.</p></div><span class="switch"><i></i></span></div>
+        <div class="card">
+          <div class="card-head"><h2>Waiting for you</h2><span class="sub">1 request</span></div>
+          <div class="inv"><div class="it"><b>Nina <span class="chip">on The Lanterns</span></b><span>Wants to connect with you (Riley). Asked 2 days ago. Both of you must accept.</span></div><span class="btn small primary">Accept</span><span class="btn small">Decline</span></div>
+          <div class="inv"><div class="it"><b>Sam <span class="chip">on Glass Hours</span></b><span>Wants to connect with Tom. Only Tom can accept it, in the app.</span></div><span class="chip">Waiting for Tom</span></div>
+          <div class="inv"><div class="it"><b>Glass Hours' server</b><span>You asked yesterday. Waiting for Sam.</span></div><span class="chip">Waiting for them</span></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>Connected servers</h2><span class="sub">2 servers</span></div>
+          <div class="inv"><div class="it"><b>Marlow Park's server</b><span>Mia is connected with Riley and Sara.</span><span style="color:var(--on-bg-faint)">Last reached today at 09:32.</span></div><span class="btn small">Remove</span><span class="btn small">Block</span></div>
+          <div class="inv"><div class="it"><b>The Lanterns' server <span class="chip warn">Not answering</span></b><span>Nina is connected with Tom and June.</span><span style="color:var(--on-bg-faint)">Last reached 6 days ago. A home server can be off or asleep.</span></div><span class="btn small">Remove</span><span class="btn small">Block</span></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>Blocked servers</h2><span class="sub">1</span></div>
+          <div class="inv"><div class="it"><b>The Hayloft's server</b><span>Blocked 12 Nov 2026. Its requests are refused.</span></div><span class="btn small">Unblock</span></div>
+        </div>
+        <div class="card flat" style="border-style:dashed"><div class="note"><svg class="ic sm"><use href="#i-lock"/></svg><span>Removing a server stops everything shared with it at once. Blocking also refuses its next request. Neither can take back what it already saw or kept.</span></div></div>
+      </main>
+    </div>
+  </div>
+  <p class="frame-cap"><b>Source:</b> <code>docs/13:112-115</code> (both people accept; either can remove it at any time; removing stops everything shared at once), <code>docs/13:119-120</code> (keys pinned, rate limits). REQ-SOC-11 (<code>req-soc.html:357-363</code>): block hides the person and refuses requests; unblocking is in Settings. REQ-SOC-20 lets the Host restrict connections to a list of servers and see which servers their people are connected to. "Not answering" is the state <code>docs/13:120</code> names.</p>
+</figure>
+
+<figure class="shot">
+  <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="name">The list, tablet</span><span class="say">same words, same buttons</span></div>
+  <div class="wlabel"><span class="w">820</span> Tablet</div>
+  <div class="frame v2 tablet t820"><div class="adm"><div class="rail-slot" data-template="rail-v2" data-page="friends"></div><main class="copy" data-from="#a5-p"></main></div></div>
+</figure>
+
+<figure class="shot">
+  <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="name">The list, phone</span><span class="say">Menu at the top; each row wraps its buttons</span></div>
+  <div class="wlabel"><span class="w">390</span> Phone</div>
+  <div class="frame narrow n390 v2">
+    <div class="topbar"><span class="brand"><svg class="ic" style="width:20px;height:20px;color:var(--accent)"><use href="#i-mark"/></svg> Encore <span class="tagadm">ADMIN</span></span><span class="menu-btn"><svg class="ic sm"><use href="#i-logs"/></svg> Menu</span></div>
+    <div class="page" data-from="#a5-p"></div>
+  </div>
+</figure>
+</div>
+
+<div class="three">
+<figure class="shot">
+  <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="name">Remove, with block beside it</span><span class="say">what stops now, what cannot be taken back</span></div>
+  <div class="wlabel"><span class="w">1280</span> PC, the browser</div>
+  <div class="frame v2">
+    <div class="dialog-page">
+      <div class="behind" aria-hidden="true"><div class="adm"><div style="border-right:1px solid var(--outline);padding:18px 14px;display:flex;flex-direction:column;gap:12px"><div class="sk w80 h20"></div><div class="sk w60"></div><div class="sk w80"></div><div class="sk w40"></div></div><div style="padding:28px 34px;flex:1"><div class="sk h20 w40" style="margin-bottom:18px"></div><div class="sk w80" style="height:140px;border-radius:12px;margin-bottom:12px"></div><div class="sk w60" style="height:110px;border-radius:12px"></div></div></div></div>
+      <div class="dialog" id="a5-dialog">
+        <h2>Remove Marlow Park's server?</h2>
+        <p>Riley and Sara will no longer be connected with anyone there.</p>
+        <div class="rows" style="margin-top:10px">
+          <div class="r"><span class="dot down"></span><div class="t"><b>Stops at once</b><span>New sharing, Jams across servers with it, and its requests.</span></div></div>
+          <div class="r"><span class="dot warn"></span><div class="t"><b>Cannot be taken back</b><span>What that server already saw or kept stays there.</span></div></div>
+          <div class="r"><span class="dot ok"></span><div class="t"><b>Stays</b><span>Your music, your people here, and friends on this server.</span></div></div>
+        </div>
+        <div class="r" style="margin-top:8px"><div class="t"><b>Also block it</b><span>Blocking refuses its next request too. You can unblock it later.</span></div><span class="switch off"><i></i></span></div>
+        <div class="foot"><span class="btn">Cancel</span><span class="btn danger">Remove</span></div>
+      </div>
+    </div>
+  </div>
+  <p class="frame-cap"><b>Source:</b> <code>docs/13:115</code> "Either can remove it at any time; removing stops everything shared at once"; REQ-SOC-11 for block. The sentence that what was seen cannot be taken back is the between-servers study §3 (the peer's Host has a different server and can keep what is shared).</p>
+</figure>
+
+<figure class="shot">
+  <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="name">Remove, tablet</span><span class="say">the dialog on a wide screen</span></div>
+  <div class="wlabel"><span class="w">820</span> Tablet</div>
+  <div class="frame v2 tablet t820"><div style="padding:60px 30px;display:flex;justify-content:center"><div data-from="#a5-dialog"></div></div></div>
+</figure>
+
+<figure class="shot">
+  <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="name">Remove, phone</span><span class="say">the dialog as a sheet</span></div>
+  <div class="wlabel"><span class="w">390</span> Phone</div>
+  <div class="frame narrow n390 v2">
+    <div class="topbar"><span class="brand"><svg class="ic" style="width:20px;height:20px;color:var(--accent)"><use href="#i-mark"/></svg> Encore <span class="tagadm">ADMIN</span></span><span class="menu-btn"><svg class="ic sm"><use href="#i-logs"/></svg> Menu</span></div>
+    <div style="padding:18px 12px" data-from="#a5-dialog"></div>
+  </div>
+</figure>
+</div>
+<div class="open-note"><b>Open</b> When a friend's server changes its public address, it cannot tell yours (the study §2: phones can learn new addresses, peer servers cannot). Is re-sharing a code after every address change acceptable, or is a peer address update required before this ships?</div>
+<!-- ---------------------------------------------------------------- A6 -->
+<h3 class="subhead"><span class="n">A6</span> What crosses between servers, and what never does</h3>
+<p class="subnote">The list is exactly docs/13 section 4. It is shown to the Host, and the same words are in the confirm (A2) and in the person's app (B12).</p>
+
+<div class="three">
+<figure class="shot">
+  <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="name">What crosses</span><span class="say">five things, then four that never cross</span></div>
+  <div class="wlabel"><span class="w">1280</span> PC, the browser</div>
+  <div class="frame v2" id="a6">
+    <div class="adm">
+      <div class="rail-slot" data-template="rail-v2" data-page="friends"></div>
+      <main class="page" id="a6-p">
+        <div class="head"><div><h1>What crosses between servers</h1><p class="lead">Only what a feature needs, and only with people you accept.</p></div><span class="chip">On</span></div>
+        <div class="card">
+          <div class="card-head"><h2>Crosses, only when a feature needs it</h2></div>
+          <div class="rows">
+            <div class="r"><span class="dot ok"></span><div class="t"><b>Names and pictures</b><span>Of the friends you are connected with.</span></div></div>
+            <div class="r"><span class="dot ok"></span><div class="t"><b>Activity</b><span>What someone is listening to, only if that friend chose to share it.</span></div></div>
+            <div class="r"><span class="dot ok"></span><div class="t"><b>A Jam's state and song descriptions</b><span>The queue, who is in it, and the clock. Not the songs' files.</span></div></div>
+            <div class="r"><span class="dot ok"></span><div class="t"><b>A song's audio</b><span>Only while it is in a live Jam. The other server keeps it in a temporary Jam cache.</span></div></div>
+            <div class="r"><span class="dot ok"></span><div class="t"><b>A song or playlist a person sends</b><span>Only one they choose, on purpose.</span></div></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>Never</h2></div>
+          <div class="rows">
+            <div class="r"><span class="dot down"></span><div class="t"><b>A library</b><span>Nobody browses your songs.</span></div></div>
+            <div class="r"><span class="dot down"></span><div class="t"><b>A listening history</b><span>What you played, and when, stays here.</span></div></div>
+            <div class="r"><span class="dot down"></span><div class="t"><b>A profile by itself</b><span>See the OPEN note: D-78 lets some profile content set to Friends cross.</span></div></div>
+            <div class="r"><span class="dot down"></span><div class="t"><b>A playlist by itself</b><span>Only one a person sends, or sets to Friends.</span></div></div>
+          </div>
+        </div>
+        <div class="card need2">
+          <div class="need-head"><b>The other server is someone else's computer.</b><span class="chip warn">Worth knowing</span></div>
+          <p>Its owner can keep what you share, and removing a friend does not take it back. Encore keeps as little as it can: no directory, no search, and nothing crosses unless a feature needs it.</p>
+        </div>
+      </main>
+    </div>
+  </div>
+  <p class="frame-cap"><b>Source:</b> <code>docs/13:122-124</code>, PRIVACY.md:43-45. The between-servers study §3 adds the sentence about what the peer's Host can keep. D-16 (A7) is the only exception for copies.</p>
+</figure>
+
+<figure class="shot">
+  <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="name">What crosses, tablet</span><span class="say">same words</span></div>
+  <div class="wlabel"><span class="w">820</span> Tablet</div>
+  <div class="frame v2 tablet t820"><div class="adm"><div class="rail-slot" data-template="rail-v2" data-page="friends"></div><main class="copy" data-from="#a6-p"></main></div></div>
+</figure>
+
+<figure class="shot">
+  <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="name">What crosses, phone</span><span class="say">Menu at the top</span></div>
+  <div class="wlabel"><span class="w">390</span> Phone</div>
+  <div class="frame narrow n390 v2">
+    <div class="topbar"><span class="brand"><svg class="ic" style="width:20px;height:20px;color:var(--accent)"><use href="#i-mark"/></svg> Encore <span class="tagadm">ADMIN</span></span><span class="menu-btn"><svg class="ic sm"><use href="#i-logs"/></svg> Menu</span></div>
+    <div class="page" data-from="#a6-p"></div>
+  </div>
+</figure>
+</div>
+<div class="open-note"><b>Open</b> "Never a profile by itself" is no longer exactly true: D-78 and REQ-SOC-07 let profile content set to Friends cross to a friend. docs/13 has not been amended (the study §1 names this contradiction). Which sentence should the Host see?</div>
+
+<!-- ---------------------------------------------------------------- A7 -->
+<h3 class="subhead"><span class="n">A7</span> The separate switch: let connected servers keep copies (D-16)</h3>
+<p class="subnote">A different question from A2, on the same page, off by default. It is the only way a song file can stay on another server after a Jam.</p>
+
+<div class="three">
+<figure class="shot">
+  <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="name">Keeping copies, off</span><span class="say">the switch, the default, and the risk in plain words</span></div>
+  <div class="wlabel"><span class="w">1280</span> PC, the browser</div>
+  <div class="frame v2" id="a7">
+    <div class="adm">
+      <div class="rail-slot" data-template="rail-v2" data-page="friends"></div>
+      <main class="page" id="a7-p">
+        <div class="head"><div><h1>Friends on other servers</h1><p class="lead">The second switch is about copies, not about connecting.</p></div><span class="chip">On</span></div>
+        <div class="card">
+          <div class="card-head"><h2>Copies of songs</h2><span class="sub">separate from the switch above</span></div>
+          <div class="r"><div class="t"><b>Let connected servers keep copies of songs from here</b><span>Off. During a Jam the other server keeps the audio only in a temporary Jam cache, and deletes it when the Jam ends.</span></div><span class="switch off"><i></i></span></div>
+          <p class="tiny" style="margin-top:8px">Off is the default. It is your call as the owner, and it changes nothing about who can connect.</p>
+        </div>
+        <div class="card need2">
+          <div class="need-head"><b>What turning it on would mean</b><span class="chip warn">Read this first</span></div>
+          <p>A connected server could keep a copy of a song from here. For example, after someone there likes a song they heard in your Jam. Once a copy leaves, you cannot take it back: not by removing the friend, and not by turning this off.</p>
+          <p>It never opens your library. Only songs that reached them in a Jam, or that someone here sent them.</p>
+          <p style="margin-bottom:0">This is what the setting does, in plain words. It is not legal advice.</p>
+        </div>
+        <div class="card flat" style="border-style:dashed"><div class="note"><svg class="ic sm"><use href="#i-lock"/></svg><span>If it is on, the copy can stay after the Jam. If it is off, the other server deletes the Jam's audio when the Jam ends.</span></div></div>
+      </main>
+    </div>
+  </div>
+  <p class="frame-cap"><b>Source:</b> D-16 (<code>docs/10-decisions-needed.md:30</code>): off by default, one Host switch, "copying files between households is the Host's call". <code>docs/13:160-163</code>: a like is kept as a reference when the song exists only on the other server; copying needs this switch. <code>docs/13:147</code>: the temporary Jam cache. The study §4 says plainly that it is not legal advice, and that only the Host is exposed.</p>
+</figure>
+
+<figure class="shot">
+  <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="name">Keeping copies, tablet</span><span class="say">same words</span></div>
+  <div class="wlabel"><span class="w">820</span> Tablet</div>
+  <div class="frame v2 tablet t820"><div class="adm"><div class="rail-slot" data-template="rail-v2" data-page="friends"></div><main class="copy" data-from="#a7-p"></main></div></div>
+</figure>
+
+<figure class="shot">
+  <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="name">Keeping copies, phone</span><span class="say">Menu at the top; the switch stays a switch</span></div>
+  <div class="wlabel"><span class="w">390</span> Phone</div>
+  <div class="frame narrow n390 v2">
+    <div class="topbar"><span class="brand"><svg class="ic" style="width:20px;height:20px;color:var(--accent)"><use href="#i-mark"/></svg> Encore <span class="tagadm">ADMIN</span></span><span class="menu-btn"><svg class="ic sm"><use href="#i-logs"/></svg> Menu</span></div>
+    <div class="page" data-from="#a7-p"></div>
+  </div>
+</figure>
+</div>
+<!-- ---------------------------------------------------------------- A8 -->
+<h3 class="subhead"><span class="n">A8</span> Turning the whole thing off</h3>
+<p class="subnote">The switch on the page asks first, and says what stops at once and what stays.</p>
+
+<div class="three">
+<figure class="shot">
+  <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="name">The question</span><span class="say">what stops now, what stays, and what cannot be undone</span></div>
+  <div class="wlabel"><span class="w">1280</span> PC, the browser</div>
+  <div class="frame v2" id="a8">
+    <div class="dialog-page">
+      <div class="behind" aria-hidden="true"><div class="adm"><div style="border-right:1px solid var(--outline);padding:18px 14px;display:flex;flex-direction:column;gap:12px"><div class="sk w80 h20"></div><div class="sk w60"></div><div class="sk w80"></div><div class="sk w40"></div></div><div style="padding:28px 34px;flex:1"><div class="sk h20 w40" style="margin-bottom:18px"></div><div class="sk w80" style="height:130px;border-radius:12px;margin-bottom:12px"></div><div class="sk w60" style="height:120px;border-radius:12px"></div></div></div></div>
+      <div class="dialog" id="a8-dialog">
+        <h2>Turn off friends on other servers?</h2>
+        <p>This server will stop reaching other servers, and stop answering them.</p>
+        <div class="rows" style="margin-top:10px">
+          <div class="r"><span class="dot down"></span><div class="t"><b>Stops at once</b><span>Connected people can no longer see your activity or Jam with you from another server.</span></div></div>
+          <div class="r"><span class="dot down"></span><div class="t"><b>A Jam across servers ends</b><span>For everyone in it. A Jam on this server alone keeps working.</span></div></div>
+          <div class="r"><span class="dot down"></span><div class="t"><b>Requests waiting are refused</b><span>They can ask again when you turn it back on.</span></div></div>
+          <div class="r"><span class="dot ok"></span><div class="t"><b>Stays</b><span>Your friends on this server, your music, and your app at home.</span></div></div>
+          <div class="r"><span class="dot warn"></span><div class="t"><b>Cannot be taken back</b><span>What another server already saw or kept stays there.</span></div></div>
+        </div>
+        <div class="foot"><span class="btn primary">Keep it on</span><span class="btn danger">Turn it off</span></div>
+      </div>
+    </div>
+  </div>
+  <p class="frame-cap"><b>Source:</b> D-69: off means the server "answers no other server and calls none". The Jam consequence follows from that; the exact handling is open (below). <code>docs/13:115</code> for removing a connection.</p>
+</figure>
+
+<figure class="shot">
+  <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="name">The question, tablet</span><span class="say">the dialog on a wide screen</span></div>
+  <div class="wlabel"><span class="w">820</span> Tablet</div>
+  <div class="frame v2 tablet t820"><div style="padding:60px 30px;display:flex;justify-content:center"><div data-from="#a8-dialog"></div></div></div>
+</figure>
+
+<figure class="shot">
+  <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="name">The question, phone</span><span class="say">as a sheet, buttons above the fold</span></div>
+  <div class="wlabel"><span class="w">390</span> Phone</div>
+  <div class="frame narrow n390 v2">
+    <div class="topbar"><span class="brand"><svg class="ic" style="width:20px;height:20px;color:var(--accent)"><use href="#i-mark"/></svg> Encore <span class="tagadm">ADMIN</span></span><span class="menu-btn"><svg class="ic sm"><use href="#i-logs"/></svg> Menu</span></div>
+    <div style="padding:18px 12px" data-from="#a8-dialog"></div>
+  </div>
+</figure>
+</div>
+<div class="open-note"><b>Open</b> What happens to a Jam already playing when the Host turns this off is not written. The between-servers study suggests ending it for everybody with one sentence, and keeping the queue so it can be restarted.</div>
+
+<!-- ---------------------------------------------------------------- A9 -->
+<h3 class="subhead"><span class="n">A9</span> When something goes wrong</h3>
+<p class="subnote">Five problems, each in words, each with what to do. None blames the person. None silently trusts a changed server.</p>
+
+<div class="three">
+<figure class="shot">
+  <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="name">Five problems</span><span class="say">a changed key, versions, a sleeping server, too many requests, one-way reach</span></div>
+  <div class="wlabel"><span class="w">1280</span> PC, the browser</div>
+  <div class="frame v2" id="a9">
+    <div class="adm">
+      <div class="rail-slot" data-template="rail-v2" data-page="friends"></div>
+      <main class="page" id="a9-p">
+        <div class="head"><div><h1>When a connection has a problem</h1><p class="lead">Each problem says what it is, and what you can do.</p></div><span class="chip warn">3 need a look</span></div>
+
+        <div class="card need2">
+          <div class="need-head"><b><svg class="ic sm" style="color:var(--danger);vertical-align:-2px"><use href="#i-alert"/></svg> Marlow Park's server is not the same server any more.</b><span class="chip danger">Identity changed</span></div>
+          <p>Its identity key changed. That can happen after a reinstall, or when someone else is answering in its place. Encore stops sharing with it until you decide.</p>
+          <div class="acts"><span class="btn small danger">Remove it</span><span class="btn small">Ask Mia first</span></div>
+          <p class="tiny" style="margin:8px 0 0">Encore never trusts a new key silently. Reconnecting after a reinstall means a new code, both people accepting again.</p>
+        </div>
+
+        <div class="card">
+          <div class="need-head"><b>The Lanterns' server runs a different version of Encore.</b><span class="chip warn">Different versions</span></div>
+          <p style="color:var(--on-bg-muted);font-size:13.5px;margin:0 0 10px">You can still be connected, but some things may not work together, like a Jam. Each server updates from its own owner.</p>
+          <div class="acts"><span class="chip ok">This server: up to date</span><span class="chip warn">Theirs: older</span><span class="btn small">Check for updates</span></div>
+        </div>
+
+        <div class="card">
+          <div class="need-head"><b>The Lanterns' server is not answering.</b><span class="chip">Asleep or off</span></div>
+          <p style="color:var(--on-bg-muted);font-size:13.5px;margin:0 0 10px">A home server is often a computer that is off or asleep. Nothing is wrong with yours. Try again later, or ask Nina to wake it. A Jam cannot start with it while it is off.</p>
+          <div class="acts"><span class="btn small">Try again</span></div>
+        </div>
+
+        <div class="card">
+          <div class="need-head"><b>The Lanterns' server is asking too often.</b><span class="chip warn">Slowed down for a while</span></div>
+          <p style="color:var(--on-bg-muted);font-size:13.5px;margin:0">Encore is slowing it down for a while to protect this server. You do not need to do anything. Its requests are answered again later.</p>
+        </div>
+
+        <div class="card">
+          <div class="need-head"><b>Glass Hours' server cannot reach you, but you can reach it.</b><span class="chip warn">One way only</span></div>
+          <div class="oneway">
+            <div class="ln"><span class="who">Maple Street → Glass Hours</span><span class="bar"></span><span class="res ok">works</span></div>
+            <div class="ln"><span class="who">Glass Hours → Maple Street</span><span class="bar no"></span><span class="res no">does not</span></div>
+          </div>
+          <p style="color:var(--on-bg-muted);font-size:13.5px;margin:10px 0 10px">This often happens when only one side has an address outside the house, or an address changed. Ask Sam to check Away from home on their server.</p>
+          <div class="acts"><span class="btn small">Open Away from home</span></div>
+        </div>
+      </main>
+    </div>
+  </div>
+  <p class="frame-cap"><b>Source:</b> the changed key is <code>docs/tasks/P4-full-feature-set.md:555</code> (a changed key is a different server, re-friend) and the study §3 (no fingerprint, no rotation); versions: ADR-R16 (<code>docs/11:121</code>) and the study §2; sleeping servers: <code>docs/13:171</code> (H3, the guest's side) and the study §2; rate limits: <code>docs/13:120</code> and the study §3; one-way reach: the study §2 ("one side only on Tailscale").</p>
+</figure>
+
+<figure class="shot">
+  <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="name">Five problems, tablet</span><span class="say">same words</span></div>
+  <div class="wlabel"><span class="w">820</span> Tablet</div>
+  <div class="frame v2 tablet t820"><div class="adm"><div class="rail-slot" data-template="rail-v2" data-page="friends"></div><main class="copy" data-from="#a9-p"></main></div></div>
+</figure>
+
+<figure class="shot">
+  <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="name">Five problems, phone</span><span class="say">Menu at the top; the one-way drawing stacks</span></div>
+  <div class="wlabel"><span class="w">390</span> Phone</div>
+  <div class="frame narrow n390 v2">
+    <div class="topbar"><span class="brand"><svg class="ic" style="width:20px;height:20px;color:var(--accent)"><use href="#i-mark"/></svg> Encore <span class="tagadm">ADMIN</span></span><span class="menu-btn"><svg class="ic sm"><use href="#i-logs"/></svg> Menu</span></div>
+    <div class="page" data-from="#a9-p"></div>
+  </div>
+</figure>
+</div>
+<div class="open-note"><b>Open</b> Three rules are not written: what two different versions may do together (the study §2), how many requests from one server are allowed and for how long (the study §3), and what Encore does when reachability is one-way (the study §2 says it must refuse before sending a request into nothing).</div>
+<!-- ---------------------------------------------------------------- A10 -->
+<h3 class="subhead"><span class="n">A10</span> The setup step, after Away from home</h3>
+<p class="subnote">Page 7 of the setup wizard. It asks the same one choice, and it can be skipped: the choice is saved and waits for an address (ADR-R18).</p>
+
+<div class="three">
+<figure class="shot">
+  <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="name">Setup, page 7</span><span class="say">Away from home is done; this can be skipped</span></div>
+  <div class="wlabel"><span class="w">1280</span> PC, the browser</div>
+  <div class="frame v2 install" id="a10">
+    <div class="ipage" id="a10-ipage">
+      <div class="itop"><span class="ibrand"><svg class="ic"><use href="#i-mark"/></svg> Encore</span><div class="isteps"><span class="done">Away from home</span><span class="on">Friends on other servers</span><span>All set</span></div></div>
+      <div class="ibody">
+        <h1>Who can connect to your server?</h1>
+        <p class="lead">You can change this later. Each person here can still say no for themselves.</p>
+        <div class="choices">
+          <div class="choice on"><span class="cic"><svg class="ic"><use href="#i-home"/></svg></span><div class="ct"><b>This server only</b><span>Nobody from another server can reach it. The simplest, and the default.</span></div><span class="rad"><svg class="ic"><use href="#i-check"/></svg></span></div>
+          <div class="choice"><span class="cic"><svg class="ic"><use href="#i-globe"/></svg></span><div class="ct"><b>Also friends on other Encore servers</b><span>People you both accept can share what you allow, and join a Jam across servers.</span></div><span class="rad"><svg class="ic"><use href="#i-check"/></svg></span></div>
+        </div>
+        <div class="warnbox" style="margin-top:12px"><b>Away from home is not set up yet?</b> Then your choice is saved and starts working when you turn it on. Nothing is exposed before that.</div>
+        <div class="acts"><span class="btn">Set up Away from home</span></div>
+      </div>
+      <div class="iact"><span class="btn">Go back</span><span class="sp"></span><span class="btn quiet">Skip</span><span class="btn primary">Continue</span></div>
+    </div>
+  </div>
+  <p class="frame-cap"><b>Source:</b> ADR-R18 (<code>docs/11:131-133</code>), D-69, REQ-INS-16 page 2/7 in the requirements. D-94 point 6: a card that depends on another disappears and is switched off with it.</p>
+</figure>
+
+<figure class="shot">
+  <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="name">Setup, tablet</span><span class="say">the same page, wider</span></div>
+  <div class="wlabel"><span class="w">820</span> Tablet</div>
+  <div class="frame v2 tablet t820 install"><div data-from="#a10-ipage"></div></div>
+</figure>
+
+<figure class="shot">
+  <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="name">Setup, phone</span><span class="say">Menu at the top; the choices stack</span></div>
+  <div class="wlabel"><span class="w">390</span> Phone</div>
+  <div class="frame narrow n390 v2 install">
+    <div class="topbar"><span class="brand"><svg class="ic" style="width:20px;height:20px;color:var(--accent)"><use href="#i-mark"/></svg> Encore</span><span class="menu-btn"><svg class="ic sm"><use href="#i-logs"/></svg> Menu</span></div>
+    <div data-from="#a10-ipage"></div>
+  </div>
+</figure>
+</div>
+</section>
+
+<!-- ================================================================== PART B -->
+<section class="part" id="part-b">
+  <div class="part-head"><span class="num">B</span><h2>The person, in the app</h2></div>
+  <p class="intro">These are app screens, marked <span class="tag app">In the app</span>. Each is drawn at <b>390 px</b> first, then the same content at <b>820</b> and <b>1280 px</b>: the app has no approved tablet or desktop layout yet (US-75 is parked), so the wide frames show the same single column centered, and say so. No bottom bar; the Menu button is at the top.
+
+<!-- ---------------------------------------------------------------- B11 -->
+<h3 class="subhead" id="b11"><span class="n">B11</span> Settings › Privacy: can people on other servers connect with me?</h3>
+<p class="subnote">Each person's own switch, separate from the Host's. On by default when the server allows it. Off refuses every code and request for that person.</p>
+
+<div class="three">
+<figure class="shot">
+  <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="tag app">In the app</span><span class="name">Privacy, on</span><span class="say">the switch and what it means</span></div>
+  <div class="wlabel"><span class="w">390</span> Phone: the app</div>
+  <div class="phone app" id="b11-on">
+    <div class="p-status"><span>9:41</span><span>Maple Street</span></div>
+    <div class="p-top"><span class="iback"><svg class="ic sm"><use href="#i-arrow"/></svg></span><span class="pt">Privacy</span><span class="menu-btn"><svg class="ic sm"><use href="#i-logs"/></svg> Menu</span></div>
+    <div class="p-body v2">
+      <p class="p-lead">Settings › Privacy</p>
+      <h1 class="h1">Privacy</h1>
+      <div class="card">
+        <div class="r"><div class="t"><b>People on other Encore servers can connect with me</b><span>On. Someone with your code can ask to connect. You still accept each one.</span></div><span class="switch"><i></i></span></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>While it is on</h2></div>
+        <div class="rows">
+          <div class="r"><span class="dot ok"></span><div class="t"><b>Your code works</b><span>You can show it, and scan someone else's.</span></div></div>
+          <div class="r"><span class="dot ok"></span><div class="t"><b>Requests can reach you</b><span>Each one asks you first. Nothing is shared until you accept.</span></div></div>
+          <div class="r"><span class="dot"></span><div class="t"><b>What you listen to is separate</b><span>It is shared only under your own "What I am listening to" setting.</span></div></div>
+        </div>
+      </div>
+      <p class="tiny">On by default when the owner of your server allows it. Off refuses every code and request for you, even then.</p>
+    </div>
+  </div>
+  <p class="frame-cap"><b>Source:</b> <code>docs/13:107-108</code> (level 2), REQ-SOC-12 (<code>req-soc.html:365</code>), REQ-SOC-06 for the separate "What I am listening to" setting (<code>req-soc.html:313-319</code>).</p>
+</figure>
+
+<figure class="shot">
+  <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="tag app">In the app</span><span class="name">Privacy, wide</span><span class="say">820: the same column, centered</span></div>
+  <div class="wlabel"><span class="w">820</span> Tablet: no approved tablet layout (US-75 parked)</div>
+  <div class="phone wide w820" data-clone="#b11-on" data-title="Privacy"></div>
+</figure>
+
+<figure class="shot">
+  <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="tag app">In the app</span><span class="name">Privacy, wider</span><span class="say">1280: the same column, centered</span></div>
+  <div class="wlabel"><span class="w">1280</span> PC: no approved desktop layout (US-75 parked)</div>
+  <div class="phone wide w1280" data-clone="#b11-on" data-title="Privacy"></div>
+</figure>
+</div>
+
+<div class="three">
+<figure class="shot">
+  <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="tag app">In the app</span><span class="name">Privacy, off</span><span class="say">what turning it off does, and what it does not</span></div>
+  <div class="wlabel"><span class="w">390</span> Phone: the app</div>
+  <div class="phone app" id="b11-off">
+    <div class="p-status"><span>9:41</span><span>Maple Street</span></div>
+    <div class="p-top"><span class="iback"><svg class="ic sm"><use href="#i-arrow"/></svg></span><span class="pt">Privacy</span><span class="menu-btn"><svg class="ic sm"><use href="#i-logs"/></svg> Menu</span></div>
+    <div class="p-body v2">
+      <p class="p-lead">Settings › Privacy</p>
+      <h1 class="h1">Privacy</h1>
+      <div class="card">
+        <div class="r"><div class="t"><b>People on other Encore servers can connect with me</b><span>Off. Your codes stop working, and requests for you are refused.</span></div><span class="switch off"><i></i></span></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>What off does</h2></div>
+        <div class="rows">
+          <div class="r"><span class="dot down"></span><div class="t"><b>Your code stops working</b><span>A code you show now is refused.</span></div></div>
+          <div class="r"><span class="dot down"></span><div class="t"><b>Requests for you are refused</b><span>Even if the owner of your server allows connections.</span></div></div>
+          <div class="r"><span class="dot ok"></span><div class="t"><b>Friends already made stay</b><span>You can still remove each one. Nothing new starts.</span></div></div>
+          <div class="r"><span class="dot ok"></span><div class="t"><b>Friends on this server are untouched</b><span>This setting is only about other servers.</span></div></div>
+        </div>
+      </div>
+      <p class="tiny">Your server owner's switch is separate. If it is off, this one does nothing.</p>
+    </div>
+  </div>
+  <p class="frame-cap"><b>Source:</b> <code>docs/13:107-108</code>: off means "their friend codes stop working and their server refuses requests for them, even if the Host allows it". The three levels are REQ-SOC-12.</p>
+</figure>
+
+<figure class="shot">
+  <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="tag app">In the app</span><span class="name">Privacy off, wide</span><span class="say">820: the same column</span></div>
+  <div class="wlabel"><span class="w">820</span> Tablet: no approved tablet layout (US-75 parked)</div>
+  <div class="phone wide w820" data-clone="#b11-off" data-title="Privacy"></div>
+</figure>
+
+<figure class="shot">
+  <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="tag app">In the app</span><span class="name">Privacy off, wider</span><span class="say">1280: the same column</span></div>
+  <div class="wlabel"><span class="w">1280</span> PC: no approved desktop layout (US-75 parked)</div>
+  <div class="phone wide w1280" data-clone="#b11-off" data-title="Privacy"></div>
+</figure>
+</div>
+<div class="open-note"><b>Open</b> May a child account use friends on other servers at all? The study (§7) asks the owner, because the other server belongs to a stranger and explicit songs are not enforced today.</div>
+<!-- ---------------------------------------------------------------- B12 -->
+<h3 class="subhead" id="b12"><span class="n">B12</span> Friends › Add a friend: code, scan, accept, failures</h3>
+<p class="subnote">Five states, from REQ-SOC-03 and the F-3/F-8 drawings: showing a code, scanning one, a request, a dead code, and the server that does not allow it.</p>
+
+<div class="three">
+<figure class="shot">
+  <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="tag app">In the app</span><span class="name">Add a friend</span><span class="say">the QR and the short link, with a one-time code</span></div>
+  <div class="wlabel"><span class="w">390</span> Phone: the app</div>
+  <div class="phone app" id="b12-code">
+    <div class="p-status"><span>9:41</span><span>Maple Street</span></div>
+    <div class="p-top"><span class="iback"><svg class="ic sm"><use href="#i-arrow"/></svg></span><span class="pt">Add a friend</span><span class="menu-btn"><svg class="ic sm"><use href="#i-logs"/></svg> Menu</span></div>
+    <div class="p-body v2">
+      <p class="p-lead">Friends › Add a friend</p>
+      <p style="font-size:13.5px;color:var(--on-bg-muted);margin:0 0 6px">Show this to your friend, or send them the link. Both of you must accept.</p>
+      <div class="qr" aria-label="Your friend code, as a square code"></div>
+      <div class="qr-line">7KQ4-MZ8P</div>
+      <div style="display:flex;justify-content:center;gap:14px;font-weight:650;font-size:13px;color:var(--accent);margin:4px 0 0"><span>Copy link</span><span>·</span><span>Share link</span></div>
+      <div class="keybox" style="margin-top:6px">encore://mia@marlow-park.tail5678.ts.net/7KQ4-MZ8P</div>
+      <span class="btn" style="width:100%;margin-top:4px">Scan a friend's code</span>
+      <div class="card" style="margin-bottom:0"><div class="note" style="margin:0"><svg class="ic sm"><use href="#i-globe"/></svg><span>A friend on another server needs both servers to allow it. If one does not, this screen says so in words.</span></div></div>
+      <p class="tiny">This code works once, until it is used or one day old. Ask for a new one any time.</p>
+    </div>
+  </div>
+  <p class="frame-cap"><b>Source:</b> REQ-SOC-03 (<code>req-soc.html:289-295</code>), drawing F-3 (<code>req-soc.html:52-56</code>): QR, Copy link, Share link, Scan, and the honest sentence. The one-day life is the advisor's number there. The link's exact contents are open (below).</p>
+</figure>
+
+<figure class="shot">
+  <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="tag app">In the app</span><span class="name">Add a friend, wide</span><span class="say">820: one centered column</span></div>
+  <div class="wlabel"><span class="w">820</span> Tablet: no approved tablet layout (US-75 parked)</div>
+  <div class="phone wide w820" data-clone="#b12-code" data-title="Add a friend"></div>
+</figure>
+
+<figure class="shot">
+  <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="tag app">In the app</span><span class="name">Add a friend, wider</span><span class="say">1280: one centered column</span></div>
+  <div class="wlabel"><span class="w">1280</span> PC: no approved desktop layout (US-75 parked)</div>
+  <div class="phone wide w1280" data-clone="#b12-code" data-title="Add a friend"></div>
+</figure>
+</div>
+
+<div class="three">
+<figure class="shot">
+  <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="tag app">In the app</span><span class="name">Scanning</span><span class="say">the camera, then "Ask Nina?"</span></div>
+  <div class="wlabel"><span class="w">390</span> Phone: the app</div>
+  <div class="phone app" id="b12-scan">
+    <div class="p-status"><span>9:41</span><span>Maple Street</span></div>
+    <div class="p-top"><span class="iback"><svg class="ic sm"><use href="#i-arrow"/></svg></span><span class="pt">Scan a code</span><span class="menu-btn"><svg class="ic sm"><use href="#i-logs"/></svg> Menu</span></div>
+    <div class="p-body v2">
+      <p class="p-lead">Friends › Add a friend › Scan</p>
+      <div class="scan"><span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span><span class="aim"><svg class="ic"><use href="#i-search"/></svg></span><span class="line"></span></div>
+      <p style="font-size:13.5px;color:var(--on-bg-muted);margin:0">Point at your friend's code. The camera reads it on this phone; nothing is sent yet.</p>
+      <div class="card">
+        <div class="r" style="padding-top:0"><span class="av av-5">N</span><div class="t"><b>Ask Nina to connect?</b><span>On The Lanterns, another server. She sees your name and picture, and you see hers.</span></div></div>
+        <div class="act-row" style="margin-top:8px"><span class="btn primary">Send the request</span><span class="btn">Cancel</span></div>
+      </div>
+    </div>
+  </div>
+  <p class="frame-cap"><b>Source:</b> REQ-SOC-03: "on success shows 'Ask Nina?' then sends the request" (<code>req-soc.html:82</code>). No friendship exists until she accepts.</p>
+</figure>
+
+<figure class="shot">
+  <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="tag app">In the app</span><span class="name">Scanning, wide</span><span class="say">820</span></div>
+  <div class="wlabel"><span class="w">820</span> Tablet: no approved tablet layout (US-75 parked)</div>
+  <div class="phone wide w820" data-clone="#b12-scan" data-title="Scan a code"></div>
+</figure>
+
+<figure class="shot">
+  <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="tag app">In the app</span><span class="name">Scanning, wider</span><span class="say">1280</span></div>
+  <div class="wlabel"><span class="w">1280</span> PC: no approved desktop layout (US-75 parked)</div>
+  <div class="phone wide w1280" data-clone="#b12-scan" data-title="Scan a code"></div>
+</figure>
+</div>
+
+<div class="three">
+<figure class="shot">
+  <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="tag app">In the app</span><span class="name">A request</span><span class="say">"... wants to connect": accept or decline</span></div>
+  <div class="wlabel"><span class="w">390</span> Phone: the app</div>
+  <div class="phone app" id="b12-request">
+    <div class="p-status"><span>9:41</span><span>Maple Street</span></div>
+    <div class="p-top"><span class="iback"><svg class="ic sm"><use href="#i-arrow"/></svg></span><span class="pt">A request</span><span class="menu-btn"><svg class="ic sm"><use href="#i-logs"/></svg> Menu</span></div>
+    <div class="p-body v2">
+      <p class="p-lead">Friends › Requests</p>
+      <div class="card">
+        <div class="r" style="padding-top:0"><span class="av av-5">N</span><div class="t"><b>Nina wants to connect with you</b><span>On The Lanterns, another server. Asked 2 minutes ago.</span></div></div>
+        <div class="act-row" style="margin-top:8px"><span class="btn primary">Accept</span><span class="btn">Decline</span></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>If you accept</h2></div>
+        <div class="rows">
+          <div class="r"><span class="dot ok"></span><div class="t"><b>You see each other's name and picture</b><span>Nothing else by itself.</span></div></div>
+          <div class="r"><span class="dot ok"></span><div class="t"><b>What you listen to stays private</b><span>Unless you share it under your own setting.</span></div></div>
+          <div class="r"><span class="dot ok"></span><div class="t"><b>You can remove her at any time</b><span>That stops everything shared with her server at once.</span></div></div>
+        </div>
+      </div>
+      <p class="tiny">Declining tells her once. She cannot ask again with the same code.</p>
+    </div>
+  </div>
+  <p class="frame-cap"><b>Source:</b> <code>docs/13:112-115</code>; REQ-SOC-04 (requests wait with where the person is, <code>req-soc.html:297-304</code>); REQ-SOC-11 for remove.</p>
+</figure>
+
+<figure class="shot">
+  <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="tag app">In the app</span><span class="name">A request, wide</span><span class="say">820</span></div>
+  <div class="wlabel"><span class="w">820</span> Tablet: no approved tablet layout (US-75 parked)</div>
+  <div class="phone wide w820" data-clone="#b12-request" data-title="A request"></div>
+</figure>
+
+<figure class="shot">
+  <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="tag app">In the app</span><span class="name">A request, wider</span><span class="say">1280</span></div>
+  <div class="wlabel"><span class="w">1280</span> PC: no approved desktop layout (US-75 parked)</div>
+  <div class="phone wide w1280" data-clone="#b12-request" data-title="A request"></div>
+</figure>
+</div>
+
+<div class="three">
+<figure class="shot">
+  <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="tag app">In the app</span><span class="name">The code is used or old</span><span class="say">one sentence, and what to do</span></div>
+  <div class="wlabel"><span class="w">390</span> Phone: the app</div>
+  <div class="phone app" id="b12-dead">
+    <div class="p-status"><span>9:41</span><span>Maple Street</span></div>
+    <div class="p-top"><span class="iback"><svg class="ic sm"><use href="#i-arrow"/></svg></span><span class="pt">Add a friend</span><span class="menu-btn"><svg class="ic sm"><use href="#i-logs"/></svg> Menu</span></div>
+    <div class="p-body v2">
+      <p class="p-lead">Friends › Add a friend</p>
+      <div style="width:56px;height:56px;border-radius:50%;background:rgba(255,92,92,.12);color:var(--danger);display:grid;place-items:center;margin:6px auto 0"><svg class="ic" style="width:26px;height:26px"><use href="#i-x"/></svg></div>
+      <h1 class="h1" style="text-align:center">That code did not work</h1>
+      <p style="font-size:13.5px;color:var(--on-bg-muted);text-align:center;margin:0">It may have been used already, or it is more than a day old. A code works once.</p>
+      <span class="btn" style="width:100%">Ask for a new code</span>
+      <span class="btn" style="width:100%">Scan another code</span>
+    </div>
+  </div>
+  <p class="frame-cap"><b>Source:</b> drawing F-8 "Add a friend: waiting, accepted, refused, expired. One line each, with what to do next" (<code>req-soc.html:473</code>); REQ-SOC-03: a code used twice or after a day is refused. Code life: one day.</p>
+</figure>
+
+<figure class="shot">
+  <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="tag app">In the app</span><span class="name">Dead code, wide</span><span class="say">820</span></div>
+  <div class="wlabel"><span class="w">820</span> Tablet: no approved tablet layout (US-75 parked)</div>
+  <div class="phone wide w820" data-clone="#b12-dead" data-title="Add a friend"></div>
+</figure>
+
+<figure class="shot">
+  <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="tag app">In the app</span><span class="name">Dead code, wider</span><span class="say">1280</span></div>
+  <div class="wlabel"><span class="w">1280</span> PC: no approved desktop layout (US-75 parked)</div>
+  <div class="phone wide w1280" data-clone="#b12-dead" data-title="Add a friend"></div>
+</figure>
+</div>
+
+<div class="three">
+<figure class="shot">
+  <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="tag app">In the app</span><span class="name">The server does not allow it</span><span class="say">the Host's switch is off: what the person sees</span></div>
+  <div class="wlabel"><span class="w">390</span> Phone: the app</div>
+  <div class="phone app" id="b12-hostoff">
+    <div class="p-status"><span>9:41</span><span>Maple Street</span></div>
+    <div class="p-top"><span class="iback"><svg class="ic sm"><use href="#i-arrow"/></svg></span><span class="pt">Add a friend</span><span class="menu-btn"><svg class="ic sm"><use href="#i-logs"/></svg> Menu</span></div>
+    <div class="p-body v2">
+      <p class="p-lead">Friends › Add a friend</p>
+      <div class="card need2" style="margin-top:4px">
+        <div class="need-head"><b>Friends on other servers is off.</b><span class="chip warn">Your server</span></div>
+        <p>It is a setting on your server, Maple Street. Ask the owner of your server to turn it on. Your own privacy switch does not help while it is off.</p>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>If it is your friend's server</h2></div>
+        <div class="rows">
+          <div class="r"><span class="dot"></span><div class="t"><b>The same sentence names it</b><span>"Your friend's server is not connected to other servers."</span></div></div>
+          <div class="r"><span class="dot"></span><div class="t"><b>Nothing you change here helps</b><span>Only the owner of that server can turn it on.</span></div></div>
+        </div>
+      </div>
+      <span class="btn" style="width:100%">Try again</span>
+      <p class="tiny">Your friends on this server still work. So does everything at home.</p>
+    </div>
+  </div>
+  <p class="frame-cap"><b>Source:</b> REQ-SOC-03 acceptance: "with one server's setting off the screen says 'Your friend's server is not connected to other servers'" (<code>req-soc.html:294</code>); drawing F-11 "The Host switched connections between servers off" (<code>req-soc.html:498</code>); D-69: while off the server answers no other server.</p>
+</figure>
+
+<figure class="shot">
+  <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="tag app">In the app</span><span class="name">Server off, wide</span><span class="say">820</span></div>
+  <div class="wlabel"><span class="w">820</span> Tablet: no approved tablet layout (US-75 parked)</div>
+  <div class="phone wide w820" data-clone="#b12-hostoff" data-title="Add a friend"></div>
+</figure>
+
+<figure class="shot">
+  <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="tag app">In the app</span><span class="name">Server off, wider</span><span class="say">1280</span></div>
+  <div class="wlabel"><span class="w">1280</span> PC: no approved desktop layout (US-75 parked)</div>
+  <div class="phone wide w1280" data-clone="#b12-hostoff" data-title="Add a friend"></div>
+</figure>
+</div>
+<div class="open-note"><b>Open</b> What exactly the short link carries is still decided in two places: docs/13 says the person and their server's address, while the P4-09 security review asks for the server's identity too, so a first contact cannot choose the key (the study §1). Which one is right?</div>
+<!-- ---------------------------------------------------------------- B13 -->
+<h3 class="subhead" id="b13"><span class="n">B13</span> Jam across servers</h3>
+<p class="subnote">Six states: starting and sharing, joining from another server, who is in it, a song one side does not have, out of sync per person, and the guest seat (D-15). Jam itself has code today; everything cross-server here is not built.</p>
+
+<div class="three">
+<figure class="shot">
+  <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="tag app">In the app</span><span class="name">Start and share</span><span class="say">a code, a QR and a link: no friendship needed</span></div>
+  <div class="wlabel"><span class="w">390</span> Phone: the app</div>
+  <div class="phone app" id="b13-start">
+    <div class="p-status"><span>9:41</span><span>Maple Street</span></div>
+    <div class="p-top"><span class="iback"><svg class="ic sm"><use href="#i-arrow"/></svg></span><span class="pt">Jam</span><span class="menu-btn"><svg class="ic sm"><use href="#i-logs"/></svg> Menu</span></div>
+    <div class="p-body v2">
+      <p class="p-lead">Jam</p>
+      <h1 class="h1">Your Jam is open</h1>
+      <p style="font-size:13.5px;color:var(--on-bg-muted);margin:0">Everyone in it can add songs, skip and pause. You can change that below.</p>
+      <div class="card" style="text-align:center">
+        <div class="qr" aria-label="Jam code, as a square code"></div>
+        <div class="qr-line">K7M2Q-9XRVA</div>
+        <div style="display:flex;justify-content:center;gap:14px;font-weight:650;font-size:13px;color:var(--accent);margin-top:4px"><span>Copy link</span><span>·</span><span>Share link</span></div>
+      </div>
+      <div class="act-row"><span class="btn primary">Invite friends</span><span class="btn">Add songs</span></div>
+      <div class="card">
+        <div class="r"><div class="t"><b>Let others change what's playing</b><span>If off, guests can only add songs.</span></div><span class="switch"><i></i></span></div>
+      </div>
+      <p class="tiny">Anyone with this code can join until the Jam ends. That includes people on other servers, if both servers allow it.</p>
+    </div>
+  </div>
+  <p class="frame-cap"><b>Source:</b> REQ-JAM-09 (code, QR, link), REQ-JAM-11/12 (the host's switch), <code>docs/13:131-132</code>: the Jam code is the permission, valid until the Jam ends; no friendship needed.</p>
+</figure>
+
+<figure class="shot">
+  <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="tag app">In the app</span><span class="name">Start and share, wide</span><span class="say">820</span></div>
+  <div class="wlabel"><span class="w">820</span> Tablet: no approved tablet layout (US-75 parked)</div>
+  <div class="phone wide w820" data-clone="#b13-start" data-title="Jam"></div>
+</figure>
+
+<figure class="shot">
+  <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="tag app">In the app</span><span class="name">Start and share, wider</span><span class="say">1280</span></div>
+  <div class="wlabel"><span class="w">1280</span> PC: no approved desktop layout (US-75 parked)</div>
+  <div class="phone wide w1280" data-clone="#b13-start" data-title="Jam"></div>
+</figure>
+</div>
+
+<div class="three">
+<figure class="shot">
+  <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="tag app">In the app</span><span class="name">Joining from another server</span><span class="say">your server connects for you</span></div>
+  <div class="wlabel"><span class="w">390</span> Phone: the app</div>
+  <div class="phone app" id="b13-join">
+    <div class="p-status"><span>9:41</span><span>Maple Street</span></div>
+    <div class="p-top"><span class="iback"><svg class="ic sm"><use href="#i-arrow"/></svg></span><span class="pt">Join a Jam</span><span class="menu-btn"><svg class="ic sm"><use href="#i-logs"/></svg> Menu</span></div>
+    <div class="p-body v2">
+      <p class="p-lead">A Jam link</p>
+      <h1 class="h1">Join Mia's Jam</h1>
+      <p style="font-size:13.5px;color:var(--on-bg-muted);margin:0">Mia started it on Marlow Park, another server. You are joining from Maple Street.</p>
+      <div class="card">
+        <div class="rows">
+          <div class="r"><span class="dot ok"></span><div class="t"><b>No friendship needed</b><span>The Jam code is the permission, until the Jam ends.</span></div></div>
+          <div class="r"><span class="dot ok"></span><div class="t"><b>Your server does the connecting</b><span>This phone talks only to Maple Street. Marlow Park never sees it.</span></div></div>
+          <div class="r"><span class="dot"></span><div class="t"><b>Your music comes from here</b><span>When you can, Maple Street plays its own copy; for a song it does not have, it finds one (next screens).</span></div></div>
+        </div>
+      </div>
+      <span class="btn primary" style="width:100%">Join</span>
+      <p class="tiny">If your server is not connected to other servers, this screen says so and explains it. Nothing else changes.</p>
+    </div>
+  </div>
+  <p class="frame-cap"><b>Source:</b> <code>docs/13:130-132</code> (the guest's home server joins for them; the phone talks only to its own server), ADR-R17, US-73. H3 (<code>docs/13:171</code>): if the guest's own server is offline or not public, it cannot join through it and the app says why.</p>
+</figure>
+
+<figure class="shot">
+  <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="tag app">In the app</span><span class="name">Joining, wide</span><span class="say">820</span></div>
+  <div class="wlabel"><span class="w">820</span> Tablet: no approved tablet layout (US-75 parked)</div>
+  <div class="phone wide w820" data-clone="#b13-join" data-title="Join a Jam"></div>
+</figure>
+
+<figure class="shot">
+  <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="tag app">In the app</span><span class="name">Joining, wider</span><span class="say">1280</span></div>
+  <div class="wlabel"><span class="w">1280</span> PC: no approved desktop layout (US-75 parked)</div>
+  <div class="phone wide w1280" data-clone="#b13-join" data-title="Join a Jam"></div>
+</figure>
+</div>
+
+<div class="three">
+<figure class="shot">
+  <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="tag app">In the app</span><span class="name">Who is in the Jam</span><span class="say">people from three servers, and the host's own controls</span></div>
+  <div class="wlabel"><span class="w">390</span> Phone: the app</div>
+  <div class="phone app" id="b13-people">
+    <div class="p-status"><span>9:41</span><span>Maple Street</span></div>
+    <div class="p-top"><span class="iback"><svg class="ic sm"><use href="#i-arrow"/></svg></span><span class="pt">Jam</span><span class="menu-btn"><svg class="ic sm"><use href="#i-logs"/></svg> Menu</span></div>
+    <div class="p-body v2">
+      <p class="p-lead">Mia's Jam · 4 people</p>
+      <h1 class="h1">Who is here</h1>
+      <div class="card">
+        <div class="jam-people">
+          <div class="jam-person"><span class="av av-0">M</span><div class="jt"><b>Mia <span class="chip ok">Host</span></b><span>Marlow Park, another server</span></div></div>
+          <div class="jam-person"><span class="av av-1">R</span><div class="jt"><b>Riley <span class="chip">You</span></b><span>Maple Street</span></div></div>
+          <div class="jam-person"><span class="av av-5">N</span><div class="jt"><b>Nina</b><span>The Lanterns, another server</span></div></div>
+          <div class="jam-person"><span class="av av-2">T</span><div class="jt"><b>Tom</b><span>Maple Street</span></div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>The host's controls</h2><span class="sub">only Mia has these</span></div>
+        <div class="rows">
+          <div class="r"><div class="t"><b>Let others change what's playing</b><span>On. Everyone can skip and pause.</span></div><span class="switch"><i></i></span></div>
+          <div class="r"><div class="t"><b>Remove someone</b><span>From their row. They can join again with the code.</span></div><span class="btn small">Manage</span></div>
+          <div class="r"><div class="t"><b>End the Jam</b><span>For everybody. The queue stays in the played list.</span></div><span class="btn small danger">End</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="frame-cap"><b>Source:</b> <code>docs/13:157-158</code>: everyone can add, reorder, remove and skip; the host can remove people, end the Jam, and set the host device's volume. REQ-JAM-12, 13, 22. The list of people exists in today's Jam; cross-server people in it do not.</p>
+</figure>
+
+<figure class="shot">
+  <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="tag app">In the app</span><span class="name">Who is here, wide</span><span class="say">820</span></div>
+  <div class="wlabel"><span class="w">820</span> Tablet: no approved tablet layout (US-75 parked)</div>
+  <div class="phone wide w820" data-clone="#b13-people" data-title="Jam"></div>
+</figure>
+
+<figure class="shot">
+  <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="tag app">In the app</span><span class="name">Who is here, wider</span><span class="say">1280</span></div>
+  <div class="wlabel"><span class="w">1280</span> PC: no approved desktop layout (US-75 parked)</div>
+  <div class="phone wide w1280" data-clone="#b13-people" data-title="Jam"></div>
+</figure>
+</div>
+
+<div class="three">
+<figure class="shot">
+  <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="tag app">In the app</span><span class="name">A song one side does not have</span><span class="say">the three cases of docs/13, in plain words</span></div>
+  <div class="wlabel"><span class="w">390</span> Phone: the app</div>
+  <div class="phone app" id="b13-song">
+    <div class="p-status"><span>9:41</span><span>Maple Street</span></div>
+    <div class="p-top"><span class="iback"><svg class="ic sm"><use href="#i-arrow"/></svg></span><span class="pt">Jam</span><span class="menu-btn"><svg class="ic sm"><use href="#i-logs"/></svg> Menu</span></div>
+    <div class="p-body v2">
+      <p class="p-lead">Mia's Jam · the queue</p>
+      <h1 class="h1">Songs from everywhere</h1>
+      <div class="card">
+        <div class="queue-row"><span class="qc"><svg class="ic sm"><use href="#i-music"/></svg></span><div class="qt"><b>Soft Hours</b><span>Mia added it · playing from Marlow Park</span></div><span class="chip ok">Here</span></div>
+        <div class="queue-row"><span class="qc"><svg class="ic sm"><use href="#i-music"/></svg></span><div class="qt"><b>Paper Kites</b><span class="why">Not on Maple Street. Your server is getting it from Marlow Park for this Jam.</span></div><span class="chip warn">Fetching</span></div>
+        <div class="queue-row"><span class="qc"><svg class="ic sm"><use href="#i-music"/></svg></span><div class="qt"><b>Night Bus</b><span>Nobody has it · playing from YouTube, the same video</span></div><span class="chip">YouTube</span></div>
+      </div>
+      <div class="card" style="margin-bottom:0"><div class="note" style="margin:0"><svg class="ic sm"><use href="#i-globe"/></svg><span>Each phone asks only its own server. Your server finds the best copy: its own, YouTube, or the other home for this Jam.</span></div></div>
+    </div>
+  </div>
+  <p class="frame-cap"><b>Source:</b> <code>docs/13:141-151</code>, the table of the three cases, and H2 (a substitute only if its length is within 1.5 s). The temporary Jam cache is <code>docs/13:147</code>. The study §2 finds the byte budget and the cache cap unwritten: see the OPEN note.</p>
+</figure>
+
+<figure class="shot">
+  <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="tag app">In the app</span><span class="name">Songs from everywhere, wide</span><span class="say">820</span></div>
+  <div class="wlabel"><span class="w">820</span> Tablet: no approved tablet layout (US-75 parked)</div>
+  <div class="phone wide w820" data-clone="#b13-song" data-title="Jam"></div>
+</figure>
+
+<figure class="shot">
+  <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="tag app">In the app</span><span class="name">Songs from everywhere, wider</span><span class="say">1280</span></div>
+  <div class="wlabel"><span class="w">1280</span> PC: no approved desktop layout (US-75 parked)</div>
+  <div class="phone wide w1280" data-clone="#b13-song" data-title="Jam"></div>
+</figure>
+</div>
+
+<div class="three">
+<figure class="shot">
+  <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="tag app">In the app</span><span class="name">Out of sync, per person</span><span class="say">the host's view: each offset is measured, not guessed</span></div>
+  <div class="wlabel"><span class="w">390</span> Phone: the app, the host's phone</div>
+  <div class="phone app" id="b13-sync">
+    <div class="p-status"><span>9:41</span><span>Marlow Park</span></div>
+    <div class="p-top"><span class="iback"><svg class="ic sm"><use href="#i-arrow"/></svg></span><span class="pt">Jam</span><span class="menu-btn"><svg class="ic sm"><use href="#i-logs"/></svg> Menu</span></div>
+    <div class="p-body v2">
+      <p class="p-lead">Mia's Jam · the host's view</p>
+      <h1 class="h1">Everyone should hear the same second</h1>
+      <div class="card">
+        <div class="jam-people">
+          <div class="jam-person"><span class="av av-0">M</span><div class="jt"><b>Mia <span class="chip">Host</span></b><span>This phone</span></div><span class="sync ok">In step</span></div>
+          <div class="jam-person"><span class="av av-1">R</span><div class="jt"><b>Riley</b><span>Maple Street · 0.2 s behind</span></div><span class="sync ok">In step</span></div>
+          <div class="jam-person"><span class="av av-5">N</span><div class="jt"><b>Nina</b><span>The Lanterns · 0.4 s behind</span></div><span class="sync warn">Out of sync</span></div>
+          <div class="jam-person"><span class="av av-2">T</span><div class="jt"><b>Tom</b><span>Maple Street · 1.1 s behind</span></div><span class="sync bad">Out of sync</span></div>
+        </div>
+      </div>
+      <p class="tiny">Each phone measures its clock against its own server, and each server against the host's. The numbers add up; the offsets are shown, not hidden.</p>
+    </div>
+  </div>
+  <p class="frame-cap"><b>Source:</b> <code>docs/13:137-139</code> and H7 (<code>docs/13:175</code>); <code>docs/13:155</code>: "Phones report the offset they measured; the host sees 'out of sync' per person." Targets: REQ-JAM-15 (within 3 s cold, 1 s warm). The byte budget and the cache cap for the fetching case above are still open: the study §2.</p>
+</figure>
+
+<figure class="shot">
+  <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="tag app">In the app</span><span class="name">Out of sync, wide</span><span class="say">820</span></div>
+  <div class="wlabel"><span class="w">820</span> Tablet: no approved tablet layout (US-75 parked)</div>
+  <div class="phone wide w820" data-clone="#b13-sync" data-title="Jam"></div>
+</figure>
+
+<figure class="shot">
+  <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="tag app">In the app</span><span class="name">Out of sync, wider</span><span class="say">1280</span></div>
+  <div class="wlabel"><span class="w">1280</span> PC: no approved desktop layout (US-75 parked)</div>
+  <div class="phone wide w1280" data-clone="#b13-sync" data-title="Jam"></div>
+</figure>
+</div>
+
+<div class="three">
+<figure class="shot">
+  <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="tag app">In the app</span><span class="tag open">Open: D-15</span><span class="name">The guest seat</span><span class="say">someone with no Encore at all</span></div>
+  <div class="wlabel"><span class="w">390</span> Phone: the app, the guest's phone</div>
+  <div class="phone app" id="b13-guest">
+    <div class="p-status"><span>9:41</span><span>Mia's Jam</span></div>
+    <div class="p-top"><span class="iback"><svg class="ic sm"><use href="#i-arrow"/></svg></span><span class="pt">Join as a guest</span><span class="menu-btn"><svg class="ic sm"><use href="#i-logs"/></svg> Menu</span></div>
+    <div class="p-body v2">
+      <p class="p-lead">A Jam link, and no Encore server of your own</p>
+      <h1 class="h1">Join Mia's Jam as a guest</h1>
+      <div class="card">
+        <div class="rows">
+          <div class="r"><span class="dot ok"></span><div class="t"><b>No account, no library, no password</b><span>Just this one Jam.</span></div></div>
+          <div class="r"><span class="dot ok"></span><div class="t"><b>The seat goes away when the Jam ends</b><span>Nothing is kept on Mia's server for you.</span></div></div>
+          <div class="r"><span class="dot warn"></span><div class="t"><b>The host can remove you</b><span>Like anyone else in the Jam.</span></div></div>
+        </div>
+      </div>
+      <span class="btn primary" style="width:100%">Join this Jam</span>
+      <div class="open-note" style="margin:0"><b>Open · D-15</b> Should a Jam-only guest seat be included, or should Jams be open only to people who have Encore?</div>
+    </div>
+  </div>
+  <p class="frame-cap"><b>Source:</b> <code>docs/13:133-135</code> (the Jam-only guest seat: no account, no library, no password; gone when the Jam ends); D-15 (<code>docs/10-decisions-needed.md:29</code>); D-70: it is its own later item, P4-25, with its own threat model. The study §3 warns that a stranger's phone then talks to the host's server. <b>Not decided.</b></p>
+</figure>
+
+<figure class="shot">
+  <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="tag app">In the app</span><span class="tag open">Open: D-15</span><span class="name">Guest seat, wide</span><span class="say">820</span></div>
+  <div class="wlabel"><span class="w">820</span> Tablet: no approved tablet layout (US-75 parked)</div>
+  <div class="phone wide w820" data-clone="#b13-guest" data-title="Join as a guest"></div>
+</figure>
+
+<figure class="shot">
+  <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="tag app">In the app</span><span class="tag open">Open: D-15</span><span class="name">Guest seat, wider</span><span class="say">1280</span></div>
+  <div class="wlabel"><span class="w">1280</span> PC: no approved desktop layout (US-75 parked)</div>
+  <div class="phone wide w1280" data-clone="#b13-guest" data-title="Join as a guest"></div>
+</figure>
+</div>
+</section>
+
+<!-- ================================================================== MAP -->
+<section class="part" id="map">
+  <div class="part-head"><span class="num">▤</span><h2>Which frame draws what</h2></div>
+  <p class="intro">Each numbered item of the brief, and the frames that draw it. Every id below is drawn at all three widths: 1280, 820 and 390 for the Host's pages; 390, 820 and 1280 for the app screens. The copies share the same content, so they cannot drift. <b>Every frame is NOT BUILT.</b></p>
+  <table class="map-table">
+    <tr><th>#</th><th>What it asks for</th><th>Frames</th></tr>
+    <tr><td>A1</td><td>The menu entry "Friends on other servers"; the page when it is off (the default), saying what turning it on means</td><td><code>#a1</code></td></tr>
+    <tr><td>A2</td><td>Turning it on: ONE either/or choice ("This server only" / "Also friends on other Encore servers"), then the confirm with what will be shared</td><td><code>#a2</code>, <code>#a2c</code></td></tr>
+    <tr><td>A3</td><td>No public address: why it cannot work, and the way to set up Away from home</td><td><code>#a3</code></td></tr>
+    <tr><td>A4</td><td>On, with nobody connected yet</td><td><code>#a4</code></td></tr>
+    <tr><td>A5</td><td>Connected servers: which of your people are connected with whom, last reached, not answering, remove, block, the blocked list, unblock</td><td><code>#a5</code>, <code>#a5-dialog</code></td></tr>
+    <tr><td>A6</td><td>The correct "what crosses between servers" list from docs/13 section 4</td><td><code>#a6</code></td></tr>
+    <tr><td>A7</td><td>The separate D-16 switch "Let connected servers keep copies of songs from here", off by default, with the risk in plain words (not legal advice)</td><td><code>#a7</code></td></tr>
+    <tr><td>A8</td><td>Turning the whole thing off: the question, and what stops at once</td><td><code>#a8-dialog</code></td></tr>
+    <tr><td>A9</td><td>Failures: the other server's key changed; different versions; the other side asleep; too many requests from one server; reachable one way only</td><td><code>#a9</code> (all five in one page, each its own card)</td></tr>
+    <tr><td>A10</td><td>The setup-wizard step after Away from home, with Skip</td><td><code>#a10</code></td></tr>
+    <tr><td>B11</td><td>Settings › Privacy: "People on other Encore servers can connect with me" (on by default), and what turning it off does</td><td><code>#b11-on</code>, <code>#b11-off</code></td></tr>
+    <tr><td>B12</td><td>Friends › Add a friend: QR and short link with a one-time code; scanning; "... wants to connect" accept/decline; code used or expired; the Host has it off</td><td><code>#b12-code</code>, <code>#b12-scan</code>, <code>#b12-request</code>, <code>#b12-dead</code>, <code>#b12-hostoff</code></td></tr>
+    <tr><td>B13</td><td>Jam across servers: start and share; joining from another server (no friendship needed); who is in the Jam; a song one side does not have; out of sync per person; the guest seat (OPEN, D-15)</td><td><code>#b13-start</code>, <code>#b13-join</code>, <code>#b13-people</code>, <code>#b13-song</code>, <code>#b13-sync</code>, <code>#b13-guest</code></td></tr>
+  </table>
+  <p class="intro" style="margin-top:20px">The frame ids above are the phone-width sources of the app screens and the PC sources of the Host's pages; the tablet and phone copies sit under each one in the same order. Where a state is a dialog, the id is on the dialog itself, so the copies can reuse just the dialog.</p>
+</section>
+
+</main>
+
+<template id="rail-v2">
+  <aside class="rail">
+    <div class="brand"><svg class="ic" style="width:22px;height:22px;color:var(--accent)"><use href="#i-mark"/></svg> Encore <span class="tagadm">ADMIN</span></div>
+    <div class="glab">Overview</div>
+    <span class="nav" data-nav="home"><svg class="ic"><use href="#i-home"/></svg>Home</span>
+    <div class="glab">Your people</div>
+    <span class="nav" data-nav="people"><svg class="ic"><use href="#i-people"/></svg>People</span>
+    <span class="nav" data-nav="friends"><svg class="ic"><use href="#i-globe"/></svg>Friends on other servers</span>
+    <div class="glab">Your music</div>
+    <span class="nav" data-nav="library"><svg class="ic"><use href="#i-music"/></svg>Library and storage</span>
+    <span class="nav" data-nav="imports"><svg class="ic"><use href="#i-download"/></svg>Imports and downloads</span>
+    <div class="glab">This server</div>
+    <span class="nav" data-nav="backups"><svg class="ic"><use href="#i-backup"/></svg>Backups</span>
+    <span class="nav" data-nav="updates"><svg class="ic"><use href="#i-update"/></svg>Updates</span>
+    <span class="nav" data-nav="away"><svg class="ic"><use href="#i-globe"/></svg>Away from home</span>
+    <span class="nav" data-nav="settings"><svg class="ic"><use href="#i-gear"/></svg>Settings</span>
+    <div class="glab">Help</div>
+    <span class="nav" data-nav="logs"><svg class="ic"><use href="#i-logs"/></svg>Logs</span>
+    <div class="foot">
+      <span class="nav"><svg class="ic"><use href="#i-out"/></svg>Sign out</span>
+      <div class="srv"><span class="nm">Maple Street</span><span class="sm">Signed in as Riley</span></div>
+    </div>
+  </aside>
+</template>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-mark" viewBox="0 0 24 24"><g fill="currentColor" stroke="none"><rect x="2" y="9" width="3.4" height="9" rx="1.7"/><rect x="7.4" y="4" width="3.4" height="16" rx="1.7"/><rect x="12.8" y="7" width="3.4" height="11" rx="1.7"/><rect x="18.2" y="11" width="3.4" height="6" rx="1.7"/></g></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></symbol>
+    <symbol id="i-people" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></symbol>
+    <symbol id="i-music" viewBox="0 0 24 24"><circle cx="7" cy="18" r="3"/><circle cx="17" cy="16" r="3"/><path d="M10 18V7l10-2v11"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 21h16"/></symbol>
+    <symbol id="i-backup" viewBox="0 0 24 24"><path d="M4 7c0-2 3.6-3 8-3s8 1 8 3-3.6 3-8 3-8-1-8-3z"/><path d="M4 7v10c0 2 3.6 3 8 3s8-1 8-3V7"/><path d="M4 12c0 2 3.6 3 8 3s8-1 8-3"/></symbol>
+    <symbol id="i-update" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c3 3 3 15 0 18"/><path d="M12 3c-3 3-3 15 0 18"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/></symbol>
+    <symbol id="i-logs" viewBox="0 0 24 24"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h10"/></symbol>
+    <symbol id="i-out" viewBox="0 0 24 24"><path d="M10 4H5v16h5"/><path d="M15 8l4 4-4 4"/><path d="M19 12H9"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3l10 18H2z"/><path d="M12 10v5"/><path d="M12 18v.5"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h10"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18h2"/></symbol>
+    <symbol id="i-laptop" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="11" rx="2"/><path d="M2 20h20"/></symbol>
+    <symbol id="i-tablet" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M11 18h2"/></symbol>
+  </defs>
+</svg>
+
+<script>
+// The rail is written once, in a template, and copied into every frame.
+for (const slot of document.querySelectorAll('.rail-slot')) {
+  const tpl = document.getElementById(slot.dataset.template || 'rail-v2');
+  if (!tpl) continue;
+  const node = tpl.content.cloneNode(true);
+  const page = slot.dataset.page;
+  for (const item of node.querySelectorAll('[data-nav]')) {
+    if (item.dataset.nav === page) item.setAttribute('aria-current', 'page');
+    else item.removeAttribute('aria-current');
+  }
+  slot.replaceWith(node);
+}
+
+// The bar of the phone: four places, and More holds every other page.
+const PHONE_NAV = [['home', 'Home', 'i-home'], ['people', 'People', 'i-people'], ['library', 'Music', 'i-music'], ['more', 'More', 'i-logs']];
+const PHONE_GROUP = {
+  home: 'home', people: 'people', friends: 'more', library: 'library', invites: 'people', away: 'more', backups: 'more', updates: 'more', settings: 'more', logs: 'more', imports: 'more', install: 'more',
+};
+
+// A phone copy: the same content as its source, put into a 390 px shell.
+for (const el of document.querySelectorAll('.phone.auto')) {
+  const page = el.dataset.page || 'home';
+  const active = PHONE_GROUP[page] || 'more';
+  const bar = el.hasAttribute('data-bare') ? '' : '<div class="p-bar">' + PHONE_NAV.map(([id, label, icon]) =>
+    `<span class="${id === active ? 'on' : ''}"><svg class="ic"><use href="#${icon}"/></svg>${label}</span>`).join('') + '</div>';
+  const top = el.hasAttribute('data-bare') ? '' : `<div class="p-top"><span class="pt">${el.dataset.title || 'Home'}</span><span class="pavatar">R</span></div>`;
+  el.innerHTML = `<div class="p-status"><span>9:41</span><span>Maple Street</span></div>${top}<div class="p-body v2${el.hasAttribute('data-bare') ? ' bare' : ''}"></div>${bar}`;
+  const src = el.dataset.clone ? document.querySelector(el.dataset.clone) : null;
+  if (src) {
+    const body = el.querySelector('.p-body');
+    // The source's own classes carry its styles (.install and others): without them a copy is unstyled.
+    for (const c of src.classList) if (c !== 'frame') body.classList.add(c);
+    body.append(...[...src.children].map((n) => n.cloneNode(true)));
+  }
+}
+
+// A tablet copy of a page, at the width the tablet rule gives it.
+for (const el of document.querySelectorAll('[data-from]')) {
+  const src = document.querySelector(el.dataset.from);
+  if (src) {
+    for (const c of src.classList) if (c !== 'frame') el.classList.add(c);
+    el.append(...[...src.children].map((n) => n.cloneNode(true)));
+  }
+}
+
+// A wide drawing shown inside a narrower window is scaled, never clipped.
+// Every state strip and every question, echoed on a phone: the PC content is the source, so nothing can drift.
+function phoneFrame(title, page, withBar) {
+  const phone = document.createElement('div');
+  phone.className = 'phone';
+  const status = document.createElement('div');
+  status.className = 'p-status';
+  const clock = document.createElement('span'); clock.textContent = '9:41';
+  const where = document.createElement('span'); where.textContent = 'Maple Street';
+  status.append(clock, where);
+  const top = document.createElement('div');
+  top.className = 'p-top';
+  const pt = document.createElement('span'); pt.className = 'pt'; pt.textContent = title;
+  const av = document.createElement('span'); av.className = 'pavatar'; av.textContent = 'R';
+  top.append(pt, av);
+  const body = document.createElement('div');
+  body.className = 'p-body v2';
+  phone.append(status, top, body);
+  if (withBar) {
+    const bar = document.createElement('div');
+    bar.className = 'p-bar';
+    const active = PHONE_GROUP[page] || 'more';
+    for (const [id, label, icon] of PHONE_NAV) {
+      const item = document.createElement('span');
+      if (id === active) item.className = 'on';
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('class', 'ic');
+      const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+      use.setAttribute('href', '#' + icon);
+      svg.append(use);
+      item.append(svg, label);
+      bar.append(item);
+    }
+    phone.append(bar);
+  }
+  return { phone, body };
+}
+function phoneFigure(phone, caption) {
+  const fig = document.createElement('figure');
+  fig.className = 'shot';
+  fig.style.marginBottom = '0';
+  fig.append(phone);
+  const cap = document.createElement('p');
+  cap.className = 'frame-cap';
+  cap.textContent = caption;
+  fig.append(cap);
+  return fig;
+}
+const phoneStates = document.getElementById('all-phone-states');
+if (phoneStates) {
+  for (const strip of document.querySelectorAll('.strip')) {
+    const src = strip.querySelector('.strip-body');
+    if (!src) continue;
+    const title = (strip.querySelector('.strip-head .w') || {}).textContent || 'A state';
+    const page = (strip.closest('section.part') || {}).id || 'home';
+    const { phone, body } = phoneFrame(title, page, true);
+    body.append(...[...src.children].map((n) => n.cloneNode(true)));
+    phoneStates.append(phoneFigure(phone, title));
+  }
+}
+const phoneDialogs = document.getElementById('all-phone-dialogs');
+if (phoneDialogs) {
+  for (const dialog of document.querySelectorAll('.dialog, .dlg')) {
+    const title = (dialog.querySelector('h2') || {}).textContent || 'A question';
+    const { phone, body } = phoneFrame(title, (dialog.closest('section.part') || {}).id || 'home', false);
+    body.style.justifyContent = 'flex-end';
+    body.append(dialog.cloneNode(true));
+    if (dialog.querySelector('.input')) {
+      const keyboard = document.createElement('div');
+      keyboard.className = 'p-keyboard';
+      keyboard.innerHTML = '<i></i><i></i><i></i>';
+      body.append(keyboard);
+    }
+    phoneDialogs.append(phoneFigure(phone, title));
+  }
+}
+
+function fitDrawings() {
+  for (const el of document.querySelectorAll('.frame, .strip, .phone')) {
+    const parent = el.parentElement;
+    if (!parent) continue;
+    el.style.transform = '';
+    parent.style.height = '';
+    parent.style.overflow = '';
+    const available = parent.clientWidth;
+    const width = el.offsetWidth;
+    if (width > available && available > 0) {
+      const scale = available / width;
+      el.style.transformOrigin = 'top left';
+      el.style.transform = `scale(${scale})`;
+      parent.style.height = `${el.offsetHeight * scale}px`;
+      parent.style.overflow = 'hidden';
+    }
+  }
+}
+fitDrawings();
+window.addEventListener('resize', fitDrawings);
+</script>
+
+<script>
+// Wide copies of an app screen: the same content in a wider app window.
+// The app has no approved tablet or desktop layout (US-75 is parked), so the
+// single column is centered rather than re-invented.
+for (const el of document.querySelectorAll('.phone.wide')) {
+  const src = document.querySelector(el.dataset.clone);
+  if (!src) continue;
+  const st = src.querySelector('.p-status');
+  const status = document.createElement('div');
+  status.className = 'p-status';
+  status.innerHTML = st ? st.innerHTML : '<span>9:41</span><span>Maple Street</span>';
+  const topSrc = src.querySelector('.p-top');
+  const top = topSrc ? topSrc.cloneNode(true) : document.createElement('div');
+  top.className = 'p-top';
+  if (!top.querySelector('.pt')) {
+    const pt = document.createElement('span'); pt.className = 'pt'; pt.textContent = el.dataset.title || '';
+    top.prepend(pt);
+  }
+  if (!top.querySelector('.menu-btn')) {
+    const menu = document.createElement('span');
+    menu.className = 'menu-btn';
+    menu.innerHTML = '<svg class="ic sm"><use href="#i-logs"/></svg> Menu';
+    top.append(menu);
+  }
+  const body = document.createElement('div');
+  body.className = 'p-body v2';
+  const sb = src.querySelector('.p-body');
+  if (sb) {
+    for (const c of sb.classList) body.classList.add(c);
+    body.append(...[...sb.children].map((n) => n.cloneNode(true)));
+  }
+  el.append(status, top, body);
+}
+
+// A drawn QR: the three finder squares, then a fixed pattern. It is a picture,
+// not a working code, and the file says so where it is used.
+for (const qr of document.querySelectorAll('.qr')) {
+  const n = 21;
+  let seed = 42;
+  const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+  const cells = [];
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+    let on;
+    if ((r < 7 && c < 7) || (r < 7 && c >= n - 7) || (r >= n - 7 && c < 7)) {
+      const rr = r < 7 ? r : r - (n - 7), cc = c < 7 ? c : c - (n - 7);
+      on = rr === 0 || rr === 6 || cc === 0 || cc === 6 || (rr >= 2 && rr <= 4 && cc >= 2 && cc <= 4);
+    } else on = rnd() > 0.5;
+    const i = document.createElement('i');
+    if (on) i.className = 'on';
+    cells.push(i);
+  }
+  qr.replaceChildren(...cells);
+}
+
+// fitDrawings sizes a frame's parent to the frame. In these figures the parent
+// also holds the width label and the caption, which were then clipped. Give
+// each frame a slot of its own, so only the slot is sized.
+for (const fig of document.querySelectorAll('figure.shot')) {
+  const frame = [...fig.children].find((c) => c.matches('.frame,.strip,.phone'));
+  if (!frame) continue;
+  fig.style.height = '';
+  fig.style.overflow = '';
+  const slot = document.createElement('div');
+  slot.className = 'frameslot';
+  fig.insertBefore(slot, frame);
+  slot.append(frame);
+}
+
+fitDrawings();
+</script>
+
+</body>
+</html>
