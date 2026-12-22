@@ -1007,7 +1007,10 @@ class PlaybackEngine implements PlaybackFacade {
           _keepPlace(target);
           _lastPosition = target;
           _positions.add(target);
-          _emitSnapshot();
+          // The position is not part of a snapshot's identity, and no tick follows while nothing is loaded: replaced outright, so
+          // whoever reads `snapshot.position` sees where the person put it.
+          _last = _build();
+          if (!_snapshots.isClosed) _snapshots.add(_last);
           unawaited(_persistProgress());
           if (!_stateChanges.isClosed) {
             _stateChanges.add(PlaybackStateChange.seeked);
@@ -1362,10 +1365,6 @@ class PlaybackEngine implements PlaybackFacade {
       (_loadingToPlay > 0 && _opIntent == _intent) ||
       (_waitingSince != null && _waitingSince == _intent) ||
       (_nextWaitingSince != null && _nextWaitingSince == _intent);
-
-  /// The engine is the phone's own player; a Jam is a layer over it, never inside it (ADR-R12, docs/04 §2).
-  @override
-  bool get inJam => false;
 
   /// Counts the waits, so that an answer that comes late is not taken for a newer wait's.
   int _waits = 0;

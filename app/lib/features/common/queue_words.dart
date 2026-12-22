@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../providers.dart';
+import '../jam/jam_providers.dart' show jamControllerProvider;
 import 'format.dart';
 
 /// What the app's menus say about the list they put a song into: the Jam's when the person is in one, the player's own queue otherwise.
@@ -30,6 +30,7 @@ class QueueWords {
       : '${plural(count, 'song')} will play next';
 }
 
-/// The words of the menus now, from the app's one player: a Jam's when it is a Jam's.
-final queueWordsProvider = Provider<QueueWords>(
-    (ref) => QueueWords(inJam: ref.watch(playbackFacadeProvider).inJam));
+/// The words of the menus now: a Jam's while this phone is in one. Read from the Jam's own state, so joining and leaving change them
+/// at once (the player object stays the same through both, so asking it would keep the first answer).
+final queueWordsProvider = Provider<QueueWords>((ref) => QueueWords(
+    inJam: ref.watch(jamControllerProvider.select((jam) => jam.inJam))));

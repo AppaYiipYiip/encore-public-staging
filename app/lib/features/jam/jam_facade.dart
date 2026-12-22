@@ -84,10 +84,6 @@ class JamPlaybackFacade implements PlaybackFacade {
 
   bool get _jam => _link.inJam && _link.jam != null;
 
-  /// The menus say the Jam's words whenever this phone is in one, even before its first state has arrived.
-  @override
-  bool get inJam => _link.inJam;
-
   Future<void> dispose() async {
     _clock?.cancel();
     for (final s in _subscriptions) {

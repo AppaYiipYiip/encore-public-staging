@@ -794,8 +794,8 @@ final jamLoadingProvider = NotifierProvider<JamFlag, bool>(JamFlag.new);
 final jamPausedHereProvider = NotifierProvider<JamFlag, bool>(JamFlag.new);
 
 /// Whether Search is adding songs to the Jam (opened from the Jam page): there a tap puts the song at the end of the Jam's list and
-/// plays nothing. It belongs to the Jam and to the Search page: when the Jam is over there is nothing left to add to, and on another page
-/// (an album opened from the results, the Library tab) the mark is not there - so a tap there must never be silently "adding" (P4-02 R3).
+/// plays nothing. It ends with the Jam, on Done, when a result opens an artist or album page, and when another tab is chosen, so Search
+/// is an ordinary search the next time (P4-02 R3).
 class JamAdding extends Notifier<bool> {
   @override
   bool build() {

@@ -271,7 +271,7 @@ class _SessionLifecycleState extends ConsumerState<_SessionLifecycle>
   }
 
   void _onNavigated() {
-    // What a page-scoped mode (adding songs to a Jam) reads to end when its page is left. A navigation may be processed while the
+    // What a tab's own mode (adding songs to a Jam) reads to end when the tab is left. A navigation may be processed while the
     // tree is building, and a provider may not change then: the path is said just after.
     final path = _router.routerDelegate.currentConfiguration.uri.path;
     scheduleMicrotask(() {

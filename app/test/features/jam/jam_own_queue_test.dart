@@ -141,6 +141,37 @@ void main() {
         reason: 'the same list in the same order, still shuffled, repeat kept');
   });
 
+  test('the place is where the song had got to when the Jam took the player',
+      () async {
+    await listening();
+    // The song plays on. Nothing else about the player changes, so its snapshot is not built again.
+    h.backend.emitPosition(const Duration(seconds: 90));
+    await settle();
+
+    await jam(playing: true);
+    await speaker.onSession(const JamSession());
+    await settle();
+
+    expect(h.engine.snapshot.position, const Duration(seconds: 90));
+  });
+
+  test('a place chosen while the player was not loaded is kept too', () async {
+    await h.engine.restorePausedQueue(
+        [QueueItem.fromTrack(h.tracks[1], uid: 1)],
+        currentIndex: 0,
+        position: const Duration(seconds: 5),
+        shuffle: false,
+        repeat: RepeatKind.off);
+    await h.engine.seek(const Duration(seconds: 120)); // the bar is dragged
+    await settle();
+
+    await jam(playing: true);
+    await speaker.onSession(const JamSession());
+    await settle();
+
+    expect(h.engine.snapshot.position, const Duration(seconds: 120));
+  });
+
   test(
       'with nothing of the person\'s before, the Jam\'s song is not left as theirs',
       () async {

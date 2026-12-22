@@ -5,8 +5,9 @@ import 'package:go_router/go_router.dart';
 import '../core/perf.dart';
 import '../data/catalogue/catalogue_models.dart';
 
-/// The path of the page on top (`/search`, `/search/album/al3`), kept by the router's own navigation. A mode that belongs to one page
-/// (adding songs to a Jam is the Search page's) reads it to end as soon as that page is left, instead of staying on unseen.
+/// The page the router was last sent to with `go` (`/search`, `/home/jam`): it changes when another tab is chosen. A page pushed on
+/// top (an album from a search result) does not change it. A mode that belongs to one tab (adding songs to a Jam is Search's) reads it
+/// to end when that tab is left, instead of staying on unseen.
 class RouteLocation extends Notifier<String> {
   @override
   String build() => '/home';

@@ -355,8 +355,6 @@ class DeferredPlaybackFacade implements PlaybackFacade {
   @override
   bool get startOnItsWay => _inner?.startOnItsWay ?? false;
   @override
-  bool get inJam => _inner?.inJam ?? false;
-  @override
   Future<void> loadPaused() async => (await _player()).loadPaused();
   @override
   Future<void> yieldPlayback() async => (await _player()).yieldPlayback();

@@ -401,10 +401,6 @@ abstract interface class PlaybackFacade {
   /// was paused, given up or replaced.
   bool get startOnItsWay;
 
-  /// This player is a Jam's: its list and its buttons are the shared Jam's (docs/39 F4). Every menu that acts on the list reads this to
-  /// say which one it acts on; the ordinary player is never a Jam.
-  bool get inJam;
-
   /// Loads the current song into the platform player without playing it, when it is not loaded: the next [play] is then only a start (a
   /// Jam's song chosen while the Jam is paused, B-150). Never makes sound.
   Future<void> loadPaused();
@@ -508,8 +504,6 @@ class NoopPlaybackFacade implements PlaybackFacade {
   set askBeforeTryingAgain(AskBeforeTryingAgain? ask) {}
   @override
   bool get startOnItsWay => false;
-  @override
-  bool get inJam => false;
   @override
   Future<void> loadPaused() async {}
   @override

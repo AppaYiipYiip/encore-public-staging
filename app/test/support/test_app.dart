@@ -149,9 +149,6 @@ class FakePlaybackFacade implements PlaybackFacade {
   @override
   bool get startOnItsWay => onItsWay;
 
-  /// Whether this stand-in player is a Jam's (the menus then say the Jam's words).
-  @override
-  bool inJam = false;
   @override
   Future<void> loadPaused() async => calls.add('loadPaused');
   @override

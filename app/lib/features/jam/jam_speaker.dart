@@ -197,6 +197,8 @@ class JamSpeaker {
       _own = _ownPlace();
       // Whatever this phone was playing for itself stops where it is: it is the Jam's phone now. The Jam moves the list, not the player.
       await facade.yieldPlayback();
+      // Read again: a snapshot is not built anew as a song moves along, and giving the player up builds it with the place it stopped at.
+      _own = _ownPlace();
       facade.setRepeat(RepeatKind.off);
       await _setSpeed(1, always: true);
     }
