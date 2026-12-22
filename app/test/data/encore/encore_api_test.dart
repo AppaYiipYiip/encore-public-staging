@@ -458,7 +458,7 @@ void main() {
       var revoked = 0, forgotten = 0;
       final api = asDevice();
       api.deviceRevoked = () async => revoked++;
-      api.deviceRefused = () async => forgotten++;
+      api.deviceRefused = (_) async => forgotten++;
 
       final result = await api.me();
 
@@ -492,7 +492,7 @@ void main() {
       server.refuseDeviceReason = 'device-unknown';
       var forgotten = 0;
       final api = asDevice();
-      api.deviceRefused = () async => forgotten++;
+      api.deviceRefused = (_) async => forgotten++;
 
       final result = await api.me();
 
@@ -512,7 +512,7 @@ void main() {
       server.refuseDeviceOnce = true;
       var forgotten = 0;
       final api = asDevice();
-      api.deviceRefused = () async => forgotten++;
+      api.deviceRefused = (_) async => forgotten++;
 
       final result = await api.asDevice('GET', '/me');
 

@@ -18,9 +18,11 @@ import pytest
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
+from encore_server import jam_store
 from encore_server.api import create_app
 from encore_server.auth import NavidromeVerifier, subsonic_token
 from encore_server.config import Settings
+from encore_server.errors import ApiError
 from tests.conftest import creds
 from tests.test_accounts import FakeAdmin
 
@@ -286,3 +288,23 @@ def test_a_removed_persons_signed_addresses_stop_working(rig: Rig) -> None:
     rig.client.delete(f"{V1}/people/{rig.person_id('nina')}", params=creds("marwa"))
 
     assert rig.client.get(song).status_code == 401 and rig.client.get(cover).status_code == 401
+
+
+@pytest.mark.parametrize(
+    ("end", "reason"),
+    [("revoke", "device-revoked"), ("lock", "device-revoked"), ("unknown", "device-unknown")],
+)
+def test_the_jams_own_check_says_why_like_the_sign_in_does(rig: Rig, end: str, reason: str) -> None:
+    """A device ended between the sign-in and the Jam's own look (inside its transaction) must be told the same reason:
+    without one the app takes the server for an older one, forgets its key and signs in again by itself."""
+    phone = rig.sign_in("nina")
+    person, device = rig.person_id("nina"), phone["device"]["id"]
+    if end == "revoke":
+        assert rig.client.delete(f"{V1}/me/devices/{device}", headers=rig.bearer(rig.sign_in("nina", "tablet"))).status_code == 200
+    elif end == "lock":
+        rig.lock("nina")
+    else:
+        device = "dv_never"
+    with rig.client.app.state.services.db.read() as conn, pytest.raises(ApiError) as refused:  # type: ignore[attr-defined]
+        jam_store._device_row(conn, person, device)
+    assert refused.value.details == {"reason": reason}

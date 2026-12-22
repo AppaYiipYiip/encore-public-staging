@@ -71,7 +71,7 @@ class EncoreLive {
   EncoreLive({
     required Uri Function() baseUrl,
     required Future<String?> Function() deviceToken,
-    required Future<void> Function(String? reason) tokenRefused,
+    required Future<void> Function(String? reason, String token) tokenRefused,
     LiveSocketOpener open = IoLiveSocket.open,
     Random? random,
     Future<void> Function(Duration)? sleep,
@@ -91,7 +91,7 @@ class EncoreLive {
 
   final Uri Function() _baseUrl;
   final Future<String?> Function() _deviceToken;
-  final Future<void> Function(String? reason) _tokenRefused;
+  final Future<void> Function(String? reason, String token) _tokenRefused;
   final LiveSocketOpener _open;
   final Random _random;
   final Future<void> Function(Duration) _sleep;
@@ -317,7 +317,7 @@ class EncoreLive {
       Log.info('encore-live',
           'the device sign-in was refused: ${socket.closeReason}');
       try {
-        await _tokenRefused(socket.closeReason);
+        await _tokenRefused(socket.closeReason, token);
       } on Object catch (error) {
         // The next attempt will ask again.
         Log.debug('encore-live',

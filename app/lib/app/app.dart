@@ -301,7 +301,7 @@ class _SessionLifecycleState extends ConsumerState<_SessionLifecycle>
   }
 
   void _onDeviceEnded() {
-    ref.read(loginProblemProvider.notifier).rejected(fromAction: true);
+    ref.read(loginProblemProvider.notifier).signedOutByServer();
   }
 
   @override

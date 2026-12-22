@@ -12,6 +12,30 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fake_encore_server.dart';
 
+/// A secure store whose write can be held after it has happened.
+class _SlowStore extends InMemoryCredentialStore {
+  Completer<void>? _written;
+  Completer<void>? _release;
+
+  /// The next write is stored and then not reported done until [release].
+  Future<void> holdNextWrite() {
+    _release = Completer<void>();
+    return (_written = Completer<void>()).future;
+  }
+
+  void release() => _release?.complete();
+
+  @override
+  Future<void> writeSecret(String key, String value) async {
+    await super.writeSecret(key, value);
+    final written = _written;
+    _written = null;
+    if (written == null) return;
+    written.complete();
+    await _release!.future;
+  }
+}
+
 /// A server's end of the live channel, driven by the test.
 class _Socket implements LiveSocket {
   final StreamController<String> _in = StreamController();
@@ -102,7 +126,7 @@ void main() {
         tokenAsked++;
         return token;
       },
-      tokenRefused: (reason) async {
+      tokenRefused: (reason, sent) async {
         refused++;
         refusedReason = reason;
       },
@@ -307,7 +331,7 @@ void main() {
       stuck = EncoreLive(
         baseUrl: () => Uri.parse('http://home.test:4540'),
         deviceToken: () async => 'ed_abc',
-        tokenRefused: (reason) async {},
+        tokenRefused: (reason, sent) async {},
         open: (uri) async {
           opened.add(uri);
           if (offered.isEmpty) throw const SocketException('no server');
@@ -480,6 +504,41 @@ void main() {
       expect(api.deviceId, isNull);
       expect(await device.token(), 'ed_fake2');
       expect(server.logins, 2);
+    });
+
+    test(
+        'a late refusal of an earlier key leaves the key that replaced it, so no further device is made',
+        () async {
+      final first = await device.token();
+      await device.forget(refused: first);
+      final second = await device.token();
+
+      await device.forget(refused: first);
+
+      expect(await device.token(), second);
+      expect(server.logins, 2);
+      expect(await store.readSecret('encore.device.7'), contains(second));
+    });
+
+    test('a refusal that arrives while a new key is being saved leaves it',
+        () async {
+      final slow = _SlowStore();
+      final phone = EncoreDevice(
+          api: api,
+          store: slow,
+          serverId: 7,
+          username: 'tester',
+          password: 'pw');
+      final written = slow.holdNextWrite();
+      final making = phone.token();
+      await written; // the key is in the store, the sign-in has not finished
+
+      await phone.forget(refused: 'ed_earlier');
+      slow.release();
+
+      expect(await making, 'ed_fake1');
+      expect(await slow.readSecret('encore.device.7'), contains('ed_fake1'),
+          reason: 'or the next app start would make one more device');
     });
 
     test('a server that refuses the sign-in gives no token and keeps nothing',

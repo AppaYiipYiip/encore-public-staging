@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
@@ -9,6 +10,7 @@ import 'package:encore/core/result.dart';
 import 'package:encore/data/auth/credential_store.dart';
 import 'package:encore/data/db/app_database.dart';
 import 'package:encore/data/encore/encore_device.dart';
+import 'package:encore/data/encore/encore_live.dart';
 import 'package:encore/data/encore/encore_mutations.dart';
 import 'package:encore/data/sync/playlist_mutations.dart';
 import 'package:encore/data/sync/sync_engine.dart';
@@ -95,6 +97,7 @@ void main() {
   Future<void> start({
     Map<String, Object?> capabilities = const {},
     CredentialStore? credentialStore,
+    LiveSocketOpener? liveOpener,
   }) async {
     db = AppDatabase(NativeDatabase.memory());
     final id = await db.into(db.servers).insert(ServersCompanion.insert(
@@ -115,6 +118,7 @@ void main() {
         server: server,
         password: 'x',
         credentialStore: credentialStore,
+        liveOpener: liveOpener,
         dio: Dio()..httpClientAdapter = door);
   }
 
@@ -545,5 +549,84 @@ void main() {
       expect(encore.logins, 0, reason: 'still never');
       expect(session.deviceEnded.value, 1, reason: 'one prompt');
     });
+
+    /// The session with a live channel the test plays the server's end of.
+    Future<(InMemoryCredentialStore, List<_Socket>)> connected() async {
+      final store = await aPhoneThatSignedInBefore();
+      final sockets = <_Socket>[];
+      await start(
+          capabilities: {'encore': true},
+          credentialStore: store,
+          liveOpener: (_) async {
+            final socket = _Socket();
+            sockets.add(socket);
+            return socket;
+          });
+      await session.start();
+      await until(() => sockets.isNotEmpty && sockets.first.sent.isNotEmpty);
+      expect(sockets.first.sent.single, contains('ed_saved'));
+      return (store, sockets);
+    }
+
+    test(
+        'the live channel closed as device-revoked keeps the key, asks once and stays closed',
+        () async {
+      final (store, sockets) = await connected();
+
+      sockets.first.serverCloses(4401, 'device-revoked');
+      await until(() => session.deviceEnded.value > 0);
+      // A next try would come within a second: wait past it.
+      await Future<void>.delayed(const Duration(milliseconds: 1500));
+
+      expect(session.deviceEnded.value, 1);
+      expect(session.live!.isRunning, isFalse);
+      expect(sockets, hasLength(1));
+      expect(encore.logins, 0);
+      expect(await store.readSecret('encore.device.1'), contains('ed_saved'));
+    });
+
+    test(
+        'the live channel closed as device-unknown (a restored server) drops the key and signs in again, as before',
+        () async {
+      final (store, sockets) = await connected();
+
+      sockets.first.serverCloses(4401, 'device-unknown');
+      await until(() => sockets.length > 1 && sockets[1].sent.isNotEmpty);
+
+      expect(encore.logins, 1);
+      expect(session.deviceEnded.value, 0);
+      expect(await store.readSecret('encore.device.1'),
+          isNot(contains('ed_saved')));
+      expect(sockets[1].sent.single, isNot(contains('ed_saved')));
+    });
   });
+}
+
+/// The server's end of the live channel, driven by the test.
+class _Socket implements LiveSocket {
+  final StreamController<String> _in = StreamController();
+  final List<String> sent = [];
+
+  @override
+  int? closeCode;
+
+  @override
+  String? closeReason;
+
+  @override
+  Stream<String> get messages => _in.stream;
+
+  @override
+  void send(String text) => sent.add(text);
+
+  @override
+  Future<void> close() async {
+    if (!_in.isClosed) await _in.close();
+  }
+
+  void serverCloses(int code, String reason) {
+    closeCode = code;
+    closeReason = reason;
+    unawaited(_in.close());
+  }
 }

@@ -167,7 +167,15 @@ class EncoreDevice {
   }
 
   /// The server refused the saved token: forget it, so the next [token] signs in again.
-  Future<void> forget() async {
+  ///
+  /// [refused] is the token that was refused. A late answer to something sent with an earlier one must not drop the key that
+  /// has replaced it (or is replacing it): that would make one more device at every such answer.
+  Future<void> forget({String? refused}) async {
+    if (refused != null) {
+      if (_signingIn != null) return;
+      if (!_read) await _readSaved();
+      if (_savedToken != null && _savedToken != refused) return;
+    }
     await _store.deleteSecret(_key);
     _savedToken = null;
     _savedId = null;

@@ -50,8 +50,8 @@ class EncoreApi {
   /// person signs in again. Nothing is forgotten here: a new device must never be made by the app itself.
   Future<void> Function()? deviceRevoked;
 
-  /// The server no longer knows that token: it is forgotten, so that the next [deviceToken] signs in again.
-  Future<void> Function()? deviceRefused;
+  /// The server no longer knows the token it was given here: it is forgotten, so that the next [deviceToken] signs in again.
+  Future<void> Function(String refused)? deviceRefused;
 
   /// A key was already reported as ended: one prompt, not one per request.
   bool _revokedTold = false;
@@ -148,7 +148,7 @@ class EncoreApi {
         if (reason == 'device-unknown' && mayUseDevice) {
           // The server was restored and never heard of this key: one new device with the password, as the app always did.
           // This call is then made with today's login, so it makes no device itself.
-          await deviceRefused?.call();
+          await deviceRefused?.call(device);
           return _send(method, path,
               query: query,
               body: body,
@@ -312,7 +312,7 @@ class EncoreApi {
               final maySignInAgain =
                   reason == null || reason == 'device-unknown';
               if (maySignInAgain && !again && deviceRefused != null) {
-                await deviceRefused!();
+                await deviceRefused!(token);
                 continue;
               }
             }

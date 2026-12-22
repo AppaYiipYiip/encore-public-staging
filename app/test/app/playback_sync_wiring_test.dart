@@ -61,14 +61,6 @@ class _Link implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
-/// Waits until [done], in bounded turns of the event queue: a fixed count is a race on a loaded machine (B-171 failed
-/// by one song at 200 turns while the whole suite ran in parallel). The expectation after it is unchanged.
-Future<void> pumpUntil(bool Function() done, {int turns = 4000}) async {
-  for (var i = 0; i < turns && !done(); i += 10) {
-    await pumpEventQueue(times: 10);
-  }
-}
-
 /// The app's playback wiring around a signed-in phone and a fake server.
 class _App {
   _App._(this.db, this.serverId, this.encore, this.session, this.backend,
@@ -237,7 +229,7 @@ void main() {
     final writes = app.encore.playbackWrites.length;
 
     await app.engine.play();
-    await pumpUntil(() => app.encore.playbackWrites.length > writes);
+    await pumpEventQueue(times: 200);
 
     expect(app.engine.snapshot.track?.id, other);
     expect(app.engine.snapshot.isPlaying, isTrue);

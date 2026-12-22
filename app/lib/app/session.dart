@@ -143,6 +143,9 @@ class ServerSession {
 
     /// How an address is asked who it is (tests replace it).
     ServerIdentityProbe? identityProbe,
+
+    /// How the live channel is opened (tests replace it).
+    LiveSocketOpener? liveOpener,
   }) async {
     final candidates = [
       for (final e in jsonDecode(server.endpointsJson) as List)
@@ -302,18 +305,19 @@ class ServerSession {
         ..deviceAuth = (() => features.contains('device-auth'))
         ..deviceToken = phone.token
         ..savedDeviceToken = phone.savedToken
-        ..deviceRefused = phone.forget
+        ..deviceRefused = ((token) => phone.forget(refused: token))
         ..deviceRevoked = (() async => noteEnded());
       live = EncoreLive(
+        open: liveOpener ?? IoLiveSocket.open,
         baseUrl: () => endpoints.currentUrl,
         deviceToken: phone.token,
-        tokenRefused: (reason) async {
+        tokenRefused: (reason, token) async {
           if (reason == 'device-revoked') {
             noteEnded();
             return;
           }
           // Unknown (a restored server), expired, or no reason (an older server): as the app always did, drop it and sign in again.
-          await phone.forget();
+          await phone.forget(refused: token);
         },
       );
       await phone.restore();
