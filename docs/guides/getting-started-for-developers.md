@@ -32,7 +32,7 @@ rules: the rules are in `AGENTS.md` and `docs/30-engineering-guide.md`, and this
 | `docs/tasks/` | One file per phase with the task list; `AUDIT-BUILT-2026-11-05.md` lists the faults found in what is built; `RELEASE-CANDIDATE.md` says what "passed" means |
 | `docs/guides/` | How-tos: this page, `install-test.md` (install on a fresh machine), `dev-gotchas.md` (traps met on this project), `friend.md` |
 | `docs/evidence/` | Measurements and walk records, one file each (`c01`…), written when something is proved |
-| `.github/workflows/` | `app.yml`, `server.yml`, `docs.yml`, `goldens.yml`, `server-image.yml` (builds and publishes the server image) |
+| `.github/workflows/` | `app.yml`, `server.yml`, `docs.yml`, `goldens.yml`, `server-image.yml` (builds and publishes the server image), `emulator-walk.yml` (a walk of the app on an Android emulator) |
 
 ## 3. What you need
 
