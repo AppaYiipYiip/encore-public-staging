@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:encore/data/catalogue/catalogue_models.dart';
 import 'package:encore/data/catalogue/deezer_client.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -92,6 +93,10 @@ void main() {
     final r = await client.search('daft punk');
     expect(r.artists, isEmpty);
     expect(r.albums, isNotEmpty, reason: 'other endpoints still answer');
+    expect(r.unavailable, {'artists'},
+        reason: 'the failed kind is named, never an empty list that means '
+            '"nothing found"');
+    expect(r.trouble, isNull, reason: 'the search as a whole did answer');
   });
 
   test('an unreachable catalogue is "no extra results", never an error',
@@ -104,6 +109,8 @@ void main() {
         (_) => const FakeResponse.connectionError();
     final r = await client.search('daft punk');
     expect(r.isEmpty, isTrue);
+    expect(r.trouble, CatalogueTrouble.unreachable,
+        reason: 'a failed call is not an empty answer');
   });
 
   test('album tracks inherit the cover and title from the album', () async {
@@ -210,6 +217,8 @@ void main() {
     final chart = await client.genreChart(152);
 
     expect(chart.isEmpty, isTrue);
+    expect(chart.trouble, CatalogueTrouble.unreachable,
+        reason: 'a failed call is not an empty chart');
   });
 
   test('requests carry the query and limits', () async {

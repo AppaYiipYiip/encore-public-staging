@@ -70,23 +70,35 @@ class CoverFallbackRepository {
     _gate = done.future;
     await turn;
     try {
-      final found = await _search(artist, title);
+      final answer = await _search(artist, title);
+      // The catalogue could not be asked (it is resting, this person is asking
+      // too much, the server is away): never write that down as "this album has
+      // no cover" - it would be believed for a week. A real answer of nothing is
+      // remembered.
+      if (!answer.asked) return null;
       await _db.into(_db.coverFallbacks).insertOnConflictUpdate(
             CoverFallbacksCompanion.insert(
               serverId: serverId,
               key: key,
-              url: Value(found),
+              url: Value(answer.url),
               fetchedAtMs: _clock.now().millisecondsSinceEpoch,
             ),
           );
-      return found;
+      return answer.url;
     } finally {
       unawaited(Future<void>.delayed(_spacing).then((_) => done.complete()));
     }
   }
 
-  Future<String?> _search(String artist, String title) async {
+  /// What one look-up found, and whether the catalogue answered at all: an
+  /// answer that carries trouble (or no albums because they could not be
+  /// asked) is not "this album has no cover".
+  Future<({String? url, bool asked})> _search(
+      String artist, String title) async {
     final results = await _catalogue.search('$artist $title', limit: 5);
+    final asked =
+        results.trouble == null && !results.unavailable.contains('albums');
+    if (!asked) return (url: null, asked: false);
     final wantArtist = normalizeForMatch(artist);
     final wantTitle = normalizeForMatch(title);
     CatalogueAlbum? best;
@@ -94,15 +106,17 @@ class CoverFallbackRepository {
       if (album.coverUrl == null) continue;
       final sameArtist = normalizeForMatch(album.artistName) == wantArtist;
       final sameTitle = normalizeForMatch(album.title) == wantTitle;
-      if (sameArtist && sameTitle) return album.coverUrl;
+      if (sameArtist && sameTitle) return (url: album.coverUrl, asked: true);
       if (sameArtist && best == null) best = album;
     }
     // Accept a same-artist album only when the titles clearly overlap
     // (edition names, "(Remastered)", etc.); never a random release.
     if (best != null) {
       final t = normalizeForMatch(best.title);
-      if (t.contains(wantTitle) || wantTitle.contains(t)) return best.coverUrl;
+      if (t.contains(wantTitle) || wantTitle.contains(t)) {
+        return (url: best.coverUrl, asked: true);
+      }
     }
-    return null;
+    return (url: null, asked: true);
   }
 }

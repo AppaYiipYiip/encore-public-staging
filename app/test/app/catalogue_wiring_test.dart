@@ -8,6 +8,7 @@ import 'package:encore/app/providers.dart';
 import 'package:encore/app/session.dart';
 import 'package:encore/data/auth/credential_store.dart';
 import 'package:encore/data/catalogue/cached_catalogue_client.dart';
+import 'package:encore/data/catalogue/catalogue_models.dart';
 import 'package:encore/data/db/app_database.dart';
 import 'package:encore/features/requests/request_providers.dart';
 import 'package:encore/features/search/artist_aware_search.dart'
@@ -15,6 +16,7 @@ import 'package:encore/features/search/artist_aware_search.dart'
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/fake_catalogue.dart';
 import '../support/fake_encore_server.dart';
 
 /// No real network in a plain (non-widget) test: every HttpClient fails at
@@ -93,11 +95,13 @@ void main() {
 
   /// The real providers of the catalogue chain; only the session is built here,
   /// from the database's server in use (as the app's own does), with a fake
-  /// Encore server behind it.
-  ProviderContainer open() {
+  /// Encore server behind it. [plain] replaces the outside catalogue, so a
+  /// test can see whether the Encore path ever falls back to it.
+  ProviderContainer open({CatalogueClient? plain}) {
     final container = ProviderContainer(overrides: [
       databaseProvider.overrideWithValue(db),
       credentialStoreProvider.overrideWithValue(store),
+      if (plain != null) plainCatalogueProvider.overrideWithValue(plain),
       sessionProvider.overrideWith((ref) async {
         final row = await ref.watch(activeServerProvider.future);
         if (row == null) return null;
@@ -173,6 +177,8 @@ void main() {
 
     expect(identical(first, c.read(artistLookupCacheProvider)), isFalse,
         reason: 'a cache of the previous server is never asked again');
+    expect(c.read(artistLookupCacheProvider).keepNothing, Duration.zero,
+        reason: 'a failed look-up on the server path is retried at once');
   });
 
   test('while the kind of server is not known, nothing is asked', () async {
@@ -194,5 +200,47 @@ void main() {
       expect(door.catalogueCalls, isEmpty,
           reason: 'no catalogue is asked before the kind is known');
     }
+  });
+
+  test(
+      'a page that could not be answered is asked again at once, not kept as nothing',
+      () async {
+    final c = open();
+    await valueOf(c, () => c.read(sessionProvider));
+    final client = c.read(catalogueClientProvider);
+
+    expect(await client.album('77'), isNull);
+    doors[firstId]!.catalogueAlbums['77'] = {
+      'id': '77',
+      'title': 'Kodama',
+      'artists': [
+        {'id': '1', 'name': 'First artist'}
+      ],
+    };
+
+    expect((await client.album('77'))?.title, 'Kodama',
+        reason: 'a busy or unreachable server must not leave "nothing" '
+            'remembered: Try again would do nothing');
+  });
+
+  test('the cover fallback is not built on an Encore server', () async {
+    final c = open();
+    await valueOf(c, () => c.read(sessionProvider));
+
+    expect(c.read(coverFallbackRepositoryProvider), isNull,
+        reason: 'its searches are the person\'s own catalogue calls (30 '
+            'outside requests a minute): a scrolling library must not spend '
+            'them');
+  });
+
+  test('an Encore server never falls back to the outside catalogue', () async {
+    final outside = FakeCatalogue();
+    final c = open(plain: outside);
+    await valueOf(c, () => c.read(sessionProvider));
+
+    final client = c.read(catalogueClientProvider);
+    expect((await client.artist('1'))?.name, 'First artist');
+    expect(outside.lookups, isEmpty,
+        reason: 'from an Encore session the phone asks only its own server');
   });
 }

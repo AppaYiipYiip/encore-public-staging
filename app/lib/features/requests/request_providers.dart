@@ -74,6 +74,11 @@ final catalogueClientProvider = Provider<CatalogueClient>((ref) {
           return words.isEmpty || words.contains('catalogue');
         },
       ),
+      // An answer of nothing is never remembered from the server path: a busy or
+      // unreachable server answers nothing, and the next look (or Try again) must
+      // ask again instead of being told "nothing" for half a minute. A real
+      // "nothing" costs the server's own cache nothing to repeat.
+      keepNothing: Duration.zero,
     );
   }
   if (kind == ServerKind.plain) return ref.watch(plainCatalogueProvider);
@@ -100,10 +105,17 @@ final catalogueOfferedProvider = Provider<bool>((ref) {
 });
 
 /// Catalogue artwork for albums the server has no cover for.
+///
+/// Not on an Encore server: its catalogue calls are the person's, at 30 outside
+/// requests a minute (docs/17), and a library grid of coverless albums scrolling
+/// by would spend them all (one search is up to three), leaving the person's
+/// own searches refused. The server's cover finder fills the covers it can, on
+/// the server's own budget; the phone shows its gradient otherwise.
 final coverFallbackRepositoryProvider =
     Provider<CoverFallbackRepository?>((ref) {
   final id = ref.watch(activeServerIdProvider).value;
   if (id == null) return null;
+  if (ref.watch(serverKindProvider) == ServerKind.encore) return null;
   return CoverFallbackRepository(
     db: ref.watch(databaseProvider),
     serverId: id,
@@ -345,5 +357,9 @@ final catalogueSearchProvider = FutureProvider.autoDispose
     albums: albums,
     tracks: tracks,
     ownedArtists: ownedArtists,
+    // What the server could not ask is the page's to word, never an empty list
+    // that reads as "nothing found": the search may have answered only in part.
+    unavailable: raw.unavailable,
+    trouble: raw.trouble,
   );
 });

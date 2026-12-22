@@ -47,6 +47,16 @@ class DeezerClient implements CatalogueClient {
     }
   }
 
+  /// The kinds whose request failed, in the order of [kinds]: `null` is a
+  /// request that failed, NOT an empty answer (that is a page with no rows), so
+  /// a caller never reads it as "nothing found".
+  static Set<String> _failed(
+          List<Map<String, dynamic>?> answers, List<String> kinds) =>
+      {
+        for (var i = 0; i < kinds.length; i++)
+          if (answers[i] == null) kinds[i],
+      };
+
   @override
   Future<CatalogueResults> search(String query, {int limit = 8}) async {
     final q = query.trim();
@@ -56,6 +66,7 @@ class DeezerClient implements CatalogueClient {
       _get('/search/album', {'q': q, 'limit': limit}),
       _get('/search/track', {'q': q, 'limit': limit}),
     ]);
+    final failed = _failed(results, const ['artists', 'albums', 'tracks']);
     return CatalogueResults(
       artists:
           _list(results[0]).map(_artist).whereType<CatalogueArtist>().toList(),
@@ -63,6 +74,8 @@ class DeezerClient implements CatalogueClient {
           _list(results[1]).map(_album).whereType<CatalogueAlbum>().toList(),
       tracks:
           _list(results[2]).map(_track).whereType<CatalogueTrack>().toList(),
+      unavailable: failed,
+      trouble: failed.length == 3 ? CatalogueTrouble.unreachable : null,
     );
   }
 
@@ -114,6 +127,7 @@ class DeezerClient implements CatalogueClient {
       _get('/chart/$genreId/artists', {'limit': 15}),
       _get('/chart/$genreId/albums', {'limit': 15}),
     ]);
+    final failed = _failed(results, const ['tracks', 'artists', 'albums']);
     return CatalogueGenreChart(
       tracks:
           _list(results[0]).map(_track).whereType<CatalogueTrack>().toList(),
@@ -121,6 +135,8 @@ class DeezerClient implements CatalogueClient {
           _list(results[1]).map(_artist).whereType<CatalogueArtist>().toList(),
       albums:
           _list(results[2]).map(_album).whereType<CatalogueAlbum>().toList(),
+      unavailable: failed,
+      trouble: failed.length == 3 ? CatalogueTrouble.unreachable : null,
     );
   }
 

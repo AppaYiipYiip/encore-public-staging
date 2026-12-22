@@ -332,4 +332,25 @@ void main() {
         reason: 'the song by Eagles is on top, not the artist with 7,812 fans');
     await closeApp(tester, app.db);
   });
+
+  testWidgets('a search the server answered only in part says so',
+      (tester) async {
+    final app = await pumpApp(tester, overrides: [
+      catalogueClientProvider.overrideWithValue(FakeCatalogue(
+        const CatalogueResults(
+          artists: [CatalogueArtist(id: '1', name: 'Taylor Swift')],
+          // The albums could not be asked: their empty list is not "none found".
+          unavailable: {'albums'},
+        ),
+      )),
+    ]);
+
+    await search(tester, 'Taylor Swift');
+
+    expect(find.text('Some results could not be searched just now.'),
+        findsOneWidget);
+    expect(find.text('Taylor Swift'), findsWidgets,
+        reason: 'what could be asked is still shown');
+    await closeApp(tester, app.db);
+  });
 }
