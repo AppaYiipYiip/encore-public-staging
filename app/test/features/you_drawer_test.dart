@@ -2,11 +2,15 @@ import 'dart:async';
 
 import 'package:dio/dio.dart';
 import 'package:drift/drift.dart' show Value;
+import 'package:encore/app/connection.dart'
+    show ServerReachability, serverReachabilityProvider;
 import 'package:encore/app/providers.dart';
+import 'package:encore/core/result.dart';
 import 'package:encore/data/db/app_database.dart';
 import 'package:encore/data/encore/encore_api.dart';
 import 'package:encore/data/encore/encore_live.dart';
 import 'package:encore/data/people/people_client.dart';
+import 'package:encore/data/sync/sync_scheduler.dart';
 import 'package:encore/features/jam/jam_providers.dart';
 import 'package:encore/features/news/news_providers.dart';
 import 'package:encore/features/people/people_providers.dart';
@@ -18,6 +22,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/fake_encore_server.dart';
 import '../support/fake_jam_server.dart';
 import '../support/fake_people_api.dart';
+import '../support/reachability.dart';
 import '../support/test_app.dart';
 
 /// AUDIT F51, D-34: the avatar on Home and the gear opened the same page. The avatar now opens the drawer drawn as S-27 (Spotify's
@@ -120,6 +125,26 @@ void main() {
         reason: 'the row Home names is there');
     expect(find.text('Not connected yet'), findsOneWidget);
     await closeApp(tester, app.db);
+  });
+
+  testWidgets(
+      'F-03: the profile menu says Sign in again while the server refuses the login, not Connected',
+      (tester) async {
+    final db = await open(tester, overrides: [
+      serverReachabilityProvider
+          .overrideWith(() => FixedReachability(ServerReachability.ok)),
+      syncStatusProvider.overrideWith((ref) => Stream.value(SyncStatus(
+            initialSyncDone: true,
+            lastSuccessAt: DateTime(2026, 10, 12),
+            lastFailure:
+                const AuthFailure('The server did not accept your login'),
+          ))),
+    ]);
+
+    expect(find.text('Home server · Sign in again'), findsOneWidget);
+    expect(find.text('Home server · Connected'), findsNothing,
+        reason: 'the address answers, but the login does not');
+    await closeApp(tester, db);
   });
 
   testWidgets('What\'s new is a row where the server keeps news, with its mark',
