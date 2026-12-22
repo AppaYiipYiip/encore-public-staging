@@ -69,8 +69,8 @@ class Native:
         return http(method, self.base + route, body, headers)
 
 
-def subsonic(route: str, **extra: str) -> dict:
-    """One Subsonic call as the administrator, signed the way any app does (token and salt, never the password).
+def subsonic(route: str, *, user: str = ADMIN_USER, password: str = ADMIN_PASSWORD, **extra: str) -> dict:
+    """One Subsonic call, signed the way any app does (token and salt, never the password).
 
     Returns the body inside `subsonic-response`, like the server's own client (navidrome.py `_call`): every
     Subsonic answer is wrapped, so a caller reading `scanStatus` off the envelope would always read nothing.
@@ -78,8 +78,8 @@ def subsonic(route: str, **extra: str) -> dict:
     """
     salt = secrets.token_hex(6)
     query = {
-        "u": ADMIN_USER,
-        "t": hashlib.md5((ADMIN_PASSWORD + salt).encode()).hexdigest(),
+        "u": user,
+        "t": hashlib.md5((password + salt).encode()).hexdigest(),
         "s": salt,
         "v": "1.16.1",
         "c": "walk-ci",
@@ -116,7 +116,7 @@ def make_music() -> None:
     print(f"walk-ci: {len(SONGS)} tagged songs in {MUSIC}", flush=True)
 
 
-def make_accounts() -> None:
+def make_accounts() -> tuple[Native, str]:
     native = Native(BASE)
     try:
         made = native.call("POST", "/auth/createAdmin", {"username": ADMIN_USER, "password": ADMIN_PASSWORD})
@@ -127,10 +127,35 @@ def make_accounts() -> None:
         ) from error
     native.token = str(made["token"])
     person = native.call("POST", "/api/user", {"userName": PERSON_USER, "name": PERSON_USER, "password": PERSON_PASSWORD, "isAdmin": False})
-    libraries = [library["id"] for library in native.call("GET", "/api/library")]
-    if libraries:
-        native.call("PUT", f"/api/user/{person['id']}/library", {"libraryIds": libraries})
     print(f"walk-ci: the administrator and the person {PERSON_USER!r} are made", flush=True)
+    return native, str(person["id"])
+
+
+def give_the_library(native: Native, person_id: str) -> None:
+    """Give the person the music library and read the answer: a 200 carrying an error is not a yes.
+
+    It runs again after the scan on purpose: the library the person must be given is made by the music
+    server's first scan, and a grant asked for before it existed was silently skipped (`if libraries:`),
+    which is how the first real run signed in a person who could see nothing.
+    """
+    libraries = [library["id"] for library in native.call("GET", "/api/library")]
+    if not libraries:
+        raise SystemExit("walk-ci: the music server has no library to give the person")
+    kept = native.call("PUT", f"/api/user/{person_id}/library", {"libraryIds": libraries})
+    kept_ids = [library["id"] for library in kept] if isinstance(kept, list) else []
+    if sorted(map(str, kept_ids)) != sorted(map(str, libraries)):
+        raise SystemExit(f"walk-ci: the library grant was not kept (asked {libraries}, the server says {kept})")
+    print(f"walk-ci: {PERSON_USER!r} has the library {libraries}", flush=True)
+
+
+def person_sees_music() -> None:
+    """The walk's login must be a login that can see music: ask as the person, the way the app will."""
+    body = subsonic("search3", user=PERSON_USER, password=PERSON_PASSWORD, query="Sunrise", songCount="20")
+    songs = (body.get("searchResult3") or {}).get("song") or []
+    titles = [song.get("title") for song in songs]
+    if SONGS[0][2] not in titles:
+        raise SystemExit(f"walk-ci: the person cannot see the music (search3 for 'Sunrise' found {titles!r})")
+    print(f"walk-ci: {PERSON_USER!r} sees the music ({len(titles)} song(s) for 'Sunrise')", flush=True)
 
 
 def scan() -> None:
@@ -149,6 +174,9 @@ def scan() -> None:
 
 if __name__ == "__main__":
     make_music()
-    make_accounts()
+    native, person = make_accounts()
     scan()
+    # After the scan, when the library exists for sure; then proved as the person, never assumed.
+    give_the_library(native, person)
+    person_sees_music()
     sys.exit(0)
