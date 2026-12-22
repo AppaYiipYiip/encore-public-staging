@@ -69,6 +69,47 @@ void main() {
     await settle(tester);
   }
 
+  /// Opens an empty playlist named [name] on the short phone with a song
+  /// playing, and checks the page's only button is fully above the mini player.
+  /// With [scrollFirst] it is scrolled into view first: on a short phone with
+  /// large text and a long name the header alone is taller than the screen, so
+  /// the button starts below the fold (the page scrolls).
+  Future<void> expectPlaylistButtonAboveMiniPlayer(
+    WidgetTester tester, {
+    String name = 'Blank',
+    double textScale = 1,
+    bool scrollFirst = false,
+  }) async {
+    tester.platformDispatcher.textScaleFactorTestValue = textScale;
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    // 392x807 dp is the short phone; a song is playing, so the mini player
+    // takes its room above the navigation bar.
+    final app = await pump(tester,
+        size: const Size(392, 807), playing: samplePlaying());
+    final id = await (await ProviderScope.containerOf(
+                tester.element(find.byType(Scaffold).first))
+            .read(sessionProvider.future))!
+        .playlists
+        .create(name);
+    await open(tester, '/home/playlist/$id');
+
+    final mini = tester.getRect(find.byType(MiniPlayer));
+    expect(mini.height, greaterThan(0),
+        reason: 'the mini player is really there (a song is playing)');
+    final findButton = find.widgetWithText(FilledButton, 'Find songs');
+    if (scrollFirst) {
+      await tester.ensureVisible(findButton);
+      await settle(tester);
+    }
+    final button = tester.getRect(findButton);
+    expect(button.top, greaterThanOrEqualTo(0),
+        reason: 'the button starts on screen');
+    expect(button.bottom, lessThanOrEqualTo(mini.top),
+        reason: 'the button is fully above the mini player, so no part of '
+            'it is behind it');
+    await closeApp(tester, app.db);
+  }
+
   Future<List<String>> entries(AppDatabase db, String id) async {
     final rows = await (db.select(db.playlistEntries)
           ..where((e) => e.playlistId.equals(id))
@@ -267,30 +308,19 @@ void main() {
 
     testWidgets(
         'on a short phone with the mini player up, the only button is above it, not behind it',
-        (tester) async {
-      // 392x807 dp is the short phone; a song is playing, so the mini player
-      // takes its room above the navigation bar.
-      final app = await pump(tester,
-          size: const Size(392, 807), playing: samplePlaying());
-      final id = await (await ProviderScope.containerOf(
-                  tester.element(find.byType(Scaffold).first))
-              .read(sessionProvider.future))!
-          .playlists
-          .create('Blank');
-      await open(tester, '/home/playlist/$id');
+        (tester) => expectPlaylistButtonAboveMiniPlayer(tester));
 
-      final mini = tester.getRect(find.byType(MiniPlayer));
-      expect(mini.height, greaterThan(0),
-          reason: 'the mini player is really there (a song is playing)');
-      final button =
-          tester.getRect(find.widgetWithText(FilledButton, 'Find songs'));
-      expect(button.top, greaterThanOrEqualTo(0),
-          reason: 'the button starts on screen');
-      expect(button.bottom, lessThanOrEqualTo(mini.top),
-          reason: 'the button is fully above the mini player, so no part of '
-              'it is behind it');
-      await closeApp(tester, app.db);
-    });
+    testWidgets(
+        'the same with large system text and a long playlist name',
+        (tester) => expectPlaylistButtonAboveMiniPlayer(
+              tester,
+              name: 'Late night songs from the other side of the city, '
+                  'collected over many years and several servers',
+              textScale: 1.3,
+              // The header alone is taller than the short phone: the button starts
+              // below the fold and the page scrolls to it.
+              scrollFirst: true,
+            ));
   });
 
   group('library', () {
