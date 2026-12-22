@@ -50,11 +50,23 @@ class AppDatabase extends _$AppDatabase {
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-        onCreate: (m) async {
+        onCreate: (m) => _inOneWriter(() async {
+          // Another opener may have created it while this one waited for the
+          // lock (its own read of the version was made before that).
+          if (await _storedSchemaVersion() >= schemaVersion) return;
           await m.createAll();
           await _createSearchIndex();
-        },
-        onUpgrade: (m, from, to) async {
+          // Written in the same transaction as the schema: a kill can never
+          // leave tables without the version that says they are there.
+          await customStatement('PRAGMA user_version = $schemaVersion');
+        }),
+        onUpgrade: (m, _, to) => _inOneWriter(() async {
+          // drift read the version before it called us, and another opener
+          // may have upgraded the file since. Inside the lock the stored
+          // version is the one that counts: the steps run from it, so each
+          // runs exactly once, by whichever opener gets here first.
+          final from = await _storedSchemaVersion();
+          if (from >= to) return;
           // Additive migrations only (never destroy user data).
           if (from < 2) {
             // v2: download orphan grace period + retry counter.
@@ -127,27 +139,28 @@ class AppDatabase extends _$AppDatabase {
             // between the two is repaired at its next open, see
             // `_refreshSearchIndex`).
             //
-            // All or nothing: the app and the background job may both upgrade
-            // (the new version number is written only when an open is done). A
-            // drop that stopped half way would leave the stored fold revision
-            // standing over an index that is gone, and search would stay empty.
-            await transaction(() async {
-              await customStatement('DROP TRIGGER IF EXISTS tracks_fts_ai');
-              await customStatement('DROP TRIGGER IF EXISTS tracks_fts_ad');
-              await customStatement('DROP TRIGGER IF EXISTS tracks_fts_au');
-              await customStatement('DROP TRIGGER IF EXISTS albums_fts_ai');
-              await customStatement('DROP TRIGGER IF EXISTS albums_fts_ad');
-              await customStatement('DROP TRIGGER IF EXISTS albums_fts_au');
-              await customStatement('DROP TRIGGER IF EXISTS artists_fts_ai');
-              await customStatement('DROP TRIGGER IF EXISTS artists_fts_ad');
-              await customStatement('DROP TRIGGER IF EXISTS artists_fts_au');
-              await customStatement('DROP TABLE IF EXISTS track_fts');
-              await customStatement('DROP TABLE IF EXISTS album_fts');
-              await customStatement('DROP TABLE IF EXISTS artist_fts');
-              await customStatement('DROP TABLE IF EXISTS search_meta');
-            });
+            // The whole upgrade is one transaction (see `_inOneWriter`), so a
+            // drop that stopped half way rolls back with everything else: the
+            // stored fold revision never stands over an index that is gone.
+            await customStatement('DROP TRIGGER IF EXISTS tracks_fts_ai');
+            await customStatement('DROP TRIGGER IF EXISTS tracks_fts_ad');
+            await customStatement('DROP TRIGGER IF EXISTS tracks_fts_au');
+            await customStatement('DROP TRIGGER IF EXISTS albums_fts_ai');
+            await customStatement('DROP TRIGGER IF EXISTS albums_fts_ad');
+            await customStatement('DROP TRIGGER IF EXISTS albums_fts_au');
+            await customStatement('DROP TRIGGER IF EXISTS artists_fts_ai');
+            await customStatement('DROP TRIGGER IF EXISTS artists_fts_ad');
+            await customStatement('DROP TRIGGER IF EXISTS artists_fts_au');
+            await customStatement('DROP TABLE IF EXISTS track_fts');
+            await customStatement('DROP TABLE IF EXISTS album_fts');
+            await customStatement('DROP TABLE IF EXISTS artist_fts');
+            await customStatement('DROP TABLE IF EXISTS search_meta');
           }
-        },
+          // In the same transaction as the steps: a kill leaves either the
+          // old version with nothing changed, or the new schema with the new
+          // version, never the steps half done.
+          await customStatement('PRAGMA user_version = $to');
+        }),
         beforeOpen: (details) async {
           await customStatement('PRAGMA foreign_keys = ON');
           // WAL: readers never block the sync writer (and vice versa).
@@ -162,6 +175,37 @@ class AppDatabase extends _$AppDatabase {
           await _refreshSearchIndex();
         },
       );
+
+  /// Runs a migration under the file's one write lock.
+  ///
+  /// The app and the background sync job each open their own connection to
+  /// the same file (R-07). drift reads `user_version` before it calls the
+  /// migration and writes it only after `beforeOpen` (2.35.2,
+  /// `src/runtime/executor/helpers/engines.dart` `_runMigrations`), so two
+  /// openers that start together both read the old version and both run the
+  /// same steps: a column added twice, or the search tables dropped again
+  /// under the other opener's feet.
+  ///
+  /// `transaction()` here sends `BEGIN IMMEDIATE` (drift's SQLite delegate,
+  /// `src/sqlite3/database.dart` line 72), which SQLite grants to one writer
+  /// at a time:
+  /// the second opener waits (busy_timeout) and then reads the first one's
+  /// committed version and schema inside its own transaction, so it has
+  /// nothing left to do. A kill mid-way rolls the whole thing back: the next
+  /// open starts from the same old version and does it again, with no data
+  /// lost and no half-upgraded schema ever seen by another opener.
+  Future<void> _inOneWriter(Future<void> Function() work) async {
+    // Set before the lock is asked for: `beforeOpen` sets it too, but that
+    // runs only after the upgrade.
+    await customStatement('PRAGMA busy_timeout = 5000');
+    await transaction(work);
+  }
+
+  /// The version stored in the file, read inside the migration's transaction.
+  Future<int> _storedSchemaVersion() async {
+    final row = await customSelect('PRAGMA user_version').getSingle();
+    return row.read<int>('user_version');
+  }
 
   /// Puts the fold on the SQLite connection as `encore_search(text)`, so the
   /// index triggers can call it. The production connection registers it in its

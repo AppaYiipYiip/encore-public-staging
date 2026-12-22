@@ -1,0 +1,272 @@
+import 'dart:io';
+import 'dart:isolate';
+
+import 'package:drift/drift.dart' show GeneratedDatabase, driftRuntimeOptions;
+import 'package:drift/native.dart';
+import 'package:encore/data/db/app_database.dart';
+import 'package:encore/data/db/search_dao.dart';
+import 'package:encore/data/db/search_function.dart';
+import 'package:encore/domain/search_text.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
+import 'package:sqlite3/common.dart';
+import 'package:sqlite3/sqlite3.dart';
+
+import '../../generated_migrations/schema_v11.dart' as v11;
+import '../../generated_migrations/schema_v5.dart' as v5;
+
+/// The app and the background sync job open the same file at the same time
+/// after an update (WorkManager starts about a second after the app). Both
+/// read the old version before either writes the new one, so both used to run
+/// the same upgrade steps: a column added twice ("duplicate column name"), or
+/// the search tables dropped again under the other opener's feet ("no such
+/// table: search_meta"), which left the app unable to sign in until restart.
+///
+/// These open two real connections on one real file, in two isolates, from an
+/// old version, and require both to open and find the data.
+void main() {
+  driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+
+  late Directory folder;
+
+  setUp(() async {
+    folder = await Directory.systemTemp.createTemp('encore_two_openers');
+  });
+
+  tearDown(() async {
+    if (folder.existsSync()) await folder.delete(recursive: true);
+  });
+
+  test('an upgrade that fails changes nothing, and the next open upgrades',
+      () async {
+    final file = File(p.join(folder.path, 'fails.sqlite'));
+    // From v5: the steps before v12 add columns, and a failure must undo them
+    // too, or the next open adds them again ("duplicate column name").
+    await _writeOldDatabase(5, file);
+    // A view where the v12 step drops a table: DROP TABLE fails half way,
+    // after it has already dropped track_fts.
+    final raw = sqlite3.open(file.path);
+    raw.execute('CREATE TABLE track_fts(marker TEXT)');
+    raw.execute('CREATE VIEW album_fts AS SELECT 1 AS rowid');
+    raw.close();
+
+    final failed = AppDatabase(NativeDatabase(file, setup: _setupConnection));
+    await expectLater(
+      failed.select(failed.servers).get(),
+      throwsA(isA<SqliteException>()),
+    );
+    await failed.close();
+
+    // The whole upgrade rolled back: the table dropped before the failure is
+    // back, and the version is the old one, so the next open tries again.
+    final probe = sqlite3.open(file.path);
+    expect(probe.userVersion, 5);
+    expect(
+      probe.select("SELECT 1 FROM sqlite_master WHERE name = 'track_fts'"),
+      isNotEmpty,
+      reason: 'a failed step must not keep the work of the steps before it',
+    );
+    probe.execute('DROP VIEW album_fts');
+    probe.close();
+
+    final again = AppDatabase(NativeDatabase(file, setup: _setupConnection));
+    expect(await again.select(again.servers).get(), hasLength(1));
+    expect(await SearchDao(again).tracks(1, 'ける').get(), hasLength(1));
+    await again.close();
+  });
+
+  for (final version in const [11, 5]) {
+    test(
+        'two openers upgrading one v$version file both open, and every step '
+        'ran once', () async {
+      // The advisor's pass mark for v11: a library as build 179 leaves it,
+      // upgraded by the app and the background job together, 20 times out of
+      // 20. v5 is the addColumn proof; four rounds are enough there.
+      final rounds = version == 11 ? 20 : 4;
+      for (var round = 0; round < rounds; round++) {
+        final file = File(p.join(folder.path, 'v$version-$round.sqlite'));
+        await _writeOldDatabase(version, file);
+        final path = file.path;
+
+        final List<({int servers, List<String> found, String? fold})> opened;
+        if (version >= 10) {
+          // The second opener is held at its connection setup until the
+          // first one has begun its index work at open: that is the moment
+          // the background job reached on the phone (it read the old version
+          // while the app was still upgrading). Without the hold the two
+          // isolates' phases drift apart and the race is not reliable.
+          final second = Isolate.run(() => _openOnce(path, waitForFirst: true));
+          final first = Isolate.run(() => _openOnce(path));
+          opened = await Future.wait([first, second]);
+        } else {
+          opened = await Future.wait([
+            Isolate.run(() => _openOnce(path)),
+            Isolate.run(() => _openOnce(path)),
+          ]);
+        }
+
+        for (final one in opened) {
+          expect(one.servers, 1, reason: 'v$version round $round: row kept');
+          expect(one.found, ['t1'],
+              reason: 'v$version round $round: search finds the song');
+          expect(one.fold, searchFoldRevision,
+              reason: 'v$version round $round: the index has this fold');
+        }
+
+        // The file itself: current version, intact, every row still there.
+        final check =
+            AppDatabase(NativeDatabase(file, setup: _setupConnection));
+        expect(
+          (await check.customSelect('PRAGMA user_version').getSingle())
+              .read<int>('user_version'),
+          check.schemaVersion,
+          reason: 'v$version round $round',
+        );
+        expect(
+          (await check.customSelect('PRAGMA integrity_check').getSingle())
+              .read<String>('integrity_check'),
+          'ok',
+          reason: 'v$version round $round',
+        );
+        expect(await check.select(check.servers).get(), hasLength(1));
+        final keptTracks = await check.select(check.tracks).get();
+        expect(keptTracks, hasLength(1001));
+        expect(
+          keptTracks.where((track) => track.starredAtMs != null).single.id,
+          't1',
+          reason: 'v$version round $round: the like is still there',
+        );
+        expect(
+          (await check.select(check.playlists).get()).single.id,
+          'pl1',
+          reason: 'v$version round $round: the playlist is still there',
+        );
+        expect(
+          (await check.select(check.downloads).get()).single.localPath,
+          '/music/t1.m4a',
+          reason: 'v$version round $round: the download is still there',
+        );
+        expect(
+          (await check.select(check.pins).get()).single.targetType,
+          'liked',
+          reason: 'v$version round $round: the pin is still there',
+        );
+        await check.close();
+      }
+    }, timeout: const Timeout(Duration(minutes: 3)));
+  }
+}
+
+/// A database as an older build left it: its schema, its rows, its stored fold
+/// revision, in WAL like the app runs.
+Future<void> _writeOldDatabase(int version, File file) async {
+  final executor = NativeDatabase(file, setup: _setupConnection);
+  final GeneratedDatabase db = switch (version) {
+    5 => v5.DatabaseAtV5(executor),
+    11 => v11.DatabaseAtV11(executor),
+    _ => throw ArgumentError.value(version),
+  };
+  // Opening runs the snapshot's own onCreate and writes `user_version`.
+  await db.customSelect('SELECT 1').get();
+  await db.customStatement('PRAGMA journal_mode = WAL');
+  // The search index an older build made, with an older fold revision.
+  await db.customStatement('CREATE TABLE IF NOT EXISTS search_meta('
+      'key TEXT PRIMARY KEY, value TEXT NOT NULL)');
+  await db.customStatement(
+      "INSERT OR REPLACE INTO search_meta(key, value) VALUES('fold', 'old')");
+  await db.customStatement(
+      'INSERT INTO servers(name, username, endpoints_json, capabilities_json, '
+      "created_at_ms) VALUES('Home', 'listener', '[]', '{}', 0)");
+  await db.customStatement(
+      'INSERT INTO tracks(server_id, id, title, artist, album) '
+      "VALUES(1, 't1', '夜に駆ける', 'Ёжик', 'الألبوم')");
+  // A library of a real size: rebuilding its index at open takes long enough
+  // that the second opener is certain to read the old version while the first
+  // is still working (on the phone it is thousands of songs).
+  await db.customStatement(
+      'WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n '
+      'WHERE i < 1000) '
+      'INSERT INTO tracks(server_id, id, title, artist, album) '
+      "SELECT 1, 'tr-' || i, 'song ' || i, 'artist', 'album' FROM n");
+  await db.customStatement(
+      'INSERT INTO playlists(server_id, id, name, song_count, changed_at_ms, '
+      "entries_fetched_at_ms) VALUES(1, 'pl1', 'Mine', 2, 123, 5)");
+  // A like (the song is starred), a pinned liked list and a finished
+  // download: what the advisor's pass mark names beside songs and playlists.
+  await db.customStatement(
+      'UPDATE tracks SET starred_at_ms = 1700000000000 WHERE id = ?', ['t1']);
+  await db.customStatement(
+      "INSERT INTO pins(server_id, target_type, target_id, quality, "
+      "created_at_ms) VALUES(1, 'liked', '', 'original', 1)");
+  await db.customStatement(
+      'INSERT INTO downloads(server_id, track_id, state, local_path, bytes, '
+      "updated_at_ms) VALUES(1, 't1', 2, '/music/t1.m4a', 99, 5)");
+  await db.close();
+}
+
+/// The connection as production opens it: the fold the index triggers call,
+/// and the wait every writer needs when two openers meet.
+void _setupConnection(CommonDatabase database) {
+  database.execute('PRAGMA busy_timeout = 5000');
+  registerSearchFunction(database);
+}
+
+/// One opener, as the app or the background job does it: open, read the saved
+/// server, search, read the fold revision, close.
+///
+/// With [waitForFirst], the connection setup blocks until the other opener has
+/// created the search index's triggers at open - the same overlap the
+/// background job had with the app - so this opener is certain to read the old
+/// version after the other began upgrading.
+Future<({int servers, List<String> found, String? fold})> _openOnce(
+  String path, {
+  bool waitForFirst = false,
+}) async {
+  driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+  void setup(CommonDatabase database) {
+    _setupConnection(database);
+    if (waitForFirst) _waitForSchemaObject(path, 'trigger', 'artists_fts_au');
+  }
+
+  final db = AppDatabase(NativeDatabase(File(path), setup: setup));
+  try {
+    final servers = await db.select(db.servers).get();
+    // The same read `_refreshSearchIndex` does at open (it is what the field
+    // log showed failing), repeated like the app's reads are: the other
+    // opener's drop and its re-create cannot both fall between two of them
+    // unseen.
+    String? fold;
+    for (var i = 0; i < 100; i++) {
+      fold = (await db
+              .customSelect("SELECT value FROM search_meta WHERE key = 'fold'")
+              .getSingleOrNull())
+          ?.read<String>('value');
+      await Future<void>.delayed(const Duration(milliseconds: 1));
+    }
+    final found = [
+      for (final track in await SearchDao(db).tracks(1, 'ける').get()) track.id,
+    ];
+    return (servers: servers.length, found: found, fold: fold);
+  } finally {
+    await db.close();
+  }
+}
+
+/// Blocks this isolate until [name] (of [type]) exists in the file, or 5 s pass.
+void _waitForSchemaObject(String path, String type, String name) {
+  final probe = sqlite3.open(path);
+  probe.execute('PRAGMA busy_timeout = 5000');
+  final watch = Stopwatch()..start();
+  try {
+    while (watch.elapsed < const Duration(seconds: 5)) {
+      final rows = probe.select(
+        'SELECT 1 FROM sqlite_master WHERE type = ? AND name = ?',
+        [type, name],
+      );
+      if (rows.isNotEmpty) return;
+      sleep(const Duration(milliseconds: 2));
+    }
+  } finally {
+    probe.close();
+  }
+}
