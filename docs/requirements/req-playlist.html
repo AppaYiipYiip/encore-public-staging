@@ -232,7 +232,7 @@
 <dt>Source</dt><dd><p>S-17, S-12, N-13, B-128.</p></dd>
 <dt>As recorded on 10 Dec 2026</dt><dd><p><span class="pill s-wrong">WRONG</span> <strong>Walked 10 Dec 2026 on the rig (build 183, F-05):</strong> a song whose file is gone showed a spinner for about 8 s while the phone asked 12 times, then the app moved to the next song with no word; the row is not red and its menu says nothing.  (read) <code>widgets.dart:188-250</code> (<code>TrackTile</code>), <code>kNotDownloadedWords</code>, <code>kNotAvailableWords</code>.</p></dd>
 <dt>Acceptance</dt><dd><p>One golden per situation on profiles A and B; text never overlaps at scale 2.0 (title one line, ellipsis). The case walked on 10 Dec 2026 (F-05) is one of them: a song whose file is gone shows a spinner for about 8 s while the phone asks 12 times, then the app moves on with no word. It must fail: the row shows the failure's red reason, and the skip is explained.</p></dd>
-<dt>Verification</dt><dd><p>Test (golden), <code>TC-PLY-04</code>. Screens: S-17, drawn in the design set (<a href="design-lst.html">design-lst.html</a>).</p></dd>
+<dt>Verification</dt><dd><p>Test (golden), <code>TC-PLY-04</code>. A picture cannot show an 8 s spinner or a silent skip, so TC-PLY-04 also needs a behaviour test with a missing file. Screens: S-17, drawn in the design set (<a href="design-lst.html">design-lst.html</a>).</p></dd>
 </dl></div>
 
 <div class="req" id="REQ-PLY-05"><header><span class="id">REQ-PLY-05</span><span class="title">Tapping a row</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-approved">APPROVED</span></header>

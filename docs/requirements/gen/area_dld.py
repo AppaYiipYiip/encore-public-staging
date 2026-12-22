@@ -107,7 +107,7 @@ b.append(controls([
 b.append(h2("5. Requirements"))
 b.append(req("REQ-DLD-01", "One notice for all playlists, with a reason", "MUST", "PROPOSAL",
     "When songs cannot be downloaded the app shall tell the person with one notice for all playlists, naming how many songs and why in one sentence, never one notice per playlist.",
-    ("WRONG", "(read, on the owner's word) one result card per playlist job. #262 (read on <code>main</code>, not walked) now posts one result card on one fixed id, adding a look's results together; the cause of the repetition at each start is still UNKNOWN (section 2)."),
+    ("WRONG", "(read, on the owner's word) one result card per playlist job. #262 (read on <code>main</code>, not walked) now posts one result card on one fixed id, adding a look's results together; the cause of the repetition at each start is still UNKNOWN (section 2). The card must name how many songs and why: the built card for several downloads counts downloads (\"5 downloads have songs that did not come\") and says \"Tap to see why\" (<code>download_card_words.dart:51-52</code>, <code>:92-94</code>), so it is still WRONG for that reason too, not only for the repeat at start."),
     "Five playlists, each with one song the server cannot get: after a download of all five, exactly one notice exists in the shade; its text names 5 songs, the reason, and tapping it opens the Downloaded list.",
     "Unit test of the presenter (TC-DLD-01) + walk on the release candidate.",
     why="The owner, 9 Dec 2026: \"each time i open the phone i get a notification per playlists that has a missing song. lets say i have 5 playlists i would get 5 notifications\". The complaint is the owner's; one grouped notice as the answer is the advisor's.",
@@ -184,11 +184,11 @@ b.append(table(["#", "Decision", "Options read so far", "Decides"], [
     ["A-3", "How the Host signs in to YouTube for age-restricted songs", "<strong>Closed by the owner\u2019s own decision D-84 (10 Dec 2026).</strong> A real browser window run by the server, a Google account the Host does not care about, the risks said first; a cookies file only as the fallback. Written once, in REQ-INS-20 and 21.", "REQ-INS-20, 21 (the sign-in); REQ-DLD-05 (its downloads side)"],
 ]))
 b.append(P("REQ-DLD-13", "The notice about songs that cannot be downloaded can be switched off", "SHOULD",
-    "Settings, Downloads and storage shall hold one switch for the notice about songs that could not be downloaded (not a notification category: D-48 d is not touched), separately from the progress card; the switch shall be off by default and shall keep the person's choice: it never changes itself.",
+    "Settings, Downloads and storage shall hold one switch for the notice about songs that could not be downloaded. It is on by default, keeps the person's choice and never changes itself. Off, a download with missing songs posts no result notice; the running card, the notice of a download that came complete, and the lines in Downloaded stay as they are. When several downloads end together and the switch is off, the one notice counts only those that came complete.",
     "MISSING", "(read) the notices are posted whenever Android's permission is granted; the switches found in the code are for new music, releases, imports and requests (<code>alertsImports</code> and others), none for download results. The design rule ADR-R44 (nothing of the news channel reaches the notification shade unless the person switched it on) is about the bell, and S-95's cards are a separate design.",
-    "Turn it on, then end a download with a song that failed: one notice. Turn it off, then the next failed song posts none and the Downloaded list still shows it. Close and open the app: the switch is where the person left it.",
+    "Fresh install, nothing touched: a download that ends with a missing song posts one notice (REQ-DLD-01). Switch it off: the next one posts none, and Downloaded still names the song and the reason. Off, with one complete and one incomplete download ending together: one notice, about the complete one only. The switch is unchanged after a restart.",
     "Test + walk.",
-    "The owner's complaint about repeated notices (9 Dec 2026) is answered by REQ-DLD-01 and 02; a switch is the advisor's second layer so that a person who still finds them noisy can silence them. Off by default, and the person's choice is kept.",
+    "The owner's complaint about repeated notices (9 Dec 2026) is answered by REQ-DLD-01 and 02; a switch is the advisor's second layer so that a person who still finds them noisy can silence them. On by default, and the person's choice is kept.",
     reuse="Settings, Downloads and storage (inventory S-72) already holds the downloads' own switches."))
 b.append(C("REQ-DLD-14", "Offline, what cannot play says so in words and changes nothing", "MUST",
     "With no connection to the server, a song or a list that is not on the phone shall be grey and say \"Not downloaded\" in words; a tap on it shall say \"Not downloaded. Connect to play it.\" (or \"Not downloaded. Can't reach your server.\" when the phone has internet and the server is silent) and shall load nothing, skip nothing and change nothing, so that the song that is playing goes on; Next shall go on to the next song that can play, or, with none, move nothing and say \"The next songs are not downloaded. Connect to play them.\"; and when the connection returns, the grey and the strip shall go by themselves and the downloads that waited shall continue by themselves, but no song shall start playing by itself.",
@@ -243,7 +243,7 @@ b.append(tests([
     ("TC-DLD-14", "REQ-DLD-14", "Existing engine tests of PB-27 and PB-F5; walk in airplane mode and with the server stopped while Wi-Fi is on; one screenshot per drawing DL-1 to DL-10 and OFF-1 to OFF-5 from a fake state"),
     ("TC-DLD-15", "REQ-DLD-15", "A walk on both emulators and one phone: swipe the app away mid-download"),
     ("TC-DLD-16", "REQ-DLD-16", "Engine tests and a walk: format and a checked rename"),
-    ("TC-DLD-17", "REQ-DLD-17", "An engine test and a walk: a killed download resumes"),
+    ("TC-DLD-17", "REQ-DLD-17", "An engine test and a walk: a killed download keeps its finished songs"),
     ("TC-DLD-18", "REQ-DLD-18", "Engine tests and a walk: a stale copy is replaced and never unplayable"),
     ("TC-DLD-19", "REQ-DLD-19", "Engine tests and a two-device walk: pins stay in sync"),
 ]))

@@ -26,7 +26,7 @@ b.append(controls([
     K("People: a person's ⋮ (remove with a reason)", "Z5", "The menu at the end of a person's row (picture W-03); removing says what is deleted and what stays", "S", "The question, then the list", "REQ-HST-04", "EXISTS"),
     K("People: revoke an invitation", "Z5", "A pending invitation can be cancelled; not pictured <strong>walked 10-11 Dec 2026 on the rig, build 183, <code>gen/rig/verdicts-2026-12-10.json</code>:</strong> the People page at 360 and 1440 px lists a pending invitation under “Waiting to join” with a “Cancel the invitation” button; it was not pressed (<code>design-captures/W-03/people-360.png</code>, <code>design-captures/W-03/people-1440.png</code>).", "S", "The list", "REQ-HST-04", "EXISTS"),
     K("Library", "Z4", "A page to scan the library; the side list of the picture has no such page <strong>walked 10-11 Dec 2026 on the rig, build 183, <code>gen/rig/verdicts-2026-12-10.json</code>:</strong> the admin site’s side list at four widths holds Home, People, Away from home, Backups and Sign out: there is no Library page (<code>design-captures/W-02/home-1440.png</code>; <code>server/encore_server/encore_server/web/admin.js:53</code> lists the four pages that exist).", "J", "Progress in words", "REQ-HST-05", "MISSING"),
-    K("Away from home", "Z4", "A card with the state and one button to set it up; the picture shows the state and a command to run, no button, because the helper is not installed", "S", "The same page", "REQ-HST-05, REQ-ACC-14", "PARTIAL"),
+    K("Away from home", "Z4", "A card with the state, the command, the address, a test from outside and the on/off switch; the picture shows the state and a command to run, no switch, because the helper is not installed", "S", "The same page", "REQ-HST-05, REQ-ACC-14", "PARTIAL"),
     K("Backups: Back up now", "Z4", "A green button under the heading (picture W-04); disabled in effect until a helper is installed, and the page says so", "J", "Progress in words", "REQ-HST-05", "PARTIAL"),
     K("Backups: Restore", "Z4", "The page says a restore is a command on the server computer and never a button; W-09 and D-61 want a button with its question first", "J", "The question, then progress", "REQ-HST-05", "WRONG"),
     K("Updates: Update", "Z4", "A page with an Update button and its question first (W-09); the side list of the picture has no such page", "J", "Progress in words", "REQ-HST-05", "MISSING"),
@@ -244,7 +244,7 @@ b.append(C("REQ-HST-01", "Every Host action is a button and a command", "MUST",
     "PARTIAL", "(read) operations live in <code>server/encore_server/encore_server/ops/</code>; the table test is specified in <code>docs/36</code> section 1; whether it covers every operation was not checked.",
     "For every operation the route and the command give the same result, the same audit line and the same refusal sentences on a fake helper.", "Test.", "D-61; <code>docs/36</code> section 1."))
 b.append(C("REQ-HST-02", "The installer wizard", "MUST",
-    "The wizard shall take a person without a terminal from nothing to a working server through the pages name and password, music folder, measuring, away from home, and all set; a step that fails shall say what to do; it shall be closed against a takeover during first run.",
+    "The wizard shall take a person without a terminal from nothing to a working server through the pages name and password, music folder, measuring, away from home, and all set; a step that fails shall say what to do; it shall be closed against a takeover during first run. Under the username field one line says: \"Others here see this name. A nickname is fine, and you can change what they see later.\" (the second half only in a build where the change exists)",
     "EXISTS", BUILT,
     "A clean install walks every page; a failed step shows its sentence; a second person cannot take over a half-finished setup.", "Walk (install-e2e) + tests.", "inventory W-01; <code>docs/15</code> section 2; <code>docs/36</code> (H36)."))
 b.append(C("REQ-HST-03", "Health says what is wrong and what to do", "MUST",
@@ -252,7 +252,7 @@ b.append(C("REQ-HST-03", "Health says what is wrong and what to do", "MUST",
     "EXISTS", BUILT,
     "Each state is reached on a test server.", "Walk.", "inventory W-02; D-45; P3-34."))
 b.append(C("REQ-HST-04", "People and invitations", "MUST",
-    "The Host shall see every account, invite with a one-use link (a guest, another owner, or someone who can invite), revoke an invitation, and remove a person with a reason that says what is deleted and what stays.",
+    "The Host shall see every account, invite with a one-use link (a guest or another owner), revoke an invitation, and remove a person with a reason that says what is deleted and what stays.",
     "EXISTS", BUILT + " " + "walked 10-11 Dec 2026 on the rig, build 183, <code>gen/rig/verdicts-2026-12-10.json</code>: a pending invitation is listed with a \u201cCancel the invitation\u201d button (<code>design-captures/W-03/people-1440.png</code>); the button itself was not pressed.",
     "An invitation is made, used once, and refused the second time; removing a person deletes their account, playlists and likes and leaves the files.", "Walk + tests.", "inventory W-03; <code>docs/21</code>; REQ-SOC-13."))
 b.append(C("REQ-HST-05", "Library, away from home, backups and updates", "MUST",

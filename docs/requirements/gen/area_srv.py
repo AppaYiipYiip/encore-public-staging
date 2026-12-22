@@ -64,13 +64,14 @@ b.append(cards_new.more_cards("SRV"))
 b.append(p("REQ-SRV-14 has no screen of its own: a request id travels with every request and is written in the server's log and error body, so nothing is drawn."))
 b.append(p("REQ-SRV-15 has no screen of its own yet: it is about what the phone stores and sends, and the list of devices with a sign-out per device (S-28, area SET) is not built, so nothing is drawn."))
 b.append(req("REQ-SRV-16", "A short write never waits behind a long one", "MUST", "PROPOSAL",
-    "A short write (a like, a play, a Jam press, a notification) shall complete within its class's time (REQ-NFR-08 to 11) while a long job writes (an import, a merge, a migration, a backup), and shall never fail because the database is busy; the long job shall lose nothing while it gives way.",
+    "A short write (a like, a play, a Jam press, a notification) shall complete within its class's time (REQ-NFR-08 to 11) while a long job writes (an import, a merge, a backup), and shall never fail because the database is busy; the long job shall lose nothing while it gives way.",
     ("WRONG", "(read 22 Dec 2026) every write takes the one SQLite write lock: <code>server/encore_server/encore_server/db.py:42</code> waits 15 s for it and <code>:72-84</code> opens each transaction with <code>BEGIN IMMEDIATE</code>. A long transaction makes every other writer wait, and the code already expects a locked database: <code>notifications.py:64-70</code> lets a notification fail and only logs it, and <code>rehome.py:96</code> says of its transaction that every other writer waits for it. The import that locked everybody out is the recorded case (R5 no. 6)."),
-    "With a deliberately long write running (an import of 10,000 songs, or a test transaction held for 30 s), 100 likes, plays and Jam presses from two phones all succeed, each within its class's time; none says the database is locked; the long job's own result is complete.",
+    "With a deliberately long write running (an import of 10,000 songs), 100 likes, plays and Jam presses from two phones all succeed, each within its class's time; none says the database is locked; the long job's own result is complete.",
     "Test (a long write beside short writes, on a copy) + a two-phone walk during an import, <code>TC-SRV-16</code>.",
     source="The advisor, 22 Dec 2026 (R3: Server, \"a short write never waits behind a long one\"); the import that locked everybody out (R5 no. 6).",
     why="The owner and everybody else were locked out by an import; the 15 s wait is kept (R5 no. 6), so the short writes must be kept out of the long one's way instead of waiting for it.",
-    reuse="The one transaction helper (<code>db.py</code>) and the import's batches."))
+    reuse="The one transaction helper (<code>db.py</code>) and the import's batches.",
+    ruling="The rule has to bind the long job: it writes in small batches and never holds the write lock longer than the shortest time in REQ-NFR-08 to 11 allows. Test with the real import. Drop the 30 s case. Take migrations out: they run before the server answers anybody."))
 b.append(h2("2. State and test table"))
 b.append(tests([
     ("TC-SRV-01 to 04, 06 to 08", "REQ-SRV-01 to 04, 06 to 08", "Existing server tests (152 test files under <code>server/encore_server</code> at the time of writing) plus the checks named in each card"),

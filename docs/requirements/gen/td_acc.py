@@ -33,6 +33,7 @@ s1 = [p("Code read on 10 Dec 2026 at <b>" + code_commit() + "</b>.")]
 s1.append(covered_table([
     ("REQ-ACC-02", cite(A + "features/home/you_drawer.dart", 99, "Text('People')"), links(("c-menu", "2.2"))),
     ("REQ-ACC-03", cite(S + "routes/session.py", 132, "def devices(") + ", " + cite(S + "routes/people.py", 163, "def change_password("), links(("f-device-session", "F3"), ("c-account", "2.3"), ("i-acc", "4"))),
+("REQ-ACC-16", cite(S + "routes/common.py", 191, "SELECT * FROM person WHERE navidrome_user = ?") + " (a person is found by their username today)", links(("c-account", "2.3"), ("i-acc", "4"))),
     ("REQ-ACC-07", cite(S + "accounts.py", 634, "def remove_person("), links(("c-delete", "2.4"), ("i-acc", "4"))),
     ("REQ-ACC-09", cite(S + "routes/common.py", 468, "def require_owner(p: Principal)"), links(("c-one", "2.5"), ("s7-acc", "7"))),
     ("REQ-ACC-10", cite(S + "routes/admin_health.py", 96, "def health("), links(("f-home-only", "F1"), ("c-card", "2.6"), ("q-card", "5.1"), ("m-line", "6.2"))),
@@ -60,6 +61,7 @@ s2.append(p("The menu has its rows (" + cite(A + "features/home/you_drawer.dart"
 s2.append(anchor("c-account", "2.3 Your account (" + rq("REQ-ACC-03") + ")"))
 s2.append(p("The server half exists: the name (" + cite(S + "routes/people.py", 194, "def update_me(") + "), the password (" + cite(S + "routes/people.py", 163, "def change_password(") + "), the devices (" + cite(S + "routes/session.py", 132, "def devices(") + ") and signing one out (" +
             cite(S + "routes/session.py", 157, "def revoke_device(") + "). " + prop("AccountScreen") + " (S-28) shows them: this phone first, marked “This phone”; signing out another one says “It is signed out the next time it reaches the server.” A password change signs out every other device (the server already revokes them: the SRV page, F1)."))
+s2.append(p("The username change (" + rq("REQ-ACC-16") + ") goes on the same page, after the current password. It waits until every lookup goes by the person’s fixed id: today the server finds a person by their username (" + cite(S + "routes/common.py", 191, "SELECT * FROM person WHERE navidrome_user = ?") + "), so a changed username would look like a new, empty person; the phone also compares usernames to decide which playlists are the person’s."))
 s2.append(anchor("c-delete", "2.4 Deleting my account (" + rq("REQ-ACC-07") + ")"))
 s2.append(p(prop("DELETE me") + " with the password, after the question “Delete your account? Your playlists, likes and history on this server are deleted. The music files stay.” It reuses the removal the owner already has (" + cite(S + "accounts.py", 634, "def remove_person(") +
             "), which deletes the person, their library, history and devices and keeps the files; a person may remove themselves except the only owner (the rule of " + cite(S + "accounts.py", 642, "A server needs at least one owner.") + "). The phone then drops the profile."))
@@ -204,7 +206,7 @@ plain = ("<p>This page is about your account and what the owner sees in the app.
 
 sections = {"s1": "".join(s1), "s2": "".join(s2), "s3": "".join(s3), "s4": "".join(s4), "s5": "".join(s5), "s6": "".join(s6), "s7": "".join(s7),
             "s8": "".join(s8), "s9": "".join(s9), "s10": "".join(s10), "s11": "".join(s11), "s12": "".join(s12)}
-entries = {"REQ-ACC-02": ["c-menu"], "REQ-ACC-03": ["f-device-session", "c-account", "i-acc"], "REQ-ACC-07": ["c-delete", "i-acc"], "REQ-ACC-09": ["c-one", "s7-acc"],
+entries = {"REQ-ACC-02": ["c-menu"], "REQ-ACC-03": ["f-device-session", "c-account", "i-acc"], "REQ-ACC-16": ["c-account", "i-acc"], "REQ-ACC-07": ["c-delete", "i-acc"], "REQ-ACC-09": ["c-one", "s7-acc"],
            "REQ-ACC-10": ["f-home-only", "c-card", "q-card", "m-line"], "REQ-ACC-11": ["c-pause", "d-acc", "m-pause"], "REQ-ACC-12": ["f-home-only", "c-admin"],
            "REQ-ACC-13": ["c-notice", "q-notice", "d-acc"], "REQ-ACC-14": ["f-away", "c-away"], "REQ-ACC-15": ["c-card", "c-pause", "c-admin"], "REQ-ACC-05": ["c-delete"]}
 rc = write_td_page(area="ACC", fname="td-acc.html", title="accounts and the owner’s section", lead="Your account, deleting it, and one app with an owner section: status, pause, the admin pages, notices, and away from home.",
