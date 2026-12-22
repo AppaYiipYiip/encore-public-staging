@@ -39,6 +39,7 @@ import tempfile
 import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
+from typing import IO
 
 PACKAGE = "app.encore.player"
 ACTIVITY = f"{PACKAGE}/.MainActivity"
@@ -325,9 +326,59 @@ def save_screen(name: str) -> None:
     (OUT / f"{name}.txt").write_text(text + "\n", encoding="utf-8")
 
 
-def logcat(name: str = "logcat.txt") -> None:
+class Logcat:
+    """Everything the phone says, from the app's start to the end, kept for the artifact.
+
+    `adb logcat -d -t 600` at failure kept only the last lines - the uiautomator dumps of the
+    failing step - so the tap that mattered was long gone (run 51088275177: the saved log began
+    86 s after the song was tapped, and held nothing of the player). The buffer is read as it is
+    written instead, from just before the app starts, and uiautomator's own chatter is dropped
+    when it is saved.
+    """
+
+    def __init__(self) -> None:
+        self._handle: IO[bytes] | None = None
+        self._path: Path | None = None
+        self._process: subprocess.Popen[bytes] | None = None
+
+    def start(self) -> None:
+        adb("logcat", "-c")
+        fd, name = tempfile.mkstemp(suffix=".log")
+        self._path = Path(name)
+        self._handle = os.fdopen(fd, "wb")
+        self._process = subprocess.Popen(
+            [ADB, *(["-s", SERIAL] if SERIAL else []), "logcat", "-v", "threadtime"],
+            stdout=self._handle,
+            stderr=subprocess.DEVNULL,
+        )
+
+    def save(self, name: str) -> None:
+        if self._process is None or self._handle is None or self._path is None:
+            return
+        self._process.terminate()
+        try:
+            self._process.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            self._process.kill()
+            self._process.wait()
+        self._handle.close()
+        raw = self._path.read_text("utf-8", "replace")
+        self._path.unlink()
+        self._process, self._handle, self._path = None, None, None
+        lines = [line for line in raw.splitlines() if "uiautomator" not in line]
+        OUT.mkdir(parents=True, exist_ok=True)
+        (OUT / name).write_text("\n".join(lines) + "\n", encoding="utf-8")
+        print(f"   logcat: {OUT / name} ({len(lines)} lines)")
+
+
+LOGCAT = Logcat()
+
+
+def platform_state(name: str) -> None:
+    """What the platform thinks is playing at the moment of a failure: the media session and the audio system."""
     OUT.mkdir(parents=True, exist_ok=True)
-    (OUT / name).write_text(str(adb("logcat", "-d", "-t", "600")), encoding="utf-8")
+    for what in ("media_session", "audio"):
+        (OUT / f"{name}-{what}.txt").write_text(str(adb("shell", "dumpsys", what)), encoding="utf-8")
 
 
 # ------------------------------------------------------------------ the walk
@@ -336,6 +387,7 @@ def logcat(name: str = "logcat.txt") -> None:
 def sign_in() -> None:
     step("a fresh install opens on the sign-in screen")
     adb("shell", "pm", "clear", PACKAGE)
+    LOGCAT.start()
     adb("shell", "am", "start", "-W", "-n", ACTIVITY)
     wait_for("Welcome to", 90)
     wait_fields(3)
@@ -405,6 +457,8 @@ def search_and_play() -> None:
     step("tapping the song plays it")
     tap(SONG)
     wait_for("Now playing:", 60)
+    playing, started, _ = media_state()
+    print(f"   after the tap: media session playing={playing}, a started track={started}")
 
     step("the full player opens from the mini player")
     tap("Now playing:")
@@ -453,7 +507,7 @@ def main() -> int:
     search_and_play()
     shot("2-player")
     save_screen("2-player")
-    logcat()
+    LOGCAT.save("logcat.txt")
     print(f"PASS: typed the sign-in, searched and played {SONG!r} with the position moving", flush=True)
     return 0
 
@@ -465,10 +519,15 @@ def run() -> int:
     except Fail as failure:
         print(f"FAIL: {failure}", flush=True)
         try:
+            shot("failure-screen")
             save_screen("failure-screen")
-            logcat("failure-logcat.txt")
+            platform_state("failure")
         except Exception as later:  # noqa: BLE001 - diagnostics must never hide the finding
-            print(f"(no diagnostics: {later})", flush=True)
+            print(f"(no screen diagnostics: {later})", flush=True)
+        try:
+            LOGCAT.save("failure-logcat.txt")
+        except Exception as later:  # noqa: BLE001 - diagnostics must never hide the finding
+            print(f"(no logcat: {later})", flush=True)
         return 1
 
 
