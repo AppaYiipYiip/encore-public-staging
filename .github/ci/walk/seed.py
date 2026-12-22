@@ -70,7 +70,12 @@ class Native:
 
 
 def subsonic(route: str, **extra: str) -> dict:
-    """One call as the administrator, signed the way any app does (token and salt, never the password)."""
+    """One Subsonic call as the administrator, signed the way any app does (token and salt, never the password).
+
+    Returns the body inside `subsonic-response`, like the server's own client (navidrome.py `_call`): every
+    Subsonic answer is wrapped, so a caller reading `scanStatus` off the envelope would always read nothing.
+    A refusal stops with the music server's own code and message, never a silent empty answer.
+    """
     salt = secrets.token_hex(6)
     query = {
         "u": ADMIN_USER,
@@ -81,7 +86,13 @@ def subsonic(route: str, **extra: str) -> dict:
         "f": "json",
         **extra,
     }
-    return http("GET", f"{BASE}/rest/{route}.view?" + urllib.parse.urlencode(query))
+    body = http("GET", f"{BASE}/rest/{route}.view?" + urllib.parse.urlencode(query)).get("subsonic-response") or {}
+    if not isinstance(body, dict) or body.get("status") != "ok":
+        error = body.get("error") if isinstance(body, dict) else None
+        code = error.get("code") if isinstance(error, dict) else "?"
+        message = error.get("message") if isinstance(error, dict) else "no answer"
+        raise SystemExit(f"walk-ci: the music server refused {route}: code {code} ({message})")
+    return body
 
 
 def make_music() -> None:
