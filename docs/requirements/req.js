@@ -35,7 +35,7 @@
       ['req-grp.html', '9 · Nearby speaker (GRP)'],
       ['req-brw.html', '10 · Home, browse, library (BRW)'],
       ['req-imp.html', '11 · Import and requests (IMP)'],
-      ['req-hst.html', '12 · The Host's pages and installer (HST)'],
+      ['req-hst.html', '12 · The Host\'s pages and installer (HST)'],
       ['req-set.html', '13 · Settings and about (SET)'],
       ['req-srv.html', '14 · Server platform (SRV)'],
       ['req-clt.html', '15 · Other clients and voice (CLT)'],
