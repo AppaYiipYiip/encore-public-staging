@@ -399,7 +399,8 @@ def test_the_linker_runs_by_itself_soon_after_start_and_again_when_poked(db: Dat
     from encore_server.scanner import LibraryLinker
 
     lib = FakeLibrary([entry(1)])
-    linker = LibraryLinker(db, lib, first_after_s=0.0, every_s=3600.0)
+    # min_gap 0: the space a poke keeps from the last pass is the plan's own rule (tests/test_link_plan.py); here it is the wake-up that is proved.
+    linker = LibraryLinker(db, lib, first_after_s=0.0, every_s=3600.0, min_gap_s=0.0)
     linker.start()
     try:
         deadline = time.time() + 5

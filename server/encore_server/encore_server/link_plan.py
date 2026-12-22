@@ -17,7 +17,9 @@ Every rule below has a test with a made-up clock (`tests/test_link_plan.py`); `s
   is followed by one no sooner than 900 s later: a tenth of the time at the most; the tick comes before a longer floor ends). A person copying an album makes a
   scan finish every few seconds: they are one pass after the floor, and the last status is the one it records. A library of 200,000 songs, whose pass
   is long, throttles itself.
-* **A poke** (a person asked) runs at once, floor or not, but not during a scan.
+* **A poke** (a person asked, or the server itself added music) runs at once, floor or not, but not during a scan and no sooner than
+  `min_gap_s` after the last pass ended: a burst of pokes (many files kept in a row, many imports) is one pass, and a person waits a
+  minute at most.
 """
 
 from __future__ import annotations
@@ -67,10 +69,13 @@ class LinkPlan:
         watch_s: float = 30.0,
         busy_s: float = 5.0,
         scan_wait_max_s: float = 3 * 3600.0,
+        poke_gap_s: float | None = None,
     ) -> None:
         self._first = first_after_s
         self._every = every_s
         self._min_gap = min_gap_s
+        #: The shortest space between the end of a pass and a pass a poke asks for (the floor of a scan pass is `spread` times longer).
+        self._poke_gap = min_gap_s if poke_gap_s is None else poke_gap_s
         self._spread = spread
         self._watch = max(0.001, watch_s)
         self._busy = max(0.001, busy_s)
@@ -102,6 +107,11 @@ class LinkPlan:
         if scanning:
             return Step(None, min(self._busy, until_tick) if until_tick else self._busy)
         if self._poked:
+            # One pass per gap: pokes that arrive in a burst (a download queue, many imports) are this one flag, and a poke that comes
+            # while the gap runs waits for its end instead of starting a pass right after the last one.
+            wait = 0.0 if self._last_end is None else max(0.0, self._last_end + self._poke_gap - now)
+            if wait > 0:
+                return Step(None, min(wait, self._watch))
             self._poked = False
             return Step("poke", 0.0, seen)
         if self._ticked and seen is not None and seen != self._linked:

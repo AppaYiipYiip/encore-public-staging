@@ -175,8 +175,15 @@ class Keeper:
         #: How a length is read: the downloaded FILE's own, else the listing's (`album_pass.file_or_listing_length`, the one definition the pass and the dry run read with).
         self._length_of = length_of_
         self._on_changed = on_changed
+        #: Called once a kept file is attached and the music server knows it (set by the application when the library link exists): the
+        #: link runs now instead of at its next look. Many keeps in a row are one pass: the plan keeps a poke as one flag.
+        self._on_stored: Callable[[], None] | None = None
         self._sleep = sleep
         self._clock = clock
+
+    def on_file_stored(self, poke: Callable[[], None]) -> None:
+        """Ask [poke] after a kept file is stored (the application hands it the library link's poke once the linker is made)."""
+        self._on_stored = poke
 
     # ------------------------------------------------------------------ the scheduler's handler
 
@@ -460,6 +467,8 @@ class Keeper:
             raise Retry(MUSIC_SERVER_DID_NOT_FIND)
         if touched and self._on_changed is not None:
             self._on_changed(touched)
+        if self._on_stored is not None:
+            self._on_stored()
 
     def _audio_key(self, path: Path) -> str | None:
         """The audio-only key of the file just placed (N-38). A song that cannot be keyed now is kept all the same: the hourly errand makes the key later (`audio_key.AudioKeys`)."""
