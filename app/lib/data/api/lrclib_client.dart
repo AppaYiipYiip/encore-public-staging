@@ -9,15 +9,17 @@ import '../../domain/lyrics.dart';
 class LrcLibClient {
   LrcLibClient({Dio? dio})
       : _dio = dio ??
-            Dio(BaseOptions(
-              baseUrl: 'https://lrclib.net/api',
-              connectTimeout: const Duration(seconds: 5),
-              receiveTimeout: const Duration(seconds: 10),
-              headers: const {
-                'User-Agent':
-                    'Encore/0.1 (https://github.com/AppaYiipYiip/encore)',
-              },
-            ));
+            Dio(
+              BaseOptions(
+                baseUrl: 'https://lrclib.net/api',
+                connectTimeout: const Duration(seconds: 5),
+                receiveTimeout: const Duration(seconds: 10),
+                headers: const {
+                  'User-Agent':
+                      'Encore/0.1 (https://github.com/AppaYiipYiip/encore-public-staging)',
+                },
+              ),
+            );
 
   final Dio _dio;
 
@@ -45,13 +47,21 @@ class LrcLibClient {
         try {
           final exact = await _exact(title, artist, album, durationSec);
           if (exact != null && exact.synced) return exact;
-          var found =
-              await _search(title, artist, durationSec, syncedOnly: syncedOnly);
+          var found = await _search(
+            title,
+            artist,
+            durationSec,
+            syncedOnly: syncedOnly,
+          );
           if (found == null || !found.synced) {
             final core = _coreTitle(title);
             if (core.isNotEmpty && core != title) {
-              final again = await _search(core, artist, durationSec,
-                  syncedOnly: syncedOnly);
+              final again = await _search(
+                core,
+                artist,
+                durationSec,
+                syncedOnly: syncedOnly,
+              );
               if (again != null &&
                   (found == null || (again.synced && !found.synced))) {
                 found = again;
@@ -71,7 +81,11 @@ class LrcLibClient {
       title.replaceAll(RegExp(r'\s*[\(\[][^)\]]*[\)\]]'), '').trim();
 
   Future<TrackLyrics?> _exact(
-      String title, String? artist, String? album, int? durationSec) async {
+    String title,
+    String? artist,
+    String? album,
+    int? durationSec,
+  ) async {
     try {
       final response = await _dio.get<Object?>(
         '/get',
@@ -84,8 +98,10 @@ class LrcLibClient {
       );
       final data = response.data;
       final found = _parse(data);
-      Log.debug('lyrics',
-          'LRCLIB exact "$title" ${durationSec ?? '?'} s: ${found == null ? 'no text' : (found.synced ? 'synced' : 'plain')}, record ${data is Map ? data['id'] : '?'}');
+      Log.debug(
+        'lyrics',
+        'LRCLIB exact "$title" ${durationSec ?? '?'} s: ${found == null ? 'no text' : (found.synced ? 'synced' : 'plain')}, record ${data is Map ? data['id'] : '?'}',
+      );
       return found;
     } on DioException catch (e) {
       if (e.response?.statusCode == 404) {
@@ -96,8 +112,12 @@ class LrcLibClient {
     }
   }
 
-  Future<TrackLyrics?> _search(String title, String? artist, int? durationSec,
-      {required bool syncedOnly}) async {
+  Future<TrackLyrics?> _search(
+    String title,
+    String? artist,
+    int? durationSec, {
+    required bool syncedOnly,
+  }) async {
     final response = await _dio.get<Object?>(
       '/search',
       queryParameters: {
@@ -133,8 +153,10 @@ class LrcLibClient {
         bestSynced = synced;
       }
     }
-    Log.debug('lyrics',
-        'LRCLIB search "$title" ${durationSec ?? '?'} s: ${data.length} results, ${best == null ? 'none near enough' : 'chose record ${best['id']} (${best['duration']} s, ${bestSynced ? 'synced' : 'plain'})'}');
+    Log.debug(
+      'lyrics',
+      'LRCLIB search "$title" ${durationSec ?? '?'} s: ${data.length} results, ${best == null ? 'none near enough' : 'chose record ${best['id']} (${best['duration']} s, ${bestSynced ? 'synced' : 'plain'})'}',
+    );
     return best == null ? null : _parse(best);
   }
 

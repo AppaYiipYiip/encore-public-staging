@@ -29,12 +29,18 @@ gh auth login --scopes read:packages
 Choose *GitHub.com*, *HTTPS*, *Login with a web browser*. It shows a one-time code and a link: open the link on any device, type the code,
 approve. (`read:packages` is the permission to download Encore's image.)
 
+Already signed in with a token that may read packages (a script or a CI runner, where `GH_TOKEN` is set)? Skip `gh auth login`: the
+commands below use that sign-in (`install.sh` reads `GH_TOKEN` or `GHCR_TOKEN` when it is in its environment). A GitHub Actions token
+is not enough on its own: it can download the image, but it cannot say whose token it is, so a workflow signs Docker in to `ghcr.io` itself.
+
 **2. Download the installer and run it.**
 
 ```
-gh api -H "Accept: application/vnd.github.raw" "repos/AppaYiipYiip/encore/contents/server/encore_server/deploy/install.sh?ref=main" > install.sh
+gh api -H "Accept: application/vnd.github.raw" "repos/AppaYiipYiip/encore-public-staging/contents/server/encore_server/deploy/install.sh?ref=main" > install.sh
 sudo bash install.sh
 ```
+
+(The repository is `encore-public-staging` for now; GitHub forwards the address after a rename.)
 
 (It uses the GitHub login from step 1: the person who typed `sudo`. **The installer keeps that sign-in for the image** (root's Docker login for `ghcr.io`), because `encore update` needs it while the image is private. To remove it: `sudo docker logout ghcr.io` and `gh auth logout`; after that `encore update` cannot download until you sign in again.)
 
@@ -83,10 +89,13 @@ encore status                  is it running, at which address
 encore logs                    what the server says (Ctrl-C to stop)
 encore update                  the newest version (a backup is made first)
 encore backup                  a copy of your accounts, playlists and likes, now (also made every night)
-encore restore FILE            put such a copy back (it asks for the backup key you saved; what is there now is set aside, not deleted); you type  restore  to confirm, or add --yes in a script
+encore restore FILE            put such a copy back (it asks for the backup key you saved; what is there now is set aside, not deleted); you type  restore  to confirm, or add --yes in a script, and --key-file FILE when no terminal can ask for the key
 encore uninstall               remove Encore; your music and Encore's data stay
-encore uninstall --everything  remove Encore's data too (never your music)
+encore uninstall --everything  remove Encore's data too (never your music); --yes in a script
 ```
+
+Music you add to your folder later is picked up by itself: the music server scans every hour and Encore links what it finds right after.
+`sudo encore restart` makes both look at once.
 
 Backups are in `/opt/encore/backups` (the newest 7, readable by the administrator only; each holds a login that Encore needs, so keep copies
 private). They are locked with the backup key you saved: the file alone is not enough, `encore restore` needs that key to open one. Your **music** is not in them: it is your own folder, which Encore reads and never changes (the songs it keeps from the web are added in the `Encore/` folder inside it). A backup is also what moves Encore to another
