@@ -731,8 +731,16 @@ class PlaybackEngine implements PlaybackFacade {
           _finishItem();
           _sourceName = sourceName;
           _sourceId = sourceId;
-          _queue.replace(items,
-              startIndex: start, shuffle: shuffle || _queue.shuffle);
+          // A tap on a song of the list already playing, with shuffle kept on,
+          // plays it next inside the order it has: a new order would throw the
+          // rest of it away (REC-13). A different list, or the Shuffle button,
+          // still gets a new order.
+          final sameList =
+              !shuffle && _queue.shuffle && _queue.holdsExactly(items);
+          if (!(sameList && _queue.moveToItem(start))) {
+            _queue.replace(items,
+                startIndex: start, shuffle: shuffle || _queue.shuffle);
+          }
           _consecutiveFailures = 0;
           _retried.clear();
           await _loadCurrent(autoplay: true, generation: generation);

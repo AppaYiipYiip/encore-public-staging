@@ -126,6 +126,30 @@ void main() {
       expect(q.ordered.length, 10);
     });
 
+    test('a tap inside the same shuffled list keeps the order (REC-13)', () {
+      q.replace(queueItems(10), startIndex: 0, shuffle: true);
+      final before = ids(q.ordered);
+
+      expect(q.holdsExactly(queueItems(10)), isTrue,
+          reason: 'the same list, in the same order');
+      expect(q.holdsExactly(queueItems(9)), isFalse);
+      expect(q.moveToItem(4), isTrue); // t5, wherever it is in the order
+
+      expect(q.current!.id, 't5', reason: 'it plays next');
+      expect(ids(q.ordered), before, reason: 'the rest of the order is kept');
+      expect(q.shuffle, isTrue);
+      expect(q.moveToItem(99), isFalse);
+    });
+
+    test('a list with another song is not the same list', () {
+      q.replace(queueItems(6), shuffle: true);
+
+      final changed = queueItems(6)
+        ..[3] = QueueItem(uid: 99, id: 'x', title: 'X');
+
+      expect(q.holdsExactly(changed), isFalse);
+    });
+
     test('is deterministic for a seeded random', () {
       final a = QueueModel(random: Random(7))
         ..replace(queueItems(30), shuffle: true);
