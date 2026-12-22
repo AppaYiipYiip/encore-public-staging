@@ -13,7 +13,6 @@ import '../../data/jam/jam_clock.dart';
 import '../../data/jam/jam_models.dart';
 import '../../data/jam/jam_server.dart';
 import '../common/format.dart';
-import 'jam_songs.dart';
 
 /// This phone's Encore server (the phone's row of it, and its API), when it is signed in there as a device (a Jam's calls take nothing else).
 final jamApiProvider =
@@ -581,12 +580,9 @@ class JamController extends Notifier<JamSession> {
 
   // ------------------------------------------------------------ what a person does
 
-  /// Starts a Jam this phone hosts, with what it is playing.
-  Future<void> start() => _enter((server) async => server.start(
-      plays: true,
-      ready: true,
-      can: kJamCan,
-      start: await ref.read(jamStartProvider)()));
+  /// Starts an empty Jam this phone hosts: nothing of this phone's own queue, playlist or current song goes into it (P4-02 R1).
+  Future<void> start() => _enter(
+      (server) async => server.start(plays: true, ready: true, can: kJamCan));
 
   /// Joins the Jam [code], however it is typed.
   Future<void> join(String code) {

@@ -5,7 +5,6 @@ import 'package:encore/data/encore/encore_live.dart';
 import 'package:encore/data/jam/jam_clock.dart';
 import 'package:encore/data/jam/jam_models.dart';
 import 'package:encore/features/jam/jam_providers.dart';
-import 'package:encore/features/jam/jam_songs.dart';
 import 'package:encore/features/jam/jam_speaker.dart';
 import 'package:encore/features/jam/jam_wiring.dart';
 import 'package:encore/features/player/playback_facade.dart';
@@ -113,7 +112,6 @@ void main() {
       jamChannelProvider.overrideWith((ref) => ref.watch(_current)),
       jamServerProvider.overrideWith((ref) async => server),
       jamDeviceIdProvider.overrideWithValue(() => 'dv_me'),
-      jamStartProvider.overrideWithValue(() async => null),
       jamClockProvider.overrideWithValue((send) => JamClockSync(
           send: send,
           quickEvery: const Duration(milliseconds: 1),

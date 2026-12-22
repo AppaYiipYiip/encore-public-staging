@@ -6,12 +6,23 @@ import '../../core/logger.dart';
 import '../../data/jam/jam_clock.dart';
 import '../../data/jam/jam_models.dart';
 import '../../data/jam/jam_server.dart';
+import '../../playback/queue_model.dart';
 import '../player/playback_facade.dart';
 import 'jam_providers.dart';
 
 /// Something outside the app that silences this phone, from the system's own signals (never guessed from what the player does): a call or
 /// another app taking the sound began or ended, or the headphones were unplugged.
 enum JamInterruption { began, ended, headphonesGone }
+
+/// The person's own listening, kept while a Jam has their player: its list, the song, the place, and how it was played.
+typedef _OwnPlace = ({
+  List<QueueItem> items,
+  int index,
+  Duration position,
+  bool shuffle,
+  RepeatKind repeat,
+  String? context,
+});
 
 /// Puts a Jam's songs into this phone's player.
 abstract interface class JamSongPlayer {
@@ -104,6 +115,10 @@ class JamSpeaker {
   Timer? _ticker;
 
   bool _attached = false;
+
+  /// What the person was listening to before the Jam took this phone's player: given back, paused where it was, when the Jam ends or
+  /// this phone leaves it (P4-02 R2). Nothing when there was nothing, or when the player already held a Jam's song.
+  _OwnPlace? _own;
   bool _speaking = false;
   bool _interrupted = false;
   bool _pausedHere = false;
@@ -178,7 +193,8 @@ class JamSpeaker {
     if (!_attached) {
       _attached = true;
       _repeatBefore = facade.snapshot.repeat;
-      // Whatever this phone was playing for itself stops: it is the Jam's phone now. The Jam moves the list, not the player.
+      _own = _ownPlace();
+      // Whatever this phone was playing for itself stops where it is: it is the Jam's phone now. The Jam moves the list, not the player.
       await facade.yieldPlayback();
       facade.setRepeat(RepeatKind.off);
       await _setSpeed(1, always: true);
@@ -204,6 +220,35 @@ class JamSpeaker {
     _setSilentHere(pausedHere: false, interrupted: false);
     facade.setRepeat(_repeatBefore);
     await facade.setSpeed(ownSpeed());
+    final own = _own;
+    _own = null;
+    if (own == null) return;
+    // The person's own music is back: the same list, the same song, the same place, paused (P4-02 R2). The Jam never changed it; this
+    // phone only gave the player to the Jam for a while.
+    await facade.restorePausedQueue(
+      own.items,
+      currentIndex: own.index,
+      position: own.position,
+      shuffle: own.shuffle,
+      repeat: own.repeat,
+      context: own.context,
+    );
+  }
+
+  /// What the person was listening to just before the Jam took the player, or null when that cannot be told: nothing was playing, or
+  /// what the player holds is already the Jam's (the app was started in the middle of a Jam).
+  _OwnPlace? _ownPlace() {
+    final queue = facade.queue;
+    final shown = facade.snapshot;
+    if (queue.items.isEmpty || shown.sourceId == 'jam') return null;
+    return (
+      items: List<QueueItem>.unmodifiable(queue.items),
+      index: queue.currentIndex < 0 ? 0 : queue.currentIndex,
+      position: shown.position,
+      shuffle: shown.shuffle,
+      repeat: shown.repeat,
+      context: shown.sourceId,
+    );
   }
 
   /// Not a speaker (any more): the player is given up. `pause` would not do: a player a call has paused starts again when the call ends.
