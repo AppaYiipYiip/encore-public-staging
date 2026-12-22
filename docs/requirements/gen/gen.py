@@ -48,7 +48,8 @@ APPROVED_EXCEPT = {
     "SRV": {"REQ-SRV-05", "REQ-SRV-09", "REQ-SRV-10", "REQ-SRV-11", "REQ-SRV-12", "REQ-SRV-16"},
     "ONB": {"REQ-ONB-03", "REQ-ONB-05", "REQ-ONB-06", "REQ-ONB-11", "REQ-ONB-14"},
     "ACC": {"REQ-ACC-05", "REQ-ACC-07", "REQ-ACC-12", "REQ-ACC-14"},
-    "DLD": {"REQ-DLD-05", "REQ-DLD-07", "REQ-DLD-09", "REQ-DLD-10", "REQ-DLD-11", "REQ-DLD-13", "REQ-DLD-16"},
+    "DLD": {"REQ-DLD-05", "REQ-DLD-07", "REQ-DLD-09", "REQ-DLD-10", "REQ-DLD-11", "REQ-DLD-13", "REQ-DLD-16",
+            "REQ-DLD-17", "REQ-DLD-18", "REQ-DLD-19"},
     "BRW": {"REQ-BRW-03", "REQ-BRW-06", "REQ-BRW-09", "REQ-BRW-11"},
     "IMP": {"REQ-IMP-05", "REQ-IMP-08", "REQ-IMP-09", "REQ-IMP-10"},
     "SET": {"REQ-SET-03", "REQ-SET-04", "REQ-SET-06", "REQ-SET-07", "REQ-SET-09", "REQ-SET-11"},
@@ -79,13 +80,15 @@ def status_pill(rid):
     return pill("p-approved", "APPROVED") if is_approved(rid) else pill("p-draft", "DRAFT")
 
 
-def req(rid, title, prio, src, stmt, today, accept, verify, why=None, source=None, reuse=None):
-    """today = (STATE, 'text')."""
+def req(rid, title, prio, src, stmt, today, accept, verify, why=None, source=None, reuse=None, ruling=None):
+    """today = (STATE, 'text'). ruling = the advisor's ruling when the card is not approved and is only marked (Later, TV out, Friends)."""
     area = rid.split("-")[1]
     num = rid.split("-")[2]
     parts = [f'<div class="req" id="{rid}"><header><span class="id">{rid}</span><span class="title">{title}</span>'
              f'{pill(PRIO[prio], prio)}{pill(SRC[src], src)}{status_pill(rid)}</header>',
              f'<div class="stmt">{stmt}</div>', "<dl>"]
+    if ruling:
+        parts.append(f"<dt>Ruling of 22 Dec 2026</dt><dd><p>{ruling}</p></dd>")
     if source:
         parts.append(f"<dt>Source</dt><dd><p>{source}</p></dd>")
     if why:

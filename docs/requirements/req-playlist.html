@@ -232,7 +232,7 @@
 <dt>Source</dt><dd><p>S-17, S-12, N-13, B-128.</p></dd>
 <dt>As recorded on 10 Dec 2026</dt><dd><p><span class="pill s-wrong">WRONG</span> <strong>Walked 10 Dec 2026 on the rig (build 183, F-05):</strong> a song whose file is gone showed a spinner for about 8 s while the phone asked 12 times, then the app moved to the next song with no word; the row is not red and its menu says nothing.  (read) <code>widgets.dart:188-250</code> (<code>TrackTile</code>), <code>kNotDownloadedWords</code>, <code>kNotAvailableWords</code>.</p></dd>
 <dt>Acceptance</dt><dd><p>One golden per situation on profiles A and B; text never overlaps at scale 2.0 (title one line, ellipsis). The case walked on 10 Dec 2026 (F-05) is one of them: a song whose file is gone shows a spinner for about 8 s while the phone asks 12 times, then the app moves on with no word. It must fail: the row shows the failure's red reason, and the skip is explained.</p></dd>
-<dt>Verification</dt><dd><p>Test (golden), <code>TC-PLY-04</code>. Screens: P-1 pins 6, 7, 8.</p></dd>
+<dt>Verification</dt><dd><p>Test (golden), <code>TC-PLY-04</code>. Screens: S-17, drawn in the design set (<a href="design-lst.html">design-lst.html</a>).</p></dd>
 </dl></div>
 
 <div class="req" id="REQ-PLY-05"><header><span class="id">REQ-PLY-05</span><span class="title">Tapping a row</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-approved">APPROVED</span></header>
@@ -273,7 +273,7 @@
 <div class="req" id="REQ-PLY-09"><header><span class="id">REQ-PLY-09</span><span class="title">Empty playlist</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">An empty playlist the person may edit shall say <q>Add songs to "&lt;name&gt;"</q> with how, and a "Find songs" button that opens Search; one they may not edit shall say "This playlist is empty".</div>
 <dl>
-<dt>As recorded on 10 Dec 2026</dt><dd><p><span class="pill s-partial">PARTIAL</span> <strong>Walked 10 Dec 2026 on the rig (build 183, F-12):</strong> on a 392 by 807 dp phone the Find songs button sits below the fold behind the mini player; the first screen shows only the sentence about the three-dot menu.  (read) <code>detail_screens.dart:466-480</code>. The text says to use the three-dot menu "on a song or an album and choose Add to playlist".</p></dd>
+<dt>As recorded on 10 Dec 2026</dt><dd><p><span class="pill s-partial">PARTIAL</span> <strong>Walked 10 Dec 2026 on the rig (build 183, F-12):</strong> on a 392 by 807 dp phone the Find songs button sits below the fold behind the mini player; the first screen shows only the sentence about the three-dot menu.  (read) <code>detail_screens.dart:466-480</code>. The text says to use the three-dot menu "on a song or an album and choose Add to playlist". Fixed on <code>main</code> by #262 and #271 (read, not walked): the action now comes first, and a test measures the button fully above the mini player on a 392 by 807 phone.</p></dd>
 <dt>Acceptance</dt><dd><p>Both variants, profiles A and B; "Find songs" lands on Search.</p></dd>
 <dt>Verification</dt><dd><p>Test, <code>TC-PLY-09</code>.</p></dd>
 </dl></div>
@@ -300,8 +300,9 @@
 <dl>
 <dt>Source</dt><dd><p>Spotify's help page <a href="https://support.spotify.com/us/article/sort-and-filter/">"Sort and filter"</a>, read in full on 9 Dec 2026 (it carries no date). <strong>It says:</strong> on a phone, open the playlist, "pull down and release to display filters and a search bar", then tap filters "for sorting options"; on a computer, click a column header (Title, Album, Date added, or the clock for length) and click the column again to reverse; "the app saves your sort and filter options for your next sessions". <strong>It does not say:</strong> the names of the phone's sort options for a playlist, how to reverse on a phone, which devices the saved choice applies to, or anything about "Added by". <strong>So the option list is ours:</strong> Custom order (the order songs were added or dragged), Title, Artist, Album, Date added. An earlier version of this page took a list from a search result that came from community posts; that was wrong and is corrected here.</p></dd>
 <dt>As recorded (no date given)</dt><dd><p><span class="pill s-missing">MISSING</span> (read) no sort on the playlist page; the Library has its own two-way sort for albums (<code>library_screen.dart:34</code>).</p></dd>
-<dt>Acceptance</dt><dd><p>Not written until the owner answers question 2: the Sort sheet must be drawn first (a new screen).</p></dd>
-<dt>Verification</dt><dd><p>Test, <code>TC-PLY-12</code> (to be written).</p></dd>
+<dt>Acceptance</dt><dd><p>On a playlist of 50 songs whose titles, artists, albums and dates are all different, in a known order: Title sorts A to Z, and choosing Title again sorts Z to A; Artist, Album and Date added do the same; Custom order returns to the order the songs were added or dragged; the choice is still there after the playlist is closed and opened and after the app is restarted; nothing is sent to the server by a sort, so a second phone of the same person keeps its own choice.</p></dd>
+<dt>Before it is built</dt><dd><p>The Sort sheet is a new screen: it is drawn in the design set (<a href="design-lst.html">design-lst.html</a>) and approved first.</p></dd>
+<dt>Verification</dt><dd><p>Test, <code>TC-PLY-12</code> (written from the acceptance above).</p></dd>
 </dl></div>
 
 <div class="req" id="REQ-PLY-13"><header><span class="id">REQ-PLY-13</span><span class="title">Re-order by dragging</span><span class="pill m-should">SHOULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
@@ -310,7 +311,8 @@
 <dt>Source</dt><dd><p>Spotify's own help page (above) says nothing about dragging songs inside a playlist; it describes dragging only for the order of playlists in the library (desktop). So this is our proposal, not a reference fact. Reason: a shared playlist (N-56) needs an order people can change and agree on. Conflicts between two devices editing the order: <code>docs/34</code> (to be extended).</p></dd>
 <dt>As read on 10 Dec 2026</dt><dd><p><span class="pill s-missing">MISSING</span> (read 10 Dec 2026) the only reorderable list in the app is the queue (<code>app/lib/features/player/queue_sheet.dart:104</code>). The server half exists: the route puts the listed entries in their new places and leaves an entry another device added meanwhile where it is (<code>server/encore_server/encore_server/routes/playlists.py:117</code>, <code>server/encore_server/encore_server/library.py:256</code>), and the phone's call exists and is never used (<code>app/lib/data/encore/encore_api.dart:603</code>).</p></dd>
 <dt>Acceptance</dt><dd><p>On a playlist the person may edit, in Custom order, a song dragged to another place keeps that place after the page is closed and opened again, is in that place on the person's second phone after its next sync (REQ-NFR-10), and a song a second phone added during the drag keeps its own place; offline, the move is kept and sent when the server is back.</p></dd>
-<dt>Verification</dt><dd><p><code>TC-PLY-13</code> (to be written).</p></dd>
+<dt>Before it is built</dt><dd><p>REQ-PLY-12 (Custom order) comes first, and the drag handles are not drawn yet: they are drawn in the design set (<a href="design-lst.html">design-lst.html</a>) and approved before this is built.</p></dd>
+<dt>Verification</dt><dd><p><code>TC-PLY-13</code> (written from the acceptance above).</p></dd>
 </dl></div>
 
 <div class="req" id="REQ-PLY-14"><header><span class="id">REQ-PLY-14</span><span class="title">A playlist's picture can be changed</span><span class="pill m-should">SHOULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
@@ -319,12 +321,14 @@
 <dt>Why</dt><dd><p>The need is the owner's, the numbers and rules are the advisor's. The owner, 9 Dec 2026 (third message): "i can have a profile picture and shit like that. edit the image of a plyslits and things like that."</p></dd>
 <dt>As recorded (no date given)</dt><dd><p><span class="pill s-missing">MISSING</span> (read) a playlist's picture is a mosaic of its songs' covers; the app's package list has no picture picker or camera package, and the server has no route to store a playlist picture.</p></dd>
 <dt>Acceptance</dt><dd><p>On a test server: choose a picture for a playlist; it shows on the playlist page, in Your Library and in the mini player's queue within 3 s on this phone, and on a second phone of the same person after its next sync; remove it and the mosaic returns; a picture of 8 MB is shrunk before it is sent and the server keeps a version no larger than 512 px on the long side (the numbers are the advisor's).</p></dd>
+<dt>Before it is built</dt><dd><p>The picture picker and the removal are not drawn yet: they are drawn in the design set (<a href="design-lst.html">design-lst.html</a>) and approved before this is built.</p></dd>
 <dt>Verification</dt><dd><p>Test + Demonstration on two phones, <code>TC-PLY-14</code>.</p></dd>
 </dl></div>
 
 <div class="req" id="REQ-PLY-15"><header><span class="id">REQ-PLY-15</span><span class="title">Each playlist says who may see it</span><span class="pill m-should">SHOULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
 <div class="stmt">A playlist's menu shall have "Who can see this" with the choices <em>Only me</em>, <em>Friends</em> and <em>Everyone on this server</em>; a new playlist shall start as <em>Only me</em>; the playlist page shall show the current choice in words.</div>
 <dl>
+<dt>Ruling of 22 Dec 2026</dt><dd><p>Friends: this belongs to the Friends page (REQ-SOC) and stays as it is until that area is reviewed.</p></dd>
 <dt>Why</dt><dd><p>The need is the owner's, the numbers and rules are the advisor's. The owner, 9 Dec 2026 (third message): "profiles can be private like you can still see them just private content, some playlists private others public". The model (profile and playlist visibility, what a friend on another server sees) is REQ-SOC.</p></dd>
 <dt>As recorded (no date given)</dt><dd><p><span class="pill s-missing">MISSING</span> (read) playlists belong to one person and nobody else can see them; there is no visibility setting.</p></dd>
 <dt>Acceptance</dt><dd><p>Set a playlist to Friends: a friend sees it on the profile (REQ-SOC) and can play it; set it back to Only me: the friend's view loses it within one sync; a person who is not a friend never sees it in any state.</p></dd>
@@ -346,7 +350,7 @@
 <tr><th>State</th><th>Shown how</th><th>Requirement</th><th>Drawn</th></tr>
 <tr><td>L · loading</td><td>frame + placeholder rows</td><td>REQ-PLY-08</td><td>P-2</td></tr>
 <tr><td>E · empty</td><td>words + Find songs (or "This playlist is empty")</td><td>REQ-PLY-09</td><td>hole: not drawn</td></tr>
-<tr><td>Loaded</td><td>as P-1</td><td>REQ-PLY-01 to 07</td><td>P-1</td></tr>
+<tr><td>Loaded</td><td>as the design set draws it</td><td>REQ-PLY-01 to 07</td><td><a href="design-lst.html">design-lst</a></td></tr>
 <tr><td>P · partly loaded</td><td>rows already on the phone show; the rest follow</td><td>REQ-LST-04, REQ-PLY-08</td><td>hole: not drawn</td></tr>
 <tr><td>O · offline</td><td>grey "Not downloaded" rows</td><td>REQ-PLY-11</td><td>S-17 (old drawing)</td></tr>
 <tr><td>U · server does not answer</td><td>the connection strip; the phone's own copy still shows</td><td>REQ-NFR-17</td><td>S-90</td></tr>
