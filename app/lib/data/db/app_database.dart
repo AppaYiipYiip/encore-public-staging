@@ -1,4 +1,6 @@
 import 'package:drift/drift.dart';
+// ignore: experimental_member_use
+import 'package:drift/remote.dart' show DriftRemoteException;
 // The fold has to live on the SQLite connection itself. drift keeps the raw
 // database behind its delegate, so this reaches it the way NativeDatabase
 // does; `open_database.dart` registers the function through `setup` on the
@@ -229,30 +231,50 @@ class AppDatabase extends _$AppDatabase {
   /// for at most [openBusyTimeoutMs].
   ///
   /// SQLite's own wait (the `busy_timeout` above) is the first line, but how
-  /// much of it is really spent waiting depends on the platform: on Linux its
-  /// sleeps can come back early (measured on the test machine: a 120000 ms
-  /// timeout survived only about 1.3 s of a held lock, and 5000 ms about
-  /// 60 ms), while Windows waits the whole time. The deadline is therefore
-  /// kept here as well, measured by a clock, and the open is tried again:
-  /// another writer holding the file is never a permanent failure, only a
-  /// reason to wait. [_inOneWriter] and the index rebuild re-read the stored
-  /// version inside their transaction, so a retry after a rolled-back attempt
-  /// does each step once.
+  /// much of it is really spent waiting depends on the running VM: measured
+  /// on the test machine with one held write lock and a 5000 ms timeout, the
+  /// wait lasted its full 5005-5008 ms in a plain `dart run` and in a
+  /// release/AOT executable, but only about 64 ms under `flutter test`, and
+  /// about 66-75 ms under `dart run --observe`, where the VM service runs the
+  /// sampling profiler (strace during that run recorded thousands of SIGPROF
+  /// deliveries; SQLite was 3.53.4 in every one of these runs). The early end
+  /// therefore comes with the profiler, not from SQLite's build, and a
+  /// release build waits the whole timeout. The deadline is kept here as
+  /// well, measured by a clock, and the open is tried again: another writer
+  /// holding the file is never a permanent failure, only a reason to wait.
+  /// [_inOneWriter] and the index rebuild re-read the stored version inside
+  /// their transaction, so a retry after a rolled-back attempt does each step
+  /// once.
   Future<T> _waitForOpen<T>(Future<T> Function() open) async {
     final watch = Stopwatch()..start();
     while (true) {
       try {
         return await open();
-      } on SqliteException catch (error) {
-        // 5 is SQLITE_BUSY, the "snapshot" variant included: another
-        // connection holds the write lock.
-        if (error.resultCode != 5 ||
+      } on Object catch (error) {
+        if (!_isBusyDatabase(error) ||
             watch.elapsedMilliseconds >= openBusyTimeoutMs) {
           rethrow;
         }
         await Future<void>.delayed(const Duration(milliseconds: 20));
       }
     }
+  }
+
+  /// Whether [error] means "another connection holds the database's write
+  /// lock": SQLite's SQLITE_BUSY, also when drift sends it from the background
+  /// isolate SQLite runs on in the app.
+  ///
+  /// The app opens the database through `driftDatabase` (open_database.dart),
+  /// so SQLite is not in this isolate, and drift hands every error of a
+  /// statement back as a [DriftRemoteException] carrying the original error as
+  /// [DriftRemoteException.remoteCause] (drift 2.35.2,
+  /// src/remote/communication.dart lines 92-99). A check of [SqliteException]
+  /// alone never matches there.
+  bool _isBusyDatabase(Object error) {
+    final cause = error is DriftRemoteException ? error.remoteCause : error;
+    // resultCode, not extendedResultCode: 5 is SQLITE_BUSY, and the primary
+    // code of its "snapshot" variant (SQLITE_BUSY_SNAPSHOT, 517) is 5 too.
+    return cause is SqliteException && cause.resultCode == 5;
   }
 
   /// The version stored in the file, read inside the migration's transaction.

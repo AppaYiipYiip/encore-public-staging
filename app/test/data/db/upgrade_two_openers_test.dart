@@ -1,8 +1,11 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:isolate';
 
 import 'package:drift/drift.dart' show GeneratedDatabase, driftRuntimeOptions;
 import 'package:drift/native.dart';
+// ignore: experimental_member_use
+import 'package:drift/remote.dart' show DriftRemoteException;
 import 'package:encore/data/db/app_database.dart';
 import 'package:encore/data/db/search_dao.dart';
 import 'package:encore/data/db/search_function.dart';
@@ -163,11 +166,13 @@ void main() {
   // kept that error: that AppDatabase failed every later query until the
   // process restarted).
   //
-  // The 7 s hold is also longer than what SQLite's own busy wait survives on
-  // Linux: measured on the test machine, a 120000 ms busy_timeout waited only
-  // about 1.3 s (a 5000 ms one about 60 ms; Windows waits the whole time).
-  // So these tests prove the deadline the database keeps itself, not the
-  // sleeps of the busy handler.
+  // The 7 s hold is also longer than what SQLite's own busy wait survives in
+  // `flutter test`: measured there, a 120000 ms busy_timeout waited only
+  // about 1.3 s (a 5000 ms one about 64 ms), because the sampling profiler's
+  // signals cut its sleeps short; a plain `dart run` and a release/AOT
+  // executable wait the whole timeout (see `_waitForOpen` in
+  // app_database.dart). So these tests prove the deadline the database keeps
+  // itself, not the sleeps of the busy handler.
   const held = Duration(seconds: 7);
 
   test('an upgrade waits for another writer instead of failing', () async {
@@ -222,6 +227,152 @@ void main() {
     expect(opened.servers, 0);
     expect(opened.fold, searchFoldRevision);
   });
+
+  // The same waits, but opened the way the app opens the database: SQLite runs
+  // in a background isolate (`NativeDatabase.createInBackground`, which is
+  // what `drift_flutter`'s `driftDatabase` uses through
+  // `createBackgroundConnection`), so a statement's error comes back as a
+  // `DriftRemoteException` carrying the original SQLite error, never as a
+  // bare `SqliteException`. The tests above open in this isolate and cannot
+  // see that difference.
+  group('opened as the app opens it (SQLite on a background isolate)', () {
+    test('an upgrade waits for another writer instead of failing', () async {
+      final file = File(p.join(folder.path, 'upgrade-bg.sqlite'));
+      await _writeOldDatabase(11, file);
+
+      final opened = await _openWhileWriteLockHeld(
+        file,
+        held,
+        () => _openOnceInBackground(file.path),
+      );
+
+      expect(opened.servers, 1);
+      expect(opened.found, ['t1']);
+      expect(opened.fold, searchFoldRevision);
+    });
+
+    test('an index rebuild at open waits for another writer instead of failing',
+        () async {
+      final file = File(p.join(folder.path, 'rebuild-bg.sqlite'));
+      await _writeOldDatabase(11, file);
+      final first = AppDatabase(NativeDatabase(file, setup: _setupConnection));
+      await first.select(first.servers).get();
+      await first.close();
+      final raw = sqlite3.open(file.path);
+      raw.execute("UPDATE search_meta SET value = 'old' WHERE key = 'fold'");
+      raw.close();
+
+      final opened = await _openWhileWriteLockHeld(
+        file,
+        held,
+        () => _openOnceInBackground(file.path),
+      );
+
+      expect(opened.servers, 1);
+      expect(opened.found, ['t1']);
+      expect(opened.fold, searchFoldRevision);
+    });
+
+    test('a fresh install waits for another writer instead of failing',
+        () async {
+      final file = File(p.join(folder.path, 'fresh-bg.sqlite'));
+
+      final opened = await _openWhileWriteLockHeld(
+        file,
+        held,
+        () => _openOnceInBackground(file.path),
+      );
+
+      expect(opened.servers, 0);
+      expect(opened.fold, searchFoldRevision);
+    });
+
+    test('a normal open reads while another writer holds the file', () async {
+      final file = File(p.join(folder.path, 'normal-bg.sqlite'));
+      await _writeOldDatabase(11, file);
+      final first = AppDatabase(NativeDatabase(file, setup: _setupConnection));
+      await first.select(first.servers).get();
+      await first.close();
+
+      // Nothing to migrate and no rebuild due: this open takes no write lock,
+      // so it neither waits nor fails (measured: it opened in about 40 ms
+      // while the lock was held 7 s). It must keep working - the retry must
+      // not turn a good open into a bad one.
+      final opened = await _openWhileWriteLockHeld(
+        file,
+        held,
+        () => _openOnceInBackground(file.path),
+        mustWait: false,
+      );
+
+      expect(opened.servers, 1);
+      expect(opened.found, ['t1']);
+      expect(opened.fold, searchFoldRevision);
+    });
+
+    test('a transaction whose BEGIN failed leaves nothing open for the next',
+        () async {
+      final file = File(p.join(folder.path, 'clean-retry.sqlite'));
+      final db = AppDatabase(
+        NativeDatabase.createInBackground(file, setup: _setupConnection),
+      );
+      addTearDown(db.close);
+      // Open it once so the schema exists.
+      await db.select(db.servers).get();
+      // A short wait, so the lock held below outlasts it on every platform:
+      // Windows spends the whole busy timeout, the test VM's wait ends early
+      // (see _waitForOpen).
+      await db.customStatement('PRAGMA busy_timeout = 300');
+
+      // Another connection holds the write lock past that wait, so this
+      // BEGIN fails as it did in the app after an update.
+      final writer = sqlite3.open(file.path);
+      writer.execute('BEGIN IMMEDIATE');
+      final released = Completer<void>();
+      Timer(const Duration(seconds: 1), () {
+        writer.execute('COMMIT');
+        released.complete();
+      });
+
+      var inserted = 0;
+      await expectLater(
+        db.transaction(() async {
+          inserted = await db.into(db.servers).insert(ServersCompanion.insert(
+                name: 'half',
+                username: 'half',
+                endpointsJson: '[]',
+                createdAtMs: 0,
+              ));
+        }),
+        throwsA(isA<DriftRemoteException>()),
+      );
+      expect(inserted, 0);
+      await released.future;
+      writer.close();
+
+      // The retry starts clean: a new transaction begins, writes and
+      // commits, and another connection sees it after.
+      await db.transaction(() async {
+        await db.into(db.servers).insert(ServersCompanion.insert(
+              name: 'whole',
+              username: 'whole',
+              endpointsJson: '[]',
+              createdAtMs: 1,
+            ));
+      });
+      final probe = sqlite3.open(file.path);
+      try {
+        expect(
+          probe
+              .select("SELECT name FROM servers ORDER BY name")
+              .map((r) => r['name']),
+          ['whole'],
+        );
+      } finally {
+        probe.close();
+      }
+    });
+  });
 }
 
 /// Holds SQLite's write lock on [file] here for [hold] while [open] runs in
@@ -234,8 +385,9 @@ void main() {
 Future<T> _openWhileWriteLockHeld<T>(
   File file,
   Duration hold,
-  Future<T> Function() open,
-) async {
+  Future<T> Function() open, {
+  bool mustWait = true,
+}) async {
   final database = sqlite3.open(file.path);
   try {
     // Takes the write lock at once (the file may be brand new).
@@ -245,11 +397,13 @@ Future<T> _openWhileWriteLockHeld<T>(
     sleep(hold);
     database.execute('COMMIT');
     final result = await opening;
-    expect(
-      watch.elapsed,
-      greaterThanOrEqualTo(hold - const Duration(seconds: 1)),
-      reason: 'the open must have waited for the writer, not skipped it',
-    );
+    if (mustWait) {
+      expect(
+        watch.elapsed,
+        greaterThanOrEqualTo(hold - const Duration(seconds: 1)),
+        reason: 'the open must have waited for the writer, not skipped it',
+      );
+    }
     return result;
   } finally {
     database.close();
@@ -334,6 +488,36 @@ Future<({int servers, List<String> found, String? fold})> _openOnce(
     // log showed failing), repeated like the app's reads are: the other
     // opener's drop and its re-create cannot both fall between two of them
     // unseen.
+    String? fold;
+    for (var i = 0; i < 100; i++) {
+      fold = (await db
+              .customSelect("SELECT value FROM search_meta WHERE key = 'fold'")
+              .getSingleOrNull())
+          ?.read<String>('value');
+      await Future<void>.delayed(const Duration(milliseconds: 1));
+    }
+    final found = [
+      for (final track in await SearchDao(db).tracks(1, 'ける').get()) track.id,
+    ];
+    return (servers: servers.length, found: found, fold: fold);
+  } finally {
+    await db.close();
+  }
+}
+
+/// One opener as the app opens the database in production: SQLite runs in a
+/// background isolate (`NativeDatabase.createInBackground`, the executor
+/// `drift_flutter`'s `driftDatabase` builds through
+/// `createBackgroundConnection`), and this isolate only talks to it - the same
+/// reads as [_openOnce].
+Future<({int servers, List<String> found, String? fold})> _openOnceInBackground(
+    String path) async {
+  driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+  final db = AppDatabase(
+    NativeDatabase.createInBackground(File(path), setup: _setupConnection),
+  );
+  try {
+    final servers = await db.select(db.servers).get();
     String? fold;
     for (var i = 0; i < 100; i++) {
       fold = (await db
