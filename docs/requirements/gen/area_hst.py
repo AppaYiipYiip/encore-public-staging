@@ -5,7 +5,7 @@ import holes
 
 b = []
 b.append(decided([
-    "<strong>The Host's pages are carried from <code>docs/15</code>, <code>36</code> and the inventory</strong>; the owner has not complained about them in the words quoted in this baseline. They are PC-only (D-18): every drawing of them is a browser page, never a phone screen.",
+    "<strong>The Host's pages are carried from <code>docs/15</code>, <code>36</code> and the inventory</strong>; the owner has not complained about them in the words quoted in this baseline. They are browser pages, designed for phone, tablet and PC widths (D-93, which replaces D-18's \"PC-only\" for them).",
     "<strong>Every Host action is a button AND a command, built once</strong> (D-61, <code>docs/36</code>): a table test makes the two doors equal. This is the rule that the new Host settings of other areas (REQ-DLD-05, REQ-SOC-12) must follow.",
     "<strong>W-09 (the pages the new rules change) and W-10 (password reset) are drawn and not built.</strong> They stay MISSING until approved.",
     "<strong>Two rows are added by other areas</strong>: the optional YouTube account under Advanced (REQ-DLD-05; drawing D-4) and the switch \"Friends on other servers\" (REQ-SOC-12), which is the Host's level of the three levels of consent.",
@@ -306,7 +306,7 @@ b.append(tests([
 b.append(asbuilt.appendix("HST", "".join(b), "REQ-HST-11"))
 page("req-hst.html", "The Host's pages and the installer (REQ-HST)", "The Host's pages",
      "The installer wizard and the Host's admin pages",
-     "The installer, the admin pages (health, people, library, backups, updates, settings, logs), the join page and the reset page. PC-only. Carried from <code>docs/15</code>, <code>36</code> and the inventory.",
+     "The installer, the admin pages (health, people, library, backups, updates, settings, logs), the join page and the reset page. Browser pages for phone, tablet and PC (D-93). Carried from <code>docs/15</code>, <code>36</code> and the inventory.",
      "<strong>DRAFT 0.1 · 9 Dec 2026 · nothing here is approved.</strong> Pages: <code>W-01</code> to <code>W-10</code> (<code>W-11</code> belongs to the Jam). \"Today\" means the code was read for controls, not walked.",
      "".join(b))
 print("hst written")

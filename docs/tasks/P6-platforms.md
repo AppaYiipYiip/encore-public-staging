@@ -23,7 +23,7 @@ All of them need the same foundation: the app talks only to its own server (the 
 ## P6-03 — Android TV client (Android TV, Google TV, Fire TV) — Size L
 * **Order.** Needs: P6-02 [i], P2-19 [d], P2-23 [p], P2-20 [p]. Why: the TV reuses the adaptive layouts that the browser player (P6-02) builds; P2-19 slice D is the sign-in by a code entered on a signed-in phone (`tasks/P6-later.md` names Quick Connect, ADR-R40 slice D, as a prerequisite); a new client is built against the checked API schema (P2-23) and holds only the device token (P2-20)..
 * **Why.** Owner, 2026-11-03: a TV version. The ten-foot layouts are drawn in `docs/design` (ADR-R42); the six-digit TV code is drawn and not built (D-18).
-* **Do.** A leanback launcher entry and banner, D-pad focus on every screen with a visible focus ring, the ten-foot layouts as drawn, sign-in by a code entered on a signed-in phone, playback and the queue, lyrics full screen. **No admin on a TV** (D-18: the admin is PC-only).
+* **Do.** A leanback launcher entry and banner, D-pad focus on every screen with a visible focus ring, the ten-foot layouts as drawn, sign-in by a code entered on a signed-in phone, playback and the queue, lyrics full screen. **No admin on a TV** (D-18, D-93: phone, tablet and PC only).
 * **Don't.** Build a second app: it is the same Flutter code with its own entry point and layouts. Call any outside service.
 * **Acceptance.** Every screen is operable with a D-pad only on an Android TV emulator and on one real TV or streamer; the playback journeys pass there; screenshots in the PR. A person signs in on the TV with a code approved on a phone that is already signed in.
 
