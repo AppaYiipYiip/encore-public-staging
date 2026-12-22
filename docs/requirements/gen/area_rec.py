@@ -399,6 +399,6 @@ b.append(tests([
 page("req-rec.html", "Suggestions and shuffle (REQ-REC)", "Suggestions and shuffle",
      "Suggestions, radio and the kinds of shuffle",
      "How Encore makes Home shelves, radio and Smart Shuffle for each person, with or without outside services, and exactly what the shuffle button does. Carried from the old design, with the gaps filled.",
-     "<strong>DRAFT 0.1 · 9 Dec 2026 · nothing here is approved.</strong> Nothing in this area is built: the add-on is a stub and shuffle is a plain random order. The weights and rows are <code>docs/20</code>'s; numbers marked PROPOSAL are the advisor's. Spotify's behaviour is quoted from its own pages (<a href=\"08-research.html#R-25\">R-25</a>); what the pages do not say is not claimed.",
+     "<strong>DRAFT 0.1 · 9 Dec 2026 · the advisor's rulings of 22 Dec 2026 are on the cards (index.html section 6).</strong> Nothing in this area is built: the add-on is a stub and shuffle is a plain random order. The weights and rows are <code>docs/20</code>'s; numbers marked PROPOSAL are the advisor's. Spotify's behaviour is quoted from its own pages (<a href=\"08-research.html#R-25\">R-25</a>); what the pages do not say is not claimed.",
      "".join(b))
 print("rec written")

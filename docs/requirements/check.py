@@ -10,7 +10,9 @@ What it checks (docs/requirements/04-implementation-rules.html, check E2):
   * every REQ-/TC- reference anywhere in the pages points at a requirement that exists;
   * every screen of docs/design/00-screen-inventory.md is on the coverage page;
   * every page in the navigation (req.js) exists and every local link in a page resolves;
-  * a status is derived: DRAFT on every page not marked approved (approvals live on index.html).
+  * the APPROVED pills on the pages and the approvals table of index.html section 6 agree: a card is approved
+    exactly when the advisor's ruling of 22 Dec 2026 approves it (the owner approves through the advisor; the
+    owner's words are quoted there).
 
 Standard library only. Nothing in the pages is a secret; nothing here reads the network.
 """
@@ -94,10 +96,11 @@ def parse_rows(page, src):
         p_src = pills(cells[3])
         p_today = pills(cells[6])
         title = text_of(cells[1]).strip()
+        p_status = [STATUSES[c] for c in pills(body) if c in STATUSES]
         out.append(dict(id=rid, page=page, title=title[:110], full=text_of(body),
                         prio=[PRIOS[c] for c in pills(cells[2]) if c in PRIOS],
                         source=[SOURCES[c] for c in p_src if c in SOURCES],
-                        status=["DRAFT"],  # table pages carry one banner; approvals are on index.html
+                        status=p_status or ["DRAFT"],  # a row without a pill is a draft; approvals are also on index.html
                         today=[TODAYS[c] for c in p_today if c in TODAYS],
                         has_acc=bool(text_of(cells[4]).strip()),
                         has_ver=bool(text_of(cells[5]).strip()),
@@ -183,8 +186,65 @@ def main():
             if not any(tc.split("-")[1] == area for tc in r["tc"]):
                 bad(r["page"], rid, f"needs a test case of its own area (TC-{area}-nn); other areas' cases may be added")
 
-    # --- no question is left for a newcomer (D-87: "lets do all the thinking now"; D-88). Only approving areas, the gate steps and the
-    #     release key stay the owner's; every other decision is taken and says so (the owner may overrule).
+    # --- the approvals table of index.html section 6 and the pills on the pages say the same thing
+    def approval_rows():
+        s = read("index.html")
+        m = re.search(r'<h2 id="approvals".*?</h2>(.*?)(?=<h2|</main>)', s, re.S)
+        rows = []
+        for tr in re.findall(r"<tr>(.*?)</tr>", m.group(1), re.S) if m else []:
+            cells = re.findall(r"<td[^>]*>(.*?)</td>", tr, re.S)
+            link = re.search(r'<a href="([^"#]+\.html)">', cells[0]) if cells else None
+            if len(cells) == 4 and link:
+                rows.append(dict(page=link.group(1), ruling=text_of(cells[1]).strip(),
+                                 date=text_of(cells[2]).strip(), by=text_of(cells[3]).strip()))
+        return rows
+
+    rows = approval_rows()
+    if not rows:
+        bad("index.html", None, "section 6 has no approvals table (the ruling of each area page)")
+    approved_by_table = {}
+    for row in rows:
+        page = row["page"]
+        if page in approved_by_table:
+            bad("index.html", page, "is ruled on twice in section 6")
+            continue
+        on_page = {r["id"] for r in reqs if r["page"] == page}
+        if not on_page:
+            bad("index.html", page, "the approvals table names a page with no requirements")
+            continue
+        if row["date"] != "22 Dec 2026":
+            bad("index.html", page, "the approval does not carry the date 22 Dec 2026")
+        if "advisor" not in row["by"].lower():
+            bad("index.html", page, "the approval does not say it was the advisor's")
+        named = set(ID_RE.findall(row["ruling"]))
+        for unknown in sorted(named - on_page):
+            bad("index.html", page, f"the ruling names {unknown}, which is not on that page")
+        ruling = row["ruling"]
+        if ruling.startswith("APPROVED EXCEPT"):
+            expected = on_page - named
+        elif ruling.startswith("NOT YET"):
+            expected = named & on_page
+        elif ruling.startswith("APPROVED"):
+            expected = on_page
+        else:
+            bad("index.html", page, f'the ruling is not APPROVED, APPROVED EXCEPT or NOT YET: "{ruling[:70]}"')
+            continue
+        approved_by_table[page] = expected
+    for page in sorted({r["page"] for r in reqs} - set(approved_by_table)):
+        bad("index.html", page, "has requirements but no row in the approvals table")
+    for r in reqs:
+        actual = "APPROVED" in r["status"]
+        if r["page"] in approved_by_table:
+            expected = r["id"] in approved_by_table[r["page"]]
+            if expected and not actual:
+                bad(r["page"], r["id"], "the approvals table approves it but it has no APPROVED pill")
+            if actual and not expected:
+                bad(r["page"], r["id"], "it has an APPROVED pill but the approvals table does not approve it")
+        elif actual:
+            bad(r["page"], r["id"], "it has an APPROVED pill but its page has no row in the approvals table")
+
+    # --- no question is left for a newcomer (D-87: "lets do all the thinking now"; D-88). Only the gate steps and the release key stay
+    #     the owner's (approval is the advisor's since 22 Dec 2026); every other decision is taken and says so (the owner may overrule).
     open_re = re.compile(r"decisions? owed|is decision A-\d+|owed \(A-\d+\)|Open, does not hold the work|whose mechanism is owed", re.I)
     for name in pages:
         s = read(name)
@@ -284,13 +344,13 @@ def main():
 <p class="small"><a href="index.html">Baseline</a> › Traceability</p>
 <h1>Traceability: every requirement, one line</h1>
 <p class="lead">Generated by <code>python -I docs/requirements/check.py</code>; do not edit by hand. A requirement is traced when it has a source, a screen or area, an acceptance and a test case. The columns "Built" and "Verified" are empty until implementation and testing happen: nothing is implemented under the freeze (D-77).</p>
-<div class="banner"><strong>GENERATED from the pages as they are. Nothing is APPROVED, IMPLEMENTED or VERIFIED yet.</strong></div>''']
+<div class="banner"><strong>GENERATED from the pages as they are. APPROVED is the advisor's ruling of 22 Dec 2026 (in the owner's place); nothing is IMPLEMENTED or VERIFIED yet.</strong></div>''']
     out.append("<h2>Totals</h2><table><tr><th>Requirements</th><th>By priority</th><th>By source</th><th>By state</th></tr><tr>")
     out.append(f"<td class=\"num\">{len(reqs)}</td>")
     out.append("<td>" + ", ".join(f"{k} {v}" for k, v in by_prio.items()) + "</td>")
     out.append("<td>" + ", ".join(f"{k} {v}" for k, v in by_src.items()) + "</td>")
     out.append("<td>" + ", ".join(f"{k} {v}" for k, v in counts.items()) + "</td></tr></table>")
-    out.append('<p class="small">PROPOSAL means a number or rule in the requirement is the advisor\'s and needs the owner\'s word. A high PROPOSAL count is expected in a first draft; it is the owner\'s review list.</p>')
+    out.append('<p class="small">PROPOSAL means a number or rule in the requirement is the advisor\'s; the advisor decides it in the owner\'s place (22 Dec 2026) and the owner may overrule. A high PROPOSAL count is expected in a first draft; it is the review list.</p>')
     pill_of = {v: k for k, v in {**SOURCES, **PRIOS, **TODAYS}.items()}
     for area, rs in areas.items():
         out.append(f'<h2 id="{area}">{AREA_NAMES.get(area, area)} <span class="small">({area})</span></h2><div class="tablewrap"><table><tr><th>ID</th><th>Requirement</th><th>Pri</th><th>Source</th><th>State</th><th>Test</th><th>Page</th><th>Status</th><th>Built</th><th>Verified</th></tr>')

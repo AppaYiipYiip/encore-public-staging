@@ -159,6 +159,6 @@ b.append(asbuilt.appendix("SET", "".join(b), "REQ-SET-10"))
 page("req-set.html", "Settings and about (REQ-SET)", "Settings",
      "Settings, Your server and About",
      "The Settings list and each page, Your server, About and diagnostics, and the later Language and Accessibility pages. Carried from the inventory; two rows are added by other areas.",
-     "<strong>DRAFT 0.1 · 9 Dec 2026 · nothing here is approved.</strong> Screens: <code>S-70</code> to <code>S-72</code>, <code>S-74</code>, <code>S-75</code>. \"Today\" means the code was read for controls, not walked.",
+     "<strong>DRAFT 0.1 · 9 Dec 2026 · the advisor's rulings of 22 Dec 2026 are on the cards (index.html section 6).</strong> Screens: <code>S-70</code> to <code>S-72</code>, <code>S-74</code>, <code>S-75</code>. \"Today\" means the code was read for controls, not walked.",
      "".join(b))
 print("set written")

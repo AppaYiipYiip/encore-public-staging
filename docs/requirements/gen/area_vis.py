@@ -177,6 +177,6 @@ b.append(tests([
 page("req-vis.html", "Visual quality (REQ-VIS)", "Visual quality",
      "Visual quality: what the real pictures show is unfinished",
      "A design review of the real pictures of the app and the server's pages: what looks unfinished, where to look, and what to do instead.",
-     "<strong>DRAFT 0.1 · 9 Dec 2026 · nothing here is approved.</strong> The pictures are from build 183 on an emulator with a small made-up library and from a browser on a clean test server (see the atlas). Findings are what the pictures show; a larger library will fill some empty places. This area owns no screens.",
+     "<strong>DRAFT 0.1 · 9 Dec 2026 · the advisor's rulings of 22 Dec 2026 are on the cards (index.html section 6).</strong> The pictures are from build 183 on an emulator with a small made-up library and from a browser on a clean test server (see the atlas). Findings are what the pictures show; a larger library will fill some empty places. This area owns no screens.",
      "".join(b))
 print("vis written")

@@ -249,6 +249,6 @@ b.append(asbuilt.appendix("DLD", "".join(b), "REQ-DLD-12"))
 page("req-dld.html", "Downloads and offline (REQ-DLD)", "Downloads and offline",
      "Downloads and offline",
      "The Downloaded list, the notifications about downloads, the songs that cannot be downloaded and why, and the optional YouTube sign-in. Written from the owner's report of 9 Dec 2026 and the code of main 935cef1a.",
-     "<strong>DRAFT 0.1 · 9 Dec 2026 · nothing here is approved.</strong> Screens: <code>S-16</code>, <code>S-95</code>, <code>S-96</code>, and one row of <code>W-07</code> (owned by HST). The settings in &quot;Downloads &amp; storage&quot; are listed here because they belong to downloads; the rest of Settings is area SET. The cause of the notification defect is <strong>UNKNOWN</strong>: this page names a suspect and a test, not a fix.",
+     "<strong>DRAFT 0.1 · 9 Dec 2026 · the advisor's rulings of 22 Dec 2026 are on the cards (index.html section 6).</strong> Screens: <code>S-16</code>, <code>S-95</code>, <code>S-96</code>, and one row of <code>W-07</code> (owned by HST). The settings in &quot;Downloads &amp; storage&quot; are listed here because they belong to downloads; the rest of Settings is area SET. The cause of the notification defect is <strong>UNKNOWN</strong>: this page names a suspect and a test, not a fix.",
      "".join(b))
 print("dld written")

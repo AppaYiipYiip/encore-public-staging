@@ -11,7 +11,7 @@
 <p class="small"><a href="index.html">Baseline</a> › Written areas › First run and connecting</p>
 <h1>First run, connecting, signing in and every outage message</h1>
 <p class="lead">Welcome, joining an invitation, signing in, the connection strip, failed edits, permissions and updates. Carried from the inventory and <code>docs/15</code>, <code>31</code>, <code>32</code>, with one new rule from the owner's report: the app never shows a blank screen without saying why.</p>
-<div class="banner"><strong>DRAFT 0.1 · 9 Dec 2026 · nothing here is approved.</strong> Screens: <code>S-01</code> to <code>S-04</code>, <code>S-07</code>, <code>S-08</code>, <code>S-90</code> to <code>S-93</code>. "Today" means the code was read for controls, not walked.</div>
+<div class="banner"><strong>DRAFT 0.1 · 9 Dec 2026 · the advisor's rulings of 22 Dec 2026 are on the cards (index.html section 6).</strong> Screens: <code>S-01</code> to <code>S-04</code>, <code>S-07</code>, <code>S-08</code>, <code>S-90</code> to <code>S-93</code>. "Today" means the code was read for controls, not walked.</div>
 <div class="callout warn"><p><strong>Decided for you by the advisor. Nothing here needs an answer now: say at your review if you disagree.</strong> These stay tagged PROPOSAL until you have said yes.</p>
 <ol>
 <li><strong>The owner's "it doesn't show any songs or anything" is written here as a rule about what the app says when it has nothing to show</strong> (REQ-ONB-10): one sentence naming the cause and a button, never a blank screen. The cause itself is UNKNOWN and is investigated under PLR (REQ-PLR-03). The dead end "close the app and open it again" is REQ-PLR-01.</li>
@@ -253,7 +253,7 @@
 <tr><td><strong>Sign in on a TV: the code, Other ways to connect (the TV, new)</strong></td><td><span class="zn">Z4</span> the page</td><td>The television screen of drawing TV-1; the remote's arrows move the focus and Select presses</td><td><span class="zn">S</span> Asks the server</td><td>Waiting; then signed in</td><td>REQ-ONB-11</td><td><span class="pill s-missing">MISSING</span></td></tr>
 <tr><td><strong>Sign in on a TV: the six boxes, Continue, Allow, Not me (the phone, new)</strong></td><td><span class="zn">Z4</span> the page</td><td>Two pages of the signed-in phone (drawings TV-2, TV-3); nothing is signed in until Allow</td><td><span class="zn">S</span> Asks the server</td><td>The TV is signed in</td><td>REQ-ONB-11</td><td><span class="pill s-missing">MISSING</span></td></tr>
 </table></div>
-<div class="req" id="REQ-ONB-01"><header><span class="id">REQ-ONB-01</span><span class="title">Welcome: invitation or QR first</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-ONB-01"><header><span class="id">REQ-ONB-01</span><span class="title">Welcome: invitation or QR first</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">The Welcome screen shall lead with an invitation (scan a QR or paste a link) or with a server this phone found nearby; the typed address shall be under "Other ways to connect" and never first.</div>
 <dl>
 <dt>Source</dt><dd><p><code>docs/15</code> section 2 (A1); inventory S-01.</p></dd>
@@ -261,7 +261,7 @@
 <dt>Acceptance</dt><dd><p>A fresh install: the first screen offers scan or paste; the typed address is one step away; with a server nearby, the screen names it.</p></dd>
 <dt>Verification</dt><dd><p>Walk on a fresh install + widget test., <code>TC-ONB-01</code></p></dd>
 </dl></div>
-<div class="req" id="REQ-ONB-02"><header><span class="id">REQ-ONB-02</span><span class="title">Join an invitation</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-ONB-02"><header><span class="id">REQ-ONB-02</span><span class="title">Join an invitation</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">An invitation shall show "Join &lt;server&gt;, invited by &lt;name&gt;", ask for a name and a password, and handle: not the server that invited you, a code expired or used, offline, success.</div>
 <dl>
 <dt>Source</dt><dd><p>inventory S-02; <code>docs/32</code>.</p></dd>
@@ -277,7 +277,7 @@
 <dt>Acceptance</dt><dd><p>Each listed state is reached and shows its sentence; the code from another device is <strong>UNKNOWN</strong> (the inventory lists it; the code has no control for it): whether it is wanted is the owner's to say.</p></dd>
 <dt>Verification</dt><dd><p>Walk + tests., <code>TC-ONB-03</code></p></dd>
 </dl></div>
-<div class="req" id="REQ-ONB-04"><header><span class="id">REQ-ONB-04</span><span class="title">A rejected sign-in explains the reason</span><span class="pill m-should">SHOULD</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-ONB-04"><header><span class="id">REQ-ONB-04</span><span class="title">A rejected sign-in explains the reason</span><span class="pill m-should">SHOULD</span><span class="pill p-carried">CARRIED</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">A refused sign-in shall say whether the password is wrong, the account is gone, or the server is another server, in one calm sentence each.</div>
 <dl>
 <dt>Source</dt><dd><p>inventory S-03; REQ-NFR-17.</p></dd>
@@ -301,7 +301,7 @@
 <dt>Acceptance</dt><dd><p>Each outage shows its sentence once and clears itself.</p></dd>
 <dt>Verification</dt><dd><p>Walk + existing tests., <code>TC-ONB-06</code></p></dd>
 </dl></div>
-<div class="req" id="REQ-ONB-07"><header><span class="id">REQ-ONB-07</span><span class="title">Failed edits can be retried or let go</span><span class="pill m-should">SHOULD</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-ONB-07"><header><span class="id">REQ-ONB-07</span><span class="title">Failed edits can be retried or let go</span><span class="pill m-should">SHOULD</span><span class="pill p-carried">CARRIED</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">An edit the server turned down shall be listed with Try again and Let it go, singly and for all.</div>
 <dl>
 <dt>Source</dt><dd><p>inventory S-91; <code>docs/34</code>.</p></dd>
@@ -309,7 +309,7 @@
 <dt>Acceptance</dt><dd><p>One failed edit is listed and retried or dropped.</p></dd>
 <dt>Verification</dt><dd><p>Existing tests., <code>TC-ONB-07</code></p></dd>
 </dl></div>
-<div class="req" id="REQ-ONB-08"><header><span class="id">REQ-ONB-08</span><span class="title">A permission is asked once, with a sentence before it</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-ONB-08"><header><span class="id">REQ-ONB-08</span><span class="title">A permission is asked once, with a sentence before it</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">A permission (notifications, camera, storage) shall be asked once, after a sentence saying why; "Not now" or a refusal shall end it with no second question, and the app shall say how to allow it later.</div>
 <dl>
 <dt>Source</dt><dd><p>inventory S-92; D-52.</p></dd>
@@ -317,7 +317,7 @@
 <dt>Acceptance</dt><dd><p>Refuse once: no second prompt; the page shows how to allow it.</p></dd>
 <dt>Verification</dt><dd><p>Walk on Android 12 and 16., <code>TC-ONB-08</code></p></dd>
 </dl></div>
-<div class="req" id="REQ-ONB-09"><header><span class="id">REQ-ONB-09</span><span class="title">An update that is needed, and a server that shrank</span><span class="pill m-should">SHOULD</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-ONB-09"><header><span class="id">REQ-ONB-09</span><span class="title">An update that is needed, and a server that shrank</span><span class="pill m-should">SHOULD</span><span class="pill p-carried">CARRIED</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">When the app is too old for the server, or the server too old for the app, the app shall say which; when the server lists far fewer songs than before it shall keep the phone's library and ask before following.</div>
 <dl>
 <dt>Source</dt><dd><p>inventory S-93; <code>docs/31</code>.</p></dd>
@@ -325,7 +325,7 @@
 <dt>Acceptance</dt><dd><p>The two update states and the shrink question each show their sentence and a way forward.</p></dd>
 <dt>Verification</dt><dd><p>Walk + tests., <code>TC-ONB-09</code></p></dd>
 </dl></div>
-<div class="req" id="REQ-ONB-10"><header><span class="id">REQ-ONB-10</span><span class="title">Nothing to show says why, and offers a button</span><span class="pill m-must">MUST</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-ONB-10"><header><span class="id">REQ-ONB-10</span><span class="title">Nothing to show says why, and offers a button</span><span class="pill m-must">MUST</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">When the app opens and the library is empty, still loading for more than 3 s, or unreadable, the screen shall say in one sentence which of these it is (no server found, the server is away, the first sync has not finished, the phone's data could not be read) and shall offer the one button that fits (Check your server, Sign in, Try again); it shall never show a blank screen.</div>
 <dl>
 <dt>Why</dt><dd><p>The owner, 9 Dec 2026: "sometimes when i open the app it doesnt show any songs or anything". The three seconds, the four causes and the buttons are the advisor's; REQ-NFR-03 and 14 are the numbers and the principle this applies.</p></dd>
@@ -341,7 +341,7 @@
 <dt>Acceptance</dt><dd><p>A code is shown, waiting, signed in or expired, drawn at class T; nothing is built before television is un-parked.</p></dd>
 <dt>Verification</dt><dd><p>Later; demonstration., <code>TC-ONB-11</code></p></dd>
 </dl></div>
-<div class="req" id="REQ-ONB-13"><header><span class="id">REQ-ONB-13</span><span class="title">The app finds a server on the same Wi-Fi by itself</span><span class="pill m-must">MUST</span><span class="pill p-owner">OWNER</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-ONB-13"><header><span class="id">REQ-ONB-13</span><span class="title">The app finds a server on the same Wi-Fi by itself</span><span class="pill m-must">MUST</span><span class="pill p-owner">OWNER</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">A person who opens Encore for the first time on the same Wi-Fi as their server shall be offered that server by its name, without typing an address or knowing what one is; an invitation (link or QR) stays the first way in and a typed address stays under Other ways to connect.</div>
 <dl>
 <dt>Source</dt><dd><p>The owner (D-82): "the app automaticaly detects server in network is not yet setup ?"; on 23 Oct 2026 (ADR-R40): a non-technical user will not know what an IP address is, and in Plex and other media apps the server is detected automatically on the same Wi-Fi. They are right: it is not built.</p></dd>
@@ -359,7 +359,7 @@
 <dt>Acceptance</dt><dd><p>TC-ONB-14: on a Linux container with the port published, Docker Desktop on Windows, a virtual machine and a host-network container, a phone on the same Wi-Fi gets an answer within 2 s with exactly the name, the key and the port, and a phone on mobile data gets none; the way that fails on a platform is not offered there by the installer (REQ-INS-16).</p></dd>
 <dt>Verification</dt><dd><p>Measurement M-19 on each of the four, then a test, <code>TC-ONB-14</code>.</p></dd>
 </dl></div>
-<div class="req" id="REQ-ONB-15"><header><span class="id">REQ-ONB-15</span><span class="title">An invitation carries everything a friend needs, and the friend installs nothing</span><span class="pill m-must">MUST</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-ONB-15"><header><span class="id">REQ-ONB-15</span><span class="title">An invitation carries everything a friend needs, and the friend installs nothing</span><span class="pill m-must">MUST</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">An invitation (link and QR) shall carry the server's key, every address the server has (home first, then away if set) and the one-time code, and joining shall store them all, so that the phone works at home and away with nothing typed; the friend shall never be asked to install Tailscale or any other program when the Host uses the away address Encore sets up; when the Host has no away address the invitation shall say so before it is sent (as built) and offer the button of REQ-ACC-14, not a command to type.</div>
 <dl>
 <dt>Why</dt><dd><p>The owner (D-82) asked: "me inviting a friend would automatically give them ip address of server and tailscale stuff ?" As built the answer is half: one address is carried, the rest is learned after sign-in, and the away address needs a command. Carrying every address and replacing the command with a button are the advisor's; the home-versus-away rule is D-61's.</p></dd>
@@ -368,7 +368,7 @@
 <dt>Acceptance</dt><dd><p>TC-ONB-15: with the away address set, a link made at home opens on a phone on mobile data, joins, and works at home and away afterwards with nothing installed; with it unset the dialog shows the button of REQ-ACC-14 and no command.</p></dd>
 <dt>Verification</dt><dd><p>A walk with a second phone on mobile data, <code>TC-ONB-15</code>.</p></dd>
 </dl></div>
-<div class="req" id="REQ-ONB-16"><header><span class="id">REQ-ONB-16</span><span class="title">Connect and Join say what is wrong in words a stranger knows</span><span class="pill m-should">SHOULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-ONB-16"><header><span class="id">REQ-ONB-16</span><span class="title">Connect and Join say what is wrong in words a stranger knows</span><span class="pill m-should">SHOULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">Every refusal on the Welcome page and on the Join page shall be one sentence with a mark and words, shall keep what the person typed, shall name no product the person has not been told about, shall say that another server answers when another server answers, and shall offer Try again only where trying again can help; an address that cannot be used shall be refused under its field before anything is sent; a Join whose account was made but whose first sign-in failed shall say so and offer the way on as a button.</div>
 <dl>
 <dt>Why</dt><dd><p>The words are the advisor's, from reading the code; the old drawings of S-02 and S-03 (<code>docs/design/directions</code>) already say &ldquo;Can't reach your server. Are you on the same Wi-Fi as your server?&rdquo; and &ldquo;Another server answers at this address, not yours. Your password was not sent to it.&rdquo;, which the app does not. REQ-NFR-17 is the rule for words; D-61 is why a stranger is not told a product's name.</p></dd>
@@ -377,7 +377,7 @@
 <dt>Acceptance</dt><dd><p>TC-ONB-16: each sentence of the table is reached on the rig with an injected fault (a wrong password, a stopped server, a second server at the address, an address without https, a used invitation, a server that makes the account and then refuses the first sign-in); each shows its sentence, keeps the typed values and offers only the buttons drawn.</p></dd>
 <dt>Verification</dt><dd><p>Walk on the rig with injected faults, plus widget tests of the page's sentences., <code>TC-ONB-16</code></p></dd>
 </dl></div>
-<div class="req" id="REQ-ONB-12"><header><span class="id">REQ-ONB-12</span><span class="title">The other controls of these screens stay as built</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-ONB-12"><header><span class="id">REQ-ONB-12</span><span class="title">The other controls of these screens stay as built</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">Every control of the screens listed under "Other controls found in the code" shall keep doing what it does today; none is added, removed or reworded unless a card above says so.</div>
 <dl>
 <dt>Source</dt><dd><p>Built earlier under the plan's own items; carried unchanged by the baseline.</p></dd>
@@ -415,7 +415,7 @@
 <tr><td>Sign in / sign in again: every state</td><td>existing drawings of S-03, S-04</td><td>REQ-ONB-03, 04</td><td>S-04: SI-1, SI-2; S-03: ON-1, ON-2 and the sentences above; sign in with a code from another device is not in the app (TV-1 to TV-3)</td></tr>
 <tr><td>Pick a server: one / two / a server away</td><td>existing drawings of S-07</td><td>REQ-ONB-05</td><td>PK-1, PK-2 (PROPOSAL)</td></tr>
 <tr><td>Connection strip: every outage</td><td>existing drawings of S-90</td><td>REQ-ONB-06</td><td>ST-1, ST-2 and the sentence table</td></tr>
-<tr><td>Nothing to show: four causes</td><td>not drawn</td><td>REQ-ONB-10</td><td>O-1 to O-4</td></tr>
+<tr><td>Nothing to show: four causes</td><td>one sentence and the one button that fits, per cause</td><td>REQ-ONB-10</td><td>O-1 to O-4</td></tr>
 <tr><td>Connect: working / an address that cannot be used</td><td>ON-1, ON-2 (no old drawing)</td><td>REQ-ONB-16</td><td>drawn</td></tr>
 <tr><td>Join: the account is made and the first sign-in failed</td><td>ON-3 (the old drawings show success only)</td><td>REQ-ONB-02, 16</td><td>drawn</td></tr>
 <tr><td>Sign in on a TV: code shown / waiting / expired / signed in</td><td>existing drawings of S-08 (the TV and the phone)</td><td>REQ-ONB-11</td><td>TV-1 to TV-3 (PROPOSAL)</td></tr>

@@ -39,7 +39,7 @@ b.append(C("REQ-SRV-07", "Keeping songs is a job per request, and says what fail
     "A playlist with a refused song ends with its failure counted and no further work.", "Test.", "<code>docs/23</code>; P2-22."))
 b.append(C("REQ-SRV-08", "Operations: backup, update, restore, move", "MUST",
     "The server shall update with a rollback, keep the YouTube extractor fresh without a release, back up and restore, and move to a new computer, each as an operation with two doors (REQ-HST-01).",
-    "EXISTS", "(read) <code>backup.py</code>, <code>ops/</code>; the update channel (P3-27) is partly built.",
+    "PARTIAL", "(read 22 Dec 2026) backup and restore exist (<code>backup.py</code>, <code>encore backup / restore</code>) and <code>encore update</code> runs; going back after an update is not an operation: the update keeps the running program as the <code>before-update</code> image, writes <code>update-record.txt</code> and <code>compose.yaml.before-update</code>, and prints manual steps to go back (<code>server/encore_server/deploy/encore</code>, <code>cmd_update</code> and <code>way_back</code>); nothing rolls back by itself.",
     "A backup restores on a clean machine; an update that fails rolls back.", "Test + walk.", "<code>docs/22</code>; REQ-NFR-41."))
 b.append(P("REQ-SRV-09", "Events for friends and invitations", "MUST",
     "The server shall raise live events and news items for a friend request, an accepted request, a Jam invitation and its answer, to the person concerned only, in addition to the four kinds it has (release, jam, invite_used, import_done).",
@@ -77,6 +77,6 @@ b.append(table(["#", "Decision", "Options read so far", "Decides"], [cards_new.A
 page("req-srv.html", "Server platform (REQ-SRV)", "Server platform",
      "The server: API, live channel, data, security, sources and operations",
      "What the server must do so that every screen's requirement can be met. No screens. Mostly carried from the existing documents; the new server work follows from the owner's friends and profiles requests.",
-     "<strong>DRAFT 0.1 · 9 Dec 2026 · nothing here is approved.</strong> This area has no screens and so no controls table; its cards point to the document that already specifies each rule. \"Today\" means the code was read at the file named, not walked.",
+     "<strong>DRAFT 0.1 · 9 Dec 2026 · the advisor's rulings of 22 Dec 2026 are on the cards (index.html section 6).</strong> This area has no screens and so no controls table; its cards point to the document that already specifies each rule. \"Today\" means the code was read at the file named, not walked.",
      "".join(b))
 print("srv written")

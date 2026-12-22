@@ -308,6 +308,6 @@ b.append(asbuilt.appendix("PLR", "".join(b), "REQ-PLR-13"))
 page("req-plr.html", "Player (REQ-PLR)", "Player",
      "Player: mini player, now playing, queue, devices",
      "The mini player, Now playing, lyrics, the queue, the song menu, the sleep timer and equalizer, devices, share and the lock screen. Written from the owner's report of 9 Dec 2026 (a dead end that asks to close the app) and the inventory's specification of each screen, which is carried.",
-     "<strong>DRAFT 0.1 · 9 Dec 2026 · nothing here is approved.</strong> Screens: <code>S-30</code> to <code>S-37</code> and <code>S-94</code>. Code read on <code>main</code> 935cef1a; the owner reported on build 179 (<code>9805c26</code>). \"Today\" means read in the code, not walked.",
+     "<strong>DRAFT 0.1 · 9 Dec 2026 · the advisor's rulings of 22 Dec 2026 are on the cards (index.html section 6).</strong> Screens: <code>S-30</code> to <code>S-37</code> and <code>S-94</code>. Code read on <code>main</code> 935cef1a; the owner reported on build 179 (<code>9805c26</code>). \"Today\" means read in the code, not walked.",
      "".join(b))
 print("plr written")

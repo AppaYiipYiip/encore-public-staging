@@ -11,7 +11,7 @@
 <p class="small"><a href="index.html">Baseline</a> › Written areas › Downloads and offline</p>
 <h1>Downloads and offline</h1>
 <p class="lead">The Downloaded list, the notifications about downloads, the songs that cannot be downloaded and why, and the optional YouTube sign-in. Written from the owner's report of 9 Dec 2026 and the code of main 935cef1a.</p>
-<div class="banner"><strong>DRAFT 0.1 · 9 Dec 2026 · nothing here is approved.</strong> Screens: <code>S-16</code>, <code>S-95</code>, <code>S-96</code>, and one row of <code>W-07</code> (owned by HST). The settings in &quot;Downloads &amp; storage&quot; are listed here because they belong to downloads; the rest of Settings is area SET. The cause of the notification defect is <strong>UNKNOWN</strong>: this page names a suspect and a test, not a fix.</div>
+<div class="banner"><strong>DRAFT 0.1 · 9 Dec 2026 · the advisor's rulings of 22 Dec 2026 are on the cards (index.html section 6).</strong> Screens: <code>S-16</code>, <code>S-95</code>, <code>S-96</code>, and one row of <code>W-07</code> (owned by HST). The settings in &quot;Downloads &amp; storage&quot; are listed here because they belong to downloads; the rest of Settings is area SET. The cause of the notification defect is <strong>UNKNOWN</strong>: this page names a suspect and a test, not a fix.</div>
 <div class="callout warn"><p><strong>Decided for you by the advisor. Nothing here needs an answer now: say at your review if you disagree.</strong> These stay tagged PROPOSAL until you have said yes.</p>
 <ol>
 <li><strong>The notification defect is written as WRONG on the owner's word, with the cause UNKNOWN.</strong> The page names the leading suspect, which is read in the code and not proven, and requires a test that fails on today's code before any fix (section 2).</li>
@@ -94,7 +94,7 @@
 <tr><td><strong>Advanced · YouTube account</strong></td><td><span class="zn">Z4</span> the page</td><td>A row on the Host's settings page in a browser; opens the page that says the risk; the sign-in is REQ-INS-21 (D-84); switching it off removes the stored sign-in from the server</td><td><span class="zn">S</span> Asks the server</td><td>The page of D-4</td><td>REQ-DLD-05</td><td><span class="pill s-missing">MISSING</span></td></tr>
 </table></div>
 <h2>5. Requirements</h2>
-<div class="req" id="REQ-DLD-01"><header><span class="id">REQ-DLD-01</span><span class="title">One notice for all playlists, with a reason</span><span class="pill m-must">MUST</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-DLD-01"><header><span class="id">REQ-DLD-01</span><span class="title">One notice for all playlists, with a reason</span><span class="pill m-must">MUST</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">When songs cannot be downloaded the app shall tell the person with one notice for all playlists, naming how many songs and why in one sentence, never one notice per playlist.</div>
 <dl>
 <dt>Why</dt><dd><p>The owner, 9 Dec 2026: "each time i open the phone i get a notification per playlists that has a missing song. lets say i have 5 playlists i would get 5 notifications". The complaint is the owner's; one grouped notice as the answer is the advisor's.</p></dd>
@@ -103,7 +103,7 @@
 <dt>Acceptance</dt><dd><p>Five playlists, each with one song the server cannot get: after a download of all five, exactly one notice exists in the shade; its text names 5 songs, the reason, and tapping it opens the Downloaded list.</p></dd>
 <dt>Verification</dt><dd><p>Unit test of the presenter (TC-DLD-01) + walk on the release candidate.</p></dd>
 </dl></div>
-<div class="req" id="REQ-DLD-02"><header><span class="id">REQ-DLD-02</span><span class="title">Starting the app posts nothing about the past</span><span class="pill m-must">MUST</span><span class="pill p-owner">OWNER</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-DLD-02"><header><span class="id">REQ-DLD-02</span><span class="title">Starting the app posts nothing about the past</span><span class="pill m-must">MUST</span><span class="pill p-owner">OWNER</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">A notice shall be posted only for an end that happened since the last time the person was told, and any start of the app's code, with the screen open or without it (the person opening the phone, a background job, the media service), shall by itself post no notice about downloads, however many playlists have a song that cannot be had.</div>
 <dl>
 <dt>Source</dt><dd><p>The owner, 9 Dec 2026: "each time i open the phone i get a notification per playlists that has a missing song".</p></dd>
@@ -111,7 +111,7 @@
 <dt>Acceptance</dt><dd><p>TC-DLD-02: a cold start of the app (once with the screen, once as a media-service start without it) on a database with five playlists that each have one unavailable song, ten starts in a row: the number of notices posted after the first start is 0, and the first start posts at most the one notice of REQ-DLD-01. The test is shown to fail on <code>main</code> 935cef1a before any change.</p></dd>
 <dt>Verification</dt><dd><p>Unit test of the presenter on a cold-start sequence + walk with ten starts., <code>TC-DLD-02</code></p></dd>
 </dl></div>
-<div class="req" id="REQ-DLD-03"><header><span class="id">REQ-DLD-03</span><span class="title">Songs that cannot be downloaded are listed, with a reason, and left alone</span><span class="pill m-must">MUST</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-DLD-03"><header><span class="id">REQ-DLD-03</span><span class="title">Songs that cannot be downloaded are listed, with a reason, and left alone</span><span class="pill m-must">MUST</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">Songs the server cannot get shall be listed in a group in Downloaded, grouped by reason (age check, removed from the source, not found), each with the playlists it is in; the app shall not retry them on its own; the server's seven-day memory stays.</div>
 <dl>
 <dt>Why</dt><dd><p>The owner reports the failure and the repeated notices; a place that says what and why is the advisor's way to stop both. The 7 days is carried from N-13.</p></dd>
@@ -120,7 +120,7 @@
 <dt>Acceptance</dt><dd><p>With songs of each reason: the group shows three sub-lists with the right words; opening the app and waiting 10 minutes sends no request to the server for them (server log).</p></dd>
 <dt>Verification</dt><dd><p>Test + walk., <code>TC-DLD-03</code></p></dd>
 </dl></div>
-<div class="req" id="REQ-DLD-04"><header><span class="id">REQ-DLD-04</span><span class="title">Say it in plain words, and say what can be done</span><span class="pill m-must">MUST</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-DLD-04"><header><span class="id">REQ-DLD-04</span><span class="title">Say it in plain words, and say what can be done</span><span class="pill m-must">MUST</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">Each reason shall have one sentence of its own: for an age check, that YouTube asks for an age check and this server has no YouTube sign-in; for removed, that the upload is gone; for not found, that nothing acceptable matched; each shall say what the person can do (nothing, Retry, or ask the Host).</div>
 <dl>
 <dt>Why</dt><dd><p>The owner's complaint is partly that the person cannot tell why; the words are the advisor's.</p></dd>
@@ -137,7 +137,7 @@
 <dt>Acceptance</dt><dd><p>A server with it off behaves as today; with it on, an age-restricted test song downloads; switching it off removes the stored sign-in (checked on disk and in a backup); the page shows the risk text before any field.</p></dd>
 <dt>Verification</dt><dd><p>Test + walk on a test server with a spare account., <code>TC-DLD-05</code></p></dd>
 </dl></div>
-<div class="req" id="REQ-DLD-06"><header><span class="id">REQ-DLD-06</span><span class="title">Retry is the person's choice</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-DLD-06"><header><span class="id">REQ-DLD-06</span><span class="title">Retry is the person's choice</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">Retrying a song or a download shall happen only when the person presses Retry or Try again now, and Retry shall appear only where there is something to retry.</div>
 <dl>
 <dt>Source</dt><dd><p>The owner, 7 Nov 2026 (in the code comment of <code>download_status.dart</code>): a Retry that stands alone with nothing failed is a bug.</p></dd>
@@ -153,7 +153,7 @@
 <dt>Acceptance</dt><dd><p>The existing tests and drawings.</p></dd>
 <dt>Verification</dt><dd><p>Walk., <code>TC-DLD-07</code></p></dd>
 </dl></div>
-<div class="req" id="REQ-DLD-08"><header><span class="id">REQ-DLD-08</span><span class="title">One running card on one id</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-DLD-08"><header><span class="id">REQ-DLD-08</span><span class="title">One running card on one id</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">While downloads run there shall be one running card, refreshed in place, live in the app and dated outside it.</div>
 <dl>
 <dt>Source</dt><dd><p>P2-29; the owner's "no notification" complaint of 6 Nov 2026 shaped the dated card.</p></dd>
@@ -185,7 +185,7 @@
 <dt>Acceptance</dt><dd><p>Walk on Android 12 and 16.</p></dd>
 <dt>Verification</dt><dd><p>Walk., <code>TC-DLD-11</code></p></dd>
 </dl></div>
-<div class="req" id="REQ-DLD-15"><header><span class="id">REQ-DLD-15</span><span class="title">A download keeps going after the app is closed</span><span class="pill m-should">SHOULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-DLD-15"><header><span class="id">REQ-DLD-15</span><span class="title">A download keeps going after the app is closed</span><span class="pill m-should">SHOULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">Once a person has started a download, it shall go on to the end when they swipe the app away or the phone sleeps, within what Android allows without a standing notification beyond the one the person already sees (DLD-01), and the person shall be told in words when the system stopped it.</div>
 <dl>
 <dt>Source</dt><dd><p>Board item N-40 (found 16 Nov 2026, read not run).</p></dd>
@@ -220,7 +220,7 @@
 <dt>Acceptance</dt><dd><p>Switch the setting off: a download that ends with a failed song posts no notice; the Downloaded list still shows it; with it on and the first notice shown, the next failure of the same songs posts nothing.</p></dd>
 <dt>Verification</dt><dd><p>Test + walk., <code>TC-DLD-13</code></p></dd>
 </dl></div>
-<div class="req" id="REQ-DLD-14"><header><span class="id">REQ-DLD-14</span><span class="title">Offline, what cannot play says so in words and changes nothing</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-DLD-14"><header><span class="id">REQ-DLD-14</span><span class="title">Offline, what cannot play says so in words and changes nothing</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">With no connection to the server, a song or a list that is not on the phone shall be grey and say "Not downloaded" in words; a tap on it shall say "Not downloaded. Connect to play it." (or "Not downloaded. Can't reach your server." when the phone has internet and the server is silent) and shall load nothing, skip nothing and change nothing, so that the song that is playing goes on; Next shall go on to the next song that can play, or, with none, move nothing and say "The next songs are not downloaded. Connect to play them."; and when the connection returns, the grey and the strip shall go by themselves and the downloads that waited shall continue by themselves, but no song shall start playing by itself.</div>
 <dl>
 <dt>Source</dt><dd><p><code>docs/33</code> PB-27, PB-F5, PB-35; <code>docs/31</code> CN-1, CN-4b; D-42, D-45; the drawings OFF-1 to OFF-5.</p></dd>
@@ -229,7 +229,7 @@
 <dt>Acceptance</dt><dd><p>Airplane mode with some songs downloaded: the downloaded playlist keeps its colour, the others are grey; a tap on a grey song shows the sentence and the playing song does not stop; Next skips to the next downloaded song, and with none shows its sentence; switch the connection back on: the strip and the grey go, a download that waited moves on, and nothing starts playing.</p></dd>
 <dt>Verification</dt><dd><p>Existing tests of PB-27 and PB-F5 + one walk with airplane mode and one with the server stopped while Wi-Fi is on (REQ-NFR-15)., <code>TC-DLD-14</code></p></dd>
 </dl></div>
-<div class="req" id="REQ-DLD-12"><header><span class="id">REQ-DLD-12</span><span class="title">The other controls of these screens stay as built</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-DLD-12"><header><span class="id">REQ-DLD-12</span><span class="title">The other controls of these screens stay as built</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">Every control of the screens listed under "Other controls found in the code" shall keep doing what it does today; none is added, removed or reworded unless a card above says so.</div>
 <dl>
 <dt>Source</dt><dd><p>Built earlier under the plan's own items; carried unchanged by the baseline.</p></dd>

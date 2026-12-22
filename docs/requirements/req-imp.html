@@ -11,7 +11,7 @@
 <p class="small"><a href="index.html">Baseline</a> › Written areas › Import and requests</p>
 <h1>Bring your music, import, imported playlists and requests</h1>
 <p class="lead">Bringing music from Spotify or YouTube Music, the Import page, imported playlists, requests, and connecting the server's download service. Carried from the inventory and D-67.</p>
-<div class="banner"><strong>DRAFT 0.1 · 9 Dec 2026 · nothing here is approved.</strong> Screens: <code>S-06</code>, <code>S-20</code>, <code>S-60</code>, <code>S-61</code>. "Today" means the code was read for controls, not walked.</div>
+<div class="banner"><strong>DRAFT 0.1 · 9 Dec 2026 · the advisor's rulings of 22 Dec 2026 are on the cards (index.html section 6).</strong> Screens: <code>S-06</code>, <code>S-20</code>, <code>S-60</code>, <code>S-61</code>. "Today" means the code was read for controls, not walked.</div>
 <div class="callout warn"><p><strong>Decided for you by the advisor. Nothing here needs an answer now: say at your review if you disagree.</strong> These stay tagged PROPOSAL until you have said yes.</p>
 <ol>
 <li><strong>Importing and requesting are carried from the inventory and the earlier decisions</strong>; the owner has not complained about them in the words quoted in this baseline. D-67 is the owner's own number for speed: a 200-song YouTube Music playlist imported in 8 min 40 s at a 1.5 s pace in the test, and the pace is 3 to 8 s (4 by default, about 13 minutes) so that YouTube is not stressed.</li>
@@ -113,7 +113,7 @@
 <tr><td><strong>Export: Share the file</strong></td><td><span class="zn">Z10</span> bottom sheet</td><td>Hands the written file to the phone's share step (IMP-4); nothing is sent to the server</td><td><span class="zn">L</span> On the phone</td><td>The phone's share sheet</td><td>REQ-IMP-10</td><td><span class="pill s-missing">MISSING</span></td></tr>
 </table></div>
 <h2>3. Requirements</h2>
-<div class="req" id="REQ-IMP-01"><header><span class="id">REQ-IMP-01</span><span class="title">Bring your music at the end of first run</span><span class="pill m-should">SHOULD</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-IMP-01"><header><span class="id">REQ-IMP-01</span><span class="title">Bring your music at the end of first run</span><span class="pill m-should">SHOULD</span><span class="pill p-carried">CARRIED</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">After a person's first sign-in, the app shall offer Spotify and YouTube Music, each with three ways to bring music (share it to Encore from the other app, paste a link, Spotify's data file; the file is Spotify only) and a Skip, once.</div>
 <dl>
 <dt>Source</dt><dd><p>inventory S-06; US-05.</p></dd>
@@ -121,7 +121,7 @@
 <dt>Acceptance</dt><dd><p>First run offers it once; Skip ends it; it never appears again unprompted.</p></dd>
 <dt>Verification</dt><dd><p>Walk., <code>TC-IMP-01</code></p></dd>
 </dl></div>
-<div class="req" id="REQ-IMP-02"><header><span class="id">REQ-IMP-02</span><span class="title">Import a playlist or liked songs</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-IMP-02"><header><span class="id">REQ-IMP-02</span><span class="title">Import a playlist or liked songs</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">A person shall be able to import a playlist from Spotify or YouTube Music by link or file, see counts as it runs, stop it, and find it again in Your imports; the states are zero, link recognised, running, done, a list that cannot be read.</div>
 <dl>
 <dt>Source</dt><dd><p>inventory S-60; <code>docs/23</code>.</p></dd>
@@ -129,7 +129,7 @@
 <dt>Acceptance</dt><dd><p>A 200-song public playlist imports; every state is reached; a song the server already has is counted as saved.</p></dd>
 <dt>Verification</dt><dd><p>Walk + existing tests., <code>TC-IMP-02</code></p></dd>
 </dl></div>
-<div class="req" id="REQ-IMP-03"><header><span class="id">REQ-IMP-03</span><span class="title">An imported playlist shows its songs and what could not be found</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-IMP-03"><header><span class="id">REQ-IMP-03</span><span class="title">An imported playlist shows its songs and what could not be found</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">The imported playlist shall show progress per song, mark a song that could not be found, and say when an import failed.</div>
 <dl>
 <dt>Source</dt><dd><p>inventory S-20.</p></dd>
@@ -137,7 +137,7 @@
 <dt>Acceptance</dt><dd><p>A list with one unmatched song shows it marked; a song the server already has is matched and plays; a failed import says so.</p></dd>
 <dt>Verification</dt><dd><p>Walk., <code>TC-IMP-03</code></p></dd>
 </dl></div>
-<div class="req" id="REQ-IMP-04"><header><span class="id">REQ-IMP-04</span><span class="title">Request music the server does not have</span><span class="pill m-should">SHOULD</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-IMP-04"><header><span class="id">REQ-IMP-04</span><span class="title">Request music the server does not have</span><span class="pill m-should">SHOULD</span><span class="pill p-carried">CARRIED</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">A person shall be able to ask for music by name or by pressing Request; the screen shows sent, done and refused; an arrived request is announced once.</div>
 <dl>
 <dt>Source</dt><dd><p>inventory S-61.</p></dd>
@@ -153,7 +153,7 @@
 <dt>Acceptance</dt><dd><p>Each path of the sheet reaches a connected state or a sentence.</p></dd>
 <dt>Verification</dt><dd><p>Walk., <code>TC-IMP-05</code></p></dd>
 </dl></div>
-<div class="req" id="REQ-IMP-06"><header><span class="id">REQ-IMP-06</span><span class="title">An import runs at the pace the Host chose</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-IMP-06"><header><span class="id">REQ-IMP-06</span><span class="title">An import runs at the pace the Host chose</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">A 200-song YouTube Music playlist shall import in about 10 minutes at a 3 s pace and about 13 at the default 4 s, with none failed and no refusal by YouTube, while the person keeps using the app.</div>
 <dl>
 <dt>Source</dt><dd><p>D-67 (the owner's own numbers).</p></dd>
@@ -161,7 +161,7 @@
 <dt>Acceptance</dt><dd><p>Re-measured on the release candidate with the default pace.</p></dd>
 <dt>Verification</dt><dd><p>Measurement., <code>TC-IMP-06</code></p></dd>
 </dl></div>
-<div class="req" id="REQ-IMP-07"><header><span class="id">REQ-IMP-07</span><span class="title">An import that stopped changing says so once</span><span class="pill m-should">SHOULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-IMP-07"><header><span class="id">REQ-IMP-07</span><span class="title">An import that stopped changing says so once</span><span class="pill m-should">SHOULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">An import with no change for 30 minutes shall say "No change for 30 minutes. Your server may still be working." under the counts, once, and by no notification.</div>
 <dl>
 <dt>Why</dt><dd><p>The lead's proposal of 17 Nov 2026 (N-42), not confirmed by the owner.</p></dd>

@@ -133,6 +133,6 @@ b.append(asbuilt.appendix("BRW", "".join(b), "REQ-BRW-10"))
 page("req-brw.html", "Home, browse and library (REQ-BRW)", "Home and browse",
      "Home, library, artist, genres, recently played, news and credits",
      "The pages a person browses: Home, Your Library, the artist page, genre pages, the discography, recently played, What's new and song credits. Carried from the inventory; the changes are a Friends shelf on Home and a Jam invitation in What's new.",
-     "<strong>DRAFT 0.1 · 9 Dec 2026 · nothing here is approved.</strong> Screens: <code>S-10</code>, <code>S-13</code>, <code>S-14</code>, <code>S-19</code>, <code>S-21</code>, <code>S-23</code>, <code>S-24</code>, <code>S-25</code>. \"Today\" means the code was read for controls, not walked.",
+     "<strong>DRAFT 0.1 · 9 Dec 2026 · the advisor's rulings of 22 Dec 2026 are on the cards (index.html section 6).</strong> Screens: <code>S-10</code>, <code>S-13</code>, <code>S-14</code>, <code>S-19</code>, <code>S-21</code>, <code>S-23</code>, <code>S-24</code>, <code>S-25</code>. \"Today\" means the code was read for controls, not walked.",
      "".join(b))
 print("brw written")

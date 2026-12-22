@@ -11,7 +11,7 @@
 <p class="small"><a href="index.html">Baseline</a> › Written areas › Search</p>
 <h1>Search and results</h1>
 <p class="lead">Search, its results, offline and unavailable songs, and the adding mode the Jam uses. Carried from the inventory and the drawings; the one change is that the Jam stops having a search of its own.</p>
-<div class="banner"><strong>DRAFT 0.1 · 9 Dec 2026 · nothing here is approved.</strong> Screens: <code>S-11</code>, <code>S-12</code>. Most cards are carried from the inventory; "Today" means the code was read for controls and not walked.</div>
+<div class="banner"><strong>DRAFT 0.1 · 9 Dec 2026 · the advisor's rulings of 22 Dec 2026 are on the cards (index.html section 6).</strong> Screens: <code>S-11</code>, <code>S-12</code>. Most cards are carried from the inventory; "Today" means the code was read for controls and not walked.</div>
 <div class="callout warn"><p><strong>Decided for you by the advisor. Nothing here needs an answer now: say at your review if you disagree.</strong> These stay tagged PROPOSAL until you have said yes.</p>
 <ol>
 <li><strong>Search is one screen, and the Jam uses it.</strong> The Jam's own search (<code>add_songs_sheet.dart</code>) is removed in favour of this screen in adding mode (REQ-JAM-04, 05; drawing J-2). This page only requires that Search can be put in adding mode without growing a second search (REQ-SRC-08); the Jam page owns what adding mode looks like.</li>
@@ -39,7 +39,7 @@
 <tr><td><strong>"Adding to the Jam" bar</strong></td><td><span class="zn">Z4</span> the page</td><td>A bar above the field with Done at its end (drawing J-2); shown only in adding mode</td><td><span class="zn">I</span> Instant</td><td>The Jam page</td><td>REQ-SRC-08</td><td><span class="pill s-missing">MISSING</span></td></tr>
 </table></div>
 <h2>3. Requirements</h2>
-<div class="req" id="REQ-SRC-01"><header><span class="id">REQ-SRC-01</span><span class="title">Search as you type, the same on every device</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-SRC-01"><header><span class="id">REQ-SRC-01</span><span class="title">Search as you type, the same on every device</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">Search shall update its results as the person types, from the phone's own copy of the library first and the catalogue second, and shall be the only search the app has.</div>
 <dl>
 <dt>Source</dt><dd><p><code>docs/design/00-screen-inventory.md</code> S-11, S-12; <code>docs/19</code>; owner, 5 Dec 2026 (one search page).</p></dd>
@@ -47,7 +47,7 @@
 <dt>Acceptance</dt><dd><p>Type three letters: library rows appear first, catalogue rows after, with the numbers of REQ-NFR-07 and 12.</p></dd>
 <dt>Verification</dt><dd><p>Test + measurement M-9 (REQ-NFR-07)., <code>TC-SRC-01</code></p></dd>
 </dl></div>
-<div class="req" id="REQ-SRC-02"><header><span class="id">REQ-SRC-02</span><span class="title">The library answers first, the catalogue second</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-SRC-02"><header><span class="id">REQ-SRC-02</span><span class="title">The library answers first, the catalogue second</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">The results page shall show what is in the person's library at once and add catalogue results as they arrive, without moving the rows already shown.</div>
 <dl>
 <dt>Source</dt><dd><p><code>docs/design/00-screen-inventory.md</code> S-12 (state P).</p></dd>
@@ -55,7 +55,7 @@
 <dt>Acceptance</dt><dd><p>With the catalogue slowed by 3 s, the library rows are on screen at once and do not jump when the catalogue rows arrive.</p></dd>
 <dt>Verification</dt><dd><p>Test + walk., <code>TC-SRC-02</code></p></dd>
 </dl></div>
-<div class="req" id="REQ-SRC-03"><header><span class="id">REQ-SRC-03</span><span class="title">Owned and catalogue songs look the same</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-SRC-03"><header><span class="id">REQ-SRC-03</span><span class="title">Owned and catalogue songs look the same</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">A result shall carry only Spotify's icons (downloaded, liked, explicit) and no marker of what is on the server; a song of the catalogue and a song of the library shall look the same.</div>
 <dl>
 <dt>Source</dt><dd><p><code>docs/design/00-screen-inventory.md</code> S-12; the owner's rule "copy Spotify" (24 Oct 2026).</p></dd>
@@ -63,7 +63,7 @@
 <dt>Acceptance</dt><dd><p>A search that returns both kinds: no row has a badge that tells them apart, apart from the grey rows of REQ-SRC-04 and 05.</p></dd>
 <dt>Verification</dt><dd><p>Inspection + golden test., <code>TC-SRC-03</code></p></dd>
 </dl></div>
-<div class="req" id="REQ-SRC-04"><header><span class="id">REQ-SRC-04</span><span class="title">Offline, Search searches the phone's music</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-SRC-04"><header><span class="id">REQ-SRC-04</span><span class="title">Offline, Search searches the phone's music</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">Offline, the field's hint shall say "Search your music", results that are not on the phone shall be grey with "Not downloaded", one quiet last line shall say what more cannot be done in the words of its cause ("More results need a connection." or "More results need your server."), and there shall be no "Closest" and no "Ask for it".</div>
 <dl>
 <dt>Source</dt><dd><p><code>docs/design/00-screen-inventory.md</code> S-11, S-12 (O); REQ-NFR-15, 17.</p></dd>
@@ -71,7 +71,7 @@
 <dt>Acceptance</dt><dd><p>With airplane mode and with the server stopped, the page says the matching sentence and plays downloaded rows.</p></dd>
 <dt>Verification</dt><dd><p>Walk on profiles A and B + existing tests., <code>TC-SRC-04</code></p></dd>
 </dl></div>
-<div class="req" id="REQ-SRC-05"><header><span class="id">REQ-SRC-05</span><span class="title">A song the server cannot get is grey, with its own words</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-SRC-05"><header><span class="id">REQ-SRC-05</span><span class="title">A song the server cannot get is grey, with its own words</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">A result the server already knows it cannot get shall be grey like "Not downloaded", say "Not available on your server" in place of the artist, keep its place, and say the server's sentence when tapped.</div>
 <dl>
 <dt>Source</dt><dd><p><code>docs/design/00-screen-inventory.md</code> S-12 (drawn 14 Nov 2026).</p></dd>
@@ -87,7 +87,7 @@
 <dt>Acceptance</dt><dd><p>A library with Cyrillic and Arabic titles: typing a prefix finds them; the results page mirrors in an Arabic locale.</p></dd>
 <dt>Verification</dt><dd><p>Test + walk., <code>TC-SRC-06</code></p></dd>
 </dl></div>
-<div class="req" id="REQ-SRC-07"><header><span class="id">REQ-SRC-07</span><span class="title">The empty page: recents, genres, "type a song"</span><span class="pill m-should">SHOULD</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-SRC-07"><header><span class="id">REQ-SRC-07</span><span class="title">The empty page: recents, genres, "type a song"</span><span class="pill m-should">SHOULD</span><span class="pill p-carried">CARRIED</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">Before anything is typed, Search shall show recent searches, the genre tiles and one line that says what to do; offline the tiles are dimmed and nothing is added.</div>
 <dl>
 <dt>Source</dt><dd><p><code>docs/design/00-screen-inventory.md</code> S-11.</p></dd>
@@ -95,7 +95,7 @@
 <dt>Acceptance</dt><dd><p>The empty page in online, offline and server-away states matches the drawings.</p></dd>
 <dt>Verification</dt><dd><p>Walk., <code>TC-SRC-07</code></p></dd>
 </dl></div>
-<div class="req" id="REQ-SRC-08"><header><span class="id">REQ-SRC-08</span><span class="title">Search has an adding mode, and no second search</span><span class="pill m-must">MUST</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-SRC-08"><header><span class="id">REQ-SRC-08</span><span class="title">Search has an adding mode, and no second search</span><span class="pill m-must">MUST</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">Search shall be able to run in an adding mode, started by a caller (the Jam), that shows the bar of drawing J-2 and changes what a tap on a result does as REQ-JAM-05 says; no other screen shall contain a search field of its own.</div>
 <dl>
 <dt>Why</dt><dd><p>The owner, 5 Dec 2026: "its so stupid we built a new way of searching of songs in jam while we have the real search page already built in". The mode flag, as the way to meet it, is the advisor's.</p></dd>
@@ -111,7 +111,7 @@
 <dt>Acceptance</dt><dd><p>A row of chips (All, Songs, Artists, In your library) sits above the results; each narrows them, and a screen reader says which is chosen.</p></dd>
 <dt>Verification</dt><dd><p>Test + walk., <code>TC-SRC-09</code></p></dd>
 </dl></div>
-<div class="req" id="REQ-SRC-10"><header><span class="id">REQ-SRC-10</span><span class="title">The other controls of these screens stay as built</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-SRC-10"><header><span class="id">REQ-SRC-10</span><span class="title">The other controls of these screens stay as built</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">Every control of the screens listed under "Other controls found in the code" shall keep doing what it does today; none is added, removed or reworded unless a card above says so.</div>
 <dl>
 <dt>Source</dt><dd><p>Built earlier under the plan's own items; carried unchanged by the baseline.</p></dd>

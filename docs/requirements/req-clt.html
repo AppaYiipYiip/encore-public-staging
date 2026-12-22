@@ -11,7 +11,7 @@
 <p class="small"><a href="index.html">Baseline</a> › Written areas › Other clients and voice</p>
 <h1>Other clients and voice: a browser, iOS, Android TV, voice assistants, other players</h1>
 <p class="lead">How the server's one contract serves clients that are not the Android app, and what a spoken request needs. Design for them, not building for them.</p>
-<div class="banner"><strong>DRAFT 0.1 · 9 Dec 2026 · nothing here is approved.</strong> This area has no built screens of its own; section 2 draws the browser and television layouts (design only, nothing is built) beside the inventory's classes of screen. "Today" means the code was read, not walked.</div>
+<div class="banner"><strong>DRAFT 0.1 · 9 Dec 2026 · the advisor's rulings of 22 Dec 2026 are on the cards (index.html section 6).</strong> This area has no built screens of its own; section 2 draws the browser and television layouts (design only, nothing is built) beside the inventory's classes of screen. "Today" means the code was read, not walked.</div>
 <div class="callout warn"><p><strong>Decided for you by the advisor. Nothing here needs an answer now: say at your review if you disagree.</strong> These stay tagged PROPOSAL until you have said yes.</p>
 <ol>
 <li><strong>This is design for other clients, not building for them</strong> (D-79). The owner asked that a server feature work on Android and also be thought through for a browser, iOS and Android TV, and that a voice request such as "Alexa, play x" be considered. Nothing in this area is built or scheduled except the Android voice request, which the app may already half do (REQ-CLT-05). It amends D-18 (phone and PC only) at the design level only: parking a platform is not the same as forgetting it when the contract is designed.</li>
@@ -113,7 +113,7 @@
 <tr><td>Anything that changes the account or the server (a setting, an invitation, a block, a sign-out)</td><td>Nothing: a voice request only plays, pauses and moves.</td><td>Nothing.</td><td>—</td></tr>
 </table>
 <h2 id="requirements">4. Requirements</h2>
-<div class="req" id="REQ-CLT-01"><header><span class="id">REQ-CLT-01</span><span class="title">One contract for every client, and no step only Android can take</span><span class="pill m-must">MUST</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-CLT-01"><header><span class="id">REQ-CLT-01</span><span class="title">One contract for every client, and no step only Android can take</span><span class="pill m-must">MUST</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">Every feature the server offers shall be reachable through the server's one API (<code>docs/17</code>) by a client that is not the Android app; a media element shall need no header (signed addresses); where a step today names Android (section 1), a card shall say what removes it; a feature built from now on shall list, in its card, what a browser, an iOS app and a television client need from the server.</div>
 <dl>
 <dt>Why</dt><dd><p>The owner's fifth message asks for the server to be thought through for a browser, iOS and Android TV as well as Android (D-79). The rule is ADR-R38's; making it a checkable script and listing the Android-only steps are the advisor's.</p></dd>

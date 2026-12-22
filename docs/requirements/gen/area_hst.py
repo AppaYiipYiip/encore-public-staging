@@ -9,7 +9,7 @@ b.append(decided([
     "<strong>Every Host action is a button AND a command, built once</strong> (D-61, <code>docs/36</code>): a table test makes the two doors equal. This is the rule that the new Host settings of other areas (REQ-DLD-05, REQ-SOC-12) must follow.",
     "<strong>W-09 (the pages the new rules change) and W-10 (password reset) are drawn and not built.</strong> They stay MISSING until approved.",
     "<strong>Two rows are added by other areas</strong>: the optional YouTube account under Advanced (REQ-DLD-05; drawing D-4) and the switch \"Friends on other servers\" (REQ-SOC-12), which is the Host's level of the three levels of consent.",
-]))
+], intro="<strong>The advisor has ruled on this page (22 Dec 2026, in the owner's place): approved except the cards listed in index.html section 6; the owner may overrule.</strong> Nothing here needs an answer now."))
 b.append(h2("1. The screens"))
 b.append(screens_table(["W-01", "W-02", "W-03", "W-04", "W-05", "W-06", "W-07", "W-08", "W-09", "W-10"], {
     "W-07": "Advanced · YouTube account (REQ-DLD-05; D-4) and the switch \"Friends on other servers\" (REQ-SOC-12).",
@@ -307,6 +307,6 @@ b.append(asbuilt.appendix("HST", "".join(b), "REQ-HST-11"))
 page("req-hst.html", "The Host's pages and the installer (REQ-HST)", "The Host's pages",
      "The installer wizard and the Host's admin pages",
      "The installer, the admin pages (health, people, library, backups, updates, settings, logs), the join page and the reset page. Browser pages for phone, tablet and PC (D-93). Carried from <code>docs/15</code>, <code>36</code> and the inventory.",
-     "<strong>DRAFT 0.1 · 9 Dec 2026 · nothing here is approved.</strong> Pages: <code>W-01</code> to <code>W-10</code> (<code>W-11</code> belongs to the Jam). \"Today\" means the code was read for controls, not walked.",
+     "<strong>DRAFT 0.1 · 9 Dec 2026 · the advisor ruled on 22 Dec 2026: approved except the cards in index.html section 6.</strong> Pages: <code>W-01</code> to <code>W-10</code> (<code>W-11</code> belongs to the Jam). \"Today\" means the code was read for controls, not walked.",
      "".join(b))
 print("hst written")

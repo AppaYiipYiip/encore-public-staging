@@ -204,7 +204,7 @@ b.append(states([
     ("Sign in / sign in again: every state", "existing drawings of S-03, S-04", "REQ-ONB-03, 04", "S-04: SI-1, SI-2; S-03: ON-1, ON-2 and the sentences above; sign in with a code from another device is not in the app (TV-1 to TV-3)"),
     ("Pick a server: one / two / a server away", "existing drawings of S-07", "REQ-ONB-05", "PK-1, PK-2 (PROPOSAL)"),
     ("Connection strip: every outage", "existing drawings of S-90", "REQ-ONB-06", "ST-1, ST-2 and the sentence table"),
-    ("Nothing to show: four causes", "not drawn", "REQ-ONB-10", "O-1 to O-4"),
+    ("Nothing to show: four causes", "one sentence and the one button that fits, per cause", "REQ-ONB-10", "O-1 to O-4"),
     ("Connect: working / an address that cannot be used", "ON-1, ON-2 (no old drawing)", "REQ-ONB-16", "drawn"),
     ("Join: the account is made and the first sign-in failed", "ON-3 (the old drawings show success only)", "REQ-ONB-02, 16", "drawn"),
     ("Sign in on a TV: code shown / waiting / expired / signed in", "existing drawings of S-08 (the TV and the phone)", "REQ-ONB-11", "TV-1 to TV-3 (PROPOSAL)"),
@@ -221,6 +221,6 @@ b.append(asbuilt.appendix("ONB", "".join(b), "REQ-ONB-12"))
 page("req-onb.html", "First run, connecting and messages (REQ-ONB)", "First run and connecting",
      "First run, connecting, signing in and every outage message",
      "Welcome, joining an invitation, signing in, the connection strip, failed edits, permissions and updates. Carried from the inventory and <code>docs/15</code>, <code>31</code>, <code>32</code>, with one new rule from the owner's report: the app never shows a blank screen without saying why.",
-     "<strong>DRAFT 0.1 · 9 Dec 2026 · nothing here is approved.</strong> Screens: <code>S-01</code> to <code>S-04</code>, <code>S-07</code>, <code>S-08</code>, <code>S-90</code> to <code>S-93</code>. \"Today\" means the code was read for controls, not walked.",
+     "<strong>DRAFT 0.1 · 9 Dec 2026 · the advisor's rulings of 22 Dec 2026 are on the cards (index.html section 6).</strong> Screens: <code>S-01</code> to <code>S-04</code>, <code>S-07</code>, <code>S-08</code>, <code>S-90</code> to <code>S-93</code>. \"Today\" means the code was read for controls, not walked.",
      "".join(b))
 print("onb written")

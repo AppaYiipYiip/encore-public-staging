@@ -11,7 +11,7 @@
 <p class="small"><a href="index.html">Baseline</a> › Written areas › Accounts</p>
 <h1>Accounts, profiles on a phone, and People</h1>
 <p class="lead">Profiles on one phone, the profile menu, the account's own settings, sign out, and the household page. The picture and who can see what are in the friends and profiles page (REQ-SOC).</p>
-<div class="banner"><strong>DRAFT 0.1 · 9 Dec 2026 · nothing here is approved.</strong> Screens: <code>S-05</code>, <code>S-27</code>, <code>S-28</code> (shared with SOC), <code>S-73</code>. "Today" means the code was read for controls, not walked.</div>
+<div class="banner"><strong>DRAFT 0.1 · 9 Dec 2026 · the advisor's rulings of 22 Dec 2026 are on the cards (index.html section 6).</strong> Screens: <code>S-05</code>, <code>S-27</code>, <code>S-28</code> (shared with SOC), <code>S-73</code>. "Today" means the code was read for controls, not walked.</div>
 <div class="callout warn"><p><strong>Decided for you by the advisor. Nothing here needs an answer now: say at your review if you disagree.</strong> These stay tagged PROPOSAL until you have said yes.</p>
 <ol>
 <li><strong>The picture and the privacy rows of Your account belong to SOC</strong> (REQ-SOC-06, 10, 12; drawing F-4). This page owns the rest of the account: profiles on a phone, the profile menu, name and password, devices, sign out, and People and household.</li>
@@ -47,7 +47,7 @@
 <tr><td><strong>Household: Signed in as</strong></td><td><span class="zn">Z4</span> the page</td><td>A line under Account on the page Privacy &amp; your music (picture S-72) that says who is signed in; it is not a control</td><td><span class="zn">I</span> Instant</td><td>—</td><td>REQ-ACC-05, 06</td><td><span class="pill s-exists">EXISTS</span></td></tr>
 </table></div>
 <h2>3. Requirements</h2>
-<div class="req" id="REQ-ACC-01"><header><span class="id">REQ-ACC-01</span><span class="title">Several people on one phone</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-ACC-01"><header><span class="id">REQ-ACC-01</span><span class="title">Several people on one phone</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">A phone shall hold several profiles, each with its own library, playlists and downloads; switching shall sign nobody out; removing one shall give a reason first.</div>
 <dl>
 <dt>Source</dt><dd><p>inventory S-05; <code>docs/32</code>.</p></dd>
@@ -55,7 +55,7 @@
 <dt>Acceptance</dt><dd><p>Two profiles on one phone: switching shows each person's own library at once, from the phone's own database; removing one asks and deletes only that profile's copy.</p></dd>
 <dt>Verification</dt><dd><p>Walk + existing tests., <code>TC-ACC-01</code></p></dd>
 </dl></div>
-<div class="req" id="REQ-ACC-02"><header><span class="id">REQ-ACC-02</span><span class="title">The profile menu lists only what exists, and Friends</span><span class="pill m-should">SHOULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-ACC-02"><header><span class="id">REQ-ACC-02</span><span class="title">The profile menu lists only what exists, and Friends</span><span class="pill m-should">SHOULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">The profile menu shall list only rows whose screen exists (D-34) and shall gain a Friends row that opens the friends list (S-57).</div>
 <dl>
 <dt>Why</dt><dd><p>Friends are the owner's request of 9 Dec 2026; where to reach them is not said, so the advisor puts the entry beside the other account rows.</p></dd>
@@ -63,7 +63,7 @@
 <dt>Acceptance</dt><dd><p>The menu shows no row that leads nowhere; Friends opens S-57 and shows a badge when a request waits.</p></dd>
 <dt>Verification</dt><dd><p>Walk + widget test., <code>TC-ACC-02</code></p></dd>
 </dl></div>
-<div class="req" id="REQ-ACC-03"><header><span class="id">REQ-ACC-03</span><span class="title">Your account: name, password, devices</span><span class="pill m-should">SHOULD</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-ACC-03"><header><span class="id">REQ-ACC-03</span><span class="title">Your account: name, password, devices</span><span class="pill m-should">SHOULD</span><span class="pill p-carried">CARRIED</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">Your account shall let a person change their display name and password, see this phone and their other devices, and sign one out.</div>
 <dl>
 <dt>Source</dt><dd><p>inventory S-28 (<code>docs/32</code> DV-3).</p></dd>
@@ -71,7 +71,7 @@
 <dt>Acceptance</dt><dd><p>The three edits work; signing out another device signs it out at its next contact with the server.</p></dd>
 <dt>Verification</dt><dd><p>Test + two-device walk., <code>TC-ACC-03</code></p></dd>
 </dl></div>
-<div class="req" id="REQ-ACC-04"><header><span class="id">REQ-ACC-04</span><span class="title">Signing out says what it does</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-ACC-04"><header><span class="id">REQ-ACC-04</span><span class="title">Signing out says what it does</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">Signing out shall ask first and say that the music and playlists stay on the server and that this phone forgets the login and removes its copy of the library.</div>
 <dl>
 <dt>Source</dt><dd><p>inventory S-27, S-28.</p></dd>
@@ -87,7 +87,7 @@
 <dt>Acceptance</dt><dd><p>The page matches the drawing for each state.</p></dd>
 <dt>Verification</dt><dd><p>Walk., <code>TC-ACC-05</code></p></dd>
 </dl></div>
-<div class="req" id="REQ-ACC-06"><header><span class="id">REQ-ACC-06</span><span class="title">Private listening</span><span class="pill m-should">SHOULD</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-ACC-06"><header><span class="id">REQ-ACC-06</span><span class="title">Private listening</span><span class="pill m-should">SHOULD</span><span class="pill p-carried">CARRIED</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">Private listening shall stop a person's plays from being added to their history, counted, or shown as "now playing" to others.</div>
 <dl>
 <dt>Source</dt><dd><p>inventory S-73; D-78.</p></dd>
@@ -104,7 +104,7 @@
 <dt>Verification</dt><dd><p>Later; test., <code>TC-ACC-07</code></p></dd>
 </dl></div>
 <h3>The owner's view of the same app (decision D-81, advisor's pick written for the owner to overrule)</h3>
-<div class="req" id="REQ-ACC-09"><header><span class="id">REQ-ACC-09</span><span class="title">One app for everybody; the owner role adds a section and members never see it</span><span class="pill m-should">SHOULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-ACC-09"><header><span class="id">REQ-ACC-09</span><span class="title">One app for everybody; the owner role adds a section and members never see it</span><span class="pill m-should">SHOULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">There shall be one app, not an administrator's app and a listener's app: a person whose role is owner sees the extra section of REQ-ACC-10 to 13 inside it, and a member sees none of it and cannot reach it by a link; every owner action the app offers shall call the same server routes the web admin pages call (REQ-CLT-01, <code>docs/36</code> section 1), and the server shall refuse it from a member with a sentence.</div>
 <dl>
 <dt>Why</dt><dd><p>The owner asked whether the admin and the listener app should differ and said an admin "would have more informations, can switch up things in the server quickly" (D-80). One build keeps one thing to test, to sign and to update on every phone; the people who need the extra are the same people who already carry the app. The two builds option was not chosen because every owner is also a listener.</p></dd>
@@ -113,7 +113,7 @@
 <dt>Acceptance</dt><dd><p>A member and an owner sign in on two emulators: the owner sees the section and the member does not; a member who calls an owner route with a hand-made request gets the refusal sentence; the route list shows each owner action served by one route for both the app and the web pages.</p></dd>
 <dt>Verification</dt><dd><p>Walk with two accounts + a route table test, <code>TC-ACC-09</code>.</p></dd>
 </dl></div>
-<div class="req" id="REQ-ACC-10"><header><span class="id">REQ-ACC-10</span><span class="title">The owner sees the server's health on Your server</span><span class="pill m-should">SHOULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-ACC-10"><header><span class="id">REQ-ACC-10</span><span class="title">The owner sees the server's health on Your server</span><span class="pill m-should">SHOULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">For an owner, Your server (S-71) shall open with a status card of one line per thing, each with a state (working, needs you, not working) and, when it needs the owner, the one thing to do: the music server; songs from the web (YouTube); free disk space and about how many songs fit; the last backup; the version and whether an update exists; how many people and devices are signed in. The lines shall come from the same <code>admin/health</code> route as the web admin's Home (W-02), be cached with the time they were read, and be shown within the class S time (REQ-NFR-18).</div>
 <dl>
 <dt>Why</dt><dd><p>The owner expects "more informations" for an admin (D-80). Reusing <code>admin/health</code> costs no second implementation; the six lines are the ones the web Home already shows.</p></dd>
@@ -122,7 +122,7 @@
 <dt>Acceptance</dt><dd><p>On an owner's phone the card shows the six lines within 2 s on the home network; stopping the music server on the rig turns its line to not working within one minute and says what to do; the same lines are on the web Home.</p></dd>
 <dt>Verification</dt><dd><p>Walk on the rig + a route test, <code>TC-ACC-10</code>.</p></dd>
 </dl></div>
-<div class="req" id="REQ-ACC-11"><header><span class="id">REQ-ACC-11</span><span class="title">A few quick, reversible switches for the owner</span><span class="pill m-should">SHOULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-ACC-11"><header><span class="id">REQ-ACC-11</span><span class="title">A few quick, reversible switches for the owner</span><span class="pill m-should">SHOULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">Under the status card an owner shall have the switches that take effect at once and can be undone: <b>Invite someone</b> (which exists) and <b>Pause keeping songs and imports</b> for everybody (a pause that the keeper and the import service read live; server work owed, REQ-SRV). Each shall say what it does to other people before it is changed ("imports for 3 people will wait") and show Undo for 5 seconds. <b>The switches for songs from the web and for suggestions are not here</b> while their add-ons take effect only at the next start (<code>docs/35</code> section 4: "a stored choice takes effect when the server next starts"): they stay on the web admin (REQ-ACC-12), where <code>docs/35</code> rule 5 puts the restart button. If a setting is later applied live (<code>docs/35</code> section 3 gives a setting a <code>live</code> flag, "applies without a restart"; whether any add-on setting is marked live today was not checked), its switch may be added here under the same rules.</div>
 <dl>
 <dt>Why</dt><dd><p>"can switch up things in the server quickly" (D-80). The list is cut to what is immediate and reversible, so a slip of a thumb costs nothing and nothing here promises what the server cannot yet do.</p></dd>
@@ -140,7 +140,7 @@
 <dt>Acceptance</dt><dd><p>The link opens the admin sign-in page in the phone's browser on the home network (every admin route answers only there: <code>server/encore_server/encore_server/routes/common.py:401</code>), says so in one sentence away from home, and is absent for a member.</p></dd>
 <dt>Verification</dt><dd><p>Walk, <code>TC-ACC-12</code>.</p></dd>
 </dl></div>
-<div class="req" id="REQ-ACC-13"><header><span class="id">REQ-ACC-13</span><span class="title">The owner is told when the server needs them</span><span class="pill m-should">SHOULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-ACC-13"><header><span class="id">REQ-ACC-13</span><span class="title">The owner is told when the server needs them</span><span class="pill m-should">SHOULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">A person with the owner role shall get an entry in the bell, and a phone notification only if they switched owner notices on, when: the music server is not answering; songs from the web stopped working; free disk space is below the server's one floor (<code>ENCORE_MIN_FREE_GB</code>, 10 GB by default: <code>server/encore_server/encore_server/config.py:148</code>) or 5 % of the disk, whichever is larger; a backup failed or none was made for 3 days; an update exists; a new person joined by an invitation (exists). The notices shall be a new kind sent only to owners, shall say what to do in a sentence, and shall carry no secret, address or file name.</div>
 <dl>
 <dt>Why</dt><dd><p>A spare laptop or a Pi sleeps, loses power and runs out of disk more than a rack server (REQ-INS-05, 06); the owner is the only person who can fix it and may not look at an admin page for weeks. The thresholds are ours.</p></dd>
@@ -158,7 +158,7 @@
 <dt>Acceptance</dt><dd><p>From a clean server, one button ends in a working away address within about 3 minutes (class J, with "about N minutes" and a Stop), the page shows the address and a test from outside, and the command and the button end in the same state.</p></dd>
 <dt>Verification</dt><dd><p>A walk on the rig and a state comparison, <code>TC-ACC-14</code>.</p></dd>
 </dl></div>
-<div class="req" id="REQ-ACC-15"><header><span class="id">REQ-ACC-15</span><span class="title">The owner's section: its six lines, its words, and what is not in it</span><span class="pill m-should">SHOULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-ACC-15"><header><span class="id">REQ-ACC-15</span><span class="title">The owner's section: its six lines, its words, and what is not in it</span><span class="pill m-should">SHOULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">For a person with the owner role, Your server (S-71) shall show, above what a member sees, the status card of REQ-ACC-10 and the quick rows of REQ-ACC-11, drawn in ACC-2 to ACC-7. Each status line shall show a mark and a word for its state (a tick and "Working", an exclamation mark and the words of what is wrong, a cross and "Not working"), never colour alone, and, when it needs the owner, one sentence with the one thing to do; the card shall have these six lines in this order: the music server, songs from the web, free space, the last backup, the version, people and devices. Under it: <b>Invite someone</b>, <b>Pause keeping songs and imports</b> (a switch that acts at once, with Undo for 5 s, a standing banner with Resume while it lasts, and a line that says what it does to other people before it is used), <b>Away from home</b> as a status line that opens the admin pages, and <b>Open the admin pages</b>. <b>Restart, update, restore, backups, setting up Away from home and removing a person are not buttons in the app</b>: the card tells the owner to use the admin pages (REQ-ACC-12). With no address that works from where the phone is, Open the admin pages shall say so in one sentence and shall not open a page that cannot load. A member shall see none of it (REQ-ACC-09), and a setting "Your server needs you" in Settings, Notifications shall exist for an owner only, off by default (REQ-ACC-13).</div>
 <dl>
 <dt>Why</dt><dd><p>The owner asked what an admin would have more of, "can switch up things in the server quickly" (D-80). The cut to what is immediate and reversible, the exact lines, the marks, the Resume banner and the hand-off for everything slow follow decision D-81 and REQ-ACC-10 to 12; the words are the advisor's.</p></dd>
@@ -218,7 +218,7 @@
 <tr><td><strong>An owner notice in the bell</strong></td><td><span class="zn">Z3</span> top bar, right</td><td>Tells the owner the server needs them, with the one thing to do; the entry is in What's new.</td><td><span class="zn">I</span> Instant</td><td>Opens What's new at that entry.</td><td>REQ-ACC-13</td><td><span class="pill s-missing">MISSING</span></td></tr>
 <tr><td><strong>Your server needs you (Settings, Notifications, owners only)</strong></td><td><span class="zn">Z4</span> the page</td><td>Lets a notice of this kind reach the phone's notification shade; off by default.</td><td><span class="zn">I</span> Instant</td><td>Android asks for its notification permission only now.</td><td>REQ-ACC-13, 15</td><td><span class="pill s-missing">MISSING</span></td></tr>
 </table></div>
-<div class="req" id="REQ-ACC-08"><header><span class="id">REQ-ACC-08</span><span class="title">The other controls of these screens stay as built</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-ACC-08"><header><span class="id">REQ-ACC-08</span><span class="title">The other controls of these screens stay as built</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">Every control of the screens listed under "Other controls found in the code" shall keep doing what it does today; none is added, removed or reworded unless a card above says so.</div>
 <dl>
 <dt>Source</dt><dd><p>Built earlier under the plan's own items; carried unchanged by the baseline.</p></dd>

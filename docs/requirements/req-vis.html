@@ -11,7 +11,7 @@
 <p class="small"><a href="index.html">Baseline</a> › Written areas › Visual quality</p>
 <h1>Visual quality: what the real pictures show is unfinished</h1>
 <p class="lead">A design review of the real pictures of the app and the server's pages: what looks unfinished, where to look, and what to do instead.</p>
-<div class="banner"><strong>DRAFT 0.1 · 9 Dec 2026 · nothing here is approved.</strong> The pictures are from build 183 on an emulator with a small made-up library and from a browser on a clean test server (see the atlas). Findings are what the pictures show; a larger library will fill some empty places. This area owns no screens.</div>
+<div class="banner"><strong>DRAFT 0.1 · 9 Dec 2026 · the advisor's rulings of 22 Dec 2026 are on the cards (index.html section 6).</strong> The pictures are from build 183 on an emulator with a small made-up library and from a browser on a clean test server (see the atlas). Findings are what the pictures show; a larger library will fill some empty places. This area owns no screens.</div>
 <div class="callout warn"><p><strong>Decided for you by the advisor. Nothing here needs an answer now: say at your review if you disagree.</strong> These stay tagged PROPOSAL until you have said yes.</p>
 <ol>
 <li><strong>The owner's words (D-80):</strong> "i do expect a visually appealing app and server"; "you may think you re done but im sure your missing details / requirements, things to improve, buttons and how they act, how long something takes to do something,  where a button is and stuff". Until now the baseline described screens from drawings and from reading the code. With real pictures from a running app (the <a href="atlas.html">atlas</a>) it is possible, for the first time, to see what looks unfinished.</li>
@@ -75,7 +75,7 @@
 <dt>Acceptance</dt><dd><p>On the rig's 22-song library with a new person the Home picture has no empty band taller than 15 % of the screen; with 500 plays it has at least four shelves.</p></dd>
 <dt>Verification</dt><dd><p>A picture of Home for a new person and for one with history, <code>TC-VIS-02</code>.</p></dd>
 </dl></div>
-<div class="req" id="REQ-VIS-03"><header><span class="id">REQ-VIS-03</span><span class="title">A missing cover gets its own colour, the same everywhere</span><span class="pill m-should">SHOULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-VIS-03"><header><span class="id">REQ-VIS-03</span><span class="title">A missing cover gets its own colour, the same everywhere</span><span class="pill m-should">SHOULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">When an album or an artist has no picture, its tile shall take a colour made from its name (a fixed set of 24 hues, chosen so that white letters keep a 4.5 to 1 contrast) with its initials, and shall show that colour in every place the album appears: lists, the album page, Now playing's background, the mini player, the notification and the lock screen; a person who has a picture shall always see the picture.</div>
 <dl>
 <dt>Why</dt><dd><p>The finding is the pictures'. The 24 hues, the 12 and the 4.5 to 1 (the accessibility guideline) are ours.</p></dd>
@@ -84,7 +84,7 @@
 <dt>Acceptance</dt><dd><p>Twenty albums with no picture give at least 12 distinguishable colours on a list; one album has the same colour in all six places; every letter and tile pair passes 4.5 to 1.</p></dd>
 <dt>Verification</dt><dd><p>A script that renders the tile for 20 names and measures the contrast, plus a picture, <code>TC-VIS-03</code>.</p></dd>
 </dl></div>
-<div class="req" id="REQ-VIS-04"><header><span class="id">REQ-VIS-04</span><span class="title">Browse all shows what the library has</span><span class="pill m-should">SHOULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-VIS-04"><header><span class="id">REQ-VIS-04</span><span class="title">Browse all shows what the library has</span><span class="pill m-should">SHOULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">Search's Browse all shall show first the genres and moods the library actually holds, each with its count ("Rock · 42 songs"), then, after a line, the rest only if the catalogue is on; a tile that leads to nothing shall not be shown.</div>
 <dl>
 <dt>Why</dt><dd><p>The finding is the picture's; a tile that opens an empty page would be a dead end, which the owner has complained about elsewhere (D-77); whether that happens must be tried.</p></dd>
@@ -93,7 +93,7 @@
 <dt>Acceptance</dt><dd><p>On the rig's library the first tiles are the genres of its songs with counts, and no tile opens an empty page.</p></dd>
 <dt>Verification</dt><dd><p>A picture and a walk, <code>TC-VIS-04</code>.</p></dd>
 </dl></div>
-<div class="req" id="REQ-VIS-05"><header><span class="id">REQ-VIS-05</span><span class="title">An artist page has the artist's popular songs and fills its page</span><span class="pill m-should">SHOULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-VIS-05"><header><span class="id">REQ-VIS-05</span><span class="title">An artist page has the artist's popular songs and fills its page</span><span class="pill m-should">SHOULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">The artist page (S-19) shall show, below Play and Shuffle, Popular (up to five songs, by the person's plays and the server's), then Discography, then, when known, Appears on and a short About; with one album the page shall not leave more than 15 % empty.</div>
 <dl>
 <dt>Why</dt><dd><p>The finding is the picture's; Popular on an artist page is what Spotify's artist page has (<code>docs/16</code>).</p></dd>
@@ -102,7 +102,7 @@
 <dt>Acceptance</dt><dd><p>On the rig's artist the picture shows Popular with up to five rows; no empty band over 15 %.</p></dd>
 <dt>Verification</dt><dd><p>A picture, <code>TC-VIS-05</code>.</p></dd>
 </dl></div>
-<div class="req" id="REQ-VIS-06"><header><span class="id">REQ-VIS-06</span><span class="title">The lyrics card keeps one height in every state, and the page scrolls: looked at and kept</span><span class="pill m-should">SHOULD</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-VIS-06"><header><span class="id">REQ-VIS-06</span><span class="title">The lyrics card keeps one height in every state, and the page scrolls: looked at and kept</span><span class="pill m-should">SHOULD</span><span class="pill p-carried">CARRIED</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">The lyrics card on Now playing shall keep the same height whether the song has lyrics, is looking for them or has none, so that going from one song to the next does not make the page jump, and shall peek over the bottom edge of a page that scrolls.</div>
 <dl>
 <dt>Source</dt><dd><p>The code comment records the owner's rule (P1-23). The finding first written on this page, "the card is cut off", was withdrawn after the code was read.</p></dd>
@@ -111,7 +111,7 @@
 <dt>Acceptance</dt><dd><p>On a 5-inch phone and at 130 % font the page scrolls until the card is whole; the card's height does not change between a song with lyrics and one without.</p></dd>
 <dt>Verification</dt><dd><p>A golden picture at two sizes, <code>TC-VIS-06</code>.</p></dd>
 </dl></div>
-<div class="req" id="REQ-VIS-07"><header><span class="id">REQ-VIS-07</span><span class="title">The last row of a list can always be scrolled clear of the mini player</span><span class="pill m-must">MUST</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-VIS-07"><header><span class="id">REQ-VIS-07</span><span class="title">The last row of a list can always be scrolled clear of the mini player</span><span class="pill m-must">MUST</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">Every list shall end with space equal to the mini player's height and the tab bar's, so that the last row can be brought fully into view while a song plays.</div>
 <dl>
 <dt>Why</dt><dd><p>A list that cannot show its last row is a basic fault; the picture suggests it, the walk must settle it.</p></dd>
@@ -120,7 +120,7 @@
 <dt>Acceptance</dt><dd><p>With a song playing, scrolling any list to its end shows the last row fully above the mini player.</p></dd>
 <dt>Verification</dt><dd><p>A walk on each list screen and a golden picture, <code>TC-VIS-07</code>.</p></dd>
 </dl></div>
-<div class="req" id="REQ-VIS-08"><header><span class="id">REQ-VIS-08</span><span class="title">The admin Home tells the Host what to do, in cards</span><span class="pill m-should">SHOULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-VIS-08"><header><span class="id">REQ-VIS-08</span><span class="title">The admin Home tells the Host what to do, in cards</span><span class="pill m-should">SHOULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">The admin Home (W-02) shall open with what needs the owner, in its own band, each with the one button that fixes it, then the rest as cards with a state colour (working, needs you, off), one fact and one action each; it shall not be a list of small grey text rows.</div>
 <dl>
 <dt>Why</dt><dd><p>The finding is the picture's; REQ-ACC-10 puts the same lines on the owner's phone, so the two should look related.</p></dd>
@@ -147,7 +147,7 @@
 <dt>Acceptance</dt><dd><p>A person with an invitation reaches the Join screen with one tap; a person with an account reaches the form with one tap.</p></dd>
 <dt>Verification</dt><dd><p>A walk and a picture, <code>TC-VIS-10</code>.</p></dd>
 </dl></div>
-<div class="req" id="REQ-VIS-11"><header><span class="id">REQ-VIS-11</span><span class="title">Every screen is checked against one list, at four sizes, before its area is approved</span><span class="pill m-should">SHOULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-VIS-11"><header><span class="id">REQ-VIS-11</span><span class="title">Every screen is checked against one list, at four sizes, before its area is approved</span><span class="pill m-should">SHOULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">Before an area passes design approval, a picture of each of its screens shall be taken on a small phone, a large phone, with the font at 130 % and in the light theme if one exists, and checked against this list: no empty block where content should be; no clipped text (except a card that is meant to peek at the edge of a page that scrolls); no control smaller than 48 dp wide or tall; text with at least 4.5 to 1 contrast against its background; the same kind of control in the same zone (REQ-NFR-19); one visual language across the app and the server's web pages (the same colours, type and card shapes); no page that reads as a log; and no control under the phone's own bars, which means that with the three-button navigation bar the last control of every screen is fully above it (REQ-NFR-22, 26; D-83).</div>
 <dl>
 <dt>Why</dt><dd><p>Looking at the pictures showed faults that one size hides, and a fault that is a design (the lyrics card, REQ-VIS-06) is easy to mistake for a bug without the list. The 48 dp is Android's touch size and the 4.5 to 1 is the accessibility guideline for normal text; the four sizes are ours.</p></dd>

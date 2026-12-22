@@ -145,6 +145,6 @@ b.append(asbuilt.appendix("IMP", "".join(b), "REQ-IMP-08"))
 page("req-imp.html", "Import and requests (REQ-IMP)", "Import and requests",
      "Bring your music, import, imported playlists and requests",
      "Bringing music from Spotify or YouTube Music, the Import page, imported playlists, requests, and connecting the server's download service. Carried from the inventory and D-67.",
-     "<strong>DRAFT 0.1 · 9 Dec 2026 · nothing here is approved.</strong> Screens: <code>S-06</code>, <code>S-20</code>, <code>S-60</code>, <code>S-61</code>. \"Today\" means the code was read for controls, not walked.",
+     "<strong>DRAFT 0.1 · 9 Dec 2026 · the advisor's rulings of 22 Dec 2026 are on the cards (index.html section 6).</strong> Screens: <code>S-06</code>, <code>S-20</code>, <code>S-60</code>, <code>S-61</code>. \"Today\" means the code was read for controls, not walked.",
      "".join(b))
 print("imp written")

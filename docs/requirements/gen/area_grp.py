@@ -281,6 +281,6 @@ b.append(tests([
 page("req-grp.html", "Nearby speaker (REQ-GRP)", "Nearby speaker",
      "Nearby speaker: phones merged into one speaker",
      "Phones that are near each other play one song as one speaker, without internet, with one phone choosing the music. A niche feature: it is not on the home page. Written from the owner's words of 9 Dec 2026 and from what Android offers, with the unknowns (how tight the sound can be kept, and where the files land) stated as measurements owed.",
-     "<strong>DRAFT 0.1 · 9 Dec 2026 · nothing here is approved.</strong> Screens: <code>S-55</code> (new), a row in <code>S-70</code>, a line in <code>S-30</code>. <strong>Feasibility is not proven:</strong> sources were read on 9 Dec 2026 (section 2) and three measurements are owed (section 6). Nothing may be built before the owner approves this page.",
+     "<strong>DRAFT 0.1 · 9 Dec 2026 · the advisor's rulings of 22 Dec 2026 are on the cards (index.html section 6).</strong> Screens: <code>S-55</code> (new), a row in <code>S-70</code>, a line in <code>S-30</code>. <strong>Feasibility is not proven:</strong> sources were read on 9 Dec 2026 (section 2) and three measurements are owed (section 6). Nothing may be built before the owner approves this page.",
      "".join(b))
 print("grp written")

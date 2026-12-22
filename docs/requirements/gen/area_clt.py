@@ -165,6 +165,6 @@ b.append(tests([
 page("req-clt.html", "Other clients and voice (REQ-CLT)", "Other clients and voice",
      "Other clients and voice: a browser, iOS, Android TV, voice assistants, other players",
      "How the server's one contract serves clients that are not the Android app, and what a spoken request needs. Design for them, not building for them.",
-     "<strong>DRAFT 0.1 · 9 Dec 2026 · nothing here is approved.</strong> This area has no built screens of its own; section 2 draws the browser and television layouts (design only, nothing is built) beside the inventory's classes of screen. \"Today\" means the code was read, not walked.",
+     "<strong>DRAFT 0.1 · 9 Dec 2026 · the advisor's rulings of 22 Dec 2026 are on the cards (index.html section 6).</strong> This area has no built screens of its own; section 2 draws the browser and television layouts (design only, nothing is built) beside the inventory's classes of screen. \"Today\" means the code was read, not walked.",
      "".join(b))
 print("clt written")

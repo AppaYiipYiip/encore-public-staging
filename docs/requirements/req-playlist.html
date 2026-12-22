@@ -11,7 +11,7 @@
 <p class="small"><a href="index.html">Baseline</a> › Written areas › Playlists and long lists</p>
 <h1>Playlists and long lists</h1>
 <p class="lead">How a list of songs must look, feel and behave: the playlist page first, and the one list engine that Liked Songs, Downloaded, albums and the Library tabs share. Written because the owner finds scrolling a playlist slow on build 179, and because nothing written could say it was wrong.</p>
-<div class="banner"><strong>DRAFT 0.1 · 9 Dec 2026 · nothing here is approved.</strong> Screens: <code>S-17</code> playlist, with the shared list parts of <code>S-15</code>, <code>S-16</code>, <code>S-18</code>, <code>S-14</code>. Code read on <code>main</code> 935cef1a (build 179 era). "Today" means <em>read in the code, not walked</em> unless it says walked.</div>
+<div class="banner"><strong>DRAFT 0.1 · 9 Dec 2026 · the advisor's rulings of 22 Dec 2026 are on the cards (index.html section 6).</strong> Screens: <code>S-17</code> playlist, with the shared list parts of <code>S-15</code>, <code>S-16</code>, <code>S-18</code>, <code>S-14</code>. Code read on <code>main</code> 935cef1a (build 179 era). "Today" means <em>read in the code, not walked</em> unless it says walked.</div>
 
 <div class="callout warn"><p><strong>Decided for you by the advisor. Nothing here needs an answer now: say at your review if you disagree.</strong> These stay tagged PROPOSAL until you have said yes.</p>
 <ol>
@@ -124,7 +124,7 @@
 <h2>3. Requirements: the list engine (REQ-LST)</h2>
 <p>These apply to every long list in the app, and a list that breaks them is defective whatever it shows.</p>
 
-<div class="req" id="REQ-LST-01"><header><span class="id">REQ-LST-01</span><span class="title">The cost of scrolling does not grow with the length of the list</span><span class="pill m-must">MUST</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-LST-01"><header><span class="id">REQ-LST-01</span><span class="title">The cost of scrolling does not grow with the length of the list</span><span class="pill m-must">MUST</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">The app shall scroll a list of 5,000 songs as smoothly as a list of 100, and every length in between shall meet REQ-NFR-01.</div>
 <dl>
 <dt>Why</dt><dd><p>The owner: "its a shame how slow scrolling is in a playlist" (9 Dec 2026, build 179, their own phone). A playlist that is slow only when it is long is the usual cause and the usual excuse. The number 5,000 and the 10 % are ours.</p></dd>
@@ -135,7 +135,7 @@
 <dt>Screens</dt><dd>S-14 tabs, S-15, S-16, S-17, S-18.</dd>
 </dl></div>
 
-<div class="req" id="REQ-LST-02"><header><span class="id">REQ-LST-02</span><span class="title">Something changing elsewhere does not stutter a scrolling list</span><span class="pill m-must">MUST</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-LST-02"><header><span class="id">REQ-LST-02</span><span class="title">Something changing elsewhere does not stutter a scrolling list</span><span class="pill m-must">MUST</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">While a list is scrolling, a song starting or pausing, the next song beginning, a like, a download finishing and a sync arriving shall each cause no frame longer than twice the frame budget.</div>
 <dl>
 <dt>Why</dt><dd><p>People scroll while music plays; that is the normal case, not the exception. Songs change every three minutes and downloads finish while the phone is in a pocket.</p></dd>
@@ -144,7 +144,7 @@
 <dt>Verification</dt><dd><p>Test/Analysis, <code>TC-LST-02</code>.</p></dd>
 </dl></div>
 
-<div class="req" id="REQ-LST-03"><header><span class="id">REQ-LST-03</span><span class="title">A row passing by asks the server for almost nothing</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-LST-03"><header><span class="id">REQ-LST-03</span><span class="title">A row passing by asks the server for almost nothing</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">Scrolling a list shall send at most one request to the server per 100 newly shown rows, and none when every song of the list has a file.</div>
 <dl>
 <dt>Why</dt><dd><p>A playlist of two thousand songs the server never fetched must not become twenty requests the moment it opens (the design of N-13, drawn in S-15 and S-17).</p></dd>
@@ -153,7 +153,7 @@
 <dt>Verification</dt><dd><p>Test, <code>TC-LST-03</code> (server request log).</p></dd>
 </dl></div>
 
-<div class="req" id="REQ-LST-04"><header><span class="id">REQ-LST-04</span><span class="title">A row appears at once and its picture follows</span><span class="pill m-must">MUST</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-LST-04"><header><span class="id">REQ-LST-04</span><span class="title">A row appears at once and its picture follows</span><span class="pill m-must">MUST</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">A row shall draw its title, artist and a placeholder tile in the same frame it appears, and its cover shall fade in when ready without moving anything and without blocking the scroll.</div>
 <dl>
 <dt>Why</dt><dd><p>A list that waits for pictures feels broken, and a list whose rows jump feels worse.</p></dd>
@@ -162,7 +162,7 @@
 <dt>Verification</dt><dd><p>Test, <code>TC-LST-04</code>; screen recording read frame by frame.</p></dd>
 </dl></div>
 
-<div class="req" id="REQ-LST-05"><header><span class="id">REQ-LST-05</span><span class="title">A list keeps its place</span><span class="pill m-should">SHOULD</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-LST-05"><header><span class="id">REQ-LST-05</span><span class="title">A list keeps its place</span><span class="pill m-should">SHOULD</span><span class="pill p-carried">CARRIED</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">When a person opens a song's page, the find page or a menu and comes back, the list shall be at the same row.</div>
 <dl>
 <dt>Why</dt><dd><p>Losing your place in a 214-song playlist is the most annoying thing a list can do.</p></dd>
@@ -171,7 +171,7 @@
 <dt>Verification</dt><dd><p>Test + Demonstration, <code>TC-LST-05</code>.</p></dd>
 </dl></div>
 
-<div class="req" id="REQ-LST-06"><header><span class="id">REQ-LST-06</span><span class="title">The longest list we support</span><span class="pill m-should">SHOULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-LST-06"><header><span class="id">REQ-LST-06</span><span class="title">The longest list we support</span><span class="pill m-should">SHOULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">The app shall open and scroll a playlist or Liked Songs of 10,000 songs within REQ-NFR-01 and REQ-NFR-03.</div>
 <dl>
 <dt>Why</dt><dd><p>A large Liked Songs (10,000 likes) is named as a hidden risk in <code>docs/14</code> H21. 10,000 is that number, nothing more.</p></dd>
@@ -180,7 +180,7 @@
 <dt>Verification</dt><dd><p>Test/Analysis, <code>TC-LST-06</code>.</p></dd>
 </dl></div>
 
-<div class="req" id="REQ-LST-07"><header><span class="id">REQ-LST-07</span><span class="title">A slowness that was fixed stays fixed</span><span class="pill m-must">MUST</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-LST-07"><header><span class="id">REQ-LST-07</span><span class="title">A slowness that was fixed stays fixed</span><span class="pill m-must">MUST</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">For every list screen, the recorded scrolling figures of the best earlier build on the same phone and the same data shall be the limit: a build that is more than 10 % worse on any recorded figure, or that misses the budget of REQ-NFR-01, shall not be handed to anyone.</div>
 <dl>
 <dt>Why</dt><dd><p>The need is the owner's, 9 Dec 2026 (second message): "here is the issue, slow scrolling was an issue before, we fixed it and now we have that issue again". The 10 % is the advisor's. Nothing stopped the slowness coming back because nothing was recorded the first time: the measuring tool keeps no results (finding F7 of the method page), and the public history starts at one import commit ("earlier history is kept in a private archive"), so the earlier fix and its figures cannot be found in it.</p></dd>
@@ -191,25 +191,25 @@
 
 <h2>4. Requirements: the playlist page (REQ-PLY)</h2>
 
-<div class="req" id="REQ-PLY-01"><header><span class="id">REQ-PLY-01</span><span class="title">Header</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-PLY-01"><header><span class="id">REQ-PLY-01</span><span class="title">Header</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">The playlist page shall show the playlist's own picture, or a 2×2 mosaic of the covers of its first songs, its name, one line "owner • N songs • total time", and, while it is downloading, the download's stage line under it; the header shall take its colour from the first song's album and collapse to a title bar as the list scrolls.</div>
 <dl>
 <dt>Source</dt><dd><p>S-17 (docs/design/00-screen-inventory.md), P2-22 part 2 for the stage line. Spotify's layout, per the owner's standing rule to copy it where nothing else is said.</p></dd>
 <dt>As recorded (no date given)</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) <code>detail_screens.dart:427-456</code>, <code>hero_header.dart</code>; golden <code>playlist_mosaic.png</code>.</p></dd>
-<dt>Acceptance</dt><dd><p>Drawing P-1 pins 1 and 2 match the built page on profile A and B at text scale 1.0 and 2.0, light and dark.</p></dd>
+<dt>Acceptance</dt><dd><p>The playlist drawing of the design set (<a href="design-lst.html">design-lst.html</a>) matches the built page on profile A and B at text scale 1.0 and 2.0, light and dark.</p></dd>
 <dt>Verification</dt><dd><p>Test (golden) + Inspection, <code>TC-PLY-01</code>. Screens: S-17 pins 1, 2.</p></dd>
 </dl></div>
 
-<div class="req" id="REQ-PLY-02"><header><span class="id">REQ-PLY-02</span><span class="title">The action row</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-PLY-02"><header><span class="id">REQ-PLY-02</span><span class="title">The action row</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">Under the header the page shall show, left to right: Download, More options (⋮), then at the right edge Shuffle and a large round Play; when this playlist is the one playing, Play shows Pause; Play and Shuffle skip songs the server already knows it cannot get.</div>
 <dl>
 <dt>Source</dt><dd><p>S-17, N-13 (B-128), Spotify's arrangement.</p></dd>
 <dt>As recorded (no date given)</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) <code>detail_screens.dart:45-120</code>.</p></dd>
-<dt>Acceptance</dt><dd><p>Order and states as drawn (P-1 pins 3 and 4); Play on an empty playlist is disabled, not hidden (P-2).</p></dd>
+<dt>Acceptance</dt><dd><p>Order and states as the design set draws them (<a href="design-lst.html">design-lst.html</a>); Play on an empty playlist is disabled, not hidden (P-2).</p></dd>
 <dt>Verification</dt><dd><p>Test, <code>TC-PLY-02</code>.</p></dd>
 </dl></div>
 
-<div class="req" id="REQ-PLY-03"><header><span class="id">REQ-PLY-03</span><span class="title">Find in playlist</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-PLY-03"><header><span class="id">REQ-PLY-03</span><span class="title">Find in playlist</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">A playlist that has songs shall offer "Find in playlist"; typing shall narrow the list with the same matching as Search restricted to this playlist; no match shall say <q>Couldn't find '…' in this playlist.</q>; it shall work with no network, and a tap on a result shall play from its place in the whole playlist.</div>
 <dl>
 <dt>Source</dt><dd><p>N-25 (owner, 13 Nov 2026), drawn in S-17.</p></dd>
@@ -218,7 +218,7 @@
 <dt>Verification</dt><dd><p>Test + Demonstration, <code>TC-PLY-03</code>.</p></dd>
 </dl></div>
 
-<div class="req" id="REQ-PLY-04"><header><span class="id">REQ-PLY-04</span><span class="title">What a row shows</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-PLY-04"><header><span class="id">REQ-PLY-04</span><span class="title">What a row shows</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">A row shall show the song's cover, title, "artist • album", a tick when it is downloaded and a ⋮ button; the song playing now shall have its title in the accent colour; a song that cannot play now shall be grey with its reason in the artist's place.</div>
 <dl>
 <dt>The four reasons, in words</dt><dd>
@@ -231,11 +231,11 @@
 </table></dd>
 <dt>Source</dt><dd><p>S-17, S-12, N-13, B-128.</p></dd>
 <dt>As recorded on 10 Dec 2026</dt><dd><p><span class="pill s-wrong">WRONG</span> <strong>Walked 10 Dec 2026 on the rig (build 183, F-05):</strong> a song whose file is gone showed a spinner for about 8 s while the phone asked 12 times, then the app moved to the next song with no word; the row is not red and its menu says nothing.  (read) <code>widgets.dart:188-250</code> (<code>TrackTile</code>), <code>kNotDownloadedWords</code>, <code>kNotAvailableWords</code>.</p></dd>
-<dt>Acceptance</dt><dd><p>One golden per situation on profiles A and B; text never overlaps at scale 2.0 (title one line, ellipsis).</p></dd>
+<dt>Acceptance</dt><dd><p>One golden per situation on profiles A and B; text never overlaps at scale 2.0 (title one line, ellipsis). The case walked on 10 Dec 2026 (F-05) is one of them: a song whose file is gone shows a spinner for about 8 s while the phone asks 12 times, then the app moves on with no word. It must fail: the row shows the failure's red reason, and the skip is explained.</p></dd>
 <dt>Verification</dt><dd><p>Test (golden), <code>TC-PLY-04</code>. Screens: P-1 pins 6, 7, 8.</p></dd>
 </dl></div>
 
-<div class="req" id="REQ-PLY-05"><header><span class="id">REQ-PLY-05</span><span class="title">Tapping a row</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-PLY-05"><header><span class="id">REQ-PLY-05</span><span class="title">Tapping a row</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">A tap on a row shall play the playlist from that row with the whole playlist queued, by the entry's place and not by the song (a song in the list twice plays from the right one); a tap on a grey row shall say why in one sentence and try nothing.</div>
 <dl>
 <dt>Source</dt><dd><p>S-17, N-13, N-25.</p></dd>
@@ -244,7 +244,7 @@
 <dt>Verification</dt><dd><p>Test, <code>TC-PLY-05</code>. <strong>In a Jam</strong> the meaning changes: see REQ-JAM-04.</p></dd>
 </dl></div>
 
-<div class="req" id="REQ-PLY-06"><header><span class="id">REQ-PLY-06</span><span class="title">Swipes on a row</span><span class="pill m-should">SHOULD</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-PLY-06"><header><span class="id">REQ-PLY-06</span><span class="title">Swipes on a row</span><span class="pill m-should">SHOULD</span><span class="pill p-carried">CARRIED</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">Swiping a row right shall add the song to the queue and say "Added to queue"; swiping left shall like or unlike it and say which; a song the server cannot get shall say why instead of being added.</div>
 <dl>
 <dt>Source</dt><dd><p>Spotify's gestures; N-13.</p></dd>
@@ -253,7 +253,7 @@
 <dt>Verification</dt><dd><p>Test, <code>TC-PLY-06</code>.</p></dd>
 </dl></div>
 
-<div class="req" id="REQ-PLY-07"><header><span class="id">REQ-PLY-07</span><span class="title">A row's menu</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-PLY-07"><header><span class="id">REQ-PLY-07</span><span class="title">A row's menu</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">A row's ⋮ shall open the song menu (S-34); on a playlist the person may edit it shall also offer "Remove from this playlist".</div>
 <dl>
 <dt>As recorded (no date given)</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) <code>track_menu.dart:28,263</code>.</p></dd>
@@ -261,7 +261,7 @@
 <dt>Verification</dt><dd><p>Test, <code>TC-PLY-07</code>. The full song menu is written in its own area (S-34).</p></dd>
 </dl></div>
 
-<div class="req" id="REQ-PLY-08"><header><span class="id">REQ-PLY-08</span><span class="title">While the songs are loading</span><span class="pill m-must">MUST</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-PLY-08"><header><span class="id">REQ-PLY-08</span><span class="title">While the songs are loading</span><span class="pill m-must">MUST</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">While a playlist's songs are not on the phone yet, the page shall show its frame, name, cover tile and song count at once, dimmed Play and Shuffle, and placeholder rows of the real row height; it shall never show an empty page with only a spinner.</div>
 <dl>
 <dt>Why</dt><dd><p>Skeleton, never a spinner on an empty page is already the rule of the screen inventory (state L); the playlist page was never drawn for it.</p></dd>
@@ -270,7 +270,7 @@
 <dt>Verification</dt><dd><p>Test (widget + golden) + Demonstration, <code>TC-PLY-08</code>.</p></dd>
 </dl></div>
 
-<div class="req" id="REQ-PLY-09"><header><span class="id">REQ-PLY-09</span><span class="title">Empty playlist</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-PLY-09"><header><span class="id">REQ-PLY-09</span><span class="title">Empty playlist</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">An empty playlist the person may edit shall say <q>Add songs to "&lt;name&gt;"</q> with how, and a "Find songs" button that opens Search; one they may not edit shall say "This playlist is empty".</div>
 <dl>
 <dt>As recorded on 10 Dec 2026</dt><dd><p><span class="pill s-partial">PARTIAL</span> <strong>Walked 10 Dec 2026 on the rig (build 183, F-12):</strong> on a 392 by 807 dp phone the Find songs button sits below the fold behind the mini player; the first screen shows only the sentence about the three-dot menu.  (read) <code>detail_screens.dart:466-480</code>. The text says to use the three-dot menu "on a song or an album and choose Add to playlist".</p></dd>
@@ -278,7 +278,7 @@
 <dt>Verification</dt><dd><p>Test, <code>TC-PLY-09</code>.</p></dd>
 </dl></div>
 
-<div class="req" id="REQ-PLY-10"><header><span class="id">REQ-PLY-10</span><span class="title">The playlist cannot be loaded</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-PLY-10"><header><span class="id">REQ-PLY-10</span><span class="title">The playlist cannot be loaded</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">If a playlist's songs cannot be loaded the page shall keep its header and say <q>Couldn't load this playlist.</q> with a "Try again" button; if the playlist no longer exists it shall say so and offer a way back.</div>
 <dl>
 <dt>As recorded (no date given)</dt><dd><p><span class="pill s-exists">EXISTS</span> (read) <code>detail_screens.dart:483-497</code>; the "no longer exists" page is <code>DetailPlaceholder(missing: true)</code> (line 406).</p></dd>
@@ -286,7 +286,7 @@
 <dt>Verification</dt><dd><p>Test, <code>TC-PLY-10</code>.</p></dd>
 </dl></div>
 
-<div class="req" id="REQ-PLY-11"><header><span class="id">REQ-PLY-11</span><span class="title">Offline</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-PLY-11"><header><span class="id">REQ-PLY-11</span><span class="title">Offline</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">With no network, the page shall open from the phone's own copy, grey every song that is not downloaded with "Not downloaded", let Play and Shuffle play what is downloaded, and keep Find working.</div>
 <dl>
 <dt>Source</dt><dd><p>US-14, S-17 state O, <code>docs/31</code> CN-1.</p></dd>
@@ -378,7 +378,7 @@
 <tr><td>TC-PLY-01 to 11</td><td>REQ-PLY-01 to 11</td><td>Widget tests and goldens on profiles A and B, plus one walk per state</td></tr>
 <tr><td>TC-PLY-12, 13</td><td>REQ-PLY-12, 13</td><td>To be written after question 2</td></tr>
 </table>
-<div class="req" id="REQ-LST-09"><header><span class="id">REQ-LST-09</span><span class="title">A refused edit says so and the list returns to the server's truth</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-LST-09"><header><span class="id">REQ-LST-09</span><span class="title">A refused edit says so and the list returns to the server's truth</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">When the server turns down a change to a playlist (a rename, a removal, a reorder), the list shall say so in one plain sentence, offer Try again, and show what the server has, never keep showing the refused change.</div>
 <dl>
 <dt>Source</dt><dd><p><code>docs/34</code> (conflicts and offline edits).</p></dd>
@@ -388,7 +388,7 @@
 </dl></div>
 
 <h2>Appendix: controls the code has today</h2>
-<div class="req" id="REQ-LST-08"><header><span class="id">REQ-LST-08</span><span class="title">The other controls of these screens stay as built</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-LST-08"><header><span class="id">REQ-LST-08</span><span class="title">The other controls of these screens stay as built</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">Every control of the screens listed under "Other controls found in the code" shall keep doing what it does today; none is added, removed or reworded unless a card above says so.</div>
 <dl>
 <dt>Source</dt><dd><p>Built earlier under the plan's own items; carried unchanged by the baseline.</p></dd>

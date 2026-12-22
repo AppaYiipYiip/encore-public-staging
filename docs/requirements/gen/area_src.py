@@ -186,6 +186,6 @@ b.append(asbuilt.appendix("SRC", "".join(b), "REQ-SRC-10"))
 page("req-src.html", "Search (REQ-SRC)", "Search",
      "Search and results",
      "Search, its results, offline and unavailable songs, and the adding mode the Jam uses. Carried from the inventory and the drawings; the one change is that the Jam stops having a search of its own.",
-     "<strong>DRAFT 0.1 · 9 Dec 2026 · nothing here is approved.</strong> Screens: <code>S-11</code>, <code>S-12</code>. Most cards are carried from the inventory; \"Today\" means the code was read for controls and not walked.",
+     "<strong>DRAFT 0.1 · 9 Dec 2026 · the advisor's rulings of 22 Dec 2026 are on the cards (index.html section 6).</strong> Screens: <code>S-11</code>, <code>S-12</code>. Most cards are carried from the inventory; \"Today\" means the code was read for controls and not walked.",
      "".join(b))
 print("src written")

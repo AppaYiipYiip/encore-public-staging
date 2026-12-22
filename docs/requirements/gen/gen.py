@@ -36,12 +36,54 @@ def today_label(text):
     return f"As recorded on {m.group(0)}"
 
 
+# ---------- approvals
+# The advisor's rulings of 22 Dec 2026 on the area pages (R3; local/trail/advisor-rulings-2026-12-22.md).
+# The advisor approves in the owner's place: the owner, 22 Dec 2026, "you dont need my yes. you need the advisor's yes .
+# he s the project owner not me". The same rulings are recorded in index.html section 6, and check.py fails when a card's
+# pill and that table disagree. Pages edited by hand carry their pills directly; this is for the generated ones.
+APPROVED_EXCEPT = {
+    "PLR": {"REQ-PLR-04", "REQ-PLR-07", "REQ-PLR-12", "REQ-PLR-16", "REQ-PLR-17", "REQ-PLR-18"},
+    "SRC": {"REQ-SRC-06", "REQ-SRC-09", "REQ-SRC-11", "REQ-SRC-12"},
+    "SRV": {"REQ-SRV-05", "REQ-SRV-09", "REQ-SRV-10", "REQ-SRV-11", "REQ-SRV-12"},
+    "ONB": {"REQ-ONB-03", "REQ-ONB-05", "REQ-ONB-06", "REQ-ONB-11", "REQ-ONB-14"},
+    "ACC": {"REQ-ACC-05", "REQ-ACC-07", "REQ-ACC-12", "REQ-ACC-14"},
+    "DLD": {"REQ-DLD-05", "REQ-DLD-07", "REQ-DLD-09", "REQ-DLD-10", "REQ-DLD-11", "REQ-DLD-13", "REQ-DLD-16"},
+    "BRW": {"REQ-BRW-03", "REQ-BRW-06", "REQ-BRW-09", "REQ-BRW-11"},
+    "IMP": {"REQ-IMP-05", "REQ-IMP-08", "REQ-IMP-09", "REQ-IMP-10"},
+    "SET": {"REQ-SET-03", "REQ-SET-04", "REQ-SET-06", "REQ-SET-07", "REQ-SET-09", "REQ-SET-11"},
+    "VIS": {"REQ-VIS-01", "REQ-VIS-02", "REQ-VIS-09", "REQ-VIS-10", "REQ-VIS-12"},
+    "HST": {"REQ-HST-05", "REQ-HST-10", "REQ-HST-12", "REQ-HST-13"},
+    "INS": {"REQ-INS-04", "REQ-INS-05", "REQ-INS-06", "REQ-INS-07", "REQ-INS-08", "REQ-INS-09",
+            "REQ-INS-10", "REQ-INS-11", "REQ-INS-17", "REQ-INS-19", "REQ-INS-20", "REQ-INS-21"},
+}
+APPROVED_ONLY = {  # pages ruled NOT YET: only these are approved
+    "SOC": {"REQ-SOC-14", "REQ-SOC-17"},
+    "REC": {"REQ-REC-01"},
+    "GRP": set(),
+    "CLT": {"REQ-CLT-01"},
+}
+
+
+def is_approved(rid):
+    """Whether the advisor's rulings of 22 Dec 2026 approve this requirement."""
+    area = rid.split("-")[1]
+    if area in APPROVED_ONLY:
+        return rid in APPROVED_ONLY[area]
+    if area in APPROVED_EXCEPT:
+        return rid not in APPROVED_EXCEPT[area]
+    return False
+
+
+def status_pill(rid):
+    return pill("p-approved", "APPROVED") if is_approved(rid) else pill("p-draft", "DRAFT")
+
+
 def req(rid, title, prio, src, stmt, today, accept, verify, why=None, source=None, reuse=None):
     """today = (STATE, 'text')."""
     area = rid.split("-")[1]
     num = rid.split("-")[2]
     parts = [f'<div class="req" id="{rid}"><header><span class="id">{rid}</span><span class="title">{title}</span>'
-             f'{pill(PRIO[prio], prio)}{pill(SRC[src], src)}{pill("p-draft", "DRAFT")}</header>',
+             f'{pill(PRIO[prio], prio)}{pill(SRC[src], src)}{status_pill(rid)}</header>',
              f'<div class="stmt">{stmt}</div>', "<dl>"]
     if source:
         parts.append(f"<dt>Source</dt><dd><p>{source}</p></dd>")
@@ -113,7 +155,9 @@ def tests(rows):
 
 
 def decided(items, intro=None):
-    out = ['<div class="callout warn"><p><strong>Decided for you by the advisor. Nothing here needs an answer now: say at your review if you disagree.</strong> These stay tagged PROPOSAL until you have said yes.</p>']
+    words = intro or ("<strong>Decided for you by the advisor. Nothing here needs an answer now: say at your review if you disagree.</strong> "
+                      "These stay tagged PROPOSAL until you have said yes.")
+    out = [f'<div class="callout warn"><p>{words}</p>']
     out.append("<ol>")
     for t in items:
         out.append(f"<li>{t}</li>")

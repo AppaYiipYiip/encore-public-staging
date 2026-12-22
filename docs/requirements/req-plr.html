@@ -11,7 +11,7 @@
 <p class="small"><a href="index.html">Baseline</a> › Written areas › Player</p>
 <h1>Player: mini player, now playing, queue, devices</h1>
 <p class="lead">The mini player, Now playing, lyrics, the queue, the song menu, the sleep timer and equalizer, devices, share and the lock screen. Written from the owner's report of 9 Dec 2026 (a dead end that asks to close the app) and the inventory's specification of each screen, which is carried.</p>
-<div class="banner"><strong>DRAFT 0.1 · 9 Dec 2026 · nothing here is approved.</strong> Screens: <code>S-30</code> to <code>S-37</code> and <code>S-94</code>. Code read on <code>main</code> 935cef1a; the owner reported on build 179 (<code>9805c26</code>). "Today" means read in the code, not walked.</div>
+<div class="banner"><strong>DRAFT 0.1 · 9 Dec 2026 · the advisor's rulings of 22 Dec 2026 are on the cards (index.html section 6).</strong> Screens: <code>S-30</code> to <code>S-37</code> and <code>S-94</code>. Code read on <code>main</code> 935cef1a; the owner reported on build 179 (<code>9805c26</code>). "Today" means read in the code, not walked.</div>
 <div class="callout warn"><p><strong>Decided for you by the advisor. Nothing here needs an answer now: say at your review if you disagree.</strong> These stay tagged PROPOSAL until you have said yes.</p>
 <ol>
 <li><strong>The app never tells a person to close it and open it again.</strong> The words today are "Playback is not available right now. Close the app and open it again." (<code>deferred_playback_facade.dart</code>). Written as WRONG on the owner's word and on the code: the player's one start is tried once and the failure is kept until the app is closed. The new rule is a sentence and a way forward that a person can press (REQ-PLR-01, 02).</li>
@@ -104,7 +104,7 @@
 <tr><td><strong>Share what I'm listening to</strong></td><td><span class="zn">Z10</span> bottom sheet</td><td>Becomes the setting "What I am listening to" (REQ-SOC-06, 08); the item stays as a shortcut</td><td><span class="zn">I</span> Instant</td><td>S-28 (privacy)</td><td>REQ-PLR-11</td><td><span class="pill s-exists">EXISTS</span></td></tr>
 </table></div>
 <h2>5. Requirements</h2>
-<div class="req" id="REQ-PLR-01"><header><span class="id">REQ-PLR-01</span><span class="title">No dead end: never "close the app and open it again"</span><span class="pill m-must">MUST</span><span class="pill p-owner">OWNER</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-PLR-01"><header><span class="id">REQ-PLR-01</span><span class="title">No dead end: never "close the app and open it again"</span><span class="pill m-must">MUST</span><span class="pill p-owner">OWNER</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">When playback cannot start or has failed, the app shall say so in one plain sentence, shall say that nothing was lost, and shall give the person a way forward that they can press; it shall never tell a person to close the app and open it again.</div>
 <dl>
 <dt>Source</dt><dd><p>The owner, 9 Dec 2026: "it doesnt show any songs or anything and askss me to close th eapp and re open it , like wtf"; REQ-NFR-14.</p></dd>
@@ -112,7 +112,7 @@
 <dt>Acceptance</dt><dd><p>With the engine's start made to fail once, the mini player and Now playing show the sentence of drawing PL-1 / PL-2; the text "close the app" appears nowhere in the app's strings (a search of the source finds none).</p></dd>
 <dt>Verification</dt><dd><p>Test (TC-PLR-01) + inspection (search of the strings) + walk.</p></dd>
 </dl></div>
-<div class="req" id="REQ-PLR-02"><header><span class="id">REQ-PLR-02</span><span class="title">A player that did not start is retried and can be retried</span><span class="pill m-must">MUST</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-PLR-02"><header><span class="id">REQ-PLR-02</span><span class="title">A player that did not start is retried and can be retried</span><span class="pill m-must">MUST</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">The app shall try to start the player again by itself up to three times, one second apart, before it shows the failure; the failure shall carry a Try again button that restarts the player without closing the app, and Details that opens Diagnostics with the startup log; every failed start shall be written to that log.</div>
 <dl>
 <dt>Why</dt><dd><p>The need is the owner's (a dead end, "like wtf"). Three tries and one second are the advisor's; the log and Details reuse Diagnostics (S-74). If the cause is found, it is fixed at the source as well; this card is the second layer that stays correct afterwards (the project's standing rule).</p></dd>
@@ -121,7 +121,7 @@
 <dt>Acceptance</dt><dd><p>TC-PLR-02: with the engine made to fail on its first two starts, the player comes up on the third with no notice; with three failures the PL-1 card shows, Try again starts it when the cause is gone; the log has three entries with the error.</p></dd>
 <dt>Verification</dt><dd><p>Test (the facade with an injected failing engine) + walk with the failure injected., <code>TC-PLR-02</code></p></dd>
 </dl></div>
-<div class="req" id="REQ-PLR-03"><header><span class="id">REQ-PLR-03</span><span class="title">A failed player never hides the songs</span><span class="pill m-must">MUST</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-PLR-03"><header><span class="id">REQ-PLR-03</span><span class="title">A failed player never hides the songs</span><span class="pill m-must">MUST</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">A failure of the player, the engine or one sync shall not blank, hide or disable the library, the playlists, Home or search; each screen shall show what is on the phone and say what is wrong only in its own place.</div>
 <dl>
 <dt>Why</dt><dd><p>The owner's "it doesnt show any songs or anything" (9 Dec 2026); the cause is not found, so the rule is stated as an outcome. REQ-NFR-02, 03 and 15 say the same for start-up and offline; this card names the player.</p></dd>
@@ -137,7 +137,7 @@
 <dt>Acceptance</dt><dd><p>The existing widget tests and the drawn states of S-30.</p></dd>
 <dt>Verification</dt><dd><p>Existing tests + walk of each state., <code>TC-PLR-04</code></p></dd>
 </dl></div>
-<div class="req" id="REQ-PLR-05"><header><span class="id">REQ-PLR-05</span><span class="title">Now playing is Spotify's layout</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-PLR-05"><header><span class="id">REQ-PLR-05</span><span class="title">Now playing is Spotify's layout</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">Now playing shall keep the layout the inventory specifies (down chevron, Playing from, a large cover, title and artist left, heart right, scrubber with times, shuffle, previous, big play, next, repeat, the sound-output chip, Share and Queue, and the Lyrics card of constant size under them).</div>
 <dl>
 <dt>Source</dt><dd><p><code>docs/design/00-screen-inventory.md</code> S-31 (P1-22 to P1-25; D-66); owner's Spotify-copy rule of 24 Oct 2026.</p></dd>
@@ -145,7 +145,7 @@
 <dt>Acceptance</dt><dd><p>The existing golden and widget tests; the drawings of S-31.</p></dd>
 <dt>Verification</dt><dd><p>Existing tests + walk., <code>TC-PLR-05</code></p></dd>
 </dl></div>
-<div class="req" id="REQ-PLR-06"><header><span class="id">REQ-PLR-06</span><span class="title">Lyrics keep their states</span><span class="pill m-should">SHOULD</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-PLR-06"><header><span class="id">REQ-PLR-06</span><span class="title">Lyrics keep their states</span><span class="pill m-should">SHOULD</span><span class="pill p-carried">CARRIED</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">Lyrics shall keep their states: looking, synced, plain (not synced), none for this song, offline.</div>
 <dl>
 <dt>Source</dt><dd><p><code>docs/design/00-screen-inventory.md</code> S-32.</p></dd>
@@ -153,7 +153,7 @@
 <dt>Acceptance</dt><dd><p>The existing tests.</p></dd>
 <dt>Verification</dt><dd><p>Existing tests., <code>TC-PLR-06</code></p></dd>
 </dl></div>
-<div class="req" id="REQ-PLR-14"><header><span class="id">REQ-PLR-14</span><span class="title">Lyrics that the person's own files carry reach the app</span><span class="pill m-must">MUST</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-PLR-14"><header><span class="id">REQ-PLR-14</span><span class="title">Lyrics that the person's own files carry reach the app</span><span class="pill m-must">MUST</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">Lyrics that a song's own files carry (a synced <code>.lrc</code> file next to the song, or lyrics embedded in the file) shall reach the app and be shown on Now playing and on the Lyrics screen, before any outside source is asked; the request for them shall use the id that the music server knows (or the Encore server shall translate its own song id), and "none for this song" shall be shown only when no source has lyrics. A "none" kept for a song shall be forgotten when the song's files change.</div>
 <dl>
 <dt>Source</dt><dd><p><code>lyrics_repository.dart</code> says the first source is "the user's own server (embedded/sidecar lyrics - best quality)"; the measurement of 10 Dec 2026 (the lead's, on the rig).</p></dd>
@@ -163,7 +163,7 @@
 <dt>Acceptance</dt><dd><p>On the rig, a song with a synced <code>.lrc</code> file shows its lyrics on Now playing and S-32 within 1 s of opening (class L), the first time; a song with embedded lyrics the same; a song with neither shows "none"; after the file is added to a song that had "none" the lyrics appear within one sync.</p></dd>
 <dt>Verification</dt><dd><p>A rig song with a sidecar file, the music server's log of the request, and a unit test of the id the repository sends, <code>TC-PLR-14</code>.</p></dd>
 </dl></div>
-<div class="req" id="REQ-PLR-15"><header><span class="id">REQ-PLR-15</span><span class="title">Lyrics come through the Encore server, never from the phone to an outside service</span><span class="pill m-should">SHOULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-PLR-15"><header><span class="id">REQ-PLR-15</span><span class="title">Lyrics come through the Encore server, never from the phone to an outside service</span><span class="pill m-should">SHOULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">When the add-on <code>lyrics</code> is on, the phone shall ask only its own Encore server for lyrics, and the server shall ask the outside source once for everybody and keep the answer; with the add-on off, no lyrics request leaves the house (<code>docs/35</code>; ADR-R38: clients talk only to their own server).</div>
 <dl>
 <dt>Source</dt><dd><p><code>CLAUDE.md</code> (clients are thin, ADR-R38: the server talks to lyrics and every other outside service); <code>docs/35</code>.</p></dd>
@@ -181,7 +181,7 @@
 <dt>Acceptance</dt><dd><p>The existing tests; the Jam rows are tested under TC-JAM-06.</p></dd>
 <dt>Verification</dt><dd><p>Existing tests., <code>TC-PLR-07</code></p></dd>
 </dl></div>
-<div class="req" id="REQ-PLR-08"><header><span class="id">REQ-PLR-08</span><span class="title">The song menu keeps what it does, and says what cannot be had</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-PLR-08"><header><span class="id">REQ-PLR-08</span><span class="title">The song menu keeps what it does, and says what cannot be had</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">The song menu shall keep its items; for a song the server cannot get its line shall say "Not available on your server", and the items that need the song shall say the server's sentence when tapped.</div>
 <dl>
 <dt>Source</dt><dd><p><code>docs/design/00-screen-inventory.md</code> S-34 (drawn 14 Nov 2026).</p></dd>
@@ -189,7 +189,7 @@
 <dt>Acceptance</dt><dd><p>The existing tests.</p></dd>
 <dt>Verification</dt><dd><p>Existing tests + walk with an unavailable song., <code>TC-PLR-08</code></p></dd>
 </dl></div>
-<div class="req" id="REQ-PLR-09"><header><span class="id">REQ-PLR-09</span><span class="title">Sleep timer and equalizer stay</span><span class="pill m-should">SHOULD</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-PLR-09"><header><span class="id">REQ-PLR-09</span><span class="title">Sleep timer and equalizer stay</span><span class="pill m-should">SHOULD</span><span class="pill p-carried">CARRIED</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">The sleep timer (off, on, a value) and the equalizer (bands, Reset to flat) shall stay as built; Speed stays out of the player (D-23).</div>
 <dl>
 <dt>Source</dt><dd><p><code>docs/design/00-screen-inventory.md</code> S-35; D-23.</p></dd>
@@ -197,7 +197,7 @@
 <dt>Acceptance</dt><dd><p>The existing tests.</p></dd>
 <dt>Verification</dt><dd><p>Existing tests., <code>TC-PLR-09</code></p></dd>
 </dl></div>
-<div class="req" id="REQ-PLR-10"><header><span class="id">REQ-PLR-10</span><span class="title">Devices: here and elsewhere</span><span class="pill m-should">SHOULD</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-PLR-10"><header><span class="id">REQ-PLR-10</span><span class="title">Devices: here and elsewhere</span><span class="pill m-should">SHOULD</span><span class="pill p-carried">CARRIED</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">The Devices sheet shall keep its present words (this phone, Android's own list one tap away) and say that other devices are not built yet until they are (P4-07).</div>
 <dl>
 <dt>Source</dt><dd><p><code>docs/design/00-screen-inventory.md</code> S-36; D-66, P1-25.</p></dd>
@@ -205,7 +205,7 @@
 <dt>Acceptance</dt><dd><p>The existing tests; the sentence is checked by a copy review.</p></dd>
 <dt>Verification</dt><dd><p>Existing tests + inspection., <code>TC-PLR-10</code></p></dd>
 </dl></div>
-<div class="req" id="REQ-PLR-11"><header><span class="id">REQ-PLR-11</span><span class="title">Share stays; what I'm listening to moves to privacy</span><span class="pill m-should">SHOULD</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-PLR-11"><header><span class="id">REQ-PLR-11</span><span class="title">Share stays; what I'm listening to moves to privacy</span><span class="pill m-should">SHOULD</span><span class="pill p-carried">CARRIED</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">Share shall keep opening the system's sharing; "Share what I'm listening to" shall become the setting of REQ-SOC-06 and stay as a shortcut to it.</div>
 <dl>
 <dt>Source</dt><dd><p><code>docs/design/00-screen-inventory.md</code> S-37; D-78.</p></dd>
@@ -221,7 +221,7 @@
 <dt>Acceptance</dt><dd><p>The existing tests; a walk with Android Auto's desktop head unit or a real car.</p></dd>
 <dt>Verification</dt><dd><p>Existing tests + walk., <code>TC-PLR-12</code></p></dd>
 </dl></div>
-<div class="req" id="REQ-PLR-13"><header><span class="id">REQ-PLR-13</span><span class="title">The other controls of these screens stay as built</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-PLR-13"><header><span class="id">REQ-PLR-13</span><span class="title">The other controls of these screens stay as built</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">Every control of the screens listed under "Other controls found in the code" shall keep doing what it does today; none is added, removed or reworded unless a card above says so.</div>
 <dl>
 <dt>Source</dt><dd><p>Built earlier under the plan's own items; carried unchanged by the baseline.</p></dd>

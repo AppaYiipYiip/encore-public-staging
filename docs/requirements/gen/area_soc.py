@@ -654,6 +654,6 @@ b.append(asbuilt.appendix("SOC", "".join(b), "REQ-SOC-17"))
 page("req-soc.html", "Friends, profiles and social (REQ-SOC)", "Friends and social",
      "Friends, profiles and what is private",
      "Friends on this server and on other servers, a person's profile, what is public and what is private, a profile picture, what friends are listening to, and the invitations that use them. Written from the owner's words of 9 Dec 2026 and the existing design of friends across servers (<code>docs/13</code>).",
-     "<strong>DRAFT 0.1 · 9 Dec 2026 · nothing here is approved.</strong> Screens: <code>S-26</code> profile, <code>S-51</code> people, <code>S-52</code> Year in Music, <code>S-53</code> friend activity, <code>S-54</code> taste match, <code>S-57</code> friends, <code>S-58</code> add a friend, and the privacy rows of <code>S-28</code> (owned by ACC). Code read on <code>main</code> 935cef1a; \"Today\" means read in the code, not walked.",
+     "<strong>DRAFT 0.1 · 9 Dec 2026 · the advisor's rulings of 22 Dec 2026 are on the cards (index.html section 6).</strong> Screens: <code>S-26</code> profile, <code>S-51</code> people, <code>S-52</code> Year in Music, <code>S-53</code> friend activity, <code>S-54</code> taste match, <code>S-57</code> friends, <code>S-58</code> add a friend, and the privacy rows of <code>S-28</code> (owned by ACC). Code read on <code>main</code> 935cef1a; \"Today\" means read in the code, not walked.",
      "".join(b))
 print("soc written")

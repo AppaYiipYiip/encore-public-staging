@@ -11,7 +11,7 @@
 <p class="small"><a href="index.html">Baseline</a> › Written areas › Home and browse</p>
 <h1>Home, library, artist, genres, recently played, news and credits</h1>
 <p class="lead">The pages a person browses: Home, Your Library, the artist page, genre pages, the discography, recently played, What's new and song credits. Carried from the inventory; the changes are a Friends shelf on Home and a Jam invitation in What's new.</p>
-<div class="banner"><strong>DRAFT 0.1 · 9 Dec 2026 · nothing here is approved.</strong> Screens: <code>S-10</code>, <code>S-13</code>, <code>S-14</code>, <code>S-19</code>, <code>S-21</code>, <code>S-23</code>, <code>S-24</code>, <code>S-25</code>. "Today" means the code was read for controls, not walked.</div>
+<div class="banner"><strong>DRAFT 0.1 · 9 Dec 2026 · the advisor's rulings of 22 Dec 2026 are on the cards (index.html section 6).</strong> Screens: <code>S-10</code>, <code>S-13</code>, <code>S-14</code>, <code>S-19</code>, <code>S-21</code>, <code>S-23</code>, <code>S-24</code>, <code>S-25</code>. "Today" means the code was read for controls, not walked.</div>
 <div class="callout warn"><p><strong>Decided for you by the advisor. Nothing here needs an answer now: say at your review if you disagree.</strong> These stay tagged PROPOSAL until you have said yes.</p>
 <ol>
 <li><strong>Slow scrolling in lists is owned by LST (REQ-LST-07) and by REQ-NFR-01 and 13</strong>, which apply to every list in this area (your library tabs, the artist page, a genre page, Recently played). This page does not repeat the number; it requires that these screens meet it.</li>
@@ -49,7 +49,7 @@
 <tr><td><strong>Show credits (song menu)</strong></td><td><span class="zn">Z10</span> bottom sheet</td><td>Opens the credits: artists, writers, source</td><td><span class="zn">S</span> Asks the server</td><td>S-25</td><td>REQ-BRW-09</td><td><span class="pill s-missing">MISSING</span></td></tr>
 </table></div>
 <h2>3. Requirements</h2>
-<div class="req" id="REQ-BRW-01"><header><span class="id">REQ-BRW-01</span><span class="title">Home: what it shows, in what order</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-BRW-01"><header><span class="id">REQ-BRW-01</span><span class="title">Home: what it shows, in what order</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">Home shall show a greeting and shortcuts, "New from artists you play", the person's playlists and a Year in Music card, in the states of the inventory (first use, loaded, loading, partial, offline, server away, another server, signed out, refreshing).</div>
 <dl>
 <dt>Source</dt><dd><p>inventory S-10; <code>docs/20</code>.</p></dd>
@@ -57,7 +57,7 @@
 <dt>Acceptance</dt><dd><p>Every state of S-10 is reached on the release candidate and matches its drawing.</p></dd>
 <dt>Verification</dt><dd><p>Walk + existing tests., <code>TC-BRW-01</code></p></dd>
 </dl></div>
-<div class="req" id="REQ-BRW-02"><header><span class="id">REQ-BRW-02</span><span class="title">Home opens with no network</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-BRW-02"><header><span class="id">REQ-BRW-02</span><span class="title">Home opens with no network</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">Home shall open to something usable with no network and with the server stopped, from the phone's own copy.</div>
 <dl>
 <dt>Source</dt><dd><p>REQ-NFR-02, 15.</p></dd>
@@ -73,7 +73,7 @@
 <dt>Acceptance</dt><dd><p>See REQ-SOC-08.</p></dd>
 <dt>Verification</dt><dd><p>Test + walk., <code>TC-BRW-03</code></p></dd>
 </dl></div>
-<div class="req" id="REQ-BRW-04"><header><span class="id">REQ-BRW-04</span><span class="title">Your Library: tabs, sort and filter</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-BRW-04"><header><span class="id">REQ-BRW-04</span><span class="title">Your Library: tabs, sort and filter</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">Your Library shall keep its four tabs, sort and filter, an empty state per tab, offline (only what is on the phone is not greyed) and loading, and its lists shall meet REQ-NFR-01 and 13.</div>
 <dl>
 <dt>Source</dt><dd><p>inventory S-14; REQ-NFR-01.</p></dd>
@@ -81,7 +81,7 @@
 <dt>Acceptance</dt><dd><p>Every state of S-14; the scrolling measurement on a 1,000-song list.</p></dd>
 <dt>Verification</dt><dd><p>Walk + measurement., <code>TC-BRW-04</code></p></dd>
 </dl></div>
-<div class="req" id="REQ-BRW-05"><header><span class="id">REQ-BRW-05</span><span class="title">The artist page</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-BRW-05"><header><span class="id">REQ-BRW-05</span><span class="title">The artist page</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">The artist page shall keep Shuffle and the green Play under the name, credits of every artist on a song, new releases, Songs, Albums and Appears on; a catalogue artist shall show its Popular list; a Popular song the server cannot get shall be the grey row of REQ-SRC-05 and shall be left out of Play and Shuffle.</div>
 <dl>
 <dt>Source</dt><dd><p>inventory S-19 (N-24, N-13; F12, F13).</p></dd>
@@ -97,7 +97,7 @@
 <dt>Acceptance</dt><dd><p>Each page in each state, including "Browsing needs a connection" and "Browsing needs your server".</p></dd>
 <dt>Verification</dt><dd><p>Walk., <code>TC-BRW-06</code></p></dd>
 </dl></div>
-<div class="req" id="REQ-BRW-07"><header><span class="id">REQ-BRW-07</span><span class="title">Recently played</span><span class="pill m-should">SHOULD</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-BRW-07"><header><span class="id">REQ-BRW-07</span><span class="title">Recently played</span><span class="pill m-should">SHOULD</span><span class="pill p-carried">CARRIED</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">Recently played shall list the person's history newest first, grouped by day, shall be empty with a sentence when there is none, and shall not list plays made in private listening.</div>
 <dl>
 <dt>Source</dt><dd><p>inventory S-23; REQ-ACC-06.</p></dd>
@@ -105,7 +105,7 @@
 <dt>Acceptance</dt><dd><p>A day of plays appears grouped; with private listening on none is added.</p></dd>
 <dt>Verification</dt><dd><p>Test + walk., <code>TC-BRW-07</code></p></dd>
 </dl></div>
-<div class="req" id="REQ-BRW-08"><header><span class="id">REQ-BRW-08</span><span class="title">What's new is the one channel for news</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-BRW-08"><header><span class="id">REQ-BRW-08</span><span class="title">What's new is the one channel for news</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">What's new (the bell) shall be the one place for news (a release by an artist you play, an invitation used, an import finished, a Jam invitation); nothing in it shall reach the phone's notification shade unless the person switched that on; a card for something that no longer applies shall say so.</div>
 <dl>
 <dt>Source</dt><dd><p>inventory S-24; ADR-R44.</p></dd>
@@ -121,7 +121,7 @@
 <dt>Acceptance</dt><dd><p>A song with full credits and one with partial credits each show what is known.</p></dd>
 <dt>Verification</dt><dd><p>Test + walk., <code>TC-BRW-09</code></p></dd>
 </dl></div>
-<div class="req" id="REQ-BRW-10"><header><span class="id">REQ-BRW-10</span><span class="title">The other controls of these screens stay as built</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-draft">DRAFT</span></header>
+<div class="req" id="REQ-BRW-10"><header><span class="id">REQ-BRW-10</span><span class="title">The other controls of these screens stay as built</span><span class="pill m-must">MUST</span><span class="pill p-carried">CARRIED</span><span class="pill p-approved">APPROVED</span></header>
 <div class="stmt">Every control of the screens listed under "Other controls found in the code" shall keep doing what it does today; none is added, removed or reworded unless a card above says so.</div>
 <dl>
 <dt>Source</dt><dd><p>Built earlier under the plan's own items; carried unchanged by the baseline.</p></dd>

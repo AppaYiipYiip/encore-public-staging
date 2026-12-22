@@ -150,6 +150,6 @@ b.append(asbuilt.appendix("ACC", "".join(b), "REQ-ACC-08"))
 page("req-acc.html", "Accounts, people and invitations (REQ-ACC)", "Accounts",
      "Accounts, profiles on a phone, and People",
      "Profiles on one phone, the profile menu, the account's own settings, sign out, and the household page. The picture and who can see what are in the friends and profiles page (REQ-SOC).",
-     "<strong>DRAFT 0.1 · 9 Dec 2026 · nothing here is approved.</strong> Screens: <code>S-05</code>, <code>S-27</code>, <code>S-28</code> (shared with SOC), <code>S-73</code>. \"Today\" means the code was read for controls, not walked.",
+     "<strong>DRAFT 0.1 · 9 Dec 2026 · the advisor's rulings of 22 Dec 2026 are on the cards (index.html section 6).</strong> Screens: <code>S-05</code>, <code>S-27</code>, <code>S-28</code> (shared with SOC), <code>S-73</code>. \"Today\" means the code was read for controls, not walked.",
      "".join(b))
 print("acc written")
