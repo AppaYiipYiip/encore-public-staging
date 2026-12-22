@@ -20,6 +20,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
+from . import library
 from .auth import issue_device
 from .db import Database
 from .errors import ApiError
@@ -349,6 +350,69 @@ class Accounts:
             raise ApiError("server_busy", "This server is not set up to add or change people yet.")
         return self._admin
 
+    # ------------------------------------------------------------------ names
+
+    #: The `setting` row that records the one-time repair (B-53) as done. Written only after the music server answered, so one that was
+    #: down is asked again later.
+    NAMES_REPAIRED = "person_names_repaired"
+
+    def music_name(self, username: str) -> str | None:
+        """The name the music server holds for [username], or `None` when it cannot be asked (no account API, a server that is down, an
+        account it does not know). It is a name and never a check: the caller falls back to the login and the sign-in goes on."""
+        admin = self._admin
+        if admin is None or not admin.configured:
+            return None
+        try:
+            found = admin.find(username)
+        except Exception as error:  # noqa: BLE001 - a music server that is down must never fail a sign-in (B-53)
+            log.info("the music server could not be asked for the name of %r: %s", username, type(error).__name__)
+            return None
+        name = found.get("name") if found else None
+        return name if isinstance(name, str) and name.strip() else None
+
+    def repair_names_once(self) -> int:
+        """The one-time repair of B-53, for people made before it: a row whose display name is still its login gets the name the music
+        server holds, when that is different and not empty. A name somebody chose is never touched. Returns how many rows changed.
+
+        People who came by invitation are left alone: joining gave the music server and this database the same name, so a row of theirs
+        that shows the login is one they chose afterwards (`PATCH /me` changes only this database).
+
+        It runs once because it leaves [NAMES_REPAIRED] in `setting`, and only after the music server answered: with the music server
+        down nothing is marked, so the next call (the hourly errand) asks again. It never raises because of the music server, and is
+        never run inside a write transaction while the music server is asked."""
+        admin = self._admin
+        if admin is None or not admin.configured:
+            return 0
+        try:
+            with self._db.read() as conn:
+                if conn.execute("SELECT 1 FROM setting WHERE key = ?", (self.NAMES_REPAIRED,)).fetchone() is not None:
+                    return 0
+            held = {str(u.get("userName", "")).lower(): u.get("name") for u in admin.users()}
+        except Exception as error:  # noqa: BLE001 - the music server is down: try again later, never fail or block the server
+            log.info("the one-time name repair waits: the music server could not be asked (%s)", type(error).__name__)
+            return 0
+        fixed = 0
+        with self._db.tx() as conn:
+            # The rows are read in the same transaction that changes them: one made by a sign-in meanwhile is seen too, never missed by a stale list.
+            rows = conn.execute(
+                "SELECT id, navidrome_user FROM person WHERE display_name = navidrome_user AND invited_by IS NULL"
+            ).fetchall()
+            if rows and not held:
+                # The music server listed nobody, though people exist: that is not an answer (a server with people on it lists at least the accounts
+                # they use; a page that failed silently, or an API that changed shape, answers an empty list). Nothing is marked, so it is asked again.
+                return 0
+            for row in rows:
+                shown = library.person_name(held.get(str(row["navidrome_user"]).lower()), "")
+                if not shown or shown == row["navidrome_user"]:
+                    continue
+                fixed += conn.execute(
+                    "UPDATE person SET display_name = ? WHERE id = ? AND display_name = navidrome_user", (shown, row["id"])
+                ).rowcount
+            conn.execute("INSERT OR IGNORE INTO setting (key, value) VALUES (?, '1')", (self.NAMES_REPAIRED,))
+        if fixed:
+            log.info("the one-time name repair gave %d people the name the music server holds", fixed)
+        return fixed
+
     def release_abandoned_reset_claims(self) -> None:
         """For the server's start only (`api.create_app`): a claim is not a used code, and a process that died while the music server was being
         asked could not give it back. Never in the constructor: anything else that builds this class beside a running server would free a claim
@@ -458,7 +522,7 @@ class Accounts:
         admin = self._need_admin()
         name = clean_username(username)
         secret = clean_password(password, name)
-        shown = " ".join(display_name.split())[:60] if isinstance(display_name, str) and display_name.strip() else name
+        shown = library.person_name(display_name, name)
         with self._db.read() as conn:
             self._open_invite(conn, code)  # refuse a bad code before touching the music server
         try:

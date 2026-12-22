@@ -314,6 +314,7 @@ def create_app(
     def errands() -> None:
         for errand in (
             accounts.heal_libraries,
+            accounts.repair_names_once,  # B-53: once, and only when the music server answered (the marker is in `setting`)
             *((album_pass.run_once,) if album_pass is not None else ()),
             finder.run_once,
             *((artist_finder.run_once,) if artist_finder is not None else ()),

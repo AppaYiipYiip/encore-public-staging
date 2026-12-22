@@ -32,6 +32,7 @@ from .common import (
     get_principal,
     json_body,
     limiter_of,
+    music_name,
     peer_class_of,
     services,
 )
@@ -72,10 +73,14 @@ def _sign_in(request: Request, body: dict[str, Any], *, status: int = 200) -> JS
     kind = body.get("deviceKind") if isinstance(body.get("deviceKind"), str) else "phone"
     version = body.get("appVersion") if isinstance(body.get("appVersion"), str) else None
     seen_as = peer_class_of(request)
+    # The music server is asked OUTSIDE the write transaction below: a slow answer must not hold the write lock (B-18). Both answers are
+    # only needed when this sign-in is about to make the person; `ensure_person` looks again inside its own transaction.
+    with svc.db.read() as conn:
+        existing = conn.execute("SELECT 1 FROM person WHERE navidrome_user = ?", (user,)).fetchone()
+    admin = existing is None and svc.verifier.is_admin(user, token, salt)
+    shown = music_name(svc, user) if existing is None else None
     with svc.db.tx() as conn:
-        existing = conn.execute("SELECT * FROM person WHERE navidrome_user = ?", (user,)).fetchone()
-        admin = existing is None and svc.verifier.is_admin(user, token, salt)
-        person = library.ensure_person(conn, user, admin=admin)
+        person = library.ensure_person(conn, user, admin=admin, display_name=shown)
         if person["locked"]:
             raise ApiError("forbidden", "This account is locked. Ask the owner of this server to unlock it.")
         conn.execute("UPDATE person SET failed_logins = 0 WHERE id = ?", (person["id"],))

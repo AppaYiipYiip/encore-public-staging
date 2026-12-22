@@ -8,6 +8,7 @@ stays removed, a move of a removed entry is dropped, renames are last-writer-win
 from __future__ import annotations
 
 import sqlite3
+import unicodedata
 from typing import Any
 
 from . import refs
@@ -24,10 +25,33 @@ CHANGES_PAGE = 500
 
 # ----------------------------------------------------------------------------------------------- people
 
+#: The most a person's display name keeps: the invitation, the profile edit and the music server's own name are all cut here (B-53).
+MAX_PERSON_NAME = 60
 
-def ensure_person(conn: sqlite3.Connection, navidrome_user: str, *, admin: bool = False) -> sqlite3.Row:
-    """The person for a music-server user: made the first time they are seen. The first person on a server, or a music-server
-    administrator, is the owner."""
+#: What a name never keeps, besides every control character (`Cc`): the bidi overrides and isolates, which can make one name read as
+#: another in a list. The directional MARKS (RLM, LRM, ALM) stay: real right-to-left names use them.
+_DROPPED_IN_NAME = frozenset("\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069")
+
+
+def person_name(value: object, fallback: str) -> str:
+    """A person's display name, cleaned the one way: runs of space become one, on one line, with no control character, at most
+    [MAX_PERSON_NAME] characters; [fallback] when nothing that shows is left. The same rule for a name typed at setup, chosen by an
+    invited person, edited in the profile, or held by the music server."""
+    text = " ".join(value.split()) if isinstance(value, str) else ""
+    text = "".join(ch for ch in text if unicodedata.category(ch) != "Cc" and ch not in _DROPPED_IN_NAME)
+    shown = text[:MAX_PERSON_NAME]
+    # A name is something that shows: a zero-width space, a byte-order mark or a lone combining mark renders blank in a list.
+    if not any(unicodedata.category(ch)[0] in "LNPS" for ch in shown):
+        return fallback
+    return shown
+
+
+def ensure_person(
+    conn: sqlite3.Connection, navidrome_user: str, *, admin: bool = False, display_name: object = None
+) -> sqlite3.Row:
+    """The person for a music-server user: made the first time they are seen, with [display_name] (what the music server holds for
+    the account) or their login when there is none. The caller asks the music server OUTSIDE this transaction (B-18). The first person
+    on a server, or a music-server administrator, is the owner."""
     row = conn.execute("SELECT * FROM person WHERE navidrome_user = ?", (navidrome_user,)).fetchone()
     if row is not None:
         return row  # type: ignore[no-any-return]
@@ -35,7 +59,7 @@ def ensure_person(conn: sqlite3.Connection, navidrome_user: str, *, admin: bool 
     person_id = new_id("pn")
     conn.execute(
         "INSERT INTO person (id, navidrome_user, display_name, role, created_at) VALUES (?,?,?,?,?)",
-        (person_id, navidrome_user, navidrome_user, "owner" if first or admin else "member", now_ms()),
+        (person_id, navidrome_user, person_name(display_name, navidrome_user), "owner" if first or admin else "member", now_ms()),
     )
     return conn.execute("SELECT * FROM person WHERE id = ?", (person_id,)).fetchone()  # type: ignore[no-any-return]
 

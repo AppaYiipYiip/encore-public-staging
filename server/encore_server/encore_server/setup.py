@@ -22,6 +22,7 @@ from typing import Any, TextIO
 
 import httpx
 
+from . import library
 from .accounts import clean_password, clean_username
 from .config import Settings
 from .errors import ApiError
@@ -127,7 +128,7 @@ def run_setup(settings: Settings, owner: dict[str, Any], *, client: httpx.Client
     except ApiError as error:
         raise SetupError(error.message) from error
     shown = owner.get("name")
-    display = shown.strip() if isinstance(shown, str) and shown.strip() else username
+    display = library.person_name(shown, username)
 
     http = client or httpx.Client(timeout=15.0)
     administrator = run_administrator(settings, client=http, wait=wait)

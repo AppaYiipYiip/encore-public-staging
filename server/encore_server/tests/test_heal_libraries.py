@@ -27,7 +27,10 @@ class MusicServer:
         if path == "/auth/login":
             return httpx.Response(200, json={"token": "t"})
         if path == "/api/user":
-            return httpx.Response(200, json=self.users)
+            # The real API pages with `_start`/`_end`; a fake that always answered everything would hide a reader that only asks once.
+            start = int(request.url.params.get("_start", "0"))
+            end = int(request.url.params.get("_end", "1000"))
+            return httpx.Response(200, json=self.users[start:end])
         if path == "/api/library":
             return httpx.Response(200, json=[{"id": i} for i in self.libraries])
         if path.startswith("/api/user/") and path.endswith("/library"):
@@ -63,6 +66,16 @@ def test_an_account_without_a_library_is_given_every_library_and_others_are_left
     assert server.sets == [("u1", [1, 2])], (
         "only the person without a library; not an administrator, not somebody Encore does not know"
     )
+
+
+def test_every_account_is_read_past_the_first_page() -> None:
+    """The API answers at most one page; a person past the 1000th would never be found (their name never repaired, their account "unknown")."""
+    everyone = [user(f"u{i}", f"user{i}", libraries=[1]) for i in range(1002)]
+    server = MusicServer(everyone, libraries=[1])
+    admin = admin_for(server)
+
+    assert len(admin.users()) == 1002
+    assert admin.find("user1001") is not None
 
 
 def test_nothing_is_done_while_the_music_server_has_no_library_yet() -> None:
