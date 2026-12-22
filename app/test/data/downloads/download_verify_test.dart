@@ -212,6 +212,66 @@ void main() {
     }
   });
 
+  test('a UTF-16 page without a byte-order mark is text, not audio', () {
+    // Windows and some servers write a message as UTF-16 with no mark: every
+    // other byte is a NUL, so a check that stops at the first NUL keeps it.
+    final le = [
+      for (final unit in '503 Service Unavailable'.codeUnits) ...[
+        unit & 0xFF,
+        unit >> 8,
+      ]
+    ];
+    final be = [
+      for (final unit in '503 Service Unavailable'.codeUnits) ...[
+        unit >> 8,
+        unit & 0xFF,
+      ]
+    ];
+    for (final page in [le, be]) {
+      for (final ext in ['mp3', 'aac', 'audio']) {
+        expect(verifyDownload(path: 'a/t.$ext', size: 5000, head: page),
+            contains('did not send audio'),
+            reason: '$ext, UTF-16 without a mark');
+      }
+    }
+  });
+
+  test('a text page with a NUL byte in it is refused', () {
+    final page = [...'503 Service'.codeUnits, 0x00, ...'Unavailable'.codeUnits];
+    for (final ext in ['mp3', 'aac', 'audio']) {
+      expect(verifyDownload(path: 'a/t.$ext', size: 5000, head: page),
+          contains('did not send audio'),
+          reason: ext);
+    }
+  });
+
+  test('real audio with zero bytes is still accepted', () {
+    final cases = {
+      // Many zero bytes, then a frame sync: padding, not text.
+      'a/padded-many.mp3': [...List.filled(16, 0), 0xFF, 0xFB, 0x90, 0x00],
+      'a/padded-many.aac': [...List.filled(16, 0), 0xFF, 0xF1, 0x50, 0x80],
+      // A printable tag in front of the frame (see 'real music is never refused').
+      'a/tagged.mp3': [
+        ...'TAG'.codeUnits,
+        ...List.filled(125, 0x41),
+        0xFF,
+        0xFB,
+        0x90,
+        0x00,
+      ],
+      'a/t.mp3': _ascii('ID3.....'),
+      'a/t.aac': [0xFF, 0xF1, 0x50, 0x80],
+      'a/t.ogg': _ascii('OggS....'),
+      'a/t.flac': _ascii('fLaC....'),
+      'a/t.m4a': [0, 0, 0, 0x20, ..._ascii('ftypM4A ')],
+      'a/t.wav': [..._ascii('RIFF'), 0x24, 0x08, 0, 0, ..._ascii('WAVEfmt ')],
+    };
+    cases.forEach((path, head) {
+      expect(verifyDownload(path: path, size: 5000, head: head), isNull,
+          reason: path);
+    });
+  });
+
   test('real music is never refused', () {
     final cases = {
       // An MP3 behind a tag whose first bytes are all printable text.

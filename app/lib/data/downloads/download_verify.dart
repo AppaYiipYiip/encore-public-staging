@@ -91,8 +91,9 @@ bool _isUtf16Bom(List<int> head) =>
 
 /// Whether the head is text a person can read (a page, a message), also behind a UTF-8 byte-order
 /// mark and with characters outside ASCII (a page in any language is still a page): every byte is
-/// a tab, a newline, a carriage return or a printable byte. A control byte that text never has (a
-/// NUL, a bare 0x7F) means it is not text.
+/// a tab, a newline, a carriage return or a printable byte. A NUL is judged too: UTF-16 text
+/// without its mark has one beside most characters, and a NUL inside a message is still text,
+/// while a NUL after the last readable byte (a tag's end, padding) is what audio has.
 bool _looksLikeText(List<int> head) {
   var bytes = head;
   // UTF-16 text has a NUL beside most characters: the mark says it is text, whatever follows.
@@ -106,14 +107,80 @@ bool _looksLikeText(List<int> head) {
   if (bytes.isEmpty) return true;
   // A page starts with '<' and a JSON body with '{', whatever follows them.
   if (bytes[0] == 0x3C || bytes[0] == 0x7B) return true;
-  for (final byte in bytes) {
-    final text = byte == 0x09 ||
-        byte == 0x0A ||
-        byte == 0x0D ||
-        (byte >= 0x20 && byte != 0x7F);
-    if (!text) return false;
+  // UTF-16 without its mark: judge its characters, not its bytes.
+  if (_hasNul(bytes) && _looksLikeUtf16WithoutMark(bytes)) return true;
+  // The readable part: a NUL before or after it is padding or a terminator, not text; a NUL in
+  // the middle ("503 Service\0Unavailable") is part of the message.
+  var first = 0;
+  while (first < bytes.length && bytes[first] == 0) {
+    first++;
+  }
+  var last = bytes.length - 1;
+  while (last >= 0 && bytes[last] == 0) {
+    last--;
+  }
+  for (var i = 0; i < bytes.length; i++) {
+    final byte = bytes[i];
+    if (byte == 0) {
+      if (i < first || i > last) return false;
+      continue;
+    }
+    if (!_isTextByte(byte)) return false;
   }
   return true;
+}
+
+bool _hasNul(List<int> bytes) {
+  for (final byte in bytes) {
+    if (byte == 0) return true;
+  }
+  return false;
+}
+
+bool _isTextByte(int byte) =>
+    byte == 0x09 ||
+    byte == 0x0A ||
+    byte == 0x0D ||
+    (byte >= 0x20 && byte != 0x7F);
+
+/// UTF-16 text written without its byte-order mark: every 16-bit character is text, read in the
+/// byte order its NULs point at (the NUL beside an ASCII character is at an odd index in little
+/// endian text, at an even one in big endian text).
+bool _looksLikeUtf16WithoutMark(List<int> bytes) {
+  var evenNuls = 0;
+  var oddNuls = 0;
+  for (var i = 0; i < bytes.length; i++) {
+    if (bytes[i] != 0) continue;
+    if (i.isEven) {
+      evenNuls++;
+    } else {
+      oddNuls++;
+    }
+  }
+  if (oddNuls > evenNuls) return _utf16UnitsAreText(bytes, littleEndian: true);
+  if (evenNuls > oddNuls) return _utf16UnitsAreText(bytes, littleEndian: false);
+  // A tie: either reading must be text.
+  return _utf16UnitsAreText(bytes, littleEndian: true) ||
+      _utf16UnitsAreText(bytes, littleEndian: false);
+}
+
+bool _utf16UnitsAreText(List<int> bytes, {required bool littleEndian}) {
+  for (var i = 0; i + 1 < bytes.length; i += 2) {
+    final unit = littleEndian
+        ? bytes[i] | (bytes[i + 1] << 8)
+        : (bytes[i] << 8) | bytes[i + 1];
+    if (!_isTextUnit(unit)) return false;
+  }
+  // A head cut off in the middle of a character: its last byte must still be text.
+  return bytes.length.isEven || _isTextByte(bytes.last);
+}
+
+/// Whether a 16-bit character is text: printable, or a tab, newline or carriage return. A C0 or
+/// C1 control (a NUL pair, the tail of a binary file) is not, nor U+FFFE or U+FFFF.
+bool _isTextUnit(int unit) {
+  if (unit == 0x09 || unit == 0x0A || unit == 0x0D) return true;
+  if (unit < 0x20 || (unit >= 0x7F && unit <= 0x9F)) return false;
+  return unit != 0xFFFE && unit != 0xFFFF;
 }
 
 /// The permissive check of a file's first bytes against its extension: it turns away what is
