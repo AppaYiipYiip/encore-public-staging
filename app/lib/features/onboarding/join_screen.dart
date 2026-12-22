@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/providers.dart';
 import '../../core/result.dart';
+import '../../core/server_name.dart';
 import '../../data/auth/server_setup_service.dart';
 import '../../data/encore/encore_device.dart';
 import '../../data/people/people_join_client.dart';
@@ -180,7 +181,7 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
         final serverId = await service.save(
           name: _info?.serverName.isNotEmpty == true
               ? _info!.serverName
-              : 'My music server',
+              : defaultServerName,
           endpoints: endpoints,
           username: account.username,
           password: password,

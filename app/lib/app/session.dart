@@ -9,6 +9,7 @@ import '../core/clock.dart';
 import '../core/logger.dart';
 import '../core/network_policy.dart';
 import '../core/result.dart';
+import '../core/server_name.dart';
 import '../core/server_url.dart';
 import '../data/api/opensubsonic/opensubsonic_client.dart';
 import '../data/auth/credential_store.dart';
@@ -399,9 +400,11 @@ class ServerSession {
         for (final e in found)
           if (!have.any((h) => h.url == e.url)) e,
       ];
-      final toldName = name?.trim();
-      final rename =
-          toldName != null && toldName.isNotEmpty && toldName != row.name;
+      // Only the made-up default is replaced: a name the person chose is theirs, and a hostile name is made
+      // safe before it is saved (F-16).
+      final toldName = cleanServerName(name);
+      final madeUp = row.name == defaultServerName || row.name.trim().isEmpty;
+      final rename = toldName != null && madeUp && toldName != row.name;
       if (fresh.isEmpty && !rename) return;
       await (db.update(db.servers)..where((s) => s.id.equals(serverId))).write(
         ServersCompanion(

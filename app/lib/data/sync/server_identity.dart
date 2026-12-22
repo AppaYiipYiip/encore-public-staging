@@ -7,6 +7,7 @@ import 'package:cryptography/cryptography.dart';
 import 'package:dio/dio.dart';
 
 import '../../core/logger.dart';
+import '../../core/server_name.dart';
 
 /// Who answers at an address (docs/11 ADR-R40, docs/31 CN-9 to CN-11).
 ///
@@ -155,9 +156,8 @@ class ServerIdentityProbe {
     final map = body is Map ? body.cast<String, dynamic>() : null;
     final claimed = map?['serverId'];
     final givenName = map?['name'];
-    final serverName = givenName is String && givenName.trim().isNotEmpty
-        ? givenName.trim()
-        : null;
+    // A server is a stranger: its name is made safe before it is saved or shown anywhere (F-16).
+    final serverName = cleanServerName(givenName is String ? givenName : null);
     if (response.statusCode == 200 && claimed is String) {
       final ok = await verifyServerAnswer(
         serverId: claimed,

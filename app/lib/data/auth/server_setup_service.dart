@@ -6,6 +6,7 @@ import 'package:drift/drift.dart';
 import '../../core/clock.dart';
 import '../../core/network_policy.dart';
 import '../../core/result.dart';
+import '../../core/server_name.dart';
 import '../../core/server_url.dart';
 import '../api/opensubsonic/models.dart';
 import '../api/opensubsonic/opensubsonic_client.dart';
@@ -194,7 +195,7 @@ class ServerSetupService {
     String? serverId,
   }) async {
     final id = await _db.into(_db.servers).insert(ServersCompanion.insert(
-          name: name.trim().isEmpty ? 'My server' : name.trim(),
+          name: cleanServerName(name) ?? defaultServerName,
           username: username,
           endpointsJson: jsonEncode([for (final e in endpoints) e.toJson()]),
           capabilitiesJson: Value(jsonEncode({
