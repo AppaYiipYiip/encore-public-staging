@@ -195,3 +195,150 @@ What a Host may see is counts and the server's own failure sentences, never titl
 The current pages and their scripts (`server/encore_server/encore_server/web/*.js`, `admin.css`, `tokens.css`), the admin routes (`routes/admin_site.py`, `admin_health.py`, `admin_helper.py`, `admin_addons.py`, `people.py`, `session.py`, `setup.py`, `imports.py`, `keep.py`, `info.py`), the route table (`server/encore_server/tests/fixtures/route_table.txt`), `docs/15`, `docs/17`, `docs/21`, `docs/36`, `docs/design/00-screen-inventory.md`, `docs/requirements/req-hst.html`, `req-srv.html`, `req-ins.html`, `02-nfr.html`, and the W-screen drawings in `docs/design/directions/screens-server-and-browser.html`.
 
 `docs/45*` (named in the brief as the admin design) is not in this worktree nor anywhere in the workspace, so it could not be read; `docs/36` §2 and the W-screen drawings carry the same ground.
+
+## 8. The width rule (owner, 22 Dec 2026)
+
+The owner's rule: the Host's browser pages are designed for **PC and phone and tablet**. The admin is still used on a PC (D-18, `docs/tasks/P6-later.md:21`), but a phone or a tablet must not lose a word.
+
+* **PC, 1280 px (and wider):** the side rail with words; content in one column up to about 1000 px. Above 1440 the health summary may sit beside the page (REQ-HST-14, `docs/requirements/req-hst.html:260-266`).
+* **Tablet, 820 px portrait:** a 78 px rail of icons with their names under them (the requirement's 600-839 rule). The page keeps one column and every word.
+* **Tablet, 1180 px landscape:** the 236 px rail with words again, and the same page as the PC.
+* **Phone, 390 px:** a bar at the bottom with Home, People, Music and More; **More holds every other page**, grouped as the rail is, plus Sign out. Nothing is only in a menu that cannot reach it.
+* **Phone rules the drawings follow:** no hidden words or columns (a table becomes cards, one per row, with the column's meaning written on the card); touch targets at least 48 px; dialogs become sheets that fit above the keyboard, with their actions always visible; a long address wraps inside its own box (`word-break: break-all`) or scrolls inside that box only; nothing scrolls sideways.
+- **What differs from the PC, per task:** reading Home is the same page; inviting, locking, removing and signing out a device all work on a phone; making a backup works, but **putting one back needs the server computer**, so the phone says so and gives the command to copy rather than a dead button; the away-from-home switch works (it is the server's), but installing Tailscale and signing in are at the computer; copying a log for support is the phone's natural act; updating from a phone works but the page warns that the server goes away for a minute, so it offers to wait and come back.
+* **What is drawn:** the phone layout of every main admin screen and of the install, Google sign-in and friends flows, and tablet frames for Home, People, Backups, Settings, the install running page and the friends page. The rest of the states are PC only; the same page markup is what makes a phone frame one line, so the gap is mechanical, not a new design.
+
+## 9. Every browser page, and what this proposal covers
+
+The list is built from `docs/design/00-screen-inventory.md:113-125` (W-01 to W-11), `docs/15-setup-and-first-run-on-paper.md:242-258`, `docs/36-installer-helper-and-admin-site.md:21-60`, every requirement page that names a W-screen or the Host (`req-hst.html`, `req-ins.html`, `req-dld.html`, `req-srv.html`, `02-nfr.html`), the code in `server/encore_server/encore_server/web/`, and the old drawings in `docs/design/directions/screens-server-and-browser.html`.
+
+Words: **drawn** (a frame exists in `index.html`), **missing** (named by a source, not drawn), **out of scope** (not the browser/admin side, or nothing in this baseline builds it). Widths: PC 1280, P phone 390, T tablet 820/1180.
+
+| # | Page or state | Required by | Status | Widths |
+|---|---|---|---|---|
+| 1 | Install: the door (buttons or command) | REQ-INS-01, 02 | drawn | PC |
+| 2 | Install: where it runs (Linux/NAS, VM, Windows, Pi) | REQ-INS-03 to 06 | drawn | PC |
+| 3 | Install: your music (none, folder, existing server, Plex) | REQ-INS-07, 08 | drawn | PC, P |
+| 4 | Install: an existing music server, checked | REQ-INS-08 | drawn | PC |
+| 5 | Install: coming from Plex | REQ-INS-07 | drawn | PC |
+| 6 | Install: choice cards, page 1 | REQ-INS-15, 16 | drawn | PC, P |
+| 7 | Install: choice cards, page 2 | REQ-INS-16 | drawn | PC |
+| 8 | Install: Soulseek set-up (risk, login, sharing, port, FLAC) | REQ-INS-09 to 11, 19 | drawn | PC |
+| 9 | Install: the stages, with motion and an honest time | REQ-INS-17, 18 | drawn | PC, T |
+| 10 | Install: ready | INS-1 | drawn | PC |
+| 11 | Install: stopped, and started again | REQ-INS-01 | drawn | PC |
+| 12 | Setup: the owner account | REQ-HST-02 | drawn | PC |
+| 13 | Setup: the recovery key | REQ-HST-02, `docs/36` §6 | drawn | PC |
+| 14 | Setup: name, colour and time zone | `docs/15` §2 | missing | - |
+| 15 | Setup: away from home | `docs/15` §2 | drawn | PC |
+| 16 | Setup: add-ons | REQ-INS-16 | drawn | PC |
+| 17 | Setup: friends on other servers | D-13, D-69 | drawn | PC |
+| 18 | Setup: invite the first person | `docs/15` §2 | missing | - |
+| 19 | Setup: all set / finish setting up | `docs/36` §2 | drawn | PC |
+| 20 | Home: "Finish setting up" card | `docs/36`:44 | missing | - |
+| 21 | Wall: no space | REQ-INS-13 | drawn | PC |
+| 22 | Wall: no Docker | REQ-INS-13 | drawn | PC |
+| 23 | Wall: the address is taken | REQ-INS-13 | drawn | PC |
+| 24 | Wall: the folder cannot be read | REQ-INS-13 | drawn | PC |
+| 25 | Wall: run again on an existing install | REQ-INS-01 | drawn | PC |
+| 26 | Wall: Windows (virtualisation, WSL 2, Docker Desktop, memory) | REQ-INS-05 | drawn (one of four) | PC |
+| 27 | Wall: Raspberry Pi today | REQ-INS-06 | drawn | PC |
+| 28 | Wall: the setup link is wrong or used | H36 | drawn | PC |
+| 29 | Windows download warning (unsigned program) | REQ-INS-05 | missing | - |
+| 30 | VM console: the first-boot link | REQ-INS-04 | missing | - |
+| 31 | Update, remove, move (the pages) | REQ-INS-14 | missing (Updates drawn) | PC |
+| 32 | Sign in to the admin | W-02 entry | drawn | PC |
+| 33 | Sign in: wrong password | `web/admin.js:42-45` | missing | - |
+| 34 | Sign in: the session ended | W-02 | missing | - |
+| 35 | Not here (public request) | W-02, `docs/21`:39 | drawn | PC |
+| 36 | Home: all good | W-02, REQ-HST-03 | drawn | PC, P |
+| 37 | Home: needs you (a warning) | W-02 | drawn | PC, P |
+| 38 | Home: a failure | W-02 | drawn | PC, P |
+| 39 | Home: too early to tell | W-02 | drawn | PC, P |
+| 40 | Home: loading | W-02 | drawn | PC, P |
+| 41 | Home: it did not load | W-02 | drawn | PC, P |
+| 42 | Home: a stale computer report | `health.py`:87-90 | drawn | PC, P |
+| 43 | Home: statistics | REQ-HST-12 | drawn (sketch) | PC |
+| 44 | Home: disk budget and biggest song | REQ-HST-13 | missing | - |
+| 45 | People: loaded | W-03, REQ-HST-04 | drawn | PC, P, T |
+| 46 | People: empty | W-03 | drawn | PC |
+| 47 | People: invite someone | W-03 | drawn | PC |
+| 48 | People: invitation made (the link once) | W-03 | drawn | PC |
+| 49 | Invitations: waiting | W-03 | drawn | PC |
+| 50 | Invitations: used, expired, cancelled | `accounts.py`:386-410 | drawn | PC |
+| 51 | People: remove, with what stays | W-03 | drawn | PC |
+| 52 | People: sign out one device (confirm) | REQ-SRV-15 | drawn | PC |
+| 53 | People: a person's devices | REQ-SRV-15 | drawn (needs server) | PC |
+| 54 | People: lock and unlock | REQ-HST-04 | missing (state shown, menu not) | - |
+| 55 | People: send a password link | AC-6, AC-24 | drawn | PC |
+| 56 | Away from home: on | W-04 | drawn | PC, P |
+| 57 | Away: not set up | W-04 | drawn | PC |
+| 58 | Away: the key is ending | W-04 | drawn | PC |
+| 59 | Away: the helper is missing | W-04 | drawn | PC |
+| 60 | Away: Tailscale signed out | W-04 | drawn | PC |
+| 61 | Away: loading | W-04 | drawn | PC |
+| 62 | Away: it did not load | W-04 | drawn | PC |
+| 63 | Backups: loaded | W-04 | drawn | PC, P, T |
+| 64 | Backups: no helper | W-04 | drawn | PC |
+| 65 | Backups: no backup yet | W-04 | drawn | PC |
+| 66 | Backups: working | W-04 | drawn | PC |
+| 67 | Backups: no room | W-04 | drawn | PC |
+| 68 | Backups: restore, the question | W-09, REQ-HST-05 | drawn (proposal) | PC |
+| 69 | Library and storage: loaded | W-04, W-09 | drawn | PC, P |
+| 70 | Library: scanning | W-04 | drawn | PC |
+| 71 | Library: a folder cannot be read | W-04 | drawn | PC |
+| 72 | Library: tidy up, the question | W-09 | drawn | PC |
+| 73 | Imports and downloads: loaded | W-04 | drawn | PC, P |
+| 74 | Imports: nothing coming in | W-04 | drawn | PC |
+| 75 | Imports: stop, the question | W-04 | drawn | PC |
+| 76 | Logs: loaded | W-08 | drawn | PC, P |
+| 77 | Logs: empty | W-08 | drawn | PC |
+| 78 | Logs: a long log | W-08 | drawn | PC |
+| 79 | Logs: it could not be read | W-08 | drawn | PC |
+| 80 | Settings: loaded | W-07 | drawn | PC, P, T |
+| 81 | Settings: saved | W-07 | drawn | PC |
+| 82 | Settings: a switch the server cannot honour | W-07 | drawn | PC |
+| 83 | Settings: a risky add-on, read first | `docs/35` rule 1 | drawn | PC |
+| 84 | Updates: a newer version | W-04, W-09 | drawn | PC, P |
+| 85 | Updates: up to date | W-04 | drawn | PC |
+| 86 | Updates: updating | W-04 | drawn | PC |
+| 87 | Updates: rolled back | W-04 | drawn | PC |
+| 88 | Updates: update now, the question | W-09 | drawn | PC |
+| 89 | Friends: the setup step | D-13, D-69 | drawn | PC |
+| 90 | Friends: off | D-69 | drawn | PC, P |
+| 91 | Friends: connected servers and requests | D-13 | drawn | PC, P, T |
+| 92 | Friends: no public address | ADR-R16 | drawn | PC |
+| 93 | Friends: the other server does not answer | ADR-R16 | drawn | PC |
+| 94 | Friends: a wrong or old code | ADR-R16 | drawn | PC |
+| 95 | Friends: blocked or too old a version | ADR-R16 | drawn | PC |
+| 96 | Age-restricted: the card, off | REQ-DLD-05 | drawn | PC |
+| 97 | Age-restricted: the risk and the two ways in | REQ-INS-20, 21, A-3 | drawn | PC, P |
+| 98 | Age-restricted: the sign-in window | REQ-INS-21 | drawn | PC, P |
+| 99 | Age-restricted: signed in | REQ-INS-21 | drawn | PC, T |
+| 100 | Age-restricted: refused or expired | REQ-INS-21 | drawn | PC |
+| 101 | Age-restricted: sign out and delete (confirm) | REQ-INS-21 | missing | - |
+| 102 | Age-restricted: who may play, per person | REQ-INS-21 (8) | missing (mentioned) | - |
+| 103 | Join page: a live invitation | W-05 | drawn | P |
+| 104 | Join page: the one dead page | W-05 | drawn | P |
+| 105 | Join page: the app is not installed / opens the app | W-05 | drawn (one page says both) | P |
+| 106 | Reset page: a valid link | W-10 | drawn | P |
+| 107 | Reset page: a dead link | W-10 | drawn | P |
+| 108 | Jam link page: not a whole link | W-11 | drawn | P |
+| 109 | Jam link page: a whole link | W-11 | missing | - |
+| 110 | The web player | W-06 | out of scope (nothing in this baseline builds it) | - |
+| 111 | The app's join and download pages | W-05 | out of scope (the app) | - |
+
+**Counts:** 111 rows: **96 drawn, 13 missing, 2 out of scope**. Of the 96 drawn, 29 are drawn at phone width (390 px) and 6 also at tablet width; 67 are PC only. On top of the hand-placed frames, §16 of `index.html` echoes **every state strip and every dialog** at 390 px from the PC content, so no state is left without a phone layout in the rendering even where this table's Widths column says PC. The table is the honest state after this pass: the PC set covers the flows named, the phone and tablet echoes exist for the main screens and the install/Google/friends flows, and every remaining width is mechanical work on the same markup, not a new design.
+
+## 10. What I could not verify
+
+* Nothing was rendered against a real server: every claim is read from the code and the docs.
+* Phone and tablet frames are re-layouts of the PC content by the same CSS, checked as pictures, never walked on a device.
+* `docs/45*` is absent (above). The old design files are HTML drawings; they were read, not rebuilt.
+* Whether Google lets a remotely shown browser sign in (M-20) and whether the tablet/phone widths are enough for the Host are open questions, not verified here.
+
+**Measured width check (22 Dec 2026).** The document was rendered at 1280, 820 and 390 px and audited for sideways scrolling and hidden overflow. At 1280: document width 1,249 of 1,264 (no sideways scroll). At 820: 789 of 804. At 390: 390 of 390. Outside the drawing wrappers (which are scaled to fit on purpose), no element has content hidden by its own box: 0 at each width. Every mock also fits its own design width (1280, 820 or 390), so no frame clips its content.
+
+* **390** was rendered through a 390 px iframe because Chrome on Windows cannot open a window narrower than 500 px; the inner page is a true 390 px viewport.
+* **Not checked:** 360 px (the requirement's phone test), 200 % zoom, real touch, a keyboard walk, and the pictures on a real Android or iPhone browser. The 390 phone frames are a design, not a walk.
+
