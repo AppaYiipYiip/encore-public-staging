@@ -115,12 +115,13 @@ def target_html(t):
     """One target drawing, scaled to a shot box, its state named, and a link to it at full size on its design page."""
     w, h = t["dev"]["w"], t["dev"]["h"]
     box = TARGET_WIDTH if w < 840 else TARGET_WIDTH * 2   # a browser form (X, 840 dp and up) twice as wide, to stay readable
-    s = box / w
+    inner = box - 2   # the box's 1px border on each side is not part of the drawing: scale to the room inside it, or its edge is cut
+    s = inner / w
     word = "target" if t["kind"] == "target" else "new drawing (not built)"
     # the frame's own taps point at its design page, so every link in this page still resolves (check.py)
     drawing = re.sub(r'href="#([^"]+)"', lambda m: f'href="{t["page"]}#{m.group(1)}"', t["html"])
     return (f'<span class="shotbox" style="width:{box}px">'
-            f'<span style="display:block;width:{box}px;height:{h * s:.1f}px;overflow:hidden;border:1px solid var(--line);'
+            f'<span style="display:block;box-sizing:content-box;width:{inner}px;height:{h * s:.1f}px;overflow:hidden;border:1px solid var(--line);'
             f'border-radius:6px">'
             f'<span class="dset" style="display:block;width:{w:.2f}px;transform:scale({s:.4f});transform-origin:0 0;pointer-events:none">'
             f'{drawing}</span></span>'
