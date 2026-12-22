@@ -395,7 +395,7 @@ void main() {
                 r.message.contains('browse index could not be refreshed')),
             isNotEmpty,
             reason:
-                'the recorded stop-gap of B-77 (AUDIT B-130): a music-server login that stays broken is visible in the log at WARNING level, every pass');
+                'a music-server login that stays broken is also in the log at WARNING level, every pass (AUDIT B-130)');
         expect(outcome, isA<SyncCompleted>(),
             reason:
                 'Settings must not say "did not finish" because Navidrome is restarting: the Encore server answered');
