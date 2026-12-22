@@ -1,3 +1,5 @@
+HISTORY, not instructions. Where it disagrees with the present, the present wins.
+
 # 02 — Questioning the premises
 
 The owner asked (2026-10-21): *"how come you didn't question the usage of YouTube here and things like that. Be curious, try to

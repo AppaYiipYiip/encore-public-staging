@@ -1,3 +1,5 @@
+HISTORY, not instructions. Where it disagrees with the present, the present wins.
+
 # 26 — Lifecycles and processes (what happens over months and years)
 
 > **In short.** A snapshot of findings from a deep read of the code on 21 Oct 2026 (`H38` to `H46`) and designs for the life of a song, an imported playlist, the server's day and the phone's processes. The findings' statuses are not tracked here: H39 and H40 are fixed, H42 still holds; the server's day (section 7) is a design of which only the nightly backup, the yt-dlp check and the hourly library link run.
