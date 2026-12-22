@@ -25,6 +25,7 @@ import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+import roadmap_launch as launch
 import roadmap_notes as rn
 
 DIRNAME = "encore-working"
@@ -39,7 +40,8 @@ ID_IN_TEXT = re.compile(r"\b(P\d-\d+[a-z]?|N-\d+)\b")
 def work_dir(root: Path, runner=subprocess.run) -> Path:
     """The shared folder of this clone (all its worktrees), or a git-ignored folder in the root when there is no git."""
     try:
-        r = runner(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"], cwd=root, capture_output=True, text=True, timeout=5)
+        r = runner(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"], cwd=root, capture_output=True, text=True, timeout=5,
+                   creationflags=launch.NO_WINDOW)
         if r.returncode == 0 and r.stdout.strip():
             return Path(r.stdout.strip()) / DIRNAME
     except (OSError, subprocess.SubprocessError):
@@ -51,7 +53,8 @@ def git_pending(root: Path, runner=subprocess.run) -> list[str] | None:
     """Uncommitted changes under docs/roadmap (the order the owner dragged, notes written on the board): the first thing the next session must turn
     into a docs PR. [] when there are none, None when git is not available."""
     try:
-        r = runner(["git", "status", "--porcelain", "--untracked-files=all", "--", "docs/roadmap"], cwd=root, capture_output=True, text=True, timeout=10)
+        r = runner(["git", "status", "--porcelain", "--untracked-files=all", "--", "docs/roadmap"], cwd=root, capture_output=True, text=True, timeout=10,
+                   creationflags=launch.NO_WINDOW)
     except (OSError, subprocess.SubprocessError):
         return None
     return [ln.rstrip() for ln in r.stdout.splitlines() if ln.strip()] if r.returncode == 0 else None
@@ -59,7 +62,8 @@ def git_pending(root: Path, runner=subprocess.run) -> list[str] | None:
 
 def git_branch(root: Path, runner=subprocess.run) -> str:
     try:
-        r = runner(["git", "rev-parse", "--abbrev-ref", "HEAD"], cwd=root, capture_output=True, text=True, timeout=5)
+        r = runner(["git", "rev-parse", "--abbrev-ref", "HEAD"], cwd=root, capture_output=True, text=True, timeout=5,
+                   creationflags=launch.NO_WINDOW)
     except (OSError, subprocess.SubprocessError):
         return ""
     return r.stdout.strip() if r.returncode == 0 else ""
@@ -193,7 +197,7 @@ def github_prs(root: Path, runner=subprocess.run, ttl: float = 60.0, clock=time.
         return hit[1]
     try:
         r = runner(["gh", "pr", "list", "--state", "open", "--limit", "40", "--json", "number,title,headRefName,author,isDraft,updatedAt,url"],
-                   cwd=root, capture_output=True, text=True, timeout=10)
+                   cwd=root, capture_output=True, text=True, timeout=10, creationflags=launch.NO_WINDOW)
         if r.returncode != 0:
             return None
         raw = json.loads(r.stdout or "[]")

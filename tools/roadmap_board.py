@@ -31,6 +31,7 @@ import socket
 import subprocess
 import sys
 import threading
+import time
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -72,6 +73,7 @@ def code_hash() -> str:
 
 
 RUNNING_CODE = code_hash()
+CODE_DATE = launch.code_date(TOOLS, CODE_FILES)          # when this code was last committed; lets a newer board replace an older one
 STARTED = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 _STYLE = re.compile(r"<style>(.*?)</style>", re.S)
 _SCRIPT = re.compile(r"<script>(.*?)</script>", re.S)
@@ -168,6 +170,59 @@ def read_bars(root: Path) -> dict:
             continue
         bars.append({"key": str(b.get("key") or ""), "label": label.strip(), "done": min(done, total), "total": total, "note": str(b.get("note") or "")})
     return {"state": "bad" if raw and not bars else "ok", "generated": str(data.get("generated") or ""), "bars": bars}
+
+
+def _fingerprint(path: Path):
+    """What a file holds and when it changed, to tell a real rewrite from a script that did nothing; None when absent."""
+    try:
+        st = path.stat()
+        return (st.st_mtime_ns, st.st_size, hashlib.sha256(path.read_bytes()).hexdigest())
+    except OSError:
+        return None
+
+
+def count_bars(root: Path, script: Path | None = None, now: datetime | None = None) -> dict:
+    """Counts the picture book's numbers again with the book's own script (docs/requirements/gen/progress.py, the one
+    counter of requirements and drawings) and records the moment in progress.json, so the page can say when the numbers
+    were counted. The moment is stamped only when the script really rewrote the file and it reads back whole; the write is
+    a temp file in the same folder and one os.replace, so the page never reads half of it.
+    Returns {bars, generated, output}. Raises a sentence-carrying error when it cannot count."""
+    root = Path(root)
+    script = (script or (root / BOOK / "gen" / "progress.py")).resolve()
+    try:
+        script.relative_to(root.resolve())
+    except ValueError:
+        raise ValueError(f"the counting script must be inside the checkout it counts: {script} is not under {root}") from None
+    if not script.is_file():
+        raise FileNotFoundError(f"no counting script at {script}: the picture book is not in this checkout")
+    path = root / BOOK / "progress.json"
+    before = _fingerprint(path)
+    try:
+        run = subprocess.run([sys.executable, str(script)], cwd=str(root), capture_output=True, text=True,
+                             encoding="utf-8", errors="replace", timeout=600, creationflags=launch.NO_WINDOW)
+    except subprocess.TimeoutExpired:
+        raise RuntimeError("the counting script took more than 10 minutes; it was stopped") from None
+    if run.returncode != 0:
+        lines = (run.stderr or run.stdout or "").strip().splitlines()
+        raise RuntimeError(f"the counting script failed ({run.returncode}): {lines[-1] if lines else 'no words'}")
+    if _fingerprint(path) == before:
+        raise RuntimeError(f"the counting script finished but did not rewrite {path}; nothing was stamped")
+    counted = read_bars(root)
+    if counted["state"] != "ok":
+        raise RuntimeError(f"{path} is not the picture book's progress file (one object with 'bars'); nothing was stamped")
+    data = json.loads(path.read_text(encoding="utf-8-sig"))
+    when = now or datetime.now()
+    if when.tzinfo is None:
+        when = when.astimezone()
+    data["generated"] = when.isoformat(timespec="seconds")
+    tmp = path.with_name(f"{path.name}.{os.getpid()}.tmp")
+    try:
+        tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+        os.replace(tmp, path)                       # one step: a reader sees the old file or the new one, never half
+    finally:
+        if tmp.exists():
+            tmp.unlink()
+    return {"bars": len(data["bars"]), "generated": data["generated"], "output": run.stdout}
 
 
 # ------------------------------------------------------------------------------------------------------------------ the state
@@ -316,7 +371,7 @@ def make_server(root: Path, port: int) -> BoardServer:
                     body, csp = page()
                     return self._send(200, body, "text/html; charset=utf-8", csp)
                 if url.path == "/api/hello":
-                    return self._json(200, {"board": "encore-roadmap", "code": RUNNING_CODE, "root": str(root), "pid": os.getpid(), "started": STARTED})
+                    return self._json(200, {"board": "encore-roadmap", "code": RUNNING_CODE, "code_date": CODE_DATE, "root": str(root), "pid": os.getpid(), "started": STARTED})
                 if url.path == "/api/state":
                     return self._json(200, self._state())
                 if url.path == "/api/notes":
@@ -439,11 +494,24 @@ def main(argv: list[str]) -> int:
     try:
         srv = make_server(root, port)
     except OSError:
-        verdict, message = launch.decide_when_port_is_taken(launch.probe(port), str(root), code_hash(), port)
+        other = launch.probe(port)
+        verdict, message = launch.decide_when_port_is_taken(other, code_hash(), port, CODE_DATE)
         print(message)
-        if verdict == "open" and "--no-open" not in argv:
-            launch.open_board(port, app_window="--tab" not in argv)
-        return 0 if verdict == "open" else 1
+        if verdict == "replace" and launch.stop_board(other, port):
+            end = time.monotonic() + 10
+            while True:
+                try:
+                    srv = make_server(root, port)        # the older board is gone: this one takes the port
+                    break
+                except OSError:
+                    if time.monotonic() > end:
+                        print("The older board has stopped, but the port is still busy; start the board again in a moment.")
+                        return 1
+                    time.sleep(0.5)
+        else:
+            if other is not None and "--no-open" not in argv:     # never leave the person with only a message
+                print("Opened as:", launch.open_board(port, app_window="--tab" not in argv))
+            return 0 if other is not None else 1
     print("Encore roadmap board is running.")
     print("Leave this window open while you use the board; close it (or press Ctrl+C) when you are done.")
     print(f"For a bookmark: http://{launch.NAME}:{port}/    Reading and writing: {root}")
