@@ -113,7 +113,8 @@ void main() {
       _ratchet(
         rule: 'clients talk only to their own Encore server (ADR-R38); '
             'the server talks to the outside. Today the phone itself calls '
-            'Deezer (P2-12 removes it) and LRCLIB (P2-14 removes it)',
+            'Deezer (P2-12 removes it) and LRCLIB (only on a plain music '
+            'server, which has no Encore server to ask: REQ-PLR-15)',
         actual: _countByFile(files, dirs: const ['lib/'], pattern: outside),
         baseline: const {
           'lib/data/api/lrclib_client.dart': 1,
@@ -147,6 +148,33 @@ void main() {
             .length,
         1,
         reason: 'the plain path makes the outside client in one place',
+      );
+    });
+
+    test('the outside lyrics host is reached from the plain-server path only',
+        () {
+      // REQ-PLR-15: an Encore server asks the lyrics service for every client
+      // (ADR-R38). The phone may ask LRCLIB itself only when it is on a plain
+      // music server, which has no Encore server to ask: one wiring file
+      // decides that (webLyricsFor), and no other file may make the client.
+      final host = <String>{
+        for (final entry in files.entries)
+          if (entry.value.contains('lrclib.net')) entry.key,
+      };
+      expect(host, {'lib/data/api/lrclib_client.dart'},
+          reason: 'the outside lyrics address lives in one file');
+      final makers = <String>{
+        for (final entry in files.entries)
+          if (RegExp(r'LrcLibClient\s*\(').hasMatch(entry.value)) entry.key,
+      };
+      expect(
+        makers,
+        {
+          'lib/data/api/lrclib_client.dart',
+          'lib/app/web_lyrics_wiring.dart',
+        },
+        reason: 'the outside lyrics client is made in the plain-server path '
+            'of web_lyrics_wiring.dart only',
       );
     });
   });

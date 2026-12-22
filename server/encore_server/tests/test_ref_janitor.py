@@ -431,6 +431,22 @@ def test_a_retired_ref_leaves_no_row_on_the_key_repairs_worklist_and_being_on_it
         assert {r["ref"] for r in conn.execute("SELECT ref FROM ref_recheck")} == {kept}
 
 
+def test_a_retired_ref_leaves_no_row_of_cached_lyrics(world: Database) -> None:
+    """REQ-PLR-15: the lyrics cache has no foreign key (it keeps no song alive), so the janitor drops the row of every ref it retires."""
+    with world.tx() as conn:
+        retired = add_ref(conn, 1)
+        kept = add_ref(conn, 2)
+        _song_file(conn, kept)
+        for ref in (retired, kept):
+            conn.execute(
+                "INSERT INTO lyrics (ref, kind, body, source, fetched_at) VALUES (?, 'plain', 'words', 'lrclib', 1)", (ref,)
+            )
+    janitor(world).run_once()
+    assert refs_left(world) == {kept}
+    with world.read() as conn:
+        assert {r["ref"] for r in conn.execute("SELECT ref FROM lyrics")} == {kept}
+
+
 def test_the_sql_and_missing_standing_of_never_disagree_about_what_is_live(world: Database) -> None:
     """ONE definition of 'a live verdict': the SQL is built from `missing`'s own constants, and this walks the boundaries of every part of it against
     `missing.standing_of` itself, so a change in either one that the other does not follow fails here."""

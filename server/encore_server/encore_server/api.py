@@ -59,6 +59,7 @@ from .keep_watch import KeepWatch
 from .keeper.keeper import Keeper, KeepSettings
 from .live import Hub
 from .login_vouch import SqliteVouchStore
+from .lyrics import LyricsService
 from .navidrome import NavidromeClient
 from .navidrome_admin import NavidromeAdmin
 from .notifications import Notifications
@@ -79,6 +80,7 @@ from .routes import jam as jam_routes
 from .routes import keep as keep_routes
 from .routes import library as library_routes
 from .routes import live as live_routes
+from .routes import lyrics as lyrics_routes
 from .routes import media as media_routes
 from .routes import people as people_routes
 from .routes import playback as playback_routes
@@ -227,6 +229,7 @@ def create_app(
     catalogue: Catalogue | None = None,
     make_owner_account: Callable[[Settings, dict[str, Any]], Any] | None = None,
     helper: HelperClient | None = None,
+    lyrics_client: httpx.Client | None = None,
 ) -> FastAPI:
     # FIRST of all, before a folder or a database is opened: a stored key is a function of the Unicode data of the Python that made it, so a server on a Python that is
     # not the pinned one (the image's, 3.12) does not start at all (P2-25; no setting turns this off). It would otherwise serve and write keys nothing ever re-checks.
@@ -257,6 +260,9 @@ def create_app(
         stream_key = stream_secret(conn)
     notifications = Notifications(database, hub)
     catalogue = catalogue or _default_catalogue(settings)
+    # The outside lyrics source (REQ-PLR-15): made only when the Host has the add-on on, so a server with it off never even holds a client to
+    # it. A test gives its own client; nothing is asked until a phone asks for a song.
+    lyrics_service = LyricsService(database, lyrics_client) if settings.lyrics else None
     # The ONE gate to the catalogue: every look-up of this server that has no client of its own (the cover finder, the artist finder, the keeper's cover and its album question)
     # goes through it, and so do the routes. Taken away again when the server stops (a test makes many apps in one process). Made BEFORE the keeper, which asks through it.
     deezer.install(catalogue.client)
@@ -386,6 +392,8 @@ def create_app(
             if deezer.installed() is catalogue.client:
                 deezer.install(None)
             catalogue.close()
+            if lyrics_service is not None:
+                lyrics_service.close()
             database.release()
             log.info("Encore server stopped")
 
@@ -412,6 +420,7 @@ def create_app(
         own_network=netaddr.read_own_network(),
         artist_finder=artist_finder,
         catalogue=catalogue,
+        lyrics=lyrics_service,
         make_owner_account=make_owner_account or default_owner_account,
         helper=helper or HelperClient.from_settings(settings),
     )
@@ -426,6 +435,7 @@ def create_app(
         session_routes,
         people_routes,
         refs_routes,
+        lyrics_routes,
         keep_routes,
         library_routes,
         playlists_routes,

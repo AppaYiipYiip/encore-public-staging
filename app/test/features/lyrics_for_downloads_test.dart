@@ -1,9 +1,13 @@
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:encore/app/providers.dart';
+import 'package:encore/core/result.dart';
 import 'package:encore/data/api/lrclib_client.dart';
 import 'package:encore/data/db/app_database.dart';
 import 'package:encore/data/repos/lyrics_repository.dart';
+import 'package:encore/data/repos/plain_server_lyrics.dart';
+import 'package:encore/data/repos/web_lyrics.dart';
+import 'package:encore/domain/lyrics.dart';
 import 'package:encore/features/downloads/lyrics_for_downloads.dart';
 import 'package:encore/features/providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -50,7 +54,7 @@ void main() {
             state: const Value(2),
           ));
 
-  ProviderContainer build() {
+  ProviderContainer build({WebLyrics? web}) {
     container = ProviderContainer(overrides: [
       databaseProvider.overrideWithValue(db),
       networkKindProvider.overrideWith((ref) => Stream.value(network)),
@@ -58,7 +62,7 @@ void main() {
         (ref) => LyricsRepository(
           db: db,
           serverId: serverId,
-          lrclib: LrcLibClient(dio: fakeDio(lrclib)),
+          web: web ?? LrcLibWebLyrics(LrcLibClient(dio: fakeDio(lrclib))),
         ),
       ),
     ]);
@@ -134,4 +138,49 @@ void main() {
 
     expect(lrclib.requests, isEmpty);
   });
+
+  test('a source that asks to wait is retried, not dropped', () async {
+    // The server's 12 outside looks a minute: the 13th song is refused with
+    // retryAfterMs. The song must go back in the queue, not be forgotten.
+    final web = _FlakyWebLyrics();
+    await download('al1-t1');
+    await download('al2-t1');
+    build(web: web);
+
+    await until(() => web.asked.contains('al2-t1'));
+
+    expect(web.asked.where((id) => id == 'al1-t1').length, 2,
+        reason: 'the refused song was asked again after the wait');
+    expect(web.asked.where((id) => id == 'al2-t1').length, 1);
+  });
+}
+
+/// Fails the first look with the server's rate limit, then answers.
+class _FlakyWebLyrics extends WebLyrics {
+  final List<String> asked = [];
+  var _refused = false;
+
+  @override
+  Future<Result<TrackLyrics?>> find({
+    required String trackId,
+    required String title,
+    String? artist,
+    String? album,
+    int? durationSec,
+  }) async {
+    asked.add(trackId);
+    if (!_refused) {
+      _refused = true;
+      return const Err(ServerFailure('That is a lot of lyrics at once.',
+          statusCode: 429, code: 'rate_limited', retryAfterMs: 50));
+    }
+    return Ok(TrackLyrics(
+      lines: [LyricLine(startMs: null, text: 'words of $trackId')],
+      synced: false,
+      source: 'lrclib',
+    ));
+  }
+
+  @override
+  bool get answerIsFinal => true;
 }

@@ -6,30 +6,38 @@ import '../../core/clock.dart';
 import '../../core/logger.dart';
 import '../../core/result.dart';
 import '../../domain/lyrics.dart';
-import '../api/lrclib_client.dart';
 import '../api/opensubsonic/opensubsonic_client.dart';
 import '../db/app_database.dart';
+import 'web_lyrics.dart';
 
-/// Lyrics lookup: local cache -> server -> LRCLIB, caching every hit so
+/// Lyrics lookup: local cache -> the song's own file (through the music server) -> the web, caching every hit so
 /// lyrics work offline afterwards (and for downloaded tracks).
+///
+/// The web is one of two paths, never both ([WebLyrics]): an Encore server's own lyrics route (it asks the
+/// outside service once for everybody), or - on a plain music server only - the phone's own LRCLIB client.
 class LyricsRepository {
   LyricsRepository({
     required AppDatabase db,
     required int serverId,
     OpenSubsonicClient? server,
-    LrcLibClient? lrclib,
+    WebLyrics? web,
     Clock clock = const SystemClock(),
   })  : _db = db,
         _serverId = serverId,
         _server = server,
-        _lrclib = lrclib,
+        _web = web,
         _clock = clock;
 
   final AppDatabase _db;
   final int _serverId;
   final OpenSubsonicClient? _server;
-  final LrcLibClient? _lrclib;
+  final WebLyrics? _web;
   final Clock _clock;
+
+  /// What the web asked the caller to wait before trying again, from the last [load]
+  /// (a `429`, or a server that is busy); 0 when it did not.
+  int get retryAfterMs => _retryAfterMs;
+  int _retryAfterMs = 0;
 
   /// Negative results are remembered for a day so a track without lyrics does
   /// not hit the network on every play.
@@ -78,6 +86,7 @@ class LyricsRepository {
     int? durationSec,
     bool allowNetwork = true,
   }) async {
+    _retryAfterMs = 0;
     final row = await (_db.select(_db.lyrics)
           ..where(
               (l) => l.serverId.equals(_serverId) & l.trackId.equals(trackId)))
@@ -125,11 +134,13 @@ class LyricsRepository {
           source: 'server',
         );
         if (!lyrics.isEmpty) {
-          // Plain text on the server is not the last word: LRCLIB may have the
-          // synced version, which a person can follow and tap (a friend could
-          // not tap a line of "Burden": the file's plain text had won).
+          // Plain text on the server is not the last word: the web source may
+          // have the synced version, which a person can follow and tap (a
+          // friend could not tap a line of "Burden": the file's plain text had
+          // won).
           if (!lyrics.synced) {
-            final upgraded = await _syncedFromLrclib(
+            final upgraded = await _syncedUpgrade(
+                trackId: trackId,
                 title: title,
                 artist: artist,
                 album: album,
@@ -145,10 +156,14 @@ class LyricsRepository {
       }
     }
 
-    // 2. LRCLIB.
-    final lrclib = _lrclib;
-    if (lrclib != null) {
-      final result = await lrclib.find(
+    // 2. The web, by the kind of server this is (two separate paths, never both):
+    //    an Encore server is asked through its own API and asks the outside service
+    //    for everybody; a plain music server has no Encore server to ask, so only
+    //    there the phone asks LRCLIB itself, exactly as it always did (ADR-R38).
+    final web = _web;
+    if (web != null) {
+      final result = await web.find(
+        trackId: trackId,
         title: title,
         artist: artist,
         album: album,
@@ -160,10 +175,16 @@ class LyricsRepository {
             await _store(trackId, value);
             return value;
           }
-          await _storeNone(trackId);
+          // Remembered only when the question was really asked, and never for an
+          // Encore server: it keeps the miss itself, and a day on the phone
+          // would hide the server's own re-look (an hour first, AUDIT F22).
+          if (web.answerIsFinal && web.rememberMiss) await _storeNone(trackId);
         case Err(:final failure):
           // Network trouble: do not poison the cache with a "none".
-          Log.debug('lyrics', 'LRCLIB failed: ${failure.message}');
+          if (failure is ServerFailure) {
+            _retryAfterMs = failure.retryAfterMs ?? 0;
+          }
+          Log.debug('lyrics', 'web lyrics failed: ${failure.message}');
       }
     }
     return null;
@@ -182,7 +203,7 @@ class LyricsRepository {
     return row.fileId;
   }
 
-  /// Cached plain lyrics: a synced copy if LRCLIB has one now (it is stored and returned), else `null` and the time of this look is remembered so the
+  /// Cached plain lyrics: a synced copy if the web has one now (it is stored and returned), else `null` and the time of this look is remembered so the
   /// next play does not ask again for [plainRecheck]. A slow service never keeps the plain text waiting longer than [_recheckWait].
   Future<TrackLyrics?> _recheckPlain({
     required String trackId,
@@ -193,7 +214,8 @@ class LyricsRepository {
     int? durationSec,
   }) async {
     try {
-      final upgraded = await _syncedFromLrclib(
+      final upgraded = await _syncedUpgrade(
+              trackId: trackId,
               title: title,
               artist: artist,
               album: album,
@@ -210,25 +232,25 @@ class LyricsRepository {
     return null;
   }
 
-  /// The synced lyrics of the same song from LRCLIB, or `null` (none, or the
-  /// service cannot be reached: the plain text is still there).
-  Future<TrackLyrics?> _syncedFromLrclib({
+  /// The synced lyrics of the same song from the web source, or `null` (none,
+  /// it cannot look for one, or the service cannot be reached: the plain text
+  /// is still there).
+  Future<TrackLyrics?> _syncedUpgrade({
+    required String trackId,
     required String title,
     String? artist,
     String? album,
     int? durationSec,
   }) async {
-    final lrclib = _lrclib;
-    if (lrclib == null) return null;
-    final result = await lrclib.find(
+    final web = _web;
+    if (web == null) return null;
+    return web.syncedUpgrade(
+      trackId: trackId,
       title: title,
       artist: artist,
       album: album,
       durationSec: durationSec,
-      syncedOnly: true,
     );
-    final found = result.valueOrNull;
-    return found != null && found.synced && !found.isEmpty ? found : null;
   }
 
   TrackLyrics _decode(LyricsRow row) {

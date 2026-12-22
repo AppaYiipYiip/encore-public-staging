@@ -1,5 +1,6 @@
 import 'package:meta/meta.dart';
 
+import '../../domain/lyrics.dart';
 import '../api/opensubsonic/json_read.dart';
 
 /// What the Encore server says (docs/17). Parsing is tolerant: an odd value is a null, never an exception, so one strange song cannot stop a
@@ -676,6 +677,60 @@ class EncoreInfo {
   /// `GET me/plays`: the person's own plays from the server's own record, newest first (P3-34, docs/17). Year in Music reads them here, not from the music server's own
   /// `/auth` and `/api`, which the server's gateway no longer passes on by default. A server that does not list it is read the old way.
   bool get hasMyPlays => features.contains('my-plays');
+}
+
+/// The words of one song from the server (`GET refs/{sr}/lyrics`, REQ-PLR-15): [kind] is `synced` (timed [lines]), `plain` ([text]),
+/// `instrumental` or `none`; [retryAfterMs] is when a `none` will be looked at again.
+@immutable
+class EncoreLyrics {
+  const EncoreLyrics({
+    required this.kind,
+    this.lines = const [],
+    this.text,
+    this.source,
+    this.retryAfterMs,
+  });
+
+  factory EncoreLyrics.fromJson(Map<String, dynamic> json) => EncoreLyrics(
+        kind: readString(json['kind']) ?? 'none',
+        lines: [
+          for (final raw in (json['lines'] as List? ?? const []))
+            if (readMap(raw) case final line?)
+              LyricLine(
+                startMs: readInt(line['ms']),
+                text: repairMojibake(readString(line['text']) ?? ''),
+              ),
+        ],
+        text: readString(json['text']),
+        source: readString(json['source']),
+        retryAfterMs: readInt(json['retryAfterMs']),
+      );
+
+  final String kind;
+  final List<LyricLine> lines;
+  final String? text;
+  final String? source;
+  final int? retryAfterMs;
+
+  /// The words as the player shows them, or `null` for `none` and `instrumental` (there is nothing to sing).
+  TrackLyrics? get words {
+    if (kind == 'synced' && lines.isNotEmpty) {
+      return TrackLyrics(
+          lines: lines, synced: true, source: source ?? 'server');
+    }
+    final plain = text;
+    if (kind == 'plain' && plain != null && plain.trim().isNotEmpty) {
+      return TrackLyrics(
+        lines: [
+          for (final line in plain.split(RegExp(r'\r?\n')))
+            LyricLine(startMs: null, text: repairMojibake(line)),
+        ],
+        synced: false,
+        source: source ?? 'server',
+      );
+    }
+    return null;
+  }
 }
 
 /// One play the server has on record for the person (`GET me/plays`).

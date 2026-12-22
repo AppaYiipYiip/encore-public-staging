@@ -1,0 +1,9 @@
+{
+ "id": "20261222T102136Z-agent-b7b4",
+ "item": "P2-12",
+ "role": "agent",
+ "by": "Claude Code",
+ "at": "2026-12-22T10:21:36Z",
+ "type": "note",
+ "body": "22 Dec 2026 (#263, built, not walked): the app now asks an Encore server for search, artist, album and genre pages (slice 2 of the plan); it no longer calls Deezer's API from an Encore session. Not done: slices 2b, 3 and 5 to 8, so the item is not built. The per-person limit went from 30 to 90 outside requests a minute, because one search in the app can cost about 16. Pictures are still loaded from outside hosts (N-30)."
+}

@@ -25,6 +25,7 @@ POST /encore/api/v1/refs/prepare prepare_refs routes.refs
 POST /encore/api/v1/refs/lookup lookup_refs routes.refs
 POST /encore/api/v1/refs/unavailable unavailable_refs routes.refs
 GET /encore/api/v1/refs/{ref_id} get_ref routes.refs
+GET /encore/api/v1/refs/{ref_id}/lyrics lyrics routes.lyrics
 POST /encore/api/v1/refs/{ref_id}/keep keep_now routes.keep
 POST /encore/api/v1/keep/progress keep_progress routes.keep
 POST /encore/api/v1/keep/ask keep_ask routes.keep

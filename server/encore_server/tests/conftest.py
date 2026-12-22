@@ -152,16 +152,17 @@ def _the_catalogue_is_never_really_asked(monkeypatch: pytest.MonkeyPatch) -> Ite
     """B27: seventeen tests asked the real api.deezer.com (a song kept through the app asks it for a picture, the cover finder asks it for
     every song without one), so a test run depended on somebody else's server and the internet, was slow offline, and sent real artist and
     title names out of a test. Any request to it is stopped and, because the code that asks swallows errors on purpose, written down and
-    checked when the test ends, so the test that made it is the one that fails. A test about the catalogue gives its own client."""
+    checked when the test ends, so the test that made it is the one that fails. A test about the catalogue gives its own client. The lyrics
+    service (REQ-PLR-15) is guarded the same way: a test gives it a fake transport, never the real lrclib.net."""
     import httpx
 
     real = httpx.HTTPTransport.handle_request
     asked: list[str] = []
 
     def guarded(self: httpx.HTTPTransport, request: httpx.Request) -> httpx.Response:
-        if request.url.host.endswith("deezer.com"):
+        if request.url.host.endswith(("deezer.com", "lrclib.net")):
             asked.append(str(request.url))
-            raise httpx.ConnectError("a test may not ask the real catalogue", request=request)
+            raise httpx.ConnectError("a test may not ask the real outside services", request=request)
         return real(self, request)
 
     monkeypatch.setattr(httpx.HTTPTransport, "handle_request", guarded)

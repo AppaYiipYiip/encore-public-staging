@@ -23,7 +23,8 @@ import 'scrubber.dart';
 final lyricsDeadlineProvider =
     Provider<Duration>((ref) => const Duration(seconds: 12));
 
-/// Lyrics for the track being played (cache -> server -> LRCLIB).
+/// Lyrics for the track being played (cache -> the song's own file -> the web,
+/// by the kind of server: see `WebLyrics`).
 final currentLyricsProvider = FutureProvider.autoDispose
     .family<TrackLyrics?, String>((ref, trackId) async {
   final repo = ref.watch(lyricsRepositoryProvider);

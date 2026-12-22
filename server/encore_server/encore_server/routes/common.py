@@ -45,6 +45,7 @@ from ..keeper.failures import describe_failure, describe_wait
 from ..keeper.keeper import Keeper
 from ..keeper.triggers import want_kept as _want_kept
 from ..live import Hub
+from ..lyrics import LyricsService
 from ..migration import SubsonicUser
 from ..navidrome import NavidromeClient
 from ..notifications import Notifications
@@ -80,6 +81,9 @@ FEATURES = [
 KEEP_FEATURES = ["keep", "keep-ask", "import-kept"]
 #: What a server whose Host has not switched the catalogue off adds (`ENCORE_CATALOGUE=0`): the routes under `catalogue/` (docs/17 section 3).
 CATALOGUE_FEATURES = ["catalogue"]
+#: What a server whose Host has the add-on `lyrics` on adds: `GET refs/{sr}/lyrics` (REQ-PLR-15). Off, the app shows only the lyrics a
+#: song's own file carries and never asks an outside lyrics service itself on an Encore server.
+LYRICS_FEATURES = ["lyrics"]
 
 
 @dataclass
@@ -116,6 +120,8 @@ class Services:
     artist_finder: ArtistFinder | None = None
     #: What the phones' search, artist and album pages are answered from (P2-12): the one gate to the catalogue, its cache and its shapes.
     catalogue: Catalogue | None = None
+    #: Lyrics of a song, from one outside source asked once for everybody (REQ-PLR-15); `None` when the Host has the add-on off.
+    lyrics: LyricsService | None = None
     #: Makes the music server's account for the owner of a server that is being set up in the browser (`setup.run_setup`; a test puts its own).
     make_owner_account: Callable[[Settings, dict[str, Any]], Any] | None = None
     #: The helper (docs/36 section 3): what the admin pages ask of the computer; `None` when this install has none.
