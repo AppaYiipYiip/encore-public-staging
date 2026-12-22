@@ -9,6 +9,10 @@ import 'package:flutter_test/flutter_test.dart';
 /// was 97 % janky: the numbers counted the time a frame waited for the screen's
 /// next tick, not the work it did.
 void main() {
+  // frameBudget() reads the display through the binding; the plain tests here
+  // feed frames to the monitor, so the binding must exist.
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   // One frame, in microseconds: how late its work started after the screen's
   // tick, how long the UI thread built it, how long the raster thread drew it.
   ui.FrameTiming frame({

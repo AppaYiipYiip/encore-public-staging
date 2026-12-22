@@ -26,6 +26,13 @@ class TrackLyrics {
 
   bool get isEmpty => lines.every((l) => l.isBlank);
 
+  /// Whether [lineIndex] is the line to highlight when [activeIndex] is the
+  /// line being sung: never for unsynced lyrics, and never before the first
+  /// line starts ([activeIndex] is -1). Both the Lyrics page and the Lyrics
+  /// card of Now playing ask this, so they point at the same line.
+  bool highlightsLine(int lineIndex, int activeIndex) =>
+      synced && activeIndex >= 0 && lineIndex == activeIndex;
+
   /// Index of the line being sung at [positionMs] (the last line whose start
   /// is <= position), or -1 before the first line / when unsynced.
   int activeIndex(int positionMs, {int offsetMs = 0}) {

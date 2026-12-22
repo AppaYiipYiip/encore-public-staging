@@ -102,9 +102,10 @@ class PerfMonitor {
   @visibleForTesting
   void addTimingsForTest(List<ui.FrameTiming> timings) => _onTimings(timings);
 
-  /// Frame budget for the current display (16.7 ms at 60 Hz).
+  /// Frame budget for the current display (16.7 ms at 60 Hz, 8.3 ms at
+  /// 120 Hz). Read through the binding so a test can stand in a screen.
   static Duration frameBudget() {
-    final views = ui.PlatformDispatcher.instance.views;
+    final views = SchedulerBinding.instance.platformDispatcher.views;
     final rate = views.isEmpty ? 60.0 : views.first.display.refreshRate;
     return Duration(microseconds: (1e6 / (rate <= 0 ? 60 : rate)).round());
   }
