@@ -20,7 +20,15 @@ from fastapi.testclient import TestClient
 from encore_server import refs
 from encore_server.api import create_app
 from encore_server.config import Settings
-from encore_server.lyrics import MAX_RESPONSE_BYTES, USER_AGENT, LyricsService, parse_lrc
+from encore_server.errors import ApiError
+from encore_server.lyrics import (
+    MAX_RESPONSE_BYTES,
+    PLAIN_LOOK_AGAIN_S,
+    USER_AGENT,
+    LyricsBusy,
+    LyricsService,
+    parse_lrc,
+)
 from tests.conftest import FakeVerifier, creds, resolve, song
 
 V1 = "/encore/api/v1"
@@ -424,6 +432,63 @@ def test_a_hanging_service_holds_only_a_few_looks_and_the_rest_try_later(rig: Ri
 
     assert entered <= 2, "no more outside looks than the bound, however many people ask"
     assert list(answers.values()).count(503) >= 5, "the rest is told to try later at once, not left waiting"
+
+
+def test_a_waiter_that_gives_up_as_the_look_ends_gives_the_songs_place_back(rig: Rig) -> None:
+    """The narrow moment: the wait runs out just after the look finished. A place that is not given back is lost until the server restarts,
+    and two of them would make every new look "busy"."""
+    service = rig.service
+    lead = service._single_flight("sr_1")  # noqa: SLF001
+    assert lead.__enter__() == "lead"
+    slot = service._inflight["sr_1"]  # noqa: SLF001
+    real = slot[0]
+
+    class GivesUpAsTheLookEnds:
+        def acquire(self, timeout: float = -1) -> bool:
+            lead.__exit__(None, None, None)
+            return False
+
+        def release(self) -> None:
+            real.release()
+
+    slot[0] = GivesUpAsTheLookEnds()
+    with pytest.raises(LyricsBusy), service._single_flight("sr_1"):  # noqa: SLF001
+        pass
+
+    assert service._inflight == {} and service._looks == 0 and service._waiting == 0  # noqa: SLF001
+
+
+@pytest.mark.parametrize("why", ["resting", "over the limit"])
+def test_words_on_record_are_given_when_a_newer_look_cannot_be_made(rig: Rig, why: str) -> None:
+    rig.lrclib.exact = {"plainLyrics": PLAIN, "duration": 318}
+    ref_id = rig.ref()
+    assert rig.ask(ref_id).json()["kind"] == "plain"
+    rig.clock[0] += PLAIN_LOOK_AGAIN_S + 1  # due again: the server would look for a synced copy
+    with rig.service._db.read() as conn:  # noqa: SLF001
+        ref = refs.get_ref(conn, ref_id)
+    charge = None
+    if why == "resting":
+        rig.service._rest_until = rig.clock[0] + 60  # noqa: SLF001
+    else:
+
+        def charge() -> None:
+            raise ApiError("rate_limited", "That is a lot of lyrics at once.", retry_after_ms=5000)
+
+    asked = len(rig.lrclib.calls)
+
+    answer = rig.service.get(ref, charge=charge)
+
+    assert answer["kind"] == "plain" and answer["text"], "the words the server already holds are never withheld"
+    assert len(rig.lrclib.calls) == asked
+
+
+def test_a_busy_answer_says_when_to_come_back(rig: Rig) -> None:
+    """A phone fetching the lyrics of its downloads puts the song back only when it is told how long to wait."""
+    rig.service._looks = 2  # noqa: SLF001
+
+    refused = rig.ask(rig.ref())
+
+    assert refused.status_code == 503 and refused.json()["error"]["retryAfterMs"] > 0
 
 
 def test_other_requests_answer_while_many_lyrics_calls_hang(rig: Rig) -> None:

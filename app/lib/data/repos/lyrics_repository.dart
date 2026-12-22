@@ -140,6 +140,7 @@ class LyricsRepository {
           // won).
           if (!lyrics.synced) {
             final upgraded = await _syncedUpgrade(
+                trackId: trackId,
                 title: title,
                 artist: artist,
                 album: album,
@@ -214,6 +215,7 @@ class LyricsRepository {
   }) async {
     try {
       final upgraded = await _syncedUpgrade(
+              trackId: trackId,
               title: title,
               artist: artist,
               album: album,
@@ -234,6 +236,7 @@ class LyricsRepository {
   /// it cannot look for one, or the service cannot be reached: the plain text
   /// is still there).
   Future<TrackLyrics?> _syncedUpgrade({
+    required String trackId,
     required String title,
     String? artist,
     String? album,
@@ -242,6 +245,7 @@ class LyricsRepository {
     final web = _web;
     if (web == null) return null;
     return web.syncedUpgrade(
+      trackId: trackId,
       title: title,
       artist: artist,
       album: album,

@@ -58,6 +58,8 @@ MAX_WAITING = 2
 #: This many failed looks in a row rest the service for [REST_S] (the catalogue's breaker, smaller: one outside source here).
 FAILURES_TO_REST = 3
 REST_S = 60.0
+#: When the service is busy and no better time is known: a caller that waits (a phone fetching the lyrics of its downloads) comes back then.
+BUSY_PAUSE_MS = 2000
 
 _STAMP = re.compile(r"\[(\d{1,3}):(\d{2})(?:[.:](\d{1,3}))?\]")
 _HEADER = re.compile(r"^\[[a-zA-Z]+:.*\]$")
@@ -110,7 +112,7 @@ class LyricsBusy(Exception):
     """Too much is already being asked of the lyrics service, or it is resting after failures: answer "not now" at once, opening no
     outside request. The route turns it into the retryable 503 `source_busy`; [retry_after_ms] says how long when it is known."""
 
-    def __init__(self, why: str, *, retry_after_ms: int | None = None) -> None:
+    def __init__(self, why: str, *, retry_after_ms: int = BUSY_PAUSE_MS) -> None:
         super().__init__(why)
         self.retry_after_ms = retry_after_ms
 
@@ -155,6 +157,17 @@ class LyricsService:
         row = self._row(ref_id)
         if row is not None and not self._due(row, refresh):
             return self._payload(row)
+        try:
+            return self._get_outside(ref, ref_id, refresh, charge)
+        except (LyricsBusy, ApiError):
+            # What is on record is never withheld because a newer look could not be made (busy, resting, over the person's limit).
+            if row is None:
+                raise
+            return self._payload(row)
+
+    def _get_outside(
+        self, ref: dict[str, Any], ref_id: str, refresh: bool, charge: Callable[[], object] | None
+    ) -> dict[str, Any]:
         rest = self._rest_ms()
         if rest is not None:
             raise LyricsBusy("the lyrics service is resting after failures", retry_after_ms=rest)
@@ -372,19 +385,22 @@ class LyricsService:
             got = slot[0].acquire(timeout=DEADLINE_S)
             with self._guard:
                 self._waiting -= 1
-                if not got:
-                    slot[1] -= 1
             if not got:
+                # The look may have ended just now: then this was the last one here and the song's place must be given back.
+                self._leave(ref_id, slot)
                 raise LyricsBusy("the answer did not come in time", retry_after_ms=1000)
         try:
             yield role
         finally:
             slot[0].release()
-            with self._guard:
-                slot[1] -= 1
-                if slot[1] == 0:
-                    self._inflight.pop(ref_id, None)
-                    self._looks -= 1
+            self._leave(ref_id, slot)
+
+    def _leave(self, ref_id: str, slot: list[Any]) -> None:
+        with self._guard:
+            slot[1] -= 1
+            if slot[1] == 0:
+                self._inflight.pop(ref_id, None)
+                self._looks -= 1
 
     # ------------------------------------------------------------------ the breaker
 

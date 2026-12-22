@@ -32,6 +32,7 @@ class LrcLibWebLyrics extends WebLyrics {
 
   @override
   Future<TrackLyrics?> syncedUpgrade({
+    required String trackId,
     required String title,
     String? artist,
     String? album,

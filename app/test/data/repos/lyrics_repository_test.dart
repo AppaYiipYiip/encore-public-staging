@@ -351,6 +351,19 @@ void main() {
       expect(encore.count('lyrics'), 1);
     });
 
+    test(
+        'plain words in the song\'s own file are replaced by the server\'s synced ones (so a line can be tapped)',
+        () async {
+      subsonic.routes['getLyricsBySongId'] =
+          (_) => FakeResponse.json(serverLyrics(synced: false));
+
+      final lyrics = await load(serverRepo());
+
+      expect(lyrics!.synced, isTrue);
+      expect(lyrics.lines.first.text, 'from the server');
+      expect(lrclib.requests, isEmpty);
+    });
+
     test('a failed look is not remembered as "none"', () async {
       encore.routes['lyrics'] = (_) => FakeResponse.json({
             'error': {

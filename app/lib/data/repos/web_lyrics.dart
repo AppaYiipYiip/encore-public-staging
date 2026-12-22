@@ -19,9 +19,10 @@ abstract class WebLyrics {
     int? durationSec,
   });
 
-  /// A synced copy to replace plain text with, when this source can look for one; `null` when it
-  /// cannot (the server already prefers synced to plain) or has none.
+  /// A synced copy to replace plain text with (the words in the song's own file are often plain,
+  /// and a line of those cannot be followed or tapped), or `null` when there is none.
   Future<TrackLyrics?> syncedUpgrade({
+    required String trackId,
     required String title,
     String? artist,
     String? album,
@@ -63,6 +64,18 @@ class ServerWebLyrics extends WebLyrics {
   }) async {
     if (!_listsLyrics()) return const Ok(null);
     return (await _api.lyrics(trackId)).map((answer) => answer.words);
+  }
+
+  @override
+  Future<TrackLyrics?> syncedUpgrade({
+    required String trackId,
+    required String title,
+    String? artist,
+    String? album,
+    int? durationSec,
+  }) async {
+    final found = (await find(trackId: trackId, title: title)).valueOrNull;
+    return found != null && found.synced && !found.isEmpty ? found : null;
   }
 
   @override

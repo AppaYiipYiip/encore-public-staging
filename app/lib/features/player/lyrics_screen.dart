@@ -499,7 +499,7 @@ class _NoLyrics extends StatelessWidget {
     return const EmptyState(
       icon: Icons.lyrics_outlined,
       title: 'No lyrics for this song',
-      message: 'We looked everywhere we are allowed to. Enjoy the music.',
+      message: 'We looked on your server and online. Enjoy the music.',
     );
   }
 }
