@@ -95,6 +95,15 @@ and the evidence. It must:
 | `docs.yml` (Hygiene) | push to `main` and every pull request | `secrets`: gitleaks over the history; `checks`: no logins, keys, cookies, environment files or binaries are tracked; the untested-rows ratchet (`tools/check_rows.py --max-missing 0`, `11` ADR-R41 T2); the documentation map and links (`tools/check_docs.py --strict-rules map,links`); the order of the plan (`tools/check_order.py` and its self-test); the board's own unit tests |
 | `goldens.yml` (Goldens (Linux)) | by hand, on the branch that needs the pictures (never `main`) | draws the Linux screen pictures, commits the changed `goldens/linux/*.png` back to that branch (and nothing else) and uploads them as an artifact; App is then started by hand on the new commit (`dev-gotchas.md`, `history/README.md#cloud-resume`) |
 
+**The slow proofs and their gate.** The emulator walk, the clean install with backup and restore, the wide-layout overflow matrix and the test APK are slow, so they do not run on every pull request. Each of their workflows uses one shared gate (`.github/actions/slow-proofs-gate`, `tools/slow_proofs_gate.py`, with its tests next to it):
+
+* a pull request (its workflow's `paths` filter decides which ones touch what the proof covers), a manual run and a push to a proof branch (`ci/**`, `apk/**`) always run the proof;
+* on `main`, the daily scheduled run runs it when anything merged since the last green run, and a push runs it when 10 or more did;
+* the last green run is the newest successful run of that same workflow whose proof job really succeeded: a run where the gate skipped still has an overall conclusion of success, but its proof job is `skipped`, so it never moves the mark;
+* no earlier green run, or a GitHub API error, runs the proof: the gate never skips on a doubt.
+
+The gate writes the merges since the last green run into the run's summary (`GITHUB_STEP_SUMMARY`): when a proof fails, those are the suspects. It has the least permissions it needs (`contents: read`, `actions: read`), no secret beyond the workflow token, and its job takes seconds.
+
 **Planned, not built:** `release.yml` (a tag makes the signed APK, the server images and a GitHub Release with checksums; today a `v*` tag only makes `server-image.yml` publish the server image, and the APK is built by hand with the signing key); markdown lint and a website build; a nightly run of the emulator journeys (`07` section 6) and of the yt-dlp canary; arm64 server images.
 
 ## 8. Live environments and safety
