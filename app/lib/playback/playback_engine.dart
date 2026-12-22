@@ -1661,8 +1661,13 @@ class PlaybackEngine implements PlaybackFacade {
       _notify(const PlaybackNotice(
           "Can't reach your server yet. Check your connection and try again.",
           isError: true));
-      PerfMonitor.instance.cancel('play.tap->playing');
-      PerfMonitor.instance.cancel('play.audible');
+      // The queue and the screen already name this song while the player still holds the one before it:
+      // what is named must be what sounds. The player is given up where it stood (PB-25), never left
+      // sounding under another song's name, and Play loads the song shown afresh.
+      await _giveUp('the song has no address: give the player up');
+      // Play tries again from where this load was to start (the start of a song the queue moved to). Not from the player, which may
+      // have hopped to another song by itself and then says nothing about this one.
+      _keepPlace(position);
       _emitAll();
       return;
     }
@@ -1688,7 +1693,8 @@ class PlaybackEngine implements PlaybackFacade {
     // load that should not start audio really does not.
     if (!autoplay) await _pause('a load that must not start audio');
     await _backend.setLoopOne(_loopOne);
-    final load = _backend.setSources(specs, index: 0, position: position);
+    final load = _backend.setSources(specs,
+        index: 0, position: position, loadAttempt: _loadAttempt);
     final superseded = _loadSuperseded = Completer<void>();
     try {
       await Future.any([load, superseded.future]).timeout(loadTimeout);
@@ -1954,7 +1960,9 @@ class PlaybackEngine implements PlaybackFacade {
   }
 
   void _onBackendError(BackendError error) {
-    final attempt = _loadAttempt;
+    // Which load the error belongs to: the backend says it for an error of its own load. An error with no
+    // attempt is the current load's, as before. (The abort of a replaced load never gets here: B-178.)
+    final attempt = error.loadAttempt ?? _loadAttempt;
     // Whether anybody was meant to be hearing something when it failed, asked now, before anything is done about it: the player is playing,
     // or a load that is to play is under way and no pause has been asked for since.
     final wanted =
@@ -1965,6 +1973,13 @@ class PlaybackEngine implements PlaybackFacade {
     _fire(() async {
       final item = _queue.current;
       if (item == null) return;
+      // A load the engine has left behind is not the load that replaced it: its late failure spends no
+      // retry, starts no third load and skips no good song (B-178).
+      if (error.loadAttempt != null && error.loadAttempt != _loadAttempt) {
+        Log.info('playback',
+            'a late error of load ${error.loadAttempt} (now $_loadAttempt) is left alone: ${error.message}');
+        return;
+      }
       // The preload of the next song failed while this one plays fine: leave
       // this one alone; the failure shows again if playback ever gets there.
       final last = _lastIndex;

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:just_audio/just_audio.dart' as ja;
 
 import '../core/logger.dart';
@@ -59,11 +60,14 @@ class JustAudioBackend implements AudioBackend, AudioEffects {
       ..add(_player.playbackEventStream.listen(
         (_) => _pump.poke(),
         onError: (Object error, StackTrace stack) {
-          final message =
-              error is ja.PlayerException ? error.message : error.toString();
-          Log.warn('audio', 'player error: $message');
-          _errors.add(BackendError(message ?? 'Playback error',
-              index: _player.currentIndex, cause: error));
+          final failure = errorOfStream(error,
+              index: _player.currentIndex, loadAttempt: _loadAttempt);
+          if (failure == null) {
+            Log.info('audio', 'a replaced load was aborted: nothing to count');
+            return;
+          }
+          Log.warn('audio', 'player error: ${failure.message}');
+          _errors.add(failure);
         },
       ));
   }
@@ -89,6 +93,26 @@ class JustAudioBackend implements AudioBackend, AudioEffects {
 
   ja.ConcatenatingAudioSource? _playlist;
   BackendState _state = const BackendState();
+
+  /// The load the player was last asked for: an error on the player's own event stream is taken for its. A [setSources]
+  /// call's own failure carries the value that call was given.
+  int? _loadAttempt;
+
+  /// What an error on the player's event stream means: `null` for the abort of a load that was replaced.
+  ///
+  /// just_audio's Android player reports that abort (`AudioPlayer.java`, `abortExistingConnection`, code `abort`) on the
+  /// event stream as well as to the replaced load's own call. Read from the stream it looked like the newest load's
+  /// failure and spent its retry, so a good song was marked failed and skipped (B-178). It never is one: the player
+  /// aborts a load only when another replaces it, or when the player itself is thrown away.
+  @visibleForTesting
+  static BackendError? errorOfStream(Object error,
+      {int? index, int? loadAttempt}) {
+    if (error is PlatformException && error.code == 'abort') return null;
+    final message =
+        error is ja.PlayerException ? error.message : error.toString();
+    return BackendError(message ?? 'Playback error',
+        index: index, cause: error, loadAttempt: loadAttempt);
+  }
 
   static BackendProcessing _map(ja.ProcessingState s) => switch (s) {
         ja.ProcessingState.idle => BackendProcessing.idle,
@@ -153,11 +177,14 @@ class JustAudioBackend implements AudioBackend, AudioEffects {
     List<AudioSourceSpec> sources, {
     int index = 0,
     Duration position = Duration.zero,
+    int? loadAttempt,
   }) async {
     if (sources.isEmpty) {
       await stop();
       return;
     }
+    // For the event stream, which speaks of whatever load is newest; this call's own failure keeps the value it was given.
+    _loadAttempt = loadAttempt;
     final playlist = ja.ConcatenatingAudioSource(
       children: [for (final s in sources) _source(s)],
     );
@@ -173,7 +200,7 @@ class JustAudioBackend implements AudioBackend, AudioEffects {
       // A newer load superseded this one; the engine owns what happens next.
     } on ja.PlayerException catch (error) {
       _errors.add(BackendError(error.message ?? 'Playback error',
-          index: _player.currentIndex, cause: error));
+          index: _player.currentIndex, cause: error, loadAttempt: loadAttempt));
     }
   }
 

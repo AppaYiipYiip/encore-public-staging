@@ -22,6 +22,12 @@ class FakeAudioBackend implements AudioBackend {
   /// When set, [setSources] waits for it: a slow network load (docs/23, B8).
   Completer<void>? setSourcesGate;
 
+  /// The load the player was last asked for (the newest [setSources] call), and
+  /// the ones still on their way, oldest first: a failure of a load a newer one
+  /// replaced names the older one, not the newer (B-178).
+  int? _loadAttempt;
+  final List<int?> _pendingLoads = [];
+
   /// When set, [seek] is answered only when it completes. The real player answers a seek when it is ready again: after a failure, never
   /// (B-153).
   Completer<void>? seekGate;
@@ -67,21 +73,29 @@ class FakeAudioBackend implements AudioBackend {
     List<AudioSourceSpec> newSources, {
     int index = 0,
     Duration position = Duration.zero,
+    int? loadAttempt,
   }) async {
     calls.add('setSources(${newSources.map((s) => s.uid).join(',')} '
         '@$index +${position.inSeconds}s)');
     setSourcesCount++;
-    await setSourcesGate?.future;
-    sources
-      ..clear()
-      ..addAll(newSources);
-    _position = position;
-    _setIndex(newSources.isEmpty ? null : index);
-    _setState(BackendState(
-      playing: _state.playing,
-      processing:
-          newSources.isEmpty ? BackendProcessing.idle : BackendProcessing.ready,
-    ));
+    _loadAttempt = loadAttempt;
+    _pendingLoads.add(loadAttempt);
+    try {
+      await setSourcesGate?.future;
+      sources
+        ..clear()
+        ..addAll(newSources);
+      _position = position;
+      _setIndex(newSources.isEmpty ? null : index);
+      _setState(BackendState(
+        playing: _state.playing,
+        processing: newSources.isEmpty
+            ? BackendProcessing.idle
+            : BackendProcessing.ready,
+      ));
+    } finally {
+      _pendingLoads.remove(loadAttempt);
+    }
   }
 
   @override
@@ -244,13 +258,15 @@ class FakeAudioBackend implements AudioBackend {
 
   /// The platform player reports a failure for the current source.
   void failCurrent([String message = 'Source error']) {
-    _errors$.add(BackendError(message, index: _index));
+    _errors$
+        .add(BackendError(message, index: _index, loadAttempt: _loadAttempt));
   }
 
   /// The platform player reports a failure for the current source and, like just_audio on Android, stays "loading": the source never became
   /// ready and nothing ever says it is idle (the owner's "Lofi For Focus" on his A35 spun for ever after "Couldn't play").
   void failCurrentStaysLoading([String message = 'Source error']) {
-    _errors$.add(BackendError(message, index: _index));
+    _errors$
+        .add(BackendError(message, index: _index, loadAttempt: _loadAttempt));
     _setState(BackendState(
         playing: _state.playing, processing: BackendProcessing.loading));
   }
@@ -259,7 +275,7 @@ class FakeAudioBackend implements AudioBackend {
   /// on Android does: seekTo(next), prepare, play), as seen on a phone with the server stopped mid-song (docs/evidence b04).
   void failCurrentAndHop([String message = 'Source error']) {
     final from = _index;
-    _errors$.add(BackendError(message, index: from));
+    _errors$.add(BackendError(message, index: from, loadAttempt: _loadAttempt));
     if (from != null && from + 1 < sources.length) {
       _position = Duration.zero;
       _setIndex(from + 1);
@@ -269,7 +285,17 @@ class FakeAudioBackend implements AudioBackend {
   /// The platform player reports a failure for another source of the window
   /// (typically the next one, while the current song plays fine).
   void failSlot(int index, [String message = 'Source error']) {
-    _errors$.add(BackendError(message, index: index));
+    _errors$
+        .add(BackendError(message, index: index, loadAttempt: _loadAttempt));
+  }
+
+  /// A replaced load reports its own failure after the newer one has begun
+  /// (B-178): the second layer behind [JustAudioBackend], which already drops
+  /// the platform's abort. The oldest load still pending is the replaced one.
+  void failReplacedLoad([String message = 'Source error']) {
+    assert(_pendingLoads.length > 1, 'no replaced load is pending');
+    _errors$.add(
+        BackendError(message, index: _index, loadAttempt: _pendingLoads.first));
   }
 
   void emitState(BackendState state) => _setState(state);
