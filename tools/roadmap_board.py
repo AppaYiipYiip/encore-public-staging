@@ -31,6 +31,7 @@ import socket
 import subprocess
 import sys
 import threading
+import time
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -72,6 +73,7 @@ def code_hash() -> str:
 
 
 RUNNING_CODE = code_hash()
+CODE_DATE = launch.code_date(TOOLS, CODE_FILES)          # when this code was last committed; lets a newer board replace an older one
 STARTED = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 _STYLE = re.compile(r"<style>(.*?)</style>", re.S)
 _SCRIPT = re.compile(r"<script>(.*?)</script>", re.S)
@@ -369,7 +371,7 @@ def make_server(root: Path, port: int) -> BoardServer:
                     body, csp = page()
                     return self._send(200, body, "text/html; charset=utf-8", csp)
                 if url.path == "/api/hello":
-                    return self._json(200, {"board": "encore-roadmap", "code": RUNNING_CODE, "root": str(root), "pid": os.getpid(), "started": STARTED})
+                    return self._json(200, {"board": "encore-roadmap", "code": RUNNING_CODE, "code_date": CODE_DATE, "root": str(root), "pid": os.getpid(), "started": STARTED})
                 if url.path == "/api/state":
                     return self._json(200, self._state())
                 if url.path == "/api/notes":
@@ -492,11 +494,24 @@ def main(argv: list[str]) -> int:
     try:
         srv = make_server(root, port)
     except OSError:
-        verdict, message = launch.decide_when_port_is_taken(launch.probe(port), str(root), code_hash(), port)
+        other = launch.probe(port)
+        verdict, message = launch.decide_when_port_is_taken(other, code_hash(), port, CODE_DATE)
         print(message)
-        if verdict == "open" and "--no-open" not in argv:
-            launch.open_board(port, app_window="--tab" not in argv)
-        return 0 if verdict == "open" else 1
+        if verdict == "replace" and launch.stop_board(other, port):
+            end = time.monotonic() + 10
+            while True:
+                try:
+                    srv = make_server(root, port)        # the older board is gone: this one takes the port
+                    break
+                except OSError:
+                    if time.monotonic() > end:
+                        print("The older board has stopped, but the port is still busy; start the board again in a moment.")
+                        return 1
+                    time.sleep(0.5)
+        else:
+            if other is not None and "--no-open" not in argv:     # never leave the person with only a message
+                print("Opened as:", launch.open_board(port, app_window="--tab" not in argv))
+            return 0 if other is not None else 1
     print("Encore roadmap board is running.")
     print("Leave this window open while you use the board; close it (or press Ctrl+C) when you are done.")
     print(f"For a bookmark: http://{launch.NAME}:{port}/    Reading and writing: {root}")
