@@ -348,8 +348,14 @@ DownloadLine _legacy(DownloadFacts f) {
         phoneFraction: 1, complete: true);
   }
   if (f.phoneActive == 0 && f.phoneFailed > 0) {
+    // Nothing is queued or in flight (active counts both) and some songs did not come: the download is over.
+    // Without this a plain music server's line never stops looking like a download that runs, so its card
+    // never ends and no result is ever posted (REQ-DLD-01/02).
     return DownloadLine('$done of $total downloaded • some did not come',
-        phoneFraction: phone, failed: f.phoneFailed, canRetry: true);
+        phoneFraction: phone,
+        failed: f.phoneFailed,
+        canRetry: true,
+        stuck: true);
   }
   if (done == 0 && f.phoneActive == 0) {
     return const DownloadLine('Getting ready to download', starting: true);

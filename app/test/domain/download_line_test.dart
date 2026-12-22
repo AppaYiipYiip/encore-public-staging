@@ -343,6 +343,13 @@ void main() {
           'Waiting for a connection • 4 of 10');
       expect(line(plain(done: 4, failed: 2)),
           '4 of 10 downloaded • some did not come');
+      expect(describeDownload(plain(done: 4, failed: 2)).stuck, isTrue,
+          reason: 'nothing more is coming and some did not come: a plain music '
+              'server must not go on saying "downloading", or its card never ends '
+              '(REQ-DLD-01/02)');
+      expect(
+          describeDownload(plain(done: 4, active: 2, failed: 1)).stuck, isFalse,
+          reason: 'the phone is still taking songs');
       expect(line(plain(total: 0, empty: true)), 'Nothing to download yet');
       expect(line(plain(total: 0)), 'Getting ready to download');
     });
