@@ -52,7 +52,9 @@ def test_a_refused_login_at_the_encore_api_door_names_no_address(
     assert answer.status_code == 401
     assert "name 'sam'" in caplog.text, "the Host still learns which name was refused"
     assert VISITOR not in caplog.text, "the caller's address reached the log"
-    assert "started (port " in caplog.text and "Encore server stopped" in caplog.text, "uvicorn's lines are quiet, so the server says it"
+    assert "started (port " in caplog.text and "Encore server stopped" in caplog.text, (
+        "uvicorn's lines are quiet, so the server says it"
+    )
 
 
 def refusing_music_server() -> FastAPI:
