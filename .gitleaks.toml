@@ -11,6 +11,11 @@ targetRules = ["generic-api-key"]
 paths = ['''server/legacy/encore-admin/tests/test_components\.py''']
 
 [[allowlists]]
+description = "The committed test-only Android signing key (app/android/test-signing/) protects nothing; its password is beside it on purpose"
+targetRules = ["generic-api-key"]
+paths = ['''app/android/test-signing/.*''']
+
+[[allowlists]]
 description = "A server's id is made from its PUBLIC key and is printed on /info for anybody; early tests held one as a constant named `key`"
 targetRules = ["generic-api-key"]
 paths = [
