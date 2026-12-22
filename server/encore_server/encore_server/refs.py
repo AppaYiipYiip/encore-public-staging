@@ -19,7 +19,7 @@ from .errors import ApiError
 from .ids import new_id, now_ms
 from .keeper.covers import cover_url_ok
 from .keeper.placement import DURATION_TOLERANCE_MS as DURATION_TOLERANCE_MS
-from .textnorm import artist_key, is_unknown_artist, title_key, version_signature
+from .textnorm import artist_key, artist_parts, is_unknown_artist, title_key, version_signature
 from .textnorm import (
     is_placeholder_album as is_placeholder_album,
 )  # the one definition lives with `is_unknown_artist`; `refs.is_placeholder_album` stays the name callers use
@@ -330,20 +330,28 @@ def library_copy(
             return row if isinstance(row, sqlite3.Row) else None
     if is_unknown_artist(item["artists"][0]):
         return None  # no name to go by (the same rule as [candidates])
-    rows = conn.execute(
-        "SELECT r.* FROM song_ref r WHERE r.norm_key = ? AND EXISTS (SELECT 1 FROM song_file f WHERE f.ref = r.id AND f.navidrome_song_id IS NOT NULL)",
-        (norm_key(item["artists"][0], item["title"]),),
-    ).fetchall()
+    # The credit as written is tried first (a library tagged with the whole string), then its first name: a list often
+    # says "Artist feat. Guest" where the file is tagged "Artist" (the cut is textnorm.artist_parts, the one definition).
     length = item["duration_ms"]
-    if length is None:
-        return rows[0] if rows else None
+    for name in dict.fromkeys([item["artists"][0], *artist_parts(item["artists"][0])[:1]]):
+        rows: list[sqlite3.Row] = conn.execute(
+            "SELECT r.* FROM song_ref r WHERE r.norm_key = ? AND EXISTS (SELECT 1 FROM song_file f WHERE f.ref = r.id AND f.navidrome_song_id IS NOT NULL)"
+            " ORDER BY r.created_at, r.id",
+            (norm_key(name, item["title"]),),
+        ).fetchall()
+        if not rows:
+            continue
+        if length is None:
+            return rows[0]  # nothing tells them apart: the oldest ref, as the merge's survivor is
 
-    def distance(row: sqlite3.Row) -> int:
-        known = row["duration_ms"]
-        return tolerance_ms if known is None else abs(int(known) - length)  # an unknown length fits, but a known one wins
+        def distance(row: sqlite3.Row) -> int:
+            known = row["duration_ms"]
+            return tolerance_ms if known is None else abs(int(known) - length)  # an unknown length fits, but a known one wins
 
-    fitting = [row for row in rows if distance(row) <= tolerance_ms]
-    return min(fitting, key=distance) if fitting else None
+        fitting = [row for row in rows if distance(row) <= tolerance_ms]
+        if fitting:
+            return min(fitting, key=distance)
+    return None
 
 
 def names_ref(conn: sqlite3.Connection, ref_id: str, item: dict[str, Any]) -> bool:

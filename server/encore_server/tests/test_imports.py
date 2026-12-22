@@ -354,6 +354,20 @@ def test_a_song_the_library_already_has_is_matched_with_it_and_never_looked_up(r
         assert conn.execute("SELECT COUNT(*) AS n FROM song_ref").fetchone()["n"] == 1, "one song, not two"
 
 
+def test_an_import_song_credited_with_a_featured_artist_finds_the_librarys(rig: Rig) -> None:
+    """A file is tagged with its main artist ("Artist"), a list may say "Artist feat. Guest": one song, so the library's copy is found."""
+    link_library(rig.svc.db, FakeLibrary([entry(1)]))
+    rig.source.missing = {"Song 1"}
+    rig.playlist = Playlist("Road trip", "youtube", "playlist", (Track("Song 1", "Artist feat. Guest"),), False)
+
+    made = rig.imported()
+    rig.svc.scheduler.drain("background")
+
+    record = rig.get("marwa", f"/imports/{made['import']['id']}")["import"]
+    assert (record["matched"], record["unmatched"]) == (1, 0)
+    assert rig.source.looked_up == []
+
+
 def test_a_playlist_without_videos_is_still_matched_by_name(rig: Rig) -> None:
     """A list that came from Spotify (or a file) has no video to use: those songs are looked up with the strict match, as before."""
     made = rig.imported()  # the default five tracks have no video id
