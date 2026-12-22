@@ -386,6 +386,13 @@ figure.shot{margin:0 0 40px}
 .phone .trow{display:flex;flex-direction:column;gap:3px;padding:12px 44px 12px 14px;position:relative}
 .phone .trow .more{position:absolute;right:10px;top:12px}
 .phone .thead{display:none}
+.phone .pt-h{display:none}
+.phone .pt-r{display:flex;flex-direction:column;gap:3px;padding:12px 44px 12px 14px;position:relative}
+.phone .pt-r .who{width:100%}
+.phone .pt-r > span:nth-child(2){display:none}
+.phone .pt-r > span:nth-child(3)::before{content:"Devices: ";color:var(--on-bg-faint)}
+.phone .pt-r > span:nth-child(4)::before{content:"Invited by: ";color:var(--on-bg-faint)}
+.phone .pt-r .acts{position:absolute;right:10px;top:12px}
 .phone .person-open{padding:14px 14px 16px}
 .phone .dev{flex-wrap:wrap}
 .phone .dev .btn{width:100%}
@@ -508,10 +515,10 @@ figure.shot{margin:0 0 40px}
 .install .browserwin .gbox span{display:block;font-size:11.5px;color:var(--on-bg-muted);line-height:1.5}
 .install .kbdnote{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;font-size:12px;color:var(--on-bg-faint)}
 /* a phone copy of an install page keeps the phone's own padding, not the 780 px page's */
-.phone.echo .ipage{padding:0;min-height:0;max-width:none}
-.phone.echo .itop{padding:10px 12px}
-.phone.echo .ibody{padding:16px 16px 10px;max-width:none}
-.phone.echo .iact{padding:12px 16px 16px}
+.phone.echo .ipage,.phone.auto .ipage{padding:0;min-height:0;max-width:none}
+.phone.echo .itop,.phone.auto .itop{padding:10px 12px}
+.phone.echo .ibody,.phone.auto .ibody{padding:16px 16px 10px;max-width:none}
+.phone.echo .iact,.phone.auto .iact{padding:12px 16px 16px}
 @media (max-width:700px){
   .doc-head,.toc,main.doc{padding-left:16px;padding-right:16px}
   .wrap-row{gap:18px}
