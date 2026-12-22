@@ -362,6 +362,20 @@ void main() {
           'Downloading 4 of 10');
     });
 
+    test('a download the phone is paused on is not over, even with failures',
+        () {
+      // Nothing queued or in flight, but the phone cannot move for a reason
+      // that ends by itself (a connection, room on the phone): the songs
+      // behind it can still come, so the card must not end as "partly".
+      for (final wait in PhoneWait.values) {
+        final l = describeDownload(plain(done: 4, failed: 2, wait: wait));
+        expect(l.stuck, isFalse,
+            reason: 'paused for ${wait.name}: more can still come');
+      }
+      expect(describeDownload(plain(done: 4, failed: 2)).stuck, isTrue,
+          reason: 'nothing paused it: nothing more is coming');
+    });
+
     test(
         'a server that cannot be reached is not a reason a plain server ever gave',
         () {
