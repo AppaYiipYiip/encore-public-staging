@@ -94,7 +94,16 @@ class EncoreDevice {
   }
 
   /// The device token: the saved one, or a new one from signing in. `null` when the server cannot be asked just now.
-  Future<String?> token() async {
+  ///
+  /// One sign-in at a time: the live channel and a Jam may ask at the same moment, and two sign-ins would make two
+  /// devices for one phone (and leave one of them in the person's list for ever).
+  Future<String?> token() =>
+      _signingIn ??= _signIn().whenComplete(() => _signingIn = null);
+
+  /// The sign-in [token] runs, shared by everyone who asks while it is.
+  Future<String?>? _signingIn;
+
+  Future<String?> _signIn() async {
     final saved = await savedToken();
     if (saved != null) {
       if (_savedId != null) _api.deviceId = _savedId;

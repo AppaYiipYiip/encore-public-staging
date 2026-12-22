@@ -424,6 +424,15 @@ void main() {
       expect(api.deviceId, 'dv_1');
     });
 
+    test('two asks at once make one device, not two', () async {
+      final answers = await Future.wait([device.token(), device.token()]);
+
+      expect(answers, ['ed_fake1', 'ed_fake1']);
+      expect(server.logins, 1,
+          reason: 'the live channel and a Jam may ask together; a second '
+              'device would stay in the person\'s list for ever');
+    });
+
     test(
         'restoring reads the saved device id and asks the server nothing (B-144)',
         () async {
