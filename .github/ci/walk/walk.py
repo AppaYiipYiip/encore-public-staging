@@ -979,28 +979,94 @@ def chrome_open(url: str, marker: str) -> None:
     raise Fail(f"the browser did not show the page (waited for {marker!r})")
 
 
+def type_checked(text: str) -> None:
+    """Type into the focused field, and type it again (emptied) if its first key was lost.
+
+    `adb shell input text` right after a focus change can lose the first character:
+    run 51165171045 typed 'walk-owner' and the field kept 'alk-owner'. The text is
+    known, so the field is read back and retyped once - never accepted as it is.
+    """
+    type_text(text)
+    if _typed(text):
+        return
+    kept = [
+        n
+        for n in screen()
+        if "EditText" in n["cls"]
+        and n["label"]
+        and len(n["label"]) < len(text)
+        and text.endswith(n["label"])
+    ]
+    if not kept:
+        raise Fail(f"the typed text {text!r} is not in any field")
+    print(f"   the field kept {kept[0]['label']!r}: typing {text!r} again", flush=True)
+    tap_node(kept[0])
+    wait_ime()
+    key("MOVE_END")
+    for _ in range(len(kept[0]["label"]) + 8):
+        key("DEL")
+    time.sleep(0.5)
+    type_text(text)
+    if not _typed(text):
+        raise Fail(f"the typed text {text!r} did not stay in the field")
+
+
+def _typed(text: str, seconds: float = 10.0) -> bool:
+    """Whether a text field kept exactly [text]."""
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        if any(n["label"] == text for n in screen() if "EditText" in n["cls"]):
+            return True
+        time.sleep(1.0)
+    return False
+
+
+def retype_password(index: int) -> None:
+    """The index-th field, emptied and typed again with the owner's password (a password cannot be read back)."""
+    fields = [n for n in screen() if "EditText" in n["cls"]]
+    if index >= len(fields):
+        raise Fail(f"the password field {index} is not on screen ({len(fields)} text fields)")
+    tap_node(fields[index])
+    wait_ime()
+    key("MOVE_END")
+    adb("shell", "input", "keyevent", *(["KEYCODE_DEL"] * 40))
+    time.sleep(0.3)
+    type_secret(OWNER_PASSWORD)
+
+
 def setup_page() -> None:
     """The owner's account on the setup page, in the phone's browser (docs/15 section 2, docs/36).
 
     Typed, not tapped: the page puts the cursor in the first field when it opens
     (setup.js: `name.focus()`), and Tab moves through its form in the order it is
-    written (name, username, password, again, the reveal box, the button).
+    written (name, username, password, again, the reveal box, the button). Each
+    focus change is given a moment before keys are sent, and every field whose
+    text can be read is read back (type_checked).
     """
     step("the owner's account, on the setup page in the phone's browser")
     if not (SETUP_CODE and OWNER_USER and OWNER_PASSWORD):
         raise Fail("WALK_SETUP_CODE, WALK_OWNER_USER and WALK_OWNER_PASSWORD must be set for the setup page")
     chrome_open(f"http://{ADDRESS}/setup?code={SETUP_CODE}", "Your name")
-    type_text("Walk owner")
-    wait_for("Walk owner", 20)
+    time.sleep(1)
+    type_checked("Walk owner")
     key("TAB")
-    type_text(OWNER_USER)
-    wait_for(OWNER_USER, 20)
+    time.sleep(1.5)
+    type_checked(OWNER_USER)
     key("TAB")
+    time.sleep(1.5)
     type_secret(OWNER_PASSWORD)
     key("TAB")
+    time.sleep(1.5)
     type_secret(OWNER_PASSWORD)
-    key("TAB")
-    key("TAB")
+    tabs = 2  # from the "again" field: the reveal box, then the button
+    if matches("The two passwords are not the same"):
+        # The page itself says a key was lost: empty both and type them again.
+        print("   the page says the two passwords differ: typing them again", flush=True)
+        retype_password(3)
+        retype_password(2)
+        tabs = 3  # from the password field: again, the reveal box, the button
+    for _ in range(tabs):
+        key("TAB")
     key("ENTER")
 
     step("the recovery key page: saved, then on to the admin pages")
