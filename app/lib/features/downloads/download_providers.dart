@@ -268,6 +268,22 @@ DownloadPolicy downloadPolicyFor({
       dataSaver: dataSaverInForce,
     );
 
+/// The address a download is fetched from: the untouched file when [quality] cannot improve on the
+/// source, a transcode at the level otherwise. ONE decision ([AudioQuality.targetFor]) for the
+/// address, the file's name and the check after the download; [original] and [transcode] make the
+/// two addresses (the server's signed one, or the music server's own).
+Uri downloadAddress({
+  required AudioQuality quality,
+  required String? sourceSuffix,
+  required int? sourceBitRate,
+  required Uri original,
+  required Uri Function() transcode,
+}) {
+  final target = quality.targetFor(
+      sourceSuffix: sourceSuffix, sourceBitRate: sourceBitRate);
+  return target.original ? original : transcode();
+}
+
 /// The reconciler that makes files match pins. Built once per server and
 /// started immediately; reacts to pins, sync completions and network changes.
 final downloadManagerProvider = FutureProvider<DownloadManager?>((ref) async {
@@ -310,28 +326,33 @@ final downloadManagerProvider = FutureProvider<DownloadManager?>((ref) async {
         id = fileId;
       }
       final cap = quality.bitRate;
-      // ONE decision for the address, the file's name and the check after the download (see AudioQuality.targetFor).
-      final target = quality.targetFor(
-          sourceSuffix: sourceSuffix, sourceBitRate: sourceBitRate);
       if (session.encoreApi != null) {
         // The server's signed address of the song (its kept file, as it is or at the quality asked for): no login of the music server.
         final signed = await session.streams.forRef(refId);
-        if (target.original) return signed;
-        return withQuality(
-          signed,
+        return downloadAddress(
+          quality: quality,
+          sourceSuffix: sourceSuffix,
+          sourceBitRate: sourceBitRate,
+          original: signed,
+          transcode: () => withQuality(
+            signed,
+            format: quality.format,
+            maxBitRate: cap,
+            estimateContentLength: true,
+          ),
+        );
+      }
+      return downloadAddress(
+        quality: quality,
+        sourceSuffix: sourceSuffix,
+        sourceBitRate: sourceBitRate,
+        original: session.client.downloadUrl(id),
+        transcode: () => session.client.streamUrl(
+          id,
           format: quality.format,
           maxBitRate: cap,
           estimateContentLength: true,
-        );
-      }
-      if (target.original) {
-        return session.client.downloadUrl(id);
-      }
-      return session.client.streamUrl(
-        id,
-        format: quality.format,
-        maxBitRate: cap,
-        estimateContentLength: true,
+        ),
       );
     },
   );

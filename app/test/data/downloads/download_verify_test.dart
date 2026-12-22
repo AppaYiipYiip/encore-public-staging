@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:encore/data/downloads/download_verify.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -66,9 +68,92 @@ void main() {
         isNull);
   });
 
-  test('an unknown extension is not judged', () {
+  test('an unknown extension is not judged by format, but text is not audio',
+      () {
+    // Nothing can be said of the format: bytes that are not text are kept.
     expect(
-        verifyDownload(path: 'a/t.audio', size: 5000, head: _ascii('whatever')),
+        verifyDownload(
+            path: 'a/t.audio', size: 5000, head: [0x00, 0x01, 0xFE, 0x80]),
+        isNull);
+    // A page or a message is never audio, whatever the name says.
+    for (final head in [
+      _ascii('<!DOCTYPE html>'),
+      _ascii('503 Service Unavailable'),
+      _ascii('{"error": "expired"}'),
+    ]) {
+      expect(verifyDownload(path: 'a/t.audio', size: 5000, head: head),
+          contains('did not send audio'),
+          reason: head.toString());
+    }
+  });
+
+  test('strict wants positive evidence, not just bytes that are not text', () {
+    // A PNG under a name that says mp3: not text, but not audio either.
+    const png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
+    expect(verifyDownload(path: 'a/t.mp3', size: 5000, head: png), isNull,
+        reason: 'the permissive check only turns text away');
+    expect(verifyDownload(path: 'a/t.mp3', size: 5000, head: png, strict: true),
+        contains('did not send audio'));
+
+    // Real MP3 and ADTS evidence passes.
+    for (final head in [
+      _ascii('ID3.....'),
+      [0xFF, 0xFB, 0x90, 0x00],
+      [0, 0, 0, 0, 0xFF, 0xFB],
+      [0xFF, 0xF1, 0x50, 0x80],
+    ]) {
+      expect(
+          verifyDownload(path: 'a/t.mp3', size: 5000, head: head, strict: true),
+          isNull,
+          reason: head.toString());
+    }
+  });
+
+  test('a text page named mp3 or aac is refused, whatever it starts with', () {
+    final pages = {
+      'plain text': _ascii('503 Service Unavailable'),
+      'a byte-order mark': [0xEF, 0xBB, 0xBF, ..._ascii('<!DOCTYPE html>')],
+      'a leading newline': _ascii('\n<!DOCTYPE html>'),
+      'json': _ascii('{"error": "no such song"}'),
+      'an umlaut': utf8.encode('<html>Über uns</html>'),
+      'a byte-order mark and an umlaut': [
+        0xEF,
+        0xBB,
+        0xBF,
+        ...utf8.encode('<html>Über uns')
+      ],
+      'japanese text': utf8.encode('エラーが発生しました'),
+      'a byte-order mark and japanese text': [
+        0xEF,
+        0xBB,
+        0xBF,
+        ...utf8.encode('エラーが発生しました')
+      ],
+    };
+    for (final ext in ['mp3', 'aac']) {
+      pages.forEach((kind, head) {
+        expect(verifyDownload(path: 'a/t.$ext', size: 5000, head: head),
+            contains('did not send audio'),
+            reason: '$kind under .$ext');
+      });
+    }
+  });
+
+  test('real mp3 and adts heads are still accepted', () {
+    for (final head in [
+      _ascii('ID3.....'),
+      [0xFF, 0xFB, 0x90, 0x00],
+      [0, 0, 0, 0, 0xFF, 0xFB],
+      [0xFF, 0xF1, 0x50, 0x80],
+    ]) {
+      expect(verifyDownload(path: 'a/t.mp3', size: 5000, head: head), isNull,
+          reason: '$head');
+      expect(verifyDownload(path: 'a/t.aac', size: 5000, head: head), isNull,
+          reason: '$head');
+    }
+    // Audio of another container under a wrong name is still kept: it plays.
+    expect(
+        verifyDownload(path: 'a/t.mp3', size: 5000, head: _ascii('OggS....')),
         isNull);
   });
 
@@ -88,5 +173,72 @@ void main() {
             size: 5000,
             head: [0, 0, 0, 0x20, ..._ascii('ftypM4A ')]),
         isNull);
+  });
+
+  test('a UTF-16 page is text, not a frame (0xFF 0xFE)', () {
+    // 0xFF 0xFE is the UTF-16LE byte-order mark, and its first two bytes read as a
+    // frame sync; the page that follows has a zero byte beside every character.
+    final le = [
+      0xFF,
+      0xFE,
+      ...'\u003c!DOCTYPE html\u003e'.codeUnits.expand((c) => [c, 0x00]),
+    ];
+    // The same page the other way round (0xFE 0xFF: big endian), and in Japanese.
+    final be = [
+      0xFE,
+      0xFF,
+      ...'\u003c!DOCTYPE html\u003e'.codeUnits.expand((c) => [0x00, c]),
+    ];
+    final japanese = [
+      0xFF,
+      0xFE,
+      ...'エラー'.codeUnits.expand((c) => [c & 0xFF, c >> 8]),
+    ];
+    for (final page in [le, be, japanese]) {
+      for (final ext in ['mp3', 'aac', 'audio']) {
+        expect(verifyDownload(path: 'a/t.$ext', size: 5000, head: page),
+            contains('did not send audio'),
+            reason: ext);
+      }
+      // And a name is never corrected into a song on it.
+      expect(
+          verifyDownload(
+              path: 'a/t.opus',
+              size: 5000,
+              head: page,
+              expectedExtension: 'mp3',
+              strict: true),
+          contains('did not send audio'));
+    }
+  });
+
+  test('real music is never refused', () {
+    final cases = {
+      // An MP3 behind a tag whose first bytes are all printable text.
+      'a/tagged.mp3': [
+        ...'TAG'.codeUnits,
+        ...List.filled(125, 0x41),
+        0xFF,
+        0xFB,
+        0x90,
+        0x00,
+      ],
+      // An APE tag in front of the audio.
+      'a/ape.mp3': [..._ascii('APETAGEX'), 0xE8, 0x03, 0x00, 0x00],
+      // ADTS with zero padding before its first frame.
+      'a/padded.aac': [0, 0, 0, 0, 0xFF, 0xF1, 0x50, 0x80],
+      // What the server's own transcoder writes for Compatible (LAME MP3).
+      'a/transcoded.mp3': [0xFF, 0xFB, 0x90, 0x64, 0x00, 0x00],
+      // Every real container under its own name.
+      'a/t.ogg': _ascii('OggS....'),
+      'a/t.opus': _ascii('OggS....'),
+      'a/t.flac': _ascii('fLaC....'),
+      'a/t.m4a': [0, 0, 0, 0x20, ..._ascii('ftypM4A ')],
+      'a/t.wav': [..._ascii('RIFF'), 0x24, 0x08, 0, 0, ..._ascii('WAVEfmt ')],
+    };
+    cases.forEach((path, head) {
+      expect(verifyDownload(path: path, size: 5000, head: head), isNull,
+          reason: path);
+    });
   });
 }

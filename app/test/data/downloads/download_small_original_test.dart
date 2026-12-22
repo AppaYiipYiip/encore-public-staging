@@ -3,42 +3,68 @@ import 'package:drift/native.dart';
 import 'package:encore/core/clock.dart';
 import 'package:encore/data/db/app_database.dart';
 import 'package:encore/data/downloads/download_manager.dart';
-import 'package:encore/data/downloads/download_planner.dart';
+import 'package:encore/data/downloads/download_planner.dart' show DownloadState;
 import 'package:encore/data/downloads/download_transport.dart';
 import 'package:encore/data/repos/downloads_repository.dart';
 import 'package:encore/domain/audio_quality.dart';
+import 'package:encore/features/downloads/download_providers.dart'
+    show downloadAddress;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fake_disk_space.dart';
 import '../../support/fake_download_transport.dart';
 
-/// The address side of a download, written the way the app's urlBuilder is: the untouched file when the level cannot improve
-/// on a lossy source that is already at or under its cap, a transcode otherwise. (The app reads this from
-/// `AudioQuality.targetFor`, pinned by `test/domain/audio_target_test.dart`; here it is spelled out so this file also runs
-/// against the build before the fix, which has no such function.)
+/// The address side of a download through the app's own decision ([downloadAddress]): the untouched file when the level
+/// cannot improve on the source, a transcode otherwise. Never a second copy of the rule: the address and the file's name
+/// (both read `AudioQuality.targetFor`) cannot disagree.
 Future<Uri> _url(
   String id, {
   AudioQuality quality = AudioQuality.original,
   String? sourceSuffix,
   int? sourceBitRate,
-}) async {
-  const lossy = {'mp3', 'opus', 'ogg', 'aac', 'm4a'};
-  final cap = quality.bitRate;
-  final alreadySmall = cap != null &&
-      sourceBitRate != null &&
-      sourceBitRate <= cap &&
-      lossy.contains(sourceSuffix?.toLowerCase());
-  if (quality.isOriginal || alreadySmall) {
-    return Uri.parse('https://srv/download?id=$id');
+}) async =>
+    downloadAddress(
+      quality: quality,
+      sourceSuffix: sourceSuffix,
+      sourceBitRate: sourceBitRate,
+      original: Uri.parse('https://srv/download?id=$id'),
+      transcode: () => Uri.parse(
+          'https://srv/stream?id=$id&format=${quality.format}&maxBitRate=${quality.bitRate}'),
+    );
+
+/// A repository whose [markDone] can fail once: a full disk at the moment the
+/// row of a finished refresh is written (the file work is already done).
+class _FailsMarkDoneOnce extends DownloadsRepository {
+  _FailsMarkDoneOnce(super.db, super.serverId, {super.clock});
+
+  bool armed = false;
+
+  @override
+  Future<void> markDone(
+    String trackId, {
+    required String localPath,
+    required int bytes,
+    required String audioKey,
+    String legacyKey = '',
+    required String quality,
+  }) async {
+    if (armed) {
+      armed = false;
+      throw StateError('database or disk is full');
+    }
+    return super.markDone(trackId,
+        localPath: localPath,
+        bytes: bytes,
+        audioKey: audioKey,
+        legacyKey: legacyKey,
+        quality: quality);
   }
-  return Uri.parse(
-      'https://srv/stream?id=$id&format=${quality.format}&maxBitRate=$cap');
 }
 
 void main() {
   late AppDatabase db;
   late FakeClock clock;
-  late DownloadsRepository repo;
+  late _FailsMarkDoneOnce repo;
   late FakeDownloadTransport transport;
   late DownloadManager manager;
   late int serverId;
@@ -50,7 +76,7 @@ void main() {
     clock = FakeClock(DateTime.utc(2026, 12, 20, 10));
     serverId = await db.into(db.servers).insert(ServersCompanion.insert(
         name: 'T', username: 'u', endpointsJson: '[]', createdAtMs: 0));
-    repo = DownloadsRepository(db, serverId, clock: clock);
+    repo = _FailsMarkDoneOnce(db, serverId, clock: clock);
     transport = FakeDownloadTransport();
     manager = DownloadManager(
       db: db,
@@ -230,8 +256,10 @@ void main() {
     await repo.pin(PinTargetType.track, 's9', quality: AudioQuality.high);
     await manager.reconcile();
 
-    expect(
-        transport.requestFor('s9').relativePath, 'downloads/$serverId/s9.mp3');
+    final req = transport.requestFor('s9');
+    expect(req.url.toString(), 'https://srv/download?id=s9',
+        reason: 'the untouched file is asked for, under its own name');
+    expect(req.relativePath, 'downloads/$serverId/s9.mp3');
   });
 
   test('a task an older build handed over completes into the true name',
@@ -263,6 +291,200 @@ void main() {
     expect(transport.files.keys,
         isNot(contains('/app/downloads/$serverId/s10.opus')),
         reason: 'the old name is not left behind');
+  });
+
+  test('a handed-over text page is not renamed into a song', () async {
+    await track('s15', suffix: 'mp3', bitRate: 128);
+    await repo.pin(PinTargetType.track, 's15', quality: AudioQuality.high);
+    // The row and the task an older build left: the codec's name, but the file is an
+    // error page that a byte-order mark hides from the first-byte check.
+    await db.into(db.downloads).insert(DownloadsCompanion.insert(
+          serverId: serverId,
+          trackId: 's15',
+          state: const Value(DownloadState.downloading),
+          quality: const Value('opus160'),
+          updatedAtMs: 0,
+        ));
+    await transport.start(TransferRequest(
+      taskId: 'enc:$serverId:s15',
+      url: Uri.parse('https://srv/download?id=s15'),
+      relativePath: 'downloads/$serverId/s15.opus',
+      qualityId: 'opus160',
+    ));
+
+    transport.complete('s15', size: 5000);
+    transport.heads['/app/downloads/$serverId/s15.opus'] = [
+      0xEF,
+      0xBB,
+      0xBF,
+      ...'<!DOCTYPE html>'.codeUnits,
+    ];
+    await manager.settled();
+
+    final row = await rowOf('s15');
+    expect(row.state, DownloadState.failed, reason: row.lastError ?? '');
+    expect(row.lastError, contains('did not send audio'));
+    expect(transport.renamed, isEmpty, reason: 'a page is never named a song');
+    expect(transport.files.keys,
+        isNot(contains('/app/downloads/$serverId/s15.mp3')));
+  });
+
+  test('a handed-over file that is not positively audio is not renamed',
+      () async {
+    await track('s19', suffix: 'mp3', bitRate: 128);
+    await repo.pin(PinTargetType.track, 's19', quality: AudioQuality.high);
+    await db.into(db.downloads).insert(DownloadsCompanion.insert(
+          serverId: serverId,
+          trackId: 's19',
+          state: const Value(DownloadState.downloading),
+          quality: const Value('opus160'),
+          updatedAtMs: 0,
+        ));
+    await transport.start(TransferRequest(
+      taskId: 'enc:$serverId:s19',
+      url: Uri.parse('https://srv/download?id=s19'),
+      relativePath: 'downloads/$serverId/s19.opus',
+      qualityId: 'opus160',
+    ));
+
+    // A PNG: not text (so a check that only turns text away would pass it),
+    // and not audio either.
+    transport.complete('s19', size: 5000);
+    transport.heads['/app/downloads/$serverId/s19.opus'] = [
+      0x89,
+      0x50,
+      0x4E,
+      0x47,
+      0x0D,
+      0x0A,
+      0x1A,
+      0x0A,
+    ];
+    await manager.settled();
+
+    final row = await rowOf('s19');
+    expect(row.state, DownloadState.failed, reason: row.lastError ?? '');
+    expect(row.lastError, contains('did not send audio'));
+    expect(transport.renamed, isEmpty,
+        reason: 'a name is only made true with evidence');
+  });
+
+  test('a full disk while the row is written keeps the old copy', () async {
+    await track('s16', suffix: 'flac', bitRate: 900);
+    await repo.pin(PinTargetType.track, 's16', quality: AudioQuality.high);
+    await manager.reconcile();
+    completeWith('s16', 'OggS'.codeUnits, size: 4000);
+    await manager.settled();
+    final old = (await rowOf('s16')).localPath!;
+    expect(old, endsWith('.opus'));
+
+    // The song changed on the server, and the refresh brings another format.
+    await (db.update(db.tracks)..where((t) => t.id.equals('s16'))).write(
+      const TracksCompanion(
+        suffix: Value('mp3'),
+        bitRate: Value(128),
+        audioKey: Value('key-s16-new'),
+      ),
+    );
+    await manager.reconcile();
+    expect(transport.requestFor('s16').relativePath, endsWith('.mp3.new'));
+
+    repo.armed = true; // the file work succeeds, the row cannot be written
+    completeWith('s16', 'ID3'.codeUnits, size: 9000);
+    await manager.settled();
+
+    final row = await rowOf('s16');
+    expect(transport.files[old], 4000,
+        reason:
+            'the old copy is not deleted before the row records the new one');
+    expect(row.localPath, old);
+    expect(row.state, DownloadState.done, reason: row.lastError ?? '');
+  });
+
+  test('a verified song is kept when its name cannot be changed', () async {
+    await track('s17', suffix: 'mp3', bitRate: 128);
+    await repo.pin(PinTargetType.track, 's17', quality: AudioQuality.high);
+    // The row and the task an older build left: named after the codec, the
+    // file is the MP3.
+    await db.into(db.downloads).insert(DownloadsCompanion.insert(
+          serverId: serverId,
+          trackId: 's17',
+          state: const Value(DownloadState.downloading),
+          quality: const Value('opus160'),
+          updatedAtMs: 0,
+        ));
+    await transport.start(TransferRequest(
+      taskId: 'enc:$serverId:s17',
+      url: Uri.parse('https://srv/download?id=s17'),
+      relativePath: 'downloads/$serverId/s17.opus',
+      qualityId: 'opus160',
+    ));
+    transport.failRename = true;
+
+    completeWith('s17', 'ID3'.codeUnits);
+    await manager.settled();
+
+    final row = await rowOf('s17');
+    expect(row.state, DownloadState.done, reason: row.lastError ?? '');
+    expect(row.localPath, '/app/downloads/$serverId/s17.opus');
+    expect(transport.files.keys, contains('/app/downloads/$serverId/s17.opus'));
+    expect(transport.deleted, isEmpty, reason: 'the audio is not thrown away');
+  });
+
+  test('a verified refresh is kept when the swap fails', () async {
+    await track('s18', suffix: 'flac', bitRate: 900);
+    await repo.pin(PinTargetType.track, 's18', quality: AudioQuality.high);
+    await manager.reconcile();
+    completeWith('s18', 'OggS'.codeUnits, size: 4000);
+    await manager.settled();
+    final old = (await rowOf('s18')).localPath!;
+
+    await (db.update(db.tracks)..where((t) => t.id.equals('s18'))).write(
+      const TracksCompanion(
+        suffix: Value('mp3'),
+        bitRate: Value(128),
+        audioKey: Value('key-s18-new'),
+      ),
+    );
+    await manager.reconcile();
+    final refresh = transport.requestFor('s18').relativePath;
+    expect(refresh, endsWith('.new'));
+
+    transport.failRename = true;
+    completeWith('s18', 'ID3'.codeUnits, size: 9000);
+    await manager.settled();
+
+    final row = await rowOf('s18');
+    expect(row.state, DownloadState.done, reason: row.lastError ?? '');
+    expect(row.localPath, old);
+    expect(transport.files[old], 4000, reason: 'the old copy stays');
+    expect(transport.files['/app/$refresh'], 9000,
+        reason: 'the verified file is not deleted either');
+  });
+
+  test('the address and the file name read one decision', () async {
+    const cases = [
+      ('mp3', 128, AudioQuality.high),
+      ('mp3', 320, AudioQuality.high),
+      ('aac', 96, AudioQuality.normal),
+      ('m4a', 64, AudioQuality.dataSaver),
+      ('flac', 900, AudioQuality.high),
+      ('opus', 32, AudioQuality.compatible),
+    ];
+    for (final (suffix, rate, quality) in cases) {
+      final target =
+          quality.targetFor(sourceSuffix: suffix, sourceBitRate: rate);
+      final uri = await _url('x',
+          quality: quality, sourceSuffix: suffix, sourceBitRate: rate);
+      expect(uri.path, target.original ? '/download' : '/stream',
+          reason: '${quality.id} $suffix $rate');
+      if (!target.original) {
+        expect(uri.queryParameters['format'], quality.format,
+            reason: '${quality.id} $suffix $rate');
+        expect(uri.queryParameters['maxBitRate'], quality.bitRate.toString(),
+            reason: '${quality.id} $suffix $rate');
+      }
+    }
   });
 
   test('a refresh that changes the format replaces the old copy', () async {
@@ -333,9 +555,11 @@ void main() {
     final refresh = transport.requestFor('s14');
     expect(refresh.relativePath, endsWith('.new'));
 
-    // The server answers the refresh with an error page, not audio.
+    // The server answers the refresh with an error page, not audio (plain text:
+    // no '<' at its start, the shape the old check let through).
     transport.complete('s14', size: 5000);
-    transport.heads['/app/${refresh.relativePath}'] = '<html>'.codeUnits;
+    transport.heads['/app/${refresh.relativePath}'] =
+        '503 Service Unavailable'.codeUnits;
     await manager.settled();
 
     final row = await rowOf('s14');
@@ -343,6 +567,36 @@ void main() {
         reason: 'the good copy is not replaced by an error page');
     expect(row.state, DownloadState.done,
         reason: 'the old copy stays playable');
+    expect(row.localPath, copy);
+  });
+
+  test('a refresh of an unknown format keeps the copy when a page arrives',
+      () async {
+    await track('s20', suffix: '', bitRate: 0);
+    await repo.pin(PinTargetType.track, 's20', quality: AudioQuality.original);
+    await manager.reconcile();
+    expect(transport.requestFor('s20').relativePath,
+        'downloads/$serverId/s20.audio');
+    completeWith('s20', 'ID3'.codeUnits, size: 4000);
+    await manager.settled();
+    final copy = (await rowOf('s20')).localPath!;
+
+    await (db.update(db.tracks)..where((t) => t.id.equals('s20')))
+        .write(const TracksCompanion(audioKey: Value('key-s20-new')));
+    await manager.reconcile();
+    final refresh = transport.requestFor('s20');
+    expect(refresh.relativePath, endsWith('.new'));
+
+    // Nothing can be judged of an unknown format, but a page is never audio.
+    transport.complete('s20', size: 5000);
+    transport.heads['/app/${refresh.relativePath}'] =
+        '<!DOCTYPE html><html>Unauthorized'.codeUnits;
+    await manager.settled();
+
+    final row = await rowOf('s20');
+    expect(transport.files[copy], 4000,
+        reason: 'the good copy is not replaced by a page');
+    expect(row.state, DownloadState.done, reason: row.lastError ?? '');
     expect(row.localPath, copy);
   });
 
@@ -369,5 +623,111 @@ void main() {
     await manager.settled();
     final row = await rowOf('s13');
     expect(row.state, DownloadState.done, reason: row.lastError ?? '');
+  });
+
+  test('an MP3 behind a printable tag is kept, not read as a page', () async {
+    await track('s21', suffix: 'mp3', bitRate: 128);
+    await repo.pin(PinTargetType.track, 's21', quality: AudioQuality.high);
+    await manager.reconcile();
+
+    // A tag in front of the audio whose bytes are all printable (an ID3v1-style
+    // layout): the first 16 bytes alone look like a page, the audio behind them
+    // does not.
+    completeWith('s21', [
+      ...'TAG'.codeUnits,
+      ...List.filled(125, 0x41),
+      0xFF,
+      0xFB,
+      0x90,
+      0x00,
+    ]);
+    await manager.settled();
+
+    final row = await rowOf('s21');
+    expect(row.state, DownloadState.done, reason: row.lastError ?? '');
+  });
+
+  test('a delete that fails after the row is written leaves the new copy',
+      () async {
+    await track('s22', suffix: 'flac', bitRate: 900);
+    await repo.pin(PinTargetType.track, 's22', quality: AudioQuality.high);
+    await manager.reconcile();
+    completeWith('s22', 'OggS'.codeUnits, size: 4000);
+    await manager.settled();
+    final old = (await rowOf('s22')).localPath!;
+
+    // The song changed, and the refresh brings another format.
+    await (db.update(db.tracks)..where((t) => t.id.equals('s22'))).write(
+      const TracksCompanion(
+        suffix: Value('mp3'),
+        bitRate: Value(128),
+        audioKey: Value('key-s22-new'),
+      ),
+    );
+    await manager.reconcile();
+    expect(transport.requestFor('s22').relativePath, endsWith('.mp3.new'));
+
+    // A kill between the row and the old file's delete, or a file in use.
+    transport.failDelete.add(old);
+    completeWith('s22', 'ID3'.codeUnits, size: 9000);
+    await manager.settled();
+
+    final row = await rowOf('s22');
+    expect(row.state, DownloadState.done, reason: row.lastError ?? '');
+    expect(row.localPath, '/app/downloads/$serverId/s22.mp3',
+        reason: 'the row names the new file, which is there');
+    expect(transport.files['/app/downloads/$serverId/s22.mp3'], 9000);
+    expect(transport.files[old], 4000,
+        reason: 'the old file stays (an orphan at worst)');
+  });
+
+  test('a first download whose row cannot be written is a failure, not stuck',
+      () async {
+    await track('s23', suffix: 'mp3', bitRate: 128);
+    await repo.pin(PinTargetType.track, 's23', quality: AudioQuality.high);
+    // The row and the task an older build left: the codec's name, the MP3 inside.
+    await db.into(db.downloads).insert(DownloadsCompanion.insert(
+          serverId: serverId,
+          trackId: 's23',
+          state: const Value(DownloadState.downloading),
+          quality: const Value('opus160'),
+          updatedAtMs: 0,
+        ));
+    await transport.start(TransferRequest(
+      taskId: 'enc:$serverId:s23',
+      url: Uri.parse('https://srv/download?id=s23'),
+      relativePath: 'downloads/$serverId/s23.opus',
+      qualityId: 'opus160',
+    ));
+
+    transport.failRename = true; // the name cannot be made true
+    repo.armed = true; // and the row cannot be written either
+    completeWith('s23', 'ID3'.codeUnits);
+    await manager.settled();
+
+    final row = await rowOf('s23');
+    expect(row.state, DownloadState.failed,
+        reason: 'never left downloading with no task behind it');
+    expect(row.lastError, contains('Could not record'));
+    expect(row.localPath, isNull, reason: 'no row points at a file');
+    expect(transport.files.keys, contains('/app/downloads/$serverId/s23.opus'),
+        reason: 'the audio is kept under the name it has');
+  });
+
+  test('a bad file that cannot be deleted still ends its row', () async {
+    await track('s24', suffix: 'mp3', bitRate: 128);
+    await repo.pin(PinTargetType.track, 's24', quality: AudioQuality.high);
+    await manager.reconcile();
+    transport.heads['/app/downloads/$serverId/s24.mp3'] =
+        '503 Service Unavailable'.codeUnits;
+    // A file in use: the delete fails.
+    transport.failDelete.add('/app/downloads/$serverId/s24.mp3');
+    transport.complete('s24', size: 5000);
+    await manager.settled();
+
+    final row = await rowOf('s24');
+    expect(row.state, DownloadState.failed,
+        reason: 'never left downloading with no task behind it');
+    expect(row.lastError, contains('did not send audio'));
   });
 }

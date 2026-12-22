@@ -672,6 +672,20 @@ class DownloadManager {
   /// The name of a song's file without its extension: one place for what a download writes and what Remove looks for.
   String _relativeBase(String trackId) => 'downloads/$serverId/$trackId';
 
+  /// The first bytes of a finished file read to judge it: a tag or junk in front of the audio (an
+  /// ID3v1 tag is 128 bytes) must not hide the audio behind it from the check.
+  static const _headBytes = 512;
+
+  /// Deletes a file, and only says so when it cannot: the caller ends the row anyway, and a file
+  /// that cannot be deleted must never leave a row "downloading" with no task behind it.
+  Future<void> _deleteQuietly(String absolutePath) async {
+    try {
+      await _transport.deleteFile(absolutePath);
+    } on Object catch (error) {
+      Log.warn('downloads', 'could not delete $absolutePath', error);
+    }
+  }
+
   Future<void> _onUpdate(TransferUpdate update) async {
     final trackId = _trackIdOf(update.taskId);
     if (trackId == null || _disposed) return;
@@ -791,7 +805,7 @@ class DownloadManager {
               ? reportedPath
               : null);
       if (partial != null) {
-        await _transport.deleteFile(await _transport.absolutePath(partial));
+        await _deleteQuietly(await _transport.absolutePath(partial));
       }
       await _giveUp(trackId, true, reason);
     } else {
@@ -850,11 +864,11 @@ class DownloadManager {
 
     final size = await _transport.fileSize(absolute);
     if (size == null) {
-      await _transport.deleteFile(absolute);
+      await _deleteQuietly(absolute);
       await _giveUp(trackId, isRefresh, 'Downloaded file is empty');
       return;
     }
-    final head = await _transport.readHead(absolute, 16);
+    final head = await _transport.readHead(absolute, _headBytes);
     var reason = verifyDownload(
       path: absolute,
       size: size,
@@ -869,6 +883,8 @@ class DownloadManager {
     // ever points at a file whose extension lies, and the swap below still sees one `.new`).
     if (reason != null &&
         _extensionOf(relative) != target.extension.toLowerCase()) {
+      // A name that lies is corrected only on positive evidence of the target
+      // format: bytes that are merely not text may be anything.
       reason = verifyDownload(
         path: absolute,
         size: size,
@@ -876,30 +892,41 @@ class DownloadManager {
         expectedBytes: track?.size,
         original: target.original,
         expectedExtension: target.extension,
+        strict: true,
       );
       if (reason == null) {
         final named = _withExtension(relative, target.extension);
         final namedPath = await _transport.absolutePath(named);
         try {
           await _transport.rename(absolute, namedPath);
+          relative = named;
+          absolute = namedPath;
         } on Object catch (error) {
           Log.warn('downloads', 'could not rename $relative to $named', error);
-          await _transport.deleteFile(absolute);
-          await _giveUp(
-              trackId, isRefresh, 'Could not name the downloaded file');
-          return;
+          // The file is good audio: a name that cannot be changed is no reason
+          // to throw it away. A first download is kept, and recorded, under the
+          // name it has (the player reads what the file is, not its name). A
+          // refresh is never recorded under `.new` (Remove deletes those and no
+          // row points at one): the swap below gives it the copy's own name, or
+          // the copy already on the phone stays.
+          if (!isRefresh) {
+            if (await _recordDone(trackId, track, absolute, size, made,
+                isRefresh: false)) {
+              await _pump();
+            }
+            return;
+          }
         }
-        relative = named;
-        absolute = namedPath;
       }
     }
     if (reason != null) {
-      await _transport.deleteFile(absolute);
+      await _deleteQuietly(absolute);
       await _giveUp(trackId, isRefresh, reason);
       return;
     }
 
     var finalPath = absolute;
+    String? replaced;
     if (isRefresh) {
       finalPath = absolute.substring(0, absolute.length - '.new'.length);
       try {
@@ -907,36 +934,70 @@ class DownloadManager {
         await _transport.rename(absolute, finalPath);
       } on Object catch (error) {
         Log.warn('downloads', 'swap failed for $trackId', error);
-        await _transport.deleteFile(absolute);
+        // The copy on the phone is whole and stays playable; the verified file
+        // at `.new` is kept too (the next refresh overwrites it, Remove sweeps
+        // it): a name that could not be swapped is no reason to delete audio.
         await _giveUp(trackId, true, 'Could not replace the old copy');
         return;
       }
       final old = row.localPath;
-      if (old != null && old != finalPath) {
-        await _transport.deleteFile(old);
-      }
+      if (old != null && old != finalPath) replaced = old;
     }
 
-    await _repo.markDone(
-      trackId,
-      localPath: finalPath,
-      bytes: size,
-      audioKey: track?.audioKey ?? '',
-      // The old-formula key of the same file (N-38): what lets the app tell later whether this copy is still the file behind the song.
-      legacyKey: track == null
-          ? ''
-          : legacyAudioKey(
-              size: track.size,
-              suffix: track.suffix,
-              bitRate: track.bitRate,
-              durationSec: track.durationSec,
-              samplingRate: track.samplingRate,
-              bitDepth: track.bitDepth,
-            ),
-      // What the file is made at: the quality the transfer was asked at (Data saver may have lowered the wanted one), recorded for the upgrade.
-      quality: made.id,
-    );
+    // The row names the new file BEFORE the old copy goes: a kill or a full disk
+    // in between leaves the old file on the phone (an orphan at worst), never a
+    // row that names nothing.
+    if (!await _recordDone(trackId, track, finalPath, size, made,
+        isRefresh: isRefresh)) {
+      return;
+    }
+    if (replaced != null) {
+      try {
+        await _transport.deleteFile(replaced);
+      } on Object catch (error) {
+        // The row already plays the new copy; the old one is only disk.
+        Log.warn('downloads', 'could not delete the old copy $replaced', error);
+      }
+    }
     await _pump();
+  }
+
+  /// Records [path] as the finished copy of [trackId], with what the file is: the one place a kept
+  /// file is written to its row.
+  ///
+  /// When even that cannot be written, the row is not left "downloading" with no task behind it:
+  /// a refresh goes back to the copy that is on the phone ([_giveUp]), a first download is a
+  /// failure with its wait. Answers whether the row was written.
+  Future<bool> _recordDone(String trackId, TrackRow? track, String path,
+      int bytes, AudioQuality made,
+      {required bool isRefresh}) async {
+    try {
+      await _repo.markDone(
+        trackId,
+        localPath: path,
+        bytes: bytes,
+        audioKey: track?.audioKey ?? '',
+        // The old-formula key of the same file (N-38): what lets the app tell later whether this copy is still the file behind the song.
+        legacyKey: track == null
+            ? ''
+            : legacyAudioKey(
+                size: track.size,
+                suffix: track.suffix,
+                bitRate: track.bitRate,
+                durationSec: track.durationSec,
+                samplingRate: track.samplingRate,
+                bitDepth: track.bitDepth,
+              ),
+        // What the file is made at: the quality the transfer was asked at (Data saver may have lowered the wanted one), recorded for the upgrade.
+        quality: made.id,
+      );
+      return true;
+    } on Object catch (error) {
+      Log.warn(
+          'downloads', 'could not record the finished copy of $trackId', error);
+      await _giveUp(trackId, isRefresh, 'Could not record the downloaded file');
+      return false;
+    }
   }
 
   /// A finished transfer that cannot be kept. A refresh leaves the old copy

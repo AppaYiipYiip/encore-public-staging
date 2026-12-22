@@ -65,7 +65,9 @@ class FakeDownloadTransport implements DownloadTransport {
   @override
   Future<List<int>> readHead(String absolutePath, int count) async {
     if (!files.containsKey(absolutePath)) return const [];
-    return heads[absolutePath] ?? _plausibleHead(absolutePath);
+    final head = heads[absolutePath] ?? _plausibleHead(absolutePath);
+    // As a real file read: never more bytes than asked for.
+    return head.take(count).toList();
   }
 
   static List<int> _plausibleHead(String path) {
@@ -83,9 +85,15 @@ class FakeDownloadTransport implements DownloadTransport {
 
   @override
   Future<void> deleteFile(String absolutePath) async {
+    if (failDelete.contains(absolutePath)) {
+      throw StateError('the file is in use');
+    }
     deleted.add(absolutePath);
     files.remove(absolutePath);
   }
+
+  /// Paths whose delete fails, as a locked file does.
+  final Set<String> failDelete = {};
 
   @override
   Future<void> rename(String from, String to) async {

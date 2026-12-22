@@ -575,7 +575,7 @@ void main() {
       expect((await row('t1')).bytes, 9000);
     });
 
-    test('a swap that fails keeps the old copy and removes the new file',
+    test('a swap that fails keeps the old copy and the verified new file',
         () async {
       final oldPath = await startRefresh();
       transport.failRename = true;
@@ -587,7 +587,11 @@ void main() {
       expect(r.localPath, oldPath);
       expect(r.bytes, 4096, reason: 'the row still describes the old file');
       expect(transport.files.containsKey(oldPath), isTrue);
-      expect(transport.deleted, contains('$oldPath.new'));
+      expect(transport.files.containsKey('$oldPath.new'), isTrue,
+          reason: 'the verified file is kept: the next refresh overwrites it '
+              'and Remove sweeps it, but a rename that failed is no reason to '
+              'throw audio away');
+      expect(transport.deleted, isNot(contains('$oldPath.new')));
       expect(r.sourceAudioKey, 'key1',
           reason: 'still the old key, so the refresh is tried again');
     });
