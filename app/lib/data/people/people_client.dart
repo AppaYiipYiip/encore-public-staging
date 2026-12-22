@@ -250,6 +250,11 @@ abstract interface class PeopleApi implements ActivitySink {
   Future<Result<List<InviteRow>>> invites();
   Future<Result<void>> revokeInvite(String id);
   Future<Result<List<PersonOnServer>>> people();
+
+  /// The roles this server can give a person: a screen offers only these
+  /// (the people service has three; an Encore server has an owner and a
+  /// member, which the screens call a guest).
+  List<PersonRole> get roles;
   Future<Result<void>> setRole(String user, PersonRole role);
   Future<Result<void>> removePerson(String user);
 }
@@ -269,6 +274,9 @@ DateTime? _time(Object? seconds) => seconds is num
 class PeopleClient implements PeopleApi {
   @override
   bool get sharesListening => true;
+
+  @override
+  List<PersonRole> get roles => PersonRole.values;
 
   PeopleClient({
     required Uri baseUrl,

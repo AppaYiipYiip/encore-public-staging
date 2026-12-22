@@ -55,8 +55,17 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
   Future<void> _setRole(PersonOnServer person, PersonRole role) async {
     if (role == person.role) return;
     if (role == PersonRole.owner && !await _confirmOwner(person)) return;
-    await _apply((api) => api.setRole(person.user, role));
+    await _apply((api) => api.setRole(person.user, role),
+        done: _roleChanged(person.user, role));
   }
+
+  /// The outcome of a role change, in the person's own words: a change that
+  /// worked says so as well as one that failed (F-B04).
+  static String _roleChanged(String user, PersonRole role) => switch (role) {
+        PersonRole.owner => '$user is now an owner.',
+        PersonRole.inviter => '$user can now invite people.',
+        PersonRole.guest => '$user is now a guest.',
+      };
 
   Future<void> _remove(PersonOnServer person) async {
     if (!await _confirmRemove(person)) return;
@@ -155,6 +164,9 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
 
   List<Widget> _people(PeopleMe me) {
     final list = ref.watch(peopleDirectoryProvider);
+    // Only the roles this server has: an Encore server has no "Can invite" (F-B04).
+    final roles =
+        ref.watch(peopleApiProvider).value?.roles ?? PersonRole.values;
     return list.when(
       loading: () => const [_Waiting()],
       error: (_, __) => const [_Note('The list could not be read.')],
@@ -182,6 +194,7 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
               person: person,
               isMe: person.user == me.user,
               busy: _busy,
+              roles: roles,
               onRole: (role) => unawaited(_setRole(person, role)),
               onRemove: () => unawaited(_remove(person)),
             ),
@@ -196,6 +209,7 @@ class _PersonTile extends StatelessWidget {
     required this.person,
     required this.isMe,
     required this.busy,
+    required this.roles,
     required this.onRole,
     required this.onRemove,
   });
@@ -203,6 +217,9 @@ class _PersonTile extends StatelessWidget {
   final PersonOnServer person;
   final bool isMe;
   final bool busy;
+
+  /// The roles this server has (never every role the app knows).
+  final List<PersonRole> roles;
   final ValueChanged<PersonRole> onRole;
   final VoidCallback onRemove;
 
@@ -240,7 +257,7 @@ class _PersonTile extends StatelessWidget {
                 }
               },
               itemBuilder: (_) => [
-                for (final role in PersonRole.values)
+                for (final role in roles)
                   CheckedPopupMenuItem<Object>(
                     value: role,
                     checked: role == person.role,
