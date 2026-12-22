@@ -24,6 +24,9 @@ Usage (an emulator or phone on adb, build installed, app logged in):
   python tool/resource_profile.py --label "..." --scenario custom --seconds 60
         (samples only; drive the app by hand while it runs)
 
+The package is `app.encore.player` (ENCORE_PACKAGE or --package overrides it;
+use `app.encore.player.test` for a test build).
+
 Writes docs/resource-samples/<label>--<scenario>.json and prints a markdown row.
 Coordinates assume the 1080x2400 emulator layout; labels are found through
 uiautomator where possible. Playback scenarios turn *Private listening* on
@@ -43,7 +46,7 @@ import subprocess
 import sys
 import time
 
-PKG = 'app.encore.player'
+PKG = os.environ.get('ENCORE_PACKAGE', 'app.encore.player')  # test build: app.encore.player.test
 ACTIVITY = f'{PKG}/app.encore.player.MainActivity'
 CLK_TCK = 100  # Linux USER_HZ on Android
 
@@ -712,9 +715,15 @@ def main() -> None:
                     help='with --all: leave out scenarios that play music')
     ap.add_argument('--seconds', type=int, help='override the sampling window')
     ap.add_argument('--serial', help='adb device serial')
+    ap.add_argument('--package', default=os.environ.get('ENCORE_PACKAGE', 'app.encore.player'),
+                    help='Android application id (default app.encore.player; '
+                         'app.encore.player.test for a test build)')
     ap.add_argument('--out', default=os.path.join(os.path.dirname(__file__), '..', 'docs',
                                                   'resource-samples'))
     args = ap.parse_args()
+    global PKG, ACTIVITY
+    PKG = args.package
+    ACTIVITY = f'{PKG}/app.encore.player.MainActivity'
     if args.serial:
         SERIAL[:] = ['-s', args.serial]
     if args.all:
