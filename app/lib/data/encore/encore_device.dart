@@ -55,15 +55,39 @@ class EncoreDevice {
   /// hour is far from the twenty that lock an account.
   static const Duration retryRefusedAfter = Duration(minutes: 15);
 
+  /// The key this phone already holds in memory, and its device id, read from the secure store once ([restore] or the first
+  /// [savedToken]): a read of the Keystore on every request would be a cost with no gain.
+  String? _savedToken;
+  String? _savedId;
+  bool _read = false;
+
   /// The device this phone already is on this server, read when the session is built: the id is needed before the live channel first asks for
   /// the token (B-144). Nothing is asked of the server.
   Future<void> restore() async {
+    if (!_read) await _readSaved();
+    if (_savedId != null) _api.deviceId ??= _savedId;
+  }
+
+  /// The key this phone already holds, read without signing in: null when there is none (or it cannot be read). An ordinary call uses it
+  /// only when there is one; it never signs in - a request is not a reason to make a new device.
+  Future<String?> savedToken() async {
+    if (!_read) await _readSaved();
+    return _savedToken;
+  }
+
+  Future<void> _readSaved() async {
+    _read = true;
     final saved = await _store.readSecret(_key);
     if (saved == null) return;
     try {
       final map = jsonDecode(saved) as Map<String, dynamic>;
-      _api.deviceId ??= map['id'] as String?;
+      final token = map['token'] as String?;
+      if (token == null || token.isEmpty) return;
+      _savedToken = token;
+      final id = map['id'];
+      _savedId = id is String ? id : null;
     } on Object catch (error) {
+      // Unreadable: sign in again.
       Log.debug('encore-live',
           'the saved device sign-in is unreadable: ${error.runtimeType}');
     }
@@ -71,20 +95,10 @@ class EncoreDevice {
 
   /// The device token: the saved one, or a new one from signing in. `null` when the server cannot be asked just now.
   Future<String?> token() async {
-    final saved = await _store.readSecret(_key);
+    final saved = await savedToken();
     if (saved != null) {
-      try {
-        final map = jsonDecode(saved) as Map<String, dynamic>;
-        final token = map['token'] as String?;
-        if (token != null && token.isNotEmpty) {
-          _api.deviceId = map['id'] as String?;
-          return token;
-        }
-      } on Object catch (error) {
-        // Unreadable: sign in again.
-        Log.debug('encore-live',
-            'the saved device sign-in is unreadable: ${error.runtimeType}');
-      }
+      if (_savedId != null) _api.deviceId = _savedId;
+      return saved;
     }
     final refused = _passwordRefusedAt;
     if (refused != null && _now().difference(refused) < retryRefusedAfter) {
@@ -104,6 +118,9 @@ class EncoreDevice {
       return null;
     }
     await _store.writeSecret(_key, encode(login.deviceToken, login.deviceId));
+    _savedToken = login.deviceToken;
+    _savedId = login.deviceId;
+    _read = true;
     _api.deviceId = login.deviceId;
     return login.deviceToken;
   }
@@ -133,6 +150,9 @@ class EncoreDevice {
       }
     }
     await _store.deleteSecret(_key);
+    _savedToken = null;
+    _savedId = null;
+    _read = true;
     _api.deviceId = null;
     return ended;
   }
@@ -140,6 +160,9 @@ class EncoreDevice {
   /// The server refused the saved token: forget it, so the next [token] signs in again.
   Future<void> forget() async {
     await _store.deleteSecret(_key);
+    _savedToken = null;
+    _savedId = null;
+    _read = true;
     _api.deviceId = null;
   }
 }

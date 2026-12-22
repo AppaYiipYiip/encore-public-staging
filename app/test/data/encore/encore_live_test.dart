@@ -17,6 +17,7 @@ class _Socket implements LiveSocket {
   final StreamController<String> _in = StreamController();
   final List<Map<String, dynamic>> sent = [];
   int? code;
+  String? reason;
   bool closed = false;
 
   @override
@@ -29,6 +30,9 @@ class _Socket implements LiveSocket {
   int? get closeCode => code;
 
   @override
+  String? get closeReason => reason;
+
+  @override
   Future<void> close() async {
     closed = true;
     if (!_in.isClosed) await _in.close();
@@ -36,9 +40,10 @@ class _Socket implements LiveSocket {
 
   void push(Map<String, Object?> event) => _in.add(jsonEncode(event));
 
-  /// The server ends the connection (with the code it chose, if any).
-  void serverCloses([int? withCode]) {
+  /// The server ends the connection (with the code and reason it chose, if any).
+  void serverCloses([int? withCode, String? withReason]) {
     code = withCode;
+    reason = withReason;
     unawaited(_in.close());
   }
 }
@@ -78,6 +83,7 @@ void main() {
   late List<_Manual> timers;
   late int tokenAsked;
   late int refused;
+  String? refusedReason;
   String? token;
   late EncoreLive live;
 
@@ -88,6 +94,7 @@ void main() {
     timers = [];
     tokenAsked = 0;
     refused = 0;
+    refusedReason = null;
     token = 'ed_abc';
     live = EncoreLive(
       baseUrl: () => Uri.parse('http://home.test:4540'),
@@ -95,7 +102,10 @@ void main() {
         tokenAsked++;
         return token;
       },
-      tokenRefused: () async => refused++,
+      tokenRefused: (reason) async {
+        refused++;
+        refusedReason = reason;
+      },
       open: (uri) async {
         opened.add(uri);
         if (offered.isEmpty) throw const SocketException('no server');
@@ -197,15 +207,20 @@ void main() {
     expect(waits.last.inMilliseconds, inInclusiveRange(18000, 30000));
   });
 
-  test('a refused device token is forgotten and asked for again', () async {
+  test(
+      'a refused device token is reported with its reason, and asked for again',
+      () async {
     final socket = _Socket();
     offered.add(socket);
     live.start();
     await until(() => opened.length == 1);
 
-    socket.serverCloses(4401);
-    await until(() => refused == 1, what: 'the token to be dropped');
-    await until(() => tokenAsked >= 2, what: 'a new token to be asked for');
+    socket.serverCloses(4401, 'device-revoked');
+    await until(() => refused == 1, what: 'the refusal to be reported');
+    expect(refusedReason, 'device-revoked');
+    await until(() => tokenAsked >= 2, what: 'the token to be asked for again');
+    expect(token, 'ed_abc',
+        reason: 'the channel itself forgets nothing: the owner decides');
   });
 
   test('a message is sent only while the channel is open', () async {
@@ -292,7 +307,7 @@ void main() {
       stuck = EncoreLive(
         baseUrl: () => Uri.parse('http://home.test:4540'),
         deviceToken: () async => 'ed_abc',
-        tokenRefused: () async {},
+        tokenRefused: (reason) async {},
         open: (uri) async {
           opened.add(uri);
           if (offered.isEmpty) throw const SocketException('no server');

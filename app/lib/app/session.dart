@@ -112,12 +112,17 @@ class ServerSession {
     required Dio Function() probeDio,
     required String? Function() knownKey,
     required Future<void> Function() refreshAddresses,
+    required Set<String> features,
+    required Future<void> Function() learnFeatures,
+    required this.deviceEnded,
   })  : _encoreMode = encoreMode,
         _db = db,
         _upgradeRunner = upgradeRunner,
         _probeDio = probeDio,
         _knownKey = knownKey,
-        _refreshAddresses = refreshAddresses;
+        _refreshAddresses = refreshAddresses,
+        _features = features,
+        _learnFeatures = learnFeatures;
 
   /// Builds the network side for [server]. Cheap and non-blocking apart from
   /// one database read; no request is made until [start].
@@ -260,11 +265,31 @@ class ServerSession {
       await _rememberAddresses(db, server.id, found, name: told.name);
     }
 
+    // The server's feature words (`GET info`), read by start(): `device-auth` is what lets an ordinary call go as this device.
+    final features = <String>{};
+    Future<void> learnFeatures() async {
+      final info = (await encore.info()).valueOrNull;
+      if (info == null) return;
+      features
+        ..clear()
+        ..addAll(info.features);
+    }
+
     // The live channel: the server tells this phone when something changed, so another phone's edit shows within a second or two.
     EncoreLive? live;
     EncoreDevice? device;
+    // A device the server ended (revoked, or its person locked) is never replaced by the app itself: one prompt to sign in again.
+    final ended = ValueNotifier<int>(0);
+    var endedTold = false;
+    void noteEnded() {
+      if (endedTold) return;
+      endedTold = true;
+      ended.value++;
+      unawaited(live?.stop());
+    }
+
     if (encoreMode && credentialStore != null) {
-      device = EncoreDevice(
+      final phone = EncoreDevice(
         api: encore,
         store: credentialStore,
         serverId: server.id,
@@ -272,15 +297,26 @@ class ServerSession {
         password: password,
         appVersion: appVersion,
       );
+      device = phone;
       encore
-        ..deviceToken = device.token
-        ..deviceRefused = device.forget;
+        ..deviceAuth = (() => features.contains('device-auth'))
+        ..deviceToken = phone.token
+        ..savedDeviceToken = phone.savedToken
+        ..deviceRefused = phone.forget
+        ..deviceRevoked = (() async => noteEnded());
       live = EncoreLive(
         baseUrl: () => endpoints.currentUrl,
-        deviceToken: device.token,
-        tokenRefused: device.forget,
+        deviceToken: phone.token,
+        tokenRefused: (reason) async {
+          if (reason == 'device-revoked') {
+            noteEnded();
+            return;
+          }
+          // Unknown (a restored server), expired, or no reason (an older server): as the app always did, drop it and sign in again.
+          await phone.forget();
+        },
       );
-      await device.restore();
+      await phone.restore();
     }
     final outbox = OutboxProcessor(
       db: db,
@@ -381,6 +417,9 @@ class ServerSession {
       probeDio: () => dio ?? _buildDio(connect: const Duration(seconds: 3)),
       knownKey: () => pinned,
       refreshAddresses: refreshAddresses,
+      features: features,
+      learnFeatures: learnFeatures,
+      deviceEnded: ended,
     );
   }
 
@@ -499,6 +538,18 @@ class ServerSession {
 
   /// This phone's sign-in on an Encore server as a device (Encore mode with a credential store); `null` otherwise.
   final EncoreDevice? device;
+
+  /// The feature words the server listed when it was last asked (`GET info`), e.g. `device-auth`: what the app may use.
+  final Set<String> _features;
+  final Future<void> Function() _learnFeatures;
+
+  /// The feature words the server listed when it was last asked (`GET info`), empty until it answered.
+  Set<String> get serverFeatures => Set.unmodifiable(_features);
+
+  /// Counts the times the server ended this phone's device (its key was revoked, or its person locked): the app answers with the
+  /// "Sign in again" screen, and nothing of the phone's (profile, library, downloads) is deleted.
+  final ValueNotifier<int> deviceEnded;
+
   StreamSubscription<LiveEvent>? _liveEvents;
   StreamSubscription<bool>? _liveConnection;
 
@@ -546,6 +597,7 @@ class ServerSession {
     });
     unawaited(_learnExtensions());
     if (_encoreMode) {
+      unawaited(_learnFeatures());
       scheduler.start();
       _startLive();
       unawaited(_learnAddresses());

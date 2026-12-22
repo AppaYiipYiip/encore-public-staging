@@ -58,7 +58,21 @@ log = logging.getLogger("encore_server.api")
 API_PREFIX = "/encore/api/v1"
 
 #: `jam-link`: the server answers the page a Jam's link opens in a browser (`/encore/jam/{code}`); an app shows no link without the word.
-FEATURES = ["library", "playback", "playback-claim", "live", "refs", "unavailable-ids", "ref-gone", "my-plays", "jam", "jam-link"]
+#: `device-auth`: an ordinary `/encore/api/v1` call may be signed with `Authorization: Bearer <device token>` and no music-server login
+#: (REQ-SRV-15); an app uses its device key only when the word is listed, and otherwise sends exactly what it sent before.
+FEATURES = [
+    "library",
+    "playback",
+    "playback-claim",
+    "live",
+    "refs",
+    "unavailable-ids",
+    "ref-gone",
+    "my-plays",
+    "jam",
+    "jam-link",
+    "device-auth",
+]
 #: What a server that keeps songs adds: `keep` (the song-by-song calls and `keep/progress`, `keep/watch`, `keep/retry`), `keep-ask` (`POST keep/ask`, a
 #: whole download asked for at once) and `import-kept` (`import.progress` is pushed when a song of an import is STORED too, not only when one is matched: a phone that finds
 #: the word may stop asking `GET imports` every few seconds, N-43). An app that finds a feature missing does without it; it never tries a route to find out (docs/17 "Versions").
@@ -130,11 +144,28 @@ def get_principal(request: Request) -> Principal:
                 " FROM device d JOIN person p ON p.id = d.person WHERE d.token_hash = ?",
                 (hash_token(token),),
             ).fetchone()
+        # The sentence is the one every app already shows; `details.reason` is what a newer app reads to tell "this phone was ended"
+        # (sign out, revoke, lock: sign in again, never make a new device by yourself) from "this server never heard of that key"
+        # (a restored backup: signing in again once is what the app does today). An app from before ignores it.
+        if row is None:
+            raise ApiError(
+                "unauthorized",
+                "This device is not signed in any more. Sign in again.",
+                details={"reason": "device-unknown"},
+            )
         why = signed_out(row, now_ms())
         if why == "revoked":
-            raise ApiError("unauthorized", "This device is not signed in any more. Sign in again.")
+            raise ApiError(
+                "unauthorized",
+                "This device is not signed in any more. Sign in again.",
+                details={"reason": "device-revoked"},
+            )
         if why == "expired":
-            raise ApiError("unauthorized", "This browser was signed out after a while. Sign in again.")
+            raise ApiError(
+                "unauthorized",
+                "This browser was signed out after a while. Sign in again.",
+                details={"reason": "device-expired"},
+            )
         _note_device_seen(svc, row["device"], row["seen"], request)
         return Principal(row["person"], row["user"], row["role"], row["device"])
 

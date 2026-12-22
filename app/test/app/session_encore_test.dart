@@ -5,6 +5,7 @@ import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:encore/app/session.dart';
 import 'package:encore/core/logger.dart';
+import 'package:encore/core/result.dart';
 import 'package:encore/data/auth/credential_store.dart';
 import 'package:encore/data/db/app_database.dart';
 import 'package:encore/data/encore/encore_device.dart';
@@ -457,6 +458,92 @@ void main() {
       expect(outcome, isNot(isA<ProbeNeedsFullPass>()),
           reason: 'a full pass cannot work now; the probe runs every 3 s');
       expect(outcome, isNot(isA<ProbeFailed>()));
+    });
+  });
+
+  group('REQ-SRV-15 slice 1: the app calls the Encore API as its device', () {
+    Future<InMemoryCredentialStore> aPhoneThatSignedInBefore() async {
+      final store = InMemoryCredentialStore();
+      await store.writeSecret(
+          'encore.device.1', EncoreDevice.encode('ed_saved', 'dv_9'));
+      return store;
+    }
+
+    test(
+        'on an Encore server that lists device-auth, /encore/ calls carry no music login while /rest/ calls still do',
+        () async {
+      await start(
+          capabilities: {'encore': true},
+          credentialStore: await aPhoneThatSignedInBefore());
+      await session.start();
+      await until(() => session.serverFeatures.contains('device-auth'));
+
+      await session.encoreApi!.me();
+      await session.client.ping();
+
+      final encoreCall =
+          encore.adapter.requests.lastWhere((r) => r.uri.path.endsWith('/me'));
+      expect(encoreCall.headers['authorization'], 'Bearer ed_saved');
+      expect(encoreCall.uri.queryParameters, isEmpty,
+          reason: 'the device key replaces u, t and s for the Encore API');
+      final restCall =
+          music.adapter.requests.lastWhere((r) => r.apiMethod == 'ping');
+      expect(restCall.uri.queryParameters['u'], 'tester');
+      expect(restCall.uri.queryParameters['t'], isNotNull,
+          reason:
+              'the music server\'s own calls keep their login in this slice');
+      expect(restCall.uri.queryParameters['s'], isNotNull);
+    });
+
+    test(
+        'a phone that already holds a device key uses it after the update, without asking the person again',
+        () async {
+      await start(
+          capabilities: {'encore': true},
+          credentialStore: await aPhoneThatSignedInBefore());
+      await session.start();
+      await until(() => session.serverFeatures.contains('device-auth'));
+
+      await session.encoreApi!.me();
+
+      expect(encore.logins, 0,
+          reason: 'the saved key is used; no new device is made');
+      expect(
+          encore.adapter.requests
+              .lastWhere((r) => r.uri.path.endsWith('/me'))
+              .headers['authorization'],
+          'Bearer ed_saved');
+    });
+
+    test(
+        'a revoked device ends the session, keeps everything, and never signs in again',
+        () async {
+      final store = await aPhoneThatSignedInBefore();
+      await start(capabilities: {'encore': true}, credentialStore: store);
+      await session.start();
+      await until(() => session.serverFeatures.contains('device-auth'));
+      encore.refuseDevices = true;
+      encore.refuseDeviceReason = 'device-revoked';
+
+      final answer = await session.encoreApi!.me();
+
+      expect(answer.failureOrNull, isA<AuthFailure>());
+      expect(session.deviceEnded.value, 1,
+          reason: 'the "Sign in again" prompt');
+      expect(encore.logins, 0,
+          reason: 'no new device from the stored password');
+      expect(await store.readSecret('encore.device.1'), isNotNull,
+          reason: 'the key is kept, so no app start signs in again');
+      expect(
+          await (db.select(db.servers)..where((s) => s.id.equals(server.id)))
+              .getSingleOrNull(),
+          isNotNull,
+          reason:
+              'nothing is signed out or deleted: the profile, library and downloads stay');
+
+      await session.encoreApi!.me();
+      expect(encore.logins, 0, reason: 'still never');
+      expect(session.deviceEnded.value, 1, reason: 'one prompt');
     });
   });
 }

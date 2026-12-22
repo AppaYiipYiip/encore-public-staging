@@ -23,8 +23,10 @@ abstract interface class LiveSocket {
 
   void send(String text);
 
-  /// Why the server closed it (`4401`: the device token was refused), once it has.
+  /// Why the server closed it (`4401`: the device token was refused), once it has: the code and, from a server
+  /// that says, the reason (`device-revoked`, `device-unknown`, `device-expired`).
   int? get closeCode;
+  String? get closeReason;
 
   Future<void> close();
 }
@@ -52,6 +54,9 @@ class IoLiveSocket implements LiveSocket {
   int? get closeCode => _socket.closeCode;
 
   @override
+  String? get closeReason => _socket.closeReason;
+
+  @override
   Future<void> close() => _socket.close();
 }
 
@@ -66,7 +71,7 @@ class EncoreLive {
   EncoreLive({
     required Uri Function() baseUrl,
     required Future<String?> Function() deviceToken,
-    required Future<void> Function() tokenRefused,
+    required Future<void> Function(String? reason) tokenRefused,
     LiveSocketOpener open = IoLiveSocket.open,
     Random? random,
     Future<void> Function(Duration)? sleep,
@@ -86,7 +91,7 @@ class EncoreLive {
 
   final Uri Function() _baseUrl;
   final Future<String?> Function() _deviceToken;
-  final Future<void> Function() _tokenRefused;
+  final Future<void> Function(String? reason) _tokenRefused;
   final LiveSocketOpener _open;
   final Random _random;
   final Future<void> Function(Duration) _sleep;
@@ -307,15 +312,16 @@ class EncoreLive {
       _toldTooMuch = true;
     }
     if (socket.closeCode == 4401) {
-      // The server does not know this device any more (it was removed, or the server was set up again): sign in afresh next time.
-      Log.info(
-          'encore-live', 'the device sign-in was refused: signing in again');
+      // The server does not know this device any more. What that means is the owner's to decide (the reason says: it was
+      // ended, or it was never heard of - a restored server): here nothing is forgotten, so no new device can be made.
+      Log.info('encore-live',
+          'the device sign-in was refused: ${socket.closeReason}');
       try {
-        await _tokenRefused();
+        await _tokenRefused(socket.closeReason);
       } on Object catch (error) {
         // The next attempt will ask again.
-        Log.debug(
-            'encore-live', 'could not forget the token: ${error.runtimeType}');
+        Log.debug('encore-live',
+            'could not act on the refusal: ${error.runtimeType}');
       }
     }
     return hello;

@@ -242,6 +242,18 @@ class FakeEncoreServer {
   bool hasKeep = true;
   bool hasKeepAsk = true;
 
+  /// The server lists `device-auth` in `info` (REQ-SRV-15): an app may sign its ordinary calls with its device key. False is a server from
+  /// before it, which knows nothing of such a call.
+  bool hasDeviceAuth = true;
+
+  /// The next call that carries a device token is refused with 401 `unauthorized`, once, with this as `details.reason` (or with none when
+  /// null: what a server from before the reason says).
+  bool refuseDeviceOnce = false;
+
+  /// Every call that carries a device token is refused, until a test clears it (for a session's background calls racing the test's own).
+  bool refuseDevices = false;
+  String? refuseDeviceReason;
+
   /// The server pushes `import.progress` when it STORES a song of an import too, and says so in `info` (`import-kept`, N-43). Off by default: an older server
   /// moves `kept` silently, and the phone has to ask.
   bool hasImportKept = false;
@@ -569,6 +581,20 @@ class FakeEncoreServer {
 
   Future<FakeResponse> _dispatch(RecordedRequest r) async {
     if (!online) return const FakeResponse.connectionError();
+    if ((refuseDeviceOnce || refuseDevices) &&
+        r.headers['authorization'] != null) {
+      refuseDeviceOnce = false;
+      final reason = refuseDeviceReason;
+      return FakeResponse.json({
+        'error': {
+          'code': 'unauthorized',
+          'message': 'This device is not signed in any more. Sign in again.',
+          'retryable': false,
+          'retryAfterMs': null,
+          'details': {if (reason != null) 'reason': reason},
+        },
+      }, status: 401);
+    }
     final path = r.uri.path;
     final key = '${r.method} ${_shape(path)}';
     calls[key] = (calls[key] ?? 0) + 1;
@@ -855,6 +881,7 @@ class FakeEncoreServer {
           if (hasPlaybackClaim) 'playback-claim',
           'live',
           'refs',
+          if (hasDeviceAuth) 'device-auth',
           if (hasUnavailableIds) 'unavailable-ids',
           if (hasMyPlays) 'my-plays',
           if (hasKeep) 'keep',

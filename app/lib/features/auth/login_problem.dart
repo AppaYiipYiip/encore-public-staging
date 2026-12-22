@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/providers.dart';
 import '../../core/result.dart';
+import '../../data/encore/encore_device.dart';
 import '../../design/tokens.dart';
 import '../settings/sign_out.dart';
 
@@ -151,10 +152,15 @@ class _SignInAgainScreenState extends ConsumerState<SignInAgainScreen> {
           };
         });
       case Ok():
+        // A device key the server ended is dropped with the password just accepted: the next session makes a new one,
+        // and until then nothing signs in by itself.
+        await ref
+            .read(credentialStoreProvider)
+            .deleteSecret(EncoreDevice.secretKey(server.id));
         // A new session with the new password; the old data is untouched and syncs again at once.
         ref.invalidate(sessionProvider);
         ref.read(loginProblemProvider.notifier).accepted();
-        context.pop();
+        if (mounted) context.pop();
     }
   }
 

@@ -153,6 +153,17 @@ def _closed_with_4401(session: Any) -> bool:
     return False
 
 
+def _closed_with(session: Any) -> tuple[int | None, str | None]:
+    """The code and reason the server closed a live socket with."""
+    deadline = time.time() + 2
+    while time.time() < deadline:
+        try:
+            session.receive_json()
+        except WebSocketDisconnect as gone:
+            return gone.code, gone.reason
+    return None, None
+
+
 def test_signing_out_closes_that_devices_live_connection(rig: Rig) -> None:
     phone, tablet = rig.sign_in("nina", "phone"), rig.sign_in("nina", "tablet")
     ws_phone, phone_socket = _open(rig, phone)
@@ -179,6 +190,40 @@ def test_revoking_a_device_from_another_closes_only_that_one(rig: Rig) -> None:
     finally:
         ws_phone.__exit__(None, None, None)
         ws_tablet.__exit__(None, None, None)
+
+
+def test_a_signed_out_device_is_closed_with_the_reason_the_app_acts_on(rig: Rig) -> None:
+    """4401 says only "key refused"; the reason says whether it was ended (never sign in by yourself) or never known (a
+    restored server: sign in again once). An older app reads only the code, so it is unaffected."""
+    phone = rig.sign_in("nina", "phone")
+    ws_phone, phone_socket = _open(rig, phone)
+    try:
+        assert rig.client.post(f"{V1}/auth/logout", headers=rig.bearer(phone)).status_code == 200
+
+        assert _closed_with(phone_socket) == (4401, "device-revoked")
+    finally:
+        ws_phone.__exit__(None, None, None)
+
+
+def test_a_revoked_device_is_told_so_when_it_connects(rig: Rig) -> None:
+    phone = rig.sign_in("nina", "phone")
+    assert rig.client.delete(f"{V1}/me/devices/{phone['device']['id']}", headers=rig.bearer(phone)).status_code == 200
+
+    with rig.client.websocket_connect("/encore/live") as socket:
+        socket.send_json({"type": "auth", "token": phone["deviceToken"]})
+        with pytest.raises(WebSocketDisconnect) as gone:
+            socket.receive_json()
+
+    assert (gone.value.code, gone.value.reason) == (4401, "device-revoked")
+
+
+def test_an_unknown_device_is_told_its_key_was_never_known(rig: Rig) -> None:
+    with rig.client.websocket_connect("/encore/live") as socket:
+        socket.send_json({"type": "auth", "token": f"ed_{'x' * 43}"})
+        with pytest.raises(WebSocketDisconnect) as gone:
+            socket.receive_json()
+
+    assert (gone.value.code, gone.value.reason) == (4401, "device-unknown")
 
 
 def test_locking_a_person_closes_every_live_connection_of_theirs_and_nobody_elses(rig: Rig) -> None:

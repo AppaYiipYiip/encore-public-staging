@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
@@ -390,5 +391,151 @@ void main() {
 
     expect(server.adapter.requests.single.headers['x-encore-device'],
         'dv_${'2' * 26}');
+  });
+
+  group('calling the server as this device (REQ-SRV-15 slice 1)', () {
+    EncoreApi asDevice({String? token = 'ed_phone', bool listed = true}) {
+      final api = apiFor(server);
+      api.deviceAuth = () => listed;
+      api.savedDeviceToken = () async => token;
+      api.deviceToken = () async => token;
+      return api;
+    }
+
+    test(
+        'an ordinary call with a device key carries the Bearer and no login in the address',
+        () async {
+      final api = asDevice();
+
+      await api.me();
+
+      final request = server.adapter.requests.single;
+      expect(request.headers['authorization'], 'Bearer ed_phone');
+      expect(request.uri.queryParameters, isEmpty,
+          reason: 'no u, t or s anywhere in the address');
+    });
+
+    test('a server that does not list device-auth gets today\'s request',
+        () async {
+      final api = asDevice(listed: false);
+
+      await api.me();
+
+      final request = server.adapter.requests.single;
+      expect(request.headers['authorization'], isNull);
+      expect(request.uri.queryParameters, containsPair('u', 'tester'));
+      expect(request.uri.queryParameters['t'], 'tok');
+      expect(request.uri.queryParameters['s'], 'salt');
+    });
+
+    test(
+        'an app from before this change (it has no device-auth rule) asks a new server exactly as today',
+        () async {
+      // The shipped app only ever put the device key on the live channel and Jam; this is that app's ordinary call.
+      final api = apiFor(server)..deviceToken = () async => 'ed_phone';
+
+      await api.me();
+
+      final request = server.adapter.requests.single;
+      expect(request.headers['authorization'], isNull);
+      expect(request.uri.queryParameters['u'], 'tester');
+    });
+
+    test('device-auth listed but no device key held: today\'s request',
+        () async {
+      final api = asDevice(token: null);
+
+      await api.me();
+
+      final request = server.adapter.requests.single;
+      expect(request.headers['authorization'], isNull);
+      expect(request.uri.queryParameters['u'], 'tester');
+    });
+
+    test('a revoked device is not retried with the password', () async {
+      server.refuseDeviceOnce = true;
+      server.refuseDeviceReason = 'device-revoked';
+      var revoked = 0, forgotten = 0;
+      final api = asDevice();
+      api.deviceRevoked = () async => revoked++;
+      api.deviceRefused = () async => forgotten++;
+
+      final result = await api.me();
+
+      expect(result.failureOrNull, isA<AuthFailure>());
+      expect(server.adapter.requests, hasLength(1),
+          reason: 'no second request, with the password or anything else');
+      expect(revoked, 1);
+      expect(forgotten, 0,
+          reason: 'the key is kept: forgetting it would make a new device');
+      expect(server.logins, 0, reason: 'no new device was signed in');
+    });
+
+    test('the same revoked answer is announced once, not at every call',
+        () async {
+      server.refuseDevices = true;
+      server.refuseDeviceReason = 'device-revoked';
+      var revoked = 0;
+      final api = asDevice();
+      api.deviceRevoked = () async => revoked++;
+
+      await api.me();
+      await api.me();
+
+      expect(revoked, 1, reason: 'one prompt, not one per request');
+    });
+
+    test(
+        'an unknown device is forgotten and the call goes on with today\'s login, once',
+        () async {
+      server.refuseDeviceOnce = true;
+      server.refuseDeviceReason = 'device-unknown';
+      var forgotten = 0;
+      final api = asDevice();
+      api.deviceRefused = () async => forgotten++;
+
+      final result = await api.me();
+
+      expect(result.isOk, isTrue);
+      expect(forgotten, 1);
+      expect(server.adapter.requests, hasLength(2));
+      expect(server.adapter.requests.last.headers['authorization'], isNull);
+      expect(server.adapter.requests.last.uri.queryParameters['u'], 'tester');
+      expect(server.logins, 0,
+          reason:
+              'this call does not sign in; the live channel will, as today');
+    });
+
+    test('a refusal with no reason (a server from before) is retried as today',
+        () async {
+      // Jam's call: a device key only, and the old server says only "unauthorized".
+      server.refuseDeviceOnce = true;
+      var forgotten = 0;
+      final api = asDevice();
+      api.deviceRefused = () async => forgotten++;
+
+      final result = await api.asDevice('GET', '/me');
+
+      expect(result.isOk, isTrue);
+      expect(forgotten, 1);
+      expect(server.adapter.requests, hasLength(2));
+    });
+
+    test('bringing the library over still names the music login in its body',
+        () async {
+      final api = asDevice();
+
+      await api.migrateFromNavidrome();
+
+      final request = server.adapter.requests.single;
+      expect(request.headers['authorization'], 'Bearer ed_phone');
+      expect(request.uri.queryParameters, isEmpty);
+      final body = jsonDecode(request.body) as Map;
+      expect(body, containsPair('u', 'tester'),
+          reason:
+              'the server acts at the music server as the person, so the call needs it');
+      expect(body['t'], 'tok');
+      expect(body['s'], 'salt');
+    });
   });
 }
