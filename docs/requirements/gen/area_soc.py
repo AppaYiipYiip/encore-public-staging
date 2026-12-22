@@ -588,7 +588,7 @@ def _inv_page(home_only=False, shown=()):
     if home_only:
         pg += ('<div style="padding:0 24px;position:relative">' + P(6, "right:2px;top:-6px") +
                '<div style="font-size:11px;color:var(--e-on-muted);margin-top:12px">This link only works on your home Wi-Fi.</div>'
-               '<div style="position:relative;display:inline-block;color:var(--e-accent);font-weight:800;font-size:12px;margin-top:8px">' + P(7, "right:-22px;top:-8px") + 'Set up away from home</div></div>')
+               '<div style="position:relative;display:inline-block;color:var(--e-accent);font-weight:800;font-size:12px;margin-top:8px">' + P(7, "right:-22px;top:-8px") + 'Away from home</div></div>')
     pg += ('<div style="display:flex;gap:12px;padding:16px 24px 0">'
            '<div style="position:relative;flex:1;height:48px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;border-radius:999px;border:1px solid var(--e-outline);font-weight:700;font-size:12.5px">' + P(4, "right:-4px;top:-8px") + 'Copy link</div>'
            '<div style="position:relative;flex:1;height:48px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;border-radius:999px;background:var(--e-accent);color:var(--e-on-accent);font-weight:800;font-size:12.5px">' + P(5, "right:-4px;top:-8px") + 'Share</div></div>')
