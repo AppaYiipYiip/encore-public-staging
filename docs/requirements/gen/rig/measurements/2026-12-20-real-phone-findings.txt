@@ -180,6 +180,19 @@ F-37  S-31, S-32  with three-button navigation the Lyrics card on Now playing ru
       Suggested: the page's bottom space must come from the one place of REQ-NFR-26 so the card
       stays above the bar in both modes; nothing is fixed here (D-77).
 
+F-38  S-60, S-70, S-72  with three-button navigation the ends of lists sit under the system bar
+      Looked at again on 22 Dec 2026, from the phone pictures of 20 Dec (file names in
+      `docs/requirements/atlas-shots/`, each with a "+gesture" twin for comparison).
+      Downloads & storage, scrolled to its very end (S-72--phone-downloads-and-storage-bottom):
+      the last line, "and 17 more", is under the Home button, so the end of the list cannot be
+      scrolled clear of the bar. Settings (S-70--phone-settings-loaded): the Appearance row is
+      under Home and Back. Import music (S-60--phone-import): an import row is under the bar. In
+      the gesture pictures only the thin handle lies over the same places and the text reads.
+      These are screens opened on top of the tabs; the tab screens keep clear of the bar (F-37).
+      Breaks REQ-NFR-22 and REQ-NFR-26.
+      Suggested: the bottom space comes from one shared place for every screen (REQ-NFR-26).
+      Being fixed on branch fix/underbar (D-91).
+
 ## Not recorded as a finding
 
 The Settings search field has no text or content-desc in the dump, but its hint is
