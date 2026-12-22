@@ -7,6 +7,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -302,6 +303,35 @@ def test_a_single_quoted_value_is_read_the_way_compose_reads_it(tmp_path: Path) 
     result = run_settings(tmp_path, "env_value ENCORE_MUSIC_DIR", env_text="ENCORE_MUSIC_DIR='/srv/a $b # c'\n")
 
     assert result.returncode == 0 and result.stdout == "/srv/a $b # c"
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="needs a Linux bash: a file-size limit")
+@pytest.mark.parametrize("fillers", [60, 13])  # too big to copy; copied whole, and only the new text is too big
+def test_a_write_that_fails_leaves_the_settings_file_whole(tmp_path: Path, fillers: int) -> None:
+    """The file holds this install's only keys. A full disk (here: a file-size limit of 1024 bytes) or a power cut in the middle
+    of a write must leave the old file, never half of it. Called after "||" on purpose: bash does not stop on an error inside such
+    a call."""
+    before = "ENCORE_PASSWORD_KEY=keepme\n" + "".join(f"FILLER_{n:02}={'x' * 60}\n" for n in range(fillers))
+
+    result = run_settings(
+        tmp_path,
+        "trap '' XFSZ; ulimit -f 1; false || set_env ENCORE_AWAY_URL https://x.example.ts.net/" + "a" * 100 + " || echo refused",
+        env_text=before,
+    )
+
+    assert result.stdout.strip() == "refused", result.stderr
+    assert (tmp_path / ".env").read_text(encoding="utf-8") == before
+    assert [p.name for p in tmp_path.iterdir()] == [".env"], "no half-written copy is left behind"
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="needs Linux file modes")
+def test_writing_a_setting_keeps_the_files_mode(tmp_path: Path) -> None:
+    result = run_settings(
+        tmp_path, 'chmod 640 "$DIR/.env"; set_env ENCORE_PORT 4600; stat -c %a "$DIR/.env"', env_text="ENCORE_PORT=4533\n"
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == "640"
 
 
 def test_the_installer_writes_every_value_through_the_quoting_and_refuses_a_line_break() -> None:

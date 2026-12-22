@@ -111,21 +111,27 @@ env_value() {
     env_decode "${line#*=}"
 }
 
+# The file holds this install's only keys, so it is never written in place: the new text is made whole in a copy (which keeps the
+# file's owner and mode) and swapped in at once. A full disk or a power cut leaves the old file. The errors are checked here and not
+# left to "set -e", which bash does not apply inside a call written after "||".
 set_env() {
-    local key=$1 value tmp line found=0
+    local key=$1 value tmp line text="" found=0
     value="$(env_quote "$2")"
-    tmp="$(mktemp "$ENV_FILE.XXXXXX")"
     if [ -f "$ENV_FILE" ]; then
         while IFS= read -r line || [ -n "$line" ]; do
             case "$line" in
-                "$key="*) printf '%s=%s\n' "$key" "$value"; found=1 ;;
-                *) printf '%s\n' "$line" ;;
+                "$key="*) text+="$key=$value"$'\n'; found=1 ;;
+                *) text+="$line"$'\n' ;;
             esac
-        done <"$ENV_FILE" >"$tmp"
+        done <"$ENV_FILE"
     fi
-    [ "$found" = 1 ] || printf '%s=%s\n' "$key" "$value" >>"$tmp"
-    cat "$tmp" >"$ENV_FILE"
+    [ "$found" = 1 ] || text+="$key=$value"$'\n'
+    tmp="$(mktemp "$ENV_FILE.XXXXXX")" || return 1
+    if { [ ! -f "$ENV_FILE" ] || cp -p -- "$ENV_FILE" "$tmp"; } && printf '%s' "$text" >"$tmp" && mv -f -- "$tmp" "$ENV_FILE"; then
+        return 0
+    fi
     rm -f -- "$tmp"
+    return 1
 }
 # END the settings file
 unset_env() { sed -i "/^$1=/d" "$ENV_FILE" 2>/dev/null || true; }
