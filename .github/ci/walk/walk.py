@@ -412,22 +412,6 @@ def session() -> dict:
     return found
 
 
-def uptime_ms() -> float:
-    """The phone's milliseconds since boot: the clock PlaybackState.updated is given in (SystemClock.elapsedRealtime)."""
-    return float(str(adb("shell", "cat", "/proc/uptime")).split()[0]) * 1000
-
-
-def heard_position(state: dict) -> float:
-    """Where the song stands now, in ms: the last reported position, plus the time since it was reported while it plays.
-
-    The app reports a position when something changes and gives the speed and the time of the report
-    (encore_audio_handler `_publish`), so the position alone can stand still between two reads while the
-    song goes on; the platform's own players extrapolate the same way."""
-    if state["state"] != "PLAYING":
-        return float(state["position"])
-    return state["position"] + max(0.0, uptime_ms() - state["updated"]) * state["speed"]
-
-
 def started_track(pid: str) -> bool:
     """A started AudioTrack of the app itself (not another app's sound): the platform's word that sound runs."""
     if not pid:
@@ -455,17 +439,48 @@ def wait_playing(seconds: float = 120.0) -> dict:
 
 
 def plays_and_moves() -> None:
-    """Playing, and the place moves: the sound is really decoded, not a stuck track."""
+    """Playing, and the place moves: the sound is really decoded, not a stuck track.
+
+    Movement is proved only from what the app itself reported, in two readings about 6 s
+    apart: a newer `updated` AND a larger `position`. Nothing is extrapolated - the old
+    check added `speed * (now - updated)` to the last report, which passes a player stuck
+    at position=3 exactly as well as a playing one (review of PR 282, F1).
+
+    The app reports on changes only, which is why the second reading is taken at a pause:
+    `_publish` (app/lib/playback/encore_audio_handler.dart:211) runs from the snapshot
+    stream (:132), `_emitSnapshot` drops a snapshot equal to the last one
+    (app/lib/playback/playback_engine.dart:2327), and the snapshot's equality does not
+    include the position (app/lib/features/player/playback_facade.dart:191) - so during a
+    steady song no report is made, and only a jump republishes one
+    (encore_audio_handler.dart:314, a seek). Pausing makes the app report where the song
+    really got to; the song is resumed at once after, and the walk goes on as before.
+    """
     state = wait_playing()
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "media-session.txt").write_text(state["dump"], encoding="utf-8")
-    first = heard_position(state)
+    first = state
     time.sleep(6)
-    second = heard_position(session())
-    moved = (second - first) / 1000
-    print(f"   position {first / 1000:.1f} s -> {second / 1000:.1f} s ({moved:.1f} s)")
-    if moved < 2:
-        raise Fail(f"the position did not move ({first / 1000:.1f} s -> {second / 1000:.1f} s): nothing is being decoded")
+    key("MEDIA_PAUSE")
+    end = time.monotonic() + 20
+    second = session()
+    while second["state"] != "PAUSED" and time.monotonic() < end:
+        time.sleep(0.5)
+        second = session()
+    (OUT / "media-session-after.txt").write_text(second["dump"], encoding="utf-8")
+    moved = second["position"] - first["position"]
+    print(
+        f"   the app reported position {first['position'] / 1000:.1f} s at {first['updated']} ms"
+        f" -> {second['position'] / 1000:.1f} s at {second['updated']} ms"
+        f" ({second['state']}, {moved / 1000:.1f} s)"
+    )
+    if second["state"] != "PAUSED":
+        raise Fail(f"the pause did not reach the player within 20 s (it says {second['state']})")
+    if second["updated"] <= first["updated"]:
+        raise Fail("the app did not report again: the position read twice is one report, so no movement is proved")
+    if moved < 2000:
+        raise Fail(f"the position did not move as the app reported it ({first['position']} ms -> {second['position']} ms): nothing is being decoded")
+    key("MEDIA_PLAY")
+    wait_playing()
 
 
 def wait_stopped(seconds: float = 180.0) -> None:
