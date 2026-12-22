@@ -126,6 +126,22 @@ class ProgressTests(Base):
                      "What is waiting for proof", "Open faults that matter", "Picture book (screens)", "Designs"):
             self.assertIn(word, text)
 
+    def test_the_proven_bar_is_the_main_one_and_the_built_bar_is_the_pale_second(self):
+        text = rb.PAGE.read_text(encoding="utf-8")
+        self.assertLess(text.index('barBlock("Roadmap items PROVEN"'), text.index('barBlock("Roadmap items built"'))   # proof first
+        proven = next(line for line in text.splitlines() if 'barBlock("Roadmap items PROVEN"' in line)
+        built = next(line for line in text.splitlines() if 'barBlock("Roadmap items built"' in line)
+        self.assertIn(", wait)", proven)                 # the list of what waits stays under the proven bar
+        self.assertIn(", true)", built)                  # built is drawn as the paler bar
+        self.assertIn(".pbar.pale", text)
+
+    def test_the_ten_second_refresh_never_rebuilds_the_drawer_under_a_half_typed_answer(self):
+        text = rb.PAGE.read_text(encoding="utf-8")
+        poll = text[text.index("async function poll()"):text.index("setInterval(poll")]
+        guard = poll.index('document.querySelector("#dFacts textarea")')
+        self.assertLess(guard, poll.index("renderAll()"))          # the guard comes before the re-draw
+        self.assertIn("return", poll[guard:poll.index("renderAll()")])
+
 
 class BookTests(Base):
     def book(self) -> Path:

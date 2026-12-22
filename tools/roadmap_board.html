@@ -111,6 +111,8 @@
   .pbar .phead { display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: baseline; justify-content: space-between; }
   .pbar .pnum { color: var(--muted); font-variant-numeric: tabular-nums; }
   .pbar progress { margin-top: 4px; }
+  .pbar.pale progress { height: 7px; opacity: .45; }
+  .pbar.pale .phead b { font-weight: 500; color: var(--muted); }
   .pbar .plist { margin: 4px 0 0 18px; padding: 0; }
   .pbar .plist li { margin: 2px 0; }
   .missing { color: var(--muted); font-size: .93rem; margin: 6px 0; }
@@ -284,8 +286,8 @@ function renderBookLinks() {
 
 // ---- progress: what is built, what is proven, and what waits (a count, never a date)
 function pct(done, total) { return total > 0 ? Math.round(done / total * 100) : 0; }
-function barBlock(label, done, total, note, extra) {
-  const box = el("div", "pbar");
+function barBlock(label, done, total, note, extra, pale) {
+  const box = el("div", "pbar" + (pale ? " pale" : ""));
   const head = el("div", "phead"); head.append(el("b", "", label));
   if (total > 0) head.append(el("span", "pnum", done + " of " + total + " (" + pct(done, total) + "%)"));
   box.append(head);
@@ -301,7 +303,6 @@ function renderProgress() {
   card.append(el("h2", "flush", "Progress"));
   card.append(el("p", "hint", "How far the roadmap really is: a bar counts items, it is never a date. A tick means done and proven; built is not done."));
   const P = S.progress;
-  card.append(barBlock("Roadmap items built", P.built.done, P.built.total, "Finished or built. A built item still needs a walk before it counts as done."));
   const wait = el("details"); wait.dataset.key = "waiting"; wait.open = opened.has("waiting");
   wait.append(el("summary", "", "What is waiting for proof (" + P.waiting.length + ")"));
   if (P.waiting.length) {
@@ -310,6 +311,7 @@ function renderProgress() {
     wait.append(ul);
   } else wait.append(el("p", "hint", "Nothing: everything built has been walked."));
   card.append(barBlock("Roadmap items PROVEN", P.proven.done, P.proven.total, "Walked as a person on the real pair. Only these count as done.", wait));
+  card.append(barBlock("Roadmap items built", P.built.done, P.built.total, "Finished or built. A built item still needs a walk before it counts as done.", null, true));
   const bugs = P.bugs;
   if (bugs.state === "missing") card.append(el("p", "missing", "Faults: not on this branch yet."));
   else if (bugs.state === "bad") card.append(el("p", "missing", "Faults: the file could not be read; the rest of the board still works."));
@@ -712,6 +714,8 @@ $("reload").addEventListener("click", async () => { await load(); if (openId) aw
 try { const pv = localStorage.getItem("roadmap.plumbing"); if (pv !== null) $("plumbing").checked = pv === "1"; const fd = localStorage.getItem("roadmap.fdone"); if (fd !== null) $("fdone").checked = fd === "1"; } catch (e) { /* private window */ }
 async function poll() {
   if (document.hidden || busy) return;
+  // never re-draw the drawer under a person who is answering: the prompt is rebuilt on every refresh and their words would be lost
+  if (document.querySelector("#dFacts textarea")) return;
   try {
     const r = await api("GET", "/api/state");
     if (r.status === 200 && r.data.stamp !== (S && S.stamp)) {
