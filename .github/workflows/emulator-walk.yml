@@ -15,12 +15,25 @@ name: Emulator walk
 # soft keyboard, so the broken commit would pass; here the keyboard must really open and the typed
 # text must stay. The walk is label-based on a live dump, never blind taps.
 #
+# It walks API 36 on purpose. The broken commit a893614b changes its page's widget tree when the
+# navigation bar's height goes to zero, and while the keyboard is open that only happens if the app
+# draws under the bar: Android 15 (API 35) and later force it, API 34 does not. Run 51100553541
+# walked a893614b on API 34 and passed all 16 steps, with nothing ever rebuilt. The walk now proves
+# that precondition itself (reads the bar from `dumpsys window`, walk.py) and fails with one clear
+# sentence when the app does not reach the bar.
+#
+# A second, old leg (Android 11) runs on the weekly schedule and by hand, never per pull request:
+# an old Android is a compatibility check, not the regression proof, so it does not require the bar
+# inset (WALK_REQUIRE_BAR_INSET=0).
+#
 # The regression proof, before this is merged: workflow_dispatch only runs when this file is
 # already on the default branch, so a ci/** push is the pre-merge door. On a throwaway branch,
-# write a893614b into .github/ci/walk/app-commit.txt and push it: the workflow, the walk and the
-# server come from the pushed branch, only app/ is replaced by that commit's exact tree. The walk
-# must then FAIL at the first field (B-181); on main's app code it must PASS. After the merge the
-# `app_commit` input does the same by hand, and three passes in a row are the real proof.
+# write the full 40-character SHA of a893614b into .github/ci/walk/app-commit.txt and push it: the
+# workflow, the walk and the server come from the pushed branch, only app/ is replaced by that
+# commit's exact tree. The walk must then FAIL where the address is typed (B-181); on main's app
+# code it must PASS. After the merge the `app_commit` input does the same by hand, and three passes
+# in a row are the real proof. A short commit number is refused: git cannot fetch it, and a guess
+# at what it meant would walk the wrong code.
 #
 # It is slow (an emulator and a Docker stack), so it is one of the slow proofs: the shared gate
 # decides (docs/06 section 7, .github/actions/slow-proofs-gate). A pull request runs it when it
@@ -31,6 +44,8 @@ on:
     # Daily, a quiet hour in UTC: the gate runs the walk when anything merged
     # since its last green run.
     - cron: '23 3 * * *'
+    # Weekly, Sunday: the same run also walks the old Android (the old leg below).
+    - cron: '41 4 * * 0'
   push:
     branches: ['ci/**']
   pull_request:
@@ -47,7 +62,7 @@ on:
   workflow_dispatch:
     inputs:
       app_commit:
-        description: 'Walk the app code of this commit or branch (empty: this run''s own code). The regression proof uses a893614b.'
+        description: 'Walk the app code of this branch or full 40-character commit SHA (empty: this run''s own code). The regression proof uses the full SHA of a893614b.'
         required: false
         default: ''
 
@@ -80,7 +95,8 @@ jobs:
     needs: gate
     if: needs.gate.outputs.run == 'true'
     runs-on: ubuntu-26.04
-    timeout-minutes: 60
+    # Two emulator legs on the weekly and manual runs.
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
 
@@ -101,7 +117,19 @@ jobs:
             echo "walking app/ of this run's own commit"
             exit 0
           fi
-          git fetch --depth=1 origin "$wanted"
+          # A branch name or the full 40-character commit SHA: git cannot fetch a short
+          # commit number, and a guess at what it meant would walk the wrong code.
+          case "$wanted" in
+            *[!0-9a-fA-F]*) ;;
+            *) if [ "${#wanted}" -ne 40 ]; then
+                 echo "::error::app_commit '$wanted' is a short commit number: give a branch name or the full 40-character commit SHA"
+                 exit 1
+               fi ;;
+          esac
+          if ! git fetch --depth=1 origin "$wanted"; then
+            echo "::error::app_commit '$wanted' is not something git can fetch: give a branch name or the full 40-character commit SHA"
+            exit 1
+          fi
           # Replace, never overlay: a file added after that commit must not mix with it
           # (build_runner resolves the whole package, not just the files that compile).
           git rm -rq --ignore-unmatch app
@@ -169,10 +197,12 @@ jobs:
           dart run build_runner build --delete-conflicting-outputs
           flutter build apk --debug --target-platform android-x64
 
-      - name: Walk the app on the emulator
+      # API 36 (Android 16): from API 35 on, Android draws every app under the navigation
+      # bar, which is what lets the walk see the bar and catch the typing bug.
+      - name: Walk the app on the emulator (API 36)
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
-          api-level: 34
+          api-level: 36
           target: default
           arch: x86_64
           profile: pixel_6
@@ -183,6 +213,29 @@ jobs:
           # A spell checker is a known source of flakiness in text fields.
           disable-spellchecker: true
           # No hardware keyboard: the soft keyboard is the thing being walked (B-181).
+          enable-hw-keyboard: false
+          script: |
+            adb shell getprop ro.build.version.release
+            adb install -r app/build/app/outputs/flutter-apk/app-debug.apk && python .github/ci/walk/walk.py
+
+      # The old leg: the same walk on an old Android, on the weekly schedule and by hand only.
+      # It is a compatibility check (the app still signs in and plays there), not the regression
+      # proof: before API 35 the app does not draw under the navigation bar, so the walk's bar
+      # precondition is not required (WALK_REQUIRE_BAR_INSET=0).
+      - name: Walk the app on the old emulator (Android 11; weekly and by hand)
+        if: github.event_name == 'workflow_dispatch' || github.event.schedule == '41 4 * * 0'
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        env:
+          WALK_REQUIRE_BAR_INSET: '0'
+          WALK_OUT: walk-artifacts/old
+        with:
+          api-level: 30
+          target: default
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -noaudio -camera-back none -camera-front none
+          disable-animations: true
+          disable-spellchecker: true
           enable-hw-keyboard: false
           script: |
             adb shell getprop ro.build.version.release

@@ -14,6 +14,12 @@ Why adb/uiautomator and not Flutter `integration_test`, or Maestro:
   and never opens the IME, so the broken commit a893614b would pass it. Here a field is tapped
   for real, the keyboard must really open, and what was typed must still be on the screen
   afterwards - which is exactly what broke.
+* But the broken page only changes shape when the navigation bar's height goes from its real
+  value to zero as the keyboard opens, and that needs the app to draw under the bar: Android 15
+  (API 35) and later force it, API 34 does not. Run 51100553541 walked a893614b on API 34 and
+  passed all 16 steps with nothing ever rebuilt. So the walk first proves that precondition
+  (`prove_the_bar_is_seen`, from `dumpsys window`) and fails with one clear sentence when the
+  app does not reach the bar - it can never silently go blind again.
 * Maestro would drive the same adb layer, at the price of an extra Java tool to download,
   install and trust in the job; adb is already on the runner and the repository already walks
   with it (docs/11 ADR-R41 T6: `ui.py` walks on a real emulator, `integration_test` for what
@@ -51,6 +57,10 @@ PASSWORD = os.environ.get("WALK_PERSON_PASSWORD", "")
 SONG = os.environ.get("WALK_SONG", "Sunrise Roads")
 OUT = Path(os.environ.get("WALK_OUT", "walk-artifacts"))
 SERIAL = os.environ.get("ANDROID_SERIAL", "")
+# The old leg (an old Android) is a compatibility check, not the regression
+# proof: before API 35 the app does not draw under the navigation bar, so the
+# bar precondition is not required there.
+REQUIRE_BAR_INSET = os.environ.get("WALK_REQUIRE_BAR_INSET", "1") != "0"
 
 ADB = ""
 STEPS = 0
@@ -90,6 +100,94 @@ def step(what: str) -> None:
     global STEPS
     STEPS += 1
     print(f"{STEPS:2}. {what}", flush=True)
+
+
+# ------------------------------------------------------------------ the bar
+
+# `dumpsys window` prints the navigation bar in more than one shape across
+# Android versions: the display's InsetsState (`type=navigationBars frame=...`,
+# Android 11 and later), an InsetsSource of its own (`mType=navigationBars
+# mFrame=...`) and, on Android 10, the stable inset.
+_NAV_BAR_FRAME = re.compile(r"type=navigationBars\b[^\n]*?\bframe=\[(\d+),(\d+)\]\[(\d+),(\d+)\]")
+_NAV_BAR_SOURCE = re.compile(r"mType=navigationBars\b[^\n]*?\bmFrame=\[(\d+),(\d+)\]\[(\d+),(\d+)\]")
+_STABLE_INSET = re.compile(r"mStableInsets=Rect\((-?\d+), (-?\d+) - (-?\d+), (-?\d+)\)")
+# The app window's configuration: the whole screen, and the part given to the app.
+_APP_BOUNDS = re.compile(
+    r"mBounds=Rect\((-?\d+), (-?\d+) - (-?\d+), (-?\d+)\)"
+    r" mAppBounds=Rect\((-?\d+), (-?\d+) - (-?\d+), (-?\d+)\)"
+)
+
+
+def navigation_bar_height(dump: str) -> int:
+    """The navigation bar's height in pixels as [dump] prints it (0 when it is not there)."""
+    heights = [
+        int(found.group(4)) - int(found.group(2))
+        for pattern in (_NAV_BAR_FRAME, _NAV_BAR_SOURCE)
+        for found in pattern.finditer(dump)
+    ]
+    stable = _STABLE_INSET.search(dump)
+    if stable:
+        heights.append(int(stable.group(4)))
+    return max([height for height in heights if height > 0], default=0)
+
+
+def app_and_screen_bottoms(dump: str) -> tuple[int, int] | None:
+    """(the app's bottom, the screen's bottom) from the app window's configuration, or None.
+
+    `mAppBounds` is the part of the screen the app is given: it stops above the
+    system bars unless the app is laid out edge to edge (Android 15 and later,
+    or an app that asks for it on an older Android).
+    """
+    lines = dump.splitlines()
+    for at, line in enumerate(lines):
+        if "Window{" not in line or PACKAGE not in line:
+            continue
+        for after in lines[at : at + 80]:
+            found = _APP_BOUNDS.search(after)
+            if found:
+                return int(found.group(8)), int(found.group(4))
+    return None
+
+
+def prove_the_bar_is_seen() -> None:
+    """The precondition: the app must draw under the navigation bar, or this walk is blind.
+
+    The broken commit a893614b changes its page's widget tree when the bar's
+    height goes to zero, and while the keyboard is open that only happens if the
+    app had the bar's height to begin with. Android 15 (API 35) and later force
+    every app edge to edge; API 34 does not, and run 51100553541 walked
+    a893614b on API 34 and passed all 16 steps with nothing ever rebuilt.
+    """
+    if not REQUIRE_BAR_INSET:
+        print("   (this leg does not require the navigation bar inset)")
+        return
+    sdk = int(str(adb("shell", "getprop", "ro.build.version.sdk")).strip() or 0)
+    dump = str(adb("shell", "dumpsys", "window"))
+    bar = navigation_bar_height(dump)
+    bottoms = app_and_screen_bottoms(dump)
+    print(f"   Android API {sdk}, navigation bar {bar} px, app/screen bottom {bottoms}", flush=True)
+    if sdk < 35:
+        raise Fail(
+            f"this is Android API {sdk}: before API 35 the navigation bar is not drawn over the app,"
+            " so SystemBarInset.bottomOf is 0 and this walk could prove nothing about typing - run it on API 36"
+        )
+    if bar == 0:
+        raise Fail(
+            "the navigation bar inset is 0: the app could not see the bar, so the walk could not"
+            " prove that typing survives it - the emulator profile must have a navigation bar"
+        )
+    if bottoms is None:
+        raise Fail(
+            "could not read the app window's bounds from dumpsys window, so the walk cannot prove"
+            " that the app draws under the navigation bar"
+        )
+    app_bottom, screen_bottom = bottoms
+    if app_bottom <= screen_bottom - bar:
+        raise Fail(
+            f"the navigation bar inset the app sees is 0 (the app's window ends at {app_bottom} px,"
+            f" the bar starts at {screen_bottom - bar}): the app does not draw under the bar, so the"
+            " walk would be blind to typing bugs - run it on API 36"
+        )
 
 
 # ------------------------------------------------------------------ what is on screen
@@ -479,6 +577,7 @@ def sign_in() -> None:
     LOGCAT.start()
     adb("shell", "am", "start", "-W", "-n", ACTIVITY)
     wait_for("Welcome to", 90)
+    prove_the_bar_is_seen()
     wait_fields(3)
 
     step("tapping the server address field opens the keyboard")
