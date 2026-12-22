@@ -1664,11 +1664,10 @@ class PlaybackEngine implements PlaybackFacade {
       // The queue and the screen already name this song while the player still holds the one before it:
       // what is named must be what sounds. The player is given up where it stood (PB-25), never left
       // sounding under another song's name, and Play loads the song shown afresh.
-      final at = _here;
       await _giveUp('the song has no address: give the player up');
-      // A reload of the same song keeps its place; for a song the queue moved to, that place is its start.
-      _keepPlace(at);
-      _lastPosition = at;
+      // Play tries again from where this load was to start (the start of a song the queue moved to). Not from the player, which may
+      // have hopped to another song by itself and then says nothing about this one.
+      _keepPlace(position);
       _emitAll();
       return;
     }
@@ -1962,8 +1961,7 @@ class PlaybackEngine implements PlaybackFacade {
 
   void _onBackendError(BackendError error) {
     // Which load the error belongs to: the backend says it for an error of its own load. An error with no
-    // attempt is the current load's, as before. An abort of a load that a newer one replaced arrives late,
-    // after the newer load began: it is counted against the older one and left alone (B-178).
+    // attempt is the current load's, as before. (The abort of a replaced load never gets here: B-178.)
     final attempt = error.loadAttempt ?? _loadAttempt;
     // Whether anybody was meant to be hearing something when it failed, asked now, before anything is done about it: the player is playing,
     // or a load that is to play is under way and no pause has been asked for since.
@@ -1975,7 +1973,7 @@ class PlaybackEngine implements PlaybackFacade {
     _fire(() async {
       final item = _queue.current;
       if (item == null) return;
-      // A load the engine has left behind is not the load that replaced it: its late abort spends no
+      // A load the engine has left behind is not the load that replaced it: its late failure spends no
       // retry, starts no third load and skips no good song (B-178).
       if (error.loadAttempt != null && error.loadAttempt != _loadAttempt) {
         Log.info('playback',

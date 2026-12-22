@@ -60,18 +60,14 @@ class JustAudioBackend implements AudioBackend, AudioEffects {
       ..add(_player.playbackEventStream.listen(
         (_) => _pump.poke(),
         onError: (Object error, StackTrace stack) {
-          final load = _loads.ofError(error);
-          if (load == LoadAttempts.noLoad) {
-            // The abort of a load this player never named (the warm-up's empty
-            // one): nothing that is current was involved (B-178).
+          final failure = errorOfStream(error,
+              index: _player.currentIndex, loadAttempt: _loadAttempt);
+          if (failure == null) {
             Log.info('audio', 'a replaced load was aborted: nothing to count');
             return;
           }
-          final message =
-              error is ja.PlayerException ? error.message : error.toString();
-          Log.warn('audio', 'player error: $message');
-          _errors.add(BackendError(message ?? 'Playback error',
-              index: _player.currentIndex, cause: error, loadAttempt: load));
+          Log.warn('audio', 'player error: ${failure.message}');
+          _errors.add(failure);
         },
       ));
   }
@@ -98,8 +94,25 @@ class JustAudioBackend implements AudioBackend, AudioEffects {
   ja.ConcatenatingAudioSource? _playlist;
   BackendState _state = const BackendState();
 
-  /// Which load an error of the player's event stream belongs to (B-178).
-  final LoadAttempts _loads = LoadAttempts();
+  /// The load the player was last asked for: an error on the player's own event stream is taken for its. A [setSources]
+  /// call's own failure carries the value that call was given.
+  int? _loadAttempt;
+
+  /// What an error on the player's event stream means: `null` for the abort of a load that was replaced.
+  ///
+  /// just_audio's Android player reports that abort (`AudioPlayer.java`, `abortExistingConnection`, code `abort`) on the
+  /// event stream as well as to the replaced load's own call. Read from the stream it looked like the newest load's
+  /// failure and spent its retry, so a good song was marked failed and skipped (B-178). It never is one: the player
+  /// aborts a load only when another replaces it, or when the player itself is thrown away.
+  @visibleForTesting
+  static BackendError? errorOfStream(Object error,
+      {int? index, int? loadAttempt}) {
+    if (error is PlatformException && error.code == 'abort') return null;
+    final message =
+        error is ja.PlayerException ? error.message : error.toString();
+    return BackendError(message ?? 'Playback error',
+        index: index, cause: error, loadAttempt: loadAttempt);
+  }
 
   static BackendProcessing _map(ja.ProcessingState s) => switch (s) {
         ja.ProcessingState.idle => BackendProcessing.idle,
@@ -170,10 +183,8 @@ class JustAudioBackend implements AudioBackend, AudioEffects {
       await stop();
       return;
     }
-    // just_audio aborts a load that is still pending when a newer one replaces it,
-    // and reports the abort on the event stream too; this remembers which load
-    // that was (B-178). This call's own failure keeps the value it was given.
-    _loads.begin(loadAttempt);
+    // For the event stream, which speaks of whatever load is newest; this call's own failure keeps the value it was given.
+    _loadAttempt = loadAttempt;
     final playlist = ja.ConcatenatingAudioSource(
       children: [for (final s in sources) _source(s)],
     );
@@ -190,8 +201,6 @@ class JustAudioBackend implements AudioBackend, AudioEffects {
     } on ja.PlayerException catch (error) {
       _errors.add(BackendError(error.message ?? 'Playback error',
           index: _player.currentIndex, cause: error, loadAttempt: loadAttempt));
-    } finally {
-      _loads.end();
     }
   }
 
@@ -274,46 +283,5 @@ class JustAudioBackend implements AudioBackend, AudioEffects {
     await _durationController.close();
     await _positionController.close();
     await _errors.close();
-  }
-}
-
-/// Which load an error of the player's event stream belongs to (B-178).
-///
-/// just_audio's Android player sends its own abort error ("Connection aborted",
-/// code `abort`) when a load that is still pending is replaced by a newer one:
-/// it gives it to the old load's future and to the player's event stream. The
-/// stream speaks of whatever load is newest, so taken as it is the abort is
-/// judged against the load that replaced it, spending its retry. Here the loads
-/// still pending are remembered, oldest first, and an abort is given the load it
-/// aborted; every other error is the newest load's.
-@visibleForTesting
-class LoadAttempts {
-  /// An abort of a load this player never named (the warm-up's empty load): it
-  /// belongs to no load of the engine, so it is kept away from the current one.
-  static const int noLoad = -1;
-
-  int? _current;
-  int _pending = 0;
-  final List<int> _aborted = [];
-
-  /// The attempt of the newest load, for the errors that are its own.
-  int? get current => _current;
-
-  /// A load begins: one still pending is the load a later abort will name.
-  void begin(int? attempt) {
-    if (_pending > 0 && _current != null) _aborted.add(_current!);
-    _current = attempt;
-    _pending++;
-  }
-
-  /// That load ended, by an answer or a failure. What a later abort says about
-  /// it is not forgotten here: the abort comes after the load it ends.
-  void end() {
-    if (_pending > 0) _pending--;
-  }
-
-  int? ofError(Object error) {
-    if (error is! PlatformException || error.code != 'abort') return _current;
-    return _aborted.isEmpty ? noLoad : _aborted.removeAt(0);
   }
 }

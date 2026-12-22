@@ -1485,6 +1485,29 @@ void main() {
       await h.dispose();
     });
 
+    test(
+        'a retry whose address cannot be made keeps the place it was to retry from',
+        () async {
+      final h = await Harness.start(tracks: 2);
+      await h.engine.playTracks(h.tracks);
+      await h.settle();
+      h.backend.emitPosition(const Duration(seconds: 30));
+      await h.settle();
+
+      h.resolver.noAddress.add('t1');
+      // The platform player also hops to the next source of the window by itself (seen on a phone, b04).
+      h.backend.failCurrentAndHop();
+      await h.settle();
+      expect(h.backend.state.playing, isFalse);
+
+      h.resolver.noAddress.clear();
+      await h.engine.play();
+      await h.settle();
+      expect(h.currentId, 't1');
+      expect(h.backend.position, const Duration(seconds: 30));
+      await h.dispose();
+    });
+
     test('a next song that has no address is only a preload: this one plays on',
         () async {
       final h = await Harness.start();
