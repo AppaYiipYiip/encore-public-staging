@@ -13,6 +13,11 @@ class FakeDownloadTransport implements DownloadTransport {
   /// First bytes per file; by default a plausible header for the extension.
   final Map<String, List<int>> heads = {};
 
+  /// Last bytes per file; by default a complete Ogg end page for ogg/opus
+  /// (its header type says it is the end), nothing for the rest. A test that
+  /// hands over a cut copy sets a tail without the end flag.
+  final Map<String, List<int>> tails = {};
+
   /// Makes [rename] fail without touching either file.
   bool failRename = false;
   Set<String> active = {};
@@ -68,6 +73,26 @@ class FakeDownloadTransport implements DownloadTransport {
     final head = heads[absolutePath] ?? _plausibleHead(absolutePath);
     // As a real file read: never more bytes than asked for.
     return head.take(count).toList();
+  }
+
+  @override
+  Future<List<int>> readTail(String absolutePath, int count) async {
+    if (!files.containsKey(absolutePath)) return const [];
+    final tail = tails[absolutePath] ?? _plausibleTail(absolutePath);
+    // As a real file read: the last bytes, never more than asked for.
+    return tail.length <= count ? tail : tail.sublist(tail.length - count);
+  }
+
+  static List<int> _plausibleTail(String path) {
+    final name =
+        path.endsWith('.new') ? path.substring(0, path.length - 4) : path;
+    final ext = name.contains('.') ? name.split('.').last : '';
+    return switch (ext) {
+      // The last page of a complete Ogg stream: version 0, header type 0x04
+      // (end of stream).
+      'opus' || 'ogg' || 'oga' => [0x4F, 0x67, 0x67, 0x53, 0x00, 0x04],
+      _ => const [],
+    };
   }
 
   static List<int> _plausibleHead(String path) {

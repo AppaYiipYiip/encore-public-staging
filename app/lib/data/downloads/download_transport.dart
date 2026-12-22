@@ -80,6 +80,10 @@ abstract interface class DownloadTransport {
 
   /// The first [count] bytes of the file (to recognise what it is, B23).
   Future<List<int>> readHead(String absolutePath, int count);
+
+  /// The last [count] bytes of the file (to check that a converted copy really
+  /// ends: an Ogg stream ends with its end-of-stream page).
+  Future<List<int>> readTail(String absolutePath, int count);
   Future<void> deleteFile(String absolutePath);
 
   /// Replaces [to] with [from] in one step (used to swap in a refreshed

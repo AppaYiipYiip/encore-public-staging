@@ -36,6 +36,35 @@ String? verifyDownload({
   return null;
 }
 
+/// The least an MP3 of [durationSec] at [bitRateKbps] can be and still be whole: 90 % of what its duration says it holds
+/// (a kbit/s is 1000 bits, a byte 8). Null when the duration or the rate is unknown, and then nothing is claimed: an MP3
+/// has no end mark, so only a length can tell a cut one from a whole one.
+int? leastWholeMp3Bytes({int? durationSec, int? bitRateKbps}) {
+  if (durationSec == null || durationSec <= 0) return null;
+  if (bitRateKbps == null || bitRateKbps <= 0) return null;
+  return durationSec * bitRateKbps * 125 * 9 ~/ 10;
+}
+
+/// Whether the Ogg stream whose last bytes are [tail] ends with an end-of-stream page: the header of its last page says
+/// it is the end (header type bit 0x04). A complete file has such a page last; a stream cut anywhere after a page has
+/// none. [tail] must be the END of the file; the last 64 KiB hold the last page (an Ogg page is at most 65,307 bytes).
+bool oggHasEnd(List<int> tail) {
+  // Backwards from the end: the header of the file's last page.
+  for (var at = tail.length - 6; at >= 0; at--) {
+    if (tail[at] != 0x4F || // O
+        tail[at + 1] != 0x67 || // g
+        tail[at + 2] != 0x67 || // g
+        tail[at + 3] != 0x53) {
+      // S
+      continue;
+    }
+    // Every Ogg page has version 0: bytes that spell OggS inside a payload are not a page header.
+    if (tail[at + 4] != 0) continue;
+    return (tail[at + 5] & 0x04) != 0;
+  }
+  return false;
+}
+
 String _extensionOf(String path) {
   var name = path.split(RegExp(r'[\\/]')).last;
   // A refresh is written beside the copy it replaces, as `<name>.<ext>.new` (the manager swaps it

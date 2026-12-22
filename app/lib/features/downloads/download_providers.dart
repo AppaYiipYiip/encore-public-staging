@@ -334,11 +334,13 @@ final downloadManagerProvider = FutureProvider<DownloadManager?>((ref) async {
           sourceSuffix: sourceSuffix,
           sourceBitRate: sourceBitRate,
           original: signed,
+          // Never estimateContentLength: the length a transcoder estimates is
+          // not the file's. A music server may even stop the stream AT it,
+          // cutting the song, and a client that trusts it can stop early.
           transcode: () => withQuality(
             signed,
             format: quality.format,
             maxBitRate: cap,
-            estimateContentLength: true,
           ),
         );
       }
@@ -351,7 +353,6 @@ final downloadManagerProvider = FutureProvider<DownloadManager?>((ref) async {
           id,
           format: quality.format,
           maxBitRate: cap,
-          estimateContentLength: true,
         ),
       );
     },

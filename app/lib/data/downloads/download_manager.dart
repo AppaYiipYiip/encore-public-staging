@@ -109,6 +109,20 @@ class DownloadManager {
 
   /// Estimated size of each running transfer, for the storage guard.
   final Map<String, int> _estimates = {};
+
+  /// The last bytes of a converted copy hold its last Ogg page (a page is at most 65,307 bytes): enough to see whether the
+  /// stream ends or was cut.
+  static const int _tailBytes = 64 * 1024;
+
+  /// This many converted MP3s of the SAME size in a row are kept: the duration in their tags may be wrong, and a length
+  /// floor would otherwise download them for ever. One line in the log says so.
+  static const int kEqualShortTries = 3;
+
+  /// For each converted MP3 refused for being shorter than its duration and bit rate say, the size it had, the least
+  /// whole size it was judged against, and how many times in a row ([kEqualShortTries] keeps it). In memory: a restart
+  /// starts the count again, which delays a song whose tags are wrong by a few attempts, and never lets a real cut pass.
+  /// A different least (the duration or the quality changed) starts the count again.
+  final Map<String, ({int size, int times, int least})> _shortTries = {};
   StorageVerdict _verdict = StorageVerdict.ok;
   final StreamController<StorageVerdict> _verdicts =
       StreamController<StorageVerdict>.broadcast();
@@ -117,10 +131,10 @@ class DownloadManager {
   /// survives a process restart; this map does not.
   final Map<String, String> _plannedPath = {};
 
-  /// What each running transfer was started for, by task id: the target and the
-  /// source's size then. A sync can change the track row while it runs, so the
-  /// finished file is judged by what was asked, never by a row it no longer matches.
-  final Map<String, AudioTarget> _startedTargets = {};
+  /// What each running transfer was started for, by task id: the target, the bit rate and the duration then. A sync can
+  /// change the track row while it runs, so the finished file is judged by what was asked, never by a row it no longer matches.
+  final Map<String, ({AudioTarget target, int? bitRate, int? durationSec})>
+      _startedTargets = {};
   final Map<String, int?> _startedBytes = {};
   StreamSubscription<TransferUpdate>? _updates;
   StreamSubscription<List<PinRow>>? _pins;
@@ -409,6 +423,7 @@ class DownloadManager {
       _stoppedAttempts.remove(taskId);
       _startedTargets.remove(taskId);
       _startedBytes.remove(taskId);
+      _shortTries.remove(id);
       _inFlight.remove(id);
       final path = existing[id]?.localPath;
       if (path != null) {
@@ -624,8 +639,12 @@ class DownloadManager {
       // The attempt's own name is written with the state, before the downloader is asked: a word of it always finds the row it is about (N-45).
       final taskId = _attemptTaskId(serverId, _nextAttempt(), row.trackId);
       // What this transfer is judged by when it ends: the row may say something else by then (a sync during it).
-      _startedTargets[taskId] = quality.targetFor(
-          sourceSuffix: track.suffix, sourceBitRate: track.bitRate);
+      _startedTargets[taskId] = (
+        target: quality.targetFor(
+            sourceSuffix: track.suffix, sourceBitRate: track.bitRate),
+        bitRate: quality.bitRate,
+        durationSec: track.durationSec,
+      );
       _startedBytes[taskId] = track.size;
       await _repo.markDownloading(row.trackId, taskId: taskId);
       await _transport.start(TransferRequest(
@@ -889,7 +908,7 @@ class DownloadManager {
     // The target the transfer was made for, not the track row: a sync may have changed the row while it ran.
     // A task this process did not start (a restart, an older build's hand-over) has no such record, and the row
     // is then the only thing that can still rescue a file whose name lies (a rename, never a size check).
-    final target = started ??
+    final target = started?.target ??
         made.targetFor(
             sourceSuffix: track?.suffix, sourceBitRate: track?.bitRate);
 
@@ -949,6 +968,19 @@ class DownloadManager {
           }
         }
       }
+    }
+    // The bytes look like the target format; their END must be there too. Only a
+    // converted copy is judged this way, and only one this process started: an
+    // original is served as it is, with its exact size (verifyDownload), and a task
+    // from before a restart has no start record (the row may have changed since).
+    if (reason == null && started != null && !started.target.original) {
+      reason = await _endReason(trackId,
+          relativePath: relative,
+          absolutePath: absolute,
+          target: started.target,
+          bitRate: started.bitRate,
+          durationSec: started.durationSec,
+          size: size);
     }
     if (reason != null) {
       await _deleteQuietly(absolute);
@@ -1022,6 +1054,8 @@ class DownloadManager {
         // What the file is made at: the quality the transfer was asked at (Data saver may have lowered the wanted one), recorded for the upgrade.
         quality: made.id,
       );
+      // The song has its copy: no count of short answers of an older attempt stays behind it.
+      _shortTries.remove(trackId);
       return true;
     } on Object catch (error) {
       Log.warn(
@@ -1029,6 +1063,64 @@ class DownloadManager {
       await _giveUp(trackId, isRefresh, 'Could not record the downloaded file');
       return false;
     }
+  }
+
+  /// The reason the END of a converted copy is not there, or null: an Ogg stream must end with its end-of-stream page
+  /// (one cut in the middle has none), and an MP3, which has no end mark, must hold at least 90 % of what its duration and
+  /// bit rate say. A converted copy is never compared with the server's length: that one is only an estimate, and it can be
+  /// larger or smaller than the file. An MP3 that keeps coming back the same too-short size is kept after [kEqualShortTries]
+  /// (with one line in the log): its duration in the tags may be wrong, and it must never download for ever.
+  ///
+  /// [target], [bitRate] and [durationSec] are what the transfer was STARTED for, never the live track row: a sync may
+  /// have changed it while the transfer ran.
+  Future<String?> _endReason(
+    String trackId, {
+    required String relativePath,
+    required String absolutePath,
+    required AudioTarget target,
+    required int? bitRate,
+    required int? durationSec,
+    required int size,
+  }) async {
+    final extension = target.extension.toLowerCase();
+    if (_extensionOf(relativePath) != extension) {
+      // Not named as the transfer was asked: an old task may have fetched the
+      // song's own file (a FLAC under `.flac`). The head check and the rename
+      // judge those; nothing here can say what the bytes are.
+      _shortTries.remove(trackId);
+      return null;
+    }
+    if (extension == 'opus' || extension == 'ogg' || extension == 'oga') {
+      _shortTries.remove(trackId);
+      final tail = await _transport.readTail(absolutePath, _tailBytes);
+      if (oggHasEnd(tail)) return null;
+      return 'The download was cut off before its end';
+    }
+    if (extension == 'mp3') {
+      final least =
+          leastWholeMp3Bytes(durationSec: durationSec, bitRateKbps: bitRate);
+      if (least == null || size >= least) {
+        _shortTries.remove(trackId);
+        return null;
+      }
+      final before = _shortTries[trackId];
+      final times =
+          before != null && before.size == size && before.least == least
+              ? before.times + 1
+              : 1;
+      if (times >= kEqualShortTries) {
+        _shortTries.remove(trackId);
+        Log.info(
+            'downloads',
+            'kept $trackId at $size bytes after $kEqualShortTries equal short '
+                'answers: its duration in the tags may be wrong');
+        return null;
+      }
+      _shortTries[trackId] = (size: size, times: times, least: least);
+      return 'Downloaded file is incomplete ($size of about $least bytes)';
+    }
+    _shortTries.remove(trackId);
+    return null;
   }
 
   /// A finished transfer that cannot be kept. A refresh leaves the old copy

@@ -348,6 +348,36 @@ void main() {
     }
   });
 
+  group('the end of a converted copy', () {
+    test('an Ogg stream is whole only when its last page says it is the end',
+        () {
+      List<int> page({required int type, int version = 0}) =>
+          [0x4F, 0x67, 0x67, 0x53, version, type, 0, 0, 0];
+      expect(oggHasEnd(page(type: 0x04)), isTrue);
+      expect(oggHasEnd([...page(type: 0x00), ...page(type: 0x04)]), isTrue);
+      expect(oggHasEnd([...page(type: 0x04), ...page(type: 0x00)]), isFalse,
+          reason: 'the last page is what says the stream ended');
+      expect(oggHasEnd(page(type: 0x00)), isFalse,
+          reason: 'the stream a server capped stops with no end page');
+      expect(oggHasEnd(const []), isFalse);
+      expect(oggHasEnd(_ascii('no page at all')), isFalse);
+      // Bytes that spell OggS inside a payload are not a page header: every
+      // page has version 0.
+      expect(
+          oggHasEnd([...page(type: 0x04), 0x4F, 0x67, 0x67, 0x53, 0x07, 0x04]),
+          isTrue);
+    });
+
+    test('the least whole MP3 is 90 % of duration x bit rate', () {
+      // 600 s x 192 kbit/s x 1000 / 8 = 14,400,000 bytes; 90 % is 12,960,000.
+      expect(leastWholeMp3Bytes(durationSec: 600, bitRateKbps: 192), 12960000);
+      expect(leastWholeMp3Bytes(durationSec: null, bitRateKbps: 192), isNull);
+      expect(leastWholeMp3Bytes(durationSec: 600, bitRateKbps: null), isNull);
+      expect(leastWholeMp3Bytes(durationSec: 0, bitRateKbps: 192), isNull);
+      expect(leastWholeMp3Bytes(durationSec: 600, bitRateKbps: 0), isNull);
+    });
+  });
+
   test('UTF-16LE text that ends in zero bytes is text, not audio', () {
     // A message whose last zero byte is the terminator's first byte, and one
     // that ends with a NUL character: both still end in zero bytes.

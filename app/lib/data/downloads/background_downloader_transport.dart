@@ -158,6 +158,21 @@ class BackgroundDownloaderTransport implements DownloadTransport {
   }
 
   @override
+  Future<List<int>> readTail(String absolutePath, int count) async {
+    final file = File(absolutePath);
+    if (!file.existsSync()) return const [];
+    final length = file.lengthSync();
+    final from = length > count ? length - count : 0;
+    final handle = file.openSync();
+    try {
+      handle.setPositionSync(from);
+      return handle.readSync(length - from);
+    } finally {
+      handle.closeSync();
+    }
+  }
+
+  @override
   Future<void> deleteFile(String absolutePath) async {
     final file = File(absolutePath);
     if (file.existsSync()) file.deleteSync();
