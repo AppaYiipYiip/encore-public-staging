@@ -103,6 +103,25 @@ void main() {
     await closeApp(tester, db);
   });
 
+  testWidgets(
+      'F-26: with the saved server unreadable, Home still points at a Your server row that exists',
+      (tester) async {
+    final app = await pumpApp(tester, overrides: [
+      activeServerProvider.overrideWith((ref) => Stream<ServerRow?>.error(
+          StateError('the saved server could not be read'))),
+    ]);
+    expect(find.textContaining('Settings > Your server'), findsOneWidget,
+        reason: 'Home names that row');
+
+    await tester.tap(find.widgetWithText(CircleAvatar, '?').first);
+    await settle(tester);
+
+    expect(find.byKey(const Key('drawer-server')), findsOneWidget,
+        reason: 'the row Home names is there');
+    expect(find.text('Not connected yet'), findsOneWidget);
+    await closeApp(tester, app.db);
+  });
+
   testWidgets('What\'s new is a row where the server keeps news, with its mark',
       (tester) async {
     server.addNews('library', 'New on your server');

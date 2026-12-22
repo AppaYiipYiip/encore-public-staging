@@ -110,16 +110,16 @@ class YouDrawer extends ConsumerWidget {
               title: const Text('Settings'),
               onTap: () => open(() => Nav.settings(context)),
             ),
-            if (server != null)
-              ListTile(
-                key: const Key('drawer-server'),
-                leading: const Icon(Icons.dns_outlined),
-                title: const Text('Your server'),
-                subtitle: Text(
-                    '${server.name} · ${reachable ? 'Connected' : 'Not connected'}'),
-                onTap: () => open(
-                    () => unawaited(context.push<void>('/settings/server'))),
-              ),
+            ListTile(
+              key: const Key('drawer-server'),
+              leading: const Icon(Icons.dns_outlined),
+              title: const Text('Your server'),
+              subtitle: Text(server == null
+                  ? 'Not connected yet'
+                  : '${server.name} · ${reachable ? 'Connected' : 'Not connected'}'),
+              onTap: () =>
+                  open(() => unawaited(context.push<void>('/settings/server'))),
+            ),
             if (!several)
               ListTile(
                 key: const Key('drawer-add-account'),
