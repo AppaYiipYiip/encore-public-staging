@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:encore/data/downloads/download_verify.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -300,5 +301,73 @@ void main() {
       expect(verifyDownload(path: path, size: 5000, head: head), isNull,
           reason: path);
     });
+  });
+
+  test('a known audio signature is accepted before any text test', () {
+    // Every signature the app may meet, followed by printable text: only the
+    // signature can keep the head from being read as a page or a message.
+    final signatures = {
+      'MP3 tag': _ascii('ID3'),
+      'ADTS': [0xFF, 0xF1, 0x50, 0x80],
+      'ADIF': _ascii('ADIF'),
+      'APE tag': _ascii('APETAGEX'),
+      "Monkey's Audio": _ascii('MAC '),
+      'OGG': _ascii('OggS'),
+      'FLAC': _ascii('fLaC'),
+      'WAV': _ascii('RIFF'),
+      'AIFF': _ascii('FORM'),
+      'M4A/MP4': [0, 0, 0, 0x20, ..._ascii('ftypM4A ')],
+      'WebM': [0x1A, 0x45, 0xDF, 0xA3],
+      'WavPack': _ascii('wvpk'),
+      'AU': _ascii('.snd'),
+      'ASF/WMA': [
+        0x30, 0x26, 0xB2, 0x75, 0x8E, 0x66, 0xCF, 0x11, //
+        0xA6, 0xD9, 0x00, 0xAA, 0x00, 0x62, 0xCE, 0x6C,
+      ],
+      'DSF': _ascii('DSD '),
+      'DFF': _ascii('FRM8'),
+    };
+    signatures.forEach((kind, signature) {
+      final head = [...signature, ..._ascii('and all of this is printable')];
+      for (final ext in ['mp3', 'aac', 'audio']) {
+        expect(verifyDownload(path: 'a/t.$ext', size: 5000, head: head), isNull,
+            reason: '$kind under .$ext');
+      }
+    });
+  });
+
+  test('random binary is kept, not read as text', () {
+    // The measurement behind the fault: at 1774623e 106 of 200 random
+    // 512-byte heads were refused as text, 10 or fewer at its parent. The seed
+    // is fixed so every run judges the same heads.
+    final random = Random(20261222);
+    for (var n = 0; n < 200; n++) {
+      final head = List<int>.generate(512, (_) => random.nextInt(256));
+      expect(verifyDownload(path: 'a/t.audio', size: 5000, head: head), isNull,
+          reason: 'random head $n starts ${head.take(4).toList()}');
+    }
+  });
+
+  test('UTF-16LE text that ends in zero bytes is text, not audio', () {
+    // A message whose last zero byte is the terminator's first byte, and one
+    // that ends with a NUL character: both still end in zero bytes.
+    final le = [
+      for (final unit in '503 Service Unavailable'.codeUnits) ...[
+        unit & 0xFF,
+        unit >> 8,
+      ]
+    ];
+    for (final tail in [
+      [0x00],
+      [0x00, 0x00],
+    ]) {
+      for (final ext in ['mp3', 'aac', 'audio']) {
+        expect(
+            verifyDownload(
+                path: 'a/t.$ext', size: 5000, head: [...le, ...tail]),
+            contains('did not send audio'),
+            reason: 'a trailing $tail under .$ext');
+      }
+    }
   });
 }

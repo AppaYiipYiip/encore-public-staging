@@ -47,22 +47,40 @@ String _extensionOf(String path) {
   return dot < 0 ? '' : name.substring(dot + 1).toLowerCase();
 }
 
-bool _startsWith(List<int> head, String text, {int at = 0}) {
-  if (head.length < at + text.length) return false;
-  for (var i = 0; i < text.length; i++) {
-    if (head[at + i] != text.codeUnitAt(i)) return false;
+bool _startsWith(List<int> head, String text, {int at = 0}) =>
+    _startsWithBytes(head, text.codeUnits, at: at);
+
+bool _startsWithBytes(List<int> head, List<int> magic, {int at = 0}) {
+  if (head.length < at + magic.length) return false;
+  for (var i = 0; i < magic.length; i++) {
+    if (head[at + i] != magic[i]) return false;
   }
   return true;
 }
 
 /// The head of a real audio file of any container: the magic of the ones this app knows, or an
-/// MPEG/ADTS frame.
+/// MPEG/ADTS frame. A signature is proof whatever follows it, so it is asked before any text test.
 bool _looksLikeAudio(List<int> head) {
-  if (_startsWith(head, 'ID3') ||
+  if (_startsWith(head, 'ID3') || // MP3 with a tag
+      _startsWith(head, 'ADIF') || // AAC in the ADIF container
+      _startsWith(head, 'APETAGEX') || // an APE tag in front of anything
+      _startsWith(head, 'MAC ') || // Monkey's Audio
       _startsWith(head, 'OggS') ||
       _startsWith(head, 'fLaC') ||
-      _startsWith(head, 'RIFF') ||
-      _startsWith(head, 'ftyp', at: 4)) {
+      _startsWith(head, 'RIFF') || // WAV
+      _startsWith(head, 'FORM') || // AIFF/AIFC
+      _startsWith(head, 'ftyp', at: 4) || // M4A/MP4
+      _startsWithBytes(head, [0x1A, 0x45, 0xDF, 0xA3]) || // WebM/Matroska
+      _startsWith(head, 'wvpk') || // WavPack
+      _startsWith(head, '.snd') || // AU
+      _startsWithBytes(head, [
+        // ASF/WMA
+        0x30, 0x26, 0xB2, 0x75, 0x8E, 0x66, 0xCF, 0x11,
+        0xA6, 0xD9, 0x00, 0xAA, 0x00, 0x62, 0xCE, 0x6C,
+      ]) ||
+      _startsWith(head, 'DSD ') || // DSF
+      _startsWith(head, 'FRM8')) {
+    // DFF
     return true;
   }
   return _hasFrameSync(head);
@@ -143,9 +161,11 @@ bool _isTextByte(int byte) =>
     byte == 0x0D ||
     (byte >= 0x20 && byte != 0x7F);
 
-/// UTF-16 text written without its byte-order mark: every 16-bit character is text, read in the
-/// byte order its NULs point at (the NUL beside an ASCII character is at an odd index in little
-/// endian text, at an even one in big endian text).
+/// UTF-16 text written without its byte-order mark: the NULs must sit on one side of the 16-bit
+/// units, as a written message's do, and most units must then be printable characters, read in
+/// the byte order its NULs point at (the NUL beside an ASCII character is at an odd index in
+/// little endian text, at an even one in big endian text). A head with a NUL here and there is
+/// binary: its pairs mean nothing.
 bool _looksLikeUtf16WithoutMark(List<int> bytes) {
   var evenNuls = 0;
   var oddNuls = 0;
@@ -157,22 +177,37 @@ bool _looksLikeUtf16WithoutMark(List<int> bytes) {
       oddNuls++;
     }
   }
-  if (oddNuls > evenNuls) return _utf16UnitsAreText(bytes, littleEndian: true);
-  if (evenNuls > oddNuls) return _utf16UnitsAreText(bytes, littleEndian: false);
-  // A tie: either reading must be text.
-  return _utf16UnitsAreText(bytes, littleEndian: true) ||
-      _utf16UnitsAreText(bytes, littleEndian: false);
+  // Latin text puts a NUL beside nearly every character: a quarter of the units
+  // is far more than binary has, and far less than text does.
+  final least = ((bytes.length + 1) ~/ 2) ~/ 4;
+  if (oddNuls >= evenNuls && oddNuls > least) {
+    return _utf16UnitsAreText(bytes, littleEndian: true);
+  }
+  if (evenNuls > oddNuls && evenNuls > least) {
+    return _utf16UnitsAreText(bytes, littleEndian: false);
+  }
+  return false;
 }
 
 bool _utf16UnitsAreText(List<int> bytes, {required bool littleEndian}) {
+  var units = 0;
+  var printable = 0;
   for (var i = 0; i + 1 < bytes.length; i += 2) {
     final unit = littleEndian
         ? bytes[i] | (bytes[i + 1] << 8)
         : (bytes[i] << 8) | bytes[i + 1];
-    if (!_isTextUnit(unit)) return false;
+    units++;
+    if (_isTextUnit(unit)) printable++;
   }
-  // A head cut off in the middle of a character: its last byte must still be text.
-  return bytes.length.isEven || _isTextByte(bytes.last);
+  if (units == 0) return false;
+  // A head cut off in the middle of a character: its last byte must still be text (or the first
+  // byte of a NUL terminator).
+  if (!bytes.length.isEven && bytes.last != 0 && !_isTextByte(bytes.last)) {
+    return false;
+  }
+  // MOST units must be printable: almost every 16-bit number is not a control character, so
+  // "no bad unit" alone would call random binary text.
+  return printable * 2 > units;
 }
 
 /// Whether a 16-bit character is text: printable, or a tab, newline or carriage return. A C0 or
@@ -201,9 +236,10 @@ bool _looksLike(String extension, List<int> head) {
       // lines ("503 Service Unavailable") or characters outside ASCII, which the first byte alone
       // did not catch.
       if (head.isEmpty) return true;
+      // A signature is proof of audio, before any text test.
+      if (_looksLikeAudio(head)) return true;
       // The rule from before, kept.
       if (head[0] == 0x3C || head[0] == 0x7B) return false;
-      if (_looksLikeAudio(head)) return true;
       return !_looksLikeText(head);
     case 'm4a':
     case 'mp4':
