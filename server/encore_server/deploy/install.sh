@@ -260,6 +260,10 @@ FREE_GB=$(df --output=avail -BG "$MUSIC_DIR" | tail -1 | tr -dc '0-9')
 if [ "${FREE_GB:-0}" -lt "$MIN_FREE_GB" ]; then
     die "There is ${FREE_GB} GB of free space on the disk that holds your music (${MUSIC_DIR}); Encore needs at least ${MIN_FREE_GB} GB there, because it stops keeping songs when less is free."
 fi
+# The one folder the server may write in (the library is mounted read-only, Encore/ read-write): made here so the first start finds
+# it. Its owner is fixed by the entrypoint, inside the container, as the user the server runs as (a host `chown 1000` would be wrong
+# on a rootless Docker, where container ids are mapped).
+mkdir -p "$MUSIC_DIR/Encore" || die "The folder $MUSIC_DIR/Encore could not be made."
 SONGS=$(find "$MUSIC_DIR" -type f \( -iname '*.mp3' -o -iname '*.flac' -o -iname '*.m4a' -o -iname '*.ogg' -o -iname '*.opus' -o -iname '*.wav' \) 2>/dev/null | wc -l)
 ok "Your music: ${MUSIC_DIR} (${SONGS} songs found, ${FREE_GB} GB free)"
 note "Songs you keep from the web are saved in a folder called Encore inside it; nothing else in it is changed. Keeping pauses when less than ${MIN_FREE_GB} GB is free."

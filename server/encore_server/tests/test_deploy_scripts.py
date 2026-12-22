@@ -242,12 +242,34 @@ def test_every_service_of_the_install_compose_rotates_its_logs() -> None:
     Every service of the install's compose file gets a size-limited rotation (`docs/tasks/AUDIT-BUILT-2026-11-05.md`, B-72)."""
     compose = (DEPLOY / "compose.yaml").read_text(encoding="utf-8")
     parts = re.split(r"(?m)^  ([a-z][a-z0-9-]*):$", compose)
-    services = dict(zip(parts[1::2], parts[2::2]))
+    services = dict(zip(parts[1::2], parts[2::2], strict=False))
     assert set(services) == {"navidrome", "encore-server"}, "the services are read, not assumed"
     for name, block in services.items():
         assert "logging:" in block, f"{name} has a logging block"
         assert "driver: json-file" in block, f"{name} keeps Docker's own driver"
         assert 'max-size: "10m"' in block and 'max-file: "3"' in block, f"{name} is capped at 3 x 10 MB"
+
+
+def test_the_music_library_is_read_only_except_the_encore_folder() -> None:
+    """Audit F-B16: the web-facing Encore service mounted the Host's whole music folder read-write while the music server had it
+    read-only. Every file the server writes under the music root is under Encore/ (the keeper's songs, folder and artist pictures),
+    so the library is read-only and only Encore/ is writable."""
+    compose = (DEPLOY / "compose.yaml").read_text(encoding="utf-8")
+    parts = re.split(r"(?m)^  ([a-z][a-z0-9-]*):$", compose)
+    services = dict(zip(parts[1::2], parts[2::2], strict=False))
+    encore = services["encore-server"]
+    assert "- ${ENCORE_MUSIC_DIR:?set ENCORE_MUSIC_DIR in .env}:/music:ro" in encore, "the person's library is read-only"
+    assert "- ${ENCORE_MUSIC_DIR:?set ENCORE_MUSIC_DIR in .env}/Encore:/music/Encore" in encore, (
+        "only Encore's own folder is writable"
+    )
+    assert "- ${ENCORE_MUSIC_DIR:?set ENCORE_MUSIC_DIR in .env}:/music\n" not in encore, (
+        "no read-write mount of the whole library"
+    )
+    assert "- ${ENCORE_MUSIC_DIR:?set ENCORE_MUSIC_DIR in .env}:/music:ro" in services["navidrome"], (
+        "the music server still only reads"
+    )
+    install = (DEPLOY / "install.sh").read_text(encoding="utf-8")
+    assert 'mkdir -p "$MUSIC_DIR/Encore"' in install, "the installer makes the one writable folder before the first start"
 
 
 def test_the_installer_writes_the_home_address_on_every_run_and_the_funnel_command_the_away_one() -> None:
