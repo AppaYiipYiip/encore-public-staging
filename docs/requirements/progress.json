@@ -1,0 +1,110 @@
+{
+  "generated": "2026-12-22",
+  "bars": [
+    {
+      "key": "screens_today",
+      "label": "Screens photographed from a build of today's main",
+      "done": 0,
+      "total": 59,
+      "note": "Only a picture whose build commit is main's tip counts; every picture is from an older commit (30 to 124 commits behind main), so none counts."
+    },
+    {
+      "key": "screens_older",
+      "label": "Screens photographed from older builds",
+      "done": 39,
+      "total": 59,
+      "note": "A screen with a picture from any build that is not main's tip: build 183 (ef59b21f) 30 commits behind, build 162 (b575189) 124 commits behind; every pictured screen has a build."
+    },
+    {
+      "key": "states_photographed",
+      "label": "States photographed",
+      "done": 122,
+      "total": 329,
+      "note": "One per state group in the atlas (a swipe-gesture twin folded in); its names are not the inventory's, so this is 122 picture groups against the inventory's 329 states, not a matched count, and the walker's raw captures are not added on top."
+    },
+    {
+      "key": "design_phone",
+      "label": "Screens with a phone design drawing (a target)",
+      "done": 5,
+      "total": 59,
+      "note": "A target is the drawn change over a replica of the built app; 2 of 17 areas have a design page (LST, PLR), so most screens have no drawing at all."
+    },
+    {
+      "key": "design_screens_rated",
+      "label": "Screens rated in the design set",
+      "done": 12,
+      "total": 70,
+      "note": "A screen counts once when any design page rates it; the rating says what to do with the screen, not that a drawing is done."
+    },
+    {
+      "key": "design_tablet",
+      "label": "Screens with a tablet design drawing (a target)",
+      "done": 0,
+      "total": 59,
+      "note": "REQ-CLT-11 (SHOULD, still a draft) asks for every screen at tablet width; no drawing is made at 600 dp or wider."
+    },
+    {
+      "key": "design_foldable",
+      "label": "Screens with a foldable design drawing (a target)",
+      "done": 0,
+      "total": 59,
+      "note": "REQ-CLT-11 asks for every width and posture; a foldable uses the same medium layout as a small tablet, and none is drawn."
+    },
+    {
+      "key": "design_widget",
+      "label": "Home-screen widgets drawn (small and wide)",
+      "done": 0,
+      "total": 2,
+      "note": "REQ-PLR-17 (COULD, still a draft) asks for a small and a wide widget, drawn and approved before building; neither is drawn."
+    },
+    {
+      "key": "design_android_auto",
+      "label": "Android Auto screens designed (its four tabs)",
+      "done": 0,
+      "total": 4,
+      "note": "REQ-CLT-12 (SHOULD, still a draft) asks for a short tree with four tabs (Home, Playlists, Library, Downloaded); the tree is not drawn."
+    },
+    {
+      "key": "design_tv",
+      "label": "TV screens drawn",
+      "done": 0,
+      "total": 3,
+      "note": "Parked (D-18, D-58): REQ-CLT-03 (COULD, still a draft) asks for Home, Now playing and sign-in on a TV, and the Host's pages never run on one (D-93, 22 Dec)."
+    },
+    {
+      "key": "host_phone",
+      "label": "Host's browser pages drawn at phone width",
+      "done": 178,
+      "total": 417,
+      "note": "Frames in the 4 admin-web proposal pages: one drawing of a page or state at one width, so a page drawn in many states counts many times; a 400 px narrow-window frame counts as phone (under 600 px, D-94)."
+    },
+    {
+      "key": "host_tablet",
+      "label": "Host's browser pages drawn at tablet width",
+      "done": 121,
+      "total": 417,
+      "note": "Frames in the 4 admin-web proposal pages: one drawing of a page or state at one width, so a page drawn in many states counts many times; a 400 px narrow-window frame counts as phone (under 600 px, D-94)."
+    },
+    {
+      "key": "host_pc",
+      "label": "Host's browser pages drawn at PC width",
+      "done": 118,
+      "total": 417,
+      "note": "Frames in the 4 admin-web proposal pages: one drawing of a page or state at one width, so a page drawn in many states counts many times; a 400 px narrow-window frame counts as phone (under 600 px, D-94)."
+    },
+    {
+      "key": "cards_approved",
+      "label": "Requirement cards approved",
+      "done": 204,
+      "total": 362,
+      "note": "A card counts only when its own status pill says APPROVED (check.py's parser is used); every card is DRAFT."
+    },
+    {
+      "key": "design_pages_linked",
+      "label": "Design pages linked from the picture book (atlas.html)",
+      "done": 0,
+      "total": 4,
+      "note": "The design-*.html pages in docs/requirements: design-index.html, design-lst.html, design-pilot.html, design-plr.html; the atlas links none of them."
+    }
+  ]
+}
