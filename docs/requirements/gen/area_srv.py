@@ -26,7 +26,7 @@ b.append(C("REQ-SRV-04", "Roles are enforced on every route", "MUST",
     "A table of routes by role: each cell is tested and refuses with a sentence.", "Test.", "<code>docs/21</code> sections 2 to 4; REQ-NFR-32."))
 b.append(P("REQ-SRV-05", "Profile content is released only by the owner's setting", "MUST",
     "A route that returns a person's profile, their listening, their top artists or a playlist shall return only what that person's visibility setting (REQ-SOC-06) allows for the caller's relation (the person, a friend, someone on this server, a friend of another server), and nothing for a stranger.",
-    "MISSING", "(read) no visibility setting exists.",
+    "MISSING", "(read) no visibility setting exists. <strong>Comes with Friends (REQ-SOC): it is not built now and does not hold up the friend build.</strong>",
     "A table of every route that returns profile content by relation: each cell shows exactly what the setting allows; changing a setting changes the cell on the next request.", "Test (route tests per relation).",
     "Follows from the owner's request that profiles have private parts (9 Dec 2026); the table is the advisor's way to make the rule checkable."))
 b.append(C("REQ-SRV-06", "The YouTube source is paced and remembers refusals", "MUST",
@@ -43,18 +43,18 @@ b.append(C("REQ-SRV-08", "Operations: backup, update, restore, move", "MUST",
     "A backup restores on a clean machine; an update that fails rolls back.", "Test + walk.", "<code>docs/22</code>; REQ-NFR-41."))
 b.append(P("REQ-SRV-09", "Events for friends and invitations", "MUST",
     "The server shall raise live events and news items for a friend request, an accepted request, a Jam invitation and its answer, to the person concerned only, in addition to the four kinds it has (release, jam, invite_used, import_done).",
-    "MISSING", "(read) <code>notifications.py</code> has the four kinds only; nothing sends a Jam invitation.",
+    "MISSING", "(read) <code>notifications.py</code> has the four kinds only; nothing sends a Jam invitation. <strong>Comes with Friends and the Jam invitation (REQ-SOC-04, REQ-JAM-18): not built now; it does not hold up the friend build.</strong>",
     "A request, an acceptance, an invitation and a decline each reach the right person once and nobody else.", "Test.",
     "Needed by REQ-SOC-04 and REQ-JAM-18, which are the owner's requests of 9 Dec 2026; the kinds and \"to that person only\" are the advisor's."))
 b.append(P("REQ-SRV-10", "A signed channel between connected servers", "MUST",
     "Two servers shall talk only after both Hosts allowed it (off by default), only with signed requests whose keys were pinned when the friendship was made, only for the friend's profile content, a Jam's clock and song descriptions, never for a file, and a Host shall be able to cut it at once.",
-    "MISSING", "(read) <code>docs/13</code> section 4 is a design; no code exists.",
+    "MISSING", "(read) <code>docs/13</code> section 4 is a design; no code exists. <strong>Comes with Friends: not built now; it does not hold up the friend build. It also needs a hostile security review before any code.</strong>",
     "With the Host's switch off, the log shows no outgoing or incoming server request; with it on and a bad signature, the request is refused; no audio file crosses.", "Test (two-server rig).",
     "<code>docs/13</code> section 4 and D-69 designed it; D-78 amends its rule on profiles. The \"never a file\" and \"cut at once\" are carried, the test shape is the advisor's.",
     reuse="One channel for the Jam and for friends, not two."))
 b.append(P("REQ-SRV-11", "Profile pictures are stored small", "SHOULD",
     "The server shall accept a profile picture, keep a square version of at most 256 pixels and 100 KB, serve it with a long-lived cache header, and delete it with the account.",
-    "MISSING", "(read) no route.",
+    "MISSING", "(read) no route. <strong>Comes with Friends (REQ-SOC-10): not built now; it does not hold up the friend build.</strong>",
     "A 12 MB photo uploaded: the stored file is at most 100 KB; deleting the account deletes the picture.", "Test.",
     "Supports REQ-SOC-10; the numbers are the advisor's."))
 b.append(cards_new.srv_cards())
@@ -63,6 +63,14 @@ b.append(p("REQ-SRV-13 has no screen of its own: the dry run is a command's repo
 b.append(cards_new.more_cards("SRV"))
 b.append(p("REQ-SRV-14 has no screen of its own: a request id travels with every request and is written in the server's log and error body, so nothing is drawn."))
 b.append(p("REQ-SRV-15 has no screen of its own yet: it is about what the phone stores and sends, and the list of devices with a sign-out per device (S-28, area SET) is not built, so nothing is drawn."))
+b.append(req("REQ-SRV-16", "A short write never waits behind a long one", "MUST", "PROPOSAL",
+    "A short write (a like, a play, a Jam press, a notification) shall complete within its class's time (REQ-NFR-08 to 11) while a long job writes (an import, a merge, a migration, a backup), and shall never fail because the database is busy; the long job shall lose nothing while it gives way.",
+    ("WRONG", "(read 22 Dec 2026) every write takes the one SQLite write lock: <code>server/encore_server/encore_server/db.py:42</code> waits 15 s for it and <code>:72-84</code> opens each transaction with <code>BEGIN IMMEDIATE</code>. A long transaction makes every other writer wait, and the code already expects a locked database: <code>notifications.py:64-70</code> lets a notification fail and only logs it, and <code>rehome.py:96</code> says of its transaction that every other writer waits for it. The import that locked everybody out is the recorded case (R5 no. 6)."),
+    "With a deliberately long write running (an import of 10,000 songs, or a test transaction held for 30 s), 100 likes, plays and Jam presses from two phones all succeed, each within its class's time; none says the database is locked; the long job's own result is complete.",
+    "Test (a long write beside short writes, on a copy) + a two-phone walk during an import, <code>TC-SRV-16</code>.",
+    source="The advisor, 22 Dec 2026 (R3: Server, \"a short write never waits behind a long one\"); the import that locked everybody out (R5 no. 6).",
+    why="The owner and everybody else were locked out by an import; the 15 s wait is kept (R5 no. 6), so the short writes must be kept out of the long one's way instead of waiting for it.",
+    reuse="The one transaction helper (<code>db.py</code>) and the import's batches."))
 b.append(h2("2. State and test table"))
 b.append(tests([
     ("TC-SRV-01 to 04, 06 to 08", "REQ-SRV-01 to 04, 06 to 08", "Existing server tests (152 test files under <code>server/encore_server</code> at the time of writing) plus the checks named in each card"),
@@ -71,6 +79,7 @@ b.append(tests([
     ("TC-SRV-13", "REQ-SRV-13", "A dry run on a copy of a library, a rule test with the incident's songs"),
     ("TC-SRV-14", "REQ-SRV-14", "A server test and a walk"),
     ("TC-SRV-15", "REQ-SRV-15", "A traffic capture on the phone and a server test of the key's hashing and cancelling"),
+    ("TC-SRV-16", "REQ-SRV-16", "A long write held beside short writes on a copy; a walk during an import"),
 ]))
 b.append(h2("3. Decision taken (A-4)"))
 b.append(table(["#", "Decision", "Options read so far", "Decides"], [cards_new.A4]))

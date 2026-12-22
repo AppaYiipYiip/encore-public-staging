@@ -57,7 +57,7 @@
 <div class="stmt">A route that returns a person's profile, their listening, their top artists or a playlist shall return only what that person's visibility setting (REQ-SOC-06) allows for the caller's relation (the person, a friend, someone on this server, a friend of another server), and nothing for a stranger.</div>
 <dl>
 <dt>Why</dt><dd><p>Follows from the owner's request that profiles have private parts (9 Dec 2026); the table is the advisor's way to make the rule checkable.</p></dd>
-<dt>As recorded (no date given)</dt><dd><p><span class="pill s-missing">MISSING</span> (read) no visibility setting exists.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-missing">MISSING</span> (read) no visibility setting exists. <strong>Comes with Friends (REQ-SOC): it is not built now and does not hold up the friend build.</strong></p></dd>
 <dt>Acceptance</dt><dd><p>A table of every route that returns profile content by relation: each cell shows exactly what the setting allows; changing a setting changes the cell on the next request.</p></dd>
 <dt>Verification</dt><dd><p>Test (route tests per relation)., <code>TC-SRV-05</code></p></dd>
 </dl></div>
@@ -89,7 +89,7 @@
 <div class="stmt">The server shall raise live events and news items for a friend request, an accepted request, a Jam invitation and its answer, to the person concerned only, in addition to the four kinds it has (release, jam, invite_used, import_done).</div>
 <dl>
 <dt>Why</dt><dd><p>Needed by REQ-SOC-04 and REQ-JAM-18, which are the owner's requests of 9 Dec 2026; the kinds and "to that person only" are the advisor's.</p></dd>
-<dt>As recorded (no date given)</dt><dd><p><span class="pill s-missing">MISSING</span> (read) <code>notifications.py</code> has the four kinds only; nothing sends a Jam invitation.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-missing">MISSING</span> (read) <code>notifications.py</code> has the four kinds only; nothing sends a Jam invitation. <strong>Comes with Friends and the Jam invitation (REQ-SOC-04, REQ-JAM-18): not built now; it does not hold up the friend build.</strong></p></dd>
 <dt>Acceptance</dt><dd><p>A request, an acceptance, an invitation and a decline each reach the right person once and nobody else.</p></dd>
 <dt>Verification</dt><dd><p>Test., <code>TC-SRV-09</code></p></dd>
 </dl></div>
@@ -98,7 +98,7 @@
 <dl>
 <dt>Why</dt><dd><p><code>docs/13</code> section 4 and D-69 designed it; D-78 amends its rule on profiles. The "never a file" and "cut at once" are carried, the test shape is the advisor's.</p></dd>
 <dt>Reuse check</dt><dd><p>One channel for the Jam and for friends, not two.</p></dd>
-<dt>As recorded (no date given)</dt><dd><p><span class="pill s-missing">MISSING</span> (read) <code>docs/13</code> section 4 is a design; no code exists.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-missing">MISSING</span> (read) <code>docs/13</code> section 4 is a design; no code exists. <strong>Comes with Friends: not built now; it does not hold up the friend build. It also needs a hostile security review before any code.</strong></p></dd>
 <dt>Acceptance</dt><dd><p>With the Host's switch off, the log shows no outgoing or incoming server request; with it on and a bad signature, the request is refused; no audio file crosses.</p></dd>
 <dt>Verification</dt><dd><p>Test (two-server rig)., <code>TC-SRV-10</code></p></dd>
 </dl></div>
@@ -106,16 +106,16 @@
 <div class="stmt">The server shall accept a profile picture, keep a square version of at most 256 pixels and 100 KB, serve it with a long-lived cache header, and delete it with the account.</div>
 <dl>
 <dt>Why</dt><dd><p>Supports REQ-SOC-10; the numbers are the advisor's.</p></dd>
-<dt>As recorded (no date given)</dt><dd><p><span class="pill s-missing">MISSING</span> (read) no route.</p></dd>
+<dt>As recorded (no date given)</dt><dd><p><span class="pill s-missing">MISSING</span> (read) no route. <strong>Comes with Friends (REQ-SOC-10): not built now; it does not hold up the friend build.</strong></p></dd>
 <dt>Acceptance</dt><dd><p>A 12 MB photo uploaded: the stored file is at most 100 KB; deleting the account deletes the picture.</p></dd>
 <dt>Verification</dt><dd><p>Test., <code>TC-SRV-11</code></p></dd>
 </dl></div>
 <div class="req" id="REQ-SRV-12"><header><span class="id">REQ-SRV-12</span><span class="title">A message can reach a closed app without exposing its content</span><span class="pill m-should">SHOULD</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
 <div class="stmt">A person's own server shall be able to wake a closed app to say that something is waiting (a Jam invitation, a friend request), carrying no names, titles or other content; the app shall then fetch what is waiting from its own server; the ways of waking are those of decision A-4 (the share link, the app’s periodic check, UnifiedPush; no service run by the project); the server shall store only what waking needs (a registration for the device, never an address of the phone: the P3-34 convention).</div>
 <dl>
-<dt>Why</dt><dd><p>The owner wants an invitation notification when the app is closed (REQ-JAM-22), which <code>docs/23</code> section 4 and ADR-R44 ruled out ("no central service, by design"). Home Assistant says push is the one feature that sends content outside the user's instance and offers a connection of its own as the alternative (<a href="08-research.html#R-13">R-13</a>); UnifiedPush needs a second app (<a href="08-research.html#R-12">R-12</a>). Waking with no content and fetching from the person's own server keeps what the design protects. <strong>Which wake route is used is the owner's decision (A-4), because one of them is a service the project runs.</strong></p></dd>
+<dt>Why</dt><dd><p>The owner wants an invitation notification when the app is closed (REQ-JAM-22), which <code>docs/23</code> section 4 and ADR-R44 ruled out ("no central service, by design"). Home Assistant says push is the one feature that sends content outside the user's instance and offers a connection of its own as the alternative (<a href="08-research.html#R-13">R-13</a>); UnifiedPush needs a second app (<a href="08-research.html#R-12">R-12</a>). Waking with no content and fetching from the person's own server keeps what the design protects. <strong>Which wake route is used is decided (A-4, D-88); the owner may overrule.</strong></p></dd>
 <dt>As recorded (no date given)</dt><dd><p><span class="pill s-missing">MISSING</span> (read) <code>notifications.py</code> only lists notices to be fetched; <code>docs/23</code> section 4 says there is no push service by design and that an invitation waits until the app is opened; self-hosted UnifiedPush is listed there as Later.</p></dd>
-<dt>Acceptance</dt><dd><p>Close the app on phone B; trigger an invitation: B shows the notification within a time set by measurement M-12 (no figure exists yet, so none is promised here); a capture of what leaves the server for the wake shows no name and no title; with the Host's switch off nothing is sent.</p></dd>
+<dt>Acceptance</dt><dd><p>Close the app on phone B; trigger an invitation: B shows the notification within 30 minutes on the periodic check (the rig, phone on a charger; the measured time is M-12), within 10 seconds with UnifiedPush, and at once with the share link; a capture of what leaves the server for the wake shows no name and no title; with the Host's switch off nothing is sent.</p></dd>
 <dt>Verification</dt><dd><p>Test (server) + two-phone walk + a capture of the wake message, <code>TC-SRV-12</code>.</p></dd>
 </dl></div>
 <div class="req" id="REQ-SRV-13"><header><span class="id">REQ-SRV-13</span><span class="title">A song is filed under its real album and performer, and a wrong filing is never permanent</span><span class="pill m-must">MUST</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-approved">APPROVED</span></header>
@@ -125,7 +125,7 @@
 <dt>Why</dt><dd><p>A permanent wrong filing on the library the owner uses daily is the worst kind of fault: invisible and hard to undo (the 25 Nov incident).</p></dd>
 <dt>Reuse check</dt><dd><p>The album pass, the song references, the dry-run habit of the incident's fix.</p></dd>
 <dt>As read on 20 Dec 2026</dt><dd><p><span class="pill s-partial">PARTIAL</span> (read 20 Dec 2026) the pass fills only an empty album or the music server's placeholder, never a filing someone made: it selects only those songs and leaves out a channel's or nobody's name (<code>server/encore_server/encore_server/album_pass.py:159</code> to <code>:163</code>, <code>artist_basis.py:39</code> to <code>:42</code>), reads the row again before writing (<code>album_pass.py:347</code>) and fills, never rewrites (<code>refs.py:411</code> to <code>:424</code>). It runs by itself in the hourly library link (<code>api.py:314</code> to <code>:317</code>) and for each new keep (<code>keeper/keeper.py:335</code>). The dry run exists only as a developer command, <code>python -m encore_server.album_dryrun</code> (<code>album_dryrun.py:561</code>): it opens a COPY read-only (<code>:597</code>) and writes nothing (<code>:26</code> to <code>:27</code>). No undo: what a song held before a filing is not kept (the write overwrites the album, <code>album_pass.py:390</code>; migration <code>server/encore_server/encore_server/migrations/0019_album_identity.sql:1</code> to <code>:14</code> adds only the answer's columns, and the planned <code>refile_log</code> is not there, <code>:3</code>), a matched song is never asked again (<code>album_finder.py:62</code>), and the add-on's own warning says a stamp is permanent (<code>addons/album_pass.py:16</code>). The Host can switch it off by command, not on a page: <code>encore addon set album-pass off</code> (<code>ops/cli.py:5</code>, <code>:162</code> to <code>:190</code>) or <code>ENCORE_ALBUM_PASS</code> (<code>config.py:97</code>, <code>:143</code>); the admin pages are only Home, People, Away from home and Backups (<code>web/admin.js:53</code> to <code>:58</code>), and no <code>encore</code> command runs the dry run (<code>ops/cli.py:37</code>).</p></dd>
-<dt>Acceptance</dt><dd><p>A dry run on a copy of the owner's library lists every song a rule would move; the owner or the advisor reads it; applying it moves exactly those; undo restores them; a song with a hand-made filing is not in the list.</p></dd>
+<dt>Acceptance</dt><dd><p>A dry run on a copy of the owner's library lists every song a rule would move; the advisor reads it; only then is it applied, never on the live library before that; applying it moves exactly those; undo restores them; a song with a hand-made filing is not in the list.</p></dd>
 <dt>Verification</dt><dd><p>A dry-run test on a copy, a rule test with the incident's five songs, <code>TC-SRV-13</code>.</p></dd>
 </dl></div>
 <p>REQ-SRV-13 has no screen of its own: the dry run is a command's report on a copy, and no Host page shows the list or an undo, so nothing is drawn.</p>
@@ -151,6 +151,16 @@
 </dl></div>
 <p>REQ-SRV-14 has no screen of its own: a request id travels with every request and is written in the server's log and error body, so nothing is drawn.</p>
 <p>REQ-SRV-15 has no screen of its own yet: it is about what the phone stores and sends, and the list of devices with a sign-out per device (S-28, area SET) is not built, so nothing is drawn.</p>
+<div class="req" id="REQ-SRV-16"><header><span class="id">REQ-SRV-16</span><span class="title">A short write never waits behind a long one</span><span class="pill m-must">MUST</span><span class="pill p-prop">PROPOSAL</span><span class="pill p-draft">DRAFT</span></header>
+<div class="stmt">A short write (a like, a play, a Jam press, a notification) shall complete within its class's time (REQ-NFR-08 to 11) while a long job writes (an import, a merge, a migration, a backup), and shall never fail because the database is busy; the long job shall lose nothing while it gives way.</div>
+<dl>
+<dt>Source</dt><dd><p>The advisor, 22 Dec 2026 (R3: Server, "a short write never waits behind a long one"); the import that locked everybody out (R5 no. 6).</p></dd>
+<dt>Why</dt><dd><p>The owner and everybody else were locked out by an import; the 15 s wait is kept (R5 no. 6), so the short writes must be kept out of the long one's way instead of waiting for it.</p></dd>
+<dt>Reuse check</dt><dd><p>The one transaction helper (<code>db.py</code>) and the import's batches.</p></dd>
+<dt>As read on 22 Dec 2026</dt><dd><p><span class="pill s-wrong">WRONG</span> (read 22 Dec 2026) every write takes the one SQLite write lock: <code>server/encore_server/encore_server/db.py:42</code> waits 15 s for it and <code>:72-84</code> opens each transaction with <code>BEGIN IMMEDIATE</code>. A long transaction makes every other writer wait, and the code already expects a locked database: <code>notifications.py:64-70</code> lets a notification fail and only logs it, and <code>rehome.py:96</code> says of its transaction that every other writer waits for it. The import that locked everybody out is the recorded case (R5 no. 6).</p></dd>
+<dt>Acceptance</dt><dd><p>With a deliberately long write running (an import of 10,000 songs, or a test transaction held for 30 s), 100 likes, plays and Jam presses from two phones all succeed, each within its class's time; none says the database is locked; the long job's own result is complete.</p></dd>
+<dt>Verification</dt><dd><p>Test (a long write beside short writes, on a copy) + a two-phone walk during an import, <code>TC-SRV-16</code>.</p></dd>
+</dl></div>
 <h2>2. State and test table</h2>
 <table><tr><th>Test</th><th>Proves</th><th>How</th></tr>
 <tr><td>TC-SRV-01 to 04, 06 to 08</td><td>REQ-SRV-01 to 04, 06 to 08</td><td>Existing server tests (152 test files under <code>server/encore_server</code> at the time of writing) plus the checks named in each card</td></tr>
@@ -159,6 +169,7 @@
 <tr><td>TC-SRV-13</td><td>REQ-SRV-13</td><td>A dry run on a copy of a library, a rule test with the incident's songs</td></tr>
 <tr><td>TC-SRV-14</td><td>REQ-SRV-14</td><td>A server test and a walk</td></tr>
 <tr><td>TC-SRV-15</td><td>REQ-SRV-15</td><td>A traffic capture on the phone and a server test of the key's hashing and cancelling</td></tr>
+<tr><td>TC-SRV-16</td><td>REQ-SRV-16</td><td>A long write held beside short writes on a copy; a walk during an import</td></tr>
 </table>
 <h2>3. Decision taken (A-4)</h2>
 <table><tr><th>#</th><th>Decision</th><th>Options read so far</th><th>Decides</th></tr>

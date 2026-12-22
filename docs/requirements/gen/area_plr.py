@@ -127,9 +127,9 @@ b.append(req("REQ-PLR-03", "A failed player never hides the songs", "MUST", "PRO
     why="The owner's \"it doesnt show any songs or anything\" (9 Dec 2026); the cause is not found, so the rule is stated as an outcome. REQ-NFR-02, 03 and 15 say the same for start-up and offline; this card names the player."))
 b.append(req("REQ-PLR-04", "The mini player and the connection strip keep their states", "MUST", "CARRIED",
     "The mini player shall keep its states (playing, paused, buffering, waiting for the server, cannot play with one plain sentence, another device plays) and the connection strip its words, as the inventory and docs/33 specify.",
-    ("EXISTS", "(read) <code>mini_player.dart</code>, <code>connection_banner.dart</code>; not walked."),
-    "The existing widget tests and the drawn states of S-30.",
-    "Existing tests + walk of each state.",
+    ("PARTIAL", "(read 22 Dec 2026) the mini player shows the song, one spinner while it loads and one play/pause button (<code>app/lib/features/player/mini_player.dart:118-137</code>); it has no separate buffering, waiting or cannot-play state, and no sentence for a song that cannot play. Another device plays is a separate bar (<code>app/lib/features/player/playing_elsewhere_bar.dart:24-33</code>), and the strip's four sentences are in <code>app/lib/features/common/connection_banner.dart:42-62</code>. Not walked."),
+    "Each state of S-30 and each sentence of the strip is reached once on the release candidate and matches the drawing; a test per state fails first for the states that are missing.",
+    "Existing tests + a walk of each state, <code>TC-PLR-04</code>.",
     source="<code>docs/design/00-screen-inventory.md</code> S-30; <code>docs/33</code>."))
 b.append(req("REQ-PLR-05", "Now playing is Spotify's layout", "MUST", "CARRIED",
     "Now playing shall keep the layout the inventory specifies (down chevron, Playing from, a large cover, title and artist left, heart right, scrubber with times, shuffle, previous, big play, next, repeat, the sound-output chip, Share and Queue, and the Lyrics card of constant size under them).",
@@ -162,8 +162,8 @@ b.append(req("REQ-PLR-15", "Lyrics come through the Encore server, never from th
 b.append(req("REQ-PLR-07", "The queue says where songs come from", "MUST", "CARRIED",
     "The queue shall keep its sections (\"Now playing\", \"Next in queue\", \"Next from &lt;source&gt;\", recommendations when the server has them), reorder, remove and Save; inside a Jam its words are those of REQ-JAM-06.",
     ("WRONG", "walked 10 Dec 2026 on the rig, build 183, <code>gen/rig/measurements/2026-12-10-walk-findings.txt</code> F-09: the queue is one Next up list; a song added with Play next has no Next in queue header and the playlist\u2019s songs are not headed Next from its name. (read) <code>queue_sheet.dart</code>; the Jam wording is MISSING until REQ-JAM-06 is built."),
-    "The existing tests; the Jam rows are tested under TC-JAM-06.",
-    "Existing tests.",
+    "On the rig: play a playlist, press Play next on a song: the queue shows it under \"Next in queue\" and the playlist's songs under \"Next from &lt;playlist&gt;\" (today one \"Next up\" list: F-09 fails). Reorder with the handle, remove a song, and Save the queue as a playlist: each shows at once, in the right section.",
+    "Walk + existing tests, <code>TC-PLR-07</code>.",
     source="<code>docs/design/00-screen-inventory.md</code> S-33."))
 b.append(req("REQ-PLR-08", "The song menu keeps what it does, and says what cannot be had", "MUST", "CARRIED",
     "The song menu shall keep its items; for a song the server cannot get its line shall say \"Not available on your server\", and the items that need the song shall say the server's sentence when tapped.",
@@ -189,11 +189,11 @@ b.append(req("REQ-PLR-11", "Share stays; what I'm listening to moves to privacy"
     "The existing tests; the shortcut is tested under TC-SOC-08.",
     "Existing tests.",
     source="<code>docs/design/00-screen-inventory.md</code> S-37; D-78."))
-b.append(req("REQ-PLR-12", "The lock screen, notification and car keep their states", "MUST", "CARRIED",
-    "The lock-screen card, the notification and the car's browse tree shall keep their states (playing, paused, buffering, cannot play).",
-    ("EXISTS", "(read) <code>encore_audio_handler.dart</code>; not walked in a car."),
-    "The existing tests; a walk with Android Auto's desktop head unit or a real car.",
-    "Existing tests + walk.",
+b.append(req("REQ-PLR-12", "The lock screen, notification and car keep their states, and a call or an unplugged headset is handled", "MUST", "CARRIED",
+    "The lock-screen card, the notification and the car's browse tree shall keep their states (playing, paused, buffering, cannot play). A phone call shall pause the music and it shall not start again by itself when the call ends (B-142); unplugged headphones shall pause it; a Bluetooth device connecting or leaving shall not leave it playing to nobody; another app taking the sound shall be obeyed, and coming back shall not start it unasked.",
+    ("PARTIAL", "(read 22 Dec 2026) <code>app/lib/playback/just_audio_backend.dart:33</code> lets the audio plugin handle interruptions (a call, another app taking the sound), and <code>app/lib/app/bootstrap.dart:97-100</code> configures the session as music. Only the Jam listens for an interruption or unplugged headphones itself (<code>app/lib/features/jam/jam_wiring.dart:24-34</code>); outside a Jam nothing in the app listens for unplugged headphones or a Bluetooth route change (a search of <code>app/lib</code> for <code>becomingNoisy</code> finds only the Jam). <code>encore_audio_handler.dart</code> has no such handling. Not walked in a car or on a real phone."),
+    "On a real phone: a call pauses it and it stays paused after; unplugging headphones pauses it; Bluetooth off and on does not leave it playing to nobody; another app's sound is obeyed. Each state of the lock screen and the car matches the drawing.",
+    "Existing tests + a walk on a real phone and in Android Auto's desktop head unit, <code>TC-PLR-12</code>.",
     source="<code>docs/design/00-screen-inventory.md</code> S-94."))
 b.append(asbuilt.kept_card("PLR", 13, "player screens"))
 
@@ -270,6 +270,32 @@ b.append(controls([
 
 b.append(cards_new.more_cards("PLR"))
 
+# ---------------------------------------------------------------- written from the advisor's rulings of 22 Dec 2026 (R3: Player)
+b.append(req("REQ-PLR-19", "Songs that fail one after another stop the player, and it says so", "MUST", "PROPOSAL",
+    "When a song fails for good, the player shall name it in one sentence and go on to the next; after three songs in a row fail it shall stop, keep the queue and the place, and say in one sentence that it stopped and what to do; Play shall then try the song it stopped on again. A failure caused by no connection or an absent server shall wait for the connection instead of counting as a failed song.",
+    ("PARTIAL", "(read 22 Dec 2026) the engine does this much: a failed song is named (\"Couldn't play &lt;title&gt;\") and skipped, and after <code>maxConsecutiveFailures = 3</code> (<code>app/lib/playback/playback_engine.dart:82</code>) it gives up and says \"Playback stopped: several tracks in a row failed. Check your connection.\" (<code>:2100-2118</code>); the queue is kept and Play loads again (<code>_giveUp</code>, <code>:2126-2137</code>); no connection waits instead of counting (<code>:2043-2063</code>). Nothing fixes the number or the words in a requirement or a test, and the stopped state is not walked."),
+    "Three songs in a row made to fail: the third failure stops it, the sentence shows, the queue is still there at the same place, and Play tries that song again; with the server stopped, nothing counts as a failed song and it waits.",
+    "Test (the engine with songs made to fail) + walk, <code>TC-PLR-19</code>.",
+    source="The advisor, 22 Dec 2026 (R3: Player, \"what happens when songs fail one after another and when it stops\"); the engine's own handling at <code>playback_engine.dart:2098-2120</code>.",
+    why="The number 3 and the sentence are the engine's today, not a decision. The owner saw a player that spun for ever (7 Nov 2026); a rule with a test keeps this from coming back.",
+    reuse="The engine's failure handling (<code>_failed</code>, <code>_giveUp</code>) and its playback notice; no new screen."))
+b.append(req("REQ-PLR-20", "Fast repeated Next ends on exactly the song asked for", "MUST", "PROPOSAL",
+    "Ten presses of Next, fast or slow, shall end on exactly the tenth song after the one that played, playing it once; no press shall be lost or applied twice, the title and cover shall never name another song than the one heard, and no press shall leave the player paused on a song nobody chose.",
+    ("PARTIAL", "(read 22 Dec 2026) presses are queued one after another (<code>app/lib/playback/playback_engine.dart:1040-1076</code>, <code>_run</code>), which is what keeps them from being lost; but B-106 is open: on 7 Nov 2026 (build 133) four presses on songs the server had not looked up yet left the player PAUSED on \"P.I.M.P.\", the song after the one asked for, with no word (<code>docs/tasks/AUDIT-BUILT-2026-11-05.md</code>, B-106). It was seen once and not reproduced, and no test presses Next faster than the songs load."),
+    "Ten presses at 300 ms and ten at 1 s, on songs the server has not seen: the tenth song after is the one shown and heard, once; the player is not paused; the title and cover match the sound at every stop; no failure notice.",
+    "Test (a slow fake backend) + walk on two emulators, <code>TC-PLR-20</code>.",
+    source="The advisor, 22 Dec 2026 (R3: Player, \"fast repeated Next (B-106)\"); B-106 itself is in <code>docs/tasks/AUDIT-BUILT-2026-11-05.md</code>.",
+    why="B-106 is the only recorded case where a press left the player on a song nobody chose; the owner's rule is that the player never gets stuck.",
+    reuse="The player's one command queue (<code>_run</code>) and the existing Next tests."))
+b.append(req("REQ-PLR-21", "Carry on where you were, on one device at a time", "MUST", "PROPOSAL",
+    "When a person reopens the app, the queue and the place in the song shall come back, paused; when another of their devices starts playing, this one shall stop and say where it plays; only one device of a person shall sound at a time, and taking it back shall go on where the other device got to.",
+    ("PARTIAL", "(read 22 Dec 2026) the queue and place are saved and restored paused (<code>app/lib/playback/playback_engine.dart:431</code>, <code>:2342-2380</code>); a second device takes over and the first yields (<code>app/lib/app/playback_sync.dart:1029-1043</code>), and taking it back goes on from the other device's place (<code>_placeElsewhere</code>, <code>:1147-1164</code>, B-171). What is not proven: that exactly one device ever sounds (the #237, #238, #240 and #242 fixes are not walked on two phones), and a reopen offline after a Jam was not tried."),
+    "Two phones, same account: play on A, open B and press Play: A stops within 2 s and B goes on at A's place (±1 s); reopen A offline: its queue and place are there, paused; go back to A: it takes the place B reached.",
+    "Test + two-phone walk, <code>TC-PLR-21</code>.",
+    source="The advisor, 22 Dec 2026 (R3: Player, \"carrying on where you were, on one device at a time\"); B-171 to B-179.",
+    why="The owner's phone is the one device they carry; a second that plays over it is the fault B-171 to B-179 were about.",
+    reuse="The saved queue and place, and the playback sync's takeover (<code>playback_sync.dart</code>)."))
+
 b.append(h3("One loudness: every control (both exist today)"))
 b.append(controls([
     K("Settings › Playback: Volume levelling (Off / Song / Album)", "Z4", "Chooses which ReplayGain value is followed (S-72, <code>design-captures/S-72/playback.png</code>); applied when a song becomes current", "L", "The loudness of the songs that follow", "REQ-PLR-18", "EXISTS"),
@@ -301,6 +327,7 @@ b.append(tests([
     ("TC-PLR-03", "REQ-PLR-03", "Database-with-songs test with the engine failing and the server stopped; reproduction attempt of \"no songs\" on a copy of the owner's data"),
     ("TC-PLR-14, 15", "REQ-PLR-14, 15", "A rig song with a sidecar lyrics file and the music server's log; a traffic capture on the phone and on the server"),
     ("TC-PLR-16, 17, 18", "REQ-PLR-16, 17, 18", "An audio capture on both emulators; a walk with the widget; a loudness measurement of five rig songs"),
+    ("TC-PLR-19, 20, 21", "REQ-PLR-19, 20, 21", "Engine tests with songs made to fail and a slow backend; a two-phone walk of the place and the takeover"),
     ("TC-PLR-04 to 12", "REQ-PLR-04 to 12", "Existing tests; one walk of every state on the release candidate on profile A and B"),
 ]))
 
