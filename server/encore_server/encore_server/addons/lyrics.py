@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from .model import OFF, RUNS, YOURS, AddOn, switch  # noqa: F401
+from .model import OFF, RUNS, AddOn, switch  # noqa: F401
 
 ADDON = AddOn(
     id="lyrics",
@@ -10,6 +10,7 @@ ADDON = AddOn(
     summary="Words that follow the song, asked of one outside source once for everybody.",
     states=(RUNS, OFF),
     default=RUNS,
-    running=lambda settings: OFF,
-    planned="P2-14",
+    running=switch("lyrics"),
+    setting="lyrics",
+    feature="lyrics",
 )

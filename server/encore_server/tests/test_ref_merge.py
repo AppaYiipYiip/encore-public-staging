@@ -718,6 +718,25 @@ def test_a_file_the_survivor_does_not_have_moves_over_and_one_file_stays_preferr
     assert [r["navidrome_song_id"] for r in rows] == ["nd-1", "nd-2"] and sum(r["preferred"] for r in rows) == 1
 
 
+def test_the_lyrics_cache_of_a_song_merged_away_goes_with_it(db: Database) -> None:
+    """REQ-PLR-15: the lyrics table has no foreign key (it keeps no song alive), so the merge drops the answer of the loser instead of leaving it."""
+    with db.tx() as c:
+        add_ref(c, S1, "Same Song", ["Ana Vale"])
+        add_ref(c, L1, "Same Song", ["Ana Vale"])
+        add_file(c, S1, "nd-1", 1, source="youtube", path="a.opus")
+        add_file(c, L1, "nd-1", 2, source="library", path="b.opus")
+        for ref in (S1, L1):
+            c.execute(
+                "INSERT INTO lyrics (ref, kind, body, source, fetched_at) VALUES (?, 'plain', ?, 'lrclib', 1)",
+                (ref, f"words of {ref}"),
+            )
+
+    refmerge.repair(db, everything_listed(db))
+
+    rows = q(db, "SELECT ref FROM lyrics")
+    assert [r["ref"] for r in rows] == [S1], "the answer of the song merged away is not left behind"
+
+
 def test_the_feeds_tell_every_phone_that_has_the_song(seeded: Database) -> None:
     with seeded.read() as conn:
         files_before = int(conn.execute("SELECT MAX(seq) FROM file_log").fetchone()[0])

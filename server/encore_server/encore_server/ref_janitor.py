@@ -123,6 +123,10 @@ NOT_POINTERS: dict[tuple[str, str], str] = {
         "ref_gone",
         "ref_id",
     ): "The id of a ref the janitor already retired (the tombstone phones are told about): it names nothing that still exists, so it keeps nothing.",
+    (
+        "lyrics",
+        "ref",
+    ): "A cache of what an outside lyrics service said (REQ-PLR-15): a cache is not a reason to keep a ref, and the janitor drops the row of a ref it retires (no foreign key).",
 }
 
 
@@ -195,6 +199,8 @@ class RefJanitor:
                 conn.execute(f"DELETE FROM file_log WHERE ref IN ({marks})", tuple(chunk))
                 # The worklist of the key repair has no foreign key either (P2-25): a retired ref leaves no row on it. STOP-GAP(P2-25 one-shot-repair; remove after 0.1.0): until N-36.
                 conn.execute(f"DELETE FROM ref_recheck WHERE ref IN ({marks})", tuple(chunk))
+                # The lyrics cache has no foreign key either (REQ-PLR-15): a retired ref leaves no answer behind.
+                conn.execute(f"DELETE FROM lyrics WHERE ref IN ({marks})", tuple(chunk))
                 # work_item (and work_item_person) go by their cascade: the rows left are over, the pointer clause counted only the active ones.
                 conn.execute(f"DELETE FROM song_ref WHERE id IN ({marks})", tuple(chunk))
         if ids:

@@ -88,6 +88,9 @@ class Settings:
     #: The catalogue (Deezer's public search, docs/11 ADR-R47): this server asks it for pictures and answers its phones' search, artist and album pages from
     #: it. Off (`ENCORE_CATALOGUE=0`), no request is ever opened to it, the feature is not listed, and the pictures finders skip without remembering a miss.
     catalogue: bool = True
+    #: Lyrics, asked of one outside source by THIS server once for everybody (REQ-PLR-15, docs/23 section 3, ADR-R38). Off (`ENCORE_LYRICS=0`), no
+    #: request is ever opened to it and the feature is not listed: the phones then show only the lyrics their songs' own files carry.
+    lyrics: bool = True
     #: P3-34 (audit B-56): the music server's OWN web page, sign-in and `/api` through this server's address. Shut by default for everybody; on, they open only to a visitor the
     #: server can PROVE is on the home network (`netaddr.provably_home`). The Subsonic API (`/rest`) is the apps' door and is not governed by this.
     music_web_page: bool = False
@@ -139,6 +142,7 @@ class Settings:
             youtube_pace_s=pace_from(e.get("ENCORE_YOUTUBE_PACE_S", "")),
             fault=e.get("ENCORE_FAULT", "").strip(),
             catalogue=e.get("ENCORE_CATALOGUE", "1").strip().lower() not in ("0", "false", "no"),
+            lyrics=e.get("ENCORE_LYRICS", "1").strip().lower() not in ("0", "false", "no"),
             music_web_page=e.get("ENCORE_MUSIC_WEB_PAGE", "0").strip().lower() in ("1", "true", "yes"),
             album_pass=e.get("ENCORE_ALBUM_PASS", "1").strip().lower() not in ("0", "false", "no"),
             keep=e.get("ENCORE_KEEP", "1").strip().lower() not in ("0", "false", "no"),
