@@ -77,6 +77,13 @@ def test_since_gives_only_what_is_newer(client: TestClient) -> None:
     assert listed(client, since=newer["cursor"])["items"] == []
 
 
+def test_a_cursor_too_long_to_be_a_number_is_refused_in_words(client: TestClient) -> None:
+    """`isdigit()` is true for thousands of digits, and `int()` refuses them: that was a 500 (the same unguarded parsing as F-B21)."""
+    response = client.get(f"{V1}/notifications", params={**creds("marwa"), "since": "9" * 5000})
+
+    assert response.status_code == 400
+
+
 def test_reading_marks_everything_up_to_an_id_and_is_safe_to_repeat(client: TestClient) -> None:
     marwa = person_id(client, "marwa")
     for title in ("One", "Two", "Three"):

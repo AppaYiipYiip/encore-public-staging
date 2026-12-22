@@ -125,6 +125,9 @@ def test_the_quality_a_phone_asks_for_is_passed_on_and_checked(rig) -> None:  # 
     assert asked["maxBitRate"] == "128" and asked["format"] == "mp3"
 
     assert client.get(url + "&maxBitRate=99999").status_code == 400
+    # Not a number for int(): thousands of digits, and a superscript that isdigit() accepts (the same unguarded parsing as F-B21).
+    assert client.get(url + "&maxBitRate=" + "9" * 5000).status_code == 400
+    assert client.get(url + "&maxBitRate=%C2%B2").status_code == 400
     assert client.get(url + "&format=exe").status_code == 400
     assert client.get(url + "&maxBitRate=0&format=raw").status_code == 200
     assert "maxBitRate" not in music.requests[-1].url.params and "format" not in music.requests[-1].url.params

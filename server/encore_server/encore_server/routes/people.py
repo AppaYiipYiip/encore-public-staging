@@ -62,11 +62,13 @@ def list_notifications(
     request: Request, since: str = "0", limit: int = DEFAULT_PAGE, p: Principal = Depends(get_principal)
 ) -> JSONResponse:
     """The bell: the person's news, newest first (docs/tasks P2-15). `since` is the cursor the last answer gave."""
-    if not since.isdigit():
-        raise ApiError("validation", "The cursor is a number, as the server gave it.")
+    try:
+        cursor = int(since)
+    except ValueError:  # not digits at all, or too many for `int()`: both are the client's mistake, never a 500
+        raise ApiError("validation", "The cursor is a number, as the server gave it.") from None
     if not 1 <= limit <= MAX_PAGE:
         raise ApiError("validation", f"Ask for between 1 and {MAX_PAGE} items.")
-    return _ok(notifications_of(request).list(p.person_id, since=int(since), limit=limit))
+    return _ok(notifications_of(request).list(p.person_id, since=cursor, limit=limit))
 
 
 @router.post("/notifications/read")

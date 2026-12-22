@@ -59,8 +59,16 @@ def _change(svc: Services, p: Principal, action: str) -> HelperAnswer:
 def _backups(answer: HelperAnswer) -> list[dict[str, Any]]:
     found: list[dict[str, Any]] = []
     for item in answer.items:
-        if len(item) != 5 or not item[2].isdigit() or not item[3].isdigit():
-            continue
+        if (
+            len(item) != 5
+            or not item[2].isascii()
+            or not item[2].isdigit()
+            or len(item[2]) > 18
+            or not item[3].isascii()
+            or not item[3].isdigit()
+            or len(item[3]) > 18
+        ):
+            continue  # what the helper says is read as untrusted: a number too long for int() is not one
         pool, name, size, at, lock = item
         found.append({"pool": pool, "name": name, "bytes": int(size), "madeAt": int(at) * 1000, "locked": lock == "locked"})
     found.sort(key=lambda b: b["madeAt"], reverse=True)

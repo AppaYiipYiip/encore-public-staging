@@ -85,7 +85,7 @@ def candidate_from_song(raw: dict[str, Any]) -> Candidate | None:
         track=title,
         artists=artists,
         album=album.get("name") if isinstance(album, dict) and album.get("name") else None,
-        year=int(year) if isinstance(year, str) and year.isdigit() else None,
+        year=int(year) if isinstance(year, str) and year.isascii() and year.isdigit() and len(year) <= 4 else None,
     )
 
 

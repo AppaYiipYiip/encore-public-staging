@@ -44,7 +44,9 @@ class BodyLimit:
             return
         limit = self.limit_for(scope.get("path", ""))
         declared = dict(scope.get("headers", [])).get(b"content-length")
-        if declared is not None and declared.isdigit() and int(declared) > limit:
+        # A Content-Length of thousands of digits is over any limit we have, and `int()` refuses it (4300 digits): it is
+        # refused as too big before that, not raised as a 500 by the middleware (the same class as F-B21).
+        if declared is not None and declared.isdigit() and (len(declared) > 18 or int(declared) > limit):
             await self._refuse(send)
             return
         seen = 0

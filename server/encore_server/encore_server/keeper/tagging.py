@@ -237,7 +237,8 @@ def _tag_number(path: Path, key: str) -> int | None:
     if not value:
         return None
     text = str(value[0] if isinstance(value, (list, tuple)) else value).split("/")[0].strip()
-    return int(text) if text.isdigit() and int(text) > 0 else None
+    # ASCII digits, and short: a tag can say a superscript (isdigit, int refuses) or thousands of digits (int refuses too).
+    return int(text) if text.isascii() and text.isdigit() and len(text) <= 9 and int(text) > 0 else None
 
 
 def file_track(path: Path) -> int | None:
