@@ -424,6 +424,8 @@ figure.shot{margin:0 0 40px}
 .t820 .glab{display:none}
 .t820 .nav{flex-direction:column;gap:2px;min-height:56px;padding:6px 2px;font-size:9.5px;line-height:1.1;text-align:center;border-radius:9px}
 .t820 .nav .ic{width:20px;height:20px}
+.t820 .navi{flex-direction:column;gap:2px;min-height:56px;padding:6px 2px;font-size:9.5px;line-height:1.1;text-align:center;border-radius:9px}
+.t820 .navi .ic{width:20px;height:20px}
 .t820 .srv{display:none}
 .t820 .page{padding:22px 22px 44px;max-width:none}
 .t820 .trow{grid-template-columns:minmax(160px,1.8fr) .8fr .7fr .8fr 34px;gap:10px;padding:11px 12px}
@@ -505,6 +507,11 @@ figure.shot{margin:0 0 40px}
 .install .browserwin .gbox b{display:block;color:var(--on-bg);font-size:15px;margin-bottom:4px}
 .install .browserwin .gbox span{display:block;font-size:11.5px;color:var(--on-bg-muted);line-height:1.5}
 .install .kbdnote{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;font-size:12px;color:var(--on-bg-faint)}
+/* a phone copy of an install page keeps the phone's own padding, not the 780 px page's */
+.phone.echo .ipage{padding:0;min-height:0;max-width:none}
+.phone.echo .itop{padding:10px 12px}
+.phone.echo .ibody{padding:16px 16px 10px;max-width:none}
+.phone.echo .iact{padding:12px 16px 16px}
 @media (max-width:700px){
   .doc-head,.toc,main.doc{padding-left:16px;padding-right:16px}
   .wrap-row{gap:18px}
@@ -561,7 +568,7 @@ figure.shot{margin:0 0 40px}
   <div class="part-head"><span class="num">01</span><h2>Home and health</h2></div>
   <p class="intro">The page the Host opens most: <b>is everything all right?</b> It is read, never pressed (one row per part, counts only, never a title). The redraw keeps the server's own words and gives the page a shape a person can take in at a glance: one sentence at the top, the one thing that needs them next, then quiet groups.</p>
 
-  <figure class="shot">
+  <figure id="f1" class="shot">
     <div class="shot-cap"><span class="tag built">Built today</span><span class="name">Home, as it is</span><span class="say">with a warning and its one action</span></div>
     <div class="frame built">
       <div class="adm">
@@ -593,6 +600,8 @@ figure.shot{margin:0 0 40px}
     </div>
     <p class="frame-cap"><b>Faithful to the code:</b> the rail with its four pages (<code>web/admin.js:53-58</code>), the summary and the needs card (<code>web/home.js:52-82</code>), rows with a dot, a state word and a detail (<code>web/home.js:33-50</code>; words from <code>health.py:80-326</code>), the frame (<code>web/admin.css:133-211</code>). This is exactly what a Host sees today, with invented data.</p>
   </figure>
+  <figure class="shot" style="margin-bottom:0"><div class="frame built tablet t820"><div class="adm"><div class="rail-slot" data-template="rail-built" data-page="home"></div><main class="copy" data-from="#f1 main"></main></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
+  <figure class="shot" style="margin-bottom:0"><div class="phone built"><div class="p-status"><span>9:41</span><span>Maple Street</span></div><div class="p-top"><span class="pt">Home</span><span class="menu-btn"><svg class="ic sm"><use href="#i-logs"/></svg> Menu</span></div><div class="p-body v2" data-from="#f1 main"></div></div><p class="frame-cap">Phone &middot; 390 px &middot; Menu at the top</p></figure>
 
   <figure class="shot">
     <div class="shot-cap"><span class="tag redrawn">Redrawn</span><span class="name">Home</span><span class="say">one sentence, the one thing to do, then groups</span></div>
@@ -662,7 +671,7 @@ figure.shot{margin:0 0 40px}
   <div class="states">
     <div class="state-label"><span class="n">The same page, other states</span><span class="d">drawn so the empty, loading and error answers are designed too</span></div>
 
-    <figure class="shot" style="margin-bottom:0">
+    <figure id="f3" class="shot" style="margin-bottom:0">
       <div class="strip">
         <div class="strip-head"><span class="k">State</span><span class="w">All good</span><span class="tag built" style="margin-left:auto">Built today</span></div>
         <div class="strip-body v2" style="padding:22px 32px">
@@ -673,8 +682,9 @@ figure.shot{margin:0 0 40px}
         </div>
       </div>
     </figure>
+    <figure class="shot" style="margin-bottom:0"><div class="frame v2 tablet t820"><div class="copy" style="min-height:0" data-from="#f3 .strip-body"></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
 
-    <figure class="shot" style="margin-bottom:0">
+    <figure id="f4" class="shot" style="margin-bottom:0">
       <div class="strip">
         <div class="strip-head"><span class="k">State</span><span class="w">Loading</span><span class="tag built" style="margin-left:auto">Built today</span></div>
         <div class="strip-body v2" style="padding:22px 32px;display:flex;flex-direction:column;gap:14px">
@@ -686,8 +696,9 @@ figure.shot{margin:0 0 40px}
         </div>
       </div>
     </figure>
+    <figure class="shot" style="margin-bottom:0"><div class="frame v2 tablet t820"><div class="copy" style="min-height:0" data-from="#f4 .strip-body"></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
 
-    <figure class="shot" style="margin-bottom:0">
+    <figure id="f5" class="shot" style="margin-bottom:0">
       <div class="strip">
         <div class="strip-head"><span class="k">State</span><span class="w">It did not load</span><span class="tag built" style="margin-left:auto">Built today</span></div>
         <div class="strip-body v2" style="padding:22px 32px">
@@ -704,8 +715,9 @@ figure.shot{margin:0 0 40px}
         </div>
       </div>
     </figure>
+    <figure class="shot" style="margin-bottom:0"><div class="frame v2 tablet t820"><div class="copy" style="min-height:0" data-from="#f5 .strip-body"></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
 
-    <figure class="shot" style="margin-bottom:0">
+    <figure id="f6" class="shot" style="margin-bottom:0">
       <div class="strip">
         <div class="strip-head"><span class="k">State</span><span class="w">A computer that has not reported yet</span><span class="tag built" style="margin-left:auto">Built today</span></div>
         <div class="strip-body v2" style="padding:22px 32px">
@@ -715,9 +727,10 @@ figure.shot{margin:0 0 40px}
         </div>
       </div>
     </figure>
+    <figure class="shot" style="margin-bottom:0"><div class="frame v2 tablet t820"><div class="copy" style="min-height:0" data-from="#f6 .strip-body"></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
   </div>
 
-  <figure class="shot" style="margin-top:26px;margin-bottom:0">
+  <figure id="f7" class="shot" style="margin-top:26px;margin-bottom:0">
     <div class="strip">
       <div class="strip-head"><span class="k">Sketch</span><span class="w">How the server is used (REQ-HST-12)</span><span class="tag new" style="margin-left:auto">Not built / new</span></div>
       <div class="strip-body v2" style="padding:22px 32px">
@@ -735,6 +748,7 @@ figure.shot{margin:0 0 40px}
     </div>
     <p class="frame-cap"><b>Not built:</b> the only usage figure today is "Today: N songs played" (<code>health.py:309-319</code>). No Jams record is kept, no figure is guarded by a count of people, and "Let the Host see my listening" does not exist in the app (<code>docs/requirements/req-hst.html:240-245</code>). This sketch only shows the shape the requirement asks for; the real design needs its own pass.</p>
   </figure>
+  <figure class="shot" style="margin-bottom:0"><div class="frame v2 tablet t820"><div class="copy" style="min-height:0" data-from="#f7 .strip-body"></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
 
   <div class="states">
     <div class="state-label"><span class="n">At other widths</span><span class="d">the same page, re-laid out, not a second site</span></div>
@@ -769,7 +783,7 @@ figure.shot{margin:0 0 40px}
   <div class="part-head"><span class="num">02</span><h2>People and their devices</h2></div>
   <p class="intro">Who can listen, and what phones or browsers are signed in as them. Today the page shows a person's <b>device count</b> but cannot sign one out: the route for that exists only for your own devices. This is the page where the redraw adds the most, and where one small server route unlocks it.</p>
 
-  <figure class="shot">
+  <figure id="f11" class="shot">
     <div class="shot-cap"><span class="tag built">Built today</span><span class="name">People, as it is</span><span class="say">the list, a waiting invitation</span></div>
     <div class="frame built">
       <div class="adm">
@@ -812,6 +826,8 @@ figure.shot{margin:0 0 40px}
     </div>
     <p class="frame-cap"><b>Faithful to the code:</b> five-column table and rows with a coloured avatar, role pills and a ⋮ menu (<code>web/people.js:138-166</code>, <code>:227-235</code>), pending invitations as cards (<code>:237-255</code>), the header and Invite button (<code>:168-188</code>), the grid (<code>web/admin.css:152-177</code>). <b>Provided:</b> <code>GET people</code>, <code>GET invites</code> (<code>routes/people.py:91-94</code>, <code>:127-130</code>).</p>
   </figure>
+  <figure class="shot" style="margin-bottom:0"><div class="frame built tablet t820"><div class="adm"><div class="rail-slot" data-template="rail-built" data-page="people"></div><main class="copy" data-from="#f11 main"></main></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
+  <figure class="shot" style="margin-bottom:0"><div class="phone built"><div class="p-status"><span>9:41</span><span>Maple Street</span></div><div class="p-top"><span class="pt">People</span><span class="menu-btn"><svg class="ic sm"><use href="#i-logs"/></svg> Menu</span></div><div class="p-body v2" data-from="#f11 main"></div></div><p class="frame-cap">Phone &middot; 390 px &middot; Menu at the top</p></figure>
 
   <figure class="shot">
     <div class="shot-cap"><span class="tag redrawn">Redrawn</span><span class="name">People, with a person's devices open</span><span class="say">the one new power: sign out a device</span></div>
@@ -889,7 +905,7 @@ figure.shot{margin:0 0 40px}
   <div class="states">
     <div class="state-label"><span class="n">The same page, other states</span><span class="d">the question forms and the empty page</span></div>
 
-    <figure class="shot" style="margin-bottom:0">
+    <figure id="f13" class="shot" style="margin-bottom:0">
       <div class="frame built">
         <div class="scene">
           <div class="behind" aria-hidden="true">
@@ -910,8 +926,9 @@ figure.shot{margin:0 0 40px}
       </div>
       <p class="frame-cap"><b>Built today:</b> the invitation sheet (<code>web/people.js:33-74</code>). One question, one action.</p>
     </figure>
+    <figure class="shot" style="margin-bottom:0"><div class="frame built tablet t820"><div class="scene" data-from="#f13 .scene"></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
 
-    <figure class="shot" style="margin-bottom:0">
+    <figure id="f14" class="shot" style="margin-bottom:0">
       <div class="frame built">
         <div class="scene">
           <div class="behind" aria-hidden="true">
@@ -930,8 +947,9 @@ figure.shot{margin:0 0 40px}
       </div>
       <p class="frame-cap"><b>Built today:</b> the question before removing a person, with what is deleted and what stays, Cancel first for the keyboard (<code>web/people.js:76-106</code>; <code>web/dom.js:83-105</code>).</p>
     </figure>
+    <figure class="shot" style="margin-bottom:0"><div class="frame built tablet t820"><div class="scene" data-from="#f14 .scene"></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
 
-    <figure class="shot" style="margin-bottom:0">
+    <figure id="f15" class="shot" style="margin-bottom:0">
       <div class="frame v2">
         <div class="scene">
           <div class="behind" aria-hidden="true">
@@ -949,8 +967,9 @@ figure.shot{margin:0 0 40px}
       </div>
       <p class="frame-cap"><b>Not built:</b> the question before signing out one device. It needs the owner route above; the person's own version exists (<code>routes/session.py:151-163</code>). Cancel first, and the sentence says what stays.</p>
     </figure>
+    <figure class="shot" style="margin-bottom:0"><div class="frame v2 tablet t820"><div class="scene" data-from="#f15 .scene"></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
 
-    <figure class="shot" style="margin-bottom:0">
+    <figure id="f16" class="shot" style="margin-bottom:0">
       <div class="strip">
         <div class="strip-head"><span class="k">State</span><span class="w">Nobody else yet</span><span class="tag built" style="margin-left:auto">Built today</span></div>
         <div class="strip-body v2" style="padding:22px 32px">
@@ -963,6 +982,7 @@ figure.shot{margin:0 0 40px}
       </div>
       <p class="frame-cap"><b>Built today:</b> the empty card (<code>web/people.js:217-226</code>).</p>
     </figure>
+    <figure class="shot" style="margin-bottom:0"><div class="frame v2 tablet t820"><div class="copy" style="min-height:0" data-from="#f16 .strip-body"></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
   </div>
 </section>
 
@@ -971,7 +991,7 @@ figure.shot{margin:0 0 40px}
   <div class="part-head"><span class="num">03</span><h2>Invitations</h2></div>
   <p class="intro">The link a friend joins by. It is made once, shown once, and works for one person for seven days. The page can already make, list and cancel one; the redraw only shows more of what the server already answers.</p>
 
-  <figure class="shot">
+  <figure id="f17" class="shot">
     <div class="shot-cap"><span class="tag built">Built today</span><span class="name">Invitation made</span><span class="say">the one moment the link exists</span></div>
     <div class="strip">
       <div class="strip-head"><span class="k">State</span><span class="w">After "Make the invitation"</span></div>
@@ -987,8 +1007,9 @@ figure.shot{margin:0 0 40px}
     </div>
     <p class="frame-cap"><b>Faithful to the code:</b> the success content of the built sheet (<code>web/people.js:55-65</code>). The code is shown once because the server keeps only its hash (<code>accounts.py:365-384</code>).</p>
   </figure>
+  <figure class="shot" style="margin-bottom:0"><div class="frame v2 tablet t820"><div class="copy" style="min-height:0" data-from="#f17 .strip-body"></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
 
-  <figure class="shot">
+  <figure id="f18" class="shot">
     <div class="shot-cap"><span class="tag redrawn">Redrawn</span><span class="name">Invitations, as the page could show them</span><span class="say">waiting, and what happened to the old ones</span></div>
     <div class="frame v2">
       <div class="adm">
@@ -1014,13 +1035,15 @@ figure.shot{margin:0 0 40px}
     </div>
     <p class="frame-cap"><b>Provided:</b> the server already answers with every invitation's state, who used it and when, and when it ends (<code>accounts.py:386-410</code>); the page shows only the open ones today (<code>web/people.js:237</code>). <b>What is new:</b> showing the closed ones. The link itself cannot be shown again: only its hash is kept (<code>accounts.py:374-376</code>).</p>
   </figure>
+  <figure class="shot" style="margin-bottom:0"><div class="frame v2 tablet t820"><div class="adm"><div class="rail-slot" data-template="rail-v2" data-page="people"></div><main class="copy" data-from="#f18 main"></main></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
+  <figure class="shot" style="margin-bottom:0"><div class="phone"><div class="p-status"><span>9:41</span><span>Maple Street</span></div><div class="p-top"><span class="pt">Invitations</span><span class="menu-btn"><svg class="ic sm"><use href="#i-logs"/></svg> Menu</span></div><div class="p-body v2" data-from="#f18 main"></div></div><p class="frame-cap">Phone &middot; 390 px &middot; Menu at the top</p></figure>
 </section>
 <!-- ================================================================== 04 AWAY -->
 <section class="part" id="away">
   <div class="part-head"><span class="num">04</span><h2>Away from home</h2></div>
   <p class="intro">The address friend's phones use outside the house. One thing is switchable from a page (the Funnel on or off); installing Tailscale and signing in are done once at the computer, because a sign-in link would join the computer to whoever completes it. The redraw says that plainly instead of hiding it.</p>
 
-  <figure class="shot">
+  <figure id="f19" class="shot">
     <div class="shot-cap"><span class="tag built">Built today</span><span class="name">Away from home, as it is</span><span class="say">address on, key counted down</span></div>
     <div class="frame built">
       <div class="adm">
@@ -1039,8 +1062,10 @@ figure.shot{margin:0 0 40px}
     </div>
     <p class="frame-cap"><b>Faithful to the code:</b> the address card, the key sentence and the one toggle (<code>web/away.js:61-121</code>), the heading (<code>:15-29</code>). <b>Provided:</b> <code>GET admin/away</code>, <code>POST admin/away/on|off</code> (<code>routes/admin_helper.py:101-133</code>).</p>
   </figure>
+  <figure class="shot" style="margin-bottom:0"><div class="frame built tablet t820"><div class="adm"><div class="rail-slot" data-template="rail-built" data-page="away"></div><main class="copy" data-from="#f19 main"></main></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
+  <figure class="shot" style="margin-bottom:0"><div class="phone built"><div class="p-status"><span>9:41</span><span>Maple Street</span></div><div class="p-top"><span class="pt">Away from home</span><span class="menu-btn"><svg class="ic sm"><use href="#i-logs"/></svg> Menu</span></div><div class="p-body v2" data-from="#f19 main"></div></div><p class="frame-cap">Phone &middot; 390 px &middot; Menu at the top</p></figure>
 
-  <figure class="shot">
+  <figure id="f20" class="shot">
     <div class="shot-cap"><span class="tag redrawn">Redrawn</span><span class="name">Away from home</span><span class="say">the state, the one switch, and what a page may never do</span></div>
     <div class="frame v2">
       <div class="adm">
@@ -1081,11 +1106,12 @@ figure.shot{margin:0 0 40px}
     </div>
     <p class="frame-cap"><b>Provided:</b> the address, the key, the Tailscale state and the switch (<code>routes/admin_helper.py:101-133</code>). <b>By design:</b> no install or sign-in on a page (<code>routes/admin_helper.py:1-8</code>; <code>docs/36-installer-helper-and-admin-site.md:88</code>). The three-step view is only a reading of the state; the W-09 wish that the page run the steps is an open decision (see notes §6).</p>
   </figure>
+  <figure class="shot" style="margin-bottom:0"><div class="frame v2 tablet t820"><div class="adm"><div class="rail-slot" data-template="rail-v2" data-page="away"></div><main class="copy" data-from="#f20 main"></main></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
 
   <div class="states">
     <div class="state-label"><span class="n">The same page, other states</span><span class="d">every answer the server can give</span></div>
     <div class="wrap-row">
-      <figure class="shot" style="margin-bottom:0;flex:1 1 560px">
+      <figure id="f21" class="shot" style="margin-bottom:0;flex:1 1 560px">
         <div class="strip">
           <div class="strip-head"><span class="k">State</span><span class="w">Not set up</span><span class="tag built" style="margin-left:auto">Built today</span></div>
           <div class="strip-body v2" style="padding:20px 24px">
@@ -1093,7 +1119,8 @@ figure.shot{margin:0 0 40px}
           </div>
         </div>
       </figure>
-      <figure class="shot" style="margin-bottom:0;flex:1 1 560px">
+      <figure class="shot" style="margin-bottom:0"><div class="frame v2 tablet t820"><div class="copy" style="min-height:0" data-from="#f21 .strip-body"></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
+      <figure id="f22" class="shot" style="margin-bottom:0;flex:1 1 560px">
         <div class="strip">
           <div class="strip-head"><span class="k">State</span><span class="w">The helper is not installed</span><span class="tag built" style="margin-left:auto">Built today</span></div>
           <div class="strip-body v2" style="padding:20px 24px">
@@ -1101,7 +1128,8 @@ figure.shot{margin:0 0 40px}
           </div>
         </div>
       </figure>
-      <figure class="shot" style="margin-bottom:0;flex:1 1 560px">
+      <figure class="shot" style="margin-bottom:0"><div class="frame v2 tablet t820"><div class="copy" style="min-height:0" data-from="#f22 .strip-body"></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
+      <figure id="f23" class="shot" style="margin-bottom:0;flex:1 1 560px">
         <div class="strip">
           <div class="strip-head"><span class="k">State</span><span class="w">Tailscale is signed out</span><span class="tag built" style="margin-left:auto">Built today</span></div>
           <div class="strip-body v2" style="padding:20px 24px">
@@ -1109,7 +1137,8 @@ figure.shot{margin:0 0 40px}
           </div>
         </div>
       </figure>
-      <figure class="shot" style="margin-bottom:0;flex:1 1 560px">
+      <figure class="shot" style="margin-bottom:0"><div class="frame v2 tablet t820"><div class="copy" style="min-height:0" data-from="#f23 .strip-body"></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
+      <figure id="f24" class="shot" style="margin-bottom:0;flex:1 1 560px">
         <div class="strip">
           <div class="strip-head"><span class="k">State</span><span class="w">The key is ending soon</span><span class="tag built" style="margin-left:auto">Built today</span></div>
           <div class="strip-body v2" style="padding:20px 24px">
@@ -1117,7 +1146,8 @@ figure.shot{margin:0 0 40px}
           </div>
         </div>
       </figure>
-      <figure class="shot" style="margin-bottom:0;flex:1 1 560px">
+      <figure class="shot" style="margin-bottom:0"><div class="frame v2 tablet t820"><div class="copy" style="min-height:0" data-from="#f24 .strip-body"></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
+      <figure id="f25" class="shot" style="margin-bottom:0;flex:1 1 560px">
         <div class="strip">
           <div class="strip-head"><span class="k">State</span><span class="w">Loading</span><span class="tag built" style="margin-left:auto">Built today</span></div>
           <div class="strip-body v2" style="padding:20px 24px">
@@ -1126,7 +1156,8 @@ figure.shot{margin:0 0 40px}
           </div>
         </div>
       </figure>
-      <figure class="shot" style="margin-bottom:0;flex:1 1 560px">
+      <figure class="shot" style="margin-bottom:0"><div class="frame v2 tablet t820"><div class="copy" style="min-height:0" data-from="#f25 .strip-body"></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
+      <figure id="f26" class="shot" style="margin-bottom:0;flex:1 1 560px">
         <div class="strip">
           <div class="strip-head"><span class="k">State</span><span class="w">It did not load</span><span class="tag built" style="margin-left:auto">Built today</span></div>
           <div class="strip-body v2" style="padding:20px 24px">
@@ -1134,6 +1165,7 @@ figure.shot{margin:0 0 40px}
           </div>
         </div>
       </figure>
+      <figure class="shot" style="margin-bottom:0"><div class="frame v2 tablet t820"><div class="copy" style="min-height:0" data-from="#f26 .strip-body"></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
     </div>
   </div>
 </section>
@@ -1143,7 +1175,7 @@ figure.shot{margin:0 0 40px}
   <div class="part-head"><span class="num">05</span><h2>Backups and restore</h2></div>
   <p class="intro">The Host's accounts, playlists and likes, copied every night. Today the page lists them and makes one, but a restore is a command at the computer: the key that opens a backup is kept nowhere. The redraw keeps that fact honest and gives the page a clear shape; the restore question is drawn as a proposal with its conflict written beside it.</p>
 
-  <figure class="shot">
+  <figure id="f27" class="shot">
     <div class="shot-cap"><span class="tag built">Built today</span><span class="name">Backups, as it is</span><span class="say">the list, the button, the restore command</span></div>
     <div class="frame built">
       <div class="adm">
@@ -1168,6 +1200,8 @@ figure.shot{margin:0 0 40px}
     </div>
     <p class="frame-cap"><b>Faithful to the code:</b> the heading and lead, the Back up now row, the backup rows (when, locked, size, pool) and the two quiet paragraphs (<code>web/backups.js:38-128</code>). <b>Provided with a helper:</b> <code>GET</code>/<code>POST admin/backups</code> (<code>routes/admin_helper.py:77-98</code>). <b>Not provided:</b> a restore route (<code>routes/admin_helper.py:7</code>).</p>
   </figure>
+  <figure class="shot" style="margin-bottom:0"><div class="frame built tablet t820"><div class="adm"><div class="rail-slot" data-template="rail-built" data-page="backups"></div><main class="copy" data-from="#f27 main"></main></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
+  <figure class="shot" style="margin-bottom:0"><div class="phone built"><div class="p-status"><span>9:41</span><span>Maple Street</span></div><div class="p-top"><span class="pt">Backups</span><span class="menu-btn"><svg class="ic sm"><use href="#i-logs"/></svg> Menu</span></div><div class="p-body v2" data-from="#f27 main"></div></div><p class="frame-cap">Phone &middot; 390 px &middot; Menu at the top</p></figure>
 
   <figure class="shot">
     <div class="shot-cap"><span class="tag redrawn">Redrawn</span><span class="name">Backups</span><span class="say">one main action, a list that reads at a glance, and the restore told honestly</span></div>
@@ -1212,7 +1246,7 @@ figure.shot{margin:0 0 40px}
     <p class="frame-cap"><b>Provided:</b> the list and the button (<code>routes/admin_helper.py:77-98</code>). <b>Not provided:</b> restore, delete, or checking that a saved key is the right one from a page (<code>docs/21-security-privacy-and-roles.md:49</code> is the command).</p>
   </figure>
 
-  <figure class="shot">
+  <figure id="f29" class="shot">
     <div class="shot-cap"><span class="tag new">Not built / new</span><span class="name">The question before a restore</span><span class="say">drawn as W-09 wishes it, with its conflict in the caption</span></div>
     <div class="frame v2">
       <div class="dialog-page">
@@ -1236,11 +1270,12 @@ figure.shot{margin:0 0 40px}
     </div>
     <p class="frame-cap"><b>Not built, and an open decision.</b> W-09 and REQ-HST-05 want Restore as a button with its question first (<code>docs/design/00-screen-inventory.md:123</code>; <code>docs/requirements/req-hst.html:46</code>), while <code>docs/36-installer-helper-and-admin-site.md:72-73</code> keeps a restore at the terminal because the key's secret half must never pass through the server. My recommendation: keep the command, and give this page what it needs to be safe at the computer (see <a href="notes.md">notes.md</a> §6).</p>
   </figure>
+  <figure class="shot" style="margin-bottom:0"><div class="frame v2 tablet t820"><div class="dialog-page" data-from="#f29 .dialog-page"></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
 
   <div class="states">
     <div class="state-label"><span class="n">The same page, other states</span><span class="d">a page that always says what is true</span></div>
     <div class="wrap-row">
-      <figure class="shot" style="margin-bottom:0;flex:1 1 560px">
+      <figure id="f30" class="shot" style="margin-bottom:0;flex:1 1 560px">
         <div class="strip">
           <div class="strip-head"><span class="k">State</span><span class="w">No helper yet</span><span class="tag built" style="margin-left:auto">Built today</span></div>
           <div class="strip-body v2" style="padding:20px 24px">
@@ -1248,7 +1283,8 @@ figure.shot{margin:0 0 40px}
           </div>
         </div>
       </figure>
-      <figure class="shot" style="margin-bottom:0;flex:1 1 560px">
+      <figure class="shot" style="margin-bottom:0"><div class="frame v2 tablet t820"><div class="copy" style="min-height:0" data-from="#f30 .strip-body"></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
+      <figure id="f31" class="shot" style="margin-bottom:0;flex:1 1 560px">
         <div class="strip">
           <div class="strip-head"><span class="k">State</span><span class="w">No backup yet</span><span class="tag built" style="margin-left:auto">Built today</span></div>
           <div class="strip-body v2" style="padding:20px 24px">
@@ -1256,7 +1292,8 @@ figure.shot{margin:0 0 40px}
           </div>
         </div>
       </figure>
-      <figure class="shot" style="margin-bottom:0;flex:1 1 560px">
+      <figure class="shot" style="margin-bottom:0"><div class="frame v2 tablet t820"><div class="copy" style="min-height:0" data-from="#f31 .strip-body"></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
+      <figure id="f32" class="shot" style="margin-bottom:0;flex:1 1 560px">
         <div class="strip">
           <div class="strip-head"><span class="k">State</span><span class="w">Working</span><span class="tag built" style="margin-left:auto">Built today</span></div>
           <div class="strip-body v2" style="padding:20px 24px">
@@ -1264,7 +1301,8 @@ figure.shot{margin:0 0 40px}
           </div>
         </div>
       </figure>
-      <figure class="shot" style="margin-bottom:0;flex:1 1 560px">
+      <figure class="shot" style="margin-bottom:0"><div class="frame v2 tablet t820"><div class="copy" style="min-height:0" data-from="#f32 .strip-body"></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
+      <figure id="f33" class="shot" style="margin-bottom:0;flex:1 1 560px">
         <div class="strip">
           <div class="strip-head"><span class="k">State</span><span class="w">No room</span><span class="tag built" style="margin-left:auto">Built today</span></div>
           <div class="strip-body v2" style="padding:20px 24px">
@@ -1272,6 +1310,7 @@ figure.shot{margin:0 0 40px}
           </div>
         </div>
       </figure>
+      <figure class="shot" style="margin-bottom:0"><div class="frame v2 tablet t820"><div class="copy" style="min-height:0" data-from="#f33 .strip-body"></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
     </div>
   </div>
 </section>
@@ -1280,7 +1319,7 @@ figure.shot{margin:0 0 40px}
   <div class="part-head"><span class="num">06</span><h2>Library and storage</h2></div>
   <p class="intro">What Encore keeps, where it comes from, and how much room is left. Nothing of this is a page today: the free space and a "music folder looks empty" warning are rows on Home, and the rest is a command. It needs four routes, and the scan is the admin's first long job.</p>
 
-  <figure class="shot">
+  <figure id="f34" class="shot">
     <div class="shot-cap"><span class="tag new">Not built / new</span><span class="name">Library and storage</span><span class="say">the page of W-04's Library and W-09's Storage, in one place</span></div>
     <div class="frame v2">
       <div class="adm">
@@ -1320,11 +1359,12 @@ figure.shot{margin:0 0 40px}
     </div>
     <p class="frame-cap"><b>Provided today:</b> free space and the floor on Home (<code>health.py:206-229</code>), the held-back count (<code>health.py:107-124</code>), the check command (<code>ops/cli.py:115-125</code>). <b>Not provided:</b> <code>GET admin/library</code>, <code>POST admin/library/scan</code>, <code>GET</code>/<code>PUT admin/storage</code>, a job route (<code>docs/17-api-and-sync-contract.md:72</code>); the biggest song is fixed, not a setting (<code>docs/requirements/req-hst.html:255</code>).</p>
   </figure>
+  <figure class="shot" style="margin-bottom:0"><div class="frame v2 tablet t820"><div class="adm"><div class="rail-slot" data-template="rail-v2" data-page="library"></div><main class="copy" data-from="#f34 main"></main></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
 
   <div class="states">
     <div class="state-label"><span class="n">The same page, other states</span><span class="d">a long job, a folder that cannot be read, and a question before removing</span></div>
 
-    <figure class="shot" style="margin-bottom:0">
+    <figure id="f35" class="shot" style="margin-bottom:0">
       <div class="strip">
         <div class="strip-head"><span class="k">State</span><span class="w">Checking for new songs · a long job</span><span class="tag new" style="margin-left:auto">Not built / new</span></div>
         <div class="strip-body v2" style="padding:22px 32px">
@@ -1334,8 +1374,9 @@ figure.shot{margin:0 0 40px}
         </div>
       </div>
     </figure>
+    <figure class="shot" style="margin-bottom:0"><div class="frame v2 tablet t820"><div class="copy" style="min-height:0" data-from="#f35 .strip-body"></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
 
-    <figure class="shot" style="margin-bottom:0">
+    <figure id="f36" class="shot" style="margin-bottom:0">
       <div class="strip">
         <div class="strip-head"><span class="k">State</span><span class="w">A folder cannot be read</span><span class="tag new" style="margin-left:auto">Not built / new</span></div>
         <div class="strip-body v2" style="padding:22px 32px">
@@ -1347,8 +1388,9 @@ figure.shot{margin:0 0 40px}
         </div>
       </div>
     </figure>
+    <figure class="shot" style="margin-bottom:0"><div class="frame v2 tablet t820"><div class="copy" style="min-height:0" data-from="#f36 .strip-body"></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
 
-    <figure class="shot" style="margin-bottom:0">
+    <figure id="f37" class="shot" style="margin-bottom:0">
       <div class="frame v2">
         <div class="dialog-page">
           <div class="behind" aria-hidden="true"><div style="display:flex;min-height:640px"><div style="width:236px;border-right:1px solid var(--outline);padding:20px 14px"><div class="sk w60" style="margin-bottom:16px"></div><div class="sk" style="margin-bottom:10px"></div><div class="sk" style="width:70%"></div></div><div style="flex:1;padding:30px 38px"><div class="sk h20 w40" style="margin-bottom:12px"></div><div class="sk w80" style="margin-bottom:8px"></div><div class="sk w60" style="margin-bottom:22px"></div><div class="sk" style="margin-bottom:12px"></div><div class="sk" style="margin-bottom:12px"></div></div></div></div>
@@ -1362,6 +1404,7 @@ figure.shot{margin:0 0 40px}
       </div>
       <p class="frame-cap"><b>Not built:</b> the tidy-up action has no route. The question follows the built model: what goes, what stays, and Cancel first (<code>web/people.js:76-106</code>).</p>
     </figure>
+    <figure class="shot" style="margin-bottom:0"><div class="frame v2 tablet t820"><div class="dialog-page" data-from="#f37 .dialog-page"></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
   </div>
 </section>
 
@@ -1370,7 +1413,7 @@ figure.shot{margin:0 0 40px}
   <div class="part-head"><span class="num">07</span><h2>Imports and downloads</h2></div>
   <p class="intro">The queue: playlists being brought in and songs being kept. The routes exist only for the signed-in person, and no page shows them; a Host has nothing. The design shows counts and the server's reasons, never a title tied to a person.</p>
 
-  <figure class="shot">
+  <figure id="f38" class="shot">
     <div class="shot-cap"><span class="tag new">Not built / new</span><span class="name">Imports and downloads</span><span class="say">what is coming in, for everybody, with a way to stop</span></div>
     <div class="frame v2">
       <div class="adm">
@@ -1413,10 +1456,11 @@ figure.shot{margin:0 0 40px}
     </div>
     <p class="frame-cap"><b>Provided today, for yourself only:</b> <code>GET imports</code>, entries, stop (<code>routes/imports.py:31-56</code>), keep progress and watch (<code>routes/keep.py:63-85</code>, <code>:123-139</code>), retry one download (<code>:103-121</code>). <b>Not provided:</b> an admin-wide view or stop, or the queue's own state. <b>Privacy:</b> counts and reasons only (<code>docs/21-security-privacy-and-roles.md:21-27</code>).</p>
   </figure>
+  <figure class="shot" style="margin-bottom:0"><div class="frame v2 tablet t820"><div class="adm"><div class="rail-slot" data-template="rail-v2" data-page="imports"></div><main class="copy" data-from="#f38 main"></main></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
 
   <div class="states">
     <div class="state-label"><span class="n">The same page, other states</span><span class="d">nothing to do, and the question before stopping someone's import</span></div>
-    <figure class="shot" style="margin-bottom:0">
+    <figure id="f39" class="shot" style="margin-bottom:0">
       <div class="strip">
         <div class="strip-head"><span class="k">State</span><span class="w">Nothing is coming in</span><span class="tag new" style="margin-left:auto">Not built / new</span></div>
         <div class="strip-body v2" style="padding:22px 32px">
@@ -1424,7 +1468,8 @@ figure.shot{margin:0 0 40px}
         </div>
       </div>
     </figure>
-    <figure class="shot" style="margin-bottom:0">
+    <figure class="shot" style="margin-bottom:0"><div class="frame v2 tablet t820"><div class="copy" style="min-height:0" data-from="#f39 .strip-body"></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
+    <figure id="f40" class="shot" style="margin-bottom:0">
       <div class="frame v2">
         <div class="dialog-page" style="min-height:520px">
           <div class="behind" aria-hidden="true"><div style="display:flex;min-height:520px"><div style="width:236px;border-right:1px solid var(--outline);padding:20px 14px"><div class="sk w60" style="margin-bottom:16px"></div><div class="sk" style="margin-bottom:10px"></div><div class="sk" style="width:70%"></div></div><div style="flex:1;padding:30px 38px"><div class="sk h20 w40" style="margin-bottom:12px"></div><div class="sk w80" style="margin-bottom:8px"></div><div class="sk w60" style="margin-bottom:22px"></div><div class="sk" style="margin-bottom:12px"></div><div class="sk"></div></div></div></div>
@@ -1437,6 +1482,7 @@ figure.shot{margin:0 0 40px}
       </div>
       <p class="frame-cap"><b>Not built:</b> an admin stop needs an admin-wide route; the person's own is <code>routes/imports.py:54-56</code>. The question says what stays.</p>
     </figure>
+    <figure class="shot" style="margin-bottom:0"><div class="frame v2 tablet t820"><div class="dialog-page" data-from="#f40 .dialog-page"></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
   </div>
 </section>
 <!-- ================================================================== 08 LOGS -->
@@ -1444,7 +1490,7 @@ figure.shot{margin:0 0 40px}
   <div class="part-head"><span class="num">08</span><h2>Logs</h2></div>
   <p class="intro">What the server has been saying, for a person who needs help. No page exists, and no redaction layer either: the design below assumes the layer is built with the page, because a log page that could show an address, a token or a signed link must not ship.</p>
 
-  <figure class="shot">
+  <figure id="f41" class="shot">
     <div class="shot-cap"><span class="tag new">Not built / new</span><span class="name">Logs</span><span class="say">the hour in plain lines, a copy for support, the versions</span></div>
     <div class="frame v2">
       <div class="adm">
@@ -1481,11 +1527,12 @@ figure.shot{margin:0 0 40px}
     </div>
     <p class="frame-cap"><b>Not provided:</b> no admin logs route (planned <code>GET admin/logs</code>, <code>docs/17-api-and-sync-contract.md:72</code>), no redaction layer found in the server code, and the only log door is <code>encore logs</code> (<code>server/encore_server/deploy/encore:5</code>, <code>:1122</code>). <b>The rule:</b> <code>docs/21-security-privacy-and-roles.md:29</code>; <code>docs/36-installer-helper-and-admin-site.md:59</code>.</p>
   </figure>
+  <figure class="shot" style="margin-bottom:0"><div class="frame v2 tablet t820"><div class="adm"><div class="rail-slot" data-template="rail-v2" data-page="logs"></div><main class="copy" data-from="#f41 main"></main></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
 
   <div class="states">
     <div class="state-label"><span class="n">The same page, other states</span><span class="d">nothing yet, too much, and unreadable</span></div>
 
-    <figure class="shot" style="margin-bottom:0">
+    <figure id="f42" class="shot" style="margin-bottom:0">
       <div class="strip">
         <div class="strip-head"><span class="k">State</span><span class="w">Empty</span><span class="tag new" style="margin-left:auto">Not built / new</span></div>
         <div class="strip-body v2" style="padding:22px 32px">
@@ -1497,8 +1544,9 @@ figure.shot{margin:0 0 40px}
         </div>
       </div>
     </figure>
+    <figure class="shot" style="margin-bottom:0"><div class="frame v2 tablet t820"><div class="copy" style="min-height:0" data-from="#f42 .strip-body"></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
 
-    <figure class="shot" style="margin-bottom:0">
+    <figure id="f43" class="shot" style="margin-bottom:0">
       <div class="strip">
         <div class="strip-head"><span class="k">State</span><span class="w">A long log</span><span class="tag new" style="margin-left:auto">Not built / new</span></div>
         <div class="strip-body v2" style="padding:22px 32px">
@@ -1514,8 +1562,9 @@ figure.shot{margin:0 0 40px}
         </div>
       </div>
     </figure>
+    <figure class="shot" style="margin-bottom:0"><div class="frame v2 tablet t820"><div class="copy" style="min-height:0" data-from="#f43 .strip-body"></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
 
-    <figure class="shot" style="margin-bottom:0">
+    <figure id="f44" class="shot" style="margin-bottom:0">
       <div class="strip">
         <div class="strip-head"><span class="k">State</span><span class="w">It could not be read</span><span class="tag new" style="margin-left:auto">Not built / new</span></div>
         <div class="strip-body v2" style="padding:22px 32px">
@@ -1523,6 +1572,7 @@ figure.shot{margin:0 0 40px}
         </div>
       </div>
     </figure>
+    <figure class="shot" style="margin-bottom:0"><div class="frame v2 tablet t820"><div class="copy" style="min-height:0" data-from="#f44 .strip-body"></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
   </div>
 </section>
 
@@ -1599,7 +1649,7 @@ figure.shot{margin:0 0 40px}
   <div class="states">
     <div class="state-label"><span class="n">The same page, other states</span><span class="d">what a switch says when it works, and when it cannot</span></div>
 
-    <figure class="shot" style="margin-bottom:0">
+    <figure id="f46" class="shot" style="margin-bottom:0">
       <div class="strip">
         <div class="strip-head"><span class="k">State</span><span class="w">Saved</span><span class="tag new" style="margin-left:auto">Not built</span></div>
         <div class="strip-body v2" style="padding:22px 32px">
@@ -1607,8 +1657,9 @@ figure.shot{margin:0 0 40px}
         </div>
       </div>
     </figure>
+    <figure class="shot" style="margin-bottom:0"><div class="frame v2 tablet t820"><div class="copy" style="min-height:0" data-from="#f46 .strip-body"></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
 
-    <figure class="shot" style="margin-bottom:0">
+    <figure id="f47" class="shot" style="margin-bottom:0">
       <div class="strip">
         <div class="strip-head"><span class="k">State</span><span class="w">A switch the server cannot honour</span><span class="tag new" style="margin-left:auto">Not built</span></div>
         <div class="strip-body v2" style="padding:22px 32px">
@@ -1623,8 +1674,9 @@ figure.shot{margin:0 0 40px}
         </div>
       </div>
     </figure>
+    <figure class="shot" style="margin-bottom:0"><div class="frame v2 tablet t820"><div class="copy" style="min-height:0" data-from="#f47 .strip-body"></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
 
-    <figure class="shot" style="margin-bottom:0">
+    <figure id="f48" class="shot" style="margin-bottom:0">
       <div class="frame v2">
         <div class="dialog-page" style="min-height:560px">
           <div class="behind" aria-hidden="true"><div style="display:flex;min-height:560px"><div style="width:236px;border-right:1px solid var(--outline);padding:20px 14px"><div class="sk w60" style="margin-bottom:16px"></div><div class="sk" style="margin-bottom:10px"></div><div class="sk" style="width:70%"></div></div><div style="flex:1;padding:30px 38px"><div class="sk h20 w40" style="margin-bottom:12px"></div><div class="sk w80" style="margin-bottom:8px"></div><div class="sk w60" style="margin-bottom:22px"></div><div class="sk" style="margin-bottom:12px"></div><div class="sk"></div></div></div></div>
@@ -1637,6 +1689,7 @@ figure.shot{margin:0 0 40px}
       </div>
       <p class="frame-cap"><b>Not built:</b> the risk text is real (<code>addons/lossless.py:15</code>) and the add-ons route can store the answer (<code>routes/admin_addons.py:33-51</code>); there is no page yet.</p>
     </figure>
+    <figure class="shot" style="margin-bottom:0"><div class="frame v2 tablet t820"><div class="dialog-page" data-from="#f48 .dialog-page"></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
   </div>
 </section>
 
@@ -1645,7 +1698,7 @@ figure.shot{margin:0 0 40px}
   <div class="part-head"><span class="num">10</span><h2>Updates</h2></div>
   <p class="intro">Getting the new version, with a way back. Today this is a command: the helper has no update action until a release channel and an automatic rollback exist, and no page reads whether a newer version is out.</p>
 
-  <figure class="shot">
+  <figure id="f49" class="shot">
     <div class="shot-cap"><span class="tag new">Not built / new</span><span class="name">Updates</span><span class="say">what runs, what can be got, one button with its way back</span></div>
     <div class="frame v2">
       <div class="adm">
@@ -1679,11 +1732,12 @@ figure.shot{margin:0 0 40px}
     </div>
     <p class="frame-cap"><b>Provided today:</b> the running version (<code>routes/info.py:43</code>). <b>Not provided:</b> whether a newer one exists (written in <code>host-status.json</code>, <code>docs/36-installer-helper-and-admin-site.md:47</code>, read by no page), and update or rollback: the helper leaves them out until P3-27 and P3-14 (<code>docs/36-installer-helper-and-admin-site.md:73</code>; <code>routes/admin_helper.py:1-8</code>). The command is <code>sudo encore update</code>.</p>
   </figure>
+  <figure class="shot" style="margin-bottom:0"><div class="frame v2 tablet t820"><div class="adm"><div class="rail-slot" data-template="rail-v2" data-page="updates"></div><main class="copy" data-from="#f49 main"></main></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
 
   <div class="states">
     <div class="state-label"><span class="n">The same page, other states</span><span class="d">the three answers a person can meet</span></div>
     <div class="wrap-row">
-      <figure class="shot" style="margin-bottom:0">
+      <figure id="f50" class="shot" style="margin-bottom:0">
         <div class="strip">
           <div class="strip-head"><span class="k">State</span><span class="w">Up to date</span><span class="tag new" style="margin-left:auto">Not built / new</span></div>
           <div class="strip-body v2" style="padding:20px 24px">
@@ -1691,7 +1745,8 @@ figure.shot{margin:0 0 40px}
           </div>
         </div>
       </figure>
-      <figure class="shot" style="margin-bottom:0">
+      <figure class="shot" style="margin-bottom:0"><div class="frame v2 tablet t820"><div class="copy" style="min-height:0" data-from="#f50 .strip-body"></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
+      <figure id="f51" class="shot" style="margin-bottom:0">
         <div class="strip">
           <div class="strip-head"><span class="k">State</span><span class="w">Updating</span><span class="tag new" style="margin-left:auto">Not built / new</span></div>
           <div class="strip-body v2" style="padding:20px 24px">
@@ -1703,7 +1758,8 @@ figure.shot{margin:0 0 40px}
           </div>
         </div>
       </figure>
-      <figure class="shot" style="margin-bottom:0">
+      <figure class="shot" style="margin-bottom:0"><div class="frame v2 tablet t820"><div class="copy" style="min-height:0" data-from="#f51 .strip-body"></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
+      <figure id="f52" class="shot" style="margin-bottom:0">
         <div class="strip">
           <div class="strip-head"><span class="k">State</span><span class="w">Rolled back</span><span class="tag new" style="margin-left:auto">Not built / new</span></div>
           <div class="strip-body v2" style="padding:20px 24px">
@@ -1711,7 +1767,8 @@ figure.shot{margin:0 0 40px}
           </div>
         </div>
       </figure>
-      <figure class="shot" style="margin-bottom:0">
+      <figure class="shot" style="margin-bottom:0"><div class="frame v2 tablet t820"><div class="copy" style="min-height:0" data-from="#f52 .strip-body"></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
+      <figure id="f53" class="shot" style="margin-bottom:0">
         <div class="frame v2">
           <div class="dialog-page" style="min-height:480px">
             <div class="behind" aria-hidden="true"><div style="display:flex;min-height:480px"><div style="width:236px;border-right:1px solid var(--outline);padding:20px 14px"><div class="sk w60" style="margin-bottom:16px"></div><div class="sk" style="margin-bottom:10px"></div><div class="sk" style="width:70%"></div></div><div style="flex:1;padding:30px 38px"><div class="sk h20 w40" style="margin-bottom:12px"></div><div class="sk w80" style="margin-bottom:8px"></div><div class="sk w60" style="margin-bottom:22px"></div><div class="sk"></div></div></div></div>
@@ -1724,6 +1781,7 @@ figure.shot{margin:0 0 40px}
           </div>
         </div>
       </figure>
+      <figure class="shot" style="margin-bottom:0"><div class="frame v2 tablet t820"><div class="dialog-page" data-from="#f53 .dialog-page"></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
     </div>
   </div>
 </section>
@@ -1853,7 +1911,7 @@ figure.shot{margin:0 0 40px}
   <div class="part-head"><span class="num">12</span><h2>Installing and first setup</h2></div>
   <p class="intro">The first thing a Host meets, and the place a wrong design loses them. It is <b>one decision tree</b> (INS-1) with <b>two doors</b> that ask the same questions: where it runs, what music you have, where songs come from, then the real stages. Every question can be skipped and answered later, and a stopped install resumes where it left off. The frames follow <code>docs/requirements/req-ins.html</code> REQ-INS-01 to 21 and the drawings INS-D1 and INS-D2; the words are examples, not invented behaviour. The whole journey, one screen after another from the download to the first song, is in <a href="setup.html"><b>setup.html</b></a>; a music folder or music server you already have, Plex, Soulseek and the add-ons are in <a href="sources.html"><b>sources.html</b></a>.</p>
 
-  <figure class="shot">
+  <figure id="f58" class="shot">
     <div class="shot-cap"><span class="tag new">Not built / new</span><span class="name">The door</span><span class="say">buttons or a command, the same questions</span></div>
     <div class="frame v2 install" id="ins-door">
       <div class="ipage">
@@ -1872,8 +1930,10 @@ figure.shot{margin:0 0 40px}
     </div>
     <p class="frame-cap">REQ-INS-01 and 02: one tree, two doors, resumable and skippable. INS-1's first column.</p>
   </figure>
+  <figure class="shot" style="margin-bottom:0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#f58 .frame"></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
+  <figure class="shot" style="margin-bottom:0"><div class="phone auto echo" data-bare data-page="install" data-clone="#f58 .frame"></div><p class="frame-cap">Phone &middot; 390 px</p></figure>
 
-  <figure class="shot">
+  <figure id="f59" class="shot">
     <div class="shot-cap"><span class="tag new">Not built / new</span><span class="name">Where will Encore run?</span><span class="say">four places, each honest about what it needs</span></div>
     <div class="frame v2 install" id="ins-where">
       <div class="ipage">
@@ -1894,8 +1954,10 @@ figure.shot{margin:0 0 40px}
     </div>
     <p class="frame-cap">REQ-INS-03 to 06. Windows and the Pi are designed now and built later (D-58, D-79, D-88). The walls are the table in <code>docs/requirements/gen/area_ins.py</code> section 3.</p>
   </figure>
+  <figure class="shot" style="margin-bottom:0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#f59 .frame"></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
+  <figure class="shot" style="margin-bottom:0"><div class="phone auto echo" data-bare data-page="install" data-clone="#f59 .frame"></div><p class="frame-cap">Phone &middot; 390 px</p></figure>
 
-  <figure class="shot">
+  <figure id="f60" class="shot">
     <div class="shot-cap"><span class="tag new">Not built / new</span><span class="name">What music do you have?</span><span class="say">none, a folder, an existing music server, or Plex</span></div>
     <div class="frame v2 install" id="ins-music">
       <div class="ipage">
@@ -1916,8 +1978,9 @@ figure.shot{margin:0 0 40px}
     </div>
     <p class="frame-cap">REQ-INS-07 (Plex) and 08 (an existing Navidrome, the add-on's <em>Yours</em> state: <code>docs/35</code>). The four branches of INS-1's third column.</p>
   </figure>
+  <figure class="shot" style="margin-bottom:0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#f60 .frame"></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
 
-  <figure class="shot">
+  <figure id="f61" class="shot">
     <div class="shot-cap"><span class="tag new">Not built / new</span><span class="name">An existing music server: checked, then used</span><span class="say">the address, the login, and what Encore will and will not touch</span></div>
     <div class="frame v2 install" id="ins-navidrome">
       <div class="ipage">
@@ -1945,8 +2008,10 @@ figure.shot{margin:0 0 40px}
     </div>
     <p class="frame-cap">REQ-INS-08: check the version, the login, the songs and the folder; use it; never change it. "Yours" is <code>docs/35</code>'s state.</p>
   </figure>
+  <figure class="shot" style="margin-bottom:0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#f61 .frame"></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
+  <figure class="shot" style="margin-bottom:0"><div class="phone auto echo" data-bare data-page="install" data-clone="#f61 .frame"></div><p class="frame-cap">Phone &middot; 390 px</p></figure>
 
-  <figure class="shot">
+  <figure id="f62" class="shot">
     <div class="shot-cap"><span class="tag new">Not built / new</span><span class="name">Coming from Plex</span><span class="say">the folder read-only, the lists imported, the one sentence about what stays</span></div>
     <div class="frame v2 install" id="ins-plex">
       <div class="ipage">
@@ -1967,8 +2032,10 @@ figure.shot{margin:0 0 40px}
     </div>
     <p class="frame-cap">REQ-INS-07: the Plex folder, the M3U import and the sentence about ratings, play counts and history.</p>
   </figure>
+  <figure class="shot" style="margin-bottom:0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#f62 .frame"></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
+  <figure class="shot" style="margin-bottom:0"><div class="phone auto echo" data-bare data-page="install" data-clone="#f62 .frame"></div><p class="frame-cap">Phone &middot; 390 px</p></figure>
 
-  <figure class="shot">
+  <figure id="f63" class="shot">
     <div class="shot-cap"><span class="tag new">Not built / new</span><span class="name">Page 1: where your songs come from</span><span class="say">six cards at most, a dependent one under its parent</span></div>
     <div class="frame v2 install" id="ins-cards-1">
       <div class="ipage">
@@ -1988,8 +2055,9 @@ figure.shot{margin:0 0 40px}
     </div>
     <p class="frame-cap">REQ-INS-15 and 16, and INS-D1: the twelve cards of <code>docs/35</code> plus age-restricted songs, split over two pages; a dependent choice appears only under its parent, indented; a risk opens its text and is never switched on by one tap.</p>
   </figure>
+  <figure class="shot" style="margin-bottom:0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#f63 .frame"></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
 
-  <figure class="shot">
+  <figure id="f64" class="shot">
     <div class="shot-cap"><span class="tag new">Not built / new</span><span class="name">Page 2: how you and your people use it</span><span class="say">away first, friends under it, the folded part for server people</span></div>
     <div class="frame v2 install" id="ins-cards-2">
       <div class="ipage">
@@ -2009,8 +2077,10 @@ figure.shot{margin:0 0 40px}
     </div>
     <p class="frame-cap">REQ-INS-16 page 2: the order is away from home, then friends under it; a choice whose parent is off is not shown greyed. The folded part is opened by a press.</p>
   </figure>
+  <figure class="shot" style="margin-bottom:0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#f64 .frame"></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
+  <figure class="shot" style="margin-bottom:0"><div class="phone auto echo" data-bare data-page="install" data-clone="#f64 .frame"></div><p class="frame-cap">Phone &middot; 390 px</p></figure>
 
-  <figure class="shot">
+  <figure id="f65" class="shot">
     <div class="shot-cap"><span class="tag new">Not built / new</span><span class="name">Songs from Soulseek, set up for you</span><span class="say">the risk first, then one login, then the sharing question</span></div>
     <div class="frame v2 install" id="ins-soulseek">
       <div class="ipage">
@@ -2035,8 +2105,10 @@ figure.shot{margin:0 0 40px}
     </div>
     <p class="frame-cap">REQ-INS-09, 10, 11 and 19. Sharing is never the default, the router is never touched, and the FLAC cost is shown before the choice. A-9's advisor pick: Encore asks slskd directly, so no Lidarr or Soularr is installed.</p>
   </figure>
+  <figure class="shot" style="margin-bottom:0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#f65 .frame"></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
+  <figure class="shot" style="margin-bottom:0"><div class="phone auto echo" data-bare data-page="install" data-clone="#f65 .frame"></div><p class="frame-cap">Phone &middot; 390 px</p></figure>
 
-  <figure class="shot">
+  <figure id="f66" class="shot">
     <div class="shot-cap"><span class="tag new">Not built / new</span><span class="name">Installing, in real stages</span><span class="say">what runs, what waits, an honest estimate</span></div>
     <div class="frame v2 install" id="ins-running">
       <div class="ipage">
@@ -2057,8 +2129,9 @@ figure.shot{margin:0 0 40px}
     </div>
     <p class="frame-cap">REQ-INS-17 and 18, INS-D2: the real stages in order, motion only on the running one, a percent only when known, a Stop where it is safe, and the page can be left. Under "Remove animations" the motion becomes text.</p>
   </figure>
+  <figure class="shot" style="margin-bottom:0"><div class="phone auto echo" data-bare data-page="install" data-clone="#f66 .frame"></div><p class="frame-cap">Phone &middot; 390 px</p></figure>
 
-  <figure class="shot">
+  <figure id="f67" class="shot">
     <div class="shot-cap"><span class="tag new">Not built / new</span><span class="name">Ready</span><span class="say">one address, one button, what works</span></div>
     <div class="frame v2 install" id="ins-ready">
       <div class="ipage">
@@ -2077,8 +2150,10 @@ figure.shot{margin:0 0 40px}
     </div>
     <p class="frame-cap">The end of INS-1's tree: "a signed-in phone, the link and a QR, the health page says what is working". The setup page is real today (<code>routes/setup.py:69-85</code>).</p>
   </figure>
+  <figure class="shot" style="margin-bottom:0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#f67 .frame"></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
+  <figure class="shot" style="margin-bottom:0"><div class="phone auto echo" data-bare data-page="install" data-clone="#f67 .frame"></div><p class="frame-cap">Phone &middot; 390 px</p></figure>
 
-  <figure class="shot">
+  <figure id="f68" class="shot">
     <div class="shot-cap"><span class="tag built">Built today</span><span class="name">The first run: your account</span><span class="say">the setup page, before anything else can claim the server</span></div>
     <div class="frame built" id="setup-owner">
       <div style="min-height:620px;display:flex;align-items:flex-start;justify-content:center;padding:56px 24px">
@@ -2100,8 +2175,10 @@ figure.shot{margin:0 0 40px}
     </div>
     <p class="frame-cap"><b>Faithful to the code:</b> the fields, their limits and the one button (<code>web/setup.js:78-131</code>). The setup code was taken out of the address bar already (<code>:9-12</code>), and the page is a 404 to the internet and after the owner exists (<code>routes/setup.py:1-11</code>).</p>
   </figure>
+  <figure class="shot" style="margin-bottom:0"><div class="frame built tablet t820"><div style="padding:26px 30px"><div class="login" style="margin:0 auto" data-from="#f68 .login"></div></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
+  <figure class="shot" style="margin-bottom:0"><div class="phone"><div class="p-status"><span>9:41</span><span>Maple Street</span></div><div class="p-body v2" data-from="#f68 .login"></div></div><p class="frame-cap">Phone &middot; 390 px</p></figure>
 
-  <figure class="shot">
+  <figure id="f69" class="shot">
     <div class="shot-cap"><span class="tag built">Built today</span><span class="name">The recovery key</span><span class="say">shown once, with a box that must be ticked</span></div>
     <div class="frame built" id="setup-key">
       <div style="min-height:560px;display:flex;align-items:flex-start;justify-content:center;padding:56px 24px">
@@ -2118,8 +2195,10 @@ figure.shot{margin:0 0 40px}
     </div>
     <p class="frame-cap"><b>Faithful to the code:</b> the print button, the "saved it" box and the dim Continue (<code>web/setup.js:47-76</code>). The server keeps only a hash; a lost key is replaced at the computer, never looked up (<code>docs/36-installer-helper-and-admin-site.md:119-126</code>).</p>
   </figure>
+  <figure class="shot" style="margin-bottom:0"><div class="frame built tablet t820"><div style="padding:26px 30px"><div class="login" style="margin:0 auto" data-from="#f69 .login"></div></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
+  <figure class="shot" style="margin-bottom:0"><div class="phone"><div class="p-status"><span>9:41</span><span>Maple Street</span></div><div class="p-body v2" data-from="#f69 .login"></div></div><p class="frame-cap">Phone &middot; 390 px</p></figure>
 
-  <figure class="shot">
+  <figure id="f70" class="shot">
     <div class="shot-cap"><span class="tag new">Not built / new</span><span class="name">Stopped, and started again</span><span class="say">a power cut is not a lost installation</span></div>
     <div class="frame v2 install" id="ins-resume">
       <div class="ipage">
@@ -2139,18 +2218,28 @@ figure.shot{margin:0 0 40px}
     </div>
     <p class="frame-cap">REQ-INS-01: closing the page, the terminal or losing power leaves an installation that continues from the last finished step. A download that was killed resumes (REQ-DLD-16).</p>
   </figure>
+  <figure class="shot" style="margin-bottom:0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#f70 .frame"></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
+  <figure class="shot" style="margin-bottom:0"><div class="phone auto echo" data-bare data-page="install" data-clone="#f70 .frame"></div><p class="frame-cap">Phone &middot; 390 px</p></figure>
 
   <div class="states">
     <div class="state-label"><span class="n">Every wall has a sentence</span><span class="d">the failure and resume states of the install (REQ-INS-13)</span></div>
     <div class="wrap-row">
-      <figure class="shot" style="margin-bottom:0;flex:1 1 560px"><div class="strip"><div class="strip-head"><span class="k">Wall</span><span class="w">No space</span><span class="tag new" style="margin-left:auto">Not built / new</span></div><div class="strip-body v2" style="padding:20px 24px"><div class="card" style="margin:0;border-color:rgba(255,92,92,.4);max-width:720px"><b style="display:block;color:var(--danger);font-size:14px;margin-bottom:2px">This computer has 1.2 GB free; Encore needs at least 6 GB for the first install.</b><span class="muted" style="font-size:13px">Free some space, or choose another disk below.</span><div class="acts" style="margin-top:8px"><span class="btn small">Choose another disk</span><span class="btn small">Try again</span></div></div></div></div></figure>
-      <figure class="shot" style="margin-bottom:0;flex:1 1 560px"><div class="strip"><div class="strip-head"><span class="k">Wall</span><span class="w">Docker is not installed</span><span class="tag new" style="margin-left:auto">Not built / new</span></div><div class="strip-body v2" style="padding:20px 24px"><div class="card" style="margin:0;max-width:720px"><b style="display:block;font-size:14px;margin-bottom:2px">Docker was not found on this computer.</b><span class="muted" style="font-size:13px">On Linux, Encore can install it for you (it asks). On Windows, install Docker Desktop and run the same line again.</span><div class="acts" style="margin-top:8px"><span class="btn small primary">Install Docker for me</span><span class="btn small">I will do it</span></div></div></div></div></figure>
-      <figure class="shot" style="margin-bottom:0;flex:1 1 560px"><div class="strip"><div class="strip-head"><span class="k">Wall</span><span class="w">The address is taken</span><span class="tag new" style="margin-left:auto">Not built / new</span></div><div class="strip-body v2" style="padding:20px 24px"><div class="card" style="margin:0;max-width:720px"><b style="display:block;font-size:14px;margin-bottom:2px">Something else already uses the address http://encore.local:4533.</b><span class="muted" style="font-size:13px">Run again with another port and the same answers: <span class="keybox">encore install --port 4540</span>. Nothing already installed is changed.</span></div></div></div></figure>
-      <figure class="shot" style="margin-bottom:0;flex:1 1 560px"><div class="strip"><div class="strip-head"><span class="k">Wall</span><span class="w">The folder cannot be read</span><span class="tag new" style="margin-left:auto">Not built / new</span></div><div class="strip-body v2" style="padding:20px 24px"><div class="card" style="margin:0;border-color:rgba(255,92,92,.4);max-width:720px"><b style="display:block;color:var(--danger);font-size:14px;margin-bottom:2px">The folder /mnt/music can't be read.</b><span class="muted" style="font-size:13px">Is the disk plugged in? Nothing was changed, and you can pick another folder.</span><div class="acts" style="margin-top:8px"><span class="btn small">Pick another folder</span><span class="btn small">Try again</span></div></div></div></div></figure>
-      <figure class="shot" style="margin-bottom:0;flex:1 1 560px"><div class="strip"><div class="strip-head"><span class="k">Wall</span><span class="w">Encore is already here</span><span class="tag new" style="margin-left:auto">Not built / new</span></div><div class="strip-body v2" style="padding:20px 24px"><div class="card" style="margin:0;max-width:720px"><b style="display:block;font-size:14px;margin-bottom:2px">Encore is already installed on this computer.</b><span class="muted" style="font-size:13px">Version 0.1.0, with your music and your people kept. What do you want to do?</span><div class="acts" style="margin-top:8px"><span class="btn small primary">Fix what is broken</span><span class="btn small">Update it</span><span class="btn small">Remove it</span></div><p class="tiny" style="margin:8px 0 0">Removing says what it keeps: your music folder and your backups are never touched.</p></div></div></div></figure>
-      <figure class="shot" style="margin-bottom:0;flex:1 1 560px"><div class="strip"><div class="strip-head"><span class="k">Wall</span><span class="w">A Windows laptop, one wall at a time</span><span class="tag new" style="margin-left:auto">Not built / new</span></div><div class="strip-body v2" style="padding:20px 24px"><div class="card" style="margin:0;max-width:720px"><b style="display:block;font-size:14px;margin-bottom:2px">Virtualisation is off in this computer's firmware.</b><span class="muted" style="font-size:13px">Here is the one setting to change, with a picture for your laptop's maker. Encore changes nothing until you say yes.</span><p class="tiny" style="margin:8px 0 0">The other walls say the same in their own words: this edition, WSL 2, Docker Desktop, 8 GB of memory.</p></div></div></div></figure>
-      <figure class="shot" style="margin-bottom:0;flex:1 1 560px"><div class="strip"><div class="strip-head"><span class="k">Wall</span><span class="w">A Raspberry Pi today</span><span class="tag new" style="margin-left:auto">Not built / new</span></div><div class="strip-body v2" style="padding:20px 24px"><div class="card" style="margin:0;max-width:720px"><b style="display:block;font-size:14px;margin-bottom:2px">This computer is an aarch64 one. Encore installs on 64-bit Intel or AMD computers for now.</b><span class="muted" style="font-size:13px">A Raspberry Pi 4 or newer with 4 GB is designed for and comes when an ARM image exists. Keep your music on a USB disk, not the card.</span></div></div></div></figure>
-      <figure class="shot" style="margin-bottom:0;flex:1 1 560px"><div class="strip"><div class="strip-head"><span class="k">Wall</span><span class="w">The setup link is wrong or used</span><span class="tag built" style="margin-left:auto">Built today</span></div><div class="strip-body v2" style="padding:20px 24px"><div class="card" style="margin:0;max-width:720px"><b style="display:block;font-size:14px;margin-bottom:2px">That setup code is not right.</b><span class="muted" style="font-size:13px">Use the link shown on the computer where you installed Encore.</span><p class="tiny" style="margin:8px 0 0">Wrong codes are slowed: 5 a minute from one address and 30 in all, then a wait that says how long.</p></div></div></div></figure>
+      <figure id="f71" class="shot" style="margin-bottom:0;flex:1 1 560px"><div class="strip"><div class="strip-head"><span class="k">Wall</span><span class="w">No space</span><span class="tag new" style="margin-left:auto">Not built / new</span></div><div class="strip-body v2" style="padding:20px 24px"><div class="card" style="margin:0;border-color:rgba(255,92,92,.4);max-width:720px"><b style="display:block;color:var(--danger);font-size:14px;margin-bottom:2px">This computer has 1.2 GB free; Encore needs at least 6 GB for the first install.</b><span class="muted" style="font-size:13px">Free some space, or choose another disk below.</span><div class="acts" style="margin-top:8px"><span class="btn small">Choose another disk</span><span class="btn small">Try again</span></div></div></div></div></figure>
+      <figure class="shot" style="margin-bottom:0"><div class="frame v2 tablet t820"><div class="copy" style="min-height:0" data-from="#f71 .strip-body"></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
+      <figure id="f72" class="shot" style="margin-bottom:0;flex:1 1 560px"><div class="strip"><div class="strip-head"><span class="k">Wall</span><span class="w">Docker is not installed</span><span class="tag new" style="margin-left:auto">Not built / new</span></div><div class="strip-body v2" style="padding:20px 24px"><div class="card" style="margin:0;max-width:720px"><b style="display:block;font-size:14px;margin-bottom:2px">Docker was not found on this computer.</b><span class="muted" style="font-size:13px">On Linux, Encore can install it for you (it asks). On Windows, install Docker Desktop and run the same line again.</span><div class="acts" style="margin-top:8px"><span class="btn small primary">Install Docker for me</span><span class="btn small">I will do it</span></div></div></div></div></figure>
+      <figure class="shot" style="margin-bottom:0"><div class="frame v2 tablet t820"><div class="copy" style="min-height:0" data-from="#f72 .strip-body"></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
+      <figure id="f73" class="shot" style="margin-bottom:0;flex:1 1 560px"><div class="strip"><div class="strip-head"><span class="k">Wall</span><span class="w">The address is taken</span><span class="tag new" style="margin-left:auto">Not built / new</span></div><div class="strip-body v2" style="padding:20px 24px"><div class="card" style="margin:0;max-width:720px"><b style="display:block;font-size:14px;margin-bottom:2px">Something else already uses the address http://encore.local:4533.</b><span class="muted" style="font-size:13px">Run again with another port and the same answers: <span class="keybox">encore install --port 4540</span>. Nothing already installed is changed.</span></div></div></div></figure>
+      <figure class="shot" style="margin-bottom:0"><div class="frame v2 tablet t820"><div class="copy" style="min-height:0" data-from="#f73 .strip-body"></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
+      <figure id="f74" class="shot" style="margin-bottom:0;flex:1 1 560px"><div class="strip"><div class="strip-head"><span class="k">Wall</span><span class="w">The folder cannot be read</span><span class="tag new" style="margin-left:auto">Not built / new</span></div><div class="strip-body v2" style="padding:20px 24px"><div class="card" style="margin:0;border-color:rgba(255,92,92,.4);max-width:720px"><b style="display:block;color:var(--danger);font-size:14px;margin-bottom:2px">The folder /mnt/music can't be read.</b><span class="muted" style="font-size:13px">Is the disk plugged in? Nothing was changed, and you can pick another folder.</span><div class="acts" style="margin-top:8px"><span class="btn small">Pick another folder</span><span class="btn small">Try again</span></div></div></div></div></figure>
+      <figure class="shot" style="margin-bottom:0"><div class="frame v2 tablet t820"><div class="copy" style="min-height:0" data-from="#f74 .strip-body"></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
+      <figure id="f75" class="shot" style="margin-bottom:0;flex:1 1 560px"><div class="strip"><div class="strip-head"><span class="k">Wall</span><span class="w">Encore is already here</span><span class="tag new" style="margin-left:auto">Not built / new</span></div><div class="strip-body v2" style="padding:20px 24px"><div class="card" style="margin:0;max-width:720px"><b style="display:block;font-size:14px;margin-bottom:2px">Encore is already installed on this computer.</b><span class="muted" style="font-size:13px">Version 0.1.0, with your music and your people kept. What do you want to do?</span><div class="acts" style="margin-top:8px"><span class="btn small primary">Fix what is broken</span><span class="btn small">Update it</span><span class="btn small">Remove it</span></div><p class="tiny" style="margin:8px 0 0">Removing says what it keeps: your music folder and your backups are never touched.</p></div></div></div></figure>
+      <figure class="shot" style="margin-bottom:0"><div class="frame v2 tablet t820"><div class="copy" style="min-height:0" data-from="#f75 .strip-body"></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
+      <figure id="f76" class="shot" style="margin-bottom:0;flex:1 1 560px"><div class="strip"><div class="strip-head"><span class="k">Wall</span><span class="w">A Windows laptop, one wall at a time</span><span class="tag new" style="margin-left:auto">Not built / new</span></div><div class="strip-body v2" style="padding:20px 24px"><div class="card" style="margin:0;max-width:720px"><b style="display:block;font-size:14px;margin-bottom:2px">Virtualisation is off in this computer's firmware.</b><span class="muted" style="font-size:13px">Here is the one setting to change, with a picture for your laptop's maker. Encore changes nothing until you say yes.</span><p class="tiny" style="margin:8px 0 0">The other walls say the same in their own words: this edition, WSL 2, Docker Desktop, 8 GB of memory.</p></div></div></div></figure>
+      <figure class="shot" style="margin-bottom:0"><div class="frame v2 tablet t820"><div class="copy" style="min-height:0" data-from="#f76 .strip-body"></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
+      <figure id="f77" class="shot" style="margin-bottom:0;flex:1 1 560px"><div class="strip"><div class="strip-head"><span class="k">Wall</span><span class="w">A Raspberry Pi today</span><span class="tag new" style="margin-left:auto">Not built / new</span></div><div class="strip-body v2" style="padding:20px 24px"><div class="card" style="margin:0;max-width:720px"><b style="display:block;font-size:14px;margin-bottom:2px">This computer is an aarch64 one. Encore installs on 64-bit Intel or AMD computers for now.</b><span class="muted" style="font-size:13px">A Raspberry Pi 4 or newer with 4 GB is designed for and comes when an ARM image exists. Keep your music on a USB disk, not the card.</span></div></div></div></figure>
+      <figure class="shot" style="margin-bottom:0"><div class="frame v2 tablet t820"><div class="copy" style="min-height:0" data-from="#f77 .strip-body"></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
+      <figure id="f78" class="shot" style="margin-bottom:0;flex:1 1 560px"><div class="strip"><div class="strip-head"><span class="k">Wall</span><span class="w">The setup link is wrong or used</span><span class="tag built" style="margin-left:auto">Built today</span></div><div class="strip-body v2" style="padding:20px 24px"><div class="card" style="margin:0;max-width:720px"><b style="display:block;font-size:14px;margin-bottom:2px">That setup code is not right.</b><span class="muted" style="font-size:13px">Use the link shown on the computer where you installed Encore.</span><p class="tiny" style="margin:8px 0 0">Wrong codes are slowed: 5 a minute from one address and 30 in all, then a wait that says how long.</p></div></div></div></figure>
+      <figure class="shot" style="margin-bottom:0"><div class="frame v2 tablet t820"><div class="copy" style="min-height:0" data-from="#f78 .strip-body"></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
     </div>
   </div>
 
@@ -2159,7 +2248,8 @@ figure.shot{margin:0 0 40px}
     <div class="wrap-row">
       <figure class="shot" style="margin-bottom:0"><div class="phone auto" data-bare data-page="install" data-clone="#ins-music"></div><p class="frame-cap">The music question at 390 px.</p></figure>
       <figure class="shot" style="margin-bottom:0"><div class="phone auto" data-bare data-page="install" data-clone="#ins-cards-1"></div><p class="frame-cap">The cards at 390 px: two columns, then one.</p></figure>
-      <figure class="shot" style="margin-bottom:0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#ins-running"></div></div><p class="frame-cap">Installing at 820 px.</p></figure>
+      <figure id="f81" class="shot" style="margin-bottom:0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#ins-running"></div></div><p class="frame-cap">Installing at 820 px.</p></figure>
+      <figure class="shot" style="margin-bottom:0"><div class="phone auto echo" data-bare data-page="install" data-clone="#f66 .frame"></div><p class="frame-cap">Phone &middot; 390 px</p></figure>
     </div>
   </div>
 </section>
@@ -2169,7 +2259,7 @@ figure.shot{margin:0 0 40px}
   <div class="part-head"><span class="num">13</span><h2>Age-restricted songs: signing in with a Google account</h2></div>
   <p class="intro">Off by default, under Advanced. The Host may use a Google account they do not care about so YouTube plays 18+ songs. The risk is said in plain words first. <b>The mechanism is A-3, still open in part:</b> REQ-INS-21 designs a real browser window on the server, shown in the page; whether Google lets that sign-in succeed is M-20, not established. The other realistic way, a cookies file, is drawn as the fallback, not as decided. Every state of the sign-in, and who may play, is in <a href="sources.html"><b>sources.html</b></a>.</p>
 
-  <figure class="shot">
+  <figure id="f82" class="shot">
     <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="name">The card, off</span><span class="say">the default, and it stays unless the Host acts</span></div>
     <div class="frame v2 install" id="g-card">
       <div class="ipage">
@@ -2185,8 +2275,10 @@ figure.shot{margin:0 0 40px}
     </div>
     <p class="frame-cap">REQ-DLD-05 and REQ-INS-20/21. The risk text is the requirement's own words (<code>docs/requirements/gen/area_ins.py:170</code>).</p>
   </figure>
+  <figure class="shot" style="margin-bottom:0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#f82 .frame"></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
+  <figure class="shot" style="margin-bottom:0"><div class="phone auto echo" data-bare data-page="install" data-clone="#f82 .frame"></div><p class="frame-cap">Phone &middot; 390 px</p></figure>
 
-  <figure class="shot">
+  <figure id="f83" class="shot">
     <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="name">The risk, then the two ways in</span><span class="say">what A-3 has and has not settled</span></div>
     <div class="frame v2 install" id="g-risk">
       <div class="ipage">
@@ -2204,8 +2296,10 @@ figure.shot{margin:0 0 40px}
     </div>
     <p class="frame-cap">A-3's honest state: the window is REQ-INS-21's design; a cookies file is the fallback; whether Google lets a remotely shown browser sign in is <b>open</b> (M-20, <code>docs/requirements/gen/area_dld.py:184</code>).</p>
   </figure>
+  <figure class="shot" style="margin-bottom:0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#f83 .frame"></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
+  <figure class="shot" style="margin-bottom:0"><div class="phone auto echo" data-bare data-page="install" data-clone="#f83 .frame"></div><p class="frame-cap">Phone &middot; 390 px</p></figure>
 
-  <figure class="shot">
+  <figure id="f84" class="shot">
     <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="name">The sign-in window</span><span class="say">a real browser on the server, shown in the page</span></div>
     <div class="frame v2 install" id="g-window">
       <div class="ipage">
@@ -2225,8 +2319,10 @@ figure.shot{margin:0 0 40px}
     </div>
     <p class="frame-cap">INS-D4: a real, unscripted browser (Google refuses automated and embedded ones, R-46). The page is reachable by the signed-in Host only.</p>
   </figure>
+  <figure class="shot" style="margin-bottom:0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#f84 .frame"></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
+  <figure class="shot" style="margin-bottom:0"><div class="phone auto echo" data-bare data-page="install" data-clone="#f84 .frame"></div><p class="frame-cap">Phone &middot; 390 px</p></figure>
 
-  <figure class="shot">
+  <figure id="f85" class="shot">
     <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="name">Signed in</span><span class="say">when, whether it still works, who may play, and the way out</span></div>
     <div class="frame v2 install" id="g-in">
       <div class="ipage">
@@ -2245,8 +2341,9 @@ figure.shot{margin:0 0 40px}
     </div>
     <p class="frame-cap">REQ-INS-21 (7) and (8), REQ-DLD-05: the refusal memory is cleared on, removed off; the sign-in is never in a backup, a log or an answer.</p>
   </figure>
+  <figure class="shot" style="margin-bottom:0"><div class="phone auto echo" data-bare data-page="install" data-clone="#f85 .frame"></div><p class="frame-cap">Phone &middot; 390 px</p></figure>
 
-  <figure class="shot">
+  <figure id="f86" class="shot">
     <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="name">Refused or expired</span><span class="say">one sentence, and the fallback offered</span></div>
     <div class="frame v2 install" id="g-fail">
       <div class="ipage">
@@ -2261,12 +2358,15 @@ figure.shot{margin:0 0 40px}
     </div>
     <p class="frame-cap">REQ-INS-21 (9) and REQ-DLD-05: the fallback is offered, never silently chosen; the sign-in is never moved to a phone.</p>
   </figure>
+  <figure class="shot" style="margin-bottom:0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#f86 .frame"></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
+  <figure class="shot" style="margin-bottom:0"><div class="phone auto echo" data-bare data-page="install" data-clone="#f86 .frame"></div><p class="frame-cap">Phone &middot; 390 px</p></figure>
   <div class="states">
     <div class="state-label"><span class="n">At other widths</span><span class="d">the same pages, re-laid out</span></div>
     <div class="wrap-row">
       <figure class="shot" style="margin-bottom:0"><div class="phone auto" data-bare data-page="settings" data-clone="#g-risk"></div><p class="frame-cap">The risk, 390 px.</p></figure>
       <figure class="shot" style="margin-bottom:0"><div class="phone auto" data-bare data-page="settings" data-clone="#g-window"></div><p class="frame-cap">The sign-in window, 390 px.</p></figure>
-      <figure class="shot" style="margin-bottom:0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#g-in"></div></div><p class="frame-cap">Signed in, 820 px.</p></figure>
+      <figure id="f89" class="shot" style="margin-bottom:0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#g-in"></div></div><p class="frame-cap">Signed in, 820 px.</p></figure>
+      <figure class="shot" style="margin-bottom:0"><div class="phone auto echo" data-bare data-page="install" data-clone="#f85 .frame"></div><p class="frame-cap">Phone &middot; 390 px</p></figure>
     </div>
   </div>
 </section>
@@ -2282,7 +2382,7 @@ figure.shot{margin:0 0 40px}
   <div class="part-head"><span class="num">15</span><h2>Every browser page, and what the design covers</h2></div>
   <p class="intro">The complete list is in <a href="notes.md">notes.md</a> §9, with a mark for each row (<b>drawn</b>, <b>missing</b>, <b>out of scope</b>). Below are the ones that had no drawing before: signing in, the join page, a forgotten password, the reset page, the "not here" page and the Jam link.</p>
 
-  <figure class="shot">
+  <figure id="f90" class="shot">
     <div class="shot-cap"><span class="tag built">Built today</span><span class="name">Sign in to the admin</span><span class="say">the front door of every page</span></div>
     <div class="frame built" id="pg-signin">
       <div style="min-height:520px;display:flex;align-items:flex-start;justify-content:center;padding:64px 24px">
@@ -2301,8 +2401,10 @@ figure.shot{margin:0 0 40px}
     </div>
     <p class="frame-cap"><b>Faithful to the code:</b> the form, its words and its forgot-password line (<code>web/admin.js:16-49</code>). The page is the only door; there is no "remember me" and the tab's session ends by itself (12 hours unused, 7 days in all, <code>auth.py:355-363</code>).</p>
   </figure>
+  <figure class="shot" style="margin-bottom:0"><div class="frame built tablet t820"><div style="padding:26px 30px"><div class="login" style="margin:0 auto" data-from="#f90 .login"></div></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
+  <figure class="shot" style="margin-bottom:0"><div class="phone"><div class="p-status"><span>9:41</span><span>Maple Street</span></div><div class="p-body v2" data-from="#f90 .login"></div></div><p class="frame-cap">Phone &middot; 390 px</p></figure>
 
-  <figure class="shot">
+  <figure id="f91" class="shot">
     <div class="shot-cap"><span class="tag built">Built today</span><span class="name">The join page, on a phone</span><span class="say">a live invitation, and the one dead page</span></div>
     <div class="wrap-row">
       <div class="phone" style="border-radius:20px">
@@ -2331,8 +2433,12 @@ figure.shot{margin:0 0 40px}
     </div>
     <p class="frame-cap"><b>Faithful to the code:</b> two pages only: a live one, and <b>one identical dead page</b> for used, expired, revoked, unknown and malformed codes, so it tells a stranger nothing. Every value is escaped; no script, font or image (<code>join_page.py:1-13</code>, <code>:90-93</code>, <code>:119-163</code>). It is public on the internet, so it is built to leak nothing.</p>
   </figure>
+  <figure class="shot" style="margin-bottom:0"><div class="frame v2"><div style="min-height:520px;display:flex;align-items:flex-start;justify-content:center;padding:48px 24px"><div class="login" style="width:420px;max-width:100%" data-from="#f91 .phone:first-child .p-body"></div></div></div><p class="frame-cap">PC &middot; 1280 px</p></figure>
+  <figure class="shot" style="margin-bottom:0"><div class="frame v2 tablet t820"><div style="min-height:520px;display:flex;align-items:flex-start;justify-content:center;padding:32px 24px"><div class="login" style="width:420px;max-width:100%" data-from="#f91 .phone:first-child .p-body"></div></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
+  <figure class="shot" style="margin-bottom:0"><div class="frame v2"><div style="min-height:520px;display:flex;align-items:flex-start;justify-content:center;padding:48px 24px"><div class="login" style="width:420px;max-width:100%" data-from="#f91 .phone:last-child .p-body"></div></div></div><p class="frame-cap">PC &middot; 1280 px</p></figure>
+  <figure class="shot" style="margin-bottom:0"><div class="frame v2 tablet t820"><div style="min-height:520px;display:flex;align-items:flex-start;justify-content:center;padding:32px 24px"><div class="login" style="width:420px;max-width:100%" data-from="#f91 .phone:last-child .p-body"></div></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
 
-  <figure class="shot">
+  <figure id="f92" class="shot">
     <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="name">A forgotten password, from the admin</span><span class="say">a link for one person, made by the owner</span></div>
     <div class="frame v2">
       <div class="adm">
@@ -2350,8 +2456,10 @@ figure.shot{margin:0 0 40px}
     </div>
     <p class="frame-cap">The route exists (<code>routes/people.py:148-151</code>; <code>accounts.py:587-602</code>) and no page uses it. The link opens the reset page.</p>
   </figure>
+  <figure class="shot" style="margin-bottom:0"><div class="frame v2 tablet t820"><div class="adm"><div class="rail-slot" data-template="rail-v2" data-page="people"></div><main class="copy" data-from="#f92 main"></main></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
+  <figure class="shot" style="margin-bottom:0"><div class="phone"><div class="p-status"><span>9:41</span><span>Maple Street</span></div><div class="p-top"><span class="pt">Send a password link</span><span class="menu-btn"><svg class="ic sm"><use href="#i-logs"/></svg> Menu</span></div><div class="p-body v2" data-from="#f92 main"></div></div><p class="frame-cap">Phone &middot; 390 px &middot; Menu at the top</p></figure>
 
-  <figure class="shot">
+  <figure id="f93" class="shot">
     <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="name">The reset page</span><span class="say">a valid link, and one dead page that names nothing</span></div>
     <div class="wrap-row">
       <div class="phone" style="border-radius:20px">
@@ -2379,8 +2487,12 @@ figure.shot{margin:0 0 40px}
     </div>
     <p class="frame-cap"><b>Not built:</b> the server's reset exists (<code>POST auth/reset</code>, <code>routes/people.py:154-160</code>) and has no client today. W-10 asks for it; a dead link is W-05's identical page (<code>docs/design/00-screen-inventory.md:124</code>). One refusal sentence covers every dead link on purpose (<code>docs/17-api-and-sync-contract.md:74</code>).</p>
   </figure>
+  <figure class="shot" style="margin-bottom:0"><div class="frame v2"><div style="min-height:520px;display:flex;align-items:flex-start;justify-content:center;padding:48px 24px"><div class="login" style="width:420px;max-width:100%" data-from="#f93 .phone:first-child .p-body"></div></div></div><p class="frame-cap">PC &middot; 1280 px</p></figure>
+  <figure class="shot" style="margin-bottom:0"><div class="frame v2 tablet t820"><div style="min-height:520px;display:flex;align-items:flex-start;justify-content:center;padding:32px 24px"><div class="login" style="width:420px;max-width:100%" data-from="#f93 .phone:first-child .p-body"></div></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
+  <figure class="shot" style="margin-bottom:0"><div class="frame v2"><div style="min-height:520px;display:flex;align-items:flex-start;justify-content:center;padding:48px 24px"><div class="login" style="width:420px;max-width:100%" data-from="#f93 .phone:last-child .p-body"></div></div></div><p class="frame-cap">PC &middot; 1280 px</p></figure>
+  <figure class="shot" style="margin-bottom:0"><div class="frame v2 tablet t820"><div style="min-height:520px;display:flex;align-items:flex-start;justify-content:center;padding:32px 24px"><div class="login" style="width:420px;max-width:100%" data-from="#f93 .phone:last-child .p-body"></div></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
 
-  <figure class="shot">
+  <figure id="f94" class="shot">
     <div class="shot-cap"><span class="tag built">Built today</span><span class="name">The pages a stranger cannot use</span><span class="say">one calm answer, nothing learned</span></div>
     <div class="wrap-row">
       <figure class="shot" style="margin-bottom:0">
@@ -2405,19 +2517,28 @@ figure.shot{margin:0 0 40px}
       </figure>
     </div>
   </figure>
+  <figure class="shot" style="margin-bottom:0"><div class="frame built tablet t820"><div class="copy" data-from="#f94 .frame.built > div"></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
+  <figure class="shot" style="margin-bottom:0"><div class="phone built"><div class="p-status"><span>9:41</span><span>encore.local</span></div><div class="p-body v2" data-from="#f94 .frame.built > div"></div></div><p class="frame-cap">Phone &middot; 390 px</p></figure>
+  <figure class="shot" style="margin-bottom:0"><div class="frame v2"><div style="min-height:520px;display:flex;align-items:flex-start;justify-content:center;padding:48px 24px"><div class="login" style="width:420px;max-width:100%" data-from="#f94 .phone .p-body"></div></div></div><p class="frame-cap">PC &middot; 1280 px</p></figure>
+  <figure class="shot" style="margin-bottom:0"><div class="frame v2 tablet t820"><div style="min-height:520px;display:flex;align-items:flex-start;justify-content:center;padding:32px 24px"><div class="login" style="width:420px;max-width:100%" data-from="#f94 .phone .p-body"></div></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
 
   <div class="states">
     <div class="state-label"><span class="n">Every main screen on a phone (390 px)</span><span class="d">one page, re-laid out: no word or column dropped, every button 48 px, nothing scrolls sideways</span></div>
     <div class="wrap-row">
       <figure class="shot" style="margin-bottom:0"><div class="phone auto" data-title="Home" data-page="home" data-clone="#home-v2"></div><p class="frame-cap">Home</p></figure>
       <figure class="shot" style="margin-bottom:0"><div class="phone auto" data-title="People" data-page="people" data-clone="#people-v2"></div><p class="frame-cap">People</p></figure>
-      <figure class="shot" style="margin-bottom:0"><div class="phone auto" data-title="Away from home" data-page="away" data-clone="#away-v2"></div><p class="frame-cap">Away from home</p></figure>
+      <figure id="f99" class="shot" style="margin-bottom:0"><div class="phone auto" data-title="Away from home" data-page="away" data-clone="#away-v2"></div><p class="frame-cap">Away from home</p></figure>
+      <figure class="shot" style="margin-bottom:0"><div class="frame v2 tablet t820"><div class="adm"><div class="rail-slot" data-template="rail-v2" data-page="away"></div><main class="copy" data-from="#away-v2"></main></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
       <figure class="shot" style="margin-bottom:0"><div class="phone auto" data-title="Backups" data-page="backups" data-clone="#backups-v2"></div><p class="frame-cap">Backups</p></figure>
-      <figure class="shot" style="margin-bottom:0"><div class="phone auto" data-title="Library and storage" data-page="library" data-clone="#library-v2"></div><p class="frame-cap">Library and storage</p></figure>
-      <figure class="shot" style="margin-bottom:0"><div class="phone auto" data-title="Imports and downloads" data-page="imports" data-clone="#imports-v2"></div><p class="frame-cap">Imports and downloads</p></figure>
-      <figure class="shot" style="margin-bottom:0"><div class="phone auto" data-title="Logs" data-page="logs" data-clone="#logs-v2"></div><p class="frame-cap">Logs</p></figure>
+      <figure id="f101" class="shot" style="margin-bottom:0"><div class="phone auto" data-title="Library and storage" data-page="library" data-clone="#library-v2"></div><p class="frame-cap">Library and storage</p></figure>
+      <figure class="shot" style="margin-bottom:0"><div class="frame v2 tablet t820"><div class="adm"><div class="rail-slot" data-template="rail-v2" data-page="library"></div><main class="copy" data-from="#library-v2"></main></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
+      <figure id="f102" class="shot" style="margin-bottom:0"><div class="phone auto" data-title="Imports and downloads" data-page="imports" data-clone="#imports-v2"></div><p class="frame-cap">Imports and downloads</p></figure>
+      <figure class="shot" style="margin-bottom:0"><div class="frame v2 tablet t820"><div class="adm"><div class="rail-slot" data-template="rail-v2" data-page="imports"></div><main class="copy" data-from="#imports-v2"></main></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
+      <figure id="f103" class="shot" style="margin-bottom:0"><div class="phone auto" data-title="Logs" data-page="logs" data-clone="#logs-v2"></div><p class="frame-cap">Logs</p></figure>
+      <figure class="shot" style="margin-bottom:0"><div class="frame v2 tablet t820"><div class="adm"><div class="rail-slot" data-template="rail-v2" data-page="logs"></div><main class="copy" data-from="#logs-v2"></main></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
       <figure class="shot" style="margin-bottom:0"><div class="phone auto" data-title="Settings" data-page="settings" data-clone="#settings-v2"></div><p class="frame-cap">Settings</p></figure>
-      <figure class="shot" style="margin-bottom:0"><div class="phone auto" data-title="Updates" data-page="updates" data-clone="#updates-v2"></div><p class="frame-cap">Updates</p></figure>
+      <figure id="f105" class="shot" style="margin-bottom:0"><div class="phone auto" data-title="Updates" data-page="updates" data-clone="#updates-v2"></div><p class="frame-cap">Updates</p></figure>
+      <figure class="shot" style="margin-bottom:0"><div class="frame v2 tablet t820"><div class="adm"><div class="rail-slot" data-template="rail-v2" data-page="updates"></div><main class="copy" data-from="#updates-v2"></main></div></div><p class="frame-cap">Tablet &middot; 820 px</p></figure>
     </div>
     <figure class="shot" style="margin-top:26px;margin-bottom:0">
       <div class="phone">
