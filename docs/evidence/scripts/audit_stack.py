@@ -300,8 +300,9 @@ def check_homedoor(stack: Path) -> None:
         urllib.request.urlopen(f"{base}/encore/api/v1/playlists?u=homedoor{salt}&t={token}&s={salt}&v=1.16.1&c=audit&f=json", timeout=30)
     except urllib.error.HTTPError:
         pass
-    seen = [line for line in compose(stack, "logs", "--tail", "40", "encore-server").stdout.splitlines() if "counted against address" in line and f"homedoor{salt}" in line]
-    print("the address the server counted that caller against:", seen[-1].rsplit(" ", 1)[-1] if seen else "(not found in the log)")
+    seen = [line for line in compose(stack, "logs", "--tail", "40", "encore-server").stdout.splitlines() if "wrong music-server login" in line and f"homedoor{salt}" in line]
+    # The log names no address (REQ-NFR-30), only the class of the way the caller came: `own` here is what B-56 is about.
+    print("the server classed that caller as:", seen[-1].rsplit(" ", 1)[-1] if seen else "(not found in the log)")
 
 
 def check_prune(stack: Path) -> None:

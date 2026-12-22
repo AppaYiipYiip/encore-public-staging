@@ -195,8 +195,8 @@ def check_music_login(request: Request, user: str, subsonic: str, salt: str) -> 
 
     Not a login the music server has already vouched for: a guesser is slowed before the music server is asked, a locked account says so
     whatever the password (so its answer never confirms a right one), and a wrong answer is counted (AUDIT B1, B2). A wrong answer is logged
-    with the address it was counted against, never with the token; that is at most thirty lines an address a minute, because a refused guess is
-    not counted again."""
+    with the name that was tried and the visibility class of the way it came (`own`, `other`, `unknown`), never with the address or the token;
+    that is at most thirty lines an address a minute, because a refused guess is not counted again."""
     svc = services(request)
     known = getattr(svc.verifier, "known_good", None)
     if known is not None and known(user, subsonic, salt):
@@ -211,7 +211,7 @@ def check_music_login(request: Request, user: str, subsonic: str, salt: str) -> 
         _refuse_locked(svc, user)
         if not svc.verifier.verify(user, subsonic, salt):
             guard.failed(user, address)
-            log.info("a wrong music-server login was refused: name %r, counted against address %s", user, address)
+            log.info("a wrong music-server login was refused: name %r, from %s", user, peer_class_of(request))
             raise ApiError("unauthorized", "The music server did not accept that login.")
 
 
@@ -367,9 +367,9 @@ class HomeLoginGuard:
             address = client_address(request)
             LoginGuard(limiter_of(request)).failed(login.user, address)
             log.info(
-                "a wrong music-server login at the home door was counted: name %r, counted against address %s",
+                "a wrong music-server login at the home door was counted: name %r, from %s",
                 login.user,
-                address,
+                peer_class_of(request),
             )
             drop = getattr(svc.verifier, "drop_vouch", None)
             if callable(drop):

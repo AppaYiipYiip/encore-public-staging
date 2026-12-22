@@ -26,7 +26,7 @@ could try. Binding for P2–P4.
 | Their devices | ✓ | names and last seen | ✗ | ✗ | ✗ |
 | Storage they caused | ✓ | **counts and sizes only** | ✗ | ✗ | ✗ |
 | Problem reports | ✓ (sent with consent) | ✓ | ✗ | ✗ | ✗ |
-The server's logs never contain song titles tied to a person (only ids), passwords, tokens or signed URLs.
+The server's logs never contain song titles tied to a person (only ids), passwords, tokens, signed URLs or a visitor's address: a refused login names the login that was tried and the visibility class of the way it came (`own`, `other`, `unknown`), and uvicorn's own handshake lines are kept out of the log.
 
 ## 3. Where each part is reachable
 

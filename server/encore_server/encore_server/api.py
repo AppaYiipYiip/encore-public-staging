@@ -358,6 +358,8 @@ def create_app(
             if import_watch is not None:
                 import_watch.start()
             jam_watch.start()
+        # The Host's sign of life in the log: uvicorn's own start and stop lines are kept out with its handshake lines, which name the caller (__main__).
+        log.info("Encore server %s started (port %d)", __version__, settings.port)
         try:
             yield
         finally:
@@ -384,6 +386,7 @@ def create_app(
                 deezer.install(None)
             catalogue.close()
             database.release()
+            log.info("Encore server stopped")
 
     app = FastAPI(title="Encore server", version=__version__, docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
     app.state.services = Services(
