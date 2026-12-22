@@ -473,6 +473,10 @@ Future<({AppDatabase db, FakePlaybackFacade facade, int serverId})> pumpApp(
   /// Leaves the UI's player to the app (the Jam-aware one over the fake
   /// player) instead of replacing it with the fake: for tests of a Jam.
   bool jamAware = false,
+
+  /// Leaves the catalogue provider as the app builds it (which catalogue a
+  /// server gets) instead of the default fake: for tests of the Encore path.
+  bool realCatalogue = false,
 }) async {
   tester.view.physicalSize = size * 3;
   tester.view.devicePixelRatio = 3;
@@ -518,7 +522,8 @@ Future<({AppDatabase db, FakePlaybackFacade facade, int serverId})> pumpApp(
         // answers every HTTP request with 400 and the plugin is absent. A test
         // that needs results passes its own FakeCatalogue in [overrides].
         coverFallbackRepositoryProvider.overrideWithValue(null),
-        catalogueClientProvider.overrideWithValue(FakeCatalogue()),
+        if (!realCatalogue)
+          catalogueClientProvider.overrideWithValue(FakeCatalogue()),
         // The real equaliser needs the platform audio backend (only bootstrap()
         // provides it); a test of the start-up wiring replaces this spy-free default.
         equalizerServiceProvider.overrideWith((ref) => EqualizerService(null)),

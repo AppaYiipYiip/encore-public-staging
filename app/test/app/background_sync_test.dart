@@ -210,6 +210,61 @@ void main() {
           reason: 'the old request portal is not asked from an Encore session');
     });
 
+    test('an Encore session looks releases up on its own server, never outside',
+        () async {
+      SharedPreferences.setMockInitialValues({
+        SettingsController.kAlertsReleases: true,
+      });
+      final id = await addServer(capabilities: '{"encore":true}');
+      await credentials.writePassword(id, 'secret');
+      final encore = FakeEncoreServer()
+        ..catalogueArtists['1'] = {
+          'id': '1',
+          'name': 'Alcest',
+          'picture': null,
+          'fans': 10,
+          'albumCount': 1,
+        }
+        ..catalogueAlbums['10'] = {
+          'id': '10',
+          'title': 'Kodama',
+          'artists': [
+            {'id': '1', 'name': 'Alcest'}
+          ],
+          'cover': null,
+          'trackCount': 6,
+          'year': 2016,
+          'releaseDate': '2016-09-30',
+          'recordType': 'album',
+        };
+      // An artist the person plays: the release check looks it up.
+      final seed = open();
+      await seed.into(seed.artists).insert(
+          ArtistsCompanion.insert(serverId: id, id: 'ar1', name: 'Alcest'));
+      await seed.into(seed.tracks).insert(TracksCompanion.insert(
+            serverId: id,
+            id: 'sr_seed',
+            title: 'Seed song',
+            artistId: const Value('ar1'),
+            starredAtMs: const Value(1700000000000),
+            playCount: const Value(5),
+          ));
+      await seed.close();
+
+      final ok = await runBackgroundSync(
+        openDatabase: open,
+        credentials: credentials,
+        clock: clock,
+        dio: Dio()..httpClientAdapter = _OneDoor(server, encore),
+        alertSink: _NoNotifications(),
+      );
+
+      expect(ok, isTrue);
+      expect(encore.catalogueCalls, isNotEmpty,
+          reason: 'the background pass asks the Encore server\'s catalogue');
+      expect(encore.catalogueCalls.first, 'search');
+    });
+
     test(
         'a download service connected with the music login still sends import alerts',
         () async {

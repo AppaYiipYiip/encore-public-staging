@@ -714,6 +714,130 @@ class FakeEncoreServer {
     if (playlistMatch != null) {
       return _playlistRoute(playlistMatch.group(1)!, r);
     }
+    if (path.startsWith('/encore/api/v1/catalogue/')) return _catalogue(r);
+    return _error(404, 'not_found');
+  }
+
+  // -------------------------------------------------------------- the catalogue (P2-12)
+
+  /// The Host switched the catalogue off: every catalogue route answers 404 `catalogue_off`.
+  bool catalogueOff = false;
+
+  /// The catalogue is resting: every route answers 503 `source_busy` with this `retryAfterMs`.
+  int? catalogueRetryAfterMs;
+
+  /// The catalogue route cannot be reached at all (a socket-level failure), while the rest of the server answers.
+  bool catalogueUnreachable = false;
+
+  /// What the catalogue knows (the server's shapes, docs/17): by id.
+  final Map<String, Map<String, Object?>> catalogueArtists = {};
+  final Map<String, Map<String, Object?>> catalogueAlbums = {};
+  final Map<String, Map<String, Object?>> catalogueTracks = {};
+
+  /// Genre id -> the chart the server answers (`tracks`, `artists`, `albums`).
+  final Map<int, Map<String, Object?>> catalogueGenres = {};
+
+  /// Every catalogue call the phone made, as `search`, `artists/1`, `albums/2`, `genres/152`, in order.
+  final List<String> catalogueCalls = [];
+
+  /// `info` lists the `catalogue` feature (false: an older server, or one whose Host switched it off).
+  bool hasCatalogue = true;
+
+  /// The rows whose text (any field, so an artist named in a song's credit
+  /// counts too) holds [q]: what the catalogue's text search would find.
+  List<Map<String, Object?>> _catalogueRows(
+      Map<String, Map<String, Object?>> rows, String q) {
+    final wanted = q.toLowerCase();
+    return [
+      for (final row in rows.values)
+        if (row.values.any((v) => '$v'.toLowerCase().contains(wanted))) row
+    ];
+  }
+
+  FakeResponse _catalogue(RecordedRequest r) {
+    final path = r.uri.path.substring('/encore/api/v1/catalogue/'.length);
+    catalogueCalls.add(path);
+    if (catalogueUnreachable) return const FakeResponse.connectionError();
+    if (catalogueOff) {
+      return _error(404, 'not_found', details: {'reason': 'catalogue_off'});
+    }
+    final retry = catalogueRetryAfterMs;
+    if (retry != null) {
+      return FakeResponse.json({
+        'error': {
+          'code': 'source_busy',
+          'message':
+              'The catalogue is not answering just now. Try again in a little while.',
+          'retryable': true,
+          'retryAfterMs': retry,
+          'details': <String, Object?>{},
+        },
+      }, status: 503);
+    }
+    if (path == 'search') {
+      final q = r.uri.queryParameters['q'] ?? '';
+      final types = (r.uri.queryParameters['types'] ?? 'artists,albums,tracks')
+          .split(',');
+      final limit = int.tryParse(r.uri.queryParameters['limit'] ?? '') ?? 8;
+      return _ok({
+        'query': q,
+        if (types.contains('artists'))
+          'artists': _catalogueRows(catalogueArtists, q).take(8).toList(),
+        if (types.contains('albums'))
+          'albums': _catalogueRows(catalogueAlbums, q).take(limit).toList(),
+        if (types.contains('tracks'))
+          'tracks': _catalogueRows(catalogueTracks, q).take(limit).toList(),
+      });
+    }
+    if (path.startsWith('artists/')) {
+      final id = path.substring('artists/'.length);
+      final artist = catalogueArtists[id];
+      if (artist == null) return _error(404, 'not_found');
+      final parts =
+          (r.uri.queryParameters['parts'] ?? 'popular,releases').split(',');
+      return _ok({
+        'artist': artist,
+        if (parts.contains('popular'))
+          'popular': [
+            for (final t in catalogueTracks.values)
+              if ((t['artists'] as List).any((a) => (a as Map)['id'] == id)) t
+          ].take(10).toList(),
+        if (parts.contains('releases'))
+          'releases': [
+            for (final a in catalogueAlbums.values)
+              if ((a['artists'] as List).any((x) => (x as Map)['id'] == id)) a
+          ],
+      });
+    }
+    if (path.startsWith('albums/')) {
+      final id = path.substring('albums/'.length);
+      final album = catalogueAlbums[id];
+      if (album == null) return _error(404, 'not_found');
+      return _ok({
+        'album': album,
+        'tracks': [
+          for (final t in catalogueTracks.values)
+            if ((t['album'] as Map?)?['id'] == id) t
+        ],
+      });
+    }
+    if (path == 'genres') {
+      return _ok({
+        'genres': [
+          {'id': '152', 'name': 'Rock'},
+          {'id': '132', 'name': 'Pop'},
+        ]
+      });
+    }
+    if (path.startsWith('genres/')) {
+      final id = int.tryParse(path.substring('genres/'.length));
+      return _ok(catalogueGenres[id] ??
+          const <String, Object?>{
+            'tracks': <Object?>[],
+            'artists': <Object?>[],
+            'albums': <Object?>[],
+          });
+    }
     return _error(404, 'not_found');
   }
 
@@ -887,8 +1011,15 @@ class FakeEncoreServer {
           if (hasKeep) 'keep',
           if (hasKeep && hasKeepAsk) 'keep-ask',
           if (hasKeep && hasImportKept) 'import-kept',
+          if (hasCatalogue) 'catalogue',
         ],
         'youtube': {'state': youtubeState, 'resumesInSec': 0},
+        'catalogue': {
+          'state': catalogueRetryAfterMs != null
+              ? 'resting'
+              : (catalogueOff ? 'off' : 'ok'),
+          'resumesInSec': (catalogueRetryAfterMs ?? 0) ~/ 1000,
+        },
       });
 
   FakeResponse _resolve(RecordedRequest r) {
