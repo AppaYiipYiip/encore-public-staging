@@ -13,6 +13,7 @@ import 'package:encore/data/sync/endpoint_resolver.dart';
 import 'package:encore/data/sync/sync_scheduler.dart';
 import 'package:encore/design/theme.dart';
 import 'package:encore/design/tokens.dart';
+import 'package:encore/features/auth/login_problem.dart';
 import 'package:encore/features/instant/instant_controller.dart';
 import 'package:encore/features/people/people_providers.dart';
 import 'package:encore/features/requests/request_providers.dart';
@@ -414,6 +415,53 @@ void main() {
       expect(find.text('marwa • Sign in again'), findsOneWidget);
       expect(find.text('marwa • Connected'), findsNothing,
           reason: 'the address answers, but the login does not');
+      await closeApp(tester, app.db);
+    });
+
+    testWidgets(
+        'F-03: the Settings card says Not connected when the server cannot be reached, never Sign in again',
+        (tester) async {
+      final app = await pumpApp(tester, overrides: [
+        serverReachabilityProvider.overrideWith(
+            () => FixedReachability(ServerReachability.serverAway)),
+        syncStatusProvider.overrideWith((ref) => Stream.value(SyncStatus(
+              initialSyncDone: true,
+              lastSuccessAt: DateTime(2026, 10, 12),
+              lastFailure:
+                  const AuthFailure('The server did not accept your login'),
+            ))),
+      ]);
+      await openRoute(tester, '/settings');
+
+      expect(find.text('marwa • Not connected'), findsOneWidget);
+      expect(find.text('marwa • Sign in again'), findsNothing,
+          reason: 'the login was refused, but the server is not reachable');
+      await closeApp(tester, app.db);
+    });
+
+    testWidgets(
+        'F-03: once the new password is accepted, the Settings card says Connected again',
+        (tester) async {
+      final app = await pumpApp(tester, overrides: [
+        serverReachabilityProvider
+            .overrideWith(() => FixedReachability(ServerReachability.ok)),
+        syncStatusProvider.overrideWith((ref) => Stream.value(SyncStatus(
+              initialSyncDone: true,
+              lastSuccessAt: DateTime(2026, 10, 12),
+              lastFailure:
+                  const AuthFailure('The server did not accept your login'),
+            ))),
+      ]);
+      await openRoute(tester, '/settings');
+      expect(find.text('marwa • Sign in again'), findsOneWidget);
+
+      ProviderScope.containerOf(tester.element(find.byType(Scaffold).first))
+          .read(loginProblemProvider.notifier)
+          .accepted();
+      await settle(tester);
+
+      expect(find.text('marwa • Connected'), findsOneWidget);
+      expect(find.text('marwa • Sign in again'), findsNothing);
       await closeApp(tester, app.db);
     });
 

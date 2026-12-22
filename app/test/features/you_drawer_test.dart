@@ -11,6 +11,7 @@ import 'package:encore/data/encore/encore_api.dart';
 import 'package:encore/data/encore/encore_live.dart';
 import 'package:encore/data/people/people_client.dart';
 import 'package:encore/data/sync/sync_scheduler.dart';
+import 'package:encore/features/auth/login_problem.dart';
 import 'package:encore/features/jam/jam_providers.dart';
 import 'package:encore/features/news/news_providers.dart';
 import 'package:encore/features/people/people_providers.dart';
@@ -128,6 +129,27 @@ void main() {
   });
 
   testWidgets(
+      'F-26: tapping the Your server row with no saved server opens a calm page, not a crash',
+      (tester) async {
+    final app = await pumpApp(tester, overrides: [
+      activeServerProvider.overrideWith((ref) => Stream<ServerRow?>.error(
+          StateError('the saved server could not be read'))),
+    ]);
+
+    await tester.tap(find.widgetWithText(CircleAvatar, '?').first);
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('drawer-server')));
+    await settle(tester);
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('Music server'), findsOneWidget,
+        reason: 'the page names no server it does not have');
+    expect(find.text('Not reachable'), findsOneWidget,
+        reason: 'nothing was reached, so nothing is called Working');
+    await closeApp(tester, app.db);
+  });
+
+  testWidgets(
       'F-03: the profile menu says Sign in again while the server refuses the login, not Connected',
       (tester) async {
     final db = await open(tester, overrides: [
@@ -144,6 +166,53 @@ void main() {
     expect(find.text('Home server · Sign in again'), findsOneWidget);
     expect(find.text('Home server · Connected'), findsNothing,
         reason: 'the address answers, but the login does not');
+    await closeApp(tester, db);
+  });
+
+  testWidgets(
+      'F-03: a server that cannot be reached says Not connected, never Sign in again',
+      (tester) async {
+    final db = await open(tester, overrides: [
+      serverReachabilityProvider
+          .overrideWith(() => FixedReachability(ServerReachability.serverAway)),
+      syncStatusProvider.overrideWith((ref) => Stream.value(SyncStatus(
+            initialSyncDone: true,
+            lastSuccessAt: DateTime(2026, 10, 12),
+            lastFailure:
+                const AuthFailure('The server did not accept your login'),
+          ))),
+    ]);
+
+    expect(find.text('Home server · Not connected'), findsOneWidget);
+    expect(find.text('Home server · Sign in again'), findsNothing,
+        reason: 'the login was refused, but the server is not even reachable');
+    await closeApp(tester, db);
+  });
+
+  testWidgets(
+      'F-03: once the new password is accepted the row says Connected again',
+      (tester) async {
+    final db = await open(tester, overrides: [
+      serverReachabilityProvider
+          .overrideWith(() => FixedReachability(ServerReachability.ok)),
+      syncStatusProvider.overrideWith((ref) => Stream.value(SyncStatus(
+            initialSyncDone: true,
+            lastSuccessAt: DateTime(2026, 10, 12),
+            lastFailure:
+                const AuthFailure('The server did not accept your login'),
+          ))),
+    ]);
+    expect(find.text('Home server · Sign in again'), findsOneWidget);
+
+    // What the Sign in again screen calls when the server takes the new password.
+    ProviderScope.containerOf(
+            tester.element(find.byKey(const Key('you-drawer'))))
+        .read(loginProblemProvider.notifier)
+        .accepted();
+    await settle(tester);
+
+    expect(find.text('Home server · Connected'), findsOneWidget);
+    expect(find.text('Home server · Sign in again'), findsNothing);
     await closeApp(tester, db);
   });
 
