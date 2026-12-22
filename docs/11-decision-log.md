@@ -119,6 +119,7 @@ become one file each in `docs/adr/`; that was not done and the log stays in this
   links, Jam guest passes, per-song Jam stream grants**.
 * **Why.** Enough for the owner's cases, no central service, nothing shared beyond what a feature needs at that moment.
 * **Consequences.** Needs public addresses on both sides; a Host switch to turn it off; versioned (`/.well-known/encore` apiVersion).
+* **Status.** Superseded in part by D-69 (3 Dec 2026).
 
 ### ADR-R17 — One account per person; home servers talk to each other
 * **Context.** Owner 2026-10-21: two accounts in one app is "stupid and lazy"; no inviting people onto my server just to Jam.
@@ -211,6 +212,7 @@ become one file each in `docs/adr/`; that was not done and the log stays in this
   next free public https port instead of replacing a handler that is already there**.
 * **Why.** No second node, no secrets in the compose file, and an existing Tailscale or `serve` setup is left as it was.
 * **Consequences.** Written, not yet proven end to end: it needs the owner's Tailscale sign-in; the guide says so.
+* **Status.** Superseded in part by D-50 (3 Nov 2026).
 
 ### ADR-R26 — Uninstall never touches the music
 * **Options.** Remove the music folder with the install; ask each time; **`encore uninstall` keeps Encore's data, `--everything`

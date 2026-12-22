@@ -5,7 +5,7 @@
 Owner, 2026-10-21: *"the volume control of the app isn't synced with my phone … I need to increase the sound of the music playing on
 the tablet from my phone, as long as it's the same account. I should be able to play/pause, jam with someone who is or isn't on the
 same server as me. How can I add a friend who is on a different server, and jam with him songs I have on my server, songs he has on
-his server, and songs none of us have?"* All of this is in the **first version** (phase P4). Decisions: ADR-R15, ADR-R16 (`11`).
+his server, and songs none of us have?"* All of this is in the **first version** (one list, no phases: D-57). Decisions: ADR-R15, ADR-R16 (`11`).
 
 ## 1. Volume: what is wrong today
 
@@ -132,7 +132,7 @@ friend chose to share it; Jam state and the Jam queue's song descriptors; the au
   Jam ends. (Friends can also be invited from the friends list without a code.)
 * **Someone with no Encore server at all**: the only case that needs a seat on the host's server. It is a **Jam-only guest seat**:
   no account, no library, no password; the app (or, later, a web page) joins that one Jam and the seat disappears when the Jam ends.
-  *(Open question for the owner, D-15: include this, or Jams only between people who have Encore?)*
+  *(Decided, D-15: yes, as a Jam-only guest seat; it is its own later item, `P4-25` (D-70).)*
 
 **Who keeps time.** The host's server holds the Jam state and the clock. Each guest server relays the Jam to its own phones over their
 normal live channel and forwards their actions (add, skip, pause) to the host's server. Each phone measures its clock offset to its

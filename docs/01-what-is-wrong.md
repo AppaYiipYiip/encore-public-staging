@@ -1,3 +1,5 @@
+HISTORY, not instructions. Where it disagrees with the present, the present wins.
+
 # 01 — What is wrong, and why
 
 Every finding has an ID, the evidence (measured on 2026-10-21 unless stated), the root cause, the impact and the task that fixes it.

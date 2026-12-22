@@ -1,3 +1,5 @@
+HISTORY, not instructions. Where it disagrees with the present, the present wins.
+
 # 28 — Code-level re-engineering (the app and the server)
 
 > **In short.** A module-by-module view of the code as it was on 21 Oct 2026, what was structurally wrong and the target shape (an explicit player state machine, a change feed, feature folders, one server package). Many of its numbers are out of date (the engine has grown from 1,182 to 1,576 lines); the one server package and the change feed it asks for exist, the player state machine does not.

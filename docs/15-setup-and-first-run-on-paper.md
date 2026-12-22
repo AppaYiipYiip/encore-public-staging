@@ -164,13 +164,18 @@ Nothing to fill. Shows the computer's name and that it is ready.
   [illustration: a search bar with a note]
   Play songs that aren't on your server
   When someone searches for a song you don't have, Encore can play it from YouTube and keep it here if they save it.
+  No YouTube account needed. Songs you don't have are fetched gently in the background.
   (•) Yes, turn this on (recommended)
   ( ) No, only play music that's on this server
+
+  Where songs come from:
+  (•) YouTube
+  ( ) Higher quality from Soulseek   (off by default; later: P4-04)   ⓘ it has legal risks
 
   Downloads in the background:  [ Automatic ▾ ]   (Automatic · Gentle — leaves room for others at home · Only at night)
   ⓘ Where songs come from and your responsibility                           [ Skip ]  [ Continue ]
 ```
-* "Where songs come from" opens a short plain text (the legal note of `09` §5).
+* "Where songs come from" opens a short plain text (the legal note of `09` §5). The Soulseek choice is off by default and stays a grey "later" line until P4-04 exists, and no YouTube account is asked for (D-19, D-20).
 
 ### Page 6 — Away from home   *Step 5 of 8* (optional)
 ```
@@ -186,20 +191,20 @@ Nothing to fill. Shows the computer's name and that it is ready.
 * The check is automatic and explains failures (today `encore funnel on` says "It needs HTTPS and Funnel enabled for your tailnet"). The 180-day key expiry is turned off
   in step 2's instructions; the admin warns 14 days before if not.
 * Since ADR-R25 there is no key and no second Tailscale node: the sign-in is the one of the computer's own Tailscale (`encore funnel on` shows the link and installs Tailscale
-  if it is absent). **OPEN (needs owner/advisor; advisor, 2026-11-01: stays open, tied to the owner's public-address question, D-48 f):** whether this page runs that step itself or shows the Host the command `encore funnel on` to run on the computer. **Also OPEN, same reason:** the wizard pages do not yet carry D-19 (the "Where songs come from" step with the off-by-default Soulseek choice and its plain-words legal note) or D-20 ("No YouTube account needed. Songs you don't have are fetched gently in the background."), and the rows that still say "quality tier only in the admin" (`10` D-12, README) are older than D-19.
+  if it is absent). **OPEN (needs owner/advisor; advisor, 2026-11-01: stays open, tied to the owner's public-address question, D-48 f):** whether this page runs that step itself or shows the Host the command `encore funnel on` to run on the computer. The rows that still say "quality tier only in the admin" (`10` D-12, README) are older than D-19, which page 5 carries now (with D-20).
 
-### Page 7 — Friends on other Encore servers   *Step 6 of 8* (optional, **Yes preselected**)
+### Page 7 — Friends on other Encore servers   *Step 6 of 8* (optional, **This server only by default**)
 ```
   [illustration: two little houses with a music note travelling between them]
   Listen with people who have their own Encore
   People on your server can add friends who run their own Encore, listen together in a Jam, and share songs.
   Nothing is shared until two people both agree. Nobody can find your server without a code.
-  (•) Yes, allow it (recommended)
-  ( ) No, keep this server to itself
+  (•) This server only
+  ( ) Also friends on other Encore servers
   ⓘ Each person can still turn this off for themselves.
                                              [ Continue ]
 ```
-* If page 6 was skipped: "This needs away-from-home access. You can turn it on later." (the choice is saved and takes effect then).
+* If page 6 was skipped: "This needs away-from-home access. You can turn it on later." (the choice is saved and takes effect then). The default is off until the Host turns it on (D-69); the same choice is in the admin.
 
 ### Page 8 — Your phone and your people   *Step 7 of 8*
 ```

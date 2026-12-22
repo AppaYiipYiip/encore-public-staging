@@ -1,6 +1,6 @@
 # 24 — Seeing what happens, and test environments as code
 
-> **In short.** How to see why something failed: one request followed end to end (a request id from phone to server log), a log ring buffer on the phone, test environments as one command each, recorded answers from outside services, and kill switches in `info.features`. Most of it is a target today (B-73): the phone has the ring buffer; the server logs plain text without request ids, there is no `encore stats`, and the environment commands do not exist yet.
+> **In short.** How to see why something failed: one request followed end to end (a request id from phone to server log), a log ring buffer on the phone, test environments as one command each, recorded answers from outside services, and kill switches in `info.features`. Most of it is a target today (B-73): the phone has the ring buffer; the server logs with request ids (the server half is built, the app half is owed), there is no `encore stats`, and the environment commands do not exist yet.
 
 Why: agents (and the owner) must be able to see *why* something failed on a phone or a server without guessing, and every test
 environment must be rebuildable by one command. Today: logs differ per service, nothing links a phone action to the server lines it
@@ -41,7 +41,7 @@ the recordings still match reality (`07` §6).
 
 ## 4. Switches for risky features
 
-The server's `info.features` (today `library`, `playback`, `live`, `refs` and, when the keeper runs, `keep`) is meant to carry switches the Host or a release can flip without an app update: YouTube source, federation,
+The server's `info.features` (today `library`, `playback`, `playback-claim`, `live`, `refs`, `unavailable-ids`, `ref-gone`, `my-plays`, `jam`, `jam-link`, `device-auth`, and when the keeper runs `keep`, `keep-ask`, `import-kept`; `catalogue` and `lyrics` when their add-ons are on) is meant to carry switches the Host or a release can flip without an app update: YouTube source, federation,
 quality tier, smart shuffle, new player code paths. A broken feature can be turned off for everyone the same day (a kill switch), and a
 new one tried by the owner first (per-person beta flag).
 
