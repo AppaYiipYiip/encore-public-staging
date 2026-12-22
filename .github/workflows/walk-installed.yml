@@ -1,0 +1,313 @@
+name: Installed walk
+
+# Runner: `ubuntu-26.04` on purpose, not `ubuntu-latest` (the same reason as every
+# workflow: a change of image is a tested pull request, not a surprise).
+
+# The ordinary day on a server that the real installer put there: the server image
+# is built from this commit and served from a throwaway registry on this runner,
+# `deploy/install.sh` installs it exactly as a stranger would (its own settings, its
+# own compose file), the owner is made on the setup page in the phone's browser and
+# a listener joins by invitation, and then the app - built from the same commit as a
+# release - is walked through an ordinary day on API 36 (and on Android 10, weekly
+# and by hand): search, play, pause, next, previous, queue, like, a playlist,
+# signing out and in, and the server restarted under the app with the app recovering
+# (`.github/ci/walk/walk.py`, `WALK_DAY=1`).
+#
+# Why this is not the emulator walk with another server: that one starts a compose
+# stack of its own with the settings it needs (YouTube, catalogue, lyrics and keeping
+# off, the music server's limits changed). This one proves the install a stranger
+# gets - the installer's settings, its compose file, its image - because the walk's
+# point is that the two are the same product.
+#
+# Every account is made by taps and typing, as a person does it: the setup page and
+# the invitation. Only the made-up music files are placed by a script (ffmpeg), and
+# only music files. Nothing that asks YouTube is ever tested: the walk switches
+# YouTube off with the documented command after setup and before its first search,
+# and prints that it did.
+#
+# It is slow (two emulator legs and an install), so it is one of the slow proofs:
+# the shared gate decides (docs/06 section 7, .github/actions/slow-proofs-gate).
+
+on:
+  schedule:
+    # Daily, a quiet hour in UTC: the gate runs the walk when anything merged
+    # since its last green run.
+    - cron: '17 4 * * *'
+    # Weekly, Sunday: the same run also walks Android 10 (the old leg below).
+    - cron: '53 5 * * 0'
+  push:
+    branches: ['ci/**']
+  pull_request:
+    paths:
+      - '.github/ci/walk/**'
+      - '.github/workflows/walk-installed.yml'
+      - '.github/actions/slow-proofs-gate/**'
+      - 'tools/slow_proofs_gate.py'
+      - 'server/encore_server/deploy/**'
+      - 'app/lib/features/auth/**'
+      - 'app/lib/features/onboarding/**'
+      - 'app/lib/features/player/**'
+      - 'app/lib/features/search/**'
+      - 'app/lib/features/library/**'
+      - 'app/lib/features/people/**'
+      - 'app/lib/data/**'
+      - 'app/lib/playback/**'
+  workflow_dispatch:
+
+# Least privilege: read the repository, and read this repository's own runs so the
+# gate can find its last green one. No package access: the image is built here.
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: walk-installed-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # The app's release build is the test one (its own id, the committed test key):
+  # app/android/app/build.gradle.kts. It can never replace a real install.
+  WALK_PACKAGE: app.encore.player.test
+  WALK_ACTIVITY: app.encore.player.test/app.encore.player.MainActivity
+  # The emulator reaches this computer as 10.0.2.2; the walk runs on the computer.
+  WALK_ADDRESS: 10.0.2.2:4533
+  WALK_SERVER_URL: http://127.0.0.1:4533
+  WALK_SONG: Sunrise Roads
+  WALK_SERVER_RESTART: sudo encore restart
+  WALK_YOUTUBE_OFF: sudo encore addon youtube off
+  # The commit the run's claims are recorded against (the walk's summary).
+  WALK_COMMIT: ${{ github.sha }}
+
+jobs:
+  gate:
+    name: Slow proofs gate
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.gate.outputs.run }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: gate
+        uses: ./.github/actions/slow-proofs-gate
+        with:
+          workflow-file: walk-installed.yml
+          proof-job: walk-installed
+
+  walk-installed:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
+    runs-on: ubuntu-26.04
+    # An install, a server and app build, and up to two emulator legs.
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v7
+
+      # The pair, checked: one checkout, and both the app and the server image are
+      # built from it (the image is tagged with the full commit). Nothing replaces
+      # app/ or server/ by hand, as the emulator walk can for an old app commit.
+      - name: The app and the server image are from this one commit
+        run: |
+          set -eu
+          commit="$(git rev-parse HEAD)"
+          if [ -n "$(git status --porcelain)" ]; then
+            echo "::error::the checkout has local changes: the pair would not be one commit"
+            exit 1
+          fi
+          echo "COMMIT=$commit" >> "$GITHUB_ENV"
+          echo "TAG=sha-$commit" >> "$GITHUB_ENV"
+          echo "app/ and server/ are both from $commit"
+          if [ "${GITHUB_REF_NAME}" != "main" ]; then
+            echo "note: this run is ${GITHUB_REF_NAME}, not main: it proves this branch's pair, not main's"
+          fi
+
+      - name: Enable KVM (the emulator needs it)
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.47.7
+          channel: stable
+          cache: true
+
+      # install.sh does `docker pull`, so the image built here is served from a
+      # throwaway registry on this computer (127.0.0.1:5000 is allowed as an
+      # insecure registry by Docker itself).
+      - name: The server image, from this commit, in a throwaway registry
+        run: |
+          set -eu
+          docker run -d --name walk-registry -p 127.0.0.1:5000:5000 registry:2
+          for try in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:5000/v2/ > /dev/null; then break; fi
+            if [ "$try" = 30 ]; then echo "::error::the throwaway registry did not start"; exit 1; fi
+            sleep 1
+          done
+          docker build --label "org.opencontainers.image.revision=$COMMIT" \
+            -t "127.0.0.1:5000/encore-server:$TAG" server/encore_server
+          docker push "127.0.0.1:5000/encore-server:$TAG"
+
+      # The installer is the product's own: its settings, its compose file, its
+      # checks. Only the image name and tag point at the local registry.
+      - name: Install the server with the real installer
+        run: |
+          set -eu
+          out="$RUNNER_TEMP/install.out"
+          if ! sudo bash server/encore_server/deploy/install.sh --yes \
+              --image 127.0.0.1:5000/encore-server --tag "$TAG" >"$out" 2>&1; then
+            tail -n 60 "$out" | sed -E \
+              -e 's/AGE-SECRET-KEY-1[0-9A-Z]+/[secret]/g' \
+              -e 's/(setup\?code=)[A-Z0-9-]+/\1[secret]/g'
+            echo "::error::install.sh did not finish"
+            exit 1
+          fi
+          code="$(grep -Eo '/setup\?code=[A-Z0-9-]+' "$out" | head -1 | sed 's/.*code=//' || true)"
+          if [ -z "$code" ]; then
+            echo "::error::install.sh showed no setup link"
+            exit 1
+          fi
+          echo "::add-mask::$code"
+          echo "WALK_SETUP_CODE=$code" >> "$GITHUB_ENV"
+          # The backup key is shown once, on the screen: never in this run's log.
+          tail -n 60 "$out" | sed -E 's/AGE-SECRET-KEY-1[0-9A-Z]+/[secret]/g'
+
+      # The image install.sh actually runs is the one built above: same id.
+      - name: The installed server runs this commit's image
+        run: |
+          set -eu
+          built="$(docker image inspect --format '{{.Id}}' "127.0.0.1:5000/encore-server:$TAG")"
+          container="$(sudo docker ps -q --filter label=com.docker.compose.service=encore-server | head -1)"
+          if [ -z "$container" ]; then echo "::error::the Encore server is not running"; exit 1; fi
+          running="$(sudo docker inspect --format '{{.Image}}' "$container")"
+          if [ "$built" != "$running" ]; then
+            echo "::error::the running server is not this commit's image ($running, built $built)"
+            exit 1
+          fi
+          echo "the running server is $TAG ($running)"
+
+      # Only the music is placed by a script (the walk's made-up songs, like
+      # seed.py's); the accounts are made in the walk, by taps and typing.
+      - name: A few made-up songs in the music folder
+        run: |
+          set -eu
+          image="127.0.0.1:5000/encore-server:$TAG"
+          songs=(
+            "01-sunrise-roads.mp3|440|Sunrise Roads|Walk Along|Morning Walks"
+            "02-pesnya-o-more.mp3|392|Песня о море|Дальний берег|Русское утро"
+            "03-tokyo-no-yoru.mp3|349|東京の夜|夜のバンド|東京"
+            "04-cafe-du-matin.mp3|330|Café du matin|Le Réveil|Paris"
+            "05-noche-de-guitarra.mp3|294|Noche de guitarra|La Luna|Madrid"
+            "06-laylat-al-musiqa.mp3|262|ليلة الموسيقى|فرقة الليل|الدار البيضاء"
+          )
+          for entry in "${songs[@]}"; do
+            IFS='|' read -r name frequency title artist album <<<"$entry"
+            docker run --rm -v /srv/music:/music --entrypoint ffmpeg "$image" -y -loglevel error \
+              -f lavfi -i "sine=frequency=$frequency:duration=45" \
+              -c:a libmp3lame -b:a 128k \
+              -metadata "title=$title" -metadata "artist=$artist" -metadata "album=$album" \
+              "/music/$name"
+          done
+          sudo encore restart
+          echo "6 made-up songs written and the music server restarted"
+
+      # Throwaway people, for this run only: the owner is typed into the setup
+      # page and the listener joins by invitation, both in the walk.
+      - name: This run's made-up people
+        run: |
+          set -eu
+          {
+            echo "WALK_OWNER_USER=walk-owner"
+            echo "WALK_OWNER_PASSWORD=$(python3 -c 'import secrets; print(secrets.token_hex(8))')"
+            echo "WALK_PERSON_USER=walk-listener"
+            echo "WALK_PERSON_PASSWORD=$(python3 -c 'import secrets; print(secrets.token_hex(8))')"
+          } > "$RUNNER_TEMP/people.env"
+          chmod 600 "$RUNNER_TEMP/people.env"
+          while IFS='=' read -r name value; do
+            case "$name" in *PASSWORD) echo "::add-mask::$value" ;; esac
+            echo "$name=$value" >> "$GITHUB_ENV"
+          done < "$RUNNER_TEMP/people.env"
+
+      # A release build with the test id and the test key (never a file that could
+      # replace a real install), from this same checkout.
+      - name: Build the app (release, test id and test key)
+        working-directory: app
+        env:
+          ENCORE_TEST_BUILD: '1'
+        run: |
+          flutter pub get
+          dart run build_runner build --delete-conflicting-outputs
+          flutter build apk --release --target-platform android-x64
+
+      # google_apis and not default: the setup page is opened in the phone's own
+      # browser, and the AOSP image has none.
+      - name: Walk the installed server (API 36)
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        env:
+          WALK_DAY: '1'
+          WALK_SETUP: '1'
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -noaudio -camera-back none -camera-front none
+          disable-animations: true
+          disable-spellchecker: true
+          enable-hw-keyboard: false
+          script: |
+            adb install -r app/build/app/outputs/flutter-apk/app-release.apk
+            python .github/ci/walk/walk.py
+
+      # The old leg: the same day on Android 10 (API 29), the oldest we support.
+      # The accounts were made in the first leg, so it signs in as the listener;
+      # before API 35 the app does not draw under the navigation bar
+      # (WALK_REQUIRE_BAR_INSET=0). Weekly and by hand, like the emulator walk's.
+      - name: Walk the installed server on Android 10 (weekly and by hand)
+        if: github.event_name == 'workflow_dispatch' || github.event.schedule == '53 5 * * 0'
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        env:
+          WALK_DAY: '1'
+          WALK_SETUP: '0'
+          WALK_REQUIRE_BAR_INSET: '0'
+          WALK_OUT: walk-artifacts/android-10
+        with:
+          api-level: 29
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -noaudio -camera-back none -camera-front none
+          disable-animations: true
+          disable-spellchecker: true
+          enable-hw-keyboard: false
+          script: |
+            adb install -r app/build/app/outputs/flutter-apk/app-release.apk
+            python .github/ci/walk/walk.py
+
+      - name: Keep the server's log (masked), then remove what this run installed
+        if: always()
+        run: |
+          mkdir -p walk-artifacts
+          if [ -e /opt/encore ]; then
+            sudo docker compose --project-directory /opt/encore logs --no-color 2>&1 \
+              | sed -E \
+                -e 's/AGE-SECRET-KEY-1[0-9A-Z]+/[secret]/g' \
+                -e 's#(/encore/join/)[A-Za-z0-9-]+#\1[secret]#g' \
+                -e "s/${WALK_SETUP_CODE:-nothing-to-mask}/[secret]/g" \
+              > walk-artifacts/server.log || true
+          fi
+          if [ -x /usr/local/bin/encore ]; then sudo encore uninstall --everything --yes || true; fi
+          docker rm -f walk-registry || true
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: walk-installed
+          path: walk-artifacts
+          if-no-files-found: warn

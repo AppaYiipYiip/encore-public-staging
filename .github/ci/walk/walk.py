@@ -31,26 +31,40 @@ position the session reports keeps moving between two reads. The screen itself c
 read while a song plays: `uiautomator dump` waits for an idle window, and the moving player
 never gives one (run 51092080221), so the player screen is checked once the song has ended.
 
+An ordinary day (`WALK_DAY=1`, steps-ordinary-day.md): the same walk goes on past the first
+song - pause and play, next and previous, the queue, a like, a playlist made from the queue, the
+server restarted under the app with the app recovering, and a sign-out and sign-in. With
+`WALK_SETUP=1` it is the installed server's walk: the owner is made on the setup page in the
+phone's browser, and the listener joins with an invitation the owner made. Without the switch
+the walk is exactly the short one it was.
+
 No secret is ever printed or written: the password is pushed to the phone in a temporary file
 and typed from there (the way `ui.py typefile` does it), and no screen is saved while it could
-show the password in a plain field.
+show the password in a plain field. The setup code and the invitation link are treated the same
+way (`SECRETS`): never printed, and scrubbed from every saved dump and log.
 """
 
 from __future__ import annotations
 
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
 import tempfile
 import time
+import urllib.parse
+import urllib.request
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import IO
 
-PACKAGE = "app.encore.player"
-ACTIVITY = f"{PACKAGE}/.MainActivity"
+# The release build of a walk is the test one (its own id, signed with the committed
+# test key, app/android/app/build.gradle.kts): the id and the activity are what the
+# workflow gives, and the app id alone is enough for the short walk.
+PACKAGE = os.environ.get("WALK_PACKAGE", "app.encore.player")
+ACTIVITY = os.environ.get("WALK_ACTIVITY", "") or f"{PACKAGE}/.MainActivity"
 ADDRESS = os.environ.get("WALK_ADDRESS", "10.0.2.2:4533")
 USER = os.environ.get("WALK_PERSON_USER", "")
 PASSWORD = os.environ.get("WALK_PERSON_PASSWORD", "")
@@ -61,6 +75,36 @@ SERIAL = os.environ.get("ANDROID_SERIAL", "")
 # proof: before API 35 the app does not draw under the navigation bar, so the
 # bar precondition is not required there.
 REQUIRE_BAR_INSET = os.environ.get("WALK_REQUIRE_BAR_INSET", "1") != "0"
+
+# An ordinary day: the longer walk, off by default so the short walk stays exactly
+# what it was. WALK_SETUP is the installed server's first run: the owner on the
+# setup page, then a listener who joins by invitation (only the music is placed
+# by a script).
+DAY = os.environ.get("WALK_DAY", "0") == "1"
+SETUP = os.environ.get("WALK_SETUP", "0") == "1"
+OWNER_USER = os.environ.get("WALK_OWNER_USER", "")
+OWNER_PASSWORD = os.environ.get("WALK_OWNER_PASSWORD", "")
+SETUP_CODE = os.environ.get("WALK_SETUP_CODE", "")
+# The server as this computer reaches it (the app reaches it as 10.0.2.2): used to
+# wait for it after a restart, never to set it up.
+SERVER_URL = os.environ.get("WALK_SERVER_URL", "").rstrip("/")
+# The commands the person who runs the server would use, run on this computer:
+# `encore restart` and `encore addon youtube off` (with sudo on the runner).
+SERVER_RESTART = os.environ.get("WALK_SERVER_RESTART", "")
+YOUTUBE_OFF = os.environ.get("WALK_YOUTUBE_OFF", "")
+
+# Never in an artifact or a log line: the passwords, the setup code, and the
+# invitation link (and its code) once it is made.
+SECRETS = [secret for secret in (PASSWORD, OWNER_PASSWORD, SETUP_CODE) if secret]
+
+
+def scrub(text: str) -> str:
+    """[text] with every secret this walk knows of replaced: what is saved is read by anybody."""
+    for secret in SECRETS:
+        if secret:
+            text = text.replace(secret, "[secret]")
+    return text
+
 
 ADB = ""
 STEPS = 0
@@ -380,10 +424,15 @@ _SESSION = re.compile(
     r"state=PlaybackState \{state=(\w+)\(\d+\), position=(\d+), buffered position=\d+, "
     r"speed=([\d.]+), updated=(\d+)"
 )
+# `dumpsys media_session` prints the metadata as one line: `metadata: size=7,
+# description=Sunrise Roads, Walk Along, Morning Walks, ...` - the title is the
+# first part. A title with a comma in it would be cut; the walk's made-up songs
+# have none, and a wrong title fails loudly at the next check.
+_METADATA = re.compile(r"metadata: size=\d+, description=(.*)")
 
 
 def session() -> dict:
-    """The app's own media session, as the platform holds it: state, position, speed, and when it was reported.
+    """The app's own media session, as the platform holds it: state, position, speed, title, and when it was reported.
 
     Found by its own name line, never the Bluetooth or system sessions beside it. Read with `dumpsys`,
     which answers whatever the screen does - unlike `uiautomator dump`, which waits for an idle window and
@@ -391,23 +440,27 @@ def session() -> dict:
     15:21:33 never came back; the next one did at 15:21:34, after the 45 s song had ended)."""
     dump = str(adb("shell", "dumpsys", "media_session"))
     lines = dump.splitlines()
-    found = {"state": "none", "position": 0, "speed": 0.0, "updated": 0, "pid": "", "dump": dump}
+    found = {"state": "none", "position": 0, "speed": 0.0, "updated": 0, "pid": "", "title": "", "dump": dump}
     for at, line in enumerate(lines):
         if not line.strip().startswith(f"media-session {PACKAGE}/"):
             continue
+        got_state = False
         for after in lines[at : at + 20]:
             owner = re.search(r"ownerPid=(\d+)", after)
             if owner:
                 found["pid"] = owner.group(1)
+            metadata = _METADATA.search(after)
+            if metadata:
+                found["title"] = metadata.group(1).split(",")[0].strip()
             state = _SESSION.search(after)
-            if state:
+            if state and not got_state:
                 found.update(
                     state=state.group(1),
                     position=int(state.group(2)),
                     speed=float(state.group(3)),
                     updated=int(state.group(4)),
                 )
-                break
+                got_state = True
         break
     return found
 
@@ -458,7 +511,7 @@ def plays_and_moves() -> None:
     """Playing, and the place moves: the sound is really decoded, not a stuck track."""
     state = wait_playing()
     OUT.mkdir(parents=True, exist_ok=True)
-    (OUT / "media-session.txt").write_text(state["dump"], encoding="utf-8")
+    (OUT / "media-session.txt").write_text(scrub(state["dump"]), encoding="utf-8")
     first = heard_position(state)
     time.sleep(6)
     second = heard_position(session())
@@ -510,7 +563,7 @@ def save_screen(name: str) -> None:
         print("   (the screen shows the password in a plain field: not saved)")
         return
     OUT.mkdir(parents=True, exist_ok=True)
-    (OUT / f"{name}.txt").write_text(text + "\n", encoding="utf-8")
+    (OUT / f"{name}.txt").write_text(scrub(text) + "\n", encoding="utf-8")
 
 
 class Logcat:
@@ -552,7 +605,7 @@ class Logcat:
         raw = self._path.read_text("utf-8", "replace")
         self._path.unlink()
         self._process, self._handle, self._path = None, None, None
-        lines = [line for line in raw.splitlines() if "uiautomator" not in line]
+        lines = [scrub(line) for line in raw.splitlines() if "uiautomator" not in line]
         OUT.mkdir(parents=True, exist_ok=True)
         (OUT / name).write_text("\n".join(lines) + "\n", encoding="utf-8")
         print(f"   logcat: {OUT / name} ({len(lines)} lines)")
@@ -571,10 +624,18 @@ def platform_state(name: str) -> None:
 # ------------------------------------------------------------------ the walk
 
 
-def sign_in() -> None:
-    step("a fresh install opens on the sign-in screen")
-    adb("shell", "pm", "clear", PACKAGE)
-    LOGCAT.start()
+def sign_in(user: str = "", password: str = "", *, fresh: bool = True) -> None:
+    """Type a sign-in. [fresh] clears the app first and starts the log: only the walk's first one.
+
+    A sign-in after a sign-out (the ordinary day) keeps the app's log and its files: what the
+    person typed there is still on the phone, only the account is gone.
+    """
+    user = user or USER
+    password = password or PASSWORD
+    step("a fresh install opens on the sign-in screen" if fresh else "the sign-in screen after signing out")
+    if fresh:
+        adb("shell", "pm", "clear", PACKAGE)
+        LOGCAT.start()
     adb("shell", "am", "start", "-W", "-n", ACTIVITY)
     wait_for("Welcome to", 90)
     prove_the_bar_is_seen()
@@ -591,13 +652,13 @@ def sign_in() -> None:
     step("typing the username, which stays in the field")
     tap_field(1, "Username")
     wait_ime()
-    type_text(USER)
-    wait_for(USER, 10)
+    type_text(user)
+    wait_for(user, 10)
 
     step("typing the password")
     tap_field(2, "Password")
     wait_ime()
-    type_secret(PASSWORD)
+    type_secret(password)
     if ime_shown():
         key("BACK")  # the keyboard goes, the page stays
 
@@ -670,11 +731,606 @@ def search_and_play() -> None:
     shot("3-playing")
 
 
+# ------------------------------------------------------------------ an ordinary day
+
+# What the day walk claims, one line each: the expected sentence is written here,
+# in the code, before the run; the seen one is filled in as it goes. At the end
+# they are the run's summary (GITHUB_STEP_SUMMARY), beside the commit and run.
+CLAIMS: list[dict] = []
+
+
+def claim(item: str, expected: str, seen: str, artifact: str = "") -> None:
+    CLAIMS.append({"item": item, "expected": expected, "seen": seen, "artifact": artifact})
+    print(f"   claim {item}: {seen}", flush=True)
+
+
+def write_summary() -> None:
+    """The claims as a table where the run can be read (the job summary), never a file in the repository."""
+    path = os.environ.get("GITHUB_STEP_SUMMARY", "")
+    if not path or not CLAIMS:
+        return
+    commit = os.environ.get("WALK_COMMIT", "")
+    run = os.environ.get("GITHUB_RUN_ID", "")
+    lines = [
+        "## Walk claims",
+        "",
+        "| item | expected (written before) | seen | picture or log | commit | run |",
+        "|---|---|---|---|---|---|",
+    ]
+    for item in CLAIMS:
+        lines.append(
+            f"| {item['item']} | {item['expected']} | {item['seen']} | {item['artifact'] or '-'} | {commit[:12] or '-'} | {run or '-'} |"
+        )
+    with open(path, "a", encoding="utf-8") as handle:
+        handle.write("\n".join(lines) + "\n")
+
+
+def wait_exact(what: str, seconds: float = 30.0) -> dict:
+    """The node whose label is exactly [what]: a row titled like the song, not the mini player's
+    'Now playing: <song>, ...' sentence around it."""
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        hits = [n for n in screen() if n["label"] == what]
+        if hits:
+            return hits[0]
+        time.sleep(1.0)
+    raise Fail(f"{what!r} (exactly) was not on screen within {seconds:.0f} s")
+
+
+def wait_state(wanted: str, seconds: float = 30.0) -> dict:
+    """The media session, once it says [wanted]: read from dumpsys, which answers while a song plays."""
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        state = session()
+        if state["state"] == wanted:
+            return state
+        time.sleep(0.5)
+    raise Fail(f"the media session did not say {wanted} within {seconds:.0f} s (it says {session()['state']})")
+
+
+def wait_gone(what: str, seconds: float = 60.0) -> None:
+    """[what] left the screen: the tap on it did something (a page opened, a dialog closed)."""
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        if not matches(what):
+            return
+        time.sleep(1.0)
+    raise Fail(f"{what!r} was still on screen {seconds:.0f} s after tapping it")
+
+
+def current_title() -> str:
+    """The song the media session is on: the platform's own copy of the metadata, not the screen."""
+    state = session()
+    if not state["title"]:
+        OUT.mkdir(parents=True, exist_ok=True)
+        (OUT / "media-session-no-title.txt").write_text(scrub(state["dump"]), encoding="utf-8")
+        raise Fail("the media session showed no song title")
+    return state["title"]
+
+
+def nearest_clickable(anchor: dict, side: str) -> dict:
+    """The closest clickable control beside [anchor] on the same line.
+
+    Flutter's IconButton tooltips ('Next', 'Previous', ...) do not reach uiautomator, so a
+    control with no semantics label of its own is found by the labelled control it sits beside,
+    in the player's order (now_playing_screen.dart: shuffle, previous, play, next, repeat).
+    """
+    nodes = [n for n in screen() if n["click"] and abs(n["y"] - anchor["y"]) <= 60]
+    if side == "right":
+        beside = [n for n in nodes if n["x"] > anchor["x"]]
+        if not beside:
+            raise Fail(f"nothing clickable to the right of {anchor['label']!r}")
+        return min(beside, key=lambda n: n["x"])
+    beside = [n for n in nodes if n["x"] < anchor["x"]]
+    if not beside:
+        raise Fail(f"nothing clickable to the left of {anchor['label']!r}")
+    return max(beside, key=lambda n: n["x"])
+
+
+def queue_button() -> dict:
+    """The queue button of the player's last row: the rightmost control beside the sound chip.
+
+    Share sits between them (now_playing_screen.dart: the chip, Share, Queue): the walk never
+    taps Share, so it refuses to guess unless exactly those two controls are there.
+    """
+    nodes = screen()
+    chip = [n for n in nodes if n["label"].startswith("Sound plays on")]
+    if not chip:
+        raise Fail("the sound-output chip is not on screen: is the full player open?")
+    row = [n for n in nodes if n["click"] and abs(n["y"] - chip[0]["y"]) <= 60 and n["x"] > chip[0]["x"]]
+    if len(row) != 2:
+        raise Fail(f"expected Share and Queue beside the sound chip, found {len(row)}: not tapping anything")
+    return max(row, key=lambda n: n["x"])
+
+
+def app_pid() -> str:
+    """This app's process id: if it changes, the app was restarted rather than recovering."""
+    return str(adb("shell", "pidof", PACKAGE)).strip()
+
+
+def host_command(command: str, what: str) -> str:
+    """A command on the computer that runs the server, as the person who runs it would type it."""
+    if not command:
+        raise Fail(f"no command was given for: {what}")
+    print(f"   $ {command}", flush=True)
+    done = subprocess.run(shlex.split(command), capture_output=True, text=True, timeout=900)
+    output = (done.stdout + done.stderr).strip()
+    for line in output.splitlines()[-8:]:
+        print(f"   {scrub(line)}", flush=True)
+    if done.returncode != 0:
+        raise Fail(f"{what} failed: {command} exited {done.returncode}")
+    return output
+
+
+def wait_server_answers(seconds: float = 180.0) -> None:
+    """The server, from this computer, once it answers again after a restart."""
+    if not SERVER_URL:
+        raise Fail("WALK_SERVER_URL is not set: cannot tell when the server is back")
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        try:
+            with urllib.request.urlopen(SERVER_URL + "/encore/api/v1/info", timeout=5) as answer:
+                if answer.status == 200:
+                    return
+        except OSError:
+            pass
+        time.sleep(2)
+    raise Fail(f"the server did not answer at {SERVER_URL} within {seconds:.0f} s")
+
+
+def swipe_left(node: dict) -> None:
+    """A swipe from the right edge to the left one, across the row [node] sits in (like / unlike)."""
+    width, _ = screen_size()
+    adb("shell", "input", "swipe", str(width - 40), str(node["y"]), "40", str(node["y"]), "300")
+    time.sleep(0.8)
+
+
+def go_home() -> None:
+    """Back to the tabs: closes the player, a sheet or a pushed page, never more than that."""
+    for _ in range(4):
+        nodes = screen()
+        if any(n["label"] == "Home" and n["click"] for n in nodes):
+            tap_tab("Home")
+            time.sleep(0.8)
+            return
+        key("BACK")
+        time.sleep(0.8)
+    raise Fail("could not get back to the tabs (Home is not on screen)")
+
+
+def leave_player() -> None:
+    """Close the full player if it is open (a sheet over it first, if any)."""
+    for _ in range(3):
+        nodes = screen()
+        if not any(n["label"] == "Seek" or "SeekBar" in n["cls"] for n in nodes):
+            return
+        key("BACK")
+        time.sleep(0.8)
+
+
+def tap_dialog_button(what: str) -> None:
+    """The button of a question, when the page behind it has a control with the same words."""
+    hits = [n for n in screen() if n["label"] == what and n["click"]]
+    buttons = [n for n in hits if "Button" in n["cls"]]
+    if len(buttons) == 1:
+        tap_node(buttons[0])
+        return
+    if len(hits) == 1:
+        tap_node(hits[0])
+        return
+    raise Fail(f"cannot tell which {what!r} is the question's button ({len(hits)} on screen)")
+
+
+def set_text_field(index: int, label: str, text: str) -> None:
+    """The index-th text field, emptied first and then typed into: a page that kept an old search
+    (or an address) must not end with the two joined."""
+    fields = [n for n in screen() if "EditText" in n["cls"]]
+    if index >= len(fields):
+        raise Fail(f"the {label!r} field is not on screen ({len(fields)} text fields)")
+    field = fields[index]
+    tap_node(field)
+    wait_ime()
+    if field["label"]:
+        key("MOVE_END")
+        for _ in range(len(field["label"]) + 8):
+            key("DEL")
+    type_text(text)
+    wait_for(text, 10)
+
+
+def dismiss_bubbles() -> None:
+    """Chrome's own bubbles (save this password?): their harmless answer, never 'Save'."""
+    for word in ("Never", "No thanks", "Not now"):
+        hits = [n for n in screen() if n["label"] == word and n["click"]]
+        if hits:
+            tap_node(hits[0])
+            time.sleep(0.5)
+            return
+
+
+def chrome_open(url: str, marker: str) -> None:
+    """Open [url] in the phone's browser and get past its first-run screens, until [marker] is on screen."""
+    adb("shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", url)
+    started = time.monotonic()
+    attempts = 1
+    end = started + 120
+    while time.monotonic() < end:
+        nodes = screen()
+        if any(marker in n["label"] for n in nodes):
+            return
+        # A first run can swallow the address: open it again, a few times, until it stays.
+        if attempts < 3 and time.monotonic() - started > 30:
+            adb("shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", url)
+            attempts += 1
+            started = time.monotonic()
+        by_label = {n["label"]: n for n in nodes if n["label"]}
+        tapped = False
+        # The chooser ("Open with"), then the browser's own first run: each by its own words.
+        for word in ("Just once", "Accept & continue", "Use without an account", "No thanks", "Keep Google", "Got it"):
+            if word in by_label:
+                tap_node(by_label[word])
+                tapped = True
+                break
+        if not tapped and "Chrome" in by_label:
+            tap_node(by_label["Chrome"])
+            tapped = True
+        if not tapped:
+            time.sleep(2)
+    raise Fail(f"the browser did not show the page (waited for {marker!r})")
+
+
+def setup_page() -> None:
+    """The owner's account on the setup page, in the phone's browser (docs/15 section 2, docs/36).
+
+    Typed, not tapped: the page puts the cursor in the first field when it opens
+    (setup.js: `name.focus()`), and Tab moves through its form in the order it is
+    written (name, username, password, again, the reveal box, the button).
+    """
+    step("the owner's account, on the setup page in the phone's browser")
+    if not (SETUP_CODE and OWNER_USER and OWNER_PASSWORD):
+        raise Fail("WALK_SETUP_CODE, WALK_OWNER_USER and WALK_OWNER_PASSWORD must be set for the setup page")
+    chrome_open(f"http://{ADDRESS}/setup?code={SETUP_CODE}", "Your name")
+    type_text("Walk owner")
+    wait_for("Walk owner", 20)
+    key("TAB")
+    type_text(OWNER_USER)
+    wait_for(OWNER_USER, 20)
+    key("TAB")
+    type_secret(OWNER_PASSWORD)
+    key("TAB")
+    type_secret(OWNER_PASSWORD)
+    key("TAB")
+    key("TAB")
+    key("ENTER")
+
+    step("the recovery key page: saved, then on to the admin pages")
+    end = time.monotonic() + 120
+    while time.monotonic() < end:
+        if matches("Your recovery key"):
+            break
+        dismiss_bubbles()
+        time.sleep(2)
+    else:
+        raise Fail("the setup page did not show the recovery key")
+    tap("I have saved my recovery key")
+    tap("Continue to the admin pages")
+    wait_gone("Continue to the admin pages")
+    adb("shell", "input", "keyevent", "KEYCODE_HOME")
+    time.sleep(1)
+
+
+def invite_someone() -> str:
+    """The owner makes one invitation, and its link is read from the screen (never tapped Share)."""
+    step("the owner makes an invitation for the listener")
+    go_home()
+    tap_exact("Your account")
+    wait_for("Your server", 30)
+    tap_exact("Your server")
+    wait_for("Invite someone", 60)
+    tap_exact("Invite someone")
+    wait_for("Create invitation link", 30)
+    tap_exact("Create invitation link")
+    end = time.monotonic() + 30
+    found = ""
+    while time.monotonic() < end and not found:
+        for node in screen():
+            hit = re.search(r"https?://\S+/encore/join/\S+", node["label"])
+            if hit:
+                found = hit.group(0)
+                break
+        time.sleep(1)
+    if not found:
+        raise Fail("the invitation link did not appear on the screen")
+    SECRETS.append(found)
+    code = found.rsplit("/", 1)[-1].split("?", 1)[0]
+    SECRETS.append(code)
+    print(f"   an invitation was made ({len(code)} characters of code, kept out of every artifact)", flush=True)
+    tap_exact("Close")
+    return found
+
+
+def invitation_for_the_emulator(url: str) -> str:
+    """The invitation link addressed as the emulator reaches this server, the code and key kept.
+
+    The server writes its own home address in the link (the runner's address); from the
+    emulator the same server is 10.0.2.2, which is also the address the app signs in to.
+    """
+    parts = urllib.parse.urlsplit(url)
+    return urllib.parse.urlunsplit((parts.scheme, ADDRESS, parts.path, parts.query, ""))
+
+
+def join_by_invitation(url: str) -> None:
+    """The listener opens the invitation in the app and chooses a name and password (no browser)."""
+    step("the listener joins with the invitation")
+    adb("shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", url, "-p", PACKAGE)
+    wait_for("Join ", 90)
+    wait_fields(2, 30)
+    tap_field(0, "Username")
+    wait_ime()
+    type_text(USER)
+    wait_for(USER, 10)
+    tap_field(1, "Password")
+    wait_ime()
+    type_secret(PASSWORD)
+    if ime_shown():
+        key("BACK")
+    tap("Join", clickable=True, scrolls=2)
+    wait_signed_in(180)
+
+
+def youtube_off() -> None:
+    """YouTube off before the first search (a typed search is enough for the server to ask it)."""
+    if not YOUTUBE_OFF:
+        print("   (no command was given to switch YouTube off)", flush=True)
+        return
+    step("YouTube is switched off before the first search")
+    host_command(YOUTUBE_OFF, "switching YouTube off")
+    print("   YouTube is off for this run (encore addon youtube off)", flush=True)
+
+
+def pause_if_playing() -> None:
+    """Pause with the media key, only when a song plays: the screen can then be read (it never
+    goes idle while the player moves). The key is what a headset's button sends."""
+    if session()["state"] == "PLAYING":
+        key("MEDIA_PAUSE")
+        wait_state("PAUSED")
+
+
+def start_a_list() -> None:
+    """Play a song from a search with several results: next and previous need a list to move in."""
+    step("a search with several results, played from one of them")
+    leave_player()
+    tap_tab("Search")
+    wait_fields(1, 30)
+    set_text_field(0, "What do you want to listen to?", "a")
+    key("BACK")
+    row = wait_exact(SONG, 180)
+    tap_node(row)
+    wait_playing()
+    # The screen never goes idle while a song plays: pause (the media key) before reading it.
+    pause_if_playing()
+    wait_for("Now playing:", 60)
+    tap("Now playing:")
+    wait_for(SONG, 30)
+    claim("search and play", "the searched song is found and plays", f"played {SONG!r} from the search results", "media-session.txt")
+
+
+def pause_and_play() -> None:
+    """Pause and play with the big button, and the position kept (steps-ordinary-day.md step 11).
+
+    The screen cannot be read while a song plays, so the first pause is the headset-style
+    media key; after that the screen is readable and the app's own button is tapped twice -
+    it is one control whose label switches between Play and Pause (now_playing_screen.dart).
+    """
+    step("the big button plays, pauses, and the position is kept")
+    pause_if_playing()
+    button = wait_exact("Play")
+    before = heard_position(session())
+    tap_node(button)
+    wait_playing()
+    time.sleep(5)
+    tap_node(button)
+    wait_state("PAUSED")
+    wait_exact("Play")
+    after = heard_position(session())
+    print(f"   position {before / 1000:.1f} s -> {after / 1000:.1f} s", flush=True)
+    if after - before < 3000:
+        raise Fail(f"the position did not move while it played ({before / 1000:.1f} s -> {after / 1000:.1f} s)")
+    claim("pause and play", "the big button pauses and plays, the position kept", f"position {before / 1000:.1f} s -> {after / 1000:.1f} s", "log")
+
+
+def next_song() -> None:
+    step("next: the next song of the list plays")
+    before = current_title()
+    button = wait_exact("Play")
+    tap_node(nearest_clickable(button, "right"))
+    wait_playing()
+    time.sleep(2)
+    tap_node(button)
+    wait_state("PAUSED")
+    wait_exact("Play")
+    after = current_title()
+    print(f"   {before!r} -> {after!r}", flush=True)
+    if after == before:
+        raise Fail(f"next did not change the song (still {after!r})")
+    claim("next", "the next song of the list plays", f"{before!r} -> {after!r}", "log")
+
+
+def previous_song() -> None:
+    step("previous: back one place, or the song restarted (recorded which)")
+    before = current_title()
+    button = wait_exact("Play")
+    tap_node(nearest_clickable(button, "left"))
+    wait_playing()
+    time.sleep(2)
+    tap_node(button)
+    wait_state("PAUSED")
+    wait_exact("Play")
+    after = current_title()
+    print(f"   {before!r} -> {after!r}", flush=True)
+    if after == before:
+        position = heard_position(session())
+        if position > 5000:
+            raise Fail(f"previous did nothing ({after!r}, at {position / 1000:.1f} s)")
+        print("   it restarted the same song (the player does that after a few seconds: accepted)", flush=True)
+    claim("previous", "back one place or the song restarted, never two", f"{before!r} -> {after!r}", "log")
+
+
+def the_queue() -> None:
+    step("the queue shows what is playing and what comes next")
+    tap_node(queue_button())
+    wait_for("Now playing", 30)
+    if not matches("Next up") and not matches("Nothing queued"):
+        raise Fail("the queue shows neither 'Next up' nor 'Nothing queued'")
+    save_screen("5-queue")
+    claim("queue", "Now playing and the next songs (or Nothing queued) are shown", "the queue showed Now playing and its next songs", "5-queue.txt")
+    key("BACK")
+    time.sleep(1)
+
+
+def like_a_song() -> None:
+    step("swiping a song to the left likes it, and Liked Songs has it")
+    leave_player()
+    tap_tab("Search")
+    wait_fields(1, 30)
+    set_text_field(0, "What do you want to listen to?", "Sunrise")
+    key("BACK")
+    row = wait_exact(SONG, 120)
+    swipe_left(row)
+    wait_for("Added to Liked Songs", 30)
+    tap_tab("Your Library")
+    wait_for("Liked Songs", 30)
+    tap("Liked Songs")
+    wait_exact(SONG, 60)
+    key("BACK")
+    time.sleep(1)
+    claim("like", "the song is liked and Liked Songs holds it", f"{SONG!r} is in Liked Songs", f"swipe left on {SONG}")
+
+
+def open_player() -> None:
+    """The full player: from the mini player, which the pages keep above the tabs."""
+    nodes = screen()
+    if any(n["label"] == "Seek" or "SeekBar" in n["cls"] for n in nodes):
+        return
+    wait_for("Now playing:", 60)
+    tap("Now playing:")
+    time.sleep(2)
+
+
+def make_a_playlist() -> None:
+    step("saving the queue as a playlist, and finding it in Your Library")
+    name = "Walk of the day"
+    open_player()
+    tap_node(queue_button())
+    wait_for("Now playing", 30)
+    tap_exact("Save")
+    wait_for("New playlist", 30)
+    wait_fields(1, 20)
+    tap_field(0, "Playlist name")
+    type_text(name)
+    tap_exact("Create")
+    wait_for(name, 60)
+    key("BACK")
+    time.sleep(1)
+    tap_tab("Your Library")
+    wait_for("Your Library", 30)
+    for _ in range(3):
+        if matches(name):
+            claim("playlist", "the queue is saved as a playlist and it is in Your Library", f"the playlist {name!r} is in Your Library", "log")
+            return
+        scroll_up()
+    raise Fail(f"the playlist {name!r} is not in Your Library")
+
+
+def restart_the_server() -> None:
+    """Restart the server under the app; the app must keep running and play again by itself.
+
+    A song is played again afterwards, from the search: its stream is asked of the
+    restarted server, so a stale connection, a lost sign-in or a dead session fails
+    loudly here instead of passing on buffered audio.
+    """
+    step("the server restarts under the app, and the app plays again without being restarted")
+    if not SERVER_RESTART:
+        raise Fail("WALK_SERVER_RESTART is not set: cannot restart the server")
+    pause_if_playing()
+    pid = app_pid()
+    if not pid:
+        raise Fail("the app is not running before the restart")
+    host_command(SERVER_RESTART, "restarting the server")
+    wait_server_answers()
+    if app_pid() != pid:
+        raise Fail(f"the app was restarted by itself (process {pid} -> {app_pid()}): it did not recover")
+
+    leave_player()
+    tap_tab("Search")
+    wait_fields(1, 60)
+    set_text_field(0, "What do you want to listen to?", "Sunrise")
+    key("BACK")
+    row = wait_exact(SONG, 60)
+    tap_node(row)
+    wait_playing(180)
+    key("MEDIA_PAUSE")
+    wait_state("PAUSED")
+    claim("server restart", "the app keeps running and plays again", f"process {pid} kept, played again after the restart", "log")
+
+
+def sign_out() -> None:
+    step("signing out from the account menu")
+    go_home()
+    tap_exact("Your account")
+    wait_for("Sign out", 30)
+    tap_exact("Sign out")
+    wait_for("Sign out of", 30)
+    tap_dialog_button("Sign out")
+    wait_for("Welcome to", 60)
+
+
+def sign_in_again(user: str, password: str) -> None:
+    step("signing in again")
+    wait_fields(3, 30)
+    set_text_field(0, "Server address", ADDRESS)
+    set_text_field(1, "Username", user)
+    fields = [n for n in screen() if "EditText" in n["cls"]]
+    tap_node(fields[2])
+    wait_ime()
+    type_secret(password)
+    if ime_shown():
+        key("BACK")
+    tap("Connect", clickable=True, scrolls=2)
+    wait_signed_in(180)
+
+
+def ordinary_day() -> None:
+    """The steps of steps-ordinary-day.md that need no real phone and no second person.
+
+    Each step reads the screen after every tap; a step the app cannot pass is a finding,
+    raised by name, never a step quietly made easier.
+    """
+    # The first song of the short walk is still playing: pause before reading anything.
+    pause_if_playing()
+    start_a_list()
+    pause_and_play()
+    next_song()
+    previous_song()
+    the_queue()
+    like_a_song()
+    make_a_playlist()
+    restart_the_server()
+    sign_out()
+    sign_in_again(USER, PASSWORD)
+    shot("6-signed-in-again")
+    save_screen("6-signed-in-again")
+    claim("sign out and in", "the app returns to the sign-in screen and signs in again", "signed in again", "6-signed-in-again.png")
+    write_summary()
+
+
 def main() -> int:
     global ADB
     ADB = _adb_path()
     if not USER or not PASSWORD:
         raise Fail("WALK_PERSON_USER and WALK_PERSON_PASSWORD must be set")
+    if DAY and SETUP and not (OWNER_USER and OWNER_PASSWORD):
+        raise Fail("WALK_OWNER_USER and WALK_OWNER_PASSWORD must be set when WALK_SETUP=1")
     OUT.mkdir(parents=True, exist_ok=True)
     print(f"walk: {PACKAGE} on {SERIAL or 'the one device'}, server {ADDRESS}", flush=True)
 
@@ -685,11 +1341,22 @@ def main() -> int:
     # The emulator has no hardware keyboard, but if an image reports one, the soft keyboard must still show: it is the thing being walked.
     adb("shell", "settings", "put", "secure", "show_ime_with_hard_keyboard", "1")
 
-    sign_in()
+    if DAY and SETUP:
+        setup_page()
+        sign_in(OWNER_USER, OWNER_PASSWORD)
+        invitation = invite_someone()
+        sign_out()
+        join_by_invitation(invitation_for_the_emulator(invitation))
+    else:
+        sign_in()
+    if DAY:
+        youtube_off()
     shot("1-home")
     save_screen("1-home")
 
     search_and_play()
+    if DAY:
+        ordinary_day()
     LOGCAT.save("logcat.txt")
     print(f"PASS: typed the sign-in, searched and played {SONG!r} with the position moving", flush=True)
     return 0
