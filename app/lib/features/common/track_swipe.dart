@@ -8,6 +8,7 @@ import '../../data/encore/encore_models.dart';
 import '../instant/song_marks.dart';
 import '../player/playback_facade.dart';
 import '../providers.dart';
+import 'queue_words.dart';
 import 'widgets.dart';
 
 void _toast(BuildContext context, String message) {
@@ -19,13 +20,13 @@ void _toast(BuildContext context, String message) {
 /// What a swipe to the right on a song does. A song the server already knows it cannot get is not added to a queue it would fail in: the
 /// swipe says why (N-13, B-128).
 void swipeSongToQueue(BuildContext context, PlaybackFacade facade,
-    TrackRow track, EncoreUnavailable? mark) {
+    TrackRow track, EncoreUnavailable? mark, QueueWords words) {
   if (mark != null) {
     _toast(context, mark.sentence);
     return;
   }
   facade.addToQueue(track);
-  _toast(context, 'Added to queue');
+  _toast(context, words.added);
 }
 
 /// What a swipe to the left on a song does: like or unlike (local-first, queued for the server).
@@ -55,16 +56,17 @@ class TrackSwipe extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final facade = ref.watch(playbackFacadeProvider);
+    final words = ref.watch(queueWordsProvider);
     final session = ref.watch(sessionProvider).value;
     final liked = track.starredAtMs != null;
     final mark = ref.watch(libraryMarkProvider(track.markKey));
 
     return SwipeActions(
       id: '${track.id}-$index',
-      rightLabel: 'Add to queue',
+      rightLabel: words.addToQueue,
       leftLabel: liked ? 'Unlike' : 'Like',
       leftIcon: liked ? Icons.heart_broken_rounded : Icons.favorite_rounded,
-      onSwipeRight: () => swipeSongToQueue(context, facade, track, mark),
+      onSwipeRight: () => swipeSongToQueue(context, facade, track, mark, words),
       onSwipeLeft:
           session == null ? null : () => swipeSongLike(context, session, track),
       child: child,

@@ -18,6 +18,7 @@ import '../common/artwork_color.dart';
 import '../common/connection_banner.dart';
 import '../common/cover_art.dart';
 import '../common/open_artist.dart';
+import '../common/queue_words.dart';
 import '../common/track_menu.dart';
 import '../common/widgets.dart';
 import '../providers.dart';
@@ -543,7 +544,7 @@ class _BottomRow extends ConsumerWidget {
           onPressed: () => unawaited(_share(context, ref, shareTextFor(track))),
         ),
         IconButton(
-          tooltip: 'Queue',
+          tooltip: ref.watch(queueWordsProvider).queueTitle,
           icon: const Icon(Icons.queue_music_rounded),
           onPressed: () => showQueueSheet(context),
         ),

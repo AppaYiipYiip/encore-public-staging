@@ -294,13 +294,15 @@ class JamPlaybackFacade implements PlaybackFacade {
           required Duration position,
           required bool shuffle,
           required RepeatKind repeat,
-          String? context}) =>
+          String? context,
+          String? sourceName}) =>
       _engine.restorePausedQueue(items,
           currentIndex: currentIndex,
           position: position,
           shuffle: shuffle,
           repeat: repeat,
-          context: context);
+          context: context,
+          sourceName: sourceName);
 
   @override
   Future<void> setPausedPosition(Duration position) =>

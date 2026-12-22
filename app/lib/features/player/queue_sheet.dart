@@ -10,6 +10,7 @@ import '../common/cover_art.dart';
 import '../common/encore_sheet.dart';
 import '../common/format.dart';
 import '../common/playlist_actions.dart';
+import '../common/queue_words.dart';
 import '../providers.dart';
 import 'playback_facade.dart';
 
@@ -41,6 +42,7 @@ class _QueueSheet extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final facade = ref.watch(playbackFacadeProvider);
+    final words = ref.watch(queueWordsProvider);
     final queue = ref.watch(queueSnapshotProvider).value ?? facade.queue;
     final snapshot = ref.watch(playbackSnapshotProvider).value;
     final c = context.colors;
@@ -60,9 +62,11 @@ class _QueueSheet extends ConsumerWidget {
           child: Row(
             children: [
               Expanded(
-                child: Text('Queue', style: context.text.headlineSmall),
+                child:
+                    Text(words.queueTitle, style: context.text.headlineSmall),
               ),
-              if (queue.items.isNotEmpty)
+              // Not in a Jam: its entries are the Jam's songs, which have no library row to save (the ended page keeps them by a Like).
+              if (queue.items.isNotEmpty && !words.inJam)
                 TextButton(
                   onPressed: () => unawaited(_saveAsPlaylist(
                     context,
@@ -90,7 +94,7 @@ class _QueueSheet extends ConsumerWidget {
             playing: snapshot?.isPlaying ?? false,
           ),
         ],
-        _Label(upNext.isEmpty ? 'Nothing queued' : 'Next up'),
+        _Label(upNext.isEmpty ? words.nothingQueued : 'Next up'),
         if (upNext.isEmpty)
           Padding(
             padding: const EdgeInsets.all(Space.gutter),

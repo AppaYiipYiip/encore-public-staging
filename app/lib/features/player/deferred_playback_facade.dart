@@ -321,13 +321,15 @@ class DeferredPlaybackFacade implements PlaybackFacade {
           required Duration position,
           required bool shuffle,
           required RepeatKind repeat,
-          String? context}) async =>
+          String? context,
+          String? sourceName}) async =>
       (await _playerOrThrow()).restorePausedQueue(items,
           currentIndex: currentIndex,
           position: position,
           shuffle: shuffle,
           repeat: repeat,
-          context: context);
+          context: context,
+          sourceName: sourceName);
 
   @override
   Future<void> setPausedPosition(Duration position) async =>

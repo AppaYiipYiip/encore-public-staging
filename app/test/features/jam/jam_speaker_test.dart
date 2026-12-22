@@ -5,6 +5,7 @@ import 'package:encore/data/jam/jam_server.dart';
 import 'package:encore/features/jam/jam_providers.dart';
 import 'package:encore/features/jam/jam_speaker.dart';
 import 'package:encore/features/player/playback_facade.dart';
+import 'package:encore/playback/queue_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fake_jam_server.dart';
@@ -579,5 +580,67 @@ void main() {
     player.calls.clear();
     await speaker.onSession(const JamSession());
     expect(player.calls, ['yield', 'setRepeat(all)', 'speed(1.25)']);
+  });
+
+  /// The person was listening to their own list, at song 2 of two, 42 seconds in.
+  void listening() {
+    player.emitQueue(QueueSnapshot(items: [
+      QueueItem(uid: 1, id: 'al3-t1', title: 'Opening The'),
+      QueueItem(uid: 2, id: 'al4-t1', title: 'Ghost'),
+    ], currentIndex: 1));
+    player.emit(const PlaybackSnapshot(
+      track: NowPlayingTrack(id: 'al4-t1', title: 'Ghost'),
+      isPlaying: true,
+      position: Duration(seconds: 42),
+      repeat: RepeatKind.all,
+    ));
+  }
+
+  test(
+      'a Jam starts empty and only pauses the person\'s own music, where it is',
+      () async {
+    listening();
+    await speaker.onSession(inJam(snapshot(entries: const [], playing: false)));
+    expect(player.calls.first, 'yield',
+        reason: 'the own player is asked to stop, keeping its place');
+    expect([for (final i in player.queue.items) i.id], ['al3-t1', 'al4-t1'],
+        reason: 'the own queue is not changed or cleared');
+    expect(player.queue.currentIndex, 1);
+    expect(player.snapshot.position, const Duration(seconds: 42));
+    expect(songs.loads, isEmpty, reason: 'an empty Jam has no song to play');
+  });
+
+  test(
+      'leaving a Jam gives the person their own queue back, paused where it was',
+      () async {
+    listening();
+    await speaker.onSession(inJam(playing()));
+    expect(songs.loads, isNotEmpty, reason: 'the Jam has a song');
+    player.calls.clear();
+    await speaker.onSession(const JamSession());
+    expect(player.calls, contains('restorePaused(2, at=1)'));
+    expect([for (final i in player.queue.items) i.id], ['al3-t1', 'al4-t1']);
+    expect(player.queue.currentIndex, 1);
+    expect(player.snapshot.position, const Duration(seconds: 42));
+    expect(player.snapshot.isPlaying, isFalse, reason: 'back, but paused');
+    expect(player.snapshot.repeat, RepeatKind.all);
+  });
+
+  test('a player already holding a Jam song is not kept as the person\'s own',
+      () async {
+    player.emitQueue(QueueSnapshot(items: [
+      QueueItem(uid: 1, id: 'sr_1', title: 'A Jam song'),
+    ], currentIndex: 0));
+    player.emit(const PlaybackSnapshot(
+      track: NowPlayingTrack(id: 'sr_1', title: 'A Jam song'),
+      isPlaying: true,
+      sourceId: 'jam',
+    ));
+    await speaker.onSession(inJam(playing()));
+    player.calls.clear();
+    await speaker.onSession(const JamSession());
+    expect(player.calls, isNot(contains(startsWith('restorePaused'))),
+        reason:
+            'the app was started in the middle of a Jam: that song is not theirs');
   });
 }

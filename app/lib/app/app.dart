@@ -30,6 +30,7 @@ import 'alerts_wiring.dart';
 import 'background_sync.dart';
 import 'branding.dart';
 import 'cover_wiring.dart';
+import 'navigation.dart';
 import 'notifications.dart';
 import 'orientation_policy.dart';
 import 'playback_providers.dart';
@@ -269,7 +270,15 @@ class _SessionLifecycleState extends ConsumerState<_SessionLifecycle>
     super.dispose();
   }
 
-  void _onNavigated() => ref.read(sessionProvider).value?.scheduler.poke();
+  void _onNavigated() {
+    // What a tab's own mode (adding songs to a Jam) reads to end when the tab is left. A navigation may be processed while the
+    // tree is building, and a provider may not change then: the path is said just after.
+    final path = _router.routerDelegate.currentConfiguration.uri.path;
+    scheduleMicrotask(() {
+      if (mounted) ref.read(routeLocationProvider.notifier).set(path);
+    });
+    ref.read(sessionProvider).value?.scheduler.poke();
+  }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {

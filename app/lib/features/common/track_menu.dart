@@ -21,6 +21,7 @@ import 'format.dart';
 import 'open_artist.dart';
 import 'playability.dart' show kNotAvailableWords;
 import 'playlist_actions.dart';
+import 'queue_words.dart';
 
 /// Opens the action sheet for one track (docs/06-ux-spec.md section 0: an
 /// action on one item lives in its three-dot sheet, never its own screen).
@@ -117,6 +118,7 @@ class _TrackMenu extends ConsumerWidget {
     final mark = ref.watch(libraryMarkProvider(live.markKey));
     final session = ref.watch(sessionProvider).value;
     final facade = ref.watch(playbackFacadeProvider);
+    final words = ref.watch(queueWordsProvider);
     final c = context.colors;
     final quality = qualityLabel(suffix: track.suffix, bitRate: track.bitRate);
     // Three states of "is this song on the phone" (D-32): chosen by the person for this song alone, there only because of a downloaded
@@ -274,7 +276,7 @@ class _TrackMenu extends ConsumerWidget {
               ),
             _Action(
               icon: Icons.playlist_play_rounded,
-              label: 'Play next',
+              label: words.playNext,
               onTap: () {
                 if (mark != null) {
                   close();
@@ -283,12 +285,12 @@ class _TrackMenu extends ConsumerWidget {
                 }
                 facade.playNext(track);
                 close();
-                toast('Will play next');
+                toast(words.willPlayNext);
               },
             ),
             _Action(
               icon: Icons.queue_music_rounded,
-              label: 'Add to queue',
+              label: words.addToQueue,
               onTap: () {
                 if (mark != null) {
                   close();
@@ -297,7 +299,7 @@ class _TrackMenu extends ConsumerWidget {
                 }
                 facade.addToQueue(track);
                 close();
-                toast('Added to queue');
+                toast(words.added);
               },
             ),
             if (track.albumId != null)

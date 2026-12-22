@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../app/connection.dart' show serverReachabilityProvider;
@@ -11,6 +12,7 @@ import '../../data/catalogue/catalogue_models.dart';
 import '../../design/tokens.dart';
 import '../common/away_words.dart';
 import '../common/widgets.dart';
+import '../jam/jam_providers.dart';
 import '../providers.dart';
 import 'search_results.dart';
 
@@ -108,21 +110,32 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     scrollPageToTop(context);
   }
 
+  /// Out of adding mode, back to the Jam page the mode belongs to (P4-02 R3).
+  void _doneAdding() {
+    ref.read(jamAddingProvider.notifier).setAdding(false);
+    context.go('/home/jam');
+  }
+
   @override
   Widget build(BuildContext context) {
     ref.onTabReselected(MainTab.search, _backToFirstPage);
     // The lasting state, not the strip's: the hint stays for as long as the outage does (D-45) and leaves by itself.
     final away = ref.watch(serverReachabilityProvider).isAway;
+    // The app's one Search, in the Jam's adding mode: a tap puts the song at the end of the Jam's list instead of playing it.
+    final adding = ref.watch(jamAddingProvider);
     return SafeArea(
       bottom: false,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-                Space.gutter, Space.lg, Space.gutter, Space.md),
-            child: Text('Search', style: context.text.headlineMedium),
-          ),
+          if (adding)
+            _AddingToJam(onDone: _doneAdding)
+          else
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                  Space.gutter, Space.lg, Space.gutter, Space.md),
+              child: Text('Search', style: context.text.headlineMedium),
+            ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
             child: TextField(
@@ -167,6 +180,41 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   )
                 : SearchResultsView(query: _query, onOpen: _commit),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The bar of the Search page while it adds to a Jam: what a tap does now, and the way back to the Jam page.
+class _AddingToJam extends StatelessWidget {
+  const _AddingToJam({required this.onDone});
+
+  final VoidCallback onDone;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+          Space.gutter, Space.md, Space.gutter, Space.sm),
+      child: Row(
+        children: [
+          Icon(Icons.queue_music_rounded, color: c.accent),
+          const SizedBox(width: Space.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Adding to the Jam', style: context.text.titleMedium),
+                Text(
+                  'Tap a song to put it at the end of the Jam.',
+                  style: context.text.bodySmall?.copyWith(color: c.onBgMuted),
+                ),
+              ],
+            ),
+          ),
+          TextButton(onPressed: onDone, child: const Text('Done')),
         ],
       ),
     );
