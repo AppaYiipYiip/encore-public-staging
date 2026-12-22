@@ -107,6 +107,10 @@ jobs:
           while IFS='=' read -r name value; do
             case "$name" in *PASSWORD) echo "::add-mask::$value" ;; esac
           done < "$env_file"
+          # The emulator action runs every line of its script in its own shell, so `source` there
+          # would never reach the walk: what it needs is put in the job's environment here.
+          grep -E '^WALK_(PERSON_USER|PERSON_PASSWORD)=' "$env_file" >> "$GITHUB_ENV"
+          echo "WALK_ADDRESS=10.0.2.2:4533" >> "$GITHUB_ENV"
           compose="docker compose --env-file $env_file -f .github/ci/walk/compose.yaml"
           $compose build encore-server
           $compose up -d navidrome
@@ -146,13 +150,8 @@ jobs:
           # No hardware keyboard: the soft keyboard is the thing being walked (B-181).
           enable-hw-keyboard: false
           script: |
-            set -eu
             adb shell getprop ro.build.version.release
-            adb install -r app/build/app/outputs/flutter-apk/app-debug.apk
-            set -a
-            . "$RUNNER_TEMP/walk.env"
-            set +a
-            WALK_ADDRESS=10.0.2.2:4533 python .github/ci/walk/walk.py
+            adb install -r app/build/app/outputs/flutter-apk/app-debug.apk && python .github/ci/walk/walk.py
 
       - name: Keep the server's log, then remove the stack
         if: always()
