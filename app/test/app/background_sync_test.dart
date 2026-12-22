@@ -1,8 +1,12 @@
 import 'dart:io';
+import 'dart:typed_data';
 
+import 'package:dio/dio.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:encore/app/background_sync.dart';
 import 'package:encore/core/clock.dart';
+import 'package:encore/data/alerts/alerts_service.dart';
 import 'package:encore/data/auth/credential_store.dart';
 import 'package:encore/data/db/app_database.dart';
 import 'package:encore/data/sync/sync_state_store.dart';
@@ -11,8 +15,37 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../support/fake_catalogue.dart';
+import '../support/fake_encore_server.dart';
 import '../support/fake_http.dart';
 import '../support/fake_subsonic_server.dart';
+
+/// One address, two servers behind it: the music server's `/rest/...` and the
+/// Encore server's `/encore/...` (as the app meets them).
+class _OneDoor implements HttpClientAdapter {
+  _OneDoor(this.music, this.encore);
+
+  final FakeSubsonicServer music;
+  final FakeEncoreServer encore;
+
+  @override
+  Future<ResponseBody> fetch(RequestOptions options,
+      Stream<Uint8List>? requestStream, Future<void>? cancelFuture) {
+    if (options.uri.path.startsWith('/encore/')) {
+      return encore.adapter.fetch(options, requestStream, cancelFuture);
+    }
+    return music.adapter.fetch(options, requestStream, cancelFuture);
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
+/// Nothing is put in the phone's shade in a test.
+class _NoNotifications implements AlertSink {
+  @override
+  Future<void> show(AlertNotification notification) async {}
+}
 
 class _RecordingScheduler implements BackgroundSyncScheduler {
   final List<int> applied = [];
@@ -54,13 +87,14 @@ void main() {
     });
 
     Future<int> addServer(
-        {String endpoints =
-            '[{"label":"Home","url":"http://fake:4533"}]'}) async {
+        {String endpoints = '[{"label":"Home","url":"http://fake:4533"}]',
+        String capabilities = '{}'}) async {
       final db = open();
       final id = await db.into(db.servers).insert(ServersCompanion.insert(
             name: 'Home',
             username: 'u',
             endpointsJson: endpoints,
+            capabilitiesJson: Value(capabilities),
             createdAtMs: 0,
           ));
       await db.close();
@@ -119,6 +153,49 @@ void main() {
       final db = open();
       expect(await db.select(db.outbox).get(), isEmpty);
       await db.close();
+    });
+
+    test('an Encore session calls nothing outside its own server', () async {
+      SharedPreferences.setMockInitialValues({
+        SettingsController.kAlertsReleases: true,
+        SettingsController.kAlertsImports: true,
+      });
+      final id = await addServer(capabilities: '{"encore":true}');
+      await credentials.writePassword(id, 'secret');
+      // An artist the person plays: the release check would look it up.
+      final seed = open();
+      await seed.into(seed.artists).insert(
+          ArtistsCompanion.insert(serverId: id, id: 'ar1', name: 'Alcest'));
+      await seed.into(seed.tracks).insert(TracksCompanion.insert(
+            serverId: id,
+            id: 'sr_seed',
+            title: 'Seed song',
+            artistId: const Value('ar1'),
+            starredAtMs: const Value(1700000000000),
+            playCount: const Value(5),
+          ));
+      await seed.close();
+      final catalogue = FakeCatalogue();
+      var importsAsked = 0;
+
+      final ok = await runBackgroundSync(
+        openDatabase: open,
+        credentials: credentials,
+        clock: clock,
+        dio: Dio()..httpClientAdapter = _OneDoor(server, FakeEncoreServer()),
+        alertSink: _NoNotifications(),
+        catalogue: catalogue,
+        importSnapshots: () async {
+          importsAsked++;
+          return null;
+        },
+      );
+
+      expect(ok, isTrue);
+      expect(catalogue.searches, 0,
+          reason: 'an Encore server does the catalogue lookups itself');
+      expect(importsAsked, 0,
+          reason: 'the old request portal is not asked from an Encore session');
     });
 
     test('an unreachable server is not an error (the next period retries)',

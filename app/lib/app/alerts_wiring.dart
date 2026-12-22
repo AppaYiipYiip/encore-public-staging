@@ -25,7 +25,6 @@ const String _kPortalUser = 'encore.requestPortalUser';
 Future<List<ImportSnapshot>?> readPortalImports({
   required CredentialStore credentials,
   required String? fallbackUser,
-  String? fallbackPassword,
   Dio? dio,
 }) async {
   try {
@@ -35,9 +34,9 @@ Future<List<ImportSnapshot>?> readPortalImports({
     final uri = Uri.tryParse(url);
     if (uri == null || uri.host.isEmpty) return null;
     final user = prefs.getString(_kPortalUser) ?? fallbackUser;
-    final own = await credentials.readSecret(kPortalPasswordKey);
-    // No password of its own: the service takes the music server's login.
-    final password = (own != null && own.isNotEmpty) ? own : fallbackPassword;
+    // Only the portal's own password: the music server's login is not the
+    // portal's, and a stored address may be an old one (F-B10).
+    final password = await credentials.readSecret(kPortalPasswordKey);
     if (user == null || user.isEmpty || password == null || password.isEmpty) {
       return null;
     }

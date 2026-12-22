@@ -81,19 +81,25 @@ Future<bool> runBackgroundSync({
         await state.set(SyncStateStore.lastBackgroundResult, 'ok');
         // New music from artists you play, new releases, import progress
         // (ADR-051). Never lets a notification problem fail the sync job.
+        // On an Encore server nothing outside is called from this phone: the
+        // server does catalogue lookups itself, and the old request portal is
+        // not asked at all (its stored address may be stale, and the music
+        // server's login is not its login) - F-B10.
+        final encore = session.encoreApi != null;
         try {
           final report = await AlertsService(
             db: db,
             serverId: server.id,
             clock: clock,
             sink: alertSink ?? LocalNotifications(),
-            catalogue: catalogue ?? DeezerClient(),
-            importSnapshots: importSnapshots ??
-                () => readPortalImports(
-                      credentials: store,
-                      fallbackUser: server.username,
-                      fallbackPassword: password,
-                    ),
+            catalogue: encore ? null : (catalogue ?? DeezerClient()),
+            importSnapshots: encore
+                ? null
+                : (importSnapshots ??
+                    () => readPortalImports(
+                          credentials: store,
+                          fallbackUser: server.username,
+                        )),
           ).run(settings: await readAlertSettings());
           Log.info(
               'background',
