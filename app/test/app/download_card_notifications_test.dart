@@ -12,17 +12,23 @@ void main() {
   const channel = MethodChannel('dexterous.com/flutter/local_notifications');
   final calls = <MethodCall>[];
 
+  /// What Android reports as still in the shade.
+  late List<Map<Object?, Object?>> active;
+
   late LocalNotifications notifications;
 
   setUp(() {
     calls.clear();
+    active = [];
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
     FlutterLocalNotificationsPlatform.instance =
         AndroidFlutterLocalNotificationsPlugin();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
       calls.add(call);
-      return call.method == 'initialize' ? true : null;
+      if (call.method == 'initialize') return true;
+      if (call.method == 'getActiveNotifications') return active;
+      return null;
     });
     notifications = LocalNotifications(FlutterLocalNotificationsPlugin());
   });
@@ -115,10 +121,10 @@ void main() {
 
   test('a card of a job that is over is swiped away by the person, quietly',
       () async {
-    await notifications.post(CardPost(
-      id: resultCardId('playlist:p1'),
+    await notifications.post(const CardPost(
+      id: kResultCardId,
       kind: CardKind.result,
-      spec: const CardSpec(
+      spec: CardSpec(
           title: 'Prog snob is ready offline',
           body: '217 songs are on this phone.'),
     ));
@@ -140,10 +146,10 @@ void main() {
       spec: live,
       timeoutAfter: Duration(minutes: 3),
     ));
-    await notifications.post(CardPost(
-      id: resultCardId('pin:playlist:p1'),
+    await notifications.post(const CardPost(
+      id: kResultCardId,
       kind: CardKind.result,
-      spec: const CardSpec(
+      spec: CardSpec(
           title: 'Prog snob is stopped',
           body: '12 of 217 stay on this phone. Resume continues from there.'),
     ));
@@ -192,5 +198,84 @@ void main() {
 
     final style = details(0)['styleInformation']! as Map<Object?, Object?>;
     expect(style['bigText'], contains('Fairouz'));
+  });
+
+  test('the results of two looks are one card on one fixed id', () async {
+    await notifications.post(const CardPost(
+      id: kResultCardId,
+      kind: CardKind.result,
+      spec: CardSpec(
+          title: 'Alpha is ready offline', body: '10 songs are on this phone.'),
+    ));
+    await notifications.post(const CardPost(
+      id: kResultCardId,
+      kind: CardKind.result,
+      spec: CardSpec(
+          title: '2 downloads are ready offline',
+          body: '30 songs are on this phone.'),
+    ));
+
+    expect(shown(0)['id'], kResultCardId);
+    expect(shown(1)['id'], kResultCardId,
+        reason: 'the later result replaces the earlier in place');
+    expect(shown(1)['title'], '2 downloads are ready offline');
+  });
+
+  test('tapping a result card opens the page it names', () async {
+    await notifications.post(const CardPost(
+      id: kResultCardId,
+      kind: CardKind.result,
+      spec: CardSpec(
+          title: '5 downloads are ready offline',
+          body: '1085 songs are on this phone.',
+          route: kDownloadsRoute),
+    ));
+
+    expect(shown(0)['payload'], kDownloadsRoute);
+  });
+
+  test('a pulled-open result card names every job', () async {
+    await notifications.post(const CardPost(
+      id: kResultCardId,
+      kind: CardKind.result,
+      spec: CardSpec(
+        title: '3 downloads finished',
+        body: '30 of 40 are in. Tap to see each one.',
+        expanded:
+            'Alpha is ready offline\nBeta is stopped\nGamma: 2 songs did not come',
+      ),
+    ));
+
+    final style = details(0)['styleInformation']! as Map<Object?, Object?>;
+    expect(style['bigText'], contains('Beta is stopped'));
+    expect(style['bigText'], contains('Gamma'));
+  });
+
+  test('whether the result card is still on screen is read from Android',
+      () async {
+    active = [
+      {'id': kResultCardId, 'title': 'x', 'body': 'y'},
+    ];
+
+    expect(await notifications.isShown(kResultCardId), isTrue);
+    expect(await notifications.isShown(kRunningCardId), isFalse);
+
+    active = [];
+    expect(await notifications.isShown(kResultCardId), isFalse,
+        reason: 'swiped away: the next result starts a new card');
+  });
+
+  test(
+      'when Android cannot say what is on screen, the card is taken to be there: a result is added, never lost',
+      () async {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'getActiveNotifications') {
+        throw PlatformException(code: 'nope');
+      }
+      return call.method == 'initialize' ? true : null;
+    });
+
+    expect(await notifications.isShown(kResultCardId), isTrue);
   });
 }

@@ -34,6 +34,7 @@ import '../features/settings/settings_screens.dart';
 import '../features/settings/your_server_screen.dart';
 import '../features/year/year_screen.dart';
 import 'providers.dart';
+import 'route_extra_codec.dart';
 import 'shell.dart';
 
 /// Detail routes are repeated under each tab so the bottom bar and
@@ -187,6 +188,8 @@ final routerProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
     initialLocation: '/home',
     refreshListenable: refresh,
+    // Keeps the join page's invitation across a refresh (the saved server changes while somebody is joining).
+    extraCodec: const RouteExtraCodec(),
     redirect: (context, state) => redirectFor(
       server: ref.read(activeServerProvider),
       location: state.matchedLocation,

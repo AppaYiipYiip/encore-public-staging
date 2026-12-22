@@ -168,6 +168,44 @@ void main() {
     });
 
     testWidgets(
+        'a sign-in that THROWS says one plain sentence, keeps the password, and can be pressed again',
+        (tester) async {
+      final service = _FakeSetup(accept: 'new-password', throwOnce: true);
+      final app = await pumpApp(tester, overrides: [
+        serverSetupServiceProvider.overrideWith((ref) => service),
+      ]);
+      await settle(tester);
+      final container = ProviderScope.containerOf(
+          tester.element(find.byType(Scaffold).first));
+      container.read(loginProblemProvider.notifier).rejected(fromAction: true);
+      await settle(tester);
+
+      await tester.enterText(
+          find.byKey(const Key('sign-in-again-password')), 'new-password');
+      await tester.tap(find.text('Sign in'));
+      await settle(tester);
+
+      expect(find.text('Something went wrong while signing in. Try again.'),
+          findsOneWidget);
+      expect(find.textContaining('StateError'), findsNothing,
+          reason: 'never the exception class');
+      expect(find.textContaining('example.com'), findsNothing,
+          reason: 'never the exception message (it can hold an address)');
+      expect(find.byKey(const Key('sign-in-again-password')), findsOneWidget,
+          reason: 'still on the prompt');
+      expect(find.text('Sign in'), findsOneWidget,
+          reason: 'the button is back');
+
+      // What was typed is still there: pressing again needs no retyping.
+      await tester.tap(find.text('Sign in'));
+      await settle(tester);
+      expect(service.tried, ['new-password', 'new-password']);
+      expect(find.byKey(const Key('sign-in-again-password')), findsNothing,
+          reason: 'the second try was accepted');
+      await closeApp(tester, app.db);
+    });
+
+    testWidgets(
         'a song the person tapped that the login refused opens the prompt at once',
         (tester) async {
       final app = await pumpApp(tester);
@@ -267,18 +305,25 @@ String _tokenFor(String password, RecordedRequest request) {
 }
 
 class _FakeSetup extends ServerSetupService {
-  _FakeSetup({required this.accept})
+  _FakeSetup({required this.accept, this.throwOnce = false})
       : super(
             db: AppDatabase(NativeDatabase.memory()),
             credentials: InMemoryCredentialStore());
 
   final String accept;
+
+  /// The first try THROWS (a broken answer), then the service behaves.
+  bool throwOnce;
   final List<String> tried = [];
 
   @override
   Future<Result<void>> replacePassword(
       ServerRow server, String password) async {
     tried.add(password);
+    if (throwOnce) {
+      throwOnce = false;
+      throw StateError('https://example.com refused the login');
+    }
     return password == accept
         ? const Result.ok(null)
         : const Result.err(AuthFailure('no'));

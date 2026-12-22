@@ -170,6 +170,21 @@ class LocalNotifications implements AlertSink, DownloadCardSink {
     }
   }
 
+  /// Whether the card is still in the shade: the result card adds to what is on screen, and starts again once it is swiped away. When the
+  /// phone cannot say, the card is taken to be there: a result is then added, never lost.
+  @override
+  Future<bool> isShown(int id) async {
+    await init();
+    if (!_available) return true;
+    try {
+      final active = await _plugin.getActiveNotifications();
+      return active.any((n) => n.id == id);
+    } on Object catch (error) {
+      Log.debug('notify', 'the cards on screen could not be read: $error');
+      return true;
+    }
+  }
+
   @override
   Future<void> show(AlertNotification notification) async {
     await init();

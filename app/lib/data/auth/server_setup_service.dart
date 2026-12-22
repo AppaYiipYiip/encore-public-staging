@@ -11,6 +11,7 @@ import '../../core/server_url.dart';
 import '../api/opensubsonic/models.dart';
 import '../api/opensubsonic/opensubsonic_client.dart';
 import '../db/app_database.dart';
+import '../encore/encore_device.dart';
 import '../sync/endpoint_resolver.dart';
 import '../sync/server_identity.dart';
 import 'credential_store.dart';
@@ -185,7 +186,9 @@ class ServerSetupService {
     ));
   }
 
-  /// Persists the profile and its password; returns the new server id.
+  /// Persists the profile, its password and - when an Encore server made this phone a device while it made the account - the
+  /// device's own key; returns the new server id. The row and what signs in to it are kept in one database transaction: a failure
+  /// leaves no half-saved server that could never sign in, and a retry of the form does not make a second one.
   Future<int> save({
     required String name,
     required List<ServerEndpoint> endpoints,
@@ -193,23 +196,31 @@ class ServerSetupService {
     required String password,
     SsPing? ping,
     String? serverId,
+    String? deviceToken,
+    String? deviceId,
   }) async {
-    final id = await _db.into(_db.servers).insert(ServersCompanion.insert(
-          name: cleanServerName(name) ?? defaultServerName,
-          username: username,
-          endpointsJson: jsonEncode([for (final e in endpoints) e.toJson()]),
-          capabilitiesJson: Value(jsonEncode({
-            if (ping?.type != null) 'type': ping!.type,
-            if (ping?.serverVersion != null) 'version': ping!.serverVersion,
-            'openSubsonic': ping?.openSubsonic ?? false,
-            if (serverId != null) 'serverId': serverId,
-          })),
-          createdAtMs: _clock.now().millisecondsSinceEpoch,
-          // The person who has just signed in is the one listening now.
-          lastUsedAtMs: Value(_clock.now().millisecondsSinceEpoch),
-        ));
-    await _credentials.writePassword(id, password);
-    return id;
+    return _db.transaction(() async {
+      final id = await _db.into(_db.servers).insert(ServersCompanion.insert(
+            name: cleanServerName(name) ?? defaultServerName,
+            username: username,
+            endpointsJson: jsonEncode([for (final e in endpoints) e.toJson()]),
+            capabilitiesJson: Value(jsonEncode({
+              if (ping?.type != null) 'type': ping!.type,
+              if (ping?.serverVersion != null) 'version': ping!.serverVersion,
+              'openSubsonic': ping?.openSubsonic ?? false,
+              if (serverId != null) 'serverId': serverId,
+            })),
+            createdAtMs: _clock.now().millisecondsSinceEpoch,
+            // The person who has just signed in is the one listening now.
+            lastUsedAtMs: Value(_clock.now().millisecondsSinceEpoch),
+          ));
+      await _credentials.writePassword(id, password);
+      if (deviceToken != null) {
+        await _credentials.writeSecret(EncoreDevice.secretKey(id),
+            EncoreDevice.encode(deviceToken, deviceId));
+      }
+      return id;
+    });
   }
 
   /// A new password for an account this phone already has (it was changed on the server): checked against the server first, then
