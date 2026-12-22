@@ -295,7 +295,7 @@ become one file each in `docs/adr/`; that was not done and the log stays in this
 * **Consequences.** Future installer proofs use a separate throwaway VM (the host has little memory to spare). While the friend's data is on
   it: no rollbacks, no `uninstall --everything`, no test runs, updates only after telling the owner. Every server on the home address spends
   the same YouTube budget. *Amended 2026-10-23:* the dev server is left switched on (it only asks YouTube when somebody plays or imports on it, and
-  nobody does between test runs); every test run is still small and spaced (the owner's ruling of 14 Nov 2026 removed the per-run cap), and the real use is on the owner's server.
+  nobody does between test runs); every test run still keeps to 10 look-ups, and the real use is on the owner's server.
 
 
 ### ADR-R35 — How a person tells us what went wrong (the in-app report) — ON HOLD
