@@ -615,7 +615,7 @@ figure.shot{margin:0 0 40px}
 .jam-person:first-child{border-top:0}
 .jam-person .jt{flex:1;min-width:0}
 .jam-person .jt b{display:block;font-size:14px;font-weight:650}
-.jam-person .jt span{display:block;color:var(--on-bg-muted);font-size:12.5px}
+.jam-person .jt > span{display:block;color:var(--on-bg-muted);font-size:12.5px}
 
 .appbar-note{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--blue);margin:0 0 10px}
 .map-table{width:100%;border-collapse:collapse;font-size:13.5px;margin:10px 0 0}
@@ -698,7 +698,7 @@ figure.shot{margin:0 0 40px}
             <div class="r"><span class="dot"></span><div class="t"><b>Send a song or a playlist</b><span>You choose it. Nothing moves by itself.</span></div></div>
           </div>
         </div>
-        <div class="card flat" style="border-style:dashed"><div class="note"><svg class="ic sm"><use href="#i-lock"/></svg><span>It never shares your library, your listening history, or your playlists by themselves. It needs an address other servers can reach: <b>Away from home</b> gives you one.</span></div></div>
+        <div class="card flat" style="border-style:dashed"><div class="note"><svg class="ic sm"><use href="#i-lock"/></svg><span>It never shares your library, your listening history, or anything kept private. It needs an address other servers can reach: <b>Away from home</b> gives you one.</span></div></div>
       </main>
     </div>
   </div>
@@ -789,13 +789,14 @@ figure.shot{margin:0 0 40px}
           <div class="r"><span class="dot ok"></span><div class="t"><b>A Jam's state and songs</b><span>The queue's song descriptions, who is in it, and the clock.</span></div></div>
           <div class="r"><span class="dot ok"></span><div class="t"><b>A song's sound</b><span>Only while the song is in a live Jam.</span></div></div>
           <div class="r"><span class="dot ok"></span><div class="t"><b>A song or playlist someone sends</b><span>One they choose, on purpose.</span></div></div>
-          <div class="r"><span class="dot down"></span><div class="t"><b>Never</b><span>A library, a history, a profile by itself, or a playlist by itself.</span></div></div>
+          <div class="r"><span class="dot ok"></span><div class="t"><b>What someone sets to Friends</b><span>Their profile, and the playlists they mark for friends.</span></div></div>
+          <div class="r"><span class="dot down"></span><div class="t"><b>Never</b><span>A library, a listening history, or anything someone keeps private.</span></div></div>
         </div>
         <div class="foot"><span class="btn">Cancel</span><span class="btn primary">Turn on</span></div>
       </div>
     </div>
   </div>
-  <p class="frame-cap"><b>Source:</b> the list is <code>docs/13:122-124</code> (section 4) and PRIVACY.md. The "profile by itself" line is changing: D-78 and REQ-SOC-07 now let profile content set to Friends cross. See the OPEN note below A6.</p>
+  <p class="frame-cap"><b>Source:</b> the list is <code>docs/13:122-124</code> (section 4) and PRIVACY.md. <code>docs/13:124</code> still says a profile never crosses by itself; D-78 and REQ-SOC-07 let what is set to Friends cross, so this drawing follows the newer rule and docs/13 has to be amended.</p>
 </figure>
 
 <figure class="shot">
@@ -839,7 +840,7 @@ figure.shot{margin:0 0 40px}
             <div class="r"><span class="dot warn"></span><div class="t"><b>The guided way needs a Tailscale account</b><span>Encore uses Tailscale Funnel for the address, or your own web address if you already have one.</span></div></div>
           </div>
         </div>
-        <div class="card flat" style="border-style:dashed"><div class="note"><svg class="ic sm"><use href="#i-alert"/></svg><span>If only <b>one</b> of the two homes has an address, the other side cannot reach it. Both ends need one: see the one-way problem in A9.</span></div></div>
+        <div class="card flat" style="border-style:dashed"><div class="note"><svg class="ic sm"><use href="#i-alert"/></svg><span>Both homes need an address. If only <b>one</b> has one, the other side cannot reach it.</span></div></div>
       </main>
     </div>
   </div>
@@ -1026,6 +1027,7 @@ figure.shot{margin:0 0 40px}
             <div class="r"><span class="dot ok"></span><div class="t"><b>A Jam's state and song descriptions</b><span>The queue, who is in it, and the clock. Not the songs' files.</span></div></div>
             <div class="r"><span class="dot ok"></span><div class="t"><b>A song's audio</b><span>Only while it is in a live Jam. The other server keeps it in a temporary Jam cache.</span></div></div>
             <div class="r"><span class="dot ok"></span><div class="t"><b>A song or playlist a person sends</b><span>Only one they choose, on purpose.</span></div></div>
+            <div class="r"><span class="dot ok"></span><div class="t"><b>What a person sets to Friends</b><span>Their profile, and the playlists they mark for friends.</span></div></div>
           </div>
         </div>
         <div class="card">
@@ -1033,8 +1035,7 @@ figure.shot{margin:0 0 40px}
           <div class="rows">
             <div class="r"><span class="dot down"></span><div class="t"><b>A library</b><span>Nobody browses your songs.</span></div></div>
             <div class="r"><span class="dot down"></span><div class="t"><b>A listening history</b><span>What you played, and when, stays here.</span></div></div>
-            <div class="r"><span class="dot down"></span><div class="t"><b>A profile by itself</b><span>See the OPEN note: D-78 lets some profile content set to Friends cross.</span></div></div>
-            <div class="r"><span class="dot down"></span><div class="t"><b>A playlist by itself</b><span>Only one a person sends, or sets to Friends.</span></div></div>
+                        <div class="r"><span class="dot down"></span><div class="t"><b>Anything kept private</b><span>A private profile or playlist stays on this server.</span></div></div>
           </div>
         </div>
         <div class="card need2">
@@ -1062,7 +1063,7 @@ figure.shot{margin:0 0 40px}
   </div>
 </figure>
 </div>
-<div class="open-note"><b>Open</b> "Never a profile by itself" is no longer exactly true: D-78 and REQ-SOC-07 let profile content set to Friends cross to a friend. docs/13 has not been amended (the study §1 names this contradiction). Which sentence should the Host see?</div>
+<div class="open-note"><b>Decided by the lead (D-59, D-88)</b> The Host is told the newer rule: what a person sets to Friends crosses to a friend (D-78, REQ-SOC-07). <code>docs/13:124</code> ("never a profile by itself") has to be amended to match.</div>
 
 <!-- ---------------------------------------------------------------- A7 -->
 <h3 class="subhead"><span class="n">A7</span> The separate switch: let connected servers keep copies (D-16)</h3>
@@ -1271,7 +1272,7 @@ figure.shot{margin:0 0 40px}
 <!-- ================================================================== PART B -->
 <section class="part" id="part-b">
   <div class="part-head"><span class="num">B</span><h2>The person, in the app</h2></div>
-  <p class="intro">These are app screens, marked <span class="tag app">In the app</span>. Each is drawn at <b>390 px</b> first, then the same content at <b>820</b> and <b>1280 px</b>: the app has no approved tablet or desktop layout yet (US-75 is parked), so the wide frames show the same single column centered, and say so. No bottom bar; the Menu button is at the top.
+  <p class="intro">These are app screens, marked <span class="tag app">In the app</span>. Each is drawn at <b>390 px</b> first, then the same content at <b>820</b> and <b>1280 px</b>: the app has no approved tablet or desktop layout yet (US-75 is parked), so the wide frames show the same single column centered, and say so. They are pushed pages with the app's own back arrow and title (the Menu button of D-94 belongs to the Host's browser pages, not to the app); the app's bottom navigation is not drawn here.
 
 <!-- ---------------------------------------------------------------- B11 -->
 <h3 class="subhead" id="b11"><span class="n">B11</span> Settings › Privacy: can people on other servers connect with me?</h3>
@@ -1283,7 +1284,7 @@ figure.shot{margin:0 0 40px}
   <div class="wlabel"><span class="w">390</span> Phone: the app</div>
   <div class="phone app" id="b11-on">
     <div class="p-status"><span>9:41</span><span>Maple Street</span></div>
-    <div class="p-top"><span class="iback"><svg class="ic sm"><use href="#i-arrow"/></svg></span><span class="pt">Privacy</span><span class="menu-btn"><svg class="ic sm"><use href="#i-logs"/></svg> Menu</span></div>
+    <div class="p-top"><span class="iback"><svg class="ic sm"><use href="#i-arrow"/></svg></span><span class="pt">Privacy</span></div>
     <div class="p-body v2">
       <p class="p-lead">Settings › Privacy</p>
       <h1 class="h1">Privacy</h1>
@@ -1323,7 +1324,7 @@ figure.shot{margin:0 0 40px}
   <div class="wlabel"><span class="w">390</span> Phone: the app</div>
   <div class="phone app" id="b11-off">
     <div class="p-status"><span>9:41</span><span>Maple Street</span></div>
-    <div class="p-top"><span class="iback"><svg class="ic sm"><use href="#i-arrow"/></svg></span><span class="pt">Privacy</span><span class="menu-btn"><svg class="ic sm"><use href="#i-logs"/></svg> Menu</span></div>
+    <div class="p-top"><span class="iback"><svg class="ic sm"><use href="#i-arrow"/></svg></span><span class="pt">Privacy</span></div>
     <div class="p-body v2">
       <p class="p-lead">Settings › Privacy</p>
       <h1 class="h1">Privacy</h1>
@@ -1368,14 +1369,14 @@ figure.shot{margin:0 0 40px}
   <div class="wlabel"><span class="w">390</span> Phone: the app</div>
   <div class="phone app" id="b12-code">
     <div class="p-status"><span>9:41</span><span>Maple Street</span></div>
-    <div class="p-top"><span class="iback"><svg class="ic sm"><use href="#i-arrow"/></svg></span><span class="pt">Add a friend</span><span class="menu-btn"><svg class="ic sm"><use href="#i-logs"/></svg> Menu</span></div>
+    <div class="p-top"><span class="iback"><svg class="ic sm"><use href="#i-arrow"/></svg></span><span class="pt">Add a friend</span></div>
     <div class="p-body v2">
       <p class="p-lead">Friends › Add a friend</p>
       <p style="font-size:13.5px;color:var(--on-bg-muted);margin:0 0 6px">Show this to your friend, or send them the link. Both of you must accept.</p>
       <div class="qr" aria-label="Your friend code, as a square code"></div>
       <div class="qr-line">7KQ4-MZ8P</div>
       <div style="display:flex;justify-content:center;gap:14px;font-weight:650;font-size:13px;color:var(--accent);margin:4px 0 0"><span>Copy link</span><span>·</span><span>Share link</span></div>
-      <div class="keybox" style="margin-top:6px">encore://mia@marlow-park.tail5678.ts.net/7KQ4-MZ8P</div>
+      <div class="keybox" style="margin-top:6px">encore://riley@maple-street.tail5678.ts.net/7KQ4-MZ8P</div>
       <span class="btn" style="width:100%;margin-top:4px">Scan a friend's code</span>
       <div class="card" style="margin-bottom:0"><div class="note" style="margin:0"><svg class="ic sm"><use href="#i-globe"/></svg><span>A friend on another server needs both servers to allow it. If one does not, this screen says so in words.</span></div></div>
       <p class="tiny">This code works once, until it is used or one day old. Ask for a new one any time.</p>
@@ -1403,13 +1404,13 @@ figure.shot{margin:0 0 40px}
   <div class="wlabel"><span class="w">390</span> Phone: the app</div>
   <div class="phone app" id="b12-scan">
     <div class="p-status"><span>9:41</span><span>Maple Street</span></div>
-    <div class="p-top"><span class="iback"><svg class="ic sm"><use href="#i-arrow"/></svg></span><span class="pt">Scan a code</span><span class="menu-btn"><svg class="ic sm"><use href="#i-logs"/></svg> Menu</span></div>
+    <div class="p-top"><span class="iback"><svg class="ic sm"><use href="#i-arrow"/></svg></span><span class="pt">Scan a code</span></div>
     <div class="p-body v2">
       <p class="p-lead">Friends › Add a friend › Scan</p>
       <div class="scan"><span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span><span class="aim"><svg class="ic"><use href="#i-search"/></svg></span><span class="line"></span></div>
       <p style="font-size:13.5px;color:var(--on-bg-muted);margin:0">Point at your friend's code. The camera reads it on this phone; nothing is sent yet.</p>
       <div class="card">
-        <div class="r" style="padding-top:0"><span class="av av-5">N</span><div class="t"><b>Ask Nina to connect?</b><span>On The Lanterns, another server. She sees your name and picture, and you see hers.</span></div></div>
+        <div class="r" style="padding-top:0"><span class="av av-5">N</span><div class="t"><b>Ask Nina to connect?</b><span>On The Lanterns, another server. They see your name and picture, and you see theirs.</span></div></div>
         <div class="act-row" style="margin-top:8px"><span class="btn primary">Send the request</span><span class="btn">Cancel</span></div>
       </div>
     </div>
@@ -1436,7 +1437,7 @@ figure.shot{margin:0 0 40px}
   <div class="wlabel"><span class="w">390</span> Phone: the app</div>
   <div class="phone app" id="b12-request">
     <div class="p-status"><span>9:41</span><span>Maple Street</span></div>
-    <div class="p-top"><span class="iback"><svg class="ic sm"><use href="#i-arrow"/></svg></span><span class="pt">A request</span><span class="menu-btn"><svg class="ic sm"><use href="#i-logs"/></svg> Menu</span></div>
+    <div class="p-top"><span class="iback"><svg class="ic sm"><use href="#i-arrow"/></svg></span><span class="pt">A request</span></div>
     <div class="p-body v2">
       <p class="p-lead">Friends › Requests</p>
       <div class="card">
@@ -1448,10 +1449,10 @@ figure.shot{margin:0 0 40px}
         <div class="rows">
           <div class="r"><span class="dot ok"></span><div class="t"><b>You see each other's name and picture</b><span>Nothing else by itself.</span></div></div>
           <div class="r"><span class="dot ok"></span><div class="t"><b>What you listen to stays private</b><span>Unless you share it under your own setting.</span></div></div>
-          <div class="r"><span class="dot ok"></span><div class="t"><b>You can remove her at any time</b><span>That stops everything shared with her server at once.</span></div></div>
+          <div class="r"><span class="dot ok"></span><div class="t"><b>You can remove Nina at any time</b><span>That stops everything shared with Nina's server at once.</span></div></div>
         </div>
       </div>
-      <p class="tiny">Declining tells her once. She cannot ask again with the same code.</p>
+      <p class="tiny">Declining tells Nina once. The same code cannot be used to ask again.</p>
     </div>
   </div>
   <p class="frame-cap"><b>Source:</b> <code>docs/13:112-115</code>; REQ-SOC-04 (requests wait with where the person is, <code>req-soc.html:297-304</code>); REQ-SOC-11 for remove.</p>
@@ -1476,7 +1477,7 @@ figure.shot{margin:0 0 40px}
   <div class="wlabel"><span class="w">390</span> Phone: the app</div>
   <div class="phone app" id="b12-dead">
     <div class="p-status"><span>9:41</span><span>Maple Street</span></div>
-    <div class="p-top"><span class="iback"><svg class="ic sm"><use href="#i-arrow"/></svg></span><span class="pt">Add a friend</span><span class="menu-btn"><svg class="ic sm"><use href="#i-logs"/></svg> Menu</span></div>
+    <div class="p-top"><span class="iback"><svg class="ic sm"><use href="#i-arrow"/></svg></span><span class="pt">Add a friend</span></div>
     <div class="p-body v2">
       <p class="p-lead">Friends › Add a friend</p>
       <div style="width:56px;height:56px;border-radius:50%;background:rgba(255,92,92,.12);color:var(--danger);display:grid;place-items:center;margin:6px auto 0"><svg class="ic" style="width:26px;height:26px"><use href="#i-x"/></svg></div>
@@ -1508,25 +1509,18 @@ figure.shot{margin:0 0 40px}
   <div class="wlabel"><span class="w">390</span> Phone: the app</div>
   <div class="phone app" id="b12-hostoff">
     <div class="p-status"><span>9:41</span><span>Maple Street</span></div>
-    <div class="p-top"><span class="iback"><svg class="ic sm"><use href="#i-arrow"/></svg></span><span class="pt">Add a friend</span><span class="menu-btn"><svg class="ic sm"><use href="#i-logs"/></svg> Menu</span></div>
+    <div class="p-top"><span class="iback"><svg class="ic sm"><use href="#i-arrow"/></svg></span><span class="pt">Add a friend</span></div>
     <div class="p-body v2">
       <p class="p-lead">Friends › Add a friend</p>
       <div class="card need2" style="margin-top:4px">
         <div class="need-head"><b>Friends on other servers is off.</b><span class="chip warn">Your server</span></div>
         <p>It is a setting on your server, Maple Street. Ask the owner of your server to turn it on. Your own privacy switch does not help while it is off.</p>
       </div>
-      <div class="card">
-        <div class="card-head"><h2>If it is your friend's server</h2></div>
-        <div class="rows">
-          <div class="r"><span class="dot"></span><div class="t"><b>The same sentence names it</b><span>"Your friend's server is not connected to other servers."</span></div></div>
-          <div class="r"><span class="dot"></span><div class="t"><b>Nothing you change here helps</b><span>Only the owner of that server can turn it on.</span></div></div>
-        </div>
-      </div>
       <span class="btn" style="width:100%">Try again</span>
       <p class="tiny">Your friends on this server still work. So does everything at home.</p>
     </div>
   </div>
-  <p class="frame-cap"><b>Source:</b> REQ-SOC-03 acceptance: "with one server's setting off the screen says 'Your friend's server is not connected to other servers'" (<code>req-soc.html:294</code>); drawing F-11 "The Host switched connections between servers off" (<code>req-soc.html:498</code>); D-69: while off the server answers no other server.</p>
+  <p class="frame-cap"><b>Source:</b> REQ-SOC-03 acceptance: "with one server's setting off the screen says 'Your friend's server is not connected to other servers'" (<code>req-soc.html:294</code>); drawing F-11 "The Host switched connections between servers off" (<code>req-soc.html:498</code>); D-69: while off the server answers no other server. When it is the friend's server that is off, the same screen says instead: "Your friend's server is not connected to other servers. Only the owner of that server can turn it on."</p>
 </figure>
 
 <figure class="shot">
@@ -1552,7 +1546,7 @@ figure.shot{margin:0 0 40px}
   <div class="wlabel"><span class="w">390</span> Phone: the app</div>
   <div class="phone app" id="b13-start">
     <div class="p-status"><span>9:41</span><span>Maple Street</span></div>
-    <div class="p-top"><span class="iback"><svg class="ic sm"><use href="#i-arrow"/></svg></span><span class="pt">Jam</span><span class="menu-btn"><svg class="ic sm"><use href="#i-logs"/></svg> Menu</span></div>
+    <div class="p-top"><span class="iback"><svg class="ic sm"><use href="#i-arrow"/></svg></span><span class="pt">Jam</span></div>
     <div class="p-body v2">
       <p class="p-lead">Jam</p>
       <h1 class="h1">Your Jam is open</h1>
@@ -1591,7 +1585,7 @@ figure.shot{margin:0 0 40px}
   <div class="wlabel"><span class="w">390</span> Phone: the app</div>
   <div class="phone app" id="b13-join">
     <div class="p-status"><span>9:41</span><span>Maple Street</span></div>
-    <div class="p-top"><span class="iback"><svg class="ic sm"><use href="#i-arrow"/></svg></span><span class="pt">Join a Jam</span><span class="menu-btn"><svg class="ic sm"><use href="#i-logs"/></svg> Menu</span></div>
+    <div class="p-top"><span class="iback"><svg class="ic sm"><use href="#i-arrow"/></svg></span><span class="pt">Join a Jam</span></div>
     <div class="p-body v2">
       <p class="p-lead">A Jam link</p>
       <h1 class="h1">Join Mia's Jam</h1>
@@ -1599,15 +1593,14 @@ figure.shot{margin:0 0 40px}
       <div class="card">
         <div class="rows">
           <div class="r"><span class="dot ok"></span><div class="t"><b>No friendship needed</b><span>The Jam code is the permission, until the Jam ends.</span></div></div>
-          <div class="r"><span class="dot ok"></span><div class="t"><b>Your server does the connecting</b><span>This phone talks only to Maple Street. Marlow Park never sees it.</span></div></div>
-          <div class="r"><span class="dot"></span><div class="t"><b>Your music comes from here</b><span>When you can, Maple Street plays its own copy; for a song it does not have, it finds one (next screens).</span></div></div>
+          <div class="r"><span class="dot ok"></span><div class="t"><b>Your server does the connecting</b><span>This phone talks only to Maple Street. Marlow Park never hears from this phone.</span></div></div>
+          <div class="r"><span class="dot"></span><div class="t"><b>Your music comes from here</b><span>Maple Street plays its own copy when it has one, and finds the song elsewhere when it does not.</span></div></div>
         </div>
       </div>
       <span class="btn primary" style="width:100%">Join</span>
-      <p class="tiny">If your server is not connected to other servers, this screen says so and explains it. Nothing else changes.</p>
     </div>
   </div>
-  <p class="frame-cap"><b>Source:</b> <code>docs/13:130-132</code> (the guest's home server joins for them; the phone talks only to its own server), ADR-R17, US-73. H3 (<code>docs/13:171</code>): if the guest's own server is offline or not public, it cannot join through it and the app says why.</p>
+  <p class="frame-cap"><b>Source:</b> <code>docs/13:130-132</code> (the guest's home server joins for them; the phone talks only to its own server), ADR-R17, US-73. H3 (<code>docs/13:171</code>): if the guest's own server is offline or not public, it cannot join through it and the app says why. If this person's server is not connected to other servers, the screen says that instead.</p>
 </figure>
 
 <figure class="shot">
@@ -1625,14 +1618,14 @@ figure.shot{margin:0 0 40px}
 
 <div class="three">
 <figure class="shot">
-  <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="tag app">In the app</span><span class="name">Who is in the Jam</span><span class="say">people from three servers, and the host's own controls</span></div>
+  <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="tag app">In the app</span><span class="name">Who is in the Jam</span><span class="say">people from three servers, as a guest sees it</span></div>
   <div class="wlabel"><span class="w">390</span> Phone: the app</div>
   <div class="phone app" id="b13-people">
     <div class="p-status"><span>9:41</span><span>Maple Street</span></div>
-    <div class="p-top"><span class="iback"><svg class="ic sm"><use href="#i-arrow"/></svg></span><span class="pt">Jam</span><span class="menu-btn"><svg class="ic sm"><use href="#i-logs"/></svg> Menu</span></div>
+    <div class="p-top"><span class="iback"><svg class="ic sm"><use href="#i-arrow"/></svg></span><span class="pt">Jam</span></div>
     <div class="p-body v2">
-      <p class="p-lead">Mia's Jam · 4 people</p>
-      <h1 class="h1">Who is here</h1>
+      <p class="p-lead">Jam · 4 listening · Hosted by Mia</p>
+      <h1 class="h1">In this Jam</h1>
       <div class="card">
         <div class="jam-people">
           <div class="jam-person"><span class="av av-0">M</span><div class="jt"><b>Mia <span class="chip ok">Host</span></b><span>Marlow Park, another server</span></div></div>
@@ -1641,17 +1634,13 @@ figure.shot{margin:0 0 40px}
           <div class="jam-person"><span class="av av-2">T</span><div class="jt"><b>Tom</b><span>Maple Street</span></div></div>
         </div>
       </div>
-      <div class="card">
-        <div class="card-head"><h2>The host's controls</h2><span class="sub">only Mia has these</span></div>
-        <div class="rows">
-          <div class="r"><div class="t"><b>Let others change what's playing</b><span>On. Everyone can skip and pause.</span></div><span class="switch"><i></i></span></div>
-          <div class="r"><div class="t"><b>Remove someone</b><span>From their row. They can join again with the code.</span></div><span class="btn small">Manage</span></div>
-          <div class="r"><div class="t"><b>End the Jam</b><span>For everybody. The queue stays in the played list.</span></div><span class="btn small danger">End</span></div>
-        </div>
-      </div>
+      <span class="btn primary" style="width:100%">+ Add songs</span>
+      <div class="card"><div class="rows"><div class="r" style="padding:0"><div class="t"><b>Play on this phone</b></div><span class="switch"><i></i></span></div></div></div>
+      <span class="btn" style="width:100%">Leave Jam</span>
+      <p class="tiny">Only Mia can remove people or end the Jam.</p>
     </div>
   </div>
-  <p class="frame-cap"><b>Source:</b> <code>docs/13:157-158</code>: everyone can add, reorder, remove and skip; the host can remove people, end the Jam, and set the host device's volume. REQ-JAM-12, 13, 22. The list of people exists in today's Jam; cross-server people in it do not.</p>
+  <p class="frame-cap"><b>Source:</b> the guest's page of today's app (<code>jam_screen.dart</code>: Add songs, Play on this phone, the people, Leave Jam) and drawing J-8. The host alone has the host switches, removes people and ends the Jam (REQ-JAM-12, 13; this replaces the older <code>docs/13:157</code>). People from other servers do not exist in a Jam yet.</p>
 </figure>
 
 <figure class="shot">
@@ -1673,19 +1662,19 @@ figure.shot{margin:0 0 40px}
   <div class="wlabel"><span class="w">390</span> Phone: the app</div>
   <div class="phone app" id="b13-song">
     <div class="p-status"><span>9:41</span><span>Maple Street</span></div>
-    <div class="p-top"><span class="iback"><svg class="ic sm"><use href="#i-arrow"/></svg></span><span class="pt">Jam</span><span class="menu-btn"><svg class="ic sm"><use href="#i-logs"/></svg> Menu</span></div>
+    <div class="p-top"><span class="iback"><svg class="ic sm"><use href="#i-arrow"/></svg></span><span class="pt">Jam</span></div>
     <div class="p-body v2">
       <p class="p-lead">Mia's Jam · the queue</p>
       <h1 class="h1">Songs from everywhere</h1>
       <div class="card">
-        <div class="queue-row"><span class="qc"><svg class="ic sm"><use href="#i-music"/></svg></span><div class="qt"><b>Soft Hours</b><span>Mia added it · playing from Marlow Park</span></div><span class="chip ok">Here</span></div>
-        <div class="queue-row"><span class="qc"><svg class="ic sm"><use href="#i-music"/></svg></span><div class="qt"><b>Paper Kites</b><span class="why">Not on Maple Street. Your server is getting it from Marlow Park for this Jam.</span></div><span class="chip warn">Fetching</span></div>
+        <div class="queue-row"><span class="qc"><svg class="ic sm"><use href="#i-music"/></svg></span><div class="qt"><b>Soft Hours</b><span>Mia added it · your server has it and plays its own copy</span></div><span class="chip ok">Here</span></div>
+        <div class="queue-row"><span class="qc"><svg class="ic sm"><use href="#i-music"/></svg></span><div class="qt"><b>Paper Kites</b><span class="why">Not on Maple Street or YouTube. Your server is getting it from Marlow Park for this Jam.</span></div><span class="chip warn">Fetching</span></div>
         <div class="queue-row"><span class="qc"><svg class="ic sm"><use href="#i-music"/></svg></span><div class="qt"><b>Night Bus</b><span>Nobody has it · playing from YouTube, the same video</span></div><span class="chip">YouTube</span></div>
       </div>
-      <div class="card" style="margin-bottom:0"><div class="note" style="margin:0"><svg class="ic sm"><use href="#i-globe"/></svg><span>Each phone asks only its own server. Your server finds the best copy: its own, YouTube, or the other home for this Jam.</span></div></div>
+      <div class="card" style="margin-bottom:0"><div class="note" style="margin:0"><svg class="ic sm"><use href="#i-globe"/></svg><span>Each phone asks only its own server. Your server finds the best copy: its own, YouTube, or Marlow Park's for this Jam.</span></div></div>
     </div>
   </div>
-  <p class="frame-cap"><b>Source:</b> <code>docs/13:141-151</code>, the table of the three cases, and H2 (a substitute only if its length is within 1.5 s). The temporary Jam cache is <code>docs/13:147</code>. The study §2 finds the byte budget and the cache cap unwritten: see the OPEN note.</p>
+  <p class="frame-cap"><b>Source:</b> <code>docs/13:141-151</code>, the table of the three cases, and H2 (a substitute only if its length is within 1.5 s). The temporary Jam cache is <code>docs/13:147</code>. The byte budget and the cache cap for that temporary copy are still unwritten (the study §2).</p>
 </figure>
 
 <figure class="shot">
@@ -1707,7 +1696,7 @@ figure.shot{margin:0 0 40px}
   <div class="wlabel"><span class="w">390</span> Phone: the app, the host's phone</div>
   <div class="phone app" id="b13-sync">
     <div class="p-status"><span>9:41</span><span>Marlow Park</span></div>
-    <div class="p-top"><span class="iback"><svg class="ic sm"><use href="#i-arrow"/></svg></span><span class="pt">Jam</span><span class="menu-btn"><svg class="ic sm"><use href="#i-logs"/></svg> Menu</span></div>
+    <div class="p-top"><span class="iback"><svg class="ic sm"><use href="#i-arrow"/></svg></span><span class="pt">Jam</span></div>
     <div class="p-body v2">
       <p class="p-lead">Mia's Jam · the host's view</p>
       <h1 class="h1">Everyone should hear the same second</h1>
@@ -1722,7 +1711,7 @@ figure.shot{margin:0 0 40px}
       <p class="tiny">Each phone measures its clock against its own server, and each server against the host's. The numbers add up; the offsets are shown, not hidden.</p>
     </div>
   </div>
-  <p class="frame-cap"><b>Source:</b> <code>docs/13:137-139</code> and H7 (<code>docs/13:175</code>); <code>docs/13:155</code>: "Phones report the offset they measured; the host sees 'out of sync' per person." Targets: REQ-JAM-15 (within 3 s cold, 1 s warm). The byte budget and the cache cap for the fetching case above are still open: the study §2.</p>
+  <p class="frame-cap"><b>Source:</b> <code>docs/13:137-139</code> and H7 (<code>docs/13:175</code>); <code>docs/13:155</code>: "Phones report the offset they measured; the host sees 'out of sync' per person." Targets: REQ-JAM-15 (within 3 s cold, 1 s warm). Where "In step" turns into "Out of sync" is not written; the drawing assumes about 0.3 s, to be set by measurement. The byte budget and the cache cap for the fetching case above are still open: the study §2.</p>
 </figure>
 
 <figure class="shot">
@@ -1744,7 +1733,7 @@ figure.shot{margin:0 0 40px}
   <div class="wlabel"><span class="w">390</span> Phone: the app, the guest's phone</div>
   <div class="phone app" id="b13-guest">
     <div class="p-status"><span>9:41</span><span>Mia's Jam</span></div>
-    <div class="p-top"><span class="iback"><svg class="ic sm"><use href="#i-arrow"/></svg></span><span class="pt">Join as a guest</span><span class="menu-btn"><svg class="ic sm"><use href="#i-logs"/></svg> Menu</span></div>
+    <div class="p-top"><span class="iback"><svg class="ic sm"><use href="#i-arrow"/></svg></span><span class="pt">Join as a guest</span></div>
     <div class="p-body v2">
       <p class="p-lead">A Jam link, and no Encore server of your own</p>
       <h1 class="h1">Join Mia's Jam as a guest</h1>
@@ -1756,10 +1745,9 @@ figure.shot{margin:0 0 40px}
         </div>
       </div>
       <span class="btn primary" style="width:100%">Join this Jam</span>
-      <div class="open-note" style="margin:0"><b>Open · D-15</b> Should a Jam-only guest seat be included, or should Jams be open only to people who have Encore?</div>
     </div>
   </div>
-  <p class="frame-cap"><b>Source:</b> <code>docs/13:133-135</code> (the Jam-only guest seat: no account, no library, no password; gone when the Jam ends); D-15 (<code>docs/10-decisions-needed.md:29</code>); D-70: it is its own later item, P4-25, with its own threat model. The study §3 warns that a stranger's phone then talks to the host's server. <b>Not decided.</b></p>
+  <p class="frame-cap"><b>Source:</b> <code>docs/13:133-135</code> (the Jam-only guest seat: no account, no library, no password; gone when the Jam ends); D-15 (<code>docs/10-decisions-needed.md:29</code>); D-70: it is its own later item, P4-25, with its own threat model. The study §3 warns that a stranger's phone then talks to the host's server. <b>Not decided:</b> include a Jam-only guest seat, or keep Jams for people who have Encore?</p>
 </figure>
 
 <figure class="shot">
@@ -2016,12 +2004,6 @@ for (const el of document.querySelectorAll('.phone.wide')) {
   if (!top.querySelector('.pt')) {
     const pt = document.createElement('span'); pt.className = 'pt'; pt.textContent = el.dataset.title || '';
     top.prepend(pt);
-  }
-  if (!top.querySelector('.menu-btn')) {
-    const menu = document.createElement('span');
-    menu.className = 'menu-btn';
-    menu.innerHTML = '<svg class="ic sm"><use href="#i-logs"/></svg> Menu';
-    top.append(menu);
   }
   const body = document.createElement('div');
   body.className = 'p-body v2';
