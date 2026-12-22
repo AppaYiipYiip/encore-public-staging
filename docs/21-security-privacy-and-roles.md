@@ -28,7 +28,7 @@ could try. Binding for P2–P4.
 | Problem reports | ✓ (sent with consent) | ✓ | ✗ | ✗ | ✗ |
 The server's logs never contain song titles tied to a person (only ids), passwords, tokens, signed URLs or a visitor's address: a refused login names the login that was tried and the visibility class of the way it came (`own`, `other`, `unknown`), and uvicorn's own handshake lines are kept out of the log.
 
-**What is shared and what is announced.** A song's file is stored once and shared with everybody (D-2), but a save is not announced: `GET /library/files` tells a phone the music folder's own files and the songs that phone's person has saved, imported, played, put in a playlist or queued - never another member's save (`library.visible_to`, `17`). The Host reads no more than a member.
+**What is shared and what is announced.** A song's file is stored once and shared with everybody (D-2), but a save is not announced: `GET /library/files` tells a phone the music folder's own files and the songs that phone's person has saved, imported, put in a playlist, queued or is having kept - never another member's save (`library.visible_to`, `17`). The Host reads no more than a member.
 
 ## 3. Where each part is reachable
 

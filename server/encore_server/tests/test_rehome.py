@@ -703,7 +703,7 @@ def test_the_files_feed_returns_both_refs_and_the_old_one_names_the_file_it_kept
     one_pass(old_world)
 
     with old_world.read() as conn:
-        page = library.files_since(conn, since)
+        page = library.files_since(conn, ME, since)
     by_id = {r["id"]: r for r in page["refs"]}
     assert R in by_id and len(by_id) == 5, "R and the four songs that were made for its other files"
     assert by_id[R]["file"]["navidromeSongId"] == "nd-1", (
@@ -731,7 +731,7 @@ def test_a_ref_that_lost_its_only_file_says_file_null_and_the_janitor_retires_it
     judge(db, [tags])
 
     with db.read() as conn:
-        page = library.files_since(conn, 0)
+        page = library.files_since(conn, "pn_nobody", 0)
     assert {r["id"]: r["file"] for r in page["refs"]}[left] is None
     now = int(time.time() * 1000)
     assert RefJanitor(db, clock=lambda: now + AGE_MS - 3600_000).run_once() == 0, (

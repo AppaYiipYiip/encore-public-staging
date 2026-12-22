@@ -541,7 +541,7 @@ def test_a_phone_that_was_away_over_the_whole_purge_and_the_retirement_still_lea
     with db.read() as conn:
         first = library.changes(conn, me, 0)
         phone_changes = int(first["cursor"])
-        phone_gone = int(library.files_since(conn, 0, gone_since=0)["goneCursor"])
+        phone_gone = int(library.files_since(conn, me, 0, gone_since=0)["goneCursor"])
     assert {e["id"] for e in first["entries"]} == {entry_a, entry_b, entry_c, entry_d}
 
     delete_playlist(db, me, deleted_list, days_ago=91)
@@ -552,7 +552,7 @@ def test_a_phone_that_was_away_over_the_whole_purge_and_the_retirement_still_lea
     assert ref_ids(db) == {b, d}
     with db.read() as conn:
         feed = library.changes(conn, me, phone_changes)
-        files = library.files_since(conn, 0, gone_since=phone_gone)
+        files = library.files_since(conn, me, 0, gone_since=phone_gone)
     assert {(p["id"], p["deleted"]) for p in feed["playlists"]} == {(deleted_list, True), (live_list, False)}
     tombstone = next(p for p in feed["playlists"] if p["id"] == deleted_list)
     assert tombstone["name"] == "Old mix", "the playlist row is still there: the phone gets the whole tombstone it always got"
