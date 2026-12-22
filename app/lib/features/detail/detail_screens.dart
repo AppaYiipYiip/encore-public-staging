@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/navigation.dart';
 import '../../app/providers.dart';
+import '../../core/logger.dart';
 import '../../core/perf.dart';
 import '../../data/db/app_database.dart';
 import '../../data/encore/encore_models.dart' show EncoreUnavailable;
@@ -392,8 +393,8 @@ class _PlaylistScreenState extends ConsumerState<PlaylistScreen> {
     final playlistId = widget.playlistId;
     final playlistAsync = ref.watch(playlistProvider(playlistId));
     final playlist = playlistAsync.value;
-    final entries =
-        ref.watch(playlistEntriesProvider(playlistId)).value ?? const [];
+    final entriesAsync = ref.watch(playlistEntriesProvider(playlistId));
+    final entries = entriesAsync.value ?? const [];
     final tracks = [for (final e in entries) e.track];
     final username = ref.watch(activeServerProvider).value?.username;
     final editable = playlist != null && isEditablePlaylist(playlist, username)
@@ -490,7 +491,7 @@ class _PlaylistScreenState extends ConsumerState<PlaylistScreen> {
           )
         else if (tracks.isEmpty && playlist.songCount > 0)
           SliverToBoxAdapter(
-            child: ensure.hasError
+            child: ensure.hasError || entriesAsync.hasError
                 ? Padding(
                     padding: const EdgeInsets.all(Space.xl),
                     child: Column(
@@ -498,17 +499,27 @@ class _PlaylistScreenState extends ConsumerState<PlaylistScreen> {
                         const Text("Couldn't load this playlist."),
                         const SizedBox(height: Space.sm),
                         TextButton(
-                          onPressed: () => ref
-                              .invalidate(ensurePlaylistProvider(playlistId)),
+                          onPressed: () {
+                            ref.invalidate(ensurePlaylistProvider(playlistId));
+                            ref.invalidate(playlistEntriesProvider(playlistId));
+                          },
                           child: const Text('Try again'),
                         ),
                       ],
                     ),
                   )
-                : const Padding(
-                    padding: EdgeInsets.all(Space.xl),
-                    child: Center(child: CircularProgressIndicator()),
-                  ),
+                : playlist.entriesFetchedAtMs != null && entriesAsync.hasValue
+                    // The entries were fetched once and the server still says
+                    // the playlist holds songs, but none of them is on this
+                    // phone: not a wait, an answer.
+                    ? _PlaylistSongsGone(
+                        playlistId: playlistId,
+                        songCount: playlist.songCount,
+                      )
+                    : const Padding(
+                        padding: EdgeInsets.all(Space.xl),
+                        child: Center(child: CircularProgressIndicator()),
+                      ),
           )
         else
           _TrackList(
@@ -558,6 +569,72 @@ class _PlaylistScreenState extends ConsumerState<PlaylistScreen> {
         editablePlaylist: editable,
         positions: [for (final e in entries) e.position],
         only: shown,
+      ),
+    );
+  }
+}
+
+/// A playlist the server says holds songs, none of which this phone can show
+/// (their tracks were deleted from its library): it says so, in words, and can
+/// read the playlist from the server again instead of spinning for ever.
+class _PlaylistSongsGone extends ConsumerStatefulWidget {
+  const _PlaylistSongsGone({required this.playlistId, required this.songCount});
+
+  final String playlistId;
+  final int songCount;
+
+  @override
+  ConsumerState<_PlaylistSongsGone> createState() => _PlaylistSongsGoneState();
+}
+
+class _PlaylistSongsGoneState extends ConsumerState<_PlaylistSongsGone> {
+  bool _asking = false;
+  bool _failed = false;
+
+  Future<void> _ask() async {
+    setState(() {
+      _asking = true;
+      _failed = false;
+    });
+    try {
+      await ref.read(refreshPlaylistProvider(widget.playlistId).future);
+    } on Object catch (error) {
+      Log.warn('playlist', 'could not read the playlist again', error);
+      _failed = true;
+    } finally {
+      if (mounted) setState(() => _asking = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(Space.xl),
+      child: Column(
+        children: [
+          const Text('These songs are not on this phone any more.'),
+          const SizedBox(height: Space.sm),
+          Text(
+            'The playlist still has '
+            '${plural(widget.songCount, 'song')} on your server.',
+            textAlign: TextAlign.center,
+            style: context.text.bodyMedium,
+          ),
+          if (_failed) ...[
+            const SizedBox(height: Space.sm),
+            const Text('Could not read the playlist just now.'),
+          ],
+          const SizedBox(height: Space.sm),
+          TextButton(
+            onPressed: _asking ? null : _ask,
+            child: _asking
+                ? const SizedBox.square(
+                    dimension: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Text('Try again'),
+          ),
+        ],
       ),
     );
   }

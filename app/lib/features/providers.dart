@@ -314,6 +314,17 @@ final ensurePlaylistProvider =
   if (failure != null) throw failure;
 });
 
+/// Re-reads one playlist's entries from the server even when they were fetched before: the Try again of a playlist page whose stored
+/// entries point at songs this phone no longer has (nothing of them can be shown).
+final refreshPlaylistProvider =
+    FutureProvider.autoDispose.family<void, String>((ref, id) async {
+  final session = await ref.watch(sessionProvider.future);
+  if (session == null) return;
+  final result = await session.sync.refreshPlaylist(id);
+  final failure = result.failureOrNull;
+  if (failure != null) throw failure;
+});
+
 final playlistTracksProvider =
     StreamProvider.autoDispose.family<List<TrackRow>, String>(
   (ref, id) => _repo(ref)?.watchPlaylistTracks(id) ?? _none(),
