@@ -106,9 +106,12 @@ class LyricsRepository {
     if (!allowNetwork) return null;
 
     // 1. The user's own server (embedded/sidecar lyrics - best quality).
+    // The music server knows a song by its own id, never by an Encore ref id
+    // (F-B03); the ref id stays the key of everything kept here.
     final server = _server;
-    if (server != null) {
-      final result = await server.getLyricsBySongId(trackId);
+    final musicServerId = server == null ? null : await _musicServerId(trackId);
+    if (server != null && musicServerId != null) {
+      final result = await server.getLyricsBySongId(musicServerId);
       if (result case Ok(:final value) when value != null) {
         final lyrics = TrackLyrics(
           lines: [
@@ -164,6 +167,19 @@ class LyricsRepository {
       }
     }
     return null;
+  }
+
+  /// The id the music server knows [trackId] by. A plain music server row is
+  /// its own id; a song of an Encore server is a reference whose kept file has
+  /// the music server's id in `file_id` (docs/18). `null` when an Encore song
+  /// has no file there: the music server has nothing to answer about it.
+  Future<String?> _musicServerId(String trackId) async {
+    final row = await (_db.select(_db.tracks)
+          ..where((t) => t.serverId.equals(_serverId) & t.id.equals(trackId)))
+        .getSingleOrNull();
+    if (row == null) return trackId;
+    if (!row.isRef) return row.id;
+    return row.fileId;
   }
 
   /// Cached plain lyrics: a synced copy if LRCLIB has one now (it is stored and returned), else `null` and the time of this look is remembered so the

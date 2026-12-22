@@ -151,6 +151,43 @@ void main() {
     expect(lrclib.count('search'), 0);
   });
 
+  group('the music server is asked with its own song id (F-B03)', () {
+    // An Encore song is a ref: `tracks.id` is `sr_...` and the music server
+    // knows the kept file by `file_id`. Asking it for the ref finds nothing,
+    // so the person's own lyrics never arrived.
+
+    test('a song ref is asked about by its file id, not its Encore id',
+        () async {
+      await (db.update(db.tracks)..where((t) => t.id.equals('al4-t2'))).write(
+          const TracksCompanion(
+              isRef: Value(true), fileId: Value('nd-file-42')));
+
+      await load(repo());
+
+      final asked = subsonic.requests
+          .singleWhere((r) => r.apiMethod == 'getLyricsBySongId');
+      expect(asked.param('id'), 'nd-file-42');
+    });
+
+    test('a song ref with no file does not ask the music server', () async {
+      await (db.update(db.tracks)..where((t) => t.id.equals('al4-t2')))
+          .write(const TracksCompanion(isRef: Value(true)));
+
+      final lyrics = await load(repo());
+
+      expect(subsonic.count('getLyricsBySongId'), 0);
+      expect(lyrics!.source, 'lrclib',
+          reason: 'nothing on the music server; the web still has words');
+    });
+
+    test('a plain music server row is still asked about by its own id',
+        () async {
+      await load(repo());
+
+      expect(subsonic.requests.single.param('id'), 'al4-t2');
+    });
+  });
+
   group(
       'plain lyrics that are kept are looked at again for a synced copy (the owner\'s Opeth "Benighted", 7 Nov 2026)',
       () {
