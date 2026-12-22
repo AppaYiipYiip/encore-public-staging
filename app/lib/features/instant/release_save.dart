@@ -256,6 +256,10 @@ class ReleaseSaves extends Notifier<Map<String, ReleaseState>> {
         if (e.key != releaseId && e.value.download) ...e.value.refIds,
     };
     var kept = 0;
+    // The phone's record first, as `removeSongDownload` does: a kill between the two steps must not leave a record
+    // that says "download" and that [resume] pins back at the next start, undoing what the person chose (D-35). A
+    // kill can then only leave extra pins, which are harmless.
+    await store?.clearDownload(releaseId);
     for (final refId in refIds) {
       if (wantedElsewhere.contains(refId)) {
         kept++;
@@ -263,7 +267,6 @@ class ReleaseSaves extends Notifier<Map<String, ReleaseState>> {
       }
       await actions.unpin(PinTargetType.track, refId);
     }
-    await store?.clearDownload(releaseId);
     final now = state[releaseId];
     if (now != null) {
       state = {

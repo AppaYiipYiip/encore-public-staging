@@ -425,16 +425,54 @@ void main() {
       expect(count, 0);
       expect(await db.select(db.pins).get(), isEmpty);
     });
+
+    test(
+        'a kill in the middle of removing the download does not give it back at the next start',
+        () async {
+      // Every unpin is a full reconcile on a phone, so removing a long release takes a while and can be cut short.
+      await ReleaseStore(db, serverId).put('cat:1', release);
+      final repo = DownloadsRepository(db, serverId,
+          clock: FakeClock(DateTime.utc(2026, 10, 30, 21)));
+      for (final id in release.refIds) {
+        await repo.pin(PinTargetType.track, id);
+      }
+      final c = ProviderContainer(overrides: [
+        databaseProvider.overrideWithValue(db),
+        clockProvider
+            .overrideWithValue(FakeClock(DateTime.utc(2026, 10, 30, 22))),
+        downloadActionsProvider.overrideWithValue(
+            _Actions(repo, pinned, unpinned, dieAfterUnpins: 2)),
+      ]);
+      containers.add(c);
+      c.listen(activeServerProvider, (_, __) {});
+      await expectLater(
+          c.read(releaseSavesProvider.notifier).removeDownload('cat:1'),
+          throwsA(isA<StateError>()));
+
+      // The next start finishes what a download left half done.
+      final count =
+          await restart().read(releaseSavesProvider.notifier).resume();
+
+      expect(count, 0,
+          reason:
+              'the person removed it: the next start must not pin it again');
+      expect((await db.select(db.pins).get()).map((p) => p.targetId), ['sr_3'],
+          reason:
+              'a song not taken off yet is harmless; the download coming back is not');
+    });
   });
 }
 
 /// The download actions over the real tables, recording what was pinned and unpinned.
 class _Actions implements DownloadActions {
-  _Actions(this._repo, this.pinned, this.unpinned);
+  _Actions(this._repo, this.pinned, this.unpinned, {this.dieAfterUnpins});
 
   final DownloadsRepository _repo;
   final List<String> pinned;
   final List<String> unpinned;
+
+  /// Stands in for the app being killed: this many unpins still run, then the next one never finishes.
+  int? dieAfterUnpins;
 
   @override
   Future<void> pin(PinTargetType type, String targetId,
@@ -445,6 +483,10 @@ class _Actions implements DownloadActions {
 
   @override
   Future<void> unpin(PinTargetType type, String targetId) async {
+    if (dieAfterUnpins != null) {
+      if (dieAfterUnpins == 0) throw StateError('the app was killed');
+      dieAfterUnpins = dieAfterUnpins! - 1;
+    }
     unpinned.add(targetId);
     await _repo.unpin(type, targetId);
   }
