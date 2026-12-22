@@ -12,7 +12,7 @@ b.append(decided([
 b.append(h2("1. The screens"))
 b.append(screens_table(["S-70", "S-71", "S-72", "S-74", "S-75"], {
     "S-70": "A \"Nearby speaker\" row (REQ-GRP-01).",
-    "S-72": "The Privacy and social page holds the settings of REQ-SOC-06; Downloads and storage gains the switch of REQ-DLD-13 (a setting of the downloads, not a notification category) and is DLD's.",
+    "S-72": "The Privacy &amp; your music page as built holds the settings of REQ-SET-07; the visibility settings of REQ-SOC-06 and taste match of REQ-SOC-15 are not built; Downloads and storage gains the switch of REQ-DLD-13 (a setting of the downloads, not a notification category) and is DLD's.",
     "S-74": "The startup log is reachable from the player's Details (REQ-PLR-02).",
 }))
 b.append(h2("2. Every control"))

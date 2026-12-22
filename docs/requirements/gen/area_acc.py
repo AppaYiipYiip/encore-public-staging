@@ -4,7 +4,7 @@ import holes
 
 b = []
 b.append(decided([
-    "<strong>The picture and the privacy rows of Your account belong to SOC</strong> (REQ-SOC-06, 10, 12; drawing F-4). This page owns the rest of the account: profiles on a phone, the profile menu, name and password, devices, sign out, and People and household.",
+    "<strong>The picture and the privacy rows of Your account belong to SOC</strong> (REQ-SOC-06, 10, 12; drawing F-4). This page owns the rest of the account: profiles on a phone, the profile menu, name and password, devices, sign out, and People.",
     "<strong>The profile menu gains one row, Friends</strong> (REQ-ACC-02), because the owner asked for friends and the menu is where the other account rows are. This is the advisor's placement; it is a PROPOSAL.",
     "<strong>Everything else is carried:</strong> the profile screens, sign-out words and the household page exist and are drawn.",
     "<strong>Deleting an account</strong> is later (<code>docs/21</code> section 6) and stays COULD.",
@@ -145,7 +145,7 @@ b.append(states([
     ("Profiles: one / several / add / remove with a reason", "existing drawings of S-05", "REQ-ACC-01", "linked"),
     ("The profile menu: open / one / several profiles", "existing drawings of S-27; the Friends row is A-1", "REQ-ACC-02", "A-1"),
     ("Your account: loaded, picture change, refused picture, wrong password, devices", "existing drawings of S-28", "REQ-ACC-03", "linked"),
-    ("People and household: loaded, adding, removing", "existing drawings of S-73", "REQ-ACC-05", "linked"),
+    ("People: loaded, inviting, removing", "existing drawings of S-73", "REQ-ACC-05", "linked"),
     ("Your server for an owner: loaded, paused, a line that needs you, the bell and its setting, no address that works", "the six lines and the quick rows", "REQ-ACC-10 to 13, 15", "ACC-2 to ACC-7"),
 ]))
 b.append(h2("5. Test cases owed"))

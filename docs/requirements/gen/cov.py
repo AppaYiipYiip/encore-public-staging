@@ -21,7 +21,7 @@ names = {
 'S-30': 'Mini player', 'S-31': 'Now playing', 'S-32': 'Lyrics', 'S-33': 'Queue', 'S-34': 'Song menu and Add to playlist', 'S-35': 'Sleep timer and equalizer', 'S-36': 'Devices: play here, play there', 'S-37': 'Share',
 'S-50': 'Jam', 'S-51': 'People on this server', 'S-52': 'Year in Music', 'S-53': 'Friend activity', 'S-54': 'Taste match', 'S-55': 'Nearby speaker', 'S-57': 'Friends', 'S-58': 'Add a friend', 'S-59': 'Invite friends to a Jam',
 'S-60': 'Import', 'S-61': 'Requests',
-'S-70': 'Settings', 'S-71': 'Your server', 'S-72': 'The settings pages', 'S-73': 'People and household', 'S-74': 'About and diagnostics', 'S-75': 'Language and accessibility options',
+'S-70': 'Settings', 'S-71': 'Your server', 'S-72': 'The settings pages', 'S-73': 'People', 'S-74': 'About and diagnostics', 'S-75': 'Language and accessibility options',
 'S-90': 'Connection strip (every outage)', 'S-91': 'Failed edits', 'S-92': 'A permission is needed', 'S-93': 'Update needed', 'S-94': 'Lock screen, notification and car', 'S-95': "A download's notification", 'S-96': "A download's sheet and removal question",
 'W-01': 'Installer wizard', 'W-02': 'Admin: health', 'W-03': 'Admin: people and invitations', 'W-04': 'Admin: library, away from home, backups, updates', 'W-05': 'Join page for a person without the app', 'W-06': 'The web player (parked)', 'W-07': 'Admin: settings', 'W-08': 'Admin: logs and diagnostics', 'W-09': 'Admin: the pages the new rules change', 'W-10': 'Password reset page', 'W-11': 'Jam link page'}
 area_of = {}
