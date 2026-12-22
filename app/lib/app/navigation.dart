@@ -1,8 +1,21 @@
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/perf.dart';
 import '../data/catalogue/catalogue_models.dart';
+
+/// The path of the page on top (`/search`, `/search/album/al3`), kept by the router's own navigation. A mode that belongs to one page
+/// (adding songs to a Jam is the Search page's) reads it to end as soon as that page is left, instead of staying on unseen.
+class RouteLocation extends Notifier<String> {
+  @override
+  String build() => '/home';
+
+  void set(String path) => state = path;
+}
+
+final routeLocationProvider =
+    NotifierProvider<RouteLocation, String>(RouteLocation.new);
 
 /// Route helpers. Detail routes are declared under every tab branch so the
 /// bottom navigation and mini-player stay visible (Spotify-style); these

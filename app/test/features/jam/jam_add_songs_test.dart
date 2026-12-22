@@ -109,4 +109,53 @@ void main() {
         reason: 'nothing is left to add to: the mode goes with the Jam');
     await closeApp(tester, app.db);
   });
+
+  testWidgets('the mode is the Search page\'s: another tab ends it',
+      (tester) async {
+    final app = await pumpApp(tester, size: const Size(390, 1800), overrides: [
+      jamServerProvider.overrideWith((ref) async => FakeJamServer()),
+      jamControllerProvider
+          .overrideWith(() => _Shows(inJam(snapshot(entries: const [])), did)),
+    ]);
+    await openJamPage(tester);
+    await tester.tap(find.text('Add songs'));
+    await settle(tester);
+    expect(find.text('Adding to the Jam'), findsOneWidget);
+
+    await tester.tap(find.text('Your Library').last);
+    await settle(tester);
+
+    final container =
+        ProviderScope.containerOf(tester.element(find.byType(Scaffold).first));
+    expect(container.read(jamAddingProvider), isFalse,
+        reason:
+            'the mark is not on the Library page: a tap there is not adding');
+    await closeApp(tester, app.db);
+  });
+
+  testWidgets(
+      'opening an album from the results ends adding: its songs are ordinary taps',
+      (tester) async {
+    final app = await pumpApp(tester, size: const Size(390, 1800), overrides: [
+      jamServerProvider.overrideWith((ref) async => FakeJamServer()),
+      jamControllerProvider
+          .overrideWith(() => _Shows(inJam(snapshot(entries: const [])), did)),
+    ]);
+    await openJamPage(tester);
+    await tester.tap(find.text('Add songs'));
+    await settle(tester);
+    expect(find.text('Adding to the Jam'), findsOneWidget);
+
+    await search(tester, 'Ghost Reveries');
+    await tester.tap(find.byKey(const Key('top-result')));
+    await settle(tester);
+
+    final container =
+        ProviderScope.containerOf(tester.element(find.byType(Scaffold).first));
+    expect(container.read(jamAddingProvider), isFalse,
+        reason:
+            'the adding bar is not on the album page: a tap there is not adding');
+    expect(find.text('Adding to the Jam'), findsNothing);
+    await closeApp(tester, app.db);
+  });
 }

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/navigation.dart';
 import '../../app/providers.dart';
 import '../../app/session.dart';
 import '../../core/logger.dart';
@@ -793,12 +794,16 @@ final jamLoadingProvider = NotifierProvider<JamFlag, bool>(JamFlag.new);
 final jamPausedHereProvider = NotifierProvider<JamFlag, bool>(JamFlag.new);
 
 /// Whether Search is adding songs to the Jam (opened from the Jam page): there a tap puts the song at the end of the Jam's list and
-/// plays nothing. It belongs to the Jam: when the Jam is over there is nothing left to add to, so the mode goes with it (P4-02 R3).
+/// plays nothing. It belongs to the Jam and to the Search page: when the Jam is over there is nothing left to add to, and on another page
+/// (an album opened from the results, the Library tab) the mark is not there - so a tap there must never be silently "adding" (P4-02 R3).
 class JamAdding extends Notifier<bool> {
   @override
   bool build() {
     ref.listen(jamControllerProvider.select((jam) => jam.inJam), (_, inJam) {
       if (!inJam && state) state = false;
+    });
+    ref.listen(routeLocationProvider, (_, path) {
+      if (path != '/search' && state) state = false;
     });
     return false;
   }

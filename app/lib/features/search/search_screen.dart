@@ -186,7 +186,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   }
 }
 
-/// The bar of the Search page while it adds to a Jam (drawing J-2): what a tap does now, and the way back to the Jam page.
+/// The bar of the Search page while it adds to a Jam: what a tap does now, and the way back to the Jam page.
 class _AddingToJam extends StatelessWidget {
   const _AddingToJam({required this.onDone});
 

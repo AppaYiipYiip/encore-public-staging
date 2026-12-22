@@ -377,9 +377,14 @@ class _SongActions extends StatelessWidget {
 /// instead, and nothing plays or opens (P4-02 R3).
 void _open(
     BuildContext context, WidgetRef ref, SearchHit hit, VoidCallback onOpen) {
-  if (hit is SongHit && ref.read(jamAddingProvider)) {
-    unawaited(_addToJam(ref, context, _wantedOf(hit)));
-    return;
+  if (ref.read(jamAddingProvider)) {
+    if (hit is SongHit) {
+      unawaited(_addToJam(ref, context, _wantedOf(hit)));
+      return;
+    }
+    // An artist or an album opens its page, where the adding bar is not: the mode ends there, so a song tapped on that page is an
+    // ordinary tap (it plays in the Jam now), never one the person thinks is adding (P4-02 R3).
+    ref.read(jamAddingProvider.notifier).setAdding(false);
   }
   onOpen();
   switch (hit) {
