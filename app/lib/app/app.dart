@@ -263,6 +263,7 @@ class _SessionLifecycleState extends ConsumerState<_SessionLifecycle>
 
   @override
   void dispose() {
+    _started?.deviceEnded.removeListener(_onDeviceEnded);
     _router.routerDelegate.removeListener(_onNavigated);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
@@ -288,12 +289,19 @@ class _SessionLifecycleState extends ConsumerState<_SessionLifecycle>
 
   Future<void> _attach(ServerSession session) async {
     if (identical(_started, session)) return;
+    _started?.deviceEnded.removeListener(_onDeviceEnded);
     _started = session;
+    // The server ended this phone's device: the person is asked to sign in again (one prompt, while everything stays).
+    session.deviceEnded.addListener(_onDeviceEnded);
     session.scheduler
         .setMetered(ref.read(networkKindProvider).value == NetworkKind.mobile);
 
     // First frame is already on screen: start the network side now.
     unawaited(session.start());
+  }
+
+  void _onDeviceEnded() {
+    ref.read(loginProblemProvider.notifier).signedOutByServer();
   }
 
   @override

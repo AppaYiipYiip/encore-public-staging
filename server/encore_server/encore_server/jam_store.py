@@ -144,8 +144,13 @@ def _device_row(conn: sqlite3.Connection, person: str, device: str) -> sqlite3.R
         " FROM device d JOIN person p ON p.id = d.person WHERE d.id = ? AND d.person = ?",
         (device, person),
     ).fetchone()
-    if signed_out(row, now_ms()) is not None:
-        raise ApiError("unauthorized", "This device is not signed in any more. Sign in again.")
+    # The same reason the sign-in gives (routes/common.py): without one a newer app takes this for an older server, forgets
+    # its key and signs in again, which an ended device must never do.
+    why = "unknown" if row is None else signed_out(row, now_ms())
+    if why is not None:
+        raise ApiError(
+            "unauthorized", "This device is not signed in any more. Sign in again.", details={"reason": f"device-{why}"}
+        )
     return row  # type: ignore[no-any-return]
 
 

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
@@ -8,6 +9,7 @@ import 'package:encore/core/result.dart';
 import 'package:encore/data/auth/credential_store.dart';
 import 'package:encore/data/auth/server_setup_service.dart';
 import 'package:encore/data/db/app_database.dart';
+import 'package:encore/data/encore/encore_device.dart';
 import 'package:encore/data/sync/sync_scheduler.dart';
 import 'package:encore/features/auth/login_problem.dart';
 import 'package:flutter/material.dart';
@@ -192,6 +194,69 @@ void main() {
       expect(find.byKey(const Key('login-problem-banner')), findsOneWidget);
       await closeApp(tester, app.db);
     });
+
+    testWidgets(
+        'a phone the server signed out says that, not that the password changed, and a sync that still works keeps the card',
+        (tester) async {
+      final status = StreamController<SyncStatus>.broadcast();
+      addTearDown(status.close);
+      final app = await pumpApp(tester, overrides: [
+        syncStatusProvider.overrideWith((ref) => status.stream),
+      ]);
+      await settle(tester);
+      final container = ProviderScope.containerOf(
+          tester.element(find.byType(Scaffold).first));
+
+      container.read(loginProblemProvider.notifier).signedOutByServer();
+      await settle(tester);
+      expect(find.textContaining('This phone was signed out of Home server'),
+          findsOneWidget);
+      expect(find.textContaining('probably changed'), findsNothing);
+      expect(find.textContaining('did not accept'), findsNothing);
+
+      await tester.pageBack();
+      await settle(tester);
+      status.add(SyncStatus(
+          initialSyncDone: true, lastSuccessAt: DateTime(2026, 10, 15, 21)));
+      await settle(tester);
+
+      expect(find.textContaining('This phone was signed out of your server.'),
+          findsOneWidget);
+      await closeApp(tester, app.db);
+    });
+
+    for (final ended in [true, false]) {
+      testWidgets(
+          ended
+              ? 'signing in again after the server ended this phone drops the ended key'
+              : 'signing in with a changed password keeps the device key: it was not ended',
+          (tester) async {
+        final app = await pumpApp(tester, overrides: [
+          serverSetupServiceProvider
+              .overrideWith((ref) => _FakeSetup(accept: 'new-password')),
+        ]);
+        await settle(tester);
+        final container = ProviderScope.containerOf(
+            tester.element(find.byType(Scaffold).first));
+        final store = container.read(credentialStoreProvider);
+        final key = EncoreDevice.secretKey(app.serverId);
+        await store.writeSecret(key, EncoreDevice.encode('ed_saved', 'dv_9'));
+
+        final problem = container.read(loginProblemProvider.notifier);
+        ended
+            ? problem.signedOutByServer()
+            : problem.rejected(fromAction: true);
+        await settle(tester);
+        await tester.enterText(
+            find.byKey(const Key('sign-in-again-password')), 'new-password');
+        await tester.tap(find.text('Sign in'));
+        await settle(tester);
+
+        expect(await store.readSecret(key), ended ? isNull : isNotNull);
+        expect(find.byKey(const Key('login-problem-banner')), findsNothing);
+        await closeApp(tester, app.db);
+      });
+    }
   });
 }
 

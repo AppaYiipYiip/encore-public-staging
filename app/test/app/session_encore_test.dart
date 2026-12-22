@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
@@ -5,9 +6,11 @@ import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:encore/app/session.dart';
 import 'package:encore/core/logger.dart';
+import 'package:encore/core/result.dart';
 import 'package:encore/data/auth/credential_store.dart';
 import 'package:encore/data/db/app_database.dart';
 import 'package:encore/data/encore/encore_device.dart';
+import 'package:encore/data/encore/encore_live.dart';
 import 'package:encore/data/encore/encore_mutations.dart';
 import 'package:encore/data/sync/playlist_mutations.dart';
 import 'package:encore/data/sync/sync_engine.dart';
@@ -94,6 +97,7 @@ void main() {
   Future<void> start({
     Map<String, Object?> capabilities = const {},
     CredentialStore? credentialStore,
+    LiveSocketOpener? liveOpener,
   }) async {
     db = AppDatabase(NativeDatabase.memory());
     final id = await db.into(db.servers).insert(ServersCompanion.insert(
@@ -114,6 +118,7 @@ void main() {
         server: server,
         password: 'x',
         credentialStore: credentialStore,
+        liveOpener: liveOpener,
         dio: Dio()..httpClientAdapter = door);
   }
 
@@ -459,4 +464,169 @@ void main() {
       expect(outcome, isNot(isA<ProbeFailed>()));
     });
   });
+
+  group('REQ-SRV-15 slice 1: the app calls the Encore API as its device', () {
+    Future<InMemoryCredentialStore> aPhoneThatSignedInBefore() async {
+      final store = InMemoryCredentialStore();
+      await store.writeSecret(
+          'encore.device.1', EncoreDevice.encode('ed_saved', 'dv_9'));
+      return store;
+    }
+
+    test(
+        'on an Encore server that lists device-auth, /encore/ calls carry no music login while /rest/ calls still do',
+        () async {
+      await start(
+          capabilities: {'encore': true},
+          credentialStore: await aPhoneThatSignedInBefore());
+      await session.start();
+      await until(() => session.serverFeatures.contains('device-auth'));
+
+      await session.encoreApi!.me();
+      await session.client.ping();
+
+      final encoreCall =
+          encore.adapter.requests.lastWhere((r) => r.uri.path.endsWith('/me'));
+      expect(encoreCall.headers['authorization'], 'Bearer ed_saved');
+      expect(encoreCall.uri.queryParameters, isEmpty,
+          reason: 'the device key replaces u, t and s for the Encore API');
+      final restCall =
+          music.adapter.requests.lastWhere((r) => r.apiMethod == 'ping');
+      expect(restCall.uri.queryParameters['u'], 'tester');
+      expect(restCall.uri.queryParameters['t'], isNotNull,
+          reason:
+              'the music server\'s own calls keep their login in this slice');
+      expect(restCall.uri.queryParameters['s'], isNotNull);
+    });
+
+    test(
+        'a phone that already holds a device key uses it after the update, without asking the person again',
+        () async {
+      await start(
+          capabilities: {'encore': true},
+          credentialStore: await aPhoneThatSignedInBefore());
+      await session.start();
+      await until(() => session.serverFeatures.contains('device-auth'));
+
+      await session.encoreApi!.me();
+
+      expect(encore.logins, 0,
+          reason: 'the saved key is used; no new device is made');
+      expect(
+          encore.adapter.requests
+              .lastWhere((r) => r.uri.path.endsWith('/me'))
+              .headers['authorization'],
+          'Bearer ed_saved');
+    });
+
+    test(
+        'a revoked device ends the session, keeps everything, and never signs in again',
+        () async {
+      final store = await aPhoneThatSignedInBefore();
+      await start(capabilities: {'encore': true}, credentialStore: store);
+      await session.start();
+      await until(() => session.serverFeatures.contains('device-auth'));
+      encore.refuseDevices = true;
+      encore.refuseDeviceReason = 'device-revoked';
+
+      final answer = await session.encoreApi!.me();
+
+      expect(answer.failureOrNull, isA<AuthFailure>());
+      expect(session.deviceEnded.value, 1,
+          reason: 'the "Sign in again" prompt');
+      expect(encore.logins, 0,
+          reason: 'no new device from the stored password');
+      expect(await store.readSecret('encore.device.1'), isNotNull,
+          reason: 'the key is kept, so no app start signs in again');
+      expect(
+          await (db.select(db.servers)..where((s) => s.id.equals(server.id)))
+              .getSingleOrNull(),
+          isNotNull,
+          reason:
+              'nothing is signed out or deleted: the profile, library and downloads stay');
+
+      await session.encoreApi!.me();
+      expect(encore.logins, 0, reason: 'still never');
+      expect(session.deviceEnded.value, 1, reason: 'one prompt');
+    });
+
+    /// The session with a live channel the test plays the server's end of.
+    Future<(InMemoryCredentialStore, List<_Socket>)> connected() async {
+      final store = await aPhoneThatSignedInBefore();
+      final sockets = <_Socket>[];
+      await start(
+          capabilities: {'encore': true},
+          credentialStore: store,
+          liveOpener: (_) async {
+            final socket = _Socket();
+            sockets.add(socket);
+            return socket;
+          });
+      await session.start();
+      await until(() => sockets.isNotEmpty && sockets.first.sent.isNotEmpty);
+      expect(sockets.first.sent.single, contains('ed_saved'));
+      return (store, sockets);
+    }
+
+    test(
+        'the live channel closed as device-revoked keeps the key, asks once and stays closed',
+        () async {
+      final (store, sockets) = await connected();
+
+      sockets.first.serverCloses(4401, 'device-revoked');
+      await until(() => session.deviceEnded.value > 0);
+      // A next try would come within a second: wait past it.
+      await Future<void>.delayed(const Duration(milliseconds: 1500));
+
+      expect(session.deviceEnded.value, 1);
+      expect(session.live!.isRunning, isFalse);
+      expect(sockets, hasLength(1));
+      expect(encore.logins, 0);
+      expect(await store.readSecret('encore.device.1'), contains('ed_saved'));
+    });
+
+    test(
+        'the live channel closed as device-unknown (a restored server) drops the key and signs in again, as before',
+        () async {
+      final (store, sockets) = await connected();
+
+      sockets.first.serverCloses(4401, 'device-unknown');
+      await until(() => sockets.length > 1 && sockets[1].sent.isNotEmpty);
+
+      expect(encore.logins, 1);
+      expect(session.deviceEnded.value, 0);
+      expect(await store.readSecret('encore.device.1'),
+          isNot(contains('ed_saved')));
+      expect(sockets[1].sent.single, isNot(contains('ed_saved')));
+    });
+  });
+}
+
+/// The server's end of the live channel, driven by the test.
+class _Socket implements LiveSocket {
+  final StreamController<String> _in = StreamController();
+  final List<String> sent = [];
+
+  @override
+  int? closeCode;
+
+  @override
+  String? closeReason;
+
+  @override
+  Stream<String> get messages => _in.stream;
+
+  @override
+  void send(String text) => sent.add(text);
+
+  @override
+  Future<void> close() async {
+    if (!_in.isClosed) await _in.close();
+  }
+
+  void serverCloses(int code, String reason) {
+    closeCode = code;
+    closeReason = reason;
+    unawaited(_in.close());
+  }
 }

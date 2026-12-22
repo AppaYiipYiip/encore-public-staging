@@ -4,21 +4,32 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/providers.dart';
 import '../../core/result.dart';
+import '../../data/encore/encore_device.dart';
 import '../../design/tokens.dart';
 import '../settings/sign_out.dart';
 
 /// Whether the server refuses this phone's login, and whether the person has just tried to do something because of it.
 class LoginState {
-  const LoginState({this.rejected = false, this.prompts = 0});
+  const LoginState(
+      {this.rejected = false, this.signedOut = false, this.prompts = 0});
 
   /// The server did not accept the saved password (it was changed, or the account is gone).
   final bool rejected;
 
+  /// The server ended this phone's own sign-in (signed out from another device, or by the Host). The password may be fine,
+  /// so a sync that still works with it does not clear this: only signing in again does.
+  final bool signedOut;
+
   /// Counts the times an action the person took failed for that reason: each one opens the sign-in prompt once.
   final int prompts;
 
-  LoginState copyWith({bool? rejected, int? prompts}) => LoginState(
-      rejected: rejected ?? this.rejected, prompts: prompts ?? this.prompts);
+  bool get needsSignIn => rejected || signedOut;
+
+  LoginState copyWith({bool? rejected, bool? signedOut, int? prompts}) =>
+      LoginState(
+          rejected: rejected ?? this.rejected,
+          signedOut: signedOut ?? this.signedOut,
+          prompts: prompts ?? this.prompts);
 }
 
 /// The one place that knows the login stopped working (P2-18, E23). Before it, a changed password showed Home with "Synced 3 d
@@ -49,8 +60,12 @@ class LoginProblem extends Notifier<LoginState> {
     );
   }
 
-  /// A new password was accepted.
-  void accepted() => state = state.copyWith(rejected: false);
+  /// The server ended this phone's own sign-in: the prompt opens and says so.
+  void signedOutByServer() =>
+      state = state.copyWith(signedOut: true, prompts: state.prompts + 1);
+
+  /// The password was accepted.
+  void accepted() => state = state.copyWith(rejected: false, signedOut: false);
 }
 
 final loginProblemProvider =
@@ -62,9 +77,11 @@ class LoginProblemBanner extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (!ref.watch(loginProblemProvider.select((s) => s.rejected))) {
+    if (!ref.watch(loginProblemProvider.select((s) => s.needsSignIn))) {
       return const SizedBox.shrink();
     }
+    final signedOut =
+        ref.watch(loginProblemProvider.select((s) => s.signedOut));
     final c = context.colors;
     return Padding(
       padding: const EdgeInsets.fromLTRB(
@@ -90,7 +107,7 @@ class LoginProblemBanner extends ConsumerWidget {
                           style: context.text.titleMedium
                               ?.copyWith(fontWeight: FontWeight.w700)),
                       Text(
-                        'Your server did not accept the saved password. '
+                        '${signedOut ? 'This phone was signed out of your server.' : 'Your server did not accept the saved password.'} '
                         'Your music, downloads and playlists on this phone are kept.',
                         style: context.text.bodyMedium
                             ?.copyWith(color: c.onBgMuted),
@@ -151,10 +168,18 @@ class _SignInAgainScreenState extends ConsumerState<SignInAgainScreen> {
           };
         });
       case Ok():
+        // A device key the server ended is dropped with the password just accepted: the next session makes a new one,
+        // and until then nothing signs in by itself. A key that was not ended is kept: a changed password does not end it,
+        // and dropping it would leave a second, forgotten device in the person's list.
+        if (ref.read(loginProblemProvider).signedOut) {
+          await ref
+              .read(credentialStoreProvider)
+              .deleteSecret(EncoreDevice.secretKey(server.id));
+        }
         // A new session with the new password; the old data is untouched and syncs again at once.
         ref.invalidate(sessionProvider);
         ref.read(loginProblemProvider.notifier).accepted();
-        context.pop();
+        if (mounted) context.pop();
     }
   }
 
@@ -162,6 +187,8 @@ class _SignInAgainScreenState extends ConsumerState<SignInAgainScreen> {
   Widget build(BuildContext context) {
     final c = context.colors;
     final server = ref.watch(activeServerProvider).value;
+    final signedOut =
+        ref.watch(loginProblemProvider.select((s) => s.signedOut));
     return Scaffold(
       appBar: AppBar(title: const Text('Sign in again')),
       body: SafeArea(
@@ -171,15 +198,19 @@ class _SignInAgainScreenState extends ConsumerState<SignInAgainScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                server == null
-                    ? 'Your server did not accept the saved password.'
-                    : '${server.name} did not accept the saved password. '
-                        'It was probably changed.',
+                signedOut
+                    ? 'This phone was signed out of ${server?.name ?? 'your server'}. '
+                        'It was ended from another device, or by whoever runs the server.'
+                    : server == null
+                        ? 'Your server did not accept the saved password.'
+                        : '${server.name} did not accept the saved password. '
+                            'It was probably changed.',
                 style: context.text.bodyLarge,
               ),
               const SizedBox(height: Space.sm),
               Text(
-                'Sign in with the new one. Your music, playlists, downloads and the song you were listening to stay as they are.',
+                '${signedOut ? 'Enter your password to use it here again.' : 'Sign in with the new one.'} '
+                'Your music, playlists, downloads and the song you were listening to stay as they are.',
                 style: context.text.bodyMedium?.copyWith(color: c.onBgMuted),
               ),
               const SizedBox(height: Space.xl),

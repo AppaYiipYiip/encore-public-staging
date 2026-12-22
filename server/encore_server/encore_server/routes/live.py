@@ -46,7 +46,7 @@ async def live(websocket: WebSocket) -> None:
         first = await asyncio.wait_for(websocket.receive_json(), timeout=10)
         token = first.get("token") if isinstance(first, dict) and first.get("type") == "auth" else None
         if not isinstance(token, str):
-            await websocket.close(code=4401)
+            await websocket.close(code=4401, reason="device-unknown")
             return
         with svc.db.read() as conn:
             row = conn.execute(
@@ -55,8 +55,14 @@ async def live(websocket: WebSocket) -> None:
                 (hash_token(token),),
             ).fetchone()
             cursor = library.latest_cursor(conn, row["person"]) if row else 0
-        if signed_out(row, now_ms()) is not None:
-            await websocket.close(code=4401)
+        # The reason tells a newer app what the close code alone cannot: its key was ended (keep it: never sign in by
+        # yourself) or this server never heard of it (a restored backup: sign in again once is what the app did before).
+        if row is None:
+            await websocket.close(code=4401, reason="device-unknown")
+            return
+        why = signed_out(row, now_ms())
+        if why is not None:
+            await websocket.close(code=4401, reason={"revoked": "device-revoked", "expired": "device-expired"}[why])
             return
     except (TimeoutError, ValueError, WebSocketDisconnect):
         await websocket.close(code=4400)
@@ -101,7 +107,12 @@ async def live(websocket: WebSocket) -> None:
         while True:
             if connection.ended:
                 async with sending:
-                    await websocket.close(code=connection.close_code)  # signed out, revoked, locked or removed (AUDIT B5)
+                    # signed out, revoked, locked or removed (AUDIT B5): the same reason the first check gives, so a newer app
+                    # never takes an ended device for one it may sign in again by itself
+                    await websocket.close(
+                        code=connection.close_code,
+                        reason="device-revoked" if connection.close_code == 4401 else None,
+                    )
                 return
             if waiting is None:
                 waiting = asyncio.create_task(connection.queue.get())
