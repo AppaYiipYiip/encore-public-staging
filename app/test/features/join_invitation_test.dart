@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:encore/app/providers.dart';
 import 'package:encore/app/share_intake.dart';
 import 'package:encore/core/result.dart';
@@ -103,11 +104,12 @@ void main() {
 
   Future<AppDatabase> open(
     WidgetTester tester, {
+    bool seeded = false,
     PeopleJoinClient Function()? joinClient,
     ServerSetupService Function(Ref)? setup,
     ServerIdentityProbe? probe,
   }) async {
-    final app = await pumpApp(tester, seeded: false, overrides: [
+    final app = await pumpApp(tester, seeded: seeded, overrides: [
       joinRetryDelaysProvider.overrideWithValue(retryDelays),
       peopleJoinClientProvider.overrideWith((ref) =>
           joinClient?.call() ?? PeopleJoinClient(dio: fakeDio(adapter))),
@@ -408,6 +410,28 @@ void main() {
     expect(find.text('This invitation did not open'), findsOneWidget);
     expect(find.text('Something went wrong. Try again.'), findsOneWidget);
     expect(find.text('I already have an account'), findsOneWidget);
+    await closeApp(tester, db);
+  });
+
+  testWidgets(
+      'a change to the server already saved does not throw the person out of the join form',
+      (tester) async {
+    server();
+    // A phone that already has somebody on it (a shared tablet): the join page
+    // adds a person, and its saved server can change under the form.
+    final db = await open(tester, seeded: true);
+    await fill(tester, 'mia', 'a long password');
+    expect(find.text('Join Our music'), findsOneWidget);
+
+    // Something writes the saved server while the form is open (its last use, a sync).
+    await (db.update(db.servers))
+        .write(const ServersCompanion(lastUsedAtMs: Value(1)));
+    await settle(tester);
+
+    expect(find.text('Join Our music'), findsOneWidget,
+        reason:
+            'a refresh must not lose the invitation the page was opened with');
+    expect(find.text('mia'), findsOneWidget, reason: 'what was typed stays');
     await closeApp(tester, db);
   });
 
