@@ -592,7 +592,8 @@ class CatalogueArtistScreen extends ConsumerWidget {
         ArtistPopularSection(artist: artist, sourceId: sourceId),
         releases.when(
           loading: loadingSliver,
-          error: (_, __) => const SliverToBoxAdapter(child: SizedBox.shrink()),
+          error: (_, __) => retrySliver(() =>
+              ref.invalidate(catalogueArtistReleasesProvider(releasesKey))),
           data: (items) => ArtistReleaseSections(releases: items),
         ),
       ],
