@@ -1,0 +1,200 @@
+name: Test APK
+
+# Builds the test APKs a walk installs when the team's PC cannot build one while
+# the tests run: release mode, for testing only, never handed out. The test
+# build has its own app id (app.encore.player.test), label "Encore test" and the
+# committed test-only key; the build checks all three before uploading.
+#
+# The release-key-refusal job is a permanent check on pull requests that touch
+# the app: a release build without key.properties and without the test opt-in
+# must stop with the refusal sentence, while the same release task passes with
+# a key (the committed test-only key, never a real one) and with the opt-in.
+#
+# Start the test APK jobs on a branch named `apk/...`, or run by hand from the
+# Actions tab. Each artifact is named with the commit sha and kept 7 days.
+
+# Runner: `ubuntu-26.04` on purpose, not `ubuntu-latest` (same reason as app.yml;
+# reminder: `docs/roadmap/notes/P0-11`).
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['apk/**']
+  pull_request:
+    paths: ['app/**', '.github/workflows/test-apk.yml']
+
+# No secrets and nothing written: these APKs are built and uploaded, never published.
+permissions:
+  contents: read
+
+jobs:
+  test-apk:
+    name: Test APK (${{ matrix.platform }})
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 45
+    strategy:
+      # One platform failing must not cancel the other: a walk often needs both.
+      fail-fast: false
+      matrix:
+        include:
+          - platform: android-arm64
+            artifact: arm64
+          - platform: android-x64
+            artifact: x64
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.47.7
+          channel: stable
+          cache: true
+
+      - name: Dependencies
+        run: flutter pub get
+
+      - name: Generate code (Drift)
+        run: dart run build_runner build --delete-conflicting-outputs
+
+      # The test-build opt-in gives the test app its own id and the committed
+      # test-only key: `--android-project-arg` is Flutter's `-P` for Gradle.
+      - name: Build the test APK (up to three tries)
+        env:
+          ENCORE_TEST_BUILD: '1'
+        run: |
+          for attempt in 1 2 3; do
+            if flutter build apk --release --target-platform ${{ matrix.platform }} --android-project-arg=encoreTestBuild=true; then exit 0; fi
+            echo "::warning::APK build, try $attempt of 3 failed"
+            sleep 30
+          done
+          exit 1
+
+      - name: Check the test APK id, label and signing certificate
+        run: |
+          set -euo pipefail
+          apk=build/app/outputs/flutter-apk/app-release.apk
+          tools=""
+          for sdk in "${ANDROID_HOME:-}" "${ANDROID_SDK_ROOT:-}" /usr/local/lib/android/sdk; do
+            if [ -z "$sdk" ] || [ ! -d "$sdk/build-tools" ]; then continue; fi
+            bt=$(find "$sdk/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)
+            if [ -x "$bt/aapt" ] && [ -x "$bt/apksigner" ]; then
+              tools="$bt"
+              break
+            fi
+          done
+          if [ -z "$tools" ]; then
+            echo "::error::No Android build-tools with aapt and apksigner found"
+            exit 1
+          fi
+          badging=$("$tools/aapt" dump badging "$apk")
+          printf '%s\n' "$badging"
+          printf '%s\n' "$badging" | grep -Fq "package: name='app.encore.player.test'" || {
+            echo "::error::The test APK's package is not app.encore.player.test"
+            exit 1
+          }
+          printf '%s\n' "$badging" | grep -Fq "application-label:'Encore test'" || {
+            echo "::error::The test APK's visible name is not Encore test"
+            exit 1
+          }
+          certs=$("$tools/apksigner" verify --print-certs "$apk")
+          printf '%s\n' "$certs"
+          signed=$(printf '%s\n' "$certs" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | tr -d ':' | tr 'A-F' 'a-f')
+          password=$(cat android/test-signing/encore-test-only-password.txt)
+          expected=$(keytool -exportcert -alias encore-test-only -keystore android/test-signing/encore-test-only.p12 -storepass "$password" | sha256sum | awk '{print $1}')
+          printf 'APK signer SHA-256: %s\nCommitted test key SHA-256: %s\n' "$signed" "$expected"
+          if [ -z "$signed" ] || [ "$signed" != "$expected" ]; then
+            echo "::error::The test APK is not signed with the committed test-only key"
+            exit 1
+          fi
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: encore-test-apk-${{ matrix.artifact }}-${{ github.sha }}
+          path: app/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 7
+
+  release-key-refusal:
+    # Permanent check on pull requests touching app/, and on test-APK pushes.
+    name: Release key refusal
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.47.7
+          channel: stable
+          cache: true
+
+      - name: Dependencies
+        run: flutter pub get
+
+      # Writes local.properties, GeneratedPluginRegistrant and the Gradle wrapper
+      # without running Gradle or building an artifact.
+      - name: Generate the Android build files
+        run: flutter build apk --config-only --target-platform android-arm64
+
+      - name: A release build without the key refuses
+        run: |
+          set -euo pipefail
+          rm -f android/key.properties
+          log="$RUNNER_TEMP/release-refusal.log"
+          if (cd android && ./gradlew :app:assembleRelease --dry-run --console=plain) >"$log" 2>&1; then
+            cat "$log"
+            echo "::error::assembleRelease --dry-run succeeded without key.properties"
+            exit 1
+          fi
+          cat "$log"
+          grep -Fq "Release builds need the release signing key in app/android/key.properties" "$log" || {
+            echo "::error::The refusal sentence was not printed for assembleRelease --dry-run"
+            exit 1
+          }
+          grep -Fq "pass -PencoreTestBuild=true or set ENCORE_TEST_BUILD=1." "$log" || {
+            echo "::error::The refusal did not say how to opt in to a test build"
+            exit 1
+          }
+
+      - name: A release build with a key passes
+        run: |
+          set -euo pipefail
+          password=$(cat android/test-signing/encore-test-only-password.txt)
+          trap 'rm -f android/key.properties' EXIT
+          printf 'storeFile=../test-signing/encore-test-only.p12\nstorePassword=%s\nkeyAlias=encore-test-only\nkeyPassword=%s\n' "$password" "$password" > android/key.properties
+          (cd android && ./gradlew :app:assembleRelease --dry-run --console=plain)
+
+      - name: A test build passes without the key
+        env:
+          ENCORE_TEST_BUILD: '1'
+        run: |
+          set -euo pipefail
+          rm -f android/key.properties
+          log="$RUNNER_TEMP/test-build.log"
+          (cd android && ./gradlew :app:assembleRelease --dry-run --console=plain) >"$log" 2>&1
+          cat "$log"
+          grep -Fq "WARNING: TEST BUILD ONLY" "$log" || {
+            echo "::error::The test build warning was not printed"
+            exit 1
+          }
+          grep -Fq "do not hand out this file" "$log" || {
+            echo "::error::The test build warning did not say not to hand the file out"
+            exit 1
+          }
