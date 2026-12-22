@@ -116,6 +116,12 @@ class DownloadManager {
   /// Fallback only: the transport reports where each task wrote (B21), which
   /// survives a process restart; this map does not.
   final Map<String, String> _plannedPath = {};
+
+  /// What each running transfer was started for, by task id: the target and the
+  /// source's size then. A sync can change the track row while it runs, so the
+  /// finished file is judged by what was asked, never by a row it no longer matches.
+  final Map<String, AudioTarget> _startedTargets = {};
+  final Map<String, int?> _startedBytes = {};
   StreamSubscription<TransferUpdate>? _updates;
   StreamSubscription<List<PinRow>>? _pins;
   Timer? _debounce;
@@ -311,6 +317,8 @@ class DownloadManager {
     _disposed = true;
     _stoppedAttempts.clear();
     _supersededAttempts.clear();
+    _startedTargets.clear();
+    _startedBytes.clear();
     _debounce?.cancel();
     _spaceWatch?.cancel();
     _spaceWatch = null;
@@ -399,6 +407,8 @@ class DownloadManager {
       await _transport.cancel(taskId);
       // The song is gone, so is the attempt of it the Stop interrupted: no word of it matters now.
       _stoppedAttempts.remove(taskId);
+      _startedTargets.remove(taskId);
+      _startedBytes.remove(taskId);
       _inFlight.remove(id);
       final path = existing[id]?.localPath;
       if (path != null) {
@@ -613,6 +623,10 @@ class DownloadManager {
       _inFlight.add(row.trackId);
       // The attempt's own name is written with the state, before the downloader is asked: a word of it always finds the row it is about (N-45).
       final taskId = _attemptTaskId(serverId, _nextAttempt(), row.trackId);
+      // What this transfer is judged by when it ends: the row may say something else by then (a sync during it).
+      _startedTargets[taskId] = quality.targetFor(
+          sourceSuffix: track.suffix, sourceBitRate: track.bitRate);
+      _startedBytes[taskId] = track.size;
       await _repo.markDownloading(row.trackId, taskId: taskId);
       await _transport.start(TransferRequest(
         taskId: taskId,
@@ -689,6 +703,12 @@ class DownloadManager {
   Future<void> _onUpdate(TransferUpdate update) async {
     final trackId = _trackIdOf(update.taskId);
     if (trackId == null || _disposed) return;
+    // The target a transfer was started for is only read by its completion.
+    if (update.status == TransferStatus.failed ||
+        update.status == TransferStatus.canceled) {
+      _startedTargets.remove(update.taskId);
+      _startedBytes.remove(update.taskId);
+    }
     // A last word is read against the attempt it names (N-45). One about an attempt the row has left (a download that was switched off and on again, a
     // Stop and a Resume, a start of the app) must not end the attempt that replaced it: it cannot fail its row, give away its place or complete it.
     var laterWriter = false;
@@ -716,7 +736,9 @@ class DownloadManager {
           await _cancelForStop(update.taskId);
         }
         await _onComplete(trackId, update.relativePath,
-            qualityId: update.qualityId, laterWriter: laterWriter);
+            qualityId: update.qualityId,
+            taskId: update.taskId,
+            laterWriter: laterWriter);
       case TransferStatus.failed:
         // FIRST layer, before anything is touched (the place of a transfer that runs is [_inFlight]'s): the transfer the Stop cancelled failed in the
         // very moment of the cancel, and its last word is this one. It is not a failed song with a wait, deletes nothing, and a song Resume has
@@ -774,7 +796,7 @@ class DownloadManager {
         await _cancelForStop(newer);
       }
       await _onComplete(trackId, update.relativePath,
-          qualityId: update.qualityId);
+          qualityId: update.qualityId, taskId: update.taskId);
       return;
     }
     // A completion nobody owed and NO newer attempt running (the download was switched off and on again off Wi-Fi or with no place free, so the new row
@@ -785,9 +807,11 @@ class DownloadManager {
     if (update.status == TransferStatus.complete &&
         !_inFlight.contains(trackId)) {
       await _onComplete(trackId, update.relativePath,
-          qualityId: update.qualityId);
+          qualityId: update.qualityId, taskId: update.taskId);
       return;
     }
+    _startedTargets.remove(update.taskId);
+    _startedBytes.remove(update.taskId);
     Log.info('downloads',
         'ignored the ${update.status.name} word of an earlier attempt (${update.taskId}); $trackId is on ${_currentTaskId(row)}');
   }
@@ -815,8 +839,13 @@ class DownloadManager {
   }
 
   Future<void> _onComplete(String trackId, String? reportedPath,
-      {String? qualityId, bool laterWriter = false}) async {
+      {String? qualityId,
+      required String taskId,
+      bool laterWriter = false}) async {
     final rows = await _repo.rowsFor([trackId]);
+    // What the transfer was started for: read here, once, before any check.
+    final started = _startedTargets.remove(taskId);
+    final expectedBytes = _startedBytes.remove(taskId);
     // A song that has a copy on the phone (a refresh in flight, one waiting in the queue, or a song that is done) is only ever completed by a `.new`
     // file. A completion that names another file is the copy that is on the phone, from the acknowledgement of an older task: it is not about any
     // transfer that runs, and it must neither check that copy against what the refresh asked for and delete it when it does not pass, nor record the
@@ -852,15 +881,17 @@ class DownloadManager {
     // again), and the old copy's quality was recorded for the new file; the next pass planned the upgrade again and fetched it twice (N-39, review of PR
     // 119, round 2).
     final made = AudioQuality.byId(qualityId, fallback: _transferQuality(row));
-    // ONE decision (AudioQuality.targetFor) for the name, the bytes expected and the size check: the file is the song's
-    // own when the source is lossy and small enough, whatever the quality is called.
-    final target = made.targetFor(
-        sourceSuffix: track?.suffix, sourceBitRate: track?.bitRate);
     var relative = reportedPath ??
         planned ??
         _relativeFor(row, track?.suffix, track?.bitRate, made);
     var absolute = await _transport.absolutePath(relative);
     final isRefresh = relative.endsWith('.new');
+    // The target the transfer was made for, not the track row: a sync may have changed the row while it ran.
+    // A task this process did not start (a restart, an older build's hand-over) has no such record, and the row
+    // is then the only thing that can still rescue a file whose name lies (a rename, never a size check).
+    final target = started ??
+        made.targetFor(
+            sourceSuffix: track?.suffix, sourceBitRate: track?.bitRate);
 
     final size = await _transport.fileSize(absolute);
     if (size == null) {
@@ -873,7 +904,7 @@ class DownloadManager {
       path: absolute,
       size: size,
       head: head,
-      expectedBytes: track?.size,
+      expectedBytes: expectedBytes,
       original: target.original,
     );
     // The name must be true too. A task an older build handed over wrote the quality's codec
@@ -889,7 +920,7 @@ class DownloadManager {
         path: absolute,
         size: size,
         head: head,
-        expectedBytes: track?.size,
+        expectedBytes: expectedBytes,
         original: target.original,
         expectedExtension: target.extension,
         strict: true,

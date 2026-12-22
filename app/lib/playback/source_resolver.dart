@@ -94,12 +94,17 @@ class DefaultSourceResolver implements SourceResolver {
     );
   }
 
+  /// The containers that are already lossy: re-encoding one of them to an equal or higher bit rate only adds generation loss and
+  /// server CPU. Playback keeps the file it has (also at Compatible: the "always MP3" promise is for downloads, which a car
+  /// reads; the phone plays what it is given).
+  static const _lossy = {'mp3', 'opus', 'ogg', 'aac', 'm4a'};
+
   Future<Uri> _streamUri(QueueItem item, AudioQuality quality) {
-    // The same one decision as a download's (AudioQuality.targetFor): the song's own file when the quality cannot improve it.
-    final target = quality.targetFor(
-        sourceSuffix: item.suffix, sourceBitRate: item.bitRate);
-    if (target.original) return _streamUrl(item.id);
-    return _streamUrl(item.id,
-        maxBitRate: quality.bitRate, format: quality.format);
+    if (quality.isOriginal) return _streamUrl(item.id);
+    final cap = quality.bitRate!;
+    final lossy = _lossy.contains(item.suffix?.toLowerCase());
+    final already = item.bitRate != null && item.bitRate! <= cap;
+    if (lossy && already) return _streamUrl(item.id);
+    return _streamUrl(item.id, maxBitRate: cap, format: quality.format);
   }
 }

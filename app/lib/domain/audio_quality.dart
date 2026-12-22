@@ -45,7 +45,7 @@ enum AudioQuality {
   high(
     id: 'opus160',
     label: 'High',
-    detail: 'Opus 160 kbps - transparent for most listening',
+    detail: 'Up to Opus 160 kbps - a smaller file is kept as it is',
     format: 'opus',
     bitRate: 160,
     rank: 80,
@@ -53,7 +53,7 @@ enum AudioQuality {
   normal(
     id: 'opus96',
     label: 'Normal',
-    detail: 'Opus 96 kbps - great on headphones, small files',
+    detail: 'Up to Opus 96 kbps - a smaller file is kept as it is',
     format: 'opus',
     bitRate: 96,
     rank: 60,
@@ -61,7 +61,7 @@ enum AudioQuality {
   dataSaver(
     id: 'opus48',
     label: 'Data saver',
-    detail: 'Opus 48 kbps - for slow or metered connections',
+    detail: 'Up to Opus 48 kbps - a smaller file is kept as it is',
     format: 'opus',
     bitRate: 48,
     rank: 40,
@@ -69,7 +69,7 @@ enum AudioQuality {
   compatible(
     id: 'mp3_192',
     label: 'Compatible',
-    detail: 'MP3 192 kbps - plays everywhere',
+    detail: 'MP3, up to 192 kbps - plays everywhere',
     format: 'mp3',
     bitRate: 192,
     rank: 70,

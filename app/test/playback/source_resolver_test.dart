@@ -75,6 +75,23 @@ void main() {
     expect(spec.uri.queryParameters['maxBitRate'], '96');
   });
 
+  test(
+      'a small Opus at Compatible streams untouched (MP3 is a download promise)',
+      () async {
+    quality = AudioQuality.compatible;
+    final spec = await make().resolve(item(suffix: 'opus', bitRate: 128));
+    expect(spec.uri.queryParameters.containsKey('format'), isFalse);
+    expect(spec.uri.queryParameters.containsKey('maxBitRate'), isFalse);
+  });
+
+  test('Compatible still transcodes a source above its cap while streaming',
+      () async {
+    quality = AudioQuality.compatible;
+    final spec = await make().resolve(item(suffix: 'opus', bitRate: 320));
+    expect(spec.uri.queryParameters['format'], 'mp3');
+    expect(spec.uri.queryParameters['maxBitRate'], '192');
+  });
+
   test('quality is read per resolve (network switches take effect)', () async {
     final r = make();
     quality = AudioQuality.original;
