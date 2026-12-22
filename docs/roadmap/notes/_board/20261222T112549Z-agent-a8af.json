@@ -1,0 +1,10 @@
+{
+ "id": "20261222T112549Z-agent-a8af",
+ "item": "_board",
+ "role": "agent",
+ "by": "Claude (lead, 22 Dec)",
+ "at": "2026-12-22T11:25:49Z",
+ "type": "note",
+ "body": "Parked for one day (22 Dec 2026): a wake-up alarm that plays the last liked song (smart speaker or phone). The owner's rule: not worth doing unless it is as good as what a friend already has, and it is an extra, not a need. Research: docs/design/proposals/speakers/report.md. Not planned work.",
+ "replaces": "20261222T033948Z-agent-c6d3"
+}
