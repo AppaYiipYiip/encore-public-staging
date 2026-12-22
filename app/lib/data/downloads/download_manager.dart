@@ -119,6 +119,14 @@ class DownloadManager {
   StreamSubscription<TransferUpdate>? _updates;
   StreamSubscription<List<PinRow>>? _pins;
   Timer? _debounce;
+
+  /// How often free space is looked at while the queue is paused because the
+  /// phone is nearly full (the banner promises that downloads continue by
+  /// themselves once space is freed, and nothing else looks again: the network
+  /// did not change and no sync is due). Only while paused for that reason, so
+  /// no timer runs otherwise. A test shortens it.
+  Duration spaceWatchEvery = const Duration(seconds: 20);
+  Timer? _spaceWatch;
   Future<void> _serial = Future<void>.value();
   bool _disposed = false;
 
@@ -216,9 +224,26 @@ class DownloadManager {
   Stream<StorageVerdict> get verdicts => _verdicts.stream;
 
   void _setVerdict(StorageVerdict value) {
+    _watchSpace(value == StorageVerdict.lowSpace);
     if (value == _verdict) return;
     _verdict = value;
     if (!_verdicts.isClosed) _verdicts.add(value);
+  }
+
+  /// A queue paused because the phone is nearly full starts again by itself
+  /// when space is freed: the banner says so, and nothing else would look at
+  /// free space again (the network did not change, no sync is due). One slow
+  /// look while paused, nothing otherwise. The storage limit is not watched:
+  /// it waits for the person, who raises it or removes something in the app,
+  /// and both already ask for a pass.
+  void _watchSpace(bool paused) {
+    if (_disposed) return;
+    if (!paused) {
+      _spaceWatch?.cancel();
+      _spaceWatch = null;
+      return;
+    }
+    _spaceWatch ??= Timer.periodic(spaceWatchEvery, (_) => requestReconcile());
   }
 
   /// Starts listening (pins, transport). Safe to call once.
@@ -283,6 +308,8 @@ class DownloadManager {
     _stoppedAttempts.clear();
     _supersededAttempts.clear();
     _debounce?.cancel();
+    _spaceWatch?.cancel();
+    _spaceWatch = null;
     await _updates?.cancel();
     await _pins?.cancel();
     await _verdicts.close();
