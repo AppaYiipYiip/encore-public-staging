@@ -60,11 +60,10 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
   /// The key the address proved when it was asked who it is; `null` for a server that has none.
   String? _provenId;
 
-  /// The account this form already made, and the password it was made with: a retry after a late failure (saving the
-  /// server, keeping the device key) finishes the sign-in instead of using the invitation again, which the server has
-  /// already used up. The field may have been edited since; the account's own password is the one that works.
+  /// The account this form already made: a retry after a late failure (signing in, saving the server) finishes the sign-in
+  /// instead of using the invitation again, which the server has already used up. The name and password fields are locked
+  /// from then on: they are that account's, and an edit would be silently ignored.
   JoinedAccount? _made;
-  String? _madePassword;
 
   /// The saved server of [_made]: a retry must not save a second one.
   int? _savedServerId;
@@ -174,9 +173,7 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
         account = (joined as Ok<JoinedAccount>).value;
         // The invitation is used up from here on: what is left must be finished, not asked for again.
         _made = account;
-        _madePassword = password;
       }
-      final secret = _madePassword ?? password;
       final accountName = account.username;
       if (_savedServerId == null) {
         setState(() => _step = 'Signing you in…');
@@ -193,7 +190,7 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
         final checked = await service.check(
           endpoints: endpoints,
           username: accountName,
-          password: secret,
+          password: password,
           expectedId: widget.link.serverId ?? _provenId,
         );
         if (!mounted) return;
@@ -214,7 +211,7 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
                   : defaultServerName,
               endpoints: endpoints,
               username: accountName,
-              password: secret,
+              password: password,
               ping: value.ping,
               serverId: value.serverId ?? _provenId,
               // Kept with the profile: the server made this phone a device while it made the account, and a failure
@@ -296,7 +293,7 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
           const SizedBox(height: Space.xl),
           TextFormField(
             controller: _user,
-            enabled: !_busy,
+            enabled: !_busy && _made == null,
             autocorrect: false,
             enableSuggestions: false,
             textInputAction: TextInputAction.next,
@@ -311,7 +308,7 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
           const SizedBox(height: Space.md),
           TextFormField(
             controller: _password,
-            enabled: !_busy,
+            enabled: !_busy && _made == null,
             obscureText: _obscure,
             autofillHints: const [AutofillHints.newPassword],
             decoration: InputDecoration(

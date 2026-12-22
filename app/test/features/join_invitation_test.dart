@@ -436,26 +436,48 @@ void main() {
   });
 
   testWidgets(
+      'somebody already signed in joins a second server: the page stays through a change to their saved server, and the join '
+      'ends at home with both', (tester) async {
+    // The page is PUSHED here (app.dart), not gone to: a refresh then rebuilds it from what the router wrote down.
+    final encoreLink =
+        findInviteLink('http://192.168.1.50:4540/encore/join/ABCD-EFGH-JKLM')!;
+    adapter = _encoreServer();
+    final app = await pumpApp(tester, seeded: true, overrides: [
+      peopleJoinClientProvider
+          .overrideWith((ref) => PeopleJoinClient(dio: fakeDio(adapter))),
+      serverSetupServiceProvider.overrideWith((ref) => ServerSetupService(
+            db: ref.watch(databaseProvider),
+            credentials: ref.watch(credentialStoreProvider),
+            dioFactory: () => fakeDio(adapter),
+          )),
+    ]);
+    final router = GoRouter.of(tester.element(find.byType(Scaffold).first));
+    unawaited(router.push<void>('/join', extra: encoreLink));
+    await wait(tester);
+    await fill(tester, 'mia', 'a long password');
+
+    await (app.db.update(app.db.servers))
+        .write(const ServersCompanion(lastUsedAtMs: Value(1)));
+    await wait(tester);
+    expect(tester.takeException(), isNull);
+    expect(find.text('Join Home music'), findsOneWidget);
+    expect(find.text('mia'), findsOneWidget, reason: 'what was typed stays');
+
+    await tester.tap(find.text('Join'));
+    await wait(tester);
+    expect(tester.takeException(), isNull);
+    expect(find.text('Join Home music'), findsNothing);
+    expect(await app.db.select(app.db.servers).get(), hasLength(2));
+    await closeApp(tester, app.db);
+  });
+
+  testWidgets(
       'a retry after the account was made finishes the sign-in: the invitation is not used again and no second server is saved',
       (tester) async {
     final encoreLink =
         findInviteLink('http://192.168.1.50:4540/encore/join/ABCD-EFGH-JKLM')!;
     var redeemed = 0;
-    adapter = FakeHttpAdapter(routes: {
-      '/encore/api/v1/invites/check': (_) => const FakeResponse.json(
-          {'invitedBy': 'owner', 'expiresAt': 1792000000000}),
-      '/encore/api/v1/info': (_) =>
-          const FakeResponse.json({'name': 'Home music', 'apiVersion': '1.0'}),
-      '/encore/api/v1/auth/join': (_) {
-        redeemed++;
-        return const FakeResponse.json({
-          'deviceToken': 'ed_phone',
-          'device': {'id': 'dv_7', 'name': 'Phone'},
-          'person': {'id': 'pn_1', 'name': 'mia', 'role': 'member'},
-        }, status: 201);
-      },
-      'ping': (_) => FakeResponse.json(subsonicOk({})),
-    });
+    adapter = _encoreServer(onJoin: () => redeemed++);
     final store = _FailsOnceOnDeviceKey();
     final app = await pumpApp(tester, seeded: false, overrides: [
       credentialStoreProvider.overrideWithValue(store),
@@ -476,6 +498,11 @@ void main() {
     await wait(tester);
     expect(find.text('Something went wrong while joining. Try again.'),
         findsOneWidget);
+
+    // The account exists now: its name and password can no longer be edited, because an edit would be ignored.
+    for (final field in tester.widgetList<TextField>(find.byType(TextField))) {
+      expect(field.enabled, isFalse);
+    }
 
     // The person presses Join again, as the sentence asks.
     await tester.tap(find.text('Join'));
@@ -745,6 +772,24 @@ void main() {
     });
   });
 }
+
+/// An Encore server that takes the invitation of [_encoreServer]'s link and makes `mia` with a device for this phone.
+FakeHttpAdapter _encoreServer({void Function()? onJoin}) =>
+    FakeHttpAdapter(routes: {
+      '/encore/api/v1/invites/check': (_) => const FakeResponse.json(
+          {'invitedBy': 'owner', 'expiresAt': 1792000000000}),
+      '/encore/api/v1/info': (_) =>
+          const FakeResponse.json({'name': 'Home music', 'apiVersion': '1.0'}),
+      '/encore/api/v1/auth/join': (_) {
+        onJoin?.call();
+        return const FakeResponse.json({
+          'deviceToken': 'ed_phone',
+          'device': {'id': 'dv_7', 'name': 'Phone'},
+          'person': {'id': 'pn_1', 'name': 'mia', 'role': 'member'},
+        }, status: 201);
+      },
+      'ping': (_) => FakeResponse.json(subsonicOk({})),
+    });
 
 /// A people service whose redeem step THROWS (a broken answer, a bug), not one
 /// that returns Err: the form must still come back.
