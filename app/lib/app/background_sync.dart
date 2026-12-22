@@ -83,8 +83,9 @@ Future<bool> runBackgroundSync({
         // (ADR-051). Never lets a notification problem fail the sync job.
         // On an Encore server nothing outside is called from this phone: the
         // server does catalogue lookups itself, and the old request portal is
-        // not asked at all (its stored address may be stale, and the music
-        // server's login is not its login) - F-B10.
+        // not asked at all - F-B10. On a plain music server the portal may be
+        // asked, with its own login or the music server's (when it was
+        // connected that way), and only while requests are switched on.
         final encore = session.encoreApi != null;
         try {
           final report = await AlertsService(
@@ -99,6 +100,11 @@ Future<bool> runBackgroundSync({
                     () => readPortalImports(
                           credentials: store,
                           fallbackUser: server.username,
+                          // The login the person chose at setup: the portal
+                          // keeps taking the music server's when it has no
+                          // password of its own.
+                          fallbackPassword: password,
+                          dio: dio,
                         )),
           ).run(settings: await readAlertSettings());
           Log.info(

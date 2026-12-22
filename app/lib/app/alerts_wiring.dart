@@ -19,24 +19,37 @@ import 'providers.dart';
 /// provider container.
 const String _kPortalUrl = 'encore.requestPortal';
 const String _kPortalUser = 'encore.requestPortalUser';
+const String _kRequestsEnabled = 'encore.requestsEnabled';
 
 /// The download service's imports with the stored login, for the alerts
-/// service. `null` when no service is connected or it cannot be reached.
+/// service. `null` when requests are switched off, no service is connected,
+/// or it cannot be reached.
+///
+/// [fallbackUser] and [fallbackPassword] are the music server's login: the
+/// download service may have been connected with it ("use the music server
+/// login" in its setup), in which case it has no password of its own stored.
+/// Only a caller that may use that login passes them (the background job does
+/// not on an Encore server, where there is no request portal at all - F-B10).
 Future<List<ImportSnapshot>?> readPortalImports({
   required CredentialStore credentials,
   required String? fallbackUser,
+  String? fallbackPassword,
   Dio? dio,
 }) async {
   try {
     final prefs = await SharedPreferences.getInstance();
+    // Switched off in Settings: ask nothing, the same preference the request
+    // screens go by.
+    if (!(prefs.getBool(_kRequestsEnabled) ?? true)) return null;
     final url = prefs.getString(_kPortalUrl);
     if (url == null || url.isEmpty) return null;
     final uri = Uri.tryParse(url);
     if (uri == null || uri.host.isEmpty) return null;
     final user = prefs.getString(_kPortalUser) ?? fallbackUser;
-    // Only the portal's own password: the music server's login is not the
-    // portal's, and a stored address may be an old one (F-B10).
-    final password = await credentials.readSecret(kPortalPasswordKey);
+    final own = await credentials.readSecret(kPortalPasswordKey);
+    // No password of its own: the service was connected with the music
+    // server's login and keeps using it, as the request screen does.
+    final password = (own != null && own.isNotEmpty) ? own : fallbackPassword;
     if (user == null || user.isEmpty || password == null || password.isEmpty) {
       return null;
     }

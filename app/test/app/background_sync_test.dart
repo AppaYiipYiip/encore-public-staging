@@ -10,6 +10,8 @@ import 'package:encore/data/alerts/alerts_service.dart';
 import 'package:encore/data/auth/credential_store.dart';
 import 'package:encore/data/db/app_database.dart';
 import 'package:encore/data/sync/sync_state_store.dart';
+import 'package:encore/features/requests/request_providers.dart'
+    show kPortalPasswordKey;
 import 'package:encore/features/settings/settings_controller.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -45,6 +47,15 @@ class _OneDoor implements HttpClientAdapter {
 class _NoNotifications implements AlertSink {
   @override
   Future<void> show(AlertNotification notification) async {}
+}
+
+/// What would have been put in the shade.
+class _RecordingNotifications implements AlertSink {
+  final List<AlertNotification> shown = [];
+
+  @override
+  Future<void> show(AlertNotification notification) async =>
+      shown.add(notification);
 }
 
 class _RecordingScheduler implements BackgroundSyncScheduler {
@@ -159,9 +170,12 @@ void main() {
       SharedPreferences.setMockInitialValues({
         SettingsController.kAlertsReleases: true,
         SettingsController.kAlertsImports: true,
+        'encore.requestPortal': 'http://192.168.1.10:8080',
+        'encore.requestPortalUser': 'portal-user',
       });
       final id = await addServer(capabilities: '{"encore":true}');
       await credentials.writePassword(id, 'secret');
+      await credentials.writeSecret(kPortalPasswordKey, 'portal-secret');
       // An artist the person plays: the release check would look it up.
       final seed = open();
       await seed.into(seed.artists).insert(
@@ -176,7 +190,6 @@ void main() {
           ));
       await seed.close();
       final catalogue = FakeCatalogue();
-      var importsAsked = 0;
 
       final ok = await runBackgroundSync(
         openDatabase: open,
@@ -185,17 +198,87 @@ void main() {
         dio: Dio()..httpClientAdapter = _OneDoor(server, FakeEncoreServer()),
         alertSink: _NoNotifications(),
         catalogue: catalogue,
-        importSnapshots: () async {
-          importsAsked++;
-          return null;
-        },
       );
 
       expect(ok, isTrue);
       expect(catalogue.searches, 0,
           reason: 'an Encore server does the catalogue lookups itself');
-      expect(importsAsked, 0,
+      expect(
+          server.adapter.requests.where(
+              (r) => r.uri.path == '/api/login' || r.uri.path == '/api/me'),
+          isEmpty,
           reason: 'the old request portal is not asked from an Encore session');
+    });
+
+    test(
+        'a download service connected with the music login still sends import alerts',
+        () async {
+      SharedPreferences.setMockInitialValues({
+        SettingsController.kAlertsImports: true,
+        'encore.requestPortal': 'http://192.168.1.10:8080',
+      });
+      final id = await addServer();
+      await credentials.writePassword(id, 'secret');
+      var inLibrary = 4;
+      server.adapter.routes['login'] = (_) => const FakeResponse.json({});
+      server.adapter.routes['me'] = (_) => FakeResponse.json({
+            'imports': [
+              {
+                'name': 'Mix',
+                'status': {
+                  'state': 'reading',
+                  'tracks': 10,
+                  'in_library': inLibrary,
+                },
+              }
+            ],
+          });
+      final notifications = _RecordingNotifications();
+
+      Future<bool> runOnce() => runBackgroundSync(
+            openDatabase: open,
+            credentials: credentials,
+            clock: clock,
+            dio: fakeDio(server.adapter),
+            alertSink: notifications,
+          );
+
+      await runOnce(); // the first look only records where the import stands
+      inLibrary = 9;
+      expect(await runOnce(), isTrue);
+
+      final login =
+          server.adapter.requests.firstWhere((r) => r.uri.path == '/api/login');
+      expect(login.body, contains('secret'),
+          reason: "the reused music login is the portal's only password");
+      expect(notifications.shown.map((n) => n.title),
+          contains('"Mix" is filling up'));
+    });
+
+    test('with requests switched off the portal is not asked', () async {
+      SharedPreferences.setMockInitialValues({
+        SettingsController.kAlertsImports: true,
+        'encore.requestPortal': 'http://192.168.1.10:8080',
+        'encore.requestsEnabled': false,
+      });
+      final id = await addServer();
+      await credentials.writePassword(id, 'secret');
+      await credentials.writeSecret(kPortalPasswordKey, 'portal-secret');
+      server.adapter.routes['login'] = (_) => const FakeResponse.json({});
+      server.adapter.routes['me'] = (_) => FakeResponse.json({'imports': []});
+
+      final ok = await runBackgroundSync(
+        openDatabase: open,
+        credentials: credentials,
+        clock: clock,
+        dio: fakeDio(server.adapter),
+        alertSink: _NoNotifications(),
+      );
+
+      expect(ok, isTrue);
+      expect(
+          server.adapter.requests.where((r) => r.uri.path.startsWith('/api/')),
+          isEmpty);
     });
 
     test('an unreachable server is not an error (the next period retries)',
