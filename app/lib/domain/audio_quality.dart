@@ -138,13 +138,20 @@ enum AudioQuality {
   /// Original always fetches the song's own file. Any other level fetches it too when the source is already lossy and no bigger than the level's
   /// cap: re-encoding it at an equal or higher rate is pointless. The file then keeps the source's extension instead of the level's codec, and
   /// what checks it after the download must expect that (see [AudioTarget]).
+  ///
+  /// Compatible is the exception (DLD-16): it promises MP3 (a car, an old phone), so only a source that is already MP3, at or under its cap, is
+  /// kept as it is; a small Opus, M4A, AAC or OGG is converted to MP3.
   AudioTarget targetFor({String? sourceSuffix, int? sourceBitRate}) {
     final suffix = sourceSuffix ?? '';
     final cap = bitRate;
+    // Every level keeps a small lossy source, except Compatible, whose
+    // promise is the MP3 format itself.
+    final keepsCodec = this != compatible || suffix.toLowerCase() == 'mp3';
     final original = cap == null ||
         (sourceBitRate != null &&
             sourceBitRate <= cap &&
-            _lossy.contains(suffix.toLowerCase()));
+            _lossy.contains(suffix.toLowerCase()) &&
+            keepsCodec);
     if (!original) return AudioTarget(original: false, extension: format!);
     return AudioTarget(
       original: true,
