@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:just_audio/just_audio.dart' as ja;
 
 import '../core/logger.dart';
@@ -59,13 +60,18 @@ class JustAudioBackend implements AudioBackend, AudioEffects {
       ..add(_player.playbackEventStream.listen(
         (_) => _pump.poke(),
         onError: (Object error, StackTrace stack) {
+          final load = _loads.ofError(error);
+          if (load == LoadAttempts.noLoad) {
+            // The abort of a load this player never named (the warm-up's empty
+            // one): nothing that is current was involved (B-178).
+            Log.info('audio', 'a replaced load was aborted: nothing to count');
+            return;
+          }
           final message =
               error is ja.PlayerException ? error.message : error.toString();
           Log.warn('audio', 'player error: $message');
           _errors.add(BackendError(message ?? 'Playback error',
-              index: _player.currentIndex,
-              cause: error,
-              loadAttempt: _loadAttempt));
+              index: _player.currentIndex, cause: error, loadAttempt: load));
         },
       ));
   }
@@ -92,10 +98,8 @@ class JustAudioBackend implements AudioBackend, AudioEffects {
   ja.ConcatenatingAudioSource? _playlist;
   BackendState _state = const BackendState();
 
-  /// The load the player was last asked for; the errors of the player's own
-  /// event stream are the current load's. An error of an older load is
-  /// reported by the [setSources] call that made it, with its own value.
-  int? _loadAttempt;
+  /// Which load an error of the player's event stream belongs to (B-178).
+  final LoadAttempts _loads = LoadAttempts();
 
   static BackendProcessing _map(ja.ProcessingState s) => switch (s) {
         ja.ProcessingState.idle => BackendProcessing.idle,
@@ -166,9 +170,10 @@ class JustAudioBackend implements AudioBackend, AudioEffects {
       await stop();
       return;
     }
-    // Remembered for the event stream, which speaks of whatever load is newest; this
-    // call's own failure keeps the value it was given (a later load may have replaced it).
-    _loadAttempt = loadAttempt;
+    // just_audio aborts a load that is still pending when a newer one replaces it,
+    // and reports the abort on the event stream too; this remembers which load
+    // that was (B-178). This call's own failure keeps the value it was given.
+    _loads.begin(loadAttempt);
     final playlist = ja.ConcatenatingAudioSource(
       children: [for (final s in sources) _source(s)],
     );
@@ -185,6 +190,8 @@ class JustAudioBackend implements AudioBackend, AudioEffects {
     } on ja.PlayerException catch (error) {
       _errors.add(BackendError(error.message ?? 'Playback error',
           index: _player.currentIndex, cause: error, loadAttempt: loadAttempt));
+    } finally {
+      _loads.end();
     }
   }
 
@@ -267,5 +274,46 @@ class JustAudioBackend implements AudioBackend, AudioEffects {
     await _durationController.close();
     await _positionController.close();
     await _errors.close();
+  }
+}
+
+/// Which load an error of the player's event stream belongs to (B-178).
+///
+/// just_audio's Android player sends its own abort error ("Connection aborted",
+/// code `abort`) when a load that is still pending is replaced by a newer one:
+/// it gives it to the old load's future and to the player's event stream. The
+/// stream speaks of whatever load is newest, so taken as it is the abort is
+/// judged against the load that replaced it, spending its retry. Here the loads
+/// still pending are remembered, oldest first, and an abort is given the load it
+/// aborted; every other error is the newest load's.
+@visibleForTesting
+class LoadAttempts {
+  /// An abort of a load this player never named (the warm-up's empty load): it
+  /// belongs to no load of the engine, so it is kept away from the current one.
+  static const int noLoad = -1;
+
+  int? _current;
+  int _pending = 0;
+  final List<int> _aborted = [];
+
+  /// The attempt of the newest load, for the errors that are its own.
+  int? get current => _current;
+
+  /// A load begins: one still pending is the load a later abort will name.
+  void begin(int? attempt) {
+    if (_pending > 0 && _current != null) _aborted.add(_current!);
+    _current = attempt;
+    _pending++;
+  }
+
+  /// That load ended, by an answer or a failure. What a later abort says about
+  /// it is not forgotten here: the abort comes after the load it ends.
+  void end() {
+    if (_pending > 0) _pending--;
+  }
+
+  int? ofError(Object error) {
+    if (error is! PlatformException || error.code != 'abort') return _current;
+    return _aborted.isEmpty ? noLoad : _aborted.removeAt(0);
   }
 }
