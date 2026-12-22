@@ -148,6 +148,64 @@ void main() {
         reason: 'no press from before Try again may fire after it');
   });
 
+  test('what the app hung on the player is on the one a late retry starts',
+      () async {
+    var broken = true;
+    final facade = deferred(() async {
+      if (broken) throw StateError('not yet');
+      return inner;
+    });
+    // The sync sets its hooks while the first start is still running.
+    facade
+      ..placeElsewhere = ((_, __) => null)
+      ..askBeforePlay = ((_, __) => null)
+      ..askBeforeTryingAgain = ((_, __) async => const TryAgain.notYet());
+    await facade.startFailureChanges.firstWhere((f) => f != null);
+
+    broken = false;
+    await facade.retryStart();
+
+    expect(inner.asksElsewhere, isNotNull,
+        reason: 'one device at a time must survive a failed first start');
+    expect(inner.asksBeforePlay, isNotNull,
+        reason: 'so must the question before a press to play');
+    expect(inner.asksBeforeTrying, isNotNull);
+  });
+
+  test('a press made while Try again is running waits for it and runs',
+      () async {
+    var broken = true;
+    final gate = Completer<PlaybackFacade>();
+    final facade = deferred(() async {
+      if (broken) throw StateError('not yet');
+      return gate.future;
+    });
+    await facade.startFailureChanges.firstWhere((f) => f != null);
+
+    broken = false;
+    final retried = facade.retryStart();
+    final pressed = facade.play();
+    gate.complete(inner);
+    await Future.wait([retried, pressed]);
+
+    expect(inner.calls, ['play'],
+        reason: 'the start was running: this press is not an old one');
+  });
+
+  test('a saved state is not reported as put on a player that never started',
+      () async {
+    final facade = deferred(() async => throw StateError('no engine'));
+    final early = facade.setPausedPosition(const Duration(seconds: 3));
+    await expectLater(early, throwsStateError);
+    await expectLater(
+        facade.restorePausedQueue(const [],
+            currentIndex: 0,
+            position: Duration.zero,
+            shuffle: false,
+            repeat: RepeatKind.off),
+        throwsStateError);
+  });
+
   test('a listener that comes after the failure still hears it', () async {
     final facade = deferred(() async => throw StateError('no engine'));
     await pumpEventQueue();

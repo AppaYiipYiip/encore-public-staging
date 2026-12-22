@@ -41,12 +41,18 @@ class PlaybackStartFailure {
 /// player and Now playing show with a Try again - and [retryStart] makes a
 /// new try.
 ///
-/// A command pressed while the first start runs waits for it, and runs on the
-/// player that starts. Once a start has failed, a press is never replayed
-/// later: with no player it is let go against the stand-in at once (so a
-/// caller that awaits it - signing out waits for `stopAndClear` - never hangs)
-/// and after Try again only new presses reach the new player. A toggle or a
-/// skip pressed while nothing answered must not fire all at once afterwards.
+/// A command pressed while a start runs (the first, or one Try again began)
+/// waits for it, and runs on the player that starts. When that start fails,
+/// what waited is let go; while the failure stands, a press is let go against
+/// the stand-in at once (so a caller that awaits it - signing out waits for
+/// `stopAndClear` - never hangs). Neither is ever replayed: a toggle or a skip
+/// pressed while nothing answered must not fire all at once after Try again.
+///
+/// Two things are not presses and are treated apart. The hooks the app hangs
+/// on the player ([placeElsewhere], [askBeforePlay], [askBeforeTryingAgain])
+/// are kept here and given to whichever player starts, however late. Putting
+/// a saved state on this phone ([restorePausedQueue], [setPausedPosition])
+/// fails when there is no player, so that nobody records it as done.
 class DeferredPlaybackFacade implements PlaybackFacade {
   DeferredPlaybackFacade(
     this._start, {
@@ -72,16 +78,15 @@ class DeferredPlaybackFacade implements PlaybackFacade {
 
   PlaybackStartFailure? _failure;
 
-  /// A start has failed for good at least once: presses no longer wait for a
-  /// player, so none of them is replayed when a later Try again works.
-  bool _failed = false;
-
   /// Commands pressed while no player exists wait here, for the start that is
   /// running now (never a no-op that says it worked, and never a replay
   /// after Try again).
   Completer<PlaybackFacade>? _waiting;
 
   bool _disposed = false;
+  PlaceElsewhere? _placeElsewhere;
+  AskBeforePlay? _askBeforePlay;
+  AskBeforeTryingAgain? _askBeforeTryingAgain;
   final List<StreamSubscription<Object?>> _subs = [];
   PlaybackSnapshot _snapshot = PlaybackSnapshot.idle;
   QueueSnapshot _queue = QueueSnapshot.empty;
@@ -122,6 +127,11 @@ class DeferredPlaybackFacade implements PlaybackFacade {
   void _attach(PlaybackFacade f) {
     if (_disposed) return;
     _inner = f;
+    // Before anything waiting runs on it.
+    f
+      ..placeElsewhere = _placeElsewhere
+      ..askBeforePlay = _askBeforePlay
+      ..askBeforeTryingAgain = _askBeforeTryingAgain;
     _snapshot = f.snapshot;
     _queue = f.queue;
     _sleep = f.sleepTimer;
@@ -197,7 +207,6 @@ class DeferredPlaybackFacade implements PlaybackFacade {
       return;
     }
     if (_disposed || generation != _generation) return;
-    _failed = true;
     _setFailure(PlaybackStartFailure(
       attempts: maxAttempts,
       error: lastError!,
@@ -239,15 +248,26 @@ class DeferredPlaybackFacade implements PlaybackFacade {
     return _attempt!;
   }
 
-  /// The player to run a command on: the one that started, or - while the
-  /// first start is still running - the one that will. After a failure there is
-  /// no wait: the command is let go against the stand-in, so no caller hangs
-  /// and no old press replays after Try again.
+  /// The player to run a command on: the one that started, or - while a start
+  /// is running - the one that will. While a failure stands there is no wait:
+  /// the command is let go against the stand-in, so no caller hangs and no old
+  /// press replays after Try again.
   Future<PlaybackFacade> _player() {
     final inner = _inner;
     if (inner != null) return Future.value(inner);
-    if (_disposed || _failed) return Future.value(NoopPlaybackFacade());
+    if (_disposed || _failure != null) {
+      return Future.value(NoopPlaybackFacade());
+    }
     return (_waiting ??= Completer<PlaybackFacade>()).future;
+  }
+
+  /// The player a saved state is put on. With none, it has not happened, and
+  /// the caller must hear that (it would otherwise mark the state as shown).
+  Future<PlaybackFacade> _playerOrThrow() async {
+    await _player();
+    final inner = _inner;
+    if (inner == null) throw StateError('the player did not start');
+    return inner;
   }
 
   @override
@@ -302,7 +322,7 @@ class DeferredPlaybackFacade implements PlaybackFacade {
           required bool shuffle,
           required RepeatKind repeat,
           String? context}) async =>
-      (await _player()).restorePausedQueue(items,
+      (await _playerOrThrow()).restorePausedQueue(items,
           currentIndex: currentIndex,
           position: position,
           shuffle: shuffle,
@@ -311,16 +331,25 @@ class DeferredPlaybackFacade implements PlaybackFacade {
 
   @override
   Future<void> setPausedPosition(Duration position) async =>
-      (await _player()).setPausedPosition(position);
+      (await _playerOrThrow()).setPausedPosition(position);
   @override
-  set placeElsewhere(PlaceElsewhere? place) =>
-      unawaited(_player().then((f) => f.placeElsewhere = place));
+  set placeElsewhere(PlaceElsewhere? place) {
+    _placeElsewhere = place;
+    _inner?.placeElsewhere = place;
+  }
+
   @override
-  set askBeforePlay(AskBeforePlay? ask) =>
-      unawaited(_player().then((f) => f.askBeforePlay = ask));
+  set askBeforePlay(AskBeforePlay? ask) {
+    _askBeforePlay = ask;
+    _inner?.askBeforePlay = ask;
+  }
+
   @override
-  set askBeforeTryingAgain(AskBeforeTryingAgain? ask) =>
-      unawaited(_player().then((f) => f.askBeforeTryingAgain = ask));
+  set askBeforeTryingAgain(AskBeforeTryingAgain? ask) {
+    _askBeforeTryingAgain = ask;
+    _inner?.askBeforeTryingAgain = ask;
+  }
+
   @override
   bool get startOnItsWay => _inner?.startOnItsWay ?? false;
   @override
