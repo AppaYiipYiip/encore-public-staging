@@ -1,0 +1,2157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Encore setup: the whole journey, screen by screen</title>
+<style>
+
+/* =====================================================================
+   The proposal document itself
+   ===================================================================== */
+:root{
+  --bg:#0E0E10; --surface:#18181B; --surface-high:#26262B; --outline:#34343A;
+  --on-bg:#FFFFFF; --on-bg-muted:rgba(255,255,255,.7); --on-bg-faint:rgba(255,255,255,.5);
+  --accent:#19E68C; --on-accent:#05140D; --danger:#FF5C5C; --warning:#FFB020;
+  --blue:#7FB2F0;
+  --doc-bg:#08080A; --doc-line:#222226;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0; background:var(--doc-bg); color:#EDEDEF; font-size:15px; line-height:1.5;
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; -webkit-font-smoothing:antialiased;
+}
+a{color:var(--accent)}
+.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.ic.sm{width:16px;height:16px}
+
+.doc-head{max-width:1376px;margin:0 auto;padding:56px 48px 8px}
+.kicker{color:var(--accent);font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;margin:0 0 14px}
+h1.doc{font-size:clamp(34px,4vw,52px);line-height:1.04;letter-spacing:-.03em;margin:0 0 18px;font-weight:800}
+.doc-head .lead{max-width:78ch;color:var(--on-bg-muted);font-size:17px;margin:0}
+.meta{display:flex;gap:18px;flex-wrap:wrap;color:var(--on-bg-faint);font-size:13px;margin-top:22px}
+.meta span{display:inline-flex;align-items:center;gap:7px}
+.legend{display:flex;gap:10px;flex-wrap:wrap;margin:28px 0 0}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;padding:4px 9px;border-radius:6px;white-space:nowrap}
+.tag.built{color:var(--accent);background:rgba(25,230,140,.12);border:1px solid rgba(25,230,140,.35)}
+.tag.redrawn{color:var(--blue);background:rgba(127,178,240,.12);border:1px solid rgba(127,178,240,.35)}
+.tag.new{color:var(--warning);background:rgba(255,176,32,.12);border:1px solid rgba(255,176,32,.35)}
+.tag.notbuilt{color:rgba(255,255,255,.55);background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.16)}
+
+.toc{max-width:1376px;margin:34px auto 0;padding:0 48px}
+.toc ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:2px 28px;border-top:1px solid var(--doc-line);padding-top:18px}
+.toc a{display:flex;gap:12px;align-items:baseline;color:#EDEDEF;text-decoration:none;padding:5px 0;font-weight:600}
+.toc a:hover{color:var(--accent)}
+.toc .n{color:var(--on-bg-faint);font-family:ui-monospace,Consolas,monospace;font-size:12px}
+
+main.doc{max-width:1376px;margin:0 auto;padding:0 48px 140px}
+section.part{padding-top:72px;scroll-margin-top:24px}
+.part-head{display:flex;align-items:baseline;gap:18px;border-bottom:1px solid var(--doc-line);padding-bottom:14px}
+.part-head .num{font-family:ui-monospace,Consolas,monospace;color:var(--accent);font-size:13px;font-weight:700}
+.part-head h2{font-size:30px;letter-spacing:-.02em;margin:0}
+.intro{max-width:82ch;color:var(--on-bg-muted);margin:16px 0 32px;font-size:16px}
+.intro b{color:#EDEDEF}
+
+figure.shot{margin:0 0 40px}
+.shot-cap{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 12px}
+.shot-cap .name{font-weight:700;font-size:15px}
+.shot-cap .say{color:var(--on-bg-muted);font-size:13.5px}
+.frame-cap{color:var(--on-bg-faint);font-size:13px;line-height:1.55;max-width:110ch;margin:10px 0 0}
+.frame-cap b{color:var(--on-bg-muted)}
+
+.frame{
+  width:1280px;background:var(--bg);color:var(--on-bg);border:1px solid #2B2B31;border-radius:18px;overflow:hidden;
+  box-shadow:0 30px 90px rgba(0,0,0,.6);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:15px;line-height:1.45;
+}
+.frame.narrow{width:400px}
+.strip{
+  width:1280px;background:var(--bg);border:1px solid #2B2B31;border-radius:16px;overflow:hidden;
+}
+.strip-head{display:flex;align-items:center;gap:12px;padding:12px 24px;border-bottom:1px solid var(--outline);background:rgba(255,255,255,.02)}
+.strip-head .k{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--on-bg-faint)}
+.strip-head .w{font-weight:700;font-size:13.5px}
+.strip-body{padding:26px 32px}
+
+/* a dialog shown over its page, used by every section */
+.scene{position:relative;min-height:540px;display:flex;align-items:flex-start;justify-content:center;padding:48px 24px;overflow:hidden}
+.scene .behind{position:absolute;inset:0;opacity:.16;filter:saturate(.6);overflow:hidden;pointer-events:none}
+.dlg{position:relative;width:520px;max-width:100%;background:var(--surface);border:1px solid var(--outline);border-radius:18px;padding:26px 28px;box-shadow:0 30px 80px rgba(0,0,0,.65);color:var(--on-bg);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:15px;line-height:1.45}
+.dlg h2{font-size:21px;letter-spacing:-.01em;margin:0 0 8px;font-weight:750}
+.dlg p{color:var(--on-bg-muted);font-size:13.5px;margin:0 0 8px}
+.dlg .foot{display:flex;justify-content:flex-end;gap:10px;margin-top:22px}
+.dlg .keybox{font-family:ui-monospace,Consolas,monospace;font-size:13px;background:var(--surface-high);border-radius:8px;padding:9px 12px;word-break:break-all;color:var(--on-bg)}
+.dlg .input{display:flex;align-items:center;gap:8px;min-height:42px;border:1px solid var(--outline);border-radius:9px;padding:0 12px;background:var(--bg);color:var(--on-bg)}
+.dlg .input.mono{font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
+.dlg .lab{display:block;font-weight:650;font-size:13.5px;margin:14px 0 5px}
+.dlg .hint{color:var(--on-bg-faint);font-size:12px;margin-top:4px}
+
+/* =====================================================================
+   Shared pieces inside the mocks (the real admin's own values, from
+   server/encore_server/encore_server/web/admin.css and tokens.css)
+   ===================================================================== */
+:is(.frame,.strip,.phone) h1,:is(.frame,.strip,.phone) h2,:is(.frame,.strip,.phone) h3,:is(.frame,.strip,.phone) p{margin-top:0}
+:is(.frame,.strip,.phone) .muted{color:var(--on-bg-muted)}
+:is(.frame,.strip,.phone) .faint{color:var(--on-bg-faint);font-size:14px}
+:is(.frame,.strip,.phone) .lead{color:var(--on-bg-muted);max-width:62ch;margin:0}
+:is(.frame,.strip,.phone) .btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 18px;border-radius:999px;
+  border:1px solid var(--outline);background:transparent;color:var(--on-bg);font-weight:650;font-size:14.5px;white-space:nowrap;
+}
+:is(.frame,.strip,.phone) .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+:is(.frame,.strip,.phone) .btn.danger{color:var(--danger);border-color:rgba(255,92,92,.45)}
+:is(.frame,.strip,.phone) .btn.quiet{border-color:transparent;padding:0 10px;color:var(--on-bg-muted)}
+:is(.frame,.strip,.phone) .btn.small{min-height:32px;padding:0 13px;font-size:13px}
+:is(.frame,.strip,.phone) .btn[aria-disabled]{opacity:.45}
+:is(.frame,.strip,.phone) .dot{width:9px;height:9px;border-radius:50%;background:var(--on-bg-faint);flex:none;display:inline-block}
+:is(.frame,.strip,.phone) .dot.ok{background:var(--accent)} :is(.frame,.strip,.phone) .dot.warn{background:var(--warning)} :is(.frame,.strip,.phone) .dot.down{background:var(--danger)}
+:is(.frame,.strip,.phone) .chip{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--surface-high);color:var(--on-bg-muted);white-space:nowrap}
+:is(.frame,.strip,.phone) .chip.ok{color:var(--accent)} :is(.frame,.strip,.phone) .chip.warn{color:var(--warning)} :is(.frame,.strip,.phone) .chip.danger{color:var(--danger)}
+:is(.frame,.strip,.phone) .av{width:38px;height:38px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex:none;color:#0E0E10;font-weight:800;font-size:14px}
+:is(.frame,.strip,.phone) .av-0{background:#6AD6A4}:is(.frame,.strip,.phone) .av-1{background:#7FB2F0}:is(.frame,.strip,.phone) .av-2{background:#F0B27F}:is(.frame,.strip,.phone) .av-3{background:#C79AF0}:is(.frame,.strip,.phone) .av-4{background:#F08F9A}:is(.frame,.strip,.phone) .av-5{background:#E3D36C}
+:is(.frame,.strip,.phone) .keybox{
+  font-family:ui-monospace,Consolas,monospace;font-size:13px;color:var(--on-bg);background:var(--surface-high);
+  border-radius:8px;padding:9px 12px;user-select:all;word-break:break-all;
+}
+:is(.frame,.strip,.phone) .input{display:flex;align-items:center;gap:8px;min-height:42px;border:1px solid var(--outline);border-radius:9px;padding:0 12px;background:var(--bg);color:var(--on-bg)}
+:is(.frame,.strip,.phone) .input.mono{font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
+:is(.frame,.strip,.phone) .input .ph{color:var(--on-bg-faint)}
+:is(.frame,.strip,.phone) .input .tail{margin-left:auto;color:var(--on-bg-faint);display:inline-flex}
+:is(.frame,.strip,.phone) label,:is(.frame,.strip,.phone) .lab{display:block;font-weight:650;font-size:13.5px;margin:14px 0 5px}
+:is(.frame,.strip,.phone) .sk{height:11px;border-radius:6px;background:#2E2E34}
+:is(.frame,.strip,.phone) .sk.w40{width:40%}:is(.frame,.strip,.phone) .sk.w60{width:60%}:is(.frame,.strip,.phone) .sk.w80{width:80%}
+:is(.frame,.strip,.phone) .sk.h20{height:20px}
+:is(.frame,.strip,.phone) .spin{width:16px;height:16px;border-radius:50%;border:2px solid var(--outline);border-top-color:var(--accent);flex:none}
+:is(.frame,.strip,.phone) .meter{height:9px;border-radius:999px;background:var(--surface-high);overflow:hidden}
+:is(.frame,.strip,.phone) .meter i{display:block;height:100%;border-radius:999px;background:var(--accent)}
+:is(.frame,.strip,.phone) .meter i.warn{background:var(--warning)}
+
+/* ---------- BUILT TODAY: the site exactly as it is (admin.css:133-219) ---------- */
+.built .adm{display:grid;grid-template-columns:248px 1fr;min-height:700px}
+.built .rail{display:flex;flex-direction:column;gap:4px;padding:16px 12px;border-right:1px solid var(--outline);background:var(--bg)}
+.built .brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:18px;padding:0 12px 12px;letter-spacing:-.01em}
+.built .tagadm{font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--on-bg-faint)}
+.built .navi{display:flex;align-items:center;justify-content:flex-start;gap:12px;min-height:44px;padding:0 16px;border-radius:999px;color:var(--on-bg-muted);font-weight:600}
+.built .navi[aria-current]{background:var(--surface-high);color:var(--on-bg)}
+.built .sp{flex:1}
+.built .srv{display:flex;flex-direction:column;padding:12px;border-top:1px solid var(--outline);margin-top:8px}
+.built .srv .nm{font-weight:600}
+.built .srv .sm{color:var(--on-bg-muted);font-size:14px}
+.built .amain{padding:24px 16px 48px;max-width:1000px;width:100%}
+.built h1{font-size:28px;line-height:1.15;font-weight:700;margin:0 0 8px;letter-spacing:-.01em}
+.built h2{font-size:18px;font-weight:600;margin:0 0 4px}
+.built p{margin:0 0 12px}
+.built .ahead{display:flex;gap:16px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;margin-bottom:16px}
+.built .card{background:var(--surface);border:1px solid var(--outline);border-radius:12px;padding:16px;margin:0 0 12px}
+.built .card.quiet{background:var(--surface-high)}
+.built .card.need{display:flex;gap:12px;align-items:flex-start;border-color:var(--warning)}
+.built .card.need .ic{color:var(--warning);margin-top:3px}
+.built .card.need p{margin:0 0 4px}
+.built .hlist{padding:0;overflow:hidden}
+.built .hrow{display:flex;align-items:flex-start;gap:12px;padding:12px 16px;border-bottom:1px solid var(--outline)}
+.built .hrow:last-child{border-bottom:0}
+.built .hrow .dot{margin-top:7px}
+.built .tx{display:flex;flex-direction:column;min-width:0}
+.built .nm{font-weight:600}
+.built .stt{font-weight:600}
+.built .stt.ok{color:var(--accent)} .built .stt.warn{color:var(--warning)} .built .stt.down{color:var(--danger)}
+.built .stt.off,.built .stt.unknown{color:var(--on-bg-muted)}
+.built .sm{color:var(--on-bg-muted);font-size:14px}
+.built .ptab{border:1px solid var(--outline);border-radius:12px;margin:0 0 16px}
+.built .pt-h,.built .pt-r{display:grid;grid-template-columns:2.6fr 1fr 1fr 1fr 56px;gap:12px;align-items:center;padding:12px 16px}
+.built .pt-h{color:var(--on-bg-faint);font-size:13px;font-weight:600;border-bottom:1px solid var(--outline)}
+.built .pt-r{border-bottom:1px solid var(--outline)}
+.built .pt-r:last-child{border-bottom:0}
+.built .who{display:flex;align-items:center;gap:12px;min-width:0}
+.built .pill-tag{font-size:12px;font-weight:600;padding:2px 10px;border-radius:999px;background:var(--surface-high);color:var(--on-bg-muted)}
+.built .pill-tag.acc{color:var(--accent)} .built .pill-tag.warn{color:var(--warning)}
+.built .acts{display:flex;gap:8px;justify-content:flex-end;align-items:center;position:relative}
+.built .ibtn{width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--outline);border-radius:999px;color:var(--on-bg-muted)}
+.built .menu{position:absolute;right:0;top:48px;z-index:3;min-width:230px;background:var(--surface-high);border:1px solid var(--outline);border-radius:8px;padding:4px;display:flex;flex-direction:column;box-shadow:0 16px 40px rgba(0,0,0,.5)}
+.built .menu span{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 12px;border-radius:6px;font-weight:600;font-size:14px}
+.built .menu span.dgr{color:var(--danger)}
+.built .row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.built .row.end{justify-content:flex-end}
+.built .error{color:var(--danger);min-height:1.4em;margin:8px 0}
+.built .good{color:var(--accent);display:flex;align-items:center;gap:8px}
+.built .keybox{font-family:ui-monospace,Consolas,monospace;font-size:13px;background:var(--surface-high);border-radius:4px;padding:2px 6px}
+.built .linkfield{flex:1 1 260px;min-height:40px;border:1px solid var(--outline);border-radius:8px;padding:0 12px;display:flex;align-items:center;font-family:ui-monospace,Consolas,monospace;font-size:12px;color:var(--on-bg-muted);overflow:hidden;white-space:nowrap}
+.built .card.need p{color:var(--on-bg-muted)}
+.built .card.need p.nm{color:var(--on-bg);font-weight:600}
+
+/* ---------- REDRAWN / NEW: the proposal (v2) ---------- */
+.v2 .adm{display:grid;grid-template-columns:236px 1fr;min-height:760px}
+.v2 .rail{display:flex;flex-direction:column;padding:20px 14px 14px;border-right:1px solid var(--outline);background:var(--bg)}
+.v2 .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;letter-spacing:-.01em;padding:0 10px 6px}
+.v2 .brand .tagadm{font-size:10px;font-weight:800;letter-spacing:.1em;color:var(--on-bg-faint);border:1px solid var(--outline);border-radius:4px;padding:1px 4px}
+.v2 .glab{font-size:10.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--on-bg-faint);padding:15px 10px 5px}
+.v2 .nav{display:flex;align-items:center;gap:10px;min-height:38px;padding:0 10px;border-radius:9px;color:var(--on-bg-muted);font-weight:600;font-size:14.5px}
+.v2 .nav.on{background:var(--surface-high);color:var(--on-bg)}
+.v2 .nav .ic{width:18px;height:18px}
+.v2 .foot{margin-top:auto;padding-top:12px;border-top:1px solid var(--outline)}
+.v2 .srv{display:flex;flex-direction:column;padding:8px 10px 2px;gap:1px}
+.v2 .srv .nm{font-weight:700;font-size:14px}
+.v2 .srv .sm{color:var(--on-bg-muted);font-size:12.5px}
+.v2 .page{padding:30px 38px 50px;max-width:980px;width:100%}
+.v2 .head{display:flex;align-items:flex-start;justify-content:space-between;gap:24px;margin-bottom:22px}
+.v2 h1{font-size:31px;line-height:1.1;letter-spacing:-.025em;font-weight:750;margin:0 0 6px}
+.v2 .head .lead{max-width:58ch;font-size:14.5px}
+.v2 h2{font-size:15px;letter-spacing:.01em;font-weight:750;margin:0}
+.v2 h3{font-size:13.5px;font-weight:700;margin:0}
+.v2 .card{background:var(--surface);border:1px solid var(--outline);border-radius:13px;padding:18px 20px;margin:0 0 14px}
+.v2 .card.flat{background:transparent}
+.v2 .card-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:10px}
+.v2 .card-head .sub{color:var(--on-bg-faint);font-size:12.5px}
+.v2 .rows{display:flex;flex-direction:column}
+.v2 .r{display:flex;align-items:flex-start;gap:12px;padding:11px 0;border-top:1px solid var(--outline)}
+.v2 .r:first-child{border-top:0;padding-top:2px}
+.v2 .r:last-child{padding-bottom:2px}
+.v2 .r .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.v2 .r .t b{font-weight:650;font-size:14.5px}
+.v2 .r .t span{color:var(--on-bg-muted);font-size:13.5px}
+.v2 .r .t span.small{color:var(--on-bg-faint);font-size:12.5px}
+.v2 .r .val{color:var(--on-bg-muted);font-size:13px;text-align:right;white-space:nowrap;padding-top:2px}
+.v2 .hero{display:flex;align-items:center;gap:16px;border:1px solid rgba(25,230,140,.35);background:rgba(25,230,140,.07);border-radius:13px;padding:18px 20px;margin-bottom:16px}
+.v2 .hero.warn{border-color:rgba(255,176,32,.4);background:rgba(255,176,32,.07)}
+.v2 .hero .hic{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(25,230,140,.14);color:var(--accent);flex:none}
+.v2 .hero.warn .hic{background:rgba(255,176,32,.15);color:var(--warning)}
+.v2 .hero .hic .ic{width:22px;height:22px}
+.v2 .hero-line{font-size:19px;font-weight:750;letter-spacing:-.01em;margin:0 0 2px}
+.v2 .hero-sub{margin:0;color:var(--on-bg-muted);font-size:13.5px}
+.v2 .need2{border-color:rgba(255,176,32,.4)}
+.v2 .need2 .need-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:4px}
+.v2 .need2 .need-head b{font-size:14.5px}
+.v2 .need2 p{color:var(--on-bg-muted);font-size:13.5px;margin:0 0 12px;max-width:74ch}
+.v2 .acts{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.v2 .tbl{border:1px solid var(--outline);border-radius:13px;overflow:hidden;margin:0 0 14px}
+.v2 .trow{display:grid;grid-template-columns:minmax(230px,2.2fr) .9fr .8fr .9fr 40px;gap:16px;align-items:center;padding:12px 18px;border-top:1px solid var(--outline)}
+.v2 .trow:first-child{border-top:0}
+.v2 .thead{background:rgba(255,255,255,.025);color:var(--on-bg-faint);font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.v2 .trow .id{display:flex;align-items:center;gap:12px;min-width:0}
+.v2 .trow .nm{font-weight:650;font-size:14px;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.v2 .trow .sub{color:var(--on-bg-muted);font-size:12.5px}
+.v2 .trow .cell{color:var(--on-bg-muted);font-size:13px}
+.v2 .more{width:34px;height:34px;border-radius:999px;border:1px solid var(--outline);display:inline-flex;align-items:center;justify-content:center;color:var(--on-bg-muted)}
+.v2 .person-open{background:rgba(255,255,255,.02);border-top:1px solid var(--outline);padding:16px 18px 18px 68px}
+.v2 .dev{display:flex;align-items:center;gap:12px;padding:9px 0;border-top:1px dashed rgba(52,52,58,.9)}
+.v2 .dev:first-of-type{border-top:0}
+.v2 .dev .dic{width:34px;height:34px;border-radius:9px;background:var(--surface-high);display:flex;align-items:center;justify-content:center;color:var(--on-bg-muted);flex:none}
+.v2 .dev .dt{flex:1;min-width:0}
+.v2 .dev .dt b{display:block;font-size:13.5px;font-weight:650}
+.v2 .dev .dt span{display:block;color:var(--on-bg-muted);font-size:12.5px}
+.v2 .dev .btn{min-height:30px;font-size:12.5px;padding:0 11px}
+.v2 .inv{display:flex;align-items:center;gap:14px;padding:11px 0;border-top:1px solid var(--outline)}
+.v2 .inv:first-child{border-top:0}
+.v2 .inv .it{flex:1;min-width:0}
+.v2 .inv .it b{display:block;font-size:14px;font-weight:650}
+.v2 .inv .it span{display:block;color:var(--on-bg-muted);font-size:12.5px}
+.v2 .dialog-page{position:relative;min-height:640px;display:flex;align-items:flex-start;justify-content:center;padding:52px 24px}
+.v2 .behind{position:absolute;inset:0;opacity:.22;filter:saturate(.7);overflow:hidden}
+.v2 .dialog{position:relative;width:520px;max-width:100%;background:var(--surface);border:1px solid var(--outline);border-radius:18px;padding:26px 28px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.v2 .dialog h2{font-size:21px;letter-spacing:-.01em;margin:0 0 8px}
+.v2 .dialog p{color:var(--on-bg-muted);font-size:13.5px;margin:0 0 8px}
+.v2 .dialog .foot{display:flex;justify-content:flex-end;gap:10px;margin-top:22px}
+.v2 .field{margin-bottom:2px}
+.v2 .warn-text{color:var(--warning)}
+.v2 .ok-text{color:var(--accent)}
+.v2 .cmd{display:flex;align-items:center;gap:10px;background:var(--bg);border:1px solid var(--outline);border-radius:9px;padding:10px 12px;margin:10px 0;font-family:ui-monospace,Consolas,monospace;font-size:12.5px;color:var(--on-bg)}
+.v2 .cmd .tail{margin-left:auto;color:var(--on-bg-faint);display:inline-flex;align-items:center;gap:6px;font-family:system-ui,sans-serif;font-weight:650;font-size:12px}
+.v2 .note{display:flex;gap:10px;align-items:flex-start;color:var(--on-bg-muted);font-size:12.5px;line-height:1.5}
+.v2 .note .ic{color:var(--on-bg-faint);margin-top:1px}
+.v2 .segs{display:inline-flex;flex-wrap:wrap;border:1px solid var(--outline);border-radius:16px;overflow:hidden;max-width:100%}
+.v2 .segs span{padding:5px 12px;font-size:12.5px;font-weight:650;color:var(--on-bg-muted)}
+.v2 .segs span.on{background:var(--surface-high);color:var(--on-bg)}
+.v2 .logbox{background:#0A0A0C;border:1px solid var(--outline);border-radius:10px;padding:12px 14px;font-family:ui-monospace,Consolas,monospace;font-size:12px;line-height:1.8;color:var(--on-bg-muted);overflow:hidden}
+.v2 .logbox b{color:var(--on-bg);font-weight:600}
+.v2 .logbox .t{color:var(--on-bg-faint)}
+.v2 .logbox .src{color:var(--accent);display:inline-block;width:64px}
+.v2 .kv{display:grid;grid-template-columns:auto 1fr;gap:3px 16px;font-size:12.5px;color:var(--on-bg-muted)}
+.v2 .kv b{grid-column:1;color:var(--on-bg-faint);font-weight:600}
+.v2 .kv span{grid-column:2}
+.v2 .addon{display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1px solid var(--outline)}
+.v2 .addon:first-child{border-top:0}
+.v2 .addon .aic{width:36px;height:36px;border-radius:10px;background:var(--surface-high);display:flex;align-items:center;justify-content:center;color:var(--on-bg-muted);flex:none}
+.v2 .addon .at{flex:1;min-width:0}
+.v2 .addon .at b{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:650}
+.v2 .addon .at span{display:block;color:var(--on-bg-muted);font-size:12.5px;margin-top:1px}
+.v2 .addon .state{flex:none;display:flex;align-items:center;gap:8px}
+.v2 .addon.later{opacity:.55}
+.v2 .switch{width:36px;height:21px;border-radius:999px;background:var(--accent);position:relative;flex:none}
+.v2 .switch i{position:absolute;right:2px;top:2px;width:17px;height:17px;border-radius:50%;background:#fff}
+.v2 .switch.off{background:var(--surface-high)}
+.v2 .switch.off i{left:2px;right:auto;background:var(--on-bg-muted)}
+.v2 .saved{display:flex;align-items:center;gap:8px;color:var(--accent);font-size:12.5px;font-weight:650}
+.v2 .steps{display:flex;flex-direction:column;gap:0}
+.v2 .step{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--outline)}
+.v2 .step:first-child{border-top:0}
+.v2 .step .sic{width:24px;height:24px;border-radius:50%;border:1.5px solid var(--outline);display:flex;align-items:center;justify-content:center;color:var(--on-bg-faint);flex:none;margin-top:1px}
+.v2 .step.done .sic{background:rgba(25,230,140,.14);border-color:rgba(25,230,140,.4);color:var(--accent)}
+.v2 .step.now .sic{border-color:var(--accent);color:var(--accent)}
+.v2 .step .stxt b{display:block;font-size:13.5px;font-weight:650}
+.v2 .step .stxt span{display:block;color:var(--on-bg-muted);font-size:12.5px}
+
+/* ---------- narrow (400 px) ---------- */
+.narrow .topbar{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--outline);background:var(--bg)}
+.narrow .topbar .brand{font-weight:800;font-size:16px;display:flex;align-items:center;gap:8px}
+.narrow .topbar .tagadm{font-size:9px;letter-spacing:.08em;color:var(--on-bg-faint);font-weight:800}
+.narrow .topbar .menu-btn{margin-left:auto;display:inline-flex;align-items:center;gap:7px;border:1px solid var(--outline);border-radius:999px;padding:7px 12px;font-size:13px;font-weight:650;color:var(--on-bg-muted)}
+.narrow .page{padding:18px 16px 26px}
+.narrow h1{font-size:24px;letter-spacing:-.02em;margin:0 0 4px;font-weight:750}
+.narrow .lead{font-size:13px;color:var(--on-bg-muted);margin:0 0 14px}
+.narrow h2{font-size:13px;margin:0 0 8px;font-weight:750}
+.narrow .card{background:var(--surface);border:1px solid var(--outline);border-radius:12px;padding:13px 14px;margin:0 0 10px}
+.narrow .hero{display:flex;gap:10px;align-items:center;border:1px solid rgba(25,230,140,.35);background:rgba(25,230,140,.07);border-radius:12px;padding:12px 13px;margin-bottom:10px}
+.narrow .hero .hic{width:32px;height:32px;border-radius:50%;background:rgba(25,230,140,.14);color:var(--accent);display:flex;align-items:center;justify-content:center;flex:none}
+.narrow .hero-line{font-weight:750;font-size:15px;margin:0}
+.narrow .hero-sub{color:var(--on-bg-muted);font-size:12px;margin:0}
+.narrow .r{display:flex;gap:9px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--outline)}
+.narrow .r:first-child{border-top:0;padding-top:0}
+.narrow .r:last-child{padding-bottom:0}
+.narrow .r .t b{display:block;font-size:13px;font-weight:650}
+.narrow .r .t span{display:block;font-size:12px;color:var(--on-bg-muted)}
+.narrow .person{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--outline)}
+.narrow .person:first-child{border-top:0;padding-top:0}
+.narrow .person .pt{flex:1;min-width:0}
+.narrow .person .pt b{display:flex;align-items:center;gap:6px;font-size:13.5px}
+.narrow .person .pt span{display:block;color:var(--on-bg-muted);font-size:12px}
+.narrow .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--outline);font-size:12.5px;font-weight:650;color:var(--on-bg)}
+.narrow .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.narrow .btn.small{min-height:28px;font-size:11.5px;padding:0 10px}
+.narrow .chip{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:999px;background:var(--surface-high);color:var(--on-bg-muted)}
+.narrow .chip.acc{color:var(--accent)}
+.narrow .av{width:32px;height:32px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:#0E0E10;font-weight:800;font-size:12px;flex:none}
+.narrow .dot{width:8px;height:8px;border-radius:50%;background:var(--on-bg-faint);flex:none;margin-top:5px}
+.narrow .dot.ok{background:var(--accent)}.narrow .dot.warn{background:var(--warning)}.narrow .dot.down{background:var(--danger)}
+.narrow .dev{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px dashed var(--outline)}
+.narrow .dev .dt{flex:1;min-width:0}
+.narrow .dev .dt b{display:block;font-size:12px}
+.narrow .dev .dt span{display:block;color:var(--on-bg-muted);font-size:11px}
+.narrow .keybox{font-family:ui-monospace,Consolas,monospace;font-size:11px;background:var(--surface-high);border-radius:5px;padding:4px 7px;word-break:break-all}
+.narrow .meter{height:7px;border-radius:999px;background:var(--surface-high);overflow:hidden;margin:8px 0}
+.narrow .meter i{display:block;height:100%;background:var(--accent)}
+.narrow .field{border:1px solid var(--outline);border-radius:8px;padding:8px 10px;font-size:12.5px;color:var(--on-bg);display:flex;align-items:center;gap:6px}
+.narrow .field .ph{color:var(--on-bg-faint)}
+.narrow .swatches{display:flex;gap:7px;margin-top:6px}
+.narrow .sw{width:20px;height:20px;border-radius:50%}
+.narrow .addon{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--outline)}
+.narrow .addon:first-child{border-top:0}
+.narrow .addon .at{flex:1;min-width:0}
+.narrow .addon .at b{display:block;font-size:12.5px}
+.narrow .addon .at span{display:block;color:var(--on-bg-muted);font-size:11px}
+.narrow .switch{width:30px;height:18px;border-radius:999px;background:var(--accent);position:relative;flex:none}
+.narrow .switch i{position:absolute;right:2px;top:2px;width:14px;height:14px;border-radius:50%;background:#fff}
+.narrow .switch.off{background:var(--surface-high)}
+.narrow .switch.off i{left:2px;right:auto;background:var(--on-bg-muted)}
+
+/* the state gallery */
+.states{display:flex;flex-direction:column;gap:22px;margin:26px 0 0}
+.state-label{display:flex;align-items:center;gap:10px;margin:0 0 8px}
+.state-label .n{font-family:ui-monospace,Consolas,monospace;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--on-bg-faint)}
+.state-label .d{color:var(--on-bg-muted);font-size:13px}
+.wrap-row{display:flex;flex-wrap:wrap;gap:26px;align-items:flex-start}
+.wrap-row .frame{flex:none}
+.wrap-row > figure{min-width:0;max-width:100%}
+
+@media (max-width:900px){
+  .doc-head,.toc,main.doc{padding-left:22px;padding-right:22px}
+  .toc ol{grid-template-columns:1fr}
+  .frame{transform-origin:top left}
+}
+
+/* =====================================================================
+   PHONE (390) and TABLET (820 / 1180)
+   ===================================================================== */
+.phone{
+  width:390px;background:var(--bg);color:var(--on-bg);border:1px solid #2B2B31;border-radius:26px;overflow:hidden;
+  box-shadow:0 24px 60px rgba(0,0,0,.55);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:15px;line-height:1.45;
+  display:flex;flex-direction:column;
+}
+.phone .p-status{display:flex;align-items:center;justify-content:space-between;padding:9px 18px 4px;font-size:11px;color:var(--on-bg-muted)}
+.phone .p-top{display:flex;align-items:center;gap:10px;padding:4px 16px 10px;border-bottom:1px solid var(--outline)}
+.phone .p-top .pt{flex:1;font-size:18px;font-weight:750;letter-spacing:-.02em}
+.phone .p-top .pavatar{width:30px;height:30px;border-radius:50%;background:#6AD6A4;color:#0E0E10;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:12px}
+.phone .p-body{padding:14px 16px 16px;display:flex;flex-direction:column;gap:10px;flex:1}
+.phone .p-body.bare{padding:0}
+.phone .p-bar{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--outline);background:rgba(255,255,255,.02);margin-top:auto}
+.phone .p-bar span{min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10px;font-weight:650;color:var(--on-bg-muted)}
+.phone .p-bar span.on{color:var(--accent)}
+.phone .p-bar .ic{width:21px;height:21px}
+.phone h1{font-size:23px;letter-spacing:-.02em;margin:0;font-weight:750}
+.phone .lead{font-size:13px;color:var(--on-bg-muted);margin:0 0 2px}
+.phone .btn{min-height:48px;padding:0 16px;font-size:14px}
+.phone .btn.small{min-height:44px;font-size:13px;padding:0 12px}
+.phone .card{padding:13px 14px}
+.phone .head{flex-direction:column;align-items:stretch;gap:10px;margin-bottom:14px}
+.phone .head .btn{width:100%}
+.phone .head h1{display:none}
+.phone .hero{margin-bottom:12px}
+.phone .p-body > .card{margin-bottom:12px}
+.phone .p-body > *:last-child{margin-bottom:0}
+.phone .trow{display:flex;flex-direction:column;gap:3px;padding:12px 44px 12px 14px;position:relative}
+.phone .trow .more{position:absolute;right:10px;top:12px}
+.phone .thead{display:none}
+.phone .person-open{padding:14px 14px 16px}
+.phone .dev{flex-wrap:wrap}
+.phone .dev .btn{width:100%}
+.phone .inv{flex-wrap:wrap}
+.phone .hero-line{font-size:17px}
+.phone .cmd{flex-wrap:wrap;overflow-wrap:anywhere}
+.phone .cmd .tail{margin-left:0;width:100%;justify-content:flex-end}
+.phone .dialog,.phone .dlg{width:100%;border-radius:16px;padding:18px}
+.phone .dialog .foot,.phone .dlg .foot{flex-wrap:wrap}
+.phone .dialog .foot .btn,.phone .dlg .foot .btn{flex:1}
+.phone .p-keyboard{display:flex;flex-direction:column;gap:6px;background:#1A1A1E;border-top:1px solid var(--outline);padding:8px 10px 10px;margin:4px -16px -16px}
+.phone .p-keyboard i{display:block;height:32px;border-radius:6px;background:#2A2A30}
+.phone .p-dim{position:absolute;inset:0;background:rgba(0,0,0,.5)}
+.phone .p-scene{position:relative;display:flex;flex-direction:column;flex:1}
+.phone .p-sheet{margin-top:auto;position:relative}
+.phone .ipage{max-width:none;padding:0;min-height:0}
+.phone .itop{flex-wrap:wrap;gap:6px;padding:10px 12px}
+.phone .isteps{font-size:11px}
+.phone .ibody{padding:16px 16px 10px;max-width:none}
+.phone .iact{padding:12px 16px 16px;position:static;flex-wrap:wrap;gap:8px}
+.phone .iact .btn{flex:1 1 auto}
+.phone .iact .sp{display:none}
+.phone .wz-card{padding:13px}
+.phone .wz-grid{grid-template-columns:repeat(2,1fr)}
+.phone .choice{grid-template-columns:1fr}
+.phone .kbdnote{margin:0 -16px -16px}
+
+/* tablet */
+.tablet{width:820px}
+.tablet.t1180{width:1180px}
+.t820 .adm{grid-template-columns:78px 1fr}
+.t820 .rail{padding:14px 7px}
+.t820 .brand{justify-content:center;font-size:0;padding:0 0 12px}
+.t820 .brand .ic{width:24px;height:24px}
+.t820 .brand .tagadm{display:none}
+.t820 .glab{display:none}
+.t820 .nav{flex-direction:column;gap:2px;min-height:56px;padding:6px 2px;font-size:9.5px;line-height:1.1;text-align:center;border-radius:9px}
+.t820 .nav .ic{width:20px;height:20px}
+.t820 .srv{display:none}
+.t820 .page{padding:22px 22px 44px;max-width:none}
+.t820 .trow{grid-template-columns:minmax(160px,1.8fr) .8fr .7fr .8fr 34px;gap:10px;padding:11px 12px}
+.t820 .thead{font-size:10px}
+.t820 .hero-line{font-size:17px}
+.t820 .card{padding:15px 16px}
+.t1180 .page{max-width:none}
+.tablet .copy{padding:26px 30px 40px;min-height:680px}
+.tablet .copy.no-pad{padding:0}
+.tablet .ipage{max-width:none;min-height:0}
+.tablet .itop{padding:18px 26px}
+.tablet .ibody{padding:26px 30px 16px}
+.tablet .iact{padding:16px 26px 22px}
+
+/* the installer pages */
+.install .ipage{max-width:780px;margin:0 auto;padding:30px 40px 44px;min-height:720px;display:flex;flex-direction:column}
+.install .itop{display:flex;align-items:center;gap:14px;padding:0 0 22px;border-bottom:1px solid var(--outline);margin-bottom:26px}
+.install .ibrand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:16px;letter-spacing:-.01em}
+.install .ibrand .ic{color:var(--accent)}
+.install .isteps{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--on-bg-faint);flex-wrap:wrap;margin-left:auto}
+.install .isteps span{padding:4px 9px;border-radius:999px;white-space:nowrap}
+.install .isteps .on{background:var(--surface-high);color:var(--on-bg);font-weight:700}
+.install .isteps .done{color:var(--accent)}
+.install .ibody{flex:1}
+.install h1{font-size:30px;line-height:1.12;letter-spacing:-.025em;font-weight:760;margin:0 0 8px}
+.install .lead{font-size:14.5px;color:var(--on-bg-muted);max-width:62ch;margin:0 0 18px}
+.install h2{font-size:16px;font-weight:750;margin:22px 0 6px}
+.install h3{font-size:13.5px;font-weight:700;margin:0 0 2px}
+.install p{margin:0 0 10px}
+.install .iact{display:flex;align-items:center;gap:12px;padding-top:20px;border-top:1px solid var(--outline);margin-top:26px}
+.install .iact .sp{flex:1}
+.install .choice{border:1px solid var(--outline);border-radius:12px;background:var(--surface);padding:14px 16px;display:grid;grid-template-columns:38px 1fr auto;gap:12px;align-items:center;margin:0 0 9px}
+.install .choice.on{border-color:rgba(25,230,140,.55);background:rgba(25,230,140,.05)}
+.install .choice .cic{width:38px;height:38px;border-radius:10px;background:var(--surface-high);display:flex;align-items:center;justify-content:center;color:var(--on-bg-muted)}
+.install .choice .ct b{display:block;font-size:14px;font-weight:700}
+.install .choice .ct span{display:block;color:var(--on-bg-muted);font-size:12.5px;line-height:1.4}
+.install .choice .rad{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--outline);display:flex;align-items:center;justify-content:center;color:transparent}
+.install .choice.on .rad{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.install .choice .rad .ic{width:13px;height:13px}
+.install .wz-card{background:var(--surface);border:1px solid var(--outline);border-radius:12px;padding:14px 15px;margin:0 0 10px}
+.install .wz-card.on{border-color:rgba(25,230,140,.55)}
+.install .wz-card.risk{border-color:rgba(255,176,32,.45)}
+.install .wz-card .wh{display:flex;align-items:flex-start;gap:12px}
+.install .wz-card .wi{width:36px;height:36px;border-radius:10px;background:var(--surface-high);display:flex;align-items:center;justify-content:center;color:var(--on-bg-muted);flex:none}
+.install .wz-card .wt{flex:1;min-width:0}
+.install .wz-card .wt b{display:block;font-size:14px;font-weight:700}
+.install .wz-card .wt span{display:block;color:var(--on-bg-muted);font-size:12.5px;line-height:1.4;margin-top:1px}
+.install .wz-card .wfoot{display:flex;align-items:center;gap:8px;margin-top:10px;padding-top:9px;border-top:1px solid var(--outline);font-size:12px;color:var(--on-bg-faint)}
+.install .wz-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.install .wz-grid .wz-card{margin:0;min-height:118px}
+.install .wz-grid .wz-card .wh{flex-direction:column;gap:7px}
+.install .warnbox{border:1px solid rgba(255,176,32,.45);background:rgba(255,176,32,.07);border-radius:10px;padding:11px 13px;font-size:12.5px;line-height:1.45;color:var(--on-bg-muted);margin:10px 0}
+.install .warnbox b{color:var(--warning)}
+.install .warnbox.red{border-color:rgba(255,92,92,.45);background:rgba(255,92,92,.06)}
+.install .warnbox.red b{color:var(--danger)}
+.install .stage{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--outline);font-size:13px}
+.install .stage:last-child{border-bottom:0}
+.install .stage .sic{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none;border:1.5px solid var(--outline);color:var(--on-bg-faint)}
+.install .stage.done .sic{background:rgba(25,230,140,.14);border-color:rgba(25,230,140,.45);color:var(--accent)}
+.install .stage.now .sic{border-color:var(--accent);color:var(--accent)}
+.install .stage .smut{margin-left:auto;color:var(--on-bg-faint);font-size:12px}
+.install .stage b{font-weight:650}
+.install .stage.wait{color:var(--on-bg-muted)}
+.install .meter{height:7px;margin:14px 0 6px}
+.install .tiny{font-size:12px;color:var(--on-bg-faint)}
+.install .door{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:6px 0 0}
+.install .door .wz-card{margin:0}
+.install .where{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.install .where .wz-card{margin:0}
+.install .kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:12.5px;color:var(--on-bg-muted)}
+.install .kv b{color:var(--on-bg-faint);font-weight:600}
+.install .recovery{font-family:ui-monospace,Consolas,monospace;font-size:18px;letter-spacing:.12em;text-align:center;background:var(--surface-high);border-radius:10px;padding:16px;margin:12px 0;word-break:break-all}
+.install .browserwin{border:1px solid #3A3A44;border-radius:10px;background:#0B0B0F;min-height:270px;margin:10px 0;display:flex;flex-direction:column;overflow:hidden}
+.install .browserwin .bw-bar{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid #2A2A30;background:#141418}
+.install .browserwin .bw-bar i{width:8px;height:8px;border-radius:50%;background:#3A3A44;display:block}
+.install .browserwin .bw-url{flex:1;height:22px;border-radius:5px;background:#1D1D22;display:flex;align-items:center;padding:0 8px;font-size:11px;color:var(--on-bg-faint);font-family:ui-monospace,Consolas,monospace}
+.install .browserwin .bw-body{flex:1;display:grid;place-items:center;color:var(--on-bg-faint);font-size:12px;text-align:center;padding:20px}
+.install .browserwin .bw-body .gbox{width:280px;border:1px solid #2A2A30;border-radius:9px;padding:16px 18px;background:#101014;text-align:left}
+.install .browserwin .gbox b{display:block;color:var(--on-bg);font-size:15px;margin-bottom:4px}
+.install .browserwin .gbox span{display:block;font-size:11.5px;color:var(--on-bg-muted);line-height:1.5}
+.install .kbdnote{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;font-size:12px;color:var(--on-bg-faint)}
+@media (max-width:700px){
+  .doc-head,.toc,main.doc{padding-left:16px;padding-right:16px}
+  .wrap-row{gap:18px}
+}
+
+
+/* =====================================================================
+   setup.html only: the wizard's step line, the phone's top bar and the
+   terminal / Windows / key pieces. Everything else is index.html's.
+   ===================================================================== */
+.m0{margin-bottom:0}
+.echoes{margin:-26px 0 40px}
+.wz-top{display:flex;align-items:center;gap:12px;margin:0 0 8px;flex-wrap:wrap}
+.wz-step{font-size:11px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--on-bg-faint)}
+.wz-lang{margin-left:auto;display:inline-flex;align-items:center;gap:7px;border:1px solid var(--outline);border-radius:999px;padding:5px 11px;font-size:12px;font-weight:650;color:var(--on-bg-muted)}
+.wz-prog{display:flex;align-items:center;gap:12px;margin:0 0 22px}
+.wz-prog .bar{flex:1;height:6px;border-radius:999px;background:var(--surface-high);overflow:hidden}
+.wz-prog .bar i{display:block;height:100%;background:var(--accent);border-radius:999px}
+.wz-prog .of{font-size:11.5px;font-weight:700;color:var(--on-bg-faint);white-space:nowrap}
+.install .field-error{color:var(--danger);font-size:12px;margin:5px 0 0;display:flex;gap:6px;align-items:center}
+.install .input.bad{border-color:rgba(255,92,92,.6)}
+.install .input.good{border-color:rgba(25,230,140,.5)}
+.install .legal{border:1px solid var(--outline);background:rgba(255,255,255,.03);border-radius:10px;padding:12px 14px;font-size:12.5px;line-height:1.5;color:var(--on-bg-muted);margin:10px 0}
+.install .legal b{color:var(--on-bg)}
+.install .rowline{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--outline);font-size:13px}
+.install .rowline:first-child{border-top:0}
+.install .rowline .t{flex:1;min-width:0}
+.install .rowline .t b{display:block;font-weight:650}
+.install .rowline .t span{display:block;color:var(--on-bg-muted);font-size:12.5px}
+.install .ok-text{color:var(--accent)}
+.install .bad-text{color:var(--danger)}
+.install .warn-text{color:var(--warning)}
+.install .dim{color:var(--on-bg-faint)}
+.install .qr{width:112px;height:112px;border-radius:10px;background:var(--surface-high);display:grid;place-items:center;text-align:center;color:var(--on-bg-faint);font-size:10px;padding:8px;flex:none}
+.install .keys{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.install .keycard{border:1px solid var(--outline);border-radius:12px;background:var(--surface);padding:14px}
+.install .keycard h3{display:flex;align-items:center;gap:8px;margin:0 0 4px}
+.install .keycard p{color:var(--on-bg-muted);font-size:12.5px;margin:0 0 8px}
+.install .keycard .keybox{font-size:12px}
+.install .keycard .acts{margin-top:8px}
+.install .openq{border-left:3px solid var(--warning);background:rgba(255,176,32,.06);padding:8px 12px;font-size:12.5px;color:var(--on-bg-muted);margin:10px 0;border-radius:0 8px 8px 0}
+.install .openq b{color:var(--warning)}
+.install .wall{border:1px solid rgba(255,92,92,.4);border-radius:10px;padding:11px 13px;background:rgba(255,92,92,.05);margin:0 0 9px}
+.install .wall b{display:block;color:var(--danger);font-size:13.5px;margin-bottom:2px}
+.install .wall span{display:block;color:var(--on-bg-muted);font-size:12.5px}
+.install .wall .acts{margin-top:8px}
+.install .wall.info{border-color:var(--outline);background:var(--surface)}
+.install .wall.info b{color:var(--on-bg)}
+.install .wall.warn{border-color:rgba(255,176,32,.45);background:rgba(255,176,32,.06)}
+.install .wall.warn b{color:var(--warning)}
+.install .mini{border:1px solid var(--outline);border-radius:12px;background:var(--surface);padding:14px;width:340px;max-width:100%;flex:none}
+.install .mini h3{margin:0 0 6px;font-size:13px}
+.install .mini p{font-size:12px;color:var(--on-bg-muted);margin:0 0 8px}
+.term{background:#0A0A0C}
+.term-bar{display:flex;align-items:center;gap:8px;padding:10px 16px;border-bottom:1px solid var(--outline);background:#141418;font-size:12px;color:var(--on-bg-faint)}
+.term-bar i{width:9px;height:9px;border-radius:50%;background:#3A3A44;display:block}
+.term-bar .t{margin-left:6px;font-family:ui-monospace,Consolas,monospace}
+.term-body{padding:18px 20px;font-family:ui-monospace,Consolas,monospace;font-size:12.5px;line-height:1.8;color:var(--on-bg-muted);white-space:pre-wrap;overflow-wrap:anywhere}
+.term-body b{color:var(--on-bg)}
+.term-body .g{color:var(--accent)}
+.term-body .r{color:var(--danger)}
+.term-body .w{color:var(--warning)}
+.term-body .d{color:var(--on-bg-faint)}
+.term-body .p{color:var(--accent)}
+.term-body .cmdline{color:var(--on-bg)}
+.term-body .ind{display:block;padding-left:8ch}
+.term-body .gap{display:block;height:10px}
+.win-dlgs{display:flex;gap:20px;flex-wrap:wrap;padding:28px;background:#151518;min-height:320px;align-items:flex-start}
+.win-dlg{width:520px;max-width:100%;background:#202020;border:1px solid #3a3a3a;border-radius:8px;color:#fff;font-size:15px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.win-dlg .wt{display:flex;gap:12px;padding:18px 20px 8px;align-items:flex-start}
+.win-dlg .wt .shield{width:34px;height:34px;border-radius:50%;background:rgba(255,176,32,.16);color:var(--warning);display:flex;align-items:center;justify-content:center;flex:none}
+.win-dlg .wt b{font-size:17px;font-weight:600;line-height:1.25}
+.win-dlg .wp{padding:0 20px 14px 66px;color:#cfcfcf;font-size:13px;line-height:1.5}
+.win-dlg .wp .meta{display:block;margin-top:8px;color:#9a9a9a;font-size:12px}
+.win-dlg .wfoot{display:flex;justify-content:flex-end;gap:10px;padding:0 20px 18px}
+.win-dlg .wbtn{min-width:96px;text-align:center;border:1px solid #4a4a4a;background:#2b2b2b;border-radius:4px;padding:6px 12px;font-size:13px}
+.win-dlg .wbtn.primary{background:#2f60b5;border-color:#2f60b5}
+.win-dlg .moreinfo{color:#8ab4f8;text-decoration:underline}
+.vt{width:100%;border-collapse:collapse;font-size:12.5px}
+.vt th,.vt td{text-align:left;padding:8px 10px;border-top:1px solid var(--outline);vertical-align:top}
+.vt th{color:var(--on-bg-faint);font-size:10.5px;text-transform:uppercase;letter-spacing:.07em}
+.vt tr:first-child th{border-top:0}
+.vt code{font-family:ui-monospace,Consolas,monospace;font-size:12px;color:var(--on-bg)}
+.vt td.n{color:var(--on-bg-muted)}
+.phone .p-top{gap:8px}
+.phone .p-top .pt{font-size:12.5px;font-weight:700;text-align:center;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.phone .p-top .ptb,.phone .p-top .ptm{font-size:12px;font-weight:650;color:var(--on-bg-muted);white-space:nowrap}
+.phone .term-body{font-size:10.5px;padding:12px;line-height:1.7}
+.phone .keys{grid-template-columns:1fr}
+.phone .wz-prog{flex-wrap:wrap}
+.phone .wz-lang{margin-left:0}
+.phone .win-dlg{width:100%}
+.phone .win-dlg .wp{padding-left:20px}
+.phone .win-dlgs{padding:12px}
+.phone .vt{font-size:11px}
+.phone .vt th,.phone .vt td{padding:6px}
+.phone .install .ipage{padding-bottom:20px}
+.phone .p-body > *{min-width:0;max-width:100%}
+.phone .p-body .ipage{width:100%;padding:0;max-width:none;min-height:0}
+.phone .vt{table-layout:fixed}
+.phone .vt tr{display:block;border-top:1px solid var(--outline);padding:8px 0}
+.phone .vt th{display:none}
+.phone .vt td{display:block;border:0;padding:1px 0;width:auto}
+.phone .vt td:first-child{font-weight:700}
+.phone .vt code{overflow-wrap:anywhere}
+.phone .ibody h1,.phone .ibody p,.phone .ibody b{overflow-wrap:anywhere}
+.install p .keybox,.install .warnbox .keybox,.term-body .keybox{display:inline;padding:0 5px;border-radius:4px;font-size:12px;word-break:break-word}
+.phone .adm{display:block;min-height:0}
+.phone .rail{display:none}
+.phone .page{padding:12px 14px 20px;max-width:none}
+.phone .head{margin-bottom:12px}
+.phone .dialog-page{min-height:0;padding:14px}
+
+
+</style>
+</head>
+<body>
+
+<header class="doc-head">
+  <p class="kicker">Encore · design proposal · install and first run</p>
+  <h1 class="doc">Setting up Encore: the whole journey, screen by screen</h1>
+  <p class="lead">The install and first-setup design was only half drawn: <code>index.html</code> part 12 ends at “Ready”, then shows the owner form and the recovery key as they are built today. This page draws the rest of the road a person walks: the welcome, their account, their keys, the server’s name, their music, the checks, the optional sources, the away address, their phone and their first invitation, then all set, the summary, the terminal door and the walls. It follows <code>req-ins.html</code> REQ-INS-01 to 21, <code>req-hst.html</code> REQ-HST-02 and 14, <code>docs/15</code>, <code>docs/36</code> and D-93 and D-94.</p>
+  <div class="meta">
+    <span>PC 1280 · tablet 820 · phone 390 (D-93)</span>
+    <span>·</span>
+    <span>On a phone: Back and Menu at the top, no bottom bar (D-94)</span>
+    <span>·</span>
+    <span>Invented server, people and music</span>
+  </div>
+  <div class="legend">
+    <span class="tag built">Built today</span>
+    <span class="tag redrawn">Redrawn</span>
+    <span class="tag new">Not built / new</span>
+    <span class="tag notbuilt">Not built</span>
+  </div>
+</header>
+
+<nav class="toc" aria-label="On this page">
+  <ol>
+    <li><a href="#welcome"><span class="n">01</span> Welcome, and the setup code</a></li>
+    <li><a href="#account"><span class="n">02</span> Your account, with every error</a></li>
+    <li><a href="#recovery"><span class="n">03</span> Your recovery key</a></li>
+    <li><a href="#twokeys"><span class="n">04</span> Two keys to keep</a></li>
+    <li><a href="#name"><span class="n">05</span> Your server’s name and colour</a></li>
+    <li><a href="#music"><span class="n">06</span> Your music folder</a></li>
+    <li><a href="#checking"><span class="n">07</span> Checking this computer</a></li>
+    <li><a href="#songs"><span class="n">08</span> Songs you don’t have</a></li>
+    <li><a href="#away"><span class="n">09</span> Away from home</a></li>
+    <li><a href="#friends"><span class="n">10</span> Friends on other servers</a></li>
+    <li><a href="#pairing"><span class="n">11</span> Your phone: pairing</a></li>
+    <li><a href="#invite"><span class="n">12</span> Your first invitation</a></li>
+    <li><a href="#allset"><span class="n">13</span> All set</a></li>
+    <li><a href="#every-question"><span class="n">14</span> Every question: back, skip, later, stop, fail</a></li>
+    <li><a href="#summary"><span class="n">15</span> The summary before installing</a></li>
+    <li><a href="#terminal"><span class="n">16</span> The terminal door and its flags</a></li>
+    <li><a href="#walls"><span class="n">17</span> The walls still missing</a></li>
+    <li><a href="#lifecycle"><span class="n">18</span> Update, remove and move</a></li>
+    <li><a href="#finish"><span class="n">19</span> “Finish setting up” on Home</a></li>
+    <li><a href="#every-frame"><span class="n">20</span> Every checklist item, and its frames</a></li>
+  </ol>
+</nav>
+
+<main class="doc">
+
+<p class="intro"><b>What is built today.</b> The terminal installer (<code>sudo bash install.sh</code>), the setup code gate, the owner form, and the recovery-key page. <b>Everything after the owner’s account is designed here and not built:</b> <code>docs/36</code> §2 plans the pages after the owner at <code>/encore/admin/setup/&lt;step&gt;</code>, and the progress as <code>setup_step</code>, which is not in the code yet. Each frame says which it is.</p>
+<p class="intro"><b>The step line.</b> The progress line reads “Step n of 9” (<code>docs/15</code> line 9, after the two-keys page was added). The nine drawn here are: 1 Welcome, 2 Your account (with the recovery key, the two keys, the server’s name and colour), 3 Your music, 4 Checking this computer, 5 Songs you don’t have, 6 Away from home, 7 Friends on other servers, 8 Your phone and your people (pairing and the first invitation), 9 All set. <span class="openq"><b>OPEN</b> Is Welcome step 1 (as drawn here, per the brief), or a cover page, as <code>docs/15</code> counts “You” as step 1 and “All set” as step 8 (9 with the two-keys page)?</span></p>
+<p class="intro"><b>How to read it.</b> Every frame is drawn at PC width (1280) and echoed from the same markup at tablet (820) and phone (390), so a word cannot drift between them. <span class="openq"><b>OPEN</b> A note marked OPEN is a place the documents are silent or disagree and D-94 does not settle it; the note asks the question in one sentence and the drawing does not decide it.</span></p>
+
+<!-- ================================================================== 01 WELCOME -->
+<section class="part" id="welcome">
+  <div class="part-head"><span class="num">01</span><h2>Welcome, and the setup code</h2></div>
+  <p class="intro">The first page a Host sees after opening the installer’s link, and the gate before it. The gate is built; the welcome page is not.</p>
+
+  <figure class="shot">
+    <div class="shot-cap"><span class="tag built">Built today</span><span class="name">The setup code gate</span><span class="say">what the link opens, and the three answers it can give</span></div>
+    <div class="frame v2 install" id="wz-gate">
+      <div class="ipage">
+        <div class="itop"><span class="ibrand"><svg class="ic"><use href="#i-mark"/></svg> Encore</span><span class="isteps"><span class="on">First run</span></span></div>
+        <div class="ibody" style="display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start">
+          <div class="mini">
+            <h3>Encore</h3>
+            <p>Use the link shown on the computer where you installed Encore. Or type the setup code shown there.</p>
+            <label class="lab">Setup code</label>
+            <div class="input bad">7KQ-4M2</div>
+            <p class="field-error"><svg class="ic sm"><use href="#i-alert"/></svg> That setup code is not right. Use the link shown on the computer where you installed Encore.</p>
+            <span class="btn primary" style="width:100%;margin-top:12px">Continue</span>
+          </div>
+          <div class="mini">
+            <h3>Too many wrong codes</h3>
+            <p>The same box, after too many tries from this address or from everywhere on the network.</p>
+            <div class="input">7KQ-4MZ</div>
+            <p class="field-error"><svg class="ic sm"><use href="#i-alert"/></svg> Too many wrong setup codes. Wait a moment, then try again.</p>
+            <p class="tiny" style="margin:6px 0 0">The wait says how long. Five a minute from one address, thirty a minute in all (<code>routes/setup.py:31-54</code>).</p>
+          </div>
+          <div class="mini">
+            <h3>This server is already set up</h3>
+            <p>Its owner has an account. Sign in with it.</p>
+            <span class="btn">Sign in</span>
+            <p class="tiny" style="margin:10px 0 0">Every address of the wizard answers this, or nothing, once the owner exists: no page can take over a finished server.</p>
+          </div>
+        </div>
+        <div class="iact"><span class="tiny">If your server does not answer at all: “Your server did not answer. Check that it is on, then reload this page.”</span></div>
+      </div>
+    </div>
+    <p class="frame-cap"><b>Faithful to the code:</b> the code field, the message after a wrong code, the wait, and the closed page (<code>web/setup.js:18-45</code>, <code>routes/setup.py:36-85</code>). The code is taken out of the address bar at once (<code>setup.js:9-12</code>).</p>
+  </figure>
+  <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-gate"></div></div><p class="frame-cap">820 px.</p></figure>
+    <figure class="shot m0"><div class="phone auto" data-clone="#wz-gate" data-title="Setup code"></div><p class="frame-cap">390 px: the three answers stack, Back and Menu at the top.</p></figure>
+  </div>
+
+  <figure class="shot">
+    <div class="shot-cap"><span class="tag new">Not built / new</span><span class="name">Step 1 · Welcome</span><span class="say">nothing to fill, one button, the language in the corner</span></div>
+    <div class="frame v2 install" id="wz-welcome">
+      <div class="ipage">
+        <div class="itop"><span class="ibrand"><svg class="ic"><use href="#i-mark"/></svg> Encore</span><div class="isteps"><span class="on">Welcome</span></div></div>
+        <div class="ibody">
+          <div class="wz-top"><span class="wz-step">Step 1 of 9</span><span class="wz-lang"><svg class="ic sm"><use href="#i-globe"/></svg> English <svg class="ic sm"><use href="#i-arrow"/></svg></span></div>
+          <div class="wz-prog"><div class="bar"><i style="width:11%"></i></div><span class="of">1 of 9</span></div>
+          <div style="display:flex;gap:18px;align-items:center;margin:6px 0 18px">
+            <div style="width:74px;height:74px;border-radius:18px;background:rgba(25,230,140,.1);border:1px solid rgba(25,230,140,.35);display:flex;align-items:center;justify-content:center;color:var(--accent);flex:none"><svg class="ic" style="width:36px;height:36px"><use href="#i-home"/></svg></div>
+            <div>
+              <h1 style="margin:0 0 4px">Welcome to Encore</h1>
+              <p class="lead">Your own music service, running on this computer. It takes about 5 minutes.</p>
+            </div>
+          </div>
+          <p class="lead" style="margin-bottom:8px">You’ll choose:</p>
+          <div class="rows" style="max-width:560px">
+            <div class="r"><div class="t"><b>Your account</b><span>The owner’s: you can invite everybody else afterwards.</span></div></div>
+            <div class="r"><div class="t"><b>Where your music is</b><span>A folder, another disk, or nothing yet.</span></div></div>
+            <div class="r"><div class="t"><b>Who can listen, and how</b><span>Your phone, your people, and whether friends elsewhere can join.</span></div></div>
+          </div>
+          <p class="tiny" style="margin-top:14px">This computer: encore-box · ready. English is the first language; the list of others is not written yet.</p>
+        </div>
+        <div class="iact"><span class="tiny">You can close this page at any time: nothing is lost, and it starts where you stopped.</span><span class="sp"></span><span class="btn primary">Let’s start</span></div>
+      </div>
+    </div>
+    <p class="frame-cap">REQ-INS-01 (every question resumable and skippable), <code>docs/15</code> page 1. The language picker is drawn from <code>docs/15</code>’s “Language picker in the corner (English first)”; no numbered requirement names it.</p>
+  </figure>
+  <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-welcome"></div></div><p class="frame-cap">820 px.</p></figure>
+    <figure class="shot m0"><div class="phone auto" data-clone="#wz-welcome" data-title="Welcome"></div><p class="frame-cap">390 px.</p></figure>
+  </div>
+</section>
+
+<!-- ================================================================== 02 ACCOUNT -->
+<section class="part" id="account">
+  <div class="part-head"><span class="num">02</span><h2>Your account, with every error</h2></div>
+  <p class="intro">The owner’s account: the first thing that is really made on the server, and the page with the most ways to go wrong. Its fields and limits are built (<code>web/setup.js:78-131</code>); the step line around them is not.</p>
+
+  <figure class="shot">
+    <div class="shot-cap"><span class="tag redrawn">Redrawn</span><span class="name">Step 2 · Your account</span><span class="say">every field, and every error it can show, in one state</span></div>
+    <div class="frame v2 install" id="wz-account">
+      <div class="ipage">
+        <div class="itop"><span class="ibrand"><svg class="ic"><use href="#i-mark"/></svg> Encore</span><div class="isteps"><span class="done">Welcome</span><span class="on">Your account</span></div></div>
+        <div class="ibody">
+          <div class="wz-top"><span class="wz-step">Step 2 of 9</span><span class="wz-lang"><svg class="ic sm"><use href="#i-globe"/></svg> English <svg class="ic sm"><use href="#i-arrow"/></svg></span></div>
+          <div class="wz-prog"><div class="bar"><i style="width:22%"></i></div><span class="of">2 of 9</span></div>
+          <h1>Make your account</h1>
+          <p class="lead">This server is called “Our music”. Your account is the owner’s; you can invite everybody else afterwards.</p>
+          <div style="max-width:560px">
+            <label class="lab">Your name</label>
+            <div class="input">Riley</div>
+            <p class="tiny" style="margin:4px 0 0">Shown to people you invite. Not the server’s name.</p>
+
+            <label class="lab">Username <span class="dim">(3 to 32 letters, digits, . - _)</span></label>
+            <div class="input bad">riley</div>
+            <p class="field-error"><svg class="ic sm"><use href="#i-alert"/></svg> That username is already taken. Try another.</p>
+            <div class="input bad" style="margin-top:6px">riley!</div>
+            <p class="field-error"><svg class="ic sm"><use href="#i-alert"/></svg> Use 3 to 32 letters, digits, . - _</p>
+
+            <label class="lab">Password <span class="dim">(8 or more characters)</span></label>
+            <div class="input bad"><span>••••</span><span class="tail"><svg class="ic sm"><use href="#i-lock"/></svg></span></div>
+            <p class="field-error"><svg class="ic sm"><use href="#i-alert"/></svg> Use 8 or more characters.</p>
+            <div style="display:flex;align-items:center;gap:8px;margin:4px 0 0"><span class="meter" style="width:120px"><i class="warn" style="width:24%"></i></span><span class="tiny">Too short</span></div>
+
+            <label class="lab">Type it again</label>
+            <div class="input bad"><span>••••••••••</span><span class="tail"><svg class="ic sm"><use href="#i-lock"/></svg></span></div>
+            <p class="field-error"><svg class="ic sm"><use href="#i-alert"/></svg> The two passwords are not the same.</p>
+
+            <label class="lab check" style="display:flex;align-items:center;gap:8px;font-weight:600"><span style="width:16px;height:16px;border:1px solid var(--outline);border-radius:4px;display:inline-block"></span> Show the password</label>
+
+            <p class="error" style="margin:14px 0 0"><svg class="ic sm" style="vertical-align:-3px"><use href="#i-alert"/></svg> Your account could not be made. Try again.</p>
+            <p class="tiny" style="margin:4px 0 0">If the setup code is wrong, the page says so and stays; if the server is already set up, it goes to the closed page.</p>
+          </div>
+        </div>
+        <div class="iact"><span class="btn">Back</span><span class="btn quiet">Skip</span><span class="sp"></span><span class="btn primary">Create my account</span></div>
+      </div>
+    </div>
+    <p class="frame-cap"><b>Faithful fields:</b> name (80), username (3 to 32, required), password and again (8 to 128, required), the reveal box, and the one check the page makes itself, “The two passwords are not the same.” (<code>web/setup.js:78-131</code>). The server’s own sentences for a taken name and a bad character set are examples: their exact words live in <code>owner_setup</code>. The step line, the Back and Skip, and the strength line are the new part (REQ-INS-01, <code>docs/15</code> page 2).</p>
+  </figure>
+  <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-account"></div></div><p class="frame-cap">820 px: one column, every error kept.</p></figure>
+    <figure class="shot m0"><div class="phone auto" data-clone="#wz-account" data-title="Your account"></div><p class="frame-cap">390 px: the fields keep their sentences; the buttons wrap.</p></figure>
+  </div>
+
+  <figure class="shot">
+    <div class="shot-cap"><span class="tag new">Not built / new</span><span class="name">The password, shown</span><span class="say">the reveal box, and what it changes</span></div>
+    <div class="frame v2 install" id="wz-reveal">
+      <div class="ipage">
+        <div class="ibody" style="padding-top:6px">
+          <div style="max-width:560px">
+            <label class="lab">Password</label>
+            <div class="input good">marlow-parks-2026 <span class="tail"><svg class="ic sm"><use href="#i-check"/></svg></span></div>
+            <label class="lab">Type it again</label>
+            <div class="input good">marlow-parks-2026 <span class="tail"><svg class="ic sm"><use href="#i-check"/></svg></span></div>
+            <label class="lab check" style="display:flex;align-items:center;gap:8px;font-weight:600"><span style="width:16px;height:16px;border:1px solid var(--accent);border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:var(--accent)"><svg class="ic" style="width:11px;height:11px"><use href="#i-check"/></svg></span> Show the password</label>
+            <div style="display:flex;align-items:center;gap:8px;margin-top:10px"><span class="meter" style="width:180px"><i style="width:86%"></i></span><span class="tiny">Strong</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="frame-cap">The same box the built page has (<code>setup.js:84-87</code>): ticked, both fields become text. The strength line is a drawing, not a rule in the code.</p>
+  </figure>
+  <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-reveal"></div></div><p class="frame-cap">820 px.</p></figure>
+    <figure class="shot m0"><div class="phone auto" data-clone="#wz-reveal" data-title="Show the password"></div><p class="frame-cap">390 px.</p></figure>
+  </div>
+</section>
+
+<!-- ================================================================== 03 RECOVERY KEY -->
+<section class="part" id="recovery">
+  <div class="part-head"><span class="num">03</span><h2>Your recovery key</h2></div>
+  <p class="intro">Shown once, with a print button and a box that must be ticked before Continue works. This page is built; its two states are drawn side by side here.</p>
+
+  <figure class="shot">
+    <div class="shot-cap"><span class="tag built">Built today</span><span class="name">The recovery key, not saved yet</span><span class="say">Continue is dim until the box is ticked</span></div>
+    <div class="frame built" id="wz-key-a">
+      <div style="min-height:520px;display:flex;align-items:flex-start;justify-content:center;padding:48px 24px">
+        <div class="login" style="width:520px;max-width:100%;margin:0">
+          <h1>Your recovery key</h1>
+          <p class="muted">If you ever forget your password, this key is how you get back in: on the computer where Encore is installed, run sudo encore reset-password riley and type it when asked. Write it down or print this page and keep it somewhere safe. Encore keeps no copy of it, so this is the only time it is shown.</p>
+          <p class="keybox" style="font-size:15px;letter-spacing:.06em;text-align:center;padding:16px">7KQ4 MZ8P 2XQ6 HH3T 9GWL</p>
+          <span class="btn small"><svg class="ic sm"><use href="#i-copy"/></svg> Print this page</span>
+          <p class="muted" style="margin-top:12px">If you lose it, make a new one on that computer with sudo encore recovery-key (the old one stops working).</p>
+          <label class="check"><span style="width:16px;height:16px;border:1px solid var(--outline);border-radius:4px;display:inline-block"></span> I have saved my recovery key</label>
+          <span class="btn primary" aria-disabled="true" style="width:100%">Continue to the admin pages</span>
+        </div>
+      </div>
+    </div>
+    <p class="frame-cap"><b>Faithful to the code:</b> the print button, the lost-key help, the box and the dim Continue (<code>web/setup.js:47-76</code>). Only a hash is kept; a lost key is replaced at the computer, never looked up (<code>docs/36</code> §6).</p>
+  </figure>
+  <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-key-a"></div></div><p class="frame-cap">820 px.</p></figure>
+    <figure class="shot m0"><div class="phone auto" data-clone="#wz-key-a" data-title="Recovery key"></div><p class="frame-cap">390 px.</p></figure>
+  </div>
+
+  <figure class="shot">
+    <div class="shot-cap"><span class="tag built">Built today</span><span class="name">The recovery key, saved</span><span class="say">the same page after “I have saved my recovery key”</span></div>
+    <div class="frame built" id="wz-key-b">
+      <div style="min-height:520px;display:flex;align-items:flex-start;justify-content:center;padding:48px 24px">
+        <div class="login" style="width:520px;max-width:100%;margin:0">
+          <h1>Your recovery key</h1>
+          <p class="muted">Write it down or print this page and keep it somewhere safe. Encore keeps no copy of it.</p>
+          <p class="keybox" style="font-size:15px;letter-spacing:.06em;text-align:center;padding:16px">7KQ4 MZ8P 2XQ6 HH3T 9GWL</p>
+          <span class="btn small"><svg class="ic sm"><use href="#i-copy"/></svg> Print this page</span>
+          <label class="check"><span style="width:16px;height:16px;border:1px solid var(--accent);border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:var(--accent)"><svg class="ic" style="width:11px;height:11px"><use href="#i-check"/></svg></span> I have saved my recovery key</label>
+          <span class="btn primary" style="width:100%">Continue to the admin pages</span>
+        </div>
+      </div>
+    </div>
+    <p class="frame-cap">The tick enables Continue (<code>setup.js:53-55</code>). The print button opens the browser’s own print dialog; the page is not drawn as a paper sheet here.</p>
+  </figure>
+  <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-key-b"></div></div><p class="frame-cap">820 px.</p></figure>
+    <figure class="shot m0"><div class="phone auto" data-clone="#wz-key-b" data-title="Recovery key"></div><p class="frame-cap">390 px.</p></figure>
+  </div>
+</section>
+
+<!-- ================================================================== 04 TWO KEYS -->
+<section class="part" id="twokeys">
+  <div class="part-head"><span class="num">04</span><h2>Two keys to keep</h2></div>
+  <p class="intro">The page the audit called absent (F-04) and P0: the backup key and the recovery key, shown once, with print, copy and a saved box. Without the backup key, backups cannot be opened by anybody.</p>
+
+  <figure class="shot">
+    <div class="shot-cap"><span class="tag new">Not built / new</span><span class="name">Step 2 · Two keys to keep</span><span class="say">both keys once, what each one opens, and what is lost</span></div>
+    <div class="frame v2 install" id="wz-twokeys">
+      <div class="ipage">
+        <div class="itop"><span class="ibrand"><svg class="ic"><use href="#i-mark"/></svg> Encore</span><div class="isteps"><span class="done">Welcome</span><span class="on">Your account</span></div></div>
+        <div class="ibody">
+          <div class="wz-top"><span class="wz-step">Step 2 of 9 · Your account</span></div>
+          <div class="wz-prog"><div class="bar"><i style="width:22%"></i></div><span class="of">2 of 9</span></div>
+          <h1>Two keys to keep</h1>
+          <p class="lead">Each is shown once and kept nowhere. Print them, or put them in your password manager, before you go on.</p>
+          <div class="keys">
+            <div class="keycard">
+              <h3><svg class="ic sm"><use href="#i-backup"/></svg> Your backup key</h3>
+              <p>It opens every backup of this server: your accounts, playlists and likes. <b style="color:var(--danger)">If it is lost, no backup can ever be opened again</b> - not by you, not by us.</p>
+              <div class="keybox">AGE-SECRET-KEY-1Q7X4MZ8…</div>
+              <div class="acts"><span class="btn small"><svg class="ic sm"><use href="#i-copy"/></svg> Copy</span><span class="chip ok"><svg class="ic" style="width:11px;height:11px"><use href="#i-check"/></svg> Copied</span></div>
+            </div>
+            <div class="keycard">
+              <h3><svg class="ic sm"><use href="#i-lock"/></svg> Your recovery key</h3>
+              <p>It gets you back in if you forget your password. On this computer: <span class="dim">sudo encore reset-password riley</span>.</p>
+              <div class="keybox">7KQ4 MZ8P 2XQ6 HH3T 9GWL</div>
+              <div class="acts"><span class="btn small"><svg class="ic sm"><use href="#i-copy"/></svg> Copy</span></div>
+            </div>
+          </div>
+          <div class="warnbox red" style="margin-top:12px"><b>What is lost if they are lost.</b> The backup key: every backup stays locked for ever, and nobody can make it again. The recovery key: you can still reset your password at the computer with <span class="keybox">sudo encore reset-password</span>.</div>
+          <div class="acts" style="margin-top:10px"><span class="btn small"><svg class="ic sm"><use href="#i-logs"/></svg> Print this page</span></div>
+          <label class="lab check" style="display:flex;align-items:center;gap:8px;margin-top:12px;font-weight:600"><span style="width:16px;height:16px;border:1px solid var(--accent);border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:var(--accent)"><svg class="ic" style="width:11px;height:11px"><use href="#i-check"/></svg></span> I have saved both keys</label>
+          <div class="openq"><b>OPEN</b> How can this page show the backup key without it passing through the server, when <code>docs/36</code> §3 says the key’s secret half never may?</div>
+        </div>
+        <div class="iact"><span class="btn">Back</span><span class="btn quiet">Skip</span><span class="sp"></span><span class="btn primary">Continue</span></div>
+      </div>
+    </div>
+    <p class="frame-cap">W-09 state 11 and <code>docs/15</code> line 9: the page that makes the wizard 9 steps. The recovery key half is built on its own page (<code>web/setup.js:47-76</code>); the backup key is printed today by the installer (<code>encore secure</code>, <code>docs/15</code> §1). <span class="openq"><b>OPEN</b> Which comes first: this page right after the account (as drawn here, per the brief) or just before “All set” (<code>docs/15</code>)?</span></p>
+  </figure>
+  <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-twokeys"></div></div><p class="frame-cap">820 px: the two key cards stack.</p></figure>
+    <figure class="shot m0"><div class="phone auto" data-clone="#wz-twokeys" data-title="Two keys"></div><p class="frame-cap">390 px: the keys wrap inside their own boxes, nothing scrolls sideways.</p></figure>
+  </div>
+</section>
+
+<!-- ================================================================== 05 NAME AND COLOUR -->
+<section class="part" id="name">
+  <div class="part-head"><span class="num">05</span><h2>Your server’s name and colour</h2></div>
+  <p class="intro">The household’s name, never one person’s (the owner’s rule in <code>docs/15</code>), and the colour the app shows beside it. The name is asked by the terminal installer today; the colour has no server field at all.</p>
+
+  <figure class="shot">
+    <div class="shot-cap"><span class="tag new">Not built / new</span><span class="name">Step 2 · Name your server</span><span class="say">a place, not a person; a colour with a preview</span></div>
+    <div class="frame v2 install" id="wz-name">
+      <div class="ipage">
+        <div class="itop"><span class="ibrand"><svg class="ic"><use href="#i-mark"/></svg> Encore</span><div class="isteps"><span class="done">Welcome</span><span class="on">Your account</span></div></div>
+        <div class="ibody">
+          <div class="wz-top"><span class="wz-step">Step 2 of 9 · Your account</span></div>
+          <div class="wz-prog"><div class="bar"><i style="width:22%"></i></div><span class="of">2 of 9</span></div>
+          <h1>Name your server</h1>
+          <p class="lead">This is what the people you invite see. A place, not a person: “Our music”, “Home”, “The flat”.</p>
+          <div style="max-width:560px">
+            <label class="lab">The server’s name</label>
+            <div class="input">Our music</div>
+            <p class="tiny" style="margin:4px 0 0">The installer asks the same question in the terminal (<code>--name</code>); this page is the other door.</p>
+            <label class="lab" style="margin-top:18px">Pick a colour</label>
+            <div style="display:flex;gap:9px;margin:6px 0 12px">
+              <span style="width:26px;height:26px;border-radius:50%;background:#19E68C;border:2px solid #fff"></span>
+              <span style="width:26px;height:26px;border-radius:50%;background:#7FB2F0"></span>
+              <span style="width:26px;height:26px;border-radius:50%;background:#F0B27F"></span>
+              <span style="width:26px;height:26px;border-radius:50%;background:#C79AF0"></span>
+              <span style="width:26px;height:26px;border-radius:50%;background:#F08F9A"></span>
+              <span style="width:26px;height:26px;border-radius:50%;background:#E3D36C"></span>
+            </div>
+            <div class="card flat" style="border-style:dashed;max-width:360px;margin:0">
+              <div style="display:flex;align-items:center;gap:10px"><span style="width:12px;height:12px;border-radius:50%;background:#19E68C"></span><b style="font-size:14px">Our music</b><span class="tiny" style="margin-left:auto">in the app</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="iact"><span class="btn">Back</span><span class="btn quiet">Skip</span><span class="sp"></span><span class="btn primary">Continue</span></div>
+      </div>
+    </div>
+    <p class="frame-cap">REQ-HST-06 (the server’s name and colour) and <code>docs/15</code> page 2. The name is real in <code>install.sh:244</code>; the colour is a Host setting with no route (<code>notes.md</code> §4.9).</p>
+  </figure>
+  <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-name"></div></div><p class="frame-cap">820 px.</p></figure>
+    <figure class="shot m0"><div class="phone auto" data-clone="#wz-name" data-title="Name and colour"></div><p class="frame-cap">390 px.</p></figure>
+  </div>
+</section>
+
+<!-- ================================================================== 06 MUSIC -->
+<section class="part" id="music">
+  <div class="part-head"><span class="num">06</span><h2>Your music folder</h2></div>
+  <p class="intro">Where the music is, how the person finds it, and what Encore promises about it. The terminal installer asks for the folder today; the page, the disk list and the browse are not built.</p>
+
+  <figure class="shot">
+    <div class="shot-cap"><span class="tag new">Not built / new</span><span class="name">Step 3 · Where is your music?</span><span class="say">real disks, a second folder, the read-only promise, a disk nearly full</span></div>
+    <div class="frame v2 install" id="wz-music">
+      <div class="ipage">
+        <div class="itop"><span class="ibrand"><svg class="ic"><use href="#i-mark"/></svg> Encore</span><div class="isteps"><span class="done">Welcome</span><span class="done">Your account</span><span class="on">Your music</span></div></div>
+        <div class="ibody">
+          <div class="wz-top"><span class="wz-step">Step 3 of 9</span></div>
+          <div class="wz-prog"><div class="bar"><i style="width:33%"></i></div><span class="of">3 of 9</span></div>
+          <h1>Where is your music?</h1>
+          <p class="lead">Encore reads it where it is and never changes your files. New songs go into one folder of its own.</p>
+          <div class="choice on"><span class="cic"><svg class="ic"><use href="#i-music"/></svg></span><div class="ct"><b>Music folder on this computer</b><span>/mnt/music · 2,340 songs found · 38 GB</span></div><span class="rad"><svg class="ic"><use href="#i-check"/></svg></span></div>
+          <div class="choice"><span class="cic"><svg class="ic"><use href="#i-backup"/></svg></span><div class="ct"><b>Another disk</b><span>/mnt/disk2/music · 5,616 songs found · 49 GB</span></div><span class="rad"><svg class="ic"><use href="#i-check"/></svg></span></div>
+          <div class="choice"><span class="cic"><svg class="ic"><use href="#i-plus"/></svg></span><div class="ct"><b>A different folder…</b><span>Look through this computer’s disks and folders.</span></div><span class="btn small">Browse</span></div>
+          <div class="choice"><span class="cic"><svg class="ic"><use href="#i-music"/></svg></span><div class="ct"><b>I don’t have music files yet</b><span>Start empty; songs you play and save are kept here.</span></div><span class="rad"><svg class="ic"><use href="#i-check"/></svg></span></div>
+
+          <div class="card flat" style="border:1px solid var(--outline);border-radius:12px;padding:14px;margin-top:14px">
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><b style="font-size:13.5px">This computer’s disks</b><span class="tiny" style="margin-left:auto">/mnt/music/Albums</span></div>
+            <div class="rowline"><span class="t"><b>/</b><span>the system disk · 38 GB free</span></span><span class="btn small">Use it</span></div>
+            <div class="rowline"><span class="t"><b>/mnt/music</b><span>a 2 TB disk · 1.4 TB free · 38 GB of music</span></span><span class="btn small primary">Use it</span></div>
+            <div class="rowline"><span class="t"><b>/mnt/backup</b><span>a network share · 900 GB free</span></span><span class="btn small">Use it</span></div>
+            <div class="rowline"><span class="t"><b>Folders in /mnt/music</b><span>Albums · Artists · Audiobooks · Encore (this server’s own)</span></span><span class="btn small">Use this folder</span></div>
+            <div class="rowline"><span class="t"><b>/mnt/music/More songs</b><span>already added as a second folder</span></span><span class="btn small">Remove</span></div>
+            <span class="btn small"><svg class="ic sm"><use href="#i-plus"/></svg> Add another folder</span>
+          </div>
+
+          <div class="warnbox"><b>This disk is almost full (3 GB free).</b> Choose another disk, or free some space. Encore needs room for the songs it keeps.</div>
+
+          <div style="display:flex;align-items:center;gap:12px;margin-top:12px;flex-wrap:wrap"><span style="font-size:13px;font-weight:650">New songs you save will be stored on:</span><span class="input" style="max-width:260px;min-height:38px">This disk - 412 GB free <span class="tail"><svg class="ic sm"><use href="#i-arrow"/></svg></span></span></div>
+          <p class="tiny" style="margin-top:10px"><svg class="ic sm" style="vertical-align:-3px"><use href="#i-lock"/></svg> Read-only: Encore never changes, moves or deletes a file in your music folders. Songs it keeps go into <span class="keybox">Encore/</span> inside the folder you chose; the rest is read as it is.</p>
+          <div class="openq"><b>OPEN</b> The server’s container is given only the music folder, and the helper’s fixed list has no action to browse disks, so how this page lists “this computer’s disks” is not written; something else must do it.</div>
+        </div>
+        <div class="iact"><span class="btn">Back</span><span class="btn quiet">Skip</span><span class="sp"></span><span class="btn primary">Continue</span></div>
+      </div>
+    </div>
+    <p class="frame-cap">REQ-INS-01, REQ-HST-13 (the disk budget and reserve), <code>docs/15</code> page 3, and H-04’s “browsable media-folder picker with validation”. The second folder and the “no music” choice are <code>docs/15</code>’s own rows.</p>
+  </figure>
+  <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-music"></div></div><p class="frame-cap">820 px.</p></figure>
+    <figure class="shot m0"><div class="phone auto" data-clone="#wz-music" data-title="Your music"></div><p class="frame-cap">390 px: the disk rows become stacked lines, the buttons keep their words.</p></figure>
+  </div>
+
+  <figure class="shot">
+    <div class="shot-cap"><span class="tag new">Not built / new</span><span class="name">Start empty</span><span class="say">no music files yet</span></div>
+    <div class="frame v2 install" id="wz-music-empty">
+      <div class="ipage">
+        <div class="ibody" style="padding-top:6px">
+          <h1 style="font-size:24px">No music yet</h1>
+          <p class="lead">Start empty. Songs you play and save are kept here, and you can add a folder later in the admin.</p>
+          <div class="choice on"><span class="cic"><svg class="ic"><use href="#i-music"/></svg></span><div class="ct"><b>I don’t have music files yet</b><span>An empty library is fine: the app still works.</span></div><span class="rad"><svg class="ic"><use href="#i-check"/></svg></span></div>
+          <p class="tiny">New songs you save will be stored on: <span class="keybox">This disk - 412 GB free</span></p>
+        </div>
+        <div class="iact"><span class="btn">Back</span><span class="sp"></span><span class="btn primary">Continue</span></div>
+      </div>
+    </div>
+    <p class="frame-cap"><code>docs/15</code> page 3’s last row: “start empty (songs you play and save will be kept here)”.</p>
+  </figure>
+  <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-music-empty"></div></div><p class="frame-cap">820 px.</p></figure>
+    <figure class="shot m0"><div class="phone auto" data-clone="#wz-music-empty" data-title="No music yet"></div><p class="frame-cap">390 px.</p></figure>
+  </div>
+
+  <figure class="shot">
+    <div class="shot-cap"><span class="tag new">Not built / new</span><span class="name">The folder cannot be read</span><span class="say">the disk is not there, or the folder is not allowed</span></div>
+    <div class="frame v2 install" id="wz-music-bad">
+      <div class="ipage">
+        <div class="ibody" style="padding-top:6px">
+          <div class="wall"><b>The folder /mnt/music can’t be read.</b><span>Is the disk plugged in? Nothing was changed, and you can pick another folder.</span><div class="acts"><span class="btn small">Pick another folder</span><span class="btn small">Try again</span></div></div>
+          <p class="tiny">The same page for a folder that is not allowed: “This folder belongs to another person on this computer. Choose one Encore may read.”</p>
+        </div>
+      </div>
+    </div>
+    <p class="frame-cap">REQ-INS-13: every wall has a sentence and a way out. The first sentence is the one the audit’s wall set already draws in <code>index.html</code> part 12; this page puts it inside the wizard.</p>
+  </figure>
+  <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-music-bad"></div></div><p class="frame-cap">820 px.</p></figure>
+    <figure class="shot m0"><div class="phone auto" data-clone="#wz-music-bad" data-title="Folder unreadable"></div><p class="frame-cap">390 px.</p></figure>
+  </div>
+</section>
+
+<!-- ================================================================== 07 CHECKING -->
+<section class="part" id="checking">
+  <div class="part-head"><span class="num">07</span><h2>Checking this computer</h2></div>
+  <p class="intro">Runs once, about 20 seconds, with live ticks. Each line says what it means for a person and what to do when it fails. Not built as a page; some of its checks exist in <code>install.sh</code>.</p>
+
+  <figure class="shot">
+    <div class="shot-cap"><span class="tag new">Not built / new</span><span class="name">Step 4 · All good, with one warning</span><span class="say">internet, YouTube, storage, speed, clock</span></div>
+    <div class="frame v2 install" id="wz-check-ok">
+      <div class="ipage">
+        <div class="itop"><span class="ibrand"><svg class="ic"><use href="#i-mark"/></svg> Encore</span><div class="isteps"><span class="done">Welcome</span><span class="done">Your account</span><span class="done">Your music</span><span class="on">Checking</span></div></div>
+        <div class="ibody">
+          <div class="wz-top"><span class="wz-step">Step 4 of 9</span></div>
+          <div class="wz-prog"><div class="bar"><i style="width:44%"></i></div><span class="of">4 of 9</span></div>
+          <h1>Checking this computer</h1>
+          <p class="lead">About 20 seconds. Each line says what it means for you.</p>
+          <div class="rows" style="max-width:680px">
+            <div class="r"><span class="dot ok" style="margin-top:6px"></span><div class="t"><b>Internet: 18 Mbit/s down, 7 Mbit/s up</b><span>About 40 people can listen away from home at the same time.</span></div></div>
+            <div class="r"><span class="dot ok" style="margin-top:6px"></span><div class="t"><b>Songs from YouTube can be reached from here</b><span>Nothing to do.</span></div></div>
+            <div class="r"><span class="dot ok" style="margin-top:6px"></span><div class="t"><b>Storage: 412 GB free - room for about 80,000 songs</b><span>Encore keeps its songs and copies in one place on this disk.</span></div></div>
+            <div class="r"><span class="dot ok" style="margin-top:6px"></span><div class="t"><b>Speed of this computer: good</b><span>8 GB of memory, 4 cores.</span></div></div>
+            <div class="r"><span class="dot warn" style="margin-top:6px"></span><div class="t"><b>The clock is 4 minutes off - fixed automatically</b><span>A wrong clock makes the app fail to connect. It is right now.</span></div></div>
+          </div>
+        </div>
+        <div class="iact"><span class="tiny">The results are kept for the admin Home page.</span><span class="sp"></span><span class="btn primary">Continue</span></div>
+      </div>
+    </div>
+    <p class="frame-cap"><code>docs/15</code> page 4, REQ-HST-02 (“a step that fails shall say what to do”), REQ-INS-13. The memory and storage checks are in <code>install.sh:135-141</code>; the internet check is <code>install.sh:143-147</code>; the speed line and the clock fix are <code>docs/15</code>’s drawing. <span class="openq"><b>OPEN</b> How the page measures the internet’s speed is not written anywhere; the numbers here are examples.</span></p>
+  </figure>
+  <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-check-ok"></div></div><p class="frame-cap">820 px.</p></figure>
+    <figure class="shot m0"><div class="phone auto" data-clone="#wz-check-ok" data-title="Checking"></div><p class="frame-cap">390 px.</p></figure>
+  </div>
+
+  <figure class="shot">
+    <div class="shot-cap"><span class="tag new">Not built / new</span><span class="name">Step 4 · Each check failing</span><span class="say">one sentence and one thing to do per line</span></div>
+    <div class="frame v2 install" id="wz-check-bad">
+      <div class="ipage">
+        <div class="ibody" style="padding-top:6px">
+          <h1 style="font-size:26px">Checking this computer</h1>
+          <p class="lead">Some things need you. You can fix them and check again, or go on where that is safe.</p>
+          <div class="wall"><b>No internet connection.</b><span>Check the cable or Wi-Fi, then try again. Encore can’t download anything without it.</span><div class="acts"><span class="btn small">Try again</span></div></div>
+          <div class="wall info"><b>Songs from YouTube can’t be reached from here.</b><span>Songs you don’t have can’t be played from here; your own music works normally.</span><div class="acts"><span class="btn small">Continue anyway</span></div></div>
+          <div class="wall"><b>Storage: 3 GB free - it needs at least 6 GB for the first install.</b><span>Free some space, or choose another disk.</span><div class="acts"><span class="btn small">Choose another disk</span><span class="btn small">Try again</span></div></div>
+          <div class="wall"><b>Speed of this computer: 1 GB of memory.</b><span>Encore needs at least 2 GB. Close what you don’t need, or use another computer.</span><div class="acts"><span class="btn small">Try again</span></div></div>
+          <div class="wall warn"><b>The clock is 4 minutes off and could not be fixed.</b><span>Set the date and time of this computer, then try again.</span><div class="acts"><span class="btn small">Try again</span></div></div>
+        </div>
+        <div class="iact"><span class="btn">Back</span><span class="sp"></span><span class="btn">Continue with what works</span></div>
+      </div>
+    </div>
+    <p class="frame-cap">The real sentences of <code>install.sh</code>: “This computer has N MB of memory; Encore needs at least 2 GB”, “No internet connection: check the cable or the Wi-Fi and run the same line again”, “There is N GB of free space where Encore keeps its files; it needs at least 6 GB”. YouTube’s sentence is <code>docs/15</code> page 4.</p>
+  </figure>
+  <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-check-bad"></div></div><p class="frame-cap">820 px.</p></figure>
+    <figure class="shot m0"><div class="phone auto" data-clone="#wz-check-bad" data-title="Some checks failed"></div><p class="frame-cap">390 px.</p></figure>
+  </div>
+</section>
+
+<!-- ================================================================== 08 SONGS -->
+<section class="part" id="songs">
+  <div class="part-head"><span class="num">08</span><h2>Songs you don’t have</h2></div>
+  <p class="intro">The optional source that is on by default, with the legal note in plain words and the pace of background downloads. Not built.</p>
+
+  <figure class="shot">
+    <div class="shot-cap"><span class="tag new">Not built / new</span><span class="name">Step 5 · Songs that aren’t on your server</span><span class="say">on by default, the note open, the pace chosen</span></div>
+    <div class="frame v2 install" id="wz-songs">
+      <div class="ipage">
+        <div class="itop"><span class="ibrand"><svg class="ic"><use href="#i-mark"/></svg> Encore</span><div class="isteps"><span class="done">Welcome</span><span class="done">Your account</span><span class="done">Your music</span><span class="done">Checking</span><span class="on">Songs</span></div></div>
+        <div class="ibody">
+          <div class="wz-top"><span class="wz-step">Step 5 of 9</span></div>
+          <div class="wz-prog"><div class="bar"><i style="width:56%"></i></div><span class="of">5 of 9</span></div>
+          <h1>Songs that aren’t on your server</h1>
+          <p class="lead">When someone searches for a song you don’t have, Encore can play it from YouTube and keep it here if they save it.</p>
+          <div class="choice on"><span class="cic"><svg class="ic"><use href="#i-download"/></svg></span><div class="ct"><b>Yes, turn this on</b><span>Recommended. Songs you don’t have play; saved ones are kept.</span></div><span class="rad"><svg class="ic"><use href="#i-check"/></svg></span></div>
+          <div class="choice"><span class="cic"><svg class="ic"><use href="#i-x"/></svg></span><div class="ct"><b>No, only play music that’s on this server</b><span>Nothing is fetched from YouTube.</span></div><span class="rad"><svg class="ic"><use href="#i-check"/></svg></span></div>
+
+          <label class="lab" style="margin-top:16px">Downloads in the background</label>
+          <div class="input" style="max-width:340px">Automatic <span class="tail"><svg class="ic sm"><use href="#i-arrow"/></svg></span></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><span class="chip ok">Automatic</span><span class="chip">Gentle - leaves room for others at home</span><span class="chip">Only at night</span></div>
+
+          <div class="legal"><b>Where songs come from, and your responsibility.</b> Songs you don’t have are played from YouTube. That breaks YouTube’s terms of service; whether it is also unlawful depends on your country. You are responsible for using it lawfully where you live. You can switch this off at any time. No YouTube account is needed: songs are fetched gently in the background.</div>
+          <p class="tiny">The note opens from “Where songs come from and your responsibility” (D-19, D-20; the facts are <code>docs/09</code> §5). The three pace words are <code>docs/15</code>’s; the server’s real setting is a number of seconds (<code>ENCORE_YOUTUBE_PACE_S</code>, default 4). <span class="openq"><b>OPEN</b> How “Automatic · Gentle · Only at night” map to that number is not written.</span></p>
+        </div>
+        <div class="iact"><span class="btn">Back</span><span class="btn quiet">Skip</span><span class="sp"></span><span class="btn primary">Continue</span></div>
+      </div>
+    </div>
+    <p class="frame-cap">REQ-INS-12 (each source on or off alone), REQ-INS-16 (the card), D-19 and D-20, <code>docs/15</code> page 5. Choosing No hides the pace row and leaves your own music working.</p>
+  </figure>
+  <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-songs"></div></div><p class="frame-cap">820 px.</p></figure>
+    <figure class="shot m0"><div class="phone auto" data-clone="#wz-songs" data-title="Songs you don’t have"></div><p class="frame-cap">390 px.</p></figure>
+  </div>
+</section>
+
+<!-- ================================================================== 09 AWAY -->
+<section class="part" id="away">
+  <div class="part-head"><span class="num">09</span><h2>Away from home</h2></div>
+  <p class="intro">The optional address that works outside the house. The page shows the command and checks the result; it never installs or signs in (D-94). <code>encore funnel on</code> is built.</p>
+
+  <figure class="shot">
+    <div class="shot-cap"><span class="tag new">Not built / new</span><span class="name">Step 6 · Not set up, the check failed</span><span class="say">the command, what to do, and Skip</span></div>
+    <div class="frame v2 install" id="wz-away">
+      <div class="ipage">
+        <div class="itop"><span class="ibrand"><svg class="ic"><use href="#i-mark"/></svg> Encore</span><div class="isteps"><span class="done">Welcome</span><span class="done">Your account</span><span class="done">Your music</span><span class="done">Checking</span><span class="done">Songs</span><span class="on">Away</span></div></div>
+        <div class="ibody">
+          <div class="wz-top"><span class="wz-step">Step 6 of 9</span></div>
+          <div class="wz-prog"><div class="bar"><i style="width:67%"></i></div><span class="of">6 of 9</span></div>
+          <h1>Listen outside your home</h1>
+          <p class="lead">Encore uses a free Tailscale account to give your server a safe web address. No router settings.</p>
+          <div class="card flat" style="border:1px solid var(--outline);border-radius:12px;padding:14px;max-width:680px">
+            <b style="font-size:13.5px">1. At the computer where Encore runs, run this once</b>
+            <div class="cmd"><span class="p">$</span> sudo encore funnel on <span class="tail"><svg class="ic sm"><use href="#i-copy"/></svg> Copy</span></div>
+            <p class="tiny" style="margin:0 0 10px">It installs Tailscale if it is missing, shows a link to sign in (a free account), and prints your address.</p>
+            <b style="font-size:13.5px">2. Turn on HTTPS and Funnel for your network (2 clicks)</b>
+            <p class="tiny" style="margin:2px 0 10px">In the Tailscale admin: DNS, then HTTPS certificates, then Funnel. Also turn off the 180-day key expiry for this computer.</p>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span class="btn small">Check</span><span class="tiny">Checks the address without changing anything.</span></div>
+            <div class="wall warn" style="margin:10px 0 0"><b>It needs HTTPS and Funnel enabled for your tailnet.</b><span>Open the Tailscale admin, turn both on, then press Check again. Nothing else is missing.</span></div>
+          </div>
+          <p class="tiny" style="margin-top:10px">You can skip this and listen at home: the switch stays available in the admin’s Away from home page.</p>
+        </div>
+        <div class="iact"><span class="btn">Back</span><span class="btn quiet">Do this later</span><span class="sp"></span><span class="btn primary">Continue</span></div>
+      </div>
+    </div>
+    <p class="frame-cap">REQ-ACC-14, REQ-INS-01, <code>docs/15</code> page 6, D-94(2). The failure sentence is <code>encore funnel on</code>’s own (<code>deploy/encore:344-347</code>).</p>
+  </figure>
+  <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-away"></div></div><p class="frame-cap">820 px.</p></figure>
+    <figure class="shot m0"><div class="phone auto" data-clone="#wz-away" data-title="Away from home"></div><p class="frame-cap">390 px: the command wraps inside its box.</p></figure>
+  </div>
+
+  <figure class="shot">
+    <div class="shot-cap"><span class="tag new">Not built / new</span><span class="name">Step 6 · The check succeeded</span><span class="say">the address, and who learns it</span></div>
+    <div class="frame v2 install" id="wz-away-ok">
+      <div class="ipage">
+        <div class="ibody" style="padding-top:6px">
+          <div class="card flat" style="border:1px solid rgba(25,230,140,.4);background:rgba(25,230,140,.05);border-radius:12px;padding:14px;max-width:680px">
+            <div style="display:flex;align-items:center;gap:10px"><span class="dot ok"></span><b style="font-size:14px">Your address: https://our-music.tail1234.ts.net</b></div>
+            <p class="tiny" style="margin:8px 0 0">Phones that are signed in learn this address by themselves, and invitations carry it. You can turn it off later in the admin.</p>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;margin-top:12px"><span class="spin"></span><span class="tiny">Checking your address…</span></div>
+        </div>
+      </div>
+    </div>
+    <p class="frame-cap">The success line is <code>encore funnel on</code>’s own (<code>deploy/encore:349-350</code>); the spinner is the “Check” state, which has no motion under “Remove animations” (REQ-NFR-28).</p>
+  </figure>
+  <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-away-ok"></div></div><p class="frame-cap">820 px.</p></figure>
+    <figure class="shot m0"><div class="phone auto" data-clone="#wz-away-ok" data-title="The check worked"></div><p class="frame-cap">390 px.</p></figure>
+  </div>
+</section>
+
+<!-- ================================================================== 10 FRIENDS -->
+<section class="part" id="friends">
+  <div class="part-head"><span class="num">10</span><h2>Friends on other servers</h2></div>
+  <p class="intro">Step 7 of 9. Its page is another designer’s: only its place in the order is shown here, so this journey stays in order without drawing the page twice.</p>
+
+  <figure class="shot">
+    <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="name">Step 7 · Friends on other servers</span><span class="say">the step’s place only</span></div>
+    <div class="frame v2 install" id="wz-friends">
+      <div class="ipage">
+        <div class="itop"><span class="ibrand"><svg class="ic"><use href="#i-mark"/></svg> Encore</span><div class="isteps"><span class="done">…</span><span class="done">Away</span><span class="on">Friends</span><span>Phone</span><span>All set</span></div></div>
+        <div class="ibody">
+          <div class="wz-top"><span class="wz-step">Step 7 of 9</span></div>
+          <div class="wz-prog"><div class="bar"><i style="width:78%"></i></div><span class="of">7 of 9</span></div>
+          <h1>Friends on other servers</h1>
+          <p class="lead">Listen with people who have their own Encore.</p>
+          <div class="card flat" style="border:1px dashed var(--outline);max-width:620px">
+            <b style="display:block;font-size:14px;margin-bottom:4px">This page is drawn somewhere else</b>
+            <span class="muted" style="font-size:13px">Its screens, states and failures are in <code>index.html</code> part 14, “Friends on other servers”, at the same three widths. Here it is only the step between Away from home and your phone.</span>
+          </div>
+          <p class="tiny" style="margin-top:10px">If Away from home was skipped, this page says: “This needs away-from-home access. You can turn it on later.” (the choice is saved and takes effect then).</p>
+        </div>
+        <div class="iact"><span class="btn">Back</span><span class="btn quiet">Skip</span><span class="sp"></span><span class="btn primary">Continue</span></div>
+      </div>
+    </div>
+    <p class="frame-cap"><code>docs/15</code> page 7, D-13, D-69, REQ-INS-16 page 2 (friends sits under Away from home and disappears when it is off, D-94(6)).</p>
+  </figure>
+  <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-friends"></div></div><p class="frame-cap">820 px.</p></figure>
+    <figure class="shot m0"><div class="phone auto" data-clone="#wz-friends" data-title="Friends"></div><p class="frame-cap">390 px.</p></figure>
+  </div>
+</section>
+
+<!-- ================================================================== 11 PAIRING -->
+<section class="part" id="pairing">
+  <div class="part-head"><span class="num">11</span><h2>Your phone: pairing</h2></div>
+  <p class="intro">Two QR codes: one to get the app, one to sign in without typing a password. The command is <code>encore pair</code>; it is not a command today.</p>
+
+  <figure class="shot">
+    <div class="shot-cap"><span class="tag new">Not built / new</span><span class="name">Step 8 · Get Encore on your phone</span><span class="say">install, scan, signed in</span></div>
+    <div class="frame v2 install" id="wz-pair">
+      <div class="ipage">
+        <div class="itop"><span class="ibrand"><svg class="ic"><use href="#i-mark"/></svg> Encore</span><div class="isteps"><span class="done">…</span><span class="done">Away</span><span class="done">Friends</span><span class="on">Phone</span><span>All set</span></div></div>
+        <div class="ibody">
+          <div class="wz-top"><span class="wz-step">Step 8 of 9</span></div>
+          <div class="wz-prog"><div class="bar"><i style="width:89%"></i></div><span class="of">8 of 9</span></div>
+          <h1>Get Encore on your phone</h1>
+          <p class="lead">Your phone must be on the same Wi-Fi as this computer.</p>
+          <div style="display:flex;gap:14px;flex-wrap:wrap">
+            <div class="card flat" style="border:1px solid var(--outline);display:flex;gap:14px;align-items:center;width:auto">
+              <div class="qr">QR<br>download page</div>
+              <div><b style="display:block;font-size:14px">1. Install the app</b><span class="tiny">Scan this with your camera, or open the download page on your phone.</span></div>
+            </div>
+            <div class="card flat" style="border:1px solid var(--outline);display:flex;gap:14px;align-items:center;width:auto">
+              <div class="qr">QR<br>one-time sign-in</div>
+              <div><b style="display:block;font-size:14px">2. Open it and scan</b><span class="tiny">Signs in as Riley: no password typing. Works once, for 10 minutes.</span></div>
+            </div>
+          </div>
+          <p class="ok-text" style="margin-top:14px;font-size:13px;display:flex;align-items:center;gap:6px"><svg class="ic sm"><use href="#i-check"/></svg> Riley’s phone is signed in</p>
+          <p class="tiny" style="margin-top:10px">At the computer the same link and QR are printed by <span class="keybox">sudo encore pair</span>. A QR is a drawing here, not a real code.</p>
+        </div>
+        <div class="iact"><span class="btn">Back</span><span class="btn quiet">Skip</span><span class="sp"></span><span class="btn primary">Continue</span></div>
+      </div>
+    </div>
+    <p class="frame-cap"><code>docs/15</code> page 8 and §1b, ADR-R40, G-13. The page turns green when the phone signs in.</p>
+  </figure>
+  <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-pair"></div></div><p class="frame-cap">820 px.</p></figure>
+    <figure class="shot m0"><div class="phone auto" data-clone="#wz-pair" data-title="Your phone"></div><p class="frame-cap">390 px: the two QR cards stack.</p></figure>
+  </div>
+
+  <figure class="shot">
+    <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="name">The same pairing at the terminal</span><span class="say">what encore pair will print</span></div>
+    <div class="frame v2 term" id="wz-pair-term">
+      <div class="term-bar"><i></i><i></i><i></i><span class="t">Terminal - encore pair</span></div>
+      <div class="term-body"><span class="cmdline">$ sudo encore pair</span>
+<span class="d">  Open this on the phone where you want to be signed in (valid 10 minutes, works once):</span>
+
+<span class="ind">https://our-music.tail1234.ts.net/encore/pair/7KQ4-MZ8P-2RTV?id=mw3am46w5weex4a4fqrc3avnua</span>
+<span class="ind">██████████████        <span class="d">(QR code of the same link)</span></span></div>
+    </div>
+    <p class="frame-cap"><code>docs/15</code> §1b, marked “after P2-20”. <code>deploy/encore</code> has no <code>pair</code> command today (read: its case list ends at <code>uninstall</code>). Nothing in it shows a password or a pairing code in a log (ADR-R40 D7).</p>
+  </figure>
+  <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-pair-term"></div></div><p class="frame-cap">820 px.</p></figure>
+    <figure class="shot m0"><div class="phone auto" data-clone="#wz-pair-term" data-title="encore pair"></div><p class="frame-cap">390 px: the link wraps inside the box.</p></figure>
+  </div>
+</section>
+
+<!-- ================================================================== 12 INVITE -->
+<section class="part" id="invite">
+  <div class="part-head"><span class="num">12</span><h2>Your first invitation</h2></div>
+  <p class="intro">One link, one person, seven days, with a QR. The link is built in the admin; the wizard page is not.</p>
+
+  <figure class="shot">
+    <div class="shot-cap"><span class="tag new">Not built / new</span><span class="name">Step 8 · Invite someone</span><span class="say">made, copied, scanned</span></div>
+    <div class="frame v2 install" id="wz-invite">
+      <div class="ipage">
+        <div class="itop"><span class="ibrand"><svg class="ic"><use href="#i-mark"/></svg> Encore</span><div class="isteps"><span class="done">…</span><span class="done">Away</span><span class="done">Friends</span><span class="on">Phone and people</span><span>All set</span></div></div>
+        <div class="ibody">
+          <div class="wz-top"><span class="wz-step">Step 8 of 9</span></div>
+          <div class="wz-prog"><div class="bar"><i style="width:89%"></i></div><span class="of">8 of 9</span></div>
+          <h1>Invite someone <span class="dim" style="font-size:16px;font-weight:600">(optional)</span></h1>
+          <p class="lead">One invitation works once, for one person, for 7 days.</p>
+          <span class="btn small"><svg class="ic sm"><use href="#i-plus"/></svg> Create an invitation</span>
+          <div class="card flat" style="border:1px solid var(--outline);margin-top:14px;max-width:640px">
+            <div style="display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap">
+              <div class="qr" style="width:100px;height:100px">QR<br>of the link</div>
+              <div style="flex:1;min-width:220px">
+                <b style="display:block;font-size:13.5px;margin-bottom:4px">A link for one person</b>
+                <div class="input mono" style="font-size:11.5px">http://encore.local/join/7KQ4MZ8P2RTV<span class="tail"><svg class="ic sm"><use href="#i-copy"/></svg></span></div>
+                <p class="tiny" style="margin:6px 0 0">They open it, make an account, and join as a member. You can make them an owner later in People.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="iact"><span class="btn">Back</span><span class="btn quiet">Skip</span><span class="sp"></span><span class="btn primary">Continue</span></div>
+      </div>
+    </div>
+    <p class="frame-cap"><code>docs/15</code> page 8, REQ-HST-04, <code>notes.md</code> §4.3: the admin’s invite sheet is built, the QR is not (F-23), and this wizard page is not.</p>
+  </figure>
+  <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-invite"></div></div><p class="frame-cap">820 px.</p></figure>
+    <figure class="shot m0"><div class="phone auto" data-clone="#wz-invite" data-title="Invite someone"></div><p class="frame-cap">390 px.</p></figure>
+  </div>
+</section>
+
+<!-- ================================================================== 13 ALL SET -->
+<section class="part" id="allset">
+  <div class="part-head"><span class="num">13</span><h2>All set</h2></div>
+  <p class="intro">The end of the wizard: what works, the address to keep, and one way into the server.</p>
+
+  <figure class="shot">
+    <div class="shot-cap"><span class="tag new">Not built / new</span><span class="name">Step 9 · All set</span><span class="say">a summary of what works and where to go</span></div>
+    <div class="frame v2 install" id="wz-allset">
+      <div class="ipage">
+        <div class="itop"><span class="ibrand"><svg class="ic"><use href="#i-mark"/></svg> Encore</span><div class="isteps"><span class="done">…</span><span class="done">Phone</span><span class="on">All set</span></div></div>
+        <div class="ibody">
+          <div class="wz-top"><span class="wz-step">Step 9 of 9</span></div>
+          <div class="wz-prog"><div class="bar"><i style="width:100%"></i></div><span class="of">9 of 9</span></div>
+          <div style="display:flex;gap:8px;margin:0 0 18px;flex-wrap:wrap">
+            <span style="width:56px;height:56px;border-radius:10px;background:#243b30;display:flex;align-items:center;justify-content:center;color:var(--accent)"><svg class="ic"><use href="#i-music"/></svg></span>
+            <span style="width:56px;height:56px;border-radius:10px;background:#2b2438;display:flex;align-items:center;justify-content:center;color:#C79AF0"><svg class="ic"><use href="#i-people"/></svg></span>
+            <span style="width:56px;height:56px;border-radius:10px;background:#3a2f22;display:flex;align-items:center;justify-content:center;color:#F0B27F"><svg class="ic"><use href="#i-globe"/></svg></span>
+            <span style="width:56px;height:56px;border-radius:10px;background:#22303a;display:flex;align-items:center;justify-content:center;color:#7FB2F0"><svg class="ic"><use href="#i-phone"/></svg></span>
+          </div>
+          <h1>Our music is ready 🎉</h1>
+          <p class="lead">Everything you chose is running. You can change any of it in the admin.</p>
+          <div class="rows" style="max-width:620px;margin-top:8px">
+            <div class="r"><span class="dot ok" style="margin-top:6px"></span><div class="t"><b>Ready for your first songs</b><span>2,340 songs read from /mnt/music.</span></div></div>
+            <div class="r"><span class="dot ok" style="margin-top:6px"></span><div class="t"><b>Away from home: on</b><span>https://our-music.tail1234.ts.net</span></div></div>
+            <div class="r"><span class="dot ok" style="margin-top:6px"></span><div class="t"><b>Friends on other servers: allowed</b><span>Each person can still turn it off for themselves.</span></div></div>
+            <div class="r"><span class="dot ok" style="margin-top:6px"></span><div class="t"><b>1 phone</b><span>Riley’s phone is signed in.</span></div></div>
+          </div>
+          <p class="tiny" style="margin-top:14px">Manage your server any time at <span class="keybox">http://encore.local</span> (bookmark it).</p>
+        </div>
+        <div class="iact"><span class="sp"></span><span class="btn primary">Open my server’s page</span></div>
+      </div>
+    </div>
+    <p class="frame-cap"><code>docs/15</code> page 9. With a music folder chosen it reads “✓ 2,340 songs”; an empty server shows the illustration instead. The “Finish setting up” card on Home is what is left if the Host closes this page (section 19).</p>
+  </figure>
+  <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-allset"></div></div><p class="frame-cap">820 px.</p></figure>
+    <figure class="shot m0"><div class="phone auto" data-clone="#wz-allset" data-title="All set"></div><p class="frame-cap">390 px.</p></figure>
+  </div>
+</section>
+
+<!-- ================================================================== 14 EVERY QUESTION -->
+<section class="part" id="every-question">
+  <div class="part-head"><span class="num">14</span><h2>Every question: back, skip, later, stop, fail</h2></div>
+  <p class="intro">The same ways out on every page, and the four states that are easy to forget: a question left for later, a wizard resumed, an install stopped on purpose, and a stage that failed.</p>
+
+  <figure class="shot">
+    <div class="shot-cap"><span class="tag new">Not built / new</span><span class="name">The foot of every question</span><span class="say">Back · Skip · Continue, and “answer later in the admin”</span></div>
+    <div class="frame v2 install" id="wz-question">
+      <div class="ipage">
+        <div class="ibody" style="padding-top:6px">
+          <h1 style="font-size:26px">Somewhere in the middle</h1>
+          <p class="lead">Every question looks like this at its foot. Nothing here is a dead end.</p>
+          <div class="card flat" style="border:1px solid var(--outline);max-width:640px">
+            <div class="r"><div class="t"><b>Back</b><span>To the page before; nothing chosen is lost.</span></div><span class="btn small">Back</span></div>
+            <div class="r"><div class="t"><b>Skip</b><span>Leaves this question unanswered for now, with its default. It is not a “no”.</span></div><span class="btn small quiet">Skip for now</span></div>
+            <div class="r"><div class="t"><b>Answer later in the admin</b><span>Shown under the foot: where to find it again, in plain words.</span></div><span class="tiny">Settings › Your music</span></div>
+            <div class="r"><div class="t"><b>Continue</b><span>Always works: a sensible answer is already chosen.</span></div><span class="btn small primary">Continue</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="frame-cap">REQ-INS-01 (“every question except where it runs shall be skippable and answerable later from the admin pages”), <code>docs/15</code>’s principles. No question has a Skip today (audit C-01).</p>
+  </figure>
+  <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-question"></div></div><p class="frame-cap">820 px.</p></figure>
+    <figure class="shot m0"><div class="phone auto" data-clone="#wz-question" data-title="Ways out"></div><p class="frame-cap">390 px.</p></figure>
+  </div>
+
+  <figure class="shot">
+    <div class="shot-cap"><span class="tag new">Not built / new</span><span class="name">Left for later</span><span class="say">the answer after Skip, with a way to undo it</span></div>
+    <div class="frame v2 install" id="wz-later">
+      <div class="ipage">
+        <div class="ibody" style="padding-top:6px">
+          <h1 style="font-size:26px">Your music</h1>
+          <p class="lead">Skipped for now.</p>
+          <div class="warnbox" style="display:flex;align-items:center;gap:10px;justify-content:space-between;max-width:640px"><span>You can answer this later in the admin: <b>Settings › Your music</b>. Until then, Encore starts empty.</span><span class="btn small">Undo</span></div>
+          <div class="acts" style="margin-top:14px"><span class="btn">Back</span><span class="sp"></span><span class="btn primary">Continue</span></div>
+        </div>
+      </div>
+    </div>
+    <p class="frame-cap">The sentence names the page where the question comes back. The admin Settings page it names is not built either.</p>
+  </figure>
+  <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-later"></div></div><p class="frame-cap">820 px.</p></figure>
+    <figure class="shot m0"><div class="phone auto" data-clone="#wz-later" data-title="Skipped for now"></div><p class="frame-cap">390 px.</p></figure>
+  </div>
+
+  <figure class="shot">
+    <div class="shot-cap"><span class="tag new">Not built / new</span><span class="name">Stopped half way, and started again</span><span class="say">a power cut is not a lost setup</span></div>
+    <div class="frame v2 install" id="wz-resume">
+      <div class="ipage">
+        <div class="ibody" style="padding-top:6px">
+          <h1 style="font-size:26px">Welcome back</h1>
+          <p class="lead">You stopped at step 5 of 9. Nothing was lost.</p>
+          <div class="rows" style="max-width:600px">
+            <div class="r"><span class="dot ok" style="margin-top:6px"></span><div class="t"><b>Your account</b><span>Made · the recovery key was shown</span></div></div>
+            <div class="r"><span class="dot ok" style="margin-top:6px"></span><div class="t"><b>Your music</b><span>/mnt/music · 2,340 songs</span></div></div>
+            <div class="r"><span class="dot warn" style="margin-top:6px"></span><div class="t"><b>Songs you don’t have</b><span>Was open when the page closed: the answer is not saved yet</span></div></div>
+          </div>
+          <p class="tiny" style="margin-top:12px">The wizard keeps what you finished, one step at a time (<code>setup_step</code> in <code>docs/36</code> §2; not in the code yet).</p>
+        </div>
+        <div class="iact"><span class="btn">Start over</span><span class="sp"></span><span class="btn primary">Continue where I stopped</span></div>
+      </div>
+    </div>
+    <p class="frame-cap">REQ-INS-01: closing the page, the terminal or losing power leaves an installation that continues from the last finished step. The install-page half is <code>index.html</code> part 12, “Stopped, and started again”.</p>
+  </figure>
+  <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-resume"></div></div><p class="frame-cap">820 px.</p></figure>
+    <figure class="shot m0"><div class="phone auto" data-clone="#wz-resume" data-title="Welcome back"></div><p class="frame-cap">390 px.</p></figure>
+  </div>
+
+  <figure class="shot">
+    <div class="shot-cap"><span class="tag new">Not built / new</span><span class="name">Stop during the install asks</span><span class="say">what is half done, and what Stop keeps</span></div>
+    <div class="frame v2" id="wz-stop">
+      <div class="dialog-page">
+        <div class="dialog">
+          <h2>Stop setting up?</h2>
+          <p>2 of 5 stages are done. What is already downloaded is kept, and starting again continues from here.</p>
+          <p>Your server may be half made until you start it again: the app may not connect yet.</p>
+          <div class="foot"><span class="btn">Keep going</span><span class="btn danger">Stop</span></div>
+        </div>
+      </div>
+    </div>
+    <p class="frame-cap">REQ-INS-18: Stop “stops at the next safe point and says what is half done”; the stopped page has “Start again” (drawn above). Cancel is the calm choice, the danger button is the stop.</p>
+  </figure>
+  <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-stop"></div></div><p class="frame-cap">820 px.</p></figure>
+    <figure class="shot m0"><div class="phone auto" data-clone="#wz-stop" data-title="Stop setting up?"></div><p class="frame-cap">390 px: the question becomes a sheet, its buttons stay visible.</p></figure>
+  </div>
+
+  <figure class="shot">
+    <div class="shot-cap"><span class="tag new">Not built / new</span><span class="name">A stage failed: try again, or read the log</span><span class="say">which stage, in a sentence, with both buttons</span></div>
+    <div class="frame v2 install" id="wz-failed">
+      <div class="ipage">
+        <div class="ibody" style="padding-top:6px">
+          <h1 style="font-size:26px">Setting up your server</h1>
+          <p class="lead" style="color:var(--danger)">Setting up your music server did not finish.</p>
+          <div class="stage done"><span class="sic"><svg class="ic sm"><use href="#i-check"/></svg></span><b>Checking this computer</b><span class="smut">4 s</span></div>
+          <div class="stage done"><span class="sic"><svg class="ic sm"><use href="#i-check"/></svg></span><b>Getting Encore</b><span class="smut">1.2 GB</span></div>
+          <div class="stage now" style="border-color:rgba(255,92,92,.5)"><span class="sic" style="border-color:var(--danger);color:var(--danger)"><svg class="ic sm"><use href="#i-x"/></svg></span><b style="color:var(--danger)">Setting up your music server</b><span class="smut">failed</span></div>
+          <div class="stage wait"><span class="sic"></span><b>Opening your first-run page</b><span class="smut"></span></div>
+          <div class="acts" style="margin-top:12px"><span class="btn small">Try again</span><span class="btn small">Show the log</span></div>
+          <div class="logbox" style="margin-top:12px;max-width:760px">
+            <div><span class="t">16:02:11</span> <span class="src">encore</span> Starting the music server</div>
+            <div><span class="t">16:02:19</span> <span class="src">encore</span> The music server is running</div>
+            <div><span class="t">16:02:20</span> <span class="src">encore</span> Making Encore’s own account in it</div>
+            <div><span class="t">16:05:20</span> <span class="src">encore</span> <b style="color:var(--danger)">It did not answer in 3 minutes.</b></div>
+            <div><span class="t">16:05:20</span> <span class="src">encore</span> Try again, or run <b>sudo encore logs</b> on the computer.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="frame-cap">REQ-INS-18: “a failed stage says which, in a sentence, with Try again and the log”. The log lines are examples; the command is real.</p>
+  </figure>
+  <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-failed"></div></div><p class="frame-cap">820 px.</p></figure>
+    <figure class="shot m0"><div class="phone auto" data-clone="#wz-failed" data-title="A stage failed"></div><p class="frame-cap">390 px.</p></figure>
+  </div>
+</section>
+
+<!-- ================================================================== 15 SUMMARY -->
+<section class="part" id="summary">
+  <div class="part-head"><span class="num">15</span><h2>The summary before installing</h2></div>
+  <p class="intro">What Continue shows after the choices: every answer, with a way back to it, and the one line that says what it costs. Not built.</p>
+
+  <figure class="shot">
+    <div class="shot-cap"><span class="tag new">Not built / new</span><span class="name">Check what will be installed</span><span class="say">each answer with “Change”, then one button</span></div>
+    <div class="frame v2 install" id="wz-summary">
+      <div class="ipage">
+        <div class="itop"><span class="ibrand"><svg class="ic"><use href="#i-mark"/></svg> Encore</span><div class="isteps"><span class="done">1 Basics</span><span class="on">2 What you want</span><span>3 Installing</span><span>4 Ready</span></div></div>
+        <div class="ibody">
+          <h1>Check what will be installed</h1>
+          <p class="lead">Every answer you gave. Change one without losing the others.</p>
+          <div class="rows" style="max-width:760px">
+            <div class="r"><div class="t"><b>Where it runs</b><span>This computer· Linux · 8 GB memory</span></div><span class="btn small">Change</span></div>
+            <div class="r"><div class="t"><b>Your account</b><span>Made in the browser after this: the owner’s</span></div><span class="btn small">Change</span></div>
+            <div class="r"><div class="t"><b>Your music</b><span>/mnt/music · 2,340 songs · read-only</span></div><span class="btn small">Change</span></div>
+            <div class="r"><div class="t"><b>Songs from YouTube</b><span>On · downloads in the background: automatic</span></div><span class="btn small">Change</span></div>
+            <div class="r"><div class="t"><b>Songs from Soulseek</b><span>Off</span></div><span class="btn small">Change</span></div>
+            <div class="r"><div class="t"><b>Away from home</b><span>On · https://our-music.tail1234.ts.net</span></div><span class="btn small">Change</span></div>
+            <div class="r"><div class="t"><b>Friends on other servers</b><span>On</span></div><span class="btn small">Change</span></div>
+            <div class="r"><div class="t"><b>Backups</b><span>Every night at about 03:30</span></div><span class="btn small">Change</span></div>
+          </div>
+          <p class="tiny" style="margin-top:12px">About 6 minutes · 2.1 GB. The time is measured once and shown as “about N minutes” (M-14).</p>
+        </div>
+        <div class="iact"><span class="btn">Go back</span><span class="sp"></span><span class="btn primary">Install now</span></div>
+      </div>
+    </div>
+    <p class="frame-cap">REQ-INS-16 (“Continue shows exactly what will be installed”), REQ-INS-15, and the audit’s suggestion for a summary with a way back. The fixed “6 minutes · 2.1 GB” is an example until M-14 measures it.</p>
+  </figure>
+  <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-summary"></div></div><p class="frame-cap">820 px.</p></figure>
+    <figure class="shot m0"><div class="phone auto" data-clone="#wz-summary" data-title="Check the answers"></div><p class="frame-cap">390 px: each row keeps its Change.</p></figure>
+  </div>
+</section>
+
+<!-- ================================================================== 16 TERMINAL -->
+<section class="part" id="terminal">
+  <div class="part-head"><span class="num">16</span><h2>The terminal door and its flags</h2></div>
+  <p class="intro">The other door: the same questions as text, and the flags that answer them. It is built today (<code>server/encore_server/deploy/install.sh</code>). The command is <code>sudo bash install.sh</code> or the published one line; <b>there is no <code>encore install</code></b> (D-94(5)).</p>
+
+  <figure class="shot">
+    <div class="shot-cap"><span class="tag built">Built today</span><span class="name">The terminal: the door and the first questions</span><span class="say">the real lines, in their real order</span></div>
+    <div class="frame v2 term" id="wz-term-start">
+      <div class="term-bar"><i></i><i></i><i></i><span class="t">Terminal - sudo bash install.sh</span></div>
+      <div class="term-body"><span class="cmdline">$ sudo bash install.sh</span>
+
+  <b>♪  Encore: installing your music server</b>
+
+  <span class="g">✓</span> This computer: 64-bit Intel/AMD, 8 GB memory, 412 GB free
+  What should this server be called? [encore-box's music] <span class="cmdline">Our music</span>
+  Where is your music? (a folder; Encore never changes your files) [/srv/music] <span class="cmdline">/mnt/music</span>
+  <span class="g">✓</span> Your music: /mnt/music (2340 songs found)
+  <span class="d">Songs you keep from the web are saved in a folder called Encore inside it; nothing else in it is changed.</span>
+
+  <span class="d">… Docker is not installed. Encore needs it to run. Install it now?</span> [Y/n] <span class="cmdline">y</span>
+  <span class="d">… Installing Docker (a minute or two)</span>
+  <span class="g">✓</span> Docker is ready (27.5.1)
+  <span class="d">… Downloading Encore (about 240 MB the first time)</span>
+  <span class="g">✓</span> Encore downloaded
+  <span class="d">… Downloading the music server (about 95 MB the first time)</span>
+  <span class="g">✓</span> Music server downloaded
+  <span class="d">… Starting Encore</span>
+  <span class="g">✓</span> Encore is running</div>
+    </div>
+    <p class="frame-cap"><b>Faithful to the script</b> (<code>install.sh:117-393</code>): the title, the computer line, the two questions, Docker’s question, the downloads and the start. The one line door before it is <span class="keybox">curl -fsSL https://&lt;the address on the download page&gt; | sudo sh</span> (<code>docs/15</code> §1).</p>
+  </figure>
+  <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-term-start"></div></div><p class="frame-cap">820 px.</p></figure>
+    <figure class="shot m0"><div class="phone auto" data-clone="#wz-term-start" data-title="Terminal"></div><p class="frame-cap">390 px: the lines wrap, nothing is cut.</p></figure>
+  </div>
+
+  <figure class="shot">
+    <div class="shot-cap"><span class="tag built">Built today</span><span class="name">The terminal: the end</span><span class="say">the setup link and code, then the commands</span></div>
+    <div class="frame v2 term" id="wz-term-end">
+      <div class="term-bar"><i></i><i></i><i></i><span class="t">Terminal - the end of install.sh</span></div>
+      <div class="term-body">  <b>Encore is installed. One step is left: make your account.</b> Open this link in a browser on this network (a computer or a phone):
+
+        http://192.168.1.23:4533/setup?code=7KQ-4MZ
+
+  If the link does not open, go to  http://192.168.1.23:4533/setup  and type this setup code:  <b>7KQ-4MZ</b>
+  The code is only for this step: it stops anybody else on your network from claiming the server before you. It stops working once your account exists.
+
+  Then, in the Encore app on your phone (on the same Wi-Fi), tap Connect and sign in with the account you made. Address:  192.168.1.23:4533
+
+  The same things are commands on this computer:
+
+        encore status             is it running, at which address, which version
+        encore logs               what it is saying (Ctrl-C to stop)
+        encore update             a backup first, then the newest version
+        encore backup | restore   a locked copy; put one back
+        encore secure --check     is the backup key you saved the right one
+        encore start | stop       switch it on or off
+        encore uninstall          remove it (your music is never touched)
+
+  <b>Your backup key</b> was shown above, once. Encore does not keep it: without it a backup cannot be opened.
+  <b>Away from home (optional):</b>   encore funnel on
+  <span class="d">Installed in 4 min 12 s (the time you spent answering is in it).</span></div>
+    </div>
+    <p class="frame-cap"><b>Faithful to the script</b> (<code>install.sh:461-508</code>). With <code>--owner NAME</code> the setup link is replaced by “Encore is ready.” and the address, username and “the one you just chose” for the password. <span class="openq"><b>OPEN</b> The script prints the number address (<code>192.168.1.23</code>) while <code>docs/15</code> draws <code>encore.local</code> first; which is shown first is not settled.</span></p>
+  </figure>
+  <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-term-end"></div></div><p class="frame-cap">820 px.</p></figure>
+    <figure class="shot m0"><div class="phone auto" data-clone="#wz-term-end" data-title="The end of the install"></div><p class="frame-cap">390 px.</p></figure>
+  </div>
+
+  <figure class="shot">
+    <div class="shot-cap"><span class="tag built">Built today</span><span class="tag new" style="margin-left:6px">Table: new</span><span class="name">The flags, and the page each one answers</span><span class="say">the real options of install.sh</span></div>
+    <div class="frame v2 install" id="wz-flags">
+      <div class="ipage">
+        <div class="ibody" style="padding-top:6px">
+          <h1 style="font-size:26px">sudo bash install.sh [options]</h1>
+          <p class="lead">The flags that exist today, and the page of the wizard each one answers.</p>
+          <div style="overflow:hidden;border:1px solid var(--outline);border-radius:12px">
+            <table class="vt">
+              <tr><th>Flag</th><th>The question it answers</th><th>Default</th><th>The page</th></tr>
+              <tr><td><code>--yes</code></td><td>Do not ask; answer yes to what is missing</td><td>asks</td><td>every question</td></tr>
+              <tr><td><code>--owner NAME</code></td><td>Make the owner here, instead of in the browser</td><td>the browser</td><td>Your account</td></tr>
+              <tr><td><code>--owner-password-file F</code></td><td>The owner’s password, first line of a file</td><td>asks, or <code>ENCORE_OWNER_PASSWORD</code></td><td>Your account</td></tr>
+              <tr><td><code>--name TEXT</code></td><td>What is the server called?</td><td>this computer’s name</td><td>Name your server</td></tr>
+              <tr><td><code>--music-dir PATH</code></td><td>Where is the music?</td><td><code>/srv/music</code></td><td>Your music</td></tr>
+              <tr><td><code>--port N</code></td><td>The address the apps connect to</td><td><code>4533</code></td><td>Advanced</td></tr>
+              <tr><td><code>--dir PATH</code></td><td>Where Encore keeps its own files</td><td><code>/opt/encore</code></td><td>Advanced</td></tr>
+              <tr><td><code>--image NAME</code></td><td>The server image</td><td><code>ghcr.io/appayiipyiip/encore-server</code></td><td>Advanced</td></tr>
+              <tr><td><code>--tag TAG</code></td><td>The version</td><td><code>main</code></td><td>Advanced</td></tr>
+              <tr><td><code>--help</code></td><td>The list itself</td><td></td><td></td></tr>
+            </table>
+          </div>
+          <p class="tiny" style="margin-top:10px">REQ-INS-02 wants a flag for every question. Today there is none for the colour, the add-on cards, Soulseek, away from home, the phone or the invitation: those pages are the button door only, until they are added.</p>
+        </div>
+      </div>
+    </div>
+    <p class="frame-cap">Read from <code>install.sh:43-80</code>. The command is <code>sudo bash install.sh</code>; the old door card in <code>index.html</code> says <code>encore install</code>, which is not a command (<code>deploy/encore</code>’s case list has no <code>install</code>).</p>
+  </figure>
+  <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-flags"></div></div><p class="frame-cap">820 px.</p></figure>
+    <figure class="shot m0"><div class="phone auto" data-clone="#wz-flags" data-title="The flags"></div><p class="frame-cap">390 px: the table’s rows wrap; no column is dropped.</p></figure>
+  </div>
+</section>
+
+<!-- ================================================================== 17 WALLS -->
+<section class="part" id="walls">
+  <div class="part-head"><span class="num">17</span><h2>The walls still missing</h2></div>
+  <p class="intro">Every place the install can stop, with its sentence and its way out (REQ-INS-13). The space, Docker, port and folder walls are already drawn in <code>index.html</code> part 12; these are the rest: memory, internet, a private image, Tailscale, the Windows walls and its warning, the 32-bit Pi, the ready-made VM’s console, and the NAS page.</p>
+
+  <figure class="shot">
+    <div class="shot-cap"><span class="tag built">Built today</span><span class="name">Too little memory</span><span class="say">the real sentence, and what the person can do</span></div>
+    <div class="frame v2 term" id="wz-wall-mem">
+      <div class="term-bar"><i></i><i></i><i></i><span class="t">Terminal - sudo bash install.sh</span></div>
+      <div class="term-body"><span class="cmdline">$ sudo bash install.sh</span>
+  <b>♪  Encore: installing your music server</b>
+
+  <span class="r">✗ This computer has 1024 MB of memory; Encore needs at least 2 GB.</span>
+  <span class="d">The details are in /var/log/encore-install.log. Running the same command again is safe.</span></div>
+    </div>
+    <p class="frame-cap">The check is <code>install.sh:135-136</code>. The way out: close what you don’t need, or use another computer with 2 GB or more. Nothing was changed.</p>
+  </figure>
+  <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-wall-mem"></div></div><p class="frame-cap">820 px.</p></figure>
+    <figure class="shot m0"><div class="phone auto" data-clone="#wz-wall-mem" data-title="Not enough memory"></div><p class="frame-cap">390 px.</p></figure>
+  </div>
+
+  <figure class="shot">
+    <div class="shot-cap"><span class="tag built">Built today</span><span class="name">No internet</span><span class="say">one sentence, the same command again</span></div>
+    <div class="frame v2 term" id="wz-wall-net">
+      <div class="term-bar"><i></i><i></i><i></i><span class="t">Terminal - sudo bash install.sh</span></div>
+      <div class="term-body">  <span class="r">✗ No internet connection: check the cable or the Wi-Fi and run the same line again.</span>
+  <span class="d">The details are in /var/log/encore-install.log. Running the same command again is safe.</span></div>
+    </div>
+    <p class="frame-cap">The check is <code>install.sh:143-147</code>. It asks ghcr.io for its version page; only a real answer lets it go on.</p>
+  </figure>
+  <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-wall-net"></div></div><p class="frame-cap">820 px.</p></figure>
+    <figure class="shot m0"><div class="phone auto" data-clone="#wz-wall-net" data-title="No internet"></div><p class="frame-cap">390 px.</p></figure>
+  </div>
+
+  <figure class="shot">
+    <div class="shot-cap"><span class="tag built">Built today</span><span class="name">A private image: sign in with GitHub</span><span class="say">what is asked, and what a refusal says</span></div>
+    <div class="frame v2 term" id="wz-wall-image">
+      <div class="term-bar"><i></i><i></i><i></i><span class="t">Terminal - sudo bash install.sh</span></div>
+      <div class="term-body">  <span class="d">This version of Encore is still private. Sign in with GitHub to download it:</span>
+  Paste a GitHub token that may read packages (or press Enter to stop): <span class="d">••••••••</span>
+  <span class="r">✗ GitHub did not accept that token.</span>
+
+  <span class="d">Or, before running the installer again:</span>
+  <span class="cmdline">gh auth login --scopes read:packages</span></div>
+    </div>
+    <p class="frame-cap">Read from <code>install.sh:282-298</code>: it finds an existing <code>gh</code> sign-in even under sudo, or takes <code>GH_TOKEN</code>/<code>GHCR_TOKEN</code>. The token is never printed or logged. Once Encore is public, this wall never appears.</p>
+  </figure>
+  <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-wall-image"></div></div><p class="frame-cap">820 px.</p></figure>
+    <figure class="shot m0"><div class="phone auto" data-clone="#wz-wall-image" data-title="Private image"></div><p class="frame-cap">390 px.</p></figure>
+  </div>
+
+  <figure class="shot">
+    <div class="shot-cap"><span class="tag built">Built today</span><span class="name">Tailscale: missing, signed out, Funnel off</span><span class="say">three states of encore funnel on</span></div>
+    <div class="frame v2 term" id="wz-wall-ts">
+      <div class="term-bar"><i></i><i></i><i></i><span class="t">Terminal - sudo encore funnel on</span></div>
+      <div class="term-body"><span class="cmdline">$ sudo encore funnel on</span>
+
+  <span class="d">-- 1. Tailscale is not installed --</span>
+  Tailscale is not on this computer. It is what lets your phone reach Encore from anywhere, with a proper https address.
+  Install it now? [Y/n] <span class="cmdline">y</span>
+
+  <span class="d">-- 2. Installed, not signed in --</span>
+  This computer is not signed in to Tailscale yet. Open the link below in a browser and sign in:
+  https://login.tailscale.com/a/...
+
+  <span class="d">-- 3. Funnel is off in the tailnet --</span>
+  <span class="r">✗ Tailscale would not turn Funnel on. It needs HTTPS and Funnel enabled for your tailnet (https://login.tailscale.com/admin/dns).</span></div>
+    </div>
+    <p class="frame-cap">Read from <code>deploy/encore:311-372</code>. The page never does this itself (D-94(2)); the admin’s Away page only checks and switches a Tailscale that is already set up. The 180-day key expiry is turned off in the Tailscale admin; the admin warns 14 days before it ends.</p>
+  </figure>
+  <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-wall-ts"></div></div><p class="frame-cap">820 px.</p></figure>
+    <figure class="shot m0"><div class="phone auto" data-clone="#wz-wall-ts" data-title="Tailscale"></div><p class="frame-cap">390 px.</p></figure>
+  </div>
+
+  <figure class="shot">
+    <div class="shot-cap"><span class="tag new">Not built / new</span><span class="name">The Windows walls, and the three yes questions</span><span class="say">each wall in words; each change only after a yes</span></div>
+    <div class="frame v2 install" id="wz-wall-win">
+      <div class="ipage">
+        <div class="ibody" style="padding-top:6px">
+          <h1 style="font-size:26px">Setting up on Windows</h1>
+          <p class="lead">This is a program on a Windows 11 laptop. It checks each wall and changes nothing without a yes. Design only: nothing is built for Windows.</p>
+          <div class="wall"><b>Virtualisation is off in this computer’s firmware.</b><span>Here is the one setting to change, with a picture for your laptop’s maker. Encore changes nothing until you say yes.</span><div class="acts"><span class="btn small">Show me the setting</span><span class="btn small">Not now</span></div></div>
+          <div class="wall info"><b>This edition of Windows may not run Docker Desktop’s Linux containers.</b><span>Docker Desktop lists Windows 11 Pro, Enterprise and Education; whether Home works was not settled. Read what works first.</span></div>
+          <div class="wall info"><b>WSL 2 is missing.</b><span>It is the Linux part Docker Desktop runs on.</span><div class="acts"><span class="btn small">Install it for me</span><span class="btn small">I will do it</span></div></div>
+          <div class="wall info"><b>Docker Desktop is missing.</b><span>Its terms today: free for personal use and for companies under 250 employees and 10 million US dollars. You can also use a Linux distribution under WSL with the engine and no Docker Desktop.</span><div class="acts"><span class="btn small">Get Docker Desktop</span><span class="btn small">Use WSL instead</span></div></div>
+          <div class="wall warn"><b>This computer has 7 GB of memory; Encore needs 8 GB on Windows.</b><span>Close what you don’t need, or go on anyway: it may be slow.</span><div class="acts"><span class="btn small">Go on anyway</span></div></div>
+          <div class="card flat" style="border:1px solid var(--outline);margin-top:12px">
+            <div class="r"><div class="t"><b>Keep the computer awake while it is on power?</b><span>Closing the lid stops your music server.</span></div><span class="btn small">Yes</span><span class="btn small quiet">Not now</span></div>
+            <div class="r"><div class="t"><b>Start Encore when Windows starts?</b><span>So the server comes back after a restart.</span></div><span class="btn small">Yes</span><span class="btn small quiet">Not now</span></div>
+            <div class="r"><div class="t"><b>Let your home network through the firewall?</b><span>Only your home network, never the internet.</span></div><span class="btn small">Yes</span><span class="btn small quiet">Not now</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="frame-cap">REQ-INS-05: each wall in words, each change after a yes, Docker Desktop’s terms without deciding them, the WSL alternative named. Design only (D-58, D-79). The memory minimum of 8 GB is the requirement’s.</p>
+  </figure>
+  <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-wall-win"></div></div><p class="frame-cap">820 px.</p></figure>
+    <figure class="shot m0"><div class="phone auto" data-clone="#wz-wall-win" data-title="Windows"></div><p class="frame-cap">390 px.</p></figure>
+  </div>
+
+  <figure class="shot">
+    <div class="shot-cap"><span class="tag built">Built today</span><span class="name">A 32-bit Raspberry Pi</span><span class="say">the refusal in words, and what is designed</span></div>
+    <div class="frame v2 term" id="wz-wall-pi">
+      <div class="term-bar"><i></i><i></i><i></i><span class="t">Terminal - sudo bash install.sh</span></div>
+      <div class="term-body"><span class="cmdline">$ sudo bash install.sh</span>
+  <b>♪  Encore: installing your music server</b>
+
+  <span class="r">✗ This computer is a armv7l one. Encore installs on 64-bit Intel or AMD computers for now.</span>
+  <span class="d">A Raspberry Pi 4 or newer with 4 GB and a 64-bit system is designed for, and comes when an ARM version exists. Keep your music on a USB disk, not on the card.</span></div>
+    </div>
+    <p class="frame-cap">The first sentence is <code>install.sh:130-133</code>’s (it prints the real machine name). The second is REQ-INS-06’s design: a Pi 4+ with 4 GB, a 64-bit system, the music on a USB disk. The ARM image is P3-17 and not built.</p>
+  </figure>
+  <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-wall-pi"></div></div><p class="frame-cap">820 px.</p></figure>
+    <figure class="shot m0"><div class="phone auto" data-clone="#wz-wall-pi" data-title="Raspberry Pi"></div><p class="frame-cap">390 px.</p></figure>
+  </div>
+
+  <figure class="shot">
+    <div class="shot-cap"><span class="tag new">Not built / new</span><span class="name">The ready-made VM’s first-boot console</span><span class="say">the link and code printed where only the owner can see them</span></div>
+    <div class="frame v2 term" id="wz-wall-vm">
+      <div class="term-bar"><i></i><i></i><i></i><span class="t">Console of the new virtual machine</span></div>
+      <div class="term-body">  <b>Encore first start</b>
+
+  <span class="g">✓</span> This machine made its own secrets.
+  <span class="g">✓</span> Encore is running.
+
+  Open this on your phone or computer (same Wi-Fi):
+
+        http://encore.local/setup?code=7KQ-4MZ
+        http://192.168.1.23/setup?code=7KQ-4MZ    <span class="d">(if the first does not open)</span></div>
+    </div>
+    <p class="frame-cap"><code>docs/36</code> §5: the appliance is built in CI, and <code>encore firstboot</code> makes each machine’s own secrets and prints this line. The console of the VM is the proof of ownership: only the person who controls the hypervisor can see it. Design only (P3-23).</p>
+  </figure>
+  <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-wall-vm"></div></div><p class="frame-cap">820 px.</p></figure>
+    <figure class="shot m0"><div class="phone auto" data-clone="#wz-wall-vm" data-title="The VM’s console"></div><p class="frame-cap">390 px.</p></figure>
+  </div>
+
+  <figure class="shot">
+    <div class="shot-cap"><span class="tag new">Not built / new</span><span class="name">The Windows warning, before anything runs</span><span class="say">More info, then Run anyway</span></div>
+    <div class="frame v2" id="wz-wall-smartscreen">
+      <div class="win-dlgs">
+        <div class="win-dlg">
+          <div class="wt"><span class="shield"><svg class="ic"><use href="#i-alert"/></svg></span><b>Windows protected your PC</b></div>
+          <div class="wp">Microsoft Defender SmartScreen prevented an unrecognized app from starting. Running this app might put your PC at risk.<br><span class="moreinfo">More info</span></div>
+          <div class="wfoot"><span class="wbtn">Don’t run</span></div>
+        </div>
+        <div class="win-dlg">
+          <div class="wt"><span class="shield"><svg class="ic"><use href="#i-alert"/></svg></span><b>Windows protected your PC</b></div>
+          <div class="wp">Microsoft Defender SmartScreen prevented an unrecognized app from starting. Running this app might put your PC at risk.<span class="meta">App: encore-setup.exe<br>Publisher: Unknown publisher</span></div>
+          <div class="wfoot"><span class="wbtn">Don’t run</span><span class="wbtn primary">Run anyway</span></div>
+        </div>
+      </div>
+      <div class="install" style="padding:16px 28px 24px"><p class="tiny" style="margin:0">This appears because the program is not signed with a bought certificate (Encore costs nothing to publish, D-86). Click <b>More info</b>, then <b>Run anyway</b>. The download page says the same in one sentence (REQ-INS-05).</p></div>
+    </div>
+    <p class="frame-cap">The two states of Windows’ own warning: before and after “More info”. The dialog is Windows’, not ours; what we design is the page that explains it.</p>
+  </figure>
+  <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-wall-smartscreen"></div></div><p class="frame-cap">820 px: the two dialogs stack.</p></figure>
+    <figure class="shot m0"><div class="phone auto" data-clone="#wz-wall-smartscreen" data-title="Windows warning"></div><p class="frame-cap">390 px.</p></figure>
+  </div>
+
+  <figure class="shot">
+    <div class="shot-cap"><span class="tag new">Not built / new</span><span class="tag built" style="margin-left:6px">Compose file: exists</span><span class="name">A NAS: the Docker Compose page</span><span class="say">every variable, its default, and one copy button</span></div>
+    <div class="frame v2 install" id="wz-wall-nas">
+      <div class="ipage">
+        <div class="ibody" style="padding-top:6px">
+          <h1 style="font-size:26px">Install Encore on a NAS, or with Docker Compose</h1>
+          <p class="lead">For a machine that already runs Docker (Unraid, TrueNAS, Synology, a Linux box): make these two files yourself. It is the same installation as the one line.</p>
+          <div class="card flat" style="border:1px solid var(--outline)">
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><b style="font-size:13.5px">compose.yaml</b><span class="chip ok"><svg class="ic" style="width:11px;height:11px"><use href="#i-check"/></svg> Copied</span><span class="btn small" style="margin-left:auto"><svg class="ic sm"><use href="#i-copy"/></svg> Copy the file</span></div>
+            <div class="logbox" style="font-size:11.5px;line-height:1.7;white-space:pre-wrap">name: encore
+services:
+  navidrome:
+    image: deluan/navidrome:0.64.2
+    volumes:
+      - ./navidrome:/data
+      - ${ENCORE_MUSIC_DIR:?set ENCORE_MUSIC_DIR in .env}:/music:ro
+  encore-server:
+    image: ${ENCORE_IMAGE:-ghcr.io/appayiipyiip/encore-server}:${ENCORE_TAG:-main}
+    ports:
+      - "${ENCORE_PORT:-4533}:4533"
+    volumes:
+      - ./data:/data
+      - ${ENCORE_MUSIC_DIR}:/music</div>
+          </div>
+          <p class="tiny">The real file is 76 lines (health checks, backups, the password key); the image holds it at <code>/app/deploy/compose.yaml</code> and <code>install.sh</code> writes it to <code>/opt/encore</code>. This is the part a person edits.</p>
+          <div style="border:1px solid var(--outline);border-radius:12px;overflow:hidden;margin-top:12px">
+            <table class="vt">
+              <tr><th>Variable</th><th>Default</th><th>What it is</th></tr>
+              <tr><td><code>ENCORE_IMAGE</code></td><td><code>ghcr.io/appayiipyiip/encore-server</code></td><td>The server’s program.</td></tr>
+              <tr><td><code>ENCORE_TAG</code></td><td><code>main</code></td><td>Its version.</td></tr>
+              <tr><td><code>ENCORE_PORT</code></td><td><code>4533</code></td><td>The one port published; the apps connect to it.</td></tr>
+              <tr><td><code>ENCORE_MUSIC_DIR</code></td><td><b>required</b> (<code>/srv/music</code>)</td><td>Your music. Read-only to the music server; Encore keeps new songs in <code>Encore/</code> inside it.</td></tr>
+              <tr><td><code>ENCORE_SERVER_NAME</code></td><td><code>My music server</code></td><td>The household’s name.</td></tr>
+              <tr><td><code>ENCORE_NAVIDROME_ADMIN_USER</code></td><td><b>required</b></td><td>The music server’s own administrator login.</td></tr>
+              <tr><td><code>ENCORE_NAVIDROME_ADMIN_PASSWORD</code></td><td><b>required</b></td><td>Its password. A secret: never share or commit it.</td></tr>
+              <tr><td><code>ENCORE_PASSWORD_KEY</code></td><td>empty</td><td>Locks every person’s password. Never change it, never lose it: it is in every backup.</td></tr>
+              <tr><td><code>ENCORE_YOUTUBE</code></td><td><code>1</code></td><td>Songs from YouTube: <code>0</code> opens no connection to it.</td></tr>
+              <tr><td><code>ENCORE_CATALOGUE</code></td><td><code>1</code></td><td>Pictures and search through this server: <code>0</code> opens no connection to the catalogue.</td></tr>
+              <tr><td><code>ENCORE_ALBUM_PASS</code></td><td><code>1</code></td><td>Real albums.</td></tr>
+              <tr><td><code>ENCORE_AUTO_TOOLS</code></td><td><code>1</code></td><td>The server updates its YouTube fetcher by itself.</td></tr>
+              <tr><td><code>ENCORE_YOUTUBE_PACE_S</code></td><td><code>4</code></td><td>Average seconds between background YouTube requests; <code>0</code> is off.</td></tr>
+              <tr><td><code>ENCORE_HOME_URL</code></td><td>empty</td><td>The address phones are told at home (the installer writes it).</td></tr>
+              <tr><td><code>ENCORE_AWAY_URL</code></td><td>empty</td><td>The away address (<code>encore funnel on</code> writes it).</td></tr>
+              <tr><td><code>ENCORE_TIME_ZONE</code></td><td>empty (UTC)</td><td>The zone “today” is counted in, such as <code>Europe/Paris</code>.</td></tr>
+              <tr><td><code>ENCORE_SETUP_CODE</code></td><td>empty</td><td>The first-run code, only while the owner is made in the browser; the installer writes it and the <code>encore</code> command removes it.</td></tr>
+            </table>
+          </div>
+          <p class="tiny" style="margin-top:10px">Before the music server is reachable by others, make its own account once: <span class="keybox">python -m encore_server setup --administrator-only</span> (the installer does this for you). Without it, the first caller would become its administrator.</p>
+          <div class="openq"><b>OPEN</b> This page is a suggestion from the audit, not a numbered requirement: whether it ships the compose file for download or only shows it is not decided.</div>
+        </div>
+      </div>
+    </div>
+    <p class="frame-cap">REQ-INS-03 (“a documented compose file with the list of its variables”). Every variable is the one <code>deploy/compose.yaml</code> reads; the defaults are its own.</p>
+  </figure>
+  <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-wall-nas"></div></div><p class="frame-cap">820 px.</p></figure>
+    <figure class="shot m0"><div class="phone auto" data-clone="#wz-wall-nas" data-title="A NAS"></div><p class="frame-cap">390 px: the table’s meanings wrap under their names.</p></figure>
+  </div>
+</section>
+
+<!-- ================================================================== 18 LIFECYCLE -->
+<section class="part" id="lifecycle">
+  <div class="part-head"><span class="num">18</span><h2>Update, remove and move</h2></div>
+  <p class="intro">The three things a Host does to the whole installation, each with both doors where one exists. Update and remove are commands today; moving is on paper (<code>docs/22</code> §4).</p>
+
+  <figure class="shot">
+    <div class="shot-cap"><span class="tag built">Built today</span><span class="name">Update</span><span class="say">a backup first, then the newest version; and the way back</span></div>
+    <div class="frame v2 term" id="wz-update">
+      <div class="term-bar"><i></i><i></i><i></i><span class="t">Terminal - sudo encore update</span></div>
+      <div class="term-body"><span class="cmdline">$ sudo encore update</span>
+  <span class="g">✓</span> A backup was made first
+  <span class="d">… Looking for a newer version</span>
+  <span class="g">✓</span> Encore is up to date (was 0.1.0, now 0.1.1)
+
+  <span class="d">-- when the new version does not start --</span>
+  <span class="r">✗ The new version did not answer in 3 minutes. See: encore logs.</span>
+  To go back: put ENCORE_TAG=before-update in /opt/encore/.env (the program that was running is kept under that name), copy /opt/encore/compose.yaml.before-update over /opt/encore/compose.yaml, then run  sudo encore restore /opt/encore/backups/encore-backup-20261222-160211.tar.gz.age  (the backup made first).</div>
+    </div>
+    <p class="frame-cap">Read from <code>deploy/encore:253-292</code> and <code>way_back()</code> (<code>:101-106</code>). The admin’s Updates page has no route and no Update button yet (<code>index.html</code> part 10 draws it; audit G-01). Automatic rollback is planned (P3-14).</p>
+  </figure>
+  <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-update"></div></div><p class="frame-cap">820 px.</p></figure>
+    <figure class="shot m0"><div class="phone auto" data-clone="#wz-update" data-title="Update"></div><p class="frame-cap">390 px: the long way-back sentence wraps.</p></figure>
+  </div>
+
+  <figure class="shot">
+    <div class="shot-cap"><span class="tag built">Built today</span><span class="name">Remove: the question says what is kept</span><span class="say">the default, and “everything it remembers”</span></div>
+    <div class="frame v2 term" id="wz-uninstall">
+      <div class="term-bar"><i></i><i></i><i></i><span class="t">Terminal - sudo encore uninstall</span></div>
+      <div class="term-body"><span class="cmdline">$ sudo encore uninstall</span>
+
+  This stops and removes Encore. Its data stays in /opt/encore, so installing again brings everything back. Your music is not touched.
+  Type  remove  to go on: <span class="cmdline">remove</span>
+  <span class="g">✓</span> Encore is removed
+
+  <span class="d">-- the other question --</span>
+<span class="cmdline">$ sudo encore uninstall --everything</span>
+
+  This removes Encore and <b>everything it remembers</b>: accounts, playlists, likes, the music server’s database, and the backups made so far.
+  Your music folder (/srv/music) is not touched, including the songs Encore kept in its Encore/ folder.</div>
+    </div>
+    <p class="frame-cap">The exact words of <code>deploy/encore:1074-1110</code>. There is no admin page for it yet (audit G-02). Nothing happens unless the person types <b>remove</b>.</p>
+  </figure>
+  <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-uninstall"></div></div><p class="frame-cap">820 px.</p></figure>
+    <figure class="shot m0"><div class="phone auto" data-clone="#wz-uninstall" data-title="Remove"></div><p class="frame-cap">390 px.</p></figure>
+  </div>
+
+  <figure class="shot">
+    <div class="shot-cap"><span class="tag new">Not built / new</span><span class="name">Move to a new computer</span><span class="say">backup, copy, install, restore, away, then remove the old one</span></div>
+    <div class="frame v2 install" id="wz-move">
+      <div class="ipage">
+        <div class="ibody" style="padding-top:6px">
+          <h1 style="font-size:26px">Move Encore to a new computer</h1>
+          <p class="lead">Your accounts, playlists and likes travel in a backup. Your music folder travels by hand. The phone sign-ins keep working.</p>
+          <div class="rows" style="max-width:720px">
+            <div class="r"><div class="t"><b>1. On the old computer: make a backup</b><span>It is locked, and prints where it is.</span><div class="cmd" style="margin:6px 0 0">sudo encore backup <span class="tail"><svg class="ic sm"><use href="#i-copy"/></svg> Copy</span></div></div></div>
+            <div class="r"><div class="t"><b>2. Copy the backup file and your music folder to the new computer</b><span>The music is not in the backup, nor are the songs Encore kept in <code>Encore/</code> inside it.</span></div></div>
+            <div class="r"><div class="t"><b>3. On the new computer: install Encore</b><span>Same version or newer. Then put the backup back:</span><div class="cmd" style="margin:6px 0 0">sudo bash install.sh
+sudo encore restore /path/to/encore-backup-....tar.gz.age <span class="tail"><svg class="ic sm"><use href="#i-copy"/></svg> Copy</span></div><span class="tiny">It asks for your backup key. It sets the current files aside first; nothing is deleted.</span></div></div>
+            <div class="r"><div class="t"><b>4. Away from home: set it up again</b><span>The address belongs to the computer, not to the backup.</span><div class="cmd" style="margin:6px 0 0">sudo encore funnel on</div></div></div>
+            <div class="r"><div class="t"><b>5. When the new one works: remove the old one</b><span><code>sudo encore uninstall</code> keeps its data; <code>--everything</code> removes it. Your music is never touched.</span></div></div>
+          </div>
+          <p class="tiny" style="margin-top:12px">Planned, not built: <code>encore backup --full</code> and the installer’s <code>--restore &lt;file&gt;</code> to do it in one step (<code>docs/22</code> §4). A restore at the terminal is settled by D-94(1).</p>
+        </div>
+      </div>
+    </div>
+    <p class="frame-cap">REQ-INS-14, <code>docs/22</code> §4, G-20, H-03 (“I have a backup” at first run). The restore is proved by hand in <code>evidence/README.md#c02</code>.</p>
+  </figure>
+  <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-move"></div></div><p class="frame-cap">820 px.</p></figure>
+    <figure class="shot m0"><div class="phone auto" data-clone="#wz-move" data-title="Move to a new computer"></div><p class="frame-cap">390 px.</p></figure>
+  </div>
+</section>
+
+<!-- ================================================================== 19 FINISH -->
+<section class="part" id="finish">
+  <div class="part-head"><span class="num">19</span><h2>“Finish setting up” on Home</h2></div>
+  <p class="intro">Where the wizard goes if it is closed half way: Home says what is left, with Continue and Skip on each step, until every one is done or skipped. Not built: <code>setup_step</code> is not in the code.</p>
+
+  <figure class="shot">
+    <div class="shot-cap"><span class="tag new">Not built / new</span><span class="name">Home, with the card</span><span class="say">what is left, and a way to leave it</span></div>
+    <div class="frame v2" id="wz-finish">
+      <div class="adm">
+        <div class="rail-slot" data-template="rail-v2" data-page="home"></div>
+        <main class="page">
+          <div class="head"><div><h1>Home</h1><p class="lead">Everything is working.</p></div></div>
+          <div class="card" style="border-color:rgba(25,230,140,.4)">
+            <div class="card-head"><b style="font-size:15px">Finish setting up</b><span class="sub">4 of 6 done</span></div>
+            <div class="meter" style="margin:0 0 10px"><i style="width:67%"></i></div>
+            <div class="rows">
+              <div class="r"><span class="dot ok" style="margin-top:6px"></span><div class="t"><b>Your account</b><span>Riley, owner</span></div></div>
+              <div class="r"><span class="dot ok" style="margin-top:6px"></span><div class="t"><b>Your server’s name and colour</b><span>Our music · green</span></div></div>
+              <div class="r"><span class="dot ok" style="margin-top:6px"></span><div class="t"><b>Your music</b><span>/mnt/music · 2,340 songs</span></div></div>
+              <div class="r"><span class="dot ok" style="margin-top:6px"></span><div class="t"><b>Songs you don’t have</b><span>Left for later</span></div></div>
+              <div class="r"><span class="dot warn" style="margin-top:6px"></span><div class="t"><b>Away from home</b><span>Not set up: the address only works at home.</span></div><span class="btn small">Continue</span><span class="btn small quiet">Skip</span></div>
+              <div class="r"><span class="dot warn" style="margin-top:6px"></span><div class="t"><b>Invite someone</b><span>Nobody has joined yet.</span></div><span class="btn small">Continue</span><span class="btn small quiet">Skip</span></div>
+            </div>
+            <div class="acts" style="margin-top:12px"><span class="btn small primary">Continue setting up</span></div>
+          </div>
+          <div class="card"><div class="card-head"><b>Everything else</b><span class="sub">just now</span></div>
+            <div class="rows">
+              <div class="r"><span class="dot ok" style="margin-top:6px"></span><div class="t"><b>The music server is running</b><span>5,616 songs</span></div></div>
+              <div class="r"><span class="dot ok" style="margin-top:6px"></span><div class="t"><b>A backup every night</b><span>The newest: today, 03:30 · 14 MB</span></div></div>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+    <p class="frame-cap"><code>docs/36</code> §2 point 3: the pages after the owner appear here until the Host has done or skipped each; the progress is <code>host_setting</code> <code>setup_step</code>. The steps drawn are the journey’s. The card is new (audit A-02, F-05).</p>
+  </figure>
+  <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-finish"></div></div><p class="frame-cap">820 px: the rail is icons with their names.</p></figure>
+    <figure class="shot m0"><div class="phone auto" data-clone="#wz-finish" data-title="Home"></div><p class="frame-cap">390 px: the rail becomes the Menu button at the top (D-94).</p></figure>
+  </div>
+
+  <figure class="shot">
+    <div class="shot-cap"><span class="tag new">Not built / new</span><span class="name">Home, when every step is done or skipped</span><span class="say">the card is gone, not just collapsed</span></div>
+    <div class="frame v2" id="wz-finish-done">
+      <div class="adm">
+        <div class="rail-slot" data-template="rail-v2" data-page="home"></div>
+        <main class="page">
+          <div class="head"><div><h1>Home</h1><p class="lead">Everything is working.</p></div></div>
+          <div class="hero"><span class="hic"><svg class="ic"><use href="#i-check"/></svg></span><div><p class="hero-line">You finished setting up</p><p class="hero-sub">Every step is done or left for later. Find them again in Settings.</p></div></div>
+          <div class="card"><div class="card-head"><b>Everything else</b><span class="sub">just now</span></div>
+            <div class="rows">
+              <div class="r"><span class="dot ok" style="margin-top:6px"></span><div class="t"><b>The music server is running</b><span>5,616 songs</span></div></div>
+              <div class="r"><span class="dot ok" style="margin-top:6px"></span><div class="t"><b>A backup every night</b><span>The newest: today, 03:30 · 14 MB</span></div></div>
+              <div class="r"><span class="dot ok" style="margin-top:6px"></span><div class="t"><b>1 phone and 1 person</b><span>Riley’s phone, signed in</span></div></div>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+    <p class="frame-cap">The quiet end: a line, not a nagging card. The card stays until every step is done or skipped (<code>docs/36</code> §2); it is not hidden without an answer.</p>
+  </figure>
+  <div class="wrap-row echoes">
+    <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-finish-done"></div></div><p class="frame-cap">820 px.</p></figure>
+    <figure class="shot m0"><div class="phone auto" data-clone="#wz-finish-done" data-title="Home"></div><p class="frame-cap">390 px.</p></figure>
+  </div>
+</section>
+
+<!-- ================================================================== THE FRAME TABLE -->
+<section class="part" id="every-frame">
+  <div class="part-head"><span class="num">20</span><h2>Every checklist item, and its frames</h2></div>
+  <p class="intro">One row per item of the brief. Each frame named here is drawn at PC 1280 and echoed from the same markup at tablet 820 and phone 390; the phone always has Back and Menu at the top and no bottom bar (D-94).</p>
+  <div style="border:1px solid var(--outline);border-radius:12px;overflow:hidden">
+    <table class="vt">
+      <tr><th>#</th><th>The item</th><th>Its frames (each at 1280 · 820 · 390)</th></tr>
+      <tr><td class="n">01</td><td>Welcome, “Step n of 9”, progress, language</td><td><code>wz-gate</code> (the built setup-code gate and its answers) · <code>wz-welcome</code></td></tr>
+      <tr><td class="n">02</td><td>Owner account, every field error</td><td><code>wz-account</code> (name, username taken, username characters, password length, the two differ, the server’s answer) · <code>wz-reveal</code></td></tr>
+      <tr><td class="n">03</td><td>Recovery key: print, saved, Continue</td><td><code>wz-key-a</code> (not saved, Continue dim) · <code>wz-key-b</code> (saved, Continue on)</td></tr>
+      <tr><td class="n">04</td><td>The two keys, shown once</td><td><code>wz-twokeys</code> (both keys, copy, print, saved, what is lost)</td></tr>
+      <tr><td class="n">05</td><td>Server name and colour</td><td><code>wz-name</code></td></tr>
+      <tr><td class="n">06</td><td>Music folder: browse, add another, none, nearly full, unreadable, read-only</td><td><code>wz-music</code> · <code>wz-music-empty</code> · <code>wz-music-bad</code></td></tr>
+      <tr><td class="n">07</td><td>Checking this computer: each pass and fail</td><td><code>wz-check-ok</code> · <code>wz-check-bad</code></td></tr>
+      <tr><td class="n">08</td><td>Songs you don’t have: the note, the pace</td><td><code>wz-songs</code></td></tr>
+      <tr><td class="n">09</td><td>Away from home: command, Check, success, failure, skip</td><td><code>wz-away</code> · <code>wz-away-ok</code></td></tr>
+      <tr><td class="n">10</td><td>Friends on other servers: its place only</td><td><code>wz-friends</code></td></tr>
+      <tr><td class="n">11</td><td>Phone pairing QR (<code>encore pair</code>)</td><td><code>wz-pair</code> · <code>wz-pair-term</code></td></tr>
+      <tr><td class="n">12</td><td>First invitation: link and QR</td><td><code>wz-invite</code></td></tr>
+      <tr><td class="n">13</td><td>All set</td><td><code>wz-allset</code></td></tr>
+      <tr><td class="n">14</td><td>Every question: Back, Skip, later; resumed; Stop asks; a failed stage with Try again and its log</td><td><code>wz-question</code> · <code>wz-later</code> · <code>wz-resume</code> · <code>wz-stop</code> · <code>wz-failed</code></td></tr>
+      <tr><td class="n">15</td><td>The summary of choices, each with Change</td><td><code>wz-summary</code></td></tr>
+      <tr><td class="n">16</td><td>The terminal door and the flags table</td><td><code>wz-term-start</code> · <code>wz-term-end</code> · <code>wz-flags</code></td></tr>
+      <tr><td class="n">17</td><td>Walls: memory, internet, private image, Tailscale, Windows, 32-bit Pi, VM console, Windows warning, NAS Compose</td><td><code>wz-wall-mem</code> · <code>wz-wall-net</code> · <code>wz-wall-image</code> · <code>wz-wall-ts</code> · <code>wz-wall-win</code> · <code>wz-wall-pi</code> · <code>wz-wall-vm</code> · <code>wz-wall-smartscreen</code> · <code>wz-wall-nas</code></td></tr>
+      <tr><td class="n">18</td><td>Update, remove (what is kept), move</td><td><code>wz-update</code> · <code>wz-uninstall</code> · <code>wz-move</code></td></tr>
+      <tr><td class="n">19</td><td>“Finish setting up” on Home</td><td><code>wz-finish</code> · <code>wz-finish-done</code></td></tr>
+    </table>
+  </div>
+  <p class="frame-cap" style="max-width:none;margin-top:14px">Outside the brief, and kept for completeness: the built setup page’s other answers are in <code>wz-gate</code>; the install half (door, where it runs, the cards, the stages, ready, resume) is <code>index.html</code> part 12.</p>
+</section>
+
+</main>
+
+
+<template id="rail-v2">
+  <aside class="rail">
+    <div class="brand"><svg class="ic" style="width:22px;height:22px;color:var(--accent)"><use href="#i-mark"/></svg> Encore <span class="tagadm">ADMIN</span></div>
+    <div class="glab">Overview</div>
+    <span class="nav" data-nav="home"><svg class="ic"><use href="#i-home"/></svg>Home</span>
+    <div class="glab">Your people</div>
+    <span class="nav" data-nav="people"><svg class="ic"><use href="#i-people"/></svg>People</span>
+    <span class="nav" data-nav="friends"><svg class="ic"><use href="#i-globe"/></svg>Friends on other servers</span>
+    <div class="glab">Your music</div>
+    <span class="nav" data-nav="library"><svg class="ic"><use href="#i-music"/></svg>Library and storage</span>
+    <span class="nav" data-nav="imports"><svg class="ic"><use href="#i-download"/></svg>Imports and downloads</span>
+    <div class="glab">This server</div>
+    <span class="nav" data-nav="backups"><svg class="ic"><use href="#i-backup"/></svg>Backups</span>
+    <span class="nav" data-nav="updates"><svg class="ic"><use href="#i-update"/></svg>Updates</span>
+    <span class="nav" data-nav="away"><svg class="ic"><use href="#i-globe"/></svg>Away from home</span>
+    <span class="nav" data-nav="settings"><svg class="ic"><use href="#i-gear"/></svg>Settings</span>
+    <div class="glab">Help</div>
+    <span class="nav" data-nav="logs"><svg class="ic"><use href="#i-logs"/></svg>Logs</span>
+    <div class="foot">
+      <span class="nav"><svg class="ic"><use href="#i-out"/></svg>Sign out</span>
+      <div class="srv"><span class="nm">Maple Street</span><span class="sm">Signed in as Riley</span></div>
+    </div>
+  </aside>
+</template>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-mark" viewBox="0 0 24 24"><g fill="currentColor" stroke="none"><rect x="2" y="9" width="3.4" height="9" rx="1.7"/><rect x="7.4" y="4" width="3.4" height="16" rx="1.7"/><rect x="12.8" y="7" width="3.4" height="11" rx="1.7"/><rect x="18.2" y="11" width="3.4" height="6" rx="1.7"/></g></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></symbol>
+    <symbol id="i-people" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></symbol>
+    <symbol id="i-music" viewBox="0 0 24 24"><circle cx="7" cy="18" r="3"/><circle cx="17" cy="16" r="3"/><path d="M10 18V7l10-2v11"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 21h16"/></symbol>
+    <symbol id="i-backup" viewBox="0 0 24 24"><path d="M4 7c0-2 3.6-3 8-3s8 1 8 3-3.6 3-8 3-8-1-8-3z"/><path d="M4 7v10c0 2 3.6 3 8 3s8-1 8-3V7"/><path d="M4 12c0 2 3.6 3 8 3s8-1 8-3"/></symbol>
+    <symbol id="i-update" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c3 3 3 15 0 18"/><path d="M12 3c-3 3-3 15 0 18"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/></symbol>
+    <symbol id="i-logs" viewBox="0 0 24 24"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h10"/></symbol>
+    <symbol id="i-out" viewBox="0 0 24 24"><path d="M10 4H5v16h5"/><path d="M15 8l4 4-4 4"/><path d="M19 12H9"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3l10 18H2z"/><path d="M12 10v5"/><path d="M12 18v.5"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h10"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18h2"/></symbol>
+    <symbol id="i-laptop" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="11" rx="2"/><path d="M2 20h20"/></symbol>
+    <symbol id="i-tablet" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M11 18h2"/></symbol>
+  </defs>
+</svg>
+
+<script>
+// The rail is written once, in a template, and copied into every frame.
+for (const slot of document.querySelectorAll('.rail-slot')) {
+  const tpl = document.getElementById(slot.dataset.template || 'rail-v2');
+  if (!tpl) continue;
+  const node = tpl.content.cloneNode(true);
+  const page = slot.dataset.page;
+  for (const item of node.querySelectorAll('[data-nav]')) {
+    if (item.dataset.nav === page) item.setAttribute('aria-current', 'page');
+    else item.removeAttribute('aria-current');
+  }
+  slot.replaceWith(node);
+}
+
+// A tablet copy of a page, at the width the tablet rule gives it.
+for (const el of document.querySelectorAll('[data-from]')) {
+  const src = document.querySelector(el.dataset.from);
+  if (!src) continue;
+  // The source's own classes carry its styles: without them a copy is unstyled.
+  for (const c of src.classList) if (c !== 'frame') el.classList.add(c);
+  el.append(...[...src.children].map((n) => n.cloneNode(true)));
+}
+
+// A phone copy: 390 px, Back and Menu at the top, no bottom bar (D-94).
+for (const el of document.querySelectorAll('.phone.auto')) {
+  const src = el.dataset.clone ? document.querySelector(el.dataset.clone) : null;
+  const status = document.createElement('div');
+  status.className = 'p-status';
+  const clock = document.createElement('span'); clock.textContent = '9:41';
+  const where = document.createElement('span'); where.textContent = 'Our music';
+  status.append(clock, where);
+  const top = document.createElement('div');
+  top.className = 'p-top';
+  const back = document.createElement('span'); back.className = 'ptb'; back.textContent = '‹ Back';
+  const title = document.createElement('span'); title.className = 'pt'; title.textContent = el.dataset.title || 'Encore';
+  const menu = document.createElement('span'); menu.className = 'ptm'; menu.textContent = 'Menu';
+  top.append(back, title, menu);
+  const body = document.createElement('div');
+  body.className = 'p-body v2';
+  el.replaceChildren(status, top, body);
+  if (src) {
+    // The source's own classes carry its styles (.install and others): without them a copy is unstyled.
+    for (const c of src.classList) if (c !== 'frame') body.classList.add(c);
+    body.append(...[...src.children].map((n) => n.cloneNode(true)));
+  }
+}
+
+// A wide drawing shown inside a narrower window is scaled, never clipped.
+function fitDrawings() {
+  for (const el of document.querySelectorAll('.frame, .strip, .phone')) {
+    const parent = el.parentElement;
+    if (!parent) continue;
+    el.style.transform = '';
+    parent.style.height = '';
+    parent.style.overflow = '';
+    const available = parent.clientWidth;
+    const width = el.offsetWidth;
+    if (width > available && available > 0) {
+      const scale = available / width;
+      el.style.transformOrigin = 'top left';
+      el.style.transform = `scale(${scale})`;
+      parent.style.height = `${el.offsetHeight * scale}px`;
+      parent.style.overflow = 'hidden';
+    }
+  }
+}
+fitDrawings();
+window.addEventListener('resize', fitDrawings);
+</script>
+
+</body>
+</html>
