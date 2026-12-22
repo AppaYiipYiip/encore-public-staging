@@ -69,23 +69,32 @@ void main() {
     await settle(tester);
   }
 
-  /// Opens an empty playlist named [name] on the short phone with a song
-  /// playing, and checks the page's only button is fully above the mini player.
+  /// Opens an empty playlist named [name] on [size] with a song playing, and
+  /// checks the page's only button is fully above the mini player.
+  /// [padding] is the phone's system bars in dp (the test screen is drawn 3x).
   /// With [scrollFirst] it is scrolled into view first: on a short phone with
   /// large text and a long name the header alone is taller than the screen, so
   /// the button starts below the fold (the page scrolls).
+  /// With [ordinary] it also checks the page has room for the ordinary empty
+  /// state (the icon), so a larger screen still looks as it did.
   Future<void> expectPlaylistButtonAboveMiniPlayer(
     WidgetTester tester, {
     String name = 'Blank',
     double textScale = 1,
     bool scrollFirst = false,
+    Size size = const Size(392, 807),
+    EdgeInsets padding = EdgeInsets.zero,
+    bool ordinary = false,
   }) async {
     tester.platformDispatcher.textScaleFactorTestValue = textScale;
     addTearDown(tester.platformDispatcher.clearAllTestValues);
-    // 392x807 dp is the short phone; a song is playing, so the mini player
-    // takes its room above the navigation bar.
-    final app = await pump(tester,
-        size: const Size(392, 807), playing: samplePlaying());
+    tester.view.padding =
+        FakeViewPadding(top: padding.top * 3, bottom: padding.bottom * 3);
+    tester.view.viewPadding = tester.view.padding;
+    addTearDown(tester.view.resetPadding);
+    addTearDown(tester.view.resetViewPadding);
+    // A song is playing, so the mini player takes its room above the tabs.
+    final app = await pump(tester, size: size, playing: samplePlaying());
     final id = await (await ProviderScope.containerOf(
                 tester.element(find.byType(Scaffold).first))
             .read(sessionProvider.future))!
@@ -96,6 +105,10 @@ void main() {
     final mini = tester.getRect(find.byType(MiniPlayer));
     expect(mini.height, greaterThan(0),
         reason: 'the mini player is really there (a song is playing)');
+    if (ordinary) {
+      expect(find.byIcon(Icons.queue_music_rounded), findsOneWidget,
+          reason: 'a page with room draws the ordinary empty state');
+    }
     final findButton = find.widgetWithText(FilledButton, 'Find songs');
     if (scrollFirst) {
       await tester.ensureVisible(findButton);
@@ -107,6 +120,8 @@ void main() {
     expect(button.bottom, lessThanOrEqualTo(mini.top),
         reason: 'the button is fully above the mini player, so no part of '
             'it is behind it');
+    expect(tester.takeException(), isNull,
+        reason: 'nothing overflows on ${size.width}x${size.height} dp');
     await closeApp(tester, app.db);
   }
 
@@ -321,6 +336,35 @@ void main() {
               // below the fold and the page scrolls to it.
               scrollFirst: true,
             ));
+
+    // The bars of a phone: the status bar above, the three navigation buttons
+    // below (24 and 48 dp; the test screen is drawn 3x).
+    const bars = EdgeInsets.only(top: 24, bottom: 48);
+
+    testWidgets(
+        'on the A35 screen with the system bars, the only button is above the mini player',
+        (tester) => expectPlaylistButtonAboveMiniPlayer(tester,
+            size: const Size(384, 832), padding: bars));
+
+    testWidgets(
+        'on a 411x891 phone with the system bars, the only button is above the mini player',
+        (tester) => expectPlaylistButtonAboveMiniPlayer(tester,
+            size: const Size(411, 891), padding: bars));
+
+    testWidgets(
+        'on a small 360x640 phone with the system bars, the only button is above the mini player',
+        (tester) => expectPlaylistButtonAboveMiniPlayer(tester,
+            size: const Size(360, 640), padding: bars));
+
+    testWidgets(
+        'the same on the small phone at text 1.6: no overflow, the button still above the mini player',
+        (tester) => expectPlaylistButtonAboveMiniPlayer(tester,
+            size: const Size(360, 640), padding: bars, textScale: 1.6));
+
+    testWidgets(
+        'a large screen keeps the ordinary empty state',
+        (tester) => expectPlaylistButtonAboveMiniPlayer(tester,
+            size: const Size(800, 1280), ordinary: true));
   });
 
   group('library', () {

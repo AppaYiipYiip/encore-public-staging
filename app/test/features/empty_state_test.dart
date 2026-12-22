@@ -46,4 +46,48 @@ void main() {
     expect(action.bottom, lessThanOrEqualTo(explanation.top),
         reason: 'only the page that asked gets the action above the words');
   });
+
+  /// The shared state in a measured room (an empty playlist hands it what the
+  /// header leaves above the mini player).
+  Future<void> showInRoom(WidgetTester tester, double room) =>
+      tester.pumpWidget(MaterialApp(
+        theme:
+            buildEncoreTheme(EncoreColors.dark(), brightness: Brightness.dark),
+        home: Scaffold(
+          body: Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(
+              width: 320,
+              child: EmptyState(
+                icon: Icons.cloud_off_rounded,
+                title: 'Nothing to show right now',
+                message: 'The music catalogue could not be reached.',
+                actionLabel: 'Try again',
+                onAction: () {},
+                actionFirst: true,
+                maxHeight: room,
+              ),
+            ),
+          ),
+        ),
+      ));
+
+  testWidgets('a room too small for the state keeps the action inside it',
+      (tester) async {
+    await showInRoom(tester, 60);
+    final action =
+        tester.getRect(find.widgetWithText(FilledButton, 'Try again'));
+
+    expect(action.bottom, lessThanOrEqualTo(60),
+        reason: 'the button is never the part that is clipped');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a room with space draws the ordinary state', (tester) async {
+    await showInRoom(tester, 500);
+
+    expect(find.byIcon(Icons.cloud_off_rounded), findsOneWidget,
+        reason: 'nothing changes where the state already fits');
+    expect(tester.takeException(), isNull);
+  });
 }

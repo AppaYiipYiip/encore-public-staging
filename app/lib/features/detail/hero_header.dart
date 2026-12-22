@@ -28,6 +28,7 @@ class CollectionScaffold extends StatelessWidget {
     this.bottomPadding = Space.xxl,
     this.find,
     this.scrollKey,
+    this.maxArtSize,
   });
 
   final String title;
@@ -49,11 +50,17 @@ class CollectionScaffold extends StatelessWidget {
   /// Keeps the scroll position when the page is replaced for a moment and comes back (a playlist's find opens a page of its own).
   final Key? scrollKey;
 
+  /// The largest the hero artwork may be: a page whose content must stay
+  /// above the mini player (an empty playlist) gives it less room on a short
+  /// screen. Null keeps the ordinary size.
+  final double? maxArtSize;
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final media = MediaQuery.of(context);
-    final cover = math.min(media.size.width * 0.62, 260.0);
+    final cover =
+        math.min(media.size.width * 0.62, math.min(260.0, maxArtSize ?? 260.0));
     final top = tint ?? c.surfaceHigh;
     final mid = Color.lerp(top, c.bg, 0.55)!;
 

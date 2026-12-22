@@ -532,6 +532,7 @@ class EmptyState extends StatelessWidget {
     this.actionLabel,
     this.onAction,
     this.actionFirst = false,
+    this.maxHeight,
   });
 
   final IconData icon;
@@ -546,14 +547,27 @@ class EmptyState extends StatelessWidget {
   /// would push it behind (an empty playlist).
   final bool actionFirst;
 
+  /// The height the page has left for this state, when the page can measure it
+  /// (an empty playlist does: what its header leaves above the mini player).
+  ///
+  /// Given a room too small for the ordinary arrangement, the state keeps the
+  /// action in view: the words sit above it and the top of them is clipped,
+  /// never the button. Null: as tall as its content, in the middle of what it
+  /// is given.
+  final double? maxHeight;
+
+  /// A room this tall draws the ordinary state, the one every other page
+  /// draws; a smaller one is arranged around its action, whose place is kept.
+  static const double _roomForTheOrdinaryState = 320;
+
   @override
   Widget build(BuildContext context) {
-    final action = actionLabel == null
+    final button = actionLabel == null
         ? null
-        : Padding(
-            padding: const EdgeInsets.only(top: Space.xl),
-            child: FilledButton(onPressed: onAction, child: Text(actionLabel!)),
-          );
+        : FilledButton(onPressed: onAction, child: Text(actionLabel!));
+    final action = button == null
+        ? null
+        : Padding(padding: const EdgeInsets.only(top: Space.xl), child: button);
     final explanation = message == null
         ? null
         : Padding(
@@ -561,7 +575,7 @@ class EmptyState extends StatelessWidget {
             child: Text(message!,
                 style: context.text.bodyMedium, textAlign: TextAlign.center),
           );
-    return Center(
+    final ordinary = Center(
       child: Padding(
         padding: const EdgeInsets.all(Space.xxl),
         child: Column(
@@ -578,7 +592,53 @@ class EmptyState extends StatelessWidget {
         ),
       ),
     );
+    final room = maxHeight;
+    if (room == null || room >= _roomForTheOrdinaryState) return ordinary;
+    return SizedBox(
+      height: room,
+      child: ClipRect(
+        child: CustomSingleChildLayout(
+          delegate: const _KeepTheActionInView(),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Space.xxl),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(title,
+                    style: context.text.titleLarge,
+                    textAlign: TextAlign.center),
+                if (explanation != null) explanation,
+                if (button != null)
+                  Padding(
+                      padding: const EdgeInsets.only(top: Space.md),
+                      child: button),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
+}
+
+/// Puts the state at the top of its room when it fits; when it does not, the
+/// bottom of it (the action) stays at the bottom of the room and the words
+/// above are what gets clipped.
+class _KeepTheActionInView extends SingleChildLayoutDelegate {
+  const _KeepTheActionInView();
+
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
+      BoxConstraints(maxWidth: constraints.maxWidth);
+
+  @override
+  Offset getPositionForChild(Size size, Size childSize) =>
+      childSize.height <= size.height
+          ? Offset.zero
+          : Offset(0, size.height - childSize.height);
+
+  @override
+  bool shouldRelayout(covariant SingleChildLayoutDelegate oldDelegate) => false;
 }
 
 /// Pill-shaped filter chip row (Home / Library / Search).
