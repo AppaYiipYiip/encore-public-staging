@@ -1661,8 +1661,14 @@ class PlaybackEngine implements PlaybackFacade {
       _notify(const PlaybackNotice(
           "Can't reach your server yet. Check your connection and try again.",
           isError: true));
-      PerfMonitor.instance.cancel('play.tap->playing');
-      PerfMonitor.instance.cancel('play.audible');
+      // The queue and the screen already name this song while the player still holds the one before it:
+      // what is named must be what sounds. The player is given up where it stood (PB-25), never left
+      // sounding under another song's name, and Play loads the song shown afresh.
+      final at = _here;
+      await _giveUp('the song has no address: give the player up');
+      // A reload of the same song keeps its place; for a song the queue moved to, that place is its start.
+      _keepPlace(at);
+      _lastPosition = at;
       _emitAll();
       return;
     }
