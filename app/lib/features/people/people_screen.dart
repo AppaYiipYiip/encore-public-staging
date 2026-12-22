@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/logger.dart';
 import '../../core/result.dart';
 import '../../data/people/people_client.dart';
 import '../../design/tokens.dart';
@@ -34,21 +35,32 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
     if (_busy) return;
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _busy = true);
-    final api = await ref.read(peopleApiProvider.future);
-    final result = api == null
-        ? const Result<void>.err(
-            NotFoundFailure('This server has no list of people.'))
-        : await change(api);
-    ref.invalidate(peopleDirectoryProvider);
-    await ref.read(peopleDirectoryProvider.future);
-    if (!mounted) return;
-    setState(() => _busy = false);
-    final failure = result.failureOrNull;
-    final text = failure?.message ?? done;
-    if (text != null) {
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(text)));
+    try {
+      final api = await ref.read(peopleApiProvider.future);
+      final result = api == null
+          ? const Result<void>.err(
+              NotFoundFailure('This server has no list of people.'))
+          : await change(api);
+      ref.invalidate(peopleDirectoryProvider);
+      await ref.read(peopleDirectoryProvider.future);
+      if (!mounted) return;
+      final failure = result.failureOrNull;
+      final text = failure?.message ?? done;
+      if (text != null) {
+        messenger
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(text)));
+      }
+    } on Object catch (error) {
+      Log.warn('people', 'could not finish the change', error);
+      if (mounted) {
+        messenger
+          ..hideCurrentSnackBar()
+          ..showSnackBar(const SnackBar(
+              content: Text('Could not finish that change. Try again.')));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
 

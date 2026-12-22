@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/logger.dart';
 import '../../data/repos/request_repository.dart';
 import '../../design/tokens.dart';
 import '../requests/download_service_sheet.dart';
@@ -32,25 +33,29 @@ class _RequestsSettingsScreenState
       _testing = true;
       _testResult = null;
     });
-    final backend = await ref.read(requestBackendProvider.future);
-    if (backend == null) {
+    var result = 'Could not test the connection. Try again.';
+    try {
+      // A test asks again: the answer that failed last time may be stale.
+      ref.invalidate(requestBackendProvider);
+      final backend = await ref.read(requestBackendProvider.future);
+      if (backend == null) {
+        result = 'Not connected yet.';
+      } else {
+        result = (await backend.check()).when(
+          ok: (user) => 'Connected as $user.',
+          err: (failure) => failure.message,
+        );
+      }
+    } on Object catch (error) {
+      Log.warn('requests', 'could not test the connection', error);
+    } finally {
       if (mounted) {
         setState(() {
           _testing = false;
-          _testResult = 'Not connected yet.';
+          _testResult = result;
         });
       }
-      return;
     }
-    final result = await backend.check();
-    if (!mounted) return;
-    setState(() {
-      _testing = false;
-      _testResult = result.when(
-        ok: (user) => 'Connected as $user.',
-        err: (failure) => failure.message,
-      );
-    });
   }
 
   @override

@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/share_out.dart';
+import '../../core/logger.dart';
 import '../../data/encore/encore_people.dart' show EncorePeopleApi;
 import '../../data/people/people_client.dart';
 import '../../design/tokens.dart';
@@ -51,19 +52,27 @@ class _ServiceInviteState extends ConsumerState<ServiceInviteDialog> {
       _busy = true;
       _error = null;
     });
-    final api = await ref.read(peopleApiProvider.future);
-    // Only an owner is shown the choice (so it stays a guest for everybody
-    // else), and the service ignores it from anybody who is not one.
-    final result = await api?.createInvite(role: _role);
-    if (!mounted) return;
-    setState(() {
-      _busy = false;
-      _made = result?.valueOrNull;
-      _error = result == null
-          ? 'This server has no invitations.'
-          : result.failureOrNull?.message;
-    });
-    if (result?.isOk ?? false) unawaited(_load());
+    try {
+      final api = await ref.read(peopleApiProvider.future);
+      // Only an owner is shown the choice (so it stays a guest for everybody
+      // else), and the service ignores it from anybody who is not one.
+      final result = await api?.createInvite(role: _role);
+      if (!mounted) return;
+      setState(() {
+        _made = result?.valueOrNull;
+        _error = result == null
+            ? 'This server has no invitations.'
+            : result.failureOrNull?.message;
+      });
+      if (result?.isOk ?? false) unawaited(_load());
+    } on Object catch (error) {
+      Log.warn('people', 'could not make an invitation', error);
+      if (mounted) {
+        setState(() => _error = 'Could not make an invitation. Try again.');
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   Future<void> _revoke(String id) async {

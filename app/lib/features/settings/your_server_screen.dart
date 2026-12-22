@@ -5,6 +5,7 @@ import '../../app/connection.dart'
     show ServerReachability, serverReachabilityProvider;
 import '../../app/providers.dart';
 import '../../app/server_kind.dart';
+import '../../core/logger.dart';
 import '../../core/result.dart';
 import '../../data/fetch/fetch_client.dart';
 import '../../data/sync/sync_scheduler.dart';
@@ -371,18 +372,27 @@ class _ConnectedServiceState extends ConsumerState<_ConnectedService> {
       _testing = true;
       _result = null;
     });
-    final backend = await ref.read(requestBackendProvider.future);
-    final result = backend == null
-        ? 'Not connected yet.'
-        : (await backend.check()).when(
-            ok: (user) => 'Working - signed in as $user.',
-            err: (failure) => failure.message,
-          );
-    if (!mounted) return;
-    setState(() {
-      _testing = false;
-      _result = result;
-    });
+    var result = 'Could not test the connection. Try again.';
+    try {
+      // A test asks again: the answer that failed last time may be stale.
+      ref.invalidate(requestBackendProvider);
+      final backend = await ref.read(requestBackendProvider.future);
+      result = backend == null
+          ? 'Not connected yet.'
+          : (await backend.check()).when(
+              ok: (user) => 'Working - signed in as $user.',
+              err: (failure) => failure.message,
+            );
+    } on Object catch (error) {
+      Log.warn('server', 'could not test the download service', error);
+    } finally {
+      if (mounted) {
+        setState(() {
+          _testing = false;
+          _result = result;
+        });
+      }
+    }
   }
 
   @override

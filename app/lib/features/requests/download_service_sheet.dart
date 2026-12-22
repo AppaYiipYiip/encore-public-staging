@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/providers.dart';
+import '../../core/logger.dart';
 import '../../core/network_policy.dart';
 import '../../core/result.dart';
 import '../../data/db/app_database.dart';
@@ -93,23 +94,32 @@ class _DownloadServiceSheetState extends ConsumerState<DownloadServiceSheet> {
   }
 
   Future<void> _look() async {
-    await _loadServer();
-    final saved =
-        Uri.tryParse(ref.read(settingsProvider).requestPortalUrl ?? '');
-    final candidates = PortalDiscovery.nearbyAddresses(
-      _endpoints,
-      saved: saved != null && saved.host.isNotEmpty ? saved : null,
-    );
-    _asked = candidates;
-    final found = candidates.isEmpty
-        ? const <Uri>[]
-        : await ref.read(portalDiscoveryProvider).findNearby(candidates);
-    if (!mounted) return;
-    setState(() {
-      _found = found;
-      _chosen = found.isEmpty ? null : found.first;
-      _phase = found.isEmpty ? _Phase.none : _Phase.found;
-    });
+    try {
+      await _loadServer();
+      final saved =
+          Uri.tryParse(ref.read(settingsProvider).requestPortalUrl ?? '');
+      final candidates = PortalDiscovery.nearbyAddresses(
+        _endpoints,
+        saved: saved != null && saved.host.isNotEmpty ? saved : null,
+      );
+      _asked = candidates;
+      final found = candidates.isEmpty
+          ? const <Uri>[]
+          : await ref.read(portalDiscoveryProvider).findNearby(candidates);
+      if (!mounted) return;
+      setState(() {
+        _found = found;
+        _chosen = found.isEmpty ? null : found.first;
+        _phase = found.isEmpty ? _Phase.none : _Phase.found;
+      });
+    } on Object catch (error) {
+      Log.warn('requests', 'could not look for the download service', error);
+      if (!mounted) return;
+      setState(() {
+        _phase = _Phase.typing;
+        _message = 'Could not look for it. Type its address.';
+      });
+    }
   }
 
   Future<void> _search() async {
@@ -182,69 +192,78 @@ class _DownloadServiceSheetState extends ConsumerState<DownloadServiceSheet> {
   Future<void> _connect({String? user, String? password}) async {
     final target = _chosen;
     if (target == null) return;
-    final server = _server;
-    final reuse = user == null;
-    final store = ref.read(credentialStoreProvider);
-    String? login = user;
-    String? secret = password;
-    if (reuse) {
-      if (server == null || !mayReuseServerLogin(target, _endpoints)) {
-        setState(() {
-          _phase = _Phase.login;
-          _message = 'This address is not on your music server\'s network, '
-              'so enter the login of the download service.';
-        });
+    try {
+      final server = _server;
+      final reuse = user == null;
+      final store = ref.read(credentialStoreProvider);
+      String? login = user;
+      String? secret = password;
+      if (reuse) {
+        if (server == null || !mayReuseServerLogin(target, _endpoints)) {
+          setState(() {
+            _phase = _Phase.login;
+            _message = 'This address is not on your music server\'s network, '
+                'so enter the login of the download service.';
+          });
+          return;
+        }
+        login = server.username;
+        secret = await store.readPassword(server.id);
+      }
+      if (login == null || login.isEmpty || secret == null || secret.isEmpty) {
+        setState(() => _phase = _Phase.login);
         return;
       }
-      login = server.username;
-      secret = await store.readPassword(server.id);
-    }
-    if (login == null || login.isEmpty || secret == null || secret.isEmpty) {
-      setState(() => _phase = _Phase.login);
-      return;
-    }
-    setState(() {
-      _phase = _Phase.connecting;
-      _message = null;
-    });
-    final client = ref.read(portalClientFactoryProvider)(
-      baseUrl: target,
-      username: login,
-      password: secret,
-    );
-    final result = await client.check();
-    if (!mounted) return;
-    switch (result) {
-      case Ok():
-        final settings = ref.read(settingsProvider.notifier);
-        settings
-          ..setRequestPortalUrl(target.toString())
-          ..setRequestPortalUser(login)
-          ..setRequestsEnabled(true);
-        if (reuse) {
-          // No password of its own: the service keeps taking the music
-          // server's login, including after that one changes.
-          await store.deleteSecret(kPortalPasswordKey);
-        } else {
-          await store.writeSecret(kPortalPasswordKey, secret);
-        }
-        ref.invalidate(requestBackendProvider);
-        if (mounted) Navigator.of(context).pop(true);
-      case Err(:final failure):
-        setState(() {
-          if (failure is AuthFailure) {
-            _phase = _Phase.login;
-            _message = reuse
-                ? 'The download service is there, but it does not accept your '
-                    'music server login. It may have its own accounts - enter '
-                    'it here.'
-                : 'The download service did not accept that login.';
+      setState(() {
+        _phase = _Phase.connecting;
+        _message = null;
+      });
+      final client = ref.read(portalClientFactoryProvider)(
+        baseUrl: target,
+        username: login,
+        password: secret,
+      );
+      final result = await client.check();
+      if (!mounted) return;
+      switch (result) {
+        case Ok():
+          final settings = ref.read(settingsProvider.notifier);
+          settings
+            ..setRequestPortalUrl(target.toString())
+            ..setRequestPortalUser(login)
+            ..setRequestsEnabled(true);
+          if (reuse) {
+            // No password of its own: the service keeps taking the music
+            // server's login, including after that one changes.
+            await store.deleteSecret(kPortalPasswordKey);
           } else {
-            _phase = _Phase.typing;
-            _address.text = _hostPort(target);
-            _message = describeFailure(target, failure);
+            await store.writeSecret(kPortalPasswordKey, secret);
           }
-        });
+          ref.invalidate(requestBackendProvider);
+          if (mounted) Navigator.of(context).pop(true);
+        case Err(:final failure):
+          setState(() {
+            if (failure is AuthFailure) {
+              _phase = _Phase.login;
+              _message = reuse
+                  ? 'The download service is there, but it does not accept your '
+                      'music server login. It may have its own accounts - enter '
+                      'it here.'
+                  : 'The download service did not accept that login.';
+            } else {
+              _phase = _Phase.typing;
+              _address.text = _hostPort(target);
+              _message = describeFailure(target, failure);
+            }
+          });
+      }
+    } on Object catch (error) {
+      Log.warn('requests', 'could not sign in to the download service', error);
+      if (!mounted) return;
+      setState(() {
+        _phase = user == null ? _Phase.found : _Phase.login;
+        _message = 'Could not sign in. Try again.';
+      });
     }
   }
 
