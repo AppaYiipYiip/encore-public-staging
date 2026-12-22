@@ -400,11 +400,10 @@ class ServerSession {
         for (final e in found)
           if (!have.any((h) => h.url == e.url)) e,
       ];
-      // Only the made-up default is replaced: a name the person chose is theirs, and a hostile name is made
-      // safe before it is saved (F-16).
+      // The server's own name, made safe (F-16): a Host who renames it is followed. The phone has no way to
+      // name a server; if one is added, it must mark the name as the person's and this must then leave it alone.
       final toldName = cleanServerName(name);
-      final madeUp = row.name == defaultServerName || row.name.trim().isEmpty;
-      final rename = toldName != null && madeUp && toldName != row.name;
+      final rename = toldName != null && toldName != row.name;
       if (fresh.isEmpty && !rename) return;
       await (db.update(db.servers)..where((s) => s.id.equals(serverId))).write(
         ServersCompanion(

@@ -474,11 +474,11 @@ void main() {
           reason: 'the row read before was the old name');
     });
 
-    test('F-16: a name the person chose is never overwritten by the server\'s',
+    test('F-16: a server renamed by its Host is named right on the phone',
         () async {
-      await learnFrom([('away', away)], savedName: 'Living room');
+      await learnFrom([('away', away)], savedName: 'The old name');
 
-      expect((await saved()).name, 'Living room');
+      expect((await saved()).name, 'Home music');
     });
 
     test('F-16: an empty or blank name from the server changes nothing',
