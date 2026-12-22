@@ -54,8 +54,6 @@ void main() {
     'import music': '/settings/import',
     'about': '/settings/about',
     'profiles': '/profiles',
-    'now playing': '/player',
-    'lyrics': '/lyrics',
   };
 
   group('three navigation buttons (48 dp)', () {
@@ -67,12 +65,38 @@ void main() {
           tester,
           DeviceProfile.threeButtons,
           entry.value,
-          playing: entry.value == '/player' || entry.value == '/lyrics',
         );
 
         expect(find.byType(SystemBarInset), findsOneWidget,
             reason: 'the page gets the bar space from the one shared place');
         await expectReachable(tester, DeviceProfile.threeButtons, entry.key);
+
+        await closeApp(tester, db);
+        semantics.dispose();
+      });
+    }
+
+    for (final location in const ['/player', '/lyrics']) {
+      testWidgets(
+          '$location keeps its own inset: its tint reaches the bottom, '
+          'its controls stay above the bar', (tester) async {
+        final semantics = tester.ensureSemantics();
+        final db = await openPushed(
+          tester,
+          DeviceProfile.threeButtons,
+          location,
+          playing: true,
+        );
+
+        expect(find.byType(SystemBarInset), findsNothing,
+            reason: 'a wrapper would paint a strip under the tinted page');
+        final tinted = find.byWidgetPredicate((w) =>
+            w is DecoratedBox &&
+            w.decoration is BoxDecoration &&
+            (w.decoration as BoxDecoration).gradient != null);
+        expect(tester.getRect(tinted.first).bottom,
+            DeviceProfile.threeButtons.size.height);
+        await expectReachable(tester, DeviceProfile.threeButtons, location);
 
         await closeApp(tester, db);
         semantics.dispose();

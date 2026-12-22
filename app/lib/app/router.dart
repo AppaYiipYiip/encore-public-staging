@@ -97,8 +97,7 @@ List<RouteBase> _detailRoutes() => [
       ),
     ];
 
-/// One page pushed outside the tab shell (a settings page, the player, the
-/// lyrics): the space the phone's bottom system bar takes is given once, by
+/// One page pushed outside the tab shell (a settings page): the space the phone's bottom system bar takes is given once, by
 /// [SystemBarInset], never screen by screen (REQ-NFR-26).
 ///
 /// The tab branches keep plain [GoRoute]s: inside the shell the
@@ -124,12 +123,14 @@ GoRoute _fullScreen({
       routes: routes,
     );
 
-/// The full-screen player and lyrics slide up from the bottom; they are over
-/// the tabs, so the same [SystemBarInset] is applied once here.
+/// The full-screen player and lyrics slide up from the bottom. They are NOT
+/// wrapped in [SystemBarInset]: each draws its own tinted background to the
+/// very bottom of the screen and keeps its content above the bar with a
+/// [SafeArea]; a wrapper would put a strip of the theme colour under the tint.
 Page<void> _slideUp(GoRouterState state, Widget child) =>
     CustomTransitionPage<void>(
       key: state.pageKey,
-      child: SystemBarInset(child: child),
+      child: child,
       transitionDuration: const Duration(milliseconds: 320),
       reverseTransitionDuration: const Duration(milliseconds: 260),
       transitionsBuilder: (context, animation, secondary, child) {

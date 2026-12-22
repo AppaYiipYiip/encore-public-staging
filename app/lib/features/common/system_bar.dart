@@ -9,13 +9,14 @@ import 'package:flutter/material.dart';
 /// the navigation bar (three buttons, two buttons or the gesture handle) lies
 /// over the app's own pixels. A [Scaffold] does not inset its body for that
 /// space. The tab shell is fine because its [NavigationBar] does it for
-/// itself; every page pushed over it goes through here:
+/// itself; the pages pushed over it go through here (the full-screen player
+/// and lyrics do not: they draw a tinted background to the bottom edge and
+/// keep their content above the bar with their own [SafeArea]):
 ///
-///  * the page keeps the full width and its background still runs behind the
-///    bar (the strip is filled with [background], the page's own colour by
-///    default), so a list may scroll under it as REQ-NFR-26 allows;
-///  * its content stops above the bar, so the last row can be scrolled clear
-///    of it and no control is under it;
+///  * the whole page, lists included, ends above the bar, so nothing is ever
+///    drawn under the buttons and the last row can be scrolled into view;
+///  * the strip behind the bar is filled with [background], by default the
+///    theme's page colour;
 ///  * the bottom padding is taken out of the [MediaQuery] the page sees, so a
 ///    [SafeArea] or a [ListView] inside cannot reserve it a second time;
 ///  * with the keyboard open the bar is behind it ([MediaQueryData.viewInsets]),
