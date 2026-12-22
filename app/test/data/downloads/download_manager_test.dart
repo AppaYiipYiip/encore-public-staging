@@ -218,6 +218,29 @@ void main() {
       expect(manager.verdict, StorageVerdict.ok);
     });
 
+    test('the free-space look runs only while the queue is paused for space',
+        () async {
+      await Future<void>.delayed(const Duration(milliseconds: 450));
+      await manager.settled();
+      manager.spaceWatchEvery = const Duration(milliseconds: 500);
+      disk.free = 1024 * mb + 4 * mb;
+      await repo.pin(PinTargetType.album, 'al1');
+      await manager.reconcile();
+      expect(manager.watchingSpace, isTrue,
+          reason: 'paused for space: look again, slowly');
+
+      // Wi-Fi only, and the phone is on mobile data: another reason holds the
+      // queue now, so looking at free space would only use the battery.
+      policy = const DownloadPolicy(wifiOnly: true, onWifi: false);
+      await manager.reconcile();
+      expect(manager.watchingSpace, isFalse);
+
+      // It may move again: the next pass arms the look again.
+      policy = const DownloadPolicy();
+      await manager.reconcile();
+      expect(manager.watchingSpace, isTrue);
+    });
+
     test('unknown free space does not block', () async {
       disk.free = null;
       await repo.pin(PinTargetType.album, 'al1');

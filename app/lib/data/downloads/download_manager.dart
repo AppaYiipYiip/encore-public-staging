@@ -220,6 +220,10 @@ class DownloadManager {
   /// Why the queue is not moving, as of the last scheduling pass.
   StorageVerdict get verdict => _verdict;
 
+  /// Whether the slow free-space look runs. A test reads it to see the look stop
+  /// when the pause stops being about space (it would only use the battery).
+  bool get watchingSpace => _spaceWatch != null;
+
   /// Changes of [verdict] (the UI shows "downloads paused: ...").
   Stream<StorageVerdict> get verdicts => _verdicts.stream;
 
@@ -468,7 +472,13 @@ class DownloadManager {
     // THE INVARIANT comes before anything that can end the pass early (no connection, every place taken): a held song has no live transfer.
     final stopped = await _repo.heldTrackIds();
     await _holdBackTransfers(stopped);
-    if (!policy.mayTransfer) return;
+    if (!policy.mayTransfer) {
+      // Held for a reason that is not space (no connection, Wi-Fi only): the
+      // free-space look has nothing to do until it can move again, and the
+      // next pass (a network change) arms it again.
+      _watchSpace(false);
+      return;
+    }
     final slots = policy.maxInFlight - _inFlight.length;
     if (slots <= 0) return;
     // Rows already handed to the transport stay `downloading`, so the first
