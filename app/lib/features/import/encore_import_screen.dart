@@ -212,7 +212,7 @@ class _EncoreImportState extends ConsumerState<EncoreImportScreen> {
       _error = failure;
       if (made > 0) {
         _started = 'Started ${plural(made, 'import')}. The server fetches the '
-            'songs in the background: you can leave this page, or close the app.';
+            'songs in the background: you can leave this page.';
       }
     });
     ref.invalidate(encoreImportsProvider);

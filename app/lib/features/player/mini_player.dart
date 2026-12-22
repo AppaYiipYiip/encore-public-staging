@@ -20,6 +20,11 @@ class MiniPlayer extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // A player that did not start is a state, not a passing message (REQ-PLR-01,
+    // 02): it is shown here with a way forward, whether or not a song was
+    // restored.
+    final failure = ref.watch(playbackStartFailureProvider).value;
+    if (failure != null) return const _PlayerNotStarted();
     final snapshot = ref.watch(playbackSnapshotProvider).value;
     final track = snapshot?.track;
     if (track == null) return const SizedBox.shrink();
@@ -163,6 +168,62 @@ class _MiniProgress extends ConsumerWidget {
       minHeight: 2,
       backgroundColor: Colors.white.withValues(alpha: 0.15),
       valueColor: AlwaysStoppedAnimation(EncoreColors.dark().onBg),
+    );
+  }
+}
+
+/// Drawing PL-1 (S-30): the player did not start. One calm sentence, the news
+/// that nothing was lost, and a Try again that really starts a new engine.
+class _PlayerNotStarted extends ConsumerWidget {
+  const _PlayerNotStarted();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.colors;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 0, 8, 6),
+      child: Semantics(
+        container: true,
+        label: 'The player did not start. Nothing was lost.',
+        child: Material(
+          color: c.surfaceHigh,
+          borderRadius: BorderRadius.circular(Radii.card),
+          clipBehavior: Clip.antiAlias,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+                Space.md, Space.sm, Space.sm, Space.sm),
+            child: MediaQuery.withClampedTextScaling(
+              maxScaleFactor: 1.2,
+              child: Row(
+                children: [
+                  Icon(Icons.music_off_rounded, color: c.onBgMuted),
+                  const SizedBox(width: Space.md),
+                  Expanded(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('The player did not start',
+                            style: context.text.titleSmall),
+                        Text(
+                          'Nothing was lost. Your music is still here.',
+                          style: context.text.bodySmall
+                              ?.copyWith(color: c.onBgMuted),
+                        ),
+                      ],
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () =>
+                        unawaited(ref.read(retryPlaybackStartProvider)()),
+                    child: const Text('Try again'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
