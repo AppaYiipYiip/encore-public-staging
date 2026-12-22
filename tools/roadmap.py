@@ -18,6 +18,7 @@ It prints who is working on what, what is waiting for you, any uncommitted board
     python tools/roadmap.py notes [P2-22]                  # read the conversation (all items, or one)
     python tools/roadmap.py inbox --role agent             # what is waiting for you
     python tools/roadmap.py working                        # claims and open pull requests
+    python tools/roadmap.py progress                       # count the picture book's numbers again, and record when (the page says it)
 
 `start` (and `update --resume`) REFUSES an item while anything above it in the plan is not done and fixed (D-74, the owner's rule of 5 Dec 2026).
 
@@ -33,6 +34,7 @@ from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import roadmap_board as rb  # noqa: E402
 import roadmap_notes as rn  # noqa: E402
 import roadmap_plan as rp  # noqa: E402
 import roadmap_work as rw  # noqa: E402
@@ -183,9 +185,22 @@ def main(argv: list[str]) -> int:
     mk.add_argument("item"); mk.add_argument("state", choices=list(rp.STATES)); mk.add_argument("--evidence", default=""); mk.add_argument("--by")
     mk.add_argument("--owner-step", default="", help="with built: the one step left is the owner's, and this is what he has to do (such an item does not hold up the plan)")
     sub.add_parser("working", help="claims and open pull requests")
+    pg = sub.add_parser("progress", help="count the picture book's numbers again and record when (docs/requirements/progress.json)")
+    pg.add_argument("--script", default="", help="the counting script (default: docs/requirements/gen/progress.py under --root)")
+    pg.add_argument("--root", default=argparse.SUPPRESS, help="a checkout (also accepted before the command)")
 
     a = ap.parse_args(argv)
     root = Path(a.root).resolve()
+    if a.cmd == "progress":
+        try:
+            r = rb.count_bars(root, Path(a.script) if a.script else None)
+        except (OSError, RuntimeError, ValueError) as e:
+            print(f"could not count: {e}", file=sys.stderr)
+            return 2
+        if r["output"].strip():
+            print(r["output"].rstrip())
+        print(f"counted {r['bars']} bars; recorded {r['generated']} in docs/requirements/progress.json")
+        return 0
     p = rp.load(root)
     known = known_ids(p)
     try:

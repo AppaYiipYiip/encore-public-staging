@@ -4,8 +4,8 @@
 * The board opens in its own window with no address bar (a Chromium "app window": Brave, Chrome or Edge), so nobody has to look at or type an address. Where there is
   no such browser it opens a normal tab of the default browser. The address still exists for a bookmark: http://roadmap.localhost:8765/ (the name *.localhost
   always means this computer in Chrome, Brave, Edge and Firefox) or http://127.0.0.1:8765/.
-* ONE instance: a second start never opens a second server on another port. If a board already answers on the port it is the same code from the same folder, so
-  the new start just opens a window on it; if it is OLD code or ANOTHER folder, the new start refuses and says which window to close. (On 3 Nov 2026 a board still
+* ONE instance: a second start never opens a second server on another port. If a board already answers on the port, the new start just opens a window on it;
+  it replaces the running board only when its own code is really newer (a newer commit date, never merely a different hash). (On 3 Nov 2026 a board still
   running old code wrote a stale file into the plan; two servers on two ports is how that happens.)
 """
 from __future__ import annotations
@@ -16,12 +16,18 @@ import ntpath
 import os
 import posixpath
 import shutil
+import signal
 import subprocess
 import sys
+import time
 import webbrowser
+from datetime import datetime, timezone
 
 NAME = "roadmap.localhost"
 APP_SIZE = "--window-size=1180,900"
+#: A child started by a console-less parent (the board under pythonw) gets a new console unless this is passed; the owner sees it as a black
+#: window flashing. On Windows the real flag, elsewhere 0 (the default, accepted by subprocess everywhere). Tests: test_roadmap_subprocess.py.
+NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 
 def _paths(platform: str):
@@ -65,7 +71,7 @@ def open_board(port: int, app_window: bool = True, env: dict[str, str] | None = 
     exe = find_app_browser(env, platform, exists) if app_window else None
     if exe:
         try:
-            spawn([exe, f"--app=http://{NAME}:{port}/", APP_SIZE], close_fds=True)
+            spawn([exe, f"--app=http://{NAME}:{port}/", APP_SIZE], close_fds=True, creationflags=NO_WINDOW)
             return f"app window ({_paths(platform or sys.platform).basename(exe)})"
         except OSError:
             pass                                          # fall through to a plain tab
@@ -87,18 +93,57 @@ def probe(port: int, timeout: float = 2.0) -> dict | None:
         c.close()
 
 
-def decide_when_port_is_taken(other: dict | None, root: str, code: str, port: int) -> tuple[str, str]:
-    """('open', message) when the running board is this very one; ('refuse', message) otherwise. Plain words: the owner reads this in a console window."""
+def code_date(folder, files, runner=subprocess.run) -> int | None:
+    """When the board code in this folder was last changed (the time of its newest commit), or None when git cannot say.
+    A board reports it at start, so two boards can tell which code is really NEWER: a different hash alone says nothing about age."""
+    try:
+        r = runner(["git", "-C", str(folder), "log", "-1", "--format=%ct", "--", *files], capture_output=True, text=True, timeout=10,
+                   creationflags=NO_WINDOW)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    text = (r.stdout or "").strip()
+    return int(text) if r.returncode == 0 and text.isdigit() else None
+
+
+def started_at(other: dict) -> int | None:
+    """When the running board started, as Unix time. Its code was loaded then, so it cannot be newer than that: a later commit
+    date of ours proves ours is newer even when the running board does not report its own code date."""
+    try:
+        return int(datetime.strptime(str(other["started"]), "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc).timestamp())
+    except (KeyError, ValueError):
+        return None
+
+
+def decide_when_port_is_taken(other: dict | None, code: str, port: int, mine: int | None = None) -> tuple[str, str]:
+    """('open', message) when the board answering on the port should just be shown; ('replace', message) when it runs older code
+    than this one; ('refuse', message) when the port belongs to another program. Plain words: the owner reads this in a console
+    window. A person is never left with only a message: a board is always opened, and it is replaced only when this code is really
+    newer - by commit date, never merely because its hash differs."""
     if other is None:
         return "refuse", (f"Port {port} is used by another program, not by the roadmap board. Close that program, or start this one on another port with:  --port {port + 1}")
-    same_root = os.path.normcase(str(other.get("root", ""))) == os.path.normcase(root)
-    same_code = other.get("code") == code
-    if same_root and same_code:
+    if other.get("code") == code:
         return "open", "The board is already running: opening it. (Nothing new was started.)"
-    why = []
-    if not same_code:
-        why.append("it is running OLD code (the files changed after it started)")
-    if not same_root:
-        why.append(f"it was started from another folder ({other.get('root')})")
-    return "refuse", (f"Another roadmap board is already running on port {port} (process {other.get('pid', '?')}) and {' and '.join(why)}. "
-                      "Close the window that started it, then start the board again. Nothing was changed.")
+    theirs = other.get("code_date")
+    if not isinstance(theirs, int):
+        theirs = started_at(other)                       # an upper bound: the code it loaded cannot be newer than its start
+    if mine is not None and isinstance(theirs, int) and mine > theirs:
+        return "replace", (f"The board on port {port} (process {other.get('pid', '?')}) runs older code: replacing it with this one.")
+    return "open", (f"The board is already running on port {port} (process {other.get('pid', '?')}): opening it. (Nothing new was started.)")
+
+
+def stop_board(other: dict, port: int, timeout: float = 20.0) -> bool:
+    """Stops the board that answered on the port (probe identified it as the board) and waits until it is gone; True when it is.
+    Only used to replace a board with really newer code - never to stop a program that is not the board."""
+    pid = other.get("pid")
+    if not isinstance(pid, int) or pid <= 0 or pid == os.getpid():
+        return False
+    try:
+        os.kill(pid, signal.SIGTERM)
+    except OSError:
+        return False
+    end = time.monotonic() + timeout
+    while time.monotonic() < end:
+        if probe(port, timeout=0.5) is None:
+            return True
+        time.sleep(0.2)
+    return False
