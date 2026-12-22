@@ -448,6 +448,8 @@ class DetailPlaceholder extends StatefulWidget {
     super.key,
     required this.what,
     this.missing = false,
+    this.error = false,
+    this.onRetry,
     this.patience = const Duration(seconds: 4),
   });
 
@@ -456,6 +458,11 @@ class DetailPlaceholder extends StatefulWidget {
 
   /// The phone has looked and the row is not there.
   final bool missing;
+
+  /// Reading the row failed (a database error): after the same patience it says
+  /// so, with [onRetry] when there is a way to ask again.
+  final bool error;
+  final VoidCallback? onRetry;
   final Duration patience;
 
   @override
@@ -475,12 +482,12 @@ class _DetailPlaceholderState extends State<DetailPlaceholder> {
   @override
   void didUpdateWidget(DetailPlaceholder old) {
     super.didUpdateWidget(old);
-    if (old.missing != widget.missing) _watch();
+    if (old.missing != widget.missing || old.error != widget.error) _watch();
   }
 
   void _watch() {
     _timer?.cancel();
-    if (!widget.missing) {
+    if (!widget.missing && !widget.error) {
       _patient = false;
       return;
     }
@@ -501,7 +508,7 @@ class _DetailPlaceholderState extends State<DetailPlaceholder> {
 
   @override
   Widget build(BuildContext context) {
-    final words = widget.missing && _patient;
+    final words = (widget.missing || widget.error) && _patient;
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Colors.transparent,
@@ -510,13 +517,21 @@ class _DetailPlaceholderState extends State<DetailPlaceholder> {
         leading: const BackButton(),
       ),
       body: words
-          ? EmptyState(
-              icon: Icons.search_off_rounded,
-              title: 'This ${widget.what} is not on this phone',
-              message:
-                  'It may have been removed from your server, or the phone has not received it yet. '
-                  'Settings > Library & sync can look again.',
-            )
+          ? widget.error
+              ? EmptyState(
+                  icon: Icons.cloud_off_rounded,
+                  title: 'This ${widget.what} could not be loaded',
+                  message: 'Your phone could not read it just now.',
+                  actionLabel: widget.onRetry == null ? null : 'Try again',
+                  onAction: widget.onRetry,
+                )
+              : EmptyState(
+                  icon: Icons.search_off_rounded,
+                  title: 'This ${widget.what} is not on this phone',
+                  message:
+                      'It may have been removed from your server, or the phone has not received it yet. '
+                      'Settings > Library & sync can look again.',
+                )
           : const Center(child: CircularProgressIndicator()),
     );
   }

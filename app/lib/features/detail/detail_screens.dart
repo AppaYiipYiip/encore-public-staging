@@ -253,7 +253,12 @@ class AlbumScreen extends ConsumerWidget {
     // background, never waited for.
     final gap = ref.watch(albumGapProvider(albumId)).value;
     if (album == null) {
-      return DetailPlaceholder(what: 'album', missing: albumAsync.hasValue);
+      return DetailPlaceholder(
+        what: 'album',
+        missing: albumAsync.hasValue,
+        error: albumAsync.hasError,
+        onRetry: () => ref.invalidate(albumProvider(albumId)),
+      );
     }
     final total = tracks.fold<int>(0, (s, t) => s + (t.durationSec ?? 0));
     final swatch = ref
@@ -405,7 +410,11 @@ class _PlaylistScreenState extends ConsumerState<PlaylistScreen> {
     final ensure = ref.watch(ensurePlaylistProvider(playlistId));
     if (playlist == null) {
       return DetailPlaceholder(
-          what: 'playlist', missing: playlistAsync.hasValue);
+        what: 'playlist',
+        missing: playlistAsync.hasValue,
+        error: playlistAsync.hasError,
+        onRetry: () => ref.invalidate(playlistProvider(playlistId)),
+      );
     }
     PerfMonitor.instance.pageShell('playlist');
     if (entries.isNotEmpty) {
@@ -729,7 +738,11 @@ class ArtistScreen extends ConsumerWidget {
       // the page of the artist of its albums (or, failing that, of the artist of that name), not a spinner for ever.
       return artistAsync.hasValue
           ? _ArtistNotOnThisPhone(artistId: artistId)
-          : const DetailPlaceholder(what: 'artist');
+          : DetailPlaceholder(
+              what: 'artist',
+              error: artistAsync.hasError,
+              onRetry: () => ref.invalidate(artistProvider(artistId)),
+            );
     }
     final c = context.colors;
     final firstAlbum = albums.firstOrNull;
