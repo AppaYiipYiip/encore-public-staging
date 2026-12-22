@@ -126,19 +126,56 @@ void main() {
       expect(q.ordered.length, 10);
     });
 
-    test('a tap inside the same shuffled list keeps the order (REC-13)', () {
+    test('a tap inside the same shuffled list keeps what follows (REC-13)', () {
       q.replace(queueItems(10), startIndex: 0, shuffle: true);
-      final before = ids(q.ordered);
+      q.skipNext();
+      q.skipNext();
+      final heard = ids(q.ordered).sublist(0, 3);
+      final upcoming = ids(q.ordered).sublist(3);
 
       expect(q.holdsExactly(queueItems(10)), isTrue,
           reason: 'the same list, in the same order');
       expect(q.holdsExactly(queueItems(9)), isFalse);
-      expect(q.moveToItem(4), isTrue); // t5, wherever it is in the order
 
-      expect(q.current!.id, 't5', reason: 'it plays next');
-      expect(ids(q.ordered), before, reason: 'the rest of the order is kept');
+      // The last song of the order: a jump to it would end the list there.
+      final tapped = upcoming.last;
+      expect(q.bringForward(int.parse(tapped.substring(1)) - 1), isTrue);
+
+      expect(q.current!.id, tapped, reason: 'it plays now');
+      expect(ids(q.ordered), [
+        ...heard,
+        tapped,
+        ...upcoming.where((id) => id != tapped),
+      ]);
       expect(q.shuffle, isTrue);
-      expect(q.moveToItem(99), isFalse);
+      expect(q.bringForward(99), isFalse);
+    });
+
+    test('a tap on a song already heard brings it forward too (REC-13)', () {
+      q.replace(queueItems(6), startIndex: 0, shuffle: true);
+      q.skipNext();
+      q.skipNext();
+      q.skipNext();
+      final before = ids(q.ordered);
+      final tapped = before[1];
+
+      expect(q.bringForward(int.parse(tapped.substring(1)) - 1), isTrue);
+
+      expect(q.current!.id, tapped);
+      expect(ids(q.ordered),
+          [before[0], before[2], before[3], tapped, before[4], before[5]]);
+      expect(q.skipPrevious(), isTrue);
+      expect(q.current!.id, before[3], reason: 'back to what was interrupted');
+    });
+
+    test('a tap on the song that is playing changes nothing in the order', () {
+      q.replace(queueItems(5), startIndex: 2, shuffle: true);
+      final before = ids(q.ordered);
+
+      expect(q.bringForward(2), isTrue);
+
+      expect(q.current!.id, 't3');
+      expect(ids(q.ordered), before);
     });
 
     test('a list with another song is not the same list', () {

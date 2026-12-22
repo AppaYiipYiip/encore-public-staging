@@ -1052,8 +1052,15 @@ void main() {
       await h.settle();
 
       expect(h.currentId, 't7');
-      expect([for (final i in h.engine.debugQueue.ordered) i.id], before,
-          reason: 'a tap does not draw a new order');
+      final after = [for (final i in h.engine.debugQueue.ordered) i.id];
+      expect(
+          after.sublist(2),
+          [
+            for (final id in before.skip(1))
+              if (id != 't7') id
+          ],
+          reason: 'what was going to follow still follows: nothing is dropped');
+      expect(after.take(2), [before.first, 't7']);
       expect(h.engine.snapshot.shuffle, isTrue);
       await h.dispose();
     });

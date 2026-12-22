@@ -320,15 +320,21 @@ class QueueModel {
     return true;
   }
 
-  /// Moves the play position to the entry at [itemIndex] in [items], inside
-  /// the order that is already there: a tap on a song of a shuffled list plays
-  /// that song next and keeps the rest of the order (REC-13). Returns `false`
-  /// when the entry is not in the queue.
-  bool moveToItem(int itemIndex) {
-    if (itemIndex < 0 || itemIndex >= _items.length) return false;
+  /// A tap on a song of the shuffled list already playing: that song plays
+  /// now, as the next one, and what was going to follow still follows
+  /// (REC-13). The entry at [itemIndex] of [items] is moved up to the place
+  /// after the current one - not jumped to, which would drop every song in
+  /// between. The current song is simply started again. Returns `false` when
+  /// the entry is not in the queue.
+  bool bringForward(int itemIndex) {
     final at = _order.indexOf(itemIndex);
     if (at < 0) return false;
-    _cursor = at;
+    if (at == _cursor) return true;
+    _order.removeAt(at);
+    // The current song moved down one place when an earlier one was taken out.
+    if (at < _cursor) _cursor--;
+    _cursor++;
+    _order.insert(_cursor, itemIndex);
     return true;
   }
 
