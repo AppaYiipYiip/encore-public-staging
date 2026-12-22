@@ -199,7 +199,7 @@ def count_bars(root: Path, script: Path | None = None, now: datetime | None = No
     before = _fingerprint(path)
     try:
         run = subprocess.run([sys.executable, str(script)], cwd=str(root), capture_output=True, text=True,
-                             encoding="utf-8", errors="replace", timeout=600)
+                             encoding="utf-8", errors="replace", timeout=600, creationflags=launch.NO_WINDOW)
     except subprocess.TimeoutExpired:
         raise RuntimeError("the counting script took more than 10 minutes; it was stopped") from None
     if run.returncode != 0:

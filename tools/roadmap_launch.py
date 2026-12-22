@@ -25,6 +25,9 @@ from datetime import datetime, timezone
 
 NAME = "roadmap.localhost"
 APP_SIZE = "--window-size=1180,900"
+#: A child started by a console-less parent (the board under pythonw) gets a new console unless this is passed; the owner sees it as a black
+#: window flashing. On Windows the real flag, elsewhere 0 (the default, accepted by subprocess everywhere). Tests: test_roadmap_subprocess.py.
+NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 
 def _paths(platform: str):
@@ -68,7 +71,7 @@ def open_board(port: int, app_window: bool = True, env: dict[str, str] | None = 
     exe = find_app_browser(env, platform, exists) if app_window else None
     if exe:
         try:
-            spawn([exe, f"--app=http://{NAME}:{port}/", APP_SIZE], close_fds=True)
+            spawn([exe, f"--app=http://{NAME}:{port}/", APP_SIZE], close_fds=True, creationflags=NO_WINDOW)
             return f"app window ({_paths(platform or sys.platform).basename(exe)})"
         except OSError:
             pass                                          # fall through to a plain tab
@@ -94,7 +97,8 @@ def code_date(folder, files, runner=subprocess.run) -> int | None:
     """When the board code in this folder was last changed (the time of its newest commit), or None when git cannot say.
     A board reports it at start, so two boards can tell which code is really NEWER: a different hash alone says nothing about age."""
     try:
-        r = runner(["git", "-C", str(folder), "log", "-1", "--format=%ct", "--", *files], capture_output=True, text=True, timeout=10)
+        r = runner(["git", "-C", str(folder), "log", "-1", "--format=%ct", "--", *files], capture_output=True, text=True, timeout=10,
+                   creationflags=NO_WINDOW)
     except (OSError, subprocess.SubprocessError):
         return None
     text = (r.stdout or "").strip()

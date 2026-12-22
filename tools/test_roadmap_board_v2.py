@@ -257,7 +257,8 @@ class StateAndStaleTests(Base):
     @unittest.skipUnless(shutil.which("git"), "needs git")
     def test_uncommitted_changes_under_docs_roadmap_are_reported(self) -> None:
         self.start()
-        run = lambda *a: subprocess.run(["git", *a], cwd=self.root, check=True, capture_output=True, text=True)  # noqa: E731
+        run = lambda *a: subprocess.run(["git", *a], cwd=self.root, check=True, capture_output=True, text=True,  # noqa: E731
+                                       creationflags=launch.NO_WINDOW)
         self.assertIsNone(self.state()["pending"])                               # not a git repository: unknown, not "none"
         run("init", "-q")
         run("add", "-A")
@@ -341,7 +342,7 @@ class LaunchTests(unittest.TestCase):
         port = free.getsockname()[1]
         free.close()
         child = subprocess.Popen([sys.executable, str(Path(__file__).resolve().parent / "roadmap_board.py"),
-                                  "--no-open", "--port", str(port), "--root", str(kit.tree())])
+                                  "--no-open", "--port", str(port), "--root", str(kit.tree())], creationflags=launch.NO_WINDOW)
         try:
             for _ in range(100):
                 if launch.probe(port) is not None:
