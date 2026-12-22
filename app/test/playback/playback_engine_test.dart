@@ -1910,6 +1910,36 @@ void main() {
       await h.dispose();
     });
 
+    test('repeat one counts every repeat as its own play, never twice',
+        () async {
+      final h = await Harness.start();
+      await h.engine.playTracks(h.tracks.sublist(0, 1));
+      h.backend.emitState(const BackendState(
+          playing: true, processing: BackendProcessing.ready));
+      h.engine.setRepeat(RepeatKind.one);
+      await h.settle();
+      expect(h.backend.loopOne, isTrue);
+
+      // Half of the 200 s song, then the platform player loops it itself
+      // (no index change, no completed state).
+      h.clock.advance(const Duration(seconds: 110));
+      h.backend.emitPosition(const Duration(seconds: 180));
+      h.backend.finishCurrent();
+      // A second hearing, also more than half.
+      h.clock.advance(const Duration(seconds: 110));
+      h.backend.emitPosition(const Duration(seconds: 180));
+      h.backend.finishCurrent();
+      // Ten seconds into the third, the person skips: that one is no play.
+      h.clock.advance(const Duration(seconds: 10));
+      await h.engine.skipNext();
+      await h.settle();
+
+      expect(h.recorder.plays.map((p) => p.id), ['t1', 't1'],
+          reason: 'one play per hearing, not one with both added together');
+      expect(h.recorder.plays.map((p) => p.listened.inSeconds), [110, 110]);
+      await h.dispose();
+    });
+
     test(
         'a whole song played from the service stream is a play too, '
         'filed by what it is (it used to count for nothing)', () async {

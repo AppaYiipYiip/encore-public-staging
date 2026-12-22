@@ -2185,7 +2185,16 @@ class PlaybackEngine implements PlaybackFacade {
     // While the player still stands on another song than the current one (a Next has moved the queue, the new song is not there yet and
     // the old one may sound on), what it says is no place in the current song: nobody is told it, and nothing is saved or timed by it.
     if (_loaded && !_playerOnCurrent) return;
+    final previous = _lastPosition;
     _lastPosition = position;
+    // Repeat one is the platform player looping the source itself (LoopMode.one): no index change and no completed
+    // state ever come, and the only sign is the position jumping from the end of the song back to its start. Each
+    // repeat is a hearing of its own (PB-22): close the one before it (a play, once, if half was heard) and start
+    // the next, so N repeats are N plays and never one with all of them added together.
+    if (_loopOne && _loaded && _isRepeat(previous, position)) {
+      final item = _queue.current;
+      if (item != null) _repeatHeard(item);
+    }
     // What the person waits for ends when the music is really moving: the position has passed 200 ms while the player plays (P1-06; the span
     // `play.tap->playing` ends earlier, when the player only says it plays).
     if (position > const Duration(milliseconds: 200) &&
@@ -2225,6 +2234,25 @@ class PlaybackEngine implements PlaybackFacade {
     if (since == null) return;
     _listened += _clock.now().difference(since);
     _playingSince = null;
+  }
+
+  /// Whether a position jump is the platform player looping one song ([_loopOne]) rather than a small
+  /// correction or a seek elsewhere: it comes from the end of the song back to its start.
+  bool _isRepeat(Duration previous, Duration now) {
+    if (now >= previous) return false;
+    if (now > const Duration(seconds: 2)) return false;
+    final length = _backend.duration ?? _queue.current?.duration;
+    return length == null
+        ? previous >= const Duration(seconds: 30)
+        : previous >= length - const Duration(seconds: 2);
+  }
+
+  /// One hearing of the same entry is over because the platform player looped it: close it (a play,
+  /// once, if half was heard: PB-22) and start the next hearing at zero.
+  void _repeatHeard(QueueItem item) {
+    _finishItem();
+    _heard = item;
+    _playingSince = _running ? _clock.now() : null;
   }
 
   /// Closes the listening accounting of the entry that is ending.
