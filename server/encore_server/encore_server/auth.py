@@ -406,4 +406,6 @@ def sign_stream(secret: bytes, person: str, ref: str, expires_s: int) -> str:
 def valid_stream_signature(secret: bytes, person: str, ref: str, expires_s: int, sig: str, *, now_s: float | None = None) -> bool:
     if expires_s < (now_s if now_s is not None else time.time()):
         return False
-    return hmac.compare_digest(sign_stream(secret, person, ref, expires_s), sig)
+    # Compared as bytes: `hmac.compare_digest` raises TypeError for two str when either is not ASCII, and `sig` is whatever a
+    # stranger put in the address (F-B21: it was a 500 from an unauthenticated request). A wrong signature is simply False.
+    return hmac.compare_digest(sign_stream(secret, person, ref, expires_s).encode("ascii"), sig.encode("utf-8", "surrogatepass"))

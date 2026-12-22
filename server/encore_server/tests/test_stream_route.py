@@ -144,6 +144,20 @@ def test_an_address_that_has_expired_says_to_play_the_song_again(rig) -> None:  
     assert response.status_code == 401 and "expired" in response.json()["error"]["message"]
 
 
+def test_a_signature_that_is_not_ascii_is_refused_like_a_wrong_one(rig, caplog) -> None:  # type: ignore[no-untyped-def]
+    """F-B21: `hmac.compare_digest` raises TypeError for two str that are not ASCII, so a stranger's `?sig=ü...`
+    was a 500 from an unauthenticated request. It is a wrong signature: the same 401, and the value never reaches a log."""
+    client, _ = rig
+    ref = str(resolve(client, "marwa", song())[0]["id"])
+    person = client.get(f"{V1}/me", params=creds("marwa")).json()["id"]
+    not_ascii = "ü" * 32
+
+    response = client.get(f"/encore/stream/{ref}", params={"p": person, "e": int(time.time()) + 600, "sig": not_ascii})
+
+    assert response.status_code == 401 and response.json()["error"]["code"] == "unauthorized"
+    assert not_ascii not in caplog.text
+
+
 def test_the_address_of_a_song_nobody_knows_is_not_found(rig) -> None:  # type: ignore[no-untyped-def]
     client, _ = rig
     response = client.get(f"{V1}/refs/sr_00000000000000000000000000/stream-url", params=creds("marwa"))

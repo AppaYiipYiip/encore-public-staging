@@ -200,6 +200,16 @@ def test_one_cover_pass_opens_any_picture_for_a_week_and_nothing_else(rig) -> No
     assert client.get("/encore/cover/al-1", params={"size": 300}).status_code in (400, 401)
 
 
+def test_a_cover_signature_that_is_not_ascii_is_refused_like_a_wrong_one(rig) -> None:  # type: ignore[no-untyped-def]
+    """F-B21: the same unguarded `compare_digest` is on the cover address: a non-ASCII `sig` is a 401, not a 500."""
+    client, _source, _music = rig
+    ticket = client.get(f"{V1}/covers/pass", params=creds("marwa")).json()["pass"]
+
+    response = client.get("/encore/cover/al-1", params={**ticket, "sig": "ü" * 32})
+
+    assert response.status_code == 401
+
+
 def test_a_cover_pass_needs_a_signed_in_device(rig) -> None:  # type: ignore[no-untyped-def]
     client, _source, _music = rig
 
