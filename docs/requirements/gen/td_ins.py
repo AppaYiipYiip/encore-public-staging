@@ -15,23 +15,23 @@ faults.append('<div class="td-fault" id="f-needs">' + h3("F1 · A choice that de
     "The add-on model already has the field the cards need (" + cite(AD + "model.py", 33, "needs: tuple[str, ...] = ()") + ") and two add-ons use it (" + cite(AD + "album_pass.py", 15, 'needs=("catalogue",)') + ", " + cite(AD + "federation.py", 15, 'needs=("away",)') +
     "). Switching a parent off is refused: “Turn off X first: it needs Y.” (" + cite(S + "ops/addon.py", 63, "if addon.id in other.needs", 65) + "); the card wants the child switched off with it and hidden. The higher-quality add-on does not name Soulseek as its need, and there is no Soulseek or age-restricted add-on yet.") + "</div>")
 faults.append('<div class="td-fault" id="f-arch">' + h3("F2 · Only 64-bit Intel or AMD Linux installs (" + rq("REQ-INS-03") + ", 04, 05, 06)") + p(
-    "The installer refuses every other machine in a sentence (" + cite(IN, 130, 'case "$(uname -m)" in', 132) + "); there is no image for a hypervisor, no Windows program and no ARM image.") + "</div>")
+    "The installer refuses every other machine in a sentence (" + cite(IN, 133, 'case "$(uname -m)" in', 135) + "); there is no image for a hypervisor, no Windows program and no ARM image.") + "</div>")
 
 s1 = [p("Code read on 10 Dec 2026 at <b>" + code_commit() + "</b>. iOS stays Later (D-79). The Windows program is not signed with a bought certificate (D-86, R-71).")]
 s1.append(covered_table([
-    ("REQ-INS-01", cite(IN, 157, "The first install writes this before its settings file"), links(("c-tree", "2.2"), ("m-step", "6.1"))),
+    ("REQ-INS-01", cite(IN, 161, "The first install writes this before its settings file"), links(("c-tree", "2.2"), ("m-step", "6.1"))),
     ("REQ-INS-02", cite(IN, 5, "--yes --owner NAME"), links(("c-doors", "2.3"))),
-    ("REQ-INS-03", cite(IN, 130, 'case "$(uname -m)" in'), links(("f-arch", "F2"), ("c-targets", "2.4"))),
+    ("REQ-INS-03", cite(IN, 133, 'case "$(uname -m)" in'), links(("f-arch", "F2"), ("c-targets", "2.4"))),
     ("REQ-INS-04", na("no ready image for a hypervisor exists yet"), links(("c-targets", "2.4"))),
     ("REQ-INS-05", na("nothing exists for Windows yet (D-58: Later)"), links(("c-targets", "2.4"), ("q-win", "5.1"))),
-    ("REQ-INS-06", cite(IN, 132, "64-bit Intel or AMD"), links(("c-targets", "2.4"))),
+    ("REQ-INS-06", cite(IN, 135, "64-bit Intel or AMD"), links(("c-targets", "2.4"))),
     ("REQ-INS-07", na("the installer has no Plex question"), links(("c-from", "2.5"))),
     ("REQ-INS-08", cite(AD + "music_server.py", 1, "The add-on `music-server`"), links(("c-from", "2.5"))),
     ("REQ-INS-09", na("there is no Soulseek add-on in addons/"), links(("c-soulseek", "2.7"))),
     ("REQ-INS-10", na("there is no Soulseek add-on in addons/"), links(("c-soulseek", "2.7"))),
     ("REQ-INS-11", cite(AD + "lossless.py", 1, "The add-on `lossless`"), links(("c-soulseek", "2.7"))),
     ("REQ-INS-12", cite(AD + "model.py", 40, "feature: str | None = None"), links(("c-cards", "2.6"))),
-    ("REQ-INS-13", cite(IN, 146, "No internet connection"), links(("c-tree", "2.2"))),
+    ("REQ-INS-13", cite(IN, 150, "No internet connection"), links(("c-tree", "2.2"))),
     ("REQ-INS-14", cite(IN, 7, "Running it again is safe"), links(("c-doors", "2.3"))),
     ("REQ-INS-15", cite(AD + "model.py", 33, "needs"), links(("c-cards", "2.6"), ("m-card", "6.2"))),
     ("REQ-INS-16", cite(S + "ops/addon.py", 63, "other.needs"), links(("f-needs", "F1"), ("c-cards", "2.6"), ("m-card", "6.2"))),
@@ -53,8 +53,8 @@ s2 = [fig("dg-ins-components", "Diagram IN-1 · Installing", comp("tdin1", "Inst
 s2.append(anchor("c-tree", "2.2 One decision tree, resumable, with sentences and times (" + rq("REQ-INS-01") + ", " + rq("REQ-INS-13") + ")"))
 s2.append(ul([
     "The order: where it runs → page 0 (the basics: the music folder, the music server Encore installs or one the person runs) → page 1 and page 2 of cards (2.6) → install → the owner’s account (the setup code, as built: " + cite(S + "routes/setup.py", 58, "def setup_state(") + "). Every question has a default so Continue always works; every one but “where it runs” is answerable later on the admin pages.",
-    "Resume: the installer already writes a marker before its settings and removes it when the owner exists (" + cite(IN, 157, "The first install writes this") + "). It becomes a step journal " + prop("/var/lib/encore/install-steps") + " (one line per finished step); a run finds the last finished step and continues there; the button door reads the same journal.",
-    "Each wall already has a sentence with the fix in the command door (" + cite(IN, 146, "No internet connection: check the cable or the Wi-Fi and run the same line again.") + ", " + cite(IN, 150, "Something else already uses port") + "); the table of walls is shared by both doors, and the first screen says “about N minutes” from measurement M-14.",
+    "Resume: the installer already writes a marker before its settings and removes it when the owner exists (" + cite(IN, 161, "The first install writes this") + "). It becomes a step journal " + prop("/var/lib/encore/install-steps") + " (one line per finished step); a run finds the last finished step and continues there; the button door reads the same journal.",
+    "Each wall already has a sentence with the fix in the command door (" + cite(IN, 150, "No internet connection: check the cable or the Wi-Fi and run the same line again.") + ", " + cite(IN, 154, "Something else already uses port") + "); the table of walls is shared by both doors, and the first screen says “about N minutes” from measurement M-14.",
 ]))
 s2.append(anchor("c-doors", "2.3 Two doors, and updating, removing, moving (" + rq("REQ-INS-02") + ", " + rq("REQ-INS-14") + ")"))
 s2.append(p("One table, " + prop("install/questions.py") + ", lists each question with its page, its flag (for example <code>--with youtube --without lyrics</code>, <code>--music-dir</code>, <code>--owner</code>, which exists: " + cite(IN, 5, "--yes --owner NAME") +
@@ -62,7 +62,7 @@ s2.append(p("One table, " + prop("install/questions.py") + ", lists each questio
 s2.append(anchor("c-targets", "2.4 Every target (" + rq("REQ-INS-03") + ", 04, 05, 06)"))
 s2.append(tbl(["Target", "Door", "Design"], [
     ("Linux amd64", cite(IN) + ", the setup pages", "as built"),
-    ("A machine that runs containers (NAS, Unraid, TrueNAS, Synology)", "the documented compose file (" + cite("server/encore_server/deploy/compose.yaml", 72, "ENCORE_PORT") + ") with its variables listed", "the same image; the installer’s questions become variables"),
+    ("A machine that runs containers (NAS, Unraid, TrueNAS, Synology)", "the documented compose file (" + cite("server/encore_server/deploy/compose.yaml", 110, "ENCORE_PORT") + ") with its variables listed", "the same image; the installer’s questions become variables"),
     ("A hypervisor", "a ready image (" + prop("encore-appliance.qcow2") + ", and an OVA)", "Debian with Docker and the image; no secret inside: the first start makes the setup code, the keys and the database, and prints the link on the console"),
     ("Windows 11", prop("EncoreSetup.exe") + ", <b>not signed</b> (D-86)", "the download page draws Windows’ warning and says why it appears and what to click (More info, then Run anyway); the free open-source signing of R-71 is applied for when the program exists. Walls in words: virtualisation off, edition, WSL 2, Docker Desktop, 8 GB; each changed only after a yes; then, each after a yes: no sleep on power, start with Windows, home network through the firewall. Docker Desktop’s terms are shown as they are that day; the alternative weighed (an engine inside a WSL distribution) is named."),
     ("Raspberry Pi 4/5, 4 GB, 64-bit", "the same image written to a card, or " + cite(IN), "after ARM images exist (P3-17): the architecture check accepts <code>aarch64</code>, refuses 32-bit in a sentence, and says the music belongs on a USB disk"),

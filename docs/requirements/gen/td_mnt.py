@@ -11,7 +11,7 @@ EN = "server/encore_server/deploy/encore"
 
 faults = []
 faults.append('<div class="td-fault" id="f-logs">' + h3("F1 · No log has a size limit (" + rq("REQ-MNT-06") + ", WRONG)") + p(
-    "The compose file gives its services no <code>logging</code> section (" + cite(C, 44, "image: ${ENCORE_IMAGE:-ghcr.io/appayiipyiip/encore-server}:${ENCORE_TAG:-main}", 45) + ", " + cite(C, 10, "image: deluan/navidrome:0.64.2") +
+    "The compose file gives its services no <code>logging</code> section (" + cite(C, 54, "image: ${ENCORE_IMAGE:-ghcr.io/appayiipyiip/encore-server}:${ENCORE_TAG:-main}", 54) + ", " + cite(C, 10, "image: deluan/navidrome:0.64.2") +
     "), so Docker’s default driver keeps every line for ever. <b>Design:</b> each service gets the <code>local</code> driver with explicit caps: Encore 10 MB × 3, Navidrome 5 MB × 2, the helper 5 MB × 2: 50 MB in all; <code>encore logs</code> keeps working; a test reads the compose file and fails on a service without caps.") + "</div>")
 faults.append('<div class="td-fault" id="f-restore">' + h3("F2 · A restore has been proved by hand only (" + rq("REQ-MNT-05") + ")") + p(
     "Backups are made nightly and before every update (" + cite(EN, 9, "encore backup") + "); nothing checks that one can be put back. <b>Design:</b> after each nightly backup, " + prop("encore backup --verify") + " restores it into a temporary folder with the public half of the key, opens both databases, compares the counts of people, playlists, likes and songs with the live ones, and deletes the folder; a mismatch is an alert (2.4). It runs on every Host’s own machine, so no project machine is needed.") + "</div>")
@@ -20,7 +20,7 @@ s1 = [p("Code read on 10 Dec 2026 at <b>" + code_commit() + "</b>. REQ-MNT-01, 0
 s1.append(covered_table([
     ("REQ-MNT-02", cite(S + "web/home.js", 28, 'if (row.id === "youtube" && row.restingUntil)'), links(("c-yt", "2.2"))),
     ("REQ-MNT-05", cite(EN, 9, "encore backup"), links(("f-restore", "F2"), ("q-verify", "5.1"))),
-    ("REQ-MNT-06", cite(C, 44, "image:"), links(("f-logs", "F1"))),
+    ("REQ-MNT-06", cite(C, 54, "image:"), links(("f-logs", "F1"))),
     ("REQ-MNT-07", cite(S + "routes/admin_health.py", 96, "def health("), links(("c-alerts", "2.3"), ("m-alert", "6.1"))),
     ("REQ-MNT-08", cite(EN, 10, "encore restore FILE"), links(("c-move", "2.4"))),
     ("REQ-MNT-11", cite("SECURITY.md", 3, "Please report a vulnerability privately"), links(("c-policy", "2.5"))),

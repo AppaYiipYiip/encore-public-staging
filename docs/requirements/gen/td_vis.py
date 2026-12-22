@@ -14,11 +14,11 @@ CAP = "docs/requirements/design-captures/S-10/loaded-owner-evening.json"
 
 faults = []
 faults.append('<div class="td-fault" id="f-browse">' + h3("F1 · Browse all shows the catalogue’s fixed genres, not the library’s (" + rq("REQ-VIS-04") + ")") + p(
-    "The grid is built from a fixed list (" + cite(A + "features/search/search_screen.dart", 246, "itemCount: kCatalogueGenres.length,") + ", " + cite(A + "data/catalogue/catalogue_models.dart", 150, "kCatalogueGenres = [") +
+    "The grid is built from a fixed list (" + cite(A + "features/search/search_screen.dart", 298, "itemCount: kCatalogueGenres.length,") + ", " + cite(A + "data/catalogue/catalogue_models.dart", 184, "kCatalogueGenres = [") +
     "), while the phone already holds each song’s and album’s genre (" + cite(A + "data/db/tables.dart", 116, "TextColumn get genre") + ", " + cite(A + "data/db/tables.dart", 71, "TextColumn get genre") + "). The rig’s Indie and Electronic are not tiles.") + "</div>")
 faults.append('<div class="td-fault" id="f-popular">' + h3("F2 · The artist page has Popular only from the catalogue (" + rq("REQ-VIS-05") + ")") + p(
-    "Popular is drawn only when the catalogue knows the artist (" + cite(A + "features/detail/detail_screens.dart", 750, "if (catalogueArtist != null && releasesAsync != null) ...[", 751) +
-    "); otherwise the page is the Discography alone (" + cite(A + "features/detail/detail_screens.dart", 760, "...libraryDiscography,") + "), which is the half-empty page of the picture. The person’s and the server’s own plays are never used.") + "</div>")
+    "Popular is drawn only when the catalogue knows the artist (" + cite(A + "features/detail/detail_screens.dart", 760, "if (catalogueArtist != null && releasesAsync != null) ...[", 761) +
+    "); otherwise the page is the Discography alone (" + cite(A + "features/detail/detail_screens.dart", 772, "...libraryDiscography,") + "), which is the half-empty page of the picture. The person’s and the server’s own plays are never used.") + "</div>")
 faults.append('<div class="td-fault" id="f-hues">' + h3("F3 · Eight hues for every missing cover (" + rq("REQ-VIS-03") + ")") + p(
     "The tile colour comes from eight hues (" + cite(A + "design/tokens.dart", 181, "const hues = [158.0, 200.0, 262.0, 320.0, 12.0, 38.0, 96.0, 226.0];") + "), so twenty albums cannot give twelve distinguishable colours; an artist is drawn two ways (the Library’s round album cover, the page’s disc).") + "</div>")
 
@@ -27,12 +27,12 @@ s1.append(covered_table([
     ("REQ-VIS-01", cite(A + "design/tokens.dart", 181, "const hues"), links(("c-lang", "2.2"))),
     ("REQ-VIS-02", cite(A + "features/home/home_screen.dart", 117, "crossAxisCount: 2,"), links(("c-home", "2.3"))),
     ("REQ-VIS-03", cite(A + "design/tokens.dart", 181, "const hues"), links(("f-hues", "F3"), ("c-tile", "2.4"))),
-    ("REQ-VIS-04", cite(A + "features/search/search_screen.dart", 246, "kCatalogueGenres.length"), links(("f-browse", "F1"), ("c-browse", "2.5"))),
-    ("REQ-VIS-05", cite(A + "features/detail/detail_screens.dart", 750, "catalogueArtist != null"), links(("f-popular", "F2"), ("c-artist", "2.6"))),
+    ("REQ-VIS-04", cite(A + "features/search/search_screen.dart", 298, "kCatalogueGenres.length"), links(("f-browse", "F1"), ("c-browse", "2.5"))),
+    ("REQ-VIS-05", cite(A + "features/detail/detail_screens.dart", 760, "catalogueArtist != null"), links(("f-popular", "F2"), ("c-artist", "2.6"))),
     ("REQ-VIS-07", cite(A + "app/shell.dart", 43, "bottomNavigationBar: Column("), links(("c-last", "2.7"))),
     ("REQ-VIS-08", cite(W + "home.js", 80, "answer.needsYou.map"), links(("c-admin", "2.8"))),
     ("REQ-VIS-09", cite(W + "setup.js", 1, "The first run in the browser"), links(("c-admin", "2.8"))),
-    ("REQ-VIS-10", cite(A + "features/onboarding/connect_screen.dart", 236, "Got a setup link? Paste it"), links(("c-welcome", "2.9"))),
+    ("REQ-VIS-10", cite(A + "features/onboarding/connect_screen.dart", 259, "Got a setup link? Paste it"), links(("c-welcome", "2.9"))),
     ("REQ-VIS-11", cite(AT + "features/screens_golden_test.dart"), links(("c-check", "2.10"), ("m-check", "6.1"))),
     ("REQ-VIS-12", cite(A + "features/common/cover_art.dart", 76, "class CoverArt extends ConsumerWidget"), links(("c-pictures", "2.11"), ("q-pic", "5.1"))),
 ]))
@@ -65,7 +65,7 @@ s2.append(ul([
     "The first-run pages (" + cite(W + "setup.js", 1, "The first run in the browser") + ") get one frame: the Encore mark, “Step n of 9” with a progress bar, one sentence of what comes next, the form in a card; the frame is shared by every page of the installer’s button door (the INS page).",
 ]))
 s2.append(anchor("c-welcome", "2.9 The Welcome page’s one way in (" + rq("REQ-VIS-10") + ")"))
-s2.append(p("The ONB page’s order: one primary button “Scan or paste your invitation” (camera or clipboard), and under it “I already have an account”, which opens the form. The small text link (" + cite(A + "features/onboarding/connect_screen.dart", 236, "Got a setup link? Paste it") + ") goes."))
+s2.append(p("The ONB page’s order: one primary button “Scan or paste your invitation” (camera or clipboard), and under it “I already have an account”, which opens the form. The small text link (" + cite(A + "features/onboarding/connect_screen.dart", 259, "Got a setup link? Paste it") + ") goes."))
 s2.append(anchor("c-check", "2.10 The one list, at four sizes (" + rq("REQ-VIS-11") + ")"))
 s2.append(p("The golden test (" + cite(AT + "features/screens_golden_test.dart") + ") renders each screen at four configurations: a small phone (360 × 640 dp), a large phone (412 × 915 dp), the font at 130 %, and the light theme when one exists, each with the three-button navigation bar. A checker " + prop(AT + "features/screen_rules.dart") + " walks the widget tree of each: no tap target under 48 dp, no text under 4.5:1 against its background, no clipped text (except the peeking lyrics card), no control under the system bars. Before an area is approved, the pictures and the checker’s result are in the atlas folder."))
 s2.append(anchor("c-pictures", "2.11 Where every picture comes from (" + rq("REQ-VIS-12") + ")"))

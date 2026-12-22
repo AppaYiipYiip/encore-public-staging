@@ -76,7 +76,7 @@ def _s17():
     out.append(F("f-S-17-offline-tap", "S-17", "O", "today", A10,
                  lambda fid, dev: rf.playlist(fid, dev, "Road trip", "riley", "loaded", "7:24", songs=ROAD_TRIP, count=23, minutes=5,
                                               albums_for_mosaic=ROAD_TRIP_COVERS, playing=off_mini[:4] + (0.0,), tap=tap, scroll=SCROLL_1,
-                                              offline=True, sheet_html=rf.snackbar("Not downloaded. Connect to play it.", f"{PE}:1419")),
+                                              offline=True, sheet_html=rf.snackbar("Not downloaded. Connect to play it.", f"{PE}:1436")),
                  capture=CAP + "offline-tap-not-downloaded.png", dump=CAP + "offline-tap-not-downloaded.xml",
                  note="A tap on a song that is not downloaded, offline: the app says why and plays nothing."))
     # ---- a song that cannot play (the walker moved Rain on Tin's file away: F-05)
@@ -95,7 +95,7 @@ def _s17():
                  lambda fid, dev: rf.playlist(fid, dev, "Road trip", "riley", "loaded", "2:31", songs=ROAD_TRIP, count=23, minutes=5,
                                               albums_for_mosaic=ROAD_TRIP_COVERS, playing=pb_mini, tap=tap, scroll=SCROLL_2,
                                               current="Rain on Tin", mini_loading=True,
-                                              failed=("Rain on Tin", "Couldn't play Rain on Tin", f"{PE}:2073")),
+                                              failed=("Rain on Tin", "Couldn't play Rain on Tin", f"{PE}:2105")),
                  base="f-S-17-cannot-play",
                  changes=[{"what": "When the song fails, its row says so in red in the artist's place, with the sentence the player already "
                                    "makes (“Couldn't play Rain on Tin”, or the server's reason after a colon), and keeps it while the list is open.",

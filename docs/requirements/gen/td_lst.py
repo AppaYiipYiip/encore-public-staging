@@ -19,7 +19,7 @@ faults.append('<div class="td-fault" id="f-scroll">' + h3("F1 · Scrolling a pla
     "). The page also rebuilds the list of all songs and sums every duration on each build (" + cite(DS, 395, "ref.watch(playlistEntriesProvider(playlistId))", end=397) + ", " + cite(DS, 417, "tracks.fold<int>") +
     "). Nothing was recorded before the earlier fix, so a return of the slowness cannot be shown either (" + rq("REQ-LST-07") + "). <b>Design:</b> measure first with a stored baseline (2.2), then narrow every watch to the row that needs it (2.3).") + "</div>")
 faults.append('<div class="td-fault" id="f-skeleton">' + h3("F2 · A spinner on an empty page while songs load (" + rq("REQ-PLY-08") + ", WRONG)") + p(
-    "While the songs are not on the phone the page shows one centred spinner under the header (" + cite(DS, 500, "Center(child: CircularProgressIndicator())") + "). <b>Design:</b> placeholder rows of the real row height, dimmed Play and Shuffle, the count from the playlist row (2.4).") + "</div>")
+    "While the songs are not on the phone the page shows one centred spinner under the header (" + cite(DS, 510, "Center(child: CircularProgressIndicator())") + "). <b>Design:</b> placeholder rows of the real row height, dimmed Play and Shuffle, the count from the playlist row (2.4).") + "</div>")
 faults.append('<div class="td-fault" id="f-queue">' + h3("F3 · Playing a list longer than 2,000 songs is never saved on the server (found while reading for " + rq("REQ-LST-06") + ")") + p(
     "The phone sends the whole queue (" + cite(A + "app/playback_sync.dart", 1350, "queue: [for (final item in queue.items) item.id]") + "); the server refuses more than 2,000 (" +
     cite(S + "playback.py", 83, "The queue is a list of up to {MAX_QUEUE} song refs.") + "), and the phone counts a validation refusal as final (" + cite(A + "app/playback_sync.dart", 819, "why.code == 'validation'") +
@@ -40,16 +40,16 @@ s1.append(covered_table([
     ("REQ-LST-04", cite(A + "features/common/cover_art.dart", 154, "memCacheWidth: CoverArtResolver.bucket(px)"), links(("c-covers", "2.6"), ("t-lst", "10"))),
     ("REQ-LST-06", cite(DS, 396, "playlistEntriesProvider"), links(("f-queue", "F3"), ("c-long", "2.5"), ("d-lst", "3"))),
     ("REQ-LST-07", cite(A + "core/perf.dart", 18, "class PerfMonitor"), links(("c-measure", "2.2"), ("m-ratchet", "6.2"), ("o-lst", "11"))),
-    ("REQ-PLY-08", cite(DS, 500, "CircularProgressIndicator()"), links(("f-skeleton", "F2"), ("c-skeleton", "2.4"), ("m-page", "6.1"))),
+    ("REQ-PLY-08", cite(DS, 510, "CircularProgressIndicator()"), links(("f-skeleton", "F2"), ("c-skeleton", "2.4"), ("m-page", "6.1"))),
     ("REQ-PLY-12", "nothing (the Library’s own sort: " + cite(A + "features/library/library_screen.dart", 34, "enum LibrarySort") + ")", links(("c-sort", "2.7"), ("d-lst", "3"))),
-    ("REQ-PLY-13", cite(S + "library.py", 256, "def reorder(") + " and " + cite(A + "data/encore/encore_api.dart", 603, "reorder(String playlistId") + ", never called", links(("c-drag", "2.8"), ("q-drag", "5.2"), ("i-lst", "4"))),
+    ("REQ-PLY-13", cite(S + "library.py", 292, "def reorder(") + " and " + cite(A + "data/encore/encore_api.dart", 697, "reorder(String playlistId") + ", never called", links(("c-drag", "2.8"), ("q-drag", "5.2"), ("i-lst", "4"))),
     ("REQ-PLY-14", cite(S + "migrations/0001_initial.sql", 85, "cover") + " (a text column, no upload)", links(("c-pic", "2.9"), ("i-lst", "4"))),
     ("REQ-PLY-15", "nothing (playlists are their owner’s only)", links(("c-vis", "2.10"), ("d-lst", "3"), ("i-lst", "4"))),
     ("REQ-LST-03", cite(A + "features/instant/song_marks.dart", 72, "kSongMarksPerAsk = 100"), links(("c-rows", "2.3"))),
-    ("REQ-LST-05", cite(DS, 431, "PageStorageKey"), links(("c-long", "2.5"))),
+    ("REQ-LST-05", cite(DS, 437, "PageStorageKey"), links(("c-long", "2.5"))),
     ("REQ-PLY-05", cite(DS, 195, "playLibraryTracks(ref, tracks,"), links(("c-long", "2.5"))),
     ("REQ-PLY-04", cite(A + "features/common/playability.dart", 62, "kNotAvailableWords"), links(("f-cannot", "F4"), ("c-cannot", "2.9"))),
-    ("REQ-PLY-09", cite(DS, 466, "if (tracks.isEmpty && playlist.songCount == 0)"), links(("c-empty", "2.10"))),
+    ("REQ-PLY-09", cite(DS, 421, "final emptyPlaylist = tracks.isEmpty && playlist.songCount == 0;"), links(("c-empty", "2.10"))),
 ]))
 
 s2 = [fig("dg-lst-components", "Diagram L-1 · What a playlist page is made of", comp("tdl1", "What a playlist page is made of", [
@@ -73,19 +73,19 @@ s2.append(ul([
 s2.append(anchor("c-rows", "2.3 Every row watches only what it shows (" + rq("REQ-LST-01") + ", " + rq("REQ-LST-02") + ")"))
 s2.append(ul([
     "The list stops watching the snapshot, the downloaded set and the playability (" + cite(DS, 153, "ref.watch(playbackSnapshotProvider)", end=155) + "). Each row asks narrow, keyed questions: " + prop("isCurrentTrackProvider(id)") + " (a <code>select</code> on the track id and playing flag), " + prop("isDownloadedProvider(id)") + " and " + prop("playableProvider(id)") + ": a song change rebuilds two rows, not forty.",
-    "The swipe handler takes the mark its row already has instead of watching it again (" + cite(A + "features/common/track_swipe.dart", 60, "libraryMarkProvider(track.markKey)") + "), and reads the facade and the session only when a swipe happens (<code>ref.read</code> at the gesture).",
+    "The swipe handler takes the mark its row already has instead of watching it again (" + cite(A + "features/common/track_swipe.dart", 62, "libraryMarkProvider(track.markKey)") + "), and reads the facade and the session only when a swipe happens (<code>ref.read</code> at the gesture).",
     "The page’s song list and total time come from a provider that recomputes when the entries change, not on every build (" + cite(DS, 417, "tracks.fold<int>") + ").",
     "The asking of the server stays as built: one question per 100 built rows (" + cite(A + "features/instant/song_marks.dart", 72, "kSongMarksPerAsk = 100") + ", " + rq("REQ-LST-03") + ").",
 ]))
 s2.append(anchor("c-skeleton", "2.4 Loading: the frame and placeholder rows (" + rq("REQ-PLY-08") + ")"))
 s2.append(p("While the entries are not on the phone, the list area draws " + prop("TrackTileSkeleton") + " rows of the exact row height (as many as fill the screen), Play and Shuffle dimmed and disabled, and the count from the playlist row the phone already has. The spinner of " +
-            cite(DS, 500, "CircularProgressIndicator()") + " goes. When the first page of entries arrives the placeholders are replaced in place: nothing moves."))
+            cite(DS, 510, "CircularProgressIndicator()") + " goes. When the first page of entries arrives the placeholders are replaced in place: nothing moves."))
 s2.append(anchor("c-long", "2.5 Ten thousand songs, and a queue the server can keep (" + rq("REQ-LST-06") + ")"))
 s2.append(ul([
     "<b>A window of entries:</b> " + prop("playlistEntryWindowProvider(playlistId, from, count)") + " reads 200 entries at a time from the phone’s database by position (a keyset query on the existing order), and the list asks for the window the viewport needs; the header’s count and total time are one aggregate query (" + prop("playlistTotalsProvider") + ").",
     "<b>A tap still plays the whole list</b> (" + rq("REQ-PLY-05") + "): the engine receives the list by reference (the playlist and the place), and reads further windows as the queue advances, instead of a copy of every song.",
     "<b>The server’s queue:</b> the phone sends at most 2,000 ids, a window around the current song, with " + prop("queueOffset") + " (the window’s first place in the whole list) and the context it already sends (the playlist). Another device rebuilds the whole list from its own copy of the playlist and the offset; a device without it plays the window. The server keeps its cap (" + cite(S + "playback.py", 20, "MAX_QUEUE = 2000") + ").",
-    "<b>The place is kept</b> as built (" + cite(DS, 431, "PageStorageKey") + ", " + rq("REQ-LST-05") + ").",
+    "<b>The place is kept</b> as built (" + cite(DS, 437, "PageStorageKey") + ", " + rq("REQ-LST-05") + ").",
 ]))
 s2.append(anchor("c-covers", "2.6 Rows first, pictures after (" + rq("REQ-LST-04") + ")"))
 s2.append(p("Covers are already decoded at the tile’s size (" + cite(A + "features/common/cover_art.dart", 154, "memCacheWidth: CoverArtResolver.bucket(px)") + "). The row draws its text and a placeholder tile of fixed size in its first frame; the cover fades in over it. During a fast fling, " +
@@ -94,8 +94,8 @@ s2.append(anchor("c-sort", "2.7 Sort (" + rq("REQ-PLY-12") + ", waits for the ow
 s2.append(p("Shape only: Custom order, Title, Artist, Album, Date added; the same option again reverses (not Custom order). The choice is kept per playlist on this phone in " + prop("playlist_view") + " (drift: serverId, playlistId, sort, descending). Sorting is a query on the phone (the entries already carry title, artist, album and the time added); Find in playlist and a tap work on the sorted order. Dragging (2.8) only in Custom order."))
 s2.append(anchor("c-drag", "2.8 Re-order by dragging (" + rq("REQ-PLY-13") + ")"))
 s2.append(ul([
-    "<b>The server is ready:</b> " + cite(S + "routes/playlists.py", 117, "def reorder_playlist(") + " puts the listed entries in the places they hold now, so a song another device added meanwhile stays where it is (" + cite(S + "library.py", 257, "Puts the listed entries in this order") + "); positions are fractional for this purpose (" + cite(S + "migrations/0001_initial.sql", 93, "Positions are fractional") + "). The phone’s call exists and is unused (" + cite(A + "data/encore/encore_api.dart", 603, "reorder(String playlistId") + ").",
-    "<b>The phone:</b> a drag handle in Custom order on an editable playlist (the queue’s drag is the precedent: " + cite(A + "features/player/queue_sheet.dart", 104, "ReorderableListView.builder(") + "); the move is applied to the phone’s copy at once and queued as " + prop("OutboxKind.playlistReorder") + " carrying the entry ids in their new order, sent with " + cite(A + "data/encore/encore_api.dart", 603, "reorder(") + ". Today’s playlist edits go through the music server’s protocol (" + cite(A + "data/sync/outbox.dart", 38, "playlistUpdate = 'playlist.update'") + "); the move uses the Encore route because only it knows entry ids.",
+    "<b>The server is ready:</b> " + cite(S + "routes/playlists.py", 117, "def reorder_playlist(") + " puts the listed entries in the places they hold now, so a song another device added meanwhile stays where it is (" + cite(S + "library.py", 293, "Puts the listed entries in this order") + "); positions are fractional for this purpose (" + cite(S + "migrations/0001_initial.sql", 93, "Positions are fractional") + "). The phone’s call exists and is unused (" + cite(A + "data/encore/encore_api.dart", 697, "reorder(String playlistId") + ").",
+    "<b>The phone:</b> a drag handle in Custom order on an editable playlist (the queue’s drag is the precedent: " + cite(A + "features/player/queue_sheet.dart", 108, "ReorderableListView.builder(") + "); the move is applied to the phone’s copy at once and queued as " + prop("OutboxKind.playlistReorder") + " carrying the entry ids in their new order, sent with " + cite(A + "data/encore/encore_api.dart", 697, "reorder(") + ". Today’s playlist edits go through the music server’s protocol (" + cite(A + "data/sync/outbox.dart", 38, "playlistUpdate = 'playlist.update'") + "); the move uses the Encore route because only it knows entry ids.",
     "<b>Two devices:</b> the server’s rule above is the conflict rule; " + doc(D34, "") + " gains its row (both moves are kept, in the order the server received them).",
 ]))
 s2.append(anchor("c-pic", "2.9 A playlist’s picture (" + rq("REQ-PLY-14") + ")"))
@@ -112,7 +112,7 @@ s2.append(tbl(["Situation", "Look", "Words in place of the artist", "Who knows i
     ("failed just now, may pass", "red", "the failure’s own sentence", "the engine, until the next success"),
 ]))
 s2.append(anchor("c-empty", "2.10 An empty playlist shows its action on the first screen (" + rq("REQ-PLY-09") + ")"))
-s2.append(p("The walker saw Find songs below the first screen on a 392 × 807 dp phone (" + cite("docs/requirements/gen/rig/measurements/2026-12-10-walk-findings.txt", 67, "F-12") + "; the empty state is at " + cite(DS, 466, "if (tracks.isEmpty && playlist.songCount == 0)") + "). The empty state is drawn with the header collapsed to its small height and the button above the sentence: “Find songs” first, then one line “Or use ⋮ on a song and choose Add to playlist.” The VIS page’s checker holds the rule that an empty state’s action is inside the first screen."))
+s2.append(p("The walker saw Find songs below the first screen on a 392 × 807 dp phone (" + cite("docs/requirements/gen/rig/measurements/2026-12-10-walk-findings.txt", 67, "F-12") + "; the empty state is at " + cite(DS, 421, "final emptyPlaylist = tracks.isEmpty && playlist.songCount == 0;") + "). The empty state is drawn with the header collapsed to its small height and the button above the sentence: “Find songs” first, then one line “Or use ⋮ on a song and choose Add to playlist.” The VIS page’s checker holds the rule that an empty state’s action is inside the first screen."))
 
 s3 = [anchor("d-lst", "3.1 Tables"), tbl(["Store", "Table", "Columns", "Change"], [
     ("encore.db", "<code>playlist</code> (" + cite(S + "migrations/0001_initial.sql", 81, "CREATE TABLE playlist") + ")", "id; owner; name; cover TEXT; collaborative; created_at; updated_at; deleted_at", "+ " + prop("visibility TEXT NOT NULL DEFAULT 'me'") + " (M1); cover holds a picture id"),
@@ -198,7 +198,7 @@ s6 = [anchor("m-page", "6.1 The playlist page"), fig("dg-lst-sm-page", "Diagram 
       "Every candidate build is measured; worse than the best by more than 10 % stops it; better becomes the new limit.")]
 
 s7 = [tbl(["Question", "Answer"], [
-    ("Roles", "Only a playlist’s owner re-orders it, changes its picture or who may see it (the server checks: " + cite(S + "library.py", 259, "_own_playlist(conn, person, playlist_id)") + "); reading another person’s playlist asks visibility (" + rq("REQ-SRV-05") + ")."),
+    ("Roles", "Only a playlist’s owner re-orders it, changes its picture or who may see it (the server checks: " + cite(S + "library.py", 189, "_own_playlist(conn, person, playlist_id)") + " for a change, " + cite(S + "library.py", 295, "_own_playlist(conn, person, playlist_id)") + " for a re-order); reading another person’s playlist asks visibility (" + rq("REQ-SRV-05") + ")."),
     ("Privacy (P3-34)", "Nothing here stores or logs a phone’s, a visitor’s or a public address. The benchmark’s figures name the build and the device model, never a person."),
     ("Logged", "A refused edit is logged with the playlist id and the request id; never a playlist’s name or a song’s title."),
 ])]

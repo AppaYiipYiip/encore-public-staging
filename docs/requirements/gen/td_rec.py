@@ -14,15 +14,15 @@ CAP = "docs/requirements/design-captures/S-12/results-twinkle-catalogue-off.json
 
 faults = []
 faults.append('<div class="td-fault" id="f-thin">' + h3("F1 · The phone asks the catalogue itself (" + rq("REQ-REC-01") + ")") + p(
-    "The app builds its own client to the outside catalogue (" + cite(A + "data/catalogue/deezer_client.dart", 15, "baseUrl: 'https://api.deezer.com'") + ") and every catalogue reader on the phone uses it (" +
-    cite(A + "features/requests/request_providers.dart", 27, "CachedCatalogueClient(DeezerClient())") + ", " + cite(A + "app/background_sync.dart", 90, "catalogue: catalogue ?? DeezerClient()") +
-    "), although the server already answers the same questions (" + cite(S + "routes/catalogue.py", 77, '@router.get("/catalogue/search")') + ") and honours the Host’s switch (" + cite(S + "config.py", 90, "catalogue: bool = True") +
+    "The app keeps its own client to the outside catalogue for a plain music server (" + cite(A + "data/catalogue/plain_catalogue.dart", 14, "final client = DeezerClient();") + "); on an Encore server every catalogue reader on the phone uses the server’s own client (" +
+    cite(A + "features/requests/request_providers.dart", 66, "return CachedCatalogueClient(") + "), and a background sync of an Encore session asks nothing outside (" + cite(A + "app/background_sync.dart", 97, "the phone asks nothing outside from an") +
+    "), although the server already answers the same questions (" + cite(S + "routes/catalogue.py", 80, '@router.get("/catalogue/search")') + ") and honours the Host’s switch (" + cite(S + "config.py", 90, "catalogue: bool = True") +
     "). So with the catalogue off on the server, Search still showed real-world results (the walker’s capture " + branch(WALK, CAP) + ", build 183; the walker’s finding " + cite("docs/requirements/gen/rig/measurements/2026-12-10-walk-findings.txt", 71, "F-13") + " says the artist page shows the catalogue’s 43 albums too). This breaks ADR-R38 and the Host’s choice; it is fixed before any suggestion is built, because every rung 3 call must go through the server.") + "</div>")
 faults.append('<div class="td-fault" id="f-stub">' + h3("F2 · Suggestions are a stub that is always off (" + rq("REQ-REC-23") + ")") + p(
     "The add-on exists with the default “runs” and a state that is always off (" + cite(S + "addons/recommendations.py", 13, "running=lambda settings: OFF,") + ", " + cite(S + "addons/recommendations.py", 14, 'planned="P4-05"') +
     "); no <code>recs/</code> route exists. Plays are stored (" + cite(S + "migrations/0001_initial.sql", 105, "CREATE TABLE play_event (") + ") and nothing reads them for taste.") + "</div>")
 faults.append('<div class="td-fault" id="f-tap">' + h3("F3 · A tap on a song of a shuffled list reshuffles the rest (" + rq("REQ-REC-13") + ")") + p(
-    "A tap plays the list again through the queue’s <code>replace</code> with the shuffle kept on (" + cite(A + "playback/playback_engine.dart", 734, "_queue.replace(items,", 735) + "), and <code>replace</code> draws a new random order for every song after the tapped one (" +
+    "A tap plays the list again through the queue’s <code>replace</code> with the shuffle kept on (" + cite(A + "playback/playback_engine.dart", 744, "_queue.replace(items,", 745) + "), and <code>replace</code> draws a new random order for every song after the tapped one (" +
     cite(A + "playback/queue_model.dart", 227, "if (_shuffle) {", 234) + "). The card says UNKNOWN; the reading says WRONG (correction for the lead).") + "</div>")
 
 s1 = [p("Code read on 10 Dec 2026 at <b>" + code_commit() + "</b>. Audio analysis is not built now, decided (A-8, D-88); the music server’s plugin route is the designed later add-on.")]
@@ -36,14 +36,14 @@ s1.append(covered_table([
     ("REQ-REC-07", na("Home has no suggestion shelves today"), links(("c-shelves", "2.6"), ("q-night", "5.1"))),
     ("REQ-REC-08", na("no suggestion carries a reason today"), links(("c-shelves", "2.6"))),
     ("REQ-REC-09", na("no mix page exists; the playlist page is reused"), links(("c-shelves", "2.6"))),
-    ("REQ-REC-10", cite(A + "playback/queue_model.dart", 428, "List<int> _shuffled(List<int> input) {"), links(("c-shuffle", "2.8"), ("m-shuffle", "6.1"))),
-    ("REQ-REC-11", cite(A + "playback/queue_model.dart", 428, "_shuffled"), links(("c-shuffle", "2.8"))),
+    ("REQ-REC-10", cite(A + "playback/queue_model.dart", 461, "List<int> _shuffled(List<int> input) {"), links(("c-shuffle", "2.8"), ("m-shuffle", "6.1"))),
+    ("REQ-REC-11", cite(A + "playback/queue_model.dart", 461, "_shuffled"), links(("c-shuffle", "2.8"))),
     ("REQ-REC-12", na("there is no Smart Shuffle yet"), links(("c-shuffle", "2.8"), ("m-sugg", "6.2"))),
-    ("REQ-REC-13", cite(A + "playback/playback_engine.dart", 735, "shuffle: shuffle || _queue.shuffle"), links(("f-tap", "F3"), ("c-shuffle", "2.8"))),
+    ("REQ-REC-13", cite(A + "playback/playback_engine.dart", 745, "shuffle: shuffle || _queue.shuffle"), links(("f-tap", "F3"), ("c-shuffle", "2.8"))),
     ("REQ-REC-14", na("no radio exists; the song menu has no Go to radio"), links(("c-radio", "2.7"), ("q-radio", "5.2"))),
     ("REQ-REC-15", na("no radio exists to continue"), links(("c-radio", "2.7"))),
     ("REQ-REC-16", na("there is no Not for me and no recs/feedback route"), links(("c-feedback", "2.9"))),
-    ("REQ-REC-17", cite(A + "app/playback_providers.dart", 341, "With [isPrivate] true"), links(("c-feedback", "2.9"), ("s-rec", "7"))),
+    ("REQ-REC-17", cite(A + "app/playback_providers.dart", 357, "With [isPrivate] true"), links(("c-feedback", "2.9"), ("s-rec", "7"))),
     ("REQ-REC-18", na("the first-run artist picks are not built"), links(("c-profile", "2.3"))),
     ("REQ-REC-19", na("nothing is made, so nothing is shared yet"), links(("s-rec", "7"))),
     ("REQ-REC-20", na("nothing exists to measure (M-13)"), links(("c-cost", "2.10"))),
@@ -69,9 +69,9 @@ s2 = [fig("dg-rec-components", "Diagram RC-1 · Suggestions", comp("tdrc1", "Sug
     "Every list is made on the server; the phone only asks its own server and keeps the last answer.")]
 s2.append(anchor("c-thin", "2.2 The thin client first (" + rq("REQ-REC-01") + ", " + rq("REQ-REC-23") + ")"))
 s2.append(ul([
-    "A new " + prop(A + "data/catalogue/encore_catalogue_client.dart") + " implements the same <code>CatalogueClient</code> over the server’s existing routes (<code>catalogue/search</code>, <code>catalogue/artists/{id}</code>, <code>catalogue/albums/{id}</code>, <code>catalogue/genres</code>); the provider at " + cite(A + "features/requests/request_providers.dart", 26, "final catalogueClientProvider =") + " and the background sync use it; <code>DeezerClient</code> is deleted from the app, and " + prop(AT + "no_outside_calls_test.dart") + " fails when any file under <code>app/lib</code> names an outside host.",
+    "A new " + cite(A + "data/catalogue/encore_catalogue_client.dart", 18, "class EncoreCatalogueClient implements CatalogueClient") + " implements the same <code>CatalogueClient</code> over the server’s existing routes (<code>catalogue/search</code>, <code>catalogue/artists/{id}</code>, <code>catalogue/albums/{id}</code>, <code>catalogue/genres</code>); the provider at " + cite(A + "features/requests/request_providers.dart", 50, "final catalogueClientProvider =") + " and the background sync use it; <code>DeezerClient</code> is deleted from the app, and " + prop(AT + "no_outside_calls_test.dart") + " fails when any file under <code>app/lib</code> names an outside host.",
     "When the server lists no <code>catalogue</code> feature, the phone shows library results only and the one line “Search finds songs on your server only.”",
-    "The add-on’s state reads a setting " + prop("ENCORE_SUGGESTIONS") + " (default on) instead of <code>OFF</code>; " + cite(S + "routes/info.py", 45, '"features": [') + " lists " + prop("suggestions") + " when on; off removes shelves, Go to radio and the third shuffle state from every app, and deletes nothing learned.",
+    "The add-on’s state reads a setting " + prop("ENCORE_SUGGESTIONS") + " (default on) instead of <code>OFF</code>; " + cite(S + "routes/info.py", 55, '"features": [') + " lists " + prop("suggestions") + " when on; off removes shelves, Go to radio and the third shuffle state from every app, and deletes nothing learned.",
 ]))
 s2.append(anchor("c-profile", "2.3 The profile (" + rq("REQ-REC-02") + ", 03, 18)"))
 s2.append(p("Made per person by " + prop(S + "recs/profile.py") + " only from that person’s own rows: plays (" + cite(S + "migrations/0001_initial.sql", 105, "play_event") + "), likes, saved albums, followed artists, playlists, Not for me and the first-run picks, with the weights of docs/20 §1 (−10 a hidden song; +2 a picked artist). Two readings by exponential decay: recent (half-life 30 days) and long-term (one year); artist and genre affinity; adventurousness = the share of the last 90 days’ plays on artists first heard in that window. Fewer than 20 plays: “Just starting out” shelves from the picks, the likes and the library’s most played artists; no plays on the server: “Start with something” from the library’s artists. Deleting a person deletes the profile (foreign keys with <code>ON DELETE CASCADE</code>)."))
@@ -96,7 +96,7 @@ s2.append(anchor("c-radio", "2.7 Radio (" + rq("REQ-REC-14") + ", " + rq("REQ-RE
 s2.append(p("Go to radio on a song, album or artist menu calls " + prop("GET recs/radio?seed=KIND:ID") + "; the server answers the first 10 within 2 s (rung 1 first, the rest added when they come) and 40 more in a second call; at five left the phone asks " + prop("GET recs/radio?seed=…&amp;after=CURSOR") + " for twenty more. The server keeps the last 100 songs of that radio so none repeats within 100. The place reads “Radio · Marlow Park”."))
 s2.append(anchor("c-shuffle", "2.8 Three shuffle states (" + rq("REQ-REC-10") + ", 11, 12, 13, 26)"))
 s2.append(ul([
-    "The queue’s boolean becomes " + prop("enum ShuffleMode { off, shuffle, smart }") + "; the button (" + cite(A + "features/common/widgets.dart", 406, "class ShufflePlayButtons") + ", " + cite(A + "features/player/now_playing_screen.dart", 441, "Icons.shuffle_rounded") + ") steps off → shuffle → smart with a one-line message; two states when suggestions are off. The state is kept per list in " + prop("list_shuffle_state") + ". The media session maps smart to its shuffle-all mode.",
+    "The queue’s boolean becomes " + prop("enum ShuffleMode { off, shuffle, smart }") + "; the button (" + cite(A + "features/common/widgets.dart", 406, "class ShufflePlayButtons") + ", " + cite(A + "features/player/now_playing_screen.dart", 456, "Icons.shuffle_rounded") + ") steps off → shuffle → smart with a one-line message; two states when suggestions are off. The state is kept per list in " + prop("list_shuffle_state") + ". The media session maps smart to its shuffle-all mode.",
     "<b>Fewer repeats</b> (default; Standard under Settings, Playback): five orders from <code>_shuffled</code>, each scored by the sum over songs played in the last 7 days (from the phone’s " + cite(A + "data/db/tables.dart", 332, "class PlayHistory extends Table") + ") of <code>(n − position) / n</code>; the lowest score wins. Offline, and every client repeats the rule.",
     "<b>Smart</b>: on a list of at least 10, the phone asks " + prop("GET recs/smart?list=ID") + " and places one suggestion after every four songs, each marked with a sparkle and “Suggested” in the queue, Now playing and the notification; Add to &lt;list&gt; keeps it; Not for me removes it; a skip under 30 s counts −1. Not in a Jam, not offline, not on a short list.",
     "<b>A tap while shuffled</b> (F3): the engine calls a new " + prop("QueueModel.playNow(orderIndex)") + " that moves the tapped song to the cursor and keeps every other position, instead of <code>replace</code>.",
@@ -106,7 +106,7 @@ s2.append(ul([
     "The sheet (on suggested rows only): This song; This artist; Block this artist; each with one line and Undo for 5 s. On the person’s own rows the song menu says Don’t suggest this.",
     "Block: set from the artist page, a song’s menu and the sheet; never in any suggestion; in the person’s own lists a blocked artist’s songs show “Blocked”, greyed, and are skipped by Play, Next and shuffle, with Play anyway; a tap on purpose elsewhere plays. Unblock on the artist’s banner and Settings, Suggestions, Blocked artists.",
     "Settings, Privacy: Show suggestions; Suggestions you hid; Reset what suggestions know (asks first; keeps plays, likes, playlists); the outside services asked in the last run and what each learns.",
-    "Private listening already sends nothing (" + cite(A + "app/playback_providers.dart", 341, "With [isPrivate] true") + "), so a private play cannot feed the profile.",
+    "Private listening already sends nothing (" + cite(A + "app/playback_providers.dart", 357, "With [isPrivate] true") + "), so a private play cannot feed the profile.",
 ]))
 s2.append(anchor("c-cost", "2.10 Cost and schedule (" + rq("REQ-REC-20") + ", " + rq("REQ-REC-21") + ")"))
 s2.append(p("The pass is a scheduler kind " + prop("suggest") + " in the background pool, after <code>measure</code> (" + cite(S + "scheduler.py", 92, "class Scheduler:") + "): it never runs while a person waits. Nightly at 03:00 local, after 20 new plays, and once at start or wake when " + prop("recs_run.at") + " is older than 24 h (a laptop or a Pi that slept). Budget: 2 s of processor per person for 10,000 plays on a Pi 4 (M-13), at most 100 outside calls per person per night through the catalogue’s budget."))

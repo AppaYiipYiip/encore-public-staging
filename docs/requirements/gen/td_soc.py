@@ -12,27 +12,27 @@ M1 = S + "migrations/0001_initial.sql"
 
 faults = []
 faults.append('<div class="td-fault" id="f-none">' + h3("F1 · No friend exists anywhere; the people list is for owners only (" + rq("REQ-SOC-01") + ", " + rq("REQ-SOC-02") + ")") + p(
-    "The server has no friend link; the list of people answers the owner only (" + cite(S + "routes/people.py", 129, "require_owner(p)") + "); the Friends shelf on an Encore server is always empty by design (" + cite(A + "data/encore/encore_people.dart", 87, "const Result.ok(<FriendActivity>[])") +
+    "The server has no friend link; the list of people answers the owner only (" + cite(S + "routes/people.py", 128, "require_owner(p)") + "); the Friends shelf on an Encore server is always empty by design (" + cite(A + "data/encore/encore_people.dart", 92, "const Result.ok(<FriendActivity>[])") +
     "). Everything on this page is new, built on the SRV page’s visibility function, notices, pictures and server-to-server channel.") + "</div>")
 faults.append('<div class="td-fault" id="f-year">' + h3("F2 · Year in Music is a scrolling list (" + rq("REQ-SOC-21") + ", PARTIAL)") + p(
     "The screen is one list of figures (" + cite(A + "features/year/year_screen.dart", 28, "body: ListView(") + ") over a pure calculator (" + cite(A + "domain/year_in_music.dart", 1, "Year in Music") + "), which stays; the cards are new (2.9).") + "</div>")
 
 faults.append('<div class="td-fault" id="f-role">' + h3("F3 · “Can invite” changes nothing and says nothing (" + rq("REQ-SOC-13") + ", WRONG; walk F-19)") + p(
     "The walk (finding F-19 of 10 Dec 2026, in the walker’s findings file on the walk branch) tapped <b>Can invite</b> on a member: nothing changed and nothing was said. <b>The cause, read:</b> the phone has three roles, owner, “can invite” and guest (" +
-    cite(A + "data/people/people_client.dart", 14, "inviter('inviter', 'Can invite')") + "), the roles of the older people service, and the menu offers all three (" + cite(A + "features/people/people_screen.dart", 243, "for (final role in PersonRole.values)") +
-    "), as does the invitation dialog (" + cite(A + "features/people/invite_dialog.dart", 132, "value: PersonRole.inviter") + "). The Encore server has two, owner and member (" + cite(S + "accounts.py", 551, "A role is owner or member.") +
-    ", " + doc("docs/18-data-model-and-migration.md", "§1, person") + "), changed by one route, " + cite(S + "routes/people.py", 133, '@router.patch("/people/{person_id}")') + ". On an Encore server the phone’s client turns every role but owner into member (" +
-    cite(A + "data/encore/encore_people.dart", 66, "role == PersonRole.owner ? 'owner' : 'member'") + ") and sends that PATCH (" + cite(A + "data/encore/encore_api.dart", 654, "_send('PATCH', '/people/$id'") +
+    cite(A + "data/people/people_client.dart", 14, "inviter('inviter', 'Can invite')") + "), the roles of the older people service, and the menu offers all three (" + cite(A + "features/people/people_screen.dart", 169, "PersonRole.values") +
+    "), as does the invitation dialog (" + cite(A + "features/people/invite_dialog.dart", 132, "value: PersonRole.inviter") + "). The Encore server has two, owner and member (" + cite(S + "accounts.py", 615, "A role is owner or member.") +
+    ", " + doc("docs/18-data-model-and-migration.md", "§1, person") + "), changed by one route, " + cite(S + "routes/people.py", 132, '@router.patch("/people/{person_id}")') + ". On an Encore server the phone’s client turns every role but owner into member (" +
+    cite(A + "data/encore/encore_people.dart", 66, "role == PersonRole.owner ? 'owner' : 'member'") + ") and sends that PATCH (" + cite(A + "data/encore/encore_api.dart", 748, "_send('PATCH', '/people/$id'") +
     "): for a member it changes nothing, and the page says a sentence only for a failure or a given success text (" + cite(A + "features/people/people_screen.dart", 47, "failure?.message ?? done") + "), which a role change does not give. "
-    "The older service’s client sends a PUT instead (" + cite(A + "data/people/people_client.dart", 455, "_send('PUT', '/people/${_segment(user)}'") + "), which the Encore server answers, like any unknown address of its own whatever the method, with 404 not_found (" +
+    "The older service’s client sends a PUT instead (" + cite(A + "data/people/people_client.dart", 463, "_send('PUT', '/people/${_segment(user)}'") + "), which the Encore server answers, like any unknown address of its own whatever the method, with 404 not_found (" +
     cite(S + "gateway.py", 215, 'if path.startswith("encore/") or path == "encore":') + "); the walk saw that 404 in the server’s log. The walk of 10-11 Dec 2026 (the walker’s verdicts file, REQ-SOC-13) reports that the phone sent a PUT, which is the older service’s client; reading still says the Encore client is the one chosen whenever the session is an Encore one: " +
     cite(A + "features/people/people_providers.dart", 94, "if (encore != null) return encore;") + "); both end with nothing changed and nothing said. The same silent change happens to an invitation: an unknown role becomes member without a word (" +
-    cite(S + "accounts.py", 367, 'role_name = role if role in ("member", "owner") else "member"') + ").") + "</div>")
+    cite(S + "accounts.py", 431, 'role_name = role if role in ("member", "owner") else "member"') + ").") + "</div>")
 
 s1 = [p("Code read on 10 Dec 2026 at <b>" + code_commit() + "</b>. The shared server pieces (visibility, notices, pictures, the channel between servers) are designed on the SRV page and only used here.")]
 s1.append(covered_table([
     ("REQ-SOC-01", na("no friend link in the server or the app"), links(("f-none", "F1"), ("c-link", "2.2"), ("d-soc", "3"), ("q-local", "5.1"), ("m-link", "6.1"))),
-    ("REQ-SOC-02", cite(S + "routes/people.py", 129, "require_owner(p)"), links(("c-link", "2.2"), ("i-soc", "4"))),
+    ("REQ-SOC-02", cite(S + "routes/people.py", 128, "require_owner(p)"), links(("c-link", "2.2"), ("i-soc", "4"))),
     ("REQ-SOC-03", na("no code between servers"), links(("c-remote", "2.3"), ("q-remote", "5.2"))),
     ("REQ-SOC-04", na("S-57 does not exist"), links(("c-list", "2.4"))),
     ("REQ-SOC-05", na("S-26 does not exist"), links(("c-profile", "2.5"))),
@@ -53,7 +53,7 @@ s1.append(covered_table([
     ("REQ-SOC-23", cite(M1, 86, "collaborative INTEGER NOT NULL DEFAULT 0") + ", " + cite(M1, 99, "added_by"), links(("c-collab", "2.8"), ("d-soc", "3"))),
     ("REQ-SOC-24", cite(A + "app/share_out.dart", 4, "Hands a text to the phone's own share sheet"), links(("c-share", "2.12"))),
     ("REQ-SOC-14", cite(A + "domain/year_in_music.dart", 1, "Year in Music"), links(("c-year", "2.9"))),
-    ("REQ-SOC-13", cite(S + "routes/people.py", 133, '@router.patch("/people/{person_id}")') + "; " + cite(A + "features/people/people_screen.dart", 243, "PersonRole.values"), links(("f-role", "F3"), ("c-role", "2.13"), ("i-soc", "4"), ("t-soc", "10"))),
+    ("REQ-SOC-13", cite(S + "routes/people.py", 132, '@router.patch("/people/{person_id}")') + "; " + cite(A + "features/people/people_screen.dart", 169, "PersonRole.values"), links(("f-role", "F3"), ("c-role", "2.13"), ("i-soc", "4"), ("t-soc", "10"))),
 ]))
 
 s2 = [fig("dg-soc-components", "Diagram SO-1 · Friends and sharing", comp("tdso1", "Friends", [
@@ -69,7 +69,7 @@ s2.append(anchor("c-link", "2.2 A friend link on one server (" + rq("REQ-SOC-01"
 s2.append(ul([
     prop("friend_link") + " (section 3) holds one row per pair, <code>asked</code> then <code>friends</code>; asking writes a " + prop("friend_request") + " notice to the other, accepting a " + prop("friend_accepted") + " notice (the kinds of the SRV page).",
     "Ending it deletes the row; every visibility answer is computed at each request from the row, so nothing shared survives the next request; phones drop the friend at their next sync (the change log carries a <code>friend</code> item).",
-    "People of the same server see each other’s name and picture (" + prop("GET people/directory") + ", members included, unlike " + cite(S + "routes/people.py", 128, "def list_people(") + "), with “Ask to be friends” on each row; a Host switch " + prop("people-see-each-other") + " (on by default) hides it.",
+    "People of the same server see each other’s name and picture (" + prop("GET people/directory") + ", members included, unlike " + cite(S + "routes/people.py", 127, "def list_people(") + "), with “Ask to be friends” on each row; a Host switch " + prop("people-see-each-other") + " (on by default) hides it.",
 ]))
 s2.append(anchor("c-remote", "2.3 A friend on another server (" + rq("REQ-SOC-03") + ", 07, 12, 20)"))
 s2.append(ul([
@@ -95,7 +95,7 @@ s2.append(ul([
 s2.append(anchor("c-playlist", "2.7 A friend’s playlist (" + rq("REQ-SOC-09") + ")"))
 s2.append(p("A playlist set to Friends opens read-only as “by Sara” on the playlist page (S-17 in a read-only mode) with Play, Shuffle and Save a copy. Its songs are song references; the viewer’s own server resolves and fetches them (D-16): no file passes between servers except as the song of a live Jam."))
 s2.append(anchor("c-collab", "2.8 Playlists people edit together (" + rq("REQ-SOC-23") + ")"))
-s2.append(p("The bones exist: a playlist has a <code>collaborative</code> flag (" + cite(M1, 86, "collaborative") + "), each entry its <code>added_by</code> (" + cite(M1, 99, "added_by") + "), and the change log already lets a member read the owner’s rows (" + cite(S + "library.py", 494, "a member of a collaborative playlist reads its owner's rows") + "). "
+s2.append(p("The bones exist: a playlist has a <code>collaborative</code> flag (" + cite(M1, 86, "collaborative") + "), each entry its <code>added_by</code> (" + cite(M1, 99, "added_by") + "), and the change log already lets a member read the owner’s rows (" + cite(S + "library.py", 558, "a member of a collaborative playlist reads its owner's rows") + "). "
             "New: " + prop("playlist_member") + " (who may edit) and " + prop("playlist_invite") + " (a 7-day link from “Invite collaborators”); the maker removes a member and a member leaves; only the maker renames or deletes. Offline edits go through the outbox as today; two people’s additions both stay (entries are added, never replaced)."))
 s2.append(anchor("c-year", "2.9 Year in Music as cards (" + rq("REQ-SOC-21") + ", 22, " + rq("REQ-SOC-14") + ")"))
 s2.append(p("The calculator stays; " + prop("YearCards") + " draws ten full-screen cards (the minutes; the top song; the top artist; the top five albums; genres; listener type with the hours; busiest day and streak; new to you; first and latest song; closing with Share), colours from the person’s own covers. Right tap or swipe: next; left: back; hold: still; ×: leave; never by itself. Share renders the closing card to an image for the phone’s share sheet. Only the person’s own listening is used, as built."))
@@ -108,16 +108,16 @@ s2.append(p(prop("POST shares {kind, id}") + " returns <code>https://&lt;server&
 
 s2.append(anchor("c-role", "2.13 Two roles, one route, every outcome in words (" + rq("REQ-SOC-13") + ")"))
 s2.append(ul([
-    "<b>The roles are owner and member</b>, the server’s and the data model’s (" + cite(S + "accounts.py", 550, 'if role not in ("owner", "member"):') + "). “Can invite” is not a role of Encore: the People menu and the invitation dialog offer only these two. "
+    "<b>The roles are owner and member</b>, the server’s and the data model’s (" + cite(S + "accounts.py", 614, 'if role not in ("owner", "member"):') + "). “Can invite” is not a role of Encore: the People menu and the invitation dialog offer only these two. "
     "The list comes from the server: <code>GET people</code> also answers " + prop("roles") + " (<code>[\"owner\", \"member\"]</code>), so a role added later appears on phones without a new app, and a server that does not send it is read as those two.",
-    "<b>One route.</b> A role is changed only by <code>PATCH people/{id} {role}</code> (" + cite(S + "routes/people.py", 133, '@router.patch("/people/{person_id}")') + "), through the Encore client (" +
-    cite(A + "data/encore/encore_api.dart", 654, "_send('PATCH', '/people/$id'") + "). The older people service’s client and its probe are removed (" + cite(A + "data/people/people_client.dart", 455, "_send('PUT'") +
+    "<b>One route.</b> A role is changed only by <code>PATCH people/{id} {role}</code> (" + cite(S + "routes/people.py", 132, '@router.patch("/people/{person_id}")') + "), through the Encore client (" +
+    cite(A + "data/encore/encore_api.dart", 748, "_send('PATCH', '/people/$id'") + "). The older people service’s client and its probe are removed (" + cite(A + "data/people/people_client.dart", 463, "_send('PUT'") +
     "), decided here (ADR-R38: the phone talks to its own Encore server only); the older service’s data is migrated by the Encore server (" + doc("docs/18-data-model-and-migration.md", "§4, step 2") + "). The Friends shelf, the other reader of that client, gets its activity from the Encore server too (the BRW page, F1).",
     "<b>Every outcome is a sentence.</b> A change says “Sara is now an owner.” or “Sara is now a member.”; asking for the role a person already has says “Sara is already a member.” (the server answers the person unchanged and the phone compares); "
-    "a refusal says the server’s own sentence (" + cite(S + "accounts.py", 551, "A role is owner or member.") + ", the last owner: “A server needs at least one owner who is not locked out.”). "
+    "a refusal says the server’s own sentence (" + cite(S + "accounts.py", 615, "A role is owner or member.") + ", the last owner: “A server needs at least one owner who is not locked out.”). "
     "A write the server does not have (an older server, or a newer app) answers 404 today from the gateway’s one rule for unknown addresses (" + cite(S + "gateway.py", 215, 'if path.startswith("encore/")') +
     "); the phone says “This server cannot do that yet. Update Encore on the server.” for a 404 or 405 on a write, never nothing.",
-    "<b>An invitation with an unknown role is refused</b> with 400 “A role is owner or member.” instead of becoming member without a word (" + cite(S + "accounts.py", 367, "else \"member\"") + "); the phone no longer sends one.",
+    "<b>An invitation with an unknown role is refused</b> with 400 “A role is owner or member.” instead of becoming member without a word (" + cite(S + "accounts.py", 431, 'else "member"') + "); the phone no longer sends one.",
 ]))
 
 s3 = [anchor("d-soc", "3.1 Tables (all NEW, one migration with the next free number)"), tbl(["Table", "Columns"], [
@@ -238,7 +238,7 @@ plain = ("<p>This page is about friends and sharing, which do not exist yet. You
          "each of you chooses what the other sees (everything starts private, shown with a lock). You can remove, block or mute a friend. Playlists can be edited together, songs and playlists shared as links, and Year in Music becomes a set of full-screen cards.</p><p>One thing that exists is wrong: in People, “Can invite” changes nothing and says nothing, because Encore has two roles, owner and member. The menu will offer only the roles the server has, and every change will say what happened.</p>")
 
 disagree = [
-    disagreement_row("Card " + rq("REQ-HST-04") + " (Statement)", "The Host invites “a guest, another owner, or someone who can invite”.", cite(S + "accounts.py", 551, "A role is owner or member.") + "; the data model has owner and member",
+    disagreement_row("Card " + rq("REQ-HST-04") + " (Statement)", "The Host invites “a guest, another owner, or someone who can invite”.", cite(S + "accounts.py", 615, "A role is owner or member.") + "; the data model has owner and member",
                      "two roles", "The code and docs/18: owner and member; a role that may invite without owning would be a new requirement (LATER), not a fix."),
     disagreement_row("Card " + rq("REQ-SOC-13") + " (Today)", "“the app sends PUT /people/{id} with role inviter”.", cite(A + "data/encore/encore_people.dart", 66, "'owner' : 'member'") + ": on an Encore server the Encore client sends PATCH with member; the PUT is the older client’s",
                      "WRONG", "The code: WRONG either way; which client sent the rig’s request is not settled by reading, and the design removes both causes (2.13)."),

@@ -87,6 +87,7 @@
   "more_vert_rounded": "f8dc",
   "move_to_inbox_rounded": "f8e4",
   "music_note_rounded": "f8ed",
+  "music_off_rounded": "f8ee",
   "notifications_active_outlined": "f234",
   "notifications_none_rounded": "f0027",
   "open_in_full_rounded": "f0032",
@@ -129,6 +130,7 @@
   "swap_horiz_rounded": "f01fa",
   "swap_vert_rounded": "f01fc",
   "switch_account_rounded": "f01ff",
+  "sync_problem_rounded": "f0206",
   "sync_rounded": "f0207",
   "system_update_alt_rounded": "f020b",
   "task_alt_rounded": "f021a",
@@ -164,6 +166,6 @@
    "titleSmall": 0.1
   }
  },
- "made_from_app_icons": "76c425d3c7d3",
+ "made_from_app_icons": "86f3569b69c7",
  "missing_in_flutter_font": []
 }

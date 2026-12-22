@@ -11,9 +11,9 @@ K = S + "keeper/keeper.py"
 
 faults = []
 faults.append('<div class="td-fault" id="f-limits">' + h3("F1 · The keeper’s limits are not the card’s, and are not settings (" + rq("REQ-HST-13") + ")") + p(
-    "The card says the keeper refuses a file over 45 minutes or 80 MB. The code says 250 MB and 150 minutes (" + cite(K, 123, "max_file_mb: int = 250", 124) + "); the 45 minutes was an old limit on <i>playing</i> that the streaming path removed (" + cite(S + "sources/youtube/stream.py", 3, "refused anything longer than 45 minutes") +
-    "). Only the floor reaches the keeper from the settings (" + cite(S + "api.py", 198, "KeepSettings(music_dir=settings.music_dir, min_free_gb=settings.min_free_gb)") + "): the two limits are defaults no Host can change. Below the floor the keeper waits 30 minutes and tries again (" +
-    cite(K, 263, "if free_gb(s.root) < s.min_free_gb:", 264) + "); the floor is <code>ENCORE_MIN_FREE_GB</code>, 10 GB by default (" + cite(S + "config.py", 148, "ENCORE_MIN_FREE_GB") + ").") + "</div>")
+    "The card says the keeper refuses a file over 45 minutes or 80 MB. The code says 250 MB and 150 minutes (" + cite(K, 130, "max_file_mb: int = 250", 131) + "); the 45 minutes was an old limit on <i>playing</i> that the streaming path removed (" + cite(S + "sources/youtube/stream.py", 3, "refused anything longer than 45 minutes") +
+    "). Only the floor reaches the keeper from the settings (" + cite(S + "api.py", 200, "KeepSettings(music_dir=settings.music_dir, min_free_gb=settings.min_free_gb)") + "): the two limits are defaults no Host can change. Below the floor the keeper waits 30 minutes and tries again (" +
+    cite(K, 278, "if free_gb(s.root) < s.min_free_gb:", 279) + "); the floor is <code>ENCORE_MIN_FREE_GB</code>, 10 GB by default (" + cite(S + "config.py", 152, "ENCORE_MIN_FREE_GB") + ").") + "</div>")
 faults.append('<div class="td-fault" id="f-restore">' + h3("F2 · Restore is “never a button” in the code; W-09 and D-61 make it one (" + rq("REQ-HST-05") + ", PARTIAL)") + p(
     "The Backups page says a restore “is a command on the server computer and never a button” (" + cite(W + "backups.js", 101, "never a button") + "), against D-61 (every Host action has two doors).") + "</div>")
 faults.append('<div class="td-fault" id="f-narrow">' + h3("F3 · Below 820 px the admin pages hide columns with their words (" + rq("REQ-HST-14") + ", PARTIAL)") + p(
@@ -27,10 +27,10 @@ s1.append(covered_table([
     ("REQ-HST-01", cite(S + "ops/__init__.py", 1, "Operations (docs/36 section 1)"), links(("c-doors", "2.2"), ("t-hst", "10"))),
     ("REQ-HST-07", cite(W + "admin.js", 53, "const PAGES = ["), links(("c-logs", "2.9"))),
     ("REQ-HST-05", cite(W + "backups.js", 101, "never a button"), links(("f-restore", "F2"), ("c-restore", "2.3"), ("q-restore", "5.1"))),
-    ("REQ-HST-09", cite(S + "routes/people.py", 154, '@router.post("/auth/reset")'), links(("c-reset", "2.4"))),
+    ("REQ-HST-09", cite(S + "routes/people.py", 153, '@router.post("/auth/reset")'), links(("c-reset", "2.4"))),
     ("REQ-HST-10", na("parked (P6, ADR-R42): nothing is built in this baseline"), links(("c-player", "2.7"))),
     ("REQ-HST-12", na("no usage figures exist"), links(("c-stats", "2.5"), ("d-hst", "3"))),
-    ("REQ-HST-13", cite(K, 123, "max_file_mb: int = 250"), links(("f-limits", "F1"), ("c-budget", "2.6"), ("d-hst", "3"), ("m-budget", "6.1"))),
+    ("REQ-HST-13", cite(K, 130, "max_file_mb: int = 250"), links(("f-limits", "F1"), ("c-budget", "2.6"), ("d-hst", "3"), ("m-budget", "6.1"))),
     ("REQ-HST-14", cite(W + "admin.css", 184, "max-width: 820px"), links(("f-narrow", "F3"), ("c-widths", "2.8"))),
     ("REQ-HST-03", cite(S + "health.py", 80, "def build(f: Facts)"), links(("c-budget", "2.6"))),
 ]))
@@ -53,7 +53,7 @@ s2.append(ul([
     "The page’s old sentence goes; the rule that a page never shows a Tailscale sign-in link is a different rule and stays (the ACC page).",
 ]))
 s2.append(anchor("c-reset", "2.4 The password reset page (" + rq("REQ-HST-09") + ")"))
-s2.append(p(prop("GET /encore/reset/{code}") + " serves a page (W-10) with two password fields that calls the existing route (" + cite(S + "routes/people.py", 154, "/auth/reset") + "); a dead or used link shows the page of W-05 (“This link has expired. Ask the person who runs your server for a new one.”)."))
+s2.append(p(prop("GET /encore/reset/{code}") + " serves a page (W-10) with two password fields that calls the existing route (" + cite(S + "routes/people.py", 153, "/auth/reset") + "); a dead or used link shows the page of W-05 (“This link has expired. Ask the person who runs your server for a new one.”)."))
 s2.append(anchor("c-stats", "2.5 How the server is used, without watching anyone (" + rq("REQ-HST-12") + ")"))
 s2.append(ul([
     prop("stats.count(period)") + " is the one function: hours played per day, week, month (from <code>play_event</code>); distinct listeners; Jams held, Jam minutes, people per Jam (from " + prop("jam_record") + ", one row written when a Jam ends: " + cite(S + "jam.py", 703, "def _end(") + "); the most played songs and artists.",
@@ -82,7 +82,7 @@ s2.append(p("The rules of " + cite(W + "admin.css", 184, "max-width: 820px") + "
 s2.append(anchor("c-libpage", "2.8 A Library page (" + rq("REQ-HST-05") + ")"))
 s2.append(p("Walked on build 183 (" + cite("docs/requirements/gen/rig/verdicts-2026-12-10.json") + "): the admin site has no Library page. <b>Cause:</b> the page was never written; the rail lists the four that exist (" + cite(W + "admin.js", 53, "const PAGES = [", 58) + "). <b>Fix:</b> a fifth entry, “Library” (" + prop(W + "library.js") + "), drawn by W-04: the number of songs, when the library was last scanned, and a “Scan now” button that shows progress in words and a stated reason when it cannot run; the same action as " + prop("encore scan") + " (REQ-HST-01, two doors)."))
 s2.append(anchor("c-logs", "2.9 A Logs and diagnostics page (" + rq("REQ-HST-07") + ")"))
-s2.append(p("Walked on build 183 (" + cite("docs/requirements/gen/rig/verdicts-2026-12-10.json") + "): the admin site has no Logs page. <b>Cause:</b> the rail lists only the pages written, four of them (" + cite(W + "admin.js", 53, "const PAGES = [", 58) + "); the server’s version is only in the public answer of " + cite(S + "routes/info.py", 43, '"serverVersion": __version__,') + ", and its log level is a setting (" + cite(S + "config.py", 128, 'log_level=e.get("ENCORE_LOG_LEVEL", "INFO").upper(),') + ") with no page to read what was logged."))
+s2.append(p("Walked on build 183 (" + cite("docs/requirements/gen/rig/verdicts-2026-12-10.json") + "): the admin site has no Logs page. <b>Cause:</b> the rail lists only the pages written, four of them (" + cite(W + "admin.js", 53, "const PAGES = [", 58) + "); the server’s version is only in the public answer of " + cite(S + "routes/info.py", 53, '"serverVersion": __version__,') + ", and its log level is a setting (" + cite(S + "config.py", 131, 'log_level=e.get("ENCORE_LOG_LEVEL", "INFO").upper(),') + ") with no page to read what was logged."))
 s2.append(ul([
     "<b>Page:</b> a fifth entry in the list, “Logs and diagnostics” (" + prop(W + "logs.js") + "), drawn by W-08: the last lines the server said (a bounded ring kept in memory, " + prop("logbuffer.py") + "), the versions of the server, the helper and the music server it reads, and a “Copy for support” button that copies the same text.",
     "<b>Never a secret:</b> every line goes through the one redaction the phone’s Diagnostics already follows (REQ-NFR-34, 42): passwords, keys, tokens and login links are replaced before the line enters the ring, so what the page shows and what Copy copies cannot differ.",

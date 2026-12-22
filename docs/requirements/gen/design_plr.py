@@ -68,7 +68,7 @@ def _s31():
                  capture=CAP + "playing-top-lyrics-song.png",
                  note="Played from its album: PLAYING FROM names the album. The Lyrics card's title row peeks with its two signs."))
     out.append(F("f-S-31-play-next", "S-31", "playing", "today", A10,
-                 np_(CEDAR, "0:02", "0:14", 0.17, False, "7:09", snack=("Will play next", "app/lib/features/common/track_menu.dart:286"), **one),
+                 np_(CEDAR, "0:02", "0:14", 0.17, False, "7:09", snack=("Will play next", "app/lib/features/common/track_menu.dart:288 and app/lib/features/common/queue_words.dart:18-19"), **one),
                  capture=CAP + "play-next-snackbar.png", dump=CAP + "play-next-snackbar.xml",
                  note="“...” > Play next on the song playing: the confirmation stands over the foot of the page."))
     out.append(F("f-S-31-buffering", "S-31", "B", "today", A10, np_(DAWN, "0:00", "0:14", 0.0, False, "7:11", loading=True, **one),
@@ -82,7 +82,7 @@ def _s31():
                       "in the warning colour with a hollow thumb until the server answers (scrubber.dart:42-48)."))
     out.append(F("f-S-31-cannot-play", "S-31", "cannot play", "today", A10,
                  np_(CEDAR, "0:00", "0:14", 0.0, False, "7:06", loading=True,
-                     snack=("Couldn't play Rain on Tin", f"{PE}:2071-2075 and app/lib/app/app.dart:88"), **one),
+                     snack=("Couldn't play Rain on Tin", f"{PE}:2103-2107 and app/lib/app/app.dart:89"), **one),
                  note="Built from the code: Rain on Tin's file had moved away (the walker's S-30 capture); the player says “Couldn't play Rain "
                       "on Tin” in a plain snackbar, not in red (the walker's F-05), and goes on to the next song, Cedar Smoke, at once. When "
                       "several fail in a row it tries each (the walker's F-20: six in four seconds) before it gives up (playback_engine.dart:2066-2086)."))

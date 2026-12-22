@@ -12,20 +12,20 @@ faults = []
 faults.append('<div class="td-fault" id="f-friends">' + h3("F1 · The Friends shelf asks a service an Encore server does not have (" + rq("REQ-BRW-03") + ", MISSING)") + p(
     "The shelf draws one card per friend who shares (" + cite(A + "features/people/friends_shelf.dart", 10, "List<Widget> friendsShelf") + "); its list comes from the older people service when there is one (" +
     cite(A + "features/people/people_providers.dart", 95, "peopleServiceProvider.future") + "), and on an Encore server it is always empty, by design: " +
-    cite(A + "data/encore/encore_people.dart", 87, "const Result.ok(<FriendActivity>[])") + " (“Friend activity is not on an Encore server yet”: " + cite(A + "data/encore/encore_people.dart", 89, "Friend activity is not on an Encore server yet") +
+    cite(A + "data/encore/encore_people.dart", 92, "const Result.ok(<FriendActivity>[])") + " (“Friend activity is not on an Encore server yet”: " + cite(A + "data/encore/encore_people.dart", 94, "Friend activity is not on an Encore server yet") +
     "). The shelf hides itself when empty, so nothing is wrong on screen; the feature simply does not exist on Encore. <b>Design:</b> the activity comes from the Encore server, under the visibility of " + rq("REQ-SOC-08") + " (2.3).") + "</div>")
 faults.append('<div class="td-fault" id="f-releases">' + h3("F2 · Following an artist is stored but nothing comes of it (" + rq("REQ-BRW-11") + ", PARTIAL)") + p(
-    "The server keeps a person’s follows (" + cite(S + "routes/library.py", 146, '@router.put("/follows/{artist_id}")') + ", kind <code>follow_artist</code>: " + cite(S + "migrations/0001_initial.sql", 75, "follow_artist") +
+    "The server keeps a person’s follows (" + cite(S + "routes/library.py", 142, '@router.put("/follows/{artist_id}")') + ", kind <code>follow_artist</code>: " + cite(S + "migrations/0001_initial.sql", 75, "follow_artist") +
     "), and the bell knows a <code>release</code> kind, but nothing makes one (" + cite(S + "notifications.py", 20, "`release` and `jam` are made by their own services later") + "); the app has no Follow button and no Following list (a search of <code>app/lib</code> for follow finds none). <b>Design:</b> a release check on the server (2.6).") + "</div>")
 
 s1 = [p("Code read on 10 Dec 2026 at <b>" + code_commit() + "</b>.")]
 s1.append(covered_table([
-    ("REQ-BRW-02", cite(A + "features/providers.dart", 176, "watchServerList(key)") + " (Home reads the phone’s copy)", links(("c-home", "2.2"), ("m-home", "6.1"), ("t-brw", "10"))),
-    ("REQ-BRW-03", cite(A + "data/encore/encore_people.dart", 87, "const Result.ok(<FriendActivity>[])"), links(("f-friends", "F1"), ("c-friends", "2.3"), ("i-brw", "4"))),
-    ("REQ-BRW-06", cite(A + "features/catalogue/genre_screen.dart", 152, "Could not load this genre") + ", " + cite(A + "features/catalogue/artist_sections.dart", 190, "Show all"), links(("c-genre", "2.4"), ("m-genre", "6.2"))),
-    ("REQ-BRW-07", cite(A + "data/db/tables.dart", 332, "class PlayHistory extends Table") + ", " + cite(S + "library.py", 361, "def my_plays("), links(("c-recent", "2.5"), ("q-recent", "5.1"))),
+    ("REQ-BRW-02", cite(A + "features/providers.dart", 215, "watchServerList(key)") + " (Home reads the phone’s copy)", links(("c-home", "2.2"), ("m-home", "6.1"), ("t-brw", "10"))),
+    ("REQ-BRW-03", cite(A + "data/encore/encore_people.dart", 92, "const Result.ok(<FriendActivity>[])"), links(("f-friends", "F1"), ("c-friends", "2.3"), ("i-brw", "4"))),
+    ("REQ-BRW-06", cite(A + "features/catalogue/genre_screen.dart", 169, "Could not load this genre") + ", " + cite(A + "features/catalogue/artist_sections.dart", 262, "Show all"), links(("c-genre", "2.4"), ("m-genre", "6.2"))),
+    ("REQ-BRW-07", cite(A + "data/db/tables.dart", 332, "class PlayHistory extends Table") + ", " + cite(S + "library.py", 397, "def my_plays("), links(("c-recent", "2.5"), ("q-recent", "5.1"))),
     ("REQ-BRW-09", cite(S + "migrations/0001_initial.sql", 36, "artists") + " (the only credit there is)", links(("c-credits", "2.7"), ("d-brw", "3"))),
-    ("REQ-BRW-11", cite(S + "routes/library.py", 146, "/follows/{artist_id}") + ", " + cite(S + "notifications.py", 21, "KINDS"), links(("f-releases", "F2"), ("c-follow", "2.6"), ("d-brw", "3"), ("q-release", "5.2"))),
+    ("REQ-BRW-11", cite(S + "routes/library.py", 142, "/follows/{artist_id}") + ", " + cite(S + "notifications.py", 21, "KINDS"), links(("f-releases", "F2"), ("c-follow", "2.6"), ("d-brw", "3"), ("q-release", "5.2"))),
     ("REQ-BRW-01", cite(A + "features/home/home_screen.dart", 55, "serverAlbumListProvider('server.recent')"), links(("c-home", "2.2"))),
     ("REQ-BRW-08", cite(S + "notifications.py", 61, '"notification.new"'), links(("c-follow", "2.6"))),
 ]))
@@ -42,25 +42,25 @@ s2 = [fig("dg-brw-components", "Diagram B-1 · Browsing", comp("tdb1", "Browsing
     foot="dashed: proposed · orange: what is partial"),
     "Home and most pages read the phone’s own copy; the history, the follows and the bell are on the server. Friend activity and the release check are the new server pieces.")]
 s2.append(anchor("c-home", "2.2 Home with no network (" + rq("REQ-BRW-02") + ")"))
-s2.append(p("Every shelf of Home reads the phone’s database (the server’s lists are kept as ids: " + cite(A + "features/providers.dart", 176, "watchServerList(key)") + "; the albums by id: " + cite(A + "features/providers.dart", 183, "watchAlbumsByIds(ids)") +
+s2.append(p("Every shelf of Home reads the phone’s database (the server’s lists are kept as ids: " + cite(A + "features/providers.dart", 215, "watchServerList(key)") + "; the albums by id: " + cite(A + "features/providers.dart", 222, "watchAlbumsByIds(ids)") +
             "). So Home with the server stopped depends on one thing: that the library’s repository exists, which is the root the player’s page found behind “no songs” (H1 to H3 of " + rq("REQ-PLR-03") + ", " +
             cite(A + "app/providers.dart", 107, "final libraryRepositoryProvider") + "). Home is not designed again here; it gets the timed cold start of " + rq("REQ-NFR-02") + " with the server stopped, and the proof tests of the player’s page."))
 s2.append(anchor("c-friends", "2.3 The Friends shelf from Encore (" + rq("REQ-BRW-03") + ")"))
 s2.append(p(prop("GET friends/activity") + " answers, for each friend whose setting lets this person see their listening (" + rq("REQ-SOC-08") + ", through the one visibility function of " + rq("REQ-SRV-05") + "), the song now playing and when it started. "
-            "The server already knows each person’s playing song (<code>playback_state</code>) and does not store anything new for it. The phone’s Encore people API (" + cite(A + "data/encore/encore_people.dart", 86, "friends() async") +
+            "The server already knows each person’s playing song (<code>playback_state</code>) and does not store anything new for it. The phone’s Encore people API (" + cite(A + "data/encore/encore_people.dart", 91, "friends() async") +
             ") calls it instead of answering empty, and <code>sharesListening</code> becomes true when the server lists " + prop("friend-activity") + ". The 30-second look while the shelf is visible stays (" + cite(A + "features/people/people_providers.dart", 172, "Duration(seconds: 30)") + ")."))
 s2.append(anchor("c-genre", "2.4 Genre, mood and discography pages (" + rq("REQ-BRW-06") + ")"))
 s2.append(ul([
-    "The genre page splits its one failure card (" + cite(A + "features/catalogue/genre_screen.dart", 152, "Could not load this genre") + ") into two states: <b>failed</b> (a sentence and Try again) and <b>empty</b> (“Nothing in this genre yet”), and keeps its two away sentences (" + cite(A + "features/common/away_words.dart", 32, "Browsing needs a connection.") + ").",
-    "A " + prop("DiscographyScreen") + " (drawing S-21) replaces the in-place expansion of a catalogue artist (" + cite(A + "features/catalogue/artist_sections.dart", 190, "Show all") + ") and gives the library artist’s grid a Show all: one page, filter chips as the artist page, the same four states.",
+    "The genre page splits its one failure card (" + cite(A + "features/catalogue/genre_screen.dart", 169, "Could not load this genre") + ") into two states: <b>failed</b> (a sentence and Try again) and <b>empty</b> (“Nothing in this genre yet”), and keeps its two away sentences (" + cite(A + "features/common/away_words.dart", 33, "Browsing needs a connection.") + ").",
+    "A " + prop("DiscographyScreen") + " (drawing S-21) replaces the in-place expansion of a catalogue artist (" + cite(A + "features/catalogue/artist_sections.dart", 262, "Show all") + ") and gives the library artist’s grid a Show all: one page, filter chips as the artist page, the same four states.",
 ]))
 s2.append(anchor("c-recent", "2.5 Recently played (" + rq("REQ-BRW-07") + ")"))
-s2.append(p("A " + prop("RecentlyPlayedScreen") + " lists the phone’s own plays (" + cite(A + "data/db/tables.dart", 332, "class PlayHistory extends Table") + "), merged with the server’s history pages (" + cite(S + "library.py", 361, "def my_plays(") +
-            ") for plays made on the person’s other devices, newest first, grouped by day in the phone’s time zone. A play made with private listening on is never recorded in the first place (" + cite(A + "app/playback_providers.dart", 150, "isPrivate: () => ref.read(settingsProvider).privateListening") +
+s2.append(p("A " + prop("RecentlyPlayedScreen") + " lists the phone’s own plays (" + cite(A + "data/db/tables.dart", 332, "class PlayHistory extends Table") + "), merged with the server’s history pages (" + cite(S + "library.py", 397, "def my_plays(") +
+            ") for plays made on the person’s other devices, newest first, grouped by day in the phone’s time zone. A play made with private listening on is never recorded in the first place (" + cite(A + "app/playback_providers.dart", 154, "isPrivate: () => ref.read(settingsProvider).privateListening") +
             "), so the list needs no filter of its own. Empty: “Songs you play show up here.”"))
 s2.append(anchor("c-follow", "2.6 Follow artists, and hear about new releases (" + rq("REQ-BRW-11") + ")"))
 s2.append(ul([
-    "<b>Phone:</b> a Follow button on both artist pages, calling the existing " + cite(S + "routes/library.py", 146, "/follows/{artist_id}") + " through the outbox (so it works offline); a Following list in Your Library; a shelf “New from artists you follow” on Home.",
+    "<b>Phone:</b> a Follow button on both artist pages, calling the existing " + cite(S + "routes/library.py", 142, "/follows/{artist_id}") + " through the outbox (so it works offline); a Following list in Your Library; a shelf “New from artists you follow” on Home.",
     "<b>Server:</b> " + prop("ReleaseCheck") + ", a daily background errand: for each artist anybody follows (deduplicated across people), it asks the catalogue for releases newer than the last one seen, paced by the catalogue’s existing gate, and adds a <code>release</code> item to the bell of each follower (" + cite(S + "notifications.py", 49, "if kind not in KINDS") + ", once per release by the <code>dedupe</code> key).",
     "<b>Privacy:</b> the catalogue is asked about an artist, never about a person: who follows whom is never sent out (the card’s rule). One question per artist whatever the number of followers.",
     "<b>Notification:</b> the category “New music from artists you follow”, off by default (ADR-R44), wakes the phone only through the route of " + rq("REQ-SRV-12") + "; until then the item waits in the bell.",
@@ -79,7 +79,7 @@ s3 = [anchor("d-brw", "3.1 Tables"), tbl(["Store", "Table", "Columns", "Change"]
 ]), p("Never stored: a phone’s or a visitor’s address (P3-34). The release check stores artists and releases, never who asked.")]
 
 s4 = [anchor("i-brw", "4.1 Routes"), tbl(["Route", "Request → answer", "Errors", "Who", "Repeat safe"], [
-    ("<code>PUT|DELETE follows/{artist}</code> (" + cite(S + "routes/library.py", 146, "/follows/{artist_id}") + ")", "→ the item", "401", "the person", "yes"),
+    ("<code>PUT|DELETE follows/{artist}</code> (" + cite(S + "routes/library.py", 142, "/follows/{artist_id}") + ")", "→ the item", "401", "the person", "yes"),
     ("<code>GET me/plays</code> (" + cite(S + "routes/playlists.py", 127, '@router.get("/me/plays")') + ")", "<code>limit, cursor</code> → <code>{items, nextCursor}</code>", "401", "the person (never another’s)", "yes"),
     (prop("GET friends/activity"), "→ <code>[{person, name, song, startedAt}]</code> for friends who share with this person", "401", "a signed-in person", "yes"),
     (prop("GET refs/{sr}/credits"), "→ <code>{performers, albumArtist, writers?, producers?, source}</code>", "404", "a signed-in person", "yes"),

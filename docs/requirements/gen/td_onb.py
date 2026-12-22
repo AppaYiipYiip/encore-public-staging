@@ -11,30 +11,30 @@ CS = A + "features/onboarding/connect_screen.dart"
 
 faults = []
 faults.append('<div class="td-fault" id="f-words">' + h3("F1 · The sentence “another server answers” is made and then thrown away (" + rq("REQ-ONB-16") + ", PARTIAL)") + p(
-    "The setup service says it in words (" + cite(A + "data/auth/server_setup_service.dart", 137, "Another server answers at") + ") but as a plain network failure; the Welcome page replaces every network failure by its own sentence, which names a product the person was never told about (" +
-    cite(CS, 196, "NetworkFailure() => \"Can't reach", 197) + "), and the second address field is pre-filled with that product’s name (" + cite(CS, 68, "TextEditingController(text: 'Tailscale')") + "). "
+    "The setup service says it in words (" + cite(A + "data/auth/server_setup_service.dart", 190, "Another server answers at") + ") but as a plain network failure; the Welcome page replaces every network failure by its own sentence, which names a product the person was never told about (" +
+    cite(CS, 218, "NetworkFailure() => \"Can't reach", 219) + "), and the second address field is pre-filled with “Away from home” (" + cite(CS, 70, "TextEditingController(text: 'Away from home')") + "). "
     "<b>Design:</b> the service returns a failure of its own kind for a wrong server, and the page passes the service’s sentence through (2.6).") + "</div>")
 faults.append('<div class="td-fault" id="f-first">' + h3("F2 · The typed address is the first thing on Welcome; there is no way to scan (" + rq("REQ-ONB-01") + ", WRONG)") + p(
-    "The page shows a “Got a setup link? Paste it” button (" + cite(CS, 236, "Got a setup link? Paste it") + ") and directly under it the address field (" + cite(CS, 247, "labelText: 'Server address'") +
+    "The page shows a “Got a setup link? Paste it” button (" + cite(CS, 259, "Got a setup link? Paste it") + ") and directly under it the address field (" + cite(CS, 270, "labelText: 'Server address'") +
     "); the app can draw a QR code (<code>qr_flutter</code>) but not read one, and nothing looks for a server nearby (" + rq("REQ-ONB-13") + ").") + "</div>")
 faults.append('<div class="td-fault" id="f-version">' + h3("F3 · “Your app is too old” is never said (" + rq("REQ-ONB-09") + ", PARTIAL)") + p(
-    "The server sends <code>minAppVersion</code> (" + cite(S + "routes/info.py", 42, '"minAppVersion": MIN_APP_VERSION') + "), the app reads it into its model (" + cite(A + "data/encore/encore_models.dart", 643, "final String minAppVersion;") + ") and nothing uses it.") + "</div>")
+    "The server sends <code>minAppVersion</code> (" + cite(S + "routes/info.py", 52, '"minAppVersion": MIN_APP_VERSION') + "), the app reads it into its model (" + cite(A + "data/encore/encore_models.dart", 644, "final String minAppVersion;") + ") and nothing uses it.") + "</div>")
 
 faults.append('<div class="td-fault" id="f-ended">' + h3("F4 · An ended session never says Sign in again, and the stale phone locks out its home address (" + rq("REQ-ONB-03") + ", WRONG)") + p(
-    "Walked on build 183 (" + cite("docs/requirements/gen/rig/measurements/2026-12-10-walk-findings.txt", 15, "F-02") + ", " + cite("docs/requirements/gen/rig/measurements/2026-12-10-walk-findings.txt", 22, "F-03") + "): after the server ended the device, the app kept the cached Home, sent the old music-server login on every call until the server refused every device behind that address, and the menu said “Connected” with a wrong name. The name is a placeholder written at sign-in (" + cite(A + "features/onboarding/connect_screen.dart", 180, "name: 'My music server',") + ") although the server’s own name is in the answer the phone already asked (" + cite(S + "routes/info.py", 44, '"name": svc.settings.server_name,') + "). <b>Design:</b> the first 401 that says the device is not signed in stops every call of that account and opens S-04 with the library kept (the NFR page’s F4); “Connected” is shown only after a call answered 2xx; sign-in saves the name from <code>GET info</code>, never a placeholder. <b>Also walked on 11 Dec (" + cite("docs/requirements/gen/rig/measurements/2026-12-10-walk-findings.txt", 136, "F-24") + "):</b> signing the phone out from another of its owner’s devices answered 200, yet the phone went on working and, a few seconds later, made itself a new device session, because the server takes the music server’s login as proof of who asks (" + cite(S + "request_id.py", 26, "(the music server's login is what proves who asks)") + "). <b>Fix:</b> a device the owner signed out is remembered as signed out; the same login does not open a new session for it, and the phone shows Sign in again.") + "</div>")
+    "Walked on build 183 (" + cite("docs/requirements/gen/rig/measurements/2026-12-10-walk-findings.txt", 15, "F-02") + ", " + cite("docs/requirements/gen/rig/measurements/2026-12-10-walk-findings.txt", 22, "F-03") + "): after the server ended the device, the app kept the cached Home, sent the old music-server login on every call until the server refused every device behind that address, and the menu said “Connected” with a wrong name. The name is a placeholder written at sign-in (" + cite(A + "core/server_name.dart", 5, "const defaultServerName = 'My music server';") + ") although the server’s own name is in the answer the phone already asked (" + cite(S + "routes/info.py", 54, '"name": svc.settings.server_name,') + "). <b>Design:</b> the first 401 that says the device is not signed in stops every call of that account and opens S-04 with the library kept (the NFR page’s F4); “Connected” is shown only after a call answered 2xx; sign-in saves the name from <code>GET info</code>, never a placeholder. <b>Also walked on 11 Dec (" + cite("docs/requirements/gen/rig/measurements/2026-12-10-walk-findings.txt", 136, "F-24") + "):</b> signing the phone out from another of its owner’s devices answered 200, yet the phone went on working and, a few seconds later, made itself a new device session, because the server takes the music server’s login as proof of who asks (" + cite(S + "request_id.py", 26, "(the music server's login is what proves who asks)") + "). <b>Fix:</b> a device the owner signed out is remembered as signed out; the same login does not open a new session for it, and the phone shows Sign in again.") + "</div>")
 s1 = [p("Code read on 10 Dec 2026 at <b>" + code_commit() + "</b>.")]
 s1.append(covered_table([
-    ("REQ-ONB-01", cite(CS, 236, "Got a setup link? Paste it"), links(("f-first", "F2"), ("c-welcome", "2.2"), ("m-welcome", "6.1"))),
-    ("REQ-ONB-03", cite(A + "app/session.dart", 61, "List<ServerEndpoint> learnedAddresses"), links(("c-signin", "2.5"))),
+    ("REQ-ONB-01", cite(CS, 259, "Got a setup link? Paste it"), links(("f-first", "F2"), ("c-welcome", "2.2"), ("m-welcome", "6.1"))),
+    ("REQ-ONB-03", cite(A + "app/session.dart", 62, "List<ServerEndpoint> learnedAddresses"), links(("c-signin", "2.5"))),
     ("REQ-ONB-05", cite(A + "app/providers.dart", 72, "final activeServerProvider"), links(("c-pick", "2.7"))),
-    ("REQ-ONB-06", cite(A + "app/shell.dart", 46, "const ConnectionBanner(),") + ", " + cite(A + "features/player/now_playing_screen.dart", 98, "const ConnectionBanner(),"), links(("c-strip", "2.8"), ("m-strip", "6.2"))),
-    ("REQ-ONB-09", cite(A + "data/encore/encore_models.dart", 643, "minAppVersion"), links(("f-version", "F3"), ("c-update", "2.9"))),
+    ("REQ-ONB-06", cite(A + "app/shell.dart", 46, "const ConnectionBanner(),") + ", " + cite(A + "features/player/now_playing_screen.dart", 109, "const ConnectionBanner(),"), links(("c-strip", "2.8"), ("m-strip", "6.2"))),
+    ("REQ-ONB-09", cite(A + "data/encore/encore_models.dart", 644, "minAppVersion"), links(("f-version", "F3"), ("c-update", "2.9"))),
     ("REQ-ONB-10", cite(A + "app/providers.dart", 107, "final libraryRepositoryProvider"), links(("c-empty", "2.10"), ("t-onb", "10"))),
     ("REQ-ONB-11", na("television is parked (D-18): the design reuses the pairing of the SRV page"), links(("c-signin", "2.5"))),
-    ("REQ-ONB-13", cite(CS, 247, "Server address") + " (no discovery)", links(("c-find", "2.3"), ("q-find", "5.1"))),
-    ("REQ-ONB-14", cite(S + "routes/info.py", 27, '@router.get("/info")') + " (no discovery answer)", links(("c-find", "2.3"), ("d-onb", "3"), ("i-onb", "4"), ("q-find", "5.1"))),
+    ("REQ-ONB-13", cite(CS, 270, "Server address") + " (no discovery)", links(("c-find", "2.3"), ("q-find", "5.1"))),
+    ("REQ-ONB-14", cite(S + "routes/info.py", 37, '@router.get("/info")') + " (no discovery answer)", links(("c-find", "2.3"), ("d-onb", "3"), ("i-onb", "4"), ("q-find", "5.1"))),
     ("REQ-ONB-15", cite(A + "features/people/invite_dialog.dart", 189, "This link only works on your home Wi-Fi."), links(("c-invite", "2.4"), ("q-invite", "5.2"))),
-    ("REQ-ONB-16", cite(A + "data/auth/server_setup_service.dart", 137, "Another server answers at"), links(("f-words", "F1"), ("c-words", "2.6"))),
+    ("REQ-ONB-16", cite(A + "data/auth/server_setup_service.dart", 190, "Another server answers at"), links(("f-words", "F1"), ("c-words", "2.6"))),
     ("REQ-ONB-02", cite(A + "domain/invite_link.dart", 39, "final String? serverId;"), links(("c-invite", "2.4"))),
 ]))
 
@@ -55,7 +55,7 @@ s2.append(ul([
 ]))
 s2.append(anchor("c-find", "2.3 Finding a server on the same Wi-Fi (" + rq("REQ-ONB-13") + ", " + rq("REQ-ONB-14") + ")"))
 s2.append(ul([
-    "<b>Server, way 1: a UDP answer</b> on the same port number as the API, <code>4533/udp</code>, which the compose file publishes beside the TCP port (" + cite("server/encore_server/deploy/compose.yaml", 72, '"${ENCORE_PORT:-4533}:4533"') + "): a datagram <code>ENCORE?1</code> is answered with " +
+    "<b>Server, way 1: a UDP answer</b> on the same port number as the API, <code>4533/udp</code>, which the compose file publishes beside the TCP port (" + cite("server/encore_server/deploy/compose.yaml", 110, '"${ENCORE_PORT:-4533}:4533"') + "): a datagram <code>ENCORE?1</code> is answered with " +
     "<code>{\"v\":1,\"name\":…,\"key\":…,\"port\":…}</code> and nothing else (no account, no library, no other device). A container on the default bridge receives a broadcast only through the published port (R-40, measurement M-19).",
     "<b>Server, way 2: mDNS</b> <code>_encore._tcp</code> with the same three fields, only when the server runs on the host’s own network (host networking, a virtual machine, a plain install), with the Python <code>zeroconf</code> library (free, MIT/LGPL).",
     "<b>Neither works:</b> the admin Home says so and what to change (“Publish port 4533/udp” or “Use host networking”); the installer does not offer a way that fails on its platform (" + rq("REQ-INS-16") + ").",
@@ -65,7 +65,7 @@ s2.append(ul([
 s2.append(anchor("c-invite", "2.4 An invitation carries everything (" + rq("REQ-ONB-15") + ")"))
 s2.append(ul([
     "The link’s host is the <b>away</b> address when the Host has one (so it opens anywhere), and the link carries the home address as " + prop("h=") + " and the server key as <code>id=</code> (" + cite(A + "domain/invite_link.dart", 37, "The key of the server that made the invitation") + "); with no away address the host is the home address.",
-    "Joining stores both addresses at once; the phone no longer waits for the first sign-in to learn the other (" + cite(A + "app/session.dart", 61, "learnedAddresses") + " stays as the update path).",
+    "Joining stores both addresses at once; the phone no longer waits for the first sign-in to learn the other (" + cite(A + "app/session.dart", 62, "learnedAddresses") + " stays as the update path).",
     "No away address: the dialog keeps its sentence (" + cite(A + "features/people/invite_dialog.dart", 189, "This link only works on your home Wi-Fi.") + ") and replaces the command it gives today (" + cite(A + "features/people/invite_dialog.dart", 208, "encore funnel on") + ") with the button of " + rq("REQ-ACC-14") + ".",
     "The friend installs nothing: the away address Encore sets up is an ordinary https address.",
 ]))
@@ -82,13 +82,13 @@ s2.append(tbl(["Case", "Sentence (under the field or the button)", "Buttons"], [
     ("a used or expired invitation", "“This invitation was already used or has expired. Ask for a new one.”", "—"),
     ("the account was made, the first sign-in failed", "“Your account is ready, but signing in did not work yet.”", "Sign in (a button, not a text link)"),
 ]))
-s2.append(p("What was typed stays. The pre-filled product name goes from the second address’s label (" + cite(CS, 68, "Tailscale") + "): it reads “Away from home”, as the link path already sets it."))
+s2.append(p("What was typed stays. The pre-filled product name goes from the second address’s label (" + cite(CS, 55, "Tailscale") + "): it reads “Away from home”, as the link path already sets it."))
 s2.append(anchor("c-pick", "2.7 Pick a server (" + rq("REQ-ONB-05") + ")"))
 s2.append(p("A " + prop("ServerPicker") + " lists the phone’s server rows (each with its own library in the one database); each is asked <code>/info</code> once, and one that does not answer is grey with “Away: Encore plays what you downloaded from it.” Picking sets the active server (" +
             cite(A + "app/providers.dart", 72, "activeServerProvider") + "): Home changes at once from the local data, no network needed."))
 s2.append(anchor("c-strip", "2.8 One strip, one place (" + rq("REQ-ONB-06") + ")"))
 s2.append(p("The strip is hosted once, in the app’s root builder, at the top under the system bar, over every route (tabs, Now playing, pages outside the tabs); the two copies in " + cite(A + "app/shell.dart", 46, "ConnectionBanner") + " and " +
-            cite(A + "features/player/now_playing_screen.dart", 98, "ConnectionBanner") + " go. A fifth cause, “Reconnecting to the Jam…”, comes from the Jam’s connection state, and the Jam page’s own card goes. Each cause is said once, a cross dismisses it, it leaves after 5 s, never Try again."))
+            cite(A + "features/player/now_playing_screen.dart", 109, "ConnectionBanner") + " go. A fifth cause, “Reconnecting to the Jam…”, comes from the Jam’s connection state, and the Jam page’s own card goes. Each cause is said once, a cross dismisses it, it leaves after 5 s, never Try again."))
 s2.append(anchor("c-update", "2.9 An update that is needed (" + rq("REQ-ONB-09") + ")"))
 s2.append(ul([
     "<b>App too old:</b> when the app’s version is below <code>minAppVersion</code>, a page (drawing S-93): “This server needs a newer Encore.” and one button, “Update Encore”, opening the release page on GitHub (D-56). Downloaded music still plays from Your Library.",
@@ -106,12 +106,12 @@ s2.append(p("Shown on Home and Your Library in place of an empty list. The fourt
 
 s3 = [anchor("d-onb", "3.1 Data"), tbl(["Store", "What", "Change"], [
     ("server", "no table; the discovery answer reads the name and key already kept", "a UDP listener and an mDNS record at start"),
-    ("compose", cite("server/encore_server/deploy/compose.yaml", 72, '"${ENCORE_PORT:-4533}:4533"'), "+ <code>\"${ENCORE_PORT:-4533}:4533/udp\"</code>"),
+    ("compose", cite("server/encore_server/deploy/compose.yaml", 110, '"${ENCORE_PORT:-4533}:4533"'), "+ <code>\"${ENCORE_PORT:-4533}:4533/udp\"</code>"),
     ("phone", "the server row’s endpoints (both addresses from the link)", "none (the endpoints list exists)"),
 ]), p("Never stored: the address of a phone that probed, of a visitor, or of any device that answered and was not picked (P3-34).")]
 
 s4 = [anchor("i-onb", "4.1 Interfaces"), tbl(["Interface", "Request → answer", "Errors", "Who"], [
-    ("<code>GET /info</code> (" + cite(S + "routes/info.py", 27, '@router.get("/info")') + ")", "<code>challenge</code> → key, signature, name, <code>apiVersion</code>, <code>minAppVersion</code>", "400 validation", "anyone"),
+    ("<code>GET /info</code> (" + cite(S + "routes/info.py", 37, '@router.get("/info")') + ")", "<code>challenge</code> → key, signature, name, <code>apiVersion</code>, <code>minAppVersion</code>", "400 validation", "anyone"),
     (prop("UDP 4533: ENCORE?1"), "→ <code>{v, name, key, port}</code>, one datagram, to the sender only", "no answer when discovery is off", "anyone on the same network"),
     (prop("mDNS _encore._tcp"), "TXT: <code>v, name, key</code>; SRV: the port", "—", "anyone on the same network"),
     ("The invitation link", "<code>https://&lt;away or home&gt;/encore/join/&lt;code&gt;?id=&lt;key&gt;&amp;h=&lt;home&gt;</code>", "a used code: the sentence of 2.6", "whoever has the link"),

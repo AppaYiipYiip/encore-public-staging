@@ -16,16 +16,16 @@ D23 = "docs/23-downloads-formats-lyrics-notifications.md"
 # ------------------------------------------------------------------------------------------------ known faults
 faults = []
 faults.append('<div class="td-fault" id="f-key">' + h3("F1 · The phone still keeps the person’s password (" + rq("REQ-SRV-15") + ", WRONG)") + p(
-    "<b>What exists on the server:</b> signing in turns the password into a music-server token, checks it and drops it (" + cite(S + "routes/session.py", 47, "Signs in with the music server's login, once") +
+    "<b>What exists on the server:</b> signing in turns the password into a music-server token, checks it and drops it (" + cite(S + "routes/session.py", 48, "Signs in with the music server's login, once") +
     "); the device gets its own key, <code>ed_</code> plus 32 random bytes (" + cite(S + "auth.py", 294, 'return "ed_" + secrets.token_urlsafe(32)') + "), of which only a SHA-256 is kept (" +
     cite(S + "auth.py", 298, "hashlib.sha256(token.encode()).hexdigest()") + ", " + cite(S + "auth.py", 309, "INSERT INTO device") + "). A key is cancelled by the person (" +
-    cite(S + "routes/session.py", 151, '@router.delete("/me/devices/{device_id}")') + "), by signing out (" + cite(S + "routes/session.py", 100, "UPDATE device SET revoked_at") +
-    ") and, for every other device, by a change of password (" + cite(S + "routes/people.py", 183, "UPDATE device SET revoked_at = ? WHERE person = ? AND id IS NOT ?") + "); one definition says whether a device is signed in (" +
+    cite(S + "routes/session.py", 156, '@router.delete("/me/devices/{device_id}")') + "), by signing out (" + cite(S + "routes/session.py", 105, "UPDATE device SET revoked_at") +
+    ") and, for every other device, by a change of password (" + cite(S + "routes/people.py", 182, "UPDATE device SET revoked_at = ? WHERE person = ? AND id IS NOT ?") + "); one definition says whether a device is signed in (" +
     cite(S + "auth.py", 371, "def signed_out(row: Any, now: int)") + "). <b>What the phone still does:</b> it keeps the password in the phone’s secure storage (" +
     cite(A + "data/auth/credential_store.dart", 26, "Future<String?> readPassword(int serverId)") + "), reads it at every start (" + cite(A + "app/providers.dart", 119, "readPassword(server.id)") +
-    "), and signs its ordinary Encore calls with the music-server login in the address (" + cite(A + "data/encore/encore_api.dart", 49, "..._auth()") + ", the token being an MD5 of the password and a salt: " +
+    "), and signs its ordinary Encore calls with the music-server login in the address (" + cite(A + "data/encore/encore_api.dart", 66, "..._auth()") + ", the token being an MD5 of the password and a salt: " +
     cite(A + "data/api/opensubsonic/opensubsonic_client.dart", 71, "md5.convert(utf8.encode('${_credentials.password}$_salt'))") + "). Only the live channel and a few routes use the key. " +
-    "<b>Walked (F-24, 10-11 Dec 2026, build 183):</b> the person’s other device signed the phone out and the phone made a new device by signing in again with its kept password, so “cancelling its key” does not cut a phone off today; the cause and the fix of that half are in td-acc F3 (" + cite(A + "data/encore/encore_api.dart", 241, "deviceRefused != null") + "). "
+    "<b>Walked (F-24, 10-11 Dec 2026, build 183):</b> the person’s other device signed the phone out and the phone made a new device by signing in again with its kept password, so “cancelling its key” does not cut a phone off today; the cause and the fix of that half are in td-acc F3 (" + cite(A + "data/encore/encore_api.dart", 317, "deviceRefused != null") + "). "
     "<b>The card’s “gateway’s trusted-header path” does not exist:</b> the gateway passes the client’s own login on and adds nothing (" + cite(S + "gateway.py", 5, "Navidrome checks its") + ").") + "</div>")
 faults.append('<div class="td-fault" id="f-rid">' + h3("F2 · The request id stops at the server (" + rq("REQ-SRV-14") + ", MISSING)") + p(
     "The server half is built: it reads <code>X-Request-Id</code> and <code>X-Device-Id</code> when they are plain, makes an id otherwise, answers every request with it, writes it in its one line per failed or slow "
@@ -36,12 +36,12 @@ faults.append('<div class="td-fault" id="f-rid">' + h3("F2 · The request id sto
 faults.append('<div class="td-fault" id="f-filing">' + h3("F3 · A filing by a rule cannot be undone (" + rq("REQ-SRV-13") + ", PARTIAL)") + p(
     "The album pass fills only an empty album or the music server’s placeholder, never a filing someone made, and re-reads the row inside its write (" + cite(S + "album_pass.py", 7, "Only a ref whose album is still empty or the") +
     "); a dry run reads a copy and writes nothing (" + cite(S + "album_dryrun.py", 1, "N-34 slice 1: the DRY RUN") + "); the Host can switch both the pass and the keeper’s album question off (" +
-    cite(S + "config.py", 97, "album_pass: bool = True") + "). What the pass decided is kept on the song (" + cite(S + "migrations/0019_album_identity.sql", 11, "identity_tried_at") +
+    cite(S + "config.py", 100, "album_pass: bool = True") + "). What the pass decided is kept on the song (" + cite(S + "migrations/0019_album_identity.sql", 11, "identity_tried_at") +
     " to " + cite(S + "migrations/0019_album_identity.sql", 14, "identity_reason") + "), but <b>what the song held before is not</b>, and the keeper writes the album into a new keep’s folder and tags. "
     "The switch’s own test says it: “a stamp is permanent” (" + cite(T + "test_album_pass_switch.py", 6, "a stamp is permanent") + "). The repair that moves existing files (slice 5, its journal <code>refile_log</code>) is not built. "
     "<b>Design:</b> every filing by a rule is written with its before-value in one journal, and an undo replays it backwards (section 3, step M2).") + "</div>")
 faults.append('<div class="td-fault" id="f-xff">' + h3("F4 · The gateway hands each caller’s address to the music server (privacy, " + rq("REQ-NFR-30") + ")") + p(
-    "Encore itself stores only a class of the way a request came (" + cite(S + "routes/common.py", 165, "never the address (P3-34)") + "), but every call it passes on carries the caller’s address in "
+    "Encore itself stores only a class of the way a request came (" + cite(S + "routes/common.py", 210, "never the address (P3-34)") + "), but every call it passes on carries the caller’s address in "
     "<code>X-Forwarded-For</code> (" + cite(S + "gateway.py", 262, 'headers["x-forwarded-for"] = request.client.host') + "). Whether the music server keeps it (its own list of players) was not read for this page: risk R4. "
     "The P3-34 rule is Encore’s, so the design sends the music server what it needs for its own login throttle and nothing it can keep (section 7).") + "</div>")
 
@@ -59,7 +59,9 @@ s1.append(covered_table([
     ("REQ-SRV-12", cite(S + "notifications.py", 61, '"notification.new"') + " reaches only an open app", links(("c-wake", "2.9"), ("d-srv", "3"), ("r-srv", "12"))),
     ("REQ-SRV-01", cite(S + "errors.py", 13, "CODES"), links(("c-rid", "2.3"))),
     ("REQ-SRV-03", cite(S + "db.py", 135, "made by a newer version of Encore"), links(("d-srv", "3"))),
-    ("REQ-SRV-04", cite(S + "routes/common.py", 120, "def get_principal"), links(("c-vis", "2.5"), ("s7-srv", "7"))),
+    ("REQ-SRV-04", cite(S + "routes/common.py", 147, "def get_principal"), links(("c-vis", "2.5"), ("s7-srv", "7"))),
+    ("REQ-SRV-08", cite("server/encore_server/deploy/encore", 185, "The way back after an update") + " (manual steps, no rollback operation)", links(("o-srv", "11"), ("r-srv", "12"))),
+    ("REQ-SRV-16", cite(S + "db.py", 42, "timeout=15") + ", " + cite(S + "db.py", 76, "BEGIN IMMEDIATE"), links(("s7-srv", "7"), ("r-srv", "12"))),
 ]))
 
 # ------------------------------------------------------------------------------------------------ section 2
@@ -77,15 +79,15 @@ s2 = [fig("dg-srv-components", "Diagram S-1 · The server’s shared pieces", co
     "the gateway adds the caller’s address, the album pass cannot undo, and the request id never starts on the phone.")]
 s2.append(anchor("c-key", "2.2 One key per phone (" + rq("REQ-SRV-15") + ")"))
 s2.append(ul([
-    "<b>Every Encore route takes the key.</b> The server already accepts it on every route (" + cite(S + "routes/common.py", 123, "bearer_token(") + "); the app’s ordinary calls move from the login in the address to "
-    + cite(A + "data/encore/encore_api.dart", 206, "asDevice(", label="asDevice") + " (the Bearer form it already has). One switch in the API class, not a change per route.",
+    "<b>Every Encore route takes the key.</b> The server already accepts it on every route (" + cite(S + "routes/common.py", 150, "bearer_token(") + "); the app’s ordinary calls move from the login in the address to "
+    + cite(A + "data/encore/encore_api.dart", 272, "asDevice(", label="asDevice") + " (the Bearer form it already has). One switch in the API class, not a change per route.",
     "<b>What still goes to the music server</b> (the library’s <code>/rest/</code> calls through the gateway) goes with the key too: the gateway checks the key, finds the person’s music-server name, and passes the call on with "
     + prop("the music server’s trusted-user header") + " set by the gateway alone (any such header coming from outside is removed first). The music server is configured to believe that header only from the Encore container’s own network. "
     "Whether the music server accepts it on <code>/rest/</code> calls is risk R1; if not, each such call moves to an Encore route instead (the thin-client rule, ADR-R38), which is the long-term shape anyway.",
     "<b>The password leaves the phone</b> once the server lists the feature word " + prop("device-key-only") + ": the next start deletes it from secure storage (" + cite(A + "data/auth/credential_store.dart", 17, "class SecureCredentialStore") +
     "). A phone on a plain music server (no Encore) keeps it: the Subsonic protocol has no other way, and the card is about Encore mode.",
     "<b>Pairing without a password</b> follows Quick Connect as " + doc("docs/32-accounts-joining-and-devices.md", "AC-8") + " already designs it (ADR-R40 D5, not built): the new device (a television, a browser, a second phone) asks " + prop("POST devices/pair") + " and shows a 6-digit code; a signed-in device of the person approves it (" + prop("POST devices/pair/{code}/approve") + "); the new device, which polls " + prop("GET devices/pair/{pairId}") + ", receives its own key once. A code lives 10 minutes, is stored hashed, and wrong approvals are counted like wrong passwords.",
-    "<b>Cut off a lost phone:</b> already one call (" + cite(S + "routes/session.py", 151, "/me/devices/{device_id}") + "); the admin’s People page uses the same; the phone’s next request is refused with “This device is not signed in any more. Sign in again.”",
+    "<b>Cut off a lost phone:</b> already one call (" + cite(S + "routes/session.py", 156, "/me/devices/{device_id}") + "); the admin’s People page uses the same; the phone’s next request is refused with “This device is not signed in any more. Sign in again.”",
 ]))
 s2.append(anchor("c-rid", "2.3 The request id from the phone (" + rq("REQ-SRV-14") + ")"))
 s2.append(p("One Dio interceptor, " + prop(A + "data/net/request_id_interceptor.dart") + ", on every client the session builds (Encore calls and the gateway’s): a new ULID per request in <code>X-Request-Id</code>, the device id in "
@@ -155,8 +157,8 @@ s3.append(p("<b>Never stored:</b> a phone’s, a visitor’s or a public address
 # ------------------------------------------------------------------------------------------------ section 4
 s4 = [anchor("i-srv", "4.1 Routes")]
 s4.append(tbl(["Route", "Request → answer", "Errors (code: sentence)", "Who", "Repeat safe"], [
-    ("<code>POST auth/login</code> (" + cite(S + "routes/session.py", 45, '@router.post("/auth/login")') + ")", "<code>{username, password, deviceName, deviceKind}</code> → <code>{deviceToken, device, person}</code>", "400: “Enter your username and password.” · 401: “The username or the password was not accepted.” · 503 server_busy when the music server does not answer", "anyone", "no (a new device each time)"),
-    ("<code>DELETE me/devices/{dv}</code> (" + cite(S + "routes/session.py", 151, "/me/devices/{device_id}") + ")", "→ 204", "404: the device is not the person’s", "the person", "yes"),
+    ("<code>POST auth/login</code> (" + cite(S + "routes/session.py", 46, '@router.post("/auth/login")') + ")", "<code>{username, password, deviceName, deviceKind}</code> → <code>{deviceToken, device, person}</code>", "400: “Enter your username and password.” · 401: “The username or the password was not accepted.” · 503 server_busy when the music server does not answer", "anyone", "no (a new device each time)"),
+    ("<code>DELETE me/devices/{dv}</code> (" + cite(S + "routes/session.py", 156, "/me/devices/{device_id}") + ")", "→ 204", "404: the device is not the person’s", "the person", "yes"),
     (prop("POST devices/pair"), "<code>{deviceName, deviceKind}</code> → <code>{pairId, code, expiresAt}</code> (6 digits, 10 min)", "429 rate_limited", "anyone (the new device)", "no (a new code each time)"),
     (prop("POST devices/pair/{code}/approve"), "→ <code>{device}</code>", "400 validation: “That code is not right or has expired.” · 429 rate_limited", "a signed-in device of the person", "yes (a second approval is the same answer)"),
     (prop("GET devices/pair/{pairId}"), "→ <code>{state: waiting|approved|expired, deviceToken?}</code>; the key is given once", "404 when unknown", "the new device", "yes"),
@@ -272,7 +274,7 @@ s6 += [anchor("m-filing", "6.2 A filing run"), fig("dg-srv-sm-filing", "Diagram 
 
 # ------------------------------------------------------------------------------------------------ section 7
 s7 = [anchor("s7-srv", "7.1 Roles, keys, addresses, logs"), tbl(["Question", "Answer"], [
-    ("Roles (" + rq("REQ-SRV-04") + ")", "Every route asks who is calling through one dependency (" + cite(S + "routes/common.py", 120, "def get_principal") + "); the filing runs are the Host’s only; a pairing code is approved only by a signed-in device of the person it joins; federation answers a pinned server, never a person."),
+    ("Roles (" + rq("REQ-SRV-04") + ")", "Every route asks who is calling through one dependency (" + cite(S + "routes/common.py", 147, "def get_principal") + "); the filing runs are the Host’s only; a pairing code is approved only by a signed-in device of the person it joins; federation answers a pinned server, never a person."),
     ("Device keys", "Stored as SHA-256 only (" + cite(S + "auth.py", 298, "hashlib.sha256") + "), shown once; a pairing code is stored hashed too and used once. The phone keeps no password in Encore mode after the switch."),
     ("Addresses (P3-34, " + rq("REQ-NFR-30") + ")", "Nothing in this area stores a phone’s, a visitor’s or a public address, a prefix or a hash of one; a device keeps only its class (" + cite(S + "migrations/0026_device_last_seen_peer_class.sql", 1, "") + "). The gateway stops handing the caller’s address to the music server (F4): it sends what the music server’s own login throttle needs, decided by R4’s measurement."),
     ("What is logged", "The request line (route pattern, status, time, device, request id: " + cite(S + "request_id.py", 6, "route=/encore/api/v1/...") + "); a filing run logs its id and counts, never titles; a federation refusal logs the peer’s server id, never a person; the wake logs the device id and the outcome. Never a password, key, code or signed address (" + rq("REQ-NFR-34") + ")."),
@@ -314,7 +316,7 @@ s11 = [anchor("o-srv", "11.1 Slices, in order"), tbl(["#", "Slice", "Compatibili
     ("1", "The request id from the app (no server change)", "any server", "the previous build"),
     ("2", "Every Encore call with the key (the app’s API class)", "every server since the key exists", "the previous build"),
     ("3", "The gateway’s trusted header (after R1 is measured) and the feature word <code>device-key-only</code>; the app forgets the password when it sees the word", "an older server: the app keeps the password", "the image back; the phone signs in again once (its password is gone): the stop-gap’s cost, said in the release note"),
-    ("4", "The filing journal (M2) under the album pass and the keeper; the runs page", "—", "the switch " + cite(S + "config.py", 97, "album_pass: bool = True") + " stops new runs; the image back with the backup"),
+    ("4", "The filing journal (M2) under the album pass and the keeper; the runs page", "—", "the switch " + cite(S + "config.py", 100, "album_pass: bool = True") + " stops new runs; the image back with the backup"),
     ("5", "Quick Connect (M1), as docs/32 AC-8", "an older app never asks", "as above"),
     ("6", "News kinds (M3), with SOC and JAM", "older app: plain notices", "as above"),
     ("7+", "Visibility and pictures (SOC), the periodic check, then UnifiedPush, federation (P4-09)", "feature words", "each its own switch"),
@@ -359,6 +361,7 @@ entries = {
     "REQ-SRV-15": ["f-key", "c-key", "q-key", "m-key", "o-srv"], "REQ-SRV-14": ["f-rid", "c-rid", "q-rid"], "REQ-SRV-13": ["f-filing", "c-filing", "d-srv", "q-filing", "m-filing"],
     "REQ-SRV-05": ["c-vis", "t-srv"], "REQ-SRV-09": ["c-news", "d-srv", "i-srv"], "REQ-SRV-10": ["c-fed", "i-srv", "q-fed"], "REQ-SRV-11": ["c-pic", "d-srv"],
     "REQ-SRV-12": ["c-wake", "d-srv", "r-srv"], "REQ-SRV-01": ["c-rid"], "REQ-SRV-03": ["d-srv"], "REQ-SRV-04": ["c-vis", "s7-srv"],
+    "REQ-SRV-08": ["o-srv", "r-srv"], "REQ-SRV-16": ["s7-srv", "r-srv"],
 }
 rc = write_td_page(area="SRV", fname="td-srv.html", title="the server’s shared rules", lead="One key per phone, the request id, filings that can be undone, and what new features need from the server: "
                    "news kinds, profile visibility and pictures, waking a closed app, the channel between servers.",

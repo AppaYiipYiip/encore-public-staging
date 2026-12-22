@@ -17,12 +17,12 @@ faults.append('<div class="td-fault" id="f-rule">' + h3("F1 · The Jam’s corre
     "The rule the group reuses (decided, A-2, D-88) seeks above 250 ms, changes speed only above 40 ms and returns to normal speed below 15 ms (" + cite(JC, 255, "this.seekAboveMs = 250,", 257) +
     "). A phone that sits 35 ms off is therefore left alone, while REQ-GRP-05 asks for 30 ms for 95 % of a song. The rule takes these numbers as parameters, so the group keeps the exchange, the estimator and the rule unchanged and sets only the parameters the class already takes, for the nearby link: speed change above 20 ms, back to normal below 10 ms, seek above 250 ms. M-6 is the proof; if 20 ms makes phones hunt, M-6 says so and the number changes with the evidence.") + "</div>")
 faults.append('<div class="td-fault" id="f-none">' + h3("F2 · Nothing of the nearby speaker exists, and the app holds none of its permissions") + p(
-    "The app has no nearby transport (no package in " + cite("app/pubspec.yaml", 38, "just_audio: ^0.9.46") + "’s list), its Android side is two files (" + cite(KT + "MainActivity.kt") + ", " + cite(KT + "EncoreApplication.kt") +
+    "The app has no nearby transport (no package in " + cite("app/pubspec.yaml", 43, "just_audio: ^0.9.46") + "’s list), its Android side is two files (" + cite(KT + "MainActivity.kt") + ", " + cite(KT + "EncoreApplication.kt") +
     ") and its manifest asks for none of the permissions a group needs (" + cite(MF, 4, "android.permission.INTERNET", 16) + "). Every name below is proposed.") + "</div>")
 
 s1 = [p("Code read on 10 Dec 2026 at <b>" + code_commit() + "</b>. Decided (A-1, D-88): one transport interface, Nearby Connections first and the local network second, songs sent as a stream, never as a file. Decided (A-2, D-88): the Jam’s clock exchange and correction rule reused over the link, the host’s phone as the clock.")]
 s1.append(covered_table([
-    ("REQ-GRP-01", cite(A + "features/settings/settings_screens.dart", 35, "class SettingsScreen"), links(("c-entry", "2.2"))),
+    ("REQ-GRP-01", cite(A + "features/settings/settings_screens.dart", 37, "class SettingsScreen"), links(("c-entry", "2.2"))),
     ("REQ-GRP-02", na("nothing of the nearby speaker exists yet"), links(("c-link", "2.3"), ("c-find", "2.4"))),
     ("REQ-GRP-03", na("nothing of the nearby speaker exists yet"), links(("c-find", "2.4"))),
     ("REQ-GRP-04", na("nothing of the nearby speaker exists yet"), links(("c-find", "2.4"), ("q-join", "5.1"))),
@@ -33,7 +33,7 @@ s1.append(covered_table([
     ("REQ-GRP-09", na("nothing of the nearby speaker exists yet"), links(("c-control", "2.8"))),
     ("REQ-GRP-10", na("nothing of the nearby speaker exists yet"), links(("c-control", "2.8"), ("m-guest", "6.1"))),
     ("REQ-GRP-11", na("no output delay is read and no microphone is used today"), links(("c-step", "2.7"), ("q-check", "5.2"))),
-    ("REQ-GRP-12", cite("app/pubspec.yaml", 39, "audio_session: ^0.1.25"), links(("c-control", "2.8"))),
+    ("REQ-GRP-12", cite("app/pubspec.yaml", 44, "audio_session: ^0.1.25"), links(("c-control", "2.8"))),
     ("REQ-GRP-13", na("not measured (M-7); no transport exists"), links(("c-link", "2.3"))),
     ("REQ-GRP-14", cite(MF, 16, "POST_NOTIFICATIONS"), links(("c-perm", "2.9"))),
     ("REQ-GRP-15", na("no local-network transport for a group exists"), links(("c-link", "2.3"))),
@@ -50,7 +50,7 @@ s2 = [fig("dg-grp-components", "Diagram GR-1 · The nearby speaker", comp("tdgr1
 ], [("hl", "gl")], foot="the host alone asks its Encore server, for songs not downloaded; a guest needs no server and no internet · dashed: proposed · orange: reused code with new parameters"),
     "A star: the host is the clock and the source; guests need nothing but the link.")]
 s2.append(anchor("c-entry", "2.2 Where it lives (" + rq("REQ-GRP-01") + ")"))
-s2.append(p("One row “Nearby speaker” in " + cite(A + "features/settings/settings_screens.dart", 35, "class SettingsScreen") + " opens S-55; nothing on Home. While a group runs, " + cite(A + "features/player/mini_player.dart", 18, "class MiniPlayer") + " shows one line, “Speaker with 3 phones”, which opens S-55."))
+s2.append(p("One row “Nearby speaker” in " + cite(A + "features/settings/settings_screens.dart", 37, "class SettingsScreen") + " opens S-55; nothing on Home. While a group runs, " + cite(A + "features/player/mini_player.dart", 18, "class MiniPlayer") + " shows one line, “Speaker with 3 phones”, which opens S-55."))
 s2.append(anchor("c-link", "2.3 One transport interface (" + rq("REQ-GRP-02") + ", 06, 13, 15)"))
 s2.append(tbl(["Member of " + prop(A + "group/nearby_link.dart"), "What"], [
     ("<code>advertise(info)</code> · <code>stopAdvertising()</code>", "only while S-55 is open on the host"),
@@ -102,7 +102,7 @@ s2.append(anchor("c-control", "2.8 Control, drops, calls, stereo (" + rq("REQ-GR
 s2.append(ul([
     "Only the host plays, pauses, skips, seeks and changes the queue; a guest mutes itself or leaves; a guest’s lock-screen pause pauses only that phone and says “Only Sara controls the speaker”. The host’s pause reaches every phone within 0.3 s.",
     "A guest that loses the link tries again for 60 s, takes three clock samples, and joins at the group’s second; a late joiner does the same.",
-    "Audio focus through " + cite("app/pubspec.yaml", 39, "audio_session") + ": a call or another app on a guest makes it leave quietly and rejoin afterwards; on the host it pauses the group and offers Resume (the JAM page’s rule).",
+    "Audio focus through " + cite("app/pubspec.yaml", 44, "audio_session") + ": a call or another app on a guest makes it leave quietly and rejoin afterwards; on the host it pauses the group and offers Resume (the JAM page’s rule).",
     "Stereo pair (COULD): with exactly two phones the host sets left and right; the player gets a proposed channel processor on the Android side.",
 ]))
 s2.append(anchor("c-perm", "2.9 Permissions and staying alive (" + rq("REQ-GRP-14") + ", " + rq("REQ-GRP-17") + ")"))

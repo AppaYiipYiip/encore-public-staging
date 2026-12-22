@@ -22,7 +22,7 @@ faults.append('<div class="td-fault" id="f-width">' + h3("F2 · No screen lays i
     "), but every screen draws the phone layout at any width: no rail, no second pane, nothing for a half-folded phone.") + "</div>")
 faults.append('<div class="td-fault" id="f-android">' + h3("F3 · Four steps only Android can take (" + rq("REQ-CLT-01") + ")") + p(
     "The invitation and Jam pages offer only an Android intent (" + cite(S + "join_page.py", 145, 'intent = f"intent://{host}{path}#Intent;scheme={proto};package={APP_PACKAGE};end"') + ", " + cite(S + "jam_page.py", 38, "intent://") +
-    "); where a friend gets a client is one Android address (" + cite(S + "config.py", 68, "Where a friend gets the Android app") + "); notices are fetched by Android’s periodic job only (" + cite(A + "app/background_sync.dart", 154, "class WorkmanagerSyncScheduler") +
+    "); where a friend gets a client is one Android address (" + cite(S + "config.py", 68, "Where a friend gets the Android app") + "); notices are fetched by Android’s periodic job only (" + cite(A + "app/background_sync.dart", 173, "class WorkmanagerSyncScheduler") +
     "); and the phone asks the catalogue and the lyrics site itself, which the walker saw with the Host’s catalogue switch off (" + cite("docs/requirements/gen/rig/measurements/2026-12-10-walk-findings.txt", 71, "F-13") + ", " + cite("docs/requirements/gen/rig/measurements/2026-12-10-walk-findings.txt", 42, "F-07") + "). Both move behind the server: the catalogue by the REC page’s F1, the lyrics by the PLR page’s F2; the architecture test’s list of allowed outside hosts then becomes empty (the NFR page’s F2).") + "</div>")
 
 s1 = [p("Code read on 10 Dec 2026 at <b>" + code_commit() + "</b>. Decided (A-4, D-88): no relay run by the project and no Firebase key in a Host’s server. Decided (A-5, D-88): other players get a documented door, off by default, after the first Android release, through Encore’s own signed-in door only. Decided (A-6, D-88): no voice assistant beyond Android’s for now. iOS stays Later (D-79, D-86).")]
@@ -34,7 +34,7 @@ s1.append(covered_table([
     ("REQ-CLT-05", cite(A + "playback/encore_audio_handler.dart", 475, "playFromSearch"), links(("c-voice", "2.4"), ("q-voice", "5.1"))),
     ("REQ-CLT-06", na("decided (A-6, D-88): no voice assistant beyond Android’s for now"), links(("c-voice", "2.4"))),
     ("REQ-CLT-07", cite(S + "gateway.py", 63, '_SUBSONIC = re.compile(r"/rest(?:/[A-Za-z0-9._~-]+)*")'), links(("c-players", "2.5"))),
-    ("REQ-CLT-08", cite(A + "app/background_sync.dart", 154, "WorkmanagerSyncScheduler"), links(("c-wake", "2.6"))),
+    ("REQ-CLT-08", cite(A + "app/background_sync.dart", 173, "WorkmanagerSyncScheduler"), links(("c-wake", "2.6"))),
     ("REQ-CLT-09", na("no client other than the phone draws the zones"), links(("c-zones", "2.7"))),
     ("REQ-CLT-10", cite(A + "playback/encore_audio_handler.dart", 479, "if (request == null || facade == null) return;"), links(("f-car", "F1"), ("c-voice", "2.4"), ("q-voice", "5.1"))),
     ("REQ-CLT-11", cite(A + "app/orientation_policy.dart", 24, "shortestSide < 600"), links(("f-width", "F2"), ("c-width", "2.8"), ("m-width", "6.1"))),
@@ -74,7 +74,7 @@ s2.append(anchor("c-players", "2.5 Other music players (" + rq("REQ-CLT-07") + "
 s2.append(p("Decided (A-5, D-88). Today the gateway passes the music server’s Subsonic paths (" + cite(S + "gateway.py", 63, "_SUBSONIC") + ") with the music server’s own logins. After the first Android release, a Host switch " + prop("ENCORE_OTHER_PLAYERS") + " (off by default) opens " + prop("/encore/subsonic/") + ": Encore checks an app password the person makes on their Account page (per player, revocable), then forwards to the music server as that person’s music-server account. Off, the door answers 403 “Other players are switched off on this server.”. The Account page says what such a player cannot do: friends, Jams, likes sync, downloads."))
 s2.append(anchor("c-wake", "2.6 Waking a closed client (" + rq("REQ-CLT-08") + ")"))
 s2.append(tbl(["Client", "Way", "How soon"], [
-    ("Android", "the periodic check (" + cite(A + "app/background_sync.dart", 154, "WorkmanagerSyncScheduler") + "), and UnifiedPush when the person runs a distributor (the SRV page’s design)", "minutes late (WorkManager’s 15 min at best, Doze may defer it); seconds with UnifiedPush"),
+    ("Android", "the periodic check (" + cite(A + "app/background_sync.dart", 173, "WorkmanagerSyncScheduler") + "), and UnifiedPush when the person runs a distributor (the SRV page’s design)", "minutes late (WorkManager’s 15 min at best, Doze may defer it); seconds with UnifiedPush"),
     ("Browser", "Web Push with keys each server makes for itself (VAPID); no project service", "seconds"),
     ("iOS", "Apple’s service, only when an iOS app exists", "—"),
     ("Television", "none; it checks when opened", "—"),

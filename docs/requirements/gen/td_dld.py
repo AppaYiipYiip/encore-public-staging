@@ -15,12 +15,12 @@ T = "server/encore_server/tests/"
 faults = []
 faults.append('<div class="td-fault" id="f-notices">' + h3("F1 · A notice per playlist at every start (" + rq("REQ-DLD-01") + ", " + rq("REQ-DLD-02") + ", WRONG on the owner’s word)") + p(
     "What the code says, read on 10 Dec 2026 (the cause is a <b>reading, not yet proven</b>; the proof test of slice 0 must fail on the code before any change, as the card asks):") + ol([
-    "Each playlist job that is over gets a notice on an id of its own, hashed from the job’s key (" + cite(A + "domain/download_card.dart", 152, "int resultCardId(String key)") + "): five playlists, five notices.",
-    "A job is “over” for the presenter when it was <code>running</code> at the previous look and is not any more (" + cite(A + "domain/download_card.dart", 372, "List<CardResult> resultsBetween(") + ").",
+    "Each job that is over becomes a result, and a look’s results become ONE notice on one fixed id (" + cite(A + "domain/download_card.dart", 149, "const int kResultCardId = 7499;") + "): five playlists that end in one look are one notice, and a later result is added to it while it is on screen (" + cite(A + "features/downloads/download_card_presenter.dart", 14, "What is over is ONE result card") + ").",
+    "A job is “over” for the presenter when it was <code>running</code> at the previous look and is not any more (" + cite(A + "domain/download_card.dart", 450, "List<CardResult> resultsBetween(") + ").",
     "A playlist with a song the server cannot get is <code>running</code> unless its line is <code>stuck</code> (" + cite(A + "features/downloads/download_card_jobs.dart", 138, "phase: line.complete", 144) + "), and its line is stuck only when it is “settled”. Before the server’s numbers have arrived, “settled” is the phone’s own count of queued rows (" +
     cite(A + "domain/download_line.dart", 293, "final settled = s == null", 294) + "), which the code itself says never reaches zero for a song the server has not got (" + cite(A + "domain/download_line.dart", 291, "PB-35") + ").",
     "So at a start: the first look with the server’s numbers missing says <code>running</code>; the server answers; the next look says <code>partly</code>; the presenter sees an end and posts one notice per playlist. The presenter is built by the app widget (" +
-    cite(A + "app/app.dart", 64, "ref.watch(downloadCardProvider);") + "), so every start of the app’s code with a screen does this; the background job does not build it.",
+    cite(A + "app/app.dart", 65, "ref.watch(downloadCardProvider);") + "), so every start of the app’s code with a screen does this; the background job does not build it.",
 ]) + p("<b>Design:</b> three layers that are each right on their own (2.2): a job whose state is not known yet is not running; an end already told is not told again; and all the songs that cannot be had are one notice.") + "</div>")
 faults.append('<div class="td-fault" id="f-background">' + h3("F2 · A download stops when the app is swiped away (" + rq("REQ-DLD-15") + ", PARTIAL)") + p(
     "The manager hands the system at most four files at a time (" + cite(A + "data/downloads/download_manager.dart", 45, "this.maxInFlight = 4") + ") and feeds the next one from the app’s own process; the only background entry point syncs and posts alerts, never the manager (" +
@@ -45,7 +45,7 @@ faults.append('<div class="td-fault" id="f-names">' + h3("F4 · The songs that d
 
 s1 = [p("Code read on 10 Dec 2026 at <b>" + code_commit() + "</b>.")]
 s1.append(covered_table([
-    ("REQ-DLD-01", cite(A + "domain/download_card.dart", 152, "int resultCardId(String key)"), links(("f-notices", "F1"), ("c-notice", "2.2"), ("q-start", "5.1"), ("m-notice", "6.1"))),
+    ("REQ-DLD-01", cite(A + "domain/download_card.dart", 149, "const int kResultCardId = 7499;"), links(("f-notices", "F1"), ("c-notice", "2.2"), ("q-start", "5.1"), ("m-notice", "6.1"))),
     ("REQ-DLD-02", cite(A + "domain/download_line.dart", 293, "final settled = s == null"), links(("f-notices", "F1"), ("c-notice", "2.2"), ("d-dld", "3"), ("q-start", "5.1"), ("t-dld", "10"))),
     ("REQ-DLD-03", cite(S + "missing.py", 32, 'REASONS = ("not_found", "removed", "age_restricted")'), links(("c-list", "2.3"), ("i-dld", "4"))),
     ("REQ-DLD-04", cite(S + "sources/youtube/stream.py", 58, "MESSAGES = {") + "; " + cite(A + "features/downloads/download_status.dart", 161, "!line.twoStages"), links(("f-stall", "F3"), ("c-words", "2.4"), ("t-dld", "10"))),
@@ -54,8 +54,11 @@ s1.append(covered_table([
     ("REQ-DLD-15", cite(A + "data/downloads/download_manager.dart", 45, "this.maxInFlight = 4"), links(("f-background", "F2"), ("c-bg", "2.6"), ("q-bg", "5.2"))),
     ("REQ-DLD-16", cite(A + "data/downloads/download_manager.dart", 802, "_transport.rename(absolute, finalPath)") + ", " + cite(A + "data/sync/fingerprint.dart", 156, "download it again"), links(("c-files", "2.7"), ("m-file", "6.2"))),
     ("REQ-DLD-07", cite(A + "domain/download_line.dart", 335, "DownloadLine _legacy(DownloadFacts f) {") + "; " + cite(A + "features/downloads/download_status.dart", 235, "Text('and ${line.failed - namedFailures} more',"), links(("f-stall", "F3"), ("f-names", "F4"), ("t-dld", "10"))),
-    ("REQ-DLD-08", cite(A + "domain/download_card.dart", 147, "const int kRunningCardId = 7410;"), links(("c-notice", "2.2"))),
+    ("REQ-DLD-08", cite(A + "domain/download_card.dart", 148, "const int kRunningCardId = 7410;"), links(("c-notice", "2.2"))),
     ("REQ-DLD-06", cite(S + "missing.py", 14, "the only retry"), links(("c-list", "2.3"))),
+    ("REQ-DLD-17", cite(A + "data/downloads/background_downloader_transport.dart", 116, "allowPause: false"), links(("c-sync", "2.8"), ("o-dld", "11.1"))),
+    ("REQ-DLD-18", cite(A + "data/downloads/download_planner.dart", 59, "Downloaded copy is stale"), links(("c-sync", "2.8"), ("m-file", "6.2"))),
+    ("REQ-DLD-19", cite(A + "data/repos/downloads_repository.dart", 11, "enum PinTargetType"), links(("c-sync", "2.8"), ("q-bg", "5.2"))),
 ]))
 
 s2 = [fig("dg-dld-components", "Diagram D-1 · Downloads", comp("tdd1", "Downloads", [
@@ -71,9 +74,9 @@ s2 = [fig("dg-dld-components", "Diagram D-1 · Downloads", comp("tdd1", "Downloa
 s2.append(anchor("c-notice", "2.2 One notice, never at a start, and a switch (" + rq("REQ-DLD-01") + ", " + rq("REQ-DLD-02") + ", " + rq("REQ-DLD-13") + ")"))
 s2.append(ol([
     "<b>Not known is not running.</b> A job gets " + prop("CardPhase.unknown") + " while the server’s numbers have not arrived since this start and the phone’s own count cannot tell (the case of " + cite(A + "domain/download_line.dart", 293, "final settled = s == null") +
-    "). " + cite(A + "domain/download_card.dart", 372, "resultsBetween(") + " counts an end only from <code>running</code>, so <code>unknown → partly</code> is no end. This is the root fix.",
+    "). " + cite(A + "domain/download_card.dart", 450, "resultsBetween(") + " counts an end only from <code>running</code>, so <code>unknown → partly</code> is no end. This is the root fix.",
     "<b>An end is told once.</b> " + prop("download_told") + " (phone, section 3) keeps per job key the signature of the last end told (the phase and the sorted ids of the songs that did not come). A result whose signature equals the stored one is not posted, whatever made the presenter think it ended. This is the second layer, and it stays right after the first.",
-    "<b>One notice for all songs that cannot be had.</b> The part of a result about songs that did not come leaves the per-job card and goes to one notice on " + prop("kUnavailableCardId") + " (beside " + cite(A + "domain/download_card.dart", 147, "kRunningCardId = 7410") +
+    "<b>One notice for all songs that cannot be had.</b> The part of a result about songs that did not come leaves the per-job card and goes to one notice on " + prop("kUnavailableCardId") + " (beside " + cite(A + "domain/download_card.dart", 148, "kRunningCardId = 7410") +
     "): “3 songs in 2 playlists could not be downloaded: 2 need an age check, 1 is gone.” It opens Downloaded at “Could not download”. A job that ended with every song keeps its own short card, as built.",
     "<b>A switch.</b> Settings › Downloads & storage gets " + prop("unavailableNotice") + ": <code>firstOnly</code> (the default: the first such notice is posted, then the setting reads Off), <code>on</code>, <code>off</code>. It is not a notification category (D-48 d untouched). With it off the list still shows the songs.",
 ]))
@@ -233,11 +236,18 @@ plain = ("<p>This page is about downloads. The app shows one notice per playlist
          "The design fixes that reading, remembers what it already told, and puts every song that could not be downloaded in one notice and one list with a reason in plain words. "
          "It also lets downloads continue with the app closed, resume a half-done file, replace a fixed song without a gap, and lets the Host add a YouTube sign-in for age-checked songs (off by default).</p>")
 
+s2.append(anchor("c-sync", "2.8 The lists kept in step, and a download that resumes (" + rq("REQ-DLD-17") + ", 18, 19)"))
+s2.append(ul([
+    "<b>A killed download resumes</b> from the files already taken: today the downloader is not allowed to pause (" + cite(A + "data/downloads/background_downloader_transport.dart", 116, "allowPause: false") + ") and a first download is retried from scratch (" + cite(A + "data/downloads/download_manager.dart", 717, "a first download is retried from scratch") + ").",
+    "<b>An out-of-date copy is refreshed on Wi-Fi</b> and the old one stays playable until the new one is ready (" + cite(A + "data/downloads/download_planner.dart", 59, "Downloaded copy is stale") + "; " + cite(A + "data/downloads/download_manager.dart", 585, "requiresWifi: policy.wifiOnly || upgrade") + ").",
+    "<b>Liked Songs and a pinned playlist stay in step</b> with the server: their members are read from the synced tables (" + cite(A + "data/repos/downloads_repository.dart", 167, "static String _membersSql") + "), a liked pin gains songs by itself (" + cite(A + "data/repos/downloads_repository.dart", 245, "PinTargetType.liked => true") + "), and a finished sync reconciles the queue (" + cite(A + "features/downloads/download_providers.dart", 360, "manager.requestReconcile()") + ").",
+]))
 sections = {"s1": "".join(s1), "s2": "".join(s2), "s3": "".join(s3), "s4": "".join(s4), "s5": "".join(s5), "s6": "".join(s6), "s7": "".join(s7),
             "s8": "".join(s8), "s9": "".join(s9), "s10": "".join(s10), "s11": "".join(s11), "s12": "".join(s12)}
 entries = {"REQ-DLD-01": ["f-notices", "c-notice", "q-start", "m-notice"], "REQ-DLD-02": ["f-notices", "c-notice", "d-dld", "q-start", "t-dld"],
            "REQ-DLD-03": ["c-list", "i-dld"], "REQ-DLD-04": ["f-stall", "f-names", "c-words", "t-dld"], "REQ-DLD-07": ["f-stall", "f-names", "t-dld"], "REQ-DLD-05": ["c-signin", "d-dld", "i-dld"], "REQ-DLD-13": ["c-notice", "m-notice"],
-           "REQ-DLD-15": ["f-background", "c-bg", "q-bg"], "REQ-DLD-16": ["c-files", "m-file"], "REQ-DLD-08": ["c-notice"], "REQ-DLD-06": ["c-list"]}
+           "REQ-DLD-15": ["f-background", "c-bg", "q-bg"], "REQ-DLD-16": ["c-files", "m-file"], "REQ-DLD-08": ["c-notice"], "REQ-DLD-06": ["c-list"],
+           "REQ-DLD-17": ["c-sync", "o-dld"], "REQ-DLD-18": ["c-sync", "m-file"], "REQ-DLD-19": ["c-sync", "q-bg"]}
 rc = write_td_page(area="DLD", fname="td-dld.html", title="downloads", lead="One notice and none at a start, the songs that cannot be had with their reason, downloads that go on with the app closed, and files replaced safely.",
                    plain=plain, decided=decided, faults="".join(faults), sections=sections, entries=entries, extra_reqs=[], disagreements=disagree,
                    touched_exists=["REQ-DLD-08", "REQ-DLD-06"])

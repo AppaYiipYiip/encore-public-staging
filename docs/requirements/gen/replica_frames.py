@@ -78,7 +78,7 @@ def lyrics_card(lines=None, synced=True, loading=False):
     label = "Lyrics preview. Open full screen lyrics" if has else "Lyrics"
     title = "Lyrics (not synced)" if has and not synced else "Lyrics"
     head = (f'<div class="row" style="height:28px"><div class="fx">' + text(title, "titleSmall", f"{NP}:644-649", node=False) + "</div>"
-            + ((f'<div data-node="Share these lyrics" data-src="{NP}:652-665" style="padding:4px;display:flex">'
+            + ((f'<div data-node="Share these lyrics" data-src="{NP}:673-687" style="padding:4px;display:flex">'
                 + icon("ios_share_rounded", 18, "onBgMuted") + "</div>" + gap(w=SP["xs"]) + icon("open_in_full_rounded", 18, "onBgMuted"))
                if has else "") + "</div>")
     if has:
@@ -86,9 +86,9 @@ def lyrics_card(lines=None, synced=True, loading=False):
                        + text(ln, "titleMedium", "(the song's lyrics file)", weight=800, one_line=False,
                               colour="onBg" if (i == 0 and synced) else tok("onBg", 0.65)) + "</div>" for i, ln in enumerate(lines[:4]))
     else:
-        body = text("Looking for lyrics..." if loading else "No lyrics for this song", "titleMedium", f"{NP}:617-618", colour="onBgMuted",
+        body = text("Looking for lyrics..." if loading else "No lyrics for this song", "titleMedium", f"{NP}:638", colour="onBgMuted",
                     one_line=False)
-    return (f'<div data-node="{label}" data-part="lyrics-card" data-src="{NP}:622-627" style="flex:none;height:188px;box-sizing:border-box;'
+    return (f'<div data-node="{label}" data-part="lyrics-card" data-src="{NP}:643-645" style="flex:none;height:188px;box-sizing:border-box;'
             f'border-radius:{_px(RAD["card"])};background:{tok("onBg", 0.10)};padding:{_px(SP["lg"])};overflow:hidden">'
             + head + gap(SP["sm"]) + body + "</div>")
 
@@ -109,9 +109,9 @@ def now_playing(fid, dev, song, artist, album, position, duration, fraction, pla
     tap = tap or {}
     inner_w = dev["w"] - 2 * SP["xl"]
     top_bar = (f'<div class="row" style="height:{_px(MIN_TAP)}">'
-               + icon_button("keyboard_arrow_down_rounded", "Close player", f"{NP}:237-241", size=32, tap=tap.get("close"))
+               + icon_button("keyboard_arrow_down_rounded", "Close player", f"{NP}:252-256", size=32, tap=tap.get("close"))
                + '<div class="col fx" style="align-items:center">'
-               + text("PLAYING FROM", "labelSmall", f"{NP}:245-247", colour="onBgMuted")
+               + text("PLAYING FROM", "labelSmall", f"{NP}:260-262", colour="onBgMuted")
                + text(source, "titleSmall", f"{NP}:248-253 and the queue's source", extra="max-width:100%")
                + "</div>"
                + icon_button("more_horiz_rounded", "More options", f"{NP}:257-273", tap=tap.get("more"))
@@ -161,12 +161,12 @@ def now_playing(fid, dev, song, artist, album, position, duration, fraction, pla
         return (f'<span data-part="on-dot" style="position:absolute;left:22px;bottom:6px;width:4px;height:4px;border-radius:2px;'
                 f'background:{tok("accent")}"></span>' if on_dots and on else "")
     transport = ('<div class="row" style="justify-content:space-between">'
-                 + icon_button("shuffle_rounded", "Shuffle on" if shuffle else "Shuffle off", f"{NP}:438-444", size=26,
+                 + icon_button("shuffle_rounded", "Shuffle on" if shuffle else "Shuffle off", f"{NP}:453-459", size=26,
                                colour="accent" if shuffle else "onBg", extra="position:relative", inner_extra=dot(shuffle))
-                 + icon_button("skip_previous_rounded", "Previous", f"{NP}:445-451", size=44)
+                 + icon_button("skip_previous_rounded", "Previous", f"{NP}:460-466", size=44)
                  + play
-                 + icon_button("skip_next_rounded", "Next", f"{NP}:490-495", size=44, disabled=not has_next)
-                 + icon_button(rep[1], rep[0], f"{NP}:496-506", size=26, colour=rep[2], extra="position:relative",
+                 + icon_button("skip_next_rounded", "Next", f"{NP}:505-510", size=44, disabled=not has_next)
+                 + icon_button(rep[1], rep[0], f"{NP}:511-521", size=26, colour=rep[2], extra="position:relative",
                                inner_extra=dot(repeat != "off"))
                  + "</div>")
     chip = (f'<div class="row" data-node="Sound plays on This phone. Choose where to play" data-src="{OR}:28-58 and {AO}:19" '
@@ -175,7 +175,7 @@ def now_playing(fid, dev, song, artist, album, position, duration, fraction, pla
             + text("This phone", "labelLarge", f"{OR}:46-52 and {AO}:19", colour="accent", node=False) + "</div>")
     bottom = ('<div class="row">' + f'<div class="fx row">{tappable(chip, tap.get("devices"))}</div>'
               + icon_button("ios_share_rounded", "Share", f"{NP}:526-530", tap=tap.get("share"))
-              + icon_button("queue_music_rounded", "Queue", f"{NP}:531-535", tap=tap.get("queue")) + "</div>")
+              + icon_button("queue_music_rounded", "Queue", f"{NP}:546-550 and {QW}:20", tap=tap.get("queue")) + "</div>")
     column = (top_bar + gap(SP["xl"]) + cover + gap(SP["xl"]) + title_row + gap(SP["sm"]) + slider + times + gap(SP["xs"]) + transport
               + gap(SP["md"]) + bottom + (elsewhere or "") + gap(SP["lg"]) + lyrics_card(lyrics, synced, lyrics_loading) + gap(SP["xl"]))
     strip_html = connection_strip(strip) if strip else ""
@@ -208,7 +208,7 @@ def mini_player(song, artist, album, playing=False, fraction=0.0, tap=None, load
     pct = f' data-node="{round(fraction * 100)}"'
     line = (f'<div data-part="mini-progress"{pct} style="height:2px;background:rgb(255 255 255 / .15)">'
             f'<div style="height:2px;width:{fraction * 100:.1f}%;background:{tok("onBg")}"></div></div>')
-    el = (f'<div data-node="Now playing: {song}, {artist}. Open player" data-src="{MP}:57-62" data-part="mini-player" '
+    el = (f'<div data-node="Now playing: {song}, {artist}. Open player" data-src="{MP}:64-65" data-part="mini-player" '
           f'style="margin:0 8px 6px;border-radius:{_px(RAD["card"])};overflow:hidden;background:{backdrop(album, 0.24)}">{row}{line}</div>')
     return tappable(el, tap)
 
@@ -404,7 +404,7 @@ def download_button(name, phase="off", done=0, total=0, name_src=""):
         deg = 360 * done / total
         arc = (f'<div style="position:absolute;inset:0;border-radius:17px;background:conic-gradient({tok("accent")} {deg:.1f}deg,transparent 0);'
                f'-webkit-mask:radial-gradient(circle,transparent 14.6px,black 14.7px);mask:radial-gradient(circle,transparent 14.6px,black 14.7px)"></div>')
-    return (f'<div class="ib" data-node="{label}" data-src="{src} and {DB}:163-210{" and " + name_src if name_src else ""}" style="width:48px;height:48px">'
+    return (f'<div class="ib" data-node="{label}" data-src="{src} and {DB}:161-216{" and " + name_src if name_src else ""}" style="width:48px;height:48px">'
             f'<div style="position:relative;width:34px;height:34px;border-radius:17px;box-sizing:border-box;'
             f'{f"border:{w}px solid {ring};" if ring else "background:" + tok("accent") + ";"}display:flex;'
             f'align-items:center;justify-content:center">' + icon(ic, 34 * 0.6, col) + arc + "</div></div>")
@@ -514,9 +514,9 @@ def playlist(fid, dev, name, owner, state, clock, songs=(), albums_for_mosaic=()
     find = find_field("Find in playlist", tap.get("find")) if state == "loaded" else ""
     actions = action_row(name, state == "loaded", dl, tap)
     if state == "empty":
-        body = empty_state("queue_music_rounded", f'Add songs to "{name}"', f"{DS}:470-472",
-                           'Use the three-dot menu on a song or an album and choose "Add to playlist".', f"{DS}:473-476",
-                           "Find songs", f"{DS}:477-478", tap.get("search"))
+        body = empty_state("queue_music_rounded", f'Add songs to "{name}"', f"{DS}:477-479",
+                           'Use the three-dot menu on a song or an album and choose "Add to playlist".', f"{DS}:480-483",
+                           "Find songs", f"{DS}:484-485", tap.get("search"))
     elif state == "loaded":
         body = "".join(track_row(*s, tap=tap.get("row"), current=s[0] == current, available=s[3] or not offline, marked=s[0] in marked,
                                  failed=failed[1:] if failed and failed[0] == s[0] else None) for s in songs)
@@ -605,7 +605,7 @@ def find_page(fid, dev, words, query, songs, clock, playing=None, current=None, 
     if no_results_in:
         body = (f'<div style="position:absolute;left:0;right:0;top:0;bottom:0;display:flex;align-items:center;justify-content:center">'
                 + empty_state("search_off_rounded", f'No results for "{query}" in {no_results_in}', f"{PF}:23 and {PF}:12-15",
-                              "Check the spelling, or try fewer words.", f"{DS}:608") + "</div>")
+                              "Check the spelling, or try fewer words.", f"{DS}:618") + "</div>")
     else:
         body = "".join(track_row(*s, tap=tap.get("row"), current=s[0] == current) for s in songs)
     page = (bar + f'<div data-scroll="the finding page’s list" style="position:absolute;left:0;right:0;top:{_px(list_top)};height:{_px(bottom - list_top)};'
@@ -699,14 +699,14 @@ def liked(fid, dev, state, clock, songs=(), playing=None, tap=None, scroll=0.0, 
     n = len(songs)
     lines = text(f"{n} song" + ("" if n == 1 else "s"), "bodyMedium", f"{DS}:858", one_line=False)
     find = find_field("Find in Liked Songs", tap.get("find")) if songs else ""
-    actions = action_row("Liked Songs", bool(songs), dl, tap, name_src=f"{DS}:861")
+    actions = action_row("Liked Songs", bool(songs), dl, tap, name_src=f"{DS}:873")
     if not songs:
-        body = empty_state("favorite_border_rounded", "Songs you like appear here", f"{DS}:872", "Tap the heart on any song to save it.", f"{DS}:873")
+        body = empty_state("favorite_border_rounded", "Songs you like appear here", f"{DS}:884", "Tap the heart on any song to save it.", f"{DS}:885")
     else:
         body = "".join(track_row(*s, tap=tap.get("row"), current=s[0] == current, available=s[3] or not offline, marked=s[0] in marked)
                        for s in songs)
     return collection_frame(fid, dev, "Liked Songs", art, tok("accent", 0.55), lines, find, actions, body, clock, playing, tap, scroll,
-                            title_src=f"{DS}:839")
+                            title_src=f"{DS}:851")
 
 
 CS = "app/lib/features/catalogue/catalogue_screens.dart"
@@ -737,8 +737,8 @@ def explain_line(words, src):
     """_explain (catalogue_screens.dart:229-262): 16 dp sides, 8 above, 12 below; the sentence in bodyMedium, then “How does this work?” in the
     accent, w600, on the same line."""
     return (f'<div style="padding:{_px(SP["sm"])} {_px(SP["gutter"])} {_px(SP["md"])}">'
-            f'<span class="ts-bodyMedium" data-node="{words} How does this work?" data-src="{src} and {CS}:249">{words} '
-            f'<span class="ts-bodyMedium" data-src="{CS}:249" style="color:{tok("accent")};font-weight:600">How does this work?</span></span></div>')
+            f'<span class="ts-bodyMedium" data-node="{words} How does this work?" data-src="{src} and {CS}:251">{words} '
+            f'<span class="ts-bodyMedium" data-src="{CS}:251" style="color:{tok("accent")};font-weight:600">How does this work?</span></span></div>')
 
 
 def catalogue_album(fid, dev, title, artist, year, kind, songs, clock, playing=None, tap=None, marked=(), scroll=0.0, title_src="", sheet_html=None):
@@ -753,16 +753,16 @@ def catalogue_album(fid, dev, title, artist, year, kind, songs, clock, playing=N
     meta = " • ".join(x for x in [str(year) if year else "", f"{n} song" + ("" if n == 1 else "s"), kind] if x)
     lines = (f'<div class="row">' + tappable(text(artist, "titleMedium", "(the catalogue's data)", weight=700), tap.get("artist")) + "</div>"
              + text(meta, "bodyMedium", f"{CS}:338-343 and {CW}:24-30", one_line=False))
-    add = (f'<div data-node="Add to library" data-src="{CS}:117-122" style="height:48px;display:flex;align-items:center">'
+    add = (f'<div data-node="Add to library" data-src="{CS}:107-124" style="height:48px;display:flex;align-items:center">'
            f'<div class="row" style="height:40px;padding:0 24px 0 16px;border-radius:20px;border:1px solid {tok("outline")};box-sizing:border-box">'
            + icon("library_add_rounded", 18, "accent") + gap(w=SP["sm"])
-           + text("Add to library", "labelLarge", f"{CS}:121", colour="accent", node=False) + "</div></div>")
+           + text("Add to library", "labelLarge", f"{CS}:123", colour="accent", node=False) + "</div></div>")
     play = (f'<div data-node="Play" data-src="{WG}:350-400" style="width:56px;height:56px;border-radius:28px;background:{tok("accent")};'
             f'display:flex;align-items:center;justify-content:center;flex:none">' + icon("play_arrow_rounded", 56 * 0.6, "onAccent") + "</div>")
     actions = ('<div class="row">' + add + gap(w=SP["xs"]) + download_button(title, "off")
                + icon_button("more_vert_rounded", "More options", f"{AM}:126") + '<div class="fx"></div>' + tappable(play, tap.get("play"))
                + "</div>")
-    body = (explain_line("Tap a song to play it. Like it or download it to keep it on your server.", f"{CS}:226-227")
+    body = (explain_line("Tap a song to play it. Like it or download it to keep it on your server.", f"{CS}:229")
             + "".join(catalogue_row(i + 1, s, artist, marked=s in marked, tap=tap.get("row")) for i, s in enumerate(songs)))
     return collection_frame(fid, dev, title, art, tok("surfaceHigh"), lines, "", actions, body, clock, playing, tap, scroll, sheet_html,
                             title_src=title_src or "(the catalogue's data)")
@@ -788,6 +788,7 @@ def elsewhere_bar(words, action):
 
 
 QS = "app/lib/features/player/queue_sheet.dart"
+QW = "app/lib/features/common/queue_words.dart"
 
 
 def sheet_frame(inner, bottom, top, src):
@@ -832,12 +833,12 @@ def queue_sheet(dev, current, upnext, playing=False, scroll=0.0, labels=None, li
     btn = lambda w, src: (f'<div data-node="{w}" data-src="{src}" style="height:48px;padding:0 12px;min-width:64px;box-sizing:border-box;display:flex;'
                           f'align-items:center;justify-content:center">' + text(w, "labelLarge", src, colour="accent", node=False) + "</div>")
     head = (f'<div class="row" style="padding:0 {_px(SP["sm"])} {_px(SP["sm"])} {_px(SP["gutter"])};flex:none">'
-            + f'<div class="fx row">{text("Queue", "headlineSmall", f"{QS}:63", extra="flex:1")}</div>'
-            + btn("Save", f"{QS}:75") + (btn("Clear", f"{QS}:80") if upnext else "") + "</div>")
-    now = queue_label("Now playing", f"{QS}:86") + queue_row(*current, current=True, playing=playing) if current else ""
+            + f'<div class="fx row">{text("Queue", "headlineSmall", f"{QS}:66 and {QW}:20", extra="flex:1")}</div>'
+            + btn("Save", f"{QS}:79") + (btn("Clear", f"{QS}:84") if upnext else "") + "</div>")
+    now = queue_label("Now playing", f"{QS}:90") + queue_row(*current, current=True, playing=playing) if current else ""
     if not upnext:
-        rest = (queue_label("Nothing queued", f"{QS}:93") + f'<div style="padding:{_px(SP["gutter"])}">'
-                + text("Add songs with the three-dot menu or swipe a song to the right.", "bodyMedium", f"{QS}:98", colour="onBgMuted",
+        rest = (queue_label("Nothing queued", f"{QS}:97 and {QW}:21-22") + f'<div style="padding:{_px(SP["gutter"])}">'
+                + text("Add songs with the three-dot menu or swipe a song to the right.", "bodyMedium", f"{QS}:102", colour="onBgMuted",
                        one_line=False) + "</div>")
     else:
         rows = ""
@@ -847,7 +848,7 @@ def queue_sheet(dev, current, upnext, playing=False, scroll=0.0, labels=None, li
                     rows += queue_label(w, "docs/requirements/gen/area_plr.py:163 (REQ-PLR-07)")
             rows += queue_row(*s, lifted=(s[0] == lifted))
         first = next((w for w, at in (labels or []) if at == 0), None)
-        rest = ((queue_label(first, "docs/requirements/gen/area_plr.py:163 (REQ-PLR-07)") if first else queue_label("Next up", f"{QS}:93"))
+        rest = ((queue_label(first, "docs/requirements/gen/area_plr.py:163 (REQ-PLR-07)") if first else queue_label("Next up", f"{QS}:97"))
                 + f'<div data-scroll="the queue’s ReorderableListView" style="flex:1;overflow:hidden;position:relative"><div class="col" style="transform:translateY(-{_px(scroll)});padding-bottom:32px">'
                 + rows + "</div></div>")
     return sheet_frame(head + now + rest, dev["bottom"], top, f"{QS}:28-35")
@@ -855,12 +856,12 @@ def queue_sheet(dev, current, upnext, playing=False, scroll=0.0, labels=None, li
 
 TM = "app/lib/features/common/track_menu.dart"
 TM_ROWS = {   # the rows of the song menu: icon and source line (track_menu.dart)
-    "Add to Liked Songs": ("favorite_border_rounded", f"{TM}:188-192"), "Remove from Liked Songs": ("favorite_rounded", f"{TM}:188-192"),
-    "Add to playlist": ("playlist_add_rounded", f"{TM}:204-205"), "Download": ("arrow_circle_down_outlined", f"{TM}:243-244"),
-    "Remove from this playlist": ("remove_circle_outline_rounded", f"{TM}:262-263"), "Play next": ("playlist_play_rounded", f"{TM}:276-277"),
-    "Add to queue": ("queue_music_rounded", f"{TM}:290-291"), "Go to album": ("album_outlined", f"{TM}:305-306"),
-    "Go to artist": ("person_outline_rounded", f"{TM}:323-324"),
-    "Sleep timer": ("bedtime_outlined", f"{NP}:557-559"),
+    "Add to Liked Songs": ("favorite_border_rounded", f"{TM}:194"), "Remove from Liked Songs": ("favorite_rounded", f"{TM}:194"),
+    "Add to playlist": ("playlist_add_rounded", f"{TM}:207"), "Download": ("arrow_circle_down_outlined", f"{TM}:246"),
+    "Remove from this playlist": ("remove_circle_outline_rounded", f"{TM}:265"), "Play next": ("playlist_play_rounded", f"{TM}:279 and {QW}:16"),
+    "Add to queue": ("queue_music_rounded", f"{TM}:293 and {QW}:15"), "Go to album": ("album_outlined", f"{TM}:308"),
+    "Go to artist": ("person_outline_rounded", f"{TM}:326"),
+    "Sleep timer": ("bedtime_outlined", f"{NP}:573"),
 }
 
 
