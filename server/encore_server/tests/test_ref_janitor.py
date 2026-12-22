@@ -364,7 +364,7 @@ def test_a_phone_that_was_away_for_weeks_is_told_that_a_song_that_lost_its_file_
         conn.execute("INSERT INTO song_file (id, ref, source, added_at) VALUES ('sf_1', ?, 'library', 1)", (ref,))
         conn.execute("INSERT INTO file_log (ref, at) VALUES (?,?)", (ref, NOW - 40 * DAY))  # the song was linked
     with world.read() as conn:
-        phone_b = library.files_since(conn, 0, gone_since=0)  # phone B read the feed here, and went away
+        phone_b = library.files_since(conn, "pn_nobody", 0, gone_since=0)  # phone B read the feed here, and went away
         phone_b_cursor, phone_b_gone = int(phone_b["cursor"]), int(phone_b["goneCursor"])
         assert [r["id"] for r in phone_b["refs"]] == [ref] and phone_b["gone"] == []
     with world.tx() as conn:
@@ -375,7 +375,7 @@ def test_a_phone_that_was_away_for_weeks_is_told_that_a_song_that_lost_its_file_
 
     assert refs_left(world) == set()
     with world.read() as conn:
-        feed = library.files_since(conn, phone_b_cursor, gone_since=phone_b_gone)
+        feed = library.files_since(conn, "pn_nobody", phone_b_cursor, gone_since=phone_b_gone)
         assert conn.execute("SELECT COUNT(*) AS n FROM file_log").fetchone()["n"] == 0
     assert {g["id"] for g in feed["gone"]} == {ref, junk}, "B hears both, whatever it held"
     assert feed["refs"] == [], "the feed itself skips a ref that is gone: only the tombstone can tell"

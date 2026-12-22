@@ -28,6 +28,8 @@ V1 = "/encore/api/v1"
 DAY = 24 * 3600 * 1000
 NOW = 1_800_000_000_000
 OLD = NOW - 15 * DAY
+#: The tests below read the gone half of the answer only: no person is involved, and a ref with no file is told to everyone.
+NOBODY = "pn_nobody"
 
 
 def rid(n: int) -> str:
@@ -172,7 +174,7 @@ def test_a_ref_that_once_held_a_file_is_retired_and_told_like_any_other(db: Data
     assert tombstones(db) == [(ex_file, NOW)]
     with db.read() as conn:
         assert conn.execute("SELECT COUNT(*) AS n FROM file_log").fetchone()["n"] == 0
-        assert [g["id"] for g in library.files_since(conn, 0, gone_since=0)["gone"]] == [ex_file]
+        assert [g["id"] for g in library.files_since(conn, NOBODY, 0, gone_since=0)["gone"]] == [ex_file]
 
 
 # ------------------------------------------------------------------------------------------------ the feed tells phones
@@ -184,8 +186,8 @@ def test_the_files_feed_lists_the_gone_refs_after_the_phones_own_cursor(db: Data
     janitor(db).run_once()
 
     with db.read() as conn:
-        first = library.files_since(conn, 0, gone_since=0)
-        again = library.files_since(conn, 0, gone_since=int(first["goneCursor"]))
+        first = library.files_since(conn, NOBODY, 0, gone_since=0)
+        again = library.files_since(conn, NOBODY, 0, gone_since=int(first["goneCursor"]))
 
     assert [g["id"] for g in first["gone"]] == ids
     assert all(isinstance(g["seq"], int) for g in first["gone"])
@@ -199,8 +201,8 @@ def test_the_gone_list_pages_like_the_merges_do(db: Database) -> None:
     janitor(db).run_once()
 
     with db.read() as conn:
-        page1 = library.files_since(conn, 0, limit=2, gone_since=0)
-        page2 = library.files_since(conn, 0, limit=2, gone_since=int(page1["goneCursor"]))
+        page1 = library.files_since(conn, NOBODY, 0, limit=2, gone_since=0)
+        page2 = library.files_since(conn, NOBODY, 0, limit=2, gone_since=int(page1["goneCursor"]))
 
     assert [g["id"] for g in page1["gone"]] == ids[:2] and page1["goneMore"] is True
     assert [g["id"] for g in page2["gone"]] == ids[2:] and page2["goneMore"] is False
@@ -213,7 +215,7 @@ def test_a_phone_that_does_not_ask_is_told_nothing_to_act_on(db: Database) -> No
     janitor(db).run_once()
 
     with db.read() as conn:
-        answer = library.files_since(conn, 0)
+        answer = library.files_since(conn, NOBODY, 0)
 
     assert answer["gone"] == [] and answer["goneCursor"] == "0" and answer["goneMore"] is False
 

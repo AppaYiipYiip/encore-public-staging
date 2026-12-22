@@ -57,7 +57,9 @@ def library_files(
     except ValueError:
         raise ApiError("validation", "The cursor is a number, as the server gave it.") from None
     with services(request).db.read() as conn:
-        return _ok(library.files_since(conn, cursor, max(1, min(limit, library.FILES_PAGE)), merges_cursor, gone_cursor))
+        return _ok(
+            library.files_since(conn, p.person_id, cursor, max(1, min(limit, library.FILES_PAGE)), merges_cursor, gone_cursor)
+        )
 
 
 def _item_route(

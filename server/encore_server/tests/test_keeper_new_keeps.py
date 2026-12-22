@@ -37,7 +37,7 @@ from encore_server.keeper.covers import folder_has_a_picture, write_folder_pictu
 from encore_server.keeper.keeper import RESERVATIONS, Reservations
 from encore_server.keeper.placement import Placement, find_existing, is_shared_folder, plan_for_ref
 from encore_server.keeper.tagging import Tags, tags_of
-from encore_server.scheduler import Retry
+from encore_server.scheduler import GiveUp, Retry
 from tests.catalogue_fakes import RecordedDeezer
 from tests.conftest import FakeVerifier, creds, resolve
 from tests.test_album_finder import ALBUM, SINGLE, albums, derive, single_hit
@@ -148,6 +148,57 @@ def test_the_album_is_asked_by_the_downloaded_files_own_length(krig: KeepRig) ->
     krig.keep(ref)
     assert krig.lengths_asked == [FILE_LENGTH_MS]
     assert krig.row(ref)["identity_outcome"] == "matched"
+
+
+def test_a_file_that_is_not_the_songs_length_is_not_kept(krig: KeepRig, tmp_path: Path) -> None:
+    """F-B12 (audit B-86): the keeper read the downloaded file's own length but compared it with nothing, so a wrong stored video id kept the
+    wrong recording for everybody, for good. When the source takes an upload id as given (no search judged it), the file is compared with the
+    song now, and one that does not fit is given up before anything is placed."""
+    krig.file_length = FILE_LENGTH_MS + 30_000
+    ref = krig.creature(duration=FILE_LENGTH_MS, videoId="abcdefghijk")
+
+    with pytest.raises(GiveUp):
+        krig.keep(ref)
+
+    assert krig.audio_paths() == [], "nothing of the wrong recording reaches the Host's disk"
+    assert krig.ref(ref)["file"] is None and krig.catalogue.searched == [], "no album is asked for a file that is not kept"
+    assert list((tmp_path / "work").glob("keep-*")) == [], "the refused download is removed from the work folder too"
+
+
+@pytest.mark.parametrize(("off_ms", "kept"), [(15_000, True), (16_000, False)])
+def test_the_length_check_allows_the_listing_error_and_a_margin_and_no_more(krig: KeepRig, off_ms: int, kept: bool) -> None:
+    """The tolerance is 15 s: the 1 to 12 s a listing is off a file (N-11) and a margin. One second more is another recording, and is given up."""
+    krig.file_length = FILE_LENGTH_MS + off_ms
+    ref = krig.creature(duration=FILE_LENGTH_MS, videoId="abcdefghijk")
+
+    if kept:
+        krig.keep(ref)
+        assert krig.ref(ref)["file"]["navidromeSongId"] == "nd-1"
+    else:
+        with pytest.raises(GiveUp):
+            krig.keep(ref)
+        assert krig.ref(ref)["file"] is None
+
+
+def test_a_file_twelve_seconds_off_is_kept_because_a_listing_is_off_that_much(krig: KeepRig) -> None:
+    """N-11: an import's listing is 1 to 12 s off the file it describes (the tests here use exactly 12 s). The keep check must not refuse those
+    songs: it allows the measured listing error, and still refuses a different recording."""
+    ref = krig.creature(duration=FILE_LENGTH_MS + 12_000, videoId="abcdefghijk")
+
+    krig.keep(ref)
+
+    assert krig.audio_paths() == [f"{ALBUM_DIR}/02 - Creature.opus"] and krig.ref(ref)["file"]["navidromeSongId"] == "nd-1"
+
+
+def test_a_searched_upload_is_not_re_judged_by_the_songs_own_listing(krig: KeepRig) -> None:
+    """The source's matcher already judged the upload it found against the song (2 to 6 s): a ref with no upload id is not checked again here
+    against a length that may itself be a listing's (N-11), or a correct keep would be refused."""
+    krig.file_length = FILE_LENGTH_MS
+    ref = krig.creature(duration=FILE_LENGTH_MS + 60_000)  # a listing 60 s off the file
+
+    krig.keep(ref)
+
+    assert krig.ref(ref)["file"]["navidromeSongId"] == "nd-1"
 
 
 def test_without_a_readable_file_the_listing_is_all_there_is_and_the_song_stays_in_singles(krig: KeepRig) -> None:
@@ -441,6 +492,9 @@ def test_a_picture_found_by_name_for_a_song_that_has_its_album_is_the_folders_to
 
 
 def test_a_picture_that_is_a_videos_thumbnail_is_embedded_but_never_becomes_the_folders_picture(krig: KeepRig) -> None:
+    krig.file_length = (
+        318_000  # the file is the song's own (the rig's default 225 s is Creature's): this test is about the picture
+    )
     ref = krig.make_ref(videoId="abcdefghijk")
     krig.keep(ref)
     assert krig.tagged[0][2] == b"cover-bytes"

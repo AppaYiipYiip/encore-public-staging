@@ -179,7 +179,7 @@ def test_marking_and_clearing_do_not_write_to_the_files_feed(db: Database) -> No
     import of 300 songs that were not found: 300 of them), and the phone reads the mark from the ref it resolves and from `POST refs/unavailable`."""
     ref = make_ref(db)
     with db.read() as conn:
-        cursor = library.files_since(conn, 0)["cursor"]
+        cursor = library.files_since(conn, "pn_nobody", 0)["cursor"]
 
     with db.tx() as conn:
         refs.remember_missing(conn, ref, "not_found")
@@ -187,7 +187,7 @@ def test_marking_and_clearing_do_not_write_to_the_files_feed(db: Database) -> No
         refs.clear_missing(conn, ref)
 
     with db.read() as conn:
-        assert library.files_since(conn, int(cursor))["refs"] == []
+        assert library.files_since(conn, "pn_nobody", int(cursor))["refs"] == []
 
 
 def test_the_batched_question_answers_in_order_and_makes_no_ref(db: Database) -> None:

@@ -726,7 +726,7 @@ def test_the_feeds_tell_every_phone_that_has_the_song(seeded: Database) -> None:
     refmerge.repair(seeded, everything_listed(seeded))
 
     with seeded.read() as conn:
-        files = library.files_since(conn, files_before)
+        files = library.files_since(conn, P1, files_before)
         assert S1 in {r["id"] for r in files["refs"]}  # the survivor's file changed: phones read it again
         for person in (P1, P2):
             page = library.changes(conn, person, changes_before[person])
@@ -1263,6 +1263,14 @@ def test_the_files_response_with_merges_is_the_saved_fixture_the_phones_parser_r
     db: Database = client.app.state.services.db  # type: ignore[attr-defined]
     seed(db)
     refmerge.repair(db, everything_listed(db))
+    with db.tx() as conn:
+        # The fixture is the app parser's, not a privacy test: the person reading it has every seeded song in their
+        # library, so the saved answer still carries every field it used to (the feed tells a person their own songs).
+        me = library.ensure_person(conn, "marwa")["id"]
+        for row in conn.execute("SELECT id FROM song_ref").fetchall():
+            conn.execute(
+                "INSERT OR IGNORE INTO library_item (person, kind, target, at) VALUES (?, 'like', ?, 1)", (me, row["id"])
+            )
     body = files(client, mergesSince="0")
     body.pop("serverTime")  # the one value that is different every time
     text = json.dumps(body, indent=2, ensure_ascii=False) + "\n"

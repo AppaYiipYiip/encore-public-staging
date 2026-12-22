@@ -397,16 +397,43 @@ def played_on_days(conn: sqlite3.Connection, ref_id: str) -> int:
 
 FILES_PAGE = 500
 
+#: What makes a file change the person's to see (the privacy matrix of docs/21 section 2: another member's library, likes and what they play
+#: are private - "the Host cannot see what I play either", US-41). The household's own library files are no person's save, and a song the
+#: person's own like, saved release (`saved_album_ref`: a save's target is the ALBUM's id, never a song's), playlist, import, active keep,
+#: playing song or queue names is theirs. A song only ANOTHER person's save made is not told to them: the files stay shared (D-2) and the
+#: song still plays from search, but its save is not announced. A ref with no file at all is told to everybody: "this song's file is gone"
+#: says nothing about anybody, and a phone that is not told keeps a row that looks playable. `play_event` is left out on purpose: nothing
+#: indexes its ref, and one person's plays can be hundreds of thousands of rows to read for every song.
+_VISIBLE = """
+    NOT EXISTS (SELECT 1 FROM song_file f WHERE f.ref = :ref)
+    OR EXISTS (SELECT 1 FROM song_file f WHERE f.ref = :ref AND f.source = 'library')
+    OR EXISTS (SELECT 1 FROM library_item li WHERE li.person = :person AND li.kind = 'like' AND li.target = :ref)
+    OR EXISTS (SELECT 1 FROM saved_album_ref s WHERE s.person = :person AND s.ref = :ref)
+    OR EXISTS (SELECT 1 FROM playlist_entry pe JOIN playlist pl ON pl.id = pe.playlist WHERE pe.ref = :ref AND (pe.added_by = :person OR pl.owner = :person))
+    OR EXISTS (SELECT 1 FROM import_entry ie JOIN import im ON im.id = ie.import WHERE ie.ref = :ref AND im.person = :person)
+    OR EXISTS (SELECT 1 FROM work_item wi JOIN work_item_person wp ON wp.item = wi.id WHERE wi.ref = :ref AND wp.person = :person)
+    OR EXISTS (SELECT 1 FROM playback_state ps WHERE ps.person = :person AND (ps.ref = :ref OR instr(ps.queue, :ref) > 0))
+"""
+
+
+def visible_to(conn: sqlite3.Connection, person: str, ref_id: str) -> bool:
+    """Is this file change the person's to see (see [_VISIBLE])? A read that changes nothing."""
+    return conn.execute(f"SELECT 1 WHERE {_VISIBLE}", {"person": person, "ref": ref_id}).fetchone() is not None
+
 
 def files_since(
     conn: sqlite3.Connection,
+    person: str,
     since: int,
     limit: int = FILES_PAGE,
     merges_since: int | None = None,
     gone_since: int | None = None,
 ) -> dict[str, Any]:
     """The songs whose file changed after cursor [since], as they are now (`file` is null when the server no longer has one). This is the
-    app's browse index of what the server keeps: one first pass, then only what changed.
+    app's browse index of what the server keeps: one first pass, then only what changed. **What is told to [person] is theirs to know**
+    ([_VISIBLE]): another member's private save is read (the cursor moves past it, so the page is honest) but not sent, and that phone's own
+    rows are never removed by this feed - the song is still reachable from search and from the person's own change feed, which carries a like's
+    or an entry's ref with its file.
 
     `merges` is the other half of the same answer: the songs that were merged into another (N-11), after cursor [merges_since] of their own (the
     `seq` of `ref_merge`: not [since], which counts changes of files, whose rows the merge moves). Each is `{from, into, seq}`: the id that no longer
@@ -422,10 +449,11 @@ def files_since(
     ).fetchall()
     cursor = rows[-1]["seq"] if rows else since
     more = len(rows) == limit and conn.execute("SELECT 1 FROM file_log WHERE seq > ?", (cursor,)).fetchone() is not None
+    told = [row["ref"] for row in rows if visible_to(conn, person, row["ref"])]
     merges, merges_cursor, merges_more = merges_after(conn, merges_since, limit) if merges_since is not None else ([], 0, False)
     gone, gone_cursor, gone_more = gone_after(conn, gone_since, limit) if gone_since is not None else ([], 0, False)
     return {
-        "refs": [refs.get_ref(conn, row["ref"]) for row in rows if refs.ref_exists(conn, row["ref"])],
+        "refs": [refs.get_ref(conn, ref) for ref in told if refs.ref_exists(conn, ref)],
         "cursor": str(cursor),
         "more": more,
         "merges": merges,
