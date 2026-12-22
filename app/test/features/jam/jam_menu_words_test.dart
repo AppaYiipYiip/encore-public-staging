@@ -130,10 +130,16 @@ void main() {
     expect(find.text('Nothing in the Jam yet'), findsOneWidget);
     expect(find.text('Queue'), findsNothing);
     expect(find.text('Nothing queued'), findsNothing);
+    expect(find.text('Save'), findsNothing,
+        reason:
+            'every Jam entry is streamed: Save could only make an empty playlist');
 
     await openSheet(tester, inJam: false);
     expect(find.text('Queue'), findsOneWidget);
     expect(find.text('Nothing queued'), findsOneWidget);
     expect(find.text('Jam queue'), findsNothing);
+    expect(find.text('Save'), findsOneWidget,
+        reason:
+            'the person\'s own queue, of a song in the library, can be saved');
   });
 }

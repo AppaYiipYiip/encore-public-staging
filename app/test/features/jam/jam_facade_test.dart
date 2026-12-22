@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:audio_service/audio_service.dart';
 import 'package:encore/data/jam/jam_models.dart';
 import 'package:encore/data/jam/jam_server.dart';
 import 'package:encore/features/jam/jam_facade.dart';
@@ -198,5 +199,56 @@ void main() {
     await facade.playTracks([trackRow('sr_row').copyWith(isRef: true)]);
     await facade.addToQueue(trackRow('navi-7'));
     expect([for (final w in link.wanted) w.ref], ['sr_row', null]);
+  });
+
+  test(
+      'an empty Jam shows no song at all, and its buttons press in the Jam, never the phone\'s own player',
+      () async {
+    link
+      ..inJam = true
+      ..jam = snapshot(entries: const []);
+    final shown = facade.snapshot;
+    expect(shown.track, isNull, reason: 'no old song is shown as the Jam\'s');
+    expect(shown.sourceName, 'Jam');
+    expect(facade.queue.items, isEmpty);
+    expect(facade.queue.currentIndex, -1);
+
+    await facade.play();
+    await facade.togglePlayPause();
+    await facade.skipNext();
+    await facade.skipPrevious();
+    await facade.seek(const Duration(seconds: 5));
+    await facade.jumpToQueueIndex(0);
+    await facade.removeFromQueue(0);
+
+    expect(engine.calls, isEmpty,
+        reason: 'nothing of the phone\'s own music is touched');
+    expect(
+        link.sent,
+        [
+          {'op': 'play'},
+          {'op': 'play'},
+        ],
+        reason: 'next, previous and a seek have no song to act on');
+  });
+
+  test(
+      'the lock screen of an empty Jam shows nothing and its Play presses in the Jam',
+      () async {
+    link
+      ..inJam = true
+      ..jam = snapshot(entries: const []);
+    final handler = EncoreAudioHandler()..attach(engine);
+    addTearDown(handler.detach);
+    handler.driveThrough(facade);
+
+    expect(handler.mediaItem.valueOrNull, isNull);
+    expect(
+        handler.playbackState.value.processingState, AudioProcessingState.idle);
+    await handler.play();
+    expect(link.sent, [
+      {'op': 'play'}
+    ]);
+    expect(engine.calls, isEmpty);
   });
 }

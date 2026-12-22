@@ -167,6 +167,17 @@ void main() {
     await closeApp(tester, db);
   });
 
+  testWidgets('an empty Jam has no song: the page says so and offers adding',
+      (tester) async {
+    final db = await open(tester, session: inJam(snapshot(entries: const [])));
+    expect(find.text('Nothing playing yet'), findsOneWidget);
+    expect(find.text('Add songs, or play any song: it plays in the Jam.'),
+        findsOneWidget);
+    expect(find.text('Add songs'), findsOneWidget);
+    expect(find.text('Song 1'), findsNothing);
+    await closeApp(tester, db);
+  });
+
   testWidgets('a guest sees whose Jam it is and can only leave',
       (tester) async {
     final jam = snapshot(

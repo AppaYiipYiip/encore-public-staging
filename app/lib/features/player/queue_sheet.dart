@@ -65,7 +65,8 @@ class _QueueSheet extends ConsumerWidget {
                 child:
                     Text(words.queueTitle, style: context.text.headlineSmall),
               ),
-              if (queue.items.isNotEmpty)
+              // Not in a Jam: its entries are the Jam's songs, which have no library row to save (the ended page keeps them by a Like).
+              if (queue.items.isNotEmpty && !words.inJam)
                 TextButton(
                   onPressed: () => unawaited(_saveAsPlaylist(
                     context,
