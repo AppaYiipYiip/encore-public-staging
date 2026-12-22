@@ -6,14 +6,14 @@
       "label": "Screens photographed from a build of today's main",
       "done": 0,
       "total": 59,
-      "note": "Only a picture whose build commit is main's tip counts; every picture is from an older commit (31 to 125 commits behind main), so none counts."
+      "note": "Only a picture whose build commit is main's tip counts; every picture is from an older commit (32 to 126 commits behind main), so none counts."
     },
     {
       "key": "screens_older",
       "label": "Screens photographed from older builds",
       "done": 39,
       "total": 59,
-      "note": "A screen with a picture from any build that is not main's tip: build 183 (ef59b21f) 31 commits behind, build 162 (b575189) 125 commits behind; every pictured screen has a build."
+      "note": "A screen with a picture from any build that is not main's tip: build 183 (ef59b21f) 32 commits behind, build 162 (b575189) 126 commits behind; every pictured screen has a build."
     },
     {
       "key": "states_photographed",
@@ -102,9 +102,9 @@
     {
       "key": "design_pages_linked",
       "label": "Design pages linked from the picture book (atlas.html)",
-      "done": 0,
+      "done": 2,
       "total": 4,
-      "note": "The design-*.html pages in docs/requirements: design-index.html, design-lst.html, design-pilot.html, design-plr.html; the atlas links none of them."
+      "note": "The design-*.html pages in docs/requirements: design-index.html, design-lst.html, design-pilot.html, design-plr.html; the atlas links design-lst.html, design-plr.html."
     }
   ]
 }
