@@ -15,8 +15,10 @@ The page is for the owner only and always writes as the owner; AI agents and dev
 Status and titles of existing items are read-only here: agents change them in their PRs.
 
 Safe by construction: standard library only; bound to 127.0.0.1; refuses a request whose Host is not this server; a write needs the header `X-Roadmap: 1` (a web
-page on another site cannot send it); a save with an old version is refused (409); every note is shown as plain text under a Content-Security-Policy that
-allows only this page's own script (so a crafted note cannot run anything); one board at a time (see roadmap_launch.py); a page opened over OLD code says so.
+page on another site cannot send it) and an Origin, when sent, that is this server; a save with an old version is refused (409); every note is shown as plain text
+under a Content-Security-Policy that allows only this page's own script (so a crafted note cannot run anything); the picture book is served read-only under
+/book/ from docs/requirements with a path guard and its own policy (connect-src 'none', form-action 'none': its pages can reach no API); one board at a time
+(see roadmap_launch.py); a page opened over OLD code says so.
 """
 from __future__ import annotations
 
@@ -32,7 +34,7 @@ import threading
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, unquote, urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import roadmap_launch as launch  # noqa: E402
@@ -47,6 +49,15 @@ DEFAULT_PORT = 8765
 HOSTS = ("127.0.0.1", "localhost", launch.NAME)
 MAX_BODY = 1_000_000          # a plan of a hundred items is a few kilobytes
 HTTP_ROLES = ("owner",)       # the page is the owner's; agents and developers write with `python tools/roadmap.py`
+BOOK = "docs/requirements"    # the picture book (atlas.html, the design pages, their images and scripts), served read-only at /book/
+#: only web content the book uses: never .py, .pyc, .sh, .xml or .json that happen to sit in the same folder
+BOOK_TYPES = {".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8",
+              ".png": "image/png", ".webp": "image/webp", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif",
+              ".svg": "image/svg+xml", ".ico": "image/x-icon", ".ttf": "font/ttf", ".otf": "font/otf", ".woff": "font/woff", ".woff2": "font/woff2"}
+#: the book's pages keep their own scripts and inline styles, but they can reach nothing: no fetch/XHR/beacon (connect-src), no form (form-action).
+#: That is what keeps a page under /book/ from writing to the board's API, which is on the same origin and cannot tell them apart by Origin.
+BOOK_CSP = ("default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; "
+            "connect-src 'none'; object-src 'none'; media-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 
 
 def code_hash() -> str:
@@ -77,6 +88,86 @@ def page() -> tuple[bytes, str]:
     csp = ("default-src 'none'; script-src " + hashes(_SCRIPT) + "; style-src " + hashes(_STYLE) +
            "; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
     return text.encode("utf-8"), csp
+
+
+# ------------------------------------------------------------------------------------------------------------------ the picture book and the progress counts
+def book_file(base: Path, raw: str) -> Path | None:
+    """/book/<raw> as a file: None unless it is a plain relative path inside the picture book folder.
+    No `..` (also after unquoting), no absolute path, no Windows drive or backslash, no empty or dotted segment; then the
+    resolved path must still be under the folder (a symlink cannot lead out). The content type is checked by the caller."""
+    rel = unquote(raw or "")
+    if not rel.startswith("/"):
+        return None
+    rel = rel[1:] or "index.html"
+    if "\x00" in rel or "\\" in rel:
+        return None
+    parts = rel.split("/")
+    if any(not part or part in (".", "..") or part.endswith((".", " ")) or ":" in part for part in parts):
+        return None
+    root = base.resolve()
+    target = base.joinpath(*parts).resolve()
+    try:
+        target.relative_to(root)
+    except ValueError:
+        return None
+    return target if target.is_file() else None
+
+
+def read_bugs(root: Path) -> dict:
+    """docs/roadmap/progress/bugs.json: fixed = fixed or walked, proven = walked, dropped left out of the total, and the open
+    high and medium faults by title. A missing file is `missing`, a broken one `bad`: never an exception on the board."""
+    path = root / "docs/roadmap/progress/bugs.json"
+    if not path.is_file():
+        return {"state": "missing"}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8-sig"))     # a Windows editor's BOM is not a mistake of the owner
+    except (OSError, ValueError):
+        return {"state": "bad"}
+    bugs = data.get("bugs") if isinstance(data, dict) else None
+    if not isinstance(bugs, list):
+        return {"state": "bad"}
+    fixed = proven = total = 0
+    open_hard: list[dict] = []
+    for b in bugs:
+        if not isinstance(b, dict):
+            continue
+        status = b.get("status") if b.get("status") in ("open", "fixed", "walked", "dropped") else "open"
+        if status == "dropped":
+            continue
+        total += 1
+        fixed += status in ("fixed", "walked")
+        proven += status == "walked"
+        severity = b.get("severity") if b.get("severity") in ("high", "medium", "low") else "medium"   # an unknown word still shows
+        if status == "open" and severity in ("high", "medium"):
+            open_hard.append({"id": str(b.get("id") or ""), "title": str(b.get("title") or b.get("id") or "(no title)"), "severity": severity})
+    open_hard.sort(key=lambda x: (0 if x["severity"] == "high" else 1, x["id"]))
+    return {"state": "ok", "updated": str(data.get("updated") or ""), "fixed": fixed, "proven": proven, "total": total, "open_high_medium": open_hard}
+
+
+def read_bars(root: Path) -> dict:
+    """docs/requirements/progress.json: one bar per entry ({key, label, done, total, note}); total 0 means "not planned" and the
+    page shows only the note. Missing or broken: a short state, never an exception."""
+    path = root / BOOK / "progress.json"
+    if not path.is_file():
+        return {"state": "missing", "bars": []}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError):
+        return {"state": "bad", "bars": []}
+    raw = data.get("bars") if isinstance(data, dict) else None
+    if not isinstance(raw, list):
+        return {"state": "bad", "bars": []}
+    bars = []
+    for b in raw:
+        if not isinstance(b, dict):
+            continue
+        label, done, total = b.get("label"), b.get("done"), b.get("total")
+        if not isinstance(label, str) or not label.strip():
+            continue
+        if isinstance(done, bool) or isinstance(total, bool) or not isinstance(done, int) or not isinstance(total, int) or done < 0 or total < 0:
+            continue
+        bars.append({"key": str(b.get("key") or ""), "label": label.strip(), "done": min(done, total), "total": total, "note": str(b.get("note") or "")})
+    return {"state": "bad" if raw and not bars else "ok", "generated": str(data.get("generated") or ""), "bars": bars}
 
 
 # ------------------------------------------------------------------------------------------------------------------ the state
@@ -118,6 +209,15 @@ def board_state(root: Path = rp.ROOT, wdir: Path | None = None, now: datetime | 
             it["what_to_do"] = det[-1]["body"] if det else ""
     claims = rw.list_claims(root, now=now, wdir=wdir)
     pending = rw.git_pending(root, runner=runner)
+    counts = est["counts"]
+    progress = {
+        "built": {"done": counts["done"] + counts["built"], "total": counts["all"]},   # built or walked, of all in Now
+        "proven": {"done": counts["done"], "total": counts["all"]},                     # walked only
+        "waiting": [t for t in rp.flat_ids(p.order) + rp.flat_ids(p.later) if items.get(t, {}).get("state") == "built"],
+        "bugs": read_bugs(root),
+        "bars": read_bars(root),
+    }
+    book = {"atlas": (root / BOOK / "atlas.html").is_file(), "designs": (root / BOOK / "design-index.html").is_file()}
     state = {
         "board": "encore-roadmap",
         "code": RUNNING_CODE,
@@ -138,10 +238,12 @@ def board_state(root: Path = rp.ROOT, wdir: Path | None = None, now: datetime | 
         "board_thread": nsum.get(rn.BOARD, empty),
         "note_problems": note_problems,
         "working": {"claims": claims, "staleHours": rw.STALE_HOURS},
+        "progress": progress,
+        "book": book,
     }
     # one fingerprint of everything a person can see, so the page re-draws only when something changed (hours quiet tick on their own)
     watch = [state["version"], {k: (v["title"], v["state"], v["size"], v["pending"], v["notes"], v["evidence"]) for k, v in sorted(items.items())}, state["board_thread"],
-             [(c["id"], c["updated"], c["status"]) for c in claims], pending, state["stale"], note_problems, errors, warnings]
+             [(c["id"], c["updated"], c["status"]) for c in claims], pending, state["stale"], note_problems, errors, warnings, progress, book]
     state["stamp"] = hashlib.sha256(json.dumps(watch, sort_keys=True, default=str).encode()).hexdigest()[:12]
     return state
 
@@ -176,7 +278,16 @@ def make_server(root: Path, port: int) -> BoardServer:
                 return False
             return (port_s == str(self.server.server_address[1])) if port_s else self.server.server_address[1] == 80
 
-        def _send(self, code: int, body: bytes, ctype: str, csp: str | None = None) -> None:
+        def _origin_ok(self) -> bool:
+            """A write from another page is refused: the Origin, when a browser sends one, must be this server.
+            (A page under /book/ is the same origin, so this is not what stops IT: its Content-Security-Policy is.)"""
+            origin = self.headers.get("Origin")
+            if origin is None:
+                return True
+            o = urlsplit(origin)
+            return o.scheme in ("http", "https") and o.netloc.lower() == (self.headers.get("Host") or "").lower()
+
+        def _send(self, code: int, body: bytes, ctype: str, csp: str | None = None, opener: str | None = None) -> None:
             self.send_response(code)
             self.send_header("Content-Type", ctype)
             self.send_header("Content-Length", str(len(body)))
@@ -185,6 +296,8 @@ def make_server(root: Path, port: int) -> BoardServer:
             self.send_header("X-Frame-Options", "DENY")
             self.send_header("Referrer-Policy", "no-referrer")
             self.send_header("Content-Security-Policy", csp or "default-src 'none'; frame-ancestors 'none'")
+            if opener:
+                self.send_header("Cross-Origin-Opener-Policy", opener)
             self.end_headers()
             self.wfile.write(body)
 
@@ -214,9 +327,24 @@ def make_server(root: Path, port: int) -> BoardServer:
                     view = rn.thread(notes, item)
                     waiting = {n["id"]: n["waiting_for"] for n in rn.waiting(notes, item)}
                     return self._json(200, {"item": item, "notes": [{**n, "waiting_for": waiting.get(n["id"], [])} for n in view]})
+                if url.path == "/book" or url.path.startswith("/book/"):
+                    return self._book(url.path[len("/book"):])
             except Exception:  # noqa: BLE001 - a broken file must not kill the board; the page says so
                 return self._json(500, {"error": "the board could not read the plan files (details in the console window)"})
             self._json(404, {"error": "not found"})
+
+        def _book(self, raw: str) -> None:
+            """The picture book, read-only: only a file under docs/requirements with a web content type, with its own policy."""
+            target = book_file(root / BOOK, raw or "/")
+            ctype = BOOK_TYPES.get(target.suffix.lower()) if target else None
+            if target is None or ctype is None:
+                return self._json(404, {"error": "not found"})
+            try:
+                body = target.read_bytes()
+            except OSError:
+                return self._json(404, {"error": "not found"})
+            # COOP: a window the book opens is cut off from it, so it cannot be scripted back into the board either
+            self._send(200, body, ctype, BOOK_CSP, opener="same-origin")
 
         def do_POST(self) -> None:  # noqa: N802
             # Read the body FIRST, even when the request is about to be refused: answering without reading it makes some clients see a reset connection.
@@ -230,6 +358,8 @@ def make_server(root: Path, port: int) -> BoardServer:
             raw = self.rfile.read(n) if n else b""
             if not self._host_ok():
                 return self._json(403, {"error": "this server answers only on this computer"})
+            if not self._origin_ok():
+                return self._json(403, {"error": "this write comes from another page, not from the board"})
             if self.headers.get("X-Roadmap") != "1":
                 return self._json(403, {"error": "missing the X-Roadmap header"})
             path = urlsplit(self.path).path
