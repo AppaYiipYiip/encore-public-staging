@@ -76,8 +76,17 @@ class _BeforeState extends ConsumerState<_Before> {
           style: context.text.bodyMedium,
         ),
         const SizedBox(height: Space.xl),
-        if (server.isLoading)
+        // Asked again (the network changed, or it did not answer) is not a first look: what is on the screen stays, and with it the code
+        // being typed.
+        if (server.isLoading && !server.hasValue)
           const Center(child: CircularProgressIndicator())
+        else if (server.value == null && ref.watch(jamUnansweredProvider))
+          const _Card(children: [
+            Text('Your server has not answered yet.'),
+            SizedBox(height: Space.sm),
+            Text(
+                'Encore keeps asking. Check that this phone can reach your server.'),
+          ])
         else if (server.value == null)
           const _Card(children: [
             Text('Your server does not have Jam yet.'),

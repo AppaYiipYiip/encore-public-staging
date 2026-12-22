@@ -106,6 +106,18 @@ void main() {
     expect(server.asked, 2);
   });
 
+  test('no answer is not "no Jam": the page is told which of the two it is',
+      () async {
+    server.jam = false;
+    container.listen(jamUnansweredProvider, (_, __) {});
+    expect(await container.read(jamServerProvider.future), isNull);
+    expect(container.read(jamUnansweredProvider), isTrue);
+    await wait();
+    expect(container.read(jamServerProvider).value, isNull);
+    expect(container.read(jamUnansweredProvider), isFalse,
+        reason: 'it answered: it keeps no Jam');
+  });
+
   test('a server that cannot be asked is asked less and less often', () {
     const first = Duration(seconds: 15);
     expect([for (var n = 1; n <= 5; n++) jamAskWait(first, n).inSeconds],

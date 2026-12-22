@@ -77,6 +77,15 @@ final jamServerProvider = FutureProvider<JamServer?>((ref) async {
   return EncoreJamServer(api);
 });
 
+/// The server this phone is on has not answered what it offers yet. That is not "it keeps no Jam", and the Jam page says which of the two it is.
+final jamUnansweredProvider = Provider<bool>((ref) {
+  // Looked at again whenever the question is.
+  ref.watch(jamServerProvider);
+  final here = ref.watch(jamApiProvider).value;
+  return here != null &&
+      ref.watch(_jamAskedProvider).unanswered.containsKey(here.server);
+});
+
 /// The live channel, as the Jam uses it (tests replace it).
 abstract interface class JamChannel {
   /// The phone's row of the server this channel goes to: a new channel to the same server carries on the same Jam.
