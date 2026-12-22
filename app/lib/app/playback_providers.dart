@@ -339,9 +339,15 @@ Future<Map<String, TrackRow>> lookupQueueTracks(
 
 /// Once this phone is an Encore one, what the player holds under the music server's ids takes the refs' (B-146).
 final relinkQueueProvider = Provider<void>((ref) {
-  final engine = ref.watch(playbackEngineProvider).value;
+  final engineState = ref.watch(playbackEngineProvider);
   final encore =
       ref.watch(sessionProvider.select((s) => s.value?.encoreApi != null));
+  // While the engine provider is rebuilt (another profile, another server) it
+  // still shows the engine it had, but that one was already disposed by the
+  // provider's own onDispose: relinking it fails with "engine disposed". The
+  // settled engine is where the queue is relinked.
+  if (engineState.isLoading) return;
+  final engine = engineState.value;
   if (engine != null && encore) unawaited(engine.relinkSongs());
 });
 
