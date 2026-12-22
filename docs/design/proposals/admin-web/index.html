@@ -1,0 +1,1746 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Encore admin site: design proposal</title>
+<style>
+/* =====================================================================
+   The proposal document itself
+   ===================================================================== */
+:root{
+  --bg:#0E0E10; --surface:#18181B; --surface-high:#26262B; --outline:#34343A;
+  --on-bg:#FFFFFF; --on-bg-muted:rgba(255,255,255,.7); --on-bg-faint:rgba(255,255,255,.5);
+  --accent:#19E68C; --on-accent:#05140D; --danger:#FF5C5C; --warning:#FFB020;
+  --blue:#7FB2F0;
+  --doc-bg:#08080A; --doc-line:#222226;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0; background:var(--doc-bg); color:#EDEDEF; font-size:15px; line-height:1.5;
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; -webkit-font-smoothing:antialiased;
+}
+a{color:var(--accent)}
+.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.ic.sm{width:16px;height:16px}
+
+.doc-head{max-width:1376px;margin:0 auto;padding:56px 48px 8px}
+.kicker{color:var(--accent);font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;margin:0 0 14px}
+h1.doc{font-size:clamp(34px,4vw,52px);line-height:1.04;letter-spacing:-.03em;margin:0 0 18px;font-weight:800}
+.doc-head .lead{max-width:78ch;color:var(--on-bg-muted);font-size:17px;margin:0}
+.meta{display:flex;gap:18px;flex-wrap:wrap;color:var(--on-bg-faint);font-size:13px;margin-top:22px}
+.meta span{display:inline-flex;align-items:center;gap:7px}
+.legend{display:flex;gap:10px;flex-wrap:wrap;margin:28px 0 0}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;padding:4px 9px;border-radius:6px;white-space:nowrap}
+.tag.built{color:var(--accent);background:rgba(25,230,140,.12);border:1px solid rgba(25,230,140,.35)}
+.tag.redrawn{color:var(--blue);background:rgba(127,178,240,.12);border:1px solid rgba(127,178,240,.35)}
+.tag.new{color:var(--warning);background:rgba(255,176,32,.12);border:1px solid rgba(255,176,32,.35)}
+.tag.notbuilt{color:rgba(255,255,255,.55);background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.16)}
+
+.toc{max-width:1376px;margin:34px auto 0;padding:0 48px}
+.toc ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:2px 28px;border-top:1px solid var(--doc-line);padding-top:18px}
+.toc a{display:flex;gap:12px;align-items:baseline;color:#EDEDEF;text-decoration:none;padding:5px 0;font-weight:600}
+.toc a:hover{color:var(--accent)}
+.toc .n{color:var(--on-bg-faint);font-family:ui-monospace,Consolas,monospace;font-size:12px}
+
+main.doc{max-width:1376px;margin:0 auto;padding:0 48px 140px}
+section.part{padding-top:72px;scroll-margin-top:24px}
+.part-head{display:flex;align-items:baseline;gap:18px;border-bottom:1px solid var(--doc-line);padding-bottom:14px}
+.part-head .num{font-family:ui-monospace,Consolas,monospace;color:var(--accent);font-size:13px;font-weight:700}
+.part-head h2{font-size:30px;letter-spacing:-.02em;margin:0}
+.intro{max-width:82ch;color:var(--on-bg-muted);margin:16px 0 32px;font-size:16px}
+.intro b{color:#EDEDEF}
+
+figure.shot{margin:0 0 40px}
+.shot-cap{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 12px}
+.shot-cap .name{font-weight:700;font-size:15px}
+.shot-cap .say{color:var(--on-bg-muted);font-size:13.5px}
+.frame-cap{color:var(--on-bg-faint);font-size:13px;line-height:1.55;max-width:110ch;margin:10px 0 0}
+.frame-cap b{color:var(--on-bg-muted)}
+
+.frame{
+  width:1280px;max-width:100%;background:var(--bg);color:var(--on-bg);border:1px solid #2B2B31;border-radius:18px;overflow:hidden;
+  box-shadow:0 30px 90px rgba(0,0,0,.6);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:15px;line-height:1.45;
+}
+.frame.narrow{width:400px}
+.strip{
+  width:1280px;max-width:100%;background:var(--bg);border:1px solid #2B2B31;border-radius:16px;overflow:hidden;
+}
+.strip-head{display:flex;align-items:center;gap:12px;padding:12px 24px;border-bottom:1px solid var(--outline);background:rgba(255,255,255,.02)}
+.strip-head .k{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--on-bg-faint)}
+.strip-head .w{font-weight:700;font-size:13.5px}
+.strip-body{padding:26px 32px}
+
+/* a dialog shown over its page, used by every section */
+.scene{position:relative;min-height:540px;display:flex;align-items:flex-start;justify-content:center;padding:48px 24px;overflow:hidden}
+.scene .behind{position:absolute;inset:0;opacity:.16;filter:saturate(.6);overflow:hidden;pointer-events:none}
+.dlg{position:relative;width:520px;max-width:100%;background:var(--surface);border:1px solid var(--outline);border-radius:18px;padding:26px 28px;box-shadow:0 30px 80px rgba(0,0,0,.65);color:var(--on-bg);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:15px;line-height:1.45}
+.dlg h2{font-size:21px;letter-spacing:-.01em;margin:0 0 8px;font-weight:750}
+.dlg p{color:var(--on-bg-muted);font-size:13.5px;margin:0 0 8px}
+.dlg .foot{display:flex;justify-content:flex-end;gap:10px;margin-top:22px}
+.dlg .keybox{font-family:ui-monospace,Consolas,monospace;font-size:13px;background:var(--surface-high);border-radius:8px;padding:9px 12px;word-break:break-all;color:var(--on-bg)}
+.dlg .input{display:flex;align-items:center;gap:8px;min-height:42px;border:1px solid var(--outline);border-radius:9px;padding:0 12px;background:var(--bg);color:var(--on-bg)}
+.dlg .input.mono{font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
+.dlg .lab{display:block;font-weight:650;font-size:13.5px;margin:14px 0 5px}
+.dlg .hint{color:var(--on-bg-faint);font-size:12px;margin-top:4px}
+
+/* =====================================================================
+   Shared pieces inside the mocks (the real admin's own values, from
+   server/encore_server/encore_server/web/admin.css and tokens.css)
+   ===================================================================== */
+:is(.frame,.strip) h1,:is(.frame,.strip) h2,:is(.frame,.strip) h3,:is(.frame,.strip) p{margin-top:0}
+:is(.frame,.strip) .muted{color:var(--on-bg-muted)}
+:is(.frame,.strip) .faint{color:var(--on-bg-faint);font-size:14px}
+:is(.frame,.strip) .lead{color:var(--on-bg-muted);max-width:62ch;margin:0}
+:is(.frame,.strip) .btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 18px;border-radius:999px;
+  border:1px solid var(--outline);background:transparent;color:var(--on-bg);font-weight:650;font-size:14.5px;white-space:nowrap;
+}
+:is(.frame,.strip) .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+:is(.frame,.strip) .btn.danger{color:var(--danger);border-color:rgba(255,92,92,.45)}
+:is(.frame,.strip) .btn.quiet{border-color:transparent;padding:0 10px;color:var(--on-bg-muted)}
+:is(.frame,.strip) .btn.small{min-height:32px;padding:0 13px;font-size:13px}
+:is(.frame,.strip) .btn[aria-disabled]{opacity:.45}
+:is(.frame,.strip) .dot{width:9px;height:9px;border-radius:50%;background:var(--on-bg-faint);flex:none;display:inline-block}
+:is(.frame,.strip) .dot.ok{background:var(--accent)} :is(.frame,.strip) .dot.warn{background:var(--warning)} :is(.frame,.strip) .dot.down{background:var(--danger)}
+:is(.frame,.strip) .chip{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--surface-high);color:var(--on-bg-muted);white-space:nowrap}
+:is(.frame,.strip) .chip.ok{color:var(--accent)} :is(.frame,.strip) .chip.warn{color:var(--warning)} :is(.frame,.strip) .chip.danger{color:var(--danger)}
+:is(.frame,.strip) .av{width:38px;height:38px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex:none;color:#0E0E10;font-weight:800;font-size:14px}
+:is(.frame,.strip) .av-0{background:#6AD6A4}:is(.frame,.strip) .av-1{background:#7FB2F0}:is(.frame,.strip) .av-2{background:#F0B27F}:is(.frame,.strip) .av-3{background:#C79AF0}:is(.frame,.strip) .av-4{background:#F08F9A}:is(.frame,.strip) .av-5{background:#E3D36C}
+:is(.frame,.strip) .keybox{
+  font-family:ui-monospace,Consolas,monospace;font-size:13px;color:var(--on-bg);background:var(--surface-high);
+  border-radius:8px;padding:9px 12px;user-select:all;word-break:break-all;
+}
+:is(.frame,.strip) .input{display:flex;align-items:center;gap:8px;min-height:42px;border:1px solid var(--outline);border-radius:9px;padding:0 12px;background:var(--bg);color:var(--on-bg)}
+:is(.frame,.strip) .input.mono{font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
+:is(.frame,.strip) .input .ph{color:var(--on-bg-faint)}
+:is(.frame,.strip) .input .tail{margin-left:auto;color:var(--on-bg-faint);display:inline-flex}
+:is(.frame,.strip) label,:is(.frame,.strip) .lab{display:block;font-weight:650;font-size:13.5px;margin:14px 0 5px}
+:is(.frame,.strip) .sk{height:11px;border-radius:6px;background:#2E2E34}
+:is(.frame,.strip) .sk.w40{width:40%}:is(.frame,.strip) .sk.w60{width:60%}:is(.frame,.strip) .sk.w80{width:80%}
+:is(.frame,.strip) .sk.h20{height:20px}
+:is(.frame,.strip) .spin{width:16px;height:16px;border-radius:50%;border:2px solid var(--outline);border-top-color:var(--accent);flex:none}
+:is(.frame,.strip) .meter{height:9px;border-radius:999px;background:var(--surface-high);overflow:hidden}
+:is(.frame,.strip) .meter i{display:block;height:100%;border-radius:999px;background:var(--accent)}
+:is(.frame,.strip) .meter i.warn{background:var(--warning)}
+
+/* ---------- BUILT TODAY: the site exactly as it is (admin.css:133-219) ---------- */
+.built .adm{display:grid;grid-template-columns:248px 1fr;min-height:700px}
+.built .rail{display:flex;flex-direction:column;gap:4px;padding:16px 12px;border-right:1px solid var(--outline);background:var(--bg)}
+.built .brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:18px;padding:0 12px 12px;letter-spacing:-.01em}
+.built .tagadm{font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--on-bg-faint)}
+.built .navi{display:flex;align-items:center;justify-content:flex-start;gap:12px;min-height:44px;padding:0 16px;border-radius:999px;color:var(--on-bg-muted);font-weight:600}
+.built .navi[aria-current]{background:var(--surface-high);color:var(--on-bg)}
+.built .sp{flex:1}
+.built .srv{display:flex;flex-direction:column;padding:12px;border-top:1px solid var(--outline);margin-top:8px}
+.built .srv .nm{font-weight:600}
+.built .srv .sm{color:var(--on-bg-muted);font-size:14px}
+.built .amain{padding:24px 16px 48px;max-width:1000px;width:100%}
+.built h1{font-size:28px;line-height:1.15;font-weight:700;margin:0 0 8px;letter-spacing:-.01em}
+.built h2{font-size:18px;font-weight:600;margin:0 0 4px}
+.built p{margin:0 0 12px}
+.built .ahead{display:flex;gap:16px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;margin-bottom:16px}
+.built .card{background:var(--surface);border:1px solid var(--outline);border-radius:12px;padding:16px;margin:0 0 12px}
+.built .card.quiet{background:var(--surface-high)}
+.built .card.need{display:flex;gap:12px;align-items:flex-start;border-color:var(--warning)}
+.built .card.need .ic{color:var(--warning);margin-top:3px}
+.built .card.need p{margin:0 0 4px}
+.built .hlist{padding:0;overflow:hidden}
+.built .hrow{display:flex;align-items:flex-start;gap:12px;padding:12px 16px;border-bottom:1px solid var(--outline)}
+.built .hrow:last-child{border-bottom:0}
+.built .hrow .dot{margin-top:7px}
+.built .tx{display:flex;flex-direction:column;min-width:0}
+.built .nm{font-weight:600}
+.built .stt{font-weight:600}
+.built .stt.ok{color:var(--accent)} .built .stt.warn{color:var(--warning)} .built .stt.down{color:var(--danger)}
+.built .stt.off,.built .stt.unknown{color:var(--on-bg-muted)}
+.built .sm{color:var(--on-bg-muted);font-size:14px}
+.built .ptab{border:1px solid var(--outline);border-radius:12px;margin:0 0 16px}
+.built .pt-h,.built .pt-r{display:grid;grid-template-columns:2.6fr 1fr 1fr 1fr 56px;gap:12px;align-items:center;padding:12px 16px}
+.built .pt-h{color:var(--on-bg-faint);font-size:13px;font-weight:600;border-bottom:1px solid var(--outline)}
+.built .pt-r{border-bottom:1px solid var(--outline)}
+.built .pt-r:last-child{border-bottom:0}
+.built .who{display:flex;align-items:center;gap:12px;min-width:0}
+.built .pill-tag{font-size:12px;font-weight:600;padding:2px 10px;border-radius:999px;background:var(--surface-high);color:var(--on-bg-muted)}
+.built .pill-tag.acc{color:var(--accent)} .built .pill-tag.warn{color:var(--warning)}
+.built .acts{display:flex;gap:8px;justify-content:flex-end;align-items:center;position:relative}
+.built .ibtn{width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--outline);border-radius:999px;color:var(--on-bg-muted)}
+.built .menu{position:absolute;right:0;top:48px;z-index:3;min-width:230px;background:var(--surface-high);border:1px solid var(--outline);border-radius:8px;padding:4px;display:flex;flex-direction:column;box-shadow:0 16px 40px rgba(0,0,0,.5)}
+.built .menu span{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 12px;border-radius:6px;font-weight:600;font-size:14px}
+.built .menu span.dgr{color:var(--danger)}
+.built .row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.built .row.end{justify-content:flex-end}
+.built .error{color:var(--danger);min-height:1.4em;margin:8px 0}
+.built .good{color:var(--accent);display:flex;align-items:center;gap:8px}
+.built .keybox{font-family:ui-monospace,Consolas,monospace;font-size:13px;background:var(--surface-high);border-radius:4px;padding:2px 6px}
+.built .linkfield{flex:1 1 260px;min-height:40px;border:1px solid var(--outline);border-radius:8px;padding:0 12px;display:flex;align-items:center;font-family:ui-monospace,Consolas,monospace;font-size:12px;color:var(--on-bg-muted);overflow:hidden;white-space:nowrap}
+.built .card.need p{color:var(--on-bg-muted)}
+.built .card.need p.nm{color:var(--on-bg);font-weight:600}
+
+/* ---------- REDRAWN / NEW: the proposal (v2) ---------- */
+.v2 .adm{display:grid;grid-template-columns:236px 1fr;min-height:760px}
+.v2 .rail{display:flex;flex-direction:column;padding:20px 14px 14px;border-right:1px solid var(--outline);background:var(--bg)}
+.v2 .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;letter-spacing:-.01em;padding:0 10px 6px}
+.v2 .brand .tagadm{font-size:10px;font-weight:800;letter-spacing:.1em;color:var(--on-bg-faint);border:1px solid var(--outline);border-radius:4px;padding:1px 4px}
+.v2 .glab{font-size:10.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--on-bg-faint);padding:15px 10px 5px}
+.v2 .nav{display:flex;align-items:center;gap:10px;min-height:38px;padding:0 10px;border-radius:9px;color:var(--on-bg-muted);font-weight:600;font-size:14.5px}
+.v2 .nav.on{background:var(--surface-high);color:var(--on-bg)}
+.v2 .nav .ic{width:18px;height:18px}
+.v2 .foot{margin-top:auto;padding-top:12px;border-top:1px solid var(--outline)}
+.v2 .srv{display:flex;flex-direction:column;padding:8px 10px 2px;gap:1px}
+.v2 .srv .nm{font-weight:700;font-size:14px}
+.v2 .srv .sm{color:var(--on-bg-muted);font-size:12.5px}
+.v2 .page{padding:30px 38px 50px;max-width:980px;width:100%}
+.v2 .head{display:flex;align-items:flex-start;justify-content:space-between;gap:24px;margin-bottom:22px}
+.v2 h1{font-size:31px;line-height:1.1;letter-spacing:-.025em;font-weight:750;margin:0 0 6px}
+.v2 .head .lead{max-width:58ch;font-size:14.5px}
+.v2 h2{font-size:15px;letter-spacing:.01em;font-weight:750;margin:0}
+.v2 h3{font-size:13.5px;font-weight:700;margin:0}
+.v2 .card{background:var(--surface);border:1px solid var(--outline);border-radius:13px;padding:18px 20px;margin:0 0 14px}
+.v2 .card.flat{background:transparent}
+.v2 .card-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:10px}
+.v2 .card-head .sub{color:var(--on-bg-faint);font-size:12.5px}
+.v2 .rows{display:flex;flex-direction:column}
+.v2 .r{display:flex;align-items:flex-start;gap:12px;padding:11px 0;border-top:1px solid var(--outline)}
+.v2 .r:first-child{border-top:0;padding-top:2px}
+.v2 .r:last-child{padding-bottom:2px}
+.v2 .r .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.v2 .r .t b{font-weight:650;font-size:14.5px}
+.v2 .r .t span{color:var(--on-bg-muted);font-size:13.5px}
+.v2 .r .t span.small{color:var(--on-bg-faint);font-size:12.5px}
+.v2 .r .val{color:var(--on-bg-muted);font-size:13px;text-align:right;white-space:nowrap;padding-top:2px}
+.v2 .hero{display:flex;align-items:center;gap:16px;border:1px solid rgba(25,230,140,.35);background:rgba(25,230,140,.07);border-radius:13px;padding:18px 20px;margin-bottom:16px}
+.v2 .hero.warn{border-color:rgba(255,176,32,.4);background:rgba(255,176,32,.07)}
+.v2 .hero .hic{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(25,230,140,.14);color:var(--accent);flex:none}
+.v2 .hero.warn .hic{background:rgba(255,176,32,.15);color:var(--warning)}
+.v2 .hero .hic .ic{width:22px;height:22px}
+.v2 .hero-line{font-size:19px;font-weight:750;letter-spacing:-.01em;margin:0 0 2px}
+.v2 .hero-sub{margin:0;color:var(--on-bg-muted);font-size:13.5px}
+.v2 .need2{border-color:rgba(255,176,32,.4)}
+.v2 .need2 .need-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:4px}
+.v2 .need2 .need-head b{font-size:14.5px}
+.v2 .need2 p{color:var(--on-bg-muted);font-size:13.5px;margin:0 0 12px;max-width:74ch}
+.v2 .acts{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.v2 .tbl{border:1px solid var(--outline);border-radius:13px;overflow:hidden;margin:0 0 14px}
+.v2 .trow{display:grid;grid-template-columns:minmax(230px,2.2fr) .9fr .8fr .9fr 40px;gap:16px;align-items:center;padding:12px 18px;border-top:1px solid var(--outline)}
+.v2 .trow:first-child{border-top:0}
+.v2 .thead{background:rgba(255,255,255,.025);color:var(--on-bg-faint);font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.v2 .trow .id{display:flex;align-items:center;gap:12px;min-width:0}
+.v2 .trow .nm{font-weight:650;font-size:14px;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.v2 .trow .sub{color:var(--on-bg-muted);font-size:12.5px}
+.v2 .trow .cell{color:var(--on-bg-muted);font-size:13px}
+.v2 .more{width:34px;height:34px;border-radius:999px;border:1px solid var(--outline);display:inline-flex;align-items:center;justify-content:center;color:var(--on-bg-muted)}
+.v2 .person-open{background:rgba(255,255,255,.02);border-top:1px solid var(--outline);padding:16px 18px 18px 68px}
+.v2 .dev{display:flex;align-items:center;gap:12px;padding:9px 0;border-top:1px dashed rgba(52,52,58,.9)}
+.v2 .dev:first-of-type{border-top:0}
+.v2 .dev .dic{width:34px;height:34px;border-radius:9px;background:var(--surface-high);display:flex;align-items:center;justify-content:center;color:var(--on-bg-muted);flex:none}
+.v2 .dev .dt{flex:1;min-width:0}
+.v2 .dev .dt b{display:block;font-size:13.5px;font-weight:650}
+.v2 .dev .dt span{display:block;color:var(--on-bg-muted);font-size:12.5px}
+.v2 .dev .btn{min-height:30px;font-size:12.5px;padding:0 11px}
+.v2 .inv{display:flex;align-items:center;gap:14px;padding:11px 0;border-top:1px solid var(--outline)}
+.v2 .inv:first-child{border-top:0}
+.v2 .inv .it{flex:1;min-width:0}
+.v2 .inv .it b{display:block;font-size:14px;font-weight:650}
+.v2 .inv .it span{display:block;color:var(--on-bg-muted);font-size:12.5px}
+.v2 .dialog-page{position:relative;min-height:640px;display:flex;align-items:flex-start;justify-content:center;padding:52px 24px}
+.v2 .behind{position:absolute;inset:0;opacity:.22;filter:saturate(.7);overflow:hidden}
+.v2 .dialog{position:relative;width:520px;max-width:100%;background:var(--surface);border:1px solid var(--outline);border-radius:18px;padding:26px 28px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.v2 .dialog h2{font-size:21px;letter-spacing:-.01em;margin:0 0 8px}
+.v2 .dialog p{color:var(--on-bg-muted);font-size:13.5px;margin:0 0 8px}
+.v2 .dialog .foot{display:flex;justify-content:flex-end;gap:10px;margin-top:22px}
+.v2 .field{margin-bottom:2px}
+.v2 .warn-text{color:var(--warning)}
+.v2 .ok-text{color:var(--accent)}
+.v2 .cmd{display:flex;align-items:center;gap:10px;background:var(--bg);border:1px solid var(--outline);border-radius:9px;padding:10px 12px;margin:10px 0;font-family:ui-monospace,Consolas,monospace;font-size:12.5px;color:var(--on-bg)}
+.v2 .cmd .tail{margin-left:auto;color:var(--on-bg-faint);display:inline-flex;align-items:center;gap:6px;font-family:system-ui,sans-serif;font-weight:650;font-size:12px}
+.v2 .note{display:flex;gap:10px;align-items:flex-start;color:var(--on-bg-muted);font-size:12.5px;line-height:1.5}
+.v2 .note .ic{color:var(--on-bg-faint);margin-top:1px}
+.v2 .segs{display:inline-flex;border:1px solid var(--outline);border-radius:999px;overflow:hidden}
+.v2 .segs span{padding:5px 12px;font-size:12.5px;font-weight:650;color:var(--on-bg-muted)}
+.v2 .segs span.on{background:var(--surface-high);color:var(--on-bg)}
+.v2 .logbox{background:#0A0A0C;border:1px solid var(--outline);border-radius:10px;padding:12px 14px;font-family:ui-monospace,Consolas,monospace;font-size:12px;line-height:1.8;color:var(--on-bg-muted);overflow:hidden}
+.v2 .logbox b{color:var(--on-bg);font-weight:600}
+.v2 .logbox .t{color:var(--on-bg-faint)}
+.v2 .logbox .src{color:var(--accent);display:inline-block;width:64px}
+.v2 .kv{display:grid;grid-template-columns:auto 1fr;gap:3px 16px;font-size:12.5px;color:var(--on-bg-muted)}
+.v2 .kv b{grid-column:1;color:var(--on-bg-faint);font-weight:600}
+.v2 .kv span{grid-column:2}
+.v2 .addon{display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1px solid var(--outline)}
+.v2 .addon:first-child{border-top:0}
+.v2 .addon .aic{width:36px;height:36px;border-radius:10px;background:var(--surface-high);display:flex;align-items:center;justify-content:center;color:var(--on-bg-muted);flex:none}
+.v2 .addon .at{flex:1;min-width:0}
+.v2 .addon .at b{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:650}
+.v2 .addon .at span{display:block;color:var(--on-bg-muted);font-size:12.5px;margin-top:1px}
+.v2 .addon .state{flex:none;display:flex;align-items:center;gap:8px}
+.v2 .addon.later{opacity:.55}
+.v2 .switch{width:36px;height:21px;border-radius:999px;background:var(--accent);position:relative;flex:none}
+.v2 .switch i{position:absolute;right:2px;top:2px;width:17px;height:17px;border-radius:50%;background:#fff}
+.v2 .switch.off{background:var(--surface-high)}
+.v2 .switch.off i{left:2px;right:auto;background:var(--on-bg-muted)}
+.v2 .saved{display:flex;align-items:center;gap:8px;color:var(--accent);font-size:12.5px;font-weight:650}
+.v2 .steps{display:flex;flex-direction:column;gap:0}
+.v2 .step{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--outline)}
+.v2 .step:first-child{border-top:0}
+.v2 .step .sic{width:24px;height:24px;border-radius:50%;border:1.5px solid var(--outline);display:flex;align-items:center;justify-content:center;color:var(--on-bg-faint);flex:none;margin-top:1px}
+.v2 .step.done .sic{background:rgba(25,230,140,.14);border-color:rgba(25,230,140,.4);color:var(--accent)}
+.v2 .step.now .sic{border-color:var(--accent);color:var(--accent)}
+.v2 .step .stxt b{display:block;font-size:13.5px;font-weight:650}
+.v2 .step .stxt span{display:block;color:var(--on-bg-muted);font-size:12.5px}
+
+/* ---------- narrow (400 px) ---------- */
+.narrow .topbar{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--outline);background:var(--bg)}
+.narrow .topbar .brand{font-weight:800;font-size:16px;display:flex;align-items:center;gap:8px}
+.narrow .topbar .tagadm{font-size:9px;letter-spacing:.08em;color:var(--on-bg-faint);font-weight:800}
+.narrow .topbar .menu-btn{margin-left:auto;display:inline-flex;align-items:center;gap:7px;border:1px solid var(--outline);border-radius:999px;padding:7px 12px;font-size:13px;font-weight:650;color:var(--on-bg-muted)}
+.narrow .page{padding:18px 16px 26px}
+.narrow h1{font-size:24px;letter-spacing:-.02em;margin:0 0 4px;font-weight:750}
+.narrow .lead{font-size:13px;color:var(--on-bg-muted);margin:0 0 14px}
+.narrow h2{font-size:13px;margin:0 0 8px;font-weight:750}
+.narrow .card{background:var(--surface);border:1px solid var(--outline);border-radius:12px;padding:13px 14px;margin:0 0 10px}
+.narrow .hero{display:flex;gap:10px;align-items:center;border:1px solid rgba(25,230,140,.35);background:rgba(25,230,140,.07);border-radius:12px;padding:12px 13px;margin-bottom:10px}
+.narrow .hero .hic{width:32px;height:32px;border-radius:50%;background:rgba(25,230,140,.14);color:var(--accent);display:flex;align-items:center;justify-content:center;flex:none}
+.narrow .hero-line{font-weight:750;font-size:15px;margin:0}
+.narrow .hero-sub{color:var(--on-bg-muted);font-size:12px;margin:0}
+.narrow .r{display:flex;gap:9px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--outline)}
+.narrow .r:first-child{border-top:0;padding-top:0}
+.narrow .r:last-child{padding-bottom:0}
+.narrow .r .t b{display:block;font-size:13px;font-weight:650}
+.narrow .r .t span{display:block;font-size:12px;color:var(--on-bg-muted)}
+.narrow .person{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--outline)}
+.narrow .person:first-child{border-top:0;padding-top:0}
+.narrow .person .pt{flex:1;min-width:0}
+.narrow .person .pt b{display:flex;align-items:center;gap:6px;font-size:13.5px}
+.narrow .person .pt span{display:block;color:var(--on-bg-muted);font-size:12px}
+.narrow .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--outline);font-size:12.5px;font-weight:650;color:var(--on-bg)}
+.narrow .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.narrow .btn.small{min-height:28px;font-size:11.5px;padding:0 10px}
+.narrow .chip{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:999px;background:var(--surface-high);color:var(--on-bg-muted)}
+.narrow .chip.acc{color:var(--accent)}
+.narrow .av{width:32px;height:32px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:#0E0E10;font-weight:800;font-size:12px;flex:none}
+.narrow .dot{width:8px;height:8px;border-radius:50%;background:var(--on-bg-faint);flex:none;margin-top:5px}
+.narrow .dot.ok{background:var(--accent)}.narrow .dot.warn{background:var(--warning)}.narrow .dot.down{background:var(--danger)}
+.narrow .dev{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px dashed var(--outline)}
+.narrow .dev .dt{flex:1;min-width:0}
+.narrow .dev .dt b{display:block;font-size:12px}
+.narrow .dev .dt span{display:block;color:var(--on-bg-muted);font-size:11px}
+.narrow .keybox{font-family:ui-monospace,Consolas,monospace;font-size:11px;background:var(--surface-high);border-radius:5px;padding:4px 7px;word-break:break-all}
+.narrow .meter{height:7px;border-radius:999px;background:var(--surface-high);overflow:hidden;margin:8px 0}
+.narrow .meter i{display:block;height:100%;background:var(--accent)}
+.narrow .field{border:1px solid var(--outline);border-radius:8px;padding:8px 10px;font-size:12.5px;color:var(--on-bg);display:flex;align-items:center;gap:6px}
+.narrow .field .ph{color:var(--on-bg-faint)}
+.narrow .swatches{display:flex;gap:7px;margin-top:6px}
+.narrow .sw{width:20px;height:20px;border-radius:50%}
+.narrow .addon{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--outline)}
+.narrow .addon:first-child{border-top:0}
+.narrow .addon .at{flex:1;min-width:0}
+.narrow .addon .at b{display:block;font-size:12.5px}
+.narrow .addon .at span{display:block;color:var(--on-bg-muted);font-size:11px}
+.narrow .switch{width:30px;height:18px;border-radius:999px;background:var(--accent);position:relative;flex:none}
+.narrow .switch i{position:absolute;right:2px;top:2px;width:14px;height:14px;border-radius:50%;background:#fff}
+.narrow .switch.off{background:var(--surface-high)}
+.narrow .switch.off i{left:2px;right:auto;background:var(--on-bg-muted)}
+
+/* the state gallery */
+.states{display:flex;flex-direction:column;gap:22px;margin:26px 0 0}
+.state-label{display:flex;align-items:center;gap:10px;margin:0 0 8px}
+.state-label .n{font-family:ui-monospace,Consolas,monospace;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--on-bg-faint)}
+.state-label .d{color:var(--on-bg-muted);font-size:13px}
+.wrap-row{display:flex;flex-wrap:wrap;gap:26px;align-items:flex-start}
+.wrap-row .frame{flex:none}
+
+@media (max-width:900px){
+  .doc-head,.toc,main.doc{padding-left:22px;padding-right:22px}
+  .toc ol{grid-template-columns:1fr}
+  .frame{transform-origin:top left}
+}
+</style>
+</head>
+<body>
+
+<header class="doc-head">
+  <p class="kicker">Encore · design proposal · the Host's pages</p>
+  <h1 class="doc">The admin site, designed for the person who runs it</h1>
+  <p class="lead">The Host is not a programmer. This proposal keeps the four pages that exist (Home, People, Away from home, Backups), redraws them, and draws what the requirements already name but no page shows: Library and storage, Imports and downloads, Logs, Settings and Updates. Each screen says whether it is built today. The notes beside it (<a href="notes.md">notes.md</a>) cite where every fact comes from.</p>
+  <div class="meta">
+    <span>PC-first, usable in a narrow window (REQ-HST-14)</span>
+    <span>·</span>
+    <span>Owner only · never on the public address</span>
+    <span>·</span>
+    <span>Invented server, people and music</span>
+  </div>
+  <div class="legend">
+    <span class="tag built">Built today</span>
+    <span class="tag redrawn">Redrawn</span>
+    <span class="tag new">Not built / new</span>
+    <span class="tag notbuilt">Not built</span>
+  </div>
+</header>
+
+<nav class="toc" aria-label="On this page">
+  <ol>
+    <li><a href="#home"><span class="n">01</span> Home and health</a></li>
+    <li><a href="#people"><span class="n">02</span> People and their devices</a></li>
+    <li><a href="#invitations"><span class="n">03</span> Invitations</a></li>
+    <li><a href="#away"><span class="n">04</span> Away from home</a></li>
+    <li><a href="#backups"><span class="n">05</span> Backups and restore</a></li>
+    <li><a href="#library"><span class="n">06</span> Library and storage</a></li>
+    <li><a href="#imports"><span class="n">07</span> Imports and downloads</a></li>
+    <li><a href="#logs"><span class="n">08</span> Logs</a></li>
+    <li><a href="#settings"><span class="n">09</span> Settings</a></li>
+    <li><a href="#updates"><span class="n">10</span> Updates</a></li>
+    <li><a href="#narrow"><span class="n">11</span> The narrow window (400 px)</a></li>
+  </ol>
+</nav>
+
+<main class="doc">
+
+<!-- ================================================================== 01 HOME -->
+<section class="part" id="home">
+  <div class="part-head"><span class="num">01</span><h2>Home and health</h2></div>
+  <p class="intro">The page the Host opens most: <b>is everything all right?</b> It is read, never pressed (one row per part, counts only, never a title). The redraw keeps the server's own words and gives the page a shape a person can take in at a glance: one sentence at the top, the one thing that needs them next, then quiet groups.</p>
+
+  <figure class="shot">
+    <div class="shot-cap"><span class="tag built">Built today</span><span class="name">Home, as it is</span><span class="say">with a warning and its one action</span></div>
+    <div class="frame built">
+      <div class="adm">
+        <div class="rail-slot" data-template="rail-built" data-page="home"></div>
+        <main class="amain">
+          <div class="ahead"><div class="tx"><h1>Home</h1><p class="lead">One thing needs you. Last checked a moment ago.</p></div></div>
+          <div class="card need">
+            <svg class="ic"><use href="#i-alert"/></svg>
+            <div class="tx">
+              <p class="nm">The away-from-home key expires in 9 days.</p>
+              <p>Make a new key at Tailscale and put it in Away from home. Until then phones outside your home keep working; after that day they stop.</p>
+              <span class="btn small">Open Away from home</span>
+            </div>
+          </div>
+          <div class="card hlist">
+            <div class="hrow"><i class="dot ok"></i><span class="tx"><span class="nm">Music server</span><span class="stt ok">Working</span></span></div>
+            <div class="hrow"><i class="dot ok"></i><span class="tx"><span class="nm">Songs from YouTube</span><span class="stt ok">Working</span></span></div>
+            <div class="hrow"><i class="dot warn"></i><span class="tx"><span class="nm">Away from home</span><span class="stt warn">The key expires in 9 days</span><span class="sm">our-music.tail1234.ts.net</span></span></div>
+            <div class="hrow"><i class="dot ok"></i><span class="tx"><span class="nm">Disk</span><span class="stt ok">412 GB free</span><span class="sm">Room for about 74,909 songs.</span></span></div>
+            <div class="hrow"><i class="dot ok"></i><span class="tx"><span class="nm">Last backup</span><span class="stt ok">Made</span><span class="sm">42 MB. Locked.</span></span></div>
+            <div class="hrow"><i class="dot ok"></i><span class="tx"><span class="nm">Admin buttons</span><span class="stt ok">Ready</span><span class="sm">The admin pages can make a backup and switch the away address.</span></span></div>
+            <div class="hrow"><i class="dot ok"></i><span class="tx"><span class="nm">Encore</span><span class="stt ok">Version 0.1.0</span></span></div>
+            <div class="hrow"><i class="dot"></i><span class="tx"><span class="nm">How Encore sees visitors</span><span class="stt unknown">Too early to tell</span><span class="sm">Connect two signed-in devices, then open Home again.</span></span></div>
+            <div class="hrow"><i class="dot ok"></i><span class="tx"><span class="nm">People</span><span class="stt ok">4 people</span><span class="sm">6 devices. The last sign-in was today.</span></span></div>
+            <div class="hrow"><i class="dot ok"></i><span class="tx"><span class="nm">Today</span><span class="stt ok">27 songs played</span><span class="sm">2 imports finished. Counts only, never titles. Since midnight CET.</span></span></div>
+          </div>
+        </main>
+      </div>
+    </div>
+    <p class="frame-cap"><b>Faithful to the code:</b> the rail with its four pages (<code>web/admin.js:53-58</code>), the summary and the needs card (<code>web/home.js:52-82</code>), rows with a dot, a state word and a detail (<code>web/home.js:33-50</code>; words from <code>health.py:80-326</code>), the frame (<code>web/admin.css:133-211</code>). This is exactly what a Host sees today, with invented data.</p>
+  </figure>
+
+  <figure class="shot">
+    <div class="shot-cap"><span class="tag redrawn">Redrawn</span><span class="name">Home</span><span class="say">one sentence, the one thing to do, then groups</span></div>
+    <div class="frame v2">
+      <div class="adm">
+        <div class="rail-slot" data-template="rail-v2" data-page="home"></div>
+        <main class="page">
+          <div class="head">
+            <div>
+              <h1>Home</h1>
+              <p class="lead">Maple Street, at a glance. It checks itself every 30 seconds.</p>
+            </div>
+          </div>
+
+          <div class="hero warn">
+            <span class="hic"><svg class="ic"><use href="#i-alert"/></svg></span>
+            <div>
+              <p class="hero-line">One thing needs you.</p>
+              <p class="hero-sub">Everything else is working. Last checked a moment ago.</p>
+            </div>
+          </div>
+
+          <div class="card need2">
+            <div class="need-head"><b>The away-from-home key expires in 9 days.</b><span class="chip warn">Needs you</span></div>
+            <p>Make a new key at Tailscale and put it in Away from home. Until then phones outside your home keep working; after that day they stop.</p>
+            <div class="acts"><span class="btn primary">Open Away from home</span><span class="btn quiet">Not now</span></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h2>Your music</h2><span class="sub">Always</span></div>
+            <div class="rows">
+              <div class="r"><i class="dot ok"></i><div class="t"><b>Music server</b><span>Working</span></div></div>
+              <div class="r"><i class="dot ok"></i><div class="t"><b>Songs from YouTube</b><span>Working</span></div></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h2>This computer</h2><span class="sub">What only it knows</span></div>
+            <div class="rows">
+              <div class="r"><i class="dot warn"></i><div class="t"><b>Away from home</b><span class="warn-text">The key expires in 9 days</span><span class="small">our-music.tail1234.ts.net</span></div></div>
+              <div class="r"><i class="dot ok"></i><div class="t"><b>Disk</b><span>412 GB free · room for about 74,909 songs</span></div></div>
+              <div class="r"><i class="dot ok"></i><div class="t"><b>Last backup</b><span>Made 14 hours ago · 42 MB · locked</span></div></div>
+              <div class="r"><i class="dot ok"></i><div class="t"><b>Admin buttons</b><span>Ready: this page can make a backup and switch the away address</span></div></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h2>People</h2></div>
+            <div class="rows">
+              <div class="r"><i class="dot ok"></i><div class="t"><b>4 people · 6 devices</b><span>The last sign-in was today.</span></div></div>
+              <div class="r"><i class="dot ok"></i><div class="t"><b>Today</b><span>27 songs played · 2 imports finished</span><span class="small">Counts only, never titles. Since midnight CET.</span></div></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h2>Encore</h2><span class="sub">Version 0.1.0</span></div>
+            <div class="rows">
+              <div class="r"><i class="dot"></i><div class="t"><b>How Encore sees visitors</b><span>Too early to tell</span><span class="small">Connect two signed-in devices, then open Home again.</span></div></div>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+    <p class="frame-cap"><b>What changed:</b> the summary becomes a hero that says the same sentence bigger; the needs card keeps the server's words and gains a state chip and one primary action; rows are grouped by subject instead of one long list; the same facts, the same words, and no row lost. <b>Already provided:</b> every fact (<code>web/home.js:70-82</code>, <code>health.py:80-326</code>).</p>
+  </figure>
+
+  <div class="states">
+    <div class="state-label"><span class="n">The same page, other states</span><span class="d">drawn so the empty, loading and error answers are designed too</span></div>
+
+    <figure class="shot" style="margin-bottom:0">
+      <div class="strip">
+        <div class="strip-head"><span class="k">State</span><span class="w">All good</span><span class="tag built" style="margin-left:auto">Built today</span></div>
+        <div class="strip-body v2" style="padding:22px 32px">
+          <div class="hero" style="margin:0">
+            <span class="hic"><svg class="ic"><use href="#i-check"/></svg></span>
+            <div><p class="hero-line">Everything is working.</p><p class="hero-sub">Last checked a moment ago.</p></div>
+          </div>
+        </div>
+      </div>
+    </figure>
+
+    <figure class="shot" style="margin-bottom:0">
+      <div class="strip">
+        <div class="strip-head"><span class="k">State</span><span class="w">Loading</span><span class="tag built" style="margin-left:auto">Built today</span></div>
+        <div class="strip-body v2" style="padding:22px 32px;display:flex;flex-direction:column;gap:14px">
+          <div style="display:flex;align-items:center;gap:12px"><span class="spin"></span><span class="muted" style="font-size:13.5px">Asking your server…</span></div>
+          <div class="sk h20 w40"></div>
+          <div class="card" style="margin:0;display:flex;flex-direction:column;gap:12px">
+            <div class="sk w80"></div><div class="sk w60"></div><div class="sk w80"></div><div class="sk w40"></div>
+          </div>
+        </div>
+      </div>
+    </figure>
+
+    <figure class="shot" style="margin-bottom:0">
+      <div class="strip">
+        <div class="strip-head"><span class="k">State</span><span class="w">It did not load</span><span class="tag built" style="margin-left:auto">Built today</span></div>
+        <div class="strip-body v2" style="padding:22px 32px">
+          <div class="card" style="margin:0;border-color:rgba(255,92,92,.4)">
+            <div style="display:flex;gap:12px;align-items:flex-start">
+              <svg class="ic" style="color:var(--danger);margin-top:2px"><use href="#i-alert"/></svg>
+              <div style="flex:1">
+                <b style="display:block;font-size:14.5px;margin-bottom:2px">Your server did not answer.</b>
+                <span class="muted" style="font-size:13.5px">Check that it is on, then try again.</span>
+              </div>
+              <span class="btn small">Try again</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </figure>
+
+    <figure class="shot" style="margin-bottom:0">
+      <div class="strip">
+        <div class="strip-head"><span class="k">State</span><span class="w">A computer that has not reported yet</span><span class="tag built" style="margin-left:auto">Built today</span></div>
+        <div class="strip-body v2" style="padding:22px 32px">
+          <div class="card" style="margin:0">
+            <div class="r" style="border:0;padding:0"><i class="dot"></i><div class="t"><b>Last backup</b><span>This computer has not told Encore yet.</span><span class="small">A backup is made every night, and now with: sudo encore backup.</span></div></div>
+          </div>
+        </div>
+      </div>
+    </figure>
+  </div>
+
+  <figure class="shot" style="margin-top:26px;margin-bottom:0">
+    <div class="strip">
+      <div class="strip-head"><span class="k">Sketch</span><span class="w">How the server is used (REQ-HST-12)</span><span class="tag new" style="margin-left:auto">Not built / new</span></div>
+      <div class="strip-body v2" style="padding:22px 32px">
+        <div class="card" style="margin:0;max-width:880px">
+          <div class="card-head"><h2>How the server is used</h2><span class="sub">This month · counts, never titles</span></div>
+          <div class="rows">
+            <div class="r"><div class="t"><b>Hours played</b><span>Today 1 h 20 min · this week 12 h 40 min · this month 41 h</span></div></div>
+            <div class="r"><div class="t"><b>People who listened</b><span>6 people · 4 Jams · 190 Jam minutes · 2 to 4 people per Jam</span></div></div>
+            <div class="r"><div class="t"><b>Most played</b><span>Songs: Dawn Signal (18) · Glass Hours (9). Artists: Marlow Park (27) · The Lanterns (11).</span></div></div>
+            <div class="r"><div class="t"><b>Sara · 9 h this month</b><span>She switched on "Let the Host see my listening". Everyone else is a number.</span></div></div>
+          </div>
+          <p class="note" style="margin:10px 0 0"><svg class="ic sm"><use href="#i-lock"/></svg><span>A figure made from plays is shown only when at least 3 people are behind it. Below that the page says why. A name appears only when that person switched sharing on.</span></p>
+        </div>
+      </div>
+    </div>
+    <p class="frame-cap"><b>Not built:</b> the only usage figure today is "Today: N songs played" (<code>health.py:309-319</code>). No Jams record is kept, no figure is guarded by a count of people, and "Let the Host see my listening" does not exist in the app (<code>docs/requirements/req-hst.html:240-245</code>). This sketch only shows the shape the requirement asks for; the real design needs its own pass.</p>
+  </figure>
+</section>
+<!-- ================================================================== 02 PEOPLE -->
+<section class="part" id="people">
+  <div class="part-head"><span class="num">02</span><h2>People and their devices</h2></div>
+  <p class="intro">Who can listen, and what phones or browsers are signed in as them. Today the page shows a person's <b>device count</b> but cannot sign one out: the route for that exists only for your own devices. This is the page where the redraw adds the most, and where one small server route unlocks it.</p>
+
+  <figure class="shot">
+    <div class="shot-cap"><span class="tag built">Built today</span><span class="name">People, as it is</span><span class="say">the list, a waiting invitation</span></div>
+    <div class="frame built">
+      <div class="adm">
+        <div class="rail-slot" data-template="rail-built" data-page="people"></div>
+        <main class="amain">
+          <div class="ahead">
+            <div class="tx"><h1>People</h1><p class="lead">Everybody who can listen on Maple Street. Each person has their own library, playlists and password; you see who is here, never what anybody plays.</p></div>
+            <div class="acts"><span class="btn primary"><svg class="ic sm"><use href="#i-plus"/></svg> Invite someone</span></div>
+          </div>
+          <div class="ptab">
+            <div class="pt-h"><span>Person</span><span>Last signed in</span><span>Devices</span><span>Invited by</span><span></span></div>
+            <div class="pt-r">
+              <span class="who"><span class="av av-0"><svg class="ic sm"><use href="#i-people"/></svg></span><span class="tx"><span class="nm">Riley <span class="pill-tag acc">Owner</span> <span class="pill-tag acc">You</span></span><span class="sm">Signed in today</span></span></span>
+              <span class="sm">today</span><span class="sm">2 devices</span><span class="sm">—</span>
+              <span class="acts"><span class="ibtn"><svg class="ic"><use href="#i-more"/></svg></span></span>
+            </div>
+            <div class="pt-r">
+              <span class="who"><span class="av av-1"><svg class="ic sm"><use href="#i-people"/></svg></span><span class="tx"><span class="nm">Sara <span class="pill-tag acc">Member</span></span><span class="sm">Signed in today</span></span></span>
+              <span class="sm">today</span><span class="sm">2 devices</span><span class="sm">Riley</span>
+              <span class="acts"><span class="ibtn"><svg class="ic"><use href="#i-more"/></svg></span></span>
+            </div>
+            <div class="pt-r">
+              <span class="who"><span class="av av-2"><svg class="ic sm"><use href="#i-people"/></svg></span><span class="tx"><span class="nm">Tom <span class="pill-tag acc">Member</span> <span class="pill-tag warn">Locked</span></span><span class="sm">Signed in 3 days ago</span></span></span>
+              <span class="sm">3 days ago</span><span class="sm">0 devices</span><span class="sm">Sara</span>
+              <span class="acts"><span class="ibtn"><svg class="ic"><use href="#i-more"/></svg></span></span>
+            </div>
+            <div class="pt-r">
+              <span class="who"><span class="av av-3"><svg class="ic sm"><use href="#i-people"/></svg></span><span class="tx"><span class="nm">June <span class="pill-tag acc">Member</span></span><span class="sm">Has not signed in yet</span></span></span>
+              <span class="sm">never</span><span class="sm">0 devices</span><span class="sm">Sara</span>
+              <span class="acts"><span class="ibtn"><svg class="ic"><use href="#i-more"/></svg></span></span>
+            </div>
+          </div>
+          <h2>Waiting to join</h2>
+          <div class="card row">
+            <span class="grow">Invitation for Alex <span class="faint">(a member, valid until 29/12/2026)</span></span>
+            <span class="btn small">Cancel the invitation</span>
+          </div>
+        </main>
+      </div>
+    </div>
+    <p class="frame-cap"><b>Faithful to the code:</b> five-column table and rows with a coloured avatar, role pills and a ⋮ menu (<code>web/people.js:138-166</code>, <code>:227-235</code>), pending invitations as cards (<code>:237-255</code>), the header and Invite button (<code>:168-188</code>), the grid (<code>web/admin.css:152-177</code>). <b>Provided:</b> <code>GET people</code>, <code>GET invites</code> (<code>routes/people.py:91-94</code>, <code>:127-130</code>).</p>
+  </figure>
+
+  <figure class="shot">
+    <div class="shot-cap"><span class="tag redrawn">Redrawn</span><span class="name">People, with a person's devices open</span><span class="say">the one new power: sign out a device</span></div>
+    <div class="frame v2">
+      <div class="adm">
+        <div class="rail-slot" data-template="rail-v2" data-page="people"></div>
+        <main class="page">
+          <div class="head">
+            <div><h1>People</h1><p class="lead">Who can listen on Maple Street, and which devices are signed in as them. You never see what anybody plays.</p></div>
+            <span class="btn primary"><svg class="ic sm"><use href="#i-plus"/></svg> Invite someone</span>
+          </div>
+
+          <div class="tbl">
+            <div class="trow thead"><span>Person</span><span>Last signed in</span><span>Devices</span><span>Invited by</span><span></span></div>
+            <div class="trow">
+              <div class="id"><span class="av av-0"><svg class="ic sm"><use href="#i-people"/></svg></span><div><div class="nm">Riley <span class="chip ok">Owner</span> <span class="chip">You</span></div><div class="sub">Signed in today</div></div></div>
+              <span class="cell">today</span><span class="cell">2 devices</span><span class="cell">—</span>
+              <span class="more"><svg class="ic sm"><use href="#i-more"/></svg></span>
+            </div>
+            <div class="trow" style="border-bottom:0">
+              <div class="id"><span class="av av-1"><svg class="ic sm"><use href="#i-people"/></svg></span><div><div class="nm">Sara <span class="chip">Member</span></div><div class="sub">Signed in today</div></div></div>
+              <span class="cell">today</span><span class="cell" style="color:var(--accent);font-weight:650">3 devices</span><span class="cell">Riley</span>
+              <span class="more" style="border-color:var(--accent);color:var(--accent)"><svg class="ic sm"><use href="#i-arrow"/></svg></span>
+            </div>
+            <div class="person-open">
+              <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:2px">
+                <h3>Devices signed in as Sara</h3>
+                <span class="sub" style="font-size:12px;color:var(--on-bg-faint)">Sign out one you don't recognise.</span>
+              </div>
+              <div class="dev">
+                <span class="dic"><svg class="ic sm"><use href="#i-phone"/></svg></span>
+                <div class="dt"><b>Sara's phone</b><span>Android · signed in today</span></div>
+                <span class="btn">Sign out this device</span>
+              </div>
+              <div class="dev">
+                <span class="dic"><svg class="ic sm"><use href="#i-laptop"/></svg></span>
+                <div class="dt"><b>Sara's laptop · the admin pages</b><span>Browser · signed in yesterday · ends by itself on 27 Dec</span></div>
+                <span class="btn">Sign out this device</span>
+              </div>
+              <div class="dev">
+                <span class="dic"><svg class="ic sm"><use href="#i-tablet"/></svg></span>
+                <div class="dt"><b>Living-room tablet</b><span>Android · last used 12 days ago</span></div>
+                <span class="btn">Sign out this device</span>
+              </div>
+              <p class="note" style="margin:10px 0 0"><svg class="ic sm"><use href="#i-lock"/></svg><span>Signing a device out asks for the password again the next time. Nothing is deleted.</span></p>
+              <div style="display:flex;gap:16px;align-items:center;margin-top:12px;font-size:12.5px;font-weight:650">
+                <span style="color:var(--on-bg-muted)">Send a password link</span>
+                <span style="color:var(--on-bg-muted)">Lock Sara</span>
+                <span style="color:var(--danger)">Remove Sara</span>
+              </div>
+            </div>
+            <div class="trow">
+              <div class="id"><span class="av av-2"><svg class="ic sm"><use href="#i-people"/></svg></span><div><div class="nm">Tom <span class="chip">Member</span> <span class="chip warn">Locked</span></div><div class="sub">Signed in 3 days ago · devices signed out</div></div></div>
+              <span class="cell">3 days ago</span><span class="cell">0 devices</span><span class="cell">Sara</span>
+              <span class="more"><svg class="ic sm"><use href="#i-more"/></svg></span>
+            </div>
+            <div class="trow">
+              <div class="id"><span class="av av-3"><svg class="ic sm"><use href="#i-people"/></svg></span><div><div class="nm">June <span class="chip">Member</span></div><div class="sub">Has not signed in yet</div></div></div>
+              <span class="cell">never</span><span class="cell">0 devices</span><span class="cell">Sara</span>
+              <span class="more"><svg class="ic sm"><use href="#i-more"/></svg></span>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h2>Invitations</h2><span class="sub">2 waiting</span></div>
+            <div class="inv"><div class="it"><b>For Alex</b><span>A member · ends 29 Dec 2026</span></div><span class="btn small">Cancel</span></div>
+            <div class="inv"><div class="it"><b>For Sam</b><span>Another owner · ends 24 Dec 2026</span></div><span class="btn small">Cancel</span></div>
+          </div>
+        </main>
+      </div>
+    </div>
+    <p class="frame-cap"><b>Provided:</b> the list, roles, locked state, last sign-in, device count and inviter (<code>routes/people.py:127-130</code>; <code>accounts.py:508-531</code>); cancelling an invitation (<code>routes/people.py:97-100</code>). <b>Not provided:</b> a person's device list and signing one out. The only such routes are for the signed-in person (<code>routes/session.py:126-148</code>, <code>:151-163</code>). Needed: <code>GET admin/people/{id}/devices</code> and <code>DELETE admin/people/{id}/devices/{dv}</code>.</p>
+  </figure>
+
+  <div class="states">
+    <div class="state-label"><span class="n">The same page, other states</span><span class="d">the question forms and the empty page</span></div>
+
+    <figure class="shot" style="margin-bottom:0">
+      <div class="frame built">
+        <div class="scene">
+          <div class="behind" aria-hidden="true">
+            <div style="display:flex;min-height:540px">
+              <div style="width:248px;border-right:1px solid var(--outline);padding:16px 12px"><div class="sk w60" style="margin-bottom:14px"></div><div class="sk" style="margin-bottom:10px"></div><div class="sk" style="width:70%;margin-bottom:10px"></div><div class="sk" style="width:80%;margin-bottom:10px"></div><div class="sk" style="width:60%"></div></div>
+              <div style="flex:1;padding:26px 20px"><div class="sk h20 w40" style="margin-bottom:12px"></div><div class="sk w80" style="margin-bottom:8px"></div><div class="sk w60" style="margin-bottom:22px"></div><div class="sk" style="margin-bottom:12px"></div><div class="sk" style="margin-bottom:12px"></div><div class="sk" style="margin-bottom:12px"></div></div>
+            </div>
+          </div>
+          <div class="dlg">
+            <h2>Invite someone</h2>
+            <span class="lab">Who is it for?</span>
+            <div class="input"><span class="ph">Sara</span></div>
+            <span class="lab">They are</span>
+            <div class="input">A member: listens, has their own library <span style="margin-left:auto;color:var(--on-bg-faint)">▾</span></div>
+            <div class="foot"><span class="btn">Cancel</span><span class="btn primary">Make the invitation</span></div>
+          </div>
+        </div>
+      </div>
+      <p class="frame-cap"><b>Built today:</b> the invitation sheet (<code>web/people.js:33-74</code>). One question, one action.</p>
+    </figure>
+
+    <figure class="shot" style="margin-bottom:0">
+      <div class="frame built">
+        <div class="scene">
+          <div class="behind" aria-hidden="true">
+            <div style="display:flex;min-height:540px">
+              <div style="width:248px;border-right:1px solid var(--outline);padding:16px 12px"><div class="sk w60" style="margin-bottom:14px"></div><div class="sk" style="margin-bottom:10px"></div><div class="sk" style="width:70%;margin-bottom:10px"></div><div class="sk" style="width:80%"></div></div>
+              <div style="flex:1;padding:26px 20px"><div class="sk h20 w40" style="margin-bottom:12px"></div><div class="sk w80" style="margin-bottom:8px"></div><div class="sk w60" style="margin-bottom:22px"></div><div class="sk" style="margin-bottom:12px"></div><div class="sk" style="margin-bottom:12px"></div></div>
+            </div>
+          </div>
+          <div class="dlg">
+            <h2>Remove Tom?</h2>
+            <p>Tom's account, playlists, likes, history and devices are deleted from this server. The music files stay.</p>
+            <p>Tom's phone will say "Sign in again", and then nothing will work. This cannot be undone.</p>
+            <div class="foot"><span class="btn">Cancel</span><span class="btn danger">Remove</span></div>
+          </div>
+        </div>
+      </div>
+      <p class="frame-cap"><b>Built today:</b> the question before removing a person, with what is deleted and what stays, Cancel first for the keyboard (<code>web/people.js:76-106</code>; <code>web/dom.js:83-105</code>).</p>
+    </figure>
+
+    <figure class="shot" style="margin-bottom:0">
+      <div class="frame v2">
+        <div class="scene">
+          <div class="behind" aria-hidden="true">
+            <div style="display:flex;min-height:540px">
+              <div style="width:236px;border-right:1px solid var(--outline);padding:20px 14px"><div class="sk w60" style="margin-bottom:16px"></div><div class="sk" style="margin-bottom:10px"></div><div class="sk" style="width:70%;margin-bottom:10px"></div><div class="sk" style="width:80%"></div></div>
+              <div style="flex:1;padding:30px 38px"><div class="sk h20 w40" style="margin-bottom:12px"></div><div class="sk w80" style="margin-bottom:8px"></div><div class="sk w60" style="margin-bottom:22px"></div><div class="sk" style="margin-bottom:12px"></div><div class="sk" style="margin-bottom:12px"></div></div>
+            </div>
+          </div>
+          <div class="dlg">
+            <h2>Sign out Sara's phone?</h2>
+            <p>It will ask for the password again the next time. Sara's other devices stay signed in, and nothing is deleted.</p>
+            <div class="foot"><span class="btn">Cancel</span><span class="btn">Sign out this device</span></div>
+          </div>
+        </div>
+      </div>
+      <p class="frame-cap"><b>Not built:</b> the question before signing out one device. It needs the owner route above; the person's own version exists (<code>routes/session.py:151-163</code>). Cancel first, and the sentence says what stays.</p>
+    </figure>
+
+    <figure class="shot" style="margin-bottom:0">
+      <div class="strip">
+        <div class="strip-head"><span class="k">State</span><span class="w">Nobody else yet</span><span class="tag built" style="margin-left:auto">Built today</span></div>
+        <div class="strip-body v2" style="padding:22px 32px">
+          <div class="card" style="margin:0;max-width:560px">
+            <h2 style="margin-bottom:4px">Nobody else yet.</h2>
+            <p class="muted" style="font-size:13.5px;margin:0 0 12px">Invite someone with a link. Each link works once, for one person.</p>
+            <span class="btn primary"><svg class="ic sm"><use href="#i-plus"/></svg> Invite someone</span>
+          </div>
+        </div>
+      </div>
+      <p class="frame-cap"><b>Built today:</b> the empty card (<code>web/people.js:217-226</code>).</p>
+    </figure>
+  </div>
+</section>
+
+<!-- ================================================================== 03 INVITATIONS -->
+<section class="part" id="invitations">
+  <div class="part-head"><span class="num">03</span><h2>Invitations</h2></div>
+  <p class="intro">The link a friend joins by. It is made once, shown once, and works for one person for seven days. The page can already make, list and cancel one; the redraw only shows more of what the server already answers.</p>
+
+  <figure class="shot">
+    <div class="shot-cap"><span class="tag built">Built today</span><span class="name">Invitation made</span><span class="say">the one moment the link exists</span></div>
+    <div class="strip">
+      <div class="strip-head"><span class="k">State</span><span class="w">After "Make the invitation"</span></div>
+      <div class="strip-body v2" style="padding:22px 32px">
+        <div style="display:flex;align-items:center;gap:8px;color:var(--accent);font-weight:650;font-size:14px;margin-bottom:6px"><svg class="ic sm"><use href="#i-check"/></svg> Invitation made for Sara.</div>
+        <p class="muted" style="font-size:13.5px;margin:0 0 10px">Copy it now: the code is shown only once. Valid for 7 days.</p>
+        <div style="display:flex;gap:10px;align-items:center;max-width:860px">
+          <div class="input mono" style="flex:1;min-width:0;overflow:hidden;white-space:nowrap">http://encore.local/encore/join/7KQ4-MZ8P-2XQ6</div>
+          <span class="btn small"><svg class="ic sm"><use href="#i-copy"/></svg> Copy link</span>
+        </div>
+        <p class="faint" style="font-size:12.5px;margin:8px 0 0">Send it by message. Encore sends nothing by itself.</p>
+      </div>
+    </div>
+    <p class="frame-cap"><b>Faithful to the code:</b> the success content of the built sheet (<code>web/people.js:55-65</code>). The code is shown once because the server keeps only its hash (<code>accounts.py:365-384</code>).</p>
+  </figure>
+
+  <figure class="shot">
+    <div class="shot-cap"><span class="tag redrawn">Redrawn</span><span class="name">Invitations, as the page could show them</span><span class="say">waiting, and what happened to the old ones</span></div>
+    <div class="frame v2">
+      <div class="adm">
+        <div class="rail-slot" data-template="rail-v2" data-page="people"></div>
+        <main class="page">
+          <div class="head"><div><h1>Invitations</h1><p class="lead">Links you have made for people. Each one works once, for one person, for seven days.</p></div><span class="btn primary"><svg class="ic sm"><use href="#i-plus"/></svg> Invite someone</span></div>
+          <div class="card">
+            <div class="card-head"><h2>Waiting to join</h2><span class="sub">2 links</span></div>
+            <div class="inv"><div class="it"><b>For Alex</b><span>A member · ends 29 Dec 2026 · made 2 days ago</span></div><span class="btn small">Cancel</span></div>
+            <div class="inv"><div class="it"><b>For Sam</b><span>Another owner · ends 24 Dec 2026 · made yesterday</span></div><span class="btn small">Cancel</span></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>Recent invitations</h2><span class="sub">kept for a month, then forgotten</span></div>
+            <div class="inv"><div class="it"><b>For June</b><span>Used 3 hours ago by June · a member</span></div><span class="chip ok">Joined</span></div>
+            <div class="inv"><div class="it"><b>For Tom</b><span>Ended 12 Dec 2026 · nobody used it</span></div><span class="chip">Expired</span></div>
+            <div class="inv"><div class="it"><b>For Priya</b><span>Cancelled 8 Dec 2026 · you cancelled it</span></div><span class="chip">Cancelled</span></div>
+          </div>
+          <div class="card flat" style="border-style:dashed">
+            <p class="muted" style="margin:0;font-size:13.5px">No invitation is waiting. <span style="color:var(--on-bg)">Invite someone</span> makes a link you can send.</p>
+          </div>
+        </main>
+      </div>
+    </div>
+    <p class="frame-cap"><b>Provided:</b> the server already answers with every invitation's state, who used it and when, and when it ends (<code>accounts.py:386-410</code>); the page shows only the open ones today (<code>web/people.js:237</code>). <b>What is new:</b> showing the closed ones. The link itself cannot be shown again: only its hash is kept (<code>accounts.py:374-376</code>).</p>
+  </figure>
+</section>
+<!-- ================================================================== 04 AWAY -->
+<section class="part" id="away">
+  <div class="part-head"><span class="num">04</span><h2>Away from home</h2></div>
+  <p class="intro">The address friend's phones use outside the house. One thing is switchable from a page (the Funnel on or off); installing Tailscale and signing in are done once at the computer, because a sign-in link would join the computer to whoever completes it. The redraw says that plainly instead of hiding it.</p>
+
+  <figure class="shot">
+    <div class="shot-cap"><span class="tag built">Built today</span><span class="name">Away from home, as it is</span><span class="say">address on, key counted down</span></div>
+    <div class="frame built">
+      <div class="adm">
+        <div class="rail-slot" data-template="rail-built" data-page="away"></div>
+        <main class="amain">
+          <div class="ahead"><div class="tx"><h1>Away from home</h1><p class="lead">So you and your people can listen outside your home, with no router settings.</p></div></div>
+          <div class="card">
+            <p class="nm">On</p>
+            <p class="keybox">our-music.tail1234.ts.net</p>
+            <p class="muted">Phones that are signed in learn this address by themselves, and invitations carry it.</p>
+            <p class="muted">The key lasts another 87 days.</p>
+          </div>
+          <div class="row"><span class="btn">Turn off</span></div>
+        </main>
+      </div>
+    </div>
+    <p class="frame-cap"><b>Faithful to the code:</b> the address card, the key sentence and the one toggle (<code>web/away.js:61-121</code>), the heading (<code>:15-29</code>). <b>Provided:</b> <code>GET admin/away</code>, <code>POST admin/away/on|off</code> (<code>routes/admin_helper.py:101-133</code>).</p>
+  </figure>
+
+  <figure class="shot">
+    <div class="shot-cap"><span class="tag redrawn">Redrawn</span><span class="name">Away from home</span><span class="say">the state, the one switch, and what a page may never do</span></div>
+    <div class="frame v2">
+      <div class="adm">
+        <div class="rail-slot" data-template="rail-v2" data-page="away"></div>
+        <main class="page">
+          <div class="head"><div><h1>Away from home</h1><p class="lead">Listen outside your house, with no router settings. One address, shared by everybody you invite.</p></div></div>
+
+          <div class="hero">
+            <span class="hic"><svg class="ic"><use href="#i-globe"/></svg></span>
+            <div><p class="hero-line">Working from outside your home.</p><p class="hero-sub">Checked a moment ago. Tailscale is signed in on this computer.</p></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h2>Your address</h2><span class="chip ok">On</span></div>
+            <div class="cmd">our-music.tail1234.ts.net <span class="tail"><svg class="ic sm"><use href="#i-copy"/></svg> Copy</span></div>
+            <div class="rows">
+              <div class="r"><div class="t"><b>The key lasts another 87 days</b><span>Tailscale renews it by itself when it can. If it cannot, this page says so two weeks before it ends.</span></div></div>
+              <div class="r"><div class="t"><b>Who learns this address</b><span>Phones that are signed in learn it by themselves, and every invitation carries it.</span></div></div>
+            </div>
+            <div class="acts" style="margin-top:12px"><span class="btn">Turn it off</span><span class="muted" style="font-size:12.5px">Phones at home keep working; the outside waits until you turn it on.</span></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h2>How it is set up</h2><span class="sub">Checked just now</span></div>
+            <div class="steps">
+              <div class="step done"><span class="sic"><svg class="ic sm"><use href="#i-check"/></svg></span><div class="stxt"><b>Tailscale is on the server computer</b><span>Installed and running.</span></div></div>
+              <div class="step done"><span class="sic"><svg class="ic sm"><use href="#i-check"/></svg></span><div class="stxt"><b>This computer is signed in</b><span>To your own Tailscale account.</span></div></div>
+              <div class="step done"><span class="sic"><svg class="ic sm"><use href="#i-check"/></svg></span><div class="stxt"><b>The address is on</b><span>Phones can reach it now.</span></div></div>
+            </div>
+          </div>
+
+          <div class="card flat" style="border-style:dashed">
+            <div class="note"><svg class="ic sm"><use href="#i-lock"/></svg><span><b style="color:var(--on-bg)">This page can switch the address, not set Tailscale up.</b> Installing and signing in happen once at the computer: a sign-in link would join the computer to whoever completes it. To do it there:</span></div>
+            <div class="cmd" style="margin-bottom:0">sudo encore funnel on <span class="tail"><svg class="ic sm"><use href="#i-copy"/></svg> Copy</span></div>
+          </div>
+        </main>
+      </div>
+    </div>
+    <p class="frame-cap"><b>Provided:</b> the address, the key, the Tailscale state and the switch (<code>routes/admin_helper.py:101-133</code>). <b>By design:</b> no install or sign-in on a page (<code>routes/admin_helper.py:1-8</code>; <code>docs/36-installer-helper-and-admin-site.md:88</code>). The three-step view is only a reading of the state; the W-09 wish that the page run the steps is an open decision (see notes §6).</p>
+  </figure>
+
+  <div class="states">
+    <div class="state-label"><span class="n">The same page, other states</span><span class="d">every answer the server can give</span></div>
+    <div class="wrap-row">
+      <figure class="shot" style="margin-bottom:0;flex:1 1 560px">
+        <div class="strip">
+          <div class="strip-head"><span class="k">State</span><span class="w">Not set up</span><span class="tag built" style="margin-left:auto">Built today</span></div>
+          <div class="strip-body v2" style="padding:20px 24px">
+            <div class="card" style="margin:0"><p class="nm" style="font-weight:700;margin-bottom:2px">Not set up</p><p class="muted" style="margin:0 0 10px;font-size:13px">Your phones work at home. Outside, they need this.</p><div class="cmd" style="margin:0">sudo encore funnel on <span class="tail"><svg class="ic sm"><use href="#i-copy"/></svg> Copy</span></div></div>
+          </div>
+        </div>
+      </figure>
+      <figure class="shot" style="margin-bottom:0;flex:1 1 560px">
+        <div class="strip">
+          <div class="strip-head"><span class="k">State</span><span class="w">The helper is not installed</span><span class="tag built" style="margin-left:auto">Built today</span></div>
+          <div class="strip-body v2" style="padding:20px 24px">
+            <div class="card" style="margin:0"><p class="nm" style="font-weight:700;margin-bottom:2px">This page cannot switch the address yet.</p><p class="muted" style="margin:0 0 10px;font-size:13px">It needs a small helper on the server computer. There, run:</p><div class="cmd" style="margin:0">sudo encore helper install <span class="tail"><svg class="ic sm"><use href="#i-copy"/></svg> Copy</span></div></div>
+          </div>
+        </div>
+      </figure>
+      <figure class="shot" style="margin-bottom:0;flex:1 1 560px">
+        <div class="strip">
+          <div class="strip-head"><span class="k">State</span><span class="w">Tailscale is signed out</span><span class="tag built" style="margin-left:auto">Built today</span></div>
+          <div class="strip-body v2" style="padding:20px 24px">
+            <div class="card need2" style="margin:0"><p class="nm" style="font-weight:700;margin-bottom:2px">Your server can't be reached from outside: Tailscale says this computer is signed out.</p><p class="muted" style="margin:0 0 10px;font-size:13px">Setting it up needs a sign-in, which is done once at the computer, never from a page. There, run:</p><div class="cmd" style="margin:0">sudo encore funnel on <span class="tail"><svg class="ic sm"><use href="#i-copy"/></svg> Copy</span></div></div>
+          </div>
+        </div>
+      </figure>
+      <figure class="shot" style="margin-bottom:0;flex:1 1 560px">
+        <div class="strip">
+          <div class="strip-head"><span class="k">State</span><span class="w">The key is ending soon</span><span class="tag built" style="margin-left:auto">Built today</span></div>
+          <div class="strip-body v2" style="padding:20px 24px">
+            <div class="card need2" style="margin:0"><div class="need-head"><b>The away-from-home key expires in 9 days.</b><span class="chip warn">Needs you</span></div><p class="muted" style="margin:0 0 10px;font-size:13px">Make a new key at Tailscale. Until then phones outside your home keep working; after that day they stop.</p><span class="btn small primary">Open Away from home</span></div>
+          </div>
+        </div>
+      </figure>
+      <figure class="shot" style="margin-bottom:0;flex:1 1 560px">
+        <div class="strip">
+          <div class="strip-head"><span class="k">State</span><span class="w">Loading</span><span class="tag built" style="margin-left:auto">Built today</span></div>
+          <div class="strip-body v2" style="padding:20px 24px">
+            <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px"><span class="spin"></span><span class="muted" style="font-size:13px">Asking the computer…</span></div>
+            <div class="sk w80" style="margin-bottom:10px"></div><div class="sk w60"></div>
+          </div>
+        </div>
+      </figure>
+      <figure class="shot" style="margin-bottom:0;flex:1 1 560px">
+        <div class="strip">
+          <div class="strip-head"><span class="k">State</span><span class="w">It did not load</span><span class="tag built" style="margin-left:auto">Built today</span></div>
+          <div class="strip-body v2" style="padding:20px 24px">
+            <div class="card" style="margin:0;border-color:rgba(255,92,92,.4)"><div style="display:flex;gap:12px;align-items:flex-start"><svg class="ic" style="color:var(--danger);margin-top:2px"><use href="#i-alert"/></svg><div style="flex:1"><b style="display:block;font-size:14px">Your server did not answer.</b><span class="muted" style="font-size:13px">Check that it is on, then try again.</span></div><span class="btn small">Try again</span></div></div>
+          </div>
+        </div>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================== 05 BACKUPS -->
+<section class="part" id="backups">
+  <div class="part-head"><span class="num">05</span><h2>Backups and restore</h2></div>
+  <p class="intro">The Host's accounts, playlists and likes, copied every night. Today the page lists them and makes one, but a restore is a command at the computer: the key that opens a backup is kept nowhere. The redraw keeps that fact honest and gives the page a clear shape; the restore question is drawn as a proposal with its conflict written beside it.</p>
+
+  <figure class="shot">
+    <div class="shot-cap"><span class="tag built">Built today</span><span class="name">Backups, as it is</span><span class="say">the list, the button, the restore command</span></div>
+    <div class="frame built">
+      <div class="adm">
+        <div class="rail-slot" data-template="rail-built" data-page="backups"></div>
+        <main class="amain">
+          <div class="ahead"><div class="tx"><h1>Backups</h1><p class="lead">A copy of the accounts, playlists and likes, made every night at about 03:30 and whenever you ask. Your music is not in it.</p></div></div>
+          <div class="row"><span class="btn primary">Back up now</span><span class="muted" style="font-size:14px">Copying the databases…</span></div>
+          <div class="card hlist" style="margin-top:12px">
+            <div class="hrow"><i class="dot ok"></i><span class="tx"><span class="nm">2026-12-22 03:30</span><span class="stt ok">Locked</span><span class="sm">42 MB · made by the computer · 14 hours ago</span></span></div>
+            <div class="hrow"><i class="dot ok"></i><span class="tx"><span class="nm">2026-12-21 03:30</span><span class="stt ok">Locked</span><span class="sm">42 MB · made by the computer · yesterday</span></span></div>
+            <div class="hrow"><i class="dot ok"></i><span class="tx"><span class="nm">2026-12-20 18:12</span><span class="stt ok">Locked</span><span class="sm">41 MB · made from this page · 2 days ago</span></span></div>
+          </div>
+          <div class="card quiet">
+            <p class="nm">What is in a backup</p>
+            <p class="muted">It holds the accounts, playlists and likes, and the keys this install needs: keep it private. Only the backup key you saved can open it. Encore does not keep that key.</p>
+            <p class="nm">Putting one back</p>
+            <p class="muted">A restore replaces what is on the server now, so it is a command on the server computer and never a button, and it asks for your backup key:</p>
+            <p class="keybox">sudo encore restore FILE</p>
+          </div>
+        </main>
+      </div>
+    </div>
+    <p class="frame-cap"><b>Faithful to the code:</b> the heading and lead, the Back up now row, the backup rows (when, locked, size, pool) and the two quiet paragraphs (<code>web/backups.js:38-128</code>). <b>Provided with a helper:</b> <code>GET</code>/<code>POST admin/backups</code> (<code>routes/admin_helper.py:77-98</code>). <b>Not provided:</b> a restore route (<code>routes/admin_helper.py:7</code>).</p>
+  </figure>
+
+  <figure class="shot">
+    <div class="shot-cap"><span class="tag redrawn">Redrawn</span><span class="name">Backups</span><span class="say">one main action, a list that reads at a glance, and the restore told honestly</span></div>
+    <div class="frame v2">
+      <div class="adm">
+        <div class="rail-slot" data-template="rail-v2" data-page="backups"></div>
+        <main class="page">
+          <div class="head"><div><h1>Backups</h1><p class="lead">A locked copy of your accounts, playlists and likes, made every night at about 03:30. Your music is not in it.</p></div><span class="btn primary">Back up now</span></div>
+
+          <div class="hero">
+            <span class="hic"><svg class="ic"><use href="#i-backup"/></svg></span>
+            <div><p class="hero-line">The last backup was 14 hours ago.</p><p class="hero-sub">Every night at about 03:30, and whenever you press Back up now.</p></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h2>Your backups</h2><span class="sub">Newest first · the computer keeps 7, then one a month</span></div>
+            <div class="tbl" style="margin:0;border:0;border-radius:0">
+              <div class="trow" style="grid-template-columns:1.3fr .8fr .8fr 1fr 40px">
+                <span class="cell" style="color:var(--on-bg);font-weight:650">22 Dec 2026, 03:30</span><span class="cell">42 MB</span><span class="chip ok" style="justify-self:start">Locked</span><span class="cell">made by the computer</span><span class="more"><svg class="ic sm"><use href="#i-more"/></svg></span>
+              </div>
+              <div class="trow" style="grid-template-columns:1.3fr .8fr .8fr 1fr 40px">
+                <span class="cell" style="color:var(--on-bg);font-weight:650">21 Dec 2026, 03:30</span><span class="cell">42 MB</span><span class="chip ok" style="justify-self:start">Locked</span><span class="cell">made by the computer</span><span class="more"><svg class="ic sm"><use href="#i-more"/></svg></span>
+              </div>
+              <div class="trow" style="grid-template-columns:1.3fr .8fr .8fr 1fr 40px">
+                <span class="cell" style="color:var(--on-bg);font-weight:650">20 Dec 2026, 18:12</span><span class="cell">41 MB</span><span class="chip ok" style="justify-self:start">Locked</span><span class="cell">made from this page</span><span class="more"><svg class="ic sm"><use href="#i-more"/></svg></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h2>Putting a backup back</h2><span class="chip warn">At the computer</span></div>
+            <p class="muted" style="font-size:13.5px;margin:0 0 2px;max-width:76ch">A restore replaces what is on the server now, so it is done at the server computer, never from this page: the key that opens a backup is kept nowhere, and it must not pass through the server.</p>
+            <div class="cmd">sudo encore restore FILE <span class="tail"><svg class="ic sm"><use href="#i-copy"/></svg> Copy</span></div>
+            <div class="rows">
+              <div class="r"><div class="t"><b>What you need</b><span>The backup key you saved when you set up the server. Encore does not keep it. Without it, nobody can open a backup.</span></div></div>
+              <div class="r"><div class="t"><b>What happens</b><span>It asks for the key, stops Encore for a minute, puts what is here now aside in a folder (not deleted), and starts again with the backup.</span></div></div>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+    <p class="frame-cap"><b>Provided:</b> the list and the button (<code>routes/admin_helper.py:77-98</code>). <b>Not provided:</b> restore, delete, or checking that a saved key is the right one from a page (<code>docs/21-security-privacy-and-roles.md:49</code> is the command).</p>
+  </figure>
+
+  <figure class="shot">
+    <div class="shot-cap"><span class="tag new">Not built / new</span><span class="name">The question before a restore</span><span class="say">drawn as W-09 wishes it, with its conflict in the caption</span></div>
+    <div class="frame v2">
+      <div class="dialog-page">
+        <div class="behind" aria-hidden="true">
+          <div style="display:flex;min-height:640px">
+            <div style="width:236px;border-right:1px solid var(--outline);padding:20px 14px"><div class="sk w60" style="margin-bottom:16px"></div><div class="sk" style="margin-bottom:10px"></div><div class="sk" style="width:70%;margin-bottom:10px"></div><div class="sk" style="width:80%"></div></div>
+            <div style="flex:1;padding:30px 38px"><div class="sk h20 w40" style="margin-bottom:12px"></div><div class="sk w80" style="margin-bottom:8px"></div><div class="sk w60" style="margin-bottom:22px"></div><div class="sk" style="margin-bottom:12px"></div><div class="sk" style="margin-bottom:12px"></div><div class="sk" style="margin-bottom:12px"></div></div>
+          </div>
+        </div>
+        <div class="dialog">
+          <h2>Put this backup back?</h2>
+          <p>The backup of <b style="color:var(--on-bg)">22 Dec 2026, 03:30</b> replaces your accounts, playlists and likes.</p>
+          <p>What is here now is set aside in a folder, not deleted. Encore is away for about a minute and this page comes back by itself.</p>
+          <span class="lab">Type the server's name to go on</span>
+          <div class="input"><span class="ph">Maple Street</span></div>
+          <span class="lab">Your backup key</span>
+          <div class="input mono"><span class="ph">age1… or the words you saved</span></div>
+          <div class="foot"><span class="btn">Cancel</span><span class="btn primary" aria-disabled="true">Restore</span></div>
+        </div>
+      </div>
+    </div>
+    <p class="frame-cap"><b>Not built, and an open decision.</b> W-09 and REQ-HST-05 want Restore as a button with its question first (<code>docs/design/00-screen-inventory.md:123</code>; <code>docs/requirements/req-hst.html:46</code>), while <code>docs/36-installer-helper-and-admin-site.md:72-73</code> keeps a restore at the terminal because the key's secret half must never pass through the server. My recommendation: keep the command, and give this page what it needs to be safe at the computer (see <a href="notes.md">notes.md</a> §6).</p>
+  </figure>
+
+  <div class="states">
+    <div class="state-label"><span class="n">The same page, other states</span><span class="d">a page that always says what is true</span></div>
+    <div class="wrap-row">
+      <figure class="shot" style="margin-bottom:0;flex:1 1 560px">
+        <div class="strip">
+          <div class="strip-head"><span class="k">State</span><span class="w">No helper yet</span><span class="tag built" style="margin-left:auto">Built today</span></div>
+          <div class="strip-body v2" style="padding:20px 24px">
+            <div class="card need2" style="margin:0"><p style="font-weight:700;margin-bottom:2px;color:var(--on-bg)">This page cannot make a backup yet.</p><p class="muted" style="margin:0 0 10px;font-size:13px">It needs a small helper on the server computer. There, run:</p><div class="cmd" style="margin:0">sudo encore helper install <span class="tail"><svg class="ic sm"><use href="#i-copy"/></svg> Copy</span></div><p class="muted" style="margin:8px 0 0;font-size:12.5px">A backup is still made every night, and with <span class="keybox">sudo encore backup</span> at the computer.</p></div>
+          </div>
+        </div>
+      </figure>
+      <figure class="shot" style="margin-bottom:0;flex:1 1 560px">
+        <div class="strip">
+          <div class="strip-head"><span class="k">State</span><span class="w">No backup yet</span><span class="tag built" style="margin-left:auto">Built today</span></div>
+          <div class="strip-body v2" style="padding:20px 24px">
+            <p class="muted" style="margin:0;font-size:13.5px">There is no backup yet. <span style="color:var(--on-bg)">Back up now</span> makes the first.</p>
+          </div>
+        </div>
+      </figure>
+      <figure class="shot" style="margin-bottom:0;flex:1 1 560px">
+        <div class="strip">
+          <div class="strip-head"><span class="k">State</span><span class="w">Working</span><span class="tag built" style="margin-left:auto">Built today</span></div>
+          <div class="strip-body v2" style="padding:20px 24px">
+            <div style="display:flex;align-items:center;gap:12px"><span class="spin"></span><span class="muted" style="font-size:13.5px">Copying the databases…</span></div>
+          </div>
+        </div>
+      </figure>
+      <figure class="shot" style="margin-bottom:0;flex:1 1 560px">
+        <div class="strip">
+          <div class="strip-head"><span class="k">State</span><span class="w">No room</span><span class="tag built" style="margin-left:auto">Built today</span></div>
+          <div class="strip-body v2" style="padding:20px 24px">
+            <div class="card" style="margin:0;border-color:rgba(255,92,92,.4)"><b style="display:block;font-size:14px;color:var(--danger);margin-bottom:2px">There is no room in /opt/encore/backups (0 B free).</b><span class="muted" style="font-size:13px">Free some space or choose another folder. The last good backup is still there.</span></div>
+          </div>
+        </div>
+      </figure>
+    </div>
+  </div>
+</section>
+<!-- ================================================================== 06 LIBRARY -->
+<section class="part" id="library">
+  <div class="part-head"><span class="num">06</span><h2>Library and storage</h2></div>
+  <p class="intro">What Encore keeps, where it comes from, and how much room is left. Nothing of this is a page today: the free space and a "music folder looks empty" warning are rows on Home, and the rest is a command. It needs four routes, and the scan is the admin's first long job.</p>
+
+  <figure class="shot">
+    <div class="shot-cap"><span class="tag new">Not built / new</span><span class="name">Library and storage</span><span class="say">the page of W-04's Library and W-09's Storage, in one place</span></div>
+    <div class="frame v2">
+      <div class="adm">
+        <div class="rail-slot" data-template="rail-v2" data-page="library"></div>
+        <main class="page">
+          <div class="head"><div><h1>Library and storage</h1><p class="lead">The songs on your server, and the room they have. Your own music files are read, never changed.</p></div><span class="btn primary">Check for new songs</span></div>
+
+          <div class="card">
+            <div class="card-head"><h2>Storage</h2><span class="sub">This computer: 412 GB free</span></div>
+            <div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:7px">
+              <span class="muted" style="font-size:13px">Encore's songs</span>
+              <span style="font-size:13.5px;font-weight:700">38 GB <span class="muted" style="font-weight:400">kept</span></span>
+            </div>
+            <div class="meter"><i style="width:9%"></i></div>
+            <div class="rows" style="margin-top:6px">
+              <div class="r"><div class="t"><b>Room Encore may use</b><span>No limit yet. It may fill the disk.</span></div><span class="btn small">Change</span></div>
+              <div class="r"><div class="t"><b>Free space it always leaves</b><span>10 GB, for the rest of the computer. Under it, keeping waits.</span></div><span class="btn small">Change</span></div>
+              <div class="r"><div class="t"><b>Biggest single song</b><span>250 MB · about 4 hours. A longer one plays but is not kept.</span></div><span class="btn small">Change</span></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h2>Your library</h2><span class="sub">Checked 2 hours ago</span></div>
+            <div class="rows">
+              <div class="r"><svg class="ic" style="color:var(--on-bg-faint);margin-top:2px"><use href="#i-music"/></svg><div class="t"><b>/mnt/music</b><span>Where your music is. Read-only: Encore never changes your files.</span></div></div>
+              <div class="r"><div class="t"><b>5,616 songs · 38 GB</b><span>The music server lists them all.</span></div></div>
+              <div class="r"><div class="t"><b>Kept by Encore: 214 songs · 1.2 GB</b><span>Songs somebody saved that were not on this computer before.</span></div></div>
+              <div class="r"><div class="t"><b>Songs nobody saved: 12 · 64 MB</b><span>Nobody's library points at them any more.</span></div><span class="btn small">Tidy up</span></div>
+            </div>
+          </div>
+
+          <div class="card flat" style="border-style:dashed">
+            <div class="note"><svg class="ic sm"><use href="#i-alert"/></svg><span>If the music folder looks empty or partly missing, Encore keeps what it has and says so here and on Home. Nothing is removed while it waits.</span></div>
+          </div>
+        </main>
+      </div>
+    </div>
+    <p class="frame-cap"><b>Provided today:</b> free space and the floor on Home (<code>health.py:206-229</code>), the held-back count (<code>health.py:107-124</code>), the check command (<code>ops/cli.py:115-125</code>). <b>Not provided:</b> <code>GET admin/library</code>, <code>POST admin/library/scan</code>, <code>GET</code>/<code>PUT admin/storage</code>, a job route (<code>docs/17-api-and-sync-contract.md:72</code>); the biggest song is fixed, not a setting (<code>docs/requirements/req-hst.html:255</code>).</p>
+  </figure>
+
+  <div class="states">
+    <div class="state-label"><span class="n">The same page, other states</span><span class="d">a long job, a folder that cannot be read, and a question before removing</span></div>
+
+    <figure class="shot" style="margin-bottom:0">
+      <div class="strip">
+        <div class="strip-head"><span class="k">State</span><span class="w">Checking for new songs · a long job</span><span class="tag new" style="margin-left:auto">Not built / new</span></div>
+        <div class="strip-body v2" style="padding:22px 32px">
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px"><span class="spin"></span><b style="font-size:14px">Looking at your music: 1,204 of 2,340 songs.</b></div>
+          <div class="meter" style="max-width:520px"><i style="width:51%"></i></div>
+          <p class="muted" style="font-size:12.5px;margin:8px 0 0">You can leave this page; it carries on. Nothing in your music is changed.</p>
+        </div>
+      </div>
+    </figure>
+
+    <figure class="shot" style="margin-bottom:0">
+      <div class="strip">
+        <div class="strip-head"><span class="k">State</span><span class="w">A folder cannot be read</span><span class="tag new" style="margin-left:auto">Not built / new</span></div>
+        <div class="strip-body v2" style="padding:22px 32px">
+          <div class="card" style="margin:0;border-color:rgba(255,92,92,.4);max-width:760px">
+            <b style="display:block;font-size:14px;color:var(--danger);margin-bottom:2px">The folder /mnt/disk2/music can't be read.</b>
+            <span class="muted" style="font-size:13px">Is the disk plugged in? Nothing was changed: Encore still has every song it had.</span>
+            <div class="acts" style="margin-top:10px"><span class="btn small">Try again</span></div>
+          </div>
+        </div>
+      </div>
+    </figure>
+
+    <figure class="shot" style="margin-bottom:0">
+      <div class="frame v2">
+        <div class="dialog-page">
+          <div class="behind" aria-hidden="true"><div style="display:flex;min-height:640px"><div style="width:236px;border-right:1px solid var(--outline);padding:20px 14px"><div class="sk w60" style="margin-bottom:16px"></div><div class="sk" style="margin-bottom:10px"></div><div class="sk" style="width:70%"></div></div><div style="flex:1;padding:30px 38px"><div class="sk h20 w40" style="margin-bottom:12px"></div><div class="sk w80" style="margin-bottom:8px"></div><div class="sk w60" style="margin-bottom:22px"></div><div class="sk" style="margin-bottom:12px"></div><div class="sk" style="margin-bottom:12px"></div></div></div></div>
+          <div class="dialog">
+            <h2>Remove 12 songs nobody saved?</h2>
+            <p>They are songs Encore downloaded for somebody who has since removed them, and no library points at them any more. 64 MB is freed.</p>
+            <p>Your own music files are never touched. This cannot be undone, but the songs can be downloaded again if somebody asks.</p>
+            <div class="foot"><span class="btn">Cancel</span><span class="btn danger">Remove 12 songs</span></div>
+          </div>
+        </div>
+      </div>
+      <p class="frame-cap"><b>Not built:</b> the tidy-up action has no route. The question follows the built model: what goes, what stays, and Cancel first (<code>web/people.js:76-106</code>).</p>
+    </figure>
+  </div>
+</section>
+
+<!-- ================================================================== 07 IMPORTS -->
+<section class="part" id="imports">
+  <div class="part-head"><span class="num">07</span><h2>Imports and downloads</h2></div>
+  <p class="intro">The queue: playlists being brought in and songs being kept. The routes exist only for the signed-in person, and no page shows them; a Host has nothing. The design shows counts and the server's reasons, never a title tied to a person.</p>
+
+  <figure class="shot">
+    <div class="shot-cap"><span class="tag new">Not built / new</span><span class="name">Imports and downloads</span><span class="say">what is coming in, for everybody, with a way to stop</span></div>
+    <div class="frame v2">
+      <div class="adm">
+        <div class="rail-slot" data-template="rail-v2" data-page="imports"></div>
+        <main class="page">
+          <div class="head"><div><h1>Imports and downloads</h1><p class="lead">What is coming in for everybody on Maple Street. Counts only: you never see anyone's songs or playlists.</p></div></div>
+
+          <div class="card" style="border-color:rgba(255,176,32,.4);background:rgba(255,176,32,.05);display:flex;gap:12px;align-items:flex-start">
+            <svg class="ic" style="color:var(--warning);margin-top:2px"><use href="#i-alert"/></svg>
+            <div><b style="font-size:14px">Songs from YouTube is resting until 16:40.</b><div class="muted" style="font-size:13px">YouTube asked this server to slow down. Songs you already have still play; the queue waits and starts again by itself.</div></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h2>Imports</h2><span class="sub">2 running</span></div>
+            <div class="inv" style="align-items:flex-start">
+              <div class="it"><b>Sara · from a playlist</b><span>24 of 40 songs ready · 5 keeping · 1 did not come</span>
+                <div class="meter" style="max-width:420px;margin:7px 0 0"><i style="width:60%"></i></div>
+              </div>
+              <span class="btn small">Stop</span>
+            </div>
+            <div class="inv" style="align-items:flex-start">
+              <div class="it"><b>June · from a music service</b><span>8 of 120 songs ready · waiting for YouTube</span>
+                <div class="meter" style="max-width:420px;margin:7px 0 0"><i style="width:7%"></i></div>
+              </div>
+              <span class="btn small">Stop</span>
+            </div>
+            <div class="inv" style="align-items:flex-start">
+              <div class="it"><b>Sara · 2 albums</b><span>18 songs ready · 3 waiting · 1 did not come: YouTube has no copy of it.</span>
+                <div class="meter" style="max-width:420px;margin:7px 0 0"><i style="width:82%"></i></div>
+              </div>
+              <span class="btn small">Try again</span>
+            </div>
+          </div>
+
+          <div class="card flat" style="border-style:dashed">
+            <div class="note"><svg class="ic sm"><use href="#i-lock"/></svg><span>Nothing here names a song or a playlist. A failure is the server's own sentence, and it is about the song, never about the person.</span></div>
+          </div>
+        </main>
+      </div>
+    </div>
+    <p class="frame-cap"><b>Provided today, for yourself only:</b> <code>GET imports</code>, entries, stop (<code>routes/imports.py:31-56</code>), keep progress and watch (<code>routes/keep.py:63-85</code>, <code>:123-139</code>), retry one download (<code>:103-121</code>). <b>Not provided:</b> an admin-wide view or stop, or the queue's own state. <b>Privacy:</b> counts and reasons only (<code>docs/21-security-privacy-and-roles.md:21-27</code>).</p>
+  </figure>
+
+  <div class="states">
+    <div class="state-label"><span class="n">The same page, other states</span><span class="d">nothing to do, and the question before stopping someone's import</span></div>
+    <figure class="shot" style="margin-bottom:0">
+      <div class="strip">
+        <div class="strip-head"><span class="k">State</span><span class="w">Nothing is coming in</span><span class="tag new" style="margin-left:auto">Not built / new</span></div>
+        <div class="strip-body v2" style="padding:22px 32px">
+          <div class="card" style="margin:0;max-width:560px"><h2 style="margin-bottom:4px">Nothing is coming in right now.</h2><p class="muted" style="font-size:13.5px;margin:0">When somebody imports a playlist or downloads an album, it shows here with its progress and a way to stop it.</p></div>
+        </div>
+      </div>
+    </figure>
+    <figure class="shot" style="margin-bottom:0">
+      <div class="frame v2">
+        <div class="dialog-page" style="min-height:520px">
+          <div class="behind" aria-hidden="true"><div style="display:flex;min-height:520px"><div style="width:236px;border-right:1px solid var(--outline);padding:20px 14px"><div class="sk w60" style="margin-bottom:16px"></div><div class="sk" style="margin-bottom:10px"></div><div class="sk" style="width:70%"></div></div><div style="flex:1;padding:30px 38px"><div class="sk h20 w40" style="margin-bottom:12px"></div><div class="sk w80" style="margin-bottom:8px"></div><div class="sk w60" style="margin-bottom:22px"></div><div class="sk" style="margin-bottom:12px"></div><div class="sk"></div></div></div></div>
+          <div class="dialog">
+            <h2>Stop Sara's import?</h2>
+            <p>The 24 songs already here stay in Sara's library. The rest will not be fetched, and Sara can ask for the playlist again.</p>
+            <div class="foot"><span class="btn">Cancel</span><span class="btn danger">Stop the import</span></div>
+          </div>
+        </div>
+      </div>
+      <p class="frame-cap"><b>Not built:</b> an admin stop needs an admin-wide route; the person's own is <code>routes/imports.py:54-56</code>. The question says what stays.</p>
+    </figure>
+  </div>
+</section>
+<!-- ================================================================== 08 LOGS -->
+<section class="part" id="logs">
+  <div class="part-head"><span class="num">08</span><h2>Logs</h2></div>
+  <p class="intro">What the server has been saying, for a person who needs help. No page exists, and no redaction layer either: the design below assumes the layer is built with the page, because a log page that could show an address, a token or a signed link must not ship.</p>
+
+  <figure class="shot">
+    <div class="shot-cap"><span class="tag new">Not built / new</span><span class="name">Logs</span><span class="say">the hour in plain lines, a copy for support, the versions</span></div>
+    <div class="frame v2">
+      <div class="adm">
+        <div class="rail-slot" data-template="rail-v2" data-page="logs"></div>
+        <main class="page">
+          <div class="head"><div><h1>Logs</h1><p class="lead">What Maple Street has been saying in the last hour. Nothing here is a password, a login, an address or the title of a song somebody played.</p></div><span class="btn">Copy for support</span></div>
+
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
+            <div class="segs"><span class="on">All</span><span>Encore</span><span>YouTube</span><span>Music server</span><span>Downloads</span></div>
+            <span class="muted" style="font-size:12.5px;margin-left:auto">7 lines · this hour</span>
+          </div>
+
+          <div class="logbox" style="margin-bottom:14px">
+            <div><span class="t">09:38</span> <span class="src">encore</span> sync finished, 3 changes</div>
+            <div><span class="t">09:41</span> <span class="src">youtube</span> YouTube asked for a pause; resting until 16:40</div>
+            <div><span class="t">09:44</span> <span class="src">encore</span> Sara signed in on a new phone</div>
+            <div><span class="t">09:52</span> <span class="src">encore</span> an invitation was made (valid 7 days)</div>
+            <div><span class="t">10:03</span> <span class="src">music</span> answered slowly (2.4 s), then back to normal</div>
+            <div><span class="t">10:15</span> <span class="src">tools</span> the fetching tool is current (2026.10.20)</div>
+            <div><span class="t">10:30</span> <span class="src">encore</span> health check: everything works</div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h2>Versions</h2><span class="sub">Sent with the copy, so whoever helps knows what they are reading</span></div>
+            <div class="kv">
+              <b>Encore</b><span>0.1.0</span>
+              <b>Music server</b><span>0.64.2</span>
+              <b>Fetching tool</b><span>yt-dlp 2026.10.20</span>
+              <b>This computer</b><span>Encore server · 8 GB memory</span>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+    <p class="frame-cap"><b>Not provided:</b> no admin logs route (planned <code>GET admin/logs</code>, <code>docs/17-api-and-sync-contract.md:72</code>), no redaction layer found in the server code, and the only log door is <code>encore logs</code> (<code>server/encore_server/deploy/encore:5</code>, <code>:1122</code>). <b>The rule:</b> <code>docs/21-security-privacy-and-roles.md:29</code>; <code>docs/36-installer-helper-and-admin-site.md:59</code>.</p>
+  </figure>
+
+  <div class="states">
+    <div class="state-label"><span class="n">The same page, other states</span><span class="d">nothing yet, too much, and unreadable</span></div>
+
+    <figure class="shot" style="margin-bottom:0">
+      <div class="strip">
+        <div class="strip-head"><span class="k">State</span><span class="w">Empty</span><span class="tag new" style="margin-left:auto">Not built / new</span></div>
+        <div class="strip-body v2" style="padding:22px 32px">
+          <div class="card" style="margin:0;max-width:620px;text-align:center;padding:26px">
+            <div style="width:34px;height:34px;border-radius:50%;border:1.5px solid var(--outline);display:flex;align-items:center;justify-content:center;margin:0 auto 10px;color:var(--on-bg-faint)"><svg class="ic sm"><use href="#i-logs"/></svg></div>
+            <b style="font-size:14.5px">Nothing has been said yet.</b>
+            <p class="muted" style="font-size:13px;margin:4px 0 0">Encore keeps the last hour and has only just started.</p>
+          </div>
+        </div>
+      </div>
+    </figure>
+
+    <figure class="shot" style="margin-bottom:0">
+      <div class="strip">
+        <div class="strip-head"><span class="k">State</span><span class="w">A long log</span><span class="tag new" style="margin-left:auto">Not built / new</span></div>
+        <div class="strip-body v2" style="padding:22px 32px">
+          <div class="logbox" style="max-height:150px;max-width:820px">
+            <div><span class="t">10:31</span> <span class="src">encore</span> a page asked for the log</div>
+            <div><span class="t">10:31</span> <span class="src">music</span> answered in 41 ms</div>
+            <div><span class="t">10:32</span> <span class="src">encore</span> sync finished, 1 change</div>
+            <div><span class="t">10:32</span> <span class="src">tools</span> no update needed</div>
+            <div><span class="t">10:33</span> <span class="src">encore</span> health check: everything works</div>
+            <div><span class="t">10:33</span> <span class="src">music</span> answered in 38 ms</div>
+          </div>
+          <p class="muted" style="font-size:12.5px;margin:8px 0 0">Showing the last 300 of 4,812 lines of this hour. <b style="color:var(--on-bg)">Copy for support</b> copies all of them, not only what is on screen.</p>
+        </div>
+      </div>
+    </figure>
+
+    <figure class="shot" style="margin-bottom:0">
+      <div class="strip">
+        <div class="strip-head"><span class="k">State</span><span class="w">It could not be read</span><span class="tag new" style="margin-left:auto">Not built / new</span></div>
+        <div class="strip-body v2" style="padding:22px 32px">
+          <div class="card" style="margin:0;border-color:rgba(255,92,92,.4);max-width:760px"><div style="display:flex;gap:12px;align-items:flex-start"><svg class="ic" style="color:var(--danger);margin-top:2px"><use href="#i-alert"/></svg><div style="flex:1"><b style="display:block;font-size:14px">The log could not be read.</b><span class="muted" style="font-size:13px">Check that the server is on, then try again.</span></div><span class="btn small">Try again</span></div></div>
+        </div>
+      </div>
+    </figure>
+  </div>
+</section>
+
+<!-- ================================================================== 09 SETTINGS -->
+<section class="part" id="settings">
+  <div class="part-head"><span class="num">09</span><h2>Settings</h2></div>
+  <p class="intro">The server's name and colour, and every optional thing as one switch. The routes for the add-ons already exist; the page does not, and the name, colour and time zone have no route at all.</p>
+
+  <figure class="shot">
+    <div class="shot-cap"><span class="tag new">Not built</span><span class="name">Settings</span><span class="say">the add-ons route exists; the page does not</span></div>
+    <div class="frame v2">
+      <div class="adm">
+        <div class="rail-slot" data-template="rail-v2" data-page="settings"></div>
+        <main class="page">
+          <div class="head"><div><h1>Settings</h1><p class="lead">Only owners see this page. The people on this server never see these switches: the app just follows them.</p></div></div>
+
+          <div class="card">
+            <div class="card-head"><h2>Your server</h2><span class="sub">What the app shows at its top</span></div>
+            <span class="lab">Name</span>
+            <div class="input">Maple Street</div>
+            <span class="lab">Colour</span>
+            <div style="display:flex;gap:9px;align-items:center;margin-top:2px">
+              <span style="width:24px;height:24px;border-radius:50%;background:#19E68C;border:2px solid #fff"></span>
+              <span style="width:24px;height:24px;border-radius:50%;background:#4FA3FF"></span>
+              <span style="width:24px;height:24px;border-radius:50%;background:#B07CFF"></span>
+              <span style="width:24px;height:24px;border-radius:50%;background:#FFA55E"></span>
+              <span style="width:24px;height:24px;border-radius:50%;background:#FF6F91"></span>
+            </div>
+            <span class="lab">Time zone</span>
+            <div class="input">Europe/Paris <span class="muted" style="margin-left:4px">(CET)</span> <span style="margin-left:auto;color:var(--on-bg-faint)">▾</span></div>
+            <p class="muted" style="font-size:12.5px;margin:6px 0 0">Counts of "today" start at midnight here.</p>
+            <div class="acts" style="margin-top:14px"><span class="btn primary">Save</span></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h2>What Encore does for you</h2><span class="sub">One row each · open one to change it</span></div>
+            <div class="addon">
+              <span class="aic"><svg class="ic sm"><use href="#i-download"/></svg></span>
+              <div class="at"><b>Songs you don't have</b><span>Plays songs from YouTube and keeps them here if somebody saves them.</span></div>
+              <span class="state"><span class="chip ok">Encore runs it</span><svg class="ic sm" style="color:var(--on-bg-faint)"><use href="#i-arrow"/></svg></span>
+            </div>
+            <div class="addon">
+              <span class="aic"><svg class="ic sm"><use href="#i-backup"/></svg></span>
+              <div class="at"><b>Where backups go</b><span>A locked copy of your accounts, playlists and likes, every night.</span></div>
+              <span class="state"><span class="chip ok">Encore runs it</span><svg class="ic sm" style="color:var(--on-bg-faint)"><use href="#i-arrow"/></svg></span>
+            </div>
+            <div class="addon">
+              <span class="aic"><svg class="ic sm"><use href="#i-globe"/></svg></span>
+              <div class="at"><b>Away from home</b><span>An address that works outside your house, with no router settings.</span></div>
+              <span class="state"><span class="chip">Off</span><svg class="ic sm" style="color:var(--on-bg-faint)"><use href="#i-arrow"/></svg></span>
+            </div>
+            <div class="addon">
+              <span class="aic"><svg class="ic sm"><use href="#i-music"/></svg></span>
+              <div class="at"><b>Higher-quality songs</b><span>Also looks for lossless copies. This asks the Soulseek network.</span></div>
+              <span class="state"><span class="chip">Off</span><svg class="ic sm" style="color:var(--on-bg-faint)"><use href="#i-arrow"/></svg></span>
+            </div>
+            <div class="addon later">
+              <span class="aic"><svg class="ic sm"><use href="#i-people"/></svg></span>
+              <div class="at"><b>Friends on other servers</b><span>Not built yet. It will need Away from home.</span></div>
+              <span class="state"><span class="chip">Later</span></span>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h2>Songs from YouTube</h2><span class="chip warn">Resting until 16:40</span></div>
+            <p class="muted" style="font-size:13.5px;margin:0">YouTube asked this server to slow down. Songs you already have still play; the rest waits and starts again by itself.</p>
+          </div>
+        </main>
+      </div>
+    </div>
+    <p class="frame-cap"><b>Provided:</b> the add-ons list and change (<code>routes/admin_addons.py:27-51</code>; <code>ops/addon.py:39-80</code>; the model <code>addons/model.py:16-40</code>), the risk text and version (<code>addons/lossless.py:15</code>), the YouTube state (<code>routes/info.py:50</code>), a restart (<code>routes/admin_helper.py:136-140</code>). <b>Not provided:</b> a route for the name, colour or time zone (<code>docs/17-api-and-sync-contract.md:72</code> lists them as planned); today they are environment values (<code>config.py:64</code>, <code>:79</code>).</p>
+  </figure>
+
+  <div class="states">
+    <div class="state-label"><span class="n">The same page, other states</span><span class="d">what a switch says when it works, and when it cannot</span></div>
+
+    <figure class="shot" style="margin-bottom:0">
+      <div class="strip">
+        <div class="strip-head"><span class="k">State</span><span class="w">Saved</span><span class="tag new" style="margin-left:auto">Not built</span></div>
+        <div class="strip-body v2" style="padding:22px 32px">
+          <div class="saved"><svg class="ic sm"><use href="#i-check"/></svg> Saved. The app follows within a minute.</div>
+        </div>
+      </div>
+    </figure>
+
+    <figure class="shot" style="margin-bottom:0">
+      <div class="strip">
+        <div class="strip-head"><span class="k">State</span><span class="w">A switch the server cannot honour</span><span class="tag new" style="margin-left:auto">Not built</span></div>
+        <div class="strip-body v2" style="padding:22px 32px">
+          <div class="card" style="margin:0;max-width:700px">
+            <div style="display:flex;align-items:flex-start;gap:12px;margin-bottom:10px">
+              <div style="flex:1"><b style="font-size:14px">Friends on other servers</b><div class="muted" style="font-size:13px">People on your server can add friends who run their own Encore.</div></div>
+              <span class="switch off"><i></i></span>
+            </div>
+            <div class="note" style="color:var(--warning);margin-bottom:10px"><svg class="ic sm"><use href="#i-alert"/></svg><span>This needs away-from-home access. You can turn it on later.</span></div>
+            <span class="btn small">Set up Away from home</span>
+          </div>
+        </div>
+      </div>
+    </figure>
+
+    <figure class="shot" style="margin-bottom:0">
+      <div class="frame v2">
+        <div class="dialog-page" style="min-height:560px">
+          <div class="behind" aria-hidden="true"><div style="display:flex;min-height:560px"><div style="width:236px;border-right:1px solid var(--outline);padding:20px 14px"><div class="sk w60" style="margin-bottom:16px"></div><div class="sk" style="margin-bottom:10px"></div><div class="sk" style="width:70%"></div></div><div style="flex:1;padding:30px 38px"><div class="sk h20 w40" style="margin-bottom:12px"></div><div class="sk w80" style="margin-bottom:8px"></div><div class="sk w60" style="margin-bottom:22px"></div><div class="sk" style="margin-bottom:12px"></div><div class="sk"></div></div></div></div>
+          <div class="dialog">
+            <h2>Turn on Higher-quality songs?</h2>
+            <p>This asks the Soulseek network for lossless copies of songs people play. It shares files with other people there, and the people you download from can see this server's internet address. In some countries downloading or sharing music you do not own is against the law. You are responsible for using it lawfully where you live. Turn it on only if you are sure it is allowed where you live.</p>
+            <div class="foot"><span class="btn">Cancel</span><span class="btn primary">I understand, turn it on</span></div>
+          </div>
+        </div>
+      </div>
+      <p class="frame-cap"><b>Not built:</b> the risk text is real (<code>addons/lossless.py:15</code>) and the add-ons route can store the answer (<code>routes/admin_addons.py:33-51</code>); there is no page yet.</p>
+    </figure>
+  </div>
+</section>
+
+<!-- ================================================================== 10 UPDATES -->
+<section class="part" id="updates">
+  <div class="part-head"><span class="num">10</span><h2>Updates</h2></div>
+  <p class="intro">Getting the new version, with a way back. Today this is a command: the helper has no update action until a release channel and an automatic rollback exist, and no page reads whether a newer version is out.</p>
+
+  <figure class="shot">
+    <div class="shot-cap"><span class="tag new">Not built / new</span><span class="name">Updates</span><span class="say">what runs, what can be got, one button with its way back</span></div>
+    <div class="frame v2">
+      <div class="adm">
+        <div class="rail-slot" data-template="rail-v2" data-page="updates"></div>
+        <main class="page">
+          <div class="head"><div><h1>Updates</h1><p class="lead">Keep Encore current. An update restarts it for a minute: music stops for a moment and this page comes back by itself.</p></div></div>
+
+          <div class="card">
+            <div class="card-head"><h2>You have Encore 0.1.0</h2><span class="sub">22 Dec 2026</span></div>
+            <div style="display:flex;align-items:flex-start;gap:12px;margin:2px 0 12px">
+              <span class="hic" style="width:36px;height:36px;border-radius:50%;background:rgba(25,230,140,.14);color:var(--accent);display:flex;align-items:center;justify-content:center;flex:none"><svg class="ic sm"><use href="#i-update"/></svg></span>
+              <div><b style="display:block;font-size:14.5px">Encore 0.2.0 is available.</b><span class="muted" style="font-size:13px">Fixes the queue stopping after a YouTube rest, and makes the away-from-home page quicker.</span></div>
+            </div>
+            <p class="muted" style="font-size:13px;margin:0 0 12px">It makes a backup first and goes back by itself if anything fails.</p>
+            <div class="acts"><span class="btn primary">Update now</span><span class="btn quiet">What is in it</span></div>
+          </div>
+
+          <div class="card">
+            <div style="display:flex;align-items:center;gap:16px">
+              <div style="flex:1"><b style="font-size:14px">Update by itself at night</b><div class="muted" style="font-size:13px">When off, nothing is changed until you press Update now.</div></div>
+              <span class="switch off"><i></i></span>
+            </div>
+            <p class="muted" style="font-size:12.5px;margin:10px 0 0">Changed on the computer for now: <span class="keybox">encore addon set auto-update runs</span></p>
+          </div>
+
+          <div class="card flat" style="border-style:dashed">
+            <div class="note"><svg class="ic sm"><use href="#i-lock"/></svg><span>An update is a big change, so it is made with a backup and a way back, and it is never started from a page while the server is running the old version without a way to undo it.</span></div>
+          </div>
+        </main>
+      </div>
+    </div>
+    <p class="frame-cap"><b>Provided today:</b> the running version (<code>routes/info.py:43</code>). <b>Not provided:</b> whether a newer one exists (written in <code>host-status.json</code>, <code>docs/36-installer-helper-and-admin-site.md:47</code>, read by no page), and update or rollback: the helper leaves them out until P3-27 and P3-14 (<code>docs/36-installer-helper-and-admin-site.md:73</code>; <code>routes/admin_helper.py:1-8</code>). The command is <code>sudo encore update</code>.</p>
+  </figure>
+
+  <div class="states">
+    <div class="state-label"><span class="n">The same page, other states</span><span class="d">the three answers a person can meet</span></div>
+    <div class="wrap-row">
+      <figure class="shot" style="margin-bottom:0">
+        <div class="strip">
+          <div class="strip-head"><span class="k">State</span><span class="w">Up to date</span><span class="tag new" style="margin-left:auto">Not built / new</span></div>
+          <div class="strip-body v2" style="padding:20px 24px">
+            <div class="hero" style="margin:0"><span class="hic"><svg class="ic"><use href="#i-check"/></svg></span><div><p class="hero-line">Encore 0.1.0 is the newest version.</p><p class="hero-sub">Last checked 2 hours ago. It checks by itself twice a day.</p></div></div>
+          </div>
+        </div>
+      </figure>
+      <figure class="shot" style="margin-bottom:0">
+        <div class="strip">
+          <div class="strip-head"><span class="k">State</span><span class="w">Updating</span><span class="tag new" style="margin-left:auto">Not built / new</span></div>
+          <div class="strip-body v2" style="padding:20px 24px">
+            <div class="steps" style="max-width:640px">
+              <div class="step done"><span class="sic"><svg class="ic sm"><use href="#i-check"/></svg></span><div class="stxt"><b>A backup was made first</b><span>42 MB, locked, 22 Dec 2026 14:02.</span></div></div>
+              <div class="step done"><span class="sic"><svg class="ic sm"><use href="#i-check"/></svg></span><div class="stxt"><b>The new version was fetched</b><span>Encore 0.2.0.</span></div></div>
+              <div class="step now"><span class="sic"><span class="spin" style="width:12px;height:12px;border-width:1.5px"></span></span><div class="stxt"><b>Checking that everything works</b><span>1:12 of 2:00. If it does not answer, it goes back by itself.</span></div></div>
+            </div>
+          </div>
+        </div>
+      </figure>
+      <figure class="shot" style="margin-bottom:0">
+        <div class="strip">
+          <div class="strip-head"><span class="k">State</span><span class="w">Rolled back</span><span class="tag new" style="margin-left:auto">Not built / new</span></div>
+          <div class="strip-body v2" style="padding:20px 24px">
+            <div class="card" style="margin:0;border-color:rgba(255,176,32,.4);max-width:700px"><b style="display:block;font-size:14px;color:var(--warning);margin-bottom:2px">The update went back to 0.1.0.</b><span class="muted" style="font-size:13px">The new version did not pass its check, so Encore returned to the version before and restored the backup. Nothing was lost.</span></div>
+          </div>
+        </div>
+      </figure>
+      <figure class="shot" style="margin-bottom:0">
+        <div class="frame v2">
+          <div class="dialog-page" style="min-height:480px">
+            <div class="behind" aria-hidden="true"><div style="display:flex;min-height:480px"><div style="width:236px;border-right:1px solid var(--outline);padding:20px 14px"><div class="sk w60" style="margin-bottom:16px"></div><div class="sk" style="margin-bottom:10px"></div><div class="sk" style="width:70%"></div></div><div style="flex:1;padding:30px 38px"><div class="sk h20 w40" style="margin-bottom:12px"></div><div class="sk w80" style="margin-bottom:8px"></div><div class="sk w60" style="margin-bottom:22px"></div><div class="sk"></div></div></div></div>
+            <div class="dialog">
+              <h2>Update to 0.2.0?</h2>
+              <p>Encore makes a backup first, then gets the new version and checks it for two minutes. If it does not answer, it goes back to 0.1.0 by itself and restores the backup.</p>
+              <p>Music stops for a moment while it restarts.</p>
+              <div class="foot"><span class="btn">Cancel</span><span class="btn primary">Update now</span></div>
+            </div>
+          </div>
+        </div>
+      </figure>
+    </div>
+  </div>
+</section>
+<!-- ================================================================== 11 NARROW -->
+<section class="part" id="narrow">
+  <div class="part-head"><span class="num">11</span><h2>The narrow window (400 px)</h2></div>
+  <p class="intro">The admin is a PC page (D-18), but a PC window can be half a screen. REQ-HST-14 asks for four widths and says nothing may be hidden without its words being reachable. Today's narrow rule hides the table header, the server name and a row's small text (<code style="background:#26262B;padding:1px 5px;border-radius:4px">web/admin.css:184-193</code>). The redraw turns a table into cards that keep every word, and the rail into a top bar with a Menu button.</p>
+
+  <div class="wrap-row">
+    <figure class="shot" style="margin-bottom:0">
+      <div class="shot-cap"><span class="tag redrawn">Redrawn</span><span class="name">Home · 400 px</span></div>
+      <div class="frame narrow">
+        <div class="topbar"><span class="brand"><svg class="ic" style="width:20px;height:20px;color:var(--accent)"><use href="#i-mark"/></svg> Encore <span class="tagadm">ADMIN</span></span><span class="menu-btn"><svg class="ic sm"><use href="#i-logs"/></svg> Menu</span></div>
+        <div class="page">
+          <h1>Home</h1>
+          <p class="lead">Maple Street. Checked a moment ago.</p>
+          <div class="hero"><span class="hic"><svg class="ic sm"><use href="#i-check"/></svg></span><div><p class="hero-line">Everything is working.</p><p class="hero-sub">It checks itself every 30 seconds.</p></div></div>
+          <div class="card">
+            <h2>This computer</h2>
+            <div class="r"><i class="dot ok"></i><div class="t"><b>Music server</b><span>Working</span></div></div>
+            <div class="r"><i class="dot ok"></i><div class="t"><b>Disk</b><span>412 GB free · room for about 74,909 songs</span></div></div>
+            <div class="r"><i class="dot ok"></i><div class="t"><b>Last backup</b><span>Made 14 hours ago · 42 MB · locked</span></div></div>
+            <div class="r"><i class="dot warn"></i><div class="t"><b>Away from home</b><span>The key expires in 9 days</span></div></div>
+          </div>
+          <div class="card">
+            <h2>People</h2>
+            <div class="r"><i class="dot ok"></i><div class="t"><b>4 people · 6 devices</b><span>The last sign-in was today.</span></div></div>
+            <div class="r"><i class="dot ok"></i><div class="t"><b>Today</b><span>27 songs played · 2 imports finished</span></div></div>
+          </div>
+          <div class="card" style="border-color:rgba(255,176,32,.4)">
+            <b style="font-size:12.5px">The away-from-home key expires in 9 days.</b>
+            <p style="font-size:11.5px;color:var(--on-bg-muted);margin:3px 0 8px">Make a new key at Tailscale. Until then phones outside keep working.</p>
+            <span class="btn small primary">Open Away from home</span>
+          </div>
+        </div>
+      </div>
+    </figure>
+
+    <figure class="shot" style="margin-bottom:0">
+      <div class="shot-cap"><span class="tag redrawn">Redrawn</span><span class="name">People · 400 px</span></div>
+      <div class="frame narrow">
+        <div class="topbar"><span class="brand"><svg class="ic" style="width:20px;height:20px;color:var(--accent)"><use href="#i-mark"/></svg> Encore <span class="tagadm">ADMIN</span></span><span class="menu-btn"><svg class="ic sm"><use href="#i-logs"/></svg> Menu</span></div>
+        <div class="page">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px"><h1 style="margin:0;flex:1">People</h1><span class="btn primary small">Invite someone</span></div>
+          <p class="lead">Who can listen on Maple Street.</p>
+          <div class="card">
+            <div class="person"><span class="av" style="background:#6AD6A4">R</span><div class="pt"><b>Riley <span class="chip acc">Owner</span> <span class="chip acc">You</span></b><span>Signed in today · 2 devices</span></div></div>
+            <div class="person"><span class="av" style="background:#7FB2F0">S</span><div class="pt"><b>Sara <span class="chip">Member</span></b><span>Signed in today · 2 devices · invited by Riley</span></div></div>
+            <div class="person"><span class="av" style="background:#F0B27F">T</span><div class="pt"><b>Tom <span class="chip">Member</span> <span class="chip">Locked</span></b><span>Signed in 3 days ago · 1 device · invited by Sara</span></div></div>
+            <div class="person"><span class="av" style="background:#C79AF0">J</span><div class="pt"><b>June <span class="chip">Member</span></b><span>Has not signed in yet · 0 devices · invited by Sara</span></div></div>
+          </div>
+          <div class="card">
+            <h2>Sara's devices</h2>
+            <div class="dev"><div class="dt"><b>Sara's phone</b><span>Android · signed in today</span></div><span class="btn small">Sign out</span></div>
+            <div class="dev"><div class="dt"><b>Sara's laptop</b><span>Browser · signed in yesterday</span></div><span class="btn small">Sign out</span></div>
+            <p style="font-size:11px;color:var(--on-bg-faint);margin:8px 0 0">Signing out asks for the password again. Nothing is deleted.</p>
+          </div>
+          <div class="card">
+            <h2>Waiting to join</h2>
+            <div style="font-size:12.5px">For Alex <span style="color:var(--on-bg-muted)">· member · ends 29 Dec</span></div>
+            <span class="btn small" style="margin-top:8px">Cancel the invitation</span>
+          </div>
+        </div>
+      </div>
+    </figure>
+
+    <figure class="shot" style="margin-bottom:0">
+      <div class="shot-cap"><span class="tag redrawn">Redrawn</span><span class="name">Backups · 400 px</span></div>
+      <div class="frame narrow">
+        <div class="topbar"><span class="brand"><svg class="ic" style="width:20px;height:20px;color:var(--accent)"><use href="#i-mark"/></svg> Encore <span class="tagadm">ADMIN</span></span><span class="menu-btn"><svg class="ic sm"><use href="#i-logs"/></svg> Menu</span></div>
+        <div class="page">
+          <h1>Backups</h1>
+          <p class="lead">Every night at about 03:30. Your music is not in it.</p>
+          <span class="btn primary" style="width:100%;margin-bottom:10px">Back up now</span>
+          <div class="card">
+            <h2>The last backup</h2>
+            <div style="font-size:12.5px;font-weight:650">14 hours ago · 42 MB · locked</div>
+            <div style="font-size:11.5px;color:var(--on-bg-muted);margin-top:2px">Made by the computer, 22 Dec 2026 03:30.</div>
+          </div>
+          <div class="card">
+            <h2>Older ones</h2>
+            <div class="r"><i class="dot ok"></i><div class="t"><b>21 Dec 2026, 03:30</b><span>42 MB · locked · made by the computer</span></div></div>
+            <div class="r"><i class="dot ok"></i><div class="t"><b>20 Dec 2026, 18:12</b><span>41 MB · locked · made from this page</span></div></div>
+          </div>
+          <div class="card">
+            <h2>Putting one back</h2>
+            <p style="font-size:11.5px;color:var(--on-bg-muted);margin:0 0 6px">At the server computer, never from this page. It asks for your backup key.</p>
+            <div class="keybox">sudo encore restore FILE</div>
+          </div>
+        </div>
+      </div>
+    </figure>
+
+    <figure class="shot" style="margin-bottom:0">
+      <div class="shot-cap"><span class="tag redrawn">Redrawn</span><span class="name">Settings · 400 px</span></div>
+      <div class="frame narrow">
+        <div class="topbar"><span class="brand"><svg class="ic" style="width:20px;height:20px;color:var(--accent)"><use href="#i-mark"/></svg> Encore <span class="tagadm">ADMIN</span></span><span class="menu-btn"><svg class="ic sm"><use href="#i-logs"/></svg> Menu</span></div>
+        <div class="page">
+          <h1>Settings</h1>
+          <p class="lead">Only owners see this page.</p>
+          <div class="card">
+            <h2>Your server</h2>
+            <div style="font-size:11px;color:var(--on-bg-faint);margin-bottom:4px">Name</div>
+            <div class="field">Maple Street</div>
+            <div style="font-size:11px;color:var(--on-bg-faint);margin:10px 0 4px">Colour</div>
+            <div class="swatches"><span class="sw" style="background:#19E68C;border:2px solid #fff"></span><span class="sw" style="background:#4FA3FF"></span><span class="sw" style="background:#B07CFF"></span><span class="sw" style="background:#FFA55E"></span><span class="sw" style="background:#FF6F91"></span></div>
+            <span class="btn primary small" style="margin-top:12px">Save</span>
+          </div>
+          <div class="card">
+            <h2>What Encore does for you</h2>
+            <div class="addon"><div class="at"><b>Songs you don't have</b><span>From YouTube, kept when saved.</span></div><span class="switch"><i></i></span></div>
+            <div class="addon"><div class="at"><b>Where backups go</b><span>Every night.</span></div><span class="switch"><i></i></span></div>
+            <div class="addon"><div class="at"><b>Away from home</b><span>Listen outside your house.</span></div><span class="switch off"><i></i></span></div>
+            <div class="addon"><div class="at"><b>Higher-quality songs</b><span>Asks the Soulseek network.</span></div><span class="switch off"><i></i></span></div>
+          </div>
+        </div>
+      </div>
+    </figure>
+  </div>
+
+  <p class="frame-cap" style="margin-top:18px"><b>Why 400 and not 360:</b> a PC window dragged to its narrowest is about this wide; the requirement's own <code>under 600 px</code> phone case is the same layout, and REQ-HST-14's 360 px test (<code>docs/requirements/req-hst.html:266</code>) still applies. The Menu button opens the grouped rail as a sheet; it is drawn as a button here, not as the open sheet.</p>
+</section>
+
+
+</main>
+
+<template id="rail-built">
+  <aside class="rail">
+    <div class="brand">Encore <span class="tagadm">ADMIN</span></div>
+    <span class="navi" data-nav="home"><svg class="ic"><use href="#i-home"/></svg><span>Home</span></span>
+    <span class="navi" data-nav="people"><svg class="ic"><use href="#i-people"/></svg><span>People</span></span>
+    <span class="navi" data-nav="away"><svg class="ic"><use href="#i-globe"/></svg><span>Away from home</span></span>
+    <span class="navi" data-nav="backups"><svg class="ic"><use href="#i-backup"/></svg><span>Backups</span></span>
+    <span class="sp"></span>
+    <span class="navi"><svg class="ic"><use href="#i-out"/></svg><span>Sign out</span></span>
+    <div class="srv"><span class="nm">Maple Street</span><span class="sm">Signed in as Riley</span></div>
+  </aside>
+</template>
+
+<template id="rail-v2">
+  <aside class="rail">
+    <div class="brand"><svg class="ic" style="width:22px;height:22px;color:var(--accent)"><use href="#i-mark"/></svg> Encore <span class="tagadm">ADMIN</span></div>
+    <div class="glab">Overview</div>
+    <span class="nav" data-nav="home"><svg class="ic"><use href="#i-home"/></svg>Home</span>
+    <div class="glab">Your people</div>
+    <span class="nav" data-nav="people"><svg class="ic"><use href="#i-people"/></svg>People</span>
+    <div class="glab">Your music</div>
+    <span class="nav" data-nav="library"><svg class="ic"><use href="#i-music"/></svg>Library and storage</span>
+    <span class="nav" data-nav="imports"><svg class="ic"><use href="#i-download"/></svg>Imports and downloads</span>
+    <div class="glab">This server</div>
+    <span class="nav" data-nav="backups"><svg class="ic"><use href="#i-backup"/></svg>Backups</span>
+    <span class="nav" data-nav="updates"><svg class="ic"><use href="#i-update"/></svg>Updates</span>
+    <span class="nav" data-nav="away"><svg class="ic"><use href="#i-globe"/></svg>Away from home</span>
+    <span class="nav" data-nav="settings"><svg class="ic"><use href="#i-gear"/></svg>Settings</span>
+    <div class="glab">Help</div>
+    <span class="nav" data-nav="logs"><svg class="ic"><use href="#i-logs"/></svg>Logs</span>
+    <div class="foot">
+      <span class="nav"><svg class="ic"><use href="#i-out"/></svg>Sign out</span>
+      <div class="srv"><span class="nm">Maple Street</span><span class="sm">Signed in as Riley</span></div>
+    </div>
+  </aside>
+</template>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-mark" viewBox="0 0 24 24"><g fill="currentColor" stroke="none"><rect x="2" y="9" width="3.4" height="9" rx="1.7"/><rect x="7.4" y="4" width="3.4" height="16" rx="1.7"/><rect x="12.8" y="7" width="3.4" height="11" rx="1.7"/><rect x="18.2" y="11" width="3.4" height="6" rx="1.7"/></g></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></symbol>
+    <symbol id="i-people" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></symbol>
+    <symbol id="i-music" viewBox="0 0 24 24"><circle cx="7" cy="18" r="3"/><circle cx="17" cy="16" r="3"/><path d="M10 18V7l10-2v11"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 21h16"/></symbol>
+    <symbol id="i-backup" viewBox="0 0 24 24"><path d="M4 7c0-2 3.6-3 8-3s8 1 8 3-3.6 3-8 3-8-1-8-3z"/><path d="M4 7v10c0 2 3.6 3 8 3s8-1 8-3V7"/><path d="M4 12c0 2 3.6 3 8 3s8-1 8-3"/></symbol>
+    <symbol id="i-update" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c3 3 3 15 0 18"/><path d="M12 3c-3 3-3 15 0 18"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/></symbol>
+    <symbol id="i-logs" viewBox="0 0 24 24"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h10"/></symbol>
+    <symbol id="i-out" viewBox="0 0 24 24"><path d="M10 4H5v16h5"/><path d="M15 8l4 4-4 4"/><path d="M19 12H9"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3l10 18H2z"/><path d="M12 10v5"/><path d="M12 18v.5"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h10"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18h2"/></symbol>
+    <symbol id="i-laptop" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="11" rx="2"/><path d="M2 20h20"/></symbol>
+    <symbol id="i-tablet" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M11 18h2"/></symbol>
+  </defs>
+</svg>
+
+<script>
+// The rail is written once, in a template, and copied into every frame.
+for (const slot of document.querySelectorAll('.rail-slot')) {
+  const tpl = document.getElementById(slot.dataset.template || 'rail-v2');
+  if (!tpl) continue;
+  const node = tpl.content.cloneNode(true);
+  const page = slot.dataset.page;
+  for (const item of node.querySelectorAll('[data-nav]')) {
+    if (item.dataset.nav === page) item.setAttribute('aria-current', 'page');
+    else item.removeAttribute('aria-current');
+  }
+  slot.replaceWith(node);
+}
+</script>
+
+</body>
+</html>
