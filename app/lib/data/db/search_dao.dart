@@ -1,4 +1,4 @@
-﻿import 'package:drift/drift.dart';
+import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 
 import '../../domain/search_text.dart';
