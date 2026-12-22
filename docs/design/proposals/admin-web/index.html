@@ -2522,7 +2522,9 @@ figure.shot{margin:0 0 40px}
           </div>
           <div style="background:var(--surface);border-top:1px solid var(--outline);border-radius:18px 18px 0 0;padding:10px 10px 4px">
             <div style="width:38px;height:4px;border-radius:999px;background:var(--outline);margin:0 auto 8px"></div>
-            <div class="glab" style="padding:4px 10px 4px">Your music</div>
+            <div class="glab" style="padding:4px 10px 4px">Your people</div>
+            <span class="nav"><svg class="ic"><use href="#i-globe"/></svg>Friends on other servers</span>
+            <div class="glab" style="padding:8px 10px 4px">Your music</div>
             <span class="nav"><svg class="ic"><use href="#i-download"/></svg>Imports and downloads</span>
             <div class="glab" style="padding:8px 10px 4px">This server</div>
             <span class="nav"><svg class="ic"><use href="#i-backup"/></svg>Backups</span>
@@ -2586,6 +2588,7 @@ figure.shot{margin:0 0 40px}
     <span class="nav" data-nav="home"><svg class="ic"><use href="#i-home"/></svg>Home</span>
     <div class="glab">Your people</div>
     <span class="nav" data-nav="people"><svg class="ic"><use href="#i-people"/></svg>People</span>
+    <span class="nav" data-nav="friends"><svg class="ic"><use href="#i-globe"/></svg>Friends on other servers</span>
     <div class="glab">Your music</div>
     <span class="nav" data-nav="library"><svg class="ic"><use href="#i-music"/></svg>Library and storage</span>
     <span class="nav" data-nav="imports"><svg class="ic"><use href="#i-download"/></svg>Imports and downloads</span>
@@ -2648,7 +2651,7 @@ for (const slot of document.querySelectorAll('.rail-slot')) {
 // The bar of the phone: four places, and More holds every other page.
 const PHONE_NAV = [['home', 'Home', 'i-home'], ['people', 'People', 'i-people'], ['library', 'Music', 'i-music'], ['more', 'More', 'i-logs']];
 const PHONE_GROUP = {
-  home: 'home', people: 'people', library: 'library', invites: 'people', away: 'more', backups: 'more', updates: 'more', settings: 'more', logs: 'more', imports: 'more', install: 'more',
+  home: 'home', people: 'people', friends: 'more', library: 'library', invites: 'people', away: 'more', backups: 'more', updates: 'more', settings: 'more', logs: 'more', imports: 'more', install: 'more',
 };
 
 // A phone copy: the same content as its source, put into a 390 px shell.
@@ -2660,13 +2663,21 @@ for (const el of document.querySelectorAll('.phone.auto')) {
   const top = el.hasAttribute('data-bare') ? '' : `<div class="p-top"><span class="pt">${el.dataset.title || 'Home'}</span><span class="pavatar">R</span></div>`;
   el.innerHTML = `<div class="p-status"><span>9:41</span><span>Maple Street</span></div>${top}<div class="p-body v2${el.hasAttribute('data-bare') ? ' bare' : ''}"></div>${bar}`;
   const src = el.dataset.clone ? document.querySelector(el.dataset.clone) : null;
-  if (src) el.querySelector('.p-body').append(...[...src.children].map((n) => n.cloneNode(true)));
+  if (src) {
+    const body = el.querySelector('.p-body');
+    // The source's own classes carry its styles (.install and others): without them a copy is unstyled.
+    for (const c of src.classList) if (c !== 'frame') body.classList.add(c);
+    body.append(...[...src.children].map((n) => n.cloneNode(true)));
+  }
 }
 
 // A tablet copy of a page, at the width the tablet rule gives it.
 for (const el of document.querySelectorAll('[data-from]')) {
   const src = document.querySelector(el.dataset.from);
-  if (src) el.append(...[...src.children].map((n) => n.cloneNode(true)));
+  if (src) {
+    for (const c of src.classList) if (c !== 'frame') el.classList.add(c);
+    el.append(...[...src.children].map((n) => n.cloneNode(true)));
+  }
 }
 
 // A wide drawing shown inside a narrower window is scaled, never clipped.
