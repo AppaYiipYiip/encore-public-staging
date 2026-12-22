@@ -156,10 +156,10 @@ _NAV_BAR_FRAME = re.compile(r"type=navigationBars\b[^\n]*?\bframe=\[(\d+),(\d+)\
 _NAV_BAR_SOURCE = re.compile(r"mType=navigationBars\b[^\n]*?\bmFrame=\[(\d+),(\d+)\]\[(\d+),(\d+)\]")
 _STABLE_INSET = re.compile(r"mStableInsets=Rect\((-?\d+), (-?\d+) - (-?\d+), (-?\d+)\)")
 # The app window's configuration: the whole screen, and the part given to the app.
-_APP_BOUNDS = re.compile(
-    r"mBounds=Rect\((-?\d+), (-?\d+) - (-?\d+), (-?\d+)\)"
-    r" mAppBounds=Rect\((-?\d+), (-?\d+) - (-?\d+), (-?\d+)\)"
-)
+_WINDOW_HEADER = re.compile(r"^\s*Window #")
+_RECT = re.compile(r"mBounds=Rect\((-?\d+), (-?\d+) - (-?\d+), (-?\d+)\)")
+_APP_RECT = re.compile(r"mAppBounds=Rect\((-?\d+), (-?\d+) - (-?\d+), (-?\d+)\)")
+_FRAME = re.compile(r"mFrame=Rect\((-?\d+), (-?\d+) - (-?\d+), (-?\d+)\)")
 
 
 def navigation_bar_height(dump: str) -> int:
@@ -175,21 +175,36 @@ def navigation_bar_height(dump: str) -> int:
     return max([height for height in heights if height > 0], default=0)
 
 
-def app_and_screen_bottoms(dump: str) -> tuple[int, int] | None:
-    """(the app's bottom, the screen's bottom) from the app window's configuration, or None.
+def app_and_screen_bottoms(dump: str, screen: int = 0) -> tuple[int, int] | None:
+    """(the app's bottom, the screen's bottom) from the app windows' configuration, or None.
 
     `mAppBounds` is the part of the screen the app is given: it stops above the
     system bars unless the app is laid out edge to edge (Android 15 and later,
-    or an app that asks for it on an older Android).
+    or an app that asks for it on an older Android). `mFrame` is the window's
+    own frame, the same fact when the configuration line is not printed; the
+    display's height is [screen] when the window does not say it.
+
+    Every window whose title names the app is tried, and each one's whole block
+    is read (until the next `Window #`), with the rectangles looked for
+    separately: run 51169326683 found none on the expected line within a fixed
+    80 lines, although the bar itself was read (63 px) and the app is edge to
+    edge in the picture. The launch-splash window carries the app's name too.
     """
     lines = dump.splitlines()
     for at, line in enumerate(lines):
         if "Window{" not in line or PACKAGE not in line:
             continue
-        for after in lines[at : at + 80]:
-            found = _APP_BOUNDS.search(after)
-            if found:
-                return int(found.group(8)), int(found.group(4))
+        bounds = app = frame = None
+        for after in lines[at + 1 :]:
+            if _WINDOW_HEADER.match(after):
+                break
+            bounds = bounds or _RECT.search(after)
+            app = app or _APP_RECT.search(after)
+            frame = frame or _FRAME.search(after)
+        screen_bottom = int(bounds.group(4)) if bounds else screen
+        app_bottom = int(app.group(4)) if app else (int(frame.group(4)) if frame else 0)
+        if app_bottom and screen_bottom:
+            return app_bottom, screen_bottom
     return None
 
 
@@ -208,7 +223,7 @@ def prove_the_bar_is_seen() -> None:
     sdk = int(str(adb("shell", "getprop", "ro.build.version.sdk")).strip() or 0)
     dump = str(adb("shell", "dumpsys", "window"))
     bar = navigation_bar_height(dump)
-    bottoms = app_and_screen_bottoms(dump)
+    bottoms = app_and_screen_bottoms(dump, screen_size()[1])
     print(f"   Android API {sdk}, navigation bar {bar} px, app/screen bottom {bottoms}", flush=True)
     if sdk < 35:
         raise Fail(
@@ -221,9 +236,10 @@ def prove_the_bar_is_seen() -> None:
             " prove that typing survives it - the emulator profile must have a navigation bar"
         )
     if bottoms is None:
+        windows = [line.strip() for line in dump.splitlines() if "Window{" in line and PACKAGE in line]
         raise Fail(
-            "could not read the app window's bounds from dumpsys window, so the walk cannot prove"
-            " that the app draws under the navigation bar"
+            f"could not read the app window's bounds from dumpsys window ({len(windows)} window line(s)"
+            " for the app), so the walk cannot prove that the app draws under the navigation bar"
         )
     app_bottom, screen_bottom = bottoms
     if app_bottom <= screen_bottom - bar:
@@ -615,9 +631,9 @@ LOGCAT = Logcat()
 
 
 def platform_state(name: str) -> None:
-    """What the platform thinks is playing at the moment of a failure: the media session and the audio system."""
+    """What the platform thinks is playing at the moment of a failure: the media session, the audio system, and the windows."""
     OUT.mkdir(parents=True, exist_ok=True)
-    for what in ("media_session", "audio"):
+    for what in ("media_session", "audio", "window"):
         (OUT / f"{name}-{what}.txt").write_text(str(adb("shell", "dumpsys", what)), encoding="utf-8")
 
 
@@ -934,8 +950,7 @@ def set_text_field(index: int, label: str, text: str) -> None:
         key("MOVE_END")
         for _ in range(len(field["label"]) + 8):
             key("DEL")
-    type_text(text)
-    wait_for(text, 10)
+    type_checked(text)
 
 
 def dismiss_bubbles() -> None:
@@ -1091,9 +1106,10 @@ def invite_someone() -> str:
     go_home()
     tap_exact("Your account")
     wait_for("Your server", 30)
-    tap_exact("Your server")
+    # A list row's label carries its subtitle too: matched by its words, not exactly.
+    tap("Your server", clickable=True)
     wait_for("Invite someone", 60)
-    tap_exact("Invite someone")
+    tap("Invite someone", clickable=True)
     wait_for("Create invitation link", 30)
     tap_exact("Create invitation link")
     end = time.monotonic() + 30
@@ -1133,8 +1149,7 @@ def join_by_invitation(url: str) -> None:
     wait_fields(2, 30)
     tap_field(0, "Username")
     wait_ime()
-    type_text(USER)
-    wait_for(USER, 10)
+    type_checked(USER)
     tap_field(1, "Password")
     wait_ime()
     type_secret(PASSWORD)
@@ -1265,12 +1280,25 @@ def like_a_song() -> None:
     swipe_left(row)
     wait_for("Added to Liked Songs", 30)
     tap_tab("Your Library")
-    wait_for("Liked Songs", 30)
+    find_scrolling("Liked Songs")
     tap("Liked Songs")
     wait_exact(SONG, 60)
     key("BACK")
     time.sleep(1)
     claim("like", "the song is liked and Liked Songs holds it", f"{SONG!r} is in Liked Songs", f"swipe left on {SONG}")
+
+
+def find_scrolling(what: str, seconds: float = 20.0, scrolls: int = 3) -> None:
+    """[what] on screen - waited for, then looked for further down a list that is longer than the screen."""
+    for attempt in range(scrolls + 1):
+        end = time.monotonic() + seconds
+        while time.monotonic() < end:
+            if matches(what):
+                return
+            time.sleep(1.0)
+        if attempt < scrolls:
+            scroll_up()
+    raise Fail(f"{what!r} was not on screen, even after scrolling")
 
 
 def open_player() -> None:
@@ -1293,19 +1321,15 @@ def make_a_playlist() -> None:
     wait_for("New playlist", 30)
     wait_fields(1, 20)
     tap_field(0, "Playlist name")
-    type_text(name)
+    type_checked(name)
     tap_exact("Create")
     wait_for(name, 60)
     key("BACK")
     time.sleep(1)
     tap_tab("Your Library")
     wait_for("Your Library", 30)
-    for _ in range(3):
-        if matches(name):
-            claim("playlist", "the queue is saved as a playlist and it is in Your Library", f"the playlist {name!r} is in Your Library", "log")
-            return
-        scroll_up()
-    raise Fail(f"the playlist {name!r} is not in Your Library")
+    find_scrolling(name)
+    claim("playlist", "the queue is saved as a playlist and it is in Your Library", f"the playlist {name!r} is in Your Library", "log")
 
 
 def restart_the_server() -> None:
@@ -1345,7 +1369,7 @@ def sign_out() -> None:
     go_home()
     tap_exact("Your account")
     wait_for("Sign out", 30)
-    tap_exact("Sign out")
+    tap("Sign out", clickable=True)
     wait_for("Sign out of", 30)
     tap_dialog_button("Sign out")
     wait_for("Welcome to", 60)
@@ -1353,7 +1377,7 @@ def sign_out() -> None:
 
 def sign_in_again(user: str, password: str) -> None:
     step("signing in again")
-    wait_fields(3, 30)
+    wait_fields(3, 60)
     set_text_field(0, "Server address", ADDRESS)
     set_text_field(1, "Username", user)
     fields = [n for n in screen() if "EditText" in n["cls"]]
