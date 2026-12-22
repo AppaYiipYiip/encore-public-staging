@@ -83,7 +83,35 @@ class ServerSetupService {
     final uri = Uri.tryParse(text);
     if (uri == null || uri.host.isEmpty) return null;
     if (uri.scheme != 'http' && uri.scheme != 'https') return null;
+    if (!_possibleHost(uri.host)) return null;
     return canonicalBaseUrl(uri);
+  }
+
+  /// Whether [host], as [Uri] reports it (brackets dropped from IPv6, other
+  /// scripts percent-encoded), can be a host name, an IPv4 address or an IPv6
+  /// address. [Uri] accepts almost any text and encodes the rest, so
+  /// "nonsense address!!" became the host "nonsense%20address!!" and the
+  /// screen offered to reach it; the form should say it is not an address.
+  static bool _possibleHost(String host) {
+    if (host.contains(':')) {
+      try {
+        Uri.parseIPv6Address(host);
+        return true;
+      } on FormatException {
+        return false;
+      }
+    }
+    final String name;
+    try {
+      name = Uri.decodeComponent(host);
+    } on ArgumentError {
+      return false;
+    }
+    final labels = name.split('.');
+    // A trailing dot is the root: `nas.example.org.` names the same machine.
+    if (labels.length > 1 && labels.last.isEmpty) labels.removeLast();
+    final label = RegExp(r'^[\p{L}\p{M}\p{N}_-]+$', unicode: true);
+    return labels.every((l) => l.isNotEmpty && label.hasMatch(l));
   }
 
   /// Form validation: `null` when [input] is an acceptable address, else a

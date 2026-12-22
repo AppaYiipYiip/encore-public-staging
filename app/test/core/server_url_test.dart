@@ -41,6 +41,42 @@ void main() {
           'http://nas.local/navidrome');
     });
 
+    test('every shape a real address has is kept', () {
+      const accepted = <String, String>{
+        '192.168.1.5:4533': 'http://192.168.1.5:4533',
+        'http://nas:4533': 'http://nas:4533',
+        'https://music.example.org/encore': 'https://music.example.org/encore',
+        '[fd00::1]:4533': 'http://[fd00::1]:4533',
+        // Docker names its services with underscores.
+        'host_with_underscore': 'http://host_with_underscore',
+        // A name outside ASCII, as the client encodes it.
+        'müsik.example.de': 'http://m%C3%BCsik.example.de',
+        // The root dot names the same machine.
+        'nas.example.org.': 'http://nas.example.org.',
+        ' http://nas.local/navidrome/ ': 'http://nas.local/navidrome',
+      };
+      for (final MapEntry(key: typed, value: expected) in accepted.entries) {
+        expect(ServerSetupService.normalizeUrl(typed)?.toString(), expected,
+            reason: '"$typed" is a real address');
+      }
+    });
+
+    test('text that cannot be an address is not one', () {
+      for (final typed in [
+        'nonsense address!!',
+        'http://nonsense address!!',
+        'a host with spaces',
+        'müsik .example.de',
+        'http://',
+      ]) {
+        expect(ServerSetupService.normalizeUrl(typed), isNull,
+            reason: '"$typed" cannot be a server address');
+      }
+      expect(ServerSetupService.validateAddress('nonsense address!!'),
+          'Enter your server address',
+          reason: 'the form says it in its own words');
+    });
+
     test('a stored endpoint from an older build is repaired on load', () {
       final e = ServerEndpoint.fromJson(
           {'label': 'Home', 'url': 'http://192.168.50.129:4533?#'});
