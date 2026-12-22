@@ -5,11 +5,13 @@ import '../../app/connection.dart'
     show ServerReachability, serverReachabilityProvider;
 import '../../app/providers.dart';
 import '../../app/server_kind.dart';
+import '../../core/result.dart';
 import '../../data/fetch/fetch_client.dart';
 import '../../data/sync/sync_scheduler.dart';
 import '../../design/tokens.dart';
 import '../common/format.dart';
 import '../instant/instant_controller.dart';
+import '../people/people_providers.dart';
 import '../providers.dart';
 import '../requests/download_service_sheet.dart';
 import '../requests/request_providers.dart';
@@ -48,6 +50,9 @@ class YourServerScreen extends ConsumerWidget {
     final instantReady = ref.watch(fetchServiceProvider).value != null;
     // An Encore server plays songs itself: nothing to find, nothing to install next to it.
     final encore = ref.watch(serverKindProvider) == ServerKind.encore;
+    // The setup advice below is for whoever runs the server; a listener sees
+    // it only if the music server says they administer it (false while unknown).
+    final isAdmin = ref.watch(isMusicServerAdminProvider).value ?? false;
     final now = ref.watch(clockProvider).now();
     final synced = sync.isSyncing
         ? 'syncing now'
@@ -59,8 +64,11 @@ class YourServerScreen extends ConsumerWidget {
       title: 'Your server',
       description: 'Encore plays music from your own server. This is what it '
           'found there, and what is missing.',
-      // Pull the page down to ask the addresses again (F40).
+      // Pull the page down to ask the addresses again (F40), and the server
+      // again: it may have turned songs from the web back on while the page
+      // was open, and the switch below must not stay disabled on an old answer.
       onRefresh: () async {
+        ref.invalidate(encoreServerInfoProvider);
         ref.read(addressRecheckProvider.notifier).ask();
       },
       children: [
@@ -92,6 +100,15 @@ class YourServerScreen extends ConsumerWidget {
           subtitle: Text('Library $synced. Play, sync, offline copies and '
               'playlists need only this.'),
         ),
+        // The browse index (artists and albums) is the one part a music server
+        // can refuse while everything else works: said quietly, with why, and
+        // only while the last pass that tried it failed (F-B27).
+        if (sync.browseFailure case final failure?)
+          ListTile(
+            leading: Icon(Icons.sync_problem_rounded, color: c.onBgMuted),
+            title: const Text('Your music list could not be refreshed'),
+            subtitle: Text(_browseReason(failure)),
+          ),
         const ServerAddressesSection(),
         const InviteSomeoneTile(),
         const PeopleTile(),
@@ -149,29 +166,30 @@ class YourServerScreen extends ConsumerWidget {
               : 'This server does not offer lyrics, so Encore looks for them '
                   'on the web and keeps what it finds on the phone.'),
         ),
-        if (!encore) ...[
+        if (!encore && isAdmin) ...[
           const SettingsSection('What does my server need?'),
           const _Need(
             icon: Icons.dns_outlined,
             title: 'A music server - required',
-            text: 'Navidrome, or any server that speaks the Subsonic API. It '
-                'keeps the library; Encore keeps a copy on the phone so '
+            text: 'A server that keeps your music and shares it with apps. '
+                'It keeps the library; Encore keeps a copy on the phone so '
                 'everything works offline.',
           ),
           const _Need(
             icon: Icons.download_for_offline_outlined,
             title: 'A download service - optional',
             text: 'The part that finds and downloads music your server does '
-                'not have (for example Lidarr with Soulseek, torrents or '
-                'YouTube behind a request page). Without it Encore is a '
-                'complete player; with it you can Request albums and import '
-                'Spotify or YouTube Music playlists.',
+                'not have (for example a download manager with a search '
+                'add-on, torrents or a video site behind a request page). '
+                'Without it Encore is a complete player; with it you can '
+                'Request albums and import playlists from other music '
+                'services.',
           ),
           const _Need(
             icon: Icons.language_rounded,
             title: 'A second address - optional',
-            text: 'Add your Tailscale address when you sign in and the '
-                'library works away from home too.',
+            text: 'A second address that works away from home can be added '
+                'when you sign in, so the library works there too.',
           ),
         ],
       ],
@@ -186,6 +204,22 @@ class YourServerScreen extends ConsumerWidget {
     return '${d.inDays} d ago';
   }
 }
+
+/// Why the music list could not be refreshed, in a listener's words: one of
+/// our own sentences for every kind of failure, never the failure's own
+/// message (a music server can put anything in it: its raw error text, a URL,
+/// a host name, an exception class name). The switch is exhaustive on the
+/// sealed type, so a new kind of failure cannot slip through unseen.
+String _browseReason(AppFailure failure) => switch (failure) {
+      AuthFailure() => 'Your music server did not accept the saved sign-in.',
+      NetworkFailure() => 'Your music server could not be reached.',
+      NotFoundFailure() => 'Your music server could not find the music list.',
+      ServerFailure() => 'Your music server answered with an error.',
+      StorageFailure() => 'The music list could not be saved on this phone.',
+      CancelledFailure() => 'The refresh was stopped before it finished.',
+      UnexpectedFailure() =>
+        'Something unexpected went wrong while reading the music list.',
+    };
 
 /// The instant-play companion service: found or not, switched on or off.
 class _InstantPlaySection extends ConsumerWidget {

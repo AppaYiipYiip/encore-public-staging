@@ -33,6 +33,10 @@ class NotificationSwitches extends ConsumerWidget {
     // catalogue look-ups), and the server does not look for new releases yet:
     // the switch says so instead of doing nothing. The stored choice is kept.
     final encore = ref.watch(serverKindProvider) == ServerKind.encore;
+    // Requests exist only when an older request service is connected next to a
+    // plain music server; without one the switch is about imports only.
+    final serviceUrl = settings.requestPortalUrl;
+    final requests = !encore && serviceUrl != null && serviceUrl.isNotEmpty;
     return Column(
       children: [
         SwitchListTile(
@@ -63,7 +67,7 @@ class NotificationSwitches extends ConsumerWidget {
                 },
         ),
         SwitchListTile(
-          title: const Text('Imports and requests'),
+          title: Text(requests ? 'Imports and requests' : 'Imports'),
           subtitle: const Text(
               'Songs of an imported playlist have arrived, or it is complete.'),
           value: settings.alertsImports,

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:drift/native.dart';
 import 'package:encore/core/clock.dart';
+import 'package:encore/core/result.dart';
 import 'package:encore/data/api/opensubsonic/opensubsonic_client.dart';
 import 'package:encore/data/db/app_database.dart';
 import 'package:encore/data/sync/endpoint_resolver.dart';
@@ -11,6 +12,27 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fake_http.dart';
 import '../../support/fake_subsonic_server.dart';
+
+/// An engine whose passes are written by the test, so the scheduler's own
+/// bookkeeping is checked without a server in the way.
+class _ScriptedEngine extends SyncEngine {
+  _ScriptedEngine({
+    required super.db,
+    required super.client,
+    required super.serverId,
+  });
+
+  /// One outcome per pass, in order.
+  final List<SyncOutcome> outcomes = [];
+
+  @override
+  Future<SyncOutcome> run({
+    SyncReason reason = SyncReason.manual,
+    bool force = false,
+    bool acceptShrink = false,
+  }) async =>
+      outcomes.removeAt(0);
+}
 
 /// Deterministic timer: callbacks run only when the test says so.
 class _ManualTimers {
@@ -52,6 +74,8 @@ void main() {
   late AppDatabase db;
   late Future<void> Function() fireLatest;
   late FakeSubsonicServer server;
+  late OpenSubsonicClient client;
+  late int serverId;
   late SyncEngine engine;
   late EndpointResolver endpoints;
   late _ManualTimers timers;
@@ -60,7 +84,7 @@ void main() {
 
   setUp(() async {
     db = AppDatabase(NativeDatabase.memory());
-    final serverId = await db.into(db.servers).insert(ServersCompanion.insert(
+    serverId = await db.into(db.servers).insert(ServersCompanion.insert(
           name: 'T',
           username: 'u',
           endpointsJson: '[]',
@@ -68,7 +92,7 @@ void main() {
         ));
     server = FakeSubsonicServer()..seed(songCount: 10, albumCount: 2);
     clock = FakeClock(DateTime.utc(2026, 10, 14, 12));
-    final client = OpenSubsonicClient(
+    client = OpenSubsonicClient(
       dio: fakeDio(server.adapter),
       baseUrl: () => Uri.parse('http://fake:4533'),
       credentials: const SubsonicCredentials(username: 'u', password: 'p'),
@@ -535,6 +559,116 @@ void main() {
 
       expect(timers.latestLive, isNotNull,
           reason: 'the sync that was skipped runs now');
+    });
+  });
+
+  // F-B27: the music server can refuse the login used to browse the library
+  // while the Encore server still answers: the pass completes and nothing on
+  // screen said the artists and albums had gone stale.
+  group('a browse failure is remembered until a browse succeeds (F-B27)', () {
+    late _ScriptedEngine scripted;
+    late SyncScheduler scriptedScheduler;
+
+    setUp(() {
+      scripted = _ScriptedEngine(db: db, client: client, serverId: serverId);
+      scriptedScheduler = SyncScheduler(
+        engine: scripted,
+        endpoints: endpoints,
+        clock: clock,
+        timerFactory: timers.create,
+      );
+    });
+
+    tearDown(() async {
+      await scriptedScheduler.dispose();
+      await scripted.dispose();
+    });
+
+    Future<void> runPass(SyncOutcome outcome) async {
+      scripted.outcomes.add(outcome);
+      scriptedScheduler.requestSync();
+      final live = timers.active.where((t) => !t.cancelled && !t.fired);
+      expect(live, isNotEmpty, reason: 'no pending timer to fire');
+      live.last.fire();
+      final deadline = DateTime.now().add(const Duration(seconds: 5));
+      do {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      } while (scriptedScheduler.status.isSyncing &&
+          DateTime.now().isBefore(deadline));
+    }
+
+    const failure = AuthFailure('Wrong username or password');
+
+    test('a failing browse is on the status', () async {
+      await runPass(const SyncCompleted(SyncStats(browseFailure: failure)));
+
+      expect(scriptedScheduler.status.browseFailure, isNotNull,
+          reason: 'the screen has to be able to say the list is stale');
+      expect(scriptedScheduler.status.browseFailure!.message,
+          'Wrong username or password');
+    });
+
+    test('a later pass that browsed successfully clears it', () async {
+      await runPass(const SyncCompleted(SyncStats(browseFailure: failure)));
+      expect(scriptedScheduler.status.browseFailure, isNotNull,
+          reason:
+              'set by the failed browse first, so clearing means something');
+
+      await runPass(const SyncCompleted(SyncStats(libraryPhaseRan: true)));
+
+      expect(scriptedScheduler.status.browseFailure, isNull);
+    });
+
+    test('a pass that did not need to browse neither clears nor sets it',
+        () async {
+      // The browse is skipped when it is not due (see _libraryDue in
+      // sync_engine.dart): no browse ran here, so there is nothing to say.
+      await runPass(const SyncCompleted(SyncStats()));
+      expect(scriptedScheduler.status.browseFailure, isNull);
+
+      await runPass(const SyncCompleted(SyncStats(browseFailure: failure)));
+      await runPass(const SyncCompleted(SyncStats()));
+
+      expect(scriptedScheduler.status.browseFailure, isNotNull,
+          reason: 'the last pass that browsed failed; this one says nothing '
+              'about the music list');
+    });
+
+    test('a pass that browsed fine and failed afterwards clears it', () async {
+      await runPass(const SyncCompleted(SyncStats(browseFailure: failure)));
+      expect(scriptedScheduler.status.browseFailure, isNotNull,
+          reason: 'set first, so clearing means something');
+
+      // The browse succeeded, then the Encore pull failed: the music list is
+      // fresh and the old sentence must not stay.
+      await runPass(const SyncFailed(
+        AuthFailure('The Encore server refused the sign-in'),
+        browseRan: true,
+      ));
+
+      expect(scriptedScheduler.status.browseFailure, isNull);
+    });
+
+    test('a failed pass that never browsed leaves it as it was', () async {
+      await runPass(const SyncCompleted(SyncStats(browseFailure: failure)));
+
+      await runPass(
+          const SyncFailed(NetworkFailure('Cannot reach the server')));
+
+      expect(scriptedScheduler.status.browseFailure, isNotNull,
+          reason: 'nothing was learned about the music list in that pass');
+    });
+
+    test('a failed pass that browsed and failed again replaces the reason',
+        () async {
+      await runPass(const SyncCompleted(SyncStats(browseFailure: failure)));
+
+      const newer = ServerFailure('The music server answered 503');
+      await runPass(const SyncFailed(NetworkFailure('Cannot reach the server'),
+          browseFailure: newer, browseRan: true));
+
+      expect(scriptedScheduler.status.browseFailure, newer,
+          reason: 'the newest attempt is what the screen must say');
     });
   });
 }

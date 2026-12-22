@@ -246,7 +246,7 @@ class _ServerAddressesSectionState
         ListTile(
           leading: const Icon(Icons.add_link_rounded),
           title: const Text('Add an address'),
-          subtitle: const Text('For example the name Tailscale gives your '
+          subtitle: const Text('For example the name your VPN gives your '
               'server, to reach it away from home.'),
           onTap: () => _add(server, endpoints),
         ),

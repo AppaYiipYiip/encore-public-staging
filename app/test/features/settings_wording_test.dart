@@ -99,7 +99,7 @@ void main() {
 
     expect(find.text('New on your server'), findsOneWidget);
     expect(find.text('New releases you do not have'), findsOneWidget);
-    expect(find.text('Imports and requests'), findsOneWidget);
+    expect(find.text('Imports'), findsOneWidget);
     expect(find.textContaining('download service'), findsNothing);
     final container =
         ProviderScope.containerOf(tester.element(find.byType(Scaffold).first));
@@ -114,6 +114,52 @@ void main() {
     await tester.tap(find.text('New on your server'));
     await settle(tester);
     expect(container.read(settingsProvider).alertsOnServer, isTrue);
+    await closeApp(tester, db);
+  });
+
+  Future<AppDatabase> openNotifications(WidgetTester tester,
+      {String? portal, bool encore = false}) async {
+    final app = await pumpApp(tester, size: const Size(390, 1800), overrides: [
+      instantAvailableProvider.overrideWithValue(true),
+      if (encore) serverKindProvider.overrideWithValue(ServerKind.encore),
+      initialSettingsProvider
+          .overrideWithValue(AppSettings(requestPortalUrl: portal)),
+    ]);
+    final element = tester.element(find.byType(Scaffold).first);
+    GoRouter.of(element).go('/settings');
+    await settle(tester);
+    await tester.tap(find.text('Notifications'));
+    await settle(tester);
+    return app.db;
+  }
+
+  testWidgets(
+      'with a request service connected the import switch says requests too',
+      (tester) async {
+    final db =
+        await openNotifications(tester, portal: 'http://requests.example:8700');
+
+    expect(find.text('Imports and requests'), findsOneWidget);
+    await closeApp(tester, db);
+  });
+
+  testWidgets('without one it says only Imports', (tester) async {
+    final db = await openNotifications(tester);
+
+    expect(find.text('Imports'), findsOneWidget);
+    expect(find.text('Imports and requests'), findsNothing,
+        reason: 'there is no request service to make requests of');
+    await closeApp(tester, db);
+  });
+
+  testWidgets(
+      'on an Encore server it says Imports even if an old request address is saved',
+      (tester) async {
+    final db = await openNotifications(tester,
+        portal: 'http://requests.example:8700', encore: true);
+
+    expect(find.text('Imports'), findsOneWidget);
+    expect(find.text('Imports and requests'), findsNothing);
     await closeApp(tester, db);
   });
 }

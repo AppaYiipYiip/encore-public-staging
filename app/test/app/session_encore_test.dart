@@ -432,6 +432,28 @@ void main() {
       expect(second.stats.browseFailure, isNull);
     });
 
+    test(
+        'a browse that succeeded is reported as done even when the pull after it fails',
+        () async {
+      await start(capabilities: {'encore': true});
+      encore.addRef('Kept', 'Artist',
+          album: 'Album', fileId: 'nd-1', meta: {'albumId': 'al0'});
+      // The first pass browses the music list and keeps it fresh.
+      final first = await session.sync.run() as SyncCompleted;
+      expect(first.stats.browseFailure, isNull);
+
+      encore.failChanges = true;
+      final second = await session.sync.run(force: true);
+
+      expect(second, isA<SyncFailed>());
+      expect((second as SyncFailed).browseRan, isTrue,
+          reason:
+              'the forced pass browsed the music list before the pull failed');
+      expect(second.browseFailure, isNull,
+          reason:
+              'the browse succeeded, so the screen must stop saying it is stale');
+    });
+
     for (final fault in _MusicFault.values) {
       test(
           'the cheap check for changes from other devices still pulls them ($fault)',
