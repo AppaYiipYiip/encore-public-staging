@@ -15,6 +15,7 @@ import '../../design/theme_rules.dart';
 import '../../design/tokens.dart';
 import '../../domain/audio_quality.dart';
 import '../common/format.dart';
+import '../common/system_bar.dart';
 import '../downloads/download_line_providers.dart';
 import '../downloads/download_providers.dart';
 import '../downloads/download_status.dart';
@@ -717,8 +718,8 @@ class AboutSettingsScreen extends StatelessWidget {
           leading: const Icon(Icons.article_outlined),
           title: const Text('Diagnostics'),
           subtitle: const Text('Recent app activity (no passwords).'),
-          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-              builder: (_) => const DiagnosticsScreen())),
+          onTap: () => Navigator.of(context).push(
+              EncorePageRoute<void>(builder: (_) => const DiagnosticsScreen())),
         ),
       ],
     );
