@@ -2,6 +2,7 @@ import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:drift_dev/api/migrations_native.dart';
 import 'package:encore/data/db/app_database.dart';
+import 'package:encore/data/db/search_dao.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../generated_migrations/schema.dart';
@@ -43,8 +44,9 @@ void main() {
   });
 
   // Every shipped version before the current one (v8 is in the list since N-39: its step to v9 adds the stopped mark of a pin; v9 since N-38: its step to v10 adds the
-  // old-formula key a downloaded copy remembers, v10 since N-45: its step to v11 adds the name of the download task of each attempt, and v10 is the schema the phones have today).
-  for (final from in const [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
+  // old-formula key a downloaded copy remembers, v10 since N-45: its step to v11 adds the name of the download task of each attempt, v11 since SRC-06: its step to v12
+  // rebuilds the search index on the fold, so the raw-text one is dropped and written again at open).
+  for (final from in const [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]) {
     test('v$from upgrades to the current schema and keeps its rows', () async {
       final schema = await verifier.schemaAt(from);
 
@@ -120,5 +122,81 @@ void main() {
     final db = AppDatabase(NativeDatabase.memory());
     await verifier.migrateAndValidate(db, current);
     await db.close();
+  });
+
+  // SRC-06: the one migration that changes what search stores. A v11 library
+  // holds the raw text in the index; v12 drops it and writes the fold's words
+  // at open. Every row must come back, and every script must be found.
+  test('a v11 library keeps every row and its non-Latin songs are found',
+      () async {
+    final schema = await verifier.schemaAt(11);
+    final raw = schema.rawDatabase;
+    raw.execute("INSERT INTO servers (id, name, username, endpoints_json, "
+        "capabilities_json, created_at_ms) VALUES (1, 'S', 'u', '[]', '{}', 0)");
+    const titles = [
+      'مَرْحَبًا بالعالم',
+      'Мой ёжик',
+      '夜に駆ける',
+      '我的中国心',
+      'เพลงรัก ของเรา',
+    ];
+    for (var i = 0; i < 200; i++) {
+      raw.execute(
+        'INSERT INTO tracks (server_id, id, title, artist, album) '
+        'VALUES (1, ?, ?, ?, ?)',
+        ['tr-$i', '${titles[i % titles.length]} $i', 'الفنان', 'ألبوم'],
+      );
+    }
+    raw.execute("INSERT INTO artists (server_id, id, name) "
+        "VALUES (1, 'ar-1', 'فيروز')");
+    raw.execute("INSERT INTO albums (server_id, id, name, artist) "
+        "VALUES (1, 'al-1', 'مكتبة', 'فيروز')");
+
+    final db = AppDatabase(schema.newConnection());
+    await verifier.migrateAndValidate(db, current);
+
+    // Nothing lost: the songs, the artist and the album are all there.
+    expect(await db.select(db.tracks).get(), hasLength(200));
+    final dao = SearchDao(db);
+    for (final word in ['مرحبا', 'ежик', '駆ける', '中国', 'รัก']) {
+      expect(await dao.tracks(1, word).get(), isNotEmpty,
+          reason: 'the index of the upgraded library does not find $word');
+    }
+    expect((await dao.artists(1, 'فيروز').get()).single.id, 'ar-1');
+    expect((await dao.albums(1, 'مكتبه').get()).single.id, 'al-1');
+    await db.close();
+  });
+
+  // The index is derived data: a database killed while it is written again is
+  // repaired by the next open, with no row lost and no stale entry left.
+  test('a half-written index is rebuilt at the next open', () async {
+    final schema = await verifier.schemaAt(11);
+    final raw = schema.rawDatabase;
+    raw.execute("INSERT INTO servers (id, name, username, endpoints_json, "
+        "capabilities_json, created_at_ms) VALUES (1, 'S', 'u', '[]', '{}', 0)");
+    for (var i = 0; i < 5; i++) {
+      raw.execute(
+        'INSERT INTO tracks (server_id, id, title) VALUES (1, ?, ?)',
+        ['tr-$i', 'مكتبة رقم $i'],
+      );
+    }
+
+    final first = AppDatabase(schema.newConnection());
+    await verifier.migrateAndValidate(first, current);
+    // What a kill in the middle of the rebuild leaves: the index emptied and
+    // one wrong entry written, the revision not yet stored.
+    await first.customStatement(
+        "INSERT INTO track_fts(track_fts) VALUES('delete-all')");
+    await first.customStatement(
+        "INSERT INTO track_fts(rowid, title) VALUES (1, 'zzz')");
+    await first.customStatement("DELETE FROM search_meta");
+    await first.close();
+
+    final again = AppDatabase(schema.newConnection());
+    // Touching it runs beforeOpen, which sees the missing revision.
+    expect(await SearchDao(again).tracks(1, 'مكتبه').get(), hasLength(5));
+    // The half-written entry is gone, not kept beside the real one.
+    expect(await SearchDao(again).tracks(1, 'zzz').get(), isEmpty);
+    await again.close();
   });
 }

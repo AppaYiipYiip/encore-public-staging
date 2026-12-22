@@ -5,7 +5,7 @@ import 'package:encore/data/db/search_dao.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// N-32 (the owner, 15 Nov 2026): find a song inside Liked Songs, as in any playlist. The finding is Search's own (the `track_fts` index,
-/// `toFtsQuery`), restricted to the songs the person has liked, so the two can never disagree about what a word finds (ADR-R42, audit B-46)
+/// `searchMatch`), restricted to the songs the person has liked, so the two can never disagree about what a word finds (ADR-R42, audit B-46)
 /// and the playlist's finding (`playlist_find_test.dart`) and this one read the same index in the same way.
 void main() {
   late AppDatabase db;
