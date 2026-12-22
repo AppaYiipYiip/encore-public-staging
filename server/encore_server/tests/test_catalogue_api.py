@@ -364,17 +364,17 @@ def test_reading_the_catalogue_makes_no_song_no_row_and_no_file(rig: Rig, tmp_pa
 # ------------------------------------------------------------------------------------------------------------------ limits
 
 
-def test_one_person_may_make_thirty_outside_requests_a_minute_and_a_cached_answer_costs_nothing(rig: Rig) -> None:
-    for n in range(10):
-        rig.ok("/catalogue/search", q=f"billie eilish {n}")  # three outside requests each: thirty
+def test_one_person_may_make_ninety_outside_requests_a_minute_and_a_cached_answer_costs_nothing(rig: Rig) -> None:
+    for n in range(30):
+        rig.ok("/catalogue/search", q=f"billie eilish {n}")  # three outside requests each: ninety
     rig.ok("/catalogue/search", q="billie eilish 0")  # remembered: nothing asked, nothing charged
-    refused = rig.get("/catalogue/search", q="billie eilish 11")
+    refused = rig.get("/catalogue/search", q="billie eilish 31")
     assert (
         refused.status_code == 429
         and refused.json()["error"]["code"] == "rate_limited"
         and refused.json()["error"]["retryAfterMs"] > 0
     )
-    assert rig.get("/catalogue/search", "nina", q="billie eilish 11").status_code == 200, "the limit is each person's own"
+    assert rig.get("/catalogue/search", "nina", q="billie eilish 31").status_code == 200, "the limit is each person's own"
 
 
 # ------------------------------------------------------------------------------------------------------------------ the Host's switch

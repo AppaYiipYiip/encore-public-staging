@@ -8,11 +8,13 @@ import '../core/logger.dart';
 import '../core/result.dart';
 import '../data/alerts/alerts_service.dart';
 import '../data/auth/credential_store.dart';
+import '../data/catalogue/catalogue_models.dart';
 import '../data/requests/portal_client.dart';
 import '../domain/release_alerts.dart';
 import '../features/requests/request_providers.dart';
 import 'notifications.dart';
 import 'providers.dart';
+import 'server_kind.dart';
 
 /// Where the request portal address and user are kept (same keys the settings
 /// controller writes) - read directly because the background job has no
@@ -76,6 +78,15 @@ Future<List<ImportSnapshot>?> readPortalImports({
   return null;
 }
 
+/// The catalogue the alerts may ask about new releases: none on an Encore
+/// server. The server does not look for releases yet (the Notifications screen
+/// says so), and the phone asks nothing outside from an Encore session
+/// (ADR-R38). A plain music server keeps the outside catalogue it always had.
+final alertsCatalogueProvider = Provider<CatalogueClient?>((ref) {
+  if (ref.watch(serverKindProvider) == ServerKind.encore) return null;
+  return ref.watch(catalogueClientProvider);
+});
+
 /// The alerts service for the configured server (foreground use: marking
 /// what the person has already seen).
 final alertsServiceProvider = Provider<AlertsService?>((ref) {
@@ -86,6 +97,6 @@ final alertsServiceProvider = Provider<AlertsService?>((ref) {
     serverId: serverId,
     clock: ref.watch(clockProvider),
     sink: ref.watch(localNotificationsProvider),
-    catalogue: ref.watch(catalogueClientProvider),
+    catalogue: ref.watch(alertsCatalogueProvider),
   );
 });

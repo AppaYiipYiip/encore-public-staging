@@ -14,6 +14,7 @@ import '../common/away_words.dart';
 import '../common/widgets.dart';
 import '../jam/jam_providers.dart';
 import '../providers.dart';
+import '../requests/request_providers.dart' show catalogueOfferedProvider;
 import 'search_results.dart';
 
 /// Recent searches, persisted locally (most recent first, max 10).
@@ -280,27 +281,31 @@ class _Browse extends ConsumerWidget {
           ),
         ],
         // The catalogue's genres: never an empty page, whatever the library holds
-        // (a friend with no songs saw nothing at all).
-        const SliverToBoxAdapter(child: SectionHeader(title: 'Browse all')),
-        SliverPadding(
-          padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
-          sliver: SliverGrid.builder(
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              mainAxisExtent: 88,
-              crossAxisSpacing: Space.md,
-              mainAxisSpacing: Space.md,
-            ),
-            itemCount: kCatalogueGenres.length,
-            itemBuilder: (context, i) => _GenreTile(
-              name: kCatalogueGenres[i].name,
-              color: _tileColors[i % _tileColors.length],
-              dimmed: away,
-              onTap: () => Nav.catalogueGenre(
-                  context, kCatalogueGenres[i].id, kCatalogueGenres[i].name),
+        // (a friend with no songs saw nothing at all). Not offered at all when
+        // this server has no catalogue (switched off, or an older server): a
+        // tile that can only open an empty page is not shown.
+        if (ref.watch(catalogueOfferedProvider)) ...[
+          const SliverToBoxAdapter(child: SectionHeader(title: 'Browse all')),
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
+            sliver: SliverGrid.builder(
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                mainAxisExtent: 88,
+                crossAxisSpacing: Space.md,
+                mainAxisSpacing: Space.md,
+              ),
+              itemCount: kCatalogueGenres.length,
+              itemBuilder: (context, i) => _GenreTile(
+                name: kCatalogueGenres[i].name,
+                color: _tileColors[i % _tileColors.length],
+                dimmed: away,
+                onTap: () => Nav.catalogueGenre(
+                    context, kCatalogueGenres[i].id, kCatalogueGenres[i].name),
+              ),
             ),
           ),
-        ),
+        ],
         if (genres.isNotEmpty) ...[
           const SliverToBoxAdapter(
               child: SectionHeader(title: 'In your library')),

@@ -70,6 +70,11 @@ class CachedCatalogueClient implements CatalogueClient {
           () => _inner.searchArtists(query, limit: limit), (l) => l.isEmpty);
 
   @override
+  Future<List<CatalogueAlbum>> searchAlbums(String query, {int limit = 5}) =>
+      _remember('search-albums:${_name(query)}:$limit',
+          () => _inner.searchAlbums(query, limit: limit), (l) => l.isEmpty);
+
+  @override
   Future<CatalogueArtist?> artist(String artistId) => _remember(
       'artist:$artistId', () => _inner.artist(artistId), (a) => a == null);
 

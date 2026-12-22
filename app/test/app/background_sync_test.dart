@@ -211,6 +211,67 @@ void main() {
     });
 
     test(
+        'an Encore session checks no releases itself: nothing of its catalogue is asked, and nothing outside either',
+        () async {
+      SharedPreferences.setMockInitialValues({
+        SettingsController.kAlertsReleases: true,
+      });
+      final id = await addServer(capabilities: '{"encore":true}');
+      await credentials.writePassword(id, 'secret');
+      final encore = FakeEncoreServer()
+        ..catalogueArtists['1'] = {
+          'id': '1',
+          'name': 'Alcest',
+          'picture': null,
+          'fans': 10,
+          'albumCount': 1,
+        }
+        ..catalogueAlbums['10'] = {
+          'id': '10',
+          'title': 'Kodama',
+          'artists': [
+            {'id': '1', 'name': 'Alcest'}
+          ],
+          'cover': null,
+          'trackCount': 6,
+          'year': 2016,
+          'releaseDate': '2016-09-30',
+          'recordType': 'album',
+        };
+      // An artist the person plays: a release check would look it up.
+      final seed = open();
+      await seed.into(seed.artists).insert(
+          ArtistsCompanion.insert(serverId: id, id: 'ar1', name: 'Alcest'));
+      await seed.into(seed.tracks).insert(TracksCompanion.insert(
+            serverId: id,
+            id: 'sr_seed',
+            title: 'Seed song',
+            artistId: const Value('ar1'),
+            starredAtMs: const Value(1700000000000),
+            playCount: const Value(5),
+          ));
+      await seed.close();
+      final outside = FakeCatalogue();
+
+      final ok = await runBackgroundSync(
+        openDatabase: open,
+        credentials: credentials,
+        clock: clock,
+        dio: Dio()..httpClientAdapter = _OneDoor(server, encore),
+        alertSink: _NoNotifications(),
+        catalogue: outside,
+      );
+
+      expect(ok, isTrue);
+      expect(encore.catalogueCalls, isEmpty,
+          reason: 'the Notifications screen says the server does not look '
+              'for new releases yet, so the phone checks none there');
+      expect(outside.searches, 0,
+          reason: 'and an Encore session never falls back to an outside '
+              'catalogue');
+    });
+
+    test(
         'a download service connected with the music login still sends import alerts',
         () async {
       SharedPreferences.setMockInitialValues({

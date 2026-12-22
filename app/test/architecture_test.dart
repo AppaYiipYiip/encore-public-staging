@@ -121,6 +121,34 @@ void main() {
         },
       );
     });
+
+    test('the outside catalogue client is made only in the plain-server path',
+        () {
+      // On an Encore server the phone asks its own server's catalogue routes and never
+      // Deezer, not even as a fallback; a plain music server keeps the outside client.
+      // So exactly one file may import it, and that file is the plain path.
+      final clientImport =
+          RegExp(r'''import\s+['"][^'"]*deezer_client\.dart['"]''');
+      final importers = [
+        for (final e in files.entries)
+          if (e.key != 'lib/data/catalogue/deezer_client.dart' &&
+              clientImport.hasMatch(e.value))
+            e.key,
+      ]..sort();
+      expect(
+        importers,
+        ['lib/data/catalogue/plain_catalogue.dart'],
+        reason: 'the outside catalogue is the plain music server\'s path '
+            'only (docs/11 ADR-R38): the Encore path asks the server',
+      );
+      expect(
+        RegExp(r'DeezerClient\(')
+            .allMatches(files['lib/data/catalogue/plain_catalogue.dart']!)
+            .length,
+        1,
+        reason: 'the plain path makes the outside client in one place',
+      );
+    });
   });
 
   group('error handling', () {

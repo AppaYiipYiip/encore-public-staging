@@ -72,6 +72,9 @@ class _SearchResultsViewState extends ConsumerState<SearchResultsView> {
     final local = ref.watch(searchResultsProvider(query));
     final catalogue = ref.watch(catalogueSearchProvider(query));
     final cause = ref.watch(awayCauseProvider);
+    // The catalogue could not be asked (off, resting, the server away): its empty lists are not "nothing found".
+    final trouble = catalogue.value?.trouble;
+    final partial = catalogue.value?.unavailable.isNotEmpty ?? false;
 
     if (local.hasError) {
       return EmptyState(
@@ -124,6 +127,14 @@ class _SearchResultsViewState extends ConsumerState<SearchResultsView> {
           message: onlyYourMusicSearched(cause),
         );
       }
+      // The catalogue was there to ask and could not answer: say why, in its own calm words, instead of "No results".
+      if (trouble != null) {
+        return EmptyState(
+          icon: Icons.cloud_off_rounded,
+          title: kCatalogueUnavailableTitle,
+          message: catalogueTroubleWords(trouble),
+        );
+      }
       return catalogue.isLoading
           ? const Padding(
               padding: EdgeInsets.all(Space.xl),
@@ -154,7 +165,13 @@ class _SearchResultsViewState extends ConsumerState<SearchResultsView> {
           const SectionHeader(title: 'Albums'),
           for (final hit in found.albums) _AlbumRow(hit: hit, onOpen: _opened),
         ],
-        if (cause != null) _MoreNeed(cause: cause),
+        if (cause != null)
+          _QuietLine(words: moreResultsNeed(cause))
+        else if (trouble != null)
+          _QuietLine(words: catalogueTroubleWords(trouble))
+        else if (partial)
+          const _QuietLine(
+              words: 'Some results could not be searched just now.'),
       ],
     );
   }
@@ -162,19 +179,19 @@ class _SearchResultsViewState extends ConsumerState<SearchResultsView> {
   void _opened() => widget.onOpen(widget.query);
 }
 
-/// The one quiet last line of the results while the server is away (S-12 offline): it takes no room above the list, has no cross, never
-/// repeats the strip, and goes by itself.
-class _MoreNeed extends StatelessWidget {
-  const _MoreNeed({required this.cause});
+/// The one quiet last line of the results (S-12 offline, or a catalogue that could not be asked): it takes no room above the list, has no
+/// cross, never repeats the strip, and goes by itself.
+class _QuietLine extends StatelessWidget {
+  const _QuietLine({required this.words});
 
-  final AwayCause cause;
+  final String words;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(Space.gutter, 14, Space.gutter, 10),
       child: Text(
-        moreResultsNeed(cause),
+        words,
         style:
             context.text.bodySmall?.copyWith(color: context.colors.onBgMuted),
       ),
