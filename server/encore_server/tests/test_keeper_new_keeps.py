@@ -37,7 +37,7 @@ from encore_server.keeper.covers import folder_has_a_picture, write_folder_pictu
 from encore_server.keeper.keeper import RESERVATIONS, Reservations
 from encore_server.keeper.placement import Placement, find_existing, is_shared_folder, plan_for_ref
 from encore_server.keeper.tagging import Tags, tags_of
-from encore_server.scheduler import Retry
+from encore_server.scheduler import GiveUp, Retry
 from tests.catalogue_fakes import RecordedDeezer
 from tests.conftest import FakeVerifier, creds, resolve
 from tests.test_album_finder import ALBUM, SINGLE, albums, derive, single_hit
@@ -148,6 +148,29 @@ def test_the_album_is_asked_by_the_downloaded_files_own_length(krig: KeepRig) ->
     krig.keep(ref)
     assert krig.lengths_asked == [FILE_LENGTH_MS]
     assert krig.row(ref)["identity_outcome"] == "matched"
+
+
+def test_a_file_that_is_not_the_songs_length_is_not_kept(krig: KeepRig) -> None:
+    """F-B12 (audit B-86): the keeper read the downloaded file's own length but compared it with nothing, so a wrong stored video id kept the
+    wrong recording for everybody, for good. It is compared with the song's now, and a file that does not fit is given up before anything is placed."""
+    krig.file_length = FILE_LENGTH_MS + 30_000
+    ref = krig.creature(duration=FILE_LENGTH_MS)
+
+    with pytest.raises(GiveUp):
+        krig.keep(ref)
+
+    assert krig.audio_paths() == [], "nothing of the wrong recording reaches the Host's disk"
+    assert krig.ref(ref)["file"] is None and krig.catalogue.searched == [], "no album is asked for a file that is not kept"
+
+
+def test_a_file_twelve_seconds_off_is_kept_because_a_listing_is_off_that_much(krig: KeepRig) -> None:
+    """N-11: an import's listing is 1 to 12 s off the file it describes (the tests here use exactly 12 s). The keep check must not refuse those
+    songs: it allows the measured listing error, and still refuses a different recording."""
+    ref = krig.creature(duration=FILE_LENGTH_MS + 12_000)
+
+    krig.keep(ref)
+
+    assert krig.audio_paths() == [f"{ALBUM_DIR}/02 - Creature.opus"] and krig.ref(ref)["file"]["navidromeSongId"] == "nd-1"
 
 
 def test_without_a_readable_file_the_listing_is_all_there_is_and_the_song_stays_in_singles(krig: KeepRig) -> None:
