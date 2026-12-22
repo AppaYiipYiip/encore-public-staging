@@ -59,6 +59,11 @@ login() { # login USER PASSWORD -> the answer's body
 }
 me_status() { status_of "$API/me" -H "Authorization: Bearer $1"; }
 env_has() { grep -Eq "^$1=" "$DIR/.env"; }
+# A value of .env: the installer writes every value double-quoted (F-B23). Enough for the values read here, none of which holds a quote or a "$".
+env_get() { sed -n "s/^$1=//p" "$DIR/.env" | head -1 | sed 's/^"\(.*\)"$/\1/'; }
+# A name with a "$" and a " #": both cut a value that is not quoted in .env (F-B23), so the running server must have it whole.
+# shellcheck disable=SC2016
+NAME='CI music $x #1'
 
 [ "$(id -u)" = 0 ] || fail "run this as root (sudo)"
 
@@ -68,14 +73,15 @@ printf '%s\n' "$PASSWORD" >"$WORK/pw"
 chmod 600 "$WORK/pw"
 mkdir -p /srv/music
 if [ "$DOOR" = browser ]; then
-    bash "$DEPLOY/install.sh" --yes --image "$IMAGE" --tag "$TAG" --name "CI music" --music-dir /srv/music >"$WORK/install.out" 2>&1 || { cat "$WORK/install.out"; fail "install.sh did not finish"; }
+    bash "$DEPLOY/install.sh" --yes --image "$IMAGE" --tag "$TAG" --name "$NAME" --music-dir /srv/music >"$WORK/install.out" 2>&1 || { cat "$WORK/install.out"; fail "install.sh did not finish"; }
 else
-    bash "$DEPLOY/install.sh" --yes --image "$IMAGE" --tag "$TAG" --name "CI music" --music-dir /srv/music --owner "$OWNER" --owner-password-file "$WORK/pw" >"$WORK/install.out" 2>&1 \
+    bash "$DEPLOY/install.sh" --yes --image "$IMAGE" --tag "$TAG" --name "$NAME" --music-dir /srv/music --owner "$OWNER" --owner-password-file "$WORK/pw" >"$WORK/install.out" 2>&1 \
         || { cat "$WORK/install.out"; fail "install.sh did not finish"; }
 fi
 cat "$WORK/install.out"
 ok "install.sh finished"
 expect "the server answers" "$(status_of "$API/info")" 200
+expect "the name reaches the server whole" "$(curl -s "$API/info" | jq -r .name)" "$NAME"
 
 step "the music server's first-account address is closed to everybody (the takeover the review found)"
 expect "POST /auth/createAdmin is refused" "$(status_of -X POST "$BASE/auth/createAdmin" -H 'Content-Type: application/json' -d '{"username":"mallory","password":"x-x-x-x-x-x-x-x"}')" 404
@@ -104,7 +110,7 @@ if [ "$DOOR" = browser ]; then
     CODE="$(sed -n 's#.*/setup?code=\([2-9A-HJ-KM-NP-Z]\{3\}-[2-9A-HJ-KM-NP-Z]\{3\}\).*#\1#p' "$WORK/install.out" | head -1)"
     [ -n "$CODE" ] || fail "the installer showed no setup link"
     env_has ENCORE_SETUP_CODE || fail "the setup code is not in .env"
-    expect "the code shown is the code in .env" "$(sed -n 's/^ENCORE_SETUP_CODE=//p' "$DIR/.env")" "$CODE"
+    expect "the code shown is the code in .env" "$(env_get ENCORE_SETUP_CODE)" "$CODE"
     ok "the installer showed the link and the code"
     [ "$(stat -c %a "$DIR/.env")" = 600 ] || fail ".env is not private"
     expect "the page opens" "$(status_of "$BASE/encore/setup")" 200
@@ -225,7 +231,7 @@ step "the time zone: the zone data loads inside the BUILT IMAGE, and the server 
 # A slim image may have no operating-system zone data: the `tzdata` package is a dependency, and this is the proof that it is in the image a stranger pulls.
 docker compose --project-directory "$DIR" exec -T encore-server python -c "from zoneinfo import ZoneInfo; ZoneInfo('Europe/Paris'); ZoneInfo('Asia/Kolkata')"     || fail "a time zone does not load inside the image: the zone data is missing"
 ok "zone data loads inside the image"
-ZONE="$(grep -E '^ENCORE_TIME_ZONE=' "$DIR/.env" | head -1 | cut -d= -f2- || true)"
+ZONE="$(env_get ENCORE_TIME_ZONE)"
 if [ -n "$ZONE" ]; then
     SEEN="$(docker compose --project-directory "$DIR" exec -T encore-server python -c "from encore_server.config import Settings; print(Settings.from_env().time_zone)")"
     expect "the server counts in the zone the installer wrote" "$SEEN" "$ZONE"
@@ -239,7 +245,7 @@ step "the helper: the socket, its owner and mode, and the token"
 expect "the socket is root:encore-helper, mode 660" "$(stat -c '%a %U %G' /run/encore/helper.sock)" "660 root encore-helper"
 expect "the directory is private to that group" "$(stat -c '%a %U %G' /run/encore)" "750 root encore-helper"
 env_has ENCORE_HELPER_TOKEN || fail "no helper token in .env"
-HTOKEN="$(sed -n 's/^ENCORE_HELPER_TOKEN=//p' "$DIR/.env")"
+HTOKEN="$(env_get ENCORE_HELPER_TOKEN)"
 [ -f "$DIR/compose.helper.yaml" ] || fail "no compose override for the helper"
 ok "the install has its helper"
 
@@ -339,8 +345,8 @@ encore update >"$WORK/update.out" 2>&1 || { cat "$WORK/update.out"; fail "encore
 cat "$WORK/update.out"
 expect_match "the helper still answers from inside the container after the update" "$(container_call status)" "^done: ok$"
 step "a run of the installer again keeps the helper (safe to repeat)"
-bash "$DEPLOY/install.sh" --yes --image "$IMAGE" --tag "$TAG" --name "CI music" --music-dir /srv/music >"$WORK/again.out" 2>&1 || { cat "$WORK/again.out"; fail "install.sh did not run twice"; }
-expect "the token is kept" "$(sed -n 's/^ENCORE_HELPER_TOKEN=//p' "$DIR/.env")" "$HTOKEN"
+bash "$DEPLOY/install.sh" --yes --image "$IMAGE" --tag "$TAG" --name "$NAME" --music-dir /srv/music >"$WORK/again.out" 2>&1 || { cat "$WORK/again.out"; fail "install.sh did not run twice"; }
+expect "the token is kept" "$(env_get ENCORE_HELPER_TOKEN)" "$HTOKEN"
 expect_match "and the helper still answers" "$(helper_call status)" "^done: ok$"
 
 step "ALL GOOD ($DOOR door)"
