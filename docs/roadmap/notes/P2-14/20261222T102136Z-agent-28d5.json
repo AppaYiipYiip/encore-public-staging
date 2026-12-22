@@ -1,0 +1,9 @@
+{
+ "id": "20261222T102136Z-agent-28d5",
+ "item": "P2-14",
+ "role": "agent",
+ "by": "Claude Code",
+ "at": "2026-12-22T10:21:36Z",
+ "type": "note",
+ "body": "22 Dec 2026 (built, not walked): on an Encore server the app asks its server for lyrics and the server asks LRCLIB once for everybody. Not done, so the item is not built: tags and .lrc files on the server, right-to-left drawing, the per-person timing offset. A plain music server still has the phone ask LRCLIB, so the outside-host ratchet has not dropped."
+}
