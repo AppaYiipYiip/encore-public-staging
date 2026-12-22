@@ -12,7 +12,7 @@ Read for this report: `docs/13-devices-jam-and-friends-across-servers.md`, `docs
 * **A friend's server is a whole trust boundary, not a person.** One hostile or hacked server can reach into the home network (server-side request forgery), fill the disk, impersonate the friend, and keep what it saw. `docs/13` says too little about each.
 * **Audio between homes is where bandwidth, YouTube pacing and legal exposure all stack.** It should be the last thing built, not the thing the Jam needs first.
 * **Recommended first slice:** friend link and profile, text and pictures only, no audio; then Jam control with each home playing its own copy; then one capped audio grant. Say **NO** to library browsing, file copying by default, backups, fetch offload and any directory.
-* **Seven questions are the owner's** (§7); the most important is what a Jam may do with a friend's upload and with a child's account.
+* **Seven questions are open** (§7); the most important is what a Jam may do with a friend's upload and with a child's account.
 
 ## 1. What is already decided and planned
 
@@ -145,7 +145,7 @@ The lesson for Encore: everyone who works for ordinary people chooses one of **a
 
 **Do not build yet:** shares of playlists or files, the guest seat, any multi-peer Jam, anything that fetches a peer URL outside the one egress gate.
 
-**Questions only the owner can answer:**
+**Open questions, each with a recommended answer** (the advisor decides them at review unless the owner does, D-59 and D-88):
 
 | Question | Why it matters | What I would answer |
 |---|---|---|
