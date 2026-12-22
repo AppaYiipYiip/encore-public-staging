@@ -179,7 +179,10 @@ class EncoreApi {
               cause: e);
         default:
           return ServerFailure(message ?? 'The server could not do that.',
-              statusCode: status, code: code, cause: e);
+              statusCode: status,
+              code: code,
+              retryAfterMs: readInt(error['retryAfterMs']),
+              cause: e);
       }
     }
     if (e.type.name.toLowerCase().contains('timeout')) {

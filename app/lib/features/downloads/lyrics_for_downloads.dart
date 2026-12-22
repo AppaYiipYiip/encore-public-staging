@@ -61,6 +61,18 @@ final lyricsForDownloadsProvider = Provider<void>((ref) {
         } on Object catch (error) {
           Log.debug('lyrics', 'download lyrics failed for $next: $error');
         }
+        // A source that asked to wait (the server's 12 looks a minute, or it is
+        // resting) is not hammered and the song is not given up: it goes back in
+        // the queue and the whole train waits what the server said. Hundreds of
+        // songs then take the time the limit allows instead of failing after 12.
+        final waitMs = lyrics.retryAfterMs;
+        if (waitMs > 0) {
+          handled.remove(next);
+          await Future<void>.delayed(
+            Duration(milliseconds: waitMs.clamp(250, 60000) + 250),
+          );
+          continue;
+        }
         // Do not hammer the lyrics source when hundreds of songs arrive.
         await Future<void>.delayed(const Duration(milliseconds: 400));
       }

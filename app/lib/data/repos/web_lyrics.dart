@@ -33,6 +33,11 @@ abstract class WebLyrics {
   /// was not asked at all (the server has not said yet whether it has the feature), so an unknown
   /// server is asked again next time instead of a wrong "none" kept for a day.
   bool get answerIsFinal;
+
+  /// Whether the phone keeps a "none" of this source for a day. False for an Encore server: the
+  /// server keeps the miss itself, with its own growing pause (an hour first), and a day-long
+  /// memory on the phone would hide every later look of the server for a day (AUDIT F22).
+  bool get rememberMiss => true;
 }
 
 /// The lyrics of an Encore server, through its own API: the server asks the outside service once
@@ -62,4 +67,7 @@ class ServerWebLyrics extends WebLyrics {
 
   @override
   bool get answerIsFinal => _listsLyrics();
+
+  @override
+  bool get rememberMiss => false;
 }

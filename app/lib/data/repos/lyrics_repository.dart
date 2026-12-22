@@ -34,6 +34,11 @@ class LyricsRepository {
   final WebLyrics? _web;
   final Clock _clock;
 
+  /// What the web asked the caller to wait before trying again, from the last [load]
+  /// (a `429`, or a server that is busy); 0 when it did not.
+  int get retryAfterMs => _retryAfterMs;
+  int _retryAfterMs = 0;
+
   /// Negative results are remembered for a day so a track without lyrics does
   /// not hit the network on every play.
   static const Duration _negativeTtl = Duration(days: 1);
@@ -81,6 +86,7 @@ class LyricsRepository {
     int? durationSec,
     bool allowNetwork = true,
   }) async {
+    _retryAfterMs = 0;
     final row = await (_db.select(_db.lyrics)
           ..where(
               (l) => l.serverId.equals(_serverId) & l.trackId.equals(trackId)))
@@ -168,11 +174,15 @@ class LyricsRepository {
             await _store(trackId, value);
             return value;
           }
-          // Remembered only when the question was really asked: an unknown
-          // server (its features not read yet) must be asked again next time.
-          if (web.answerIsFinal) await _storeNone(trackId);
+          // Remembered only when the question was really asked, and never for an
+          // Encore server: it keeps the miss itself, and a day on the phone
+          // would hide the server's own re-look (an hour first, AUDIT F22).
+          if (web.answerIsFinal && web.rememberMiss) await _storeNone(trackId);
         case Err(:final failure):
           // Network trouble: do not poison the cache with a "none".
+          if (failure is ServerFailure) {
+            _retryAfterMs = failure.retryAfterMs ?? 0;
+          }
           Log.debug('lyrics', 'web lyrics failed: ${failure.message}');
       }
     }

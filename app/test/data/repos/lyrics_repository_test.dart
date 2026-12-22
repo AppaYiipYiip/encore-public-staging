@@ -369,13 +369,56 @@ void main() {
       expect(encore.count('lyrics'), 2);
     });
 
-    test('a real "none" from the server is remembered', () async {
+    test('a real "none" from the server is not kept for a day on the phone',
+        () async {
       encore.routes['lyrics'] = (_) => FakeResponse.json({'kind': 'none'});
 
       expect(await load(serverRepo()), isNull);
       expect(await load(serverRepo()), isNull);
 
-      expect(encore.count('lyrics'), 1);
+      expect(encore.count('lyrics'), 2,
+          reason: 'the server keeps the miss itself with its own growing '
+              'pause; a day on the phone would hide its next look');
+    });
+
+    test('a rate-limited answer is not "none", and the wait is kept', () async {
+      encore.routes['lyrics'] = (_) => FakeResponse.json({
+            'error': {
+              'code': 'rate_limited',
+              'message': 'That is a lot of lyrics at once.',
+              'retryAfterMs': 5000,
+            }
+          }, status: 429);
+      final repo = serverRepo();
+
+      expect(await load(repo), isNull);
+
+      expect(repo.retryAfterMs, 5000);
+      expect(await db.select(db.lyrics).get(), isEmpty,
+          reason: 'a refusal is not remembered as "no lyrics"');
+    });
+
+    test('a garbage answer is not remembered as "none"', () async {
+      encore.routes['lyrics'] = (_) => FakeResponse.json({'kind': 'what'});
+
+      expect(await load(serverRepo()), isNull);
+
+      expect(await db.select(db.lyrics).get(), isEmpty);
+    });
+
+    test('a server with lyrics off (404) is not remembered as "none"',
+        () async {
+      encore.routes['lyrics'] = (_) => FakeResponse.json({
+            'error': {
+              'code': 'not_found',
+              'message': "This server's lyrics are switched off.",
+              'details': {'reason': 'lyrics_off'},
+            }
+          }, status: 404);
+
+      expect(await load(serverRepo()), isNull);
+
+      expect(await db.select(db.lyrics).get(), isEmpty);
     });
 
     test('an answer kept for one server is never shown for another', () async {
