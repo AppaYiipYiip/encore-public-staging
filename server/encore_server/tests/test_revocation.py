@@ -300,7 +300,9 @@ def test_the_jams_own_check_says_why_like_the_sign_in_does(rig: Rig, end: str, r
     phone = rig.sign_in("nina")
     person, device = rig.person_id("nina"), phone["device"]["id"]
     if end == "revoke":
-        assert rig.client.delete(f"{V1}/me/devices/{device}", headers=rig.bearer(rig.sign_in("nina", "tablet"))).status_code == 200
+        assert (
+            rig.client.delete(f"{V1}/me/devices/{device}", headers=rig.bearer(rig.sign_in("nina", "tablet"))).status_code == 200
+        )
     elif end == "lock":
         rig.lock("nina")
     else:
