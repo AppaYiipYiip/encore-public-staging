@@ -3,8 +3,9 @@
 > **This is the command door (D-61).** A button installer is the other door (P3-23, designed in P3-21); until it exists this is the only way in, and gate 2 (P3-18) waits for the button door. It also needs a GitHub login while the image is private (audit B-1; P3-26 decides what a person without one does).
 
 This is the guide for the first real install, done the way a user would do it. It is an **install test**, not the daily-driver release:
-the setup wizard, the admin pages, backups, update rollback and ARM computers are not built yet (list at the bottom). Things that go
-wrong are what this test is for: write down what you see, even small things.
+the rest of the setup wizard after your account, going back after an update in one step, and ARM computers are not built yet (list at
+the bottom). The admin pages, backups and restore are built and are part of it. Things that go wrong are what this test is for: write
+down what you see, even small things.
 
 ## What you need
 
@@ -47,6 +48,8 @@ It asks, in this order:
 
 Then it downloads Encore, starts it and ends by showing a **link and a setup code** (the next step), the commands for looking after the server, and what `encore funnel on` is for (optional; it needs a free Tailscale account). It prints no QR code: the one it used to print opened the music server's own page in a phone's browser and the app cannot scan it; a code that carries an Encore setup link comes with the pairing link (AUDIT F16).
 
+**Save the backup key it shows on the way.** Before the first backup, the installer prints **Your backup key** and a line that starts with `AGE-SECRET-KEY-1`. That key locks every backup: it is shown only this once, and Encore does not keep it, so put it in a password manager or write it on paper and keep it safe now. Without it a backup cannot be opened - by you or by anybody - and it cannot be made again. `encore restore FILE` asks for it, and `sudo encore secure --check` asks you to paste it and tells you whether the one you saved is the right one.
+
 **3. Make your account, in a browser.** Open the link the installer printed (like `http://192.168.1.23:4533/setup?code=7KQ-4MZ`) in a browser on the same network: a computer, or the phone itself. If the link does not open, go to the same address without `?code=...` and type the setup code. Choose your name, a username and a password (8 or more characters); *Create my account* shows your **recovery key** once (five groups of letters and digits): write it down or print the page, it is how you get back in if you forget your password (`sudo encore reset-password YOURUSERNAME` on that computer asks for it; `sudo encore recovery-key` makes a new one). Then you land in the admin pages signed in. The code is only for this step and stops working once your account exists; `sudo encore status` shows the link again while it is still to do. (For an install nobody sits at, `--owner NAME` makes the account in the installer instead.)
 
 **4. Sign in on the Encore app.** On a phone on the same Wi-Fi: Encore app, *Connect*, the address the installer printed (like `192.168.1.23:4533`),
@@ -58,7 +61,7 @@ the username and password you just made. Your library arrives in a few seconds.
 
 * Search for a song you do not have and play it (it streams from the web in a few seconds; playing does not save it).
 * Like a song, make a playlist; then open the app on a second phone with the same login: they show up there within a couple of seconds.
-* *Your server > Invite someone* makes a link. (On the home network only until step 5 is done; the dialog says so.)
+* *Your server > Invite someone* makes a link. (On the home network only until step 6 is done; the dialog says so.)
 * Import a playlist from Spotify or YouTube Music: **a short one, 10 songs or fewer**, please. Many look-ups in a row get your home internet
   address refused by YouTube for a day.
 
@@ -80,15 +83,15 @@ encore status                  is it running, at which address
 encore logs                    what the server says (Ctrl-C to stop)
 encore update                  the newest version (a backup is made first)
 encore backup                  a copy of your accounts, playlists and likes, now (also made every night)
-encore restore FILE            put such a copy back (what is there now is set aside, not deleted); you type  restore  to confirm, or add --yes in a script
+encore restore FILE            put such a copy back (it asks for the backup key you saved; what is there now is set aside, not deleted); you type  restore  to confirm, or add --yes in a script
 encore uninstall               remove Encore; your music and Encore's data stay
 encore uninstall --everything  remove Encore's data too (never your music)
 ```
 
 Backups are in `/opt/encore/backups` (the newest 7, readable by the administrator only; each holds a login that Encore needs, so keep copies
-private). Your **music** is not in them: it is your own folder, which Encore reads and never changes (the songs it keeps from the web are added in the `Encore/` folder inside it). A backup is also what moves Encore to another
+private). They are locked with the backup key you saved: the file alone is not enough, `encore restore` needs that key to open one. Your **music** is not in them: it is your own folder, which Encore reads and never changes (the songs it keeps from the web are added in the `Encore/` folder inside it). A backup is also what moves Encore to another
 computer: copy the backup file **and your music folder** (with the `Encore/` folder inside it, where songs Encore kept are), install Encore there
-pointing at that folder, then `encore restore FILE`. `encore uninstall --everything` also deletes the backups, so copy them away first if you want to keep them.
+pointing at that folder, then `encore restore FILE` (with the backup key). `encore uninstall --everything` also deletes the backups, so copy them away first if you want to keep them.
 
 Running the installer again is safe: what is there is kept and brought up to date.
 
@@ -107,9 +110,13 @@ file and what you saw. To start over completely: `encore uninstall --everything`
 
 ## What is not in this test
 
-The browser setup wizard (questions are asked in the terminal instead), the admin pages, update with rollback, ARM
-computers (Raspberry Pi), `encore.local` (use the numbers address), and everything in phases P3 to P5 of `docs/tasks`. The decisions
-behind what is here are `docs/11-decision-log.md`, ADR-R19 to R32.
+* The rest of the browser setup wizard after your account: the installer asks the server's name, the music folder and Docker in the terminal, and the pages for the music folder, the line test, the add-ons, away from home and the first invitation (`docs/36` section 2) are not built yet.
+* Going back after an update in one step: `encore update` keeps the program that was running and a backup, and says what to do if the new one does not start (`docs/22` section 3), but nothing puts it back for you.
+* ARM computers (Raspberry Pi): the image is for 64-bit Intel/AMD only.
+* `encore.local`: use the numbers address the installer prints.
+* What is still open in phases P3 to P5 of `docs/tasks`.
+
+The decisions behind what is here are `docs/11-decision-log.md`, ADR-R19 to R32.
 
 ## Measured on a clean VM (Ubuntu 26.04, 2 vCPU, 3 GB)
 

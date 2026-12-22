@@ -16,6 +16,14 @@ love on your own disk, and lets your family and friends listen too. No subscript
 * Listen together with friends on your server (Jam: built, still being proven and being changed); with friends who run their own Encore server it is planned.
 * Works away from home without opening router ports (Tailscale Funnel: proved once on a test server, see `docs/evidence/c05`; not yet from a phone on mobile data).
 
+## Install it
+
+You need a fresh computer or VM with **Ubuntu Server or Debian**, a **64-bit Intel/AMD** processor, **2 GB of memory or more**, **6 GB free where Encore is installed** and **10 GB free on the disk that holds your music**, and an internet connection. Nothing else has to be installed: the installer asks before it installs Docker. (ARM computers such as a Raspberry Pi are not supported yet.)
+
+Follow [`docs/guides/install-test.md`](docs/guides/install-test.md) step by step: it signs in to GitHub (the server image is private for now), downloads and runs the installer, makes your account in a browser, and connects the app.
+
+**The Android app has no public download yet** - no store listing and no release file. The person who runs your server sends you the app file and an invitation link (see [`docs/guides/friend.md`](docs/guides/friend.md)), or you build it from [`app/`](app) with Flutter.
+
 ## How it is organised
 
 | Folder | What it is |
