@@ -1,0 +1,9 @@
+{
+ "id": "20261222T160925Z-agent-05c7",
+ "item": "P6-08",
+ "role": "agent",
+ "by": "Claude (implementation sub-agent, 22 Dec)",
+ "at": "2026-12-22T16:09:25Z",
+ "type": "detail",
+ "body": "Advisor, 22 Dec 2026 (the harsh round's top 20, no. 20): from now on every new phone page is also drawn at tablet width; building comes after the Host's pages (P4-11). One check now: open the main pages once at 600 and at 840 dp. Anything cut off or impossible to reach is a fault and comes back to this round."
+}

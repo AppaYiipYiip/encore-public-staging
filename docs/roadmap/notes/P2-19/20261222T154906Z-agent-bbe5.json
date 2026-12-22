@@ -1,0 +1,9 @@
+{
+ "id": "20261222T154906Z-agent-bbe5",
+ "item": "P2-19",
+ "role": "agent",
+ "by": "Claude (implementation sub-agent, 22 Dec)",
+ "at": "2026-12-22T15:49:06Z",
+ "type": "detail",
+ "body": "Inside joining the work now goes in this order: the first screen (already in the fault round), finding your server on the Wi-Fi, keeping only a device key on the phone instead of your music server password, the device list (so signing out a lost phone is real), pairing the Host's first phone, and a new device showing a code. Finding the server comes first because it needs only what is already built, so it must not wait behind the larger password work. The browser player stays after Jam and the friend build."
+}

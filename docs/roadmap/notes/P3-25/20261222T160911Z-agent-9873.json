@@ -1,0 +1,9 @@
+{
+ "id": "20261222T160911Z-agent-9873",
+ "item": "P3-25",
+ "role": "agent",
+ "by": "Claude (implementation sub-agent, 22 Dec)",
+ "at": "2026-12-22T16:09:11Z",
+ "type": "detail",
+ "body": "Advisor, 22 Dec 2026 (the harsh round's top 20, no. 17): the installer already installs the helper, so nothing changes there. Without the helper, \"Back up now\" is not on the page at all (only the sentence and the command), not greyed out; and the \"install as a stranger\" check also checks that the helper answers."
+}

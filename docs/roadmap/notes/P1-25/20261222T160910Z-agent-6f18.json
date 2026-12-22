@@ -1,0 +1,9 @@
+{
+ "id": "20261222T160910Z-agent-6f18",
+ "item": "P1-25",
+ "role": "agent",
+ "by": "Claude (implementation sub-agent, 22 Dec)",
+ "at": "2026-12-22T16:09:10Z",
+ "type": "detail",
+ "body": "Advisor, 22 Dec 2026 (the harsh round's top 20, no. 13): remove the \"Your other devices\" heading and its row from the Devices sheet. A shipped app does not advertise what it lacks; the section comes back with P4-07 when it works."
+}
