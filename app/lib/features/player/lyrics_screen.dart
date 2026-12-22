@@ -436,7 +436,7 @@ class _LyricsBody extends ConsumerWidget {
             );
           }
           final line = lyrics.lines[i];
-          final isActive = lyrics.synced && i == active;
+          final isActive = lyrics.highlightsLine(i, active);
           final isPast = lyrics.synced && i < active;
           final key = keys.putIfAbsent(i, GlobalKey.new);
           final opacity = !lyrics.synced

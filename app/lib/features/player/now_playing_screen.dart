@@ -579,15 +579,21 @@ class _LyricsPreview extends ConsumerWidget {
     final c = context.colors;
     final has = lyrics != null && !lyrics.isEmpty;
 
-    var shown = const <LyricLine>[];
+    // The lines the card shows, each with its index in the whole lyric so the
+    // highlight can be the Lyrics page's own rule (blank lines are skipped
+    // here but still counted there).
+    var active = -1;
+    final shown = <(int, LyricLine)>[];
     if (has) {
-      final active = lyrics.synced
+      active = lyrics.synced
           ? ref.watch(playbackPositionProvider
               .select((p) => lyrics.activeIndex(p.value?.inMilliseconds ?? 0)))
           : -1;
-      final start = lyrics.synced ? (active < 0 ? 0 : active) : 0;
-      shown =
-          lyrics.lines.skip(start).where((l) => !l.isBlank).take(4).toList();
+      final start = active < 0 ? 0 : active;
+      for (var i = start; i < lyrics.lines.length && shown.length < 4; i++) {
+        final line = lyrics.lines[i];
+        if (!line.isBlank) shown.add((i, line));
+      }
     }
 
     final Widget body;
@@ -595,16 +601,16 @@ class _LyricsPreview extends ConsumerWidget {
       body = Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          for (var i = 0; i < shown.length; i++)
+          for (final (index, line) in shown)
             Padding(
               padding: const EdgeInsets.only(bottom: 4),
               child: Text(
-                shown[i].text,
+                line.text,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: context.text.titleMedium?.copyWith(
                   fontWeight: FontWeight.w800,
-                  color: i == 0 && lyrics.synced
+                  color: lyrics.highlightsLine(index, active)
                       ? c.onBg
                       : c.onBg.withValues(alpha: 0.65),
                 ),
@@ -653,8 +659,8 @@ class _LyricsPreview extends ConsumerWidget {
                             onTap: () => unawaited(_share(
                                 context,
                                 ref,
-                                shareLyricsTextFor(
-                                    track, [for (final l in shown) l.text]))),
+                                shareLyricsTextFor(track,
+                                    [for (final (_, l) in shown) l.text]))),
                             radius: 20,
                             child: Padding(
                               padding: const EdgeInsets.all(4),
