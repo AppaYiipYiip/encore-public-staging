@@ -423,6 +423,15 @@ class EncoreApi {
         return SignedAddress(address, _expiry(body));
       });
 
+  // ------------------------------------------------------------------ the catalogue
+
+  /// One call of the server's catalogue (docs/17 "The catalogue"): [path] under `catalogue/` with its query, answered as the server's own
+  /// JSON. The phone's limit for these calls is 4 s (docs/17 section 7); the server answers inside 2.5 s and names the part it could not ask.
+  Future<Result<Map<String, dynamic>>> catalogue(String path,
+          {Map<String, Object?> query = const {}}) =>
+      guard(() async => await _send('GET', '/catalogue/$path',
+          query: query, receiveTimeout: const Duration(seconds: 4)));
+
   // ------------------------------------------------------------------ how the server keeps the songs of a download
 
   /// Says which downloads this device watches (an empty list stops) and reads how they go now; from then on the server pushes `keep.progress` to

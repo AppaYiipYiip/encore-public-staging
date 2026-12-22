@@ -103,6 +103,21 @@ class CatalogueTrack {
   final bool officialVideo;
 }
 
+/// Why a catalogue answer is missing what was asked: the reason a screen words
+/// instead of showing an empty list that would mean "nothing found".
+enum CatalogueTrouble {
+  /// The catalogue is switched off on this server (its Host turned it off),
+  /// or this server has no catalogue at all (an older one).
+  off,
+
+  /// The catalogue could not be asked just now (it is resting, or this person
+  /// is asking too much): try again later.
+  busy,
+
+  /// The server (or the line to it) did not answer.
+  unreachable,
+}
+
 @immutable
 class CatalogueResults {
   const CatalogueResults({
@@ -110,6 +125,8 @@ class CatalogueResults {
     this.albums = const [],
     this.tracks = const [],
     this.ownedArtists = const {},
+    this.unavailable = const {},
+    this.trouble,
   });
 
   static const CatalogueResults empty = CatalogueResults();
@@ -117,6 +134,14 @@ class CatalogueResults {
   final List<CatalogueArtist> artists;
   final List<CatalogueAlbum> albums;
   final List<CatalogueTrack> tracks;
+
+  /// The kinds the catalogue could not be asked for (the server's words:
+  /// `artists`, `albums`, `tracks`). Their lists are empty for that reason, not
+  /// because nothing was found: a screen must not say "No results".
+  final Set<String> unavailable;
+
+  /// Why the answer is missing (or partly missing), when it is.
+  final CatalogueTrouble? trouble;
 
   /// Catalogue artist id -> library artist id, for the artists the library
   /// has. Such an artist is *kept* in [artists] (its page shows what is
@@ -134,6 +159,8 @@ class CatalogueGenreChart {
     this.tracks = const [],
     this.artists = const [],
     this.albums = const [],
+    this.unavailable = const {},
+    this.trouble,
   });
 
   static const CatalogueGenreChart empty = CatalogueGenreChart();
@@ -141,6 +168,13 @@ class CatalogueGenreChart {
   final List<CatalogueTrack> tracks;
   final List<CatalogueArtist> artists;
   final List<CatalogueAlbum> albums;
+
+  /// The parts the catalogue could not be asked for (the server's words:
+  /// `tracks`, `artists`, `albums`), empty for that reason.
+  final Set<String> unavailable;
+
+  /// Why the chart is missing (or partly missing), when it is.
+  final CatalogueTrouble? trouble;
 
   bool get isEmpty => tracks.isEmpty && artists.isEmpty && albums.isEmpty;
 }
