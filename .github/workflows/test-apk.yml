@@ -1,0 +1,79 @@
+name: Test APK
+
+# Builds the test APKs a walk installs when the team's PC cannot build one while
+# the tests run: release mode, for testing only, never handed out. The app is
+# signed with a test key (the debug key until the test-build change lands).
+#
+# Start it on a branch that needs an APK: push to a branch named `apk/...`, or
+# run it by hand from the Actions tab. Each artifact is named with the commit sha
+# and kept 7 days.
+
+# Runner: `ubuntu-26.04` on purpose, not `ubuntu-latest` (same reason as app.yml;
+# reminder: `docs/roadmap/notes/P0-11`).
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['apk/**']
+
+# No secrets and nothing written: these APKs are built and uploaded, never published.
+permissions:
+  contents: read
+
+jobs:
+  test-apk:
+    name: Test APK (${{ matrix.platform }})
+    runs-on: ubuntu-26.04
+    timeout-minutes: 45
+    strategy:
+      # One platform failing must not cancel the other: a walk often needs both.
+      fail-fast: false
+      matrix:
+        include:
+          - platform: android-arm64
+            artifact: arm64
+          - platform: android-x64
+            artifact: x64
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.47.7
+          channel: stable
+          cache: true
+
+      - name: Dependencies
+        run: flutter pub get
+
+      - name: Generate code (Drift)
+        run: dart run build_runner build --delete-conflicting-outputs
+
+      # The test-build opt-in gives the test app its own id and a fixed test key.
+      # A build that does not know it ignores both, so this works before it lands:
+      # `--android-project-arg` is Flutter's `-P` for the Gradle project.
+      - name: Build the test APK (up to three tries)
+        env:
+          ENCORE_TEST_BUILD: '1'
+        run: |
+          for attempt in 1 2 3; do
+            if flutter build apk --release --target-platform ${{ matrix.platform }} --android-project-arg=encoreTestBuild=true; then exit 0; fi
+            echo "::warning::APK build, try $attempt of 3 failed"
+            sleep 30
+          done
+          exit 1
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: encore-test-apk-${{ matrix.artifact }}-${{ github.sha }}
+          path: app/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 7
