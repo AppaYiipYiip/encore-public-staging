@@ -42,8 +42,12 @@ class ImportScreen extends ConsumerWidget {
     if (ref.watch(playlistImportBackendProvider) != null) {
       return PlaylistImportScreen(sharedText: sharedText);
     }
-    final searching = ref.watch(fetchServiceProvider).isLoading ||
-        ref.watch(fetchInfoProvider).isLoading;
+    // Only the first look takes the page: the look is made again by itself (no answer, another network), and the page that is open stays
+    // then, with what was typed on it.
+    final service = ref.watch(fetchServiceProvider);
+    final info = ref.watch(fetchInfoProvider);
+    final searching = (service.isLoading && !service.hasValue) ||
+        (info.isLoading && !info.hasValue);
     if (searching) {
       return Scaffold(
         appBar: AppBar(title: const Text('Import music')),
