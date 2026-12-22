@@ -2,6 +2,7 @@ import 'package:encore/data/catalogue/catalogue_models.dart';
 import 'package:encore/data/db/app_database.dart';
 import 'package:encore/features/common/widgets.dart';
 import 'package:encore/features/instant/instant_controller.dart';
+import 'package:encore/features/player/playback_facade.dart';
 import 'package:encore/features/requests/request_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -45,10 +46,12 @@ void main() {
   }
 
   Future<({AppDatabase db, FakePlaybackFacade facade})> openArtist(
-      WidgetTester tester) async {
+      WidgetTester tester,
+      {PlaybackSnapshot? playing}) async {
     final app = await pumpApp(
       tester,
       size: const Size(390, 1800),
+      playing: playing,
       overrides: [
         catalogueClientProvider.overrideWithValue(opeth()),
         instantAvailableProvider.overrideWithValue(true),
@@ -94,6 +97,41 @@ void main() {
 
     expect(find.text('Play next'), findsOneWidget);
     expect(app.facade.calls.where((c) => c.startsWith('playTracks')), isEmpty);
+
+    await closeApp(tester, app.db);
+  });
+
+  testWidgets(
+      'a Popular row lights up when its song plays, by catalogue id or library id',
+      (tester) async {
+    // The catalogue song p1 is in the library as al4-t1. Tapping it plays the
+    // catalogue list, so the playing entry can carry p1 (the stream) while the
+    // row drawn is al4-t1: it lit before the row became a TrackTile. It must
+    // also light when the library copy itself plays.
+    final app = await openArtist(
+      tester,
+      playing: const PlaybackSnapshot(
+        track: NowPlayingTrack(id: 'p1', title: 'Opening Ghost'),
+        isPlaying: true,
+      ),
+    );
+
+    final row = find.ancestor(
+        of: find.text('Opening Ghost'), matching: find.byType(TrackTile));
+    Text title() => tester.widget<Text>(
+        find.descendant(of: row, matching: find.text('Opening Ghost')));
+
+    expect(title().style?.fontWeight, FontWeight.w700,
+        reason: 'the catalogue id of the song is what plays');
+
+    app.facade.emit(const PlaybackSnapshot(
+      track: NowPlayingTrack(id: 'al4-t1', title: 'Opening Ghost'),
+      isPlaying: true,
+    ));
+    await settle(tester);
+
+    expect(title().style?.fontWeight, FontWeight.w700,
+        reason: 'the library copy of the song is what plays');
 
     await closeApp(tester, app.db);
   });

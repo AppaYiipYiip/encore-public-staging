@@ -18,15 +18,15 @@ import 'catalogue_providers.dart';
 import 'catalogue_widgets.dart';
 
 /// The library's row of a catalogue song, when the library holds it: the same
-/// title (edition suffixes such as "(Remastered)" ignored), and the album when
-/// two songs share a title. `null` when it cannot be told which one: never a
-/// guess.
+/// title (edition suffixes such as "(Remastered)" ignored), a length within
+/// [_sameRecordingSeconds] when both lengths are known, and the album when two
+/// songs share a title. `null` when it cannot be told which one: never a guess.
 @visibleForTesting
 TrackRow? libraryTrackFor(CatalogueTrack track, List<TrackRow> tracks) {
   final title = normalizeForMatch(track.title);
   final same = [
     for (final t in tracks)
-      if (normalizeForMatch(t.title) == title) t,
+      if (normalizeForMatch(t.title) == title && _lengthAgrees(track, t)) t,
   ];
   if (same.length == 1) return same.single;
   final album = track.albumTitle;
@@ -37,6 +37,19 @@ TrackRow? libraryTrackFor(CatalogueTrack track, List<TrackRow> tracks) {
       if (t.album != null && normalizeForMatch(t.album!) == wanted) t,
   ];
   return onAlbum.length == 1 ? onAlbum.single : null;
+}
+
+/// How far two lengths of the same recording may be apart: a remaster or a
+/// rounded tag is a few seconds; a live or extended cut is minutes.
+const int _sameRecordingSeconds = 15;
+
+/// Whether [t] can be the same recording as [track] by length. `0` and no
+/// length both mean the library does not know: the title alone decides then.
+bool _lengthAgrees(CatalogueTrack track, TrackRow t) {
+  final want = track.duration?.inSeconds;
+  final have = t.durationSec;
+  if (want == null || want <= 0 || have == null || have <= 0) return true;
+  return (want - have).abs() <= _sameRecordingSeconds;
 }
 
 /// The sections of an artist's page, the way streaming apps lay them out: **Popular** songs first, then **Albums**, **Singles and EPs**
@@ -143,7 +156,10 @@ class _ArtistPopularSectionState extends ConsumerState<ArtistPopularSection> {
                 if (row != null) {
                   // The library holds it: the same row widget and the same
                   // menu as every other song row (B-121), not a second one.
-                  final rowCurrent = playingId == row.id;
+                  // The catalogue entry can still be what plays (its stream
+                  // carries the catalogue id), so the row is current in every
+                  // case the catalogue row was, and when the library copy is.
+                  final rowCurrent = playingId == row.id || current;
                   return TrackTile(
                     track: row,
                     showAlbum: true,

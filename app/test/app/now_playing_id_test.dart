@@ -42,11 +42,14 @@ void main() {
     await db.close();
   });
 
-  SessionPlayRecorder recorder() => SessionPlayRecorder(
+  SessionPlayRecorder recorder(
+          {Future<String?> Function(QueueItem)? resolveStreamed}) =>
+      SessionPlayRecorder(
         db: db,
         serverId: serverId,
         session: () => session,
         clock: FakeClock(DateTime.utc(2026, 10, 15, 12)),
+        resolveStreamed: resolveStreamed,
       );
 
   /// The ids the music server was told, one per "now playing" it got.
@@ -96,5 +99,64 @@ void main() {
     ));
 
     expect(sentIds(), isEmpty, reason: 'a catalogue id is not its own');
+  });
+
+  QueueItem streamed() => QueueItem.streamed(
+        uid: 2,
+        id: 'cat-9',
+        title: 'Opening Kodama',
+        artist: 'Alcest',
+        album: 'Kodama',
+        uri: Uri.parse('http://svc/api/play/abc/audio'),
+      );
+
+  test('a streamed song counts by the library copy it was imported as',
+      () async {
+    await recorder(resolveStreamed: (_) async => 'al1-t1')
+        .nowPlaying(streamed());
+
+    expect(sentIds(), ['al1-t1'],
+        reason: 'the music server knows the copy in the library');
+  });
+
+  test('a streamed song whose library copy is a kept ref pings the file id',
+      () async {
+    await (db.update(db.tracks)..where((t) => t.id.equals('al1-t1'))).write(
+        const TracksCompanion(isRef: Value(true), fileId: Value('nav-77')));
+
+    await recorder(resolveStreamed: (_) async => 'al1-t1')
+        .nowPlaying(streamed());
+
+    expect(sentIds(), ['nav-77']);
+  });
+
+  test('a streamed song whose library copy is a ref with no file tells nothing',
+      () async {
+    await (db.update(db.tracks)..where((t) => t.id.equals('al1-t1')))
+        .write(const TracksCompanion(isRef: Value(true)));
+
+    await recorder(resolveStreamed: (_) async => 'al1-t1')
+        .nowPlaying(streamed());
+
+    expect(sentIds(), isEmpty);
+  });
+
+  test('a library id it cannot place tells the music server nothing', () async {
+    await recorder(resolveStreamed: (_) async => 'nowhere')
+        .nowPlaying(streamed());
+
+    expect(sentIds(), isEmpty);
+  });
+
+  test('an entry under a music-server id from before the move pings that id',
+      () async {
+    await (db.update(db.tracks)..where((t) => t.id.equals('al1-t1'))).write(
+        const TracksCompanion(isRef: Value(true), fileId: Value('old-nav-9')));
+
+    await recorder().nowPlaying(
+        const QueueItem(uid: 3, id: 'old-nav-9', title: 'Opening Kodama'));
+
+    expect(sentIds(), ['old-nav-9'],
+        reason: 'the ref keeping that file answers for the old id (B-146)');
   });
 }
