@@ -118,6 +118,12 @@ jobs:
             exit 1
           fi
 
+      # Resources found only by name at run time are invisible to the resource
+      # shrinker (res/raw/keep.xml): prove the media notification's buttons
+      # survived, or the APK installs fine and has none of them below Android 13.
+      - name: Check the APK kept the resources looked up by name
+        run: python3 ../tools/check_apk_resources.py build/app/outputs/flutter-apk/app-release.apk
+
       - uses: actions/upload-artifact@v7
         with:
           name: encore-test-apk-${{ matrix.artifact }}-${{ github.sha }}
