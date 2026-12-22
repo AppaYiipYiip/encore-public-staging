@@ -352,8 +352,9 @@ def test_helper_install_writes_the_units_the_directory_mount_and_the_token_once(
     )
     assert 'group_add:\n      - "${ENCORE_HELPER_GID}"' in override and "ENCORE_HELPER_TOKEN: ${ENCORE_HELPER_TOKEN}" in override
     token = re.search(r"^ENCORE_HELPER_TOKEN=(\S+)$", install.env, re.M)
-    assert token is not None and re.fullmatch(r"[A-Za-z0-9]{32,128}", token.group(1)), "a token the session accepts"
-    assert token.group(1) not in override, "no secret in the override"
+    # The settings file quotes every value (F-B23): the token itself is what is inside the quotes.
+    assert token is not None and re.fullmatch(r'"[A-Za-z0-9]{32,128}"', token.group(1)), "a token the session accepts"
+    assert token.group(1).strip('"') not in override, "no secret in the override"
     again = install.encore("helper", "install", "--files-only", extra_env=env)
     assert again.returncode == 0 and re.findall(r"^ENCORE_HELPER_TOKEN=(\S+)$", install.env, re.M) == [token.group(1)], (
         "run again, the token is kept"

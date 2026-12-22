@@ -73,6 +73,38 @@ def helpers() -> str:
     return script[start:end]
 
 
+def function(name: str, path: Path | None = None) -> str:
+    """The text of one function, from `name() {` to the closing brace at the start of a line."""
+    text = (path or DEPLOY / "encore").read_text(encoding="utf-8")
+    match = re.search(rf"^{re.escape(name)}\(\) \{{.*?^\}}\n", text, re.S | re.M)
+    assert match is not None, name
+    return match.group(0)
+
+
+def settings_block(path: Path) -> str:
+    """The block that writes and reads the settings file (.env): install.sh and `encore` carry the same copy."""
+    text = path.read_text(encoding="utf-8")
+    start = text.index("# BEGIN the settings file")
+    end = text.index("# END the settings file")
+    return text[start:end]
+
+
+def run_settings(tmp_path: Path, body: str, env_text: str = "", value: str | None = None) -> subprocess.CompletedProcess[str]:
+    """Runs [body] with the `encore` copy of the settings functions, on a made-up install in [tmp_path]; [value] arrives as $VALUE (never on the command line)."""
+    assert BASH is not None
+    (tmp_path / ".env").write_text(env_text, encoding="utf-8", newline="\n")
+    script = f'DIR="{tmp_path.as_posix()}"; set -Eeuo pipefail\n{settings_block(DEPLOY / "encore")}\n{body}'
+    return subprocess.run(
+        [BASH, "-c", script],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+        timeout=60,
+        env={**os.environ, "VALUE": value or ""},
+    )
+
+
 def run(function_call: str, status: str) -> tuple[int, str]:
     assert BASH is not None
     result = subprocess.run(
@@ -171,7 +203,7 @@ def run_env(tmp_path: Path, body: str, env_text: str | None) -> tuple[int, str, 
     env_file = tmp_path / ".env"
     if env_text is not None:
         env_file.write_text(env_text, encoding="utf-8", newline="\n")
-    functions = script_lines("ENV_FILE=", "set_env() {", "unset_env() {", "refresh_home_url() {")
+    functions = settings_block(DEPLOY / "encore") + "\n" + function("unset_env") + script_lines("refresh_home_url() {")
     script = f'DIR="{tmp_path.as_posix()}"; PORT=4533; host_ip() {{ echo 192.168.1.9; }}\n{functions}\n{body}'
     result = subprocess.run([BASH, "-c", script], capture_output=True, text=True, check=False, timeout=30)
     return result.returncode, result.stdout.strip(), env_file.read_text(encoding="utf-8") if env_file.exists() else ""
@@ -182,13 +214,13 @@ def test_a_setting_that_is_there_is_replaced_and_the_others_are_left_alone(tmp_p
         tmp_path, "set_env ENCORE_AWAY_URL https://b.example.ts.net", "A=1\nENCORE_AWAY_URL=https://a.example.ts.net\nZ=2\n"
     )
 
-    assert code == 0 and text == "A=1\nENCORE_AWAY_URL=https://b.example.ts.net\nZ=2\n"
+    assert code == 0 and text == 'A=1\nENCORE_AWAY_URL="https://b.example.ts.net"\nZ=2\n'
 
 
 def test_a_setting_that_is_missing_is_added_at_the_end(tmp_path: Path) -> None:
     _, _, text = run_env(tmp_path, "set_env ENCORE_AWAY_URL https://b.example.ts.net", "A=1\n")
 
-    assert text == "A=1\nENCORE_AWAY_URL=https://b.example.ts.net\n"
+    assert text == 'A=1\nENCORE_AWAY_URL="https://b.example.ts.net"\n'
 
 
 def test_taking_a_setting_away_removes_that_line_and_nothing_that_only_looks_like_it(tmp_path: Path) -> None:
@@ -206,13 +238,80 @@ def test_taking_away_a_setting_that_is_not_there_is_not_an_error(tmp_path: Path)
 def test_the_home_address_is_this_computers_address_and_the_installs_port(tmp_path: Path) -> None:
     _, _, text = run_env(tmp_path, "refresh_home_url", "ENCORE_HOME_URL=http://10.0.0.5:4533\nA=1\n")
 
-    assert text == "ENCORE_HOME_URL=http://192.168.1.9:4533\nA=1\n", "an address that changed (DHCP) is brought up to date"
+    assert text == 'ENCORE_HOME_URL="http://192.168.1.9:4533"\nA=1\n', "an address that changed (DHCP) is brought up to date"
 
 
 def test_an_address_with_a_port_is_written_as_text(tmp_path: Path) -> None:
     _, _, text = run_env(tmp_path, "set_env ENCORE_AWAY_URL 'https://x.example.ts.net:8443'", "A=1\n")
 
-    assert text.endswith("ENCORE_AWAY_URL=https://x.example.ts.net:8443\n")
+    assert text.endswith('ENCORE_AWAY_URL="https://x.example.ts.net:8443"\n')
+
+
+NASTY_VALUES = [
+    "/srv/music",
+    "/srv/my music",
+    "/srv/my $music",
+    "/srv/my # music",
+    "/srv/my $music # old",
+    "/srv/Guns N' Roses",
+    '/srv/a"b',
+    "/srv/back\\slash",
+    "/srv/back\\",
+    "/srv/tab\there",
+    "/srv/müzik/日本語",
+    "/srv/  spaces  ",
+    "/srv/eq=x",
+    "/srv/semi;colon",
+    "/srv/$(echo hi)",
+    "/srv/`echo hi`",
+    "/srv/dollar$$x",
+    "/srv/lit\\neral",
+]
+
+
+def test_the_installer_and_the_encore_command_read_the_settings_file_with_one_copy() -> None:
+    """Two downloads, one rule: the block is the same text in both, so a fix in one cannot be forgotten in the other."""
+    assert settings_block(DEPLOY / "install.sh") == settings_block(DEPLOY / "encore")
+
+
+@pytest.mark.parametrize("value", NASTY_VALUES)
+def test_a_value_written_to_the_settings_file_is_read_back_unchanged(tmp_path: Path, value: str) -> None:
+    """F-B23: a music folder with "$" or " #" in its name was cut (compose interpolates and starts a comment)."""
+    result = run_settings(tmp_path, 'set_env ENCORE_MUSIC_DIR "$VALUE"; env_value ENCORE_MUSIC_DIR', value=value)
+
+    assert result.returncode == 0, result.stderr
+    assert result.stdout == value
+
+
+def test_a_dollar_is_written_doubled_and_a_hash_stays_inside_the_quotes(tmp_path: Path) -> None:
+    """What the file holds, for the reader that is docker compose: "$$" is one dollar, and "#" is text in quotes."""
+    result = run_settings(tmp_path, 'set_env ENCORE_MUSIC_DIR "$VALUE"', value="/srv/my $music # old")
+
+    assert result.returncode == 0, result.stderr
+    assert (tmp_path / ".env").read_text(encoding="utf-8") == 'ENCORE_MUSIC_DIR="/srv/my $$music # old"\n'
+
+
+def test_a_settings_file_from_before_is_read_as_it_is(tmp_path: Path) -> None:
+    """An install made before the quoting: its values are plain, and are not changed by being read."""
+    result = run_settings(tmp_path, "env_value ENCORE_MUSIC_DIR", env_text="ENCORE_MUSIC_DIR=/srv/my music\nENCORE_PORT=4533\n")
+
+    assert result.returncode == 0 and result.stdout == "/srv/my music"
+
+
+def test_a_single_quoted_value_is_read_the_way_compose_reads_it(tmp_path: Path) -> None:
+    result = run_settings(tmp_path, "env_value ENCORE_MUSIC_DIR", env_text="ENCORE_MUSIC_DIR='/srv/a $b # c'\n")
+
+    assert result.returncode == 0 and result.stdout == "/srv/a $b # c"
+
+
+def test_the_installer_writes_every_value_through_the_quoting_and_refuses_a_line_break() -> None:
+    install = (DEPLOY / "install.sh").read_text(encoding="utf-8")
+
+    for key in ("ENCORE_IMAGE", "ENCORE_PORT", "ENCORE_MUSIC_DIR", "ENCORE_SERVER_NAME", "ENCORE_PASSWORD_KEY"):
+        assert f"env_line {key} " in install, key
+    assert "set_env ENCORE_HOME_URL " in install and "env_line ENCORE_TIME_ZONE " in install
+    assert 'echo "ENCORE_MUSIC_DIR=$MUSIC_DIR"' not in install, "the folder is never written as typed"
+    assert "cannot contain a line break" in install, "what the file cannot carry is refused in words"
 
 
 def test_the_compose_file_hands_both_addresses_to_the_server() -> None:
@@ -253,24 +352,30 @@ def test_every_service_of_the_install_compose_rotates_its_logs() -> None:
         assert 'max-size: "10m"' in block and 'max-file: "3"' in block, f"{name} is capped at 3 x 10 MB"
 
 
+def music_mounts(block: str) -> list[tuple[str, str, bool]]:
+    """The bind mounts of a service block, as (source, target, read-only): the file is read, not assumed."""
+    found = re.findall(
+        r"- type: bind\n\s+source: (.+)\n\s+target: (.+)\n(\s+read_only: true\n)?",
+        block,
+    )
+    return [(source, target, bool(ro)) for source, target, ro in found]
+
+
 def test_the_music_library_is_read_only_except_the_encore_folder() -> None:
     """Audit F-B16: the web-facing Encore service mounted the Host's whole music folder read-write while the music server had it
     read-only. Every file the server writes under the music root is under Encore/ (the keeper's songs, folder and artist pictures),
-    so the library is read-only and only Encore/ is writable."""
+    so the library is read-only and only Encore/ is writable. Long-form mounts (F-B23): a folder name with a colon in it is legal
+    on Linux and the short "host:container" form would cut it in two."""
     compose = (DEPLOY / "compose.yaml").read_text(encoding="utf-8")
     parts = re.split(r"(?m)^  ([a-z][a-z0-9-]*):$", compose)
     services = dict(zip(parts[1::2], parts[2::2], strict=False))
-    encore = services["encore-server"]
-    assert "- ${ENCORE_MUSIC_DIR:?set ENCORE_MUSIC_DIR in .env}:/music:ro" in encore, "the person's library is read-only"
-    assert "- ${ENCORE_MUSIC_DIR:?set ENCORE_MUSIC_DIR in .env}/Encore:/music/Encore" in encore, (
-        "only Encore's own folder is writable"
-    )
-    assert "- ${ENCORE_MUSIC_DIR:?set ENCORE_MUSIC_DIR in .env}:/music\n" not in encore, (
-        "no read-write mount of the whole library"
-    )
-    assert "- ${ENCORE_MUSIC_DIR:?set ENCORE_MUSIC_DIR in .env}:/music:ro" in services["navidrome"], (
-        "the music server still only reads"
-    )
+    root = "${ENCORE_MUSIC_DIR:?set ENCORE_MUSIC_DIR in .env}"
+    assert music_mounts(services["encore-server"]) == [
+        (root, "/music", True),
+        (root + "/Encore", "/music/Encore", False),
+    ], "the person's library is read-only, and only Encore's own folder is writable"
+    assert music_mounts(services["navidrome"]) == [(root, "/music", True)], "the music server still only reads"
+    assert ":/music:" not in compose and ":/music\n" not in compose, "no short-form mount of the library is left"
     install = (DEPLOY / "install.sh").read_text(encoding="utf-8")
     assert 'mkdir -p "$MUSIC_DIR/Encore"' in install, "the installer makes the one writable folder before the first start"
 
@@ -279,7 +384,7 @@ def test_the_installer_writes_the_home_address_on_every_run_and_the_funnel_comma
     install = (DEPLOY / "install.sh").read_text(encoding="utf-8")
     encore = (DEPLOY / "encore").read_text(encoding="utf-8")
 
-    assert "ENCORE_HOME_URL=http://${HOST_IP}:${PORT}" in install
+    assert 'set_env ENCORE_HOME_URL "http://${HOST_IP}:${PORT}"' in install
     assert encore.count("tell_server_away") >= 4, "turning Funnel on (both ways) and off tell the server"
     assert "Your server > Add an address" not in encore, "the person is no longer asked to type the address into the app"
 

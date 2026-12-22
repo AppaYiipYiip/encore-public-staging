@@ -171,7 +171,94 @@ if [ "$FRESH" = 1 ] || [ "$PENDING" = 1 ]; then
     if [ -n "$OWNER" ]; then NEED_OWNER=1; else BROWSER_OWNER=1; fi
 fi
 
-env_value() { grep -E "^$1=" "$DIR/.env" 2>/dev/null | head -1 | cut -d= -f2- || true; }
+# BEGIN the settings file ---------------------------------------------------------------------------------------------------
+# The values in .env are read by Compose as well as by this script. Unquoted, "$" is taken for a variable and " #"
+# starts a comment: a music folder "/srv/my $music # old" reached the container as "/srv/my". Every value is written
+# double-quoted, with \ " and $ escaped the way compose reads them back (\\, \" and $$), and read back through the same
+# rules. An install from before this has unquoted values, and those are read as they are.
+# The same block is in install.sh and in the `encore` command (two separate downloads); a test keeps them equal.
+ENV_FILE="${ENV_FILE:-$DIR/.env}"
+
+env_quote() {
+    local value=$1
+    value=${value//\\/\\\\}
+    value=${value//\"/\\\"}
+    value=${value//\$/\$\$}
+    value=${value//$'\n'/\\n}
+    value=${value//$'\t'/\\t}
+    value=${value//$'\r'/\\r}
+    printf '"%s"' "$value"
+}
+
+env_decode() {
+    local text=$1 out="" char next i
+    case "$text" in
+        \"*\")
+            text=${text#\"}
+            text=${text%\"}
+            for ((i = 0; i < ${#text}; i++)); do
+                char=${text:i:1}
+                next=${text:i+1:1}
+                if [ "$char" = "\\" ] && [ -n "$next" ]; then
+                    i=$((i + 1))
+                    case "$next" in
+                        n) out+=$'\n' ;;
+                        t) out+=$'\t' ;;
+                        r) out+=$'\r' ;;
+                        \\ | \") out+=$next ;;
+                        *) out+="\\$next" ;;
+                    esac
+                elif [ "$char" = '$' ] && [ "$next" = '$' ]; then
+                    i=$((i + 1))
+                    out+='$'
+                else
+                    out+=$char
+                fi
+            done
+            ;;
+        \'*\')
+            text=${text#\'}
+            text=${text%\'}
+            for ((i = 0; i < ${#text}; i++)); do
+                char=${text:i:1}
+                if [ "$char" = "\\" ] && [ "${text:i+1:1}" = "'" ]; then
+                    i=$((i + 1))
+                    out+="'"
+                else
+                    out+=$char
+                fi
+            done
+            ;;
+        *) out=$text ;;
+    esac
+    printf '%s' "$out"
+}
+
+env_value() {
+    local line
+    line="$(grep -E "^$1=" "$DIR/.env" 2>/dev/null | head -1 || true)"
+    env_decode "${line#*=}"
+}
+
+set_env() {
+    local key=$1 value tmp line found=0
+    value="$(env_quote "$2")"
+    tmp="$(mktemp "$ENV_FILE.XXXXXX")"
+    if [ -f "$ENV_FILE" ]; then
+        while IFS= read -r line || [ -n "$line" ]; do
+            case "$line" in
+                "$key="*) printf '%s=%s\n' "$key" "$value"; found=1 ;;
+                *) printf '%s\n' "$line" ;;
+            esac
+        done <"$ENV_FILE" >"$tmp"
+    fi
+    [ "$found" = 1 ] || printf '%s=%s\n' "$key" "$value" >>"$tmp"
+    cat "$tmp" >"$ENV_FILE"
+    rm -f -- "$tmp"
+}
+# END the settings file
+
+env_line() { printf '%s=%s\n' "$1" "$(env_quote "$2")"; }
 
 # The setup code: six characters of the 31 that cannot be mistaken for each other (no 0 O 1 I L), shown as 7KQ-4MZ. `tr` is closed by `head` and says so: that is not a failure.
 make_setup_code() {
@@ -199,7 +286,7 @@ ensure_time_zone() {
     zone="$(detect_time_zone)" || return 0
     {
         echo "# The time zone \"today\" is counted in on the admin Home (an IANA name). Change it, then run: sudo encore restart"
-        echo "ENCORE_TIME_ZONE=$zone"
+        env_line ENCORE_TIME_ZONE "$zone"
     } >>"$DIR/.env"
 }
 
@@ -210,7 +297,7 @@ ensure_setup_code() {
     code="$(make_setup_code)" || die "A setup code could not be made."
     {
         echo "# Only until the owner's account is made in the browser: the setup pages need it, the encore command takes it out afterwards."
-        echo "ENCORE_SETUP_CODE=$code"
+        env_line ENCORE_SETUP_CODE "$code"
     } >>"$DIR/.env"
 }
 host_ip() {
@@ -248,10 +335,20 @@ else
     [ -n "$SERVER_NAME" ] || SERVER_NAME="$(ask 'What should this server be called?' "$(hostname)'s music")"
     if [ "$NEED_OWNER" = 1 ]; then ask_owner; fi
     MUSIC_DIR="$(ask 'Where is your music? (a folder; Encore never changes your files)' "$MUSIC_DIR")"
-    # The name goes into a settings file: leave out what that file treats as more than text.
-    SERVER_NAME=${SERVER_NAME//[\$\"\`\'#\\]/}
     [ -n "$SERVER_NAME" ] || SERVER_NAME="My music server"
 fi
+
+# The settings file is read line by line: a line break would end a value early, so it is refused in words rather than cut.
+case "$MUSIC_DIR" in
+    *[$'\n\r']*) die "The music folder cannot contain a line break. Choose a folder whose name has none." ;;
+esac
+case "$SERVER_NAME" in
+    *[$'\n\r']*) die "The server's name cannot contain a line break." ;;
+esac
+case "$PORT" in
+    '' | *[!0-9]*) die "The port must be a number (1 to 65535)." ;;
+esac
+if [ "$PORT" -lt 1 ] || [ "$PORT" -gt 65535 ]; then die "The port must be a number from 1 to 65535."; fi
 
 # From here nothing needs the terminal: a window that is closed, or a connection that drops, must not stop an install half way.
 trap '' HUP
@@ -340,15 +437,15 @@ if [ "$FRESH" = 1 ]; then
     if [ "$NEED_OWNER" = 1 ]; then : >"$DIR/.setup-pending"; fi
     {
         echo "# Written by the Encore installer on $(date -u +%F). Keep this file private: it holds the music server's own password."
-        echo "ENCORE_IMAGE=$IMAGE"
-        echo "ENCORE_TAG=$TAG"
-        echo "ENCORE_PORT=$PORT"
-        echo "ENCORE_MUSIC_DIR=$MUSIC_DIR"
-        echo "ENCORE_SERVER_NAME=$SERVER_NAME"
-        echo "ENCORE_NAVIDROME_ADMIN_USER=encore-admin"
-        echo "ENCORE_NAVIDROME_ADMIN_PASSWORD=$(head -c 32 /dev/urandom | base64 | tr -d '/+=\n' | cut -c1-32)"
+        env_line ENCORE_IMAGE "$IMAGE"
+        env_line ENCORE_TAG "$TAG"
+        env_line ENCORE_PORT "$PORT"
+        env_line ENCORE_MUSIC_DIR "$MUSIC_DIR"
+        env_line ENCORE_SERVER_NAME "$SERVER_NAME"
+        env_line ENCORE_NAVIDROME_ADMIN_USER encore-admin
+        env_line ENCORE_NAVIDROME_ADMIN_PASSWORD "$(head -c 32 /dev/urandom | base64 | tr -d '/+=\n' | cut -c1-32)"
         echo "# The key every person's password is stored under in the music server. Never change it, never lose it (it is in every backup)."
-        echo "ENCORE_PASSWORD_KEY=$(head -c 96 /dev/urandom | base64 -w0 | tr -d '/+=\n' | cut -c1-48)"
+        env_line ENCORE_PASSWORD_KEY "$(head -c 96 /dev/urandom | base64 -w0 | tr -d '/+=\n' | cut -c1-48)"
     } >"$DIR/.env"
     chmod 600 "$DIR/.env"
     umask 022
@@ -363,11 +460,7 @@ fi
 # The address phones are told for this computer on the home network (the server hands it to signed-in phones: docs/11 ADR-R40). Kept up to date on every run.
 HOST_IP="$(host_ip)"
 if [ -n "$HOST_IP" ]; then
-    if grep -q '^ENCORE_HOME_URL=' "$DIR/.env"; then
-        sed -i "s|^ENCORE_HOME_URL=.*|ENCORE_HOME_URL=http://${HOST_IP}:${PORT}|" "$DIR/.env"
-    else
-        echo "ENCORE_HOME_URL=http://${HOST_IP}:${PORT}" >>"$DIR/.env"
-    fi
+    set_env ENCORE_HOME_URL "http://${HOST_IP}:${PORT}"
 fi
 
 # ---------------------------------------------------------------------------------------------------------------- start
@@ -454,7 +547,7 @@ if ! /usr/local/bin/encore helper install >>"$LOG" 2>&1; then
 fi
 
 # A copy of the accounts, playlists and likes every night (switched off for good by  encore autobackup off ), and one right now.
-if [ "$(sed -n 's/^ENCORE_AUTOBACKUP=//p' "$DIR/.env" | head -1)" != 0 ]; then
+if [ "$(env_value ENCORE_AUTOBACKUP)" != 0 ]; then
     if /usr/local/bin/encore autobackup on >>"$LOG" 2>&1 && /usr/local/bin/encore backup --quiet >>"$LOG" 2>&1; then
         ok "A backup is made every night (the newest 7 are kept)"
     else

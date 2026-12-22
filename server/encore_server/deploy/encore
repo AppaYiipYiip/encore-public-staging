@@ -42,11 +42,92 @@ dc() {
         docker compose --project-directory "$DIR" "$@"
     fi
 }
-env_value() { grep -E "^$1=" "$DIR/.env" 2>/dev/null | head -1 | cut -d= -f2- || true; }
-# Writing one setting of the install (ENV_FILE, by default its .env): replace the line or add it; unset_env removes it. The values are plain addresses,
-# never anything with a | or & in it. The file keeps the private mode the installer gave it.
+# BEGIN the settings file ---------------------------------------------------------------------------------------------------
+# The values in .env are read by Compose as well as by this script. Unquoted, "$" is taken for a variable and " #"
+# starts a comment: a music folder "/srv/my $music # old" reached the container as "/srv/my". Every value is written
+# double-quoted, with \ " and $ escaped the way compose reads them back (\\, \" and $$), and read back through the same
+# rules. An install from before this has unquoted values, and those are read as they are.
+# The same block is in install.sh and in the `encore` command (two separate downloads); a test keeps them equal.
 ENV_FILE="${ENV_FILE:-$DIR/.env}"
-set_env() { if grep -q "^$1=" "$ENV_FILE" 2>/dev/null; then sed -i "s|^$1=.*|$1=$2|" "$ENV_FILE"; else printf '%s=%s\n' "$1" "$2" >>"$ENV_FILE"; fi; }
+
+env_quote() {
+    local value=$1
+    value=${value//\\/\\\\}
+    value=${value//\"/\\\"}
+    value=${value//\$/\$\$}
+    value=${value//$'\n'/\\n}
+    value=${value//$'\t'/\\t}
+    value=${value//$'\r'/\\r}
+    printf '"%s"' "$value"
+}
+
+env_decode() {
+    local text=$1 out="" char next i
+    case "$text" in
+        \"*\")
+            text=${text#\"}
+            text=${text%\"}
+            for ((i = 0; i < ${#text}; i++)); do
+                char=${text:i:1}
+                next=${text:i+1:1}
+                if [ "$char" = "\\" ] && [ -n "$next" ]; then
+                    i=$((i + 1))
+                    case "$next" in
+                        n) out+=$'\n' ;;
+                        t) out+=$'\t' ;;
+                        r) out+=$'\r' ;;
+                        \\ | \") out+=$next ;;
+                        *) out+="\\$next" ;;
+                    esac
+                elif [ "$char" = '$' ] && [ "$next" = '$' ]; then
+                    i=$((i + 1))
+                    out+='$'
+                else
+                    out+=$char
+                fi
+            done
+            ;;
+        \'*\')
+            text=${text#\'}
+            text=${text%\'}
+            for ((i = 0; i < ${#text}; i++)); do
+                char=${text:i:1}
+                if [ "$char" = "\\" ] && [ "${text:i+1:1}" = "'" ]; then
+                    i=$((i + 1))
+                    out+="'"
+                else
+                    out+=$char
+                fi
+            done
+            ;;
+        *) out=$text ;;
+    esac
+    printf '%s' "$out"
+}
+
+env_value() {
+    local line
+    line="$(grep -E "^$1=" "$DIR/.env" 2>/dev/null | head -1 || true)"
+    env_decode "${line#*=}"
+}
+
+set_env() {
+    local key=$1 value tmp line found=0
+    value="$(env_quote "$2")"
+    tmp="$(mktemp "$ENV_FILE.XXXXXX")"
+    if [ -f "$ENV_FILE" ]; then
+        while IFS= read -r line || [ -n "$line" ]; do
+            case "$line" in
+                "$key="*) printf '%s=%s\n' "$key" "$value"; found=1 ;;
+                *) printf '%s\n' "$line" ;;
+            esac
+        done <"$ENV_FILE" >"$tmp"
+    fi
+    [ "$found" = 1 ] || printf '%s=%s\n' "$key" "$value" >>"$tmp"
+    cat "$tmp" >"$ENV_FILE"
+    rm -f -- "$tmp"
+}
+# END the settings file
 unset_env() { sed -i "/^$1=/d" "$ENV_FILE" 2>/dev/null || true; }
 PORT="$(env_value ENCORE_PORT)"; PORT="${PORT:-4533}"
 # A Tailscale command that may wait for a person (a tailnet without Funnel prints a link and waits) must not hold the helper: in helper mode it has a time limit.
@@ -1013,7 +1094,7 @@ cmd_secure() {
 
 timer_available() { command -v systemctl >/dev/null 2>&1 && [ -d /run/systemd/system ]; }
 remember_autobackup() {
-    if grep -q '^ENCORE_AUTOBACKUP=' "$DIR/.env"; then sed -i "s/^ENCORE_AUTOBACKUP=.*/ENCORE_AUTOBACKUP=$1/" "$DIR/.env"; else echo "ENCORE_AUTOBACKUP=$1" >>"$DIR/.env"; fi
+    set_env ENCORE_AUTOBACKUP "$1"
 }
 
 cmd_autobackup() {
