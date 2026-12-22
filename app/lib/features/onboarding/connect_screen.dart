@@ -67,7 +67,7 @@ class ConnectScreen extends ConsumerStatefulWidget {
 class _ConnectScreenState extends ConsumerState<ConnectScreen> {
   final _address = TextEditingController();
   final _address2 = TextEditingController();
-  final _label2 = TextEditingController(text: 'Tailscale');
+  final _label2 = TextEditingController(text: 'Away from home');
   final _user = TextEditingController();
   final _password = TextEditingController();
   final _passwordFocus = FocusNode();
@@ -215,8 +215,9 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
     return switch (failure) {
       AuthFailure() => 'The server is there, but the username or password was '
           'not accepted.',
-      NetworkFailure() => "Can't reach ${url.host}. Are you on the same "
-          'network (or connected through Tailscale)?',
+      NetworkFailure() => "Can't reach ${url.host}. Check the address, that "
+          "the server is switched on, and that this phone's network can "
+          'reach it.',
       _ => failure.message,
     };
   }

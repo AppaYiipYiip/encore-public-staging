@@ -8,6 +8,7 @@ import 'package:encore/features/jam/jam_providers.dart';
 import 'package:encore/features/jam/jam_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
@@ -125,6 +126,48 @@ void main() {
     expect(find.text('Your server does not have Jam yet.'), findsOneWidget);
     expect(find.text('Start a Jam'), findsNothing);
     await closeApp(tester, db);
+  });
+
+  testWidgets('a server that has not answered is not said to lack Jam',
+      (tester) async {
+    final app = await pumpApp(tester, size: const Size(390, 1800), overrides: [
+      jamServerProvider.overrideWith((ref) async => null),
+      jamUnansweredProvider.overrideWithValue(true),
+    ]);
+    final element = tester.element(find.byType(Scaffold).first);
+    unawaited(GoRouter.of(element).push<void>('/home/jam'));
+    await settle(tester);
+    expect(find.text('Your server has not answered yet.'), findsOneWidget);
+    expect(find.text('Your server does not have Jam yet.'), findsNothing);
+    await closeApp(tester, app.db);
+  });
+
+  testWidgets('asking the server again keeps the code being typed',
+      (tester) async {
+    var answer = Completer<JamServer?>()..complete(FakeJamServer());
+    final app = await pumpApp(tester, size: const Size(390, 1800), overrides: [
+      jamServerProvider.overrideWith((ref) => answer.future),
+    ]);
+    final element = tester.element(find.byType(Scaffold).first);
+    unawaited(GoRouter.of(element).push<void>('/home/jam'));
+    await settle(tester);
+    await tester.showKeyboard(find.byType(TextField));
+    await tester.enterText(find.byType(TextField), 'abcde');
+
+    // The next question stays open: the network changed, say, and the server is slow.
+    answer = Completer<JamServer?>();
+    ProviderScope.containerOf(tester.element(find.byType(JamScreen)))
+        .invalidate(jamServerProvider);
+    await tester.pump();
+    await tester.pump();
+
+    final typed = tester.widget<EditableText>(find.byType(EditableText));
+    expect(typed.controller.text, 'abcde');
+    expect(typed.focusNode.hasFocus, isTrue);
+
+    answer.complete(FakeJamServer());
+    await settle(tester);
+    await closeApp(tester, app.db);
   });
 
   testWidgets('before a Jam: start one, or join with the whole code',

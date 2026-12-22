@@ -77,13 +77,59 @@ class ServerSetupService {
   /// Accepts what people actually type: `192.168.1.5:4533`, `music.example.org`,
   /// `http://nas.local/navidrome/`. Returns `null` if it cannot be a URL.
   static Uri? normalizeUrl(String input) {
-    var text = input.trim();
+    var text = input.replaceAll(_invisible, '').trim();
     if (text.isEmpty) return null;
     if (!text.contains('://')) text = 'http://$text';
     final uri = Uri.tryParse(text);
     if (uri == null || uri.host.isEmpty) return null;
     if (uri.scheme != 'http' && uri.scheme != 'https') return null;
+    if (uri.hasPort && uri.port > 65535) return null;
+    if (!_possibleHost(uri.host)) return null;
     return canonicalBaseUrl(uri);
+  }
+
+  /// Invisible characters that are not part of an address, but that chat apps
+  /// and editors leave in a copied link: zero-width space, joiners and marks,
+  /// the direction and bidi controls, the byte-order mark, the soft hyphen.
+  /// Left in, `nas.local\u200B` became the host `nas.local%E2%80%8B`, which
+  /// nothing can reach.
+  static final RegExp _invisible = RegExp('[\u00AD\u180E\u200B-\u200F'
+      '\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF]');
+
+  /// Whether [host], as [Uri] reports it (brackets dropped from IPv6, other
+  /// scripts percent-encoded), can be a host name, an IPv4 address or an IPv6
+  /// address. [Uri] accepts almost any text and encodes the rest, so
+  /// "nonsense address!!" became the host "nonsense%20address!!" and the
+  /// screen offered to reach it; the form should say it is not an address.
+  static bool _possibleHost(String host) {
+    if (host.contains(':')) {
+      // A link-local address carries a zone id (RFC 6874), written
+      // `[fe80::1%25eth0]`; Uri reports it as `fe80::1%25eth0`. Uri checked
+      // the zone when it read the brackets; the address in front of it is
+      // checked here.
+      final zone = host.indexOf('%');
+      final address = zone < 0 ? host : host.substring(0, zone);
+      try {
+        Uri.parseIPv6Address(address);
+      } on FormatException {
+        return false;
+      }
+      // `%25` with nothing after it is no zone at all.
+      if (zone < 0) return true;
+      final id = host.substring(zone + 1);
+      return id.isNotEmpty && id != '25';
+    }
+    final String name;
+    try {
+      name = Uri.decodeComponent(host);
+    } on ArgumentError {
+      return false;
+    }
+    final labels = name.split('.');
+    // A trailing dot is the root: `nas.example.org.` names the same machine.
+    if (labels.length > 1 && labels.last.isEmpty) labels.removeLast();
+    final label = RegExp(r'^[\p{L}\p{M}\p{N}_-]+$', unicode: true);
+    return labels.every((l) => l.isNotEmpty && label.hasMatch(l));
   }
 
   /// Form validation: `null` when [input] is an acceptable address, else a

@@ -68,6 +68,20 @@ void main() {
       expect(find.textContaining('login stays on this phone'), findsOneWidget);
       await closeApp(tester, app.db);
     });
+
+    testWidgets('the second address is named for being away from home',
+        (tester) async {
+      final app = await pumpApp(tester, seeded: false);
+
+      await tester.tap(
+          find.text('Add another address (for when you are away from home)'));
+      await settle(tester);
+
+      expect(find.widgetWithText(TextField, 'Away from home'), findsOneWidget,
+          reason: 'one product is an example, not the name of the field');
+      expect(find.text('Tailscale'), findsNothing);
+      await closeApp(tester, app.db);
+    });
   });
 
   group('a setup link', () {

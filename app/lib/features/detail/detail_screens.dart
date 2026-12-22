@@ -415,6 +415,11 @@ class _PlaylistScreenState extends ConsumerState<PlaylistScreen> {
       return _findingPage(playlist, entries, editable);
     }
     final total = tracks.fold<int>(0, (s, t) => s + (t.durationSec ?? 0));
+    // A playlist with no songs shows only words and, when it can be edited,
+    // one button: its cover gives most of its room so that button stays above
+    // the mini player even on a 360x640 phone.
+    final emptyPlaylist = tracks.isEmpty && playlist.songCount == 0;
+    final emptyAndEditable = emptyPlaylist && editable != null;
     // The header takes the colour of the first song's album.
     final first = tracks.firstOrNull;
     final swatch = first == null
@@ -427,6 +432,7 @@ class _PlaylistScreenState extends ConsumerState<PlaylistScreen> {
     return CollectionScaffold(
       title: playlist.name,
       tint: swatch == null ? null : backdropFor(swatch),
+      maxArtSize: emptyAndEditable ? 80 : null,
       // The finding page replaces this one for a moment: the page comes back where it was.
       scrollKey: PageStorageKey<String>('playlist-${playlist.id}'),
       find: entries.isEmpty
@@ -463,10 +469,11 @@ class _PlaylistScreenState extends ConsumerState<PlaylistScreen> {
         playlist: editable,
       ),
       slivers: [
-        if (tracks.isEmpty && playlist.songCount == 0)
+        if (emptyPlaylist)
           SliverToBoxAdapter(
             child: EmptyState(
-              icon: Icons.queue_music_rounded,
+              // The one action needs the room more than a large decoration.
+              icon: emptyAndEditable ? null : Icons.queue_music_rounded,
               title: editable == null
                   ? 'This playlist is empty'
                   : 'Add songs to "${playlist.name}"',

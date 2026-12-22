@@ -534,7 +534,9 @@ class EmptyState extends StatelessWidget {
     this.actionFirst = false,
   });
 
-  final IconData icon;
+  /// The large decorative icon above the title; null where the room is short
+  /// and the state's one action matters more (an empty playlist).
+  final IconData? icon;
   final String title;
   final String? message;
   final String? actionLabel;
@@ -548,6 +550,7 @@ class EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final symbol = icon;
     final action = actionLabel == null
         ? null
         : Padding(
@@ -567,8 +570,10 @@ class EmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 48, color: context.colors.onBgFaint),
-            const SizedBox(height: Space.lg),
+            if (symbol != null) ...[
+              Icon(symbol, size: 48, color: context.colors.onBgFaint),
+              const SizedBox(height: Space.lg),
+            ],
             Text(title,
                 style: context.text.titleLarge, textAlign: TextAlign.center),
             if (actionFirst && action != null) action,
