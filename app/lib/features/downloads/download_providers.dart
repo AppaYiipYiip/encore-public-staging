@@ -239,9 +239,6 @@ final downloadTransportProvider = Provider<DownloadTransport>((ref) {
   return transport;
 });
 
-/// Lossy containers: re-encoding to an equal/higher rate is pointless.
-const _lossy = {'mp3', 'opus', 'ogg', 'aac', 'm4a'};
-
 /// Free space of the volume downloads use (overridden in tests).
 final diskSpaceProvider = Provider<DiskSpace?>((ref) => PlatformDiskSpace());
 
@@ -313,14 +310,13 @@ final downloadManagerProvider = FutureProvider<DownloadManager?>((ref) async {
         id = fileId;
       }
       final cap = quality.bitRate;
-      final alreadySmall = cap != null &&
-          sourceBitRate != null &&
-          sourceBitRate <= cap &&
-          _lossy.contains(sourceSuffix?.toLowerCase());
+      // ONE decision for the address, the file's name and the check after the download (see AudioQuality.targetFor).
+      final target = quality.targetFor(
+          sourceSuffix: sourceSuffix, sourceBitRate: sourceBitRate);
       if (session.encoreApi != null) {
         // The server's signed address of the song (its kept file, as it is or at the quality asked for): no login of the music server.
         final signed = await session.streams.forRef(refId);
-        if (quality.isOriginal || alreadySmall) return signed;
+        if (target.original) return signed;
         return withQuality(
           signed,
           format: quality.format,
@@ -328,7 +324,7 @@ final downloadManagerProvider = FutureProvider<DownloadManager?>((ref) async {
           estimateContentLength: true,
         );
       }
-      if (quality.isOriginal || alreadySmall) {
+      if (target.original) {
         return session.client.downloadUrl(id);
       }
       return session.client.streamUrl(

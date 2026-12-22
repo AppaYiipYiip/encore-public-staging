@@ -9,6 +9,7 @@ String? verifyDownload({
   required List<int> head,
   int? expectedBytes,
   bool original = false,
+  String? expectedExtension,
 }) {
   if (size < 1024) return 'Downloaded file is empty';
   // Only an original is served byte for byte, so only there is a size to
@@ -20,7 +21,9 @@ String? verifyDownload({
       size < expectedBytes) {
     return 'Downloaded file is incomplete ($size of $expectedBytes bytes)';
   }
-  final extension = _extensionOf(path);
+  // The name of the file is normally its format; [expectedExtension] is for a task an older build handed over, whose name
+  // was the quality's codec even when it fetched the song's own file (a small MP3 written as `.opus`).
+  final extension = (expectedExtension ?? _extensionOf(path)).toLowerCase();
   if (!_looksLike(extension, head)) {
     return 'The server did not send audio ($extension expected)';
   }

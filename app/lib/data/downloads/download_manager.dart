@@ -448,7 +448,7 @@ class DownloadManager {
       final base = _relativeBase(trackId);
       for (final ext in {
         for (final q in AudioQuality.values)
-          q.fileExtension(sourceSuffix: suffix)
+          q.targetFor(sourceSuffix: suffix).extension
       }) {
         candidates.add(await _transport.absolutePath('$base.$ext.new'));
       }
@@ -577,6 +577,7 @@ class DownloadManager {
       sourceSize: track?.size,
       durationSec: track?.durationSec,
       sourceBitRate: track?.bitRate,
+      sourceSuffix: track?.suffix,
     );
   }
 
@@ -607,7 +608,7 @@ class DownloadManager {
         sourceBitRate: track.bitRate,
       );
       // A refresh downloads next to the old copy and swaps afterwards.
-      final target = _relativeFor(row, track.suffix, quality);
+      final target = _relativeFor(row, track.suffix, track.bitRate, quality);
       _plannedPath[row.trackId] = target;
       _inFlight.add(row.trackId);
       // The attempt's own name is written with the state, before the downloader is asked: a word of it always finds the row it is about (N-45).
@@ -634,11 +635,38 @@ class DownloadManager {
 
   /// Where a download of [row] is written: `downloads/<server>/<track>.<ext>`,
   /// with `.new` appended while a refresh sits next to the copy it replaces.
-  String _relativeFor(
-      DownloadRow row, String? sourceSuffix, AudioQuality quality) {
-    final ext = quality.fileExtension(sourceSuffix: sourceSuffix);
+  /// [ext] is the ONE decision of [AudioQuality.targetFor], so the name never
+  /// disagrees with the address or with the check after the download.
+  String _relativeFor(DownloadRow row, String? sourceSuffix, int? sourceBitRate,
+      AudioQuality quality) {
+    final ext = quality
+        .targetFor(sourceSuffix: sourceSuffix, sourceBitRate: sourceBitRate)
+        .extension;
     final base = '${_relativeBase(row.trackId)}.$ext';
     return _isRefresh(row) ? '$base.new' : base;
+  }
+
+  /// [relativePath] with its extension (before a `.new`) replaced by [extension].
+  static String _withExtension(String relativePath, String extension) {
+    final refresh = relativePath.endsWith('.new');
+    final base = refresh
+        ? relativePath.substring(0, relativePath.length - '.new'.length)
+        : relativePath;
+    final dot = base.lastIndexOf('.');
+    final slash = base.lastIndexOf('/');
+    final stem = dot > slash ? base.substring(0, dot) : base;
+    return '$stem.$extension${refresh ? '.new' : ''}';
+  }
+
+  /// The extension of [relativePath], before a `.new`, in lower case (what the bytes must look like).
+  static String _extensionOf(String relativePath) {
+    final refresh = relativePath.endsWith('.new');
+    final base = refresh
+        ? relativePath.substring(0, relativePath.length - '.new'.length)
+        : relativePath;
+    final dot = base.lastIndexOf('.');
+    final slash = base.lastIndexOf('/');
+    return dot > slash ? base.substring(dot + 1).toLowerCase() : '';
   }
 
   /// The name of a song's file without its extension: one place for what a download writes and what Remove looks for.
@@ -810,24 +838,64 @@ class DownloadManager {
     // again), and the old copy's quality was recorded for the new file; the next pass planned the upgrade again and fetched it twice (N-39, review of PR
     // 119, round 2).
     final made = AudioQuality.byId(qualityId, fallback: _transferQuality(row));
-    final relative =
-        reportedPath ?? planned ?? _relativeFor(row, track?.suffix, made);
-    final absolute = await _transport.absolutePath(relative);
+    // ONE decision (AudioQuality.targetFor) for the name, the bytes expected and the size check: the file is the song's
+    // own when the source is lossy and small enough, whatever the quality is called.
+    final target = made.targetFor(
+        sourceSuffix: track?.suffix, sourceBitRate: track?.bitRate);
+    var relative = reportedPath ??
+        planned ??
+        _relativeFor(row, track?.suffix, track?.bitRate, made);
+    var absolute = await _transport.absolutePath(relative);
     final isRefresh = relative.endsWith('.new');
 
     final size = await _transport.fileSize(absolute);
-    final reason = size == null
-        ? 'Downloaded file is empty'
-        : verifyDownload(
-            path: absolute,
-            size: size,
-            head: await _transport.readHead(absolute, 16),
-            expectedBytes: track?.size,
-            original: made.isOriginal,
-          );
-    if (size == null || reason != null) {
+    if (size == null) {
       await _transport.deleteFile(absolute);
-      await _giveUp(trackId, isRefresh, reason ?? 'Downloaded file is empty');
+      await _giveUp(trackId, isRefresh, 'Downloaded file is empty');
+      return;
+    }
+    final head = await _transport.readHead(absolute, 16);
+    var reason = verifyDownload(
+      path: absolute,
+      size: size,
+      head: head,
+      expectedBytes: track?.size,
+      original: target.original,
+    );
+    // The name must be true too. A task an older build handed over wrote the quality's codec
+    // (`<track>.opus`) even when it fetched the song's own file (a small MP3), so the check of the
+    // name fails while the file is good: the ONE decision says what the bytes must be, and when
+    // they are that, the file is given the decision's name before any row records it (so no row
+    // ever points at a file whose extension lies, and the swap below still sees one `.new`).
+    if (reason != null &&
+        _extensionOf(relative) != target.extension.toLowerCase()) {
+      reason = verifyDownload(
+        path: absolute,
+        size: size,
+        head: head,
+        expectedBytes: track?.size,
+        original: target.original,
+        expectedExtension: target.extension,
+      );
+      if (reason == null) {
+        final named = _withExtension(relative, target.extension);
+        final namedPath = await _transport.absolutePath(named);
+        try {
+          await _transport.rename(absolute, namedPath);
+        } on Object catch (error) {
+          Log.warn('downloads', 'could not rename $relative to $named', error);
+          await _transport.deleteFile(absolute);
+          await _giveUp(
+              trackId, isRefresh, 'Could not name the downloaded file');
+          return;
+        }
+        relative = named;
+        absolute = namedPath;
+      }
+    }
+    if (reason != null) {
+      await _transport.deleteFile(absolute);
+      await _giveUp(trackId, isRefresh, reason);
       return;
     }
 

@@ -117,8 +117,42 @@ void main() {
     test('a source below the cap is not inflated', () {
       expect(
         estimateDownloadBytes(
-            quality: AudioQuality.high, durationSec: 200, sourceBitRate: 128),
+            quality: AudioQuality.high,
+            durationSec: 200,
+            sourceBitRate: 128,
+            sourceSuffix: 'mp3'),
         128 * 125 * 200,
+      );
+    });
+
+    test('a source fetched as it is is estimated at its own size', () {
+      expect(
+        estimateDownloadBytes(
+            quality: AudioQuality.high,
+            sourceSize: 3 * _mb,
+            durationSec: 200,
+            sourceBitRate: 128,
+            sourceSuffix: 'mp3'),
+        3 * _mb,
+      );
+    });
+
+    test('a lossy source over the cap is estimated at the cap', () {
+      expect(
+        estimateDownloadBytes(
+            quality: AudioQuality.high,
+            durationSec: 200,
+            sourceBitRate: 320,
+            sourceSuffix: 'mp3'),
+        160 * 125 * 200,
+      );
+      expect(
+        estimateDownloadBytes(
+            quality: AudioQuality.high,
+            durationSec: 200,
+            sourceBitRate: 900,
+            sourceSuffix: 'flac'),
+        160 * 125 * 200,
       );
     });
 
