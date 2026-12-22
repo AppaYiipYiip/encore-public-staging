@@ -749,7 +749,9 @@ class ArtistScreen extends ConsumerWidget {
       slivers: [
         if (catalogueArtist != null && releasesAsync != null) ...[
           ArtistPopularSection(
-              artist: catalogueArtist, sourceId: popularSource),
+              artist: catalogueArtist,
+              sourceId: popularSource,
+              libraryTracks: tracks),
           if (releases != null)
             ArtistReleaseSections(releases: withLibraryAlbums(releases, albums))
           else if (releasesAsync.hasError)

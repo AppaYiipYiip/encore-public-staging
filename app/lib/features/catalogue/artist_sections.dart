@@ -4,7 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/catalogue/catalogue_models.dart';
+import '../../data/db/app_database.dart' show TrackRow;
 import '../../design/tokens.dart';
+import '../../domain/text_match.dart';
+import '../common/playability.dart' show playabilityProvider;
+import '../common/track_menu.dart' show showTrackMenu;
 import '../common/widgets.dart';
 import '../instant/instant_controller.dart';
 import '../instant/song_marks.dart';
@@ -12,6 +16,28 @@ import '../instant/tap_play.dart';
 import '../providers.dart';
 import 'catalogue_providers.dart';
 import 'catalogue_widgets.dart';
+
+/// The library's row of a catalogue song, when the library holds it: the same
+/// title (edition suffixes such as "(Remastered)" ignored), and the album when
+/// two songs share a title. `null` when it cannot be told which one: never a
+/// guess.
+@visibleForTesting
+TrackRow? libraryTrackFor(CatalogueTrack track, List<TrackRow> tracks) {
+  final title = normalizeForMatch(track.title);
+  final same = [
+    for (final t in tracks)
+      if (normalizeForMatch(t.title) == title) t,
+  ];
+  if (same.length == 1) return same.single;
+  final album = track.albumTitle;
+  if (album == null) return null;
+  final wanted = normalizeForMatch(album);
+  final onAlbum = [
+    for (final t in same)
+      if (t.album != null && normalizeForMatch(t.album!) == wanted) t,
+  ];
+  return onAlbum.length == 1 ? onAlbum.single : null;
+}
 
 /// The sections of an artist's page, the way streaming apps lay them out: **Popular** songs first, then **Albums**, **Singles and EPs**
 /// and **Compilations** each on their own. Used by the page of an artist the library has and by the page of one it does not, so an
@@ -42,6 +68,7 @@ class ArtistPopularSection extends ConsumerStatefulWidget {
     required this.artist,
     required this.sourceId,
     this.collapsedCount = 5,
+    this.libraryTracks = const [],
   });
 
   final CatalogueArtist artist;
@@ -50,6 +77,11 @@ class ArtistPopularSection extends ConsumerStatefulWidget {
   final String sourceId;
 
   final int collapsedCount;
+
+  /// The songs of this artist the library holds, when the page is a library
+  /// artist's page: a Popular song among them is drawn as the library row it
+  /// is, with that row's menu (B-121). Empty on the catalogue's own page.
+  final List<TrackRow> libraryTracks;
 
   @override
   ConsumerState<ArtistPopularSection> createState() =>
@@ -107,6 +139,30 @@ class _ArtistPopularSectionState extends ConsumerState<ArtistPopularSection> {
                 final playingId = snapshot?.track?.id;
                 final current = playingId == t.id ||
                     (status?.track != null && playingId == status!.track!.id);
+                final row = libraryTrackFor(t, widget.libraryTracks);
+                if (row != null) {
+                  // The library holds it: the same row widget and the same
+                  // menu as every other song row (B-121), not a second one.
+                  final rowCurrent = playingId == row.id;
+                  return TrackTile(
+                    track: row,
+                    showAlbum: true,
+                    isCurrent: rowCurrent,
+                    isPlaying: rowCurrent && (snapshot?.isPlaying ?? false),
+                    available: ref.watch(playabilityProvider)(row.id),
+                    downloaded: ref
+                            .watch(downloadedIdsProvider)
+                            .value
+                            ?.contains(row.id) ??
+                        false,
+                    mark: ref.watch(libraryMarkProvider(row.markKey)),
+                    onTap: () => unawaited(tapPlayRun(ref, items,
+                        startIndex: i,
+                        sourceName: artist.name,
+                        sourceId: widget.sourceId)),
+                    onMore: () => showTrackMenu(context, row),
+                  );
+                }
                 return CatalogueTrackTile(
                   track: t,
                   showCover: true,
