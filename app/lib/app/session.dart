@@ -254,9 +254,9 @@ class ServerSession {
           url: url,
         ));
       }
-      if (found.isEmpty) return;
-      endpoints.addCandidates(found);
-      await _rememberAddresses(db, server.id, found);
+      if (found.isNotEmpty) endpoints.addCandidates(found);
+      // The name too (F-16): a server renamed on its admin pages is named right here next time.
+      await _rememberAddresses(db, server.id, found, name: told.name);
     }
 
     // The live channel: the server tells this phone when something changed, so another phone's edit shows within a second or two.
@@ -384,9 +384,11 @@ class ServerSession {
   }
 
   /// Remembers the key a server proved, with what else the phone has learned about it (`capabilitiesJson`).
-  /// Keeps the addresses the server named (new ones only), beside what else the phone has learned about it.
+  /// Keeps the addresses the server named (new ones only), beside what else the phone has learned about it, and its name when the
+  /// server reports a different one (F-16).
   static Future<void> _rememberAddresses(
-      AppDatabase db, int serverId, List<ServerEndpoint> found) async {
+      AppDatabase db, int serverId, List<ServerEndpoint> found,
+      {String? name}) async {
     try {
       final row = await (db.select(db.servers)
             ..where((s) => s.id.equals(serverId)))
@@ -397,15 +399,21 @@ class ServerSession {
         for (final e in found)
           if (!have.any((h) => h.url == e.url)) e,
       ];
-      if (fresh.isEmpty) return;
+      final toldName = name?.trim();
+      final rename =
+          toldName != null && toldName.isNotEmpty && toldName != row.name;
+      if (fresh.isEmpty && !rename) return;
       await (db.update(db.servers)..where((s) => s.id.equals(serverId))).write(
         ServersCompanion(
-          capabilitiesJson: Value(jsonEncode({
-            ...serverCapabilities(row),
-            'learnedAddresses': [
-              for (final e in [...have, ...fresh]) e.toJson()
-            ],
-          })),
+          name: rename ? Value(toldName) : const Value.absent(),
+          capabilitiesJson: fresh.isEmpty
+              ? const Value.absent()
+              : Value(jsonEncode({
+                  ...serverCapabilities(row),
+                  'learnedAddresses': [
+                    for (final e in [...have, ...fresh]) e.toJson()
+                  ],
+                })),
         ),
       );
     } on Object catch (error) {

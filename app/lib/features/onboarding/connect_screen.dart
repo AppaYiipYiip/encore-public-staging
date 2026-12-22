@@ -177,7 +177,8 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
             if (value.reachableEndpoints.contains(e) || e == endpoints.first) e,
         ];
         await service.save(
-          name: 'My music server',
+          // The name the server gave itself when it answered (F-16); the plain fallback only for a server that has none.
+          name: value.serverName ?? 'My music server',
           endpoints: keep,
           username: _user.text.trim(),
           password: _password.text,

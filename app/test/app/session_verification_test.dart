@@ -449,5 +449,16 @@ void main() {
 
       expect(session.endpoints.candidates, hasLength(1));
     });
+
+    test('F-16: the name the server reports replaces the one saved', () async {
+      await learnFrom([('away', away)]);
+      final row = await (db.select(db.servers)
+            ..where((x) => x.id.equals(server.id)))
+          .getSingle();
+
+      expect(row.name, 'Home music');
+      expect(server.name, 'Home',
+          reason: 'the row read before was the old name');
+    });
   });
 }
