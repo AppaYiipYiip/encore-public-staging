@@ -107,7 +107,9 @@ jobs:
           }
           certs=$("$tools/apksigner" verify --print-certs "$apk")
           printf '%s\n' "$certs"
-          signed=$(printf '%s\n' "$certs" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | tr -d ':' | tr 'A-F' 'a-f')
+          # apksigner words this line differently between build-tools versions ("Signer #1 certificate ...",
+          # "V2 Signer: certificate ..."): take every signer's digest, and require exactly one distinct key.
+          signed=$(printf '%s\n' "$certs" | sed -n 's/^.*Signer.*certificate SHA-256 digest: //p' | tr -d ':\r' | tr 'A-F' 'a-f' | sort -u)
           password=$(cat android/test-signing/encore-test-only-password.txt)
           expected=$(keytool -exportcert -alias encore-test-only -keystore android/test-signing/encore-test-only.p12 -storepass "$password" | sha256sum | awk '{print $1}')
           printf 'APK signer SHA-256: %s\nCommitted test key SHA-256: %s\n' "$signed" "$expected"
