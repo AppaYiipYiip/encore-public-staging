@@ -51,8 +51,10 @@ void main() {
         row,
       );
     }
-    raw.execute("INSERT INTO artists (server_id, id, name) VALUES (1, 'ar-1', 'فيروز')");
-    raw.execute("INSERT INTO albums (server_id, id, name, artist) VALUES (1, 'al-1', 'مكتبة', 'فيروز')");
+    raw.execute(
+        "INSERT INTO artists (server_id, id, name) VALUES (1, 'ar-1', 'فيروز')");
+    raw.execute(
+        "INSERT INTO albums (server_id, id, name, artist) VALUES (1, 'al-1', 'مكتبة', 'فيروز')");
     final file = File('${folder.path}/$name.sqlite');
     raw.execute('VACUUM INTO ?', [file.path]);
     return file;
@@ -66,7 +68,8 @@ void main() {
         .then((r) => r.read<int>('n'));
     expect(indexed, 10, reason: 'one index row per song, never two');
     final dao = SearchDao(db);
-    expect([for (final t in await dao.tracks(1, 'black').get()) t.id], ['plain']);
+    expect(
+        [for (final t in await dao.tracks(1, 'black').get()) t.id], ['plain']);
     expect(await dao.tracks(1, 'مرحبا').get(), isNotEmpty);
     expect(await dao.tracks(1, '駆ける').get(), isNotEmpty);
     expect(await dao.tracks(1, '中国').get(), isNotEmpty);
@@ -111,6 +114,39 @@ void main() {
     final db = AppDatabase(NativeDatabase(file));
     await expectHealthy(db);
     await db.close();
+  });
+
+  test('a second connection stopped while dropping the old index loses nothing',
+      () async {
+    final file = await v11File('raced');
+    // The app's connection upgrades the file...
+    final app = AppDatabase(NativeDatabase(file));
+    await expectHealthy(app);
+    await app.close();
+    // ...while the background job's connection had already read version 11 (the
+    // new number is written only when the app's whole open is done), so it runs
+    // the same upgrade over the finished index and stops at its last drop: a
+    // view in the table's place makes that one statement fail, as a kill there
+    // would leave it never run.
+    final raw = sqlite3.open(file.path);
+    raw.execute('PRAGMA user_version = 11');
+    raw.execute('ALTER TABLE search_meta RENAME TO search_meta_kept');
+    raw.execute('CREATE VIEW search_meta AS SELECT * FROM search_meta_kept');
+    raw.close();
+    final job = AppDatabase(NativeDatabase(file));
+    await expectLater(job.select(job.tracks).get(),
+        throwsA(predicate((e) => '$e'.contains('DROP VIEW'))),
+        reason: 'the upgrade stopped at the drop of search_meta');
+    await job.close();
+    final after = sqlite3.open(file.path);
+    after.execute('DROP VIEW search_meta');
+    after.execute('ALTER TABLE search_meta_kept RENAME TO search_meta');
+    after.execute('PRAGMA user_version = 12'); // what the app had written
+    after.close();
+
+    final next = AppDatabase(NativeDatabase(file));
+    await expectHealthy(next);
+    await next.close();
   });
 
   test('a kill during the index rebuild is finished by the next open',

@@ -126,19 +126,26 @@ class AppDatabase extends _$AppDatabase {
             // tokenizer and fills it again through the fold (a database killed
             // between the two is repaired at its next open, see
             // `_refreshSearchIndex`).
-            await customStatement('DROP TRIGGER IF EXISTS tracks_fts_ai');
-            await customStatement('DROP TRIGGER IF EXISTS tracks_fts_ad');
-            await customStatement('DROP TRIGGER IF EXISTS tracks_fts_au');
-            await customStatement('DROP TRIGGER IF EXISTS albums_fts_ai');
-            await customStatement('DROP TRIGGER IF EXISTS albums_fts_ad');
-            await customStatement('DROP TRIGGER IF EXISTS albums_fts_au');
-            await customStatement('DROP TRIGGER IF EXISTS artists_fts_ai');
-            await customStatement('DROP TRIGGER IF EXISTS artists_fts_ad');
-            await customStatement('DROP TRIGGER IF EXISTS artists_fts_au');
-            await customStatement('DROP TABLE IF EXISTS track_fts');
-            await customStatement('DROP TABLE IF EXISTS album_fts');
-            await customStatement('DROP TABLE IF EXISTS artist_fts');
-            await customStatement('DROP TABLE IF EXISTS search_meta');
+            //
+            // All or nothing: the app and the background job may both upgrade
+            // (the new version number is written only when an open is done). A
+            // drop that stopped half way would leave the stored fold revision
+            // standing over an index that is gone, and search would stay empty.
+            await transaction(() async {
+              await customStatement('DROP TRIGGER IF EXISTS tracks_fts_ai');
+              await customStatement('DROP TRIGGER IF EXISTS tracks_fts_ad');
+              await customStatement('DROP TRIGGER IF EXISTS tracks_fts_au');
+              await customStatement('DROP TRIGGER IF EXISTS albums_fts_ai');
+              await customStatement('DROP TRIGGER IF EXISTS albums_fts_ad');
+              await customStatement('DROP TRIGGER IF EXISTS albums_fts_au');
+              await customStatement('DROP TRIGGER IF EXISTS artists_fts_ai');
+              await customStatement('DROP TRIGGER IF EXISTS artists_fts_ad');
+              await customStatement('DROP TRIGGER IF EXISTS artists_fts_au');
+              await customStatement('DROP TABLE IF EXISTS track_fts');
+              await customStatement('DROP TABLE IF EXISTS album_fts');
+              await customStatement('DROP TABLE IF EXISTS artist_fts');
+              await customStatement('DROP TABLE IF EXISTS search_meta');
+            });
           }
         },
         beforeOpen: (details) async {
