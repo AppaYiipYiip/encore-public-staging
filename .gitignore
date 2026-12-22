@@ -10,8 +10,11 @@ CREDENTIALS*
 *cookies*.txt
 *.keystore
 *.jks
-key.properties
 *.pem
+*.p12
+*.pfx
+*.pkcs12
+key.properties
 
 # Installable binaries and releases (they go to GitHub Releases)
 *.apk

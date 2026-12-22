@@ -1,6 +1,6 @@
 # 12 — The app's signing key (plain explanation and the agreed plan)
 
-> **In short.** What a signing key is and why losing it makes everyone reinstall; the plan to make one release key (P5-01), keep it in GitHub's secrets and give the owner one backup copy. Today a release build without the release key refuses to build (register B-28); debug builds use the debug key and explicit test builds (`-PencoreTestBuild=true`) use a committed test-only key and are never handed out. The last section is Google's developer verification and the decision to distribute on GitHub only.
+> **In short.** What a signing key is and why losing it makes everyone reinstall; the plan to make one release key (P5-01), keep it in GitHub's secrets and give the owner one backup copy. Today a release build without the release key refuses to build (register B-28); without a release key, debug builds use the debug key and explicit test builds (`-PencoreTestBuild=true`) use a committed test-only key and are never handed out. The last section is Google's developer verification and the decision to distribute on GitHub only.
 
 Agreed with the owner on 2026-10-21 ("that works, makes sense to me"). Decision D-10. The work is task **P5-01**.
 
