@@ -306,10 +306,13 @@ class Keeper:
         length_ms, length_source = self._length_of(audio, ref.get("durationMs"))
         listed_ms = ref.get("durationMs")
         # A file whose own length is far from the song's is another recording (a wrong stored video id, F-B12/audit B-86): it is given up
-        # BEFORE the album is asked and before anything is placed, tagged or attached. Only the file's own length is evidence; a listing is
-        # what the song's length may already be, so comparing it with itself would prove nothing.
+        # BEFORE the album is asked and before anything is placed, tagged or attached. Only the file's own length is evidence (a listing is
+        # what the song's length may already be), and only a ref the source took an upload id from is checked: when the source SEARCHED,
+        # its matcher already judged the upload's length against the song, and re-judging the song's own listing here would refuse
+        # correct keeps of songs a list described (N-11).
         if (
-            length_source == "file"
+            ref.get("videoId")
+            and length_source == "file"
             and length_ms is not None
             and isinstance(listed_ms, int)
             and listed_ms > 0
