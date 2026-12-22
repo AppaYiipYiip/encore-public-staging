@@ -611,7 +611,7 @@ void main() {
           'Your music server could not find the music list.'
         ),
         (
-          ServerFailure('Bad gateway at http://192.168.1.10:4533'),
+          ServerFailure('Bad gateway at http://music.example:4533'),
           'Your music server answered with an error.'
         ),
         (

@@ -137,7 +137,7 @@ void main() {
       'with a request service connected the import switch says requests too',
       (tester) async {
     final db =
-        await openNotifications(tester, portal: 'http://192.168.50.113:8700');
+        await openNotifications(tester, portal: 'http://requests.example:8700');
 
     expect(find.text('Imports and requests'), findsOneWidget);
     await closeApp(tester, db);
@@ -156,7 +156,7 @@ void main() {
       'on an Encore server it says Imports even if an old request address is saved',
       (tester) async {
     final db = await openNotifications(tester,
-        portal: 'http://192.168.50.113:8700', encore: true);
+        portal: 'http://requests.example:8700', encore: true);
 
     expect(find.text('Imports'), findsOneWidget);
     expect(find.text('Imports and requests'), findsNothing);
