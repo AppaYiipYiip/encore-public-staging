@@ -56,7 +56,8 @@ services:
       ENCORE_LYRICS: "0"
       ENCORE_ALBUM_PASS: "0"
       ENCORE_KEEP: "0"
-      ENCORE_SCAN_EVERY_MIN: "0"
+      # Never 0 here: 0 also turns off the library link (api.py), and then the server imports no song.
+      ENCORE_SCAN_EVERY_MIN: "60"
       ENCORE_MIN_FREE_GB: "0"
       ENCORE_WORKERS: "1"
       ENCORE_LOG_LEVEL: INFO
