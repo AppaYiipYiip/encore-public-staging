@@ -11,8 +11,9 @@ name: Install
 # A branch push (ci/**) runs it too, so a change to the guide or the installer can be proved before it merges; main does not run it on every push
 # (it is a 10 to 15 minute install, and the image is the published one, not this branch's).
 #
-# The server image is private for now: the job signs in to ghcr.io with the workflow token (`packages: read`), the CI form of the guide's
-# `read:packages` sign-in. When the package is public, the sign-in and the `packages` permission both go away.
+# The server image is private for now: the job signs Docker in to ghcr.io with the workflow token (`packages: read`). install.sh's own
+# sign-in cannot do it here: it looks the token's username up at GET /user, which a GitHub Actions token does not answer. When the
+# package is public, the sign-in and the `packages` permission both go away.
 on:
   workflow_dispatch:
   push:
@@ -35,17 +36,20 @@ jobs:
 
       - name: Sign in to GitHub (the guide's step 1)
         env:
-          TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
+          ACTOR: ${{ github.actor }}
         run: |
           sudo apt-get update
           sudo apt-get install -y gh jq
-          # A runner has no browser for `gh auth login`: the token is the same sign-in. The installer then
-          # finds that sign-in as the person who ran `sudo` and signs Docker in to the image registry itself
-          # (deploy/install.sh, registry_login), which is the path the guide describes.
-          printf '%s' "$TOKEN" | gh auth login --with-token
+          # A runner has no browser for `gh auth login`: GH_TOKEN is that same sign-in. Docker is signed in
+          # here because install.sh's sign-in asks GitHub who the token belongs to (GET /user), which an
+          # Actions token cannot answer.
           gh auth status
+          printf '%s' "$GH_TOKEN" | sudo docker login ghcr.io -u "$ACTOR" --password-stdin
 
       - name: Download the installer (the guide's step 2)
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           gh api -H "Accept: application/vnd.github.raw" \
             "repos/AppaYiipYiip/encore-public-staging/contents/server/encore_server/deploy/install.sh?ref=main" > install.sh

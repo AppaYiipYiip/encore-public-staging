@@ -29,8 +29,9 @@ gh auth login --scopes read:packages
 Choose *GitHub.com*, *HTTPS*, *Login with a web browser*. It shows a one-time code and a link: open the link on any device, type the code,
 approve. (`read:packages` is the permission to download Encore's image.)
 
-Already signed in (a script or a CI runner, where `GH_TOKEN` is set)? Skip `gh auth login`: the commands below use that sign-in
-(`install.sh` reads `GH_TOKEN` or `GHCR_TOKEN` when it is in its environment).
+Already signed in with a token that may read packages (a script or a CI runner, where `GH_TOKEN` is set)? Skip `gh auth login`: the
+commands below use that sign-in (`install.sh` reads `GH_TOKEN` or `GHCR_TOKEN` when it is in its environment). A GitHub Actions token
+is not enough on its own: it can download the image, but it cannot say whose token it is, so a workflow signs Docker in to `ghcr.io` itself.
 
 **2. Download the installer and run it.**
 
