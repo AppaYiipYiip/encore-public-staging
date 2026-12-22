@@ -32,7 +32,7 @@ ADMIN_PASSWORD = os.environ["WALK_ADMIN_PASSWORD"]
 PERSON_USER = os.environ["WALK_PERSON_USER"]
 PERSON_PASSWORD = os.environ["WALK_PERSON_PASSWORD"]
 
-SECONDS = 45  # long enough that a walk never reaches the end of the song while it looks
+SECONDS = 45  # long enough to prove playing and a moving position, short enough that the walk's wait for the end is quick
 
 # file, frequency, title, artist, album: invented, in several writing systems, the first one
 # the song the walk searches for (its title has an ASCII word `adb input text` can type).

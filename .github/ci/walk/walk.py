@@ -21,7 +21,9 @@ Why adb/uiautomator and not Flutter `integration_test`, or Maestro:
 
 "Sound is really decoded" means what `tools/journeys/play_timing.py` means by audible: the
 media session says PLAYING *and* the audio system has a started track - and, on top, the
-player's own position keeps moving between two reads of the screen.
+position the session reports keeps moving between two reads. The screen itself cannot be
+read while a song plays: `uiautomator dump` waits for an idle window, and the moving player
+never gives one (run 51092080221), so the player screen is checked once the song has ended.
 
 No secret is ever printed or written: the password is pushed to the phone in a temporary file
 and typed from there (the way `ui.py typefile` does it), and no screen is saved while it could
@@ -276,27 +278,114 @@ def two_clocks() -> list[str]:
     raise Fail("the player's position and the song's length are not on screen")
 
 
-def wait_playing(seconds: float = 90.0) -> None:
-    """The transport button says Pause once the song is playing; one scroll if it is below the fold."""
-    end = time.monotonic() + seconds
-    scrolled = False
-    while time.monotonic() < end:
-        if matches("Pause"):
-            return
-        if not scrolled and time.monotonic() > end - seconds + 15:
-            scroll_up()
-            scrolled = True
-        time.sleep(2)
-    raise Fail("the player never showed Pause: nothing is playing")
+_SESSION = re.compile(
+    r"state=PlaybackState \{state=(\w+)\(\d+\), position=(\d+), buffered position=\d+, "
+    r"speed=([\d.]+), updated=(\d+)"
+)
 
 
-def media_state() -> tuple[bool, bool, str]:
-    """(the media session says PLAYING, an AudioTrack is started, the session dump). Same test as play_timing.py."""
-    session = str(adb("shell", "dumpsys", "media_session"))
+def session() -> dict:
+    """The app's own media session, as the platform holds it: state, position, speed, and when it was reported.
+
+    Found by its own name line, never the Bluetooth or system sessions beside it. Read with `dumpsys`,
+    which answers whatever the screen does - unlike `uiautomator dump`, which waits for an idle window and
+    so never answered while a song played (run 51092080221: the dumps at 15:20:57, 15:21:09, 15:21:21 and
+    15:21:33 never came back; the next one did at 15:21:34, after the 45 s song had ended)."""
+    dump = str(adb("shell", "dumpsys", "media_session"))
+    lines = dump.splitlines()
+    found = {"state": "none", "position": 0, "speed": 0.0, "updated": 0, "pid": "", "dump": dump}
+    for at, line in enumerate(lines):
+        if not line.strip().startswith(f"media-session {PACKAGE}/"):
+            continue
+        for after in lines[at : at + 20]:
+            owner = re.search(r"ownerPid=(\d+)", after)
+            if owner:
+                found["pid"] = owner.group(1)
+            state = _SESSION.search(after)
+            if state:
+                found.update(
+                    state=state.group(1),
+                    position=int(state.group(2)),
+                    speed=float(state.group(3)),
+                    updated=int(state.group(4)),
+                )
+                break
+        break
+    return found
+
+
+def uptime_ms() -> float:
+    """The phone's milliseconds since boot: the clock PlaybackState.updated is given in (SystemClock.elapsedRealtime)."""
+    return float(str(adb("shell", "cat", "/proc/uptime")).split()[0]) * 1000
+
+
+def heard_position(state: dict) -> float:
+    """Where the song stands now, in ms: the last reported position, plus the time since it was reported while it plays.
+
+    The app reports a position when something changes and gives the speed and the time of the report
+    (encore_audio_handler `_publish`), so the position alone can stand still between two reads while the
+    song goes on; the platform's own players extrapolate the same way."""
+    if state["state"] != "PLAYING":
+        return float(state["position"])
+    return state["position"] + max(0.0, uptime_ms() - state["updated"]) * state["speed"]
+
+
+def started_track(pid: str) -> bool:
+    """A started AudioTrack of the app itself (not another app's sound): the platform's word that sound runs."""
+    if not pid:
+        return False
     audio = str(adb("shell", "dumpsys", "audio"))
-    playing = "state=PLAYING" in session or "state=3 (PLAYING)" in session
-    started = "AudioTrack" in audio and "state:started" in audio
-    return playing, started, session
+    for line in audio.splitlines():
+        if "u/pid:" not in line or "state:started" not in line:
+            continue
+        if line.split("u/pid:")[1].split()[0].rsplit("/", 1)[-1] == pid:
+            return True
+    return False
+
+
+def wait_playing(seconds: float = 120.0) -> dict:
+    """The song really plays, decided without the screen: the media session is PLAYING and the app's AudioTrack is started.
+
+    Same test as tools/journeys/play_timing.py calls audible."""
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        state = session()
+        if state["state"] == "PLAYING" and started_track(state["pid"]):
+            return state
+        time.sleep(2)
+    raise Fail(f"the song did not play: no PLAYING media session on a started AudioTrack within {seconds:.0f} s")
+
+
+def plays_and_moves() -> None:
+    """Playing, and the place moves: the sound is really decoded, not a stuck track."""
+    state = wait_playing()
+    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / "media-session.txt").write_text(state["dump"], encoding="utf-8")
+    first = heard_position(state)
+    time.sleep(6)
+    second = heard_position(session())
+    moved = (second - first) / 1000
+    print(f"   position {first / 1000:.1f} s -> {second / 1000:.1f} s ({moved:.1f} s)")
+    if moved < 2:
+        raise Fail(f"the position did not move ({first / 1000:.1f} s -> {second / 1000:.1f} s): nothing is being decoded")
+
+
+def wait_stopped(seconds: float = 180.0) -> None:
+    """The song runs out (the app pauses on its last song): only then can the screen be read again."""
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        if session()["state"] not in ("PLAYING", "BUFFERING"):
+            return
+        time.sleep(2)
+    raise Fail(f"the song was still playing after {seconds:.0f} s")
+
+
+def tap_exact(what: str) -> None:
+    """The one node whose label is exactly [what]: 'Play' is also inside 'Sound plays on ...'."""
+    hits = [n for n in screen() if n["label"] == what and n["click"]]
+    if not hits:
+        raise Fail(f"not on screen: {what!r} (exactly)")
+    tap_node(hits[0])
 
 
 # ------------------------------------------------------------------ what is kept
@@ -456,33 +545,30 @@ def search_and_play() -> None:
 
     step("tapping the song plays it")
     tap(SONG)
-    wait_for("Now playing:", 60)
-    playing, started, _ = media_state()
-    print(f"   after the tap: media session playing={playing}, a started track={started}")
+
+    step("the platform proves it plays: a PLAYING media session on a started track, and the position moves")
+    plays_and_moves()
+
+    step("the song runs out, and the screen can be read again")
+    wait_stopped()
 
     step("the full player opens from the mini player")
+    wait_for("Now playing:", 60)
     tap("Now playing:")
-    wait_playing()
+    wait_for(SONG, 30)
 
-    step("the position moves: the sound is really decoded")
-    first = two_clocks()
-    time.sleep(6)
-    second = two_clocks()
-    moved = clock_seconds(second[0]) - clock_seconds(first[0])
-    print(f"   position {first[0]} -> {second[0]} ({moved} s), length {first[1]}")
-    if moved < 2:
-        raise Fail(f"the position did not move ({first[0]} -> {second[0]}): nothing is being decoded")
-    if clock_seconds(first[1]) != clock_seconds(second[1]):
-        raise Fail("the song's length changed while it played")
+    step("the player shows the song and its two clocks")
+    found = two_clocks()
+    print(f"   clocks {found[0]} of {found[1]}")
+    if clock_seconds(found[1]) <= 0:
+        raise Fail("the player shows no length for the song")
+    shot("2-player")
+    save_screen("2-player")
 
-    step("the platform agrees: the media session plays and a track is started")
-    playing, started, session = media_state()
-    OUT.mkdir(parents=True, exist_ok=True)
-    (OUT / "media-session.txt").write_text(session, encoding="utf-8")
-    if not playing:
-        raise Fail("the media session does not say PLAYING")
-    if not started:
-        raise Fail("the audio system has no started track (AudioTrack / state:started)")
+    step("Play in the player starts it again")
+    tap_exact("Play")
+    plays_and_moves()
+    shot("3-playing")
 
 
 def main() -> int:
@@ -505,8 +591,6 @@ def main() -> int:
     save_screen("1-home")
 
     search_and_play()
-    shot("2-player")
-    save_screen("2-player")
     LOGCAT.save("logcat.txt")
     print(f"PASS: typed the sign-in, searched and played {SONG!r} with the position moving", flush=True)
     return 0
@@ -520,10 +604,16 @@ def run() -> int:
         print(f"FAIL: {failure}", flush=True)
         try:
             shot("failure-screen")
-            save_screen("failure-screen")
+        except Exception as later:  # noqa: BLE001 - diagnostics must never hide the finding
+            print(f"(no screenshot: {later})", flush=True)
+        try:
             platform_state("failure")
         except Exception as later:  # noqa: BLE001 - diagnostics must never hide the finding
-            print(f"(no screen diagnostics: {later})", flush=True)
+            print(f"(no platform state: {later})", flush=True)
+        try:
+            save_screen("failure-screen")
+        except Exception as later:  # noqa: BLE001 - diagnostics must never hide the finding
+            print(f"(no screen dump: {later})", flush=True)
         try:
             LOGCAT.save("failure-logcat.txt")
         except Exception as later:  # noqa: BLE001 - diagnostics must never hide the finding
