@@ -2,7 +2,7 @@
 
 Small standard-library scripts used to run the journeys against the real server. None contains a secret: logins are read from a
 **login file** (`address:`, `user:`, `password:` lines, kept outside the repository) passed as an argument, and are never printed.
-Run with `python -I`. The device defaults to `emulator-5556` (`ANDROID_SERIAL` overrides it); adb is the one in `ui.py` (`ADB`, a path on the owner's PC: change it on another machine). Every script of this folder is listed below.
+Run with `python -I`. The device defaults to `emulator-5556` (`ANDROID_SERIAL` overrides it); adb is the one in `ui.py` (`ADB`, a path on the owner's PC: change it on another machine). Scripts that name the app package read `ENCORE_PACKAGE` (default `app.encore.player`; use `app.encore.player.test` for a test build). Every script of this folder is listed below.
 
 | Script | What it does |
 |--------|--------------|

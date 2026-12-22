@@ -5,7 +5,8 @@ while the person navigates, so a cost that hides in a warm app shows here.
 
     python -I cold_start_timing.py RUNS            (the songs rotate through Liked Songs; run the same RUNS on each build)
 
-Device: emulator-5556 (ANDROID_SERIAL overrides). Be signed in, with the server up and its address in the list. "Audible" is the definition of
+Device: emulator-5556 (ANDROID_SERIAL overrides); package app.encore.player (ENCORE_PACKAGE overrides it; use app.encore.player.test for a test
+build). Be signed in, with the server up and its address in the list. "Audible" is the definition of
 play_timing.py (media session PLAYING for this song AND a started AudioTrack). Prints one line per run, then the median, the slowest and the spread.
 """
 import os
@@ -16,7 +17,7 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import play_timing as pt  # noqa: E402
 
-PACKAGE = "app.encore.player"
+PACKAGE = os.environ.get("ENCORE_PACKAGE", "app.encore.player")  # test build: app.encore.player.test
 SONGS = [("Breathe", "Breathe"), ("Reckoner", "Reckoner"), ("QUE CE SOIT", "QUE CE SOIT"), ("Nude", "Nude"), ("Weird Fishes", "Weird Fishes")]
 
 

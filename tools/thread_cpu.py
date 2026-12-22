@@ -2,8 +2,10 @@
 
 Reads /proc/<pid>/task/*/stat twice. Shows *which* thread burns the CPU
 (main = Dart UI isolate, 1.raster, ExoPlayer:Playb, dart:io EventHa, ...) and
-whether it is user or kernel time.
+whether it is user or kernel time. The package is app.encore.player
+(ENCORE_PACKAGE overrides it; use app.encore.player.test for a test build).
 """
+import os
 import re
 import shutil
 import subprocess
@@ -11,7 +13,7 @@ import sys
 import time
 
 ADB = shutil.which('adb') or r'C:\dev\android-sdk\platform-tools\adb.exe'
-PKG = 'app.encore.player'
+PKG = os.environ.get('ENCORE_PACKAGE', 'app.encore.player')
 secs = int(sys.argv[1]) if len(sys.argv) > 1 else 20
 
 
@@ -31,7 +33,11 @@ def snap(pid):
     return res
 
 
-pid = int(sh(f'pidof -s {PKG}').strip())
+raw = sh(f'pidof -s {PKG}').strip()
+if not raw:
+    raise SystemExit(f'Encore is not running on the device (package {PKG}); '
+                     'set ENCORE_PACKAGE=app.encore.player.test for a test build')
+pid = int(raw.split()[0])
 a = snap(pid)
 t0 = time.time()
 time.sleep(secs)
