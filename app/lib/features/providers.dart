@@ -43,14 +43,51 @@ import 'settings/settings_controller.dart';
 /// wait for it). Only the Jam speaker, which makes the sound a Jam asks for,
 /// and the [playbackFacadeProvider] below use it; everything else goes through
 /// the latter. Tests override it with a fake.
+///
+/// It follows the server in use (another server is another player) but not the
+/// engine's own retries: a Try again after a failure stays inside the same
+/// facade, so a command that waited is not lost.
 final enginePlaybackFacadeProvider = Provider<PlaybackFacade>((ref) {
-  final facade = DeferredPlaybackFacade(
-    ref.watch(playbackEngineProvider.future).then<PlaybackFacade>(
+  ref.watch(activeServerIdProvider.select((s) => s.value));
+  Future<PlaybackFacade> start() {
+    final engine = ref.read(playbackEngineProvider);
+    if (engine.hasError) {
+      // The provider keeps a failed start for the app's whole life; drop it
+      // so this try really builds the engine again (REQ-PLR-02).
+      ref.invalidate(playbackEngineProvider);
+    }
+    return ref.read(playbackEngineProvider.future).then<PlaybackFacade>(
           (engine) => engine ?? NoopPlaybackFacade(),
-        ),
-  );
+        );
+  }
+
+  final facade = DeferredPlaybackFacade(start);
   ref.onDispose(() => unawaited(facade.dispose()));
   return facade;
+});
+
+/// Why the player did not start, as a state (REQ-PLR-01, 02): null while it
+/// starts, works or is being tried again. A facade that is not the real
+/// deferred one (a fake in a test) never failed.
+final playbackStartFailureProvider =
+    StreamProvider<PlaybackStartFailure?>((ref) async* {
+  final facade = ref.watch(enginePlaybackFacadeProvider);
+  if (facade is! DeferredPlaybackFacade) {
+    yield null;
+    return;
+  }
+  yield facade.startFailure;
+  yield* facade.startFailureChanges;
+});
+
+/// Starts a new try of the player after a failure; the engine provider's
+/// cached error is dropped inside it, so the next try is a real one.
+final retryPlaybackStartProvider = Provider<Future<void> Function()>((ref) {
+  return () {
+    final facade = ref.read(enginePlaybackFacadeProvider);
+    if (facade is DeferredPlaybackFacade) return facade.retryStart();
+    return Future.value();
+  };
 });
 
 /// The UI's only handle on playback. Outside a Jam it is the real player; in a

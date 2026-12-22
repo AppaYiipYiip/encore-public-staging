@@ -21,6 +21,7 @@ import '../common/open_artist.dart';
 import '../common/track_menu.dart';
 import '../common/widgets.dart';
 import '../providers.dart';
+import '../settings/diagnostics_screen.dart';
 import 'lyrics_screen.dart';
 import 'output_row.dart';
 import 'pending_likes.dart';
@@ -42,6 +43,10 @@ class NowPlayingScreen extends ConsumerWidget {
     final snapshot = ref.watch(playbackSnapshotProvider).value;
     final track = snapshot?.track;
     final c = context.colors;
+    // The player that did not start is a state of this page too (PL-2): said
+    // with a way forward, never with a sentence telling the person to restart
+    // the whole app.
+    final startFailure = ref.watch(playbackStartFailureProvider).value;
 
     if (track == null) {
       return Scaffold(
@@ -52,11 +57,16 @@ class NowPlayingScreen extends ConsumerWidget {
             onPressed: () => context.pop(),
           ),
         ),
-        body: const EmptyState(
-          icon: Icons.music_note_rounded,
-          title: 'Nothing is playing',
-          message: 'Pick something from Home, Search or your Library.',
-        ),
+        body: startFailure != null
+            ? ListView(
+                padding: const EdgeInsets.all(Space.xl),
+                children: const [_PlayerNotStartedCard()],
+              )
+            : const EmptyState(
+                icon: Icons.music_note_rounded,
+                title: 'Nothing is playing',
+                message: 'Pick something from Home, Search or your Library.',
+              ),
       );
     }
 
@@ -128,6 +138,10 @@ class NowPlayingScreen extends ConsumerWidget {
                         row: libraryRow,
                         waiting: waiting,
                       ),
+                      if (startFailure != null) ...[
+                        const SizedBox(height: Space.sm),
+                        const _PlayerNotStartedCard(),
+                      ],
                       const SizedBox(height: Space.sm),
                       Scrubber(waiting: serverAway && !snapshot.isPlaying),
                       const SizedBox(height: Space.xs),
@@ -692,6 +706,57 @@ class _LyricsPreview extends ConsumerWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Drawing PL-2 (S-31): the player did not start - the same sentence as the
+/// mini player, the news that nothing was lost, Try again and Details. Details
+/// opens Diagnostics, whose log holds every failed try.
+class _PlayerNotStartedCard extends ConsumerWidget {
+  const _PlayerNotStartedCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.colors;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(Space.md),
+      decoration: BoxDecoration(
+        color: c.surfaceHigh,
+        borderRadius: BorderRadius.circular(Radii.card),
+        border: Border.all(color: c.danger.withValues(alpha: 0.45)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('The player did not start', style: context.text.titleSmall),
+          const SizedBox(height: Space.xs),
+          Text(
+            'Nothing was lost. Try again, or open Details to see what went wrong.',
+            style: context.text.bodySmall?.copyWith(color: c.onBgMuted),
+          ),
+          const SizedBox(height: Space.sm),
+          Wrap(
+            spacing: Space.sm,
+            runSpacing: Space.xs,
+            children: [
+              FilledButton.tonal(
+                onPressed: () =>
+                    unawaited(ref.read(retryPlaybackStartProvider)()),
+                child: const Text('Try again'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                      builder: (_) => const DiagnosticsScreen()),
+                ),
+                child: const Text('Details'),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

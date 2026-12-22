@@ -189,10 +189,10 @@ class _PlaylistImportScreenState extends ConsumerState<PlaylistImportScreen> {
           _name.clear();
           _started = _liked
               ? 'Started. Your songs are being fetched and liked. You can '
-                  'leave this page, or close the app: the server carries on.'
+                  'leave this page: the server carries on.'
               : 'Started. "$name" appears in your library with the first '
-                  'songs and fills up. You can leave this page, or close '
-                  'the app: the server carries on.';
+                  'songs and fills up. You can leave this page: the server '
+                  'carries on.';
         });
         // Straight to the playlist, every song on it at once and playable now
         // (ADR-102): nobody should sit and watch a progress bar.
@@ -308,8 +308,7 @@ class _PlaylistImportScreenState extends ConsumerState<PlaylistImportScreen> {
       if (started > 0) {
         _fileEntries = const [];
         _started = 'Started ${plural(started, 'import')}, one after the '
-            'other. You can leave this page, or close the app: the server '
-            'carries on.';
+            'other. You can leave this page: the server carries on.';
       }
       _error = failure;
     });
@@ -336,7 +335,7 @@ class _PlaylistImportScreenState extends ConsumerState<PlaylistImportScreen> {
       description: 'Bring a playlist over from Spotify or YouTube Music. '
           'Paste its link here, or share it to Encore from the other app. '
           'The server fetches the songs in the background, so you can '
-          'listen meanwhile and close the app.',
+          'listen meanwhile or leave this page.',
       children: [
         // What is running comes first: the person has just tapped Import and
         // wants to see it move, not to scroll for it.

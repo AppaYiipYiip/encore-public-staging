@@ -72,6 +72,7 @@ class DiagnosticsScreen extends ConsumerWidget {
     final network = ref.watch(networkKindProvider).value;
     final snapshot = ref.watch(playbackSnapshotProvider).value;
     final queue = ref.watch(playbackFacadeProvider).queue;
+    final startFailure = ref.watch(playbackStartFailureProvider).value;
     final storage = ref.watch(storageSummaryProvider).value;
     final settings = ref.watch(settingsProvider);
     final perf = PerfMonitor.instance;
@@ -104,6 +105,7 @@ class DiagnosticsScreen extends ConsumerWidget {
           ', last pass: ${background ?? 'never'}'
           '${sync?.lastFailure == null ? '' : '\nlast failure: ${sync!.lastFailure!.message}'}',
       'Playback': 'track: ${snapshot?.track?.title ?? '-'}\n'
+          'start: ${startFailure == null ? 'ok' : 'FAILED after ${startFailure.attempts} tries: ${startFailure.error}'}\n'
           'playing: ${snapshot?.isPlaying ?? false}\n'
           'queue: ${queue.items.length} items, position ${queue.currentIndex}\n'
           'shuffle: ${snapshot?.shuffle ?? false}  repeat: ${snapshot?.repeat.name ?? '-'}\n'
@@ -237,8 +239,12 @@ final _backgroundRunProvider =
   }
   final db = ref.watch(databaseProvider);
   final clock = ref.watch(clockProvider);
+  // Leaving the page ends the loop; a poll already under way ends at its next
+  // tick instead of keeping a timer for ever.
+  var disposed = false;
+  ref.onDispose(() => disposed = true);
   // The job runs in another process-engine: poll the shared database.
-  while (true) {
+  while (!disposed) {
     final store = SyncStateStore(db, serverId);
     final at = await store.getInt(SyncStateStore.lastBackgroundRunAtMs);
     final result = await store.get(SyncStateStore.lastBackgroundResult);

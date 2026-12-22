@@ -200,6 +200,15 @@ final playbackEngineProvider = FutureProvider<PlaybackEngine?>((ref) async {
       );
     },
   );
+  // Registered before anything can fail: a start that throws after this point
+  // (restore, the database, the session) must still let its engine go, or the
+  // next try would leave two engines listening to the one shared player.
+  ref.onDispose(() {
+    unawaited(engine.dispose().catchError((Object error) {
+      Log.warn(
+          'playback', 'a player that did not start could not be let go', error);
+    }));
+  });
   await engine.restore();
   unawaited(backend.warmUp());
   tryWhatWaitedWhenTheServerIsBack(ref, engine);
@@ -221,10 +230,7 @@ final playbackEngineProvider = FutureProvider<PlaybackEngine?>((ref) async {
     coverArt: art.resolve,
   );
 
-  ref.onDispose(() {
-    handler.detach();
-    unawaited(engine.dispose());
-  });
+  ref.onDispose(handler.detach);
   return engine;
 });
 
