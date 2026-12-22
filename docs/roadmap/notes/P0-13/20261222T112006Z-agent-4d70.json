@@ -1,0 +1,10 @@
+{
+ "id": "20261222T112006Z-agent-4d70",
+ "item": "P0-13",
+ "role": "agent",
+ "by": "Claude (lead, 22 Dec)",
+ "at": "2026-12-22T11:20:06Z",
+ "type": "note",
+ "body": "22 Dec 2026, later batch merged: #258 (Jam: empty new Jam, one Search, menus say the Jam), #259 (server: refusals instead of errors, settings file kept whole) and #260 (Your server says only what is true). The audit rows are marked. Built, not walked on a phone. A question for you: in a Jam, while adding songs, should a plain tap on a song in the Library also add it to the Jam? Today it plays as usual.",
+ "replaces": "20261222T083335Z-agent-d789"
+}
