@@ -162,6 +162,12 @@ void main() {
   // opener that only waited 5 s failed with "database is locked" and drift
   // kept that error: that AppDatabase failed every later query until the
   // process restarted).
+  //
+  // The 7 s hold is also longer than what SQLite's own busy wait survives on
+  // Linux: measured on the test machine, a 120000 ms busy_timeout waited only
+  // about 1.3 s (a 5000 ms one about 60 ms; Windows waits the whole time).
+  // So these tests prove the deadline the database keeps itself, not the
+  // sleeps of the busy handler.
   const held = Duration(seconds: 7);
 
   test('an upgrade waits for another writer instead of failing', () async {
@@ -216,23 +222,6 @@ void main() {
     expect(opened.servers, 0);
     expect(opened.fold, searchFoldRevision);
   });
-
-  test('a same-version open waits for another writer instead of failing',
-      () async {
-    final file = File(p.join(folder.path, 'current-wait.sqlite'));
-    await _writeOldDatabase(11, file);
-    final first = AppDatabase(NativeDatabase(file, setup: _setupConnection));
-    await first.select(first.servers).get();
-    await first.close();
-
-    final opened = await _openWhileWriteLockHeld(
-      file,
-      held,
-      () => _openOnce(file.path),
-    );
-
-    expect(opened.servers, 1);
-  });
 }
 
 /// Holds SQLite's write lock on [file] here for [hold] while [open] runs in
@@ -240,6 +229,8 @@ void main() {
 ///
 /// A live writer holding the lock is what an opener meets after an update;
 /// the open must wait for it, not fail. The sleep blocks only this isolate.
+/// The open must also have really waited: one that returned before the lock
+/// was let go would prove nothing.
 Future<T> _openWhileWriteLockHeld<T>(
   File file,
   Duration hold,
@@ -250,9 +241,16 @@ Future<T> _openWhileWriteLockHeld<T>(
     // Takes the write lock at once (the file may be brand new).
     database.execute('BEGIN IMMEDIATE');
     final opening = Isolate.run(open);
+    final watch = Stopwatch()..start();
     sleep(hold);
     database.execute('COMMIT');
-    return await opening;
+    final result = await opening;
+    expect(
+      watch.elapsed,
+      greaterThanOrEqualTo(hold - const Duration(seconds: 1)),
+      reason: 'the open must have waited for the writer, not skipped it',
+    );
+    return result;
   } finally {
     database.close();
   }

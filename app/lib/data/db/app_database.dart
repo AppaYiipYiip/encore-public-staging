@@ -8,6 +8,7 @@ import 'package:drift/src/runtime/executor/helpers/engines.dart'
     show DelegatedDatabase;
 // ignore: implementation_imports, invalid_use_of_internal_member
 import 'package:drift/src/sqlite3/database.dart' show Sqlite3Delegate;
+import 'package:sqlite3/common.dart' show SqliteException;
 
 import '../../domain/search_text.dart';
 import 'search_function.dart';
@@ -221,7 +222,37 @@ class AppDatabase extends _$AppDatabase {
     // asked for: `beforeOpen` sets it too, but that runs only after the
     // upgrade.
     await customStatement('PRAGMA busy_timeout = $openBusyTimeoutMs');
-    await transaction(work);
+    await _waitForOpen(() => transaction(work));
+  }
+
+  /// Runs [open] again while the database is locked by another connection,
+  /// for at most [openBusyTimeoutMs].
+  ///
+  /// SQLite's own wait (the `busy_timeout` above) is the first line, but how
+  /// much of it is really spent waiting depends on the platform: on Linux its
+  /// sleeps can come back early (measured on the test machine: a 120000 ms
+  /// timeout survived only about 1.3 s of a held lock, and 5000 ms about
+  /// 60 ms), while Windows waits the whole time. The deadline is therefore
+  /// kept here as well, measured by a clock, and the open is tried again:
+  /// another writer holding the file is never a permanent failure, only a
+  /// reason to wait. [_inOneWriter] and the index rebuild re-read the stored
+  /// version inside their transaction, so a retry after a rolled-back attempt
+  /// does each step once.
+  Future<T> _waitForOpen<T>(Future<T> Function() open) async {
+    final watch = Stopwatch()..start();
+    while (true) {
+      try {
+        return await open();
+      } on SqliteException catch (error) {
+        // 5 is SQLITE_BUSY, the "snapshot" variant included: another
+        // connection holds the write lock.
+        if (error.resultCode != 5 ||
+            watch.elapsedMilliseconds >= openBusyTimeoutMs) {
+          rethrow;
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+    }
   }
 
   /// The version stored in the file, read inside the migration's transaction.
@@ -390,14 +421,14 @@ END''');
   /// time, so the long hold happens once.
   Future<void> _refreshSearchIndex() async {
     if (await _storedFoldRevision() == searchFoldRevision) return;
-    await transaction(() async {
-      if (await _storedFoldRevision() == searchFoldRevision) return;
-      await rebuildSearchIndex();
-      await customStatement(
-        "INSERT OR REPLACE INTO search_meta(key, value) VALUES('fold', ?)",
-        [searchFoldRevision],
-      );
-    });
+    await _waitForOpen(() => transaction(() async {
+          if (await _storedFoldRevision() == searchFoldRevision) return;
+          await rebuildSearchIndex();
+          await customStatement(
+            "INSERT OR REPLACE INTO search_meta(key, value) VALUES('fold', ?)",
+            [searchFoldRevision],
+          );
+        }));
   }
 
   Future<String?> _storedFoldRevision() async {
