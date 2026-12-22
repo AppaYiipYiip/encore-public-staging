@@ -4,6 +4,7 @@ import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:encore/app/providers.dart';
 import 'package:encore/app/session.dart';
+import 'package:encore/core/result.dart';
 import 'package:encore/data/db/app_database.dart';
 import 'package:encore/data/encore/encore_live.dart';
 import 'package:encore/data/jam/jam_clock.dart';
@@ -156,5 +157,28 @@ void main() {
     expect(player.queueState.currentIndex, 1);
     expect(player.snapshot.position, const Duration(seconds: 42));
     expect(player.snapshot.isPlaying, isFalse, reason: 'back, but paused');
+  });
+
+  test(
+      'leaving while the server does not answer still gives the person their own music back, paused',
+      () async {
+    server.now = answerOf(snapshot(entries: const []));
+    await controller().start();
+    await pumpEventQueue(times: 50);
+
+    player.calls.clear();
+    // The leave itself, then the look the app makes afterwards: both get no answer.
+    server.replies
+      ..add(Result.err(const NetworkFailure('No connection')))
+      ..add(Result.err(const NetworkFailure('No connection')));
+    await controller().leave();
+    await pumpEventQueue(times: 50);
+
+    expect(jam().inJam, isFalse);
+    expect(player.calls, contains('restorePaused(2, at=1)'));
+    expect([for (final i in player.queueState.items) i.id], ['sr_1', 'sr_2']);
+    expect(player.queueState.currentIndex, 1);
+    expect(player.snapshot.isPlaying, isFalse,
+        reason: 'the person\'s music never starts by itself');
   });
 }

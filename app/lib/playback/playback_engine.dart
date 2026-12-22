@@ -449,6 +449,7 @@ class PlaybackEngine implements PlaybackFacade {
     required bool shuffle,
     required RepeatKind repeat,
     String? context,
+    String? sourceName,
   }) {
     _newGeneration();
     return _run(() => _replaceQueue(items,
@@ -456,7 +457,8 @@ class PlaybackEngine implements PlaybackFacade {
         position: position,
         shuffle: shuffle,
         repeat: repeat,
-        context: context));
+        context: context,
+        sourceName: sourceName));
   }
 
   /// Puts another queue into the player, quiet. Only from inside [_run].
@@ -467,6 +469,7 @@ class PlaybackEngine implements PlaybackFacade {
     required bool shuffle,
     required RepeatKind repeat,
     String? context,
+    String? sourceName,
   }) async {
     _persistDebounce?.cancel();
     _endWait();
@@ -485,7 +488,7 @@ class PlaybackEngine implements PlaybackFacade {
     _expectedIndex = null;
     _keepPlace(position < Duration.zero ? Duration.zero : position);
     _lastPosition = _resumePosition;
-    _sourceName = null;
+    _sourceName = sourceName;
     _sourceId = context;
     _endedQueue = false;
     _consecutiveFailures = 0;
@@ -1276,6 +1279,9 @@ class PlaybackEngine implements PlaybackFacade {
         _loaded = false;
         _startAwaited = -1;
         _resumePosition = Duration.zero;
+        // Nothing is playing any more: there is nothing to be "playing from".
+        _sourceName = null;
+        _sourceId = null;
         await _backend.stop();
         _emitAll();
         await _store.clear();

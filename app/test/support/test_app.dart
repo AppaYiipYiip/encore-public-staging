@@ -108,7 +108,8 @@ class FakePlaybackFacade implements PlaybackFacade {
       required Duration position,
       required bool shuffle,
       required RepeatKind repeat,
-      String? context}) async {
+      String? context,
+      String? sourceName}) async {
     calls.add('restorePaused(${items.length}, at=$currentIndex)');
     emitQueue(QueueSnapshot(items: items, currentIndex: currentIndex));
     final item = items.isEmpty

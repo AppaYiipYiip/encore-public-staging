@@ -22,6 +22,7 @@ typedef _OwnPlace = ({
   bool shuffle,
   RepeatKind repeat,
   String? context,
+  String? name,
 });
 
 /// Puts a Jam's songs into this phone's player.
@@ -222,7 +223,12 @@ class JamSpeaker {
     await facade.setSpeed(ownSpeed());
     final own = _own;
     _own = null;
-    if (own == null) return;
+    if (own == null) {
+      // Nothing of the person's was there before the Jam: its last song must not stay in their player as if it were theirs (never a
+      // Jam song kept as "mine"), and the next Play must not play it outside the Jam.
+      if (facade.queue.items.isNotEmpty) await facade.stopAndClear();
+      return;
+    }
     // The person's own music is back: the same list, the same song, the same place, paused (P4-02 R2). The Jam never changed it; this
     // phone only gave the player to the Jam for a while.
     await facade.restorePausedQueue(
@@ -232,6 +238,7 @@ class JamSpeaker {
       shuffle: own.shuffle,
       repeat: own.repeat,
       context: own.context,
+      sourceName: own.name,
     );
   }
 
@@ -248,6 +255,7 @@ class JamSpeaker {
       shuffle: shown.shuffle,
       repeat: shown.repeat,
       context: shown.sourceId,
+      name: shown.sourceName,
     );
   }
 

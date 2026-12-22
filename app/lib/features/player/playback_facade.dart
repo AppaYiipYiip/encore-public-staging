@@ -371,6 +371,7 @@ abstract interface class PlaybackFacade {
 
   /// Replaces the queue from another device without loading audio. The next
   /// [play] is the first action that resolves or downloads any music.
+  /// [sourceName] and [context] are what the player says it is playing from.
   Future<void> restorePausedQueue(
     List<QueueItem> items, {
     required int currentIndex,
@@ -378,6 +379,7 @@ abstract interface class PlaybackFacade {
     required bool shuffle,
     required RepeatKind repeat,
     String? context,
+    String? sourceName,
   });
 
   /// Moves an already-paused queue to a remote resume position without
@@ -494,7 +496,8 @@ class NoopPlaybackFacade implements PlaybackFacade {
       required Duration position,
       required bool shuffle,
       required RepeatKind repeat,
-      String? context}) async {}
+      String? context,
+      String? sourceName}) async {}
   @override
   Future<void> setPausedPosition(Duration position) async {}
   @override
