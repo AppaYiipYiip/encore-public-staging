@@ -211,6 +211,10 @@ class TestTheLibrary:
     def test_a_cursor_that_is_not_a_number_is_a_validation_error(self, client: TestClient) -> None:
         assert client.get(f"{V1}/library/changes", params={**creds("marwa"), "since": "abc"}).status_code == 400
 
+    def test_a_cursor_past_the_database_range_is_held_not_a_500(self, client: TestClient) -> None:
+        response = client.get(f"{V1}/library/changes", params={**creds("marwa"), "since": str(2**63)})
+        assert response.status_code == 200, response.text
+
     def test_a_playlist_from_start_to_finish(self, client: TestClient) -> None:
         who = creds("marwa")
         refs = [r["id"] for r in resolve(client, "marwa", song(), song("Reckoner"), song("Nude"))]

@@ -84,6 +84,14 @@ def test_a_cursor_too_long_to_be_a_number_is_refused_in_words(client: TestClient
     assert response.status_code == 400
 
 
+@pytest.mark.parametrize("since", [str(2**63), "-" + str(2**70)])
+def test_a_cursor_past_the_database_range_is_held_not_a_500(client: TestClient, since: str) -> None:
+    """`int()` takes it but SQLite's INTEGER does not: it was an OverflowError, a 500. Past the range is "nothing newer" (or all, below 0)."""
+    response = client.get(f"{V1}/notifications", params={**creds("marwa"), "since": since})
+
+    assert response.status_code == 200, response.text
+
+
 def test_reading_marks_everything_up_to_an_id_and_is_safe_to_repeat(client: TestClient) -> None:
     marwa = person_id(client, "marwa")
     for title in ("One", "Two", "Three"):

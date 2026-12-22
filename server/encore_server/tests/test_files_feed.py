@@ -286,3 +286,11 @@ def test_a_song_whose_file_is_gone_is_told_to_everyone(client: TestClient) -> No
         conn.execute("DELETE FROM song_file WHERE ref = ?", (ref,))
 
     assert [r["id"] for r in feed(client, user="nina")["refs"]] == [ref]
+
+
+def test_a_cursor_past_the_database_range_is_held_not_a_500(client: TestClient) -> None:
+    """`int()` takes a thirty-digit cursor but SQLite's INTEGER does not (OverflowError, a 500): it is held at the range's end."""
+    huge = str(2**63)
+
+    assert feed(client, huge)["refs"] == []
+    assert feed(client, "0", mergesSince=huge, goneSince=huge)["refs"] == []

@@ -336,6 +336,13 @@ def test_odd_values_are_dropped_not_stored(db: Database) -> None:
     assert (ref["trackNo"], ref["year"], ref["durationMs"], ref["coverUrl"], ref["videoId"]) == (None, None, None, None, None)
 
 
+def test_a_number_json_allows_but_int_does_not_is_dropped_not_a_500(db: Database) -> None:
+    """`Infinity` and `NaN` are floats a JSON body may carry and `int()` refuses (OverflowError, ValueError): not a crash."""
+    ref = resolve(db, title="x", artists=["A"], trackNo=float("inf"), year=float("nan"))
+
+    assert (ref["trackNo"], ref["year"]) == (None, None)
+
+
 def test_a_file_attached_to_a_ref_changes_nothing_about_the_ref(db: Database) -> None:
     ref = resolve(db)
     assert ref["file"] is None
