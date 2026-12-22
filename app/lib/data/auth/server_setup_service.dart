@@ -6,6 +6,7 @@ import 'package:drift/drift.dart';
 import '../../core/clock.dart';
 import '../../core/network_policy.dart';
 import '../../core/result.dart';
+import '../../core/server_name.dart';
 import '../../core/server_url.dart';
 import '../api/opensubsonic/models.dart';
 import '../api/opensubsonic/opensubsonic_client.dart';
@@ -21,6 +22,7 @@ class ServerCheckReport {
     required this.reachableEndpoints,
     this.songCount,
     this.serverId,
+    this.serverName,
   });
 
   final SsPing ping;
@@ -29,6 +31,9 @@ class ServerCheckReport {
 
   /// The key the server proved (docs/11 ADR-R40); `null` for a server that has none yet.
   final String? serverId;
+
+  /// The name the server gave itself, when it had one (F-16): the profile is saved under it.
+  final String? serverName;
 }
 
 /// Validates connection details and persists a server profile.
@@ -127,6 +132,7 @@ class ServerSetupService {
     AppFailure? lastFailure;
     OpenSubsonicClient? firstGood;
     String? provenId;
+    String? serverName;
 
     for (final endpoint in endpoints) {
       onStep?.call('Reaching ${endpoint.label}...');
@@ -140,6 +146,7 @@ class ServerSetupService {
         continue;
       }
       provenId ??= proof.serverId;
+      serverName ??= proof.serverName;
       final client = OpenSubsonicClient(
         dio: _dioFactory(),
         baseUrl: () => endpoint.url,
@@ -174,6 +181,7 @@ class ServerSetupService {
       reachableEndpoints: reachable,
       songCount: count,
       serverId: provenId,
+      serverName: serverName,
     ));
   }
 
@@ -187,7 +195,7 @@ class ServerSetupService {
     String? serverId,
   }) async {
     final id = await _db.into(_db.servers).insert(ServersCompanion.insert(
-          name: name.trim().isEmpty ? 'My server' : name.trim(),
+          name: cleanServerName(name) ?? defaultServerName,
           username: username,
           endpointsJson: jsonEncode([for (final e in endpoints) e.toJson()]),
           capabilitiesJson: Value(jsonEncode({

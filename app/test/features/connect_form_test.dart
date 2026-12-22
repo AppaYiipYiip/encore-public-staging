@@ -119,6 +119,29 @@ void main() {
     });
 
     testWidgets(
+        'F-16: the name the server reports is the one saved, not "My music server"',
+        (tester) async {
+      final setup = setupAnswering(Result.ok(ServerCheckReport(
+        ping: const SsPing(apiVersion: '1.16.1', type: 'navidrome'),
+        reachableEndpoints: [
+          ServerEndpoint(
+              label: 'Home', url: Uri.parse('http://192.168.1.10:4533')),
+        ],
+        serverName: 'Maple Street',
+      )));
+      final app = await pumpApp(tester, seeded: false, overrides: [
+        serverSetupServiceProvider.overrideWith((ref) => setup),
+      ]);
+
+      await fill(tester);
+      await connect(tester);
+
+      expect(setup.saved.single.name, 'Maple Street',
+          reason: 'the name the server gave itself, not a made-up one');
+      await closeApp(tester, app.db);
+    });
+
+    testWidgets(
         'JN-9: an address alone joins nothing: the username and the password are asked for, and the server is not asked anything',
         (tester) async {
       final setup = setupAnswering(const Result.err(AuthFailure('refused')));
@@ -147,8 +170,9 @@ class _TypedFormSetup extends ServerSetupService {
   final Result<ServerCheckReport> answer;
   final List<({List<String> urls, String username, String password})> checks =
       [];
-  final List<({List<String> urls, String username, String password})> saved =
-      [];
+  final List<
+          ({List<String> urls, String username, String password, String name})>
+      saved = [];
 
   @override
   Future<Result<ServerCheckReport>> check({
@@ -179,6 +203,7 @@ class _TypedFormSetup extends ServerSetupService {
       urls: [for (final e in endpoints) e.url.toString()],
       username: username,
       password: password,
+      name: name,
     ));
     return 1;
   }

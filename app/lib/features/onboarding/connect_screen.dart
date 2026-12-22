@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/branding.dart';
 import '../../app/providers.dart';
 import '../../core/result.dart';
+import '../../core/server_name.dart';
 import '../../data/auth/server_setup_service.dart';
 import '../../data/sync/endpoint_resolver.dart';
 import '../../design/tokens.dart';
@@ -177,7 +178,8 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
             if (value.reachableEndpoints.contains(e) || e == endpoints.first) e,
         ];
         await service.save(
-          name: 'My music server',
+          // The name the server gave itself when it answered (F-16); the plain fallback only for a server that has none.
+          name: value.serverName ?? defaultServerName,
           endpoints: keep,
           username: _user.text.trim(),
           password: _password.text,

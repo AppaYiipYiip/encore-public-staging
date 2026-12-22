@@ -9,6 +9,7 @@ import '../core/clock.dart';
 import '../core/logger.dart';
 import '../core/network_policy.dart';
 import '../core/result.dart';
+import '../core/server_name.dart';
 import '../core/server_url.dart';
 import '../data/api/opensubsonic/opensubsonic_client.dart';
 import '../data/auth/credential_store.dart';
@@ -254,9 +255,9 @@ class ServerSession {
           url: url,
         ));
       }
-      if (found.isEmpty) return;
-      endpoints.addCandidates(found);
-      await _rememberAddresses(db, server.id, found);
+      if (found.isNotEmpty) endpoints.addCandidates(found);
+      // The name too (F-16): a server renamed on its admin pages is named right here next time.
+      await _rememberAddresses(db, server.id, found, name: told.name);
     }
 
     // The live channel: the server tells this phone when something changed, so another phone's edit shows within a second or two.
@@ -384,9 +385,11 @@ class ServerSession {
   }
 
   /// Remembers the key a server proved, with what else the phone has learned about it (`capabilitiesJson`).
-  /// Keeps the addresses the server named (new ones only), beside what else the phone has learned about it.
+  /// Keeps the addresses the server named (new ones only), beside what else the phone has learned about it, and its name when the
+  /// server reports a different one (F-16).
   static Future<void> _rememberAddresses(
-      AppDatabase db, int serverId, List<ServerEndpoint> found) async {
+      AppDatabase db, int serverId, List<ServerEndpoint> found,
+      {String? name}) async {
     try {
       final row = await (db.select(db.servers)
             ..where((s) => s.id.equals(serverId)))
@@ -397,15 +400,22 @@ class ServerSession {
         for (final e in found)
           if (!have.any((h) => h.url == e.url)) e,
       ];
-      if (fresh.isEmpty) return;
+      // The server's own name, made safe (F-16): a Host who renames it is followed. The phone has no way to
+      // name a server; if one is added, it must mark the name as the person's and this must then leave it alone.
+      final toldName = cleanServerName(name);
+      final rename = toldName != null && toldName != row.name;
+      if (fresh.isEmpty && !rename) return;
       await (db.update(db.servers)..where((s) => s.id.equals(serverId))).write(
         ServersCompanion(
-          capabilitiesJson: Value(jsonEncode({
-            ...serverCapabilities(row),
-            'learnedAddresses': [
-              for (final e in [...have, ...fresh]) e.toJson()
-            ],
-          })),
+          name: rename ? Value(toldName) : const Value.absent(),
+          capabilitiesJson: fresh.isEmpty
+              ? const Value.absent()
+              : Value(jsonEncode({
+                  ...serverCapabilities(row),
+                  'learnedAddresses': [
+                    for (final e in [...have, ...fresh]) e.toJson()
+                  ],
+                })),
         ),
       );
     } on Object catch (error) {

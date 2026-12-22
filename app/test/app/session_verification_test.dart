@@ -101,10 +101,11 @@ void main() {
       SigningIdentity? signer,
       String? claimId,
       bool encore = false,
-      String host = 'home.test'}) async {
+      String host = 'home.test',
+      String savedName = 'Home'}) async {
     db = AppDatabase(NativeDatabase.memory());
     final id = await db.into(db.servers).insert(ServersCompanion.insert(
-          name: 'Home',
+          name: savedName,
           username: 'tester',
           endpointsJson: '[{"label":"Home","url":"http://$host:4540"}]',
           capabilitiesJson: Value(jsonEncode({
@@ -388,21 +389,33 @@ void main() {
   group('the addresses the server tells the phone', () {
     const away = 'https://encore-home.tail1234.ts.net';
 
-    Map<String, Object?> told(String id, List<(String, String)> addresses) => {
+    Map<String, Object?> told(String id, List<(String, String)> addresses,
+            {String name = 'Home music'}) =>
+        {
           'serverId': id,
-          'name': 'Home music',
+          'name': name,
           'addresses': [
             for (final a in addresses) {'kind': a.$1, 'url': a.$2}
           ],
         };
 
     Future<void> learnFrom(List<(String, String)> addresses,
-        {String? id}) async {
-      await start(pinned: await real.id(), signer: real, encore: true);
-      door.serverAnswer = told(id ?? await real.id(), addresses);
+        {String? id,
+        String name = 'Home music',
+        String savedName = 'Home'}) async {
+      await start(
+          pinned: await real.id(),
+          signer: real,
+          encore: true,
+          savedName: savedName);
+      door.serverAnswer = told(id ?? await real.id(), addresses, name: name);
       await session.endpoints.resolve();
       await session.refreshAddresses();
     }
+
+    Future<ServerRow> saved() =>
+        (db.select(db.servers)..where((x) => x.id.equals(server.id)))
+            .getSingle();
 
     test(
         'an address the server names is added as a candidate and remembered, not put in the person\'s own list',
@@ -480,6 +493,75 @@ void main() {
       await session.refreshAddresses();
 
       expect(session.endpoints.candidates, hasLength(1));
+    });
+
+    test(
+        'F-16: the old made-up default is replaced by the name the server reports',
+        () async {
+      await learnFrom([('away', away)], savedName: 'My music server');
+
+      final row = await saved();
+      expect(row.name, 'Home music');
+      expect(server.name, 'My music server',
+          reason: 'the row read before was the old name');
+    });
+
+    test('F-16: a server renamed by its Host is named right on the phone',
+        () async {
+      await learnFrom([('away', away)], savedName: 'The old name');
+
+      expect((await saved()).name, 'Home music');
+    });
+
+    test('F-16: an empty or blank name from the server changes nothing',
+        () async {
+      await learnFrom([('away', away)],
+          name: '   ', savedName: 'My music server');
+
+      expect((await saved()).name, 'My music server');
+    });
+
+    test('F-16: a name in another script or with emoji is kept exactly',
+        () async {
+      const name = 'بيت الموسيقى 🎵';
+      await learnFrom([('away', away)],
+          name: name, savedName: 'My music server');
+
+      expect((await saved()).name, name);
+    });
+
+    test('F-16: a hostile name is made one clean line of at most 60 characters',
+        () async {
+      await learnFrom([('away', away)],
+          name: '${'A' * 5000}\n\u0000\u202E', savedName: 'My music server');
+
+      expect((await saved()).name, '${'A' * 60}…');
+    });
+
+    test(
+        'F-16: two servers saved under one name: only the one whose session it is is renamed',
+        () async {
+      await start(
+          pinned: await real.id(),
+          signer: real,
+          encore: true,
+          savedName: 'My music server');
+      final other = await db.into(db.servers).insert(ServersCompanion.insert(
+            name: 'My music server',
+            username: 'somebody-else',
+            endpointsJson: '[{"label":"Home","url":"http://other.test:4540"}]',
+            createdAtMs: 0,
+          ));
+      door.serverAnswer = told(await real.id(), [('away', away)]);
+      await session.endpoints.resolve();
+      await session.refreshAddresses();
+
+      expect((await saved()).name, 'Home music');
+      expect(
+          (await (db.select(db.servers)..where((x) => x.id.equals(other)))
+                  .getSingle())
+              .name,
+          'My music server');
     });
   });
 }

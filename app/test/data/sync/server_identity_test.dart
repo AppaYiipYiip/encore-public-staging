@@ -126,6 +126,23 @@ void main() {
 
       expect(proof.verdict, EndpointVerdict.verified);
       expect(proof.serverId, _serverId);
+      expect(proof.serverName, 'Test server',
+          reason: 'a plain name is kept exactly');
+    });
+
+    test('a hostile server name is made safe before anyone saves it', () async {
+      final adapter = FakeHttpAdapter(routes: {
+        '/encore/api/v1/info': (r) async => FakeResponse.json({
+              ...await SigningIdentity(1).answer(r.param('challenge')!),
+              'name': '${'N' * 3000}\n\u0000\u202E',
+            }),
+      });
+
+      final proof =
+          await _probe(adapter).check(Uri.parse('http://home.test:4540'));
+
+      expect(proof.verdict, EndpointVerdict.verified);
+      expect(proof.serverName, '${'N' * 60}…');
     });
 
     test(

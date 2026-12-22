@@ -30,6 +30,8 @@ dependencies:
   dio: ^5.4.0
   meta: ^1.19.0
   crypto: ^3.0.3
+  # Whole characters when a server name is cut (core/server_name.dart); already pinned by Flutter.
+  characters: ^1.4.0
   path: ^1.9.0
   path_provider: ^2.1.2
   file: ^7.0.1  # the pinned cover store implements flutter_cache_manager's FileSystem (data/covers/pinning_cache.dart)

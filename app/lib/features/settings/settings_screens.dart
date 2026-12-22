@@ -14,6 +14,7 @@ import '../../data/sync/sync_scheduler.dart';
 import '../../design/theme_rules.dart';
 import '../../design/tokens.dart';
 import '../../domain/audio_quality.dart';
+import '../auth/login_problem.dart';
 import '../common/format.dart';
 import '../common/system_bar.dart';
 import '../downloads/download_line_providers.dart';
@@ -232,7 +233,14 @@ class _ProfileCard extends ConsumerWidget {
         : lastSync == null
             ? 'Not synced yet'
             : 'Synced ${_ago(now, lastSync!)}';
-    final conn = reachable ? (endpointLabel ?? 'Connected') : 'Not connected';
+    // A server that answers but refuses the login is not "Connected": the person has to sign in again.
+    final signInAgain =
+        ref.watch(loginProblemProvider.select((s) => s.rejected));
+    final conn = !reachable
+        ? 'Not connected'
+        : signInAgain
+            ? 'Sign in again'
+            : (endpointLabel ?? 'Connected');
     return Padding(
       padding:
           const EdgeInsets.fromLTRB(Space.gutter, 0, Space.gutter, Space.md),
