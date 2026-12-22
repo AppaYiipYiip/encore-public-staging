@@ -6,14 +6,14 @@
       "label": "Screens photographed from a build of today's main",
       "done": 0,
       "total": 59,
-      "note": "Only a picture whose build commit is main's tip counts; every picture is from an older commit (30 to 124 commits behind main), so none counts."
+      "note": "Only a picture whose build commit is main's tip counts; every picture is from an older commit (31 to 125 commits behind main), so none counts."
     },
     {
       "key": "screens_older",
       "label": "Screens photographed from older builds",
       "done": 39,
       "total": 59,
-      "note": "A screen with a picture from any build that is not main's tip: build 183 (ef59b21f) 30 commits behind, build 162 (b575189) 124 commits behind; every pictured screen has a build."
+      "note": "A screen with a picture from any build that is not main's tip: build 183 (ef59b21f) 31 commits behind, build 162 (b575189) 125 commits behind; every pictured screen has a build."
     },
     {
       "key": "states_photographed",
@@ -96,7 +96,7 @@
       "key": "cards_approved",
       "label": "Requirement cards approved",
       "done": 204,
-      "total": 362,
+      "total": 371,
       "note": "A card counts only when its own status pill says APPROVED (check.py's parser is used); every card is DRAFT."
     },
     {
