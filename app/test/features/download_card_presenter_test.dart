@@ -715,6 +715,66 @@ void main() {
           reason: 'one job: nothing to pull open');
     });
 
+    test('an import that could not bring every song counts them as not come',
+        () async {
+      await presenter.update(jobs: [
+        _job('import:i1', 'Road trip', kind: CardJobKind.import, songs: 10),
+        _job('playlist:p1', 'Prog snob', songs: 5),
+      ], foreground: true);
+      await presenter.update(jobs: [
+        _job('import:i1', 'Road trip',
+            kind: CardJobKind.import,
+            songs: 10,
+            inLibrary: 4,
+            phase: CardPhase.ready,
+            saving: false),
+        ready('playlist:p1', 'Prog snob', songs: 5, onPhone: 5),
+      ], foreground: true);
+
+      final card = sink.results.single;
+      expect(card.spec.title, '2 downloads and imports finished');
+      expect(card.spec.body,
+          '9 of 15 are in. 6 did not come. Tap to see each one.');
+    });
+
+    test(
+        'a card still in the shade after the app restarts is added to, not replaced',
+        () async {
+      final memory = InMemoryResultCardStore();
+      DownloadCardPresenter run() => DownloadCardPresenter(
+          sink: sink, now: () => now, minGap: Duration.zero, memory: memory);
+
+      final first = run();
+      await first.update(jobs: [
+        _job('playlist:a', 'Alpha', songs: 10),
+        _job('playlist:b', 'Beta', songs: 20),
+      ], foreground: true);
+      await first.update(jobs: [
+        ready('playlist:a', 'Alpha', songs: 10),
+        ready('playlist:b', 'Beta', songs: 20, onPhone: 20),
+      ], foreground: true);
+      first.dispose();
+      expect(sink.results.last.spec.title, '2 downloads are ready offline');
+
+      // The app is killed and started again; its card is still in the shade.
+      final second = run();
+      await second.update(jobs: [
+        ready('playlist:a', 'Alpha', songs: 10),
+        ready('playlist:b', 'Beta', songs: 20, onPhone: 20),
+        _job('playlist:c', 'Gamma', songs: 5),
+      ], foreground: true);
+      await second.update(jobs: [
+        ready('playlist:a', 'Alpha', songs: 10),
+        ready('playlist:b', 'Beta', songs: 20, onPhone: 20),
+        ready('playlist:c', 'Gamma', songs: 5, onPhone: 5),
+      ], foreground: true);
+      second.dispose();
+
+      expect(sink.results.last.spec.title, '3 downloads are ready offline',
+          reason: 'the two the card already named are not lost');
+      expect(sink.results.last.spec.body, '35 songs are on this phone.');
+    });
+
     test(
         'tapping it opens one sensible place when the jobs open different pages',
         () async {

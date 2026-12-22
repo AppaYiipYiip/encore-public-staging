@@ -26,16 +26,21 @@ class DownloadCardPresenter {
     required DownloadCardSink sink,
     required DateTime Function() now,
     DownloadCardWords words = const DownloadCardWords(),
+    ResultCardStore? memory,
     this.liveTimeout = const Duration(minutes: 3),
     this.heartbeat = const Duration(minutes: 1),
     this.minGap = const Duration(seconds: 1),
   })  : _sink = sink,
         _now = now,
-        _words = words;
+        _words = words,
+        _memory = memory;
 
   final DownloadCardSink _sink;
   final DateTime Function() _now;
   final DownloadCardWords _words;
+
+  /// Where the result card's contents wait between runs; `null` is a run that keeps nothing (a test, a preview).
+  final ResultCardStore? _memory;
 
   /// How long a live card lives when nothing refreshes it.
   final Duration liveTimeout;
@@ -182,12 +187,20 @@ class DownloadCardPresenter {
   // --------------------------------------------------------------------------------------------------------------------- result cards
 
   /// One card for the results of this look (and any the card on screen already names). A card that was dismissed is not brought back:
-  /// its results are gone with it, and the new one starts from the new results.
+  /// its results are gone with it, and the new one starts from the new results. A card still on screen after the app was killed and
+  /// started again is added to as well: what it names is kept in [_memory], so the new result never replaces it silently.
   Future<void> _postResults(List<CardResult> results) async {
     if (_disposed) return;
-    if (_resultPosted && !await _sink.isShown(kResultCardId)) {
-      _results.clear();
-      _resultPosted = false;
+    final shown = await _sink.isShown(kResultCardId);
+    if (!shown) {
+      if (_resultPosted) {
+        _results.clear();
+        _resultPosted = false;
+        await _memory?.clear();
+      }
+    } else if (!_resultPosted) {
+      // The card is there but this run did not post it (the app was restarted): take back what it names.
+      _results.addAll(await _memory?.read() ?? const {});
     }
     for (final result in results) {
       // The same job is the same entry: it is never counted twice.
@@ -209,6 +222,7 @@ class DownloadCardPresenter {
       ),
     ));
     _resultPosted = true;
+    await _memory?.write(_results);
   }
 
   void _enqueue(Future<void> Function() step) {

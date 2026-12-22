@@ -235,6 +235,54 @@ class CardResult {
   final int failed;
 }
 
+/// A result as plain data, for a card that outlives the app (the one result card waits in the shade while the app is not running):
+/// the next run takes back what the card names instead of replacing it.
+Map<String, Object?> cardResultToJson(CardResult result) => {
+      'key': result.key,
+      'title': result.title,
+      'body': result.body,
+      'route': result.route,
+      'kind': result.kind.name,
+      'songs': result.songs,
+      'done': result.done,
+      'failed': result.failed,
+    };
+
+CardResult cardResultFromJson(Map<String, Object?> json) => CardResult(
+      key: json['key']! as String,
+      title: json['title']! as String,
+      body: json['body']! as String,
+      route: json['route']! as String,
+      kind: CardResultKind.values.asNameMap()[json['kind']] ??
+          CardResultKind.downloadReady,
+      songs: json['songs'] as int? ?? 0,
+      done: json['done'] as int? ?? 0,
+      failed: json['failed'] as int? ?? 0,
+    );
+
+/// Where the one result card's contents wait between runs of the app. The card is the phone's, the app can be killed and started
+/// again, and the next result must add to what it names, not replace it.
+abstract interface class ResultCardStore {
+  Future<Map<String, CardResult>> read();
+  Future<void> write(Map<String, CardResult> results);
+  Future<void> clear();
+}
+
+/// For tests and previews (and a run with nowhere to keep it).
+class InMemoryResultCardStore implements ResultCardStore {
+  Map<String, CardResult> kept = {};
+
+  @override
+  Future<Map<String, CardResult>> read() async => Map.of(kept);
+
+  @override
+  Future<void> write(Map<String, CardResult> results) async =>
+      kept = Map.of(results);
+
+  @override
+  Future<void> clear() async => kept = {};
+}
+
 // ------------------------------------------------------------------------------------------------------------------------------ the bar
 
 /// A download's share of its bar: each song is worth two units, one when the server holds it and one more when it is on the phone, so "a song on the
@@ -434,6 +482,8 @@ CardResult? _resultOf(CardJob job, DownloadCardWords words) {
           kind: CardResultKind.importReady,
           songs: job.songs,
           done: job.inLibrary,
+          // What the server could not find or keep did not come: the mixed card counts it as such.
+          failed: job.songs - job.inLibrary,
         );
       }
       return CardResult(
@@ -479,6 +529,8 @@ CardResult? _resultOf(CardJob job, DownloadCardWords words) {
         kind: CardResultKind.importStopped,
         songs: job.songs,
         done: job.inLibrary,
+        // The rest were not fetched: in a mixed card they are songs that did not come.
+        failed: job.songs - job.inLibrary,
       );
   }
 }

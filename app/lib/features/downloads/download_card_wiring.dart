@@ -1,10 +1,14 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../app/app_in_front.dart';
 import '../../app/notifications.dart';
 import '../../app/providers.dart' show clockProvider;
+import '../../core/logger.dart';
+import '../../domain/download_card.dart';
 import 'download_card_jobs.dart';
 import 'download_card_presenter.dart';
 
@@ -17,12 +21,65 @@ final downloadCardSinkProvider = Provider<DownloadCardSink>(
 final downloadCardPaceProvider =
     Provider<Duration>((ref) => const Duration(seconds: 1));
 
+/// The one result card's contents, kept between runs (the card waits in the shade while the app is not running): a new result is
+/// added to what the shown card names instead of replacing it.
+class PreferencesResultCardStore implements ResultCardStore {
+  static const _key = 'encore.downloadCard.results';
+
+  Future<SharedPreferences> get _prefs => SharedPreferences.getInstance();
+
+  @override
+  Future<Map<String, CardResult>> read() async {
+    try {
+      final raw = (await _prefs).getString(_key);
+      if (raw == null || raw.isEmpty) return {};
+      final data = jsonDecode(raw);
+      if (data is! Map) return {};
+      return {
+        for (final entry in data.entries)
+          if (entry.key is String && entry.value is Map)
+            entry.key as String: cardResultFromJson(
+                (entry.value as Map).cast<String, Object?>()),
+      };
+    } on Object catch (error) {
+      Log.debug('notify', 'the download card was not remembered: $error');
+      return {};
+    }
+  }
+
+  @override
+  Future<void> write(Map<String, CardResult> results) async {
+    try {
+      await (await _prefs).setString(
+          _key,
+          jsonEncode({
+            for (final e in results.entries) e.key: cardResultToJson(e.value)
+          }));
+    } on Object catch (error) {
+      Log.debug('notify', 'the download card was not remembered: $error');
+    }
+  }
+
+  @override
+  Future<void> clear() async {
+    try {
+      await (await _prefs).remove(_key);
+    } on Object catch (error) {
+      Log.debug('notify', 'the download card was not forgotten: $error');
+    }
+  }
+}
+
+final resultCardStoreProvider =
+    Provider<ResultCardStore>((ref) => PreferencesResultCardStore());
+
 /// Feeds the one card of the downloads (docs/design S-95, P2-29): every change of the jobs, and every time the person leaves the app or comes back,
 /// is a new look for the presenter, which decides what to post. Watched once by the app widget, like the download manager it reports on.
 final downloadCardProvider = Provider<void>((ref) {
   final presenter = DownloadCardPresenter(
     sink: ref.watch(downloadCardSinkProvider),
     now: () => ref.read(clockProvider).now(),
+    memory: ref.watch(resultCardStoreProvider),
     minGap: ref.watch(downloadCardPaceProvider),
   );
   ref.onDispose(presenter.dispose);
