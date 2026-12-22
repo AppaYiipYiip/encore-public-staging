@@ -1357,6 +1357,10 @@ class PlaybackEngine implements PlaybackFacade {
       (_waitingSince != null && _waitingSince == _intent) ||
       (_nextWaitingSince != null && _nextWaitingSince == _intent);
 
+  /// The engine is the phone's own player; a Jam is a layer over it, never inside it (ADR-R12, docs/04 §2).
+  @override
+  bool get inJam => false;
+
   /// Counts the waits, so that an answer that comes late is not taken for a newer wait's.
   int _waits = 0;
 

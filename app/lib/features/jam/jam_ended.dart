@@ -11,6 +11,7 @@ import '../../data/jam/jam_models.dart';
 import '../../design/tokens.dart';
 import '../../domain/album_names.dart';
 import '../common/cover_art.dart';
+import '../common/queue_words.dart';
 import '../common/track_menu.dart';
 import '../common/track_swipe.dart';
 import '../common/widgets.dart';
@@ -148,6 +149,7 @@ class _EndedSongState extends ConsumerState<_EndedSong> {
     final mark =
         here == null ? null : ref.watch(libraryMarkProvider(here.markKey));
     final facade = ref.watch(playbackFacadeProvider);
+    final words = ref.watch(queueWordsProvider);
     final session = ref.watch(sessionProvider).value;
     final liked = here?.starredAtMs != null;
     final album = realAlbumName(here?.album ?? song.album);
@@ -156,11 +158,11 @@ class _EndedSongState extends ConsumerState<_EndedSong> {
 
     return SwipeActions(
       id: 'jam-ended-${widget.entry.entry}',
-      rightLabel: 'Add to queue',
+      rightLabel: words.addToQueue,
       leftLabel: liked ? 'Unlike' : 'Like',
       leftIcon: liked ? Icons.heart_broken_rounded : Icons.favorite_rounded,
-      onSwipeRight: () => unawaited(
-          _withRow((row) => swipeSongToQueue(context, facade, row, mark))),
+      onSwipeRight: () => unawaited(_withRow(
+          (row) => swipeSongToQueue(context, facade, row, mark, words))),
       onSwipeLeft: session == null
           ? null
           : () => unawaited(
