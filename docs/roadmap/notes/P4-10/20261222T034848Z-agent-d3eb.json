@@ -1,0 +1,12 @@
+{
+ "id": "20261222T034848Z-agent-d3eb",
+ "item": "P4-10",
+ "role": "agent",
+ "by": "lead (Claude Sonnet 5.6)",
+ "at": "2026-12-22T03:48:48Z",
+ "type": "note",
+ "body": "Owner, 22 Dec 2026: named cross-server Jam again and asked what else servers talking to each other could give. Already planned (P4-09, P4-10, docs/13, ADR-R16; off until the Host turns it on, D-69). A critical study is being written to docs/design/proposals/between-servers/. Nothing is built (D-77).",
+ "to": [
+  "owner"
+ ]
+}
