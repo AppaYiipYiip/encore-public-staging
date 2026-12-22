@@ -222,3 +222,19 @@ def file_length_ms(path: Path) -> int | None:
     except Exception:  # noqa: BLE001 - any unreadable file is "no length", never a crash of a pass
         return None
     return round(length * 1000) if length > 0 else None
+
+
+def file_track(path: Path) -> int | None:
+    """The track number in an audio file's tags, or `None` (no such file, no tag, a format `mutagen` cannot read). Reads only: the keeper asks it to tell two
+    same-titled songs of one artist apart (`placement.find_existing`). `mutagen`'s easy mode gives the same `tracknumber` key for Vorbis/Opus, ID3 and MP4."""
+    try:
+        import mutagen
+
+        audio = mutagen.File(str(path), easy=True)
+        value = audio.get("tracknumber") if audio is not None else None
+    except Exception:  # noqa: BLE001 - any unreadable file is "no track", never a crash of a keep
+        return None
+    if not value:
+        return None
+    text = str(value[0] if isinstance(value, (list, tuple)) else value).split("/")[0].strip()
+    return int(text) if text.isdigit() and int(text) > 0 else None

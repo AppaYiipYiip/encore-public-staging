@@ -202,8 +202,15 @@ class Keeper:
     def _existing(self, ref: dict[str, Any]) -> Path | None:
         """A file for this song already on the disk, so that it is linked and not fetched again: **first the song's OWN file, wherever it lies** (audit B-110: the keeper used to
         look only where it would put the song NOW, so a song whose album became known between two keeps was saved a second time, in the album's folder), then a file at the place
-        it would choose now (a run that died after placing it, or the same song put there by hand)."""
-        return self._own_file(ref) or find_existing(self._placement(ref), ref["title"], skip=self._taken(ref["id"]))
+        it would choose now (a run that died after placing it, or the same song put there by hand). The length it compares is the ref's own (the import's listing: 1 to 12 s off
+        a file's own, N-11), so a file just outside the tolerance is fetched and `_finish` compares it again with the downloaded file's own length before placing anything."""
+        return self._own_file(ref) or find_existing(
+            self._placement(ref),
+            ref["title"],
+            duration_ms=file_or_listing_length(None, ref.get("durationMs"))[0],
+            track=ref.get("trackNo"),
+            skip=self._taken(ref["id"]),
+        )
 
     def _own_file(self, ref: dict[str, Any]) -> Path | None:
         """A file THIS song's rows hold that the keeper wrote: `source = 'youtube'`, under `Encore/`, still on the disk, preferred one first. **Never a file of the Host's own
@@ -301,7 +308,9 @@ class Keeper:
         if not self._write_tags(audio, tags_of(ref), cover):
             log.info("could not write tags into %s; the file is kept with the names it has", audio.name)
         placement = self._placement(ref, audio.suffix.lower() or ".opus")
-        already = find_existing(placement, ref["title"], skip=self._taken(ref["id"]))
+        already = find_existing(
+            placement, ref["title"], duration_ms=length_ms, track=ref.get("trackNo"), skip=self._taken(ref["id"])
+        )
         if already is not None:
             return already  # the same song was put there while this ran: that one stays
         with RESERVATIONS.exclusive():  # placed and reserved in one step: no other keep can look in between
