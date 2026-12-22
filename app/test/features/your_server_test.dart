@@ -185,6 +185,11 @@ void main() {
       expect(find.textContaining('192.168.1.10:4533'), findsWidgets);
       // One address cannot be removed: there would be nothing left.
       expect(find.byTooltip('Remove Home'), findsNothing);
+      // The advice for the second address names no product: any VPN or tunnel
+      // can give one, and a stranger may use none.
+      expect(find.textContaining('Tailscale'), findsNothing);
+      expect(find.textContaining('the name your VPN gives your server'),
+          findsOneWidget);
       await closeApp(tester, app.db);
     });
 
@@ -578,6 +583,60 @@ void main() {
       await settle(tester);
       expect(find.text('Your music list could not be refreshed'), findsNothing,
           reason: 'the next sync refreshed it');
+      await closeApp(tester, app.db);
+    });
+
+    testWidgets(
+        'the reason is always our own sentence, never the music server\'s text '
+        '(F-B27)', (tester) async {
+      final statuses = StreamController<SyncStatus>.broadcast();
+      addTearDown(statuses.close);
+      final app =
+          await pumpApp(tester, size: const Size(390, 1800), overrides: [
+        syncStatusProvider.overrideWith((ref) => statuses.stream),
+      ]);
+      await openRoute(tester, '/settings/server');
+
+      const cases = <(AppFailure, String)>[
+        (
+          AuthFailure('Wrong username or password'),
+          'Your music server did not accept the saved sign-in.'
+        ),
+        (
+          NetworkFailure('Cannot reach the server'),
+          'Your music server could not be reached.'
+        ),
+        (
+          NotFoundFailure('Library not found or empty'),
+          'Your music server could not find the music list.'
+        ),
+        (
+          ServerFailure('Bad gateway at http://192.168.1.10:4533'),
+          'Your music server answered with an error.'
+        ),
+        (
+          StorageFailure('Could not store album'),
+          'The music list could not be saved on this phone.'
+        ),
+        (CancelledFailure(), 'The refresh was stopped before it finished.'),
+        (
+          UnexpectedFailure('Unexpected error: TypeError'),
+          'Something unexpected went wrong while reading the music list.'
+        ),
+      ];
+      for (final (failure, sentence) in cases) {
+        statuses.add(SyncStatus(browseFailure: failure));
+        await settle(tester);
+
+        expect(find.text('Your music list could not be refreshed'),
+            findsOneWidget);
+        expect(find.text(sentence), findsOneWidget, reason: failure.message);
+        expect(find.text(failure.message), findsNothing,
+            reason: 'the failure\'s own message is not for a listener: '
+                '${failure.message}');
+        expect(find.textContaining('Failure'), findsNothing,
+            reason: 'no exception class name on screen');
+      }
       await closeApp(tester, app.db);
     });
   });

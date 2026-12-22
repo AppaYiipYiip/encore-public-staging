@@ -64,8 +64,11 @@ class YourServerScreen extends ConsumerWidget {
       title: 'Your server',
       description: 'Encore plays music from your own server. This is what it '
           'found there, and what is missing.',
-      // Pull the page down to ask the addresses again (F40).
+      // Pull the page down to ask the addresses again (F40), and the server
+      // again: it may have turned songs from the web back on while the page
+      // was open, and the switch below must not stay disabled on an old answer.
       onRefresh: () async {
+        ref.invalidate(encoreServerInfoProvider);
         ref.read(addressRecheckProvider.notifier).ask();
       },
       children: [
@@ -202,13 +205,20 @@ class YourServerScreen extends ConsumerWidget {
   }
 }
 
-/// Why the music list could not be refreshed, in a listener's words: our own
-/// sentence where the kind of failure is the useful part, and the failure's
-/// own message otherwise (never a class name, a URL or the login).
+/// Why the music list could not be refreshed, in a listener's words: one of
+/// our own sentences for every kind of failure, never the failure's own
+/// message (a music server can put anything in it: its raw error text, a URL,
+/// a host name, an exception class name). The switch is exhaustive on the
+/// sealed type, so a new kind of failure cannot slip through unseen.
 String _browseReason(AppFailure failure) => switch (failure) {
       AuthFailure() => 'Your music server did not accept the saved sign-in.',
       NetworkFailure() => 'Your music server could not be reached.',
-      _ => failure.message,
+      NotFoundFailure() => 'Your music server could not find the music list.',
+      ServerFailure() => 'Your music server answered with an error.',
+      StorageFailure() => 'The music list could not be saved on this phone.',
+      CancelledFailure() => 'The refresh was stopped before it finished.',
+      UnexpectedFailure() =>
+        'Something unexpected went wrong while reading the music list.',
     };
 
 /// The instant-play companion service: found or not, switched on or off.

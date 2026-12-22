@@ -34,11 +34,12 @@ void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   Future<AppDatabase> openServerPage(WidgetTester tester,
-      {required bool encore, EncoreInfo? answer}) async {
+      {required bool encore, EncoreInfo? answer, AppSettings? settings}) async {
     final app = await pumpApp(tester, size: const Size(390, 6000), overrides: [
       serverKindProvider
           .overrideWithValue(encore ? ServerKind.encore : ServerKind.plain),
       encoreServerInfoProvider.overrideWith((ref) async => answer),
+      if (settings != null) initialSettingsProvider.overrideWithValue(settings),
     ]);
     final element = tester.element(find.byType(Scaffold).first);
     unawaited(GoRouter.of(element).push<void>('/settings/server'));
@@ -93,6 +94,57 @@ void main() {
         reason: "the person's own choice is kept for when the server can "
             'fetch again');
     await closeApp(tester, db);
+  });
+
+  testWidgets(
+      'a stored "off" is not explained as something a tap can change while '
+      'the server cannot fetch', (tester) async {
+    final db = await openServerPage(tester,
+        encore: true,
+        answer: info(youtube: 'off'),
+        settings: const AppSettings(instantPlayEnabled: false));
+
+    expect(text('Not available on this server'), findsOneWidget,
+        reason: 'the reason the switch cannot be tapped is the server, not '
+            'the stored choice');
+    expect(text('Switched off'), findsNothing,
+        reason: '"until this is switched on" is not true: it is disabled');
+    await closeApp(tester, db);
+  });
+
+  testWidgets(
+      'turning songs from the web back on is seen after a pull, not only '
+      'after reopening the page', (tester) async {
+    var youtube = 'off';
+    var asks = 0;
+    final app = await pumpApp(tester, size: const Size(390, 6000), overrides: [
+      serverKindProvider.overrideWithValue(ServerKind.encore),
+      encoreServerInfoProvider.overrideWith((ref) async {
+        asks++;
+        return info(youtube: youtube);
+      }),
+    ]);
+    final element = tester.element(find.byType(Scaffold).first);
+    unawaited(GoRouter.of(element).push<void>('/settings/server'));
+    await settle(tester);
+    SwitchListTile tile() => tester.widget<SwitchListTile>(find.widgetWithText(
+        SwitchListTile, 'Play songs your server does not have'));
+    expect(tile().onChanged, isNull);
+    expect(asks, 1);
+
+    youtube = 'ok';
+    // The pull's callback (the gesture itself is covered by the F40 tests).
+    await tester
+        .widget<RefreshIndicator>(find.byType(RefreshIndicator))
+        .onRefresh();
+    await settle(tester);
+
+    expect(asks, 2, reason: 'the pull asks the server again');
+    expect(tile().onChanged, isNotNull,
+        reason: 'the server may have changed its mind');
+    expect(tile().value, isTrue,
+        reason: 'the stored choice comes back, untouched by the outage');
+    await closeApp(tester, app.db);
   });
 
   testWidgets('an Encore server that does not answer', (tester) async {

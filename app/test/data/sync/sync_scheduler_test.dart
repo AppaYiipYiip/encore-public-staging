@@ -633,5 +633,42 @@ void main() {
           reason: 'the last pass that browsed failed; this one says nothing '
               'about the music list');
     });
+
+    test('a pass that browsed fine and failed afterwards clears it', () async {
+      await runPass(const SyncCompleted(SyncStats(browseFailure: failure)));
+      expect(scriptedScheduler.status.browseFailure, isNotNull,
+          reason: 'set first, so clearing means something');
+
+      // The browse succeeded, then the Encore pull failed: the music list is
+      // fresh and the old sentence must not stay.
+      await runPass(const SyncFailed(
+        AuthFailure('The Encore server refused the sign-in'),
+        browseRan: true,
+      ));
+
+      expect(scriptedScheduler.status.browseFailure, isNull);
+    });
+
+    test('a failed pass that never browsed leaves it as it was', () async {
+      await runPass(const SyncCompleted(SyncStats(browseFailure: failure)));
+
+      await runPass(
+          const SyncFailed(NetworkFailure('Cannot reach the server')));
+
+      expect(scriptedScheduler.status.browseFailure, isNotNull,
+          reason: 'nothing was learned about the music list in that pass');
+    });
+
+    test('a failed pass that browsed and failed again replaces the reason',
+        () async {
+      await runPass(const SyncCompleted(SyncStats(browseFailure: failure)));
+
+      const newer = ServerFailure('The music server answered 503');
+      await runPass(const SyncFailed(NetworkFailure('Cannot reach the server'),
+          browseFailure: newer, browseRan: true));
+
+      expect(scriptedScheduler.status.browseFailure, newer,
+          reason: 'the newest attempt is what the screen must say');
+    });
   });
 }

@@ -391,7 +391,7 @@ class SyncScheduler {
         _setStatus(_status.copyWith(isSyncing: false, clearProgress: true));
         _scheduleNextForeground();
         _scheduleProbe(_probeDelay);
-      case SyncFailed(:final failure):
+      case SyncFailed(:final failure, :final browseFailure, :final browseRan):
         _consecutiveFailures++;
         Log.info('scheduler',
             'sync failed (${_consecutiveFailures}x): ${failure.message}');
@@ -399,6 +399,11 @@ class SyncScheduler {
           isSyncing: false,
           clearProgress: true,
           lastFailure: failure,
+          // A pass that reached the browse before failing reports it too: a
+          // browse that succeeded clears the old line, one that failed
+          // replaces its reason. A pass that never browsed leaves it alone.
+          browseFailure: browseFailure,
+          clearBrowseFailure: browseRan && browseFailure == null,
         ));
         if (failure is NetworkFailure) _endpoints.reportFailure();
         if (failure is AuthFailure) {

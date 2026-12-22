@@ -44,6 +44,17 @@ class EncorePlaySection extends ConsumerWidget {
     final c = context.colors;
 
     Widget status() {
+      // The server's own answer comes first: while it cannot fetch, "Switched
+      // off ... until this is switched on" would promise a tap that is not
+      // offered (the switch is disabled).
+      if (youtubeOff) {
+        return ListTile(
+          leading: Icon(Icons.cloud_off_outlined, color: c.onBgMuted),
+          title: const Text('Not available on this server'),
+          subtitle: const Text('Your server plays what it already has. '
+              'Whoever looks after it can switch on songs from the web.'),
+        );
+      }
       if (!enabled) {
         return const ListTile(
           leading: Icon(Icons.pause_circle_outline_rounded),
@@ -68,14 +79,6 @@ class EncorePlaySection extends ConsumerWidget {
               subtitle: Text('The web asked your server to slow down. Songs it '
                   'already has play as usual; new ones wait '
                   '${restWords(value.youtubeResumesInSec)}.'),
-            );
-          }
-          if (value.youtubeState == 'off') {
-            return ListTile(
-              leading: Icon(Icons.cloud_off_outlined, color: c.onBgMuted),
-              title: const Text('Not available on this server'),
-              subtitle: const Text('Your server plays what it already has. '
-                  'Whoever looks after it can switch on songs from the web.'),
             );
           }
           return ListTile(
