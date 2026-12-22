@@ -287,6 +287,40 @@ void main() {
       expect(opened.fold, searchFoldRevision);
     });
 
+    test('a non-WAL file waits to switch to WAL while another writer holds it',
+        () async {
+      final file = File(p.join(folder.path, 'wal-switch-bg.sqlite'));
+      // A current database in rollback-journal mode: the open has nothing to
+      // migrate and no rebuild to do, so the first statement that needs the
+      // write lock is `PRAGMA journal_mode = WAL` in beforeOpen. SQLite
+      // answers that switch with SQLITE_BUSY at once when another connection
+      // holds the write lock (it does not call the busy handler), so only the
+      // open's own wait can carry it past the held lock.
+      final first = AppDatabase(NativeDatabase(file, setup: _setupConnection));
+      await first.select(first.servers).get();
+      await first.close();
+      final raw = sqlite3.open(file.path);
+      raw.execute('PRAGMA journal_mode = DELETE');
+      raw.close();
+
+      final opened = await _openWhileWriteLockHeld(
+        file,
+        held,
+        () => _openOnceInBackground(file.path),
+      );
+
+      expect(opened.servers, 0);
+      expect(opened.fold, searchFoldRevision);
+      // The switch really happened, and it happened after the wait.
+      final probe = sqlite3.open(file.path);
+      try {
+        expect(
+            probe.select('PRAGMA journal_mode').single['journal_mode'], 'wal');
+      } finally {
+        probe.close();
+      }
+    });
+
     test('a normal open reads while another writer holds the file', () async {
       final file = File(p.join(folder.path, 'normal-bg.sqlite'));
       await _writeOldDatabase(11, file);

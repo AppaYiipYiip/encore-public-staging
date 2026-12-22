@@ -19,8 +19,8 @@ import 'tables.dart';
 part 'app_database.g.dart';
 
 /// The wait for another writer while the database is being OPENED: connection
-/// setup, the create/upgrade transaction and the search index rebuild in
-/// `beforeOpen`.
+/// setup, the WAL switch, the create/upgrade transaction and the search index
+/// rebuild in `beforeOpen`.
 ///
 /// After an update the app and the background sync job open the same file at
 /// once, and the opener that upgrades holds SQLite's write lock for the whole
@@ -189,7 +189,13 @@ class AppDatabase extends _$AppDatabase {
           await customStatement('PRAGMA busy_timeout = $openBusyTimeoutMs');
           await customStatement('PRAGMA foreign_keys = ON');
           // WAL: readers never block the sync writer (and vice versa).
-          await customStatement('PRAGMA journal_mode = WAL');
+          // Switching a non-WAL file takes the write lock, and SQLite answers
+          // that with SQLITE_BUSY at once when another connection holds it
+          // (the busy handler is not consulted; measured 0 ms), so the switch
+          // is inside the open's wait too.
+          await _waitForOpen(
+            () => customStatement('PRAGMA journal_mode = WAL'),
+          );
           await customStatement('PRAGMA synchronous = NORMAL');
           await _registerSearchFunction();
           // Idempotent: also repairs a database created before FTS existed.
@@ -241,10 +247,12 @@ class AppDatabase extends _$AppDatabase {
   /// therefore comes with the profiler, not from SQLite's build, and a
   /// release build waits the whole timeout. The deadline is kept here as
   /// well, measured by a clock, and the open is tried again: another writer
-  /// holding the file is never a permanent failure, only a reason to wait.
-  /// [_inOneWriter] and the index rebuild re-read the stored version inside
-  /// their transaction, so a retry after a rolled-back attempt does each step
-  /// once.
+  /// holding the file is a reason to wait, up to the deadline. The retry also
+  /// covers the statements SQLite does not consult the busy handler for (the
+  /// WAL switch of a non-WAL file is one, measured at 0 ms with a held write
+  /// lock). [_inOneWriter] and the index rebuild re-read the stored version
+  /// inside their transaction, so a retry after a rolled-back attempt does
+  /// each step once.
   Future<T> _waitForOpen<T>(Future<T> Function() open) async {
     final watch = Stopwatch()..start();
     while (true) {
