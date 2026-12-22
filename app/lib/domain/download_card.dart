@@ -233,6 +233,10 @@ class CardResult {
 
   /// Songs that did not come.
   final int failed;
+
+  /// What makes two results of one job the same news: a download that a back-off
+  /// tried again and that ended the same way is not told twice (PB-43).
+  String get signature => '$kind|$songs|$done|$failed|$title|$body|$route';
 }
 
 /// A result as plain data, for a card that outlives the app (the one result card waits in the shade while the app is not running):

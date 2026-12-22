@@ -1940,6 +1940,58 @@ void main() {
       await h.dispose();
     });
 
+    test('a seek back to the start is not a repeat (unknown length)', () async {
+      final h = await Harness.start();
+      h.resolver.local.add('t1');
+      h.backend.setDuration(null);
+      await h.engine.playTracks([trackRow('t1', durationSec: null)]);
+      h.engine.setRepeat(RepeatKind.one);
+      await h.settle();
+      expect(h.backend.loopOne, isTrue);
+
+      h.clock.advance(const Duration(seconds: 40));
+      h.backend.emitPosition(const Duration(seconds: 40));
+      await h.engine.seek(Duration.zero);
+
+      expect(h.recorder.plays, isEmpty,
+          reason: 'a seek is not the song repeating: no hearing ends here');
+      await h.dispose();
+    });
+
+    test('a seek to the start from near the end is not a repeat (known length)',
+        () async {
+      final h = await Harness.start();
+      h.resolver.local.add('t1');
+      await h.engine.playTracks(h.tracks.sublist(0, 1));
+      h.engine.setRepeat(RepeatKind.one);
+      await h.settle();
+
+      h.clock.advance(const Duration(seconds: 110));
+      h.backend.emitPosition(const Duration(seconds: 179));
+      await h.engine.seek(Duration.zero);
+
+      expect(h.recorder.plays, isEmpty,
+          reason: 'the person chose the start: the song did not loop');
+      await h.dispose();
+    });
+
+    test('a Previous restart from 40 s is not a repeat either', () async {
+      final h = await Harness.start();
+      h.resolver.local.add('t1');
+      h.backend.setDuration(null);
+      await h.engine.playTracks([trackRow('t1', durationSec: null)]);
+      h.engine.setRepeat(RepeatKind.one);
+      await h.settle();
+
+      h.clock.advance(const Duration(seconds: 40));
+      h.backend.emitPosition(const Duration(seconds: 40));
+      await h.engine.skipPrevious(); // over the threshold: restart
+
+      expect(h.recorder.plays, isEmpty,
+          reason: 'a restart is not the song repeating');
+      await h.dispose();
+    });
+
     test(
         'a whole song played from the service stream is a play too, '
         'filed by what it is (it used to count for nothing)', () async {
@@ -3048,6 +3100,49 @@ void main() {
       expect(h.backend.setSourcesCount, loads);
       expect(h.notices.map((n) => n.message),
           ['The previous songs are not downloaded. Connect to play them.']);
+      await h.dispose();
+    });
+
+    test('Previous never lands on the song already playing (repeat all wrap)',
+        () async {
+      final h = await Harness.start();
+      h.resolver.local.add('t1');
+      h.reachable = false;
+      await h.engine.playTracks(h.tracks.sublist(0, 2));
+      expect(h.currentId, 't1');
+      h.backend.emitPosition(const Duration(seconds: 2));
+      h.engine.setRepeat(RepeatKind.all);
+      await h.settle();
+      final loads = h.backend.setSourcesCount;
+      h.notices.clear();
+
+      await h.engine.skipPrevious();
+
+      expect(h.currentId, 't1');
+      expect(h.backend.setSourcesCount, loads,
+          reason: 'nothing was loaded again');
+      expect(h.notices.map((n) => n.message),
+          ['The previous songs are not downloaded. Connect to play them.']);
+      await h.dispose();
+    });
+
+    test(
+        'Previous with repeat all does not credit the hearing of the song it reloads',
+        () async {
+      final h = await Harness.start();
+      h.resolver.local.add('t1');
+      h.reachable = false;
+      await h.engine.playTracks(h.tracks.sublist(0, 2));
+      h.engine.setRepeat(RepeatKind.all);
+      await h.settle();
+      h.clock.advance(const Duration(seconds: 150));
+      await h.engine.seek(const Duration(seconds: 1)); // back near the start
+      expect(h.recorder.plays, isEmpty);
+
+      await h.engine.skipPrevious(); // wraps: t2 cannot play, so t1 again
+
+      expect(h.recorder.plays, isEmpty,
+          reason: 'the song that plays was not left: its hearing is not over');
       await h.dispose();
     });
 

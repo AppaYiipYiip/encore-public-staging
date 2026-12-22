@@ -59,6 +59,7 @@ CardJob _job(
   int onPhone = 12,
   int ready = 40,
   int inLibrary = 0,
+  int failed = 0,
   bool saving = true,
   CardPhase phase = CardPhase.running,
   CardJobKind kind = CardJobKind.download,
@@ -74,6 +75,7 @@ CardJob _job(
     onPhone: onPhone,
     ready: ready,
     inLibrary: inLibrary,
+    failed: failed,
     saving: saving,
     phase: phase,
     kind: kind,
@@ -638,6 +640,87 @@ void main() {
       expect(sink.results, isEmpty,
           reason: 'Resume ends nothing: the live card is back');
       expect(sink.running, hasLength(1));
+    });
+  });
+
+  group('a download that the back-off tries again', () {
+    test('the "some did not come" card is posted once, not per back-off round',
+        () async {
+      // One download of a plain music server and one of an Encore server (its
+      // line has the server stage too): both go partly, then queued again by
+      // the back-off, then partly again with the same songs.
+      final running = [
+        _job('playlist:p1', 'Prog snob'),
+        _job('playlist:p2', 'Rainy day', songs: 10, onPhone: 4, ready: 6),
+      ];
+      final partly = [
+        _job('playlist:p1', 'Prog snob',
+            text: '12 of 217 downloaded • some did not come',
+            phase: CardPhase.partly,
+            failed: 2),
+        _job('playlist:p2', 'Rainy day',
+            text: '4 of 10 on this phone · 2 did not come',
+            songs: 10,
+            onPhone: 4,
+            ready: 6,
+            phase: CardPhase.partly,
+            failed: 2),
+      ];
+
+      await presenter.update(jobs: running, foreground: true);
+      await presenter.update(jobs: partly, foreground: true);
+      expect(sink.results, hasLength(1));
+
+      await presenter.update(jobs: running, foreground: true);
+      await presenter.update(jobs: partly, foreground: true);
+
+      expect(sink.results, hasLength(1),
+          reason: 'the same downloads, the same failures: one result, not '
+              'one per back-off round');
+
+      // Dismissed, the same failure still is no news.
+      sink.dismiss(kResultCardId);
+      await presenter.update(jobs: running, foreground: true);
+      await presenter.update(jobs: partly, foreground: true);
+      expect(sink.results, hasLength(1));
+    });
+
+    test('a download that completes later still says ready', () async {
+      final running = _job('playlist:p1', 'Prog snob');
+      final partly =
+          _job('playlist:p1', 'Prog snob', phase: CardPhase.partly, failed: 2);
+      final ready = _job('playlist:p1', 'Prog snob',
+          onPhone: 217, ready: 217, phase: CardPhase.ready, saving: false);
+
+      await presenter.update(jobs: [running], foreground: true);
+      await presenter.update(jobs: [partly], foreground: true);
+      await presenter.update(jobs: [running], foreground: true);
+      await presenter.update(jobs: [ready], foreground: true);
+
+      expect(sink.results, hasLength(2),
+          reason: 'a completion is news, even after "some did not come"');
+      expect(sink.results.last.spec.title, 'Prog snob is ready offline');
+    });
+
+    test('the same list downloaded again is a new story', () async {
+      final running = [_job('playlist:p1', 'Prog snob')];
+      final failed = [
+        _job('playlist:p1', 'Prog snob',
+            phase: CardPhase.partly, failed: 2, onPhone: 12),
+      ];
+      await presenter.update(jobs: running, foreground: true);
+      await presenter.update(jobs: failed, foreground: true);
+      expect(sink.results, hasLength(1));
+
+      // The person removes the download...
+      await presenter.update(jobs: const [], foreground: true);
+      // ...and downloads the same list again, which fails the same way.
+      await presenter.update(jobs: running, foreground: true);
+      await presenter.update(jobs: failed, foreground: true);
+
+      expect(sink.results, hasLength(2),
+          reason: 'a new download of the same list is its own story, even '
+              'when it ends the same way');
     });
   });
 

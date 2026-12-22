@@ -258,7 +258,8 @@ class ReleaseSaves extends Notifier<Map<String, ReleaseState>> {
     var kept = 0;
     // The phone's record first, as `removeSongDownload` does: a kill between the two steps must not leave a record
     // that says "download" and that [resume] pins back at the next start, undoing what the person chose (D-35). A
-    // kill can then only leave extra pins, which are harmless.
+    // kill can then only leave extra pins - and those are not harmless: a pin keeps downloading its song and
+    // keeps its file, so the removal is not finished. That fault is on the list.
     await store?.clearDownload(releaseId);
     for (final refId in refIds) {
       if (wantedElsewhere.contains(refId)) {

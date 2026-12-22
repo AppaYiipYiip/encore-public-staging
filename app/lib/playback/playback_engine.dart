@@ -1090,8 +1090,10 @@ class PlaybackEngine implements PlaybackFacade {
           return;
         }
         if (!await _stepToPlayable(_queue.skipPrevious,
-            onwards: _queue.skipPrevious)) {
-          // Nothing behind can play without a connection: nothing moves, what plays goes on, and nothing is waited for (Q30, D-42).
+            onwards: _queue.skipPrevious, stopAtStart: true)) {
+          // Nothing behind can play without a connection - or the walk wrapped
+          // onto the only song that can, the one already playing: nothing
+          // moves, what plays goes on, and nothing is waited for (Q30, D-42).
           _notify(const PlaybackNotice(
               'The previous songs are not downloaded. Connect to play them.'));
           return;
@@ -1491,12 +1493,16 @@ class PlaybackEngine implements PlaybackFacade {
   /// Moves the queue with [step] (Next, Previous, or the song ended) and, while the song it landed on cannot play for lack of a
   /// connection, on with [onwards] to the next one that can (Next when not given: the song behind is looked for in the direction
   /// the music was going). When none can, the cursor goes back where it was and the answer is `false`.
+  ///
+  /// With [stopAtStart], a walk that comes all the way back to the entry it started on (repeat all, and nothing else can play) has
+  /// moved nowhere: that entry is the one already playing, and it is not taken for a previous song.
   Future<bool> _stepToPlayable(bool Function() step,
-      {bool Function()? onwards}) async {
+      {bool Function()? onwards, bool stopAtStart = false}) async {
     final from = _queue.cursor;
     if (!step()) return false;
     final keepGoing = onwards ?? _queue.skipNext;
     for (var tries = 0; tries < _queue.length; tries++) {
+      if (stopAtStart && _queue.cursor == from) break;
       final item = _queue.current;
       if (item == null || await _playable(item)) return true;
       if (!keepGoing()) break;
@@ -1977,6 +1983,11 @@ class PlaybackEngine implements PlaybackFacade {
 
   /// Moves the platform player. Returns when it has answered, when it reports a failure, or after [seekTimeout] (see there).
   Future<void> _seekPlayer(Duration position, {int? index}) async {
+    // Where the player is put is where it comes from: the position it answers a move
+    // with is no jump back from the end of the song, so it is never counted as the
+    // platform player looping it (PB-22) - whichever arrives first, the event or the
+    // end of this call. A real loop goes from the end to the start with no move asked.
+    _lastPosition = position;
     final failed = _seekFailed = Completer<void>();
     try {
       await Future.any<void>([
