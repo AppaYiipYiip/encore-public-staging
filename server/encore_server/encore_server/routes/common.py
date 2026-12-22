@@ -128,6 +128,12 @@ def services(request: Request) -> Services:
     return request.app.state.services  # type: ignore[no-any-return]
 
 
+def music_name(svc: Services, user: str) -> str | None:
+    """The name the music server holds for [user], asked OUTSIDE any transaction (a slow answer must not hold the write lock, B-18);
+    `None` when there is no account service or the music server cannot be asked: the login is used, exactly as before (B-53)."""
+    return svc.accounts.music_name(user) if svc.accounts is not None else None
+
+
 # ------------------------------------------------------------------------------------------------ who is asking
 
 
@@ -177,11 +183,12 @@ def get_principal(request: Request) -> Principal:
     with svc.db.read() as conn:
         person = conn.execute("SELECT * FROM person WHERE navidrome_user = ?", (user,)).fetchone()
     if person is None:
-        # A person seen for the first time. The music server is asked OUTSIDE any transaction: a slow answer (8 s at worst) must not hold the
+        # A person seen for the first time. The music server is asked OUTSIDE any transaction: a slow answer (seconds) must not hold the
         # write lock, which would stop every other phone for as long (measured: B-18). `ensure_person` looks again inside its own transaction.
         admin = svc.verifier.is_admin(user, subsonic, salt)
+        shown = music_name(svc, user)
         with svc.db.tx() as conn:
-            person = library.ensure_person(conn, user, admin=admin)
+            person = library.ensure_person(conn, user, admin=admin, display_name=shown)
     if person["locked"]:
         raise ApiError("forbidden", "This account is locked.")
     device = request.headers.get("x-encore-device")

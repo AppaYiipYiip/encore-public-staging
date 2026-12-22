@@ -117,9 +117,27 @@ class NavidromeAdmin:
 
     # ------------------------------------------------------------------ people
 
+    #: How many accounts one `/api/user` page asks for (the API pages with `_start`/`_end`).
+    USERS_PAGE = 1000
+
     def users(self) -> list[dict[str, Any]]:
-        found = self.call("GET", "/api/user?_start=0&_end=1000")
-        return [u for u in found if isinstance(u, dict)] if isinstance(found, list) else []
+        """Every account of the music server, one page at a time: the API answers `_start`/`_end`, and a server with more people
+        than one page must not lose the ones past it (they would keep their login as name for ever: the one-time name repair
+        would never see them, and `find` would say the account does not exist)."""
+        everyone: list[dict[str, Any]] = []
+        seen: set[tuple[str, str]] = set()
+        start = 0
+        while True:
+            found = self.call("GET", f"/api/user?_start={start}&_end={start + self.USERS_PAGE}")
+            page = [u for u in found if isinstance(u, dict)] if isinstance(found, list) else []
+            fresh = [u for u in page if (str(u.get("id")), str(u.get("userName"))) not in seen]
+            for user in fresh:
+                seen.add((str(user.get("id")), str(user.get("userName"))))
+            everyone.extend(fresh)
+            # A short page is the last one. A full page of accounts already read means the server ignores `_start`: stop instead of asking for ever.
+            if len(page) < self.USERS_PAGE or not fresh:
+                return everyone
+            start += self.USERS_PAGE
 
     def find(self, username: str) -> dict[str, Any] | None:
         wanted = username.strip().lower()

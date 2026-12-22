@@ -196,7 +196,7 @@ def update_me(request: Request, body: dict[str, Any] = Depends(json_body), p: Pr
     sets: list[str] = []
     values: list[Any] = []
     if "name" in body:
-        shown = " ".join(str(body["name"]).split())[:60]
+        shown = library.person_name(str(body["name"]), "")
         if not shown:
             raise ApiError("validation", "A name cannot be empty.")
         sets.append("display_name = ?")

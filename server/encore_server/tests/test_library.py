@@ -39,6 +39,19 @@ class TestPeople:
             library.ensure_person(conn, "first")
             assert library.ensure_person(conn, "admin", admin=True)["role"] == "owner"
 
+    def test_a_name_is_one_line_without_controls_at_most_sixty(self) -> None:
+        """B-53: the one rule for every person name, whatever door it came from."""
+        assert library.person_name("  Alex   Stone ", "") == "Alex Stone"
+        assert library.person_name("a\nb\tc", "") == "a b c"
+        assert library.person_name("a\x00b\x07", "") == "ab", "a control character is not kept"
+        assert library.person_name("\u202eabc", "") == "abc", "a bidi override cannot make one name read as another"
+        assert library.person_name("مرحبا", "") == "مرحبا", "right-to-left letters (and marks) are a name"
+        assert library.person_name("👨‍👩‍👧", "") == "👨‍👩‍👧", "an emoji keeps its zero-width joiner"
+        assert library.person_name("x" * 100, "") == "x" * 60
+        assert library.person_name("  ", "login") == "login"
+        assert library.person_name("\u200b\ufeff", "login") == "login", "a name that renders blank is no name"
+        assert library.person_name(None, "login") == "login"
+
 
 class TestLikes:
     def test_liking_twice_is_one_like_and_one_change(self, db: Database) -> None:
