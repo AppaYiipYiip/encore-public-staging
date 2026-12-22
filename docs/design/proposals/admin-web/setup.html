@@ -370,6 +370,7 @@ figure.shot{margin:0 0 40px}
 .phone .p-top{display:flex;align-items:center;gap:10px;padding:4px 16px 10px;border-bottom:1px solid var(--outline)}
 .phone .p-top .pt{flex:1;font-size:18px;font-weight:750;letter-spacing:-.02em}
 .phone .p-top .pavatar{width:30px;height:30px;border-radius:50%;background:#6AD6A4;color:#0E0E10;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:12px}
+.phone .p-addr{margin:2px 14px 8px;padding:7px 12px;border-radius:999px;background:var(--surface-high);color:var(--on-bg-muted);font-size:12px;text-align:center}
 .phone .p-body{padding:14px 16px 16px;display:flex;flex-direction:column;gap:10px;flex:1}
 .phone .p-body.bare{padding:0}
 .phone .p-bar{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--outline);background:rgba(255,255,255,.02);margin-top:auto}
@@ -634,7 +635,7 @@ figure.shot{margin:0 0 40px}
   <div class="meta">
     <span>PC 1280 · tablet 820 · phone 390 (D-93)</span>
     <span>·</span>
-    <span>On a phone: Back and Menu at the top, no bottom bar (D-94)</span>
+    <span>On a phone: a browser page shows its address; the Host&rsquo;s signed-in pages have Menu at the top, no bottom bar (D-94)</span>
     <span>·</span>
     <span>Invented server, people and music</span>
   </div>
@@ -698,26 +699,22 @@ figure.shot{margin:0 0 40px}
           </div>
           <div class="mini">
             <h3>Too many wrong codes</h3>
-            <p>The same box, after too many tries from this address or from everywhere on the network.</p>
             <div class="input">7KQ-4MZ</div>
             <p class="field-error"><svg class="ic sm"><use href="#i-alert"/></svg> Too many wrong setup codes. Wait a moment, then try again.</p>
-            <p class="tiny" style="margin:6px 0 0">The wait says how long. Five a minute from one address, thirty a minute in all (<code>routes/setup.py:31-54</code>).</p>
           </div>
           <div class="mini">
             <h3>This server is already set up</h3>
             <p>Its owner has an account. Sign in with it.</p>
             <span class="btn">Sign in</span>
-            <p class="tiny" style="margin:10px 0 0">Every address of the wizard answers this, or nothing, once the owner exists: no page can take over a finished server.</p>
           </div>
         </div>
-        <div class="iact"><span class="tiny">If your server does not answer at all: “Your server did not answer. Check that it is on, then reload this page.”</span></div>
       </div>
     </div>
-    <p class="frame-cap"><b>Faithful to the code:</b> the code field, the message after a wrong code, the wait, and the closed page (<code>web/setup.js:18-45</code>, <code>routes/setup.py:36-85</code>). The code is taken out of the address bar at once (<code>setup.js:9-12</code>).</p>
+    <p class="frame-cap"><b>Faithful to the code:</b> the code field, the message after a wrong code, the wait, and the closed page (<code>web/setup.js:18-45</code>, <code>routes/setup.py:36-85</code>). The code is taken out of the address bar at once (<code>setup.js:9-12</code>). If the server does not answer at all: "Your server did not answer. Check that it is on, then reload this page." Every address of the wizard answers this, or nothing, once the owner exists: no page can take over a finished server. The wait says how long. Five a minute from one address, thirty a minute in all (<code>routes/setup.py:31-54</code>). The same box, after too many tries from this address or from everywhere on the network.</p>
   </figure>
   <div class="wrap-row echoes">
     <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-gate"></div></div><p class="frame-cap">820 px.</p></figure>
-    <figure class="shot m0"><div class="phone auto" data-clone="#wz-gate" data-title="Setup code"></div><p class="frame-cap">390 px: the three answers stack, Back and Menu at the top.</p></figure>
+    <figure class="shot m0"><div class="phone auto" data-clone="#wz-gate" data-title="Setup code"></div><p class="frame-cap">390 px: the three answers stack.</p></figure>
   </div>
 
   <figure class="shot">
@@ -741,12 +738,12 @@ figure.shot{margin:0 0 40px}
             <div class="r"><div class="t"><b>Where your music is</b><span>A folder, another disk, or nothing yet.</span></div></div>
             <div class="r"><div class="t"><b>Who can listen, and how</b><span>Your phone, your people, and whether friends elsewhere can join.</span></div></div>
           </div>
-          <p class="tiny" style="margin-top:14px">This computer: encore-box · ready. English is the first language; the list of others is not written yet.</p>
+          <p class="tiny" style="margin-top:14px">This computer: encore-box · ready.</p>
         </div>
         <div class="iact"><span class="tiny">You can close this page at any time: nothing is lost, and it starts where you stopped.</span><span class="sp"></span><span class="btn primary">Let’s start</span></div>
       </div>
     </div>
-    <p class="frame-cap">REQ-INS-01 (every question resumable and skippable), <code>docs/15</code> page 1. The language picker is drawn from <code>docs/15</code>’s “Language picker in the corner (English first)”; no numbered requirement names it.</p>
+    <p class="frame-cap">REQ-INS-01 (every question resumable and skippable), <code>docs/15</code> page 1. The language picker is drawn from <code>docs/15</code>’s “Language picker in the corner (English first)”; no numbered requirement names it. English is the first language; the list of the others is not written yet. Every language is meant to work.</p>
   </figure>
   <div class="wrap-row echoes">
     <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-welcome"></div></div><p class="frame-cap">820 px.</p></figure>
@@ -792,13 +789,12 @@ figure.shot{margin:0 0 40px}
             <label class="lab check" style="display:flex;align-items:center;gap:8px;font-weight:600"><span style="width:16px;height:16px;border:1px solid var(--outline);border-radius:4px;display:inline-block"></span> Show the password</label>
 
             <p class="error" style="margin:14px 0 0"><svg class="ic sm" style="vertical-align:-3px"><use href="#i-alert"/></svg> Your account could not be made. Try again.</p>
-            <p class="tiny" style="margin:4px 0 0">If the setup code is wrong, the page says so and stays; if the server is already set up, it goes to the closed page.</p>
           </div>
         </div>
         <div class="iact"><span class="btn">Back</span><span class="btn quiet">Skip</span><span class="sp"></span><span class="btn primary">Create my account</span></div>
       </div>
     </div>
-    <p class="frame-cap"><b>Faithful fields:</b> name (80), username (3 to 32, required), password and again (8 to 128, required), the reveal box, and the one check the page makes itself, “The two passwords are not the same.” (<code>web/setup.js:78-131</code>). The server’s own sentences for a taken name and a bad character set are examples: their exact words live in <code>owner_setup</code>. The step line, the Back and Skip, and the strength line are the new part (REQ-INS-01, <code>docs/15</code> page 2).</p>
+    <p class="frame-cap"><b>Faithful fields:</b> name (80), username (3 to 32, required), password and again (8 to 128, required), the reveal box, and the one check the page makes itself, “The two passwords are not the same.” (<code>web/setup.js:78-131</code>). The server’s own sentences for a taken name and a bad character set are examples: their exact words live in <code>owner_setup</code>. The step line, the Back and Skip, and the strength line are the new part (REQ-INS-01, <code>docs/15</code> page 2). If the setup code is wrong, the page says so and stays; if the server is already set up, it goes to the closed page.</p>
   </figure>
   <div class="wrap-row echoes">
     <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-account"></div></div><p class="frame-cap">820 px: one column, every error kept.</p></figure>
@@ -910,12 +906,11 @@ figure.shot{margin:0 0 40px}
           <div class="warnbox red" style="margin-top:12px"><b>What is lost if they are lost.</b> The backup key: every backup stays locked for ever, and nobody can make it again. The recovery key: you can still reset your password at the computer with <span class="keybox">sudo encore reset-password</span>.</div>
           <div class="acts" style="margin-top:10px"><span class="btn small"><svg class="ic sm"><use href="#i-logs"/></svg> Print this page</span></div>
           <label class="lab check" style="display:flex;align-items:center;gap:8px;margin-top:12px;font-weight:600"><span style="width:16px;height:16px;border:1px solid var(--accent);border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:var(--accent)"><svg class="ic" style="width:11px;height:11px"><use href="#i-check"/></svg></span> I have saved both keys</label>
-          <div class="openq"><b>OPEN</b> How can this page show the backup key without it passing through the server, when <code>docs/36</code> §3 says the key’s secret half never may?</div>
         </div>
         <div class="iact"><span class="btn">Back</span><span class="btn quiet">Skip</span><span class="sp"></span><span class="btn primary">Continue</span></div>
       </div>
     </div>
-    <p class="frame-cap">W-09 state 11 and <code>docs/15</code> line 9: the page that makes the wizard 9 steps. The recovery key half is built on its own page (<code>web/setup.js:47-76</code>); the backup key is printed today by the installer (<code>encore secure</code>, <code>docs/15</code> §1). <span class="openq"><b>OPEN</b> Which comes first: this page right after the account (as drawn here, per the brief) or just before “All set” (<code>docs/15</code>)?</span></p>
+    <p class="frame-cap">W-09 state 11 and <code>docs/15</code> line 9: the page that makes the wizard 9 steps. The recovery key half is built on its own page (<code>web/setup.js:47-76</code>); the backup key is printed today by the installer (<code>encore secure</code>, <code>docs/15</code> §1). <span class="openq"><b>OPEN</b> Which comes first: this page right after the account (as drawn here, per the brief) or just before “All set” (<code>docs/15</code>)?</span> <b>OPEN</b> How can this page show the backup key without it passing through the server, when <code>docs/36</code> §3 says the key’s secret half never may?</p>
   </figure>
   <div class="wrap-row echoes">
     <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-twokeys"></div></div><p class="frame-cap">820 px: the two key cards stack.</p></figure>
@@ -1001,12 +996,11 @@ figure.shot{margin:0 0 40px}
 
           <div style="display:flex;align-items:center;gap:12px;margin-top:12px;flex-wrap:wrap"><span style="font-size:13px;font-weight:650">New songs you save will be stored on:</span><span class="input" style="max-width:260px;min-height:38px">This disk - 412 GB free <span class="tail"><svg class="ic sm"><use href="#i-arrow"/></svg></span></span></div>
           <p class="tiny" style="margin-top:10px"><svg class="ic sm" style="vertical-align:-3px"><use href="#i-lock"/></svg> Read-only: Encore never changes, moves or deletes a file in your music folders. Songs it keeps go into <span class="keybox">Encore/</span> inside the folder you chose; the rest is read as it is.</p>
-          <div class="openq"><b>OPEN</b> The server’s container is given only the music folder, and the helper’s fixed list has no action to browse disks, so how this page lists “this computer’s disks” is not written; something else must do it.</div>
         </div>
         <div class="iact"><span class="btn">Back</span><span class="btn quiet">Skip</span><span class="sp"></span><span class="btn primary">Continue</span></div>
       </div>
     </div>
-    <p class="frame-cap">REQ-INS-01, REQ-HST-13 (the disk budget and reserve), <code>docs/15</code> page 3, and H-04’s “browsable media-folder picker with validation”. The second folder and the “no music” choice are <code>docs/15</code>’s own rows.</p>
+    <p class="frame-cap">REQ-INS-01, REQ-HST-13 (the disk budget and reserve), <code>docs/15</code> page 3, and H-04’s “browsable media-folder picker with validation”. The second folder and the “no music” choice are <code>docs/15</code>’s own rows. <b>OPEN</b> The server’s container is given only the music folder, and the helper’s fixed list has no action to browse disks, so how this page lists “this computer’s disks” is not written; something else must do it.</p>
   </figure>
   <div class="wrap-row echoes">
     <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-music"></div></div><p class="frame-cap">820 px.</p></figure>
@@ -1039,11 +1033,10 @@ figure.shot{margin:0 0 40px}
       <div class="ipage">
         <div class="ibody" style="padding-top:6px">
           <div class="wall"><b>The folder /mnt/music can’t be read.</b><span>Is the disk plugged in? Nothing was changed, and you can pick another folder.</span><div class="acts"><span class="btn small">Pick another folder</span><span class="btn small">Try again</span></div></div>
-          <p class="tiny">The same page for a folder that is not allowed: “This folder belongs to another person on this computer. Choose one Encore may read.”</p>
         </div>
       </div>
     </div>
-    <p class="frame-cap">REQ-INS-13: every wall has a sentence and a way out. The first sentence is the one the audit’s wall set already draws in <code>index.html</code> part 12; this page puts it inside the wizard.</p>
+    <p class="frame-cap">REQ-INS-13: every wall has a sentence and a way out. The first sentence is the one the audit’s wall set already draws in <code>index.html</code> part 12; this page puts it inside the wizard. The same page for a folder that is not allowed: “This folder belongs to another person on this computer. Choose one Encore may read.”</p>
   </figure>
   <div class="wrap-row echoes">
     <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-music-bad"></div></div><p class="frame-cap">820 px.</p></figure>
@@ -1074,7 +1067,7 @@ figure.shot{margin:0 0 40px}
             <div class="r"><span class="dot warn" style="margin-top:6px"></span><div class="t"><b>The clock is 4 minutes off - fixed automatically</b><span>A wrong clock makes the app fail to connect. It is right now.</span></div></div>
           </div>
         </div>
-        <div class="iact"><span class="tiny">The results are kept for the admin Home page.</span><span class="sp"></span><span class="btn primary">Continue</span></div>
+        <div class="iact"><span class="tiny">You will find these results on the Home page.</span><span class="sp"></span><span class="btn primary">Continue</span></div>
       </div>
     </div>
     <p class="frame-cap"><code>docs/15</code> page 4, REQ-HST-02 (“a step that fails shall say what to do”), REQ-INS-13. The memory and storage checks are in <code>install.sh:135-141</code>; the internet check is <code>install.sh:143-147</code>; the speed line and the clock fix are <code>docs/15</code>’s drawing. <span class="openq"><b>OPEN</b> How the page measures the internet’s speed is not written anywhere; the numbers here are examples.</span></p>
@@ -1131,12 +1124,11 @@ figure.shot{margin:0 0 40px}
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><span class="chip ok">Automatic</span><span class="chip">Gentle - leaves room for others at home</span><span class="chip">Only at night</span></div>
 
           <div class="legal"><b>Where songs come from, and your responsibility.</b> Songs you don’t have are played from YouTube. That breaks YouTube’s terms of service; whether it is also unlawful depends on your country. You are responsible for using it lawfully where you live. You can switch this off at any time. No YouTube account is needed: songs are fetched gently in the background.</div>
-          <p class="tiny">The note opens from “Where songs come from and your responsibility” (D-19, D-20; the facts are <code>docs/09</code> §5). The three pace words are <code>docs/15</code>’s; the server’s real setting is a number of seconds (<code>ENCORE_YOUTUBE_PACE_S</code>, default 4). <span class="openq"><b>OPEN</b> How “Automatic · Gentle · Only at night” map to that number is not written.</span></p>
         </div>
         <div class="iact"><span class="btn">Back</span><span class="btn quiet">Skip</span><span class="sp"></span><span class="btn primary">Continue</span></div>
       </div>
     </div>
-    <p class="frame-cap">REQ-INS-12 (each source on or off alone), REQ-INS-16 (the card), D-19 and D-20, <code>docs/15</code> page 5. Choosing No hides the pace row and leaves your own music working.</p>
+    <p class="frame-cap">REQ-INS-12 (each source on or off alone), REQ-INS-16 (the card), D-19 and D-20, <code>docs/15</code> page 5. Choosing No hides the pace row and leaves your own music working. The note opens from “Where songs come from and your responsibility” (D-19, D-20; the facts are <code>docs/09</code> §5). The three pace words are <code>docs/15</code>’s; the server’s real setting is a number of seconds (<code>ENCORE_YOUTUBE_PACE_S</code>, default 4). <span class="openq"><b>OPEN</b> How “Automatic · Gentle · Only at night” map to that number is not written.</span></p>
   </figure>
   <div class="wrap-row echoes">
     <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-songs"></div></div><p class="frame-cap">820 px.</p></figure>
@@ -1216,16 +1208,14 @@ figure.shot{margin:0 0 40px}
           <div class="wz-prog"><div class="bar"><i style="width:78%"></i></div><span class="of">7 of 9</span></div>
           <h1>Friends on other servers</h1>
           <p class="lead">Listen with people who have their own Encore.</p>
-          <div class="card flat" style="border:1px dashed var(--outline);max-width:620px">
-            <b style="display:block;font-size:14px;margin-bottom:4px">This page is drawn somewhere else</b>
-            <span class="muted" style="font-size:13px">Its screens, states and failures are in <code>index.html</code> part 14, “Friends on other servers”, at the same three widths. Here it is only the step between Away from home and your phone.</span>
-          </div>
-          <p class="tiny" style="margin-top:10px">If Away from home was skipped, this page says: “This needs away-from-home access. You can turn it on later.” (the choice is saved and takes effect then).</p>
+          <div class="choice on"><span class="cic"><svg class="ic"><use href="#i-home"/></svg></span><div class="ct"><b>This server only</b><span>Nobody from another server can reach it. The simplest, and the default.</span></div><span class="rad"><svg class="ic"><use href="#i-check"/></svg></span></div>
+          <div class="choice"><span class="cic"><svg class="ic"><use href="#i-globe"/></svg></span><div class="ct"><b>Also friends on other Encore servers</b><span>People you both accept can share what you allow, and join a Jam across servers.</span></div><span class="rad"><svg class="ic"><use href="#i-check"/></svg></span></div>
+          <p class="tiny" style="margin-top:10px">You can change this later. Each person here can still say no for themselves.</p>
         </div>
         <div class="iact"><span class="btn">Back</span><span class="btn quiet">Skip</span><span class="sp"></span><span class="btn primary">Continue</span></div>
       </div>
     </div>
-    <p class="frame-cap"><code>docs/15</code> page 7, D-13, D-69, REQ-INS-16 page 2 (friends sits under Away from home and disappears when it is off, D-94(6)).</p>
+    <p class="frame-cap"><code>docs/15</code> page 7, D-13, D-69, REQ-INS-16 page 2 (friends sits under Away from home and disappears when it is off, D-94(6)). The screens of this feature, with their states and failures, are in friends.html. If Away from home was skipped, this page says: “This needs away-from-home access. You can turn it on later.” (the choice is saved and takes effect then).</p>
   </figure>
   <div class="wrap-row echoes">
     <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-friends"></div></div><p class="frame-cap">820 px.</p></figure>
@@ -1426,12 +1416,11 @@ figure.shot{margin:0 0 40px}
             <div class="r"><span class="dot ok" style="margin-top:6px"></span><div class="t"><b>Your music</b><span>/mnt/music · 2,340 songs</span></div></div>
             <div class="r"><span class="dot warn" style="margin-top:6px"></span><div class="t"><b>Songs you don’t have</b><span>Was open when the page closed: the answer is not saved yet</span></div></div>
           </div>
-          <p class="tiny" style="margin-top:12px">The wizard keeps what you finished, one step at a time (<code>setup_step</code> in <code>docs/36</code> §2; not in the code yet).</p>
         </div>
         <div class="iact"><span class="btn">Start over</span><span class="sp"></span><span class="btn primary">Continue where I stopped</span></div>
       </div>
     </div>
-    <p class="frame-cap">REQ-INS-01: closing the page, the terminal or losing power leaves an installation that continues from the last finished step. The install-page half is <code>index.html</code> part 12, “Stopped, and started again”.</p>
+    <p class="frame-cap">REQ-INS-01: closing the page, the terminal or losing power leaves an installation that continues from the last finished step. The install-page half is <code>index.html</code> part 12, “Stopped, and started again”. The wizard keeps what you finished, one step at a time (<code>setup_step</code> in <code>docs/36</code> §2; not in the code yet).</p>
   </figure>
   <div class="wrap-row echoes">
     <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-resume"></div></div><p class="frame-cap">820 px.</p></figure>
@@ -1510,12 +1499,12 @@ figure.shot{margin:0 0 40px}
             <div class="r"><div class="t"><b>Friends on other servers</b><span>On</span></div><span class="btn small">Change</span></div>
             <div class="r"><div class="t"><b>Backups</b><span>Every night at about 03:30</span></div><span class="btn small">Change</span></div>
           </div>
-          <p class="tiny" style="margin-top:12px">About 6 minutes · 2.1 GB. The time is measured once and shown as “about N minutes” (M-14).</p>
+          <p class="tiny" style="margin-top:12px">About 6 minutes · 2.1 GB.</p>
         </div>
         <div class="iact"><span class="btn">Go back</span><span class="sp"></span><span class="btn primary">Install now</span></div>
       </div>
     </div>
-    <p class="frame-cap">REQ-INS-16 (“Continue shows exactly what will be installed”), REQ-INS-15, and the audit’s suggestion for a summary with a way back. The fixed “6 minutes · 2.1 GB” is an example until M-14 measures it.</p>
+    <p class="frame-cap">REQ-INS-16 (“Continue shows exactly what will be installed”), REQ-INS-15, and the audit’s suggestion for a summary with a way back. The fixed “6 minutes · 2.1 GB” is an example until M-14 measures it. The time is measured once and shown as “about N minutes” (M-14). <span class="openq"><b>OPEN</b> This summary belongs to the installer (REQ-INS-16: 1 Basics, 2 What you want, 3 Installing, 4 Ready), which asks for the add-ons before installing; the nine-step first-run wizard (<code>docs/15</code>) asks some of the same things again afterwards. Recommended: the installer asks each question once, and the wizard after it only makes the account and keys, pairs the phone and invites. The wizard is not yet redrawn that way.</span></p>
   </figure>
   <div class="wrap-row echoes">
     <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-summary"></div></div><p class="frame-cap">820 px.</p></figure>
@@ -1615,11 +1604,10 @@ figure.shot{margin:0 0 40px}
               <tr><td><code>--help</code></td><td>The list itself</td><td></td><td></td></tr>
             </table>
           </div>
-          <p class="tiny" style="margin-top:10px">REQ-INS-02 wants a flag for every question. Today there is none for the colour, the add-on cards, Soulseek, away from home, the phone or the invitation: those pages are the button door only, until they are added.</p>
         </div>
       </div>
     </div>
-    <p class="frame-cap">Read from <code>install.sh:43-80</code>. The command is <code>sudo bash install.sh</code>; the old door card in <code>index.html</code> says <code>encore install</code>, which is not a command (<code>deploy/encore</code>’s case list has no <code>install</code>).</p>
+    <p class="frame-cap">Read from <code>install.sh:43-80</code>. The command is <code>sudo bash install.sh</code>; the old door card in <code>index.html</code> says <code>encore install</code>, which is not a command (<code>deploy/encore</code>’s case list has no <code>install</code>). REQ-INS-02 wants a flag for every question. Today there is none for the colour, the add-on cards, Soulseek, away from home, the phone or the invitation: those pages are the button door only, until they are added.</p>
   </figure>
   <div class="wrap-row echoes">
     <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-flags"></div></div><p class="frame-cap">820 px.</p></figure>
@@ -1711,9 +1699,9 @@ figure.shot{margin:0 0 40px}
       <div class="ipage">
         <div class="ibody" style="padding-top:6px">
           <h1 style="font-size:26px">Setting up on Windows</h1>
-          <p class="lead">This is a program on a Windows 11 laptop. It checks each wall and changes nothing without a yes. Design only: nothing is built for Windows.</p>
+          <p class="lead">This is a program on a Windows 11 laptop. It checks each wall and changes nothing without a yes.</p>
           <div class="wall"><b>Virtualisation is off in this computer’s firmware.</b><span>Here is the one setting to change, with a picture for your laptop’s maker. Encore changes nothing until you say yes.</span><div class="acts"><span class="btn small">Show me the setting</span><span class="btn small">Not now</span></div></div>
-          <div class="wall info"><b>This edition of Windows may not run Docker Desktop’s Linux containers.</b><span>Docker Desktop lists Windows 11 Pro, Enterprise and Education; whether Home works was not settled. Read what works first.</span></div>
+          <div class="wall info"><b>This edition of Windows may not run Docker Desktop’s Linux containers.</b><span>Docker Desktop lists Windows 11 Pro, Enterprise and Education. Read what works first.</span></div>
           <div class="wall info"><b>WSL 2 is missing.</b><span>It is the Linux part Docker Desktop runs on.</span><div class="acts"><span class="btn small">Install it for me</span><span class="btn small">I will do it</span></div></div>
           <div class="wall info"><b>Docker Desktop is missing.</b><span>Its terms today: free for personal use and for companies under 250 employees and 10 million US dollars. You can also use a Linux distribution under WSL with the engine and no Docker Desktop.</span><div class="acts"><span class="btn small">Get Docker Desktop</span><span class="btn small">Use WSL instead</span></div></div>
           <div class="wall warn"><b>This computer has 7 GB of memory; Encore needs 8 GB on Windows.</b><span>Close what you don’t need, or go on anyway: it may be slow.</span><div class="acts"><span class="btn small">Go on anyway</span></div></div>
@@ -1725,7 +1713,7 @@ figure.shot{margin:0 0 40px}
         </div>
       </div>
     </div>
-    <p class="frame-cap">REQ-INS-05: each wall in words, each change after a yes, Docker Desktop’s terms without deciding them, the WSL alternative named. Design only (D-58, D-79). The memory minimum of 8 GB is the requirement’s.</p>
+    <p class="frame-cap">REQ-INS-05: each wall in words, each change after a yes, Docker Desktop’s terms without deciding them, the WSL alternative named. Design only (D-58, D-79). The memory minimum of 8 GB is the requirement’s. Whether Windows Home works was not settled.</p>
   </figure>
   <div class="wrap-row echoes">
     <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-wall-win"></div></div><p class="frame-cap">820 px.</p></figure>
@@ -1740,7 +1728,7 @@ figure.shot{margin:0 0 40px}
   <b>♪  Encore: installing your music server</b>
 
   <span class="r">✗ This computer is a armv7l one. Encore installs on 64-bit Intel or AMD computers for now.</span>
-  <span class="d">A Raspberry Pi 4 or newer with 4 GB and a 64-bit system is designed for, and comes when an ARM version exists. Keep your music on a USB disk, not on the card.</span></div>
+  <span class="d">A version for the Raspberry Pi 4 or newer (4 GB, 64-bit) is planned. Keep your music on a USB disk, not on the card.</span></div>
     </div>
     <p class="frame-cap">The first sentence is <code>install.sh:130-133</code>’s (it prints the real machine name). The second is REQ-INS-06’s design: a Pi 4+ with 4 GB, a 64-bit system, the music on a USB disk. The ARM image is P3-17 and not built.</p>
   </figure>
@@ -1785,9 +1773,9 @@ figure.shot{margin:0 0 40px}
           <div class="wfoot"><span class="wbtn">Don’t run</span><span class="wbtn primary">Run anyway</span></div>
         </div>
       </div>
-      <div class="install" style="padding:16px 28px 24px"><p class="tiny" style="margin:0">This appears because the program is not signed with a bought certificate (Encore costs nothing to publish, D-86). Click <b>More info</b>, then <b>Run anyway</b>. The download page says the same in one sentence (REQ-INS-05).</p></div>
+      <div class="install" style="padding:16px 28px 24px"><p class="tiny" style="margin:0">This appears because the program is not signed with a paid certificate. Click <b>More info</b>, then <b>Run anyway</b>.</p></div>
     </div>
-    <p class="frame-cap">The two states of Windows’ own warning: before and after “More info”. The dialog is Windows’, not ours; what we design is the page that explains it.</p>
+    <p class="frame-cap">The two states of Windows’ own warning: before and after “More info”. The dialog is Windows’, not ours; what we design is the page that explains it. Nothing is bought to publish Encore (D-86); the download page says the same sentence (REQ-INS-05).</p>
   </figure>
   <div class="wrap-row echoes">
     <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-wall-smartscreen"></div></div><p class="frame-cap">820 px: the two dialogs stack.</p></figure>
@@ -1818,7 +1806,7 @@ services:
       - ./data:/data
       - ${ENCORE_MUSIC_DIR}:/music</div>
           </div>
-          <p class="tiny">The real file is 76 lines (health checks, backups, the password key); the image holds it at <code>/app/deploy/compose.yaml</code> and <code>install.sh</code> writes it to <code>/opt/encore</code>. This is the part a person edits.</p>
+          <p class="tiny">The full file is in the program at <code>/app/deploy/compose.yaml</code>; the installer writes it to <code>/opt/encore</code>. This is the part you edit.</p>
           <div style="border:1px solid var(--outline);border-radius:12px;overflow:hidden;margin-top:12px">
             <table class="vt">
               <tr><th>Variable</th><th>Default</th><th>What it is</th></tr>
@@ -1842,11 +1830,10 @@ services:
             </table>
           </div>
           <p class="tiny" style="margin-top:10px">Before the music server is reachable by others, make its own account once: <span class="keybox">python -m encore_server setup --administrator-only</span> (the installer does this for you). Without it, the first caller would become its administrator.</p>
-          <div class="openq"><b>OPEN</b> This page is a suggestion from the audit, not a numbered requirement: whether it ships the compose file for download or only shows it is not decided.</div>
         </div>
       </div>
     </div>
-    <p class="frame-cap">REQ-INS-03 (“a documented compose file with the list of its variables”). Every variable is the one <code>deploy/compose.yaml</code> reads; the defaults are its own.</p>
+    <p class="frame-cap">REQ-INS-03 (“a documented compose file with the list of its variables”). Every variable is the one <code>deploy/compose.yaml</code> reads; the defaults are its own. <b>OPEN</b> This page is a suggestion from the audit, not a numbered requirement: whether it ships the compose file for download or only shows it is not decided. The real file is 76 lines (health checks, backups, the password key).</p>
   </figure>
   <div class="wrap-row echoes">
     <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-wall-nas"></div></div><p class="frame-cap">820 px.</p></figure>
@@ -1917,11 +1904,10 @@ sudo encore restore /path/to/encore-backup-....tar.gz.age <span class="tail"><sv
             <div class="r"><div class="t"><b>4. Away from home: set it up again</b><span>The address belongs to the computer, not to the backup.</span><div class="cmd" style="margin:6px 0 0">sudo encore funnel on</div></div></div>
             <div class="r"><div class="t"><b>5. When the new one works: remove the old one</b><span><code>sudo encore uninstall</code> keeps its data; <code>--everything</code> removes it. Your music is never touched.</span></div></div>
           </div>
-          <p class="tiny" style="margin-top:12px">Planned, not built: <code>encore backup --full</code> and the installer’s <code>--restore &lt;file&gt;</code> to do it in one step (<code>docs/22</code> §4). A restore at the terminal is settled by D-94(1).</p>
         </div>
       </div>
     </div>
-    <p class="frame-cap">REQ-INS-14, <code>docs/22</code> §4, G-20, H-03 (“I have a backup” at first run). The restore is proved by hand in <code>evidence/README.md#c02</code>.</p>
+    <p class="frame-cap">REQ-INS-14, <code>docs/22</code> §4, G-20, H-03 (“I have a backup” at first run). The restore is proved by hand in <code>evidence/README.md#c02</code>. Planned, not built: <code>encore backup --full</code> and the installer’s <code>--restore &lt;file&gt;</code> to do it in one step (<code>docs/22</code> §4). A restore at the terminal is settled by D-94(1).</p>
   </figure>
   <div class="wrap-row echoes">
     <figure class="shot m0"><div class="frame v2 tablet t820"><div class="copy no-pad" data-from="#wz-move"></div></div><p class="frame-cap">820 px.</p></figure>
@@ -1999,7 +1985,7 @@ sudo encore restore /path/to/encore-backup-....tar.gz.age <span class="tail"><sv
 <!-- ================================================================== THE FRAME TABLE -->
 <section class="part" id="every-frame">
   <div class="part-head"><span class="num">20</span><h2>Every checklist item, and its frames</h2></div>
-  <p class="intro">One row per item of the brief. Each frame named here is drawn at PC 1280 and echoed from the same markup at tablet 820 and phone 390; the phone always has Back and Menu at the top and no bottom bar (D-94).</p>
+  <p class="intro">One row per item of the brief. Each frame named here is drawn at PC 1280 and echoed from the same markup at tablet 820 and phone 390; on a phone there is no bottom bar, and the Host&rsquo;s signed-in pages have the Menu button at the top (D-94).</p>
   <div style="border:1px solid var(--outline);border-radius:12px;overflow:hidden">
     <table class="vt">
       <tr><th>#</th><th>The item</th><th>Its frames (each at 1280 · 820 · 390)</th></tr>
@@ -2050,7 +2036,7 @@ sudo encore restore /path/to/encore-backup-....tar.gz.age <span class="tail"><sv
     <span class="nav" data-nav="logs"><svg class="ic"><use href="#i-logs"/></svg>Logs</span>
     <div class="foot">
       <span class="nav"><svg class="ic"><use href="#i-out"/></svg>Sign out</span>
-      <div class="srv"><span class="nm">Maple Street</span><span class="sm">Signed in as Riley</span></div>
+      <div class="srv"><span class="nm">Our music</span><span class="sm">Signed in as Riley</span></div>
     </div>
   </aside>
 </template>
@@ -2106,23 +2092,32 @@ for (const el of document.querySelectorAll('[data-from]')) {
   el.append(...[...src.children].map((n) => n.cloneNode(true)));
 }
 
-// A phone copy: 390 px, Back and Menu at the top, no bottom bar (D-94).
+// A phone copy at 390 px. A browser page shows its address; a terminal or a window shows only itself;
+// the Host's signed-in pages have the Menu button at the top and no bar at the bottom (D-94 point 4).
 for (const el of document.querySelectorAll('.phone.auto')) {
   const src = el.dataset.clone ? document.querySelector(el.dataset.clone) : null;
   const status = document.createElement('div');
   status.className = 'p-status';
   const clock = document.createElement('span'); clock.textContent = '9:41';
-  const where = document.createElement('span'); where.textContent = 'Our music';
-  status.append(clock, where);
-  const top = document.createElement('div');
-  top.className = 'p-top';
-  const back = document.createElement('span'); back.className = 'ptb'; back.textContent = '‹ Back';
-  const title = document.createElement('span'); title.className = 'pt'; title.textContent = el.dataset.title || 'Encore';
-  const menu = document.createElement('span'); menu.className = 'ptm'; menu.textContent = 'Menu';
-  top.append(back, title, menu);
+  status.append(clock);
+  const head = [status];
+  const bare = !src || src.classList.contains('term') || ['wz-stop', 'wz-wall-win', 'wz-wall-smartscreen', 'wz-flags'].includes(src.id);
+  if (src && src.querySelector('.adm')) {
+    const top = document.createElement('div');
+    top.className = 'p-top';
+    const title = document.createElement('span'); title.className = 'pt'; title.textContent = el.dataset.title || 'Encore';
+    const menu = document.createElement('span'); menu.className = 'ptm'; menu.textContent = 'Menu';
+    top.append(title, menu);
+    head.push(top);
+  } else if (!bare) {
+    const address = document.createElement('div');
+    address.className = 'p-addr';
+    address.textContent = '192.168.1.23:4533/setup';
+    head.push(address);
+  }
   const body = document.createElement('div');
   body.className = 'p-body v2';
-  el.replaceChildren(status, top, body);
+  el.replaceChildren(...head, body);
   if (src) {
     // The source's own classes carry its styles (.install and others): without them a copy is unstyled.
     for (const c of src.classList) if (c !== 'frame') body.classList.add(c);
