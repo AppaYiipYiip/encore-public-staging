@@ -551,14 +551,16 @@ class EmptyState extends StatelessWidget {
             const SizedBox(height: Space.lg),
             Text(title,
                 style: context.text.titleLarge, textAlign: TextAlign.center),
+            // The one action comes before the explanation: on a short phone the
+            // explanation could push the only button below the fold.
+            if (actionLabel != null) ...[
+              const SizedBox(height: Space.xl),
+              FilledButton(onPressed: onAction, child: Text(actionLabel!)),
+            ],
             if (message != null) ...[
               const SizedBox(height: Space.sm),
               Text(message!,
                   style: context.text.bodyMedium, textAlign: TextAlign.center),
-            ],
-            if (actionLabel != null) ...[
-              const SizedBox(height: Space.xl),
-              FilledButton(onPressed: onAction, child: Text(actionLabel!)),
             ],
           ],
         ),

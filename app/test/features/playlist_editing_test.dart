@@ -4,6 +4,8 @@ import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:encore/app/providers.dart';
 import 'package:encore/app/session.dart';
 import 'package:encore/data/db/app_database.dart';
+import 'package:encore/features/player/mini_player.dart';
+import 'package:encore/features/player/playback_facade.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -36,11 +38,14 @@ void main() {
   });
 
   Future<({AppDatabase db, FakePlaybackFacade facade, int serverId})> pump(
-    WidgetTester tester,
-  ) {
+    WidgetTester tester, {
+    Size size = const Size(390, 1400),
+    PlaybackSnapshot? playing,
+  }) {
     return pumpApp(
       tester,
-      size: const Size(390, 1400),
+      size: size,
+      playing: playing,
       session: (ref) async {
         final db = ref.read(databaseProvider);
         final server = (await db.select(db.servers).get()).first;
@@ -257,6 +262,33 @@ void main() {
       expect(find.text('Play next'), findsNothing);
       expect(find.text('Add to queue'), findsNothing);
       expect(find.text('Rename playlist'), findsOneWidget);
+      await closeApp(tester, app.db);
+    });
+
+    testWidgets(
+        'on a short phone with the mini player up, the only button is above it, not behind it',
+        (tester) async {
+      // 392x807 dp is the short phone; a song is playing, so the mini player
+      // takes its room above the navigation bar.
+      final app = await pump(tester,
+          size: const Size(392, 807), playing: samplePlaying());
+      final id = await (await ProviderScope.containerOf(
+                  tester.element(find.byType(Scaffold).first))
+              .read(sessionProvider.future))!
+          .playlists
+          .create('Blank');
+      await open(tester, '/home/playlist/$id');
+
+      final mini = tester.getRect(find.byType(MiniPlayer));
+      expect(mini.height, greaterThan(0),
+          reason: 'the mini player is really there (a song is playing)');
+      final button =
+          tester.getRect(find.widgetWithText(FilledButton, 'Find songs'));
+      expect(button.top, greaterThanOrEqualTo(0),
+          reason: 'the button starts on screen');
+      expect(button.bottom, lessThanOrEqualTo(mini.top),
+          reason: 'the button is fully above the mini player, so no part of '
+              'it is behind it');
       await closeApp(tester, app.db);
     });
   });
