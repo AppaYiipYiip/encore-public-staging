@@ -155,6 +155,107 @@ void main() {
       }
     }, timeout: const Timeout(Duration(minutes: 3)));
   }
+
+  // The other writer holds the lock 7 s: longer than the 5 s wait normal work
+  // gets, shorter than the wait an open is allowed (the upgrade and the index
+  // rebuild take 8-24 s on a slow phone with a big library, so a second
+  // opener that only waited 5 s failed with "database is locked" and drift
+  // kept that error: that AppDatabase failed every later query until the
+  // process restarted).
+  const held = Duration(seconds: 7);
+
+  test('an upgrade waits for another writer instead of failing', () async {
+    final file = File(p.join(folder.path, 'upgrade-wait.sqlite'));
+    await _writeOldDatabase(11, file);
+
+    final opened = await _openWhileWriteLockHeld(
+      file,
+      held,
+      () => _openOnce(file.path),
+    );
+
+    expect(opened.servers, 1);
+    expect(opened.found, ['t1']);
+    expect(opened.fold, searchFoldRevision);
+  });
+
+  test('an index rebuild at open waits for another writer instead of failing',
+      () async {
+    final file = File(p.join(folder.path, 'rebuild-wait.sqlite'));
+    await _writeOldDatabase(11, file);
+    // Bring the file to this build's schema and index, then mark the index as
+    // made by an older fold: the next open has nothing to migrate and only
+    // rebuilds the index, which is the other long hold.
+    final first = AppDatabase(NativeDatabase(file, setup: _setupConnection));
+    await first.select(first.servers).get();
+    await first.close();
+    final raw = sqlite3.open(file.path);
+    raw.execute("UPDATE search_meta SET value = 'old' WHERE key = 'fold'");
+    raw.close();
+
+    final opened = await _openWhileWriteLockHeld(
+      file,
+      held,
+      () => _openOnce(file.path),
+    );
+
+    expect(opened.servers, 1);
+    expect(opened.found, ['t1']);
+    expect(opened.fold, searchFoldRevision);
+  });
+
+  test('a fresh install waits for another writer instead of failing', () async {
+    final file = File(p.join(folder.path, 'fresh-wait.sqlite'));
+
+    final opened = await _openWhileWriteLockHeld(
+      file,
+      held,
+      () => _openOnce(file.path),
+    );
+
+    expect(opened.servers, 0);
+    expect(opened.fold, searchFoldRevision);
+  });
+
+  test('a same-version open waits for another writer instead of failing',
+      () async {
+    final file = File(p.join(folder.path, 'current-wait.sqlite'));
+    await _writeOldDatabase(11, file);
+    final first = AppDatabase(NativeDatabase(file, setup: _setupConnection));
+    await first.select(first.servers).get();
+    await first.close();
+
+    final opened = await _openWhileWriteLockHeld(
+      file,
+      held,
+      () => _openOnce(file.path),
+    );
+
+    expect(opened.servers, 1);
+  });
+}
+
+/// Holds SQLite's write lock on [file] here for [hold] while [open] runs in
+/// another isolate, then lets it go.
+///
+/// A live writer holding the lock is what an opener meets after an update;
+/// the open must wait for it, not fail. The sleep blocks only this isolate.
+Future<T> _openWhileWriteLockHeld<T>(
+  File file,
+  Duration hold,
+  Future<T> Function() open,
+) async {
+  final database = sqlite3.open(file.path);
+  try {
+    // Takes the write lock at once (the file may be brand new).
+    database.execute('BEGIN IMMEDIATE');
+    final opening = Isolate.run(open);
+    sleep(hold);
+    database.execute('COMMIT');
+    return await opening;
+  } finally {
+    database.close();
+  }
 }
 
 /// A database as an older build left it: its schema, its rows, its stored fold
@@ -205,9 +306,9 @@ Future<void> _writeOldDatabase(int version, File file) async {
 }
 
 /// The connection as production opens it: the fold the index triggers call,
-/// and the wait every writer needs when two openers meet.
+/// and the long open wait every writer needs when two openers meet.
 void _setupConnection(CommonDatabase database) {
-  database.execute('PRAGMA busy_timeout = 5000');
+  database.execute('PRAGMA busy_timeout = $openBusyTimeoutMs');
   registerSearchFunction(database);
 }
 

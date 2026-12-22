@@ -15,6 +15,24 @@ import 'tables.dart';
 
 part 'app_database.g.dart';
 
+/// The wait for another writer while the database is being OPENED: connection
+/// setup, the create/upgrade transaction and the search index rebuild in
+/// `beforeOpen`.
+///
+/// After an update the app and the background sync job open the same file at
+/// once, and the opener that upgrades holds SQLite's write lock for the whole
+/// work: 8-24 s on a slow phone with about 50,000 songs. The other opener then
+/// only ever waits for a live writer (a dead process releases its lock), so it
+/// waits long instead of failing with "database is locked" - an error drift
+/// keeps: that AppDatabase instance fails every later query until the process
+/// restarts.
+const int openBusyTimeoutMs = 120000;
+
+/// The wait for another writer during normal work, once opening has finished:
+/// the app and the background sync job may write at the same time, and a short
+/// wait keeps a blocked write visible instead of hiding it for minutes.
+const int busyTimeoutMs = 5000;
+
 /// The single local database (ADR-003/ADR-004).
 ///
 /// Opened on a background isolate in production (see `open_database.dart`);
@@ -162,17 +180,20 @@ class AppDatabase extends _$AppDatabase {
           await customStatement('PRAGMA user_version = $to');
         }),
         beforeOpen: (details) async {
+          // The wait of an OPEN, not of normal work: the rebuild below can hold
+          // the write lock for a long time, and a second opener must wait for
+          // it instead of failing (see [openBusyTimeoutMs]).
+          await customStatement('PRAGMA busy_timeout = $openBusyTimeoutMs');
           await customStatement('PRAGMA foreign_keys = ON');
           // WAL: readers never block the sync writer (and vice versa).
           await customStatement('PRAGMA journal_mode = WAL');
           await customStatement('PRAGMA synchronous = NORMAL');
-          // The background sync job and the app may write at the same time:
-          // wait up to 5 s for the other writer rather than failing.
-          await customStatement('PRAGMA busy_timeout = 5000');
           await _registerSearchFunction();
           // Idempotent: also repairs a database created before FTS existed.
           await _createSearchIndex();
           await _refreshSearchIndex();
+          // Opening is finished: normal work gets the short wait again.
+          await customStatement('PRAGMA busy_timeout = $busyTimeoutMs');
         },
       );
 
@@ -189,15 +210,17 @@ class AppDatabase extends _$AppDatabase {
   /// `transaction()` here sends `BEGIN IMMEDIATE` (drift's SQLite delegate,
   /// `src/sqlite3/database.dart` line 72), which SQLite grants to one writer
   /// at a time:
-  /// the second opener waits (busy_timeout) and then reads the first one's
-  /// committed version and schema inside its own transaction, so it has
-  /// nothing left to do. A kill mid-way rolls the whole thing back: the next
-  /// open starts from the same old version and does it again, with no data
-  /// lost and no half-upgraded schema ever seen by another opener.
+  /// the second opener waits (the long open wait, [openBusyTimeoutMs]) and
+  /// then reads the first one's committed version and schema inside its own
+  /// transaction, so it has nothing left to do. A kill mid-way rolls the
+  /// whole thing back: the next open starts from the same old version and
+  /// does it again, with no data lost and no half-upgraded schema ever seen by
+  /// another opener.
   Future<void> _inOneWriter(Future<void> Function() work) async {
-    // Set before the lock is asked for: `beforeOpen` sets it too, but that
-    // runs only after the upgrade.
-    await customStatement('PRAGMA busy_timeout = 5000');
+    // The wait of an OPEN (see [openBusyTimeoutMs]), set before the lock is
+    // asked for: `beforeOpen` sets it too, but that runs only after the
+    // upgrade.
+    await customStatement('PRAGMA busy_timeout = $openBusyTimeoutMs');
     await transaction(work);
   }
 
@@ -360,6 +383,11 @@ END''');
   /// is [rebuildSearchIndex] in one transaction with the revision it writes,
   /// so a database killed half way keeps the old revision and the next open
   /// does it again; nothing is ever lost (the index is derived from the rows).
+  ///
+  /// The revision is read again inside the transaction: an opener that waited
+  /// for another opener's rebuild (both after the same update, both seeing the
+  /// same old revision) finds it current there and does not rebuild a second
+  /// time, so the long hold happens once.
   Future<void> _refreshSearchIndex() async {
     if (await _storedFoldRevision() == searchFoldRevision) return;
     await transaction(() async {

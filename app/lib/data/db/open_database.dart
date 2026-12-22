@@ -15,9 +15,11 @@ import 'search_function.dart';
 /// writer. The app and the background sync job open the same file at once
 /// after an update; the wait must be in force before the first statement,
 /// the migration's own write lock included (the migration sets it again, but
-/// `beforeOpen` would be too late for the upgrade).
+/// `beforeOpen` would be too late for the upgrade). It is the long wait of an
+/// open ([openBusyTimeoutMs]); the short wait of normal work is set when
+/// opening is finished.
 void _setupConnection(CommonDatabase database) {
-  database.execute('PRAGMA busy_timeout = 5000');
+  database.execute('PRAGMA busy_timeout = $openBusyTimeoutMs');
   registerSearchFunction(database);
 }
 
