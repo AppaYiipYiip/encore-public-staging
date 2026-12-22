@@ -170,6 +170,33 @@ def read_bars(root: Path) -> dict:
     return {"state": "bad" if raw and not bars else "ok", "generated": str(data.get("generated") or ""), "bars": bars}
 
 
+def count_bars(root: Path, script: Path | None = None, now: datetime | None = None) -> dict:
+    """Counts the picture book's numbers again with the book's own script (docs/requirements/gen/progress.py, the one
+    counter of requirements and drawings) and records the moment in progress.json, so the page can say when the numbers
+    were counted. Returns {bars, generated, output}. Raises a sentence-carrying error when it cannot count."""
+    script = script or (root / BOOK / "gen" / "progress.py")
+    if not script.is_file():
+        raise FileNotFoundError(f"no counting script at {script}: the picture book is not in this checkout")
+    try:
+        run = subprocess.run([sys.executable, str(script)], cwd=str(root), capture_output=True, text=True,
+                             encoding="utf-8", errors="replace", timeout=600)
+    except subprocess.TimeoutExpired:
+        raise RuntimeError("the counting script took more than 10 minutes; it was stopped") from None
+    if run.returncode != 0:
+        lines = (run.stderr or run.stdout or "").strip().splitlines()
+        raise RuntimeError(f"the counting script failed ({run.returncode}): {lines[-1] if lines else 'no words'}")
+    path = root / BOOK / "progress.json"
+    data = json.loads(path.read_text(encoding="utf-8-sig"))
+    if not isinstance(data, dict) or not isinstance(data.get("bars"), list):
+        raise ValueError(f"{path} is not the picture book's progress file (one object with 'bars')")
+    when = now or datetime.now()
+    if when.tzinfo is None:
+        when = when.astimezone()
+    data["generated"] = when.isoformat(timespec="seconds")
+    path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+    return {"bars": len(data["bars"]), "generated": data["generated"], "output": run.stdout}
+
+
 # ------------------------------------------------------------------------------------------------------------------ the state
 def board_state(root: Path = rp.ROOT, wdir: Path | None = None, now: datetime | None = None, runner=subprocess.run) -> dict:
     p = rp.load(root)

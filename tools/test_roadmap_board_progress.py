@@ -1,5 +1,5 @@
-"""Tests of the board's Progress card and of the picture book served at /book/: the numbers, the missing or broken files,
-the path guard, and that a page under /book/ has no way to write to the board."""
+"""Tests of the board's Progress card and of the picture book served at /book/: the numbers and the moment they were
+counted, the missing or broken files, the path guard, and that a page under /book/ has no way to write to the board."""
 from __future__ import annotations
 
 import http.client
@@ -7,6 +7,7 @@ import json
 import sys
 import threading
 import unittest
+from datetime import datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -141,6 +142,34 @@ class ProgressTests(Base):
         guard = poll.index('document.querySelector("#dFacts textarea")')
         self.assertLess(guard, poll.index("renderAll()"))          # the guard comes before the re-draw
         self.assertIn("return", poll[guard:poll.index("renderAll()")])
+
+    def test_the_one_command_counts_again_and_records_when(self):
+        self.start()
+        gen = self.root / "docs/requirements/gen"
+        gen.mkdir(parents=True)
+        (gen / "progress.py").write_text(
+            "import json, pathlib\n"
+            "p = pathlib.Path(__file__).resolve().parents[1] / 'progress.json'\n"
+            "p.write_text(json.dumps({'generated': '2026-01-01', 'bars': [{'key': 'a', 'label': 'Shots', 'done': 1, 'total': 2}]}))\n"
+            "print('a: 1 of 2')\n", encoding="utf-8")
+        moment = datetime(2026, 1, 2, 3, 4, 5, tzinfo=timezone.utc)
+        r = rb.count_bars(self.root, now=moment)
+        self.assertEqual((r["bars"], r["generated"]), (1, moment.isoformat(timespec="seconds")))
+        data = json.loads((self.root / "docs/requirements/progress.json").read_text(encoding="utf-8"))
+        self.assertEqual(data["generated"], moment.isoformat(timespec="seconds"))     # the moment is in the data
+        self.assertEqual(data["bars"][0]["label"], "Shots")                            # the numbers stay the book's
+        self.assertEqual(self.state()["progress"]["bars"]["generated"], moment.isoformat(timespec="seconds"))
+
+    def test_counting_without_the_book_says_what_is_missing(self):
+        self.start()
+        with self.assertRaisesRegex(FileNotFoundError, "no counting script"):
+            rb.count_bars(self.root)
+
+    def test_the_progress_card_says_when_the_numbers_were_counted(self):
+        text = rb.PAGE.read_text(encoding="utf-8")
+        self.assertIn("function countedOn(", text)
+        self.assertIn("P.bars.generated", text)
+        self.assertIn("Counted on", text)
 
 
 class BookTests(Base):

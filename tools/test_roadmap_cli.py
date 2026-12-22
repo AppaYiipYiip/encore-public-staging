@@ -117,6 +117,25 @@ class CliTests(unittest.TestCase):
         code, _, err = self.run_cli("start", "P1-01", "--doing", "x", "--role", "agent")                       # no --by and no ROADMAP_BY
         self.assertEqual((code, "who you are" in err), (2, True))
 
+    def test_progress_counts_the_book_again_and_records_the_moment(self) -> None:
+        gen = self.root / "docs/requirements/gen"
+        gen.mkdir(parents=True)
+        (gen / "progress.py").write_text(
+            "import json, pathlib\n"
+            "p = pathlib.Path(__file__).resolve().parents[1] / 'progress.json'\n"
+            "p.write_text(json.dumps({'generated': '2026-01-01', 'bars': [{'key': 'a', 'label': 'A', 'done': 1, 'total': 2}]}))\n",
+            encoding="utf-8")
+        code, out, err = self.run_cli("progress")
+        self.assertEqual(code, 0, err)
+        self.assertIn("counted 1 bars", out)
+        data = json.loads((self.root / "docs/requirements/progress.json").read_text(encoding="utf-8"))
+        self.assertRegex(data["generated"], r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}")     # a date AND a time, not just the date
+
+    def test_progress_without_the_book_refuses_in_a_sentence(self) -> None:
+        code, _, err = self.run_cli("progress")
+        self.assertEqual(code, 2)
+        self.assertIn("could not count: no counting script", err)
+
 
 if __name__ == "__main__":
     unittest.main()
