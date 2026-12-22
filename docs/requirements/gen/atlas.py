@@ -2,8 +2,10 @@
 
 Per screen (from docs/design/00-screen-inventory.md): the name, the file, the classes (C phone, X browser, T tablet),
   1. TODAY: a real screenshot of the app as built, if a file `atlas-shots/<id>--<state>.webp` exists (else "not captured yet"),
-  2. the OLD DRAWING: a deep link to every state in docs/design/directions/*.html (the viewer reads #screen=&state=&cls=),
-  3. the requirement drawings of the area page (dr-X-n anchors).
+  2. the TARGET: the design set's target drawing (D-87 replica pages, gen/design_<area>.py), shown as itself (its HTML,
+     scaled), with a link to it on its page; "target not drawn yet" when no design page has one for the screen,
+  3. the OLD DRAWING: a deep link to every state in docs/design/directions/*.html (the viewer reads #screen=&state=&cls=),
+  4. the requirement drawings of the area page (dr-X-n anchors).
 Run through gen/build.py. Nothing here is typed by hand: add a screenshot file or a drawing and rebuild.
 """
 import collections
@@ -72,6 +74,58 @@ def area_drawings(page_name):
         out.append((m.group(1), m.group(2), re.sub(r"\.$", "", m.group(3)).strip()))
     return out
 
+
+TARGET_WIDTH = 150   # px: a target drawing is scaled to the width of one shot box, so today and target sit side by side
+
+
+def design_targets():
+    """screen id -> the target drawings the design set holds for it, from every gen/design_<area>.py.
+
+    A target is a frame of a replica page (D-87): the app's screen drawn from its code with only its listed changes, so it is
+    shown as itself, never as a screenshot of it. A "new" frame is a drawing of a screen that is not built: it is the target too.
+    The design modules are imported here, not at the top: design_common imports this module, so this module must be fully loaded
+    before a design page is imported.
+    """
+    import glob as _glob
+    import importlib
+    import sys
+    here = os.path.dirname(os.path.abspath(__file__))
+    if here not in sys.path:
+        sys.path.insert(0, here)
+    import replica_page as rp
+    out = collections.defaultdict(list)
+    seen = set()
+    for path in sorted(_glob.glob(os.path.join(here, "design_*.py"))):
+        name = os.path.basename(path)[:-3]
+        if name in ("design_common", "design_index"):
+            continue
+        mod = importlib.import_module(name)
+        for v in vars(mod).values():
+            if not isinstance(v, rp.Page) or v.page in seen:
+                continue
+            seen.add(v.page)
+            for f in v.frames:
+                if f["kind"] in ("target", "new"):
+                    out[f["screen"]].append(dict(page=v.page, fid=f["fid"], state=f["state"], kind=f["kind"],
+                                                html=f["html"], dev=f["dev"]))
+    return dict(out)
+
+
+def target_html(t):
+    """One target drawing, scaled to a shot box, its state named, and a link to it at full size on its design page."""
+    w, h = t["dev"]["w"], t["dev"]["h"]
+    box = TARGET_WIDTH if w < 840 else TARGET_WIDTH * 2   # a browser form (X, 840 dp and up) twice as wide, to stay readable
+    s = box / w
+    word = "target" if t["kind"] == "target" else "new drawing (not built)"
+    # the frame's own taps point at its design page, so every link in this page still resolves (check.py)
+    drawing = re.sub(r'href="#([^"]+)"', lambda m: f'href="{t["page"]}#{m.group(1)}"', t["html"])
+    return (f'<span class="shotbox" style="width:{box}px">'
+            f'<span style="display:block;width:{box}px;height:{h * s:.1f}px;overflow:hidden;border:1px solid var(--line);'
+            f'border-radius:6px">'
+            f'<span class="dset" style="display:block;width:{w:.2f}px;transform:scale({s:.4f});transform-origin:0 0;pointer-events:none">'
+            f'{drawing}</span></span>'
+            f'<br><span class="small"><b>{html.escape(t["state"])}</b><br>{word}: '
+            f'<a href="{t["page"]}#{html.escape(t["fid"])}">open the drawing</a><br><code>{html.escape(t["fid"])}</code></span></span>')
 
 
 GESTURE = "+gesture"
@@ -205,11 +259,16 @@ def build():
 
     n_shots = 0
     DATES.update(load_dates())
+    targets = design_targets()
     body = []
+    if targets:
+        import design_common as dc
+        body.append(dc.style_block())
     body.append('<h2>How to read this page</h2>\n<ul>\n'
                 '<li><strong>One row per screen.</strong> The row says what the screen is called, which file draws it now, and where its pictures are. Click an area to jump to it.</li>\n'
                 '<li><strong>The app as built</strong> is a picture of the app, the one-to-one copy, not a redrawing. Each picture is dated and says where it came from: <em>from the app\'s own test</em> (the real screen code with made-up songs), <em>from an emulator on a clean test server</em>, or <em>from the owner\'s phone</em>. A phone picture is shown beside the swipe-gesture version of the same state when it exists; a dashed box says when it is not captured yet (a picture from the app\'s own test has no gesture version). A cell that says <em>built, not captured yet</em> means the screen exists and nobody has taken its picture yet; <em>not built</em> means there is nothing to take. The page says so rather than hiding it.</li>\n'
                 '<li><strong>Old drawing</strong> opens the design file the project used before this baseline, on that exact screen and state (one link per state). Those drawings are older than the app in places: <em>where the drawing and a screenshot differ, the requirement card of the area says which one is the target</em> (the earlier rule "the app wins" was replaced by D-77).</li>\n'
+                '<li><strong>Target drawing</strong> is the design set&rsquo;s drawing of what the screen should become, shown as the drawing itself (its own HTML, scaled down) and not as a screenshot of it. <em>Open the drawing</em> goes to it at full size on its design page, where the changes it makes are listed under it. The design pages are drafts until the advisor approves them, so a target here is not an approval. <em>target not drawn yet</em> means no design page has one for that screen. A target is neither a picture of today nor a walk.</li>\n'
                 '<li><strong>Requirement drawings</strong> are the pictures on the area page, drawn only for what a requirement changes or adds (the number is the figure\'s name, for example J-7).</li>\n'
                 '</ul>\n')
     chips = " ".join(f'<a class="chip" href="#area-{c}">{c} · {html.escape(names[c])}</a>' for c in order if any(a == c for a in area_of.values()))
@@ -228,7 +287,7 @@ def build():
         dr = area_drawings(pg) if exists else []
         if dr:
             body.append('<p class="small">Requirement drawings on that page: ' + " · ".join(f'<a href="{pg}#{i}" title="{html.escape(t)}">{n}</a>' for i, n, t in dr) + "</p>\n")
-        body.append('<div class="tablewrap"><table><tr><th>Screen</th><th>The app as built (screenshots, each dated)</th><th>Old drawing (one link per state)</th><th>States the inventory lists</th></tr>\n')
+        body.append('<div class="tablewrap"><table><tr><th>Screen</th><th>The app as built (screenshots, each dated)</th><th>Target drawing (the design set, drawn)</th><th>Old drawing (one link per state)</th><th>States the inventory lists</th></tr>\n')
         for sid in sids:
             c = inv[sid]
             name = _plain(c[0])
@@ -262,6 +321,16 @@ def build():
                     totals["no_shot_built"] += 1
             if "redraw proposed:" in src:
                 cell = '<span class="pill s-partial">built today · redraw proposed, NOT BUILT YET</span> ' + cell
+            tg = targets.get(sid, [])
+            if tg:
+                tcell = " ".join(target_html(t) for t in tg)
+                totals["target_screens"] += 1
+                totals["targets"] += len(tg)
+                if groups:
+                    totals["both"] += 1
+            else:
+                tcell = '<span class="pill s-missing">target not drawn yet</span>'
+                totals["no_target"] += 1
             od = drawn.get(sid)
             if od:
                 links = []
@@ -273,10 +342,12 @@ def build():
                 oldcell = '<span class="pill s-missing">no old drawing</span>'
                 totals["no_old"] += 1
             body.append(f'<tr><td class="id" id="{sid}">{sid}</td><td><strong>{name[:150]}</strong><br><span class="small"><code>{html.escape(src[:120])}</code> · classes {html.escape(classes)}</span><br><span class="small">{cell}</span></td>'
-                        f'<td>{oldcell}</td><td><span class="small">{html.escape(states)}</span></td></tr>\n')
+                        f'<td>{tcell}</td><td>{oldcell}</td><td><span class="small">{html.escape(states)}</span></td></tr>\n')
         body.append("</table></div>\n")
     screen_shots = [x for x in glob.glob(os.path.join(SHOTS, "*--*")) if not os.path.basename(x).startswith("NB-")]
     summary = (f'{totals["drawn"] + totals["no_old"]} screens: {totals["drawn"]} have an old drawing, {totals["no_old"]} do not; '
+               f'{totals["targets"]} target drawings on {totals["target_screens"]} screens ({totals["both"]} of those also show today\'s picture, '
+               f'{totals["target_screens"] - totals["both"]} have no picture of today), and {totals["no_target"]} screens say target not drawn yet; '
                f'{totals["shots"]} pictures of the app as built are in this page (for {len(set(os.path.basename(x).split("--")[0] for x in screen_shots))} screens); '
                f'of the screens with no picture, {totals["no_shot_built"]} are built and not captured yet, and {totals["no_shot_notbuilt"]} are not built, so there is nothing to capture. '
                f'Pictures with both navigation versions (buttons and gestures): {totals["pair_both_phone"]} of {totals["pair_states_phone"]} from the owner\'s phone, '
