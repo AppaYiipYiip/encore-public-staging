@@ -183,6 +183,64 @@ void main() {
       expect(manager.verdict, StorageVerdict.ok);
     });
 
+    test(
+        'a nearly full phone continues by itself once space is freed (the banner promises it)',
+        () async {
+      // The pass `start()` asked for is spent first (its 400 ms debounce), so
+      // the only thing that can start the queue below is the space watch.
+      await Future<void>.delayed(const Duration(milliseconds: 450));
+      await manager.settled();
+      expect(transport.started, isEmpty);
+      manager.spaceWatchEvery = const Duration(milliseconds: 500);
+      disk.free = 1024 * mb + 4 * mb;
+      await repo.pin(PinTargetType.album, 'al1');
+      await manager.reconcile();
+      expect(transport.started, isEmpty);
+      expect(manager.verdict, StorageVerdict.lowSpace);
+
+      // Whatever the pin change asked for is spent too, still with no room:
+      // nothing can start from here on but the space watch.
+      await Future<void>.delayed(const Duration(milliseconds: 450));
+      await manager.settled();
+      expect(transport.started, isEmpty);
+
+      // Only the disk answer changed, as when the person deletes a video in
+      // another app: nothing tells the manager.
+      disk.free = 50 * 1024 * mb;
+      final deadline = DateTime.now().add(const Duration(seconds: 5));
+      while (transport.started.length < 4) {
+        if (DateTime.now().isAfter(deadline)) {
+          fail('the queue did not continue by itself after space was freed');
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+
+      expect(manager.verdict, StorageVerdict.ok);
+    });
+
+    test('the free-space look runs only while the queue is paused for space',
+        () async {
+      await Future<void>.delayed(const Duration(milliseconds: 450));
+      await manager.settled();
+      manager.spaceWatchEvery = const Duration(milliseconds: 500);
+      disk.free = 1024 * mb + 4 * mb;
+      await repo.pin(PinTargetType.album, 'al1');
+      await manager.reconcile();
+      expect(manager.watchingSpace, isTrue,
+          reason: 'paused for space: look again, slowly');
+
+      // Wi-Fi only, and the phone is on mobile data: another reason holds the
+      // queue now, so looking at free space would only use the battery.
+      policy = const DownloadPolicy(wifiOnly: true, onWifi: false);
+      await manager.reconcile();
+      expect(manager.watchingSpace, isFalse);
+
+      // It may move again: the next pass arms the look again.
+      policy = const DownloadPolicy();
+      await manager.reconcile();
+      expect(manager.watchingSpace, isTrue);
+    });
+
     test('unknown free space does not block', () async {
       disk.free = null;
       await repo.pin(PinTargetType.album, 'al1');

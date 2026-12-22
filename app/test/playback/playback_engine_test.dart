@@ -1910,6 +1910,88 @@ void main() {
       await h.dispose();
     });
 
+    test('repeat one counts every repeat as its own play, never twice',
+        () async {
+      final h = await Harness.start();
+      await h.engine.playTracks(h.tracks.sublist(0, 1));
+      h.backend.emitState(const BackendState(
+          playing: true, processing: BackendProcessing.ready));
+      h.engine.setRepeat(RepeatKind.one);
+      await h.settle();
+      expect(h.backend.loopOne, isTrue);
+
+      // Half of the 200 s song, then the platform player loops it itself
+      // (no index change, no completed state).
+      h.clock.advance(const Duration(seconds: 110));
+      h.backend.emitPosition(const Duration(seconds: 180));
+      h.backend.finishCurrent();
+      // A second hearing, also more than half.
+      h.clock.advance(const Duration(seconds: 110));
+      h.backend.emitPosition(const Duration(seconds: 180));
+      h.backend.finishCurrent();
+      // Ten seconds into the third, the person skips: that one is no play.
+      h.clock.advance(const Duration(seconds: 10));
+      await h.engine.skipNext();
+      await h.settle();
+
+      expect(h.recorder.plays.map((p) => p.id), ['t1', 't1'],
+          reason: 'one play per hearing, not one with both added together');
+      expect(h.recorder.plays.map((p) => p.listened.inSeconds), [110, 110]);
+      await h.dispose();
+    });
+
+    test('a seek back to the start is not a repeat (unknown length)', () async {
+      final h = await Harness.start();
+      h.resolver.local.add('t1');
+      h.backend.setDuration(null);
+      await h.engine.playTracks([trackRow('t1', durationSec: null)]);
+      h.engine.setRepeat(RepeatKind.one);
+      await h.settle();
+      expect(h.backend.loopOne, isTrue);
+
+      h.clock.advance(const Duration(seconds: 40));
+      h.backend.emitPosition(const Duration(seconds: 40));
+      await h.engine.seek(Duration.zero);
+
+      expect(h.recorder.plays, isEmpty,
+          reason: 'a seek is not the song repeating: no hearing ends here');
+      await h.dispose();
+    });
+
+    test('a seek to the start from near the end is not a repeat (known length)',
+        () async {
+      final h = await Harness.start();
+      h.resolver.local.add('t1');
+      await h.engine.playTracks(h.tracks.sublist(0, 1));
+      h.engine.setRepeat(RepeatKind.one);
+      await h.settle();
+
+      h.clock.advance(const Duration(seconds: 110));
+      h.backend.emitPosition(const Duration(seconds: 179));
+      await h.engine.seek(Duration.zero);
+
+      expect(h.recorder.plays, isEmpty,
+          reason: 'the person chose the start: the song did not loop');
+      await h.dispose();
+    });
+
+    test('a Previous restart from 40 s is not a repeat either', () async {
+      final h = await Harness.start();
+      h.resolver.local.add('t1');
+      h.backend.setDuration(null);
+      await h.engine.playTracks([trackRow('t1', durationSec: null)]);
+      h.engine.setRepeat(RepeatKind.one);
+      await h.settle();
+
+      h.clock.advance(const Duration(seconds: 40));
+      h.backend.emitPosition(const Duration(seconds: 40));
+      await h.engine.skipPrevious(); // over the threshold: restart
+
+      expect(h.recorder.plays, isEmpty,
+          reason: 'a restart is not the song repeating');
+      await h.dispose();
+    });
+
     test(
         'a whole song played from the service stream is a play too, '
         'filed by what it is (it used to count for nothing)', () async {
@@ -2962,6 +3044,141 @@ void main() {
       expect(h.currentId, 't1');
       expect(h.backend.state.playing, isTrue);
       expect(h.notices, isEmpty);
+      await h.dispose();
+    });
+
+    test(
+        'offline, a queue row that is not downloaded changes nothing, and nothing starts later (Q30, D-42, PB-F5)',
+        () async {
+      final h = await Harness.start();
+      h.resolver.local.add('t1');
+      h.reachable = false;
+      await h.engine.playTracks(h.tracks.sublist(0, 3));
+      expect(h.currentId, 't1');
+      expect(h.backend.state.playing, isTrue);
+      final loads = h.backend.setSourcesCount;
+      h.notices.clear();
+
+      await h.engine.jumpToQueueIndex(2); // t3 is not on the phone
+
+      expect(h.currentId, 't1', reason: 'what was playing is still current');
+      expect(h.engine.debugQueue.current?.id, 't1',
+          reason: 'the queue did not move');
+      expect(h.backend.state.playing, isTrue,
+          reason: 'the music did not stop for a song that cannot play');
+      expect(h.backend.setSourcesCount, loads, reason: 'nothing was loaded');
+      expect(h.notices.map((n) => n.message),
+          ['Not downloaded. Connect to play it.']);
+
+      h.reachable = true;
+      await h.engine.networkChanged(online: true);
+      await h.settle();
+      expect(h.currentId, 't1');
+      expect(h.backend.setSourcesCount, loads,
+          reason: 'the row was never waited for, so nothing starts by itself');
+      await h.dispose();
+    });
+
+    test(
+        'offline, Previous to a song that is not downloaded changes nothing (Q30, D-42)',
+        () async {
+      final h = await Harness.start();
+      h.resolver.local.add('t2');
+      h.reachable = false;
+      await h.engine.playTracks(h.tracks.sublist(0, 2), startIndex: 1);
+      expect(h.currentId, 't2');
+      expect(h.backend.state.playing, isTrue);
+      final loads = h.backend.setSourcesCount;
+      h.notices.clear();
+
+      await h.engine
+          .skipPrevious(); // under the restart threshold: t1 is not on the phone
+
+      expect(h.currentId, 't2');
+      expect(h.engine.debugQueue.current?.id, 't2');
+      expect(h.backend.state.playing, isTrue);
+      expect(h.backend.setSourcesCount, loads);
+      expect(h.notices.map((n) => n.message),
+          ['The previous songs are not downloaded. Connect to play them.']);
+      await h.dispose();
+    });
+
+    test('Previous never lands on the song already playing (repeat all wrap)',
+        () async {
+      final h = await Harness.start();
+      h.resolver.local.add('t1');
+      h.reachable = false;
+      await h.engine.playTracks(h.tracks.sublist(0, 2));
+      expect(h.currentId, 't1');
+      h.backend.emitPosition(const Duration(seconds: 2));
+      h.engine.setRepeat(RepeatKind.all);
+      await h.settle();
+      final loads = h.backend.setSourcesCount;
+      h.notices.clear();
+
+      await h.engine.skipPrevious();
+
+      expect(h.currentId, 't1');
+      expect(h.backend.setSourcesCount, loads,
+          reason: 'nothing was loaded again');
+      expect(h.notices.map((n) => n.message),
+          ['The previous songs are not downloaded. Connect to play them.']);
+      await h.dispose();
+    });
+
+    test(
+        'Previous with repeat all does not credit the hearing of the song it reloads',
+        () async {
+      final h = await Harness.start();
+      h.resolver.local.add('t1');
+      h.reachable = false;
+      await h.engine.playTracks(h.tracks.sublist(0, 2));
+      h.engine.setRepeat(RepeatKind.all);
+      await h.settle();
+      h.clock.advance(const Duration(seconds: 150));
+      await h.engine.seek(const Duration(seconds: 1)); // back near the start
+      expect(h.recorder.plays, isEmpty);
+
+      await h.engine.skipPrevious(); // wraps: t2 cannot play, so t1 again
+
+      expect(h.recorder.plays, isEmpty,
+          reason: 'the song that plays was not left: its hearing is not over');
+      await h.dispose();
+    });
+
+    test(
+        'offline, removing the playing song plays the next downloaded one, or waits for nothing (Q30, D-42)',
+        () async {
+      final h = await Harness.start(tracks: 4);
+      h.resolver.local.addAll(['t1', 't3']);
+      h.reachable = false;
+      await h.engine.playTracks(h.tracks.sublist(0, 4));
+      expect(h.currentId, 't1');
+
+      await h.engine.removeFromQueue(0); // t2 is not on the phone, t3 is
+
+      expect(h.currentId, 't3',
+          reason: 'the next downloaded song plays, as Next would');
+      expect(h.backend.state.playing, isTrue);
+
+      final loads = h.backend.setSourcesCount;
+      h.notices.clear();
+      await h.engine
+          .removeFromQueue(1); // t3 plays; behind it t4 is not on the phone
+
+      expect(h.currentId, 't4',
+          reason: 'the removed song is gone and the queue names the next');
+      expect(h.backend.state.playing, isFalse);
+      expect(h.backend.setSourcesCount, loads, reason: 'nothing was loaded');
+      expect(h.notices.map((n) => n.message),
+          ['Not downloaded. Connect to play it.']);
+
+      h.reachable = true;
+      await h.engine.networkChanged(online: true);
+      await h.settle();
+      expect(h.currentId, 't4');
+      expect(h.backend.setSourcesCount, loads,
+          reason: 'nothing starts by itself when the network returns');
       await h.dispose();
     });
 

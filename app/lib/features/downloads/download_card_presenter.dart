@@ -65,6 +65,11 @@ class DownloadCardPresenter {
   /// card is gone.
   final Map<String, CardResult> _results = {};
 
+  /// The last result posted for each job, by its [CardResult.signature]: a download the back-off tried again, and that ended the same
+  /// way, is no news and must not post its card again (PB-43). Kept when the person dismisses the card (the same failure must not bring
+  /// it back), dropped once the job is gone (downloading the same list again is a new story).
+  final Map<String, String> _reported = {};
+
   /// Whether the result card was really posted: only one that was can be "still on screen".
   bool _resultPosted = false;
 
@@ -76,6 +81,9 @@ class DownloadCardPresenter {
   }) {
     if (_disposed) return _queue;
     final results = resultsBetween(_jobs, jobs, _words);
+    // A job that is gone has no story left to keep quiet about: the same list downloaded again starts its own.
+    final live = {for (final j in jobs) j.key};
+    _reported.removeWhere((key, _) => !live.contains(key));
     final left = foreground != _foreground;
     _jobs = jobs;
     // The bar follows every look, the app in front or not: a job that ends while the app is left is still part of the card when it comes back.
@@ -201,8 +209,16 @@ class DownloadCardPresenter {
     } else if (!_resultPosted) {
       // The card is there but this run did not post it (the app was restarted): take back what it names.
       _results.addAll(await _memory?.read() ?? const {});
+      for (final result in _results.values) {
+        _reported[result.key] = result.signature;
+      }
     }
-    for (final result in results) {
+    final news = [
+      for (final result in results)
+        if (_reported[result.key] != result.signature) result
+    ];
+    if (news.isEmpty) return;
+    for (final result in news) {
       // The same job is the same entry: it is never counted twice.
       _results[result.key] = result;
     }
@@ -222,6 +238,9 @@ class DownloadCardPresenter {
       ),
     ));
     _resultPosted = true;
+    for (final result in news) {
+      _reported[result.key] = result.signature;
+    }
     await _memory?.write(_results);
   }
 
