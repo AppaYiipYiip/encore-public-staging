@@ -2,6 +2,8 @@
 
 Read 22 Dec 2026. Research and design only; nothing here is built. Web search was refused in this session (no credit), so every outside claim below was read on the official page linked beside it when that page could be fetched; claims I could not check are marked **remembered, not checked**.
 
+**Parked (the owner, 22 Dec 2026): a one-day idea, not to be worked on now.** It is a nice extra, not a need: do not build it unless it can be as good as the alarm the friend already has. Nothing below is planned work.
+
 ## One screen
 
 * **The friend's alarm is not a "last liked" feature.** A smart speaker's alarm plays a sound, a station, or a song/playlist from a music service the platform has integrated. If the alarm points at **Liked Songs**, and that list is newest-first, the first song heard is the last one liked. No platform has an alarm that asks a service for "her newest like".
