@@ -382,10 +382,30 @@ class SessionPlayRecorder implements PlayRecorder {
     if (_isPrivate()) return;
     final s = _session();
     if (s == null) return;
-    final result = await s.client.scrobble(item.id, submission: false);
+    final id = await _musicServerIdOf(item);
+    // Nothing for a song the music server does not know (B-91): a ref it has
+    // no file of, or a catalogue stream.
+    if (id == null) return;
+    final result = await s.client.scrobble(id, submission: false);
     if (!result.isOk) {
       Log.debug('playback', 'now-playing not delivered (will not retry)');
     }
+  }
+
+  /// The music server's own id of [item], or `null` when it has none: the
+  /// server is only ever told about ids it knows (AUDIT B-91). An Encore ref
+  /// maps to the id of its kept file; a plain library row is its own id; a
+  /// streamed catalogue song counts by the library's copy, when there is one.
+  Future<String?> _musicServerIdOf(QueueItem item) async {
+    var id = item.id;
+    if (!item.isLibraryTrack) {
+      final resolved = await resolveStreamed?.call(item);
+      if (resolved == null) return null;
+      id = resolved;
+    }
+    final row = (await lookupQueueTracks(_db, _serverId, [id]))[id];
+    if (row == null) return null;
+    return row.isRef ? row.fileId : row.id;
   }
 
   @override
