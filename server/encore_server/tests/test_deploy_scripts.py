@@ -221,6 +221,22 @@ def test_the_compose_file_hands_both_addresses_to_the_server() -> None:
     assert "ENCORE_HOME_URL: ${ENCORE_HOME_URL:-}" in compose and "ENCORE_AWAY_URL: ${ENCORE_AWAY_URL:-}" in compose
 
 
+def test_the_installer_and_the_keeper_share_one_free_space_floor_on_the_musics_disk() -> None:
+    """Audit F-B08: the installer accepted 6 GB (measured on /opt) while the keeper keeps nothing below 10 GB (measured on the
+    music folder's disk): a small disk installed, played, and silently never kept. One floor, on the disk that matters."""
+    from encore_server.config import Settings
+    from encore_server.keeper.keeper import KeepSettings
+
+    install = (DEPLOY / "install.sh").read_text(encoding="utf-8")
+    match = re.search(r"^MIN_FREE_GB=(\d+)$", install, flags=re.M)
+    assert match is not None, "the installer names the one floor it checks"
+    floor = float(match.group(1))
+    assert floor == KeepSettings(music_dir=Path("/music")).min_free_gb, "the keeper's floor and the installer's are one number"
+    assert floor == Settings().min_free_gb, "and the setting's default is the same one"
+    assert 'df --output=avail -BG "$MUSIC_DIR"' in install, "measured where the songs are kept, not where the program is"
+    assert 'df --output=avail -BG "$(dirname "$DIR")"' not in install, "the old /opt measurement is gone"
+
+
 def test_the_installer_writes_the_home_address_on_every_run_and_the_funnel_command_the_away_one() -> None:
     install = (DEPLOY / "install.sh").read_text(encoding="utf-8")
     encore = (DEPLOY / "encore").read_text(encoding="utf-8")

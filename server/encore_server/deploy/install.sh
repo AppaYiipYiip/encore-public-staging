@@ -19,6 +19,9 @@ OWNER=""
 YES=0
 LOG=/var/log/encore-install.log
 OWNER_PASSWORD="${ENCORE_OWNER_PASSWORD:-}"
+# The free space a disk must have before anything is kept: the keeper's own floor (`KeepSettings.min_free_gb`, `ENCORE_MIN_FREE_GB`), one number, checked below on the disk
+# that holds the music (the one it stops keeping on). A test keeps this line and the server's default equal.
+MIN_FREE_GB=10
 
 # ---------------------------------------------------------------------------------------------------------------- how it talks
 
@@ -136,9 +139,7 @@ MEM_MB=$(awk '/^MemTotal:/ {print int($2/1024)}' /proc/meminfo)
 [ "${MEM_MB:-0}" -ge 1800 ] || die "This computer has ${MEM_MB} MB of memory; Encore needs at least 2 GB."
 
 mkdir -p "$(dirname "$DIR")"
-FREE_GB=$(df --output=avail -BG "$(dirname "$DIR")" | tail -1 | tr -dc '0-9')
-[ "${FREE_GB:-0}" -ge 6 ] || die "There is ${FREE_GB} GB of free space where Encore keeps its files; it needs at least 6 GB."
-ok "This computer: 64-bit Intel/AMD, $(((MEM_MB + 512) / 1024)) GB memory, ${FREE_GB} GB free"
+ok "This computer: 64-bit Intel/AMD, $(((MEM_MB + 512) / 1024)) GB memory"
 
 command -v curl >/dev/null 2>&1 || { apt-get update -qq >>"$LOG" 2>&1 && apt-get install -y -qq curl ca-certificates >>"$LOG" 2>&1; } || die "Encore needs curl and could not install it."
 case "$(curl -s -m 15 -o /dev/null -w '%{http_code}' https://ghcr.io/v2/ 2>>"$LOG" || true)" in
@@ -253,9 +254,15 @@ fi
 trap '' HUP
 
 mkdir -p "$MUSIC_DIR" || die "The music folder ${MUSIC_DIR} could not be made."
+# The one free-space floor, on the disk that matters: the keeper measures the music folder's disk and keeps nothing below it, so the installer must not accept a
+# computer that can install and play but never keep a song. (The program and the images are elsewhere; this is about the person's music disk.)
+FREE_GB=$(df --output=avail -BG "$MUSIC_DIR" | tail -1 | tr -dc '0-9')
+if [ "${FREE_GB:-0}" -lt "$MIN_FREE_GB" ]; then
+    die "There is ${FREE_GB} GB of free space on the disk that holds your music (${MUSIC_DIR}); Encore needs at least ${MIN_FREE_GB} GB there, because it stops keeping songs when less is free."
+fi
 SONGS=$(find "$MUSIC_DIR" -type f \( -iname '*.mp3' -o -iname '*.flac' -o -iname '*.m4a' -o -iname '*.ogg' -o -iname '*.opus' -o -iname '*.wav' \) 2>/dev/null | wc -l)
-ok "Your music: ${MUSIC_DIR} (${SONGS} songs found)"
-note "Songs you keep from the web are saved in a folder called Encore inside it; nothing else in it is changed."
+ok "Your music: ${MUSIC_DIR} (${SONGS} songs found, ${FREE_GB} GB free)"
+note "Songs you keep from the web are saved in a folder called Encore inside it; nothing else in it is changed. Keeping pauses when less than ${MIN_FREE_GB} GB is free."
 
 # ---------------------------------------------------------------------------------------------------------------- Docker
 
