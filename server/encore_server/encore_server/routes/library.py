@@ -30,12 +30,9 @@ router = APIRouter(prefix=API_PREFIX)
 
 @router.get("/library/changes")
 def library_changes(request: Request, since: str = "0", p: Principal = Depends(get_principal)) -> JSONResponse:
-    try:
-        cursor = int(since)
-    except ValueError:
-        raise ApiError("validation", "The cursor is a number, as the server gave it.") from None
+    cursor = library.cursor_number(since)
     with services(request).db.read() as conn:
-        return _ok(library.changes(conn, p.person_id, max(0, cursor)))
+        return _ok(library.changes(conn, p.person_id, cursor))
 
 
 @router.get("/library/files")
@@ -50,12 +47,9 @@ def library_files(
     """The songs this server keeps, as they change: the app's browse index of the server's files (docs/18 section 2). With `mergesSince` (a cursor of
     its own) the answer also lists the songs that were merged into another since then, `merges: [{from, into, seq}]` (N-11, docs/17); with `goneSince` (a third
     cursor) the refs the server retired since then, `gone: [{id, seq}]` (N-27 slice 2c, feature `ref-gone`)."""
-    try:
-        cursor = max(0, int(since))
-        merges_cursor = None if merges_since is None else max(0, int(merges_since))
-        gone_cursor = None if gone_since is None else max(0, int(gone_since))
-    except ValueError:
-        raise ApiError("validation", "The cursor is a number, as the server gave it.") from None
+    cursor = library.cursor_number(since)
+    merges_cursor = None if merges_since is None else library.cursor_number(merges_since)
+    gone_cursor = None if gone_since is None else library.cursor_number(gone_since)
     with services(request).db.read() as conn:
         return _ok(
             library.files_since(conn, p.person_id, cursor, max(1, min(limit, library.FILES_PAGE)), merges_cursor, gone_cursor)

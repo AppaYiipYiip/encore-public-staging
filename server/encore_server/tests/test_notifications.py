@@ -77,6 +77,21 @@ def test_since_gives_only_what_is_newer(client: TestClient) -> None:
     assert listed(client, since=newer["cursor"])["items"] == []
 
 
+def test_a_cursor_too_long_to_be_a_number_is_refused_in_words(client: TestClient) -> None:
+    """`isdigit()` is true for thousands of digits, and `int()` refuses them: that was a 500 (the same unguarded parsing as F-B21)."""
+    response = client.get(f"{V1}/notifications", params={**creds("marwa"), "since": "9" * 5000})
+
+    assert response.status_code == 400
+
+
+@pytest.mark.parametrize("since", [str(2**63), "-" + str(2**70)])
+def test_a_cursor_past_the_database_range_is_held_not_a_500(client: TestClient, since: str) -> None:
+    """`int()` takes it but SQLite's INTEGER does not: it was an OverflowError, a 500. Past the range is "nothing newer" (or all, below 0)."""
+    response = client.get(f"{V1}/notifications", params={**creds("marwa"), "since": since})
+
+    assert response.status_code == 200, response.text
+
+
 def test_reading_marks_everything_up_to_an_id_and_is_safe_to_repeat(client: TestClient) -> None:
     marwa = person_id(client, "marwa")
     for title in ("One", "Two", "Three"):
@@ -91,6 +106,15 @@ def test_reading_marks_everything_up_to_an_id_and_is_safe_to_repeat(client: Test
     items = listed(client)["items"]
     assert [(i["title"], i["read"]) for i in items] == [("Three", False), ("Two", True), ("One", True)]
     assert client.post(f"{V1}/notifications/read", params=creds("marwa"), json={}).json()["unread"] == 0
+
+
+def test_a_number_too_large_for_the_database_is_refused_and_marks_nothing(client: TestClient) -> None:
+    news(client).push(person_id(client, "marwa"), "invite_used", "One")
+
+    response = client.post(f"{V1}/notifications/read", params=creds("marwa"), json={"upTo": 2**63})
+
+    assert response.status_code == 400, response.text
+    assert listed(client)["unread"] == 1
 
 
 def test_somebody_cannot_read_away_the_news_of_another_person(client: TestClient) -> None:

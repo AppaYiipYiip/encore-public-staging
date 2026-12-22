@@ -108,6 +108,9 @@ def test_paging_across_equal_times_returns_every_play_exactly_once(client: TestC
 def test_a_bad_cursor_and_a_silly_limit_are_told_not_guessed(client: TestClient) -> None:
     assert client.get(f"{V1}/me/plays", params={**creds("marwa"), "cursor": "nonsense"}).status_code == 400
     assert client.get(f"{V1}/me/plays", params={**creds("marwa"), "cursor": "12:"}).status_code == 400
+    assert client.get(f"{V1}/me/plays", params={**creds("marwa"), "cursor": f"{2**63}:play-1"}).status_code == 200, (
+        "a cursor past the database range is held, not a 500"
+    )
     assert client.get(f"{V1}/me/plays", params={**creds("marwa"), "limit": "abc"}).status_code in (400, 422)
     refs_of(client, "marwa", 1)
     big = client.get(f"{V1}/me/plays", params={**creds("marwa"), "limit": "100000"})

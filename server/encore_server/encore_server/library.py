@@ -22,6 +22,18 @@ MAX_PLAYLIST_NAME = 200
 MAX_ENTRIES_PER_CALL = 500
 CHANGES_PAGE = 500
 
+#: The largest number SQLite holds in an INTEGER column. A cursor past it can only mean "nothing newer", so it is held there: a
+#: thirty-digit cursor (or a negative one that long) was an OverflowError, a 500, from a request that only reads.
+MAX_CURSOR = 2**63 - 1
+
+
+def cursor_number(value: str) -> int:
+    """A cursor a phone sends back as a number the database can compare: held to its range; what is not a number is the client's mistake."""
+    try:
+        return min(max(int(value), 0), MAX_CURSOR)
+    except ValueError:
+        raise ApiError("validation", "The cursor is a number, as the server gave it.") from None
+
 
 # ----------------------------------------------------------------------------------------------- people
 
@@ -374,7 +386,7 @@ def _play_cursor(value: str | None) -> tuple[int, str] | None:
         return None
     at_text, _, play_id = value.partition(":")
     try:
-        at = int(at_text)
+        at = min(int(at_text), MAX_CURSOR)
     except ValueError:
         raise ApiError("validation", "The cursor is the one the server gave, unchanged.") from None
     if not play_id or at < 0:

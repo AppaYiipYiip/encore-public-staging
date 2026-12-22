@@ -14,7 +14,7 @@ import pytest
 
 from encore_server import setup_code
 from tests.test_deploy_flow import KEY_A, Install
-from tests.test_deploy_scripts import BASH, DEPLOY
+from tests.test_deploy_scripts import BASH, DEPLOY, settings_block
 
 INSTALL = (DEPLOY / "install.sh").read_text(encoding="utf-8")
 pytestmark = pytest.mark.skipif(BASH is None, reason="needs bash")
@@ -50,7 +50,9 @@ def test_the_settings_file_gets_a_code_once_and_keeps_it(tmp_path: Path) -> None
     env.write_text("ENCORE_PORT=4533\nENCORE_PASSWORD_KEY=k\n", encoding="utf-8", newline="\n")
     script = (
         f'set -Eeuo pipefail; DIR="{tmp_path.as_posix()}"; die() {{ echo "DIED: $*" >&2; exit 9; }}\n'
-        'env_value() { grep -E "^$1=" "$DIR/.env" 2>/dev/null | head -1 | cut -d= -f2- || true; }\n'
+        + settings_block(DEPLOY / "install.sh")
+        + "\n"
+        + function("env_line")
         + function("make_setup_code")
         + function("ensure_setup_code")
         + '\nensure_setup_code; first="$(env_value ENCORE_SETUP_CODE)"; ensure_setup_code; second="$(env_value ENCORE_SETUP_CODE)"\n'

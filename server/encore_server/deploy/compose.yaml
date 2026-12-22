@@ -37,8 +37,12 @@ services:
       ND_BACKUP_COUNT: "7"
     volumes:
       - ./navidrome:/data
-      # The person's own music is only ever read.
-      - ${ENCORE_MUSIC_DIR:?set ENCORE_MUSIC_DIR in .env}:/music:ro
+      # The person's own music is only ever read. Written in the long form: a folder whose name has a colon (legal on
+      # Linux) would be cut in two by the short "host:container" form.
+      - type: bind
+        source: ${ENCORE_MUSIC_DIR:?set ENCORE_MUSIC_DIR in .env}
+        target: /music
+        read_only: true
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://localhost:4533/ping"]
       interval: 10s
@@ -87,5 +91,10 @@ services:
       # the songs it keeps (and the folder and artist pictures beside them), mounted writable over the read-only library.
       # The entrypoint (running as root, briefly) makes Encore/ belong to the server's user when Docker created it as root,
       # so an upgrade on an install with no Encore/ folder yet still starts with a writable one.
-      - ${ENCORE_MUSIC_DIR:?set ENCORE_MUSIC_DIR in .env}:/music:ro
-      - ${ENCORE_MUSIC_DIR:?set ENCORE_MUSIC_DIR in .env}/Encore:/music/Encore
+      - type: bind
+        source: ${ENCORE_MUSIC_DIR:?set ENCORE_MUSIC_DIR in .env}
+        target: /music
+        read_only: true
+      - type: bind
+        source: ${ENCORE_MUSIC_DIR:?set ENCORE_MUSIC_DIR in .env}/Encore
+        target: /music/Encore

@@ -67,7 +67,10 @@ def _clean(value: object, limit: int = _TEXT_LIMIT) -> str | None:
 def _int(value: object, lo: int, hi: int) -> int | None:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return None
-    number = int(value)
+    try:
+        number = int(value)
+    except (OverflowError, ValueError):  # a JSON body may carry Infinity or NaN, which int() refuses
+        return None
     return number if lo <= number <= hi else None
 
 

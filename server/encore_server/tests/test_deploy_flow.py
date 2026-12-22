@@ -448,7 +448,7 @@ def test_update_of_an_install_from_before_keys_backs_up_first_then_makes_the_key
     assert list(install.backups.iterdir()), "the backup exists"
     assert (install.root / "compose.yaml").read_text(encoding="utf-8") == NEW_COMPOSE
     assert (install.root / "compose.yaml.before-update").read_text(encoding="utf-8") == OLD_COMPOSE
-    key = re.search(r"^ENCORE_PASSWORD_KEY=([A-Za-z0-9]{48})$", install.env, flags=re.M)
+    key = re.search(r'^ENCORE_PASSWORD_KEY="([A-Za-z0-9]{48})"$', install.env, flags=re.M)
     assert key is not None, install.env
     assert install.mark.read_text(encoding="utf-8").strip() == fingerprint(key.group(1)), (
         "the key is marked after the start that proved it"
