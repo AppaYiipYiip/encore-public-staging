@@ -1,0 +1,9 @@
+{
+ "id": "20261222T112029Z-agent-6d68",
+ "item": "_board",
+ "role": "agent",
+ "by": "Claude (lead, 22 Dec)",
+ "at": "2026-12-22T11:20:29Z",
+ "type": "note",
+ "body": "22 Dec, evening: this card was cleared. The old entries were status reports and questions that did not need you; they are kept in each item's notes. What is happening now: the fault-fix round (D-91). The faults found since early December are fixed and merged; the app is being walked on an emulator, which already found and fixed one that stopped anybody from signing in (B-181). New features stay frozen until the requirements are approved."
+}
