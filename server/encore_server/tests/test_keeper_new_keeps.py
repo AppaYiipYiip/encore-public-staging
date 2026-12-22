@@ -150,7 +150,7 @@ def test_the_album_is_asked_by_the_downloaded_files_own_length(krig: KeepRig) ->
     assert krig.row(ref)["identity_outcome"] == "matched"
 
 
-def test_a_file_that_is_not_the_songs_length_is_not_kept(krig: KeepRig) -> None:
+def test_a_file_that_is_not_the_songs_length_is_not_kept(krig: KeepRig, tmp_path: Path) -> None:
     """F-B12 (audit B-86): the keeper read the downloaded file's own length but compared it with nothing, so a wrong stored video id kept the
     wrong recording for everybody, for good. When the source takes an upload id as given (no search judged it), the file is compared with the
     song now, and one that does not fit is given up before anything is placed."""
@@ -162,6 +162,22 @@ def test_a_file_that_is_not_the_songs_length_is_not_kept(krig: KeepRig) -> None:
 
     assert krig.audio_paths() == [], "nothing of the wrong recording reaches the Host's disk"
     assert krig.ref(ref)["file"] is None and krig.catalogue.searched == [], "no album is asked for a file that is not kept"
+    assert list((tmp_path / "work").glob("keep-*")) == [], "the refused download is removed from the work folder too"
+
+
+@pytest.mark.parametrize(("off_ms", "kept"), [(15_000, True), (16_000, False)])
+def test_the_length_check_allows_the_listing_error_and_a_margin_and_no_more(krig: KeepRig, off_ms: int, kept: bool) -> None:
+    """The tolerance is 15 s: the 1 to 12 s a listing is off a file (N-11) and a margin. One second more is another recording, and is given up."""
+    krig.file_length = FILE_LENGTH_MS + off_ms
+    ref = krig.creature(duration=FILE_LENGTH_MS, videoId="abcdefghijk")
+
+    if kept:
+        krig.keep(ref)
+        assert krig.ref(ref)["file"]["navidromeSongId"] == "nd-1"
+    else:
+        with pytest.raises(GiveUp):
+            krig.keep(ref)
+        assert krig.ref(ref)["file"] is None
 
 
 def test_a_file_twelve_seconds_off_is_kept_because_a_listing_is_off_that_much(krig: KeepRig) -> None:
@@ -476,7 +492,9 @@ def test_a_picture_found_by_name_for_a_song_that_has_its_album_is_the_folders_to
 
 
 def test_a_picture_that_is_a_videos_thumbnail_is_embedded_but_never_becomes_the_folders_picture(krig: KeepRig) -> None:
-    krig.file_length = 318_000  # the file is the song's own (the rig's default 225 s is Creature's): this test is about the picture
+    krig.file_length = (
+        318_000  # the file is the song's own (the rig's default 225 s is Creature's): this test is about the picture
+    )
     ref = krig.make_ref(videoId="abcdefghijk")
     krig.keep(ref)
     assert krig.tagged[0][2] == b"cover-bytes"

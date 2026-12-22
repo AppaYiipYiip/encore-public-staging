@@ -399,18 +399,16 @@ FILES_PAGE = 500
 
 #: What makes a file change the person's to see (the privacy matrix of docs/21 section 2: another member's library, likes and what they play
 #: are private - "the Host cannot see what I play either", US-41). The household's own library files are no person's save, and a song the
-#: person's own like, saved release, playlist, import, active keep, playing song or queue names is theirs. A song only ANOTHER person's save
-#: made is not told to them: the files stay shared (D-2) and the song still plays from search, but its save is not announced. A ref with no
-#: file at all is told to everybody: "this song's file is gone" says nothing about anybody, and a phone that is not told keeps a row that
-#: looks playable. `play_event` is left out on purpose: nothing indexes its ref, and one person's plays can be hundreds of thousands of rows
-#: to read for every song.
+#: person's own like, saved release (`saved_album_ref`: a save's target is the ALBUM's id, never a song's), playlist, import, active keep,
+#: playing song or queue names is theirs. A song only ANOTHER person's save made is not told to them: the files stay shared (D-2) and the
+#: song still plays from search, but its save is not announced. A ref with no file at all is told to everybody: "this song's file is gone"
+#: says nothing about anybody, and a phone that is not told keeps a row that looks playable. `play_event` is left out on purpose: nothing
+#: indexes its ref, and one person's plays can be hundreds of thousands of rows to read for every song.
 _VISIBLE = """
     NOT EXISTS (SELECT 1 FROM song_file f WHERE f.ref = :ref)
     OR EXISTS (SELECT 1 FROM song_file f WHERE f.ref = :ref AND f.source = 'library')
-    OR EXISTS (
-        SELECT 1 FROM library_item li WHERE li.person = :person AND li.target = :ref
-        AND (li.kind = 'like' OR (li.kind = 'saved_album' AND EXISTS (SELECT 1 FROM saved_album_ref s WHERE s.person = li.person AND s.album = li.target AND s.ref = :ref)))
-    )
+    OR EXISTS (SELECT 1 FROM library_item li WHERE li.person = :person AND li.kind = 'like' AND li.target = :ref)
+    OR EXISTS (SELECT 1 FROM saved_album_ref s WHERE s.person = :person AND s.ref = :ref)
     OR EXISTS (SELECT 1 FROM playlist_entry pe JOIN playlist pl ON pl.id = pe.playlist WHERE pe.ref = :ref AND (pe.added_by = :person OR pl.owner = :person))
     OR EXISTS (SELECT 1 FROM import_entry ie JOIN import im ON im.id = ie.import WHERE ie.ref = :ref AND im.person = :person)
     OR EXISTS (SELECT 1 FROM work_item wi JOIN work_item_person wp ON wp.item = wi.id WHERE wi.ref = :ref AND wp.person = :person)

@@ -318,8 +318,9 @@ def library_copy(
 ) -> sqlite3.Row | None:
     """The ref of a song the server's own library already holds a file of, for a description that came from a list (an import, REQ-IMP-03), or `None`.
     The music server's strongest identity first (ISRC exactly), else artist + title + version with the CLOSEST length inside [tolerance_ms]: a listing's
-    length is not a file's own (1 to 12 s off, N-11), so the 3 s rule of [find] would miss the very songs the library has. A ref whose file the music
-    server does not have an id of is no copy: nothing could play it. It creates nothing and changes nothing."""
+    length is not a file's own (1 to 12 s off, N-11), so the 3 s rule of [find] would miss the very songs the library has. Two refs equally close with
+    DIFFERENT lengths are no answer (`None`: a wrong permanent link is worse than one more download), while twins of one recording (one length) are.
+    A ref whose file the music server does not have an id of is no copy: nothing could play it. It creates nothing and changes nothing."""
     if item["isrc"]:
         row = conn.execute(
             "SELECT r.* FROM song_ref r WHERE r.isrc = ? AND EXISTS (SELECT 1 FROM song_file f WHERE f.ref = r.id AND f.navidrome_song_id IS NOT NULL)"
@@ -350,7 +351,11 @@ def library_copy(
 
         fitting = [row for row in rows if distance(row) <= tolerance_ms]
         if fitting:
-            return min(fitting, key=distance)
+            best = min(distance(row) for row in fitting)
+            closest = [row for row in fitting if distance(row) == best]
+            if len({row["duration_ms"] for row in closest}) > 1:
+                return None  # two different lengths are equally close: a coin flip would be a wrong permanent link
+            return closest[0]
     return None
 
 

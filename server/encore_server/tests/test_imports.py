@@ -368,6 +368,34 @@ def test_an_import_song_credited_with_a_featured_artist_finds_the_librarys(rig: 
     assert rig.source.looked_up == []
 
 
+def _library_ref(rig: Rig, nd: str) -> str:
+    with rig.svc.db.read() as conn:
+        return str(conn.execute("SELECT ref FROM song_file WHERE navidrome_song_id = ?", (nd,)).fetchone()["ref"])
+
+
+def test_of_two_library_files_the_closest_length_is_taken(rig: Rig) -> None:
+    """Two recordings of one title in the library: the listing is closer to one, and that one is the answer."""
+    link_library(rig.svc.db, FakeLibrary([entry(1, title="Twin", duration=180), entry(2, title="Twin", duration=200)]))
+    rig.playlist = Playlist("Road trip", "youtube", "playlist", (Track("Twin", "Artist", duration_s=195),), False)
+
+    made = rig.imported()
+
+    assert made["refs"][0]["id"] == _library_ref(rig, "nd-2")
+
+
+def test_two_library_files_equally_close_are_no_answer_and_youtube_is_asked(rig: Rig) -> None:
+    """A listing 10 s from two different recordings is no evidence for either: a wrong permanent link is worse than one more download,
+    so neither is taken and the finder is asked (as for a song the library does not have)."""
+    link_library(rig.svc.db, FakeLibrary([entry(1, title="Twin", duration=180), entry(2, title="Twin", duration=200)]))
+    rig.playlist = Playlist("Road trip", "youtube", "playlist", (Track("Twin", "Artist", duration_s=190),), False)
+
+    made = rig.imported()
+    rig.svc.scheduler.drain("background")
+
+    assert made["refs"][0]["id"] not in (_library_ref(rig, "nd-1"), _library_ref(rig, "nd-2"))
+    assert rig.source.looked_up == ["Twin"]
+
+
 def test_a_playlist_without_videos_is_still_matched_by_name(rig: Rig) -> None:
     """A list that came from Spotify (or a file) has no video to use: those songs are looked up with the strict match, as before."""
     made = rig.imported()  # the default five tracks have no video id
