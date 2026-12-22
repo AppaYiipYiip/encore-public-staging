@@ -371,10 +371,7 @@ figure.shot{margin:0 0 40px}
 .phone .p-top .pavatar{width:30px;height:30px;border-radius:50%;background:#6AD6A4;color:#0E0E10;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:12px}
 .phone .p-body{padding:14px 16px 16px;display:flex;flex-direction:column;gap:10px;flex:1}
 .phone .p-body.bare{padding:0}
-.phone .p-bar{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--outline);background:rgba(255,255,255,.02);margin-top:auto}
-.phone .p-bar span{min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10px;font-weight:650;color:var(--on-bg-muted)}
-.phone .p-bar span.on{color:var(--accent)}
-.phone .p-bar .ic{width:21px;height:21px}
+.phone .menu-btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--outline);border-radius:999px;padding:5px 11px;font-size:12.5px;font-weight:650;color:var(--on-bg-muted);white-space:nowrap}
 .phone h1{font-size:23px;letter-spacing:-.02em;margin:0;font-weight:750}
 .phone .lead{font-size:13px;color:var(--on-bg-muted);margin:0 0 2px}
 .phone .btn{min-height:48px;padding:0 16px;font-size:14px}
@@ -744,7 +741,7 @@ figure.shot{margin:0 0 40px}
     <div class="wrap-row">
       <figure class="shot" style="margin-bottom:0">
         <div class="phone auto" data-title="Home" data-page="home" data-clone="#home-v2"></div>
-        <p class="frame-cap">Home on a phone, 390 px: the rail is a bar at the bottom, every card stacks, nothing is dropped.</p>
+        <p class="frame-cap">Home on a phone, 390 px: the rail becomes a Menu button at the top (D-94 point 4), every card stacks, nothing is dropped.</p>
       </figure>
       <figure class="shot" style="margin-bottom:0">
         <div class="frame v2 tablet t820">
@@ -2277,97 +2274,7 @@ figure.shot{margin:0 0 40px}
 <!-- ================================================================== 14 OTHER SERVERS -->
 <section class="part" id="friends">
   <div class="part-head"><span class="num">14</span><h2>Friends on other servers</h2></div>
-  <p class="intro">Two Encore servers can connect for friends and Jams across them. It is <b>off until the Host turns it on</b> (D-69), <b>both people must accept</b> each connection (D-13), there is no directory and no search, and it needs an address the other server can reach: away from home comes first (ADR-R16, setup page 6 before page 7). <b>Not built.</b></p>
-
-  <figure class="shot">
-    <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="name">The setup step</span><span class="say">"this server only" already chosen</span></div>
-    <div class="frame v2 install" id="f-setup">
-      <div class="ipage">
-        <div class="itop"><span class="ibrand"><svg class="ic"><use href="#i-mark"/></svg> Encore</span><div class="isteps"><span class="done">Away from home</span><span class="on">Friends on other servers</span><span>All set</span></div></div>
-        <div class="ibody">
-          <h1>Who can connect to your server?</h1>
-          <p class="lead">This is your choice as the owner. Each person can still say no for themselves.</p>
-          <div class="choice on"><span class="cic"><svg class="ic"><use href="#i-home"/></svg></span><div class="ct"><b>This server only</b><span>Nobody from another server can reach it. The simplest and the default.</span></div><span class="rad"><svg class="ic"><use href="#i-check"/></svg></span></div>
-          <div class="choice"><span class="cic"><svg class="ic"><use href="#i-globe"/></svg></span><div class="ct"><b>Also friends on other Encore servers</b><span>People you both accept can share what you allow, and join a Jam across servers.</span></div><span class="rad"><svg class="ic"><use href="#i-check"/></svg></span></div>
-          <div class="warnbox" style="margin-top:12px"><b>It needs an address outside your house.</b> Without one the other server cannot reach you. Set up Away from home first; you can come back to this page.</div>
-          <div class="acts"><span class="btn">Set up Away from home</span><span class="btn quiet">Skip for now</span></div>
-        </div>
-        <div class="iact"><span class="btn">Go back</span><span class="sp"></span><span class="btn primary">Continue</span></div>
-      </div>
-    </div>
-    <p class="frame-cap">D-69, docs/11 page 6 before page 7 (ADR-R16), REQ-INS-16 page 2, and <code>docs/13-devices-jam-and-friends-across-servers.md:100-125</code>.</p>
-  </figure>
-
-  <figure class="shot">
-    <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="name">The admin page, off</span><span class="say">what it is, and that nothing is happening</span></div>
-    <div class="frame v2">
-      <div class="adm">
-        <div class="rail-slot" data-template="rail-v2" data-page="settings"></div>
-        <main class="page" id="f-off">
-          <div class="head"><div><h1>Friends on other servers</h1><p class="lead">Let people on other Encore servers connect with yours. Off means your server never contacts or answers another one.</p></div><span class="chip">Off</span></div>
-          <div class="card">
-            <div class="card-head"><h2>Who can connect</h2></div>
-            <div class="rows">
-              <div class="r"><div class="t"><b>This server only</b><span>Chosen. Nobody from another server can reach it.</span></div><span class="switch off"><i></i></span></div>
-              <div class="r"><div class="t"><b>Also friends on other Encore servers</b><span>Needs an address outside your house.</span></div><span class="switch off"><i></i></span></div>
-            </div>
-            <p class="tiny" style="margin-top:10px">It is off by default and stays off until you turn it on. Each connection also needs both people to accept.</p>
-          </div>
-          <div class="card">
-            <div class="card-head"><h2>What is shared, and what never is</h2></div>
-            <div class="rows">
-              <div class="r"><i class="dot ok"></i><div class="t"><b>Only what you allow, when a feature needs it</b><span>Your friends' display names and pictures; activity if you share it; a Jam's clock and song descriptions.</span></div></div>
-              <div class="r"><i class="dot down"></i><div class="t"><b>Never a file</b><span>No song, no cover, no library, no password, no device key.</span></div></div>
-              <div class="r"><i class="dot down"></i><div class="t"><b>Never without both of you</b><span>A signed request, keys pinned when the friendship was made, and you can cut it at once.</span></div></div>
-            </div>
-          </div>
-        </main>
-      </div>
-    </div>
-    <p class="frame-cap">D-13 and D-69, ADR-R16: one Host switch, both people accept, no directory or search. The page is not built; the add-on exists as <code>federation</code>, planned.</p>
-  </figure>
-
-  <figure class="shot">
-    <div class="shot-cap"><span class="tag notbuilt">Not built</span><span class="name">Connected servers and requests</span><span class="say">disconnect, block, accept, decline</span></div>
-    <div class="frame v2">
-      <div class="adm">
-        <div class="rail-slot" data-template="rail-v2" data-page="settings"></div>
-        <main class="page" id="f-on">
-          <div class="head"><div><h1>Friends on other servers</h1><p class="lead">Two servers can reach each other. Off stops it at once.</p></div><span class="switch"><i></i></span></div>
-          <div class="card">
-            <div class="card-head"><h2>Waiting for you</h2><span class="sub">1 request</span></div>
-            <div class="inv"><div class="it"><b>The Lanterns' server</b><span>Asked 2 days ago · they want to connect · both owners must accept</span></div><span class="btn small primary">Accept</span><span class="btn small">Decline</span></div>
-            <div class="inv"><div class="it"><b>Glass Hours' server</b><span>You asked yesterday · waiting for them</span></div><span class="chip">Waiting</span></div>
-          </div>
-          <div class="card">
-            <div class="card-head"><h2>Connected servers</h2><span class="sub">2</span></div>
-            <div class="inv"><div class="it"><b>Marlow Park's server</b><span>Connected since 4 Dec 2026 · 3 friends · last reached today</span></div><span class="btn small">Disconnect</span><span class="btn small">Block</span></div>
-            <div class="inv"><div class="it"><b>The Lanterns' server</b><span>Connected since 20 Nov 2026 · last reached 6 days ago · not answering</span></div><span class="btn small">Disconnect</span><span class="btn small">Block</span></div>
-          </div>
-          <div class="card flat" style="border-style:dashed"><div class="note"><svg class="ic sm"><use href="#i-lock"/></svg><span>Disconnecting removes what that server was allowed to see. Blocking also refuses its next request, in words.</span></div></div>
-        </main>
-      </div>
-    </div>
-    <p class="frame-cap">D-13: each connection needs both people; the Host can cut it at once. Pending and connected, with every failure on the next strip.</p>
-  </figure>
-
-  <div class="states">
-    <div class="state-label"><span class="n">Failures, all in words</span><span class="d">the server never leaves the Host guessing</span></div>
-    <div class="wrap-row">
-      <figure class="shot" style="margin-bottom:0;flex:1 1 560px"><div class="strip"><div class="strip-head"><span class="k">Failure</span><span class="w">No public address</span><span class="tag notbuilt" style="margin-left:auto">Not built</span></div><div class="strip-body v2" style="padding:20px 24px"><div class="card" style="margin:0;max-width:720px"><b style="display:block;font-size:14px;margin-bottom:2px">Friends on other servers need away-from-home access.</b><span class="muted" style="font-size:13px">Other servers cannot reach this one without an address. Set it up first; this page stays as it is.</span><div class="acts" style="margin-top:8px"><span class="btn small">Set up Away from home</span></div></div></div></div></figure>
-      <figure class="shot" style="margin-bottom:0;flex:1 1 560px"><div class="strip"><div class="strip-head"><span class="k">Failure</span><span class="w">The other server does not answer</span><span class="tag notbuilt" style="margin-left:auto">Not built</span></div><div class="strip-body v2" style="padding:20px 24px"><div class="card" style="margin:0;max-width:720px"><b style="display:block;font-size:14px;margin-bottom:2px">That server did not answer.</b><span class="muted" style="font-size:13px">Check the address, or ask its owner whether their server is on. Nothing was changed here.</span></div></div></div></figure>
-      <figure class="shot" style="margin-bottom:0;flex:1 1 560px"><div class="strip"><div class="strip-head"><span class="k">Failure</span><span class="w">A code that is wrong or old</span><span class="tag notbuilt" style="margin-left:auto">Not built</span></div><div class="strip-body v2" style="padding:20px 24px"><div class="card" style="margin:0;max-width:720px"><b style="display:block;font-size:14px;margin-bottom:2px">That connection code did not work.</b><span class="muted" style="font-size:13px">It may have been used already or expired: codes last a day. Ask for a new one.</span></div></div></div></figure>
-      <figure class="shot" style="margin-bottom:0;flex:1 1 560px"><div class="strip"><div class="strip-head"><span class="k">Failure</span><span class="w">Blocked, or too old</span><span class="tag notbuilt" style="margin-left:auto">Not built</span></div><div class="strip-body v2" style="padding:20px 24px"><div class="card" style="margin:0;max-width:720px"><b style="display:block;font-size:14px;margin-bottom:2px">That server cannot connect.</b><span class="muted" style="font-size:13px">It is blocked, or it runs a version too old for this. Nothing was changed here.</span></div></div></div></figure>
-    </div>
-  </div>
-  <div class="states">
-    <div class="state-label"><span class="n">At other widths</span><span class="d">the same pages, re-laid out</span></div>
-    <div class="wrap-row">
-      <figure class="shot" style="margin-bottom:0"><div class="phone auto" data-page="settings" data-title="Friends on other servers" data-clone="#f-off"></div><p class="frame-cap">The page while it is off, 390 px.</p></figure>
-      <figure class="shot" style="margin-bottom:0"><div class="phone auto" data-page="settings" data-title="Friends on other servers" data-clone="#f-on"></div><p class="frame-cap">Connected servers and requests, 390 px.</p></figure>
-      <figure class="shot" style="margin-bottom:0"><div class="frame v2 tablet t1180"><div class="adm"><div class="rail-slot" data-template="rail-v2" data-page="settings"></div><main class="copy" data-from="#f-on"></main></div></div><p class="frame-cap">The same page at 1180 px.</p></figure>
-    </div>
-  </div>
+  <p class="intro">Two Encore servers can connect for friends and Jams across them. It is <b>off until the Host turns it on</b> (D-69), <b>both people must accept</b> each connection (D-13), there is no directory and no search, and it needs an address the other server can reach. Every screen for it, for the Host and for each person, with its states at 390, 820 and 1280 px, is in <a href="friends.html"><b>friends.html</b></a>. <b>Not built.</b></p>
 </section>
 
 <!-- ================================================================== 15 EVERY BROWSER PAGE -->
@@ -2515,16 +2422,15 @@ figure.shot{margin:0 0 40px}
     <figure class="shot" style="margin-top:26px;margin-bottom:0">
       <div class="phone">
         <div class="p-status"><span>9:41</span><span>Maple Street</span></div>
-        <div class="p-top"><span class="pt">More</span><span class="pavatar">R</span></div>
-        <div class="p-body v2" style="justify-content:flex-end;padding:0">
-          <div style="padding:14px 16px;opacity:.35">
-            <div class="sk h20 w40" style="margin-bottom:10px"></div><div class="sk w80" style="margin-bottom:8px"></div><div class="sk w60"></div>
-          </div>
-          <div style="background:var(--surface);border-top:1px solid var(--outline);border-radius:18px 18px 0 0;padding:10px 10px 4px">
-            <div style="width:38px;height:4px;border-radius:999px;background:var(--outline);margin:0 auto 8px"></div>
-            <div class="glab" style="padding:4px 10px 4px">Your people</div>
+        <div class="p-top"><span class="pt">Home</span><span class="menu-btn" style="color:var(--accent)">Close</span></div>
+        <div class="p-body v2" style="padding:0">
+          <div style="background:var(--surface);border-bottom:1px solid var(--outline);border-radius:0 0 18px 18px;padding:6px 10px 12px">
+            <span class="nav" aria-current="page"><svg class="ic"><use href="#i-home"/></svg>Home</span>
+            <div class="glab" style="padding:8px 10px 4px">Your people</div>
+            <span class="nav"><svg class="ic"><use href="#i-people"/></svg>People</span>
             <span class="nav"><svg class="ic"><use href="#i-globe"/></svg>Friends on other servers</span>
             <div class="glab" style="padding:8px 10px 4px">Your music</div>
+            <span class="nav"><svg class="ic"><use href="#i-music"/></svg>Library and storage</span>
             <span class="nav"><svg class="ic"><use href="#i-download"/></svg>Imports and downloads</span>
             <div class="glab" style="padding:8px 10px 4px">This server</div>
             <span class="nav"><svg class="ic"><use href="#i-backup"/></svg>Backups</span>
@@ -2535,10 +2441,12 @@ figure.shot{margin:0 0 40px}
             <span class="nav"><svg class="ic"><use href="#i-logs"/></svg>Logs</span>
             <span class="nav" style="color:var(--on-bg-muted)"><svg class="ic"><use href="#i-out"/></svg>Sign out</span>
           </div>
+          <div style="padding:14px 16px;opacity:.35">
+            <div class="sk h20 w40" style="margin-bottom:10px"></div><div class="sk w80" style="margin-bottom:8px"></div><div class="sk w60"></div>
+          </div>
         </div>
-        <div class="p-bar"><span><svg class="ic"><use href="#i-home"/></svg>Home</span><span><svg class="ic"><use href="#i-people"/></svg>People</span><span><svg class="ic"><use href="#i-music"/></svg>Music</span><span class="on"><svg class="ic"><use href="#i-logs"/></svg>More</span></div>
       </div>
-      <p class="frame-cap">More reaches every page: the bar holds the four you use most and the sheet holds all the rest, grouped as the rail is. Sign out is here too.</p>
+      <p class="frame-cap">The Menu button at the top opens every page, grouped as the rail is; Sign out is here too. There is no bar at the bottom (D-94 point 4).</p>
     </figure>
   </div>
 
@@ -2648,20 +2556,10 @@ for (const slot of document.querySelectorAll('.rail-slot')) {
   slot.replaceWith(node);
 }
 
-// The bar of the phone: four places, and More holds every other page.
-const PHONE_NAV = [['home', 'Home', 'i-home'], ['people', 'People', 'i-people'], ['library', 'Music', 'i-music'], ['more', 'More', 'i-logs']];
-const PHONE_GROUP = {
-  home: 'home', people: 'people', friends: 'more', library: 'library', invites: 'people', away: 'more', backups: 'more', updates: 'more', settings: 'more', logs: 'more', imports: 'more', install: 'more',
-};
-
 // A phone copy: the same content as its source, put into a 390 px shell.
 for (const el of document.querySelectorAll('.phone.auto')) {
-  const page = el.dataset.page || 'home';
-  const active = PHONE_GROUP[page] || 'more';
-  const bar = el.hasAttribute('data-bare') ? '' : '<div class="p-bar">' + PHONE_NAV.map(([id, label, icon]) =>
-    `<span class="${id === active ? 'on' : ''}"><svg class="ic"><use href="#${icon}"/></svg>${label}</span>`).join('') + '</div>';
-  const top = el.hasAttribute('data-bare') ? '' : `<div class="p-top"><span class="pt">${el.dataset.title || 'Home'}</span><span class="pavatar">R</span></div>`;
-  el.innerHTML = `<div class="p-status"><span>9:41</span><span>Maple Street</span></div>${top}<div class="p-body v2${el.hasAttribute('data-bare') ? ' bare' : ''}"></div>${bar}`;
+  const top = el.hasAttribute('data-bare') ? '' : `<div class="p-top"><span class="pt">${el.dataset.title || 'Home'}</span><span class="menu-btn"><svg class="ic sm"><use href="#i-logs"/></svg> Menu</span></div>`;
+  el.innerHTML = `<div class="p-status"><span>9:41</span><span>Maple Street</span></div>${top}<div class="p-body v2${el.hasAttribute('data-bare') ? ' bare' : ''}"></div>`;
   const src = el.dataset.clone ? document.querySelector(el.dataset.clone) : null;
   if (src) {
     const body = el.querySelector('.p-body');
@@ -2682,7 +2580,7 @@ for (const el of document.querySelectorAll('[data-from]')) {
 
 // A wide drawing shown inside a narrower window is scaled, never clipped.
 // Every state strip and every question, echoed on a phone: the PC content is the source, so nothing can drift.
-function phoneFrame(title, page, withBar) {
+function phoneFrame(title) {
   const phone = document.createElement('div');
   phone.className = 'phone';
   const status = document.createElement('div');
@@ -2693,28 +2591,11 @@ function phoneFrame(title, page, withBar) {
   const top = document.createElement('div');
   top.className = 'p-top';
   const pt = document.createElement('span'); pt.className = 'pt'; pt.textContent = title;
-  const av = document.createElement('span'); av.className = 'pavatar'; av.textContent = 'R';
-  top.append(pt, av);
+  const menu = document.createElement('span'); menu.className = 'menu-btn'; menu.textContent = 'Menu';
+  top.append(pt, menu);
   const body = document.createElement('div');
   body.className = 'p-body v2';
   phone.append(status, top, body);
-  if (withBar) {
-    const bar = document.createElement('div');
-    bar.className = 'p-bar';
-    const active = PHONE_GROUP[page] || 'more';
-    for (const [id, label, icon] of PHONE_NAV) {
-      const item = document.createElement('span');
-      if (id === active) item.className = 'on';
-      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-      svg.setAttribute('class', 'ic');
-      const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
-      use.setAttribute('href', '#' + icon);
-      svg.append(use);
-      item.append(svg, label);
-      bar.append(item);
-    }
-    phone.append(bar);
-  }
   return { phone, body };
 }
 function phoneFigure(phone, caption) {
@@ -2735,7 +2616,7 @@ if (phoneStates) {
     if (!src) continue;
     const title = (strip.querySelector('.strip-head .w') || {}).textContent || 'A state';
     const page = (strip.closest('section.part') || {}).id || 'home';
-    const { phone, body } = phoneFrame(title, page, true);
+    const { phone, body } = phoneFrame(title);
     body.append(...[...src.children].map((n) => n.cloneNode(true)));
     phoneStates.append(phoneFigure(phone, title));
   }
@@ -2744,7 +2625,7 @@ const phoneDialogs = document.getElementById('all-phone-dialogs');
 if (phoneDialogs) {
   for (const dialog of document.querySelectorAll('.dialog, .dlg')) {
     const title = (dialog.querySelector('h2') || {}).textContent || 'A question';
-    const { phone, body } = phoneFrame(title, (dialog.closest('section.part') || {}).id || 'home', false);
+    const { phone, body } = phoneFrame(title);
     body.style.justifyContent = 'flex-end';
     body.append(dialog.cloneNode(true));
     if (dialog.querySelector('.input')) {
