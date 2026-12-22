@@ -76,11 +76,17 @@ class _SearchResultsViewState extends ConsumerState<SearchResultsView> {
     final trouble = catalogue.value?.trouble;
     final partial = catalogue.value?.unavailable.isNotEmpty ?? false;
 
-    if (local.hasError) {
+    if (local.hasError && !local.hasValue) {
       return EmptyState(
         icon: Icons.error_outline_rounded,
-        title: "Couldn't search",
-        message: '${local.error}',
+        title: 'Search is not working right now',
+        message: 'Your music could not be searched on this phone.',
+        actionLabel: 'Try again',
+        onAction: () {
+          retryLibrarySearch(ref, query);
+          // The page's own answer is rebuilt from the search that just failed.
+          ref.invalidate(searchResultsProvider(query));
+        },
       );
     }
     if (!local.hasValue) return const SizedBox.shrink();

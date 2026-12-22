@@ -7,6 +7,7 @@ import 'package:encore/design/theme.dart';
 import 'package:encore/design/tokens.dart';
 import 'package:encore/features/common/widgets.dart';
 import 'package:encore/features/detail/detail_screens.dart';
+import 'package:encore/features/providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -140,6 +141,81 @@ void main() {
       expect(find.text('This artist is not on this phone'), findsOneWidget);
       expect(find.byType(BackButton), findsOneWidget);
       expect(find.byType(CircularProgressIndicator), findsNothing);
+      await leave(tester);
+    });
+
+    testWidgets(
+        'an album that fails to load is said after a moment, with Try again - '
+        'not a spinner for ever', (tester) async {
+      var asks = 0;
+      await tester.pumpWidget(app(
+        const AlbumScreen(albumId: 'broken'),
+        overrides: [
+          ...over(),
+          albumProvider.overrideWith((ref, id) {
+            asks++;
+            return Stream<AlbumRow?>.error(StateError('the database closed'));
+          }),
+        ],
+      ));
+      await looked(tester);
+
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.text('This album could not be loaded'), findsOneWidget);
+      expect(find.textContaining('database'), findsNothing,
+          reason: 'the exception is never shown to a person');
+      await tester.tap(find.text('Try again'));
+      await tester.pump();
+      expect(asks, 2, reason: 'Try again asks for the album again');
+      await leave(tester);
+    });
+
+    testWidgets(
+        'a playlist that fails to load is said after a moment, with Try again',
+        (tester) async {
+      var asks = 0;
+      await tester.pumpWidget(app(
+        const PlaylistScreen(playlistId: 'broken'),
+        overrides: [
+          ...over(),
+          playlistProvider.overrideWith((ref, id) {
+            asks++;
+            return Stream<PlaylistRow?>.error(
+                StateError('the database closed'));
+          }),
+        ],
+      ));
+      await looked(tester);
+
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.text('This playlist could not be loaded'), findsOneWidget);
+      await tester.tap(find.text('Try again'));
+      await tester.pump();
+      expect(asks, 2);
+      await leave(tester);
+    });
+
+    testWidgets(
+        'an artist that fails to load is said after a moment, with Try again',
+        (tester) async {
+      var asks = 0;
+      await tester.pumpWidget(app(
+        const ArtistScreen(artistId: 'broken'),
+        overrides: [
+          ...over(),
+          artistProvider.overrideWith((ref, id) {
+            asks++;
+            return Stream<ArtistRow?>.error(StateError('the database closed'));
+          }),
+        ],
+      ));
+      await looked(tester);
+
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.text('This artist could not be loaded'), findsOneWidget);
+      await tester.tap(find.text('Try again'));
+      await tester.pump();
+      expect(asks, 2);
       await leave(tester);
     });
 

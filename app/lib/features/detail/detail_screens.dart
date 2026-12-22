@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/navigation.dart';
 import '../../app/providers.dart';
+import '../../core/logger.dart';
 import '../../core/perf.dart';
 import '../../data/db/app_database.dart';
 import '../../data/encore/encore_models.dart' show EncoreUnavailable;
@@ -252,7 +253,12 @@ class AlbumScreen extends ConsumerWidget {
     // background, never waited for.
     final gap = ref.watch(albumGapProvider(albumId)).value;
     if (album == null) {
-      return DetailPlaceholder(what: 'album', missing: albumAsync.hasValue);
+      return DetailPlaceholder(
+        what: 'album',
+        missing: albumAsync.hasValue,
+        error: albumAsync.hasError,
+        onRetry: () => ref.invalidate(albumProvider(albumId)),
+      );
     }
     final total = tracks.fold<int>(0, (s, t) => s + (t.durationSec ?? 0));
     final swatch = ref
@@ -392,8 +398,8 @@ class _PlaylistScreenState extends ConsumerState<PlaylistScreen> {
     final playlistId = widget.playlistId;
     final playlistAsync = ref.watch(playlistProvider(playlistId));
     final playlist = playlistAsync.value;
-    final entries =
-        ref.watch(playlistEntriesProvider(playlistId)).value ?? const [];
+    final entriesAsync = ref.watch(playlistEntriesProvider(playlistId));
+    final entries = entriesAsync.value ?? const [];
     final tracks = [for (final e in entries) e.track];
     final username = ref.watch(activeServerProvider).value?.username;
     final editable = playlist != null && isEditablePlaylist(playlist, username)
@@ -404,7 +410,11 @@ class _PlaylistScreenState extends ConsumerState<PlaylistScreen> {
     final ensure = ref.watch(ensurePlaylistProvider(playlistId));
     if (playlist == null) {
       return DetailPlaceholder(
-          what: 'playlist', missing: playlistAsync.hasValue);
+        what: 'playlist',
+        missing: playlistAsync.hasValue,
+        error: playlistAsync.hasError,
+        onRetry: () => ref.invalidate(playlistProvider(playlistId)),
+      );
     }
     PerfMonitor.instance.pageShell('playlist');
     if (entries.isNotEmpty) {
@@ -490,7 +500,7 @@ class _PlaylistScreenState extends ConsumerState<PlaylistScreen> {
           )
         else if (tracks.isEmpty && playlist.songCount > 0)
           SliverToBoxAdapter(
-            child: ensure.hasError
+            child: ensure.hasError || entriesAsync.hasError
                 ? Padding(
                     padding: const EdgeInsets.all(Space.xl),
                     child: Column(
@@ -498,17 +508,27 @@ class _PlaylistScreenState extends ConsumerState<PlaylistScreen> {
                         const Text("Couldn't load this playlist."),
                         const SizedBox(height: Space.sm),
                         TextButton(
-                          onPressed: () => ref
-                              .invalidate(ensurePlaylistProvider(playlistId)),
+                          onPressed: () {
+                            ref.invalidate(ensurePlaylistProvider(playlistId));
+                            ref.invalidate(playlistEntriesProvider(playlistId));
+                          },
                           child: const Text('Try again'),
                         ),
                       ],
                     ),
                   )
-                : const Padding(
-                    padding: EdgeInsets.all(Space.xl),
-                    child: Center(child: CircularProgressIndicator()),
-                  ),
+                : playlist.entriesFetchedAtMs != null && entriesAsync.hasValue
+                    // The entries were fetched once and the server still says
+                    // the playlist holds songs, but none of them is on this
+                    // phone: not a wait, an answer.
+                    ? _PlaylistSongsGone(
+                        playlistId: playlistId,
+                        songCount: playlist.songCount,
+                      )
+                    : const Padding(
+                        padding: EdgeInsets.all(Space.xl),
+                        child: Center(child: CircularProgressIndicator()),
+                      ),
           )
         else
           _TrackList(
@@ -558,6 +578,72 @@ class _PlaylistScreenState extends ConsumerState<PlaylistScreen> {
         editablePlaylist: editable,
         positions: [for (final e in entries) e.position],
         only: shown,
+      ),
+    );
+  }
+}
+
+/// A playlist the server says holds songs, none of which this phone can show
+/// (their tracks were deleted from its library): it says so, in words, and can
+/// read the playlist from the server again instead of spinning for ever.
+class _PlaylistSongsGone extends ConsumerStatefulWidget {
+  const _PlaylistSongsGone({required this.playlistId, required this.songCount});
+
+  final String playlistId;
+  final int songCount;
+
+  @override
+  ConsumerState<_PlaylistSongsGone> createState() => _PlaylistSongsGoneState();
+}
+
+class _PlaylistSongsGoneState extends ConsumerState<_PlaylistSongsGone> {
+  bool _asking = false;
+  bool _failed = false;
+
+  Future<void> _ask() async {
+    setState(() {
+      _asking = true;
+      _failed = false;
+    });
+    try {
+      await ref.read(refreshPlaylistProvider(widget.playlistId).future);
+    } on Object catch (error) {
+      Log.warn('playlist', 'could not read the playlist again', error);
+      _failed = true;
+    } finally {
+      if (mounted) setState(() => _asking = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(Space.xl),
+      child: Column(
+        children: [
+          const Text('These songs are not on this phone any more.'),
+          const SizedBox(height: Space.sm),
+          Text(
+            'The playlist still has '
+            '${plural(widget.songCount, 'song')} on your server.',
+            textAlign: TextAlign.center,
+            style: context.text.bodyMedium,
+          ),
+          if (_failed) ...[
+            const SizedBox(height: Space.sm),
+            const Text('Could not read the playlist just now.'),
+          ],
+          const SizedBox(height: Space.sm),
+          TextButton(
+            onPressed: _asking ? null : _ask,
+            child: _asking
+                ? const SizedBox.square(
+                    dimension: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Text('Try again'),
+          ),
+        ],
       ),
     );
   }
@@ -652,7 +738,11 @@ class ArtistScreen extends ConsumerWidget {
       // the page of the artist of its albums (or, failing that, of the artist of that name), not a spinner for ever.
       return artistAsync.hasValue
           ? _ArtistNotOnThisPhone(artistId: artistId)
-          : const DetailPlaceholder(what: 'artist');
+          : DetailPlaceholder(
+              what: 'artist',
+              error: artistAsync.hasError,
+              onRetry: () => ref.invalidate(artistProvider(artistId)),
+            );
     }
     final c = context.colors;
     final firstAlbum = albums.firstOrNull;
@@ -844,7 +934,8 @@ class _LikedScreenState extends ConsumerState<LikedScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final tracks = ref.watch(likedTracksProvider).value ?? const [];
+    final liked = ref.watch(likedTracksProvider);
+    final tracks = liked.value ?? const [];
     if (_finder.open && tracks.isNotEmpty) return _findingPage(tracks);
     final c = context.colors;
     return CollectionScaffold(
@@ -876,7 +967,23 @@ class _LikedScreenState extends ConsumerState<LikedScreen> {
         pinId: kLikedPinId,
       ),
       slivers: [
-        if (tracks.isEmpty)
+        if (liked.hasError && !liked.hasValue)
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: EmptyState(
+              icon: Icons.error_outline_rounded,
+              title: "Couldn't load your liked songs.",
+              message: 'Try again in a moment.',
+              actionLabel: 'Try again',
+              onAction: () => ref.invalidate(likedTracksProvider),
+            ),
+          )
+        else if (!liked.hasValue)
+          const SliverFillRemaining(
+            hasScrollBody: false,
+            child: Center(child: CircularProgressIndicator()),
+          )
+        else if (tracks.isEmpty)
           const SliverFillRemaining(
             hasScrollBody: false,
             child: EmptyState(
@@ -936,7 +1043,8 @@ class DownloadedScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final tracks = ref.watch(downloadedTracksProvider).value ?? const [];
+    final downloaded = ref.watch(downloadedTracksProvider);
+    final tracks = downloaded.value ?? const [];
     final storage = ref.watch(storageSummaryProvider).value;
     final c = context.colors;
     return CollectionScaffold(
@@ -966,7 +1074,23 @@ class DownloadedScreen extends ConsumerWidget {
       ),
       slivers: [
         const SliverToBoxAdapter(child: DownloadsPausedBanner()),
-        if (tracks.isEmpty)
+        if (downloaded.hasError && !downloaded.hasValue)
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: EmptyState(
+              icon: Icons.error_outline_rounded,
+              title: "Couldn't load your downloads.",
+              message: 'Try again in a moment.',
+              actionLabel: 'Try again',
+              onAction: () => ref.invalidate(downloadedTracksProvider),
+            ),
+          )
+        else if (!downloaded.hasValue)
+          const SliverFillRemaining(
+            hasScrollBody: false,
+            child: Center(child: CircularProgressIndicator()),
+          )
+        else if (tracks.isEmpty)
           const SliverFillRemaining(
             hasScrollBody: false,
             child: EmptyState(
@@ -996,35 +1120,47 @@ class GenreScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final albums = ref.watch(genreAlbumsProvider(genre)).value ?? const [];
+    final albumsAsync = ref.watch(genreAlbumsProvider(genre));
+    final albums = albumsAsync.value ?? const [];
     return Scaffold(
       appBar: AppBar(title: Text(genre)),
-      body: albums.isEmpty
-          ? const EmptyState(
-              icon: Icons.library_music_outlined,
-              title: 'Nothing here yet',
+      body: albumsAsync.hasError && !albumsAsync.hasValue
+          ? EmptyState(
+              icon: Icons.error_outline_rounded,
+              title: "Couldn't load this genre.",
+              message: 'Try again in a moment.',
+              actionLabel: 'Try again',
+              onAction: () => ref.invalidate(genreAlbumsProvider(genre)),
             )
-          : GridView.builder(
-              padding: const EdgeInsets.all(Space.gutter),
-              gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                maxCrossAxisExtent: 180,
-                mainAxisSpacing: Space.lg,
-                crossAxisSpacing: Space.md,
-                childAspectRatio: 0.78,
-              ),
-              itemCount: albums.length,
-              itemBuilder: (context, i) {
-                final a = albums[i];
-                return MediaCard(
-                  title: albumDisplayName(a.name),
-                  subtitle: a.artist,
-                  coverArtId: a.coverArt,
-                  artistName: a.artist,
-                  width: double.infinity,
-                  onTap: () => Nav.album(context, a.id),
-                );
-              },
-            ),
+          : !albumsAsync.hasValue
+              ? const Center(child: CircularProgressIndicator())
+              : albums.isEmpty
+                  ? const EmptyState(
+                      icon: Icons.library_music_outlined,
+                      title: 'Nothing here yet',
+                    )
+                  : GridView.builder(
+                      padding: const EdgeInsets.all(Space.gutter),
+                      gridDelegate:
+                          const SliverGridDelegateWithMaxCrossAxisExtent(
+                        maxCrossAxisExtent: 180,
+                        mainAxisSpacing: Space.lg,
+                        crossAxisSpacing: Space.md,
+                        childAspectRatio: 0.78,
+                      ),
+                      itemCount: albums.length,
+                      itemBuilder: (context, i) {
+                        final a = albums[i];
+                        return MediaCard(
+                          title: albumDisplayName(a.name),
+                          subtitle: a.artist,
+                          coverArtId: a.coverArt,
+                          artistName: a.artist,
+                          width: double.infinity,
+                          onTap: () => Nav.album(context, a.id),
+                        );
+                      },
+                    ),
     );
   }
 }

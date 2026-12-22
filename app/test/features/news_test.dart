@@ -207,6 +207,19 @@ void main() {
       await closeApp(tester, app.db);
     });
 
+    testWidgets('a look that could not answer says so, with Try again',
+        (tester) async {
+      server.online = false;
+      final app = await pumpApp(tester, overrides: bell());
+      await openNews(tester);
+
+      expect(find.text('Looking for news'), findsNothing,
+          reason: 'it looked, and the server did not answer');
+      expect(find.text("Couldn't load the news"), findsOneWidget);
+      expect(find.text('Try again'), findsOneWidget);
+      await closeApp(tester, app.db);
+    });
+
     testWidgets('a tap goes where the server said, inside the app',
         (tester) async {
       add('import_done', 'Your import is ready',
