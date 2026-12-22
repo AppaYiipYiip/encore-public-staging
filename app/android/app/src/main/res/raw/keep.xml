@@ -10,6 +10,6 @@
          452; the controls are set in
          app/lib/playback/encore_audio_handler.dart:254-258).
      Without them the release APK has a media notification with no buttons.
-     tools/check_apk_resources.py checks the built APK for them. -->
+     .github/workflows/test-apk.yml checks the built APK for them. -->
 <resources xmlns:tools="http://schemas.android.com/tools"
     tools:keep="@drawable/ic_stat_encore,@drawable/audio_service_*" />
