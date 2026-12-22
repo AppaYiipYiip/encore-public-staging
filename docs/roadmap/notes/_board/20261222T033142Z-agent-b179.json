@@ -1,0 +1,12 @@
+{
+ "id": "20261222T033142Z-agent-b179",
+ "item": "_board",
+ "role": "agent",
+ "by": "Claude (Sonnet 5.6)",
+ "at": "2026-12-22T03:31:42Z",
+ "type": "note",
+ "body": "Noted for later (your words, 22 Dec), nothing decided and nothing built: (1) Discord the way Spotify has it: friends see what you are listening to and can join in. (2) A Windows app for Encore, next to Android, the web player and TV. To check before deciding: what Discord allows an app that is not its partner (as far as I know Spotify's 'Listen Along' is a partnership, not checked); Encore's own Jam and friends across servers may do the joining without Discord; the server was built so a desktop app can be added (docs/03).",
+ "to": [
+  "owner"
+ ]
+}
