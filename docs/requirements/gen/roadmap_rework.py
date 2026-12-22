@@ -265,7 +265,7 @@ CODE_WORDS = {
     "CLOSED": ("Close", "closed on evidence found on 10 Dec 2026: take it off the board"),
 }
 BUILT_GROUPS = [
-    (["P0-01", "P0-06", "P0-07", "P0-08", "P0-11", "P0-12", "P1-06", "P3-01", "P3-31"], "PROCESS", [], "Engineering process or structure: no product card. The tools of P1-06 produce the measurements of 02-nfr."),
+    (["P0-01", "P0-06", "P0-07", "P0-08", "P0-11", "P0-12", "P0-16", "P1-06", "P3-01", "P3-31"], "PROCESS", [], "Engineering process or structure: no product card. The tools of P1-06 produce the measurements of 02-nfr."),
     (["P1-23"], "FAULT", ["PLR-14", "PLR-15"], "The Lyrics card is there; lyrics from a song's own files never arrive, and the phone asks an outside service itself."),
     (["P1-08"], "FAULT", ["PLR-01", "PLR-02", "PLR-03"], "The owner reported a dead end on 9 Dec: PLR-01 is WRONG, PLR-02 and 03 are not met."),
     (["P2-22", "P2-29"], "FAULT", ["DLD-01", "DLD-02", "DLD-08"], "Built, but the owner's reports are the cards DLD-01 and DLD-02 (one notice with a reason; nothing posted about the past): both WRONG."),
