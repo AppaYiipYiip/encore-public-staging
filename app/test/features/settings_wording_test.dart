@@ -72,6 +72,24 @@ void main() {
   });
 
   testWidgets(
+      'on an Encore server the new-releases switch says it does nothing yet '
+      '(F-B10)', (tester) async {
+    final db = await openSettings(tester, instant: true, encore: true);
+
+    await tester.tap(find.text('Notifications'));
+    await settle(tester);
+
+    expect(find.text('Your server does not look for new releases yet.'),
+        findsOneWidget);
+    expect(find.textContaining('public music catalogue'), findsNothing);
+    final releases = tester.widget<SwitchListTile>(
+        find.widgetWithText(SwitchListTile, 'New releases you do not have'));
+    expect(releases.onChanged, isNull);
+    expect(releases.value, isFalse);
+    await closeApp(tester, db);
+  });
+
+  testWidgets(
       'Notifications holds the three switches and nothing about a '
       'download service', (tester) async {
     final db = await openSettings(tester, instant: true);
