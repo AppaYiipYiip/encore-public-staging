@@ -1089,14 +1089,20 @@ class PlaybackEngine implements PlaybackFacade {
           _emitSnapshot();
           return;
         }
-        _finishItem();
-        if (_queue.skipPrevious()) {
-          _personStarts();
-          _audibleBySkip = true;
-          PerfMonitor.instance.begin('play.audible');
-          _trace('previous: rebuild the window');
-          await _pressed(_opIntent, () => _loadCurrent(autoplay: true));
+        if (!await _stepToPlayable(_queue.skipPrevious,
+            onwards: _queue.skipPrevious)) {
+          // Nothing behind can play without a connection: nothing moves, what plays goes on, and nothing is waited for (Q30, D-42).
+          _notify(const PlaybackNotice(
+              'The previous songs are not downloaded. Connect to play them.'));
+          return;
         }
+        // Only now: a refused Previous leaves the playing song's listen open, as if nothing was pressed.
+        _finishItem();
+        _personStarts();
+        _audibleBySkip = true;
+        PerfMonitor.instance.begin('play.audible');
+        _trace('previous: rebuild the window');
+        await _pressed(_opIntent, () => _loadCurrent(autoplay: true));
       });
 
   @override
@@ -1232,6 +1238,13 @@ class PlaybackEngine implements PlaybackFacade {
 
   @override
   Future<void> jumpToQueueIndex(int index) => _run(() async {
+        if (index < 0 || index >= _queue.ordered.length) return;
+        // A row that cannot play is refused like a tap on that song (PB-F5, Q30): nothing is loaded, skipped or waited for, and the
+        // queue does not move (a different song starting minutes later, when the network returns, would be a surprise).
+        if (!await _playable(_queue.ordered[index])) {
+          _notify(PlaybackNotice(_notDownloadedWords()));
+          return;
+        }
         if (!_queue.jumpTo(index)) return;
         _personStarts();
         _finishItem();
@@ -1247,8 +1260,15 @@ class PlaybackEngine implements PlaybackFacade {
           _window = const [];
           _loaded = false;
         } else if (wasCurrent) {
+          final wasPlaying = _backend.state.playing;
           _finishItem();
-          await _loadCurrent(autoplay: _backend.state.playing);
+          // The song that plays was taken away: go on to the next entry that can play now, as Next would. When none can, the
+          // player stands on the next one, paused and told why, and waits for nothing (Q30: nothing starts by itself later).
+          if (await _stepToPlayable(() => true, onwards: _queue.skipNext)) {
+            await _loadCurrent(autoplay: wasPlaying);
+          } else {
+            await _loadCurrent(autoplay: false);
+          }
         } else {
           await _syncWindowTail();
         }
@@ -1468,15 +1488,18 @@ class PlaybackEngine implements PlaybackFacade {
     }
   }
 
-  /// Moves the queue forward with [step] (Next, or the song ended) and, while the song it landed on cannot play for lack of a
-  /// connection, on to the next one that can. When none can, the cursor goes back where it was and the answer is `false`.
-  Future<bool> _stepToPlayable(bool Function() step) async {
+  /// Moves the queue with [step] (Next, Previous, or the song ended) and, while the song it landed on cannot play for lack of a
+  /// connection, on with [onwards] to the next one that can (Next when not given: the song behind is looked for in the direction
+  /// the music was going). When none can, the cursor goes back where it was and the answer is `false`.
+  Future<bool> _stepToPlayable(bool Function() step,
+      {bool Function()? onwards}) async {
     final from = _queue.cursor;
     if (!step()) return false;
+    final keepGoing = onwards ?? _queue.skipNext;
     for (var tries = 0; tries < _queue.length; tries++) {
       final item = _queue.current;
       if (item == null || await _playable(item)) return true;
-      if (!_queue.skipNext()) break;
+      if (!keepGoing()) break;
     }
     _queue.jumpTo(from);
     return false;

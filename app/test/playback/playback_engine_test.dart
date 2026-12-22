@@ -2965,6 +2965,98 @@ void main() {
       await h.dispose();
     });
 
+    test(
+        'offline, a queue row that is not downloaded changes nothing, and nothing starts later (Q30, D-42, PB-F5)',
+        () async {
+      final h = await Harness.start();
+      h.resolver.local.add('t1');
+      h.reachable = false;
+      await h.engine.playTracks(h.tracks.sublist(0, 3));
+      expect(h.currentId, 't1');
+      expect(h.backend.state.playing, isTrue);
+      final loads = h.backend.setSourcesCount;
+      h.notices.clear();
+
+      await h.engine.jumpToQueueIndex(2); // t3 is not on the phone
+
+      expect(h.currentId, 't1', reason: 'what was playing is still current');
+      expect(h.engine.debugQueue.current?.id, 't1',
+          reason: 'the queue did not move');
+      expect(h.backend.state.playing, isTrue,
+          reason: 'the music did not stop for a song that cannot play');
+      expect(h.backend.setSourcesCount, loads, reason: 'nothing was loaded');
+      expect(h.notices.map((n) => n.message),
+          ['Not downloaded. Connect to play it.']);
+
+      h.reachable = true;
+      await h.engine.networkChanged(online: true);
+      await h.settle();
+      expect(h.currentId, 't1');
+      expect(h.backend.setSourcesCount, loads,
+          reason: 'the row was never waited for, so nothing starts by itself');
+      await h.dispose();
+    });
+
+    test(
+        'offline, Previous to a song that is not downloaded changes nothing (Q30, D-42)',
+        () async {
+      final h = await Harness.start();
+      h.resolver.local.add('t2');
+      h.reachable = false;
+      await h.engine.playTracks(h.tracks.sublist(0, 2), startIndex: 1);
+      expect(h.currentId, 't2');
+      expect(h.backend.state.playing, isTrue);
+      final loads = h.backend.setSourcesCount;
+      h.notices.clear();
+
+      await h.engine
+          .skipPrevious(); // under the restart threshold: t1 is not on the phone
+
+      expect(h.currentId, 't2');
+      expect(h.engine.debugQueue.current?.id, 't2');
+      expect(h.backend.state.playing, isTrue);
+      expect(h.backend.setSourcesCount, loads);
+      expect(h.notices.map((n) => n.message),
+          ['The previous songs are not downloaded. Connect to play them.']);
+      await h.dispose();
+    });
+
+    test(
+        'offline, removing the playing song plays the next downloaded one, or waits for nothing (Q30, D-42)',
+        () async {
+      final h = await Harness.start(tracks: 4);
+      h.resolver.local.addAll(['t1', 't3']);
+      h.reachable = false;
+      await h.engine.playTracks(h.tracks.sublist(0, 4));
+      expect(h.currentId, 't1');
+
+      await h.engine.removeFromQueue(0); // t2 is not on the phone, t3 is
+
+      expect(h.currentId, 't3',
+          reason: 'the next downloaded song plays, as Next would');
+      expect(h.backend.state.playing, isTrue);
+
+      final loads = h.backend.setSourcesCount;
+      h.notices.clear();
+      await h.engine
+          .removeFromQueue(1); // t3 plays; behind it t4 is not on the phone
+
+      expect(h.currentId, 't4',
+          reason: 'the removed song is gone and the queue names the next');
+      expect(h.backend.state.playing, isFalse);
+      expect(h.backend.setSourcesCount, loads, reason: 'nothing was loaded');
+      expect(h.notices.map((n) => n.message),
+          ['Not downloaded. Connect to play it.']);
+
+      h.reachable = true;
+      await h.engine.networkChanged(online: true);
+      await h.settle();
+      expect(h.currentId, 't4');
+      expect(h.backend.setSourcesCount, loads,
+          reason: 'nothing starts by itself when the network returns');
+      await h.dispose();
+    });
+
     // N-19 (owner, 13 Nov 2026: "with no network, pausing a song that is already downloaded shows a no connection error"; 15 Nov: "it still shows the
     // bar in yellow when i pause"). NOT reproduced on build 156 on the A35 (Wi-Fi and data off, a downloaded song, pause: nothing at 1, 3 or 8 s; the
     // bar the owner saw was the cover's tint). These tests PIN it: they pass on the code that was there, and a pause that starts talking about the
