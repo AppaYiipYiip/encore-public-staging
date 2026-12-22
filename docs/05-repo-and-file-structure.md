@@ -59,7 +59,7 @@ encore/                          one repository, one product
 │  └─ guides/                    install-test, friend, dev-gotchas
 ├─ tools/                        check.ps1 (the one command), check_rows.py, hooks/, journeys/ (the adb walk), profile/, vmprobe/, benches
 └─ .github/
-   ├─ workflows/ app.yml  server.yml  server-legacy.yml  server-image.yml  docs.yml  goldens.yml
+   ├─ workflows/ app.yml  server.yml  server-legacy.yml  server-image.yml  docs.yml  goldens.yml  emulator-walk.yml
    ├─ ISSUE_TEMPLATE/ bug.yml  feature.yml
    └─ pull_request_template.md
 ```
