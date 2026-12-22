@@ -30,6 +30,13 @@
       "note": "A target is the drawn change over a replica of the built app; 2 of 17 areas have a design page (LST, PLR), so most screens have no drawing at all."
     },
     {
+      "key": "design_phone_harsh",
+      "label": "Phone drawings that passed the harsh round",
+      "done": 0,
+      "total": 59,
+      "note": "The critics' second, harsh round is a stricter review after the first one: it asks whether a card or a drawing is right. A screen counts when its drawing is in the bar above and its id is in harsh-round.json. harsh-round.json lists 0 card(s) and 0 screen(s) that passed."
+    },
+    {
       "key": "design_screens_rated",
       "label": "Screens rated in the design set",
       "done": 12,
@@ -44,11 +51,25 @@
       "note": "REQ-CLT-11 (SHOULD, still a draft) asks for every screen at tablet width; no drawing is made at 600 dp or wider."
     },
     {
+      "key": "design_tablet_harsh",
+      "label": "Tablet drawings that passed the harsh round",
+      "done": 0,
+      "total": 59,
+      "note": "The critics' second, harsh round is a stricter review after the first one: it asks whether a card or a drawing is right. A screen counts when its drawing is in the bar above and its id is in harsh-round.json. harsh-round.json lists 0 card(s) and 0 screen(s) that passed."
+    },
+    {
       "key": "design_foldable",
       "label": "Screens with a foldable design drawing (a target)",
       "done": 0,
       "total": 59,
       "note": "REQ-CLT-11 asks for every width and posture; a foldable uses the same medium layout as a small tablet, and none is drawn."
+    },
+    {
+      "key": "design_foldable_harsh",
+      "label": "Foldable drawings that passed the harsh round",
+      "done": 0,
+      "total": 59,
+      "note": "The critics' second, harsh round is a stricter review after the first one: it asks whether a card or a drawing is right. A screen counts when its drawing is in the bar above and its id is in harsh-round.json. harsh-round.json lists 0 card(s) and 0 screen(s) that passed."
     },
     {
       "key": "design_widget",
@@ -70,6 +91,13 @@
       "done": 0,
       "total": 3,
       "note": "Parked (D-18, D-58): REQ-CLT-03 (COULD, still a draft) asks for Home, Now playing and sign-in on a TV, and the Host's pages never run on one (D-93, 22 Dec)."
+    },
+    {
+      "key": "design_tv_harsh",
+      "label": "TV drawings that passed the harsh round",
+      "done": 0,
+      "total": 3,
+      "note": "The critics' second, harsh round is a stricter review after the first one: it asks whether a card or a drawing is right. A screen counts when its drawing is in the bar above and its id is in harsh-round.json. harsh-round.json lists 0 card(s) and 0 screen(s) that passed."
     },
     {
       "key": "host_phone",
@@ -98,6 +126,13 @@
       "done": 204,
       "total": 371,
       "note": "A card counts only when its own status pill says APPROVED (check.py's parser is used); every card is DRAFT."
+    },
+    {
+      "key": "cards_approved_harsh",
+      "label": "Requirement cards that passed the harsh round",
+      "done": 0,
+      "total": 371,
+      "note": "The critics' second, harsh round is a stricter review after the first one: it asks whether a card or a drawing is right. A card counts when its id is in harsh-round.json. harsh-round.json lists 0 card(s) and 0 screen(s) that passed."
     },
     {
       "key": "design_pages_linked",

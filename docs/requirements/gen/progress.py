@@ -9,6 +9,8 @@ Where each count comes from:
   * the design pages: the Page objects of gen/design_*.py, imported exactly as design_index.py does;
   * the Host's pages: the frames of the admin-web proposal (docs/design/proposals/admin-web);
   * the requirement cards: check.py's own parser, so the count agrees with the checker;
+  * the critics' harsh round: harsh-round.json, a hand-kept list of passed card and screen ids beside each
+    approved count (an id that does not exist is ignored and named; a missing or broken file is 0, never a crash);
   * the picture book: atlas.html, for the design pages it links.
 "Today's main" is main's tip commit, read with git; a build counts as today's only when its commit is
 that very commit (strict: an older commit on main's history is an older build).
@@ -35,6 +37,7 @@ import design_common as dc                                # noqa: E402
 import replica_page as rp                                 # noqa: E402
 
 PROGRESS = os.path.join(OUT, "progress.json")
+HARSH = os.path.join(OUT, "harsh-round.json")   # the critics' second-round passes, kept by hand
 
 
 # ------------------------------------------------------------------ git: main's tip, and how far a build is behind it
@@ -176,6 +179,51 @@ def states_bar():
                      f"matched count, and the walker's raw captures are not added on top.")
 
 
+# ------------------------------------------------------------------ the critics' second, harsh round
+def harsh_round(card_ids, screen_ids):
+    """(passed card ids, passed screen ids, a note): what the critics' harsh second round passed.
+
+    The list is kept by hand in docs/requirements/harsh-round.json:
+    {"explanation": "...", "cards": ["REQ-..."], "screens": ["S-.."]}.
+    An id that does not exist is ignored and named on the output. A missing or broken file means none
+    passed and is said in the note: it never stops the roadmap page.
+    """
+    name = os.path.basename(HARSH)
+    try:
+        with open(HARSH, encoding="utf-8") as f:
+            data = json.load(f)
+    except FileNotFoundError:
+        return set(), set(), f"{name} is missing: 0 passed."
+    except (OSError, ValueError) as e:
+        return set(), set(), f"{name} cannot be read ({e}): 0 passed."
+    if not isinstance(data, dict):
+        return set(), set(), f"{name} is broken (it is not a JSON object): 0 passed."
+    cards, screens = data.get("cards", []), data.get("screens", [])
+    if not isinstance(cards, list) or not isinstance(screens, list):
+        return set(), set(), f'{name} is broken ("cards" and "screens" must be lists of ids): 0 passed.'
+    for kind, ids, known in (("card", cards, card_ids), ("screen", screens, screen_ids)):
+        unknown = sorted({i for i in ids if isinstance(i, str)} - known)
+        not_ids = [i for i in ids if not isinstance(i, str)]
+        if unknown:
+            print(f"{name}: ignoring {kind} ids that do not exist: " + ", ".join(unknown))
+        if not_ids:
+            print(f"{name}: ignoring {kind} entries that are not ids: " + ", ".join(repr(i) for i in not_ids))
+    passed_cards = {i for i in cards if isinstance(i, str) and i in card_ids}
+    passed_screens = {i for i in screens if isinstance(i, str) and i in screen_ids}
+    return passed_cards, passed_screens, f"{name} lists {len(passed_cards)} card(s) and {len(passed_screens)} screen(s) that passed."
+
+
+def passed_bar(bar, what, passed, counted, file_note,
+               rule="A screen counts when its drawing is in the bar above and its id is in harsh-round.json."):
+    """The "passed the harsh round" bar beside an approved bar: the same total, and only ids that exist count."""
+    return dict(key=bar["key"] + "_harsh",
+                label=f"{what} that passed the harsh round",
+                done=len(set(counted) & passed),
+                total=bar["total"],
+                note=("The critics' second, harsh round is a stricter review after the first one: it asks whether a card "
+                      f"or a drawing is right. {rule} {file_note}"))
+
+
 # ------------------------------------------------------------------ the design set
 def design_pages():
     """Every replica Page, imported as design_index.py does (design_common and design_index excluded)."""
@@ -194,7 +242,7 @@ def width_class(dev):
     return "C" if w < 600 else ("M" if w < 840 else "X")
 
 
-def design_bars(pilots):
+def design_bars(pilots, passed_screens, file_note):
     screens = [s for s in dc.INV if s.startswith("S-")]
     targets = [f for pg in pilots for f in pg.frames if f["kind"] == "target"]
     phone = {f["screen"] for f in targets if width_class(f["dev"]) == "C"}
@@ -203,23 +251,28 @@ def design_bars(pilots):
     areas = sorted({pg.area for pg in pilots if pg.area})
     rated = {s for pg in pilots for s in pg.screens}
     area_word = ", ".join(areas) if areas else "none"
+    phone_bar = dict(key="design_phone", label="Screens with a phone design drawing (a target)", done=len(phone), total=len(screens),
+                     note=f"A target is the drawn change over a replica of the built app; {len(areas)} of {len(dc.AREA_ORDER)} areas have a "
+                          f"design page ({area_word}), so most screens have no drawing at all.")
+    tablet_bar = dict(key="design_tablet", label="Screens with a tablet design drawing (a target)", done=len(medium), total=len(screens),
+                      note="REQ-CLT-11 (SHOULD, still a draft) asks for every screen at tablet width; no drawing is made at 600 dp or wider.")
+    foldable_bar = dict(key="design_foldable", label="Screens with a foldable design drawing (a target)", done=len(medium), total=len(screens),
+                        note="REQ-CLT-11 asks for every width and posture; a foldable uses the same medium layout as a small tablet, and none is drawn.")
+    tv_bar = dict(key="design_tv", label="TV screens drawn", done=len(tv), total=3,
+                  note="Parked (D-18, D-58): REQ-CLT-03 (COULD, still a draft) asks for Home, Now playing and sign-in on a TV, and the "
+                       "Host's pages never run on one (D-93, 22 Dec).")
+    # A widget and an Android Auto tab have no card or screen id, so harsh-round.json cannot name them: no passed bar.
     return [
-        dict(key="design_phone", label="Screens with a phone design drawing (a target)", done=len(phone), total=len(screens),
-             note=f"A target is the drawn change over a replica of the built app; {len(areas)} of {len(dc.AREA_ORDER)} areas have a "
-                  f"design page ({area_word}), so most screens have no drawing at all."),
+        phone_bar, passed_bar(phone_bar, "Phone drawings", passed_screens, phone, file_note),
         dict(key="design_screens_rated", label="Screens rated in the design set", done=len(rated), total=len(dc.INV),
              note="A screen counts once when any design page rates it; the rating says what to do with the screen, not that a drawing is done."),
-        dict(key="design_tablet", label="Screens with a tablet design drawing (a target)", done=len(medium), total=len(screens),
-             note="REQ-CLT-11 (SHOULD, still a draft) asks for every screen at tablet width; no drawing is made at 600 dp or wider."),
-        dict(key="design_foldable", label="Screens with a foldable design drawing (a target)", done=len(medium), total=len(screens),
-             note="REQ-CLT-11 asks for every width and posture; a foldable uses the same medium layout as a small tablet, and none is drawn."),
+        tablet_bar, passed_bar(tablet_bar, "Tablet drawings", passed_screens, medium, file_note),
+        foldable_bar, passed_bar(foldable_bar, "Foldable drawings", passed_screens, medium, file_note),
         dict(key="design_widget", label="Home-screen widgets drawn (small and wide)", done=0, total=2,
              note="REQ-PLR-17 (COULD, still a draft) asks for a small and a wide widget, drawn and approved before building; neither is drawn."),
         dict(key="design_android_auto", label="Android Auto screens designed (its four tabs)", done=0, total=4,
              note="REQ-CLT-12 (SHOULD, still a draft) asks for a short tree with four tabs (Home, Playlists, Library, Downloaded); the tree is not drawn."),
-        dict(key="design_tv", label="TV screens drawn", done=len(tv), total=3,
-             note="Parked (D-18, D-58): REQ-CLT-03 (COULD, still a draft) asks for Home, Now playing and sign-in on a TV, and the "
-                  "Host's pages never run on one (D-93, 22 Dec)."),
+        tv_bar, passed_bar(tv_bar, "TV drawings", passed_screens, tv, file_note),
     ]
 
 
@@ -250,7 +303,8 @@ def host_bars():
 
 
 # ------------------------------------------------------------------ the requirement cards
-def cards_bar():
+def requirements():
+    """Every requirement card and row, parsed by check.py's own parser (so the count agrees with the checker)."""
     spec = importlib.util.spec_from_file_location("reqcheck", os.path.join(OUT, "check.py"))
     check = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(check)
@@ -259,9 +313,15 @@ def cards_bar():
         src = open(os.path.join(OUT, name), encoding="utf-8").read()
         reqs += check.parse_cards(name, src)
         reqs += check.parse_rows(name, src)
-    approved = sum(1 for r in reqs if r["status"] == ["APPROVED"])
-    return dict(key="cards_approved", label="Requirement cards approved", done=approved, total=len(reqs),
-                note="A card counts only when its own status pill says APPROVED (check.py's parser is used); every card is DRAFT.")
+    return reqs
+
+
+def cards_bar(reqs, passed_cards, file_note):
+    approved_bar = dict(key="cards_approved", label="Requirement cards approved",
+                        done=sum(1 for r in reqs if r["status"] == ["APPROVED"]), total=len(reqs),
+                        note="A card counts only when its own status pill says APPROVED (check.py's parser is used); every card is DRAFT.")
+    return [approved_bar, passed_bar(approved_bar, "Requirement cards", passed_cards, {r["id"] for r in reqs}, file_note,
+                                     rule="A card counts when its id is in harsh-round.json.")]
 
 
 # ------------------------------------------------------------------ the picture book
@@ -280,8 +340,11 @@ def bars():
     main = main_commit()
     by_screen, by_commit = picture_builds()
     pilots = design_pages()
-    return (shot_bars(by_screen, by_commit, main) + [states_bar()] + design_bars(pilots) + host_bars()
-            + [cards_bar(), linked_design_pages()])
+    reqs = requirements()
+    passed_cards, passed_screens, harsh_note = harsh_round({r["id"] for r in reqs}, set(dc.INV))
+    return (shot_bars(by_screen, by_commit, main) + [states_bar()]
+            + design_bars(pilots, passed_screens, harsh_note) + host_bars()
+            + cards_bar(reqs, passed_cards, harsh_note) + [linked_design_pages()])
 
 
 def main():
