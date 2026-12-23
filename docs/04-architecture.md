@@ -34,7 +34,7 @@ What runs where, how the parts talk, and why each choice beats the alternatives.
 Two containers by default (+ the computer's own Tailscale for away from home, which is not a container; + Lidarr, slskd, Soularr when the Host switches the quality tier on).
 One published port. One database file plus Navidrome's own.
 
-**This picture is the target (checked against `main` on 5 Nov 2026).** Built: the two containers (`deploy/compose.yaml` has `navidrome` and `encore-server`), the gateway, the app's local database. **Not built: `http://encore.local` (no mDNS or avahi anywhere in `deploy/` or the server), the admin web app and the setup wizard (no such route in `api.py`). The fetch session of section 10 and the hand-off of the played bytes to the keeper in section 4 are not built either (register B-69).**
+**This picture is the target (checked against `main` on 5 Nov 2026).** Built: the two containers (`deploy/compose.yaml` has `navidrome` and `encore-server`), the gateway, the app's local database, the admin site (partly: Home, People, Backups and Away) and the setup wizard (`api.py` registers `/encore/admin`, `/encore/web/{path}`, `/admin`, `/encore/setup`, `/setup`). **Not built: `http://encore.local` (no mDNS or avahi anywhere in `deploy/` or the server). The fetch session of section 10 and the hand-off of the played bytes to the keeper in section 4 are not built either (register B-69).**
 
 ## 2. Server: one program with modules (ADR-R3)
 
@@ -171,17 +171,17 @@ where YouTube is slow or blocked. The source module must protect the Host's addr
 
 ## 7. Installing and updating (what a Host experiences) (ADR-R7)
 
-**v1:** a Linux install script, a browser wizard, a tiny CLI. Docker is used underneath and never mentioned to a Host. **Built today: the install script and the CLI (`deploy/install.sh`, `deploy/encore`). The browser wizard and the admin page are a target, not built.**
+**v1:** a Linux install script, a browser wizard, a tiny CLI. Docker is used underneath and never mentioned to a Host. **Built today: the install script, the CLI (`deploy/install.sh`, `deploy/encore`), the browser wizard and the admin page (`api.py` registers `/encore/admin`, `/encore/web/{path}`, `/admin`, `/encore/setup`, `/setup`).**
 
 1. **Website step 1 — "Install Ubuntu Server 26.04 LTS on the spare PC"** (link, 5-minute video). Any Debian-based 64-bit Linux works.
 2. **Step 2 — paste one command:** `curl -fsSL https://get.encore.<domain> | sudo sh`
-   * *(Target. Built today: the installer asks four questions in the terminal; there is no `encore.local`, no QR code and no browser wizard yet, the disk floors are 6 GB where it is installed and 10 GB on the music folder's disk, and the command is the one in `guides/install-test.md`.)* checks the system (64-bit, x86-64/ARM64, ≥ 2 GB RAM, ≥ 6 GB free where it is installed and ≥ 10 GB where the music is), installs Docker from Docker's repository if missing
+   * *(Target. Built today: the installer asks four questions in the terminal; there is no `encore.local` and no QR code yet (the browser wizard is served at `/setup`), the disk floors are 6 GB where it is installed and 10 GB on the music folder's disk, and the command is the one in `guides/install-test.md`.)* checks the system (64-bit, x86-64/ARM64, ≥ 2 GB RAM, ≥ 6 GB free where it is installed and ≥ 10 GB where the music is), installs Docker from Docker's repository if missing
      (says so first), creates `/opt/encore` with `compose.yaml` and a generated `.env`, pulls published images, starts them, and
      enables `encore.local` on the network (mDNS) so nobody types an IP address;
    * ends with: "Open **http://encore.local** on your phone or computer" + a QR code in the terminal.
-3. **Step 3 — the setup wizard in the browser (target; not built: today the installer asks its four questions in the terminal)** (owner account, music folder picker that lists the computer's disks, server name,
+3. **Step 3 — the setup wizard in the browser** (owner account, music folder picker that lists the computer's disks, server name,
    checks, optional away-from-home, first invitation).
-4. **Day to day:** the admin page (target; not built); the `encore` CLI (built: `deploy/encore` has `status`, `logs`, `start`, `stop`, `restart`, `update`, `funnel`, `backup`, `restore`, `autobackup`, `uninstall`, `version`).
+4. **Day to day:** the admin page; the `encore` CLI (built: `deploy/encore` has `status`, `logs`, `start`, `stop`, `restart`, `update`, `funnel`, `backup`, `restore`, `autobackup`, `uninstall`, `version`).
 
 **Options considered.** (a) *Docker commands in a guide* (today): fails "never used Docker". (b) **One command + web wizard**
 (chosen): one paste, then buttons; works on any Debian/Ubuntu machine, x86 or ARM; easy to update. (c) *A flashable "Encore OS"

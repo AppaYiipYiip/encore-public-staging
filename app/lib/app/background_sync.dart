@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:dio/dio.dart';
-import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:workmanager/workmanager.dart';
@@ -14,6 +13,7 @@ import '../data/catalogue/catalogue_models.dart';
 import '../data/catalogue/plain_catalogue.dart';
 import '../data/db/app_database.dart';
 import '../data/db/open_database.dart';
+import '../data/db/profile_in_use.dart';
 import '../data/sync/sync_engine.dart';
 import '../data/sync/sync_state_store.dart';
 import '../domain/release_alerts.dart';
@@ -56,10 +56,9 @@ Future<bool> runBackgroundSync({
   try {
     db = (openDatabase ?? openAppDatabase)();
     final store = credentials ?? SecureCredentialStore();
-    final server = await (db.select(db.servers)
-          ..orderBy([(s) => OrderingTerm.asc(s.id)])
-          ..limit(1))
-        .getSingleOrNull();
+    // The profile in use, by the one rule the app's session reads too (CF-38, G-5): a shared phone's background pass
+    // does the work of the account the person used last, not of the first row.
+    final server = await profileInUse(db).getSingleOrNull();
     if (server == null) return true;
     final password = await store.readPassword(server.id);
     if (password == null || password.isEmpty) return true;

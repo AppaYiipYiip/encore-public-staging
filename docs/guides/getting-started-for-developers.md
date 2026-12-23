@@ -149,8 +149,8 @@ The repository is named `encore-public-staging` for now. When it is renamed, Git
 
 * **Never print, log, paste or screenshot a password or a token.** Never commit a login file, `.env`, key or APK. The hook refuses them.
   On a test device, type passwords with `python -I tools/journeys/ui.py typefile <login file>`.
-* **YouTube:** at most 10 look-ups per test run, spaced at least 2 seconds; stop at the first "confirm you are not a bot". The owner's home
-  address was refused once for a day. Do not point a loop at it.
+* **YouTube:** live tests are small and spaced, never bursts or scripted floods; tests of code use fakes (the owner's ruling of 14 Nov
+  2026 removed the per-run cap); stop at the first "confirm you are not a bot". The owner's home address was refused once for a day. Do not point a loop at it.
 * **No outside calls from a client** (YouTube, Deezer, lyrics, covers): the server does that (ADR-R38).
 * **Do not touch the owner's homelab or anything outside this repository's own test machine** (`docs/06` §8). Remote machines that run
   Encore for real people are changed only with the owner's word, and a backup comes first (`encore backup`).

@@ -1,6 +1,8 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:encore/core/clock.dart';
+import 'package:encore/core/logger.dart';
+import 'package:encore/core/result.dart';
 import 'package:encore/data/db/app_database.dart';
 import 'package:encore/data/downloads/download_manager.dart';
 import 'package:encore/data/downloads/download_planner.dart';
@@ -108,6 +110,126 @@ void main() {
         transport.requestFor('t2').relativePath, 'downloads/$serverId/t2.flac');
   });
 
+  test('a failed download logs its kind and status, never the message',
+      () async {
+    Log.clear();
+    await repo.pin(PinTargetType.track, 't1');
+    await manager.reconcile();
+
+    // Every shape the attack report drove through the real manager, with the
+    // kind the real transport gets from the downloader's exception.
+    final userPath = ['C:', 'Users', 'someone', 'AppData'].join(r'\');
+    final shapes =
+        <({String reason, String kind, int? status, List<String> secret})>[
+      (
+        reason: "SocketException: Failed host lookup: 'music.example'",
+        kind: 'TaskConnectionException',
+        status: null,
+        secret: ['music.example']
+      ),
+      (
+        reason: 'address = music.example, port = 4533',
+        kind: 'TaskConnectionException',
+        status: null,
+        secret: ['music.example', '4533']
+      ),
+      (
+        reason: 'address = fe80::1%eth0, port = 4533',
+        kind: 'TaskConnectionException',
+        status: null,
+        secret: ['fe80', 'eth0']
+      ),
+      (
+        reason: 'address = ::1, port = 4533',
+        kind: 'TaskConnectionException',
+        status: null,
+        secret: ['::1']
+      ),
+      (
+        reason: 'Connection to music.example:4533 timed out',
+        kind: 'TaskConnectionException',
+        status: null,
+        secret: ['music.example', '4533']
+      ),
+      (
+        reason:
+            "DioException [connection error]: Failed host lookup: 'music.example'",
+        kind: 'TaskConnectionException',
+        status: null,
+        secret: ['music.example']
+      ),
+      (
+        reason: "FileSystemException: path = '$userPath'",
+        kind: 'TaskFileSystemException',
+        status: null,
+        secret: [userPath, 'someone']
+      ),
+      (
+        reason: 'HTTP 401 for u=someone&t=abc123&s=salt&apiKey=key456',
+        kind: 'TaskHttpException',
+        status: 401,
+        secret: ['someone', 'abc123', 'salt', 'key456']
+      ),
+    ];
+
+    for (final shape in shapes) {
+      transport.fail('t1',
+          error: shape.reason, errorKind: shape.kind, httpStatus: shape.status);
+      await manager.settled();
+
+      final now = await row('t1');
+      expect(now.state, DownloadState.failed);
+      expect(now.lastError, shape.reason,
+          reason: 'the database keeps what it kept');
+
+      final said = Log.recent
+          .lastWhere((r) => r.message.startsWith('could not download t1'))
+          .message;
+      expect(said, contains(shape.kind), reason: 'the kind is named');
+      expect(said, contains('t1'), reason: 'the song is named');
+      if (shape.status != null) {
+        expect(said, contains('HTTP ${shape.status}'));
+      }
+      for (final secret in shape.secret) {
+        expect(said, isNot(contains(secret)), reason: 'never the message');
+      }
+    }
+  });
+
+  test('an exception that starts no transfer logs its kind and status only',
+      () async {
+    await manager.dispose();
+    manager = DownloadManager(
+      db: db,
+      serverId: serverId,
+      repository: repo,
+      transport: transport,
+      clock: clock,
+      policy: () => policy,
+      urlBuilder: (id,
+              {quality = AudioQuality.original,
+              sourceSuffix,
+              sourceBitRate}) async =>
+          throw const ServerFailure('no way to music.example', statusCode: 502),
+      diskSpace: disk,
+    );
+    await manager.start();
+    Log.clear();
+    await repo.pin(PinTargetType.track, 't1');
+    await manager.reconcile();
+
+    final now = await row('t1');
+    expect(now.state, DownloadState.failed);
+    expect(now.lastError, contains('no way to music.example'),
+        reason: 'the database keeps what it kept');
+    final said = Log.recent
+        .lastWhere((r) => r.message.startsWith('could not download t1'))
+        .message;
+    expect(said, contains('ServerFailure'));
+    expect(said, contains('HTTP 502'));
+    expect(said, isNot(contains('music.example')));
+  });
+
   test('a finished transfer is recorded with size and audio key', () async {
     await repo.pin(PinTargetType.album, 'al1', quality: AudioQuality.high);
     await manager.reconcile();
@@ -183,6 +305,64 @@ void main() {
       expect(manager.verdict, StorageVerdict.ok);
     });
 
+    test(
+        'a nearly full phone continues by itself once space is freed (the banner promises it)',
+        () async {
+      // The pass `start()` asked for is spent first (its 400 ms debounce), so
+      // the only thing that can start the queue below is the space watch.
+      await Future<void>.delayed(const Duration(milliseconds: 450));
+      await manager.settled();
+      expect(transport.started, isEmpty);
+      manager.spaceWatchEvery = const Duration(milliseconds: 500);
+      disk.free = 1024 * mb + 4 * mb;
+      await repo.pin(PinTargetType.album, 'al1');
+      await manager.reconcile();
+      expect(transport.started, isEmpty);
+      expect(manager.verdict, StorageVerdict.lowSpace);
+
+      // Whatever the pin change asked for is spent too, still with no room:
+      // nothing can start from here on but the space watch.
+      await Future<void>.delayed(const Duration(milliseconds: 450));
+      await manager.settled();
+      expect(transport.started, isEmpty);
+
+      // Only the disk answer changed, as when the person deletes a video in
+      // another app: nothing tells the manager.
+      disk.free = 50 * 1024 * mb;
+      final deadline = DateTime.now().add(const Duration(seconds: 5));
+      while (transport.started.length < 4) {
+        if (DateTime.now().isAfter(deadline)) {
+          fail('the queue did not continue by itself after space was freed');
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+
+      expect(manager.verdict, StorageVerdict.ok);
+    });
+
+    test('the free-space look runs only while the queue is paused for space',
+        () async {
+      await Future<void>.delayed(const Duration(milliseconds: 450));
+      await manager.settled();
+      manager.spaceWatchEvery = const Duration(milliseconds: 500);
+      disk.free = 1024 * mb + 4 * mb;
+      await repo.pin(PinTargetType.album, 'al1');
+      await manager.reconcile();
+      expect(manager.watchingSpace, isTrue,
+          reason: 'paused for space: look again, slowly');
+
+      // Wi-Fi only, and the phone is on mobile data: another reason holds the
+      // queue now, so looking at free space would only use the battery.
+      policy = const DownloadPolicy(wifiOnly: true, onWifi: false);
+      await manager.reconcile();
+      expect(manager.watchingSpace, isFalse);
+
+      // It may move again: the next pass arms the look again.
+      policy = const DownloadPolicy();
+      await manager.reconcile();
+      expect(manager.watchingSpace, isTrue);
+    });
+
     test('unknown free space does not block', () async {
       disk.free = null;
       await repo.pin(PinTargetType.album, 'al1');
@@ -220,7 +400,7 @@ void main() {
   test('a failure is recorded and retried only after the back-off', () async {
     await repo.pin(PinTargetType.album, 'al1');
     await manager.reconcile();
-    transport.fail('t1', 'HTTP 503');
+    transport.fail('t1', error: 'HTTP 503');
     await manager.settled();
 
     final r = await row('t1');
@@ -517,7 +697,7 @@ void main() {
       expect((await row('t1')).bytes, 9000);
     });
 
-    test('a swap that fails keeps the old copy and removes the new file',
+    test('a swap that fails keeps the old copy and the verified new file',
         () async {
       final oldPath = await startRefresh();
       transport.failRename = true;
@@ -529,7 +709,11 @@ void main() {
       expect(r.localPath, oldPath);
       expect(r.bytes, 4096, reason: 'the row still describes the old file');
       expect(transport.files.containsKey(oldPath), isTrue);
-      expect(transport.deleted, contains('$oldPath.new'));
+      expect(transport.files.containsKey('$oldPath.new'), isTrue,
+          reason: 'the verified file is kept: the next refresh overwrites it '
+              'and Remove sweeps it, but a rename that failed is no reason to '
+              'throw audio away');
+      expect(transport.deleted, isNot(contains('$oldPath.new')));
       expect(r.sourceAudioKey, 'key1',
           reason: 'still the old key, so the refresh is tried again');
     });

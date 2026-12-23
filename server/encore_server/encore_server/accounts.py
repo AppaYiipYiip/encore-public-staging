@@ -8,6 +8,7 @@ row and is deleted with it.
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import logging
 import re
@@ -15,8 +16,9 @@ import secrets
 import sqlite3
 import threading
 import time
+import weakref
 from collections import defaultdict, deque
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from typing import Any
 
@@ -25,6 +27,7 @@ from .auth import issue_device
 from .db import Database
 from .errors import ApiError
 from .ids import is_id, new_id, now_ms
+from .music_names import music_account_locked, music_user_key, people_of_music_user, person_of_music_user
 from .navidrome_admin import NameTaken, NavidromeAdmin
 from .notifications import Notifications
 
@@ -314,6 +317,33 @@ class LoginGuard:
         self._limiter.hit(self._account(name), self.ACCOUNT[1])
 
 
+#: One lock per database, shared by every Accounts object in the process. A running server makes one, but a test - or a
+#: process that makes several apps - makes more than one on the same database, and "is this the last owner?" must be
+#: asked by one request at a time across all of them. Keyed weakly so a database a test let go does not stay here.
+_people_locks: weakref.WeakKeyDictionary[Database, threading.Lock] = weakref.WeakKeyDictionary()
+_people_locks_guard = threading.Lock()
+
+#: How long a lock, unlock or demotion waits for another change to the people before it answers `server_busy`. A removal
+#: holds the people lock while it asks the music server, and that call has no deadline of its own (a timeout per request,
+#: retries, pages): waiting without bound would hang the owner's request behind a music server that never answers.
+PEOPLE_LOCK_WAIT_S = 1.0
+
+#: How long a lock waits for a password reset of the same account. The reset holds its account's lock while it asks the
+#: music server to change the password, which cannot be undone: a lock that ended the link meanwhile would keep the lock
+#: but leave the new password live after an unlock. Bounded like PEOPLE_LOCK_WAIT_S, so a music server that never
+#: answers cannot hang the owner's request either.
+RESET_LOCK_WAIT_S = 1.0
+
+#: Lock order, everywhere, or two requests deadlock: the people lock (`_people_change`), then ONE account's reset lock
+#: (`_reset_change`), then a database transaction. A holder of a reset lock never asks for the people lock, and nobody
+#: waits for a lock while holding one of the same kind.
+
+
+def _people_lock(db: Database) -> threading.Lock:
+    with _people_locks_guard:
+        return _people_locks.setdefault(db, threading.Lock())
+
+
 class Accounts:
     def __init__(
         self,
@@ -335,6 +365,8 @@ class Accounts:
         # keeps that order across request threads; this lock also keeps an owner request from cancelling a claim after its password change began.
         self._reset_locks: dict[str, threading.Lock] = {}
         self._reset_lock_guard = threading.Lock()
+        #: One at a time for a change to who can sign in (a lock, a demotion, a removal), across every Accounts of this database.
+        self._people_lock = _people_lock(db)
 
     def _ended(self, person_id: str, user: str | None) -> None:
         """This person's devices (and, with [user], the music server's remembered yes for them) have ended: whoever holds a live connection or a
@@ -387,7 +419,7 @@ class Accounts:
             with self._db.read() as conn:
                 if conn.execute("SELECT 1 FROM setting WHERE key = ?", (self.NAMES_REPAIRED,)).fetchone() is not None:
                     return 0
-            held = {str(u.get("userName", "")).lower(): u.get("name") for u in admin.users()}
+            held = {music_user_key(str(u.get("userName", ""))): u.get("name") for u in admin.users()}
         except Exception as error:  # noqa: BLE001 - the music server is down: try again later, never fail or block the server
             log.info("the one-time name repair waits: the music server could not be asked (%s)", type(error).__name__)
             return 0
@@ -402,7 +434,7 @@ class Accounts:
                 # they use; a page that failed silently, or an API that changed shape, answers an empty list). Nothing is marked, so it is asked again.
                 return 0
             for row in rows:
-                shown = library.person_name(held.get(str(row["navidrome_user"]).lower()), "")
+                shown = library.person_name(held.get(music_user_key(str(row["navidrome_user"]))), "")
                 if not shown or shown == row["navidrome_user"]:
                     continue
                 fixed += conn.execute(
@@ -420,9 +452,24 @@ class Accounts:
         with self._db.tx() as conn:
             conn.execute("UPDATE reset_code SET claim_token = NULL WHERE used_at IS NULL AND claim_token IS NOT NULL")
 
-    def _reset_lock_for(self, person_id: str) -> threading.Lock:
+    def _reset_lock_for(self, account: str) -> threading.Lock:
+        """One lock per music-server ACCOUNT (`music_user_key`): a link belongs to the account, so a replacement or a
+        redemption of any row of it must take the same lock."""
         with self._reset_lock_guard:
-            return self._reset_locks.setdefault(person_id, threading.Lock())
+            return self._reset_locks.setdefault(account, threading.Lock())
+
+    @contextlib.contextmanager
+    def _reset_change(self, account: str) -> Iterator[None]:
+        """One change to an account's password links at a time, bounded (RESET_LOCK_WAIT_S): a reset holds it while the
+        music server changes the password, so a lock that ends the link either happens before the reset's claim or
+        after its finished change - never between them. Waits at most a moment, then `server_busy`."""
+        lock = self._reset_lock_for(account)
+        if not lock.acquire(timeout=RESET_LOCK_WAIT_S):
+            raise ApiError("server_busy", "A password reset for this person is still under way. Try again in a moment.")
+        try:
+            yield
+        finally:
+            lock.release()
 
     # ------------------------------------------------------------------ invitations
 
@@ -510,7 +557,7 @@ class Accounts:
             return None
         if self._now_ms() - row["used_at"] > REJOIN_WINDOW_S * 1000:
             return None
-        if str(row["navidrome_user"]).lower() != username.strip().lower():
+        if music_user_key(str(row["navidrome_user"])) != music_user_key(username.strip()):
             return None
         return row  # type: ignore[no-any-return]
 
@@ -532,6 +579,10 @@ class Accounts:
         try:
             with self._db.tx() as conn:
                 invite = self._open_invite(conn, code)  # another request may have used it meanwhile
+                if person_of_music_user(conn, name) is not None:
+                    # The music server would have refused the name above; a row of it without an account there (a
+                    # removed account, a restored backup) must not become a second row for one name.
+                    raise ApiError("conflict", "That name is already taken. Choose another.")
                 person_id = new_id("pn")
                 conn.execute(
                     "INSERT INTO person (id, navidrome_user, display_name, role, invited_by, created_at) VALUES (?,?,?,?,?,?)",
@@ -600,15 +651,69 @@ class Accounts:
             raise ApiError("not_found", "There is nobody with that id.")
         return row  # type: ignore[no-any-return]
 
-    def _only_owner(self, conn: sqlite3.Connection, person_id: str) -> bool:
-        """Is this the one owner who can still sign in (so removing or demoting them would leave the server with nobody in charge)?"""
-        others = conn.execute(
-            "SELECT COUNT(*) FROM person WHERE role = 'owner' AND id != ? AND locked = 0", (person_id,)
-        ).fetchone()[0]
-        return bool(others == 0)
+    def _owner_accounts(
+        self, conn: sqlite3.Connection, *, demote: str | None = None, lock_account_of: str | None = None
+    ) -> set[str]:
+        """The music-server accounts a sign-in can still reach an owner through.
+
+        A sign-in always lands on the OLDEST row of an account (`music_names.person_of_music_user`) and is refused while
+        any row of it is locked, so a later owner row of a database that holds two rows for one account is no owner
+        anyone can sign in as. [demote] is a row that is about to stop being an owner; [lock_account_of] a row whose
+        whole account is about to be locked (or removed and its other rows locked)."""
+        skipping = None
+        if lock_account_of is not None:
+            skipping = music_user_key(str(self._person(conn, lock_account_of)["navidrome_user"]))
+        accounts: dict[str, list[sqlite3.Row]] = {}
+        for row in conn.execute("SELECT id, navidrome_user, role, locked FROM person ORDER BY created_at, id"):
+            accounts.setdefault(music_user_key(str(row["navidrome_user"])), []).append(row)
+        reachable: set[str] = set()
+        for key, account in accounts.items():
+            if key == skipping or any(row["locked"] for row in account):
+                continue
+            oldest = account[0]
+            if oldest["role"] == "owner" and oldest["id"] != demote:
+                reachable.add(key)
+        return reachable
+
+    def _only_owner(self, conn: sqlite3.Connection, person_id: str, *, whole_account: bool) -> bool:
+        """Would this change leave the server with no owner a sign-in can reach (nobody in charge)?
+
+        An owner row counts only when a sign-in can reach it: the OLDEST row of an unlocked account
+        (`music_names.person_of_music_user`). [whole_account] is a lock or a removal, which holds for every row of
+        the account; without it, a demotion of one row."""
+        if whole_account:
+            return not self._owner_accounts(conn, lock_account_of=person_id)
+        return not self._owner_accounts(conn, demote=person_id)
+
+    @contextlib.contextmanager
+    def _people_change(self) -> Iterator[None]:
+        """One change to who can sign in at a time, across every Accounts of this database - but bounded: a removal
+        holds the lock across its music-server call, so a lock, unlock or demotion behind a stuck one gives up with
+        `server_busy` instead of waiting without bound."""
+        if not self._people_lock.acquire(timeout=PEOPLE_LOCK_WAIT_S):
+            raise ApiError("server_busy", "Another change to the people is still under way. Try again in a moment.")
+        try:
+            yield
+        finally:
+            self._people_lock.release()
+
+    @contextlib.contextmanager
+    def _account_links(self, person_id: str) -> Iterator[None]:
+        """The account's reset lock for a change of the people that may end its links (a lock, an unlock): read from
+        the row, then taken like a reset takes it (bounded, `_reset_change`). Called under the people lock, so the row
+        cannot be removed meanwhile."""
+        with self._db.read() as conn:
+            account = music_user_key(str(self._person(conn, person_id)["navidrome_user"]))
+        with self._reset_change(account):
+            yield
 
     def update_person(self, by: str, person_id: str, body: dict[str, Any]) -> dict[str, Any]:
-        with self._db.tx() as conn:
+        # One at a time with a removal and with another update: "is this the last owner who can sign in?" and the write
+        # it guards must not be split by a request that locks or demotes the other owner in between. Bounded, so a
+        # removal stuck at the music server cannot hold this request for ever (_people_change).
+        # Also one at a time with a reset of the account, whose password change at the music server cannot be undone:
+        # ending its link meanwhile would keep the lock but leave the new password live after an unlock.
+        with self._people_change(), self._account_links(person_id), self._db.tx() as conn:
             row = self._person(conn, person_id)
             role = body.get("role", row["role"])
             if role not in ("owner", "member"):
@@ -617,55 +722,157 @@ class Accounts:
             explicit = body.get("explicitOk", bool(row["explicit_ok"]))
             if not isinstance(locked, bool) or not isinstance(explicit, bool):
                 raise ApiError("validation", "locked and explicitOk are true or false.")
-            if (role != "owner" or locked) and row["role"] == "owner" and self._only_owner(conn, person_id):
+            # A lock holds for the whole account and a demotion can take away the oldest row: either may leave the
+            # server with no owner a sign-in reaches, which _only_owner answers.
+            if (locked or (role != "owner" and row["role"] == "owner")) and self._only_owner(
+                conn, person_id, whole_account=locked
+            ):
                 raise ApiError("conflict", "A server needs at least one owner who is not locked out.")
-            if locked and person_id == by:
-                raise ApiError("conflict", "You cannot lock yourself out.")
-            conn.execute(
-                "UPDATE person SET role = ?, locked = ?, explicit_ok = ?, failed_logins = CASE WHEN ? = 0 THEN 0 ELSE failed_logins END WHERE id = ?",
-                (role, 1 if locked else 0, 1 if explicit else 0, 1 if locked else 0, person_id),
-            )
+            account_rows = people_of_music_user(conn, row["navidrome_user"])
+            account = [other["id"] for other in account_rows]
+            was_locked = any(other["locked"] for other in account_rows)
             if locked:
-                conn.execute("UPDATE device SET revoked_at = ? WHERE person = ? AND revoked_at IS NULL", (now_ms(), person_id))
+                # A lock is the ACCOUNT's (it holds for every spelling), so it is yourself you lock out by another case of
+                # your own name, and every row of the account loses its devices - not only the one that was clicked.
+                me = self._person(conn, by)
+                if person_id == by or music_user_key(row["navidrome_user"]) == music_user_key(me["navidrome_user"]):
+                    raise ApiError("conflict", "You cannot lock yourself out.")
+            conn.execute("UPDATE person SET role = ?, explicit_ok = ? WHERE id = ?", (role, 1 if explicit else 0, person_id))
+            # The lock flag is the account's (locked_by_account says a row's lock came from it), so an owner who unlocks
+            # the row they see unlocks the account - but never a row that was locked by itself for another reason: that
+            # one keeps its lock until it is unlocked by its own name. A request that says nothing about the lock (a
+            # role change) leaves it alone. The failed count follows the lock.
+            if "locked" in body:
+                if locked:
+                    for other in account:
+                        # Only a row that was not locked before takes the account's marker: a row already locked by
+                        # itself (an old lock, locked_by_account = 0) keeps its own lock, which a later unlock of the
+                        # account must not clear.
+                        conn.execute("UPDATE person SET locked_by_account = 1 WHERE id = ? AND locked = 0", (other,))
+                        conn.execute("UPDATE person SET locked = 1 WHERE id = ?", (other,))
+                else:
+                    conn.execute(
+                        "UPDATE person SET locked = 0, locked_by_account = 0, failed_logins = 0 WHERE id = ?", (person_id,)
+                    )
+                    for other in account:
+                        conn.execute(
+                            "UPDATE person SET locked = 0, locked_by_account = 0, failed_logins = 0 WHERE id = ? AND locked_by_account = 1",
+                            (other,),
+                        )
+                    if was_locked:
+                        # An upgraded database may hold a link made while the account was locked (the old code made
+                        # them); unlocking must not bring it back.
+                        for other in account:
+                            conn.execute(
+                                "UPDATE reset_code SET used_at = ?, claim_token = NULL WHERE person = ? AND used_at IS NULL",
+                                (now_ms(), other),
+                            )
+            elif not locked:
+                conn.execute("UPDATE person SET failed_logins = 0 WHERE id = ?", (person_id,))
+            if locked:
+                for other in account:
+                    # A lock ends every open way back in, the reset links too: a link held before the lock must not outlive it.
+                    conn.execute(
+                        "UPDATE reset_code SET used_at = ?, claim_token = NULL WHERE person = ? AND used_at IS NULL",
+                        (now_ms(), other),
+                    )
+                    conn.execute("UPDATE device SET revoked_at = ? WHERE person = ? AND revoked_at IS NULL", (now_ms(), other))
         if locked:
-            self._ended(person_id, row["navidrome_user"])
+            for other in account:
+                self._ended(other, row["navidrome_user"])
         return next(p for p in self.people() if p["id"] == person_id)
 
     def remove_person(self, by: str, person_id: str) -> None:
-        """Deletes the person: their account in the music server, their library, history and devices. The music files stay (docs/21 section 6)."""
+        """Deletes the person: their account in the music server, their library, history and devices. The music files stay (docs/21 section 6).
+
+        One music-server account may hold two rows (a database from before the case rule). Only the CHOSEN row is deleted,
+        with its library and devices; the other rows are locked, and their devices ended, instead - a removal never
+        deletes a library the owner did not see (root's ruling of 22 Dec 2026, docs/32 AC-26).
+
+        It takes the people lock and then the account's reset lock (the one order, see RESET_LOCK_WAIT_S), both bounded:
+        it cannot race a lock or a demotion, it cannot end a kept row's link while that reset is changing the
+        music-server password, and a music server that never answers cannot hold the owner's request for ever."""
         admin = self._need_admin()
-        with self._db.read() as conn:
-            row = self._person(conn, person_id)
-            if person_id == by:
-                raise ApiError("conflict", "You cannot remove yourself here.")
-            if row["role"] == "owner" and self._only_owner(conn, person_id):
-                raise ApiError("conflict", "A server needs at least one owner.")
-        admin.delete_user(row["navidrome_user"])
-        with self._db.tx() as conn:
-            conn.execute("DELETE FROM playlist_entry WHERE added_by = ?", (person_id,))
-            conn.execute("DELETE FROM person WHERE id = ?", (person_id,))
-        self._ended(person_id, row["navidrome_user"])
+        # Held from the last-owner check to the write after the music server answered: while it waits, no other request
+        # may lock, demote or remove the owner who is keeping the server in charge. Bounded (_people_change): a removal
+        # stuck at the music server gives the next request `server_busy` instead of holding it for ever.
+        with self._people_change():
+            with self._db.read() as conn:
+                row = self._person(conn, person_id)
+                account = [other["id"] for other in people_of_music_user(conn, row["navidrome_user"])]
+                if person_id == by or by in account:
+                    raise ApiError("conflict", "You cannot remove yourself here.")
+                if row["role"] == "owner" and self._only_owner(conn, person_id, whole_account=True):
+                    raise ApiError("conflict", "A server needs at least one owner.")
+                others = [other for other in account if other != person_id]
+                # The others are locked: that must not lock out the last owner (root's ruling 3).
+                about_to_lock = set()
+                for other in others:
+                    found = conn.execute("SELECT navidrome_user, role, locked FROM person WHERE id = ?", (other,)).fetchone()
+                    if found is not None and found["role"] == "owner" and not found["locked"]:
+                        about_to_lock.add(music_user_key(found["navidrome_user"]))
+                if about_to_lock and not self._owner_accounts(conn, lock_account_of=person_id):
+                    raise ApiError("conflict", "A server needs at least one owner.")
+            # The account's reset lock, after the people lock: a reset changing its password must finish (or this gives
+            # up) before a removal may end the kept rows' links - else the kept row stays locked with a new password
+            # that is live after an unlock, while its link looks dead.
+            with self._reset_change(music_user_key(str(row["navidrome_user"]))):
+                if not others:
+                    # The music-server account goes only with its LAST row. A row kept above is locked, not deleted, and an
+                    # unlock must leave a person who can sign in again - else the last-owner rule counts a row nobody
+                    # reaches (docs/32 AC-23, AC-26).
+                    admin.delete_user(row["navidrome_user"])
+                with self._db.tx() as conn:
+                    conn.execute("DELETE FROM playlist_entry WHERE added_by = ?", (person_id,))
+                    conn.execute("DELETE FROM person WHERE id = ?", (person_id,))
+                    for other in others:
+                        # Only a row that was not locked before takes the account's marker: a row locked by itself keeps
+                        # its own lock, which an unlock of the account must not clear.
+                        conn.execute("UPDATE person SET locked_by_account = 1 WHERE id = ? AND locked = 0", (other,))
+                        conn.execute("UPDATE person SET locked = 1 WHERE id = ?", (other,))
+                        # The kept row is locked, so its open reset links end with its devices.
+                        conn.execute(
+                            "UPDATE reset_code SET used_at = ?, claim_token = NULL WHERE person = ? AND used_at IS NULL",
+                            (now_ms(), other),
+                        )
+                        conn.execute(
+                            "UPDATE device SET revoked_at = ? WHERE person = ? AND revoked_at IS NULL", (now_ms(), other)
+                        )
+        for other in [person_id, *others]:
+            self._ended(other, row["navidrome_user"])
 
     # ------------------------------------------------------------------ passwords
 
     def create_reset(self, person_id: str) -> dict[str, Any]:
-        """A one-hour link for somebody who forgot their password (the owner sends it; the owner never learns the new password)."""
+        """A one-hour link for somebody who forgot their password (the owner sends it; the owner never learns the new password).
+
+        Nobody of a locked account gets one: the lock is the account's and ends every open link, so a link could only be a way
+        round it. The menu does not offer it for a locked person either. The link is the ACCOUNT's too: a new one ends the
+        open links of every row of it, not only the row it was asked for."""
         code = new_code()
         now = self._now_ms()
-        with self._reset_lock_for(person_id), self._db.tx() as conn:
-            self._person(conn, person_id)
+        with self._db.read() as conn:
+            key = music_user_key(str(self._person(conn, person_id)["navidrome_user"]))
+        with self._reset_change(key), self._db.tx() as conn:
+            person = self._person(conn, person_id)
+            if music_account_locked(conn, person["navidrome_user"]):
+                raise ApiError("conflict", "This person is locked. Unlock them before making a reset link.")
             # This includes an in-flight claim.  A failed claimant can only release its own still-open claim, so it cannot bring this old
             # code back after its owner has made a replacement.
-            conn.execute(
-                "UPDATE reset_code SET used_at = ?, claim_token = NULL WHERE person = ? AND used_at IS NULL", (now, person_id)
-            )
+            for other in people_of_music_user(conn, person["navidrome_user"]):
+                conn.execute(
+                    "UPDATE reset_code SET used_at = ?, claim_token = NULL WHERE person = ? AND used_at IS NULL",
+                    (now, other["id"]),
+                )
             conn.execute(
                 "INSERT INTO reset_code (id, person, code_hash, created_at, expires_at) VALUES (?,?,?,?,?)",
                 (new_id("rc"), person_id, hash_code(code), now, now + RESET_TTL_S * 1000),
             )
         return {"code": code, "expiresAt": now + RESET_TTL_S * 1000}
 
-    def reset_password(self, code: str, password: object, device_name: str, app_version: str | None) -> dict[str, Any]:
+    def reset_password(self, code: str, password: object, device_name: str | None, app_version: str | None) -> dict[str, Any]:
+        """The link's new password. Every device of the person is signed out; a device is made only when the caller
+        names one (a page names none), and a lock is never lifted: a locked account's link is refused like a dead one."""
         admin = self._need_admin()
         # All ordinary reset refusals are deliberately one answer.  In particular, a too-short password must not say whether the link is live.
         try:
@@ -673,12 +880,19 @@ class Accounts:
         except ApiError:
             raise ApiError("validation", RESET_REFUSED) from None
         with self._db.read() as conn:
-            owner = conn.execute("SELECT person FROM reset_code WHERE code_hash = ?", (hash_code(code),)).fetchone()
+            owner = conn.execute(
+                "SELECT r.person AS person, p.navidrome_user AS navidrome_user FROM reset_code r "
+                "JOIN person p ON p.id = r.person WHERE r.code_hash = ?",
+                (hash_code(code),),
+            ).fetchone()
+            if owner is not None and music_account_locked(conn, owner["navidrome_user"]):
+                # A lock is the account's and ends its links; a link held anyway is no way round it, and says what any dead one says.
+                raise ApiError("validation", RESET_REFUSED)
         if owner is None:
             raise ApiError("validation", RESET_REFUSED)
 
         claim = secrets.token_urlsafe(24)
-        with self._reset_lock_for(owner["person"]):
+        with self._reset_lock_for(music_user_key(str(owner["navidrome_user"]))):
             with self._db.tx() as conn:
                 claimed = conn.execute(
                     "UPDATE reset_code SET claim_token = ? "
@@ -718,20 +932,36 @@ class Accounts:
                     "UPDATE reset_code SET used_at = ?, claim_token = NULL WHERE id = ? AND used_at IS NULL AND claim_token = ?",
                     (self._now_ms(), row["rid"], claim),
                 )
-                if (
-                    finished.rowcount != 1
-                ):  # pragma: no cover - the person's reset lock prevents this process from replacing the claim
-                    raise ApiError("internal")
-                conn.execute("UPDATE person SET failed_logins = 0, locked = 0 WHERE id = ?", (row["id"],))
-                conn.execute("UPDATE device SET revoked_at = ? WHERE person = ? AND revoked_at IS NULL", (now_ms(), row["id"]))
-                device_id, token = issue_device(conn, row["id"], device_name, "phone", app_version)
-        # Every device that was there is signed out and the old password's remembered yes is forgotten (the new device is made after, below).
-        self._ended(row["id"], row["navidrome_user"])
-        return {
-            "deviceToken": token,
-            "device": {"id": device_id, "name": device_name},
-            "person": {"id": row["id"], "name": row["display_name"], "role": row["role"]},
-        }
+                # A lock (or a newer link) of the account may have ended this claim while the music server changed the
+                # password, so the change is not lost: the answer is a dead link's, and nothing is lifted.
+                spent = finished.rowcount == 1
+                # The whole music-server account: a database from before the case rule may hold two rows
+                # of it, and a device left on the other would keep working after the reset.
+                rows = people_of_music_user(conn, row["navidrome_user"]) or [row]
+                account = [other["id"] for other in rows]
+                still_locked = any(other["locked"] for other in rows)
+                for other in account:
+                    # A link lifts no lock, the owner's or one a failed login made: it brings a fresh password, so
+                    # only the count of wrong tries is cleared, and nothing at all while the account is locked.
+                    if spent and not still_locked:
+                        conn.execute("UPDATE person SET failed_logins = 0 WHERE id = ?", (other,))
+                    conn.execute("UPDATE device SET revoked_at = ? WHERE person = ? AND revoked_at IS NULL", (now_ms(), other))
+                device_id: str | None = None
+                token: str | None = None
+                if spent and device_name and not still_locked:
+                    device_id, token = issue_device(conn, row["id"], device_name, "phone", app_version)
+        # Every device that was there is signed out and the old password's remembered yes is forgotten (a device, if asked for, is made above).
+        for other in account:
+            self._ended(other, row["navidrome_user"])
+        if not spent:
+            # The music-server password did change, but the account was locked (or the link replaced) meanwhile: keep the
+            # lock and say what any dead link says, never an internal error.
+            raise ApiError("validation", RESET_REFUSED)
+        made: dict[str, Any] = {"person": {"id": row["id"], "name": row["display_name"], "role": row["role"]}}
+        if device_id is not None and token is not None:
+            made["deviceToken"] = token
+            made["device"] = {"id": device_id, "name": device_name}
+        return made
 
     def _release_reset_claim(self, reset_id: str, claim: str) -> None:
         """Return only this still-open claim to its link; a newer owner link has already made the old row used."""
@@ -751,9 +981,11 @@ class Accounts:
         sign out every device, which let a stranger lock the only owner out of his own server (AUDIT B2). Slowing the guesses is [LoginGuard]'s job;
         a lock is only ever the owner's own act."""
         with self._db.tx() as conn:
-            conn.execute(
-                "UPDATE person SET failed_logins = failed_logins + 1 WHERE navidrome_user = ? AND locked = 0", (username,)
-            )
+            # The row the music server's account is, under any spelling of its name (the same choice a sign-in makes):
+            # before, another case counted against nobody.
+            person = person_of_music_user(conn, username)
+            if person is not None:
+                conn.execute("UPDATE person SET failed_logins = failed_logins + 1 WHERE id = ? AND locked = 0", (person["id"],))
 
     def good_login(self, person_id: str) -> None:
         with self._db.tx() as conn:

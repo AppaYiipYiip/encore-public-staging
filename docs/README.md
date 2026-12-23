@@ -4,7 +4,7 @@ Encore is a music server you run at home and an app on your phone (and soon in a
 
 ## New here? Fifteen minutes, in this order
 
-1. **What it is and where things are (5 min).** `README.md` (one screen), then `docs/guides/getting-started-for-developers.md` sections 1 and 2. Three programs: the Android app (`app/`, Flutter); the Encore server (`server/encore_server`, one Python program that sits beside a Navidrome music server and does everything the app asks, including YouTube, Deezer and lyrics, because the app only ever talks to its own server, ADR-R38); and the shared rules of listening together (`packages/encore_session`). `server/legacy/` holds the older separate services; do not build on them (B-16, P2-07).
+1. **What it is and where things are (5 min).** `README.md` (one screen), then `docs/guides/getting-started-for-developers.md` sections 1 and 2. Two programs: the Android app (`app/`, Flutter); the Encore server (`server/encore_server`, one Python program that sits beside a Navidrome music server and does everything the app asks, including YouTube, Deezer and lyrics, because the app only ever talks to its own server, ADR-R38). `server/legacy/` holds the older separate services; do not build on them (B-16, P2-07).
 2. **What is true now (3 min).** `python tools/roadmap.py brief --role agent`: who is working on what, what the owner reported, what is next. That output is the state; no document is.
 3. **What is wrong or open (3 min).** The register `docs/tasks/AUDIT-BUILT-2026-11-05.md` lists findings `B-1` and up, each with its evidence, the proper fix and the item it lands in. For the item you take, `python tools/roadmap.py notes ITEM`: the pinned **detail** notes come first and name files, lines, traps and the tests that must change.
 4. **How to change something (4 min).** `AGENTS.md`, your task in `docs/tasks/`, the truth documents it cites, `docs/30` (what to do and not to do) and `docs/06` (how a change goes).
@@ -117,7 +117,7 @@ Kinds: `entry`, `truth`, `decision`, `plan`, `history`, `evidence`, `guide`, `re
 | `docs/06-sdlc-and-agent-workflow.md` | truth | Life of a change, review, tracking, CI, doc rules, live-environment safety | keep |
 | `docs/07-testing-and-device-matrix.md` | truth | How to test like people use phones: profiles, conditions, journeys, test data, charters, checklist | keep |
 | `docs/08-roadmap.md` | plan | The plan explained, and the generated list (`tools/check_order.py --write`); the plan itself is `docs/roadmap/order.json` | generated part stays; the prose is cleaned on touch |
-| `docs/09-research-and-measurements.md` | truth | Every number and external fact, with setup and sources | keep |
+| `docs/09-research-and-measurements.md` | history | Every number and external fact, with setup and sources | read-only; not instructions |
 | `docs/10-decisions-needed.md` | decision | The owner's decisions (D-xx) and the open experiments; a decision is recorded once, here | keep; dated by nature (it is a log) |
 | `docs/11-decision-log.md` | decision | The architecture decisions (ADR-R1 and later) with the options compared | keep; dated by nature (it is a log) |
 | `docs/12-app-signing-key.md` | truth | What it is, why losing it is bad, the agreed plan (plain words) | clean on touch (dated narrative) |
@@ -134,9 +134,9 @@ Kinds: `entry`, `truth`, `decision`, `plan`, `history`, `evidence`, `guide`, `re
 | `docs/23-downloads-formats-lyrics-notifications.md` | truth | Formats per situation, the download manifest, server-side lyrics, notifications without push | keep |
 | `docs/24-developer-observability-and-test-environments.md` | truth | Request ids end to end, debug bundles, environments as code, recorded fixtures, kill switches | keep |
 | `docs/25-licences-and-third-party-terms.md` | truth | Every component's licence and every outside service's terms, with obligations | keep |
-| `docs/26-lifecycles-and-processes.md` | truth | Deep read of the code (sync storm, restore and stuck-player root causes), Android developer verification, the life of a song / playlist / phone / person / server, the server's day, the phone's battery budget | keep |
-| `docs/27-story-map.md` | truth | Every step of the Listener, the Host and the Tinkerer, marked designed / partial / missing, and the tasks the holes became | keep |
-| `docs/28-code-level-re-engineering.md` | truth | Module by module: what the code does today, what is structurally wrong, the target shape (player state machine, change feed, feature folders, one server package) | keep |
+| `docs/26-lifecycles-and-processes.md` | history | Deep read of the code (sync storm, restore and stuck-player root causes), Android developer verification, the life of a song / playlist / phone / person / server, the server's day, the phone's battery budget | read-only; not instructions |
+| `docs/27-story-map.md` | history | Every step of the Listener, the Host and the Tinkerer, marked designed / partial / missing, and the tasks the holes became | read-only; not instructions |
+| `docs/28-code-level-re-engineering.md` | history | Module by module: what the code does today, what is structurally wrong, the target shape (player state machine, change feed, feature folders, one server package) | read-only; not instructions |
 | `docs/29-spotify-gap-review.md` | truth | Where Spotify does better, from the owner's walks | clean on touch (dated narrative) |
 | `docs/30-engineering-guide.md` | truth | **Read before coding.** What to do and not to do, taken from what went wrong here, and which rules a machine checks; the thin-client rule; when to ask a stronger model; the PR self-review | keep |
 | `docs/31-connecting-to-a-server.md` | truth | The network, one address, who answers (the key), the race, signed in or not: states, words, tests | clean on touch (dated narrative) |

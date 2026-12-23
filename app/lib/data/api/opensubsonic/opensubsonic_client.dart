@@ -218,17 +218,52 @@ class OpenSubsonicClient {
       case DioExceptionType.cancel:
         return const CancelledFailure();
       case DioExceptionType.badResponse:
+        // A 403 is a locked account: the one refusal the Encore server writes itself at
+        // `/rest`, at the home door and at the public one, and it writes a sentence for the
+        // person. That sentence is kept word for word; every other refusal keeps our own
+        // words, because a music server's text is not written for this app.
+        if (status == 403) {
+          final locked = _lockSentence(e.response?.data);
+          if (locked != null) {
+            return AuthFailure(locked, locked: true, cause: e);
+          }
+        }
         if (status == 401 || status == 403) {
           return AuthFailure('Not authorised', cause: e);
         }
-        if (status == 404) {
-          return NotFoundFailure('Not found', cause: e);
-        }
+        if (status == 404) return NotFoundFailure('Not found', cause: e);
         return ServerFailure('Server error ($status)',
             statusCode: status, cause: e);
       default:
         return NetworkFailure('Network error', cause: e);
     }
+  }
+
+  /// The server's own sentence in a refusal body, or `null` when the body is not one of the
+  /// two shapes it writes for a locked account: a Subsonic error of code 0 at the home door,
+  /// or the API's `forbidden` at the public one. Nothing else in the body is ever read.
+  static String? _lockSentence(Object? data) {
+    var body = data;
+    if (body is String) {
+      try {
+        body = jsonDecode(body);
+      } on FormatException {
+        return null;
+      }
+    }
+    final root = readMap(body);
+    if (root == null) return null;
+    final subsonic = readMap(root['subsonic-response']);
+    if (subsonic != null) {
+      final error = readMap(subsonic['error']);
+      return readInt(error?['code']) == 0
+          ? readString(error?['message'])
+          : null;
+    }
+    final error = readMap(root['error']);
+    return readString(error?['code']) == 'forbidden'
+        ? readString(error?['message'])
+        : null;
   }
 
   // ---------------------------------------------------------- API methods

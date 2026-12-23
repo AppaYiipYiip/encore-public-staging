@@ -1089,14 +1089,22 @@ class PlaybackEngine implements PlaybackFacade {
           _emitSnapshot();
           return;
         }
-        _finishItem();
-        if (_queue.skipPrevious()) {
-          _personStarts();
-          _audibleBySkip = true;
-          PerfMonitor.instance.begin('play.audible');
-          _trace('previous: rebuild the window');
-          await _pressed(_opIntent, () => _loadCurrent(autoplay: true));
+        if (!await _stepToPlayable(_queue.skipPrevious,
+            onwards: _queue.skipPrevious, stopAtStart: true)) {
+          // Nothing behind can play without a connection - or the walk wrapped
+          // onto the only song that can, the one already playing: nothing
+          // moves, what plays goes on, and nothing is waited for (Q30, D-42).
+          _notify(const PlaybackNotice(
+              'The previous songs are not downloaded. Connect to play them.'));
+          return;
         }
+        // Only now: a refused Previous leaves the playing song's listen open, as if nothing was pressed.
+        _finishItem();
+        _personStarts();
+        _audibleBySkip = true;
+        PerfMonitor.instance.begin('play.audible');
+        _trace('previous: rebuild the window');
+        await _pressed(_opIntent, () => _loadCurrent(autoplay: true));
       });
 
   @override
@@ -1232,6 +1240,13 @@ class PlaybackEngine implements PlaybackFacade {
 
   @override
   Future<void> jumpToQueueIndex(int index) => _run(() async {
+        if (index < 0 || index >= _queue.ordered.length) return;
+        // A row that cannot play is refused like a tap on that song (PB-F5, Q30): nothing is loaded, skipped or waited for, and the
+        // queue does not move (a different song starting minutes later, when the network returns, would be a surprise).
+        if (!await _playable(_queue.ordered[index])) {
+          _notify(PlaybackNotice(_notDownloadedWords()));
+          return;
+        }
         if (!_queue.jumpTo(index)) return;
         _personStarts();
         _finishItem();
@@ -1247,8 +1262,15 @@ class PlaybackEngine implements PlaybackFacade {
           _window = const [];
           _loaded = false;
         } else if (wasCurrent) {
+          final wasPlaying = _backend.state.playing;
           _finishItem();
-          await _loadCurrent(autoplay: _backend.state.playing);
+          // The song that plays was taken away: go on to the next entry that can play now, as Next would. When none can, the
+          // player stands on the next one, paused and told why, and waits for nothing (Q30: nothing starts by itself later).
+          if (await _stepToPlayable(() => true, onwards: _queue.skipNext)) {
+            await _loadCurrent(autoplay: wasPlaying);
+          } else {
+            await _loadCurrent(autoplay: false);
+          }
         } else {
           await _syncWindowTail();
         }
@@ -1468,15 +1490,22 @@ class PlaybackEngine implements PlaybackFacade {
     }
   }
 
-  /// Moves the queue forward with [step] (Next, or the song ended) and, while the song it landed on cannot play for lack of a
-  /// connection, on to the next one that can. When none can, the cursor goes back where it was and the answer is `false`.
-  Future<bool> _stepToPlayable(bool Function() step) async {
+  /// Moves the queue with [step] (Next, Previous, or the song ended) and, while the song it landed on cannot play for lack of a
+  /// connection, on with [onwards] to the next one that can (Next when not given: the song behind is looked for in the direction
+  /// the music was going). When none can, the cursor goes back where it was and the answer is `false`.
+  ///
+  /// With [stopAtStart], a walk that comes all the way back to the entry it started on (repeat all, and nothing else can play) has
+  /// moved nowhere: that entry is the one already playing, and it is not taken for a previous song.
+  Future<bool> _stepToPlayable(bool Function() step,
+      {bool Function()? onwards, bool stopAtStart = false}) async {
     final from = _queue.cursor;
     if (!step()) return false;
+    final keepGoing = onwards ?? _queue.skipNext;
     for (var tries = 0; tries < _queue.length; tries++) {
+      if (stopAtStart && _queue.cursor == from) break;
       final item = _queue.current;
       if (item == null || await _playable(item)) return true;
-      if (!_queue.skipNext()) break;
+      if (!keepGoing()) break;
     }
     _queue.jumpTo(from);
     return false;
@@ -1954,6 +1983,11 @@ class PlaybackEngine implements PlaybackFacade {
 
   /// Moves the platform player. Returns when it has answered, when it reports a failure, or after [seekTimeout] (see there).
   Future<void> _seekPlayer(Duration position, {int? index}) async {
+    // Where the player is put is where it comes from: the position it answers a move
+    // with is no jump back from the end of the song, so it is never counted as the
+    // platform player looping it (PB-22) - whichever arrives first, the event or the
+    // end of this call. A real loop goes from the end to the start with no move asked.
+    _lastPosition = position;
     final failed = _seekFailed = Completer<void>();
     try {
       await Future.any<void>([
@@ -2162,7 +2196,16 @@ class PlaybackEngine implements PlaybackFacade {
     // While the player still stands on another song than the current one (a Next has moved the queue, the new song is not there yet and
     // the old one may sound on), what it says is no place in the current song: nobody is told it, and nothing is saved or timed by it.
     if (_loaded && !_playerOnCurrent) return;
+    final previous = _lastPosition;
     _lastPosition = position;
+    // Repeat one is the platform player looping the source itself (LoopMode.one): no index change and no completed
+    // state ever come, and the only sign is the position jumping from the end of the song back to its start. Each
+    // repeat is a hearing of its own (PB-22): close the one before it (a play, once, if half was heard) and start
+    // the next, so N repeats are N plays and never one with all of them added together.
+    if (_loopOne && _loaded && _isRepeat(previous, position)) {
+      final item = _queue.current;
+      if (item != null) _repeatHeard(item);
+    }
     // What the person waits for ends when the music is really moving: the position has passed 200 ms while the player plays (P1-06; the span
     // `play.tap->playing` ends earlier, when the player only says it plays).
     if (position > const Duration(milliseconds: 200) &&
@@ -2202,6 +2245,25 @@ class PlaybackEngine implements PlaybackFacade {
     if (since == null) return;
     _listened += _clock.now().difference(since);
     _playingSince = null;
+  }
+
+  /// Whether a position jump is the platform player looping one song ([_loopOne]) rather than a small
+  /// correction or a seek elsewhere: it comes from the end of the song back to its start.
+  bool _isRepeat(Duration previous, Duration now) {
+    if (now >= previous) return false;
+    if (now > const Duration(seconds: 2)) return false;
+    final length = _backend.duration ?? _queue.current?.duration;
+    return length == null
+        ? previous >= const Duration(seconds: 30)
+        : previous >= length - const Duration(seconds: 2);
+  }
+
+  /// One hearing of the same entry is over because the platform player looped it: close it (a play,
+  /// once, if half was heard: PB-22) and start the next hearing at zero.
+  void _repeatHeard(QueueItem item) {
+    _finishItem();
+    _heard = item;
+    _playingSince = _running ? _clock.now() : null;
   }
 
   /// Closes the listening accounting of the entry that is ending.
@@ -2353,6 +2415,9 @@ class PlaybackEngine implements PlaybackFacade {
   }
 
   Future<void> _persistNow() async {
+    // A Jam has the player: never save its song or place as the person's. What was
+    // theirs before the Jam stays in the store and comes back after a kill (P4-02 R2).
+    if (_sourceId == 'jam') return;
     _lastPersist = _clock.now();
     if (_queue.isEmpty) {
       await _store.clear();
@@ -2378,6 +2443,8 @@ class PlaybackEngine implements PlaybackFacade {
   /// [PlaybackProgress]): on every seek, with every snapshot, and every
   /// [persistEvery] while playing.
   Future<void> _persistProgress() async {
+    // The Jam's place is not the person's, even when it is the same song (P4-02 R2).
+    if (_sourceId == 'jam') return;
     _lastPersist = _clock.now();
     final current = _queue.current;
     if (current == null) return;

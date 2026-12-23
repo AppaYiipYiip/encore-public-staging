@@ -1,6 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Resource shrinking removes drawables nothing references by id; the
-     notification glyph is looked up by NAME at run time (the notification
-     plugin and audio_service take a resource name), so keep it. -->
+<!-- Resource shrinking removes drawables that nothing references by id, but
+     some are looked up by NAME at run time:
+       - ic_stat_encore: the small icon of our notifications and of the media
+         notification (app/lib/app/notifications.dart:50,136,207 and
+         app/lib/app/media_service.dart:16);
+       - audio_service_*: the media notification's play/pause/next/previous
+         buttons below Android 13 (audio_service 0.18.19 resolves each
+         MediaControl icon with getIdentifier, AudioService.java:415-425 and
+         452; the controls are set in
+         app/lib/playback/encore_audio_handler.dart:254-258).
+     Without them the release APK has a media notification with no buttons.
+     .github/workflows/test-apk.yml checks the built APK for them. -->
 <resources xmlns:tools="http://schemas.android.com/tools"
-    tools:keep="@drawable/ic_stat_encore" />
+    tools:keep="@drawable/ic_stat_encore,@drawable/audio_service_*" />

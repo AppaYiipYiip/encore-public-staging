@@ -13,6 +13,11 @@ class FakeDownloadTransport implements DownloadTransport {
   /// First bytes per file; by default a plausible header for the extension.
   final Map<String, List<int>> heads = {};
 
+  /// Last bytes per file; by default a complete Ogg end page for ogg/opus
+  /// (its header type says it is the end), nothing for the rest. A test that
+  /// hands over a cut copy sets a tail without the end flag.
+  final Map<String, List<int>> tails = {};
+
   /// Makes [rename] fail without touching either file.
   bool failRename = false;
   Set<String> active = {};
@@ -65,7 +70,32 @@ class FakeDownloadTransport implements DownloadTransport {
   @override
   Future<List<int>> readHead(String absolutePath, int count) async {
     if (!files.containsKey(absolutePath)) return const [];
-    return heads[absolutePath] ?? _plausibleHead(absolutePath);
+    final head = heads[absolutePath] ?? _plausibleHead(absolutePath);
+    // As a real file read: never more bytes than asked for.
+    return head.take(count).toList();
+  }
+
+  @override
+  Future<List<int>> readTail(String absolutePath, int count) async {
+    if (!files.containsKey(absolutePath)) return const [];
+    final tail = tails[absolutePath] ?? _plausibleTail(absolutePath);
+    // As a real file read: the last bytes, never more than asked for.
+    return tail.length <= count ? tail : tail.sublist(tail.length - count);
+  }
+
+  static List<int> _plausibleTail(String path) {
+    final name =
+        path.endsWith('.new') ? path.substring(0, path.length - 4) : path;
+    final ext = name.contains('.') ? name.split('.').last : '';
+    return switch (ext) {
+      // The last page of a complete Ogg stream: version 0, header type 0x04
+      // (end of stream), no segments.
+      'opus' || 'ogg' || 'oga' => [
+          0x4F, 0x67, 0x67, 0x53, 0x00, 0x04, //
+          ...List.filled(21, 0),
+        ],
+      _ => const [],
+    };
   }
 
   static List<int> _plausibleHead(String path) {
@@ -75,7 +105,12 @@ class FakeDownloadTransport implements DownloadTransport {
     return switch (ext) {
       'flac' => 'fLaC'.codeUnits,
       'opus' || 'ogg' => 'OggS'.codeUnits,
-      'mp3' => 'ID3'.codeUnits,
+      'mp3' => [
+          // A real 192 kbit/s MPEG-1 Layer III frame header: the length floor
+          // is read from the file's own first frame, and a bare 'ID3' tag has
+          // none (then nothing is length-checked at all).
+          0xFF, 0xFB, 0xB0, 0xC0,
+        ],
       'm4a' => [0, 0, 0, 0x20, ...'ftyp'.codeUnits],
       _ => const [0x41, 0x42],
     };
@@ -83,9 +118,15 @@ class FakeDownloadTransport implements DownloadTransport {
 
   @override
   Future<void> deleteFile(String absolutePath) async {
+    if (failDelete.contains(absolutePath)) {
+      throw StateError('the file is in use');
+    }
     deleted.add(absolutePath);
     files.remove(absolutePath);
   }
+
+  /// Paths whose delete fails, as a locked file does.
+  final Set<String> failDelete = {};
 
   @override
   Future<void> rename(String from, String to) async {
@@ -147,6 +188,7 @@ class FakeDownloadTransport implements DownloadTransport {
       relativePath: req.relativePath,
       // The downloader hands the task's own data back with its last word.
       qualityId: req.qualityId,
+      start: req.start,
     ));
   }
 
@@ -164,13 +206,16 @@ class FakeDownloadTransport implements DownloadTransport {
   /// Any update the downloader could send, also for a task this fake never started.
   void send(TransferUpdate update) => _updates.add(update);
 
-  void fail(String trackId, [String error = 'HTTP 500']) {
+  void fail(String trackId,
+      {String error = 'HTTP 500', String? errorKind, int? httpStatus}) {
     final req = requestFor(trackId);
     active.remove(req.taskId);
     _updates.add(TransferUpdate(
       taskId: req.taskId,
       status: TransferStatus.failed,
       error: error,
+      errorKind: errorKind,
+      httpStatus: httpStatus,
     ));
   }
 }

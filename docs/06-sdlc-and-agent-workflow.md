@@ -67,7 +67,7 @@ and the evidence. It must:
 * Every tappable widget has a semantics label; every screen works at font scale 2.0 and with 3-button navigation.
 * Never print, log, screenshot or commit a password; type passwords with `python -I tools/journeys/ui.py typefile <login file>` (types only the `password:` line,
   prints nothing); never screenshot while a password field is visible.
-* Live tests against YouTube are **small** (≤ 10 look-ups per test run), never bursts; never from the owner's machines unless the
+* Live tests against YouTube are **small and spaced**, never bursts or scripted floods; tests of code use fakes (the owner's ruling of 14 Nov 2026 removed the per-run cap); never from the owner's machines unless the
   task says so (`§8`).
 * When stuck for more than 30 minutes on something outside your task (permissions, a broken tool), stop and write it in the PR.
 * At the end: push, mark the PR ready, list in the PR: what changed for a person, evidence, what was not tested and why.
@@ -107,7 +107,7 @@ and the evidence. It must:
 
 The gate writes the merges since the last green run into the run's summary (`GITHUB_STEP_SUMMARY`): when a proof fails, those are the suspects. It has the least permissions it needs (`contents: read`, `actions: read`), no secret beyond the workflow token, and its job takes seconds.
 
-**Planned, not built:** `release.yml` (a tag makes the signed APK, the server images and a GitHub Release with checksums; today a `v*` tag only makes `server-image.yml` publish the server image, and the APK is built by hand with the signing key); markdown lint and a website build; a nightly run of the emulator journeys (`07` section 6) and of the yt-dlp canary; arm64 server images.
+**Planned, not built:** `release.yml` (a tag makes the signed APK, the server images and a GitHub Release with checksums; today a `v*` tag only makes `server-image.yml` publish the server image, and the APK is built by hand (signed with a temporary debug key: B-28 is open)); markdown lint and a website build; a nightly run of the emulator journeys (`07` section 6) and of the yt-dlp canary; arm64 server images.
 
 ## 8. Live environments and safety
 
@@ -119,5 +119,5 @@ The gate writes the merges since the last green run into the run's summary (`GIT
 | Owner's homelab (CT 100–103, host timers, music library, dashboard `:8687`) | separate project | **no** (except what the owner explicitly asks) |
 | Emulators `encore_a07`, `encore_friend`, `encore_api36` | test phones | yes, any time (owner's standing permission) |
 
-Live YouTube tests: ≤ 10 look-ups per run, spaced ≥ 2 s; never bursts; stop at the first "confirm you're not a bot" and report it.
+Live YouTube tests: small and spaced, no scripted floods, tests of code use fakes (the owner's ruling of 14 Nov 2026 removed the per-run cap); stop at the first "confirm you're not a bot" and report it.
 The owner's home address is shared by his family and his homelab.

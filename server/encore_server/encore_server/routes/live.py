@@ -18,6 +18,7 @@ from ..auth import DEVICE_STATE, hash_token, signed_out
 from ..errors import ApiError
 from ..ids import now_ms
 from ..live import END, Connection, Shared
+from ..music_names import music_account_locked
 from .common import Services
 
 log = logging.getLogger("encore_server.api")
@@ -50,10 +51,12 @@ async def live(websocket: WebSocket) -> None:
             return
         with svc.db.read() as conn:
             row = conn.execute(
-                f"SELECT d.id AS device, d.person AS person, {DEVICE_STATE}"  # noqa: S608 - a constant
+                f"SELECT d.id AS device, d.person AS person, p.navidrome_user AS user, {DEVICE_STATE}"  # noqa: S608 - a constant
                 " FROM device d JOIN person p ON p.id = d.person WHERE d.token_hash = ?",
                 (hash_token(token),),
             ).fetchone()
+            # A lock is the ACCOUNT's: a database from before the case rule may hold a second row of it (docs/32 AC-22).
+            locked = row is not None and music_account_locked(conn, row["user"])
             cursor = library.latest_cursor(conn, row["person"]) if row else 0
         # The reason tells a newer app what the close code alone cannot: its key was ended (keep it: never sign in by
         # yourself) or this server never heard of it (a restored backup: sign in again once is what the app did before).
@@ -61,6 +64,8 @@ async def live(websocket: WebSocket) -> None:
             await websocket.close(code=4401, reason="device-unknown")
             return
         why = signed_out(row, now_ms())
+        if why is None and locked:
+            why = "revoked"  # the account is locked: the same answer a revoked device gets, never which row
         if why is not None:
             await websocket.close(code=4401, reason={"revoked": "device-revoked", "expired": "device-expired"}[why])
             return

@@ -599,6 +599,23 @@ void main() {
 
     const failure = AuthFailure('Wrong username or password');
 
+    test(
+        'a locked refusal is on the status whole: the sentence and that it is a lock',
+        () async {
+      const locked = AuthFailure(
+          'This account is locked. Ask the owner of this server to unlock it.',
+          locked: true);
+
+      await runPass(const SyncFailed(locked));
+
+      final on = scriptedScheduler.status.lastFailure;
+      expect(on, isA<AuthFailure>());
+      expect((on! as AuthFailure).locked, isTrue,
+          reason:
+              'the flag must not be lost between the engine and the screen');
+      expect(on.message, locked.message);
+    });
+
     test('a failing browse is on the status', () async {
       await runPass(const SyncCompleted(SyncStats(browseFailure: failure)));
 

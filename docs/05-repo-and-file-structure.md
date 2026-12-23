@@ -52,7 +52,7 @@ encore/                          one repository, one product
 │  │  ├─ deploy/                 compose.yaml, install.sh, encore (the CLI)
 │  │  ├─ Dockerfile  entrypoint.sh  compose.dev.yaml  pyproject.toml
 │  └─ legacy/                    the earlier Python services and the Jam hub, moved into encore_server module by module (P2, P3, P4)
-├─ docs/                         the numbered documents 01 to 34 and README.md (the plan)
+├─ docs/                         the numbered documents 01 to 36 and README.md (the plan)
 │  ├─ tasks/                     task files, QA and audit logs, CLOUD-RESUME
 │  ├─ design/                    screen inventory, directions and reviews (HTML and markdown)
 │  ├─ evidence/                  walks, measurements, drawings of what was seen
@@ -64,7 +64,7 @@ encore/                          one repository, one product
    └─ pull_request_template.md
 ```
 
-**Planned and not made:** `website/` (the public site, built from `docs/guides`, P5), an admin and setup web app for the image (04 §2), `app/integration_test/` (on-device journeys, 07 §6; today they are scripts in `tools/journeys`), and the split of `docs/` into `product/`, `architecture/`, `adr/`, `engineering/` and `history/` (see the OPEN line in `06` §6).
+**Planned and not made:** `website/` (the public site, built from `docs/guides`, P5), an admin and setup web app for the image (04 §2), `app/integration_test/` (on-device journeys, 07 §6; today they are scripts in `tools/journeys`).
 
 **Outside the repository, never committed:**
 ```

@@ -10,8 +10,10 @@ import '../../data/db/app_database.dart';
 import '../../data/repos/downloads_repository.dart';
 import '../../design/tokens.dart';
 import '../../domain/album_names.dart';
+import '../downloads/download_line_providers.dart';
 import '../downloads/download_notifications_prompt.dart';
 import '../downloads/download_providers.dart';
+import '../downloads/download_status.dart';
 import '../instant/release_save.dart';
 import '../instant/song_marks.dart';
 import '../providers.dart';
@@ -123,13 +125,20 @@ class _TrackMenu extends ConsumerWidget {
     final quality = qualityLabel(suffix: track.suffix, bitRate: track.bitRate);
     // Three states of "is this song on the phone" (D-32): chosen by the person for this song alone, there only because of a downloaded
     // playlist or album (cannot be removed from here: that one still wants it), or not there.
-    final ownDownload = ref
-            .watch(pinStateProvider((PinTargetType.track, track.id)))
-            .value
-            ?.pinned ??
-        false;
+    final pinState =
+        ref.watch(pinStateProvider((PinTargetType.track, track.id))).value ??
+            PinState.none;
+    final ownDownload = pinState.pinned;
     final onPhone =
         ref.watch(downloadedIdsProvider).value?.contains(track.id) ?? false;
+    // A FILE of the song, whatever the row says: a refresh keeps the old copy while it runs, and a
+    // failed refresh keeps it too.
+    final hasFile =
+        ref.watch(localCopyIdsProvider).value?.contains(track.id) ?? false;
+    // Remove download is also the cancel of a song that is waiting or running, and the undo of a
+    // Stop: only a song that FAILED and has no copy turns into Download (to try it again now).
+    final canRemove =
+        ownDownload && (hasFile || pinState.failed == 0 || pinState.stopped);
 
     void close() => Navigator.of(context).pop();
 
@@ -213,7 +222,7 @@ class _TrackMenu extends ConsumerWidget {
                 ));
               },
             ),
-            if (ownDownload)
+            if (canRemove)
               _Action(
                 icon: Icons.arrow_circle_down_rounded,
                 iconColor: c.accent,
@@ -224,7 +233,7 @@ class _TrackMenu extends ConsumerWidget {
                   close();
                   await remove.removeSongDownload(track.id);
                   // Another pin (a downloaded playlist or album) may still want it: then it did not leave the phone.
-                  final stays = onPhone &&
+                  final stays = hasFile &&
                       repo != null &&
                       (await repo.desired()).containsKey(track.id);
                   toast(stays
@@ -253,6 +262,12 @@ class _TrackMenu extends ConsumerWidget {
                   unawaited(ref
                       .read(downloadActionsProvider)
                       .pin(PinTargetType.track, track.id));
+                  // A pin that failed keeps its back-off (10 min after the first failure): a tap on Download
+                  // means now, so it takes the same path as "Try again now" for this song.
+                  if (pinState.failed > 0) {
+                    unawaited(ref.read(retryDownloadProvider)(
+                        DownloadTarget.pin(PinTargetType.track, track.id)));
+                  }
                   // Before the menu closes: the question takes the root navigator now, because the menu's own context is gone a moment later.
                   unawaited(askAboutDownloadNotifications(context, ref));
                   close();

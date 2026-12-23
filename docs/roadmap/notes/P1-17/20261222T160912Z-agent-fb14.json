@@ -1,0 +1,9 @@
+{
+ "id": "20261222T160912Z-agent-fb14",
+ "item": "P1-17",
+ "role": "agent",
+ "by": "Claude (implementation sub-agent, 22 Dec)",
+ "at": "2026-12-22T16:09:12Z",
+ "type": "detail",
+ "body": "Advisor, 22 Dec 2026 (the harsh round's top 20, no. 19): no \"Add a server\" button on Home. Home says \"Your library did not open. Close Encore and open it again.\" only when reading the account has failed or has finished and found none, never while it is still reading (a test covers that state). The retry sentence stays for a server that is really away. The unknown cause is on the fault list as not reproduced."
+}

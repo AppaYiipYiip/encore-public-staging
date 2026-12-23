@@ -348,9 +348,11 @@ def test_a_call_that_carries_no_login_is_left_alone(rig: Rig) -> None:
     assert rig.reached() == 40
 
 
-def test_an_api_key_is_left_alone_this_music_server_takes_none(rig: Rig) -> None:
+def test_an_api_key_alone_is_left_alone_this_music_server_takes_none(rig: Rig) -> None:
+    """An API key with no name identifies nobody: the call is passed on untouched, as before."""
     for _ in range(40):
-        assert rig.client.get("/rest/ping.view", params={"u": "marwa", "apiKey": "ndk-abc", "f": "json"}).status_code == 200
+        assert rig.client.get("/rest/ping.view", params={"apiKey": "ndk-abc", "f": "json"}).status_code == 200
+    assert rig.reached() == 40
 
 
 def test_a_form_post_with_the_credential_in_the_body_is_counted_too(rig: Rig) -> None:

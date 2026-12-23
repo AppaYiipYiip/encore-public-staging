@@ -27,6 +27,9 @@ void main() {
   setUpAll(loadAppFonts);
 
   const rejected = AuthFailure('The server did not accept your login');
+  const lockSentence =
+      'This account is locked. Ask the owner of this server to unlock it.';
+  const lockedFailure = AuthFailure(lockSentence, locked: true);
 
   group('the service that replaces the password', () {
     late AppDatabase db;
@@ -164,6 +167,123 @@ void main() {
           reason: 'back on Home');
       expect(find.byKey(const Key('login-problem-banner')), findsNothing);
       expect(service.tried, ['typo', 'new-password']);
+      await closeApp(tester, app.db);
+    });
+
+    testWidgets(
+        'CN-25: signing in again to a locked account says the server\'s sentence, word for word',
+        (tester) async {
+      const locked =
+          'This account is locked. Ask the owner of this server to unlock it.';
+      final adapter = FakeHttpAdapter(routes: {
+        'ping': (_) => FakeResponse.json(subsonicError(0, locked), status: 403),
+      });
+      final app = await pumpApp(tester, overrides: [
+        syncStatusProvider.overrideWith((ref) => Stream.value(refused())),
+        serverSetupServiceProvider.overrideWith((ref) => ServerSetupService(
+              db: ref.watch(databaseProvider),
+              credentials: ref.watch(credentialStoreProvider),
+              dioFactory: () => fakeDio(adapter),
+            )),
+      ]);
+      await settle(tester);
+
+      await tester.tap(find.byKey(const Key('login-problem-banner')));
+      await settle(tester);
+      await tester.enterText(
+          find.byKey(const Key('sign-in-again-password')), 'a password');
+      await tester.tap(find.text('Sign in'));
+      await settle(tester);
+
+      expect(find.text(locked), findsOneWidget);
+      expect(
+          find.text('That password was not accepted. Check it and try again.'),
+          findsNothing);
+      expect(find.byKey(const Key('sign-in-again-password')), findsOneWidget,
+          reason: 'still on the prompt');
+      await closeApp(tester, app.db);
+    });
+
+    testWidgets(
+        'a locked account found by the sync says the server\'s sentence on Home and in the prompt, word for word',
+        (tester) async {
+      final app = await pumpApp(tester, overrides: [
+        syncStatusProvider.overrideWith((ref) => Stream.value(SyncStatus(
+            initialSyncDone: true,
+            lastSuccessAt: DateTime(2026, 10, 12),
+            lastFailure: lockedFailure))),
+      ]);
+      await settle(tester);
+
+      expect(find.textContaining(lockSentence), findsOneWidget);
+      expect(
+          find.textContaining(
+              'Your music, downloads and playlists on this phone are kept.'),
+          findsOneWidget);
+      expect(find.textContaining('did not accept the saved password'),
+          findsNothing,
+          reason: 'the password is not the reason; the account is locked');
+      expect(find.textContaining('Sign in with the new one'), findsNothing);
+
+      await tester.tap(find.byKey(const Key('login-problem-banner')));
+      await settle(tester);
+
+      expect(find.text(lockSentence), findsOneWidget,
+          reason: 'the header repeats the server, word for word');
+      expect(find.textContaining('probably changed'), findsNothing);
+      await closeApp(tester, app.db);
+    });
+
+    testWidgets(
+        'an unlocked account: a sync that works takes the sentence away',
+        (tester) async {
+      final status = StreamController<SyncStatus>.broadcast();
+      addTearDown(status.close);
+      final app = await pumpApp(tester, overrides: [
+        syncStatusProvider.overrideWith((ref) => status.stream),
+      ]);
+      await settle(tester);
+
+      status.add(SyncStatus(
+          initialSyncDone: true,
+          lastSuccessAt: DateTime(2026, 10, 12),
+          lastFailure: lockedFailure));
+      await settle(tester);
+      expect(find.textContaining(lockSentence), findsOneWidget);
+
+      status.add(SyncStatus(
+          initialSyncDone: true, lastSuccessAt: DateTime(2026, 10, 15, 21)));
+      await settle(tester);
+
+      expect(find.byKey(const Key('login-problem-banner')), findsNothing);
+      expect(find.textContaining(lockSentence), findsNothing);
+      await closeApp(tester, app.db);
+    });
+
+    testWidgets(
+        'locked, then a plain wrong password: the lock sentence does not stick',
+        (tester) async {
+      final status = StreamController<SyncStatus>.broadcast();
+      addTearDown(status.close);
+      final app = await pumpApp(tester, overrides: [
+        syncStatusProvider.overrideWith((ref) => status.stream),
+      ]);
+      await settle(tester);
+
+      status.add(SyncStatus(
+          initialSyncDone: true,
+          lastSuccessAt: DateTime(2026, 10, 12),
+          lastFailure: lockedFailure));
+      await settle(tester);
+      expect(find.textContaining(lockSentence), findsOneWidget);
+
+      status.add(refused());
+      await settle(tester);
+
+      expect(find.textContaining(lockSentence), findsNothing);
+      expect(
+          find.textContaining('Your server did not accept the saved password.'),
+          findsOneWidget);
       await closeApp(tester, app.db);
     });
 

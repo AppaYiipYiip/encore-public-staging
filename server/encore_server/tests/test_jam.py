@@ -176,6 +176,17 @@ def test_people_and_devices_are_told_apart_by_server_and_id_together() -> None:
     assert jam.join(kicked.state, person("sara"), "sara", info("d-sara"), now_ms=0).refused is None
 
 
+def test_a_role_change_is_read_at_once_because_nothing_of_it_is_cached() -> None:
+    """No host transfer exists yet. If one is added, the queue rights follow the member's role as it is at the press."""
+    state = build({})
+    clear = {"op": "clearAfter", "entry": 1}
+    assert jam.apply(state, person("sara"), device("d-sara"), clear, base_rev=state["rev"], now_ms=0).refused == "host_only"
+
+    promoted = copy.deepcopy(state)
+    next(m for m in promoted["members"] if m["person"] == person("sara"))["role"] = "host"
+    assert jam.apply(promoted, person("sara"), device("d-sara"), clear, base_rev=promoted["rev"], now_ms=0).refused is None
+
+
 @pytest.mark.parametrize(
     "broken",
     [

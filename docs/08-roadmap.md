@@ -139,8 +139,8 @@ The conditions of the twelve phases the first draft had (history, D-57), and the
 | 72 | P3-30 | Behind the scenes: set a password key at install, and make backups secret | M | built | none | 29 to 58 |
 | 73 | P2-14 | Lyrics come from your own server | S | todo | none | 29 to 59 |
 | 74 | P3-03 | Behind the scenes: each phone gets its own key to the server | M | todo | none | 30 to 60 |
-| 75 | P2-20 | Behind the scenes: the app keeps only a device key, not your music server password | L | todo | P2-12, P2-14, P3-03, P2-15* | 32 to 65 |
-| 76 | P2-19 | The app finds your server without typing an address | L | todo | P2-20 | 34 to 69 |
+| 75 | P2-19 | The app finds your server without typing an address | L | todo | P2-20* | 32 to 65 |
+| 76 | P2-20 | Behind the scenes: the app keeps only a device key, not your music server password | L | todo | P2-12, P2-14, P3-03, P2-15* | 34 to 69 |
 | 77 | P2-10 | Sign in by invitation, and bring your own music | M | todo | P2-19 | 35 to 70 |
 | 78 | P4-02 | Jam: listen together | L | todo | P2-08, P2-09, P3-18*, P3-28, P4-23* | 37 to 75 |
 | 79 | N-56 | Playlists you and a friend on your server both add to | M | todo | none | 38 to 76 |
@@ -212,7 +212,7 @@ The conditions of the twelve phases the first draft had (history, D-57), and the
 | 145 | N-01 | Share a song, album or playlist as a link | M | todo | none | 96 to 192 |
 | 146 | N-02 | Export a playlist as a file | S | todo | none | 96 to 193 |
 
-**Later** (31 items: future work to keep in mind and not bother with now, D-58; no estimate)
+**Later** (33 items: future work to keep in mind and not bother with now, D-58; no estimate)
 
 | Item | What | Size | Needs |
 |------|------|------|-------|
@@ -247,6 +247,8 @@ The conditions of the twelve phases the first draft had (history, D-57), and the
 | N-53 | Behind the scenes: the server knows where a library song's file really lies | M | N-38 |
 | P4-25 | Join a friend's Jam without a server of your own | M | P4-10 |
 | P4-26 | Jam: motion that shows who is listening, two or many | M | P4-02 |
+| N-57 | Find and remove what makes the project folder 72 GB (nobody needs it to work on Encore; the class list is already made) | M | none |
+| N-58 | Try Encore on the two real phones side by side with other players | M | none |
 
 **Done** (27 items with their proof; what is left inside them is in `history/reviews-2026-10-31.md#audit`)
 

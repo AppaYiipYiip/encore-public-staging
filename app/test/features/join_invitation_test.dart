@@ -70,6 +70,7 @@ void main() {
     FakeResponse? info,
     FakeResponse? redeem,
     bool musicLoginWorks = true,
+    FakeResponse? musicLogin,
   }) {
     redeemed = 0;
     return adapter = FakeHttpAdapter(routes: {
@@ -89,9 +90,12 @@ void main() {
                 {'username': 'mia', 'address': 'https://music.example'},
                 status: 201);
       },
-      'ping': (_) => musicLoginWorks
-          ? FakeResponse.json(subsonicOk({}))
-          : FakeResponse.json(subsonicError(40, 'Wrong username or password')),
+      'ping': (_) =>
+          musicLogin ??
+          (musicLoginWorks
+              ? FakeResponse.json(subsonicOk({}))
+              : FakeResponse.json(
+                  subsonicError(40, 'Wrong username or password'))),
     });
   }
 
@@ -308,6 +312,26 @@ void main() {
         reason: 'and the person is past the sign-in screens');
     expect(adapter.requests.any((r) => r.apiMethod == 'ping'), isTrue,
         reason: 'the music server accepted the new login');
+    await closeApp(tester, db);
+  });
+
+  testWidgets(
+      'CN-25: a locked account met while signing in after joining says the server\'s sentence',
+      (tester) async {
+    const locked =
+        'This account is locked. Ask the owner of this server to unlock it.';
+    server(
+        musicLogin: FakeResponse.json(subsonicError(0, locked), status: 403));
+    final db = await open(tester);
+
+    await fill(tester, 'mia', 'a long password');
+    await tester.tap(find.text('Join'));
+    await tester.runAsync(() => Future<void>.delayed(
+        const Duration(milliseconds: 50))); // the fake network answers
+    await settle(tester);
+
+    expect(find.text(locked), findsOneWidget);
+    expect(find.textContaining('signing in did not work'), findsNothing);
     await closeApp(tester, db);
   });
 

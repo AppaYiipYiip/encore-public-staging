@@ -23,6 +23,7 @@ from . import jam, playback, refs
 from .auth import DEVICE_STATE, signed_out
 from .errors import ApiError
 from .ids import is_id, new_id, now_ms
+from .music_names import music_account_locked
 from .setup_code import ALPHABET, normalize
 
 CODE_LENGTH = 10
@@ -42,6 +43,7 @@ _REFUSALS: dict[str, tuple[str, str]] = {
     "not_member": ("forbidden", "Join the Jam on this device first."),
     "not_attached": ("forbidden", "Join the Jam on this device first."),
     "host_only": ("forbidden", "Only the person who started the Jam can do that."),
+    "not_yours": ("forbidden", "You can only remove a song you added."),
     "no_such_entry": ("not_found", "That song is not in the Jam's list."),
     "queue_full": ("validation", "The Jam's list is full."),
     "nothing_to_play": ("validation", "There is nothing to play."),
@@ -140,13 +142,15 @@ def jam_of(conn: sqlite3.Connection, person: str) -> str | None:
 def _device_row(conn: sqlite3.Connection, person: str, device: str) -> sqlite3.Row:
     """This person's device, signed in now, and the person not locked: checked inside the transaction that changes the Jam."""
     row = conn.execute(
-        f"SELECT d.name AS device_name, p.display_name AS person_name, {DEVICE_STATE}"  # noqa: S608 - a constant
+        f"SELECT d.name AS device_name, p.display_name AS person_name, p.navidrome_user AS user, {DEVICE_STATE}"  # noqa: S608 - a constant
         " FROM device d JOIN person p ON p.id = d.person WHERE d.id = ? AND d.person = ?",
         (device, person),
     ).fetchone()
     # The same reason the sign-in gives (routes/common.py): without one a newer app takes this for an older server, forgets
     # its key and signs in again, which an ended device must never do.
     why = "unknown" if row is None else signed_out(row, now_ms())
+    if why is None and music_account_locked(conn, row["user"]):
+        why = "revoked"  # a lock is the ACCOUNT's (docs/32 AC-22), also on a second row of it
     if why is not None:
         raise ApiError(
             "unauthorized", "This device is not signed in any more. Sign in again.", details={"reason": f"device-{why}"}
@@ -161,16 +165,21 @@ def _reconciled(conn: sqlite3.Connection, place: Place, state: dict[str, Any]) -
         if state["ended"] or m["person"]["server"] != place.server_id:
             continue
         person = m["person"]["id"]
-        allowed = conn.execute("SELECT 1 FROM person WHERE id = ? AND locked = 0", (person,)).fetchone()
-        if allowed is None:
+        mine = conn.execute("SELECT navidrome_user FROM person WHERE id = ?", (person,)).fetchone()
+        # A lock is the ACCOUNT's: a second row for the same music-server account may hold it (docs/32 AC-22).
+        allowed = mine is not None and not music_account_locked(conn, mine["navidrome_user"])
+        if not allowed:
             state = jam.leave(state, m["person"], now_ms=now).state
             continue
         for d in list(m["devices"]):
             row = conn.execute(
-                f"SELECT {DEVICE_STATE} FROM device d JOIN person p ON p.id = d.person WHERE d.id = ? AND d.person = ?",  # noqa: S608 - a constant
+                f"SELECT p.navidrome_user AS user, {DEVICE_STATE} FROM device d JOIN person p ON p.id = d.person WHERE d.id = ? AND d.person = ?",  # noqa: S608 - a constant
                 (d["device"]["id"], person),
             ).fetchone()
-            if signed_out(row, now) is not None and not state["ended"]:
+            out = signed_out(row, now)
+            if out is None and row is not None and music_account_locked(conn, row["user"]):
+                out = "revoked"
+            if out is not None and not state["ended"]:
                 state = jam.detach(state, m["person"], d["device"], now_ms=now).state
     return state
 

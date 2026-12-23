@@ -3,8 +3,9 @@
 Pure and deterministic: no database, no clock of its own (the caller passes the server's time). A state is a dict of JSON values; every function
 returns an `Outcome` with a new state and never changes the state it was given. Nothing here is routed yet.
 
-The rules are Spotify Jam's, and the old reducer's (the package that went with P4-02): everybody in a Jam plays, pauses, skips, seeks and edits the
-queue; the host alone picks the speaker, sets the volume, removes people and closes the door. `tests/fixtures/jam_cases.json` is the table of
+The rules are Spotify Jam's, and the old reducer's (the package that went with P4-02): everybody in a Jam plays, pauses, skips, seeks and adds to
+the queue, and removes a song they added; the host alone clears and moves the queue, removes anybody's song, picks the speaker, sets the volume,
+removes people and closes the door. `tests/fixtures/jam_cases.json` is the table of
 cases, written so that another client can run it too.
 """
 
@@ -501,7 +502,7 @@ def apply(state: State, person: Ident, device: Ident, command: dict[str, Any], *
         seen = _count(base_rev)
         if op in PRESSES and seen < after["transportRev"]:
             return False  # a late press never wins
-        moved = handler(after, command, _Who(of["person"], mine["device"], seen), now_ms)
+        moved = handler(after, command, _Who(of["person"], mine["device"], seen, host=of["role"] == "host"), now_ms)
         if moved and op in PRESSES:
             after["failedInARow"] = 0
         return moved
@@ -514,6 +515,8 @@ class _Who:
     person: Ident
     device: Ident
     base_rev: int
+    #: The person started the Jam: the host alone moves songs and clears, and removes others' songs (REQ-JAM-13).
+    host: bool
 
 
 def _play(state: State, command: dict[str, Any], who: _Who, now_ms: int) -> bool:
@@ -604,6 +607,9 @@ def _remove(state: State, command: dict[str, Any], who: _Who, now_ms: int) -> bo
     at = _find(state, command.get("entry", 0))
     if at is None:
         return False
+    # REQ-JAM-13: everybody may remove a song they added; the host any song.
+    if not who.host and state["queue"][at]["addedBy"] != who.person:
+        raise _Refused("not_yours")
     del state["queue"][at]
     if not state["queue"]:
         state["index"] = 0
@@ -621,6 +627,8 @@ def _remove(state: State, command: dict[str, Any], who: _Who, now_ms: int) -> bo
 
 
 def _move(state: State, command: dict[str, Any], who: _Who, now_ms: int) -> bool:
+    if not who.host:
+        raise _Refused("host_only")
     if "after" not in command:
         raise _Refused("invalid")
     entry, after = command.get("entry", 0), command["after"]
@@ -710,6 +718,8 @@ def _end(state: State, command: dict[str, Any], who: _Who, now_ms: int) -> bool:
 def _clear_after(state: State, command: dict[str, Any], who: _Who, now_ms: int) -> bool:
     """Everything after the current song goes: one command, not one for each song of a long list. It names the current entry, so a press made
     while another song was current changes nothing."""
+    if not who.host:
+        raise _Refused("host_only")
     if not _is_current(state, command):
         return False
     del state["queue"][state["index"] + 1 :]
