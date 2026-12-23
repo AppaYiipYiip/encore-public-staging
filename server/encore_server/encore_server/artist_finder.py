@@ -17,7 +17,8 @@ docs/11 ADR-R46).
 "none" (an artist it is still resolving carries an id), so the list is made of settled misses, not of pictures on their way.
 
 **Pace.** Part of the hourly errands, at most 20 artists a pass, three songs at most per artist, a pause between look-ups; a miss is remembered for a
-week, and a catalogue that could not be asked ends the pass and is not remembered as a miss. A scan of the music server that is running (the cover finder,
+week, a failed attempt is retried at the next pass, a written picture is fetched again when its file is gone, and a catalogue that could not be asked
+ends the pass and is not remembered as a miss. A scan of the music server that is running (the cover finder,
 which runs just before, asks for one whenever it found a picture) is waited for, up to a minute, so the pass is not lost for an hour (B-127).
 """
 
@@ -189,7 +190,7 @@ class ArtistFinder:
         now = self._clock()
         due = self._due(listed, now)
         wrote = False
-        for artist_id, name in due:
+        for artist_id, name, source_url in due:
             if report.looked >= self._per_pass:
                 report.complete = False
                 break
@@ -197,15 +198,18 @@ class ArtistFinder:
             if folder is None or self._has_picture_file(folder):
                 continue  # nowhere the server may write, or a picture of the Host's own there: nothing is asked of the catalogue
             report.looked += 1
-            try:
-                url = self._ask(name, songs)
-            except LookupUnavailable as error:
-                log.info("the catalogue could not be asked (%s); the pass stops, nothing is remembered", error)
-                report.looked -= 1
-                report.complete = False
-                break
+            url = source_url  # the address a failed attempt already had: tried again before the catalogue is asked
+            if url is None:
+                try:
+                    url = self._ask(name, songs)
+                except LookupUnavailable as error:
+                    log.info("the catalogue could not be asked (%s); the pass stops, nothing is remembered", error)
+                    report.looked -= 1
+                    report.complete = False
+                    break
             data = self._fetch(url) if url else None
             written = data is not None and self._write(folder, data)
+            # outcome 'none' with an address means "the catalogue named a picture and it was not written", not "no picture exists".
             self._remember(artist_id, name, now, "found" if written else "none", url)
             self._sleep(self._pause)
             if written:
@@ -219,20 +223,24 @@ class ArtistFinder:
                 log.info("could not ask the music server to scan", exc_info=True)
         return report
 
-    def _due(self, listed: list[tuple[str, str]], now: int) -> list[tuple[str, str]]:
-        """The listed artists to look for now: those not asked about within the window, the ones asked about longest ago (never: first) at the front,
-        so a pass that stops at its limit goes on with others at the next."""
+    def _due(self, listed: list[tuple[str, str]], now: int) -> list[tuple[str, str, str | None]]:
+        """The listed artists to look for now, with the address already known for each, if any: those not asked about within the window, the ones
+        asked about longest ago (never: first) at the front, so a pass that stops at its limit goes on with others at the next.
+
+        A row is a settled miss only when the catalogue answered nothing (`source_url` is None). A failed fetch or write keeps
+        its address and is retried at the next pass; a written picture is looked at again because its file may be gone."""
         with self._db.read() as conn:
-            tried = {
-                row["artist_id"]: row["tried_at"]
-                for row in conn.execute("SELECT artist_id, tried_at FROM artist_picture").fetchall()
+            rows = {
+                row["artist_id"]: (row["tried_at"], row["source_url"])
+                for row in conn.execute("SELECT artist_id, tried_at, source_url FROM artist_picture").fetchall()
             }
         due = [
-            (artist_id, name)
+            (artist_id, name, rows[artist_id][1] if artist_id in rows else None)
             for artist_id, name in listed
-            if (tried.get(artist_id) is None or now - tried[artist_id] >= RETRY_AFTER_MS) and not is_unknown_artist(name)
+            if (artist_id not in rows or rows[artist_id][1] is not None or now - rows[artist_id][0] >= RETRY_AFTER_MS)
+            and not is_unknown_artist(name)
         ]
-        due.sort(key=lambda item: tried.get(item[0]) or 0)
+        due.sort(key=lambda item: rows[item[0]][0] if item[0] in rows else 0)
         return due
 
     def _ask(self, name: str, songs: list[tuple[str, str | None]]) -> str | None:
