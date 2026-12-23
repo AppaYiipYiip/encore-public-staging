@@ -513,6 +513,9 @@ class CatalogueArtistScreen extends ConsumerWidget {
     final fetched =
         preloaded == null ? ref.watch(catalogueArtistProvider(artistId)) : null;
     final artist = preloaded ?? fetched?.value;
+    // The popular songs need only the id: asked while the identity loads, not after it (a warm from the search result is joined,
+    // never asked a second time).
+    final top = ref.watch(catalogueArtistTopProvider(artistId));
     if (artist == null) {
       return _Unavailable(
         loading: fetched?.isLoading ?? false,
@@ -522,7 +525,6 @@ class CatalogueArtistScreen extends ConsumerWidget {
     }
 
     final releasesKey = (artistId, artist.name);
-    final top = ref.watch(catalogueArtistTopProvider(artistId));
     ref.watch(artistWarmupProvider(artistId));
     final releases = ref.watch(catalogueArtistReleasesProvider(releasesKey));
     PerfMonitor.instance.pageShell('artist');

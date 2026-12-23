@@ -4,11 +4,13 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/connection.dart' show serverReachabilityProvider;
 import '../../app/navigation.dart';
 import '../../data/catalogue/catalogue_models.dart';
 import '../../data/db/app_database.dart' show TrackRow;
 import '../../data/repos/downloads_repository.dart' show PinTargetType;
 import '../../design/tokens.dart';
+import '../catalogue/catalogue_providers.dart';
 import '../catalogue/catalogue_widgets.dart' show formatFans;
 import '../common/away_words.dart';
 import '../common/cover_art.dart';
@@ -54,6 +56,11 @@ class _SearchResultsViewState extends ConsumerState<SearchResultsView> {
   /// The catalogue song the service was last asked to have ready: one per search, once.
   String? _prepared;
 
+  /// The artist the results are warming (one subscription per door) and its key: replaced when the search changes, closed
+  /// with the page. A warm is never a second request: the page joins these subscriptions.
+  List<ProviderSubscription<Object?>> _warms = const [];
+  String? _warmKey;
+
   void _prepareLikelyTap(AssembledSearch found) {
     final candidate =
         found.top is SongHit ? found.top! as SongHit : found.songs.firstOrNull;
@@ -64,6 +71,54 @@ class _SearchResultsViewState extends ConsumerState<SearchResultsView> {
     // The person is reading the results: have the service look the likely song up now (a first play spends seconds in the look-up),
     // so the tap that probably follows starts at the download.
     unawaited(ref.read(instantControllerProvider.notifier).prepare(track));
+  }
+
+  void _closeWarm() {
+    for (final warm in _warms) {
+      warm.close();
+    }
+    _warms = const [];
+    _warmKey = null;
+  }
+
+  /// Starts the artist page's own work for the result likely to be tapped while the person reads the results: the catalogue
+  /// identity of a library artist (the name search the page begins with) and the popular songs. The same artist is warmed once
+  /// however often the query is rebuilt; when the answer has settled and names another artist (or none), the old warm is
+  /// replaced or closed in this one call, so a search never keeps warming the last one. A hit that exists only on the phone has
+  /// no catalogue id and is not warmed.
+  void _warmLikelyTap(AssembledSearch found, {required bool settled}) {
+    if (!ref.read(catalogueOfferedProvider) ||
+        ref.read(serverReachabilityProvider).isAway) {
+      _closeWarm();
+      return;
+    }
+    final top = found.top;
+    final hit = top is ArtistHit && top.catalogue != null
+        ? top
+        : found.artists.where((h) => h.catalogue != null).firstOrNull;
+    if (hit == null) {
+      if (settled) _closeWarm();
+      return;
+    }
+    final libraryId = hit.local?.id ?? hit.libraryId;
+    final key = libraryId != null
+        ? 'library:$libraryId'
+        : 'artist:${hit.catalogue!.id}';
+    if (key == _warmKey) return;
+    _closeWarm();
+    _warmKey = key;
+    _warms = [
+      if (libraryId != null)
+        ref.listenManual(libraryArtistCatalogueProvider(libraryId), (_, __) {}),
+      ref.listenManual(
+          catalogueArtistTopProvider(hit.catalogue!.id), (_, __) {}),
+    ];
+  }
+
+  @override
+  void dispose() {
+    _closeWarm();
+    super.dispose();
   }
 
   @override
@@ -96,8 +151,11 @@ class _SearchResultsViewState extends ConsumerState<SearchResultsView> {
       local: local.requireValue,
       catalogue: catalogue.value,
     );
-    WidgetsBinding.instance
-        .addPostFrameCallback((_) => mounted ? _prepareLikelyTap(found) : null);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _prepareLikelyTap(found);
+      _warmLikelyTap(found, settled: catalogue.hasValue || catalogue.hasError);
+    });
     // The songs the server already knows it cannot get are marked (N-13): one question for the whole list, once the rows are drawn. A catalogue song has no
     // ref on the phone, so it is described; a row of the phone's own library (the song somebody tapped is one from then on) is asked about by its ref id,
     // the exact identity (B-128). A row with a file or on the phone is never asked about: it plays.

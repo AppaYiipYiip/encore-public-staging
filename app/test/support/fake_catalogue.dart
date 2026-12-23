@@ -77,9 +77,13 @@ class FakeCatalogue implements CatalogueClient {
     return results.albums;
   }
 
+  /// A slow identity: [artist] is asked (and counted) but does not answer until this is completed.
+  Completer<void>? artistGate;
+
   @override
   Future<CatalogueArtist?> artist(String artistId) async {
     lookups.add('artist:$artistId');
+    await artistGate?.future;
     return artistsById[artistId];
   }
 

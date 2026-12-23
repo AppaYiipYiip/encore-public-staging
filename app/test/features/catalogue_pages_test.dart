@@ -1,3 +1,7 @@
+import 'dart:async';
+
+import 'package:encore/app/connection.dart'
+    show ServerReachability, serverReachabilityProvider;
 import 'package:encore/app/server_kind.dart';
 import 'package:encore/core/result.dart';
 import 'package:encore/data/catalogue/catalogue_models.dart';
@@ -13,6 +17,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 import '../support/fake_catalogue.dart';
+import '../support/reachability.dart';
 import '../support/test_app.dart';
 
 class _Portal implements RequestBackend {
@@ -406,6 +411,182 @@ void main() {
 
       expect(catalogue.asked, greaterThan(before),
           reason: 'Try again asks the catalogue again');
+      await closeApp(tester, app.db);
+    });
+
+    testWidgets(
+        'a deep link asks the popular songs before the artist itself answers',
+        (tester) async {
+      final catalogue = _catalogue()..artistGate = Completer();
+      final app = await pumpApp(
+        tester,
+        size: const Size(390, 1800),
+        overrides: [
+          catalogueClientProvider.overrideWithValue(catalogue),
+          requestBackendProvider.overrideWith((ref) async => _Portal()),
+        ],
+      );
+
+      final element = tester.element(find.byType(Scaffold).first);
+      GoRouter.of(element).go('/search/catalogue/artist/1');
+      await settle(tester);
+
+      expect(catalogue.lookups, contains('artist:1'));
+      expect(catalogue.lookups, contains('top:1'),
+          reason: 'the songs do not wait for the identity');
+
+      catalogue.artistGate!.complete();
+      await settle(tester);
+
+      expect(find.text('Popular'), findsOneWidget);
+      expect(find.text('cardigan'), findsOneWidget);
+      await closeApp(tester, app.db);
+    });
+
+    testWidgets(
+        'a search warms the artist it will open, and the page joins it: one top request',
+        (tester) async {
+      final catalogue = _catalogue();
+      final app = await pumpApp(
+        tester,
+        size: const Size(390, 1800),
+        overrides: [
+          catalogueClientProvider.overrideWithValue(catalogue),
+          requestBackendProvider.overrideWith((ref) async => _Portal()),
+        ],
+      );
+
+      await search(tester, 'Taylor Swift');
+      expect(catalogue.lookups.where((l) => l == 'top:1').length, 1,
+          reason: 'the result warms the page before the tap');
+
+      await tester.tap(find.byKey(const Key('top-result')));
+      await settle(tester);
+
+      expect(catalogue.lookups.where((l) => l == 'top:1').length, 1,
+          reason: 'the page joins the warm: no second request');
+      expect(find.text('Popular'), findsOneWidget);
+      expect(find.text('cardigan'), findsOneWidget);
+      await closeApp(tester, app.db);
+    });
+
+    testWidgets(
+        'typing more asks nothing again, and a new search warms its own artist instead',
+        (tester) async {
+      final catalogue = _catalogue();
+      final app = await pumpApp(
+        tester,
+        size: const Size(390, 1800),
+        overrides: [
+          catalogueClientProvider.overrideWithValue(catalogue),
+          requestBackendProvider.overrideWith((ref) async => _Portal()),
+        ],
+      );
+
+      await search(tester, 'Taylor');
+      expect(catalogue.lookups.where((l) => l == 'top:1').length, 1);
+
+      await tester.enterText(find.byType(TextField), 'Taylor Swift');
+      await tester.pump(const Duration(milliseconds: 600));
+      await settle(tester);
+      expect(catalogue.lookups.where((l) => l == 'top:1').length, 1,
+          reason: 'the same artist is not asked again for every keystroke');
+
+      const phoebe = CatalogueArtist(
+          id: '7', name: 'Phoebe Bridgers', fans: 500000, albumCount: 4);
+      catalogue.results = const CatalogueResults(artists: [phoebe]);
+      catalogue.artistsById['7'] = phoebe;
+      catalogue.topTracksByArtist['7'] = [
+        const CatalogueTrack(
+            id: 't7', title: 'Motion Sickness', artistName: 'Phoebe Bridgers'),
+      ];
+      await tester.enterText(find.byType(TextField), 'Phoebe Bridgers');
+      await tester.pump(const Duration(milliseconds: 600));
+      await settle(tester);
+
+      expect(catalogue.lookups, contains('top:7'),
+          reason: 'the warm follows the new search');
+      expect(catalogue.lookups.where((l) => l == 'top:1').length, 1,
+          reason: 'the previous artist is not asked again');
+      expect(find.text('Taylor Swift'), findsNothing,
+          reason: 'nor shown: the previous search is gone');
+      await closeApp(tester, app.db);
+    });
+
+    testWidgets(
+        'an artist of your library warms the page it opens: the identity search and its songs, each once',
+        (tester) async {
+      const periphery = CatalogueArtist(id: '77', name: 'Periphery', fans: 900);
+      final catalogue =
+          FakeCatalogue(const CatalogueResults(artists: [periphery]))
+            ..artistsById['77'] = periphery
+            ..artistsByName['periphery'] = [periphery]
+            ..topTracksByArtist['77'] = [
+              const CatalogueTrack(
+                  id: 'pt1', title: 'Wildfire', artistName: 'Periphery'),
+            ];
+      final app = await pumpApp(
+        tester,
+        size: const Size(390, 1800),
+        overrides: [
+          catalogueClientProvider.overrideWithValue(catalogue),
+          requestBackendProvider.overrideWith((ref) async => _Portal()),
+        ],
+      );
+
+      await search(tester, 'Periphery');
+      expect(catalogue.artistSearches, contains('Periphery'),
+          reason: 'the page finds which catalogue artist this is by name');
+      expect(catalogue.lookups, contains('top:77'));
+
+      await tester.tap(find.byKey(const Key('top-result')));
+      await settle(tester);
+
+      expect(catalogue.lookups.where((l) => l == 'top:77').length, 1,
+          reason: 'the page joins the warm instead of asking again');
+      expect(find.text('Popular'), findsOneWidget);
+      expect(find.text('Wildfire'), findsOneWidget);
+      await closeApp(tester, app.db);
+    });
+
+    testWidgets(
+        'an artist that exists only on this phone is not warmed: there is no catalogue id to ask',
+        (tester) async {
+      final catalogue = FakeCatalogue();
+      final app = await pumpApp(tester, overrides: [
+        catalogueClientProvider.overrideWithValue(catalogue),
+        requestBackendProvider.overrideWith((ref) async => _Portal()),
+      ]);
+
+      await search(tester, 'Alcest');
+
+      expect(find.text('Alcest'), findsWidgets);
+      expect(catalogue.lookups, isEmpty,
+          reason: 'a local-only artist has nothing to warm, and never crashes');
+      await closeApp(tester, app.db);
+    });
+
+    testWidgets(
+        'offline: the page shows what it showed before, and nothing is warmed',
+        (tester) async {
+      final catalogue = _catalogue();
+      final app =
+          await pumpApp(tester, size: const Size(390, 1800), overrides: [
+        serverReachabilityProvider.overrideWith(
+            () => FixedReachability(ServerReachability.serverAway)),
+        catalogueClientProvider.overrideWithValue(catalogue),
+        requestBackendProvider.overrideWith((ref) async => _Portal()),
+      ]);
+
+      await search(tester, 'Alcest');
+
+      expect(catalogue.lookups, isEmpty,
+          reason: 'nothing is warmed while the server is away');
+      expect(catalogue.searches, 0,
+          reason: 'the catalogue is not asked either');
+      expect(find.text('Alcest'), findsWidgets,
+          reason: 'the phone\'s own library still answers');
+      expect(find.text('More results need your server.'), findsOneWidget);
       await closeApp(tester, app.db);
     });
   });

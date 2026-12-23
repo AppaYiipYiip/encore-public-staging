@@ -75,6 +75,7 @@ abstract final class Nav {
   /// [replace]: the page being left is not worth going back to (an artist page that stood in for another one), so it is replaced.
   static void artist(BuildContext c, String id, {bool replace = false}) {
     PerfMonitor.instance.pageOpening('artist');
+    PerfMonitor.instance.begin('open.artist.popular');
     final location = '/${_branch(c)}/artist/${Uri.encodeComponent(id)}';
     replace ? c.pushReplacement(location) : c.push(location);
   }
@@ -95,6 +96,7 @@ abstract final class Nav {
   static void catalogueArtist(BuildContext c, String id,
       {CatalogueArtist? preloaded, bool replace = false}) {
     PerfMonitor.instance.pageOpening('artist');
+    PerfMonitor.instance.begin('open.artist.popular');
     final location =
         '/${_branch(c)}/catalogue/artist/${Uri.encodeComponent(id)}';
     replace

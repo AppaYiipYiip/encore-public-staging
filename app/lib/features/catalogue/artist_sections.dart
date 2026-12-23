@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/perf.dart';
 import '../../data/catalogue/catalogue_models.dart';
 import '../../data/db/app_database.dart' show TrackRow;
 import '../../design/tokens.dart';
@@ -108,6 +109,10 @@ class _ArtistPopularSectionState extends ConsumerState<ArtistPopularSection> {
   Widget build(BuildContext context) {
     final artist = widget.artist;
     final top = ref.watch(catalogueArtistTopProvider(artist.id));
+    if (top.hasValue || top.hasError) {
+      PerfMonitor.instance.end('open.artist.popular',
+          detail: top.hasValue ? '${top.value!.length} songs' : 'failed');
+    }
     final snapshot = ref.watch(playbackSnapshotProvider).value;
     final all = top.value ?? const <CatalogueTrack>[];
     final collapsible = all.length > widget.collapsedCount;
