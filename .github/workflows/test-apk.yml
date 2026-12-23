@@ -75,6 +75,14 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      # Gradle's official setup action caches the dependencies and wrapper, so a
+      # fresh runner does not download them again (Maven Central answers 429 when
+      # busy). The MIT cache provider is the standard GitHub Actions cache; a pull
+      # request only restores it (saves are from the default branch alone, entries
+      # are branch-scoped), so a fork cannot poison main's cache.
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
 
       - uses: subosito/flutter-action@v2
         with:
@@ -174,6 +182,14 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      # Gradle's official setup action caches the dependencies and wrapper, so a
+      # fresh runner does not download them again (Maven Central answers 429 when
+      # busy). The MIT cache provider is the standard GitHub Actions cache; a pull
+      # request only restores it (saves are from the default branch alone, entries
+      # are branch-scoped), so a fork cannot poison main's cache.
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
 
       - uses: subosito/flutter-action@v2
         with:
