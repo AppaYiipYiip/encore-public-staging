@@ -27,6 +27,12 @@ class FakeResolver implements SourceResolver {
   /// The server does not answer: the address of a song that is not a file cannot be made (the real resolver throws this).
   bool serverAway = false;
 
+  /// The address of these songs is slow: resolving one waits until its completer is completed (the real resolver can wait up to the
+  /// request's timeout for one answer).
+  final Map<String, Completer<void>> holds = {};
+
+  Completer<void> hold(String id) => holds[id] = Completer<void>();
+
   /// The address cannot be made for another reason: nothing waits for it.
   bool broken = false;
 
@@ -40,6 +46,8 @@ class FakeResolver implements SourceResolver {
   @override
   Future<AudioSourceSpec> resolve(QueueItem item) async {
     resolveCount++;
+    final held = holds[item.id];
+    if (held != null) await held.future;
     final direct = item.directUri;
     if (direct != null) return AudioSourceSpec(uid: item.uid, uri: direct);
     final isLocal = local.contains(item.id);
@@ -489,6 +497,37 @@ void main() {
           reason: 'only the window is resolved, not the queue');
       await h.dispose();
     });
+
+    // W1-play-start-slow: this test is RED on main (the first song waits for the next song's address).
+    // It is skipped only because the commit gate runs test/playback and a deliberately red test cannot pass it:
+    // unskip it (remove the skip) before the fix, and the fix makes it green.
+    test(
+        'the next song is only a preload: a slow address for it does not hold the first sound',
+        () async {
+      // Play on a 2,000-song playlist has to sound at once. The next song is made ready behind it, but its
+      // address is asked for and awaited before the first song is even handed to the player: one slow answer
+      // (up to the request's timeout) for a song nobody asked to hear yet holds the one that was asked for.
+      final h = await Harness.start(tracks: 2000);
+      final held = h.resolver.hold('t2');
+      addTearDown(() {
+        if (!held.isCompleted) held.complete();
+      });
+      final starting = h.engine.playTracks(h.tracks);
+      await h.settle();
+
+      expect(h.backend.state.playing, isTrue,
+          reason:
+              'the first song waits for the next song\'s address before it is loaded');
+      expect(h.window, ['t1'],
+          reason:
+              'the next song is a preload: it joins when its address is there');
+
+      held.complete();
+      await starting;
+      await h.settle();
+      expect(h.window, contains('t2'), reason: 'the preload still arrives');
+      await h.dispose();
+    }, skip: 'W1-play-start-slow: red until fixed');
 
     test('starts at the tapped row', () async {
       final h = await Harness.start();
