@@ -2415,6 +2415,9 @@ class PlaybackEngine implements PlaybackFacade {
   }
 
   Future<void> _persistNow() async {
+    // A Jam has the player: never save its song or place as the person's. What was
+    // theirs before the Jam stays in the store and comes back after a kill (P4-02 R2).
+    if (_sourceId == 'jam') return;
     _lastPersist = _clock.now();
     if (_queue.isEmpty) {
       await _store.clear();
@@ -2440,6 +2443,8 @@ class PlaybackEngine implements PlaybackFacade {
   /// [PlaybackProgress]): on every seek, with every snapshot, and every
   /// [persistEvery] while playing.
   Future<void> _persistProgress() async {
+    // The Jam's place is not the person's, even when it is the same song (P4-02 R2).
+    if (_sourceId == 'jam') return;
     _lastPersist = _clock.now();
     final current = _queue.current;
     if (current == null) return;
