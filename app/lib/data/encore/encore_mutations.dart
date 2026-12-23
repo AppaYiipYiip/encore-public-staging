@@ -19,7 +19,9 @@ abstract final class EncoreOutboxKind {
   /// `{ "playlistId": "pl_...", "entryIds": ["pe_..."] }`
   static const playlistRemove = 'e.playlist.remove';
 
-  /// `{ "playlistId": "pl_...", "name": "..." }`
+  /// `{ "playlistId": "pl_...", "name": "..."?, "comment": "..."? }`: each key present is a field the
+  /// edit changes, and a key left out is not written (a comment key, even empty, means the description
+  /// is part of the edit; a row from before the description carries only a name)
   static const playlistRename = 'e.playlist.rename';
 
   /// `{ "id": "pl_..." }`
@@ -193,6 +195,39 @@ class EncorePlaylistEditor implements PlaylistEditor {
           .write(PlaylistsCompanion(name: Value(title)));
       await _enqueue(EncoreOutboxKind.playlistRename,
           {'playlistId': playlistId, 'name': title});
+    });
+    _onQueued?.call();
+    return true;
+  }
+
+  /// The name and the description, each only when the page changed it: both are kept on the phone
+  /// first and delivered in order. A `null` field is left alone (a server that does not keep a
+  /// description is sent only the name); an empty comment clears it.
+  @override
+  Future<bool> setDetails(String playlistId,
+      {String? name, String? comment}) async {
+    final title = name?.trim();
+    if (title != null && title.isEmpty) return false;
+    final text = comment?.trim();
+    if (title == null && text == null) return true;
+    if (!await _editable(playlistId)) return false;
+    await _db.transaction(() async {
+      await (_db.update(_db.playlists)
+            ..where(
+                (p) => p.serverId.equals(serverId) & p.id.equals(playlistId)))
+          .write(PlaylistsCompanion(
+        name: title == null ? const Value.absent() : Value(title),
+        comment: text == null
+            ? const Value.absent()
+            : Value(text.isEmpty ? null : text),
+      ));
+      await _enqueue(EncoreOutboxKind.playlistRename, {
+        'playlistId': playlistId,
+        // Each key present says that field is part of this edit: a pull protects it, and only it,
+        // until it is delivered.
+        if (title != null) 'name': title,
+        if (text != null) 'comment': text,
+      });
     });
     _onQueued?.call();
     return true;

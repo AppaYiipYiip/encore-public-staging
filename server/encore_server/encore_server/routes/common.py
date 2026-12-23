@@ -75,6 +75,9 @@ FEATURES = [
     "jam",
     "jam-link",
     "device-auth",
+    #: `playlist-edit`: a playlist carries a `comment` (its page's description) that a create and a PATCH take
+    #: (docs/17 "A playlist's comment"). An app that does not find it shows no description field.
+    "playlist-edit",
 ]
 #: What a server that keeps songs adds: `keep` (the song-by-song calls and `keep/progress`, `keep/watch`, `keep/retry`), `keep-ask` (`POST keep/ask`, a
 #: whole download asked for at once) and `import-kept` (`import.progress` is pushed when a song of an import is STORED too, not only when one is matched: a phone that finds
