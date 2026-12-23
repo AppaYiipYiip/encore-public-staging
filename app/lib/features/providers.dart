@@ -250,6 +250,17 @@ final downloadedIdsProvider = StreamProvider.autoDispose<Set<String>>(
       _none(),
 );
 
+/// Songs with a FILE on the phone, whatever their download row says: a refresh keeps the old copy
+/// while its row is queued or downloading, and a failed refresh keeps it too. The song menu decides
+/// Remove download by this (own pin + file), never by the pin alone.
+final localCopyIdsProvider = StreamProvider.autoDispose<Set<String>>(
+  (ref) =>
+      _repo(ref)
+          ?.watchLocalCopyTrackIds()
+          .throttleLatest(const Duration(milliseconds: 500)) ??
+      _none(),
+);
+
 /// The albums and playlists that have at least one song on the phone: the one source of "Not downloaded" and "Plays offline" (P1-15).
 final onPhoneProvider = StreamProvider.autoDispose<OnPhone>(
   (ref) =>

@@ -126,7 +126,7 @@ DownloadPlan planDownloads({
   final toDelete = <String>[];
   final toAdopt = <String, AdoptedKeys>{};
 
-  // Exponential back-off: 5 min, 10, 20, ... capped at 6 h.
+  // Exponential back-off after a failure: 10 min for the first retry (5 min x 2^1), then 20, 40, ... capped at 6 h.
   int backoffMs(int attempts) =>
       min(retryMaxMs, retryBaseMs * pow(2, min(attempts, 10)).toInt());
 

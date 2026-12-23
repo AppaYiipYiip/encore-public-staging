@@ -135,6 +135,8 @@ class TransferUpdate {
     required this.status,
     this.progress,
     this.error,
+    this.errorKind,
+    this.httpStatus,
     this.relativePath,
     this.qualityId,
     this.start,
@@ -145,7 +147,17 @@ class TransferUpdate {
 
   /// 0..1 while running.
   final double? progress;
+
+  /// What the platform said, kept for the database and the person's sentence. It is never logged as it
+  /// is: it can name the server, the account or the person's folder (see [errorKind]).
   final String? error;
+
+  /// The KIND of the failure, as the downloader names it (`TaskConnectionException`, `TaskHttpException`,
+  /// ...): the one part of a platform failure the log may use. Null for a sentence this app wrote.
+  final String? errorKind;
+
+  /// The HTTP status of a failed transfer, when the downloader knows one (`TaskHttpException`), else null.
+  final int? httpStatus;
 
   /// Where the task writes (the platform remembers it across process death),
   /// so a completion that arrives after a restart still knows its file (B21).
