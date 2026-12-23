@@ -614,4 +614,124 @@ void main() {
       await fresh.dispose();
     });
   });
+
+  group('the floor of a converted MP3 is what its own first frame says', () {
+    /// An MPEG Layer III frame header (no CRC, no padding), mono: enough for
+    /// the check to see what the encoder really made.
+    List<int> frame({required int bitRate, int samplingRate = 44100}) {
+      const rates = [
+        44100,
+        48000,
+        32000,
+        22050,
+        24000,
+        16000,
+        11025,
+        12000,
+        8000
+      ];
+      const mpeg1 = [
+        0,
+        32,
+        40,
+        48,
+        56,
+        64,
+        80,
+        96,
+        112,
+        128,
+        160,
+        192,
+        224,
+        256,
+        320
+      ];
+      const mpeg2 = [
+        0,
+        8,
+        16,
+        24,
+        32,
+        40,
+        48,
+        56,
+        64,
+        80,
+        96,
+        112,
+        128,
+        144,
+        160
+      ];
+      final version =
+          samplingRate >= 32000 ? 3 : (samplingRate >= 16000 ? 2 : 0);
+      final rate = version == 3
+          ? rates.indexOf(samplingRate)
+          : rates.sublist(3).indexOf(samplingRate);
+      final table = version == 3 ? mpeg1 : mpeg2;
+      final first = 0xE0 |
+          (version << 3) |
+          (1 << 1) |
+          1; // sync, version, Layer III, no CRC
+      return [0xFF, first, table.indexOf(bitRate) << 4 | rate << 2, 0xC0];
+    }
+
+    test(
+        'a whole 96 kbit/s file is kept: a 96 kbit/s source is never made '
+        'bigger', () async {
+      await track('t1', durationSec: 76);
+      await repo.pin(PinTargetType.track, 't1',
+          quality: AudioQuality.compatible);
+      await manager.reconcile();
+      expect(transport.requestFor('t1').relativePath, endsWith('.mp3'));
+
+      // A real whole answer measured on 23 Dec 2026 (a 96 kbit/s AAC source,
+      // 76 s): the encoder made 96 kbit/s, 913,181 bytes. The floor at the
+      // ASKED 192 kbit/s (1,641,600) refuses it for ever: three tries on a
+      // first download, and no refresh ever replaces the copy.
+      transport.heads[fileOf('t1', 'mp3')] = frame(bitRate: 96);
+      transport.complete('t1', size: 913181);
+      await manager.settled();
+
+      final row = await rowOf('t1');
+      expect(row.state, DownloadState.done, reason: row.lastError ?? '');
+      expect(transport.deleted, isEmpty);
+    });
+
+    test('a whole 160 kbit/s file at 22,050 Hz is kept: MPEG-2 stops there',
+        () async {
+      await track('t1', durationSec: 76);
+      await repo.pin(PinTargetType.track, 't1',
+          quality: AudioQuality.compatible);
+      await manager.reconcile();
+
+      // A real whole answer measured on 23 Dec 2026 (a 22,050 Hz FLAC source,
+      // 76 s): MPEG-2 Layer III carries at most 160 kbit/s, 1,521,916 bytes.
+      transport.heads[fileOf('t1', 'mp3')] =
+          frame(bitRate: 160, samplingRate: 22050);
+      transport.complete('t1', size: 1521916);
+      await manager.settled();
+
+      final row = await rowOf('t1');
+      expect(row.state, DownloadState.done, reason: row.lastError ?? '');
+      expect(transport.deleted, isEmpty);
+    });
+
+    test('a cut file at the same rate is still refused', () async {
+      await track('t1', durationSec: 76);
+      await repo.pin(PinTargetType.track, 't1',
+          quality: AudioQuality.compatible);
+      await manager.reconcile();
+
+      transport.heads[fileOf('t1', 'mp3')] = frame(bitRate: 96);
+      transport.complete('t1', size: 400000);
+      await manager.settled();
+
+      final row = await rowOf('t1');
+      expect(row.state, DownloadState.failed);
+      expect(row.lastError, contains('incomplete'));
+      expect(transport.deleted, contains(fileOf('t1', 'mp3')));
+    });
+  });
 }

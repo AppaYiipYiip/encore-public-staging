@@ -964,6 +964,7 @@ class DownloadManager {
       reason = await _endReason(trackId,
           relativePath: relative,
           absolutePath: absolute,
+          head: head,
           start: start,
           size: size,
           hasCopy: _isRefresh(row));
@@ -1053,7 +1054,9 @@ class DownloadManager {
 
   /// The reason the END of a converted copy is not there, or null: an Ogg stream must end with its end-of-stream page
   /// (one cut in the middle has none), and an MP3, which has no end mark, must hold at least 90 % of what its duration and
-  /// bit rate say. A converted copy is never compared with the server's length: that one is only an estimate, and it can be
+  /// the bit rate of its own first frame say (the asked one when no frame can be read: the encoder makes less than was
+  /// asked when the source cannot go higher - 22,050 Hz tops out at 160 kbit/s and a lossy source is never made bigger).
+  /// A converted copy is never compared with the server's length: that one is only an estimate, and it can be
   /// larger or smaller than the file. An MP3 that keeps coming back the same too-short size is kept after [kEqualShortTries]
   /// (with one line in the log): its duration in the tags may be wrong - and a cut that is stable is kept the same way -
   /// but it must never download for ever.
@@ -1067,6 +1070,7 @@ class DownloadManager {
     String trackId, {
     required String relativePath,
     required String absolutePath,
+    required List<int> head,
     required TransferStart start,
     required int size,
     required bool hasCopy,
@@ -1087,7 +1091,8 @@ class DownloadManager {
     }
     if (extension == 'mp3') {
       final least = leastWholeMp3Bytes(
-          durationSec: start.durationSec, bitRateKbps: start.bitRate);
+          durationSec: start.durationSec,
+          bitRateKbps: mp3FrameBitRateKbps(head) ?? start.bitRate);
       if (least == null || size >= least) {
         _shortTries.remove(trackId);
         return null;

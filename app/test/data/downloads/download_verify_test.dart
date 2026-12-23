@@ -390,5 +390,36 @@ void main() {
       expect(leastWholeMp3Bytes(durationSec: 0, bitRateKbps: 192), isNull);
       expect(leastWholeMp3Bytes(durationSec: 600, bitRateKbps: 0), isNull);
     });
+
+    test('a frame says what the encoder really made', () {
+      // MPEG-1 Layer III, no CRC, no padding, mono.
+      List<int> frame({required int bitRate}) {
+        const table = [
+          0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, //
+        ];
+        return [0xFF, 0xFB, table.indexOf(bitRate) << 4, 0xC0];
+      }
+
+      expect(mp3FrameBitRateKbps(frame(bitRate: 192)), 192);
+      expect(mp3FrameBitRateKbps(frame(bitRate: 96)), 96,
+          reason: 'a lossy source is never made bigger than it was');
+      // An ID3v2 tag in front is skipped by its own size (ten bytes and a
+      // syncsafe number).
+      expect(
+          mp3FrameBitRateKbps([
+            ..._ascii('ID3'), 4, 0, 0, 0, 0, 0, 0, //
+            ...frame(bitRate: 96),
+          ]),
+          96);
+      // The encoder's own Xing frame is not audio: the frame after it is.
+      final xing = List<int>.filled(626, 0); // 192 kbit/s at 44,100 Hz
+      xing.setRange(0, 4, frame(bitRate: 192));
+      xing.setRange(21, 25, _ascii('Xing')); // 4 header + 17 side info, mono
+      expect(mp3FrameBitRateKbps([...xing, ...frame(bitRate: 96)]), 96);
+      expect(mp3FrameBitRateKbps(const []), isNull);
+      expect(mp3FrameBitRateKbps(_ascii('no frame at all')), isNull);
+      expect(mp3FrameBitRateKbps(_ascii('ID3')), isNull,
+          reason: 'a tag with no frame behind it');
+    });
   });
 }

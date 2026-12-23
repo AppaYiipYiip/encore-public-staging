@@ -90,6 +90,71 @@ String _extensionOf(String path) {
 bool _startsWith(List<int> head, String text, {int at = 0}) =>
     _startsWithBytes(head, text.codeUnits, at: at);
 
+/// The bit rate of the first MPEG audio frame in [head], or null when there is none (not an MP3, or a tag
+/// longer than the bytes read). An encoder does not always make what was asked: MPEG-2 (22,050 Hz and below)
+/// carries at most 160 kbit/s, and a lossy source is never made bigger than it was. A file is judged by what
+/// its own first frame says, so a whole one at the rate the encoder could reach is not refused for the rate
+/// that was asked (a cut one is still refused: its first frame says the same, its size does not).
+int? mp3FrameBitRateKbps(List<int> head) {
+  // MPEG-1 Layer III (the index of [version] below is 3), MPEG-2 (2) and MPEG-2.5 (0).
+  const bitRates = [
+    [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320],
+    [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160],
+  ];
+  const sampleRates = {
+    3: [44100, 48000, 32000],
+    2: [22050, 24000, 16000],
+    0: [11025, 12000, 8000],
+  };
+  var at = 0;
+  if (head.length >= 10 &&
+      head[0] == 0x49 &&
+      head[1] == 0x44 &&
+      head[2] == 0x33) {
+    // 'ID3': the tag is skipped by its own size, ten bytes and a syncsafe number.
+    at = 10 +
+        ((head[6] & 0x7F) << 21 |
+            (head[7] & 0x7F) << 14 |
+            (head[8] & 0x7F) << 7 |
+            (head[9] & 0x7F));
+  }
+  while (at + 4 <= head.length) {
+    if (head[at] != 0xFF || (head[at + 1] & 0xE0) != 0xE0) {
+      at++;
+      continue;
+    }
+    final version = (head[at + 1] >> 3) & 3;
+    final layer = (head[at + 1] >> 1) & 3;
+    final bitRateIndex = head[at + 2] >> 4;
+    final rateIndex = (head[at + 2] >> 2) & 3;
+    if (version == 1 || // reserved
+        layer != 1 || // not Layer III (3 is Layer I, 2 Layer II)
+        bitRateIndex == 0 || // free format: no rate in the header
+        bitRateIndex == 15 || // bad
+        rateIndex == 3) {
+      // bad sample rate
+      at++;
+      continue;
+    }
+    final rate = sampleRates[version]![rateIndex];
+    final bitRate = bitRates[version == 3 ? 0 : 1][bitRateIndex];
+    final mono = (head[at + 3] >> 6) == 3;
+    // The encoder's own Xing/Info frame is not audio, and its bit rate says nothing about the file:
+    // the frame after it is the first real one. Its length is the frame's, then.
+    final frameLength = (version == 3 ? 144000 : 72000) * bitRate ~/ rate +
+        ((head[at + 2] >> 1) & 1);
+    final payload =
+        at + 4 + (version == 3 ? (mono ? 17 : 32) : (mono ? 9 : 17));
+    if (_startsWith(head, 'Xing', at: payload) ||
+        _startsWith(head, 'Info', at: payload)) {
+      at += frameLength;
+      continue;
+    }
+    return bitRate;
+  }
+  return null;
+}
+
 bool _startsWithBytes(List<int> head, List<int> magic, {int at = 0}) {
   if (head.length < at + magic.length) return false;
   for (var i = 0; i < magic.length; i++) {
