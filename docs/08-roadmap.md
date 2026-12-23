@@ -212,7 +212,7 @@ The conditions of the twelve phases the first draft had (history, D-57), and the
 | 145 | N-01 | Share a song, album or playlist as a link | M | todo | none | 96 to 192 |
 | 146 | N-02 | Export a playlist as a file | S | todo | none | 96 to 193 |
 
-**Later** (31 items: future work to keep in mind and not bother with now, D-58; no estimate)
+**Later** (33 items: future work to keep in mind and not bother with now, D-58; no estimate)
 
 | Item | What | Size | Needs |
 |------|------|------|-------|
@@ -247,6 +247,8 @@ The conditions of the twelve phases the first draft had (history, D-57), and the
 | N-53 | Behind the scenes: the server knows where a library song's file really lies | M | N-38 |
 | P4-25 | Join a friend's Jam without a server of your own | M | P4-10 |
 | P4-26 | Jam: motion that shows who is listening, two or many | M | P4-02 |
+| N-57 | Find and remove what makes the project folder 72 GB (nobody needs it to work on Encore; the class list is already made) | M | none |
+| N-58 | Try Encore on the two real phones side by side with other players | M | none |
 
 **Done** (27 items with their proof; what is left inside them is in `history/reviews-2026-10-31.md#audit`)
 

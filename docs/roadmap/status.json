@@ -351,8 +351,8 @@
  },
  "N-38": {
   "state": "built",
-  "evidence": "Server half #164 + phone half #166 + fix #167 merged 27 Nov 2026: audio-only key proved on the real ffmpeg (Opus, FLAC, AAC in MP4, MP3), the phone adopts by match (planner table, manager-level test, and a test through the real pull and the sync's own stale marking); not walked",
-  "at": "2026-11-27T10:07:06Z",
+  "evidence": "Server half #164 + phone half #166 + fix #167 merged 27 Nov 2026: audio-only key proved on the real ffmpeg (Opus, FLAC, AAC in MP4, MP3), the phone adopts by match (planner table, manager-level test, and a test through the real pull and the sync's own stale marking); built, not walked: the walk needs a server that serves keys, a phone that downloaded before, and a tag rewrite",
+  "at": "2026-12-23T06:18:39Z",
   "by": "Claude"
  },
  "N-53": {

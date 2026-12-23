@@ -1334,5 +1334,23 @@
   "proposal": true,
   "size": "M",
   "from": "agent"
+ },
+ "N-57": {
+  "kind": "platform",
+  "title": "Find and remove what makes the project folder 72 GB (nobody needs it to work on Encore; the class list is already made)",
+  "note": "The project folder is about 72 GB while the source on GitHub is a few MB; most of it is build output and second copies of checkouts. A classification of every folder already exists (made again / second copy / only copy needed / only copy not needed / not sure, with a safe step plan), so this is removal with care, not another survey.",
+  "proposal": true,
+  "size": "M",
+  "needs": [],
+  "from": "owner"
+ },
+ "N-58": {
+  "kind": "platform",
+  "title": "Try Encore on the two real phones side by side with other players",
+  "note": "The owner can plug in two real phones at once. On one, Encore; on the other another player (Spotify, Deezer, a free open-source one): same seeds and searches, compared with written measures for suggestions, search, speed and queue. Then Encore on both, two accounts, one Jam: join, sync, queue, leave. Free versions only; the owner signs in himself; a written list of what is measured comes first.",
+  "proposal": true,
+  "size": "M",
+  "needs": [],
+  "from": "owner"
  }
 }
