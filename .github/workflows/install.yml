@@ -8,19 +8,39 @@ name: Install
 # the setup routes, a made-up song played through the server's API, a backup with the documented command, the data destroyed, the backup restored and
 # the same song played again. `server/encore_server/tests/e2e/install_walk.sh` does the sequence; this file is the trigger and the sign-in.
 #
-# A branch push (ci/**) runs it too, so a change to the guide or the installer can be proved before it merges; main does not run it on every push
-# (it is a 10 to 15 minute install, and the image is the published one, not this branch's).
+# It is slow (10 to 15 minutes), so it is one of the slow proofs: the shared gate decides (docs/06 section 7,
+# .github/actions/slow-proofs-gate). A pull request runs it when it touches the installer, the walk or the guide;
+# a ci/** push and a manual run always run it. main does not run it on every push (the image is the published
+# one, not this branch's); its daily scheduled run goes through the gate.
 #
 # The server image is private for now: the job signs Docker in to ghcr.io with the workflow token (`packages: read`). install.sh's own
 # sign-in cannot do it here: it looks the token's username up at GET /user, which a GitHub Actions token does not answer. When the
 # package is public, the sign-in and the `packages` permission both go away.
+#
+# A pull request from a fork gets a read-only token with no package access, so it cannot pull the private image: the install job is
+# skipped there (the gate still runs and reports). Push the branch to this repository - or to ci/** - and it runs.
 on:
-  workflow_dispatch:
+  schedule:
+    # Daily, a quiet hour in UTC: the gate runs the install when anything merged
+    # since its last green run.
+    - cron: '47 3 * * *'
   push:
     branches: ['ci/**']
+  pull_request:
+    paths:
+      - 'server/encore_server/deploy/**'
+      - 'server/encore_server/tests/e2e/install_walk.sh'
+      - 'docs/guides/install-test.md'
+      - '.github/workflows/install.yml'
+      - '.github/actions/slow-proofs-gate/**'
+      - 'tools/slow_proofs_gate.py'
+  workflow_dispatch:
 
+# Least privilege: read the repository and its own runs (the gate finds its last green one), and read the
+# server image package.
 permissions:
   contents: read
+  actions: read
   packages: read
 
 concurrency:
@@ -28,7 +48,28 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  gate:
+    name: Slow proofs gate
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.gate.outputs.run }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: gate
+        uses: ./.github/actions/slow-proofs-gate
+        with:
+          workflow-file: install.yml
+          proof-job: install
+
   install:
+    needs: gate
+    # A pull request from a fork has no package access (see the top): it is skipped cleanly instead of failing at the
+    # sign-in. When the image is public this condition goes away with the sign-in.
+    if: >-
+      needs.gate.outputs.run == 'true' &&
+      (github.event_name != 'pull_request' ||
+       github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-26.04
     timeout-minutes: 45
     steps:

@@ -49,3 +49,6 @@ jobs:
           python -I tools/check_order.py --selftest
           python -I tools/check_order.py
           python -I -m unittest discover -s tools -p "test_roadmap*.py"
+      # docs/06 section 7: the shared gate of the slow proofs. Fake API data, no network.
+      - name: The slow proofs gate's decisions
+        run: python -I -m unittest discover -s tools -p "test_slow_proofs_gate.py"

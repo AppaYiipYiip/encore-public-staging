@@ -1,0 +1,257 @@
+name: Emulator walk
+
+# Runner: `ubuntu-26.04` on purpose, not `ubuntu-latest`. GitHub moves that label from 24.04 to 26.04 during November 2026; naming the image makes a
+# change of image a pull request that is tested, not a surprise on some run. When GitHub announces the end of the 26.04 image, move it here on
+# purpose (all workflows, one pull request; reminder: `docs/roadmap/notes/P0-11`).
+
+# Walks the built app like a person on a real Android emulator: it starts a throwaway Navidrome and
+# Encore server in Docker with made-up music (.github/ci/walk/compose.yaml, seed.py), builds the x64
+# APK, installs it on the emulator and then SIGNS IN BY TYPING, SEARCHES and PLAYS a song
+# (.github/ci/walk/walk.py), checking that the screens show what they should, that the player's
+# position keeps moving and that the platform sees a started audio track.
+#
+# Why adb/UI Automator and not Flutter integration_test: the regression it must be able to prove is
+# B-181 (typing dead on every page opened over the tabs, fixed in #265). enterText() never opens the
+# soft keyboard, so the broken commit would pass; here the keyboard must really open and the typed
+# text must stay. The walk is label-based on a live dump, never blind taps.
+#
+# It walks API 36 on purpose. The broken commit a893614b changes its page's widget tree when the
+# navigation bar's height goes to zero, and while the keyboard is open that only happens if the app
+# draws under the bar: Android 15 (API 35) and later force it, API 34 does not. Run 51100553541
+# walked a893614b on API 34 and passed all 16 steps, with nothing ever rebuilt. The walk now proves
+# that precondition itself (reads the bar from `dumpsys window`, walk.py) and fails with one clear
+# sentence when the app does not reach the bar.
+#
+# A second, old leg (Android 11) runs on the weekly schedule and by hand, never per pull request:
+# an old Android is a compatibility check, not the regression proof, so it does not require the bar
+# inset (WALK_REQUIRE_BAR_INSET=0).
+#
+# The regression proof, before this is merged: workflow_dispatch only runs when this file is
+# already on the default branch, so a ci/** push is the pre-merge door. On a throwaway branch,
+# write the full 40-character SHA of a893614b into .github/ci/walk/app-commit.txt and push it: the
+# workflow, the walk and the server come from the pushed branch, only app/ is replaced by that
+# commit's exact tree. The walk must then FAIL where the address is typed (B-181); on main's app
+# code it must PASS. After the merge the `app_commit` input does the same by hand, and three passes
+# in a row are the real proof. A short commit number is refused: git cannot fetch it, and a guess
+# at what it meant would walk the wrong code.
+#
+# It is slow (an emulator and a Docker stack), so it is one of the slow proofs: the shared gate
+# decides (docs/06 section 7, .github/actions/slow-proofs-gate). A pull request runs it when it
+# touches what the walk proves; a ci/** push and a manual run always run it.
+
+on:
+  schedule:
+    # Daily, a quiet hour in UTC: the gate runs the walk when anything merged
+    # since its last green run.
+    - cron: '23 3 * * *'
+    # Weekly, Sunday: the same run also walks the old Android (the old leg below).
+    - cron: '41 4 * * 0'
+  push:
+    branches: ['ci/**']
+  pull_request:
+    paths:
+      - 'app/lib/features/player/**'
+      - 'app/lib/playback/**'
+      - 'app/lib/features/auth/**'
+      - 'app/lib/data/auth/**'
+      - 'app/lib/data/db/**'
+      - '.github/ci/walk/**'
+      - '.github/workflows/emulator-walk.yml'
+      - '.github/actions/slow-proofs-gate/**'
+      - 'tools/slow_proofs_gate.py'
+  workflow_dispatch:
+    inputs:
+      app_commit:
+        description: 'Walk the app code of this branch or full 40-character commit SHA (empty: this run''s own code). The regression proof uses the full SHA of a893614b.'
+        required: false
+        default: ''
+
+# Least privilege: read the repository, and read this repository's own runs so
+# the gate can find its last green one. No secret beyond the workflow token.
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: emulator-walk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    name: Slow proofs gate
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.gate.outputs.run }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: gate
+        uses: ./.github/actions/slow-proofs-gate
+        with:
+          workflow-file: emulator-walk.yml
+          proof-job: walk
+
+  walk:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
+    runs-on: ubuntu-26.04
+    # Two emulator legs on the weekly and manual runs.
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+
+      # The workflow, the walk and the server come from the branch this run was started on; only
+      # app/ is replaced, so an old commit is walked with today's script and today's server. The
+      # commit comes from the dispatch input, or - before this workflow is on main - from
+      # .github/ci/walk/app-commit.txt on a ci/** branch.
+      - name: Walk an older app commit (the regression proof)
+        env:
+          DISPATCHED: ${{ inputs.app_commit }}
+        run: |
+          set -eu
+          wanted="${DISPATCHED:-}"
+          if [ -z "$wanted" ] && [ -f .github/ci/walk/app-commit.txt ]; then
+            wanted=$(tr -d '[:space:]' < .github/ci/walk/app-commit.txt)
+          fi
+          if [ -z "$wanted" ]; then
+            echo "walking app/ of this run's own commit"
+            exit 0
+          fi
+          # A branch name or the full 40-character commit SHA: git cannot fetch a short
+          # commit number, and a guess at what it meant would walk the wrong code.
+          case "$wanted" in
+            *[!0-9a-fA-F]*) ;;
+            *) if [ "${#wanted}" -ne 40 ]; then
+                 echo "::error::app_commit '$wanted' is a short commit number: give a branch name or the full 40-character commit SHA"
+                 exit 1
+               fi ;;
+          esac
+          if ! git fetch --depth=1 origin "$wanted"; then
+            echo "::error::app_commit '$wanted' is not something git can fetch: give a branch name or the full 40-character commit SHA"
+            exit 1
+          fi
+          # Replace, never overlay: a file added after that commit must not mix with it
+          # (build_runner resolves the whole package, not just the files that compile).
+          git rm -rq --ignore-unmatch app
+          git checkout FETCH_HEAD -- app
+          echo "app/ is from $(git log -1 --format='%h %s' FETCH_HEAD)"
+
+      - name: Enable KVM (the emulator needs it)
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.47.7
+          channel: stable
+          cache: true
+
+      # The logins are throwaway ones made here for this run (never a real secret, never printed):
+      # the seed makes the accounts, the walk types the person's, and both read this file.
+      - name: Start the throwaway server (Navidrome + Encore in Docker)
+        run: |
+          set -eu
+          env_file="$RUNNER_TEMP/walk.env"
+          {
+            echo "WALK_ADMIN_USER=walk-ci-admin"
+            echo "WALK_ADMIN_PASSWORD=$(python3 -c 'import secrets; print(secrets.token_hex(16))')"
+            echo "WALK_PERSON_USER=walk-ci-person"
+            echo "WALK_PERSON_PASSWORD=$(python3 -c 'import secrets; print(secrets.token_hex(16))')"
+          } > "$env_file"
+          chmod 600 "$env_file"
+          while IFS='=' read -r name value; do
+            case "$name" in *PASSWORD) echo "::add-mask::$value" ;; esac
+          done < "$env_file"
+          # The emulator action runs every line of its script in its own shell, so `source` there
+          # would never reach the walk: what it needs is put in the job's environment here.
+          grep -E '^WALK_(PERSON_USER|PERSON_PASSWORD)=' "$env_file" >> "$GITHUB_ENV"
+          echo "WALK_ADDRESS=10.0.2.2:4533" >> "$GITHUB_ENV"
+          compose="docker compose --env-file $env_file -f .github/ci/walk/compose.yaml"
+          $compose build encore-server
+          $compose up -d navidrome
+          $compose run --rm seed
+          $compose up -d encore-server
+          for try in $(seq 1 90); do
+            if curl -fsS http://127.0.0.1:4533/encore/api/v1/info > /dev/null; then break; fi
+            if [ "$try" = 90 ]; then
+              echo "the Encore server did not answer in 180 s"
+              $compose logs encore-server
+              exit 1
+            fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:4533/encore/api/v1/info
+
+      - name: Build the app (x64 debug APK for the emulator)
+        working-directory: app
+        run: |
+          flutter pub get
+          dart run build_runner build --delete-conflicting-outputs
+          flutter build apk --debug --target-platform android-x64
+
+      # API 36 (Android 16): from API 35 on, Android draws every app under the navigation
+      # bar, which is what lets the walk see the bar and catch the typing bug.
+      - name: Walk the app on the emulator (API 36)
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 36
+          target: default
+          arch: x86_64
+          profile: pixel_6
+          # The action's defaults, `-noaudio` left in on purpose (the runner has no sound card; the walk proves decoding by the
+          # player's moving position and the started audio track all the same).
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -noaudio -camera-back none -camera-front none
+          disable-animations: true
+          # A spell checker is a known source of flakiness in text fields.
+          disable-spellchecker: true
+          # No hardware keyboard: the soft keyboard is the thing being walked (B-181).
+          enable-hw-keyboard: false
+          script: |
+            adb shell getprop ro.build.version.release
+            adb install -r app/build/app/outputs/flutter-apk/app-debug.apk && python .github/ci/walk/walk.py
+
+      # The old leg: the same walk on an old Android, on the weekly schedule and by hand only.
+      # It is a compatibility check (the app still signs in and plays there), not the regression
+      # proof: before API 35 the app does not draw under the navigation bar, so the walk's bar
+      # precondition is not required (WALK_REQUIRE_BAR_INSET=0).
+      - name: Walk the app on the old emulator (Android 11; weekly and by hand)
+        if: github.event_name == 'workflow_dispatch' || github.event.schedule == '41 4 * * 0'
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        env:
+          WALK_REQUIRE_BAR_INSET: '0'
+          WALK_OUT: walk-artifacts/old
+        with:
+          api-level: 30
+          target: default
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -noaudio -camera-back none -camera-front none
+          disable-animations: true
+          disable-spellchecker: true
+          enable-hw-keyboard: false
+          script: |
+            adb shell getprop ro.build.version.release
+            adb install -r app/build/app/outputs/flutter-apk/app-debug.apk && python .github/ci/walk/walk.py
+
+      - name: Keep the server's log, then remove the stack
+        if: always()
+        run: |
+          mkdir -p walk-artifacts
+          compose="docker compose --env-file $RUNNER_TEMP/walk.env -f .github/ci/walk/compose.yaml"
+          $compose logs --no-color > walk-artifacts/server.log 2>&1 || true
+          $compose down -v || true
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: emulator-walk
+          path: walk-artifacts
+          if-no-files-found: warn

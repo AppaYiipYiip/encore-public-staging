@@ -1,0 +1,44 @@
+name: Slow proofs gate
+description: >
+  Decides whether a slow proof runs on this trigger, from the last green run
+  of the calling workflow (docs/06 section 7). Use it as its own job, check
+  the repository out first, and make the proof job `needs` it with
+  `if: needs.gate.outputs.run == 'true'`.
+
+inputs:
+  workflow-file:
+    description: The calling workflow's file name, e.g. emulator-walk.yml.
+    required: true
+  proof-job:
+    description: >
+      The job name that really does the proof, as the Actions page shows it;
+      the name before the parentheses is enough for a matrix job. A run counts
+      as green only when every matching job succeeded - a run where this gate
+      skipped has them 'skipped'.
+    required: true
+  threshold:
+    description: Merges since the last green run that make a push run the proof.
+    required: false
+    default: '10'
+
+outputs:
+  run:
+    description: "'true' when the proof should run."
+    value: ${{ steps.decide.outputs.run }}
+
+runs:
+  using: composite
+  steps:
+    - id: decide
+      shell: bash
+      run: |
+        python -I "$GITHUB_WORKSPACE/tools/slow_proofs_gate.py" \
+          --repo "$GITHUB_REPOSITORY" \
+          --workflow "${{ inputs.workflow-file }}" \
+          --proof-job "${{ inputs.proof-job }}" \
+          --threshold "${{ inputs.threshold }}" \
+          --event "$GITHUB_EVENT_NAME" \
+          --ref "$GITHUB_REF" \
+          --token "${{ github.token }}" \
+          --summary "$GITHUB_STEP_SUMMARY" \
+          --output "$GITHUB_OUTPUT"

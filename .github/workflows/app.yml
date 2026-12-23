@@ -44,9 +44,10 @@ jobs:
       - name: Analyze (warnings and infos are errors)
         run: dart analyze --fatal-infos
 
-      # No folder is named, so a new test folder can never be forgotten.
-      - name: All tests (tags perf and live excluded)
-        run: flutter test --no-pub --coverage --exclude-tags perf,live
+      # No folder is named, so a new test folder can never be forgotten. The
+      # wide-layout matrix is a slow proof of its own workflow (wide-layouts.yml).
+      - name: All tests (tags perf, live and wide excluded)
+        run: flutter test --no-pub --coverage --exclude-tags perf,live,wide
 
       - name: Performance budgets (tag perf)
         run: flutter test --no-pub --tags perf
