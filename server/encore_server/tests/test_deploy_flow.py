@@ -815,6 +815,28 @@ def test_a_nothing_new_update_that_fails_does_not_offer_the_old_way_back(tmp_pat
     assert "ENCORE_TAG=" not in result.stderr and "encore restore" not in result.stderr
 
 
+def test_a_nothing_new_update_that_fails_after_an_unfinished_one_offers_its_way_back(tmp_path: Path) -> None:
+    """The container already runs the new program, but the update that changed it never finished: its way back is
+    the only one there is, and a person whose server is down must be told it again even if nothing new was pulled."""
+    install = Install(tmp_path, None, "rerunnothing")
+    assert install.encore("update", fail="up").returncode != 0
+    first = install.record()
+    result = install.encore("update", fail="up", extra_env={"FAKE_SAME_IMAGE": "1"})
+    assert result.returncode != 0
+    assert "ENCORE_TAG=" in result.stderr and first["backup"] in result.stderr, result.stderr
+    assert install.record().get("backup") == first["backup"], "the unfinished record is kept, not replaced"
+
+
+def test_a_nothing_new_skip_backup_update_that_fails_after_an_unfinished_one_offers_its_way_back(tmp_path: Path) -> None:
+    """--skip-backup makes no backup for THIS run, but an earlier unfinished update still has one to go back to."""
+    install = Install(tmp_path, None, "rerunnothing2")
+    assert install.encore("update", fail="up").returncode != 0
+    first = install.record()
+    result = install.encore("update", "--skip-backup", fail="up", extra_env={"FAKE_SAME_IMAGE": "1"})
+    assert result.returncode != 0
+    assert "ENCORE_TAG=" in result.stderr and first["backup"] in result.stderr, result.stderr
+
+
 def old_style_way_back(install: Install, image_id: str, backup: Path) -> str:
     """A record as the old script wrote it: a fixed tag, the old compose name, no marker."""
     tag = f"{REF.rsplit(':', 1)[0]}:before-update"

@@ -252,13 +252,17 @@ server_answers_stably() {
 # backup made first. Each is named by the record, and the sentence is offered only when all three are still there.
 way_back() {
     local image backup compose
-    if [ "${UPDATE_NOTHING_NEW:-}" = 1 ]; then
-        printf 'Nothing was changed by this update: the same program is already here. See: encore logs.'
-        return
-    fi
-    if [ "${UPDATE_NO_BACKUP:-}" = 1 ]; then
-        printf 'No backup was made (--skip-backup), so there is no way back to the data from this update. See: encore logs.'
-        return
+    # "Nothing new" and "--skip-backup" describe THIS run: they are only said when no earlier update left an unfinished
+    # record. That record's way back is still the one to offer, even when this run pulled nothing or made no backup.
+    if [ "${UPDATE_NOTHING_NEW:-}" = 1 ] || [ "${UPDATE_NO_BACKUP:-}" = 1 ]; then
+        if ! way_back_unfinished; then
+            if [ "${UPDATE_NOTHING_NEW:-}" = 1 ]; then
+                printf 'Nothing was changed by this update: the same program is already here. See: encore logs.'
+            else
+                printf 'No backup was made (--skip-backup), so there is no way back to the data from this update. See: encore logs.'
+            fi
+            return
+        fi
     fi
     image="$(record_value "$UPDATE_RECORD" image)"
     backup="$(way_back_backup)"
