@@ -110,7 +110,7 @@
     {"name": "Player's extra menu (speed, sleep timer, private listening)", "stage": "built", "date": "2026-12-23"},
     {"name": "Sleep timer (sheet) (S-35)", "stage": "built", "date": "2026-12-23"},
     {"name": "Equalizer (S-35)", "stage": "built", "date": "2026-12-23"},
-    {"name": "Playback speed (sheet)", "stage": "built", "date": "2026-12-23"},
+    {"name": "Playback speed (sheet)", "stage": "drawn", "date": "2026-12-23"},
     {"name": "Devices (sheet) (S-36)", "stage": "built", "date": "2026-12-23"},
     {"name": "Share a song (S-37)", "stage": "built", "date": "2026-12-23"},
     {"name": "Year in Music (S-52)", "stage": "built", "date": "2026-12-23"},
