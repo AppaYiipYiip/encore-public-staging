@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -305,7 +306,8 @@ final playbackSyncProvider = Provider<void>((ref) {
 });
 
 /// The library's rows for the ids a queue holds, by the id asked. An id the library has no row for may be a music server's id from before
-/// the phone was moved onto an Encore server: the ref that keeps that file answers for it (B-146).
+/// the phone was moved onto an Encore server: the ref that keeps that file answers for it (B-146), and the rename record the move wrote
+/// answers for a song with no file too, so the queue entry is not lost.
 @visibleForTesting
 Future<Map<String, TrackRow>> lookupQueueTracks(
   AppDatabase db,
@@ -333,8 +335,44 @@ Future<Map<String, TrackRow>> lookupQueueTracks(
     for (final r in renamed) {
       result[r.fileId!] = r;
     }
+    // A song the move onto an Encore server renamed but could not find by its file (it has none): the record it wrote names the ref.
+    final still = [
+      for (final id in chunk)
+        if (!result.containsKey(id)) id
+    ];
+    if (still.isEmpty) continue;
+    final renames = await _queueRenames(db, serverId, still);
+    if (renames.isEmpty) continue;
+    final refs = await (db.select(db.tracks)
+          ..where((t) =>
+              t.serverId.equals(serverId) & t.id.isIn(renames.values.toSet())))
+        .get();
+    final byId = {for (final r in refs) r.id: r};
+    for (final e in renames.entries) {
+      final row = byId[e.value];
+      if (row != null) result[e.key] = row;
+    }
   }
   return result;
+}
+
+/// What the move onto an Encore server renamed of [ids] (old -> ref), or none.
+Future<Map<String, String>> _queueRenames(
+    AppDatabase db, int serverId, List<String> ids) async {
+  final raw =
+      await SyncStateStore(db, serverId).get(DbPlaybackStateStore.renamesKey);
+  if (raw == null) return const {};
+  try {
+    final decoded = jsonDecode(raw);
+    if (decoded is! Map) return const {};
+    final wanted = ids.toSet();
+    return {
+      for (final e in decoded.entries)
+        if (wanted.contains('${e.key}')) '${e.key}': '${e.value}'
+    };
+  } on FormatException {
+    return const {};
+  }
 }
 
 /// Once this phone is an Encore one, what the player holds under the music server's ids takes the refs' (B-146).

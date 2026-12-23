@@ -600,11 +600,17 @@ class PlaybackEngine implements PlaybackFacade {
           for (final i in _queue.items)
             if (i.directUri == null) i.id
         ];
-        if (ids.isEmpty || !_queue.relink(await _lookupTracks(ids))) return;
-        // The same entries under new ids: entries are compared by their place in the queue, so the queue is said again.
-        _lastQueue = QueueSnapshot.empty;
-        _emitAll();
+        if (ids.isEmpty) return;
+        if (_queue.relink(await _lookupTracks(ids))) {
+          // The same entries under new ids: entries are compared by their place in the queue, so the queue is said again.
+          _lastQueue = QueueSnapshot.empty;
+          _emitAll();
+        }
+        // The move onto an Encore server left the ids it renamed: once the queue is under the refs and saved, the record is done.
+        final renames = await _store.loadRenames();
+        if (renames.isEmpty) return;
         await _persistNow();
+        await _store.clearRenames();
       });
 
   Future<void> _restoreSaved() async {

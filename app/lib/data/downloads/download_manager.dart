@@ -36,6 +36,16 @@ class SongNotKeptYet implements Exception {
   String toString() => 'The server does not keep this song yet';
 }
 
+/// Thrown by a [DownloadUrlBuilder] for a song the server does not know at all (a row the move onto an Encore server kept because it
+/// could not name it). Unlike [SongNotKeptYet] no later pass can have it, so the download FAILS once with this sentence instead of
+/// waiting for ever.
+class SongNotOnServer implements Exception {
+  const SongNotOnServer();
+
+  @override
+  String toString() => 'This song is not on the server.';
+}
+
 /// Policy the manager reads each time it schedules work.
 @immutable
 class DownloadPolicy {
@@ -196,6 +206,23 @@ class DownloadManager {
       return null;
     }
     return rest.substring(colon + 1);
+  }
+
+  /// The song a last word is about: the id in its task name, or - when the move onto an Encore server renamed the song while the
+  /// transfer ran - the row that still carries that task's name.
+  Future<String> _rowIdOfLastWord(String taskId, String namedId) async {
+    if ((await _repo.rowsFor([namedId])).isNotEmpty) return namedId;
+    final row = await _repo.rowForTask(taskId);
+    return row?.trackId ?? namedId;
+  }
+
+  /// What is held in memory for a transfer under its old id follows it to the new one, so its place is given back when it ends.
+  void _adoptId(String oldId, String newId) {
+    if (_inFlight.remove(oldId)) _inFlight.add(newId);
+    final planned = _plannedPath.remove(oldId);
+    if (planned != null) _plannedPath[newId] = planned;
+    final estimate = _estimates.remove(oldId);
+    if (estimate != null) _estimates[newId] = estimate;
   }
 
   /// The attempt number of a task name made by [_attemptTaskId], or null for any other name.
@@ -722,8 +749,16 @@ class DownloadManager {
   }
 
   Future<void> _onUpdate(TransferUpdate update) async {
-    final trackId = _trackIdOf(update.taskId);
-    if (trackId == null || _disposed) return;
+    final namedId = _trackIdOf(update.taskId);
+    if (namedId == null || _disposed) return;
+    // A last word is about the attempt it names; if the move onto an Encore server renamed the song while that attempt ran, the task
+    // still carries the old name and the row still carries it. The word is followed to the row, not thrown away as one nothing names.
+    final lastWord = update.status == TransferStatus.complete ||
+        update.status == TransferStatus.failed ||
+        update.status == TransferStatus.canceled;
+    final trackId =
+        lastWord ? await _rowIdOfLastWord(update.taskId, namedId) : namedId;
+    if (trackId != namedId) _adoptId(namedId, trackId);
     // A last word is read against the attempt it names (N-45). One about an attempt the row has left (a download that was switched off and on again, a
     // Stop and a Resume, a start of the app) must not end the attempt that replaced it: it cannot fail its row, give away its place or complete it.
     var laterWriter = false;

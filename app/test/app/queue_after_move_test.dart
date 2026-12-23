@@ -124,6 +124,53 @@ void main() {
     expect((await saved('playback.progress'))['id'], refs.first);
   });
 
+  /// A song only the queue names: no ref, no file, no like, no pin.
+  Future<void> queueOnlySong() =>
+      db.into(db.tracks).insert(TracksCompanion.insert(
+          serverId: serverId,
+          id: 'nd-queue',
+          title: 'Queued Only',
+          artist: const Value('Artist'),
+          album: const Value('Album'),
+          albumId: const Value('al-1'),
+          durationSec: const Value(200)));
+
+  test(
+      'a song only in the queue keeps its entry when the player saves after the move',
+      () async {
+    await queueOnlySong();
+    final player = await playing();
+    await move();
+    // What the app does once the session is Encore: the player takes the refs.
+    await player.relinkSongs();
+    final ids = [for (final i in player.queue.items) i.id];
+    expect(ids, hasLength(5));
+    expect(ids, contains(startsWith('sr_')));
+    await player.dispose();
+
+    final next = engine();
+    addTearDown(next.dispose);
+    await next.restore();
+
+    expect(next.queue.items.map((i) => i.id), ids);
+  });
+
+  test(
+      'a song only in the queue is not lost when the app ends before the relink',
+      () async {
+    await queueOnlySong();
+    final player = await playing();
+    await move();
+    // The app is killed (or ends) before the relink: the player saves the queue it still holds, under the old id.
+    await player.dispose();
+
+    final next = engine();
+    addTearDown(next.dispose);
+    await next.restore();
+
+    expect(next.queue.items.map((i) => i.id), hasLength(5));
+  });
+
   test(
       'the song that sounds goes on, and from then on the queue names the refs: what is asked for, shown and saved',
       () async {

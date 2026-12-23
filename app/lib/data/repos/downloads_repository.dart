@@ -629,6 +629,15 @@ SELECT t.id AS id, t.title AS title, t.artist AS artist, d.last_error AS error
         .get();
   }
 
+  /// The row a transfer's task name belongs to, when its song was renamed while it ran (the move onto an Encore server): the task keeps
+  /// the name it was given, and the row still carries it.
+  Future<DownloadRow?> rowForTask(String taskId) async {
+    final rows = await (_db.select(_db.downloads)
+          ..where((d) => d.serverId.equals(serverId) & d.taskId.equals(taskId)))
+        .get();
+    return rows.firstOrNull;
+  }
+
   Future<void> deleteRows(Iterable<String> trackIds) async {
     final ids = trackIds.toList();
     if (ids.isEmpty) return;
