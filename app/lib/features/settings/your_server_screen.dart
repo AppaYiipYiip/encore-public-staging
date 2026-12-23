@@ -11,6 +11,7 @@ import '../../data/fetch/fetch_client.dart';
 import '../../data/sync/sync_scheduler.dart';
 import '../../design/tokens.dart';
 import '../common/format.dart';
+import '../common/widgets.dart';
 import '../instant/instant_controller.dart';
 import '../people/people_providers.dart';
 import '../providers.dart';
@@ -316,7 +317,7 @@ class _InstantPlaySection extends ConsumerWidget {
           autofocus: true,
           keyboardType: TextInputType.url,
           decoration: const InputDecoration(hintText: '192.168.1.10:8701'),
-        ),
+        ).namedForReader('Instant-play address'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialog).pop(),

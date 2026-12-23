@@ -147,7 +147,8 @@ void main() {
 
     final field = tester.widget<TextField>(find.byType(TextField));
     expect(field.focusNode!.hasFocus, isTrue);
-    expect(field.decoration!.hintText, fieldWords);
+    expect(find.text(fieldWords), findsOneWidget,
+        reason: 'the field shows what it is for');
     expectRows(allRows);
     expect(find.byIcon(Icons.shuffle_rounded), findsNothing,
         reason: 'the header and its buttons have gone up out of the way');
