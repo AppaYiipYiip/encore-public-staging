@@ -249,7 +249,8 @@ SELECT
         .distinct();
   }
 
-  /// The songs of one pinned target that the phone could not take, newest first (at most 20), live.
+  /// The songs of one pinned target that the phone could not take, newest first, live. Every one is
+  /// named here: the row under a download shows the first twenty and its sheet shows the rest.
   Stream<List<FailedSong>> watchFailedSongs(
       PinTargetType type, String targetId) {
     final id = type == PinTargetType.liked ? kLikedPinId : targetId;
@@ -260,7 +261,6 @@ SELECT t.id AS id, t.title AS title, t.artist AS artist, d.last_error AS error
   JOIN downloads d ON d.server_id = ?1 AND d.track_id = m.id AND d.state = ${DownloadState.failed}
   JOIN tracks t ON t.server_id = ?1 AND t.id = m.id
  ORDER BY d.updated_at_ms DESC
- LIMIT 20
 ''';
     return _db
         .customSelect(
@@ -298,8 +298,7 @@ SELECT t.id AS id, t.title AS title, t.artist AS artist, d.last_error AS error
       ..where(_db.tracks.serverId.equals(serverId) &
           _db.tracks.id.isIn(trackIds) &
           _db.downloads.state.equals(DownloadState.failed))
-      ..orderBy([OrderingTerm.desc(_db.downloads.updatedAtMs)])
-      ..limit(20);
+      ..orderBy([OrderingTerm.desc(_db.downloads.updatedAtMs)]);
     return q.watch().map((rows) => [
           for (final r in rows)
             FailedSong(
@@ -368,11 +367,34 @@ SELECT t.id AS id, t.title AS title, t.artist AS artist, d.last_error AS error
               p.targetType.equals(type.name) &
               p.targetId.equals(id)))
         .go();
+    // A playlist deleted on the server kept its entries only because its songs were downloaded (Downloads 29):
+    // the person removing the download takes them with it.
+    if (type == PinTargetType.playlist) {
+      final row = await (_db.select(_db.playlists)
+            ..where((p) => p.serverId.equals(serverId) & p.id.equals(targetId)))
+          .getSingleOrNull();
+      if (row != null && row.deletedAtMs != null) {
+        await (_db.delete(_db.playlistEntries)
+              ..where((e) =>
+                  e.serverId.equals(serverId) & e.playlistId.equals(targetId)))
+            .go();
+      }
+    }
   }
 
   /// Every pin of this server (signing out).
-  Future<void> unpinAll() =>
-      (_db.delete(_db.pins)..where((p) => p.serverId.equals(serverId))).go();
+  Future<void> unpinAll() async {
+    await (_db.delete(_db.pins)..where((p) => p.serverId.equals(serverId)))
+        .go();
+    // The entries a deleted playlist kept for its downloads (Downloads 29) go with the pins.
+    await _db.customUpdate(
+      'DELETE FROM playlist_entries WHERE server_id = ?1 AND playlist_id IN '
+      '(SELECT id FROM playlists WHERE server_id = ?1 AND deleted_at_ms IS NOT NULL)',
+      variables: [Variable<int>(serverId)],
+      updates: {_db.playlistEntries},
+      updateKind: UpdateKind.delete,
+    );
+  }
 
   // ------------------------------------------------------- the person's Stop (N-39)
 

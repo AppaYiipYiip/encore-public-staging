@@ -301,18 +301,24 @@ void main() {
   });
 
   group('D6 [63]: a certificate the phone does not trust', () {
+    // Root's mapping of a certificate dates problem: the most common case is a server certificate that was not renewed.
+    const datesSentence =
+        "The server's certificate has expired, or this phone's date is wrong. "
+        "Check the phone's date; if it is right, tell the Host.";
+
     Future<({AppDatabase db, FakePlaybackFacade facade, int serverId})>
         pumpConnect(
       WidgetTester tester,
       HttpClientAdapter adapter,
-      AppDatabase serviceDb,
-    ) {
+      AppDatabase serviceDb, {
+      Size size = const Size(390, 844),
+    }) {
       final setup = ServerSetupService(
         db: serviceDb,
         credentials: InMemoryCredentialStore(),
         dioFactory: () => Dio()..httpClientAdapter = adapter,
       );
-      return pumpApp(tester, seeded: false, overrides: [
+      return pumpApp(tester, seeded: false, size: size, overrides: [
         serverSetupServiceProvider.overrideWith((ref) => setup),
       ]);
     }
@@ -325,6 +331,9 @@ void main() {
           find.widgetWithText(TextFormField, 'Username'), 'ana');
       await tester.enterText(
           find.widgetWithText(TextFormField, 'Password'), 'a-test-password');
+      // A narrow phone at large text scrolls: the button must be on screen to be pressed.
+      await tester.ensureVisible(find.text('Connect'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Connect'));
       await settle(tester);
     }
@@ -373,8 +382,34 @@ void main() {
           db);
       await fillAndConnect(tester);
 
-      expect(
-          find.text('Check the date and time of this phone.'), findsOneWidget);
+      expect(find.text(datesSentence), findsOneWidget);
+      await closeApp(tester, app.db);
+    });
+
+    testWidgets(
+        'D6: the dates sentence is whole on a narrow phone at double text',
+        (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 2.0;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      final app = await pumpConnect(
+          tester,
+          _BadCertificateAdapter(
+              cause: HandshakeException('Handshake error in client (OS Error: '
+                  'CERTIFICATE_VERIFY_FAILED: certificate has expired'
+                  '(handshake.cc:393))')),
+          db,
+          size: const Size(320, 480));
+      await fillAndConnect(tester);
+
+      final found = find.text(datesSentence);
+      expect(found, findsOneWidget,
+          reason: 'the whole sentence, word for word');
+      final text = tester.widget<Text>(found);
+      expect(text.maxLines, isNull, reason: 'nothing cuts it');
+      expect(text.overflow, isNot(TextOverflow.ellipsis));
+      expect(tester.takeException(), isNull, reason: 'no overflow');
       await closeApp(tester, app.db);
     });
 

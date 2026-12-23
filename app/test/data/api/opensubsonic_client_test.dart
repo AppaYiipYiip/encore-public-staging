@@ -106,8 +106,25 @@ void main() {
       expect(failure.message, locked);
     });
 
-    test('the public door\'s own error shape for the lock is read too',
-        () async {
+    test(
+        'the home door has no reason to read: its code-0 refusal is the lock, '
+        'whatever the sentence says', () async {
+      const translated =
+          'Le compte est verrouille. Demandez au proprietaire du serveur de le deverrouiller.';
+      final adapter = FakeHttpAdapter(routes: {
+        'ping': (_) =>
+            FakeResponse.json(subsonicError(0, translated), status: 403),
+      });
+      final result = await _client(adapter).ping();
+
+      final failure = result.failureOrNull! as AuthFailure;
+      expect(failure.locked, isTrue);
+      expect(failure.message, translated);
+    });
+
+    test(
+        'the public door\'s own error shape for an old server is the lock '
+        'sentence', () async {
       const locked =
           'This account is locked. Ask the owner of this server to unlock it.';
       final adapter = FakeHttpAdapter(routes: {
@@ -124,6 +141,102 @@ void main() {
       final failure = result.failureOrNull! as AuthFailure;
       expect(failure.locked, isTrue);
       expect(failure.message, locked);
+    });
+
+    test('the public door\'s reason is a lock even under another sentence',
+        () async {
+      const sentence = 'Ask the owner of this server to unlock it.';
+      final adapter = FakeHttpAdapter(routes: {
+        'ping': (_) => FakeResponse.json({
+              'error': {
+                'code': 'forbidden',
+                'message': sentence,
+                'retryable': false,
+                'details': {'reason': 'account_locked'},
+              },
+            }, status: 403),
+      });
+      final result = await _client(adapter).ping();
+
+      final failure = result.failureOrNull! as AuthFailure;
+      expect(failure.locked, isTrue);
+      expect(failure.message, sentence);
+    });
+
+    test(
+        'the public door\'s other reason is no lock, even under the lock '
+        'sentence', () async {
+      const locked =
+          'This account is locked. Ask the owner of this server to unlock it.';
+      final adapter = FakeHttpAdapter(routes: {
+        'ping': (_) => FakeResponse.json({
+              'error': {
+                'code': 'forbidden',
+                'message': locked,
+                'retryable': false,
+                'details': {'reason': 'jam_host_only'},
+              },
+            }, status: 403),
+      });
+      final result = await _client(adapter).ping();
+
+      final failure = result.failureOrNull! as AuthFailure;
+      expect(failure.locked, isFalse);
+      expect(failure.message, 'Not authorised');
+    });
+
+    test('the public door\'s reason with no sentence keeps a sentence to show',
+        () async {
+      final adapter = FakeHttpAdapter(routes: {
+        'ping': (_) => FakeResponse.json({
+              'error': {
+                'code': 'forbidden',
+                'message': '',
+                'retryable': false,
+                'details': {'reason': 'account_locked'},
+              },
+            }, status: 403),
+      });
+      final result = await _client(adapter).ping();
+
+      final failure = result.failureOrNull! as AuthFailure;
+      expect(failure.locked, isTrue);
+      expect(failure.message, contains('locked'));
+    });
+
+    test(
+        'the public door\'s details that are not a map fall back to the '
+        'sentence', () async {
+      const locked =
+          'This account is locked. Ask the owner of this server to unlock it.';
+      final adapter = FakeHttpAdapter(routes: {
+        'ping': (_) => FakeResponse.json({
+              'error': {
+                'code': 'forbidden',
+                'message': locked,
+                'retryable': false,
+                'details': 'account_locked',
+              },
+            }, status: 403),
+      });
+      final result = await _client(adapter).ping();
+
+      expect((result.failureOrNull! as AuthFailure).locked, isTrue);
+    });
+
+    test('a home refusal that is not code 0 is never a lock, whatever it says',
+        () async {
+      const locked =
+          'This account is locked. Ask the owner of this server to unlock it.';
+      final adapter = FakeHttpAdapter(routes: {
+        'ping': (_) =>
+            FakeResponse.json(subsonicError(40, locked), status: 403),
+      });
+      final result = await _client(adapter).ping();
+
+      final failure = result.failureOrNull! as AuthFailure;
+      expect(failure.locked, isFalse);
+      expect(failure.message, 'Not authorised');
     });
 
     test('an ordinary 403 keeps our sentence, never the music server\'s text',

@@ -162,23 +162,26 @@ class EncoreApi {
     }
   }
 
-  /// The one sentence a locked account is answered with, at every door (docs/32 AC-22). The code stays `forbidden`
-  /// (the server's list of codes is closed), so this sentence is what tells a lock from another refusal.
-  static const _lockedSentence =
-      'This account is locked. Ask the owner of this server to unlock it.';
-
-  /// The server's one error shape (`{"error": {code, message, retryable, retryAfterMs}}`) as the app's failure types, one to one.
+  /// The server's one error shape (`{"error": {code, message, retryable, retryAfterMs, details}}`) as the app's failure types, one to one.
   static AppFailure _failure(DioException e) {
     final status = e.response?.statusCode;
     final error = readMap(readMap(e.response?.data)?['error']);
     final code = readString(error?['code']);
     final message = readString(error?['message']);
+    final reason = readString(readMap(error?['details'])?['reason']);
+    // A lock says so by its reason, never by the English sentence: a server from before the reason
+    // sends none, and its one sentence is believed instead (remove that fallback when the oldest
+    // supported server sends the reason).
+    final locked = code == 'forbidden' &&
+        (reason == 'account_locked' ||
+            (reason == null && message == lockedAccountSentence));
     if (error != null && code != null) {
       switch (code) {
         case 'unauthorized':
         case 'forbidden':
-          return AuthFailure(message ?? 'Sign in again.',
-              locked: code == 'forbidden' && message == _lockedSentence,
+          return AuthFailure(
+              message ?? (locked ? lockedAccountSentence : 'Sign in again.'),
+              locked: locked,
               cause: e);
         case 'not_found':
           return NotFoundFailure(message ?? 'Not found.',
@@ -458,6 +461,14 @@ class EncoreApi {
   Future<Result<KeepProgress>> watchKeep(List<KeepGroupKey> groups) =>
       guard(() async =>
           KeepProgress.fromJson(await _send('PUT', '/keep/watch', body: {
+            'groups': [for (final g in groups) g.toJson()]
+          })));
+
+  /// How the server goes with these downloads, without watching anything (docs/17 "Keep progress"): at most 50 groups, so a phone with more
+  /// asks in parts. A device's watch is one list ([watchKeep]); this reads the rest of them.
+  Future<Result<KeepProgress>> progressKeep(List<KeepGroupKey> groups) =>
+      guard(() async =>
+          KeepProgress.fromJson(await _send('POST', '/keep/progress', body: {
             'groups': [for (final g in groups) g.toJson()]
           })));
 

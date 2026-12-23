@@ -9,6 +9,8 @@ from encore_server.db import Database
 from encore_server.errors import ApiError
 from encore_server.ids import new_id
 
+V1 = "/encore/api/v1"
+
 
 def make_ref(db: Database, n: int) -> str:
     with db.tx() as conn:
@@ -288,6 +290,62 @@ class TestPlaylists:
             assert library.get_playlist(conn, me, pl)["name"] == "From tablet"
 
 
+class TestPlaylistComment:
+    """The playlist's comment is its description: kept, sent back, cleared, and refused when it is not what the page refuses."""
+
+    def test_a_comment_is_kept_sent_and_cleared(self, client: Any) -> None:
+        """A create keeps it, GET sends it, a PATCH changes it without touching the name and the cover, null clears it,
+        and a 301-character one or a number is one validation sentence."""
+        from tests.conftest import creds
+
+        who, pl = creds("marwa"), new_id("pl")
+        made = client.post(
+            f"{V1}/playlists", params=who, json={"id": pl, "name": "Road trip", "cover": "nd-cover", "comment": "The long way"}
+        )
+        assert made.status_code == 201, made.text
+        assert client.get(f"{V1}/playlists/{pl}", params=who).json()["comment"] == "The long way"
+
+        changed = client.patch(f"{V1}/playlists/{pl}", params=who, json={"comment": "x"})
+        assert changed.status_code == 200, changed.text
+        body = client.get(f"{V1}/playlists/{pl}", params=who).json()
+        assert (body["comment"], body["name"], body["cover"]) == ("x", "Road trip", "nd-cover"), "only the comment changes"
+
+        assert client.patch(f"{V1}/playlists/{pl}", params=who, json={"comment": None}).json()["comment"] is None
+        assert client.get(f"{V1}/playlists/{pl}", params=who).json()["comment"] is None
+
+        for bad in ("y" * 301, 42):
+            answer = client.patch(f"{V1}/playlists/{pl}", params=who, json={"comment": bad})
+            assert answer.status_code == 400, answer.text
+            assert answer.json()["error"]["code"] == "validation"
+            assert answer.json()["error"]["message"] == "A playlist's comment is text, at most 300 characters."
+
+    def test_a_comment_that_cannot_be_stored_is_refused(self, client: Any) -> None:
+        """Half a character (a lone surrogate: an app's UTF-16 string cut at a length) reaches the server through JSON but no
+        encoding keeps it: it is the client's mistake, not a 500, and the comment it tried to replace stays."""
+        from tests.conftest import creds
+
+        who, pl = creds("marwa"), new_id("pl")
+        client.post(f"{V1}/playlists", params=who, json={"id": pl, "name": "Road trip", "comment": "kept"})
+        for raw in ('{"comment": "\\ud800"}', '{"comment": "a\\udc00b"}'):
+            answer = client.patch(f"{V1}/playlists/{pl}", params=who, content=raw, headers={"content-type": "application/json"})
+            assert answer.status_code == 400, answer.text
+            assert answer.json()["error"]["code"] == "validation"
+        assert client.get(f"{V1}/playlists/{pl}", params=who).json()["comment"] == "kept"
+
+    def test_the_change_feed_carries_the_comment(self, db: Database) -> None:
+        """Another phone hears of a comment edit through the playlist's whole row in the change feed."""
+        me, pl = person(db), new_id("pl")
+        with db.tx() as conn:
+            library.create_playlist(conn, me, pl, "L")
+        with db.read() as conn:
+            cursor = int(library.changes(conn, me, 0)["cursor"])
+        with db.tx() as conn:
+            library.patch_playlist(conn, me, pl, {"comment": "Under the name"})
+        with db.read() as conn:
+            feed = library.changes(conn, me, cursor)
+        assert [(p["id"], p["comment"]) for p in feed["playlists"]] == [(pl, "Under the name")]
+
+
 def make_ref_in(conn, n: int) -> str:  # type: ignore[no-untyped-def]
     return str(refs.resolve(conn, {"title": f"Song {n}", "artists": ["Artist"], "durationMs": 180000 + n * 10000})["id"])
 
@@ -423,3 +481,17 @@ class TestLikeTime:
         client.put(f"/encore/api/v1/likes/{ref}", params=creds("marwa"), json={"at": 1_650_000_000_000})
         likes = client.get("/encore/api/v1/library/changes", params={**creds("marwa"), "since": "0"}).json()["likes"]
         assert likes[0]["at"] == 1_650_000_000_000
+
+
+class TestHalfACharacter:
+    """An app cuts a string by its own length and can leave half an emoji (a lone surrogate): JSON carries it, the database cannot."""
+
+    def test_a_playlist_name_that_cannot_be_stored_is_refused(self) -> None:
+        with pytest.raises(ApiError) as refused:
+            library._clean_name("Mix \ud83d")
+        assert refused.value.code == "validation"
+        assert library._clean_name("Mix \U0001f3b5") == "Mix \U0001f3b5"
+
+    def test_a_person_name_keeps_what_can_be_stored(self) -> None:
+        assert library.person_name("Sam \ud83d", "login") == "Sam"
+        assert library.person_name("\udc00", "login") == "login"

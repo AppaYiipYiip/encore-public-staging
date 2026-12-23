@@ -539,10 +539,14 @@ void main() {
     });
   });
 
-  group('a locked account (the one sentence is the lock at every door)', () {
+  group(
+      'a locked account (the reason, or one sentence, is the lock at every door)',
+      () {
     const sentence =
         'This account is locked. Ask the owner of this server to unlock it.';
-    EncoreApi answering(String code, String message) => EncoreApi(
+    EncoreApi answering(String code, String message,
+            {Map<String, Object?>? details}) =>
+        EncoreApi(
           dio: Dio()
             ..httpClientAdapter = _Canned(
                 403,
@@ -552,14 +556,14 @@ void main() {
                     'message': message,
                     'retryable': false,
                     'retryAfterMs': null,
-                    'details': <String, Object?>{},
+                    if (details != null) 'details': details,
                   }
                 })),
           baseUrl: () => Uri.parse('http://home.test:4540'),
           auth: () => {'u': 'tester', 't': 'tok', 's': 'salt'},
         );
 
-    test('keeps the server\'s sentence and marks it a lock', () async {
+    test('an old server\'s one sentence, with no reason, is a lock', () async {
       final failure =
           (await answering('forbidden', sentence).changes(since: '0'))
               .failureOrNull;
@@ -567,6 +571,53 @@ void main() {
       expect(failure, isA<AuthFailure>());
       expect((failure! as AuthFailure).locked, isTrue);
       expect(failure.message, sentence);
+    });
+
+    test('the reason is a lock even under a different sentence', () async {
+      final failure = (await answering(
+              'forbidden', 'Ask the owner to unlock it.',
+              details: {'reason': 'account_locked'}).changes(since: '0'))
+          .failureOrNull;
+
+      expect(failure, isA<AuthFailure>());
+      expect((failure! as AuthFailure).locked, isTrue);
+      expect(failure.message, 'Ask the owner to unlock it.');
+    });
+
+    test('another reason is no lock, even under the lock sentence', () async {
+      final failure = (await answering('forbidden', sentence,
+              details: {'reason': 'jam_host_only'}).changes(since: '0'))
+          .failureOrNull;
+
+      expect(failure, isA<AuthFailure>());
+      expect((failure! as AuthFailure).locked, isFalse);
+    });
+
+    test('an unauthorized answer with the lock reason is no lock', () async {
+      final failure = (await answering('unauthorized', sentence,
+              details: {'reason': 'account_locked'}).changes(since: '0'))
+          .failureOrNull;
+
+      expect(failure, isA<AuthFailure>());
+      expect((failure! as AuthFailure).locked, isFalse);
+    });
+
+    test('details with no reason still fall back to the sentence', () async {
+      final failure =
+          (await answering('forbidden', sentence, details: {'ref': 'sr_1'})
+                  .changes(since: '0'))
+              .failureOrNull;
+
+      expect((failure! as AuthFailure).locked, isTrue);
+    });
+
+    test('the lock reason with no sentence keeps a sentence to show', () async {
+      final failure = (await answering('forbidden', '',
+              details: {'reason': 'account_locked'}).changes(since: '0'))
+          .failureOrNull;
+
+      expect((failure! as AuthFailure).locked, isTrue);
+      expect(failure.message, contains('locked'));
     });
 
     test('another forbidden answer is no lock', () async {

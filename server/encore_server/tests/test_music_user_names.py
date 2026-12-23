@@ -13,6 +13,7 @@ the output); the `josé`/`JOSÉ` test is the counterpart that fails if a later c
 from __future__ import annotations
 
 import itertools
+import json
 import re
 import threading
 from collections.abc import Callable, Iterator
@@ -26,7 +27,7 @@ import pytest
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
-from encore_server import jam_store
+from encore_server import jam_store, library
 from encore_server.accounts import hash_code
 from encore_server.api import create_app
 from encore_server.auth import issue_device, subsonic_token
@@ -132,10 +133,19 @@ def test_a_lock_holds_when_the_name_is_typed_in_another_case(client: TestClient,
         answer = sign_in(client, spelling, "pw-nina")
         assert answer.status_code == 403, (spelling, answer.text)
         assert "locked" in answer.text
+        # The reason, so a newer app need not compare the English sentence.
+        assert answer.json()["error"]["details"] == {"reason": "account_locked"}, (spelling, answer.text)
 
     # The music-server door (u, t, s) is the same lock.
     for spelling in ("nina", "Nina"):
-        assert client.get(f"{V1}/me", params=creds(spelling, "pw-nina")).status_code == 403, spelling
+        answer = client.get(f"{V1}/me", params=creds(spelling, "pw-nina"))
+        assert answer.status_code == 403, spelling
+        assert answer.json()["error"]["details"] == {"reason": "account_locked"}, (spelling, answer.text)
+
+    # A lock is answered BEFORE the password is looked at: a wrong one gets the same refusal, never a 401.
+    wrong = sign_in(client, "nina", "not-the-password")
+    assert wrong.status_code == 403, wrong.text
+    assert wrong.json()["error"]["details"] == {"reason": "account_locked"}, wrong.text
 
     assert [p["username"] for p in people_named(client, "nina")] == ["nina"], "no second person row"
 
@@ -187,6 +197,31 @@ def test_a_remembered_good_login_does_not_step_over_a_lock_on_another_row(tmp_pa
         assert answer.status_code == 403, answer.text
 
 
+def test_a_lock_that_lands_before_the_device_is_made_says_why(
+    tmp_path: Path, music: MusicServerAsMeasured, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The sign-in's second lock check, inside its write: a lock that lands after the first check must refuse with
+    the reason too, and leave no new device behind."""
+    with TestClient(create_app(settings_for(tmp_path), verifier=music)) as client:  # type: ignore[arg-type]
+        sign_in(client, "marwa", "pw-marwa")
+        sign_in(client, "nina", "pw-nina")
+        real = library.ensure_person
+
+        def locked_before_making(conn: Any, user: str, **kw: Any) -> Any:
+            conn.execute("UPDATE person SET locked = 1 WHERE navidrome_user = ?", (user,))
+            return real(conn, user, **kw)
+
+        monkeypatch.setattr(library, "ensure_person", locked_before_making)
+
+        answer = sign_in(client, "nina", "pw-nina")
+
+        assert answer.status_code == 403, answer.text
+        assert answer.json()["error"]["details"] == {"reason": "account_locked"}, answer.text
+        with client.app.state.services.db.read() as conn:  # type: ignore[attr-defined]
+            devices = conn.execute("SELECT COUNT(*) FROM device").fetchone()[0]
+        assert devices == 2, "the refused sign-in left no new device"
+
+
 # --------------------------------------------------------------------------------------------- the public and home Subsonic doors
 
 
@@ -211,6 +246,8 @@ def test_the_public_subsonic_door_holds_the_lock_for_another_case(tmp_path: Path
         for spelling in ("nina", "Nina"):
             answer = client.get("/rest/ping.view", params=creds(spelling, "pw-nina"), headers=PUBLIC)
             assert answer.status_code == 403, (spelling, answer.text)
+            # The public door answers in the API's own error envelope, so it carries the reason.
+            assert answer.json()["error"]["details"] == {"reason": "account_locked"}, (spelling, answer.text)
 
     assert asked == [], "a locked account never reaches the music server"
 
@@ -228,6 +265,15 @@ def test_the_home_subsonic_door_holds_the_lock_too_and_leaves_a_non_encore_user_
             answer = client.get("/rest/ping.view", params=creds(spelling, "pw-nina"))
             assert answer.status_code == 403, (spelling, answer.text)
             assert b"locked" in answer.content
+            # The home door answers in the Subsonic shape, which has no `details`: the app can only read
+            # this server's own code-0 refusal and its sentence there, never a reason.
+            assert b'code="0"' in answer.content and b"details" not in answer.content, (spelling, answer.text)
+
+        # The same at home in JSON: the Subsonic shape has no details in either format.
+        as_json = client.get("/rest/ping.view", params={**creds("nina", "pw-nina"), "f": "json"})
+        assert as_json.status_code == 403, as_json.text
+        error = json.loads(as_json.content)["subsonic-response"]["error"]
+        assert set(error) == {"code", "message"} and error["code"] == 0 and "locked" in error["message"], as_json.text
 
         # A music-server account that is no Encore person is passed on exactly as before.
         stranger = client.get("/rest/ping.view", params={"u": "guest-of-the-house", "p": "x"})
