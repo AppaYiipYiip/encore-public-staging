@@ -61,6 +61,18 @@ void main() {
     encore.refs['sr_$n'] = {...encore.refs.remove(made)!, 'id': 'sr_$n'};
   }
 
+  /// Holds the server's answer to the Jam song's ref until the returned gate is
+  /// completed: a save that is still out.
+  Completer<void> holdRefs() {
+    final gate = Completer<void>();
+    final answer = encore.adapter.fallback!;
+    encore.adapter.fallback = (r) async {
+      if (r.uri.path == '/encore/api/v1/refs/sr_1') await gate.future;
+      return answer(r);
+    };
+    return gate;
+  }
+
   /// The app in a Jam, its player on the Jam's song `sr_1`, which is not in this phone's library.
   Future<({AppDatabase db, int serverId, FakePlaybackFacade facade})>
       openPlayer(WidgetTester tester) async {
@@ -178,6 +190,61 @@ void main() {
         reason: 'the song stays in the library; only the like went',
       );
       expect(after.single.starredAtMs, isNull);
+
+      await close(tester, app.db);
+    },
+  );
+
+  testWidgets(
+    'leaving the player while the heart is saving still saves the song and likes it',
+    (tester) async {
+      known(1);
+      final app = await openPlayer(tester);
+      final gate = holdRefs();
+
+      await tester.tap(find.byTooltip('Add to Liked Songs'));
+      await tester.pump();
+
+      // The player is left before the server has answered the ref.
+      await tester.tap(find.byTooltip('Close player'));
+      await tester.pumpAndSettle();
+      gate.complete();
+      await wait(tester);
+
+      final rows = await (app.db.select(
+        app.db.tracks,
+      )..where((t) => t.id.equals('sr_1')))
+          .get();
+      expect(rows, hasLength(1),
+          reason: 'the song is saved even though the player was left');
+      expect(encore.likes.keys, ['sr_1'],
+          reason: 'the like finished too, with no unmounted ref');
+
+      await close(tester, app.db);
+    },
+  );
+
+  testWidgets(
+    'a second press while the heart is saving does not save twice',
+    (tester) async {
+      known(1);
+      final app = await openPlayer(tester);
+      final gate = holdRefs();
+
+      await tester.tap(find.byTooltip('Add to Liked Songs'));
+      await tester.pump();
+      await tester.tap(find.byTooltip('Add to Liked Songs'));
+      await tester.pump();
+      gate.complete();
+      await wait(tester);
+
+      expect(encore.calls['GET refs/{id}'], 1, reason: 'one save, not two');
+      expect(encore.likes.keys, ['sr_1']);
+      final rows = await (app.db.select(
+        app.db.tracks,
+      )..where((t) => t.id.equals('sr_1')))
+          .get();
+      expect(rows, hasLength(1));
 
       await close(tester, app.db);
     },

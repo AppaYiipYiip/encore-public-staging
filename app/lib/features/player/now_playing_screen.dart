@@ -325,7 +325,7 @@ class _Artwork extends StatelessWidget {
   }
 }
 
-class _TitleRow extends ConsumerWidget {
+class _TitleRow extends ConsumerStatefulWidget {
   const _TitleRow({
     required this.track,
     required this.row,
@@ -341,7 +341,18 @@ class _TitleRow extends ConsumerWidget {
   final bool waiting;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_TitleRow> createState() => _TitleRowState();
+}
+
+class _TitleRowState extends ConsumerState<_TitleRow> {
+  /// The Jam heart's save and like are out: a second press waits for them.
+  bool _saving = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final track = widget.track;
+    final row = widget.row;
+    final waiting = widget.waiting;
     // A like waiting for its song to be listed counts as liked: the heart
     // answers the tap now, whatever the music server is doing.
     final waitingLike = ref.watch(
@@ -436,20 +447,30 @@ class _TitleRow extends ConsumerWidget {
                   // 2026, point 27): a song that is not in my library is saved
                   // there and liked. Taking it away unlikes it only.
                   if (!ref.read(queueWordsProvider).inJam) return;
+                  // The save is out: a second press must not start another.
+                  if (_saving) return;
+                  _saving = true;
                   unawaited(HapticFeedback.mediumImpact());
-                  final saved = await jamSongRow(ref.read, track.id);
-                  if (!context.mounted) return;
-                  if (saved == null) {
-                    ScaffoldMessenger.maybeOf(context)
-                      ?..hideCurrentSnackBar()
-                      ..showSnackBar(const SnackBar(
-                          content: Text('Could not save it. Try again.')));
-                    return;
+                  // What the save and the like need is taken now: leaving the
+                  // player while the server answers must not lose either.
+                  final learn =
+                      ref.read(resolvedLibraryIdsProvider.notifier).learn;
+                  try {
+                    final saved = await jamSongRow(ref.read, track.id);
+                    if (saved == null) {
+                      if (context.mounted) {
+                        ScaffoldMessenger.maybeOf(context)
+                          ?..hideCurrentSnackBar()
+                          ..showSnackBar(const SnackBar(
+                              content: Text('Could not save it. Try again.')));
+                      }
+                      return;
+                    }
+                    learn(track.id, saved.id);
+                    await session.mutations.setTrackStarred(saved.id, true);
+                  } finally {
+                    _saving = false;
                   }
-                  ref
-                      .read(resolvedLibraryIdsProvider.notifier)
-                      .learn(track.id, saved.id);
-                  await session.mutations.setTrackStarred(saved.id, true);
                 },
         ),
       ],

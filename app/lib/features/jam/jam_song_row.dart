@@ -8,15 +8,21 @@ import 'jam_songs.dart';
 /// missing from every list). An id the server has since merged into another answers as the one that stayed, and so does this. `null`: the
 /// server did not give the song.
 Future<TrackRow?> jamSongRow(Reader read, String ref) async {
-  final here = await read(libraryRepositoryProvider)?.trackOnce(ref);
+  final library = read(libraryRepositoryProvider);
+  final here = await library?.trackOnce(ref);
   if (here != null && here.deletedAtMs == null) return here;
-  final session = await read(sessionProvider.future);
+  // The rest needs the session and the database: read both now, before the
+  // next await. The screen that pressed can be gone by the time the server
+  // answers, and a widget's ref goes with it, but the save must still finish.
+  final sessionFuture = read(sessionProvider.future);
+  final database = read(databaseProvider);
+  final session = await sessionFuture;
   final api = session?.encoreApi;
   if (session == null || api == null) return null;
   final found = (await api.ref(ref)).valueOrNull;
   if (found == null) return null;
-  await EncoreWriter(read(databaseProvider), session.server.id,
+  await EncoreWriter(database, session.server.id,
           ownerName: session.server.username)
       .upsertRefs([found]);
-  return read(libraryRepositoryProvider)?.trackOnce(found.id);
+  return library?.trackOnce(found.id);
 }
