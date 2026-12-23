@@ -8,9 +8,22 @@ designed: the old stack updated by hand-run scripts, yt-dlp freshness depended o
 ## 1. Updating the server
 
 * **`encore update`** (and the same action as an Update button with its way back in the admin: designed, not built; D-61, `15` §4):
-  1. back up the databases (§3) → 2. pull the new image → 3. start it; the server runs its migrations (`18` §1) → 4. wait until it answers (up to 3 minutes) → 5. on failure, say so:
-  the old deployment file is kept as `compose.yaml.before-update` and the backup of step 1 is in the backup folder. **Planned, not built:** pinned image versions
+  1. back up the databases (§3) and check the file it made → 2. keep the program that is really running → 3. pull the new image → 4. start it; the server runs its migrations (`18` §1) → 5. wait until it answers (up to 3 minutes) → 6. on failure, say so:
+  the old deployment file is kept as `compose.yaml.before-update`, the running program as the image tag `before-update`, and the backup of step 1 is named in `update-record.txt`. **Planned, not built:** pinned image versions
   and an automatic roll back to the previous images and the pre-update backup.
+  * A backup that fails, or that cannot be trusted as a file (it does not open, misses a database, is empty or cut short, or holds a database older than the live one), stops the update before anything is changed, with one sentence saying what is wrong and what to do. `encore update --skip-backup` goes on without one, for a Host who has decided that.
+  * The kept program is the image the running server container was started from, never the tag in `.env` alone: the tag may already name the new program (a changed `ENCORE_TAG`, or a pull). A second update keeps a good earlier way back instead of replacing it with the new program, so the backup named in `update-record.txt` and the kept program always belong together.
+
+**Updating from a server whose `encore` command is older than this fix (once).** Its first update would run the OLD command, which goes on when a backup fails and keeps the program the tag names (which may already be the new one). Run the new command out of the new image instead (`/opt/encore` is the install folder unless yours is elsewhere):
+
+```bash
+sudo docker compose --project-directory /opt/encore pull encore-server
+image="$(sudo docker compose --project-directory /opt/encore config --images encore-server)"
+sudo docker run --rm --entrypoint cat "$image" /app/deploy/encore >/tmp/encore-new
+sudo chmod 755 /tmp/encore-new
+sudo /tmp/encore-new update
+```
+
 * Releases: a **monthly** feature release, **hotfix** releases any time, never a breaking API change without the two-release overlap
   (`17` §1). Release notes in plain words.
 * Optional "update automatically at night" (off by default; the Host chooses in the admin).
@@ -42,7 +55,7 @@ YouTube changes often; a stale yt-dlp breaks "play anything" for every Host the 
   puts the two databases back, starts again and waits until the server answers. The decision and its reasons: `11` ADR-R37; run on real machines, including a move to another
   computer: `evidence/README.md#c02`. A backup is also taken before every `encore update`.
 * **Planned, not built:** CI that restores a real backup every night on a fresh server and compares counts (today restore was proved by hand, `evidence/README.md#c02`).
-* Backups contain secrets (`.env` holds the music server's administrator login and its password key; `encore.db` the server's private identity key): they are **locked** (`21` §4) and stored with owner-only permissions; the secret half of the backup key is the Host's, kept on no computer of the install. A restore puts the backup's password key back in `.env` (the accounts in the copy are locked with it); one made before keys existed carries none and the install keeps its own (the music server locks the accounts again with it). **Going back after an update needs TWO things together:** the program that was running and the databases of the backup made first. `encore update` keeps the running program as the local image tag `before-update` BEFORE it pulls (the pull moves the tag `main`, so the old deployment file alone starts the NEW program again, which migrates the restored data forward once more), and writes `update-record.txt` (when, which version, which image, which backup). The sentence the command prints when the new version does not start says exactly what to do: put `ENCORE_TAG=before-update` in `.env`, copy `compose.yaml.before-update` back, `sudo encore restore <the backup>`. The accounts of an install that had no password key were locked with the new key at the update, which is one more reason the databases must come back with the program. An older program on the data of a newer one is refused (`18`). The automatic version of all this is P3-14. **Planned, not built:** the admin warning when the backup folder is on
+* Backups contain secrets (`.env` holds the music server's administrator login and its password key; `encore.db` the server's private identity key): they are **locked** (`21` §4) and stored with owner-only permissions; the secret half of the backup key is the Host's, kept on no computer of the install. A restore puts the backup's password key back in `.env` (the accounts in the copy are locked with it); one made before keys existed carries none and the install keeps its own (the music server locks the accounts again with it). **Going back after an update needs TWO things together:** the program that was running and the databases of the backup made first. `encore update` keeps the image the running server container was started from as the local image tag `before-update` BEFORE it pulls (the pull moves the tag `main`, so the old deployment file alone starts the NEW program again, which migrates the restored data forward once more), writes `update-record.txt` (when, which version, which image, which backup), and keeps a good earlier way back on a second run rather than replacing it with the new program. A backup that failed or cannot be trusted stops the update before it starts (section 1; `--skip-backup` goes on without one). The sentence the command prints when the new version does not start says exactly what to do: put `ENCORE_TAG=before-update` in `.env`, copy `compose.yaml.before-update` back, `sudo encore restore <the backup>`. The accounts of an install that had no password key were locked with the new key at the update, which is one more reason the databases must come back with the program. An older program on the data of a newer one is refused (`18`). The automatic version of all this is P3-14. **Planned, not built:** the admin warning when the backup folder is on
   a share others can read.
 
 ## 4. Moving to a new computer
