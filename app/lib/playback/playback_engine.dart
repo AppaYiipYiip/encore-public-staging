@@ -205,11 +205,19 @@ class PlaybackEngine implements PlaybackFacade {
   Future<bool> _serverAnswers() async => !(await _recheck()).isAway;
 
   /// How long to wait before asking again while a song waits for its server; the last value repeats for two minutes, then it is every
-  /// 15 s, and after ten minutes the engine stops asking by itself (pressing play, or the server being seen again, still start the song).
+  /// 15 s, and after ten minutes ([_waitLimit]) the engine stops asking by itself and no return of the server starts the song (pressing
+  /// play still tries).
   final List<Duration> serverRetryDelays;
+
+  /// The longest the engine keeps trying a song that waits for its server by itself. After it, only the person's play starts it
+  /// (docs/33 PB-F7). A wait for the network alone is not limited: the network coming back is when a song in a tunnel resumes (PB-F2).
+  static const Duration _waitLimit = Duration(minutes: 10);
 
   Timer? _serverRetry;
   int _serverRetries = 0;
+
+  /// When the song began waiting for its server: the start of the ten minutes of [_waitLimit]. `null` for a wait that is not the
+  /// server's (the network alone), and when nothing waits.
   DateTime? _serverWaitSince;
 
   /// A song that could not load for lack of a connection waits for it: the value of [_intent] when it started waiting, so that
@@ -1399,11 +1407,21 @@ class PlaybackEngine implements PlaybackFacade {
   }
 
   /// The network came back (or went): a song that was waiting for it is tried again, unless the person has stopped the music or asked
-  /// for something else since, or their other device has had the music meanwhile (P2-09 rule 10c, B-176).
+  /// for something else since, their other device has had the music meanwhile (P2-09 rule 10c, B-176), or the wait is older than the
+  /// ten minutes the engine tries by itself ([_waitLimit]): then it stays paused, and the person is told to try again.
   Future<void> networkChanged({required bool online}) async {
     if (!online) return;
     final waiting = _waitingSince;
     if (waiting == null) return;
+    final since = _serverWaitSince;
+    if (since != null && _clock.now().difference(since) > _waitLimit) {
+      _endWait();
+      _notify(const PlaybackNotice(
+          "Can't reach your server yet. Check your connection and try again.",
+          isError: true));
+      _emitAll();
+      return;
+    }
     _serverRetry?.cancel();
     final item = _queue.current;
     if (waiting != _intent || item == null || _loaded) {
@@ -1540,7 +1558,8 @@ class PlaybackEngine implements PlaybackFacade {
 
   /// The phone has a network and the server does not answer (it restarts, the home Wi-Fi has no internet, the Funnel is down): the song is
   /// not broken. Same as [_waitForConnection], and the server is asked again by itself (after 1, 1, 2, then every 3 s: one small question each time) until it answers, so the
-  /// song carries on from where it stopped without the person doing anything. Nothing hops to the next song.
+  /// song carries on from where it stopped without the person doing anything - for ten minutes at most ([_waitLimit]): after
+  /// that it stays paused until the person presses play. Nothing hops to the next song.
   void _waitForServer({required Duration position, bool toPlay = true}) {
     _waitForConnection('Waiting for your server.',
         isError: false, position: position, toPlay: toPlay);
@@ -1554,7 +1573,7 @@ class PlaybackEngine implements PlaybackFacade {
     _serverRetry?.cancel();
     if (_disposed) return;
     final waited = _clock.now().difference(_serverWaitSince ??= _clock.now());
-    if (waited > const Duration(minutes: 10)) return;
+    if (waited > _waitLimit) return;
     final delays = serverRetryDelays;
     final wait = waited > const Duration(minutes: 2)
         ? const Duration(seconds: 15)

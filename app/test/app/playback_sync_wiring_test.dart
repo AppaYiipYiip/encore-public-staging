@@ -8,6 +8,7 @@ import 'package:encore/app/connection.dart';
 import 'package:encore/app/playback_providers.dart';
 import 'package:encore/app/providers.dart';
 import 'package:encore/app/session.dart';
+import 'package:encore/core/clock.dart';
 import 'package:encore/core/perf.dart';
 import 'package:encore/data/auth/credential_store.dart';
 import 'package:encore/data/db/app_database.dart';
@@ -15,6 +16,7 @@ import 'package:encore/data/encore/encore_api.dart';
 import 'package:encore/data/encore/encore_device.dart';
 import 'package:encore/data/encore/encore_models.dart';
 import 'package:encore/data/sync/sync_state_store.dart';
+import 'package:encore/features/player/playback_facade.dart';
 import 'package:encore/features/providers.dart';
 import 'package:encore/playback/encore_audio_handler.dart';
 import 'package:encore/playback/audio_backend.dart';
@@ -28,6 +30,11 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/fake_audio_backend.dart';
 import '../support/fake_encore_server.dart';
 import '../support/reachability.dart';
+
+/// The app's own sentence for a song it could not get from the server: the one
+/// the end of a long wait says.
+const String serverAwayWords =
+    "Can't reach your server yet. Check your connection and try again.";
 
 /// P2-09 rules 8a and 10b (B-175 and B-171, the checks of 5 Dec 2026): the wiring the app itself uses, from its providers to a real
 /// session and player. A phone that sounds keeps its live channel when the app leaves the screen; a Play on a phone whose channel is
@@ -63,8 +70,18 @@ class _Link implements HttpClientAdapter {
 
 /// The app's playback wiring around a signed-in phone and a fake server.
 class _App {
-  _App._(this.db, this.serverId, this.encore, this.session, this.backend,
-      this.engine, this.container, this.song, this.link, this._reach);
+  _App._(
+      this.db,
+      this.serverId,
+      this.encore,
+      this.session,
+      this.backend,
+      this.engine,
+      this.container,
+      this.song,
+      this.link,
+      this._reach,
+      this.clock);
 
   final AppDatabase db;
   final int serverId;
@@ -76,6 +93,9 @@ class _App {
   final String song;
   final _Link link;
   final List<ServerReachability> _reach;
+
+  /// The player's time, moved by a test to see a long wait.
+  final FakeClock clock;
 
   /// What the app has just found out about reaching its server.
   Future<void> reach(ServerReachability found) async {
@@ -116,6 +136,7 @@ class _App {
     await session.start();
     final backend = FakeAudioBackend();
     final reach = [ServerReachability.ok];
+    final clock = FakeClock(DateTime.utc(2026, 12, 1, 9));
     final engine = PlaybackEngine(
         backend: backend,
         resolver: _Streams(),
@@ -123,7 +144,10 @@ class _App {
         lookupTracks: (ids) => lookupQueueTracks(db, serverId, ids),
         loadTimeout: loadTimeout,
         reachability: () => reach[0],
-        recheck: () async => reach[0]);
+        recheck: () async => reach[0],
+        // A test moves the clock; the retry timer must not run in between.
+        serverRetryDelays: const [Duration(hours: 1)],
+        clock: clock);
     final container = ProviderContainer(overrides: [
       databaseProvider.overrideWithValue(db),
       activeServerIdProvider.overrideWith((ref) => Stream.value(serverId)),
@@ -138,7 +162,7 @@ class _App {
       relinkQueueProvider.overrideWith((ref) {}),
     ]);
     final app = _App._(db, serverId, encore, session, backend, engine,
-        container, song, link, reach);
+        container, song, link, reach, clock);
     addTearDown(() async {
       container.dispose();
       await engine.dispose();
@@ -416,5 +440,63 @@ void main() {
         after.where(
             (w) => w['ref'] == third && (w['positionMs'] as int) >= 89000),
         isEmpty);
+  });
+
+  group('PB-F7: the ten-minute wait, through the app\'s own wiring', () {
+    /// Plays the app's song, then makes [away] the state and fails the stream:
+    /// the song waits, as a person's outage makes it wait.
+    Future<void> waitOnTheSong(_App app, ServerReachability away,
+        {required List<PlaybackNotice> notices}) async {
+      app.engine.notices.listen(notices.add);
+      final row = await (app.db.select(app.db.tracks)
+            ..where((t) => t.id.equals(app.song)))
+          .getSingle();
+      await app.engine.playTracks([row]);
+      await pumpEventQueue(times: 200);
+      expect(app.engine.snapshot.isPlaying, isTrue);
+      await app.reach(away);
+      app.backend.failCurrent();
+      await pumpEventQueue(times: 200);
+      expect(app.engine.snapshot.isPlaying, isFalse, reason: 'it waits');
+    }
+
+    /// The outage is over: the provider announces the new state, as the app's
+    /// listener expects.
+    Future<void> back(_App app) async {
+      await app.reach(ServerReachability.ok);
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      await pumpEventQueue(times: 200);
+    }
+
+    test('the server back after nine minutes starts the waiting song',
+        () async {
+      final app = await _App.start();
+      await waitOnTheSong(app, ServerReachability.serverAway,
+          notices: <PlaybackNotice>[]);
+      final loads = app.backend.setSourcesCount;
+
+      app.clock.advance(const Duration(minutes: 9));
+      await back(app);
+
+      expect(app.engine.snapshot.isPlaying, isTrue);
+      expect(app.backend.setSourcesCount, loads + 1);
+    });
+
+    test('the server back after eleven minutes leaves it paused, and says so',
+        () async {
+      final app = await _App.start();
+      final notices = <PlaybackNotice>[];
+      await waitOnTheSong(app, ServerReachability.serverAway, notices: notices);
+      final loads = app.backend.setSourcesCount;
+
+      app.clock.advance(const Duration(minutes: 11));
+      await back(app);
+
+      expect(app.backend.state.playing, isFalse);
+      expect(app.backend.setSourcesCount, loads,
+          reason: 'nothing is loaded by itself');
+      expect(app.engine.startOnItsWay, isFalse);
+      expect(notices.map((n) => n.message), contains(serverAwayWords));
+    });
   });
 }
