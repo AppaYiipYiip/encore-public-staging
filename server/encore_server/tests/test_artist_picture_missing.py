@@ -53,4 +53,6 @@ def test_a_picture_that_disappeared_is_brought_back_before_a_week(tmp_path: Path
 
     the.run_once()
 
-    assert (music / "Encore" / "Tomas Reed" / "artist.jpg").exists(), "the artist stays without a picture for a week after one was found"
+    assert (music / "Encore" / "Tomas Reed" / "artist.jpg").exists(), (
+        "the artist stays without a picture for a week after one was found"
+    )
