@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../design/tokens.dart';
+import '../common/widgets.dart';
 
 /// The words of a finding, naming the list it is in, as Spotify's do: a playlist says "Find in playlist" and "in this playlist", Liked Songs
 /// says "Find in Liked Songs" and "in Liked Songs" (docs/design S-17 and S-15). The one place the words are; the field, the open field, the
@@ -122,7 +123,8 @@ class PlaylistFindBar extends StatelessWidget {
                 textInputAction: TextInputAction.search,
                 style: context.text.bodyLarge,
                 decoration: InputDecoration(
-                  hintText: words.field,
+                  hint: quietHint(context, words.field,
+                      style: context.text.bodyLarge),
                   prefixIcon: const Icon(Icons.search_rounded),
                   suffixIcon: value.text.isEmpty
                       ? null
@@ -139,7 +141,7 @@ class PlaylistFindBar extends StatelessWidget {
                   ),
                   contentPadding: const EdgeInsets.symmetric(vertical: 14),
                 ),
-              ),
+              ).namedForReader(words.field),
             ),
           ),
         ],
