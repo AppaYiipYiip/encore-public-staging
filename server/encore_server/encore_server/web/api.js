@@ -3,12 +3,16 @@
 
 const BASE = "/encore/api/v1";
 const KEY = "encore.admin.token";
+// How long a page waits for something it only READS before it says the server did not answer. A change (making the
+// account, removing a person, a backup) is never cut off: the server may still finish it, and the answer can hold what is shown only once.
+const WAIT_MS = 10000;
 
 export class Problem extends Error {
-  constructor(status, code, message) {
+  constructor(status, code, message, retryAfterMs = null) {
     super(message);
     this.status = status;
     this.code = code;
+    this.retryAfterMs = retryAfterMs;
   }
 }
 
@@ -26,6 +30,8 @@ export async function api(method, path, body, extraHeaders) {
   const token = sessionStorage.getItem(KEY);
   if (token !== null) headers.Authorization = "Bearer " + token;
   if (body !== undefined) headers["Content-Type"] = "application/json";
+  const control = new AbortController();
+  const timer = method === "GET" ? setTimeout(() => control.abort(), WAIT_MS) : null;
   let response;
   try {
     response = await fetch(BASE + path, {
@@ -35,9 +41,15 @@ export async function api(method, path, body, extraHeaders) {
       cache: "no-store",
       credentials: "omit",
       referrerPolicy: "no-referrer",
+      signal: control.signal,
     });
   } catch {
+    if (control.signal.aborted) {
+      throw new Problem(0, "timeout", "Your server did not answer in time. Check that it is on, then try again.");
+    }
     throw new Problem(0, "offline", "Your server did not answer. Check that it is on, then try again.");
+  } finally {
+    if (timer !== null) clearTimeout(timer);
   }
   let data = {};
   try {
@@ -48,7 +60,8 @@ export async function api(method, path, body, extraHeaders) {
   if (!response.ok) {
     if (response.status === 401) sessionStorage.removeItem(KEY);
     const error = data && data.error ? data.error : {};
-    throw new Problem(response.status, error.code || "error", error.message || "Something went wrong.");
+    const wait = typeof error.retryAfterMs === "number" ? error.retryAfterMs : null;
+    throw new Problem(response.status, error.code || "error", error.message || "Something went wrong.", wait);
   }
   return data;
 }

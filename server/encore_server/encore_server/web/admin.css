@@ -217,3 +217,10 @@ dialog.sheet .row.end { margin-top: var(--space-lg); }
 }
 .check { font-weight: 400; display: flex; align-items: center; gap: var(--space-sm); margin: var(--space-md) 0; }
 @media print { .login > :not(h1):not(.keybox):not(p.muted:first-of-type) { display: none; } }
+
+/* the recovery key stays one line at phone width (it is read and typed by hand): the size follows the screen, and it may scroll rather than wrap */
+.keybox.key { white-space: nowrap; overflow-x: auto; max-width: 100%; font-size: clamp(14px, 4.6vw, 22px); }
+
+/* a check that failed: what is shown is the last answer, so its green turns grey until the server answers again */
+.hlist.stale .dot.ok { background: var(--on-bg-muted); }
+.hlist.stale .stt.ok { color: var(--on-bg-muted); }

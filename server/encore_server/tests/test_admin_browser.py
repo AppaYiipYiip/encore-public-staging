@@ -320,6 +320,13 @@ def test_the_first_run_page_makes_the_owner_and_lands_signed_in(fresh_server: Se
         browser.js("document.getElementById('saved').click();")
         assert browser.js("document.querySelector('button.primary').disabled") is False
         browser.js("document.querySelector('button.primary').click();")
+        # signed in on "What now": what to do next, the address for the app, no invented download
+        browser.wait("document.querySelector('.amain .card')")
+        assert browser.text(".amain h1") == "What now"
+        first = browser.text(".amain")
+        assert "The phone app has no public download yet." in first and server.base in first and "Invite someone" in first
+        # Home, from the rail
+        browser.click(".arail button", "Home")
         browser.wait("document.querySelector('.hrow')")
         assert browser.text(".amain h1") == "Home"
         assert "Everything is working." in browser.text(".ahead") or "need" in browser.text(".ahead")

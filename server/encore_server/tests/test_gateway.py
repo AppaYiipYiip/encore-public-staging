@@ -2,18 +2,23 @@
 
 from __future__ import annotations
 
+import ipaddress
 import re
 from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
+from typing import Any
 
 import httpx
 import pytest
 from fastapi import FastAPI, Request, Response
+from fastapi.responses import HTMLResponse
 from fastapi.testclient import TestClient
 
 from encore_server.api import create_app
 from encore_server.config import Settings
-from tests.conftest import FakeVerifier
+from encore_server.netaddr import OwnNetwork
+from tests.conftest import FakeVerifier, creds
 
 AUDIO = bytes(range(256)) * 400
 
@@ -23,6 +28,12 @@ def music_server() -> FastAPI:
     app = FastAPI()
     seen: list[dict[str, str]] = []
     app.state.seen = seen
+
+    @app.get("/")
+    def own_page() -> HTMLResponse:
+        """The music server's own web page, which a visitor the Host let in reaches through the gateway."""
+        seen.append({"path": "/"})
+        return HTMLResponse("<h1>the music server's own page</h1>")
 
     @app.get("/rest/ping.view")
     def ping(request: Request) -> dict[str, object]:
@@ -71,13 +82,22 @@ def music_server() -> FastAPI:
     return app
 
 
+@contextmanager
+def open_rig(tmp_path: Path, verifier: FakeVerifier, **settings: Any) -> Iterator[tuple[TestClient, FastAPI]]:
+    """The app in front of the stand-in music server; [settings] are the Settings fields a test wants different."""
+    upstream = music_server()
+    config = Settings(
+        data_dir=tmp_path / "data", music_dir=tmp_path / "m", navidrome_url="http://music.test", youtube=False, **settings
+    )
+    client = httpx.AsyncClient(transport=httpx.ASGITransport(app=upstream), timeout=5)
+    with TestClient(create_app(config, verifier=verifier, gateway_client=client)) as test_client:
+        yield test_client, upstream
+
+
 @pytest.fixture()
 def rig(tmp_path: Path, verifier: FakeVerifier) -> Iterator[tuple[TestClient, FastAPI]]:
-    upstream = music_server()
-    settings = Settings(data_dir=tmp_path / "data", music_dir=tmp_path / "m", navidrome_url="http://music.test", youtube=False)
-    client = httpx.AsyncClient(transport=httpx.ASGITransport(app=upstream), timeout=5)
-    with TestClient(create_app(settings, verifier=verifier, gateway_client=client)) as test_client:
-        yield test_client, upstream
+    with open_rig(tmp_path, verifier) as pair:
+        yield pair
 
 
 def test_a_subsonic_call_reaches_the_music_server_with_its_query_untouched(rig: tuple[TestClient, FastAPI]) -> None:
@@ -211,3 +231,125 @@ def test_the_refusal_does_not_touch_the_addresses_around_it(rig: tuple[TestClien
         assert is_first_account_request(neighbour) is False, neighbour
     client, _ = rig
     assert client.get("/rest/ping.view").status_code == 200
+
+
+# ---------------------------------------------------------------------------------------------------------------------- the bare address (the browser door)
+
+#: A browser's Accept, as Chrome sends it. The one thing about a request that may lead "/" to the first page.
+BROWSER = "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8"
+RID = "test-request-1"
+SETUP_CODE = "7KQ-4MZ"
+
+#: What the bare address answered before it led a browser to the first page (measured on the code before the change), with the request id the test
+#: sends so the body and its length are fixed: every request that is not a browser asking for a page keeps exactly this.
+TODAY = (
+    404,
+    {"content-length": "154", "content-type": "application/json", "x-request-id": RID},
+    b'{"error":{"code":"not_found","message":"That does not exist (any more).","retryable":false,"retryAfterMs":null,"details":{},"requestId":"test-request-1"}}',
+)
+
+
+@pytest.mark.parametrize(
+    ("method", "path", "headers"),
+    [
+        ("GET", "/", {}),  # no Accept at all
+        ("GET", "/", {"Accept": "*/*"}),
+        ("GET", "/", {"Accept": "application/json"}),
+        ("GET", "/", {"Accept": "text/*"}),
+        ("GET", "/", {"Accept": "application/xhtml+xml"}),
+        ("GET", "/", {"Accept": "text/htmlfoo, garbage"}),
+        ("HEAD", "/", {}),
+        ("POST", "/", {"Accept": BROWSER}),
+        ("OPTIONS", "/", {"Accept": BROWSER}),
+        ("GET", "/x", {"Accept": BROWSER}),
+        ("GET", "/encore/nothing", {"Accept": BROWSER}),
+    ],
+)
+def test_everything_but_a_browser_at_the_bare_address_gets_today_s_answer(
+    rig: tuple[TestClient, FastAPI], method: str, path: str, headers: dict[str, str]
+) -> None:
+    client, upstream = rig
+
+    answer = client.request(method, path, headers={"X-Request-Id": RID, **headers}, follow_redirects=False)
+
+    expected_body = b"" if method == "HEAD" else TODAY[2]
+    assert (answer.status_code, dict(answer.headers), answer.content) == (TODAY[0], TODAY[1], expected_body)
+    assert upstream.state.seen == [], "nothing reached the music server: its own page is shut for this visitor"
+
+
+def test_a_subsonic_call_is_never_sent_to_a_page(rig: tuple[TestClient, FastAPI]) -> None:
+    client, upstream = rig
+
+    answer = client.get("/rest/ping.view", headers={"Accept": BROWSER}, follow_redirects=False)
+
+    assert answer.status_code == 200 and answer.json()["subsonic-response"]["status"] == "ok"
+    assert upstream.state.seen, "it was passed on, not answered with a redirect"
+
+
+def test_a_browser_at_the_bare_address_goes_to_the_admin_page_when_the_owner_exists(
+    rig: tuple[TestClient, FastAPI],
+) -> None:
+    client, upstream = rig
+
+    answer = client.get("/", headers={"Accept": BROWSER}, follow_redirects=False)
+
+    assert answer.status_code == 302
+    assert answer.headers["location"] == "/encore/admin"
+    assert answer.headers["cache-control"] == "no-store"
+    assert answer.content == b""
+    assert upstream.state.seen == []
+
+
+def test_a_browser_at_the_bare_address_goes_to_the_setup_page_while_the_owner_can_be_made(
+    tmp_path: Path, verifier: FakeVerifier
+) -> None:
+    with open_rig(tmp_path, verifier, setup_code=SETUP_CODE) as (client, upstream):
+        answer = client.get("/", headers={"Accept": BROWSER}, follow_redirects=False)
+
+    assert answer.status_code == 302
+    assert answer.headers["location"] == "/encore/setup"
+    assert answer.headers["cache-control"] == "no-store"
+    assert upstream.state.seen == []
+
+
+def test_once_a_person_exists_the_setup_page_is_not_offered_even_with_the_code_left(
+    tmp_path: Path, verifier: FakeVerifier
+) -> None:
+    with open_rig(tmp_path, verifier, setup_code=SETUP_CODE) as (client, _):
+        assert client.get("/encore/api/v1/me", params=creds("marwa")).status_code == 200
+        answer = client.get("/", headers={"Accept": BROWSER}, follow_redirects=False)
+
+    assert answer.headers["location"] == "/encore/admin"
+
+
+def test_a_head_from_a_browser_is_redirected_too_with_no_body(rig: tuple[TestClient, FastAPI]) -> None:
+    client, _ = rig
+
+    answer = client.head("/", headers={"Accept": BROWSER}, follow_redirects=False)
+
+    assert answer.status_code == 302
+    assert answer.headers["location"] == "/encore/admin"
+    assert answer.content == b""
+
+
+def test_a_browser_from_the_internet_is_not_led_to_the_admin_pages(tmp_path: Path, verifier: FakeVerifier) -> None:
+    with open_rig(tmp_path, verifier, setup_code=SETUP_CODE) as (client, _):
+        public = TestClient(client.app, client=("203.0.113.9", 4000))
+        answer = public.get("/", headers={"Accept": BROWSER, "X-Request-Id": RID}, follow_redirects=False)
+
+    assert (answer.status_code, dict(answer.headers), answer.content) == TODAY
+
+
+def test_a_visitor_the_music_servers_page_is_open_to_gets_that_page_as_before(tmp_path: Path, verifier: FakeVerifier) -> None:
+    with open_rig(tmp_path, verifier, music_web_page=True) as (client, upstream):
+        # The server must be able to PROVE the visitor is at home: a home-network address that is not one of its own.
+        client.app.state.services.own_network = OwnNetwork(  # type: ignore[attr-defined]
+            gateways=frozenset({ipaddress.ip_address("192.168.1.1")}),
+            addresses=frozenset({ipaddress.ip_address("192.168.1.2")}),
+        )
+        home = TestClient(client.app, client=("192.168.1.20", 4000))
+        answer = home.get("/", headers={"Accept": BROWSER}, follow_redirects=False)
+
+    assert answer.status_code == 200
+    assert answer.text == "<h1>the music server's own page</h1>"
+    assert upstream.state.seen == [{"path": "/"}]
