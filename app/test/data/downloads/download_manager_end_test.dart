@@ -677,6 +677,20 @@ void main() {
       return [0xFF, first, table.indexOf(bitRate) << 4 | rate << 2, 0xC0];
     }
 
+    /// An ID3v2.4 tag of [size] bytes in all: ten header bytes (the size is a
+    /// syncsafe number) and padding, as a tag full of lyrics or a picture is.
+    List<int> id3Tag(int size) {
+      final body = size - 10;
+      return [
+        ...'ID3'.codeUnits, 4, 0, 0, //
+        (body >> 21) & 0x7F,
+        (body >> 14) & 0x7F,
+        (body >> 7) & 0x7F,
+        body & 0x7F,
+        ...List.filled(body, 0),
+      ];
+    }
+
     test(
         'a whole 96 kbit/s file is kept: a 96 kbit/s source is never made '
         'bigger', () async {
@@ -726,6 +740,50 @@ void main() {
 
       transport.heads[fileOf('t1', 'mp3')] = frame(bitRate: 96);
       transport.complete('t1', size: 400000);
+      await manager.settled();
+
+      final row = await rowOf('t1');
+      expect(row.state, DownloadState.failed);
+      expect(row.lastError, contains('incomplete'));
+      expect(transport.deleted, contains(fileOf('t1', 'mp3')));
+    });
+
+    test('a whole file is kept when a long tag hides its first frame',
+        () async {
+      await track('t1', durationSec: 76);
+      await repo.pin(PinTargetType.track, 't1',
+          quality: AudioQuality.compatible);
+      await manager.reconcile();
+
+      // A real answer from the rig on 23 Dec 2026: a FLAC with 300 lines of
+      // lyrics, converted at 22,050 Hz. Its ID3v2 tag is 14,552 bytes (the
+      // first frame starts there, far past the 512-byte head the text check
+      // reads), its first frame is 160 kbit/s, and the whole file is
+      // 1,535,923 bytes: under the floor at the asked 192 (1,641,600), over
+      // the floor at its own 160 (1,368,000).
+      transport.heads[fileOf('t1', 'mp3')] = [
+        ...id3Tag(14552),
+        ...frame(bitRate: 160, samplingRate: 22050),
+      ];
+      transport.complete('t1', size: 1535923);
+      await manager.settled();
+
+      final row = await rowOf('t1');
+      expect(row.state, DownloadState.done, reason: row.lastError ?? '');
+      expect(transport.deleted, isEmpty);
+    });
+
+    test('a cut file behind a long tag is still refused', () async {
+      await track('t1', durationSec: 76);
+      await repo.pin(PinTargetType.track, 't1',
+          quality: AudioQuality.compatible);
+      await manager.reconcile();
+
+      transport.heads[fileOf('t1', 'mp3')] = [
+        ...id3Tag(14552),
+        ...frame(bitRate: 160, samplingRate: 22050),
+      ];
+      transport.complete('t1', size: 900000);
       await manager.settled();
 
       final row = await rowOf('t1');

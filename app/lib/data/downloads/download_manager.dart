@@ -703,6 +703,11 @@ class DownloadManager {
   /// ID3v1 tag is 128 bytes) must not hide the audio behind it from the check.
   static const _headBytes = 512;
 
+  /// The most bytes read to find an MP3's first frame behind its tag (this check only, never the text
+  /// check): a tag of lyrics or a picture is usually a few kilobytes; past this the asked rate stands,
+  /// as it did before any frame was read.
+  static const int _mostFrameHeadBytes = 1024 * 1024;
+
   /// Deletes a file, and only says so when it cannot: the caller ends the row anyway, and a file
   /// that cannot be deleted must never leave a row "downloading" with no task behind it.
   Future<void> _deleteQuietly(String absolutePath) async {
@@ -1090,9 +1095,20 @@ class DownloadManager {
       return 'The download was cut off before its end';
     }
     if (extension == 'mp3') {
+      var made = mp3FrameBitRateKbps(head);
+      if (made == null) {
+        // The tag in front can be far longer than the 512-byte head the text check reads (300 lines of
+        // lyrics made a 14,552-byte tag): read as far as the tag says, plus a tail for the frames behind
+        // it (a Xing frame is skipped by its length), for this check only.
+        final tag = id3v2TagBytes(head);
+        if (tag != null) {
+          final count = tag + _tailBytes;
+          made = mp3FrameBitRateKbps(await _transport.readHead(absolutePath,
+              count > _mostFrameHeadBytes ? _mostFrameHeadBytes : count));
+        }
+      }
       final least = leastWholeMp3Bytes(
-          durationSec: start.durationSec,
-          bitRateKbps: mp3FrameBitRateKbps(head) ?? start.bitRate);
+          durationSec: start.durationSec, bitRateKbps: made ?? start.bitRate);
       if (least == null || size >= least) {
         _shortTries.remove(trackId);
         return null;

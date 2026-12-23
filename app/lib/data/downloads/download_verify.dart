@@ -90,10 +90,28 @@ String _extensionOf(String path) {
 bool _startsWith(List<int> head, String text, {int at = 0}) =>
     _startsWithBytes(head, text.codeUnits, at: at);
 
-/// The bit rate of the first MPEG audio frame in [head], or null when there is none (not an MP3, or a tag
-/// longer than the bytes read). An encoder does not always make what was asked: MPEG-2 (22,050 Hz and below)
-/// carries at most 160 kbit/s, and a lossy source is never made bigger than it was. A file is judged by what
-/// its own first frame says, so a whole one at the rate the encoder could reach is not refused for the rate
+/// The size of the ID3v2 tag at the start of [head], its ten-byte header included, or null when there is
+/// none. The size is a syncsafe number: four bytes of seven bits each.
+int? id3v2TagBytes(List<int> head) {
+  if (head.length < 10 ||
+      head[0] != 0x49 ||
+      head[1] != 0x44 ||
+      head[2] != 0x33) {
+    return null;
+  }
+  return 10 +
+      ((head[6] & 0x7F) << 21 |
+          (head[7] & 0x7F) << 14 |
+          (head[8] & 0x7F) << 7 |
+          (head[9] & 0x7F));
+}
+
+/// The bit rate of the first MPEG audio frame in [head], or null when there is none (not an MP3, or the
+/// bytes stop before the frame - a tag of lyrics or a picture can be much longer than the 512 bytes the
+/// text check reads, so a caller that needs this reads behind the tag: [id3v2TagBytes] says where).
+/// An encoder does not always make what was asked: MPEG-2 (22,050 Hz and below) carries at most
+/// 160 kbit/s, and a lossy source is never made bigger than it was. A file is judged by what its own
+/// first frame says, so a whole one at the rate the encoder could reach is not refused for the rate
 /// that was asked (a cut one is still refused: its first frame says the same, its size does not).
 int? mp3FrameBitRateKbps(List<int> head) {
   // MPEG-1 Layer III (the index of [version] below is 3), MPEG-2 (2) and MPEG-2.5 (0).
@@ -106,18 +124,7 @@ int? mp3FrameBitRateKbps(List<int> head) {
     2: [22050, 24000, 16000],
     0: [11025, 12000, 8000],
   };
-  var at = 0;
-  if (head.length >= 10 &&
-      head[0] == 0x49 &&
-      head[1] == 0x44 &&
-      head[2] == 0x33) {
-    // 'ID3': the tag is skipped by its own size, ten bytes and a syncsafe number.
-    at = 10 +
-        ((head[6] & 0x7F) << 21 |
-            (head[7] & 0x7F) << 14 |
-            (head[8] & 0x7F) << 7 |
-            (head[9] & 0x7F));
-  }
+  var at = id3v2TagBytes(head) ?? 0;
   while (at + 4 <= head.length) {
     if (head[at] != 0xFF || (head[at + 1] & 0xE0) != 0xE0) {
       at++;

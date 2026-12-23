@@ -420,6 +420,17 @@ void main() {
       expect(mp3FrameBitRateKbps(_ascii('no frame at all')), isNull);
       expect(mp3FrameBitRateKbps(_ascii('ID3')), isNull,
           reason: 'a tag with no frame behind it');
+      // A tag longer than the frame needs is skipped by its own size: the
+      // frame behind 1 KiB of padding is still read.
+      final longTag = [
+        ..._ascii('ID3'), 4, 0, 0, 0, 0, 8,
+        0, // syncsafe 1,024: 1,034 bytes with the header
+        ...List.filled(1024, 0),
+        ...frame(bitRate: 160),
+      ];
+      expect(mp3FrameBitRateKbps(longTag), 160);
+      expect(id3v2TagBytes(longTag), 1034);
+      expect(id3v2TagBytes(_ascii('OggS')), isNull);
     });
   });
 }
