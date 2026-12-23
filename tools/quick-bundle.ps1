@@ -4,7 +4,7 @@
 # Run from app/. Files are found, never listed, so a new test file cannot be forgotten. Anything a bundle would silently lose
 # (a library annotation other than @Tags, a folder's own flutter_test_config.dart) stops here with an error.
 # The files of one bundle share one isolate; the full run and CI still run every file on its own.
-param([int]$Count = 4,[string[]]$LeaveOut = @('perf', 'live'))
+param([int]$Count = 3, [string[]]$LeaveOut = @('perf', 'live'))
 $ErrorActionPreference = 'Stop'
 
 $app = (Get-Location).Path
