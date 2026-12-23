@@ -18,6 +18,7 @@ from .db import Database
 from .errors import ApiError
 from .ids import now_ms
 from .live import Hub, Shared
+from .music_names import music_account_locked
 
 log = logging.getLogger("encore_server.jam")
 
@@ -66,10 +67,12 @@ def signed_out_on_the_channel(db: Database, hub: Hub, place: jam_store.Place, pe
     the answer says that the channel must close."""
     with db.read() as conn:
         row = conn.execute(
-            f"SELECT {DEVICE_STATE} FROM device d JOIN person p ON p.id = d.person WHERE d.id = ? AND d.person = ?",  # noqa: S608 - a constant
+            f"SELECT p.navidrome_user AS user, {DEVICE_STATE} FROM device d JOIN person p ON p.id = d.person WHERE d.id = ? AND d.person = ?",  # noqa: S608 - a constant
             (device, person),
         ).fetchone()
-    if signed_out(row, now_ms()) is None:
+        # A lock is the ACCOUNT's (docs/32 AC-22): a second row for the same music-server account may hold it.
+        locked = row is not None and music_account_locked(conn, row["user"])
+    if signed_out(row, now_ms()) is None and not locked:
         return False
     with db.tx() as conn:
         told = jam_store.reconcile_person(conn, place, person)

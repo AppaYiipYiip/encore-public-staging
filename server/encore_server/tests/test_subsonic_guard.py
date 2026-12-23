@@ -135,16 +135,23 @@ def test_a_token_login_wins_when_an_app_sends_both() -> None:
     "params",
     [
         {},
-        {"u": "marwa"},
         {"p": "hunter2"},
-        {"u": "marwa", "apiKey": "ndk-abcdef"},
         {"u": "", "p": "x"},
-        {"u": "marwa", "p": ""},
-        {"u": "marwa", "t": "", "s": ""},
     ],
 )
 def test_what_is_not_a_login_is_none_and_left_alone(params: dict[str, str]) -> None:
     assert guard.login_of(params) is None
+
+
+def test_a_call_naming_a_person_is_that_persons_login_whatever_its_secret() -> None:
+    """The lock is the person's: a call with `u` is counted even with an API key (no login of its own on this music
+    server) or no secret the guard can read; an API key ALONE names nobody."""
+    keyed = guard.login_of({"u": "marwa", "apiKey": "ndk-abcdef"})
+    bare = guard.login_of({"u": "marwa"})
+
+    assert keyed is not None and keyed.user == "marwa" and keyed.token.startswith("apiKey:")
+    assert bare is not None and bare.user == "marwa" and bare.token == ""
+    assert guard.login_of({"apiKey": "ndk-abcdef"}) is None, "an API key alone names nobody"
 
 
 def test_the_form_body_of_a_post_is_read_too_and_the_query_wins() -> None:

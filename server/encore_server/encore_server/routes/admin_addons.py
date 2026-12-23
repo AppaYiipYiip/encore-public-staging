@@ -34,9 +34,11 @@ def list_addons(request: Request, _: None = Depends(refuse_public), p: Principal
 def put_addon(
     addon_id: str,
     request: Request,
-    body: dict[str, Any] = Depends(json_body),
+    # The guards in this order: a public request gets the 404 of an unknown route before the body is read (and before
+    # it is told to sign in); only a signed-in owner meets a 400 for a body that is not JSON.
     _: None = Depends(refuse_public),
     p: Principal = Depends(get_principal),
+    body: dict[str, Any] = Depends(json_body),
 ) -> JSONResponse:
     require_owner(p)
     item = ops_addon.set_state(
