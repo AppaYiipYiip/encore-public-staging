@@ -109,7 +109,10 @@ int? id3v2TagBytes(List<int> head) {
 /// The bit rate of the first MPEG audio frame in [head], or null when there is none (not an MP3, or the
 /// bytes stop before the frame - a tag of lyrics or a picture can be much longer than the 512 bytes the
 /// text check reads, so a caller that needs this reads behind the tag: [id3v2TagBytes] says where).
-/// An encoder does not always make what was asked: MPEG-2 (22,050 Hz and below) carries at most
+///
+/// A Xing/Info frame has no audio, but it counts the file's frames and bytes: the rate is then the
+/// file's average, which is what a VBR file needs (its first audio frame is not its average). Without
+/// one, an encoder does not always make what was asked: MPEG-2 (22,050 Hz and below) carries at most
 /// 160 kbit/s, and a lossy source is never made bigger than it was. A file is judged by what its own
 /// first frame says, so a whole one at the rate the encoder could reach is not refused for the rate
 /// that was asked (a cut one is still refused: its first frame says the same, its size does not).
@@ -146,20 +149,51 @@ int? mp3FrameBitRateKbps(List<int> head) {
     final rate = sampleRates[version]![rateIndex];
     final bitRate = bitRates[version == 3 ? 0 : 1][bitRateIndex];
     final mono = (head[at + 3] >> 6) == 3;
-    // The encoder's own Xing/Info frame is not audio, and its bit rate says nothing about the file:
-    // the frame after it is the first real one. Its length is the frame's, then.
     final frameLength = (version == 3 ? 144000 : 72000) * bitRate ~/ rate +
         ((head[at + 2] >> 1) & 1);
     final payload =
         at + 4 + (version == 3 ? (mono ? 17 : 32) : (mono ? 9 : 17));
     if (_startsWith(head, 'Xing', at: payload) ||
         _startsWith(head, 'Info', at: payload)) {
+      // The encoder's own frame: its frame count and byte count give the whole file's average.
+      final average = _xingAverageKbps(head, payload + 4, version, rate);
+      if (average != null) return average;
+      // It carries no counts: the frame after it is the first real one.
       at += frameLength;
       continue;
     }
     return bitRate;
   }
   return null;
+}
+
+/// The average bit rate a Xing/Info frame promises: at [at] are its flags (a bit for each optional
+/// field, in order: the frame count, then the byte count); frames x samples a frame / sample rate is
+/// the file's length, and bytes / length its rate. Null when both numbers are not there.
+int? _xingAverageKbps(List<int> head, int at, int version, int rate) {
+  if (at + 4 > head.length) return null;
+  final flags =
+      head[at] << 24 | head[at + 1] << 16 | head[at + 2] << 8 | head[at + 3];
+  var field = at + 4;
+  int? frames;
+  int? bytes;
+  for (final flag in [0x1, 0x2]) {
+    if (flags & flag == 0) continue;
+    if (field + 4 > head.length) return null;
+    final value = head[field] << 24 |
+        head[field + 1] << 16 |
+        head[field + 2] << 8 |
+        head[field + 3];
+    if (flag == 0x1) {
+      frames = value;
+    } else {
+      bytes = value;
+    }
+    field += 4;
+  }
+  if (frames == null || frames <= 0 || bytes == null) return null;
+  final seconds = frames * (version == 3 ? 1152 : 576) / rate;
+  return (bytes * 8 / seconds / 1000).round();
 }
 
 bool _startsWithBytes(List<int> head, List<int> magic, {int at = 0}) {

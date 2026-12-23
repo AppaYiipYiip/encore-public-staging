@@ -791,5 +791,58 @@ void main() {
       expect(row.lastError, contains('incomplete'));
       expect(transport.deleted, contains(fileOf('t1', 'mp3')));
     });
+
+    test('a whole file as a refresh with a copy on the phone is kept',
+        () async {
+      await track('t1', durationSec: 76);
+      await repo.pin(PinTargetType.track, 't1',
+          quality: AudioQuality.compatible);
+      await manager.reconcile();
+      transport.complete('t1', size: 1825564);
+      await manager.settled();
+      final old = (await rowOf('t1')).localPath!;
+
+      await (db.update(db.tracks)..where((t) => t.id.equals('t1'))).write(
+        const TracksCompanion(audioKey: Value('key-t1-new')),
+      );
+      await manager.reconcile();
+      final refresh = transport.requestFor('t1').relativePath;
+      expect(refresh, endsWith('.mp3.new'));
+
+      // The same real whole answer, now at 96 kbit/s (a 96 kbit/s source):
+      // with a copy on the phone the old floor refused it for ever.
+      transport.heads['/app/$refresh'] = frame(bitRate: 96);
+      transport.complete('t1', size: 913181);
+      await manager.settled();
+
+      final row = await rowOf('t1');
+      expect(row.state, DownloadState.done);
+      expect(row.localPath, old);
+      expect(transport.files[old], 913181,
+          reason: 'the whole new copy replaced the old one');
+      expect(row.attempts, 0);
+    });
+
+    test('no readable frame: no length check, one line in the log', () async {
+      await track('t1', durationSec: 600);
+      await repo.pin(PinTargetType.track, 't1',
+          quality: AudioQuality.compatible);
+      await manager.reconcile();
+
+      transport.heads[fileOf('t1', 'mp3')] = 'ID3'.codeUnits; // no frame
+      transport.complete('t1', size: 5000);
+      await manager.settled();
+
+      final row = await rowOf('t1');
+      expect(row.state, DownloadState.done,
+          reason: 'a whole file is never refused for ever');
+      expect(
+        Log.recent
+            .where((r) => r.message.contains('length is not checked'))
+            .length,
+        1,
+        reason: 'one line, not one per attempt',
+      );
+    });
   });
 }

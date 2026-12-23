@@ -105,7 +105,12 @@ class FakeDownloadTransport implements DownloadTransport {
     return switch (ext) {
       'flac' => 'fLaC'.codeUnits,
       'opus' || 'ogg' => 'OggS'.codeUnits,
-      'mp3' => 'ID3'.codeUnits,
+      'mp3' => [
+          // A real 192 kbit/s MPEG-1 Layer III frame header: the length floor
+          // is read from the file's own first frame, and a bare 'ID3' tag has
+          // none (then nothing is length-checked at all).
+          0xFF, 0xFB, 0xB0, 0xC0,
+        ],
       'm4a' => [0, 0, 0, 0x20, ...'ftyp'.codeUnits],
       _ => const [0x41, 0x42],
     };

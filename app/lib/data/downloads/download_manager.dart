@@ -1059,12 +1059,12 @@ class DownloadManager {
 
   /// The reason the END of a converted copy is not there, or null: an Ogg stream must end with its end-of-stream page
   /// (one cut in the middle has none), and an MP3, which has no end mark, must hold at least 90 % of what its duration and
-  /// the bit rate of its own first frame say (the asked one when no frame can be read: the encoder makes less than was
-  /// asked when the source cannot go higher - 22,050 Hz tops out at 160 kbit/s and a lossy source is never made bigger).
-  /// A converted copy is never compared with the server's length: that one is only an estimate, and it can be
-  /// larger or smaller than the file. An MP3 that keeps coming back the same too-short size is kept after [kEqualShortTries]
-  /// (with one line in the log): its duration in the tags may be wrong - and a cut that is stable is kept the same way -
-  /// but it must never download for ever.
+  /// the bit rate of its own first frame say (a Xing/Info frame's average when it carries one: a VBR file's first audio
+  /// frame is not its average). No readable frame means no length check at all, with one line in the log: a whole file
+  /// is never refused for ever for a rate nobody can read out of it. A converted copy is never compared with the
+  /// server's length: that one is only an estimate, and it can be larger or smaller than the file. An MP3 that keeps
+  /// coming back the same too-short size is kept after [kEqualShortTries] (with one line in the log): its duration in
+  /// the tags may be wrong - and a cut that is stable is kept the same way - but it must never download for ever.
   ///
   /// [start] is what the transfer was STARTED for, never the live track row: a sync may have changed it while the
   /// transfer ran, and after a restart it is all the completion has (the downloader kept it with the task).
@@ -1099,7 +1099,7 @@ class DownloadManager {
       if (made == null) {
         // The tag in front can be far longer than the 512-byte head the text check reads (300 lines of
         // lyrics made a 14,552-byte tag): read as far as the tag says, plus a tail for the frames behind
-        // it (a Xing frame is skipped by its length), for this check only.
+        // it (a Xing frame is read for the file's average), for this check only.
         final tag = id3v2TagBytes(head);
         if (tag != null) {
           final count = tag + _tailBytes;
@@ -1107,8 +1107,17 @@ class DownloadManager {
               count > _mostFrameHeadBytes ? _mostFrameHeadBytes : count));
         }
       }
-      final least = leastWholeMp3Bytes(
-          durationSec: start.durationSec, bitRateKbps: made ?? start.bitRate);
+      if (made == null) {
+        // Nothing in the file says at what rate it was made: no length check at all (the head check,
+        // an Ogg's end page and an original's exact size still judge it). A whole file is never
+        // refused for ever for a rate nobody can read out of it.
+        _shortTries.remove(trackId);
+        Log.info(
+            'downloads', 'no MP3 frame in $trackId: its length is not checked');
+        return null;
+      }
+      final least =
+          leastWholeMp3Bytes(durationSec: start.durationSec, bitRateKbps: made);
       if (least == null || size >= least) {
         _shortTries.remove(trackId);
         return null;

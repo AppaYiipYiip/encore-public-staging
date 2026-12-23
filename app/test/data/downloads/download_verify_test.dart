@@ -416,6 +416,16 @@ void main() {
       xing.setRange(0, 4, frame(bitRate: 192));
       xing.setRange(21, 25, _ascii('Xing')); // 4 header + 17 side info, mono
       expect(mp3FrameBitRateKbps([...xing, ...frame(bitRate: 96)]), 96);
+      // A Xing frame that counts its frames and bytes says the file's
+      // average, which is what a VBR file needs.
+      final counted = List<int>.filled(626, 0);
+      counted.setRange(0, 4, frame(bitRate: 192));
+      counted.setRange(21, 25, _ascii('Xing'));
+      counted.setRange(25, 29, [0, 0, 0, 3]); // frames and bytes follow
+      counted.setRange(29, 33, [0, 0, 0, 100]); // 100 frames
+      counted.setRange(33, 37, [0, 1, 0x28, 0xC0]); // 76,000 bytes
+      // 100 x 1,152 samples at 44,100 Hz = 2.612 s; 76,000 bytes there = 233 kbit/s.
+      expect(mp3FrameBitRateKbps(counted), 233);
       expect(mp3FrameBitRateKbps(const []), isNull);
       expect(mp3FrameBitRateKbps(_ascii('no frame at all')), isNull);
       expect(mp3FrameBitRateKbps(_ascii('ID3')), isNull,
