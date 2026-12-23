@@ -331,7 +331,11 @@ void main() {
       required int type,
       int version = 0,
       List<int> payload = const [],
+      int serial = 0,
+      int sequence = 0,
     }) {
+      List<int> uint32(int v) =>
+          [v & 0xFF, (v >> 8) & 0xFF, (v >> 16) & 0xFF, (v >> 24) & 0xFF];
       final lacing = [
         ...List.filled(payload.length ~/ 255, 255),
         payload.length % 255,
@@ -339,8 +343,8 @@ void main() {
       return [
         0x4F, 0x67, 0x67, 0x53, version, type, //
         ...List.filled(8, 0), // granule position
-        ...List.filled(4, 0), // serial number
-        ...List.filled(4, 0), // page sequence number
+        ...uint32(serial), // serial number
+        ...uint32(sequence), // page sequence number
         ...List.filled(4, 0), // CRC
         lacing.length, ...lacing, ...payload,
       ];
@@ -380,6 +384,23 @@ void main() {
           isFalse,
           reason: 'the bytes after it are not a page (version 7), and the '
               'last page no longer ends at the end of the file');
+    });
+
+    test(
+        'the last page names the stream and the cut, so two cuts are told apart',
+        () {
+      expect(oggLastPageId(page(type: 0x00, serial: 7, sequence: 42)),
+          (serial: 7, sequence: 42));
+      expect(
+          oggLastPageId([
+            ...page(type: 0x00, serial: 7, sequence: 41),
+            ...page(type: 0x00, serial: 7, sequence: 42),
+          ]),
+          (serial: 7, sequence: 42),
+          reason: 'the last page is the answer');
+      expect(oggLastPageId(page(type: 0x04)), (serial: 0, sequence: 0));
+      expect(oggLastPageId(const []), isNull);
+      expect(oggLastPageId(_ascii('no page at all')), isNull);
     });
 
     test('the least whole MP3 is 90 % of duration x bit rate', () {

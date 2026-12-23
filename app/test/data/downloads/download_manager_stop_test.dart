@@ -658,7 +658,7 @@ void main() {
       await stopAlbum();
       final started = transport.started.length;
 
-      await manager.retryFailed();
+      await manager.retryFailed(['t1', 't2', 't3', 't4']);
       policy = const DownloadPolicy(onWifi: false);
       await manager.reconcile();
       policy = const DownloadPolicy();

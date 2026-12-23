@@ -1,9 +1,14 @@
+import 'package:drift/drift.dart' show Value;
+import 'package:drift/native.dart';
+import 'package:encore/data/db/app_database.dart';
 import 'package:encore/data/encore/encore_models.dart';
 import 'package:encore/data/repos/downloads_repository.dart';
 import 'package:encore/design/theme.dart';
 import 'package:encore/design/tokens.dart';
+import 'package:encore/domain/audio_quality.dart';
 import 'package:encore/domain/download_line.dart';
 import 'package:encore/features/downloads/download_line_providers.dart';
+import 'package:encore/features/downloads/download_providers.dart';
 import 'package:encore/features/downloads/download_status.dart';
 import 'package:encore/features/downloads/keep_providers.dart';
 import 'package:flutter/material.dart';
@@ -435,6 +440,51 @@ void main() {
       });
     });
   });
+
+  test(
+      'Retry under one download asks the phone only for that download\'s songs',
+      () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final serverId = await db.into(db.servers).insert(ServersCompanion.insert(
+        name: 'T', username: 'u', endpointsJson: '[]', createdAtMs: 0));
+    await db.into(db.playlists).insert(
+        PlaylistsCompanion.insert(serverId: serverId, id: 'pl_1', name: 'Mix'));
+    var position = 0;
+    for (final id in ['a', 'b']) {
+      await db.into(db.tracks).insert(TracksCompanion.insert(
+          serverId: serverId, id: id, title: id, audioKey: const Value('k')));
+      await db.into(db.playlistEntries).insert(PlaylistEntriesCompanion.insert(
+          serverId: serverId,
+          playlistId: 'pl_1',
+          position: position++,
+          trackId: id));
+    }
+    final actions = _RecordingActions();
+    final container = ProviderContainer(overrides: [
+      downloadsRepositoryProvider
+          .overrideWithValue(DownloadsRepository(db, serverId)),
+      downloadActionsProvider.overrideWithValue(actions),
+      keepProvider.overrideWith(
+          () => _FixedKeep(const KeepState(supported: true, answered: true))),
+    ]);
+    addTearDown(container.dispose);
+
+    await container.read(retryDownloadProvider)(target);
+
+    expect(
+        actions.retried,
+        [
+          ['a', 'b']
+        ],
+        reason: 'the playlist\'s songs, not every failed song on the phone');
+
+    // A catalogue release has no pin of its own: its songs are the ones the
+    // phone wrote down.
+    await container.read(retryDownloadProvider)(
+        DownloadTarget.release('cat:1', const ['r1', 'r2']));
+    expect(actions.retried.last, ['r1', 'r2']);
+  });
 }
 
 class _FixedKeep extends KeepController {
@@ -444,4 +494,28 @@ class _FixedKeep extends KeepController {
 
   @override
   KeepState build() => initial;
+}
+
+class _RecordingActions implements DownloadActions {
+  final List<List<String>> retried = [];
+
+  @override
+  Future<void> retry(Iterable<String> trackIds) async =>
+      retried.add(trackIds.toList());
+
+  @override
+  Future<void> pin(PinTargetType type, String targetId,
+      {AudioQuality? quality, List<String> alongside = const []}) async {}
+
+  @override
+  Future<void> unpin(PinTargetType type, String targetId) async {}
+
+  @override
+  Future<void> stop(List<PinKey> pins) async {}
+
+  @override
+  Future<void> resume(List<PinKey> pins) async {}
+
+  @override
+  Future<void> removeAll() async {}
 }

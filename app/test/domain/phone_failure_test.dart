@@ -20,6 +20,19 @@ void main() {
     }
   });
 
+  test(
+      'a copy cut before its end, a short one, and one that is no audio say which',
+      () {
+    expect(phoneFailureWords(kDownloadCutReason),
+        'Your server sent only part of this song.');
+    expect(
+        phoneFailureWords(
+            'Downloaded file is incomplete (5000 of 9000000 bytes)'),
+        'Only part of this song arrived.');
+    expect(phoneFailureWords('The server did not send audio (opus expected)'),
+        'Your server did not send the song.');
+  });
+
   test('anything else is said plainly, and the raw text stays out of it', () {
     final words = phoneFailureWords(
         "SocketException: Connection reset by peer, uri=http://192.168.1.5:4533/rest/download?id=1&t=abc&s=def");

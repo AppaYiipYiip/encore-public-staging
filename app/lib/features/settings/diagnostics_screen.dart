@@ -15,8 +15,10 @@ import '../../core/logger.dart';
 import '../../core/perf.dart';
 import '../../data/alerts/alerts_service.dart';
 import '../../data/diagnostics/listening_log.dart';
+import '../../data/repos/downloads_repository.dart' show FailedSong;
 import '../../data/sync/sync_state_store.dart';
 import '../../design/tokens.dart';
+import '../../domain/download_line.dart' show phoneFailureWords;
 import '../common/format.dart';
 import '../downloads/download_providers.dart';
 import '../providers.dart';
@@ -74,6 +76,7 @@ class DiagnosticsScreen extends ConsumerWidget {
     final queue = ref.watch(playbackFacadeProvider).queue;
     final startFailure = ref.watch(playbackStartFailureProvider).value;
     final storage = ref.watch(storageSummaryProvider).value;
+    final failed = ref.watch(failedSongsProvider).value ?? const <FailedSong>[];
     final settings = ref.watch(settingsProvider);
     final perf = PerfMonitor.instance;
     final background = ref.watch(_backgroundRunProvider).value;
@@ -115,7 +118,8 @@ class DiagnosticsScreen extends ConsumerWidget {
       'Downloads': 'downloaded: ${storage?.tracks ?? 0} songs, '
           '${formatBytes(storage?.bytes ?? 0)}\n'
           'quality: ${settings.downloadQuality.id}  '
-          'wifi only: ${settings.wifiOnlyDownloads}',
+          'wifi only: ${settings.wifiOnlyDownloads}\n'
+          '${describeFailedDownloads(failed)}',
       'Alerts': 'new on your server: ${settings.alertsOnServer}\n'
           'new releases: ${settings.alertsReleases}\n'
           'imports: ${settings.alertsImports}\n'
@@ -199,6 +203,21 @@ class DiagnosticsScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// The songs that did not come, with the plain sentence each recorded reason becomes (never the raw text: it can
+/// name the server, the account or the person's folder). At most twenty are named, as the server names at most
+/// twenty; the rest are counted.
+String describeFailedDownloads(List<FailedSong> failed) {
+  if (failed.isEmpty) return 'could not be downloaded: none';
+  final named = [
+    for (final f in failed.take(20))
+      f.title.isEmpty
+          ? phoneFailureWords(f.error)
+          : '${f.title}: ${phoneFailureWords(f.error)}'
+  ].join('\n  ');
+  return 'could not be downloaded: ${failed.length}\n  $named'
+      '${failed.length > 20 ? '\n  and ${failed.length - 20} more' : ''}';
 }
 
 /// Plain-text lines for the listening log (newest last).

@@ -275,7 +275,7 @@ class _Actions implements DownloadActions {
       unpinned.add('${type.name}:$targetId');
 
   @override
-  Future<void> retry() async {}
+  Future<void> retry(Iterable<String> trackIds) async {}
 
   @override
   Future<void> stop(List<PinKey> pins) async => stopped.add(pins);

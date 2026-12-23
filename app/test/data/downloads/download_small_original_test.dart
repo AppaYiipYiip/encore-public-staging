@@ -643,7 +643,7 @@ void main() {
         ));
     await repo.pin(PinTargetType.track, 's13', quality: AudioQuality.high);
 
-    await manager.retryFailed();
+    await manager.retryFailed(['s13']);
 
     expect(transport.requestFor('s13').relativePath,
         'downloads/$serverId/s13.mp3');

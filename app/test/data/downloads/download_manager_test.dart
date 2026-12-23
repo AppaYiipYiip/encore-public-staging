@@ -422,8 +422,26 @@ void main() {
     await manager.reconcile();
     transport.fail('t1');
     await manager.settled();
-    await manager.retryFailed();
+    await manager.retryFailed(['t1']);
     expect((await row('t1')).state, DownloadState.downloading);
+  });
+
+  test('Retry under one download leaves another download\'s failures alone',
+      () async {
+    await repo.pin(PinTargetType.track, 't1');
+    await repo.pin(PinTargetType.track, 't2');
+    await manager.reconcile();
+    transport.fail('t1');
+    transport.fail('t2');
+    await manager.settled();
+    expect((await row('t1')).state, DownloadState.failed);
+    expect((await row('t2')).state, DownloadState.failed);
+
+    await manager.retryFailed(['t1']);
+
+    expect((await row('t1')).state, DownloadState.downloading);
+    expect((await row('t2')).state, DownloadState.failed,
+        reason: 'a Retry under another download is not a Retry all');
   });
 
   test('PB-40: unpinning with immediate removal deletes files and rows',

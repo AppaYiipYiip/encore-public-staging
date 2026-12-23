@@ -299,16 +299,34 @@ SELECT t.id AS id, t.title AS title, t.artist AS artist, d.last_error AS error
           _db.tracks.id.isIn(trackIds) &
           _db.downloads.state.equals(DownloadState.failed))
       ..orderBy([OrderingTerm.desc(_db.downloads.updatedAtMs)]);
-    return q.watch().map((rows) => [
-          for (final r in rows)
-            FailedSong(
-              ref: r.readTable(_db.tracks).id,
-              title: r.readTable(_db.tracks).title,
-              artist: r.readTable(_db.tracks).artist ?? '',
-              error: r.readTable(_db.downloads).lastError,
-            )
-        ]);
+    return q.watch().map(_failedSongs);
   }
+
+  /// Every failed song of this server, newest first: what Diagnostics names, with the plain sentence
+  /// for each, so a person can see why downloads did not come and copy it into a report.
+  Stream<List<FailedSong>> watchFailedSongsAll() {
+    final q = _db.select(_db.tracks).join([
+      innerJoin(
+        _db.downloads,
+        _db.downloads.serverId.equalsExp(_db.tracks.serverId) &
+            _db.downloads.trackId.equalsExp(_db.tracks.id),
+      ),
+    ])
+      ..where(_db.tracks.serverId.equals(serverId) &
+          _db.downloads.state.equals(DownloadState.failed))
+      ..orderBy([OrderingTerm.desc(_db.downloads.updatedAtMs)]);
+    return q.watch().map(_failedSongs);
+  }
+
+  List<FailedSong> _failedSongs(List<TypedResult> rows) => [
+        for (final r in rows)
+          FailedSong(
+            ref: r.readTable(_db.tracks).id,
+            title: r.readTable(_db.tracks).title,
+            artist: r.readTable(_db.tracks).artist ?? '',
+            error: r.readTable(_db.downloads).lastError,
+          )
+      ];
 
   // -------------------------------------------------------------------- pins
 

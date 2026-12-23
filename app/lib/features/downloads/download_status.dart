@@ -50,14 +50,21 @@ final keepFailuresProvider = Provider.autoDispose
   ];
 });
 
-/// What Retry does: asks the server again for the songs it failed to get (`keep/retry`), and the phone again for the files it could not take.
-/// Both, because a download can be stuck on either side and the person pressed one button.
+/// What Retry does: asks the server again for the songs of THIS download it failed to get (`keep/retry`), and the phone
+/// again for the files of this download it could not take. Only this download's songs: another download's failures keep
+/// their back-off. Both sides, because a download can be stuck on either and the person pressed one button.
 final retryDownloadProvider =
     Provider<Future<void> Function(DownloadTarget target)>((ref) {
   return (target) async {
     final key = target.keepKey;
     if (key != null) await ref.read(keepProvider.notifier).retry(key);
-    await ref.read(downloadActionsProvider).retry();
+    final repo = ref.read(downloadsRepositoryProvider);
+    final songs = target.isRelease
+        ? target.releaseRefIds
+        : repo == null
+            ? const <String>[]
+            : await repo.memberIds(target.type!, target.id);
+    await ref.read(downloadActionsProvider).retry(songs);
   };
 });
 

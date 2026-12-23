@@ -58,6 +58,16 @@ final downloadedTracksProvider =
       .throttleLatest(const Duration(milliseconds: 500));
 });
 
+/// Every song this phone could not take, newest first, for Diagnostics: each with the plain sentence its
+/// recorded reason becomes (`phoneFailureWords`), so a report says why downloads did not come.
+final failedSongsProvider = StreamProvider.autoDispose<List<FailedSong>>((ref) {
+  final repo = ref.watch(downloadsRepositoryProvider);
+  if (repo == null) return Stream.value(const <FailedSong>[]);
+  return repo
+      .watchFailedSongsAll()
+      .throttleLatest(const Duration(milliseconds: 500));
+});
+
 /// The releases the sync says are saved (`cat:<id>`): what keeps "In your library" true after a restart, a reinstall and on a second phone.
 final savedReleasesProvider = StreamProvider.autoDispose<Set<String>>((ref) {
   final server = ref.watch(activeServerProvider).value;
@@ -433,8 +443,9 @@ abstract interface class DownloadActions {
   /// Removes the pin *and* the files now (the user expects the space back).
   Future<void> unpin(PinTargetType type, String targetId);
 
-  /// Retry failed downloads now instead of waiting for the back-off.
-  Future<void> retry();
+  /// Retry the failed songs of ONE download now instead of waiting for the back-off: [trackIds] are its songs. Another
+  /// download's failures are left alone.
+  Future<void> retry(Iterable<String> trackIds);
 
   /// The person's Stop (N-39): the phone's copy of these pins stops and waits; the files already on the phone stay. Nothing is deleted.
   Future<void> stop(List<PinKey> pins);
@@ -489,7 +500,8 @@ class ManagerDownloadActions implements DownloadActions {
   }
 
   @override
-  Future<void> retry() async => (await _manager())?.retryFailed();
+  Future<void> retry(Iterable<String> trackIds) async =>
+      (await _manager())?.retryFailed(trackIds);
 
   @override
   Future<void> stop(List<PinKey> pins) async {

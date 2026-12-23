@@ -45,13 +45,15 @@ int? leastWholeMp3Bytes({int? durationSec, int? bitRateKbps}) {
   return durationSec * bitRateKbps * 125 * 9 ~/ 10;
 }
 
-/// Whether the Ogg stream whose last bytes are [tail] ends with an end-of-stream page: the header of its last page says
-/// it is the end (header type bit 0x04). A complete file has such a page last; a stream cut anywhere after a page has
-/// none. [tail] must be the END of the file; the last 64 KiB hold the last page (an Ogg page is at most 65,307 bytes).
-bool oggHasEnd(List<int> tail) {
-  // Backwards from the end: the header of the file's last page. A page is only
-  // accepted when it ends exactly at the end of the file: a payload can spell
-  // OggS too, and a coincidence almost never has a whole page's length.
+/// The offset of the last page of the Ogg stream whose last bytes are [tail],
+/// or null when no whole page ends at the end of it.
+///
+/// [tail] must be the END of the file; the last 64 KiB hold the last page (an
+/// Ogg page is at most 65,307 bytes). A page is only accepted when it ends
+/// exactly at the end of the file: a payload can spell OggS too, and a
+/// coincidence almost never has a whole page's length.
+int? _lastOggPageAt(List<int> tail) {
+  // Backwards from the end: the header of the file's last page.
   for (var at = tail.length - 27; at >= 0; at--) {
     if (tail[at] != 0x4F || // O
         tail[at + 1] != 0x67 || // g
@@ -71,9 +73,33 @@ bool oggHasEnd(List<int> tail) {
       end += tail[at + 27 + i];
     }
     if (end != tail.length) continue;
-    return (tail[at + 5] & 0x04) != 0;
+    return at;
   }
-  return false;
+  return null;
+}
+
+/// Whether the Ogg stream whose last bytes are [tail] ends with an end-of-stream page: the header of its last page says
+/// it is the end (header type bit 0x04). A complete file has such a page last; a stream cut anywhere after a page has
+/// none. [tail] must be the END of the file; the last 64 KiB hold the last page (an Ogg page is at most 65,307 bytes).
+bool oggHasEnd(List<int> tail) {
+  final at = _lastOggPageAt(tail);
+  return at != null && (tail[at + 5] & 0x04) != 0;
+}
+
+/// Which page the Ogg stream whose last bytes are [tail] ends on: the serial
+/// number and page sequence of its last page (little endian, as Ogg writes
+/// them), or null when no whole page ends there. Two equal answers are the same
+/// cut of the same stream; a different one is a different cut.
+({int serial, int sequence})? oggLastPageId(List<int> tail) {
+  final at = _lastOggPageAt(tail);
+  if (at == null) return null;
+  int uint32(int from) =>
+      tail[from] |
+      tail[from + 1] << 8 |
+      tail[from + 2] << 16 |
+      tail[from + 3] << 24;
+  // The header: 4 magic, 1 version, 1 type, 8 granule, then serial at 14 and sequence at 18.
+  return (serial: uint32(at + 14), sequence: uint32(at + 18));
 }
 
 String _extensionOf(String path) {

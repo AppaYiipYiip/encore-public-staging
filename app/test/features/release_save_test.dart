@@ -225,7 +225,7 @@ class _RecordingActions implements DownloadActions {
   Future<void> unpin(PinTargetType type, String targetId) async {}
 
   @override
-  Future<void> retry() async {}
+  Future<void> retry(Iterable<String> trackIds) async {}
 
   @override
   Future<void> stop(List<PinKey> pins) async {}

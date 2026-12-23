@@ -186,6 +186,12 @@ class DownloadLine {
 /// failure.)
 const String kDownloadStoppedReason = 'The download was stopped';
 
+/// What a converted copy that does not end where it should is recorded as (an Ogg with no end page, a
+/// transfer whose bytes stop early): a reason of this app's own, never shown as it is: [phoneFailureWords]
+/// gives the person the sentence. The end check matches its own Ogg answer on this constant, not on a
+/// copy of its words.
+const String kDownloadCutReason = 'The download was cut off before its end';
+
 /// Why the phone could not take a song, in plain words. [recorded] is what the downloader wrote down (an exception class, a path, an HTTP status): it
 /// is read to pick the sentence and is never shown.
 String phoneFailureWords(String? recorded) {
@@ -194,12 +200,24 @@ String phoneFailureWords(String? recorded) {
   if (recorded == kDownloadStoppedReason) {
     return 'Interrupted before it finished.';
   }
+  // The end check refused the file: the server's answer stopped before the song did. Matched on the constant, never on its words.
+  if (recorded == kDownloadCutReason) {
+    return 'Your server sent only part of this song.';
+  }
   final raw = (recorded ?? '').toLowerCase();
   if (raw.contains('no longer on the server')) {
     return 'The server no longer has this song.';
   }
   if (raw.contains('space') || raw.contains('enospc')) {
     return 'There is no room on this phone.';
+  }
+  // The file is there but shorter than what it should hold (an MP3's length floor, a size check).
+  if (raw.contains('incomplete')) {
+    return 'Only part of this song arrived.';
+  }
+  // What arrived is not audio at all: an error page or a message, not a song.
+  if (raw.contains('did not send audio')) {
+    return 'Your server did not send the song.';
   }
   return 'Could not be saved on this phone.';
 }

@@ -42,6 +42,19 @@ const List<int> _oggMore = [
   ..._pageRest,
 ];
 
+/// The same page with page sequence [sequence] (little endian): a different cut of the stream.
+List<int> _oggMoreAt(int sequence) => [
+      0x4F, 0x67, 0x67, 0x53, 0x00, 0x00, //
+      0, 0, 0, 0, 0, 0, 0, 0, // granule position
+      0, 0, 0, 0, // serial number
+      sequence & 0xFF,
+      (sequence >> 8) & 0xFF,
+      (sequence >> 16) & 0xFF,
+      (sequence >> 24) & 0xFF, // page sequence number
+      0, 0, 0, 0, // CRC
+      0, // no segments
+    ];
+
 void main() {
   late AppDatabase db;
   late FakeClock clock;
@@ -130,6 +143,121 @@ void main() {
     await manager.reconcile();
     expect((await rowOf('t1')).state, DownloadState.downloading);
     expect(transport.attemptsOf('t1').length, 2);
+  });
+
+  test(
+      'a converted Ogg cut the same way three times is asked again as the original file, which arrives whole',
+      () async {
+    await track('t1');
+    await (db.update(db.tracks)..where((t) => t.id.equals('t1')))
+        .write(const TracksCompanion(size: Value(9000)));
+    await repo.pin(PinTargetType.track, 't1', quality: AudioQuality.high);
+    await manager.reconcile();
+    expect(transport.requestFor('t1').relativePath, endsWith('.opus'));
+
+    // Two equal cuts fail as they always did, each after its back-off.
+    for (var i = 0; i < 2; i++) {
+      transport.tails[fileOf('t1', 'opus')] = _oggMore;
+      transport.complete('t1', size: 5000);
+      await manager.settled();
+      final cut = await rowOf('t1');
+      expect(cut.state, DownloadState.failed, reason: 'attempt ${i + 1}');
+      expect(cut.lastError, contains('cut off'));
+      clock.advance(Duration(minutes: 11 * (1 << i)));
+      await manager.reconcile();
+    }
+
+    // The third equal cut is not a failure: the server's own file is asked.
+    transport.tails[fileOf('t1', 'opus')] = _oggMore;
+    transport.complete('t1', size: 5000);
+    await manager.settled();
+    final asked = transport.requestFor('t1');
+    expect(asked.relativePath, endsWith('.flac'));
+    expect(asked.url.queryParameters['q'], 'original');
+    expect(transport.deleted, contains(fileOf('t1', 'opus')),
+        reason: 'the cut copy is not a song');
+
+    // The original is judged by its exact size, and it is whole.
+    transport.complete('t1', size: 9000);
+    await manager.settled();
+
+    final row = await rowOf('t1');
+    expect(row.state, DownloadState.done, reason: row.lastError ?? '');
+    expect(row.localPath, endsWith('.flac'));
+  });
+
+  test('an original Ogg that is cut too ends failed, not done', () async {
+    await track('t1');
+    await (db.update(db.tracks)..where((t) => t.id.equals('t1')))
+        .write(const TracksCompanion(size: Value(9000)));
+    await repo.pin(PinTargetType.track, 't1', quality: AudioQuality.high);
+    await manager.reconcile();
+
+    for (var i = 0; i < 2; i++) {
+      transport.tails[fileOf('t1', 'opus')] = _oggMore;
+      transport.complete('t1', size: 5000);
+      await manager.settled();
+      clock.advance(Duration(minutes: 11 * (1 << i)));
+      await manager.reconcile();
+    }
+    transport.tails[fileOf('t1', 'opus')] = _oggMore;
+    transport.complete('t1', size: 5000);
+    await manager.settled();
+    expect(transport.requestFor('t1').relativePath, endsWith('.flac'));
+
+    // The server's own file stops short of its exact size: a true reason.
+    transport.complete('t1', size: 5000);
+    await manager.settled();
+
+    final row = await rowOf('t1');
+    expect(row.state, DownloadState.failed);
+    expect(row.lastError, contains('incomplete'));
+    expect(transport.files.containsKey(fileOf('t1', 'flac')), isFalse,
+        reason: 'a cut file is never kept as whole');
+  });
+
+  test(
+      'an Ogg cut at a different place each time is not asked again as the original: it is not the same answer',
+      () async {
+    await track('t1');
+    await (db.update(db.tracks)..where((t) => t.id.equals('t1')))
+        .write(const TracksCompanion(size: Value(9000)));
+    await repo.pin(PinTargetType.track, 't1', quality: AudioQuality.high);
+    await manager.reconcile();
+
+    // The same size every time: only the last page says these are different cuts.
+    for (var i = 0; i < 3; i++) {
+      transport.tails[fileOf('t1', 'opus')] = _oggMoreAt(i);
+      transport.complete('t1', size: 5000);
+      await manager.settled();
+      expect((await rowOf('t1')).state, DownloadState.failed,
+          reason: 'a different cut is no stable answer (${i + 1})');
+      clock.advance(Duration(minutes: 11 * (1 << i)));
+      await manager.reconcile();
+    }
+    expect(transport.started.where((r) => r.relativePath.endsWith('.flac')),
+        isEmpty);
+  });
+
+  test('an Ogg cut with no exact size is never re-asked as the original',
+      () async {
+    // The original is only proof by its exact size; without one a cut original
+    // could pass as whole, so the cut failure stands.
+    await track('t1'); // no size
+    await repo.pin(PinTargetType.track, 't1', quality: AudioQuality.high);
+    await manager.reconcile();
+
+    for (var i = 0; i < 3; i++) {
+      transport.tails[fileOf('t1', 'opus')] = _oggMore;
+      transport.complete('t1', size: 5000);
+      await manager.settled();
+      expect((await rowOf('t1')).state, DownloadState.failed,
+          reason: 'attempt ${i + 1}');
+      clock.advance(Duration(minutes: 11 * (1 << i)));
+      await manager.reconcile();
+    }
+    expect(transport.started.where((r) => r.relativePath.endsWith('.flac')),
+        isEmpty);
   });
 
   test('a converted Ogg that ends with its end page is kept', () async {

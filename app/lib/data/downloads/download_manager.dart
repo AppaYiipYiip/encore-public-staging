@@ -7,7 +7,8 @@ import '../../core/clock.dart';
 import '../../core/logger.dart';
 import '../../core/result.dart' show ServerFailure;
 import '../../domain/audio_quality.dart';
-import '../../domain/download_line.dart' show kDownloadStoppedReason;
+import '../../domain/download_line.dart'
+    show kDownloadCutReason, kDownloadStoppedReason;
 import '../../domain/storage_guard.dart';
 import '../db/app_database.dart';
 import '../repos/downloads_repository.dart';
@@ -119,12 +120,14 @@ class DownloadManager {
   /// floor would otherwise download them for ever. One line in the log says so.
   static const int kEqualShortTries = 3;
 
-  /// For each converted MP3 refused for being shorter than its duration and bit rate say, the size it had, the least
-  /// whole size it was judged against, and how many times in a row ([kEqualShortTries] keeps it). In memory: a restart
-  /// starts the count again, which delays a song whose tags are wrong by a few attempts. After [kEqualShortTries] equal
-  /// answers a stable cut MP3 is accepted too (the count cannot tell it from tags that lie); a different least (the
-  /// duration or the quality changed) starts the count again.
-  final Map<String, ({int size, int times, int least})> _shortTries = {};
+  /// For each converted copy refused for being cut, the answer it gave, and how many times in a row it gave it
+  /// ([kEqualShortTries] changes what happens). An MP3's answer is its size and the least whole size it was judged
+  /// against; an Ogg's is its size and the serial/sequence of its last page ([oggLastPageId]), so a different cut is a
+  /// different answer and starts again. In memory: a restart starts the count again, which delays a song whose tags
+  /// are wrong by a few attempts. After [kEqualShortTries] equal MP3 answers a stable cut is accepted too (the count
+  /// cannot tell it from tags that lie); an Ogg is never accepted: it is asked again at the server's own file.
+  final Map<String, ({int size, int times, int least, String mark})>
+      _shortTries = {};
   StorageVerdict _verdict = StorageVerdict.ok;
   final StreamController<StorageVerdict> _verdicts =
       StreamController<StorageVerdict>.broadcast();
@@ -972,13 +975,21 @@ class DownloadManager {
     // exact size (verifyDownload), and a task an older build handed over has no
     // start record, so it is not judged (the row may have changed since).
     if (reason == null && start != null && !start.original) {
-      reason = await _endReason(trackId,
+      final end = await _endCheck(trackId,
           relativePath: relative,
           absolutePath: absolute,
           head: head,
           start: start,
           size: size,
           hasCopy: _isRefresh(row));
+      if (end.requeued) {
+        // The same cut came back too often: the row is queued again at the
+        // server's own file, and this cut copy is not a song.
+        await _deleteQuietly(absolute);
+        await _pump();
+        return;
+      }
+      reason = end.reason;
     }
     if (reason != null) {
       await _deleteQuietly(absolute);
@@ -1063,42 +1074,77 @@ class DownloadManager {
     }
   }
 
-  /// The reason the END of a converted copy is not there, or null: an Ogg stream must end with its end-of-stream page
-  /// (one cut in the middle has none), and an MP3, which has no end mark, must hold at least 90 % of what its duration and
-  /// the bit rate of its own first frame say (a Xing/Info frame's average when it carries one: a VBR file's first audio
-  /// frame is not its average). No readable frame means no length check at all, with one line in the log: a whole file
-  /// is never refused for ever for a rate nobody can read out of it. A converted copy is never compared with the
-  /// server's length: that one is only an estimate, and it can be larger or smaller than the file. An MP3 that keeps
-  /// coming back the same too-short size is kept after [kEqualShortTries] (with one line in the log): its duration in
-  /// the tags may be wrong - and a cut that is stable is kept the same way - but it must never download for ever.
+  /// What the END of a converted copy is: whole, cut (with the reason a person reads), or cut the
+  /// same way too often and queued again at the server's own file.
+  ///
+  /// An Ogg stream must end with its end-of-stream page (one cut in the middle has none), and an MP3,
+  /// which has no end mark, must hold at least 90 % of what its duration and the bit rate of its own
+  /// first frame say (a Xing/Info frame's average when it carries one: a VBR file's first audio frame
+  /// is not its average). No readable frame means no length check at all, with one line in the log: a
+  /// whole file is never refused for ever for a rate nobody can read out of it. A converted copy is
+  /// never compared with the server's length: that one is only an estimate, and it can be larger or
+  /// smaller than the file. An MP3 that keeps coming back the same too-short size is kept after
+  /// [kEqualShortTries] (with one line in the log): its duration in the tags may be wrong - and a cut
+  /// that is stable is kept the same way - but it must never download for ever.
+  ///
+  /// An Ogg is never kept that way. After [kEqualShortTries] equal cuts the row is queued again at
+  /// the server's own file: that file is judged by its exact size and not by its end page, so it
+  /// either arrives whole or fails with a true reason. Only when that proof exists (the size is
+  /// known: a cut original must never pass as whole) and the original is really what would be asked
+  /// (Data saver would cap it to the same converted copy, and the same cut would come back for ever).
   ///
   /// [start] is what the transfer was STARTED for, never the live track row: a sync may have changed it while the
   /// transfer ran, and after a restart it is all the completion has (the downloader kept it with the task).
   ///
   /// [hasCopy] is whether a copy of the song is already on the phone: an equal-short MP3 is then never kept, because
-  /// it would replace (or delete, at another format) a good copy and never be fetched again.
-  Future<String?> _endReason(
-    String trackId, {
-    required String relativePath,
-    required String absolutePath,
-    required List<int> head,
-    required TransferStart start,
-    required int size,
-    required bool hasCopy,
-  }) async {
+  /// it would replace (or delete, at another format) a good copy and never be fetched again; a cut Ogg refresh is
+  /// queued again as a refresh of that copy.
+  Future<({String? reason, bool requeued})> _endCheck(String trackId,
+      {required String relativePath,
+      required String absolutePath,
+      required List<int> head,
+      required TransferStart start,
+      required int size,
+      required bool hasCopy}) async {
     final extension = start.extension.toLowerCase();
     if (_extensionOf(relativePath) != extension) {
       // Not named as the transfer was asked: an old task may have fetched the
       // song's own file (a FLAC under `.flac`). The head check and the rename
       // judge those; nothing here can say what the bytes are.
       _shortTries.remove(trackId);
-      return null;
+      return (reason: null, requeued: false);
     }
     if (extension == 'opus' || extension == 'ogg' || extension == 'oga') {
-      _shortTries.remove(trackId);
       final tail = await _transport.readTail(absolutePath, _tailBytes);
-      if (oggHasEnd(tail)) return null;
-      return 'The download was cut off before its end';
+      if (oggHasEnd(tail)) {
+        _shortTries.remove(trackId);
+        return (reason: null, requeued: false);
+      }
+      final page = oggLastPageId(tail);
+      final mark = page == null ? 'no page' : '${page.serial}:${page.sequence}';
+      final before = _shortTries[trackId];
+      final times = before != null && before.size == size && before.mark == mark
+          ? before.times + 1
+          : 1;
+      if (times >= kEqualShortTries) {
+        _shortTries.remove(trackId);
+        if (!_mayAskOriginal(start)) {
+          return (reason: kDownloadCutReason, requeued: false);
+        }
+        // The same cut of the same stream came back [kEqualShortTries]
+        // times: no try of this copy can help. The server's own file is
+        // asked next, judged by its exact size.
+        Log.info(
+            'downloads',
+            'the Ogg of $trackId was cut at the same place '
+                '$kEqualShortTries times ($size bytes): asking the original');
+        await _repo.setTransferQuality(trackId,
+            quality: AudioQuality.original.id, refresh: hasCopy);
+        await _repo.markQueued(trackId);
+        return (reason: null, requeued: true);
+      }
+      _shortTries[trackId] = (size: size, times: times, least: 0, mark: mark);
+      return (reason: kDownloadCutReason, requeued: false);
     }
     if (extension == 'mp3') {
       var made = mp3FrameBitRateKbps(head);
@@ -1120,39 +1166,55 @@ class DownloadManager {
         _shortTries.remove(trackId);
         Log.info(
             'downloads', 'no MP3 frame in $trackId: its length is not checked');
-        return null;
+        return (reason: null, requeued: false);
       }
       final least =
           leastWholeMp3Bytes(durationSec: start.durationSec, bitRateKbps: made);
       if (least == null || size >= least) {
         _shortTries.remove(trackId);
-        return null;
+        return (reason: null, requeued: false);
       }
+      final short = 'Downloaded file is incomplete '
+          '($size of about $least bytes)';
       if (hasCopy) {
         // A copy of the song is already on the phone: a cut MP3 never replaces
         // it, however often the same short answer comes. The refresh keeps its
         // back-off (a failed download's), and the copy stays playable.
         _shortTries.remove(trackId);
-        return 'Downloaded file is incomplete ($size of about $least bytes)';
+        return (reason: short, requeued: false);
       }
       final before = _shortTries[trackId];
-      final times =
-          before != null && before.size == size && before.least == least
-              ? before.times + 1
-              : 1;
+      final times = before != null &&
+              before.size == size &&
+              before.least == least &&
+              before.mark.isEmpty
+          ? before.times + 1
+          : 1;
       if (times >= kEqualShortTries) {
         _shortTries.remove(trackId);
         Log.info(
             'downloads',
             'kept $trackId at $size bytes after $kEqualShortTries equal short '
                 'answers: its duration in the tags may be wrong');
-        return null;
+        return (reason: null, requeued: false);
       }
-      _shortTries[trackId] = (size: size, times: times, least: least);
-      return 'Downloaded file is incomplete ($size of about $least bytes)';
+      _shortTries[trackId] = (size: size, times: times, least: least, mark: '');
+      return (reason: short, requeued: false);
     }
     _shortTries.remove(trackId);
-    return null;
+    return (reason: null, requeued: false);
+  }
+
+  /// Whether a cut converted copy may be given up on by asking the server's own file: only where
+  /// that file can be judged whole. Its exact size is that proof ([verifyDownload], original), and
+  /// a cut original must never pass as whole: without a size the end page is the only proof, and
+  /// an original is not judged by it. Data saver would cap the original to a converted copy again,
+  /// so the same cut would come back for ever.
+  bool _mayAskOriginal(TransferStart start) {
+    final expected = start.expectedBytes;
+    if (expected == null || expected <= 0) return false;
+    final wanted = _policy().qualityFor(AudioQuality.original);
+    return wanted == AudioQuality.original;
   }
 
   /// Records that a first download failed, with ONE line in the log: the song, the KIND of failure
@@ -1313,16 +1375,22 @@ class DownloadManager {
     });
   }
 
-  /// Retry failed rows now (user pressed "Try again"). A song of a download the person stopped is left as it is: it stays counted as one that did
-  /// not come, and Retry is back after Resume.
-  Future<void> retryFailed() async {
+  /// Retry failed rows now (user pressed "Retry"), only the rows of [trackIds]: the songs of ONE download, so
+  /// Retry under one download leaves another's failures alone. A song of a download the person stopped is left
+  /// as it is: it stays counted as one that did not come, and Retry is back after Resume.
+  Future<void> retryFailed(Iterable<String> trackIds) async {
+    final only = trackIds.toSet();
+    if (only.isEmpty) return;
     final stopped = await _repo.heldTrackIds();
     final failed = await _repo.rowsInState(DownloadState.failed);
+    var any = false;
     for (final row in failed) {
+      if (!only.contains(row.trackId)) continue;
       if (stopped.contains(row.trackId)) continue;
       await _repo.markQueued(row.trackId);
+      any = true;
     }
-    await reconcile();
+    if (any) await reconcile();
   }
 
   @visibleForTesting
