@@ -1436,6 +1436,31 @@ void main() {
         await h.dispose();
       });
 
+      test(
+          'a 502 that may pass: one quiet retry, then a sentence and the next song',
+          () async {
+        final h = await Harness.start(tracks: 3);
+        h.refusal = (
+          message: 'The song could not be fetched. Try again.',
+          permanent: false
+        );
+        await h.engine.playTracks(h.tracks);
+
+        h.backend.failCurrentAndHop();
+        await h.settle();
+        expect(h.backend.setSourcesCount, 2, reason: 'the quiet retry');
+
+        h.backend.failCurrentAndHop();
+        await h.settle();
+
+        expect(h.notices.single.message, "Couldn't play Song t1");
+        expect(h.currentId, 't2', reason: 'the next song is the one shown');
+        expect(h.backend.state.playing, isTrue,
+            reason: 'the next song plays: nothing hangs at 0:00');
+        expect(h.engine.snapshot.isLoading, isFalse);
+        await h.dispose();
+      });
+
       test('a file on the phone is never asked about at the server', () async {
         final h = await Harness.start(tracks: 1);
         h.resolver.local.add('t1');
@@ -1503,6 +1528,7 @@ void main() {
       await h.settle(); // t1 skipped -> t2
       h.backend.emitState(const BackendState(
           playing: true, processing: BackendProcessing.ready));
+      h.backend.emitPosition(const Duration(seconds: 1));
       await h.settle();
       h.backend.failCurrent();
       await h.settle(); // t2 gets its own retry again

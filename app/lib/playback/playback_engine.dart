@@ -1986,14 +1986,10 @@ class PlaybackEngine implements PlaybackFacade {
           unawaited(_safeNowPlaying(item));
         }
       }
-      if (state.processing == BackendProcessing.ready) {
-        // Audio is really running: the retry / failure budget resets.
-        final item = _queue.current;
-        if (item != null) _retried.remove(item.uid);
-        _consecutiveFailures = 0;
-        if (PerfMonitor.instance.isOpen('play.tap->playing')) {
-          PerfMonitor.instance.end('play.tap->playing', detail: item?.title);
-        }
+      if (state.processing == BackendProcessing.ready &&
+          PerfMonitor.instance.isOpen('play.tap->playing')) {
+        PerfMonitor.instance
+            .end('play.tap->playing', detail: _queue.current?.title);
       }
     } else if (wasPlaying) {
       _schedulePersist(immediate: true);
@@ -2313,6 +2309,14 @@ class PlaybackEngine implements PlaybackFacade {
     if (_loaded && !_playerOnCurrent) return;
     final previous = _lastPosition;
     _lastPosition = position;
+    // A song that has really sounded resets the retry / failure budget. The player saying
+    // "ready" is not enough: a stream that fails at 0:00 would be retried for ever with no
+    // sentence (H-walk2-4, a catalogue song at 0:00 with a spinner and no words).
+    if (position > Duration.zero && _backend.state.playing) {
+      final item = _queue.current;
+      if (item != null) _retried.remove(item.uid);
+      _consecutiveFailures = 0;
+    }
     // Repeat one is the platform player looping the source itself (LoopMode.one): no index change and no completed
     // state ever come, and the only sign is the position jumping from the end of the song back to its start. Each
     // repeat is a hearing of its own (PB-22): close the one before it (a play, once, if half was heard) and start
