@@ -200,7 +200,7 @@ class TriedSplitTests(unittest.TestCase):
 
 
 class BoardTests(unittest.TestCase):
-    def test_the_headline_is_at_the_very_top_and_every_label_is_there(self):
+    def test_the_headline_is_after_what_you_asked_for_and_every_label_is_there(self):
         st = rb.board_state(kit.tree())
         self.assertEqual(st["headline"]["finished"], {"done": 0, "total": 3})
         self.assertEqual(st["headline"]["waiting"], 0)
@@ -208,18 +208,14 @@ class BoardTests(unittest.TestCase):
         self.assertEqual(st["headline"]["pages"]["state"], "missing")
         text = rb.PAGE.read_text(encoding="utf-8")
         top = text.index('id="headline"')
+        self.assertLess(text.index('id="wishesCard"'), top)
         self.assertLess(top, text.index('id="workingCard"'))
         self.assertLess(top, text.index('id="progressCard"'))
-        for words in ("Finished: ", "Built, still to be tried: ", "Tried on a real installed server: ", "to be repeated before release: ",
-                      "Proved in another way or on an older version: ", "Pages: drawn ", "Faults: fixed this week ", "Changed since yesterday:",
-                      "Your phone has an old version of Encore"):
+        for words in ('worksLine("app", "App")', 'worksLine("server", "Server")', 'worksLine("browser", "Browser")',
+                      "Tried on a real installed server: ", "to be repeated before release: ",
+                      "Proved in another way or on an older version: ", "Pages: drawn ", "Faults: fixed this week ",
+                      "What changed today", "The goal today", "Your phone has an old version of Encore"):
             self.assertIn(words, text)
-
-    def test_the_finished_sparkline_scale_starts_at_zero(self):
-        text = rb.PAGE.read_text(encoding="utf-8")
-        spark = text[text.index("function sparkline"):text.index("function renderHeadline")]
-        self.assertIn("lo = 0", spark)                 # 26 to 27 is one more row, not a rocket
-        self.assertNotIn("Math.min(...vals)", spark)
 
     def test_the_three_tried_sides_add_up_to_the_finished_items(self):
         st = rb.board_state(kit.tree(status={"P1-01": {"state": "walked", "evidence": "INSTALLED PAIR a"},

@@ -23,7 +23,7 @@ class Base(unittest.TestCase):
     def start(self, **tree_args) -> None:
         tree_args.setdefault("tasks", kit.BASE_TASKS)
         self.root = kit.tree(**tree_args)
-        self.srv = rb.make_server(self.root, 0)
+        self.srv = rb.make_server(self.root, 0, queue_dir=self.root / "queue")   # a made-up queue folder: the tests never touch the owner's real one
         self.port = self.srv.server_address[1]
         threading.Thread(target=self.srv.serve_forever, daemon=True).start()
         self.addCleanup(self._stop)
