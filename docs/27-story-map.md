@@ -1,3 +1,5 @@
+HISTORY, not instructions. Where it disagrees with the present, the present wins.
+
 # 27 — Story map: everything each person does, and what is still missing
 
 > **In short.** A story map of what each kind of person does, step by step, marked ✓ designed, ◐ partly, ✗ missing, with the story or task for each step. **A tick means designed, not built.** Use it to see a hole; the board says what is built.

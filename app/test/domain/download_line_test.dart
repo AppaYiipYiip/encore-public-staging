@@ -343,6 +343,13 @@ void main() {
           'Waiting for a connection • 4 of 10');
       expect(line(plain(done: 4, failed: 2)),
           '4 of 10 downloaded • some did not come');
+      expect(describeDownload(plain(done: 4, failed: 2)).stuck, isTrue,
+          reason: 'nothing more is coming and some did not come: a plain music '
+              'server must not go on saying "downloading", or its card never ends '
+              '(REQ-DLD-01/02)');
+      expect(
+          describeDownload(plain(done: 4, active: 2, failed: 1)).stuck, isFalse,
+          reason: 'the phone is still taking songs');
       expect(line(plain(total: 0, empty: true)), 'Nothing to download yet');
       expect(line(plain(total: 0)), 'Getting ready to download');
     });
@@ -353,6 +360,20 @@ void main() {
           'Downloading 4 of 10');
       expect(line(plain(done: 4, active: 3, wait: PhoneWait.space)),
           'Downloading 4 of 10');
+    });
+
+    test('a download the phone is paused on is not over, even with failures',
+        () {
+      // Nothing queued or in flight, but the phone cannot move for a reason
+      // that ends by itself (a connection, room on the phone): the songs
+      // behind it can still come, so the card must not end as "partly".
+      for (final wait in PhoneWait.values) {
+        final l = describeDownload(plain(done: 4, failed: 2, wait: wait));
+        expect(l.stuck, isFalse,
+            reason: 'paused for ${wait.name}: more can still come');
+      }
+      expect(describeDownload(plain(done: 4, failed: 2)).stuck, isTrue,
+          reason: 'nothing paused it: nothing more is coming');
     });
 
     test(

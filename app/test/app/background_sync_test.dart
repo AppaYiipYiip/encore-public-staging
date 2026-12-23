@@ -99,7 +99,8 @@ void main() {
 
     Future<int> addServer(
         {String endpoints = '[{"label":"Home","url":"http://fake:4533"}]',
-        String capabilities = '{}'}) async {
+        String capabilities = '{}',
+        int lastUsedAtMs = 0}) async {
       final db = open();
       final id = await db.into(db.servers).insert(ServersCompanion.insert(
             name: 'Home',
@@ -107,6 +108,7 @@ void main() {
             endpointsJson: endpoints,
             capabilitiesJson: Value(capabilities),
             createdAtMs: 0,
+            lastUsedAtMs: Value(lastUsedAtMs),
           ));
       await db.close();
       return id;
@@ -163,6 +165,43 @@ void main() {
       expect(server.adapter.count('star'), 1);
       final db = open();
       expect(await db.select(db.outbox).get(), isEmpty);
+      await db.close();
+    });
+
+    test(
+        'the profile in use is the one the background pass delivers for (CF-38, G-5)',
+        () async {
+      // Two people share the phone. The second used it last, so the second is
+      // the profile in use (the same rule the app's session reads), and its
+      // waiting edit is the one the pass must deliver.
+      final first = await addServer();
+      await credentials.writePassword(first, 'secret');
+      final second = await addServer(lastUsedAtMs: 1000);
+      await credentials.writePassword(second, 'secret');
+      server.adapter.routes['star'] = (_) => FakeResponse.json(subsonicOk({}));
+      final seed = open();
+      for (final (id, name) in [(first, 'a1'), (second, 'b1')]) {
+        await seed.into(seed.tracks).insert(TracksCompanion.insert(
+            serverId: id, id: name, title: 'Song $name'));
+        await seed.into(seed.outbox).insert(OutboxCompanion.insert(
+              serverId: id,
+              kind: 'star',
+              payloadJson: '{"songIds":["$name"]}',
+              createdAtMs: 0,
+            ));
+      }
+      await seed.close();
+
+      expect(await run(), isTrue);
+
+      final stars = server.adapter.requests
+          .where((r) => r.uri.path.endsWith('/star'))
+          .toList();
+      expect(stars.single.params['id'], ['b1'],
+          reason: 'the edit of the profile in use went out');
+      final db = open();
+      expect((await db.select(db.outbox).get()).map((r) => r.serverId), [first],
+          reason: "the other profile's edit waits for its own turn");
       await db.close();
     });
 

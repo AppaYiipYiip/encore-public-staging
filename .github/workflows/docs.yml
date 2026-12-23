@@ -35,7 +35,7 @@ jobs:
       - uses: actions/checkout@v7
       - name: No logins, keys, cookies, environment files or binaries
         run: |
-          bad=$(git ls-files | grep -Ei '(login[^/]*\.txt$|(^|/)credentials?[^/]*\.(txt|md|json)$|cookies[^/]*\.txt$|(^|/)\.env$|\.(apk|aab|keystore|jks|pem)$)' | grep -vi '\.example$' || true)
+          bad=$(git ls-files | grep -Ei '(login[^/]*\.txt$|(^|/)credentials?[^/]*\.(txt|md|json)$|cookies[^/]*\.txt$|(^|/)\.env$|\.(apk|aab|keystore|jks|pem|p12|pfx|pkcs12)$)' | grep -viE '(\.example$|^app/android/test-signing/)' || true)
           if [ -n "$bad" ]; then echo "Forbidden files are tracked:"; echo "$bad"; exit 1; fi
       # docs/README.md: every markdown file is in the map, and no link breaks. The other rules of tools/check_docs.py still only report.
       - name: The documents are in the map and their links work

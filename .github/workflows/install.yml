@@ -1,0 +1,59 @@
+name: Install
+
+# Runner: `ubuntu-26.04` on purpose, not `ubuntu-latest`. GitHub moves that label from 24.04 to 26.04 during November 2026; naming the image makes a
+# change of image a pull request that is tested, not a surprise on some run. When GitHub announces the end of the 26.04 image, move it here on
+# purpose (all workflows, one pull request; reminder: `docs/roadmap/notes/P0-11`).
+
+# The stranger's install, on a clean runner: README "Install it" and docs/guides/install-test.md followed as written, then the first account through
+# the setup routes, a made-up song played through the server's API, a backup with the documented command, the data destroyed, the backup restored and
+# the same song played again. `server/encore_server/tests/e2e/install_walk.sh` does the sequence; this file is the trigger and the sign-in.
+#
+# A branch push (ci/**) runs it too, so a change to the guide or the installer can be proved before it merges; main does not run it on every push
+# (it is a 10 to 15 minute install, and the image is the published one, not this branch's).
+#
+# The server image is private for now: the job signs Docker in to ghcr.io with the workflow token (`packages: read`). install.sh's own
+# sign-in cannot do it here: it looks the token's username up at GET /user, which a GitHub Actions token does not answer. When the
+# package is public, the sign-in and the `packages` permission both go away.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['ci/**']
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: install-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  install:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Sign in to GitHub (the guide's step 1)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gh jq
+          # A runner has no browser for `gh auth login`: GH_TOKEN is that same sign-in. Docker is signed in
+          # here because install.sh's sign-in asks GitHub who the token belongs to (GET /user), which an
+          # Actions token cannot answer.
+          gh auth status
+          printf '%s' "$GH_TOKEN" | sudo docker login ghcr.io -u "$ACTOR" --password-stdin
+
+      - name: Download the installer (the guide's step 2)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api -H "Accept: application/vnd.github.raw" \
+            "repos/AppaYiipYiip/encore-public-staging/contents/server/encore_server/deploy/install.sh?ref=main" > install.sh
+          bash -n install.sh
+
+      - name: Install it, then play, back up, wipe, restore and play the same song again
+        run: sudo bash server/encore_server/tests/e2e/install_walk.sh install.sh

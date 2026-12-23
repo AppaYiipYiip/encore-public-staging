@@ -119,6 +119,7 @@ become one file each in `docs/adr/`; that was not done and the log stays in this
   links, Jam guest passes, per-song Jam stream grants**.
 * **Why.** Enough for the owner's cases, no central service, nothing shared beyond what a feature needs at that moment.
 * **Consequences.** Needs public addresses on both sides; a Host switch to turn it off; versioned (`/.well-known/encore` apiVersion).
+* **Status.** Superseded in part by D-69 (3 Dec 2026).
 
 ### ADR-R17 — One account per person; home servers talk to each other
 * **Context.** Owner 2026-10-21: two accounts in one app is "stupid and lazy"; no inviting people onto my server just to Jam.

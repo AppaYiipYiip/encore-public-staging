@@ -6,7 +6,7 @@
 changed=$(git diff --cached --name-only --diff-filter=ACMR)
 
 # 1. Never commit logins, keys, cookies, environment files or installable binaries.
-blocked=$(printf "%s\n" "$changed" | grep -Eiv '\.example$' | grep -Ei '(login[^/]*\.txt$|(^|/)credentials?[^/]*\.(txt|md|json)$|cookies[^/]*\.txt$|(^|/)\.env$|\.(apk|aab|keystore|jks|pem|key)$)')
+blocked=$(printf "%s\n" "$changed" | grep -Eiv '(\.example$|^app/android/test-signing/)' | grep -Ei '(login[^/]*\.txt$|(^|/)credentials?[^/]*\.(txt|md|json)$|cookies[^/]*\.txt$|(^|/)\.env$|\.(apk|aab|keystore|jks|pem|key|p12|pfx|pkcs12)$)')
 if [ -n "$blocked" ]; then
   echo "pre-commit: these files must never be committed:" >&2
   printf "%s\n" "$blocked" >&2

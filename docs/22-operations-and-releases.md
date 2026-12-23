@@ -7,7 +7,7 @@ designed: the old stack updated by hand-run scripts, yt-dlp freshness depended o
 
 ## 1. Updating the server
 
-* **`encore update`** (and a button-free notice in the admin: "Encore 1.3 is available — run `encore update` on the server"):
+* **`encore update`** (and the same action as an Update button with its way back in the admin: designed, not built; D-61, `15` §4):
   1. back up the databases (§3) → 2. pull the new image → 3. start it; the server runs its migrations (`18` §1) → 4. wait until it answers (up to 3 minutes) → 5. on failure, say so:
   the old deployment file is kept as `compose.yaml.before-update` and the backup of step 1 is in the backup folder. **Planned, not built:** pinned image versions
   and an automatic roll back to the previous images and the pre-update backup.
@@ -64,7 +64,7 @@ folders) and the installer's `--restore <file>` option in one step; a guide page
 
 | Machine | Expected (to verify) |
 |---------|----------------------|
-| Raspberry Pi 4 (4 GB) / 2-vCPU VM | 5 people streaming at once, 1 import being matched, background YouTube look-ups spaced 6 to 18 s apart (about 300 an hour at most; an hourly cap is not built, see `04` §5), search ≤ 1 s |
+| Raspberry Pi 4 (4 GB) / 2-vCPU VM | 5 people streaming at once, 1 import being matched, background YouTube look-ups 2 to 6 s apart at the default (the Host's average is 3 to 8 s, 4 by default, D-67; an hourly cap is not built, see `04` §5), search ≤ 1 s |
 | Mini-PC / old laptop (4 cores) | 20+ streaming, 3 imports, everything else comfortable |
 | Away from home | limited by the Host's **upload**: about 1 listener per 150 kbit/s (Opus 128 + overhead); the wizard prints the number (`15` page 4) |
 The keeper, the loudness measurer (P1-13) and recommendations run as **background** work that yields to people playing (`04` §10).

@@ -119,6 +119,14 @@ class DownloadManager {
   StreamSubscription<TransferUpdate>? _updates;
   StreamSubscription<List<PinRow>>? _pins;
   Timer? _debounce;
+
+  /// How often free space is looked at while the queue is paused because the
+  /// phone is nearly full (the banner promises that downloads continue by
+  /// themselves once space is freed, and nothing else looks again: the network
+  /// did not change and no sync is due). Only while paused for that reason, so
+  /// no timer runs otherwise. A test shortens it.
+  Duration spaceWatchEvery = const Duration(seconds: 20);
+  Timer? _spaceWatch;
   Future<void> _serial = Future<void>.value();
   bool _disposed = false;
 
@@ -212,13 +220,34 @@ class DownloadManager {
   /// Why the queue is not moving, as of the last scheduling pass.
   StorageVerdict get verdict => _verdict;
 
+  /// Whether the slow free-space look runs. A test reads it to see the look stop
+  /// when the pause stops being about space (it would only use the battery).
+  bool get watchingSpace => _spaceWatch != null;
+
   /// Changes of [verdict] (the UI shows "downloads paused: ...").
   Stream<StorageVerdict> get verdicts => _verdicts.stream;
 
   void _setVerdict(StorageVerdict value) {
+    _watchSpace(value == StorageVerdict.lowSpace);
     if (value == _verdict) return;
     _verdict = value;
     if (!_verdicts.isClosed) _verdicts.add(value);
+  }
+
+  /// A queue paused because the phone is nearly full starts again by itself
+  /// when space is freed: the banner says so, and nothing else would look at
+  /// free space again (the network did not change, no sync is due). One slow
+  /// look while paused, nothing otherwise. The storage limit is not watched:
+  /// it waits for the person, who raises it or removes something in the app,
+  /// and both already ask for a pass.
+  void _watchSpace(bool paused) {
+    if (_disposed) return;
+    if (!paused) {
+      _spaceWatch?.cancel();
+      _spaceWatch = null;
+      return;
+    }
+    _spaceWatch ??= Timer.periodic(spaceWatchEvery, (_) => requestReconcile());
   }
 
   /// Starts listening (pins, transport). Safe to call once.
@@ -283,6 +312,8 @@ class DownloadManager {
     _stoppedAttempts.clear();
     _supersededAttempts.clear();
     _debounce?.cancel();
+    _spaceWatch?.cancel();
+    _spaceWatch = null;
     await _updates?.cancel();
     await _pins?.cancel();
     await _verdicts.close();
@@ -441,7 +472,13 @@ class DownloadManager {
     // THE INVARIANT comes before anything that can end the pass early (no connection, every place taken): a held song has no live transfer.
     final stopped = await _repo.heldTrackIds();
     await _holdBackTransfers(stopped);
-    if (!policy.mayTransfer) return;
+    if (!policy.mayTransfer) {
+      // Held for a reason that is not space (no connection, Wi-Fi only): the
+      // free-space look has nothing to do until it can move again, and the
+      // next pass (a network change) arms it again.
+      _watchSpace(false);
+      return;
+    }
     final slots = policy.maxInFlight - _inFlight.length;
     if (slots <= 0) return;
     // Rows already handed to the transport stay `downloading`, so the first

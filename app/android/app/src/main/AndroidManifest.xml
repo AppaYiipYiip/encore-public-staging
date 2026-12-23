@@ -21,7 +21,7 @@
     <uses-feature android:name="android.hardware.type.automotive" android:required="false"/>
 
     <application
-        android:label="Encore"
+        android:label="${appLabel}"
         android:name=".EncoreApplication"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"

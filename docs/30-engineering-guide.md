@@ -107,7 +107,7 @@ Other files this one leans on, not repeats: `AGENTS.md` (the do/don't list), `06
 | A test named after a function, so nobody can tell which promise it keeps | Name it after the row it proves (`'DV-2: signing out ends the device of this phone on the server and deletes the saved sign-in'`) | `tools/check_rows.py` (report first, ratchet later) |
 | Only the happy path, and "must not happen" untested (S2 survived 1,800 tests) | For every row that sends or stores something, a test that the **wrong** party gets nothing; a fault is produced on purpose (a proxy, a fake that answers badly), not only imagined | Convention; ADR-R41 T3/T4 |
 | Screens that look right only on your phone | Golden pictures per operating system (ADR-R31); big text and tap targets are tested on the screens `accessibility_test.dart` covers | Machine on those screens; convention elsewhere |
-| Bursts at YouTube from a test (the home address was refused on 2026-10-22) | **At most 10 look-ups per test run**, spaced; the server counts its look-ups per day | Convention; the counter shows it afterwards |
+| Bursts at YouTube from a test (the home address was refused on 2026-10-22) | **No scripted floods**: a live check is small and spaced; tests of code use fakes (the owner's ruling of 14 Nov 2026 removed the per-run cap); the server counts its look-ups per day | Convention; the counter shows it afterwards |
 
 ### G. What a person sees and touches
 
@@ -143,7 +143,7 @@ Other files this one leans on, not repeats: `AGENTS.md` (the do/don't list), `06
 |-------|----|-----------|
 | Ask a question after two minutes of installing (found on 2026-10-22: a missing password was noticed late) | Ask first, install after; every message says what to do next; never touch the person's music; an update makes a backup first (ADR-R19 to R26, R37) | Convention; the proofs `c01` to `c03` |
 | Call a guide done because it works on your machine | Run it **as written** on a clean machine and write the time down; fix the guide where reality differs (`c01`) | Convention |
-| Assume a dependency stays fresh (yt-dlp: the server only has the version of its last image build, and `encore update` brings it) | Know how each moving part gets updated; the permanent fix is P3-08 (`history/README.md#audit`) | Convention |
+| Assume a dependency stays fresh (yt-dlp: the server keeps a runtime copy that updates itself, P3-08b, ADR-R39) | Know how each moving part gets updated | Convention |
 
 ---
 

@@ -6,12 +6,73 @@ plugins {
 import java.util.Properties
 import java.io.FileInputStream
 
-// Load keystore properties from key.properties if it exists
+// Test builds are only for files that must never replace the real app: pass -PencoreTestBuild=true
+// or set ENCORE_TEST_BUILD=1. They get their own app id, name and committed test-only key.
+val testBuildProperty = providers.gradleProperty("encoreTestBuild").orNull
+val testBuild = testBuildProperty?.equals("true", ignoreCase = true)
+    ?: (System.getenv("ENCORE_TEST_BUILD") == "1")
+
+// Load keystore properties from key.properties if it exists.
 val keystoreProperties = Properties()
 val keystorePropertiesFile = rootProject.file("key.properties")
-
 if (keystorePropertiesFile.exists()) {
-    keystoreProperties.load(FileInputStream(keystorePropertiesFile))
+    FileInputStream(keystorePropertiesFile).use { keystoreProperties.load(it) }
+}
+
+val releaseStorePath = keystoreProperties.getProperty("storeFile")
+val releaseStoreFile = releaseStorePath?.takeIf { it.isNotBlank() }?.let { file(it) }
+val hasReleaseKey = keystorePropertiesFile.exists() &&
+    releaseStoreFile != null &&
+    releaseStoreFile.exists() &&
+    !keystoreProperties.getProperty("storePassword").isNullOrBlank() &&
+    !keystoreProperties.getProperty("keyAlias").isNullOrBlank() &&
+    !keystoreProperties.getProperty("keyPassword").isNullOrBlank()
+
+// The committed test-only key is not a secret and protects nothing (docs/guides/dev-gotchas.md).
+val testKeystoreFile = rootProject.file("test-signing/encore-test-only.p12")
+val testKeystorePassword = if (testBuild) {
+    val passwordFile = rootProject.file("test-signing/encore-test-only-password.txt")
+    require(testKeystoreFile.exists() && passwordFile.exists()) {
+        "Missing the committed test-only signing files under app/android/test-signing."
+    }
+    passwordFile.readText().trim()
+} else {
+    ""
+}
+
+if (testBuild) {
+    // logger.quiet so the line is still shown when Flutter runs Gradle with -q.
+    logger.quiet(
+        "WARNING: TEST BUILD ONLY - signed with the committed test-only key as " +
+            "app.encore.player.test (Encore test); do not hand out this file."
+    )
+}
+
+val missingReleaseKeyMessage =
+    "Release builds need the release signing key in app/android/key.properties " +
+        "(storeFile, storePassword, keyAlias, keyPassword); to build a test-only file " +
+        "that cannot replace the installed app instead, pass -PencoreTestBuild=true " +
+        "or set ENCORE_TEST_BUILD=1."
+
+val isReleaseArtifactTask: (String) -> Boolean = { name ->
+    (name.startsWith("assemble") && name.endsWith("Release")) ||
+        (name.startsWith("bundle") && name.endsWith("Release")) ||
+        (name.startsWith("package") && (name.endsWith("Release") || name.endsWith("ReleaseBundle"))) ||
+        (name.startsWith("sign") && name.endsWith("ReleaseBundle")) ||
+        (name.startsWith("validateSigning") && name.endsWith("Release")) ||
+        (name.startsWith("install") && name.endsWith("Release"))
+}
+
+if (!hasReleaseKey && !testBuild) {
+    val appProjectPath = project.path
+    gradle.taskGraph.whenReady {
+        val releaseRequested = allTasks.any { task ->
+            task.project.path == appProjectPath && isReleaseArtifactTask(task.name)
+        }
+        if (releaseRequested) {
+            throw GradleException(missingReleaseKeyMessage)
+        }
+    }
 }
 
 android {
@@ -29,6 +90,10 @@ android {
 
     defaultConfig {
         applicationId = "app.encore.player"
+        if (testBuild) {
+            applicationIdSuffix = ".test"
+        }
+        manifestPlaceholders["appLabel"] = if (testBuild) "Encore test" else "Encore"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
@@ -39,33 +104,45 @@ android {
         }
     }
 
-    // Configure signing with custom keystore or debug fallback
+    // Release builds use the release key from key.properties, or the committed test-only key for a
+    // test build. Without either, a release build refuses (see the task-graph check above).
     signingConfigs {
         create("release") {
-            if (keystorePropertiesFile.exists()) {
-                storeFile = file(keystoreProperties["storeFile"] as String)
-                storePassword = keystoreProperties["storePassword"] as String
-                keyAlias = keystoreProperties["keyAlias"] as String
-                keyPassword = keystoreProperties["keyPassword"] as String
+            if (hasReleaseKey) {
+                storeFile = releaseStoreFile!!
+                storePassword = keystoreProperties.getProperty("storePassword")
+                keyAlias = keystoreProperties.getProperty("keyAlias")
+                keyPassword = keystoreProperties.getProperty("keyPassword")
+            }
+        }
+        if (testBuild) {
+            create("testOnly") {
+                storeFile = testKeystoreFile
+                storePassword = testKeystorePassword
+                keyAlias = "encore-test-only"
+                keyPassword = testKeystorePassword
             }
         }
     }
 
     buildTypes {
         release {
-            signingConfig = if (keystorePropertiesFile.exists()) {
-                signingConfigs.getByName("release")
+            signingConfig = if (testBuild) {
+                signingConfigs.getByName("testOnly")
             } else {
-                signingConfigs.getByName("debug")
+                signingConfigs.getByName("release")
             }
         }
         debug {
-            signingConfig = if (keystorePropertiesFile.exists()) {
-                signingConfigs.getByName("release")
-            } else {
-                signingConfigs.getByName("debug")
+            signingConfig = when {
+                testBuild -> signingConfigs.getByName("testOnly")
+                hasReleaseKey -> signingConfigs.getByName("release")
+                else -> signingConfigs.getByName("debug")
             }
         }
+    }
+    if (testBuild) {
+        buildTypes.getByName("profile").signingConfig = signingConfigs.getByName("testOnly")
     }
 }
 

@@ -87,7 +87,8 @@ class WorkTests(unittest.TestCase):
     @unittest.skipUnless(shutil.which("git"), "needs git")
     def test_every_worktree_of_a_clone_resolves_the_same_folder(self) -> None:
         repo = Path(tempfile.mkdtemp())
-        run = lambda *a, cwd=repo: subprocess.run(["git", *a], cwd=cwd, check=True, capture_output=True, text=True)  # noqa: E731
+        run = lambda *a, cwd=repo: subprocess.run(["git", *a], cwd=cwd, check=True, capture_output=True, text=True,  # noqa: E731
+                                                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         run("init", "-q")
         run("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "x")
         wt = Path(tempfile.mkdtemp()) / "second"
