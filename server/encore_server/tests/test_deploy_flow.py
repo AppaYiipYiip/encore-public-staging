@@ -1461,9 +1461,7 @@ def test_a_persons_backup_does_not_print_the_machine_line(tmp_path: Path) -> Non
 def settle(tmp_path: Path, dir_: str, given: int, record: Path) -> str:
     """Runs the installer's own choice of folder in `tmp_path` and gives back the folder it settled on."""
     body = function("settle_dir", DEPLOY / "install.sh")
-    script = (
-        f"set -Eeuo pipefail; DIR='{dir_}'; DIR_GIVEN={given}; DIR_FILE='{msys(record)}'\n{body}\nsettle_dir; printf '%s' \"$DIR\""
-    )
+    script = f"set -Eeuo pipefail; DIR='{dir_}'; DIR_GIVEN={given}; DIR_FILE='{msys(record)}'\n{body}\nsettle_dir; printf '%s' \"$DIR\""
     done = subprocess.run([BASH, "-c", script], cwd=tmp_path, capture_output=True, text=True, check=False, timeout=60)
     assert done.returncode == 0, done.stderr
     return done.stdout
@@ -1476,7 +1474,7 @@ def test_a_relative_dir_is_recorded_as_an_absolute_one(tmp_path: Path) -> None:
 
 
 def test_running_the_installer_again_without_dir_returns_to_the_recorded_install(tmp_path: Path) -> None:
-    """"Run the same command again" must not make a second install in /opt/encore beside the one in another folder."""
+    """ "Run the same command again" must not make a second install in /opt/encore beside the one in another folder."""
     kept = tmp_path / "kept"
     kept.mkdir()
     (kept / ".env").write_text("X=1\n", encoding="utf-8")
@@ -1523,7 +1521,9 @@ def test_the_unit_line_keeps_a_folder_with_a_space_or_a_percent_sign() -> None:
 
 def test_the_folder_is_recorded_only_once_the_server_runs_and_only_removed_with_the_data() -> None:
     install = (DEPLOY / "install.sh").read_text(encoding="utf-8")
-    assert install.index('ok "Encore is running"') < install.index("\nrecord_install_dir\n"), "a failed run must not hide a working install"
+    assert install.index('ok "Encore is running"') < install.index("\nrecord_install_dir\n"), (
+        "a failed run must not hide a working install"
+    )
     uninstall = function("cmd_uninstall", DEPLOY / "encore")
     assert uninstall.index("forget_install_dir") < uninstall.index("rm -f /usr/local/bin/encore")
     assert re.search(r"forget_install_dir\n    fi\n", uninstall), "a plain uninstall keeps the data, so the folder stays recorded"
