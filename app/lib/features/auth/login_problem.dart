@@ -251,7 +251,7 @@ class _SignInAgainScreenState extends ConsumerState<SignInAgainScreen> {
               ),
               const SizedBox(height: Space.sm),
               Text(
-                '${signedOut ? 'Enter your password to use it here again.' : 'Sign in with the new one.'} '
+                '${signedOut ? 'Enter your password to use it here again. ' : lockedSentence == null ? 'Sign in with the new one. ' : ''}'
                 'Your music, playlists, downloads and the song you were listening to stay as they are.',
                 style: context.text.bodyMedium?.copyWith(color: c.onBgMuted),
               ),

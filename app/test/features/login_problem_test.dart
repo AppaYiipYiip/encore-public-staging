@@ -223,6 +223,7 @@ void main() {
       expect(find.textContaining('did not accept the saved password'),
           findsNothing,
           reason: 'the password is not the reason; the account is locked');
+      expect(find.textContaining('Sign in with the new one'), findsNothing);
 
       await tester.tap(find.byKey(const Key('login-problem-banner')));
       await settle(tester);
