@@ -128,6 +128,16 @@ final playbackEngineProvider = FutureProvider<PlaybackEngine?>((ref) async {
         return withQuality(await s.streams.forRef(id),
             maxBitRate: maxBitRate, format: format);
       }
+      // A row can be a ref while the session is still the plain one: the move's commit makes every row a ref a moment before the session
+      // is replaced, and instant play ingests a ref during the move. A ref id is the Encore server's; the music server never made it
+      // (the 3 Dec run asked /rest/stream?id=sr_... and got error 70, B-140). The song's own row says which way to ask, never the mode.
+      final row = await (db.select(db.tracks)
+            ..where((t) => t.serverId.equals(serverId) & t.id.equals(id)))
+          .getSingleOrNull();
+      if (row?.isRef ?? false) {
+        return withQuality(await s.streams.forRef(id),
+            maxBitRate: maxBitRate, format: format);
+      }
       return s.client.streamUrl(id, maxBitRate: maxBitRate, format: format);
     },
     // The choice for this link, held to Data saver quality while that is in force (one derived value: `streamQualityProvider`).

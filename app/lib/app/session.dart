@@ -587,6 +587,15 @@ class ServerSession {
   /// then). A tap on a catalogue song waits for it instead of giving up (D-24, AUDIT F33; D-64: there is no preview).
   late final ValueNotifier<bool> detecting = ValueNotifier<bool>(!_encoreMode);
 
+  /// The server answered as an Encore server (`GET info` has a version and refs), before this phone is moved onto it. The move of a full
+  /// library takes a long time (the 3 Dec run: about 19 minutes), and a tap must play meanwhile: the server can already play a song itself,
+  /// and a ref id is nothing the music server knows. Listeners rebuild when it turns true; it never turns back in this session.
+  final ValueNotifier<bool> encoreServer = ValueNotifier<bool>(false);
+
+  /// Whether the server is an Encore server, moved or not: what a song's PLAY may use while this phone's own rows are still being moved.
+  /// What reads or writes this phone's library as an Encore one reads [encoreApi] instead (null until the move is done).
+  bool get isEncoreServer => _encoreMode || encoreServer.value;
+
   void _detected() {
     if (!_disposed) detecting.value = false;
   }
@@ -729,6 +738,8 @@ class ServerSession {
         return;
       }
       // An Encore server: move this phone onto it. The profile becomes an Encore one in the same step as the rows become refs.
+      // From here the server can play a song itself, so a tap may use it even while the move runs (it can take minutes).
+      encoreServer.value = true;
       _status(const UpgradeStatus.running('Getting ready'));
       final result = await _upgradeRunner.move(
         becomeEncore: () => _markEncore(info),
@@ -831,6 +842,7 @@ class ServerSession {
     unawaited(covers.dispose());
     upgrade.dispose();
     detecting.dispose();
+    encoreServer.dispose();
     await _addressChanges?.cancel();
     await _liveEvents?.cancel();
     await _liveConnection?.cancel();

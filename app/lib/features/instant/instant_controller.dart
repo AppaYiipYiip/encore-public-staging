@@ -162,16 +162,23 @@ final Map<String, bool> _knownStreaming = {};
 
 /// The backend, once the service answered and a music-server session exists.
 final instantBackendProvider = FutureProvider<InstantPlayBackend?>((ref) async {
-  final uri = await ref.watch(fetchServiceProvider.future);
-  if (uri == null) return null;
   final session = await ref.watch(sessionProvider.future);
   if (session == null) return null;
-  final encoreApi = session.encoreApi;
+  // The server is found to be an Encore one in the middle of a move: what a tap can do changes then, so it is asked again.
+  void changed() => ref.invalidateSelf();
+  session.encoreServer.addListener(changed);
+  ref.onDispose(() => session.encoreServer.removeListener(changed));
+  // The server plays a song itself as soon as it is KNOWN to be an Encore server, even while this phone's rows are still being moved
+  // onto it (a full library takes a long time): a tap in those minutes must play, and a ref id is nothing the music server knows.
+  final encoreApi =
+      session.encoreApi ?? (session.encoreServer.value ? session.encore : null);
   if (encoreApi != null) {
     final writer = EncoreWriter(ref.watch(databaseProvider), session.server.id,
         ownerName: session.server.username);
     return EncoreInstantBackend(api: encoreApi, ingest: writer.upsertRefs);
   }
+  final uri = await ref.watch(fetchServiceProvider.future);
+  if (uri == null) return null;
   final info = await ref.read(fetchProbeProvider)(uri);
   // A look that failed leaves what was known: a service that could stream can still.
   if (info != null) _knownStreaming[uri.toString()] = info.canStream;
@@ -221,7 +228,7 @@ final instantPlayServiceProvider =
     backend: backend,
     matcher: LibraryMatcher(db, serverId),
     // On an Encore server the song's row was made when it was resolved (its id is the ref's), so there is nothing to ask the music server.
-    loadSong: session.encoreApi != null ? repo.trackOnce : load,
+    loadSong: session.isEncoreServer ? repo.trackOnce : load,
     findSongId: (artist, title) async {
       final page = await session.client.search3(query: title, songCount: 20);
       final songs = page.valueOrNull?.songs ?? const [];
