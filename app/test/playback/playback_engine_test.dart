@@ -5055,4 +5055,58 @@ void main() {
       await h.dispose();
     });
   });
+
+  group('a wait is not a load (walk of PR B, 23 Dec 2026)', () {
+    /// A song that was playing fails while the server is silent: it waits for the server and asks it again by itself.
+    Future<Harness> waitingForTheServer() async {
+      final h = await Harness.start();
+      await h.engine.playTracks(h.tracks.sublist(0, 3));
+      h.serverUp = false;
+      h.backend.failCurrent();
+      await h.settle();
+      expect(h.notices.last.message, 'Waiting for your server.');
+      return h;
+    }
+
+    test(
+        'the ten minutes end the wait although the look at the server never comes back',
+        () async {
+      final h = await waitingForTheServer();
+      final saidSoFar = h.notices.length;
+      // The question goes out and is swallowed: a network without data, a proxy that holds it open.
+      h.serverGate = Completer<void>();
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+      // The first retry is now hanging on that look; the clock goes past the limit.
+      h.clock.advance(const Duration(minutes: 11));
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+      await h.settle();
+
+      expect(h.notices.skip(saidSoFar).map((n) => n.message),
+          ["Can't reach your server yet. Check your connection and try again."],
+          reason: 'the limit is kept even when the look never answers');
+      expect(h.engine.startOnItsWay, isFalse);
+      h.serverGate!.complete();
+      await h.settle();
+      await h.dispose();
+    });
+
+    test(
+        'a wait is shown paused, not loading, while the platform player is stuck in buffering',
+        () async {
+      final h = await Harness.start();
+      await h.engine.playTracks(h.tracks.sublist(0, 3));
+      // The stream stalls: the platform player says it is buffering, and then the server goes away.
+      h.backend.emitState(const BackendState(
+          playing: true, processing: BackendProcessing.buffering));
+      h.serverUp = false;
+      h.backend.failCurrent();
+      await h.settle();
+
+      expect(h.backend.state.playing, isFalse, reason: 'it waits');
+      expect(h.engine.snapshot.isLoading, isFalse,
+          reason:
+              'the wait has given the load up: the lock screen must not spin for ever');
+      await h.dispose();
+    });
+  });
 }

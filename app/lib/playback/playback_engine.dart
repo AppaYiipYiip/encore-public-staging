@@ -217,6 +217,9 @@ class PlaybackEngine implements PlaybackFacade {
   Timer? _serverRetry;
   int _serverRetries = 0;
 
+  /// A look at the server already on its way: one question at a time, however many checks run behind it.
+  bool _serverLookPending = false;
+
   /// When the wait began: the moment the music stopped. The ten minutes of [_waitLimit] count from there, also when the cause
   /// changes in between (no network, then a network with a silent server). `null` when nothing waits.
   DateTime? _waitSince;
@@ -1634,17 +1637,26 @@ class PlaybackEngine implements PlaybackFacade {
       _serverRetries = 0;
       return;
     }
+    // The next check is planned before the question is asked: a look that never comes back (a network that
+    // swallows the question, a proxy holding it open) must not stop the clock, or the ten minutes would
+    // never end and the wait would last for ever (walk of PR B, 23 Dec 2026).
+    _scheduleServerRetry();
+    if (_waitingSince == null) {
+      return; // the ten minutes ended the wait just now
+    }
+    if (_serverLookPending) return;
+    _serverLookPending = true;
     var answers = false;
     try {
       answers = await _serverAnswers();
     } on Object catch (error) {
       Log.warn('playback', 'asking whether the server answers failed', error);
+    } finally {
+      _serverLookPending = false;
     }
     if (_disposed || _waitingSince == null) return;
     if (answers) {
       await networkChanged(online: true);
-    } else {
-      _scheduleServerRetry();
     }
   }
 
@@ -2423,9 +2435,15 @@ class PlaybackEngine implements PlaybackFacade {
             ),
       isPlaying:
           state.playing && state.processing != BackendProcessing.completed,
-      isLoading: state.processing == BackendProcessing.loading ||
-          state.processing == BackendProcessing.buffering ||
-          _tapsPending > 0,
+      // While a wait runs, what the platform player still says it is loading is stale: the engine
+      // gave that load up and holds nothing (`_loaded` is false). Left in, it kept the lock screen,
+      // the notification and the mini player spinning through the whole wait (walk of PR B,
+      // 23 Dec 2026), and the press of a headset key read as one still on its way. A press that is
+      // really pending keeps its own "loading".
+      isLoading: _tapsPending > 0 ||
+          (_waitingSince == null &&
+              (state.processing == BackendProcessing.loading ||
+                  state.processing == BackendProcessing.buffering)),
       isAudible: _running,
       isStartPressed: _pressUnderWay,
       position: _here,
