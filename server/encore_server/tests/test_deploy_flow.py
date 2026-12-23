@@ -1409,6 +1409,68 @@ def test_the_installer_tells_the_host_where_the_admin_pages_are() -> None:
     assert "http://${HOST_IP}:${PORT}/admin" in install
 
 
+# ---------------------------------------------------------------------------------------------------- the folder an install lives in (`--dir`)
+# The installer may put the install anywhere, but the command it installs looked only in /opt/encore: with `--dir /srv/encore` the keys step ended in an
+# error (the recovery key was never shown), the helper was not installed, and an old /opt/encore would even have been touched instead.
+
+
+def test_every_call_of_the_installed_command_names_the_folder() -> None:
+    calls = [
+        line
+        for line in (DEPLOY / "install.sh").read_text(encoding="utf-8").splitlines()
+        if re.search(r"(?<![\w./])/usr/local/bin/encore\s", line)
+    ]
+    assert len(calls) >= 3, "the installer runs the command it installed (the keys, the helper, the nightly backup)"
+    for line in calls:
+        assert 'ENCORE_DIR="$DIR"' in line, f"this call would look in /opt/encore, not in the install: {line}"
+
+
+def test_the_installer_records_the_folder_for_a_later_plain_encore(tmp_path: Path) -> None:
+    """A person who runs `encore` later must reach the install `--dir` made, not only /opt/encore: the folder is recorded once, in a fixed place."""
+    body = function("record_install_dir", DEPLOY / "install.sh")
+    record = tmp_path / "etc" / "encore" / "install-dir"
+    install_dir = tmp_path / "srv" / "encore"
+    script = f"DIR={install_dir.as_posix()}; DIR_FILE={record.as_posix()}; set -Eeuo pipefail\n{body}\nrecord_install_dir"
+    done = subprocess.run([BASH, "-c", script], capture_output=True, text=True, check=False, timeout=60)
+    assert done.returncode == 0, done.stderr
+    assert record.read_text(encoding="utf-8") == install_dir.as_posix() + "\n"
+
+
+def test_a_plain_encore_finds_an_install_outside_opt_encore(tmp_path: Path) -> None:
+    install = Install(tmp_path, KEY_A, "found")
+    record = tmp_path / "install-dir"
+    record.write_text(install.root.as_posix() + "\n", encoding="utf-8", newline="\n")
+    found = install.encore("status", extra_env={"ENCORE_DIR": "", "ENCORE_DIR_FILE": msys(record)})
+    assert found.returncode == 0, found.stdout + found.stderr
+    assert "not installed here" not in found.stdout + found.stderr
+    # Two installs: the record names one, and ENCORE_DIR still chooses the other for one call.
+    record.write_text((tmp_path / "the-other-install").as_posix() + "\n", encoding="utf-8", newline="\n")
+    chosen = install.encore("status", extra_env={"ENCORE_DIR_FILE": msys(record)})
+    assert chosen.returncode == 0, chosen.stdout + chosen.stderr
+
+
+def test_a_persons_backup_does_not_print_the_machine_line(tmp_path: Path) -> None:
+    """`archive=...` is how the update finds the exact backup it just made: a person running `encore backup` has no use for it."""
+    install = Install(tmp_path, KEY_A, "person")
+    for args in (("backup",), ("backup", "--quiet")):
+        result = install.encore(*args)
+        assert result.returncode == 0, result.stdout + result.stderr
+        assert "archive=" not in result.stdout, f"a machine line was shown to a person: {args}"
+
+
+def test_uninstalling_forgets_the_folder_only_when_it_names_this_install(tmp_path: Path) -> None:
+    body = function("forget_install_dir", DEPLOY / "encore")
+    record = tmp_path / "install-dir"
+    install_dir = tmp_path / "install"
+    script = f"DIR={install_dir.as_posix()}; DIR_FILE={record.as_posix()}; set -Eeuo pipefail\n{body}\nforget_install_dir"
+    record.write_text(install_dir.as_posix() + "\n", encoding="utf-8", newline="\n")
+    assert subprocess.run([BASH, "-c", script], check=False, timeout=60).returncode == 0
+    assert not record.exists(), "the record of the install that was removed is gone"
+    record.write_text((tmp_path / "other-install").as_posix() + "\n", encoding="utf-8", newline="\n")
+    assert subprocess.run([BASH, "-c", script], check=False, timeout=60).returncode == 0
+    assert record.exists(), "another install's record is not removed"
+
+
 def test_a_backup_tells_the_server_what_only_the_computer_knows(tmp_path: Path) -> None:
     """The container sees only /data and /music: the computer leaves host-status.json in /data (docs/36 section 2) and the server reads it as the Home page's facts."""
     install = Install(tmp_path, KEY_A, "told")

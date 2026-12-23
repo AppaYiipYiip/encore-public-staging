@@ -10,6 +10,8 @@
 set -Eeuo pipefail
 
 DIR=/opt/encore
+# Where the install folder is recorded for the command installed here, so a later plain `encore` finds this install (the command reads the same file).
+DIR_FILE="${ENCORE_DIR_FILE:-/etc/encore/install-dir}"
 IMAGE=ghcr.io/appayiipyiip/encore-server
 TAG=main
 PORT=4533
@@ -433,6 +435,14 @@ mv "$DIR/compose.yaml.new" "$DIR/compose.yaml"
 docker run --rm --entrypoint cat "$IMAGE:$TAG" /app/deploy/encore >/usr/local/bin/encore.new 2>>"$LOG" || die "The image has no encore command."
 chmod 755 /usr/local/bin/encore.new
 mv /usr/local/bin/encore.new /usr/local/bin/encore
+# The command finds this install again by itself: whatever --dir chose, a plain `encore` later must be about THIS install. One line, the folder
+# (not a secret); ENCORE_DIR still wins for one call, which is how the other of two installs is reached.
+record_install_dir() {
+    mkdir -p -- "$(dirname "$DIR_FILE")"
+    printf '%s\n' "$DIR" >"$DIR_FILE"
+    chmod 644 "$DIR_FILE"
+}
+record_install_dir
 
 if [ "$FRESH" = 1 ]; then
     # The music server's data of an earlier install, locked with a key whose settings file is gone: a new key would lock everybody out for good (P3-30).
@@ -542,19 +552,19 @@ fi
 # The keys of this install (P3-30): the music server's passwords are locked with the key made above (proved now that the start worked), and the backups are locked
 # to a public key whose secret half is shown ONCE, here, and kept nowhere on this computer. It is shown before the first backup is made, so every backup is locked.
 # Its output is NOT redirected to the log: the secret half goes to this screen only.
-if ! /usr/local/bin/encore secure --installer; then
+if ! ENCORE_DIR="$DIR" /usr/local/bin/encore secure --installer; then
     die "The keys of this install could not be made. Run  sudo encore secure  to try again."
 fi
 
 # The helper (docs/36 section 3): a socket that only the Encore server's container can open, through which the admin pages may make a backup or switch the away address on or off, and
 # nothing else. Not fatal: Encore works without it (those buttons then say how to get it).
-if ! /usr/local/bin/encore helper install >>"$LOG" 2>&1; then
+if ! ENCORE_DIR="$DIR" /usr/local/bin/encore helper install >>"$LOG" 2>&1; then
     note "The admin pages cannot make a backup or switch the away address until you run  sudo encore helper install  (see the log). Everything else works."
 fi
 
 # A copy of the accounts, playlists and likes every night (switched off for good by  encore autobackup off ), and one right now.
 if [ "$(env_value ENCORE_AUTOBACKUP)" != 0 ]; then
-    if /usr/local/bin/encore autobackup on >>"$LOG" 2>&1 && /usr/local/bin/encore backup --quiet >>"$LOG" 2>&1; then
+    if ENCORE_DIR="$DIR" /usr/local/bin/encore autobackup on >>"$LOG" 2>&1 && ENCORE_DIR="$DIR" /usr/local/bin/encore backup --quiet >>"$LOG" 2>&1; then
         ok "A backup is made every night (the newest 7 are kept)"
     else
         note "The nightly backup could not be switched on; run  encore backup  yourself from time to time. See the log."

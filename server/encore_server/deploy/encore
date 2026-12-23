@@ -19,7 +19,12 @@
 # (it asks for the administrator's password itself when it needs it)
 set -Eeuo pipefail
 
-DIR="${ENCORE_DIR:-/opt/encore}"
+# The folder this install lives in. The installer records where it put the install (--dir may choose another than /opt/encore), so a plain
+# `encore` later is about that install too; ENCORE_DIR still names one for a single call (with two installs, plain `encore` is the last installed).
+DIR_FILE="${ENCORE_DIR_FILE:-/etc/encore/install-dir}"
+DIR="${ENCORE_DIR:-}"
+if [ -z "$DIR" ] && [ -r "$DIR_FILE" ]; then IFS= read -r DIR <"$DIR_FILE" || true; fi
+DIR="${DIR:-/opt/encore}"
 ENCORE_BIN="${ENCORE_BIN:-/usr/local/bin/encore}"
 
 # Everything here needs Docker and the install's private settings, so ask for the administrator's rights once, up front.
@@ -597,7 +602,7 @@ cmd_update() {
         if [ ! -f "$DIR/data/encore.db" ] || [ ! -f "$DIR/navidrome/navidrome.db" ]; then
             die "The update stopped before changing anything: there is no database to back up in $DIR/data or $DIR/navidrome. Put the data back first, or update anyway with: sudo encore update --skip-backup"
         fi
-        if said="$( (cmd_backup --quiet) 2>&1 )"; then
+        if said="$( (UPDATE_BACKUP_NAME=1 cmd_backup --quiet) 2>&1 )"; then
             ok "A backup was made first"
             # The exact archive this run made, as the backup command named it - never the newest by file time (a clock can go back).
             backup_file="$(printf '%s\n' "$said" | sed -n 's/^archive=//p' | tail -1 || true)"
@@ -812,8 +817,8 @@ cmd_backup() {
         fi
         say ""
     fi
-    # The exact file this run made, for the caller (the update's record): never guessed from file times afterwards.
-    printf 'archive=%s\n' "$archive"
+    # The exact file this run made, for the caller that needs it (the update's record): never shown to a person, never guessed from file times afterwards.
+    if [ "${UPDATE_BACKUP_NAME:-0}" = 1 ]; then printf 'archive=%s\n' "$archive"; fi
     write_host_status || true
 }
 
@@ -1253,7 +1258,7 @@ helper_funnel_off() { ENCORE_HELPER=1 cmd_funnel off; }
 # A change of the containers that the caller must outlive is made by a detached systemd unit, started after the answer.
 helper_detach() {
     if command -v systemd-run >/dev/null 2>&1; then
-        systemd-run --no-block --collect --quiet --unit "encore-helper-$1-$(date +%s)" "$ENCORE_BIN" "$1" >/dev/null 2>&1 || true
+        systemd-run --no-block --collect --quiet --setenv=ENCORE_DIR="$DIR" --unit "encore-helper-$1-$(date +%s)" "$ENCORE_BIN" "$1" >/dev/null 2>&1 || true
     fi
 }
 
@@ -1287,6 +1292,7 @@ UNIT
 Description=Encore helper session
 
 [Service]
+Environment=ENCORE_DIR=$DIR
 ExecStart=$ENCORE_BIN helper-session
 StandardInput=socket
 StandardOutput=socket
@@ -1450,6 +1456,10 @@ UNIT
     esac
 }
 
+forget_install_dir() { # the recorded folder goes with the install it names; another install's record is left alone
+    if [ -r "$DIR_FILE" ] && [ "$(head -n 1 "$DIR_FILE" 2>/dev/null || true)" = "$DIR" ]; then rm -f -- "$DIR_FILE"; fi
+}
+
 cmd_uninstall() {
     need_root uninstall
     local everything=0 yes=0
@@ -1490,6 +1500,7 @@ cmd_uninstall() {
         done < <(docker image ls --format '{{.Repository}}:{{.Tag}}' "${image_ref%:*}" 2>/dev/null || true)
     fi
     rm -f /usr/local/bin/encore
+    forget_install_dir
     ok "Encore is removed"
 }
 
