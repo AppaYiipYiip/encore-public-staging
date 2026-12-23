@@ -527,10 +527,11 @@ class FakeEncoreServer {
 
   /// A playlist the server already holds for the person (what bringing it over from the music server leaves): its songs, in order.
   void addPlaylist(String id, String name, List<String> refIds,
-      {String? sourceId}) {
+      {String? sourceId, String? comment}) {
     playlists[id] = {
       'id': id,
       'name': name,
+      'comment': comment,
       'cover': null,
       'collaborative': false,
       'createdAt': clockMs,
@@ -735,6 +736,10 @@ class FakeEncoreServer {
 
   /// The Host switched the catalogue off: every catalogue route answers 404 `catalogue_off`.
   bool catalogueOff = false;
+
+  /// The server lists `playlist-edit` in `info` (it keeps a playlist's comment): false is an
+  /// Encore server from before the description, whose PATCH ignores it.
+  bool hasPlaylistEdit = true;
 
   /// The catalogue is resting: every route answers 503 `source_busy` with this `retryAfterMs`.
   int? catalogueRetryAfterMs;
@@ -1033,6 +1038,7 @@ class FakeEncoreServer {
           if (hasKeep && hasKeepAsk) 'keep-ask',
           if (hasKeep && hasImportKept) 'import-kept',
           if (hasCatalogue) 'catalogue',
+          if (hasPlaylistEdit) 'playlist-edit',
         ],
         'youtube': {'state': youtubeState, 'resumesInSec': 0},
         'catalogue': {
@@ -1274,6 +1280,7 @@ class FakeEncoreServer {
       playlists[id] = {
         'id': id,
         'name': body['name'],
+        'comment': body['comment'],
         'cover': null,
         'collaborative': false,
         'createdAt': clockMs,
@@ -1292,6 +1299,10 @@ class FakeEncoreServer {
     if (r.method == 'PATCH') {
       final body = (jsonDecode(r.body) as Map).cast<String, Object?>();
       if (body.containsKey('name')) playlist['name'] = body['name'];
+      // A server from before the description ignores it, as the real old one does with a field it does not know.
+      if (hasPlaylistEdit && body.containsKey('comment')) {
+        playlist['comment'] = body['comment'];
+      }
       _touch('playlist', id);
     } else if (r.method == 'DELETE') {
       playlist['deleted'] = true;

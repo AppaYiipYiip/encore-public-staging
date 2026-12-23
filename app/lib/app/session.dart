@@ -113,7 +113,6 @@ class ServerSession {
     required String? Function() knownKey,
     required Future<void> Function() refreshAddresses,
     required Set<String> features,
-    required Future<void> Function() learnFeatures,
     required this.deviceEnded,
   })  : _encoreMode = encoreMode,
         _db = db,
@@ -121,8 +120,7 @@ class ServerSession {
         _probeDio = probeDio,
         _knownKey = knownKey,
         _refreshAddresses = refreshAddresses,
-        _features = features,
-        _learnFeatures = learnFeatures;
+        _features = features;
 
   /// Builds the network side for [server]. Cheap and non-blocking apart from
   /// one database read; no request is made until [start].
@@ -278,13 +276,19 @@ class ServerSession {
     }
 
     // The server's feature words (`GET info`), read by start(): `device-auth` is what lets an ordinary call go as this device.
+    // The words the last session learned are kept first: a start with no line must not hide what the server can do (the
+    // playlist description, lyrics, Jam) - a server does not lose an ability while the phone cannot reach it. A word
+    // the server no longer lists is dropped by the first answer that arrives.
     final features = <String>{};
-    Future<void> learnFeatures() async {
-      final info = (await encore.info()).valueOrNull;
-      if (info == null) return;
-      features
-        ..clear()
-        ..addAll(info.features);
+    try {
+      final remembered = await SyncStateStore(db, server.id)
+          .get(SyncStateStore.serverFeatures);
+      if (remembered != null) {
+        features.addAll((jsonDecode(remembered) as List).whereType<String>());
+      }
+    } on Object catch (error) {
+      Log.warn(
+          'session', 'could not read the feature words of the server', error);
     }
 
     // The live channel: the server tells this phone when something changed, so another phone's edit shows within a second or two.
@@ -431,7 +435,6 @@ class ServerSession {
       knownKey: () => pinned,
       refreshAddresses: refreshAddresses,
       features: features,
-      learnFeatures: learnFeatures,
       deviceEnded: ended,
     );
   }
@@ -553,11 +556,62 @@ class ServerSession {
   final EncoreDevice? device;
 
   /// The feature words the server listed when it was last asked (`GET info`), e.g. `device-auth`: what the app may use.
+  /// Shared by reference with the API's own "may this call go as the device" question, so an answer reaches both.
   final Set<String> _features;
-  final Future<void> Function() _learnFeatures;
 
-  /// The feature words the server listed when it was last asked (`GET info`), empty until it answered.
+  /// The feature words as they change. A screen or provider that decides ONCE, at build, by a word listens here; one that
+  /// asks at call time reads [serverFeatures] directly.
+  Stream<Set<String>> get featureChanges => _featureChanges.stream;
+  final StreamController<Set<String>> _featureChanges =
+      StreamController.broadcast();
+
+  /// The ask that is running, so that a start, a won address and a server answering again share one request.
+  Future<void>? _learningFeatures;
+
+  /// The feature words the server listed when it was last asked (`GET info`), e.g. `device-auth`: what the app may use.
+  /// Empty only when the server has never answered on this phone.
   Set<String> get serverFeatures => Set.unmodifiable(_features);
+
+  /// Asks the server what it offers (`GET info`) and keeps the answer: in [serverFeatures], and in the phone's own store
+  /// for a start with no line.
+  ///
+  /// The first ask can be lost to a line that is not up yet (the same race as F-B03, where the extension list was gone for
+  /// the whole session): the address must have proved itself first, and an ask that failed is made again when an address wins
+  /// or the server answers again - never in a tight loop, because those are changes, not every request. One ask runs at a time.
+  Future<void> _learnFeatures() {
+    final running = _learningFeatures;
+    if (running != null) return running;
+    final work = () async {
+      if (!endpoints.isVerified) {
+        await endpoints.resolve();
+        if (!endpoints.isVerified) return;
+      }
+      if (_disposed) return;
+      final info = (await encore.info()).valueOrNull;
+      // A 200 that is not Encore's own answer (an empty body, `{}`, a list, a gateway's page)
+      // reads as an empty apiVersion: it says nothing about the server, so it must not wipe
+      // the words learned before it - the same line _detectAndUpgrade draws.
+      if (info == null || info.apiVersion.isEmpty || _disposed) return;
+      final words = info.features.toSet();
+      // Saved before they are used: the next start shows the same words even with no line.
+      try {
+        await SyncStateStore(_db, server.id).set(
+            SyncStateStore.serverFeatures, jsonEncode(words.toList()..sort()));
+      } on Object catch (error) {
+        Log.warn('session',
+            'could not remember the feature words of the server', error);
+      }
+      if (_disposed) return;
+      _features
+        ..clear()
+        ..addAll(words);
+      if (!_featureChanges.isClosed) {
+        _featureChanges.add(Set.unmodifiable(_features));
+      }
+    }();
+    return _learningFeatures =
+        work.whenComplete(() => _learningFeatures = null);
+  }
 
   /// Counts the times the server ended this phone's device (its key was revoked, or its person locked): the app answers with the
   /// "Sign in again" screen, and nothing of the phone's (profile, library, downloads) is deleted.
@@ -606,6 +660,9 @@ class ServerSession {
       if (finding == ServerFinding.answering) {
         unawaited(outbox.retryNow());
         live?.hurry();
+        // The server answers again: what it offers may not have been read yet (the first ask can be lost to a line
+        // that is not up). An Encore server only; on a plain one there is nothing to read.
+        if (_encoreMode) unawaited(_learnFeatures());
       }
     });
     unawaited(_learnExtensions());
@@ -630,13 +687,15 @@ class ServerSession {
     await client.loadExtensions();
   }
 
-  /// Once an address has proved itself, and again whenever another one wins the race, ask the server which addresses it has.
+  /// Once an address has proved itself, and again whenever another one wins the race, ask the server which addresses it has
+  /// (and what it offers: the words are asked again at a new address).
   Future<void> _learnAddresses() async {
-    _addressChanges ??= endpoints.changes.listen((_) => unawaited(
-          _refreshAddresses().catchError((Object e) {
-            Log.warn('identity', 'asking for the address list failed', e);
-          }),
-        ));
+    _addressChanges ??= endpoints.changes.listen((_) {
+      unawaited(_refreshAddresses().catchError((Object e) {
+        Log.warn('identity', 'asking for the address list failed', e);
+      }));
+      unawaited(_learnFeatures());
+    });
     await endpoints.resolve();
     if (!_disposed && endpoints.isVerified) await _refreshAddresses();
   }
@@ -831,6 +890,7 @@ class ServerSession {
     unawaited(covers.dispose());
     upgrade.dispose();
     detecting.dispose();
+    await _featureChanges.close();
     await _addressChanges?.cancel();
     await _liveEvents?.cancel();
     await _liveConnection?.cancel();

@@ -355,6 +355,8 @@ class EncorePlaylist {
     required this.id,
     required this.name,
     this.cover,
+    this.comment,
+    this.knowsComment = true,
     this.collaborative = false,
     this.createdAtMs,
     this.updatedAtMs,
@@ -367,6 +369,8 @@ class EncorePlaylist {
         id: readString(json['id']) ?? '',
         name: readString(json['name']) ?? '',
         cover: readString(json['cover']),
+        comment: readString(json['comment']),
+        knowsComment: json.containsKey('comment'),
         collaborative: readBool(json['collaborative']),
         createdAtMs: readInt(json['createdAt']),
         updatedAtMs: readInt(json['updatedAt']),
@@ -384,6 +388,13 @@ class EncorePlaylist {
   /// Where the playlist came from (`nd:<the music server's playlist id>` for one brought over from it).
   final String? sourceId;
   final String? cover;
+
+  /// The one-line description the playlist's page shows under its name; `null` when it has none.
+  final String? comment;
+
+  /// Whether the server's answer carried [comment] at all. A server from before it has no such field, and
+  /// its answer means "nothing to say", never "no description": a pull must leave the phone's text alone then.
+  final bool knowsComment;
   final bool collaborative;
   final int? createdAtMs;
   final int? updatedAtMs;
@@ -677,6 +688,11 @@ class EncoreInfo {
   /// `GET me/plays`: the person's own plays from the server's own record, newest first (P3-34, docs/17). Year in Music reads them here, not from the music server's own
   /// `/auth` and `/api`, which the server's gateway no longer passes on by default. A server that does not list it is read the old way.
   bool get hasMyPlays => features.contains('my-plays');
+
+  /// The server keeps a playlist's `comment` (its one-line description): `GET playlists` carries it and `PATCH` takes it
+  /// (docs/17 "A playlist's comment"). A server from before it lists nothing, and the page shows no description field there:
+  /// a text it could never keep would be lost without a word.
+  bool get hasPlaylistEdit => features.contains('playlist-edit');
 }
 
 /// The words of one song from the server (`GET refs/{sr}/lyrics`, REQ-PLR-15): [kind] is `synced` (timed [lines]), `plain` ([text]),

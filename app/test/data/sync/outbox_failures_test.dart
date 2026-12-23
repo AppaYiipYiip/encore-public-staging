@@ -114,6 +114,11 @@ void main() {
         'Remove songs from a playlist');
     expect(label(OutboxKind.playlistUpdate, {'playlistId': 'p', 'name': 'X'}),
         'Rename a playlist');
+    expect(label('e.playlist.rename', {'playlistId': 'p', 'name': 'X'}),
+        'Rename a playlist',
+        reason: 'a rename alone is not called a description change');
+    expect(label('e.playlist.rename', {'playlistId': 'p', 'comment': 'Y'}),
+        'Change a playlist description');
     expect(label(OutboxKind.playlistDelete, {'id': 'p'}), 'Delete a playlist');
     expect(label('something.new', {}), 'A change');
   });

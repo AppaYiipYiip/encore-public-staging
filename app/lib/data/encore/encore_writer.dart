@@ -233,8 +233,13 @@ class EncoreWriter {
       // A server that deleted it wins over a waiting rename (docs/34 CF-21: the tombstone branch above). A waiting rename keeps the person's
       // name until it was delivered (then the feed brings the same name back); a waiting delete does not bring the playlist back from the tombstone.
       final keepName = waiting.renamed.contains(p.id);
+      // The description is its own field: only an edit that carries one holds it back, and a server from before it sends no comment at all
+      // (its answer means "nothing to say", never "no description": what the person typed here would be lost).
+      final keepComment = waiting.described.contains(p.id);
       final keepDeleted = waiting.deleted.contains(p.id);
-      final existing = keepName || keepDeleted
+      // A server from before the description sends no comment: the row is updated field by field so the
+      // phone's text stays (an upsert would write the missing field as empty).
+      final existing = keepName || keepComment || keepDeleted || !p.knowsComment
           ? await (_db.select(_db.playlists)
                 ..where((t) => t.serverId.equals(serverId) & t.id.equals(p.id)))
               .getSingleOrNull()
@@ -246,6 +251,9 @@ class EncoreWriter {
               ..where((t) => t.serverId.equals(serverId) & t.id.equals(p.id)))
             .write(PlaylistsCompanion(
           name: keepName ? const Value.absent() : Value(p.name),
+          comment: !p.knowsComment || keepComment
+              ? const Value.absent()
+              : Value(p.comment),
           owner: Value(ownerName),
           readonly: const Value(false),
           coverArt: Value(p.cover),
@@ -261,6 +269,7 @@ class EncoreWriter {
               serverId: serverId,
               id: p.id,
               name: p.name,
+              comment: Value(p.comment),
               owner: Value(ownerName),
               readonly: const Value(false),
               coverArt: Value(p.cover),

@@ -25,6 +25,11 @@ class TestInfoAndErrors:
         assert {"library", "playback", "live"} <= set(body["features"])
         assert abs(body["serverTime"] - __import__("time").time() * 1000) < 5000
 
+    def test_the_app_is_told_that_a_playlist_keeps_its_description(self, client: TestClient) -> None:
+        """`playlist-edit` is what an app reads to show the DESCRIPTION field: without it (a server from
+        before the comment) it shows the name only, so a text is never typed where it cannot be kept."""
+        assert "playlist-edit" in client.get(f"{V1}/info").json()["features"]
+
     def test_every_error_has_the_one_shape(self, client: TestClient) -> None:
         response = client.get(f"{V1}/library/changes")
         assert response.status_code == 401

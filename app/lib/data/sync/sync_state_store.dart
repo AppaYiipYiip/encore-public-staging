@@ -17,6 +17,9 @@ class SyncStateStore {
   static const lastError = 'lastError';
   static const lastPlaylistsAtMs = 'lastPlaylistsAtMs';
 
+  /// The feature words the server listed at the last `GET info` (a start with no line keeps them).
+  static const serverFeatures = 'serverFeatures';
+
   /// The shrink guard's memory (docs/23, B6): the last answer that looked far
   /// too small (`tracks|albums|artists`), how many runs in a row gave exactly
   /// that, and the sentence shown to the person while the guard holds.
