@@ -55,6 +55,7 @@ void main() {
 
   Future<void> legacySong(String id, String title,
           {bool starred = false,
+          int? rating,
           String? albumId = 'al-1',
           String? artist = 'Artist'}) =>
       db.into(db.tracks).insert(TracksCompanion.insert(
@@ -66,6 +67,7 @@ void main() {
             albumId: Value(albumId),
             durationSec: const Value(200),
             starredAtMs: Value(starred ? 1700000000000 : null),
+            userRating: Value(rating),
           ));
 
   Future<TrackRow?> track(String id) =>
@@ -476,6 +478,34 @@ void main() {
     final song = await track(id);
     expect(song, isNotNull, reason: 'the song the edit names is not deleted');
     expect((song!.title, song.isRef), ('Liked Only', true));
+  });
+
+  test(
+      'a liked or rated song the server cannot name survives the move, with its mark',
+      () async {
+    // No artist, so the server cannot be asked about them; the like and the rating are the only things that make them the person's.
+    await legacySong('nd-liked', 'Liked Untagged', starred: true, artist: null);
+    await legacySong('nd-rated', 'Rated Untagged', rating: 4, artist: null);
+
+    final report = (await upgrade().run()).getOrThrow();
+
+    expect((await track('nd-liked'))?.starredAtMs, isNotNull);
+    expect((await track('nd-rated'))?.userRating, 4);
+    expect(report.songsDropped, 0);
+  });
+
+  test(
+      'a liked song whose ref comes back with an empty id survives, with its like',
+      () async {
+    await legacySong('nd-liked', 'Liked Song', starred: true);
+    server.answerEmptyId = true; // a server fault: the answer names no ref
+
+    final report = (await upgrade().run()).getOrThrow();
+
+    final row = await track('nd-liked');
+    expect(row, isNotNull);
+    expect(row!.starredAtMs, isNotNull);
+    expect(report.songsMoved, 0);
   });
 
   test('running it again after it finished changes nothing', () async {

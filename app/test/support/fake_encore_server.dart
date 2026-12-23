@@ -146,6 +146,9 @@ class FakeEncoreServer {
   final List<List<String>> lookupAsked = [];
   bool playbackHasServerTime = true;
 
+  /// `POST refs/resolve` answers every song with an empty id (a server fault the phone must survive): nothing is mapped, and nothing is lost.
+  bool answerEmptyId = false;
+
   /// The one-device rules (P2-09), as the Python server has them: only a claim moves the lease and the newest start wins.
   bool hasPlaybackClaim = true;
 
@@ -1082,7 +1085,13 @@ class FakeEncoreServer {
         items.add(refs[id]!);
       }
     }
-    return _ok({'items': items});
+    return _ok({
+      'items': answerEmptyId
+          ? [
+              for (final i in items) {...i, 'id': ''}
+            ]
+          : items
+    });
   }
 
   FakeResponse _changes(RecordedRequest r) {

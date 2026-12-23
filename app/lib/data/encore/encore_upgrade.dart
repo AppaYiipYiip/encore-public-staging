@@ -343,7 +343,9 @@ class EncoreUpgrade {
       'UNION SELECT track_id FROM downloads WHERE server_id = ?1 '
       'UNION SELECT track_id FROM play_history WHERE server_id = ?1 '
       'UNION SELECT track_id FROM lyrics WHERE server_id = ?1 '
-      "UNION SELECT target_id FROM pins WHERE server_id = ?1 AND target_type = 'track'",
+      "UNION SELECT target_id FROM pins WHERE server_id = ?1 AND target_type = 'track' "
+      // The person's own marks on the song itself: a like, a rating. A row the server cannot name is still theirs.
+      'UNION SELECT id FROM tracks WHERE server_id = ?1 AND (starred_at_ms IS NOT NULL OR user_rating IS NOT NULL)',
       variables: [Variable<int>(serverId)],
     ).get();
     for (final r in pointing) {
