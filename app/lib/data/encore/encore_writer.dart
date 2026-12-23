@@ -219,7 +219,15 @@ class EncoreWriter {
         await (_db.update(_db.playlists)
               ..where((t) => t.serverId.equals(serverId) & t.id.equals(p.id)))
             .write(PlaylistsCompanion(deletedAtMs: Value(nowMs)));
-        await _takeOut(freed, (e) => e.playlistId.equals(p.id));
+        // A download is kept until the person removes it (Downloads 29): the songs of this playlist
+        // that are on this phone keep their place, so the planner still wants them; the rest go.
+        final kept = await _downloadedIn(p.id);
+        if (kept.isEmpty) {
+          await _takeOut(freed, (e) => e.playlistId.equals(p.id));
+        } else {
+          await _takeOut(freed,
+              (e) => e.playlistId.equals(p.id) & e.trackId.isNotIn(kept));
+        }
         continue;
       }
       // A server that deleted it wins over a waiting rename (docs/34 CF-21: the tombstone branch above). A waiting rename keeps the person's
@@ -274,15 +282,18 @@ class EncoreWriter {
     }
     for (final e in entries) {
       if (e.id.isEmpty || e.playlist.isEmpty) continue;
-      touched.add(e.playlist);
-      await _takeOut(freed, (t) => t.entryId.equals(e.id));
-      // A removal that waits stays removed: the entry comes back from the server until the removal was delivered. By the entry's own id.
-      if (e.deleted || waiting.removedEntries.contains(e.id)) continue;
       final playlist = await (_db.select(_db.playlists)
             ..where(
                 (t) => t.serverId.equals(serverId) & t.id.equals(e.playlist)))
           .getSingleOrNull();
-      if (playlist == null || playlist.deletedAtMs != null) continue;
+      // A playlist deleted on the server: the tombstone branch above already decided which entries stay
+      // (the downloads'). A full resync sends every entry again, and this loop must not take them out.
+      if (playlist != null && playlist.deletedAtMs != null) continue;
+      touched.add(e.playlist);
+      await _takeOut(freed, (t) => t.entryId.equals(e.id));
+      // A removal that waits stays removed: the entry comes back from the server until the removal was delivered. By the entry's own id.
+      if (e.deleted || waiting.removedEntries.contains(e.id)) continue;
+      if (playlist == null) continue;
       // At the end for now (a place no other entry has); the order is counted again below.
       final last = await _db.customSelect(
         'SELECT COALESCE(MAX(position), -1) AS p FROM playlist_entries WHERE server_id = ?1 AND playlist_id = ?2',
@@ -304,6 +315,21 @@ class EncoreWriter {
       await _renumber(id, freed, nowMs: nowMs);
     }
     return freed;
+  }
+
+  /// The songs of [playlistId] that are on this phone and kept by a pin of it: a playlist deleted on the
+  /// server keeps them (a download stays until the person removes it, Downloads 29). With no pin of the
+  /// playlist nothing is kept: the entries would be dead ones no screen could remove.
+  Future<List<String>> _downloadedIn(String playlistId) async {
+    final rows = await _db.customSelect(
+      'SELECT e.track_id AS id FROM playlist_entries e '
+      'WHERE e.server_id = ?1 AND e.playlist_id = ?2 '
+      "AND EXISTS (SELECT 1 FROM pins n WHERE n.server_id = e.server_id AND n.target_type = 'playlist' AND n.target_id = e.playlist_id) "
+      'AND EXISTS (SELECT 1 FROM downloads d WHERE d.server_id = e.server_id AND d.track_id = e.track_id)',
+      variables: [Variable.withInt(serverId), Variable.withString(playlistId)],
+      readsFrom: {_db.playlistEntries, _db.downloads, _db.pins},
+    ).get();
+    return [for (final row in rows) row.read<String>('id')];
   }
 
   /// Takes the entries of this server that match [where] out of their playlists, and adds the songs they held to [freed].

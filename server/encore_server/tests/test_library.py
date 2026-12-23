@@ -481,3 +481,17 @@ class TestLikeTime:
         client.put(f"/encore/api/v1/likes/{ref}", params=creds("marwa"), json={"at": 1_650_000_000_000})
         likes = client.get("/encore/api/v1/library/changes", params={**creds("marwa"), "since": "0"}).json()["likes"]
         assert likes[0]["at"] == 1_650_000_000_000
+
+
+class TestHalfACharacter:
+    """An app cuts a string by its own length and can leave half an emoji (a lone surrogate): JSON carries it, the database cannot."""
+
+    def test_a_playlist_name_that_cannot_be_stored_is_refused(self) -> None:
+        with pytest.raises(ApiError) as refused:
+            library._clean_name("Mix \ud83d")
+        assert refused.value.code == "validation"
+        assert library._clean_name("Mix \U0001f3b5") == "Mix \U0001f3b5"
+
+    def test_a_person_name_keeps_what_can_be_stored(self) -> None:
+        assert library.person_name("Sam \ud83d", "login") == "Sam"
+        assert library.person_name("\udc00", "login") == "login"

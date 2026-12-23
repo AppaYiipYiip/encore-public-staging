@@ -206,6 +206,7 @@ Fakes are fine inside unit tests for one rule; a journey passes only with real d
 ## 11. Pass, fail, evidence
 
 * A journey **passes** only with its evidence attached (screenshots per step, numbers with setup, server log excerpts).
+* Whether a row counts as walked is the rule in `docs/tasks/RELEASE-CANDIDATE.md` section 1.
 * Any **S1** or **S2** found blocks the release; S3s are filed and scheduled.
 * A test that cannot run (tool broken, permission) is **"not run"**, never "pass".
 * The QA agent writes a short report per run: what was run, on which profiles/setup, results, new issues, what was not run.

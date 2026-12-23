@@ -492,6 +492,7 @@ class _PlaylistScreenState extends ConsumerState<PlaylistScreen> {
         ),
         // How far the two stages of the download have got (docs/design S-17); nothing when it is not downloaded or finished.
         DownloadStatus(
+            name: playlist.name,
             showNames: true,
             target: DownloadTarget.pin(PinTargetType.playlist, playlist.id)),
       ],

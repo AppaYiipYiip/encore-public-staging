@@ -12,7 +12,7 @@ It prints who is working on what, what is waiting for you, any uncommitted board
     python tools/roadmap.py done P2-22 --result "merged in #141"                          # when you stop for good
     python tools/roadmap.py mark P2-22 built --evidence "built in #141, waits for the walk"      # in the PR of the work: todo | built | walked
     python tools/roadmap.py mark P3-28 built --evidence "..." --owner-step "play a song away from home and tell Claude"   # only when the one step left is his
-    python tools/roadmap.py mark P2-22 walked --evidence "walked on the pair, record b12"        # walked REFUSES a missing proof and leaves the list; "built, not walked" is the word until then
+    python tools/roadmap.py mark P2-22 walked --evidence "NATIVE PAIR <commit>: ..."             # walked REFUSES a missing proof and leaves the list; what counts is docs/tasks/RELEASE-CANDIDATE.md section 1
     python tools/roadmap.py note P2-22 "Which store first?" --to owner --role agent --by "Claude"      # a question, a decision, a hand-over
     python tools/roadmap.py note P2-22 - --role agent --by "Claude" < message.txt                       # the text from a file or a pipe
     python tools/roadmap.py notes [P2-22]                  # read the conversation (all items, or one)
@@ -181,7 +181,7 @@ def main(argv: list[str]) -> int:
     up = sub.add_parser("update", help="change your announcement"); up.add_argument("ref", help="an item id or a claim id"); up.add_argument("--by")
     up.add_argument("--doing"); up.add_argument("--state"); up.add_argument("--branch"); up.add_argument("--pr"); up.add_argument("--pause", action="store_true"); up.add_argument("--resume", action="store_true")
     dn = sub.add_parser("done", help="you stopped for good"); dn.add_argument("ref"); dn.add_argument("--by"); dn.add_argument("--result", default="")
-    mk = sub.add_parser("mark", help="set an item's state in status.json: todo, built or walked (the one writer; in the PR of the work)")
+    mk = sub.add_parser("mark", help="set an item's state in status.json: todo, built or walked (the one writer; in the PR of the work; walked means the rule in docs/tasks/RELEASE-CANDIDATE.md section 1)")
     mk.add_argument("item"); mk.add_argument("state", choices=list(rp.STATES)); mk.add_argument("--evidence", default=""); mk.add_argument("--by")
     mk.add_argument("--owner-step", default="", help="with built: the one step left is the owner's, and this is what he has to do (such an item does not hold up the plan)")
     sub.add_parser("working", help="claims and open pull requests")

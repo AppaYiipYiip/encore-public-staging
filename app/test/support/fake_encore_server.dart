@@ -21,6 +21,7 @@ class FakeEncoreServer {
           ],
         });
     _handlers['/encore/api/v1/keep/watch'] = _keepWatch;
+    _handlers['/encore/api/v1/keep/progress'] = _keepProgress;
     _handlers['/encore/api/v1/keep/ask'] = _keepAsk;
     _handlers['/encore/api/v1/keep/retry'] = _keepRetry;
     _handlers['/encore/api/v1/refs/resolve'] = _resolve;
@@ -242,6 +243,12 @@ class FakeEncoreServer {
   bool hasKeep = true;
   bool hasKeepAsk = true;
 
+  /// The server has `keep` but not `keep/progress` (an older server): the route answers 404.
+  bool hasKeepProgress = true;
+
+  /// `POST keep/progress` answers 500 (a server in trouble); a test turns it off again.
+  bool failProgress = false;
+
   /// The server lists `device-auth` in `info` (REQ-SRV-15): an app may sign its ordinary calls with its device key. False is a server from
   /// before it, which knows nothing of such a call.
   bool hasDeviceAuth = true;
@@ -266,6 +273,9 @@ class FakeEncoreServer {
   final List<List<String>> keepAsks = [];
   final List<String> keepRetries = [];
   final List<String?> keepWatchDevices = [];
+
+  /// What each `POST keep/progress` carried (the same groups as a watch, read without watching anything).
+  final List<List<String>> keepProgresses = [];
 
   /// The songs each `POST /refs/prepare` named, in order (P1-04).
   final List<List<String>> prepareAsked = [];
@@ -970,6 +980,14 @@ class FakeEncoreServer {
     final asked = _asked(r);
     keepWatches.add([for (final (k, i, _) in asked) '$k:$i']);
     keepWatchDevices.add(r.headers['x-encore-device']);
+    return _ok({'groups': _answerFor(asked), 'youtube': keepYoutube});
+  }
+
+  FakeResponse _keepProgress(RecordedRequest r) {
+    if (!hasKeep || !hasKeepProgress) return _error(404, 'not_found');
+    if (failProgress) return _error(500, 'internal');
+    final asked = _asked(r);
+    keepProgresses.add([for (final (k, i, _) in asked) '$k:$i']);
     return _ok({'groups': _answerFor(asked), 'youtube': keepYoutube});
   }
 

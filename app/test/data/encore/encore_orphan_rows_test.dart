@@ -9,6 +9,7 @@ import 'package:encore/data/db/app_database.dart';
 import 'package:encore/data/downloads/download_planner.dart';
 import 'package:encore/data/encore/encore_api.dart';
 import 'package:encore/data/encore/encore_sync.dart';
+import 'package:encore/data/repos/downloads_repository.dart';
 import 'package:encore/data/sync/sync_state_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -543,6 +544,108 @@ void main() {
               "E: the server did NOT retire it, but nothing of this phone's points at it: the gone list cannot be what drops it");
       expect((await dl(d))!.localPath, '/phone/downloads/song.opus');
       expect((await track(d))!.fileId, isNull);
+    });
+
+    Future<void> pinPlaylist(String id) =>
+        db.into(db.pins).insert(PinsCompanion.insert(
+              serverId: serverId,
+              targetType: 'playlist',
+              targetId: id,
+              createdAtMs: 1,
+            ));
+
+    test(
+        "a playlist deleted on the server keeps its downloaded songs on the phone until the person removes them (Downloads 29)",
+        () async {
+      final a = server.addRef('Song A', 'Artist', fileId: 'nd-a');
+      final b = server.addRef('Song B', 'Artist', fileId: 'nd-b');
+      server.addPlaylist(list, 'Mix', [a, b]);
+      (await sync.pull()).getOrThrow();
+      await download(a);
+      await pinPlaylist(list);
+
+      // Somebody deletes the playlist on the server.
+      await server.call('DELETE', '/encore/api/v1/playlists/$list');
+      (await sync.pull()).getOrThrow();
+
+      final repo = DownloadsRepository(db, serverId);
+      final desired = await repo.desired();
+      expect(desired.keys, [a],
+          reason:
+              'the downloaded song stays wanted; the one that was never downloaded does not');
+      final plan = planDownloads(
+        desired: desired,
+        existing: await repo.existing(),
+        nowMs: 2 * 24 * 60 * 60 * 1000,
+        graceMs: 24 * 60 * 60 * 1000,
+      );
+      expect(plan.toOrphan, isEmpty);
+      expect(plan.toDelete, isEmpty,
+          reason: 'nothing is silently taken away after the grace period');
+    });
+
+    test(
+        "the kept entries stay over a second pull, and go when the person removes the download or signs out",
+        () async {
+      final a = server.addRef('Song A', 'Artist', fileId: 'nd-a');
+      server.addPlaylist(list, 'Mix', [a]);
+      (await sync.pull()).getOrThrow();
+      await download(a);
+      await pinPlaylist(list);
+      await server.call('DELETE', '/encore/api/v1/playlists/$list');
+      (await sync.pull()).getOrThrow();
+      expect(await entryIds(), hasLength(1));
+
+      (await sync.pull()).getOrThrow();
+      expect(await entryIds(), hasLength(1),
+          reason: 'the tombstone is not sent again, and the kept entry stays');
+
+      await DownloadsRepository(db, serverId)
+          .unpin(PinTargetType.playlist, list);
+      expect(await entryIds(), isEmpty,
+          reason: 'the person removed the download: nothing is kept for it');
+
+      // And the same when every pin goes at once (signing out).
+      await entry(list, 'pe_kept00000000000000000000', a);
+      await pinPlaylist(list);
+      await DownloadsRepository(db, serverId).unpinAll();
+      expect(await entryIds(), isEmpty);
+    });
+
+    test(
+        "a full resync keeps them too: the playlist's entries come again, and the tombstone's decision stands",
+        () async {
+      final a = server.addRef('Song A', 'Artist', fileId: 'nd-a');
+      server.addPlaylist(list, 'Mix', [a]);
+      (await sync.pull()).getOrThrow();
+      await download(a);
+      await pinPlaylist(list);
+      await server.call('DELETE', '/encore/api/v1/playlists/$list');
+      (await sync.pull()).getOrThrow();
+
+      await sync.reset();
+      (await sync.pull()).getOrThrow();
+
+      final row = await (db.select(db.playlists)
+            ..where((p) => p.serverId.equals(serverId) & p.id.equals(list)))
+          .getSingleOrNull();
+      expect(row!.deletedAtMs, isNotNull);
+      expect(await db.select(db.pins).get(), hasLength(1));
+      expect(await entryIds(), hasLength(1),
+          reason: 'a full resync sends every entry again');
+      expect((await DownloadsRepository(db, serverId).desired()).keys, [a]);
+    });
+
+    test('a deleted playlist with no pin keeps no entries', () async {
+      final a = server.addRef('Song A', 'Artist', fileId: 'nd-a');
+      server.addPlaylist(list, 'Mix', [a]);
+      (await sync.pull()).getOrThrow();
+      await download(a);
+      await server.call('DELETE', '/encore/api/v1/playlists/$list');
+      (await sync.pull()).getOrThrow();
+
+      expect(await db.select(db.playlistEntries).get(), isEmpty,
+          reason: 'nothing on any screen could remove them');
     });
 
     test(
