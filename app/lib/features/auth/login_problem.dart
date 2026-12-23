@@ -12,7 +12,10 @@ import '../settings/sign_out.dart';
 /// Whether the server refuses this phone's login, and whether the person has just tried to do something because of it.
 class LoginState {
   const LoginState(
-      {this.rejected = false, this.signedOut = false, this.prompts = 0});
+      {this.rejected = false,
+      this.signedOut = false,
+      this.prompts = 0,
+      this.lockedSentence});
 
   /// The server did not accept the saved password (it was changed, or the account is gone).
   final bool rejected;
@@ -24,13 +27,25 @@ class LoginState {
   /// Counts the times an action the person took failed for that reason: each one opens the sign-in prompt once.
   final int prompts;
 
+  /// The server's own sentence when the account is locked (it says how to be unlocked), kept word for word; null when the
+  /// refusal was something else. It is shown instead of our words about the password, which would be false.
+  final String? lockedSentence;
+
   bool get needsSignIn => rejected || signedOut;
 
-  LoginState copyWith({bool? rejected, bool? signedOut, int? prompts}) =>
+  LoginState copyWith(
+          {bool? rejected,
+          bool? signedOut,
+          int? prompts,
+          String? lockedSentence,
+          bool clearLockedSentence = false}) =>
       LoginState(
           rejected: rejected ?? this.rejected,
           signedOut: signedOut ?? this.signedOut,
-          prompts: prompts ?? this.prompts);
+          prompts: prompts ?? this.prompts,
+          lockedSentence: clearLockedSentence
+              ? null
+              : (lockedSentence ?? this.lockedSentence));
 }
 
 /// The one place that knows the login stopped working (P2-18, E23). Before it, a changed password showed Home with "Synced 3 d
@@ -42,15 +57,22 @@ class LoginProblem extends Notifier<LoginState> {
     ref.listen(syncStatusProvider, (previous, next) {
       final status = next.value;
       if (status == null) return;
-      if (status.lastFailure is AuthFailure) {
-        state = state.copyWith(rejected: true);
+      final failure = status.lastFailure;
+      if (failure is AuthFailure) {
+        state = state.copyWith(
+            rejected: true,
+            lockedSentence: failure.locked ? failure.message : null,
+            clearLockedSentence: !failure.locked);
       } else if (status.lastSuccessAt != null &&
           status.lastSuccessAt != previous?.value?.lastSuccessAt) {
-        state = state.copyWith(rejected: false);
+        state = state.copyWith(rejected: false, clearLockedSentence: true);
       }
     });
-    final now = ref.read(syncStatusProvider).value;
-    return LoginState(rejected: now?.lastFailure is AuthFailure);
+    final failure = ref.read(syncStatusProvider).value?.lastFailure;
+    return LoginState(
+        rejected: failure is AuthFailure,
+        lockedSentence:
+            failure is AuthFailure && failure.locked ? failure.message : null);
   }
 
   /// Something was refused for this reason. [fromAction]: the person was doing it (a song they tapped), so the prompt opens.
@@ -66,7 +88,8 @@ class LoginProblem extends Notifier<LoginState> {
       state = state.copyWith(signedOut: true, prompts: state.prompts + 1);
 
   /// The password was accepted.
-  void accepted() => state = state.copyWith(rejected: false, signedOut: false);
+  void accepted() => state = state.copyWith(
+      rejected: false, signedOut: false, clearLockedSentence: true);
 }
 
 final loginProblemProvider =
@@ -83,6 +106,8 @@ class LoginProblemBanner extends ConsumerWidget {
     }
     final signedOut =
         ref.watch(loginProblemProvider.select((s) => s.signedOut));
+    final lockedSentence =
+        ref.watch(loginProblemProvider.select((s) => s.lockedSentence));
     final c = context.colors;
     return Padding(
       padding: const EdgeInsets.fromLTRB(
@@ -108,7 +133,7 @@ class LoginProblemBanner extends ConsumerWidget {
                           style: context.text.titleMedium
                               ?.copyWith(fontWeight: FontWeight.w700)),
                       Text(
-                        '${signedOut ? 'This phone was signed out of your server.' : 'Your server did not accept the saved password.'} '
+                        '${signedOut ? 'This phone was signed out of your server.' : lockedSentence ?? 'Your server did not accept the saved password.'} '
                         'Your music, downloads and playlists on this phone are kept.',
                         style: context.text.bodyMedium
                             ?.copyWith(color: c.onBgMuted),
@@ -203,6 +228,8 @@ class _SignInAgainScreenState extends ConsumerState<SignInAgainScreen> {
     final server = ref.watch(activeServerProvider).value;
     final signedOut =
         ref.watch(loginProblemProvider.select((s) => s.signedOut));
+    final lockedSentence =
+        ref.watch(loginProblemProvider.select((s) => s.lockedSentence));
     return Scaffold(
       appBar: AppBar(title: const Text('Sign in again')),
       body: SafeArea(
@@ -215,10 +242,11 @@ class _SignInAgainScreenState extends ConsumerState<SignInAgainScreen> {
                 signedOut
                     ? 'This phone was signed out of ${server?.name ?? 'your server'}. '
                         'It was ended from another device, or by whoever runs the server.'
-                    : server == null
-                        ? 'Your server did not accept the saved password.'
-                        : '${server.name} did not accept the saved password. '
-                            'It was probably changed.',
+                    : lockedSentence ??
+                        (server == null
+                            ? 'Your server did not accept the saved password.'
+                            : '${server.name} did not accept the saved password. '
+                                'It was probably changed.'),
                 style: context.text.bodyLarge,
               ),
               const SizedBox(height: Space.sm),
