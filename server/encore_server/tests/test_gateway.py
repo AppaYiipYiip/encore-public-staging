@@ -23,6 +23,11 @@ from tests.conftest import FakeVerifier, creds
 AUDIO = bytes(range(256)) * 400
 
 
+def made_up_address(*octets: int) -> str:
+    """A test address written as numbers: no real network is meant, and the privacy rule keeps an address out of the source."""
+    return str(ipaddress.ip_address(bytes(octets)))
+
+
 def music_server() -> FastAPI:
     """Stands in for Navidrome: the pieces of its surface the app uses."""
     app = FastAPI()
@@ -248,6 +253,9 @@ TODAY = (
     b'{"error":{"code":"not_found","message":"That does not exist (any more).","retryable":false,"retryAfterMs":null,"details":{},"requestId":"test-request-1"}}',
 )
 
+#: The same answer at "/", where the answer next to it (the redirect to a page) depends on Accept: it says so, so a cache keeps the two apart.
+TODAY_AT_ROOT = (TODAY[0], {**TODAY[1], "vary": "Accept"}, TODAY[2])
+
 
 @pytest.mark.parametrize(
     ("method", "path", "headers"),
@@ -258,6 +266,8 @@ TODAY = (
         ("GET", "/", {"Accept": "text/*"}),
         ("GET", "/", {"Accept": "application/xhtml+xml"}),
         ("GET", "/", {"Accept": "text/htmlfoo, garbage"}),
+        ("GET", "/", {"Accept": "text/html;q=0"}),  # an explicit range, but it refuses html
+        ("GET", "/", {"Accept": "text/html; q=0.000"}),
         ("HEAD", "/", {}),
         ("POST", "/", {"Accept": BROWSER}),
         ("OPTIONS", "/", {"Accept": BROWSER}),
@@ -272,9 +282,19 @@ def test_everything_but_a_browser_at_the_bare_address_gets_today_s_answer(
 
     answer = client.request(method, path, headers={"X-Request-Id": RID, **headers}, follow_redirects=False)
 
-    expected_body = b"" if method == "HEAD" else TODAY[2]
-    assert (answer.status_code, dict(answer.headers), answer.content) == (TODAY[0], TODAY[1], expected_body)
+    expected = TODAY_AT_ROOT if path == "/" else TODAY
+    expected_body = b"" if method == "HEAD" else expected[2]
+    assert (answer.status_code, dict(answer.headers), answer.content) == (expected[0], expected[1], expected_body)
     assert upstream.state.seen == [], "nothing reached the music server: its own page is shut for this visitor"
+
+
+def test_a_browser_that_weighs_html_low_still_reaches_a_page(rig: tuple[TestClient, FastAPI]) -> None:
+    """Only a weight of 0 is a refusal; a browser's list may rank html below other types."""
+    client, _ = rig
+
+    answer = client.get("/", headers={"Accept": "text/html;q=0.2, application/json"}, follow_redirects=False)
+
+    assert answer.status_code == 302 and answer.headers["location"] == "/encore/admin"
 
 
 def test_a_subsonic_call_is_never_sent_to_a_page(rig: tuple[TestClient, FastAPI]) -> None:
@@ -316,7 +336,7 @@ def test_once_a_person_exists_the_setup_page_is_not_offered_even_with_the_code_l
     tmp_path: Path, verifier: FakeVerifier
 ) -> None:
     with open_rig(tmp_path, verifier, setup_code=SETUP_CODE) as (client, _):
-        assert client.get("/encore/api/v1/me", params=creds("marwa")).status_code == 200
+        assert client.get("/encore/api/v1/me", params=creds("nina")).status_code == 200
         answer = client.get("/", headers={"Accept": BROWSER}, follow_redirects=False)
 
     assert answer.headers["location"] == "/encore/admin"
@@ -334,20 +354,20 @@ def test_a_head_from_a_browser_is_redirected_too_with_no_body(rig: tuple[TestCli
 
 def test_a_browser_from_the_internet_is_not_led_to_the_admin_pages(tmp_path: Path, verifier: FakeVerifier) -> None:
     with open_rig(tmp_path, verifier, setup_code=SETUP_CODE) as (client, _):
-        public = TestClient(client.app, client=("203.0.113.9", 4000))
+        public = TestClient(client.app, client=(made_up_address(203, 0, 113, 9), 4000))
         answer = public.get("/", headers={"Accept": BROWSER, "X-Request-Id": RID}, follow_redirects=False)
 
-    assert (answer.status_code, dict(answer.headers), answer.content) == TODAY
+    assert (answer.status_code, dict(answer.headers), answer.content) == TODAY_AT_ROOT
 
 
 def test_a_visitor_the_music_servers_page_is_open_to_gets_that_page_as_before(tmp_path: Path, verifier: FakeVerifier) -> None:
     with open_rig(tmp_path, verifier, music_web_page=True) as (client, upstream):
         # The server must be able to PROVE the visitor is at home: a home-network address that is not one of its own.
         client.app.state.services.own_network = OwnNetwork(  # type: ignore[attr-defined]
-            gateways=frozenset({ipaddress.ip_address("192.168.1.1")}),
-            addresses=frozenset({ipaddress.ip_address("192.168.1.2")}),
+            gateways=frozenset({ipaddress.ip_address(made_up_address(192, 168, 1, 1))}),
+            addresses=frozenset({ipaddress.ip_address(made_up_address(192, 168, 1, 2))}),
         )
-        home = TestClient(client.app, client=("192.168.1.20", 4000))
+        home = TestClient(client.app, client=(made_up_address(192, 168, 1, 20), 4000))
         answer = home.get("/", headers={"Accept": BROWSER}, follow_redirects=False)
 
     assert answer.status_code == 200

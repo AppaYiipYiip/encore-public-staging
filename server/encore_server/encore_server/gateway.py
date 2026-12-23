@@ -63,15 +63,32 @@ def resolved(path: str) -> str:
 _SUBSONIC = re.compile(r"/rest(?:/[A-Za-z0-9._~-]+)*")
 
 
-def _not_found(request: Request) -> JSONResponse:
-    """The one answer for every address the gateway will not pass on, whichever rule refused it: an unknown route of ours, the first-account address, a shut door."""
-    return JSONResponse(ApiError("not_found").body(request_id_of(request)), status_code=404)
+def _not_found(request: Request, *, vary_accept: bool = False) -> JSONResponse:
+    """The one answer for every address the gateway will not pass on, whichever rule refused it: an unknown route of ours, the first-account address, a shut door.
+    [vary_accept] marks the answer at "/", whose neighbour (the redirect to a page) depends on the Accept header: a shared cache must not give a browser what
+    an API client got."""
+    headers = {"Vary": "Accept"} if vary_accept else None
+    return JSONResponse(ApiError("not_found").body(request_id_of(request)), status_code=404, headers=headers)
 
 
 def _accepts_html(request: Request) -> bool:
     """Does the Accept header explicitly name text/html (a browser asking for a page)? No Accept, `*/*` or any other type is not a yes: only an explicit range counts,
-    whatever it weighs (a browser's list carries text/html among others)."""
-    return any(wanted.split(";", 1)[0].strip().lower() == "text/html" for wanted in request.headers.get("accept", "").split(","))
+    whatever it weighs (a browser's list carries text/html among others), unless its weight is 0 (`text/html;q=0` is a refusal, not a yes)."""
+    for wanted in request.headers.get("accept", "").split(","):
+        media, *params = wanted.split(";")
+        if media.strip().lower() != "text/html":
+            continue
+        weight = 1.0
+        for param in params:
+            name, _, value = param.partition("=")
+            if name.strip().lower() == "q":
+                try:
+                    weight = float(value)
+                except ValueError:
+                    weight = 0.0
+        if weight > 0:
+            return True
+    return False
 
 
 def _first_page(request: Request) -> RedirectResponse:
@@ -275,7 +292,7 @@ def mount(
                 and (public is None or not public(request))
             ):
                 return _first_page(request)
-            return _not_found(request)
+            return _not_found(request, vary_accept=request.url.path == "/")
         try:
             if attempt is not None and request.method in _NO_BODY_METHODS:
                 await judge_head(request, login, query)
