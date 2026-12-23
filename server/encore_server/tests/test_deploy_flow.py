@@ -26,7 +26,7 @@ import pytest
 from encore_server import host_status
 from encore_server.backup import decrypt_file, new_key, parse_secret_key
 from encore_server.ids import now_ms
-from tests.test_deploy_scripts import BASH, DEPLOY
+from tests.test_deploy_scripts import BASH, DEPLOY, function, settings_block
 
 pytestmark = pytest.mark.skipif(BASH is None, reason="needs bash")
 
@@ -42,20 +42,124 @@ def msys(path: Path) -> str:
 
 
 FAKE_DOCKER = r"""#!/usr/bin/env bash
-# A stand-in for `docker` (tests/test_deploy_flow.py).
+# A stand-in for `docker` (tests/test_deploy_flow.py). It keeps the images under their names and the one
+# server container in files, as Docker does (a pull moves a tag, a tag names an image id, a container keeps
+# the id it was started from), and it runs the real database tool for `docker run ... python -m encore_server backup ...`.
+state="${FAKE_DOCKER_STATE:-$FAKE_LOG.state}"
+mkdir -p "$state"
+[ -f "$state/refs" ] || : >"$state/refs"
+ref="${FAKE_REF:-encore-server:main}"
+log() { echo "$*" >>"$FAKE_LOG"; }
+ref_of() { awk -v r="$1" '$1 == r {id = $2} END {print id}' "$state/refs" 2>/dev/null; }
+set_ref() {
+    local ref=$1 id=$2 tmp="$state/refs.new"
+    awk -v r="$ref" '$1 != r' "$state/refs" 2>/dev/null >"$tmp"
+    printf '%s %s\n' "$ref" "$id" >>"$tmp"
+    mv "$tmp" "$state/refs"
+}
+resolve() { case "$1" in sha256:*) echo "$1" ;; *) ref_of "$1" ;; esac; }
+new_image() {
+    local n=1
+    [ -f "$state/count" ] && n=$(( $(cat "$state/count") + 1 ))
+    echo "$n" >"$state/count"
+    echo "sha256:image$n"
+}
+container() { [ -f "$state/container" ] && cat "$state/container"; }
+if [[ " $* " == *" exec "* ]] && [ -n "${FAKE_EXEC:-}" ]; then
+    log "docker:exec"
+    exec "$FAKE_EXEC" "$@"
+fi
+if [ "${1:-}" = compose ]; then
+    original="$*"
+    shift
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            --project-directory | -f | -p | --env-file | --profile) shift 2 ;;
+            *) break ;;
+        esac
+    done
+    verb="${1:-}"; shift || true
+    case "$verb" in
+        ps)
+            case " $* " in
+                *" -a "* | *" -aq "*) container ;;
+                *) [ -f "$state/stopped" ] || container ;;
+            esac
+            ;;
+        config) if [[ " $* " == *" --images "* ]]; then echo "$ref"; fi ;;
+        pull) if [ "${FAKE_SAME_IMAGE:-}" != 1 ]; then set_ref "$ref" "$(new_image)"; fi ;;
+        up)
+            rm -f "$state/stopped"
+            set_ref "$ref" "$(resolve "$ref")" 2>/dev/null || true
+            resolve "$ref" >"$state/container"
+            if [ "${FAKE_FAIL:-}" = up ]; then log "docker:compose up"; exit 1; fi
+            ;;
+        stop) [ -f "$state/container" ] && : >"$state/stopped" ;;
+        down) rm -f "$state/container" "$state/stopped" ;;
+    esac
+    log "docker:$original"
+    exit 0
+fi
+if [ "${1:-}" = inspect ] && [ "${2:-}" = --format ]; then
+    log "docker:inspect"
+    container
+    exit $?
+fi
+if [ "${1:-}" = image ]; then
+    shift
+    case "${1:-}" in
+        inspect)
+            shift
+            ref=""
+            while [ $# -gt 0 ]; do case "$1" in --format) shift 2 ;; *) ref=$1; shift ;; esac; done
+            id="$(resolve "$ref")"
+            [ -n "$id" ] || exit 1
+            log "docker:image inspect $ref"
+            echo "$id"
+            exit 0
+            ;;
+        tag)
+            id="$(resolve "$2")"
+            [ -n "$id" ] || exit 1
+            set_ref "$3" "$id"
+            log "docker:tag $2 $3"
+            exit 0
+            ;;
+        rm)
+            shift
+            for ref in "$@"; do
+                [ "$ref" = -f ] && continue
+                awk -v r="$ref" '$1 != r' "$state/refs" >"$state/refs.new"; mv "$state/refs.new" "$state/refs"
+            done
+            log "docker:image rm"
+            exit 0
+            ;;
+    esac
+fi
+if [ "${1:-}" = tag ]; then
+    id="$(resolve "$2")"
+    [ -n "$id" ] || exit 1
+    set_ref "$3" "$id"
+    log "docker:tag $2 $3"
+    exit 0
+fi
+if [ "${1:-}" = rmi ]; then
+    shift
+    for ref in "$@"; do
+        [ "$ref" = -f ] && continue
+        awk -v r="$ref" '$1 != r' "$state/refs" >"$state/refs.new"; mv "$state/refs.new" "$state/refs"
+    done
+    log "docker:rmi"
+    exit 0
+fi
 if [[ " $* " == *" --entrypoint cat "* ]]; then
     last="${@: -1}"
-    echo "fetch:$(basename "$last")" >>"$FAKE_LOG"
+    log "fetch:$(basename "$last")"
     cat "$FAKE_IMAGE_DIR/$(basename "$last")"
     exit $?
 fi
-if [[ " $* " == *" exec "* ]] && [ -n "${FAKE_EXEC:-}" ]; then
-    echo "docker:exec" >>"$FAKE_LOG"
-    exec "$FAKE_EXEC" "$@"
-fi
 if [ "${1:-}" != run ]; then
-    echo "docker:${*:1:4}" >>"$FAKE_LOG"
-    if [ "${FAKE_FAIL:-}" = up ] && [[ " $* " == *" up "* ]]; then exit 1; fi
+    log "docker:${*:1:4}"
     exit 0
 fi
 shift
@@ -79,6 +183,7 @@ for a in "$@"; do
     done
     args+=("$a")
 done
+if [ "${FAKE_FAIL:-}" = full ]; then echo "backup: database or disk is full" >&2; exit 1; fi
 echo "tool:${args[3]:-}" >>"$FAKE_LOG"
 exec "$FAKE_PYTHON" "${args[@]}"
 """
@@ -121,6 +226,16 @@ def database(path: Path, marker: str) -> None:
     conn.close()
 
 
+def set_marker(path: Path, marker: str) -> None:
+    """Writes a new marker into a database the Install made (the row it has)."""
+    conn = sqlite3.connect(path)
+    try:
+        conn.execute("UPDATE note SET text = ?", (marker,))
+        conn.commit()
+    finally:
+        conn.close()
+
+
 def marker_of(path: Path) -> str:
     conn = sqlite3.connect(path)
     try:
@@ -139,6 +254,10 @@ NEW_COMPOSE = "services:\n  navidrome:\n    environment:\n      ND_PASSWORDENCRY
 OLD_COMPOSE = "services:\n  navidrome:\n    environment:\n      ND_LOGLEVEL: info\n"
 
 
+REF = "ghcr.io/appayiipyiip/encore-server:main"
+OLD_ID = "sha256:running"
+
+
 class Install:
     """A made-up /opt/encore, and the image the script would pull."""
 
@@ -153,6 +272,14 @@ class Install:
         (self.image / "encore").write_text("#!/bin/sh\necho the new encore command\n", encoding="utf-8", newline="\n")
         self.log = tmp_path / f"calls-{label}.log"
         self.log.write_text("", encoding="utf-8")
+        # Docker's own state for this install, kept in files the stand-in reads: the tag that is pulled moves,
+        # the image ids do not, and the container keeps the id it was started from.
+        self.state = tmp_path / f"state-{label}"
+        self.state.mkdir()
+        self.ref = REF
+        self.old_id = OLD_ID
+        self.set_ref(self.ref, self.old_id)
+        (self.state / "container").write_text(self.old_id + "\n", encoding="utf-8", newline="\n")
         (self.root / "compose.yaml").write_text(compose, encoding="utf-8", newline="\n")
         env = f"ENCORE_PORT=4533\nENCORE_MUSIC_DIR=/music-{label}\nENCORE_NAVIDROME_ADMIN_USER=admin-{label}\nENCORE_NAVIDROME_ADMIN_PASSWORD=pw-{label}\n"
         if key is not None:
@@ -160,6 +287,43 @@ class Install:
         self.set_env(env)
         database(self.root / "data" / "encore.db", f"encore-{label}")
         database(self.root / "navidrome" / "navidrome.db", f"navidrome-{label}")
+
+    def refs(self) -> dict[str, str]:
+        found = {}
+        for line in (self.state / "refs").read_text(encoding="utf-8").splitlines():
+            name, _, image = line.partition(" ")
+            if name:
+                found[name] = image
+        return found
+
+    def image_of(self, ref: str) -> str | None:
+        return self.refs().get(ref)
+
+    def set_ref(self, ref: str, image: str) -> None:
+        found = self.refs() if (self.state / "refs").exists() else {}
+        found[ref] = image
+        (self.state / "refs").write_text(
+            "".join(f"{name} {value}\n" for name, value in found.items()), encoding="utf-8", newline="\n"
+        )
+
+    def container_image(self) -> str | None:
+        path = self.state / "container"
+        return path.read_text(encoding="utf-8").strip() if path.exists() else None
+
+    def set_container(self, image: str | None) -> None:
+        path = self.state / "container"
+        if image is None:
+            path.unlink(missing_ok=True)
+        else:
+            path.write_text(image + "\n", encoding="utf-8", newline="\n")
+
+    def stop_container(self) -> None:
+        """It exists but is stopped: `compose ps -q` lists nothing, `compose ps -aq` lists it."""
+        (self.state / "stopped").write_text("", encoding="utf-8")
+
+    def newest_backup(self) -> Path:
+        files = [p for p in self.backups.iterdir() if re.fullmatch(r"encore-backup-.*\.tar\.gz(\.age)?", p.name)]
+        return max(files, key=lambda p: p.stat().st_mtime)
 
     def set_env(self, text: str) -> None:
         (self.root / ".env").write_text(text, encoding="utf-8", newline="\n")
@@ -182,24 +346,41 @@ class Install:
     def calls(self) -> list[str]:
         return self.log.read_text(encoding="utf-8").splitlines()
 
-    def encore(
-        self, *args: str, stdin: str | bytes = "", ping: str = "ok", fail: str = "", extra_env: dict[str, str] | None = None
-    ) -> subprocess.CompletedProcess[str]:
-        assert BASH is not None
-        env = {
-            **(extra_env or {}),
+    def env_for(self, extra_env: dict[str, str] | None = None) -> dict[str, str]:
+        default = {
             "PATH": f"{msys(self.bin)}:/usr/bin:/bin",
             "ENCORE_DIR": msys(self.root),
             "ENCORE_BIN": msys(self.root / "encore-command"),
             "FAKE_PYTHON": msys(self.bin / "fakepython"),
             "FAKE_IMAGE_DIR": msys(self.image),
             "FAKE_LOG": msys(self.log),
-            "FAKE_PING": ping,
-            "FAKE_FAIL": fail,
+            "FAKE_DOCKER_STATE": msys(self.state),
+            "FAKE_REF": self.ref,
+            "FAKE_PING": "ok",
+            "FAKE_FAIL": "",
             "PYTHONPATH": SERVER_DIR.as_posix(),
             "PYTHONUTF8": "1",
             "SYSTEMROOT": os.environ.get("SYSTEMROOT", ""),
         }
+        return {**default, **(extra_env or {})}
+
+    def shell(self, command: str, extra_env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
+        assert BASH is not None
+        return subprocess.run(
+            [BASH, "-c", command],
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=120,
+            env=self.env_for(extra_env),
+            cwd=SERVER_DIR,
+        )
+
+    def encore(
+        self, *args: str, stdin: str | bytes = "", ping: str = "ok", fail: str = "", extra_env: dict[str, str] | None = None
+    ) -> subprocess.CompletedProcess[str]:
+        assert BASH is not None
+        env = {**self.env_for(extra_env), "FAKE_PING": ping, "FAKE_FAIL": fail}
         exact = isinstance(
             stdin, bytes
         )  # byte for byte: text mode would turn a newline into CR LF on Windows, and the helper's grammar is exact
@@ -496,6 +677,258 @@ def test_when_the_new_version_does_not_start_the_way_back_names_the_old_program_
     record = (install.root / "update-record.txt").read_text(encoding="utf-8")
     assert "backup=" in record and ".tar.gz" in record and "image=" in record
     assert (install.root / "compose.yaml.before-update").read_text(encoding="utf-8") == OLD_COMPOSE
+
+
+def before_update_ref() -> str:
+    return f"{REF.rsplit(':', 1)[0]}:before-update"
+
+
+def test_the_way_back_finds_the_old_program_on_the_old_data(tmp_path: Path) -> None:
+    """The fault: the tag already names a newer program than the one the container runs (a pull, or a changed ENCORE_TAG), so a
+    `before-update` taken from the tag is the NEW program; the way back then starts it on the restored old data and migrates it again."""
+    install = Install(tmp_path, None, "back")
+    install.set_ref(REF, "sha256:pulled-early")
+    result = install.encore("update")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert install.image_of(before_update_ref()) == OLD_ID, "the program the container was started from, not the tag"
+    record = dict(
+        line.split("=", 1)
+        for line in (install.root / "update-record.txt").read_text(encoding="utf-8").splitlines()
+        if "=" in line
+    )
+    backup = install.newest_backup()
+    assert Path(record["backup"]).name == backup.name
+    # the new program changed the databases, as its migrations would
+    set_marker(install.root / "data" / "encore.db", "encore-after-update")
+    set_marker(install.root / "navidrome" / "navidrome.db", "navidrome-after-update")
+    # exactly the way back the sentence names
+    install.set_env(install.env + "ENCORE_TAG=before-update\n")
+    (install.root / "compose.yaml").write_text(
+        (install.root / "compose.yaml.before-update").read_text(encoding="utf-8"), encoding="utf-8", newline="\n"
+    )
+    back = install.encore("restore", str(backup), "--yes", extra_env={"FAKE_REF": before_update_ref()})
+    assert back.returncode == 0, back.stdout + back.stderr
+    assert marker_of(install.root / "data" / "encore.db") == "encore-back"
+    assert marker_of(install.root / "navidrome" / "navidrome.db") == "navidrome-back"
+    assert install.container_image() == OLD_ID, "the old program runs on the old data"
+
+
+def backup_faults(result: subprocess.CompletedProcess[str]) -> str:
+    return result.stdout + result.stderr
+
+
+def no_update_started(install: Install) -> bool:
+    return not any(
+        " pull" in call or call.startswith("docker:tag") or call.startswith("fetch:") or " up " in f" {call} "
+        for call in install.calls()
+    )
+
+
+def test_a_failed_backup_stops_the_update_before_anything_changes(tmp_path: Path) -> None:
+    """The fault: the old command said "updating anyway". A full disk now stops it, with the reason and what to do."""
+    install = Install(tmp_path, None, "full")
+    compose_before = (install.root / "compose.yaml").read_bytes()
+    env_before = install.env
+    result = install.encore("update", fail="full")
+    text = backup_faults(result)
+    assert result.returncode != 0
+    assert "stopped before changing anything" in text and "disk is full" in text and "--skip-backup" in text, text
+    assert (install.root / "compose.yaml").read_bytes() == compose_before and install.env == env_before
+    assert install.image_of(before_update_ref()) is None
+    assert no_update_started(install), install.calls()
+
+
+def fake_tar(install: Install, *, cut: str) -> Path:
+    """A `tar` that writes the whole archive and then cuts it, as a run killed while it wrote would: [cut] is "fail" (exit 137)
+    or "pretend" (exit 0, so the caller keeps a file that only looks finished)."""
+    path = install.bin / "tar"
+    ending = "137" if cut == "fail" else "0"
+    path.write_text(
+        '#!/usr/bin/env bash\nreal=/usr/bin/tar; [ -x "$real" ] || real=/bin/tar\n"$real" "$@"\ncode=$?\n'
+        "[ $code -eq 0 ] || exit $code\n"
+        'for a in "$@"; do case "$a" in *.part) head -c 20 "$a" >"$a.cut" && mv "$a.cut" "$a"; exit '
+        + ending
+        + " ;; esac; done\n",
+        encoding="utf-8",
+        newline="\n",
+    )
+    path.chmod(0o755)
+    return path
+
+
+def test_a_backup_killed_half_way_stops_the_update_and_the_next_run_clears_the_partial_file(tmp_path: Path) -> None:
+    install = Install(tmp_path, None, "cut")
+    cut = fake_tar(install, cut="fail")
+    result = install.encore("update")
+    text = backup_faults(result)
+    assert result.returncode != 0 and "stopped before changing anything" in text, text
+    assert list(install.backups.glob("*.tar.gz.part")), "the half-written archive is left as a .part file"
+    assert not list(install.backups.glob("encore-backup-*.tar.gz"))
+    assert no_update_started(install), install.calls()
+    cut.unlink()
+    again = install.encore("update")
+    assert again.returncode == 0, again.stdout + again.stderr
+    assert not list(install.backups.glob("*.part")) and list(install.backups.glob("encore-backup-*.tar.gz"))
+
+
+def test_a_backup_file_that_is_cut_while_the_command_said_ok_is_refused(tmp_path: Path) -> None:
+    """The exit code is not enough: the file itself must open and hold the databases."""
+    install = Install(tmp_path, None, "sneaky")
+    fake_tar(install, cut="pretend")
+    result = install.encore("update")
+    text = backup_faults(result)
+    assert result.returncode != 0 and "stopped before changing anything" in text and "cannot be trusted" in text, text
+    assert "cannot be opened" in text, text
+    assert no_update_started(install), install.calls()
+
+
+def test_a_second_update_keeps_the_first_way_back(tmp_path: Path) -> None:
+    install = Install(tmp_path, None, "twice", compose=OLD_COMPOSE)
+    assert install.encore("update").returncode == 0
+    record = (install.root / "update-record.txt").read_text(encoding="utf-8")
+    first_backup = install.newest_backup()
+    assert install.image_of(before_update_ref()) == OLD_ID
+    second = install.encore("update")
+    assert second.returncode == 0, second.stdout + second.stderr
+    assert (install.root / "update-record.txt").read_text(encoding="utf-8") == record, "the first way back is not replaced"
+    assert install.image_of(before_update_ref()) == OLD_ID, "not the program the second run started from"
+    assert first_backup.exists(), "a backup made in the same second does not overwrite the one a way back needs"
+    assert (install.root / "compose.yaml.before-update").read_text(encoding="utf-8") == OLD_COMPOSE
+
+
+def test_an_update_to_the_same_version_keeps_the_running_program_and_makes_a_backup(tmp_path: Path) -> None:
+    install = Install(tmp_path, None, "same")
+    result = install.encore("update", extra_env={"FAKE_SAME_IMAGE": "1"})
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert install.image_of(before_update_ref()) == OLD_ID
+    record = (install.root / "update-record.txt").read_text(encoding="utf-8")
+    assert "image=" in record and "backup=" in record and list(install.backups.glob("encore-backup-*"))
+
+
+def test_an_update_interrupted_after_the_tag_changed_keeps_its_way_back_on_the_next_run(tmp_path: Path) -> None:
+    install = Install(tmp_path, None, "interrupted", compose=OLD_COMPOSE)
+    first = install.encore("update", fail="up")
+    assert first.returncode != 0 and "ENCORE_TAG=before-update" in first.stderr
+    record = (install.root / "update-record.txt").read_text(encoding="utf-8")
+    assert install.image_of(before_update_ref()) == OLD_ID
+    assert install.container_image() != OLD_ID, "the failed start already moved the container to the new program"
+    second = install.encore("update")
+    assert second.returncode == 0, second.stdout + second.stderr
+    assert install.image_of(before_update_ref()) == OLD_ID
+    assert (install.root / "update-record.txt").read_text(encoding="utf-8") == record
+    assert (install.root / "compose.yaml.before-update").read_text(encoding="utf-8") == OLD_COMPOSE
+
+
+def test_with_no_container_and_no_image_the_sentence_says_there_is_no_way_back(tmp_path: Path) -> None:
+    install = Install(tmp_path, None, "lost")
+    install.set_container(None)
+    (install.state / "refs").write_text("", encoding="utf-8")
+    result = install.encore("update", fail="up")
+    assert result.returncode != 0
+    assert "There is no way back" in result.stderr, result.stderr
+    assert not any(call.startswith("docker:tag") for call in install.calls())
+
+
+@pytest.mark.parametrize("where", ["stopped", "absent"])
+def test_the_running_program_comes_from_the_container_not_from_the_tag(tmp_path: Path, where: str) -> None:
+    install = Install(tmp_path, None, where)
+    install.set_ref(REF, "sha256:pulled-early")
+    if where == "absent":
+        install.set_container(None)
+    else:
+        install.stop_container()
+    result = install.encore("update")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert install.image_of(before_update_ref()) == (OLD_ID if where == "stopped" else "sha256:pulled-early")
+
+
+def test_without_a_database_the_update_is_refused_unless_the_skip_flag_is_given(tmp_path: Path) -> None:
+    install = Install(tmp_path, None, "skip")
+    (install.root / "data" / "encore.db").unlink()
+    refused = install.encore("update")
+    assert refused.returncode != 0 and "no database to back up" in refused.stderr, refused.stderr
+    assert not any(" pull" in call for call in install.calls())
+    went = install.encore("update", "--skip-backup")
+    assert went.returncode == 0, went.stdout + went.stderr
+    assert "No backup is made first" in went.stdout
+    assert not install.backups.exists() or not list(install.backups.glob("encore-backup-*"))
+    assert not any(call.startswith("tool:") for call in install.calls())
+
+
+def test_the_old_command_can_be_made_safe_by_running_the_new_one_from_the_new_image(tmp_path: Path) -> None:
+    """A server in the field runs its OLD encore command first, which keeps no good way back. The instruction in docs/22: pull with
+    the old compose, take the new command out of the new image, run THAT for the update. Proved with the real script and the fake."""
+    install = Install(tmp_path, None, "old", compose=OLD_COMPOSE)
+    (install.image / "encore").write_text((DEPLOY / "encore").read_text(encoding="utf-8"), encoding="utf-8", newline="\n")
+    new = tmp_path / "encore-new"
+    steps = f"""
+set -e
+docker compose --project-directory "$ENCORE_DIR" pull encore-server
+image="$(docker compose --project-directory "$ENCORE_DIR" config --images encore-server)"
+docker run --rm --entrypoint cat "$image" /app/deploy/encore > "{msys(new)}"
+chmod 755 "{msys(new)}"
+bash "{msys(new)}" update
+"""
+    result = install.shell(steps)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert install.image_of(before_update_ref()) == OLD_ID, "the manual pull moved the tag; the running program is still kept"
+    assert install.container_image() != OLD_ID
+    assert (install.root / "compose.yaml").read_text(encoding="utf-8") == NEW_COMPOSE
+    assert (install.root / "encore-command").read_text(encoding="utf-8").startswith("#!/usr/bin/env bash")
+
+
+def test_a_backup_problem_is_named_before_anything_is_trusted(tmp_path: Path) -> None:
+    """The file itself is checked: empty, cut, without a database, or at another schema version than the live one."""
+    install = Install(tmp_path, None, "check")
+    assert install.encore("backup", "--quiet").returncode == 0
+    good = install.newest_backup()
+    assert run_backup_problem(install, good) == "", "the control: a good backup has nothing wrong"
+    empty = tmp_path / "empty.tar.gz"
+    empty.write_bytes(b"")
+    assert "empty" in run_backup_problem(install, empty)
+    cut = tmp_path / "cut.tar.gz"
+    cut.write_bytes(good.read_bytes()[:100])
+    assert "cannot be opened" in run_backup_problem(install, cut)
+    conn = sqlite3.connect(install.root / "data" / "encore.db")
+    conn.execute("CREATE TABLE schema_migrations (version INTEGER PRIMARY KEY, name TEXT NOT NULL, at INTEGER NOT NULL)")
+    conn.execute("INSERT INTO schema_migrations VALUES (2, '002', 0)")
+    conn.commit()
+    conn.close()
+    older = tmp_path / "older.tar.gz"
+    make_archive(older, schema=1)
+    text = run_backup_problem(install, older)
+    assert "version 1 while the one on this computer is at 2" in text, text
+
+
+def make_archive(path: Path, *, schema: int) -> None:
+    work = path.parent / (path.name + "-work")
+    work.mkdir()
+    conn = sqlite3.connect(work / "encore.db")
+    conn.execute("CREATE TABLE schema_migrations (version INTEGER PRIMARY KEY, name TEXT NOT NULL, at INTEGER NOT NULL)")
+    conn.execute("INSERT INTO schema_migrations VALUES (?, '001', 0)", (schema,))
+    conn.commit()
+    conn.close()
+    database(work / "navidrome.db", "navidrome")
+    (work / "env").write_text("A=1\n", encoding="utf-8")
+    (work / "manifest.txt").write_text("format=1\n", encoding="utf-8")
+    with tarfile.open(path, "w:gz") as archive:
+        for member in sorted(work.iterdir()):
+            archive.add(member, arcname="./" + member.name)
+
+
+def run_backup_problem(install: Install, file: Path) -> str:
+    text = (
+        settings_block(DEPLOY / "encore")
+        + "\n"
+        + "\n".join(function(name) for name in ("image_ref", "backup_tool", "db_schema", "backup_problem"))
+    )
+    script = f'DIR="{msys(install.root)}"; BACKUP_DIR="$DIR/backups"; set -Eeuo pipefail\n{text}\nbackup_problem "{msys(file)}" "{install.ref}"'
+    assert BASH is not None
+    done = subprocess.run(
+        [BASH, "-c", script], capture_output=True, text=True, check=False, timeout=120, env=install.env_for(), cwd=SERVER_DIR
+    )
+    assert done.returncode == 0, done.stderr
+    return done.stdout.strip()
 
 
 def test_the_installer_tells_the_host_where_the_admin_pages_are() -> None:

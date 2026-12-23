@@ -243,7 +243,10 @@ def test_a_locked_backup_is_never_left_as_a_plain_file_in_the_backups_folder() -
         backup.index("if backup_is_locked; then") : backup.index("    else\n", backup.index("if backup_is_locked; then"))
     ]
     assert (
-        '"$stage/encore-backup-$stamp.tar.gz"' in locked_branch and '"$BACKUP_DIR' not in locked_branch.split("lock_archive")[0]
+        'plain="$stage/$(basename "$archive")"' in locked_branch
+        and 'tar -C "$work" -czf "$plain"' in locked_branch
+        and 'lock_archive "$plain" "$pool"' in locked_branch
+        and '"$BACKUP_DIR' not in locked_branch.split("lock_archive")[0]
     )
     assert "it was not kept" in locked_branch, "a lock that fails must stop the backup, not fall back to a plain copy"
 
