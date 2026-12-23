@@ -286,24 +286,10 @@ mark_update_finished() {
     return 1
 }
 
-# Forgets the way back: after a restore (the data and program it named are no longer "before" anything) and nowhere else silently.
-# The tag the update was started from is put back, so the install is not left pointing at a tag only this computer has.
-clear_way_back() {
-    local image compose from
-    [ -f "$UPDATE_RECORD" ] || { rm -f -- "$DIR/compose.yaml.before-update"; return 0; }
-    image="$(record_value "$UPDATE_RECORD" image)"
-    compose="$(record_value "$UPDATE_RECORD" compose)"
-    from="$(record_value "$UPDATE_RECORD" from)"
-    rm -f -- "$UPDATE_RECORD"
-    if [ -n "$image" ]; then docker rmi "$image" >/dev/null 2>&1 || true; fi
-    if [ -n "$compose" ]; then rm -f -- "$compose"; fi
-    rm -f -- "$DIR/compose.yaml.before-update"
-    if [ -n "$from" ]; then
-        if ! { set_env ENCORE_IMAGE "${from%:*}" && set_env ENCORE_TAG "${from##*:}"; }; then
-            note "ENCORE_TAG could not be set back to ${from##*:}; set it yourself before the next update."
-        fi
-    fi
-}
+# Forgets the record after a restore (the way back it named is not "before" anything any more), and nothing else: the image tag
+# and the deployment file stay, because .env may name the tag and the person may still be running that program. Never moves
+# ENCORE_IMAGE or ENCORE_TAG: a restore is not an update.
+forget_way_back() { rm -f -- "$UPDATE_RECORD"; }
 backups_in() { find "$1" -maxdepth 1 \( -name 'encore-backup-*.tar.gz' -o -name 'encore-backup-*.tar.gz.age' \) -printf '%T@ %p\n' 2>/dev/null | sort -rn | cut -d' ' -f2-; }
 backups_newest_first() { find "$BACKUP_DIR" -maxdepth 1 \( -name 'encore-backup-*.tar.gz' -o -name 'encore-backup-*.tar.gz.age' \) -printf '%T@ %p\n' 2>/dev/null | sort -rn | cut -d' ' -f2-; }
 newest_backup() { backups_newest_first | head -1 || true; }
@@ -511,11 +497,32 @@ cmd_status() {
     say ""
 }
 
+# Removes every other kept way back (its tag and its deployment file copy), except the new record's own and any tag .env names:
+# what a person may be running right now is never taken away. Cheap housekeeping of tags nobody can reach any more.
+prune_way_backs() {
+    local keep_image="$1" keep_compose="$2" other
+    while IFS= read -r other; do
+        [ -n "$other" ] || continue
+        case "$other" in
+            "$image":before-update*)
+                [ "$other" = "$keep_image" ] && continue
+                [ "$other" = "$image:$tag" ] && continue
+                docker rmi "$other" >/dev/null 2>&1 || true
+                ;;
+        esac
+    done < <(docker image ls --format '{{.Repository}}:{{.Tag}}' "$image" 2>/dev/null || true)
+    for other in "$DIR"/compose.yaml.before-update-*; do
+        [ -e "$other" ] || continue
+        [ "$other" = "$keep_compose" ] && continue
+        rm -f -- "$other"
+    done
+}
+
 # Makes a new way back for this update: the program that was running under its own tag, the deployment file under its own name, and
 # the record that names both and this run's backup. The previous way back is removed only after the new record is in place, so a kill
 # leaves the old complete record or the new one. Returns 1 (and leaves the old one) when anything cannot be written.
 make_new_way_back() {
-    local stamp short base_tag base_compose image_tag compose_copy record_tmp prev_image prev_compose n=1
+    local stamp short base_tag base_compose image_tag compose_copy record_tmp n=1
     stamp="$(date -u +%Y%m%dT%H%M%SZ)"
     short="$(printf '%s' "$running" | sed 's/^sha256://' | cut -c1-12)"
     base_tag="$image:before-update-$stamp-$short"
@@ -524,8 +531,6 @@ make_new_way_back() {
     while [ -e "$compose_copy" ] || [ -n "$(image_id_of "$image_tag")" ]; do
         image_tag="$base_tag-$n"; compose_copy="$base_compose-$n"; n=$((n + 1))
     done
-    prev_image="$(record_value "$UPDATE_RECORD" image)"
-    prev_compose="$(way_back_compose)"
     docker tag "$running" "$image_tag" >/dev/null 2>&1 || return 1
     if ! cp -p "$DIR/compose.yaml" "$compose_copy"; then
         docker rmi "$image_tag" >/dev/null 2>&1 || true
@@ -542,9 +547,7 @@ make_new_way_back() {
         rm -f -- "$compose_copy"
         return 1
     fi
-    if [ -n "$prev_image" ] && [ "$prev_image" != "$image_tag" ]; then docker rmi "$prev_image" >/dev/null 2>&1 || true; fi
-    if [ -n "$prev_compose" ] && [ "$prev_compose" != "$compose_copy" ]; then rm -f -- "$prev_compose"; fi
-    rm -f -- "$DIR/compose.yaml.before-update"
+    prune_way_backs "$image_tag" "$compose_copy"
     return 0
 }
 
@@ -561,6 +564,19 @@ cmd_update() {
     before="$(server_version)"
     image="$(env_value ENCORE_IMAGE)"; image="${image:-ghcr.io/appayiipyiip/encore-server}"
     tag="$(env_value ENCORE_TAG)"; tag="${tag:-main}"
+    # The tag kept from before an update exists only on this computer: pulling it fails, and a silent fallback would lose the way back.
+    # Say what to set instead, and change nothing.
+    case "$tag" in
+        before-update*)
+            local kept_from kept_image kept_tag
+            kept_from="$(record_value "$UPDATE_RECORD" from)"
+            if [ -n "$kept_from" ]; then
+                kept_image="${kept_from%:*}"; kept_tag="${kept_from##*:}"
+                die "ENCORE_TAG in $DIR/.env names the program kept from before an update ($tag), which is not in the image registry, so nothing was downloaded or changed. Set ENCORE_IMAGE=$kept_image and ENCORE_TAG=$kept_tag, then run it again. (The way back is kept.)"
+            fi
+            die "ENCORE_TAG in $DIR/.env names the program kept from before an update ($tag), which is not in the image registry, so nothing was downloaded or changed. Set ENCORE_TAG to the version you want (for example main), then run it again."
+            ;;
+    esac
     say ""
     UPDATE_NOTHING_NEW=0
     UPDATE_NO_BACKUP=0
@@ -621,9 +637,9 @@ cmd_update() {
     ok "Encore is up to date${before:+ (was $before, now $after)}"
     # Replacing the file this is running from last: bash has read it already.
     mv "$ENCORE_BIN.new" "$ENCORE_BIN"
-    if [ "$UPDATE_NOTHING_NEW" != 1 ] && [ "$skip_backup" != 1 ]; then
-        mark_update_finished || note "The update record could not be marked finished; the next update will keep this way back."
-    fi
+    # Whatever record is here when the update succeeded is finished now: an unfinished one is never left to be offered later
+    # with data older than the update that came after it (a --skip-backup or nothing-new run included).
+    mark_update_finished || note "The update record could not be marked finished; the next update will keep this way back."
     write_host_status || true
 }
 
@@ -808,6 +824,7 @@ cmd_restore() {
     [ "$want_key_file" = 0 ] || die "--key-file needs the file that holds the backup key."
     [ -n "$file" ] || die "Say which backup:  encore restore FILE   (they are in $BACKUP_DIR; the newest is $(basename "$(newest_backup)" 2>/dev/null))"
     [ -f "$file" ] || die "There is no file $file."
+    take_update_lock
     file="$(realpath -- "$file")"
     local work opened stamp aside made answer f keep key_file="$key_file_arg" secret archive="$file" restored_public=""
     work="$(mktemp -d "$DIR/.restore-XXXXXX")"
@@ -874,8 +891,9 @@ cmd_restore() {
     wait_answers || die "Encore did not answer after the restore. See: encore logs. The data from before is in $aside."
     if grep -q ND_PASSWORDENCRYPTIONKEY "$DIR/compose.yaml"; then prove_and_confirm_password_key; fi
     ok "Restored from the backup of ${made}"
-    # What was "before the update" is not before anything any more: the data and the program are now this backup's.
-    clear_way_back
+    # The record is not "before" anything any more, so it is not offered again. Nothing else is touched: .env keeps the image and
+    # tag the person chose (a restore is not an update), and the tag it names stays on this computer.
+    forget_way_back
     if [ -n "$restored_public" ]; then
         printf '# The key that locks Encore backups: the key of the backup restored on %s. Its secret half is NOT kept on this computer.\n%s\n' "$(date -u +%F)" "$restored_public" >"$BACKUP_PUB"
         chmod 644 "$BACKUP_PUB"
@@ -1445,7 +1463,7 @@ cmd_uninstall() {
         read -r -p "  Type  remove  to go on: " answer </dev/tty || answer=""
         [ "$answer" = remove ] || die "Nothing was changed."
     fi
-    local image_ref
+    local image_ref kept
     image_ref="$(env_value ENCORE_IMAGE):$(env_value ENCORE_TAG)"
     dc down >/dev/null 2>&1 || true
     if timer_available; then
@@ -1460,7 +1478,12 @@ cmd_uninstall() {
         cd /
         rm -rf -- "$DIR"
         docker rmi "$image_ref" >/dev/null 2>&1 || true
-        docker rmi "${image_ref%:*}:before-update" >/dev/null 2>&1 || true
+        # Every kept way back of that image, whatever it is named (before-update, before-update-<time>-<id>).
+        while IFS= read -r kept; do
+            case "$kept" in
+                "${image_ref%:*}":before-update*) docker rmi "$kept" >/dev/null 2>&1 || true ;;
+            esac
+        done < <(docker image ls --format '{{.Repository}}:{{.Tag}}' "${image_ref%:*}" 2>/dev/null || true)
     fi
     rm -f /usr/local/bin/encore
     ok "Encore is removed"

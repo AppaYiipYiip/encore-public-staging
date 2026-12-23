@@ -83,10 +83,18 @@ if [ "${1:-}" = compose ]; then
     verb="${1:-}"; shift || true
     case "$verb" in
         ps)
-            case " $* " in
-                *" -a "* | *" -aq "*) container ;;
-                *) [ -f "$state/stopped" ] || container ;;
-            esac
+            if [[ " $* " == *" --format "* ]]; then
+                if [ -f "$state/container" ]; then
+                    if [ -f "$state/stopped" ]; then st=exited; else st=running; fi
+                    echo "encore-server $st"
+                    echo "navidrome $st"
+                fi
+            else
+                case " $* " in
+                    *" -a "* | *" -aq "*) container ;;
+                    *) [ -f "$state/stopped" ] || container ;;
+                esac
+            fi
             ;;
         config) if [[ " $* " == *" --images "* ]]; then echo "$ref"; fi ;;
         pull) if [ "${FAKE_FAIL:-}" = pull ]; then log "docker:compose pull"; exit 1; fi
@@ -132,6 +140,14 @@ if [ "${1:-}" = image ]; then
             [ -n "$id" ] || exit 1
             set_ref "$3" "$id"
             log "docker:tag $2 $3"
+            exit 0
+            ;;
+        ls)
+            shift
+            repo=""
+            while [ $# -gt 0 ]; do case "$1" in --format) shift 2 ;; *) repo=$1; shift ;; esac; done
+            awk -v r="$repo" '{ if (r == "" || index($1, r ":") == 1) print $1 }' "$state/refs"
+            log "docker:image ls $repo"
             exit 0
             ;;
         rm)
@@ -353,6 +369,22 @@ class Install:
     def env(self) -> str:
         return (self.root / ".env").read_text(encoding="utf-8")
 
+    def setting(self, name: str) -> str | None:
+        """One value of .env, as the script's env_value would read it (the first line, unquoted)."""
+        for line in self.env.splitlines():
+            if line.startswith(name + "="):
+                value = line.split("=", 1)[1].strip()
+                if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+                    value = value[1:-1]
+                return value.replace("$$", "$")
+        return None
+
+    def put_setting(self, name: str, value: str) -> None:
+        """Changes one value of .env, as the script's set_env does (one line, quoted), keeping the rest."""
+        lines = [line for line in self.env.splitlines() if not line.startswith(name + "=")]
+        lines.append(f'{name}="{value}"')
+        self.set_env("\n".join(lines) + "\n")
+
     @property
     def backups(self) -> Path:
         return self.root / "backups"
@@ -368,6 +400,9 @@ class Install:
         return self.log.read_text(encoding="utf-8").splitlines()
 
     def env_for(self, extra_env: dict[str, str] | None = None) -> dict[str, str]:
+        # Compose picks the image from .env, so the stand-in does too: a test that changes ENCORE_IMAGE/TAG gets the tag it set.
+        image, tag = self.setting("ENCORE_IMAGE"), self.setting("ENCORE_TAG")
+        ref = f"{image}:{tag}" if image and tag else self.ref
         default = {
             "PATH": f"{msys(self.bin)}:/usr/bin:/bin",
             "ENCORE_DIR": msys(self.root),
@@ -376,7 +411,7 @@ class Install:
             "FAKE_IMAGE_DIR": msys(self.image),
             "FAKE_LOG": msys(self.log),
             "FAKE_DOCKER_STATE": msys(self.state),
-            "FAKE_REF": self.ref,
+            "FAKE_REF": ref,
             "FAKE_PING": "ok",
             "FAKE_FAIL": "",
             "ENCORE_UPDATE_PROBE_S": "0",
@@ -719,13 +754,14 @@ def follow_the_sentence(
     """Does exactly what the printed "To go back" says, with the values the record names."""
     record = install.record()
     name, _, tag = record["image"].rpartition(":")
-    install.set_env(install.env + f'ENCORE_IMAGE="{name}"\nENCORE_TAG="{tag}"\n')
+    install.put_setting("ENCORE_IMAGE", name)
+    install.put_setting("ENCORE_TAG", tag)
     copied = install.shell(f'cp -p "{record["compose"]}" "$ENCORE_DIR/compose.yaml"')
     assert copied.returncode == 0, copied.stderr
     args = ["restore", record["backup"], "--yes"]
     if key_file is not None:
         args += ["--key-file", str(key_file)]
-    return install.encore(*args, extra_env={"FAKE_REF": record["image"], **(extra_env or {})})
+    return install.encore(*args, extra_env=extra_env)
 
 
 def test_a_failed_second_update_goes_back_to_the_program_and_data_from_before_it(tmp_path: Path) -> None:
@@ -988,15 +1024,102 @@ def test_skip_backup_keeps_no_record_and_offers_no_way_back(tmp_path: Path) -> N
     assert "No backup was made" in failed.stderr and "ENCORE_TAG=" not in failed.stderr, failed.stderr
 
 
-def test_a_successful_restore_clears_the_way_back(tmp_path: Path) -> None:
+def test_a_successful_restore_forgets_the_record_but_keeps_the_tag_and_env(tmp_path: Path) -> None:
+    """A restore is not an update: the record is not offered again, but ENCORE_IMAGE/TAG and the tag they name stay."""
     install = Install(tmp_path, None, "restored")
     assert install.encore("update").returncode == 0
     record = install.record()
+    env_image, env_tag = install.setting("ENCORE_IMAGE"), install.setting("ENCORE_TAG")
     back = install.encore("restore", record["backup"], "--yes")
     assert back.returncode == 0, back.stdout + back.stderr
     assert not (install.root / "update-record.txt").exists()
-    assert install.image_of(record["image"]) is None
-    assert not host_path(install, record["compose"]).exists()
+    assert install.image_of(record["image"]) == OLD_ID, "the kept tag is not removed"
+    assert host_path(install, record["compose"]).exists(), "the deployment file copy is not removed"
+    assert (install.setting("ENCORE_IMAGE"), install.setting("ENCORE_TAG")) == (env_image, env_tag), "no setting moved"
+
+
+def test_a_restore_that_is_not_the_way_back_leaves_the_pinned_tag_alone(tmp_path: Path) -> None:
+    install = Install(tmp_path, None, "pinned")
+    assert install.encore("backup", "--quiet").returncode == 0
+    other = install.newest_backup()
+    assert install.encore("update").returncode == 0
+    install.put_setting("ENCORE_TAG", "0.5.0")
+    install.set_ref(f"{REF.rsplit(':', 1)[0]}:0.5.0", "sha256:pinned")
+    back = install.encore("restore", str(other), "--yes")
+    assert back.returncode == 0, back.stdout + back.stderr
+    assert install.setting("ENCORE_TAG") == "0.5.0", "a person's own pin is never overwritten"
+    assert install.image_of(f"{REF.rsplit(':', 1)[0]}:0.5.0") == "sha256:pinned"
+    assert not (install.root / "update-record.txt").exists()
+
+
+def test_restore_takes_the_update_lock(tmp_path: Path) -> None:
+    install = Install(tmp_path, None, "restorelock")
+    assert install.encore("backup", "--quiet").returncode == 0
+    backup = install.newest_backup()
+    flock = install.bin / "flock"
+    flock.write_text("#!/usr/bin/env bash\nexit 1\n", encoding="utf-8", newline="\n")
+    flock.chmod(0o755)
+    result = install.encore("restore", str(backup), "--yes")
+    assert result.returncode != 0 and "Another update or backup is running" in result.stderr, result.stderr
+
+
+def test_the_printed_way_back_keeps_the_old_program_for_the_next_start(tmp_path: Path) -> None:
+    """The whole sentence, in order, then status, then a plain start: the OLD program must still run the OLD data."""
+    install = Install(tmp_path, None, "whole")
+    assert install.encore("update").returncode == 0
+    record = install.record()
+    set_marker(install.root / "data" / "encore.db", "encore-changed-after")
+    back = follow_the_sentence(install)
+    assert back.returncode == 0, back.stdout + back.stderr
+    assert install.setting("ENCORE_TAG") == record["image"].rpartition(":")[2], "the sentence's tag stays in .env"
+    assert install.image_of(record["image"]) == OLD_ID, "the tag ENCORE_TAG names is still there"
+    status = install.encore("status")
+    assert status.returncode == 0, status.stdout + status.stderr
+    started = install.encore("start")
+    assert started.returncode == 0, started.stdout + started.stderr
+    assert install.container_image() == OLD_ID, "a plain start runs the kept program"
+    assert marker_of(install.root / "data" / "encore.db") == "encore-whole", "on the restored data"
+
+
+def test_an_update_after_the_printed_way_back_says_what_to_set_and_keeps_the_tag(tmp_path: Path) -> None:
+    install = Install(tmp_path, None, "afterback")
+    assert install.encore("update").returncode == 0
+    record = install.record()
+    assert follow_the_sentence(install).returncode == 0
+    result = install.encore("update")
+    assert result.returncode != 0
+    assert "names the program kept from before an update" in result.stderr, result.stderr
+    assert "ENCORE_TAG" in result.stderr and "nothing was downloaded or changed" in result.stderr
+    assert install.image_of(record["image"]) == OLD_ID, "the way back is not lost"
+
+
+def test_a_successful_skip_backup_update_finishes_an_earlier_record(tmp_path: Path) -> None:
+    install = Install(tmp_path, None, "skipfinish")
+    assert install.encore("update", fail="up").returncode != 0
+    assert install.record().get("finished") != "yes"
+    went = install.encore("update", "--skip-backup")
+    assert went.returncode == 0, went.stdout + went.stderr
+    assert install.record().get("finished") == "yes", "a success never leaves an unfinished record"
+
+
+def test_a_nothing_new_update_that_succeeds_finishes_an_earlier_record(tmp_path: Path) -> None:
+    install = Install(tmp_path, None, "noopfinish")
+    assert install.encore("update", fail="up").returncode != 0
+    assert install.record().get("finished") != "yes"
+    assert install.encore("update", extra_env={"FAKE_SAME_IMAGE": "1"}).returncode == 0
+    assert install.record().get("finished") == "yes"
+
+
+def test_a_new_way_back_prunes_the_ones_nobody_can_reach(tmp_path: Path) -> None:
+    install = Install(tmp_path, None, "prune")
+    dead = f"{REF.rsplit(':', 1)[0]}:before-update-19990101T000000Z-dead"
+    install.set_ref(dead, "sha256:dead")
+    stale = install.root / "compose.yaml.before-update-19990101T000000Z-dead"
+    stale.write_text(OLD_COMPOSE, encoding="utf-8", newline="\n")
+    assert install.encore("update").returncode == 0
+    record = install.record()
+    assert install.image_of(dead) is None and not stale.exists()
+    assert install.image_of(record["image"]) == OLD_ID
 
 
 def test_a_failed_pull_leaves_the_way_back_alone(tmp_path: Path) -> None:
@@ -1016,7 +1139,7 @@ def test_the_old_command_can_be_made_safe_by_running_the_new_one_from_the_new_im
     install = Install(tmp_path, None, "old", compose=OLD_COMPOSE)
     (install.image / "encore").write_text((DEPLOY / "encore").read_text(encoding="utf-8"), encoding="utf-8", newline="\n")
     result = install.shell(old_command_steps(install))
-    assert result.returncode == 0, result.stdout + result.stderr
+    assert result.returncode == 0 and "block=0" in result.stdout, result.stdout + result.stderr
     record = install.record()
     assert install.image_of(record["image"]) == OLD_ID, "the manual pull moved the tag; the running program is still kept"
     assert install.container_image() != OLD_ID
@@ -1025,8 +1148,10 @@ def test_the_old_command_can_be_made_safe_by_running_the_new_one_from_the_new_im
 
 
 def old_command_steps(install: Install, tmpdir: Path | None = None) -> str:
-    """The block of docs/22 section 1, with this install's folder and its own temp folder."""
+    """The block of docs/22 section 1, with this install's folder and its own temp folder. In a subshell: `set -e` must
+    not stay in the person's shell, and the block's own exit status is printed after it."""
     return f"""
+(
 set -e
 tmp="$(mktemp -p "{msys(tmpdir or install.tmp)}")"
 trap 'rm -f "$tmp"' EXIT
@@ -1036,16 +1161,19 @@ docker run --rm --entrypoint cat "$image" /app/deploy/encore >"$tmp"
 [ -s "$tmp" ]
 bash -n "$tmp"
 bash "$tmp" update
+)
+printf 'block=%s\\n' "$?"
 """
 
 
 def test_the_old_command_steps_stop_when_the_new_command_cannot_be_read(tmp_path: Path) -> None:
-    """Not silently doing nothing: an empty file (a failed docker run) ends the block before anything is run."""
+    """Not silently doing nothing: an empty file (a failed docker run) ends the block before anything is run, and the shell goes on."""
     install = Install(tmp_path, None, "empty", compose=OLD_COMPOSE)
     (install.image / "encore").unlink()
     before = install.container_image()
     result = install.shell(old_command_steps(install))
-    assert result.returncode != 0
+    assert result.returncode == 0, "the person's shell is not killed by the block's set -e"
+    assert "block=0" not in result.stdout, result.stdout
     assert install.container_image() == before
     assert not list(tmp_path.glob("tmp*")), "the temp file is removed, even when it stops early"
 
@@ -1055,7 +1183,7 @@ def test_the_old_command_steps_stop_when_the_new_command_is_not_valid_bash(tmp_p
     (install.image / "encore").write_text("this is not bash (\n", encoding="utf-8", newline="\n")
     before = install.container_image()
     result = install.shell(old_command_steps(install))
-    assert result.returncode != 0
+    assert result.returncode == 0 and "block=0" not in result.stdout
     assert install.container_image() == before
 
 
