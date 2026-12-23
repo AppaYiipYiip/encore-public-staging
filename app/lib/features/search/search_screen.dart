@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../app/connection.dart' show serverReachabilityProvider;
 import '../../app/navigation.dart';
+import '../../app/providers.dart' show activeServerIdProvider;
 import '../../app/tab_reselect.dart';
 import '../../data/catalogue/catalogue_models.dart';
 import '../../design/tokens.dart';
@@ -17,20 +18,35 @@ import '../providers.dart';
 import '../requests/request_providers.dart' show catalogueOfferedProvider;
 import 'search_results.dart';
 
-/// Recent searches, persisted locally (most recent first, max 10).
+/// Recent searches, persisted locally for the account in use (most recent first, max 10).
 class RecentSearches extends Notifier<List<String>> {
-  static const _key = 'encore.recent_searches';
+  /// Each account on this phone has its own list: the account's id is part of the key.
+  static String keyFor(int serverId) => 'encore.recent_searches.$serverId';
+
+  /// The one list of the whole phone before the lists were per account. It is
+  /// dropped, never handed to anybody, so the next person cannot read it.
+  static const legacyKey = 'encore.recent_searches';
+
+  int? _serverId;
 
   @override
   List<String> build() {
+    _serverId = ref.watch(activeServerIdProvider).value;
     unawaited(_load());
     return const [];
   }
 
   Future<void> _load() async {
+    final serverId = _serverId;
+    if (serverId == null) return;
     try {
       final prefs = await SharedPreferences.getInstance();
-      state = prefs.getStringList(_key) ?? const [];
+      // The phone-wide list of the old app goes at the first look, whoever looks.
+      if (prefs.containsKey(legacyKey)) await prefs.remove(legacyKey);
+      // The account changed while the phone's storage was read: its own build
+      // reads its own list.
+      if (_serverId != serverId) return;
+      state = prefs.getStringList(keyFor(serverId)) ?? const [];
     } on Object {
       // Preference storage is a convenience; never block search on it.
     }
@@ -43,9 +59,11 @@ class RecentSearches extends Notifier<List<String>> {
         .take(10)
         .toList();
     state = next;
+    final serverId = _serverId;
+    if (serverId == null) return;
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setStringList(_key, next);
+      await prefs.setStringList(keyFor(serverId), next);
     } on Object {
       // ignore: see above
     }
@@ -53,9 +71,11 @@ class RecentSearches extends Notifier<List<String>> {
 
   Future<void> clear() async {
     state = const [];
+    final serverId = _serverId;
+    if (serverId == null) return;
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.remove(_key);
+      await prefs.remove(keyFor(serverId));
     } on Object {
       // ignore: see above
     }
@@ -156,6 +176,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                         tooltip: 'Clear',
                         icon: const Icon(Icons.close_rounded),
                         onPressed: () {
+                          // The wait for the next letter goes with the words
+                          // it would search: they were just cleared.
+                          _debounce?.cancel();
                           _controller.clear();
                           setState(() => _query = '');
                         },
