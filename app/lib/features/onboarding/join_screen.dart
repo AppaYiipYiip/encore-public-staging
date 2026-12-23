@@ -14,6 +14,7 @@ import '../../data/sync/server_identity.dart';
 import '../../design/tokens.dart';
 import '../../domain/invite_link.dart';
 import '../../domain/new_account_rules.dart';
+import '../common/certificate_words.dart';
 import '../people/people_providers.dart';
 
 /// Joining a server somebody invited the person to (docs/39 F3): the invitation
@@ -93,7 +94,8 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
         return const Result.err(ServerFailure(
             'This is not the server that invited you. Ask for a new invitation.'));
       case EndpointVerdict.unreachable:
-        return const Result.err(NetworkFailure('Cannot reach the server'));
+        return Result.err(NetworkFailure('Cannot reach the server',
+            cause: proof.certificate));
       case EndpointVerdict.verified:
         _provenId = proof.serverId;
       case EndpointVerdict.legacy:
@@ -410,7 +412,10 @@ class _Unusable extends StatelessWidget {
         Text('This invitation did not open',
             style: context.text.headlineMedium),
         const SizedBox(height: Space.md),
-        Text(failure?.message ?? 'Something went wrong.',
+        Text(
+            certificateWords(failure) ??
+                failure?.message ??
+                'Something went wrong.',
             style: context.text.bodyLarge),
         const SizedBox(height: Space.xl),
         if (onRetry != null)

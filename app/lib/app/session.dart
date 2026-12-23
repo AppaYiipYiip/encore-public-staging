@@ -188,14 +188,23 @@ class ServerSession {
 
     // The addresses whose last answer was the key of another server (docs/31 CN-11, O-6): the strip names one when none proves itself.
     final answeredWrong = <Uri>{};
+    // The addresses whose last answer was a refused certificate, and why (D6): the strip says the certificate, not a wrong address.
+    final certificates = <Uri, CertificateProblem>{};
     endpoints = EndpointResolver(
       candidates: candidates,
       requireVerified: verifyAddresses,
       anotherServers: () => answeredWrong,
+      certificateServers: () => certificates,
       probe: (base) async {
         if (verifyAddresses) {
           // Nothing secret is sent: a public question with a fresh challenge. Only an address that proves it is the server is ever used.
           final proof = await identity.check(base, expectedId: pinned);
+          final certificate = certificateProblemOf(proof.certificate);
+          if (certificate == null) {
+            certificates.remove(base);
+          } else {
+            certificates[base] = certificate;
+          }
           if (proof.verdict == EndpointVerdict.wrongKey) {
             answeredWrong.add(base);
           } else {

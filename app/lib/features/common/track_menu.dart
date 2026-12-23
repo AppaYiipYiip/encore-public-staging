@@ -271,7 +271,9 @@ class _TrackMenu extends ConsumerWidget {
                   // Before the menu closes: the question takes the root navigator now, because the menu's own context is gone a moment later.
                   unawaited(askAboutDownloadNotifications(context, ref));
                   close();
-                  toast('Downloading "${track.title}" for offline listening');
+                  toast(downloadPressWords(
+                      'Downloading "${track.title}" for offline listening',
+                      ref.read(downloadsWaitProvider)));
                 },
               ),
             if (fromPlaylist != null)

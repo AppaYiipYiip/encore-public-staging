@@ -5,6 +5,7 @@ import 'package:meta/meta.dart';
 import '../../core/logger.dart';
 import '../../core/server_url.dart';
 import '../../domain/server_reachability.dart' show ServerFinding;
+import 'server_identity.dart' show CertificateProblem;
 
 /// One candidate way to reach a server (ADR-028), e.g. "Home" (LAN) or
 /// "Tailscale".
@@ -57,11 +58,13 @@ class EndpointResolver {
     this.probeTimeout = const Duration(seconds: 4),
     this.failuresBeforeReresolve = 2,
     Iterable<Uri> Function()? anotherServers,
+    Map<Uri, CertificateProblem> Function()? certificateServers,
     Future<void> Function(Duration)? delay,
   })  : assert(candidates.isNotEmpty, 'at least one endpoint is required'),
         _candidates = List.of(candidates),
         _probe = probe,
         _anotherServers = anotherServers,
+        _certificateServers = certificateServers,
         _delay = delay ?? Future<void>.delayed,
         _current = candidates.first,
         _verified = !requireVerified;
@@ -79,6 +82,10 @@ class EndpointResolver {
   /// The addresses that answered with the key of another server, as far as the probe knows (docs/31 CN-11): read at the end of a race that
   /// found nobody.
   final Iterable<Uri> Function()? _anotherServers;
+
+  /// The addresses that answered with a refused certificate (and why), as far as the probe knows: read at the end of a race that found
+  /// nobody, so the person is told the certificate, not a wrong address.
+  final Map<Uri, CertificateProblem> Function()? _certificateServers;
   final Future<void> Function(Duration) _delay;
   final Duration stagger;
   final Duration probeTimeout;
@@ -96,6 +103,10 @@ class EndpointResolver {
       StreamController<ServerFinding>.broadcast();
   final StreamController<Uri?> _anotherServer =
       StreamController<Uri?>.broadcast();
+  ({Uri at, CertificateProblem problem})? _certificate;
+  final StreamController<({Uri at, CertificateProblem problem})?>
+      _certificates =
+      StreamController<({Uri at, CertificateProblem problem})?>.broadcast();
 
   void _setFinding(ServerFinding value) {
     if (value == _finding) return;
@@ -121,6 +132,7 @@ class EndpointResolver {
     // What was learned about the old network says nothing about this one, for every reader alike (docs/31 CN-4b): the finding is not known again
     // until the next race has looked.
     _setAnotherServer(null);
+    _setCertificate(null);
     _setFinding(ServerFinding.unknown);
   }
 
@@ -155,6 +167,20 @@ class EndpointResolver {
     if (value == _anotherServerAt) return;
     _anotherServerAt = value;
     if (!_anotherServer.isClosed) _anotherServer.add(value);
+  }
+
+  /// An address that answered with a certificate this phone refused (and why), when the last race found no address that proves itself;
+  /// `null` when the server was found, when no certificate was seen, before the first look and after the network changed.
+  ({Uri at, CertificateProblem problem})? get certificate => _certificate;
+
+  /// Emits whenever [certificate] changes.
+  Stream<({Uri at, CertificateProblem problem})?> get certificates =>
+      _certificates.stream;
+
+  void _setCertificate(({Uri at, CertificateProblem problem})? value) {
+    if (value == _certificate) return;
+    _certificate = value;
+    if (!_certificates.isClosed) _certificates.add(value);
   }
 
   /// Emits whenever the chosen endpoint changes.
@@ -204,6 +230,7 @@ class EndpointResolver {
     if (winner != null) {
       _verified = true;
       _setAnotherServer(null);
+      _setCertificate(null);
       _setFinding(ServerFinding.answering);
       _consecutiveFailures = 0;
       if (winner != _current) {
@@ -217,6 +244,10 @@ class EndpointResolver {
       final wrong = _anotherServers?.call().toSet() ?? const <Uri>{};
       _setAnotherServer(
           raced.map((e) => e.url).where(wrong.contains).firstOrNull);
+      final certificates = _certificateServers?.call() ?? const {};
+      final at =
+          raced.map((e) => e.url).where(certificates.containsKey).firstOrNull;
+      _setCertificate(at == null ? null : (at: at, problem: certificates[at]!));
       _setFinding(_anotherServerAt == null
           ? ServerFinding.silent
           : ServerFinding.anotherServer);
@@ -245,5 +276,6 @@ class EndpointResolver {
     await _changes.close();
     await _findings.close();
     await _anotherServer.close();
+    await _certificates.close();
   }
 }

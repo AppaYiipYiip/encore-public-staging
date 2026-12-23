@@ -3,10 +3,14 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/connection.dart'
+    show ServerReachability, serverReachabilityProvider;
 import '../../app/providers.dart';
 import '../../app/server_kind.dart';
 import '../../data/catalogue/catalogue_models.dart';
 import '../../data/db/app_database.dart' show TrackRow;
+import '../common/playability.dart'
+    show awayCauseProvider, notPlayableWords, playabilityProvider;
 import '../providers.dart' show playbackFacadeProvider;
 import 'instant_controller.dart';
 import 'song_marks.dart';
@@ -174,6 +178,19 @@ Future<void> playLibraryTracks(
       : null;
   if (tapped != null && marks[tapped.id] != null) {
     _say(messenger, marks[tapped.id]!.sentence);
+    return;
+  }
+  // A tapped row that is grey because it cannot play now says why and starts nothing (common 118).
+  // The reachability state is blink-filtered and the engine takes a fresh look before refusing, so the
+  // row only decides when there is no network at all (the one state that needs no look); otherwise the
+  // engine decides, and says the same words when it refuses. A whole-list Play or Shuffle
+  // (skipUnavailable) is never refused here: it skips what cannot play.
+  if (!skipUnavailable &&
+      tapped != null &&
+      !container.read(playabilityProvider)(tapped.id) &&
+      container.read(serverReachabilityProvider) ==
+          ServerReachability.noNetwork) {
+    _say(messenger, notPlayableWords(container.read(awayCauseProvider)));
     return;
   }
   final playable = [

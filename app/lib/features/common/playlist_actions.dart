@@ -68,18 +68,31 @@ class _NameDialogState extends State<_NameDialog> {
       TextEditingController(text: widget.initial ?? '');
 
   @override
+  void initState() {
+    super.initState();
+    // The button follows the field: dimmed while the name is empty.
+    _controller.addListener(_onNameChanged);
+  }
+
+  void _onNameChanged() => setState(() {});
+
+  @override
   void dispose() {
+    _controller.removeListener(_onNameChanged);
     _controller.dispose();
     super.dispose();
   }
 
   void _submit() {
     final name = _controller.text.trim();
-    Navigator.of(context).pop(name.isEmpty ? null : name);
+    // An empty name is nothing to do: the dialog stays, and so does Enter.
+    if (name.isEmpty) return;
+    Navigator.of(context).pop(name);
   }
 
   @override
   Widget build(BuildContext context) {
+    final empty = _controller.text.trim().isEmpty;
     return AlertDialog(
       title: Text(widget.title),
       content: TextField(
@@ -94,7 +107,10 @@ class _NameDialogState extends State<_NameDialog> {
           onPressed: () => Navigator.of(context).pop(),
           child: const Text('Cancel'),
         ),
-        FilledButton(onPressed: _submit, child: Text(widget.confirmLabel)),
+        FilledButton(
+          onPressed: empty ? null : _submit,
+          child: Text(widget.confirmLabel),
+        ),
       ],
     );
   }

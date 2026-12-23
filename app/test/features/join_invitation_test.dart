@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
+import 'package:dio/dio.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:encore/app/providers.dart';
 import 'package:encore/app/share_intake.dart';
@@ -230,6 +232,22 @@ void main() {
 
     expect(asked, 3, reason: 'the first try and the two that follow');
     expect(find.text('Try again'), findsOneWidget);
+    await closeApp(tester, db);
+  });
+
+  testWidgets(
+      'a certificate the phone does not trust is said as a certificate, '
+      'not as the server being unreachable', (tester) async {
+    retryDelays = const [Duration.zero, Duration.zero];
+    adapter = FakeHttpAdapter(routes: {});
+    final db = await open(tester, probe: _CertificateProbe());
+    await wait(tester);
+    await wait(tester);
+
+    expect(find.text("This server's certificate is not trusted. Ask the Host."),
+        findsOneWidget);
+    expect(find.text('Cannot reach the server'), findsNothing,
+        reason: 'the address answered: the certificate is what was refused');
     await closeApp(tester, db);
   });
 
@@ -885,6 +903,21 @@ class _ThrowingProbe extends ServerIdentityProbe {
   @override
   Future<EndpointProof> check(Uri base, {String? expectedId}) async =>
       throw StateError('the answer was not a server at all');
+}
+
+/// An address that refuses with a certificate, in the shape dart:io really
+/// gives it: a DioException of type `unknown` with the HandshakeException
+/// inside.
+class _CertificateProbe extends FakeIdentityProbe {
+  @override
+  Future<EndpointProof> check(Uri base, {String? expectedId}) async =>
+      EndpointProof(EndpointVerdict.unreachable,
+          certificate: DioException(
+              requestOptions: RequestOptions(path: base.path),
+              type: DioExceptionType.unknown,
+              error: HandshakeException('Handshake error in client (OS Error: '
+                  'CERTIFICATE_VERIFY_FAILED: self signed certificate'
+                  '(handshake.cc:320))')));
 }
 
 /// A key store that refuses the first device key it is asked to keep (a full disk for a moment): the account was made and the server

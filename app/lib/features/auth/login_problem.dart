@@ -165,7 +165,18 @@ class _SignInAgainScreenState extends ConsumerState<SignInAgainScreen> {
   String? _error;
 
   @override
+  void initState() {
+    super.initState();
+    // The button follows the field: dimmed while the password is empty (Enter goes
+    // through _signIn, which does nothing then).
+    _password.addListener(_onPasswordChanged);
+  }
+
+  void _onPasswordChanged() => setState(() {});
+
+  @override
   void dispose() {
+    _password.removeListener(_onPasswordChanged);
     _password.dispose();
     super.dispose();
   }
@@ -245,13 +256,12 @@ class _SignInAgainScreenState extends ConsumerState<SignInAgainScreen> {
                     : lockedSentence ??
                         (server == null
                             ? 'Your server did not accept the saved password.'
-                            : '${server.name} did not accept the saved password. '
-                                'It was probably changed.'),
+                            : '${server.name} did not accept the saved password.'),
                 style: context.text.bodyLarge,
               ),
               const SizedBox(height: Space.sm),
               Text(
-                '${signedOut ? 'Enter your password to use it here again. ' : lockedSentence == null ? 'Sign in with the new one. ' : ''}'
+                '${signedOut ? 'Enter your password to use it here again. ' : ''}'
                 'Your music, playlists, downloads and the song you were listening to stay as they are.',
                 style: context.text.bodyMedium?.copyWith(color: c.onBgMuted),
               ),
@@ -278,7 +288,7 @@ class _SignInAgainScreenState extends ConsumerState<SignInAgainScreen> {
               ),
               const SizedBox(height: Space.lg),
               FilledButton(
-                onPressed: _busy ? null : _signIn,
+                onPressed: (_busy || _password.text.isEmpty) ? null : _signIn,
                 child: _busy
                     ? const SizedBox.square(
                         dimension: 20,

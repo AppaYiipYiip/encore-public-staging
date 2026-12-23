@@ -189,6 +189,8 @@ class ServerSetupService {
           proof.verdict == EndpointVerdict.wrongKey
               ? 'Another server answers at ${endpoint.url.host}, not the one you know.'
               : 'Cannot reach the server',
+          // A certificate that is not trusted is said as such, never as a wrong address.
+          cause: proof.certificate,
         );
         continue;
       }

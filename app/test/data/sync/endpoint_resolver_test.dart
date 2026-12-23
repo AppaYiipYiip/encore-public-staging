@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:encore/data/sync/endpoint_resolver.dart';
+import 'package:encore/data/sync/server_identity.dart' show CertificateProblem;
 import 'package:encore/domain/server_reachability.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -430,6 +431,54 @@ void main() {
 
       expect(r.anotherServerAt, isNull);
       expect(told, [home.url, null]);
+    });
+  });
+
+  group('D6: an address that answered with a refused certificate', () {
+    EndpointResolver watching(List<ServerEndpoint> candidates,
+        {Map<Uri, CertificateProblem> certificates = const {},
+        Future<bool> Function(Uri)? probe}) {
+      return EndpointResolver(
+        candidates: candidates,
+        probe: probe ?? (_) async => false,
+        requireVerified: true,
+        certificateServers: () => certificates,
+        delay: (_) async {},
+      );
+    }
+
+    test('a race that finds nobody names it, with the reason, and tells',
+        () async {
+      final r =
+          watching([home], certificates: {home.url: CertificateProblem.dates});
+      final told = <({Uri at, CertificateProblem problem})?>[];
+      r.certificates.listen(told.add);
+
+      await r.resolve();
+      await Future<void>.delayed(Duration.zero);
+
+      expect(r.certificate, (at: home.url, problem: CertificateProblem.dates));
+      expect(told, [(at: home.url, problem: CertificateProblem.dates)]);
+    });
+
+    test('a server that answers has nothing to warn about', () async {
+      final r = watching([home],
+          certificates: {home.url: CertificateProblem.notTrusted},
+          probe: (_) async => true);
+
+      await r.resolve();
+
+      expect(r.certificate, isNull);
+    });
+
+    test('a change of network forgets it', () async {
+      final r = watching([home],
+          certificates: {home.url: CertificateProblem.notTrusted});
+      await r.resolve();
+
+      r.invalidate();
+
+      expect(r.certificate, isNull);
     });
   });
 }

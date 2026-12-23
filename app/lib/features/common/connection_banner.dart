@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/connection.dart';
 import '../../design/tokens.dart';
 import '../providers.dart' show hasDownloadsProvider;
+import 'certificate_words.dart';
 
 /// A slim strip above the player that says what is wrong with the connection,
 /// when it has been wrong for a few seconds, and nothing otherwise: no internet
@@ -43,6 +44,7 @@ class _Strip extends ConsumerWidget {
         ? "You're offline. Downloaded music still plays."
         : "You're offline. Nothing can play until you reconnect.";
     final another = ref.watch(anotherServerAtProvider).value;
+    final certificate = ref.watch(certificateServerAtProvider).value;
     final (icon, text) = switch (problem) {
       ServerReachability.noNetwork || ServerReachability.noInternet => (
           Icons.cloud_off_rounded,
@@ -50,7 +52,9 @@ class _Strip extends ConsumerWidget {
         ),
       ServerReachability.serverAway => (
           Icons.cloud_off_rounded,
-          "Can't reach your server."
+          certificate == null
+              ? "Can't reach your server."
+              : certificateSentence(certificate.problem)
         ),
       // A wrong key is not an outage and is not said as one (docs/31 O-6): the phone is online, and something that is not the server answers.
       ServerReachability.wrongServer => (

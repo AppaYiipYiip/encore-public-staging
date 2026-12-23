@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../data/sync/server_identity.dart' show CertificateProblem;
 import '../domain/server_reachability.dart';
 import 'providers.dart';
 
@@ -36,6 +37,19 @@ final anotherServerAtProvider = StreamProvider<Uri?>((ref) async* {
   }
   yield* currentThenChanges<Uri?>(
       () => session.endpoints.anotherServerAt, session.endpoints.anotherServer);
+});
+
+/// RAW FACT: the address that answered with a refused certificate while none proved itself, and why, or `null`. Only the words of the
+/// strip read it; whether to say anything is [serverReachabilityProvider]'s.
+final certificateServerAtProvider =
+    StreamProvider<({Uri at, CertificateProblem problem})?>((ref) async* {
+  final session = await ref.watch(sessionProvider.future);
+  if (session == null) {
+    yield null;
+    return;
+  }
+  yield* currentThenChanges<({Uri at, CertificateProblem problem})?>(
+      () => session.endpoints.certificate, session.endpoints.certificates);
 });
 
 /// The current value, then every change, **without a gap between the two**.

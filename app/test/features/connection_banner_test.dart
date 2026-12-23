@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:encore/app/connection.dart';
 import 'package:encore/app/providers.dart';
 import 'package:encore/core/network_validation.dart';
+import 'package:encore/data/sync/server_identity.dart' show CertificateProblem;
 import 'package:encore/features/providers.dart' show downloadedIdsProvider;
 import 'package:flutter_test/flutter_test.dart';
 
@@ -133,6 +134,30 @@ void main() {
 
     expect(find.textContaining('Another server answers'), findsNothing,
         reason: 'said once, and put away with the cross');
+    await closeApp(tester, app.db);
+  });
+
+  testWidgets(
+      'a refused certificate is said as a certificate, not as the server '
+      'being away', (tester) async {
+    final app = await pumpApp(tester, overrides: [
+      connectionGraceProvider.overrideWithValue(Duration.zero),
+      serverFindingProvider
+          .overrideWith((ref) => Stream.value(ServerFinding.silent)),
+      networkValidationProvider.overrideWithValue(_Validation(true)),
+      certificateServerAtProvider.overrideWith((ref) => Stream.value((
+            at: Uri.parse('https://music.example:4533'),
+            problem: CertificateProblem.notTrusted
+          ))),
+      downloadedIdsProvider.overrideWith((ref) => Stream.value({'al1-t1'})),
+    ]);
+    await tester.pump(const Duration(milliseconds: 50));
+    await settle(tester);
+
+    expect(find.text("This server's certificate is not trusted. Ask the Host."),
+        findsOneWidget);
+    expect(find.text("Can't reach your server."), findsNothing,
+        reason: 'the server answered: its certificate is what was refused');
     await closeApp(tester, app.db);
   });
 

@@ -16,6 +16,8 @@ import '../common/format.dart';
 import '../common/widgets.dart';
 import '../detail/hero_header.dart';
 import '../downloads/download_line_providers.dart';
+import '../downloads/download_providers.dart'
+    show downloadPressWords, downloadsWaitProvider;
 import '../downloads/download_status.dart';
 import '../instant/instant_controller.dart';
 import '../instant/instant_warmup.dart';
@@ -219,7 +221,9 @@ class _CatalogueDownloadButton extends ConsumerWidget {
     messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
-        content: Text('Downloading ${album.title} for offline listening'),
+        content: Text(downloadPressWords(
+            'Downloading ${album.title} for offline listening',
+            ref.read(downloadsWaitProvider))),
       ));
   }
 }

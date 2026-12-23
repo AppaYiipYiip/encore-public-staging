@@ -57,6 +57,13 @@ final notDownloadedNowProvider =
 /// The words under a thing that cannot be played now (S-10, S-14, S-17, S-18).
 const String kNotDownloadedWords = 'Not downloaded';
 
+/// What a tap on a grey song says (common 118), by the cause the strip names:
+/// the same two sentences the player uses (playback_engine.dart
+/// `_notDownloadedWords`).
+String notPlayableWords(AwayCause? cause) => cause == AwayCause.noInternet
+    ? 'Not downloaded. Connect to play it.'
+    : "Not downloaded. Can't reach your server.";
+
 /// The words under a catalogue song the server already knows it cannot get (N-13, S-12, S-18, S-19): the same grey as [kNotDownloadedWords], other
 /// words, because the cause is not the connection. Offline always wins: while the server is away the row says [kNotDownloadedWords] or nothing.
 const String kNotAvailableWords = 'Not available on your server';

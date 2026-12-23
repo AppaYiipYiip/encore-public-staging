@@ -248,7 +248,8 @@ class AlbumScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final albumAsync = ref.watch(albumProvider(albumId));
     final album = albumAsync.value;
-    final tracks = ref.watch(albumTracksProvider(albumId)).value ?? const [];
+    final tracksAsync = ref.watch(albumTracksProvider(albumId));
+    final tracks = tracksAsync.value ?? const [];
     // What the catalogue says the album still lacks (B39): looked up in the
     // background, never waited for.
     final gap = ref.watch(albumGapProvider(albumId)).value;
@@ -314,12 +315,30 @@ class AlbumScreen extends ConsumerWidget {
         artistId: album.artistId,
       ),
       slivers: [
-        _TrackList(
-          tracks: tracks,
-          sourceName: albumDisplayName(album.name),
-          sourceId: 'album:${album.id}',
-          numbered: true,
-        ),
+        if (tracksAsync.hasError && tracks.isEmpty)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.all(Space.xl),
+              child: Column(
+                children: [
+                  const Text('This album could not be loaded.'),
+                  const SizedBox(height: Space.sm),
+                  TextButton(
+                    onPressed: () =>
+                        ref.invalidate(albumTracksProvider(albumId)),
+                    child: const Text('Try again'),
+                  ),
+                ],
+              ),
+            ),
+          )
+        else
+          _TrackList(
+            tracks: tracks,
+            sourceName: albumDisplayName(album.name),
+            sourceId: 'album:${album.id}',
+            numbered: true,
+          ),
         if (gap != null) ..._missingSongs(ref, album, gap),
       ],
     );
