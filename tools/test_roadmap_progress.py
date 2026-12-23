@@ -109,6 +109,13 @@ class HistoryTests(Repo):
                                  "P2: reopened after a problem", "P5: no longer in the plan"])
         self.assertTrue(any("no longer" in line for line in pg._changes({"A": {"state": "todo"}}, {})))
 
+    def test_a_busy_day_shows_five_lines_and_counts_the_rest(self):
+        before = {f"P{i}": {"state": "todo"} for i in range(8)}
+        after = {k: {"state": "walked"} for k in before}
+        lines = pg._changes(before, after)
+        self.assertEqual(lines[:5], [f"P{i}: finished" for i in range(5)])
+        self.assertEqual(lines[5:], ["and 3 more"])
+
     def test_a_rewrite_of_only_proof_or_date_is_not_news(self):
         self.write(pg.STATUS, {"A": {"state": "built", "evidence": "old", "at": "2026-12-20"}})
         self.commit("before", NOW - timedelta(days=2))

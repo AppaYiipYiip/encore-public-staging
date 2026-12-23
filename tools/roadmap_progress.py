@@ -25,6 +25,7 @@ from pathlib import Path
 import roadmap_launch as launch
 
 WEEKS = 6
+MAX_CHANGED = 5     # a busy day must not bury the page
 STAGES = ("drawn", "chosen", "built", "tried", "on-phone")     # from first to farthest; counts are cumulative
 STATUS = "docs/roadmap/status.json"
 ITEMS = "docs/roadmap/items.json"
@@ -252,6 +253,8 @@ def _changes(before: dict[str, dict], after: dict[str, dict], titles: dict[str, 
         elif after[k]["state"] != before[k]["state"]:
             state = after[k]["state"]
             lines.append(f"{name(k)}: {STATE_WORDS.get(state, state)}")
+    if len(lines) > MAX_CHANGED:
+        lines = lines[:MAX_CHANGED] + [f"and {len(lines) - MAX_CHANGED} more"]
     return lines or ["No item was finished since yesterday."]
 
 
@@ -263,7 +266,7 @@ def finished_history(root: Path, now: datetime | None = None, runner=subprocess.
 
 
 def changed_since_yesterday(root: Path, now: datetime | None = None, runner=subprocess.run) -> dict:
-    """{"state": ok|no-history, "since": the date of the saved version compared with, "lines": at most five sentences}."""
+    """{"state": ok|no-history, "since": the date of the saved version compared with, "lines": at most five sentences, then "and N more"}."""
     now = _utc(now)
     return _facts(Path(root), now, runner)["changed"]
 
