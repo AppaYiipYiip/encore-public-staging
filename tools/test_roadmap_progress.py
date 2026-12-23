@@ -211,11 +211,18 @@ class BoardTests(unittest.TestCase):
         self.assertLess(text.index('id="wishesCard"'), top)
         self.assertLess(top, text.index('id="workingCard"'))
         self.assertLess(top, text.index('id="progressCard"'))
-        for words in ('worksLine("app", "App")', 'worksLine("server", "Server")', 'worksLine("browser", "Browser")',
+        for words in ("Finished: ", "Built, still to be tried: ", "Changed since yesterday:", 'worksLine("app", "App")', 'worksLine("server", "Server")', 'worksLine("browser", "Browser")',
                       "Tried on a real installed server: ", "to be repeated before release: ",
                       "Proved in another way or on an older version: ", "Pages: drawn ", "Faults: fixed this week ",
                       "What changed today", "The goal today", "Your phone has an old version of Encore"):
             self.assertIn(words, text)
+
+    def test_the_finished_sparkline_scale_starts_at_zero(self):
+        text = rb.PAGE.read_text(encoding="utf-8")
+        at = text.index("function sparkline")
+        spark = text[at:text.index("\nfunction ", at + 1)]
+        self.assertIn("lo = 0", spark)                 # 26 to 27 is one more row, not a rocket
+        self.assertNotIn("Math.min(...vals)", spark)
 
     def test_the_three_tried_sides_add_up_to_the_finished_items(self):
         st = rb.board_state(kit.tree(status={"P1-01": {"state": "walked", "evidence": "INSTALLED PAIR a"},
