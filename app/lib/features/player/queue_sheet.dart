@@ -11,6 +11,7 @@ import '../common/encore_sheet.dart';
 import '../common/format.dart';
 import '../common/playlist_actions.dart';
 import '../common/queue_words.dart';
+import '../jam/jam_providers.dart';
 import '../providers.dart';
 import 'playback_facade.dart';
 
@@ -45,6 +46,7 @@ class _QueueSheet extends ConsumerWidget {
     final words = ref.watch(queueWordsProvider);
     final queue = ref.watch(queueSnapshotProvider).value ?? facade.queue;
     final snapshot = ref.watch(playbackSnapshotProvider).value;
+    final jam = ref.watch(jamControllerProvider);
     final c = context.colors;
 
     final index = queue.currentIndex;
@@ -52,6 +54,54 @@ class _QueueSheet extends ConsumerWidget {
         index >= 0 && index < queue.items.length ? queue.items[index] : null;
     final upNext = queue.upNext;
     final base = index + 1;
+
+    // REQ-JAM-13 and the queue advisor's ruling of 22 Dec 2026: in a Jam the host
+    // alone moves a song or clears what comes next, and only the host or the
+    // person who added a song removes it.
+    final inJam = jam.inJam;
+    final mayArrange = !inJam || jam.isHost;
+    final jamQueue = inJam ? jam.jam?.queue : null;
+    final mine = <int>{
+      if (jamQueue != null)
+        for (final entry in jamQueue)
+          if (entry.addedBy == jam.you) entry.entry,
+    };
+    bool mayRemove(QueueItem item) =>
+        !inJam || jam.isHost || mine.contains(item.uid);
+
+    // The drag handle and the list's move actions for a screen reader are
+    // offered together, by the same mayArrange: ReorderableListView wraps
+    // every row in "Move up / down / to the start / to the end" whatever its
+    // handle is, so a guest's rows are a plain list.
+    Widget rowBuilder(BuildContext context, int i) {
+      final item = upNext[i];
+      return Dismissible(
+        key: ValueKey('q-${item.uid}'),
+        direction: mayRemove(item)
+            ? DismissDirection.endToStart
+            : DismissDirection.none,
+        background: Container(
+          color: c.danger,
+          alignment: Alignment.centerRight,
+          padding: const EdgeInsets.only(right: Space.xl),
+          child: const Icon(Icons.delete_outline_rounded, color: Colors.white),
+        ),
+        onDismissed: (_) => unawaited(facade.removeFromQueue(base + i)),
+        child: _QueueRow(
+          item: item,
+          onTap: () => unawaited(facade.jumpToQueueIndex(base + i)),
+          handle: mayArrange
+              ? ReorderableDragStartListener(
+                  index: i,
+                  child: const Padding(
+                    padding: EdgeInsets.all(Space.md),
+                    child: Icon(Icons.drag_handle_rounded),
+                  ),
+                )
+              : null,
+        ),
+      );
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -78,7 +128,7 @@ class _QueueSheet extends ConsumerWidget {
                   )),
                   child: const Text('Save'),
                 ),
-              if (upNext.isNotEmpty)
+              if (upNext.isNotEmpty && mayArrange)
                 TextButton(
                   onPressed: () => unawaited(facade.clearUpNext()),
                   child: const Text('Clear'),
@@ -105,42 +155,23 @@ class _QueueSheet extends ConsumerWidget {
           )
         else
           Expanded(
-            child: ReorderableListView.builder(
-              buildDefaultDragHandles: false,
-              padding: const EdgeInsets.only(bottom: Space.xxl),
-              itemCount: upNext.length,
-              onReorderItem: (oldIndex, newIndex) {
-                HapticFeedback.selectionClick();
-                unawaited(facade.moveInQueue(base + oldIndex, base + newIndex));
-              },
-              itemBuilder: (context, i) {
-                final item = upNext[i];
-                return Dismissible(
-                  key: ValueKey('q-${item.uid}'),
-                  direction: DismissDirection.endToStart,
-                  background: Container(
-                    color: c.danger,
-                    alignment: Alignment.centerRight,
-                    padding: const EdgeInsets.only(right: Space.xl),
-                    child: const Icon(Icons.delete_outline_rounded,
-                        color: Colors.white),
+            child: mayArrange
+                ? ReorderableListView.builder(
+                    buildDefaultDragHandles: false,
+                    padding: const EdgeInsets.only(bottom: Space.xxl),
+                    itemCount: upNext.length,
+                    onReorderItem: (oldIndex, newIndex) {
+                      HapticFeedback.selectionClick();
+                      unawaited(
+                          facade.moveInQueue(base + oldIndex, base + newIndex));
+                    },
+                    itemBuilder: rowBuilder,
+                  )
+                : ListView.builder(
+                    padding: const EdgeInsets.only(bottom: Space.xxl),
+                    itemCount: upNext.length,
+                    itemBuilder: rowBuilder,
                   ),
-                  onDismissed: (_) =>
-                      unawaited(facade.removeFromQueue(base + i)),
-                  child: _QueueRow(
-                    item: item,
-                    onTap: () => unawaited(facade.jumpToQueueIndex(base + i)),
-                    handle: ReorderableDragStartListener(
-                      index: i,
-                      child: const Padding(
-                        padding: EdgeInsets.all(Space.md),
-                        child: Icon(Icons.drag_handle_rounded),
-                      ),
-                    ),
-                  ),
-                );
-              },
-            ),
           ),
       ],
     );
