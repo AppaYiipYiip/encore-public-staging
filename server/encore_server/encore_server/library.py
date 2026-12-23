@@ -49,13 +49,23 @@ MAX_PERSON_NAME = 60
 _DROPPED_IN_NAME = frozenset("\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069")
 
 
+def storable(text: str) -> bool:
+    """Whether the database can keep [text]. An app's string is UTF-16, and a cut at a length can leave half a character (a lone
+    surrogate): JSON carries it, no encoding does, so it would fail the write itself."""
+    try:
+        text.encode("utf-8")
+    except UnicodeEncodeError:
+        return False
+    return True
+
+
 def person_name(value: object, fallback: str) -> str:
     """A person's display name, cleaned the one way: runs of space become one, on one line, with no control character, at most
     [MAX_PERSON_NAME] characters; [fallback] when nothing that shows is left. The same rule for a name typed at setup, chosen by an
     invited person, edited in the profile, or held by the music server."""
     text = " ".join(value.split()) if isinstance(value, str) else ""
-    text = "".join(ch for ch in text if unicodedata.category(ch) != "Cc" and ch not in _DROPPED_IN_NAME)
-    shown = text[:MAX_PERSON_NAME]
+    text = "".join(ch for ch in text if unicodedata.category(ch) != "Cc" and ch not in _DROPPED_IN_NAME and storable(ch))
+    shown = text.strip()[:MAX_PERSON_NAME]
     # A name is something that shows: a zero-width space, a byte-order mark or a lone combining mark renders blank in a list.
     if not any(unicodedata.category(ch)[0] in "LNPS" for ch in shown):
         return fallback
@@ -164,6 +174,8 @@ def _clean_name(name: object) -> str:
     text = " ".join(name.split()) if isinstance(name, str) else ""
     if not text:
         raise ApiError("validation", "A playlist needs a name.")
+    if not storable(text):
+        raise ApiError("validation", "That name has half a character in it. Type it again.")
     return text[:MAX_PLAYLIST_NAME]
 
 
@@ -179,12 +191,8 @@ def _clean_comment(comment: object) -> str | None:
     text = " ".join(comment.split())
     if len(text) > MAX_PLAYLIST_COMMENT:
         raise ApiError("validation", refused)
-    try:
-        text.encode("utf-8")
-    except UnicodeEncodeError:
-        # An app's string is UTF-16 and a cut at a length can leave half a character (a lone surrogate): JSON carries it, no
-        # encoding does, so it would fail the write itself - say it is the client's mistake instead.
-        raise ApiError("validation", refused) from None
+    if not storable(text):
+        raise ApiError("validation", refused)
     return text or None
 
 
