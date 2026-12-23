@@ -195,13 +195,18 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
         );
         if (!mounted) return;
         switch (checked) {
-          case Err():
-            // The account exists (the invitation is used): say how to go on.
+          case Err(:final failure):
+            // The account exists (the invitation is used): say how to go on. A locked
+            // account is told by the server's own sentence, which says what to do.
             setState(() {
               _step = null;
-              _error = 'Your account "$accountName" is made, but signing '
-                  'in did not work just now. Tap "I already have an account" and '
-                  'sign in with the name and password you just chose.';
+              _error = switch (failure) {
+                AuthFailure(:final locked, :final message) when locked =>
+                  message,
+                _ => 'Your account "$accountName" is made, but signing '
+                    'in did not work just now. Tap "I already have an account" and '
+                    'sign in with the name and password you just chose.',
+              };
             });
             return;
           case Ok(:final value):

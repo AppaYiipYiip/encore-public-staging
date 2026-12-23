@@ -92,6 +92,80 @@ void main() {
       expect(result.failureOrNull!.isRetryable, isFalse);
     });
 
+    test('HTTP 403 with the server\'s lock sentence keeps it, word for word',
+        () async {
+      const locked =
+          'This account is locked. Ask the owner of this server to unlock it.';
+      final adapter = FakeHttpAdapter(routes: {
+        'ping': (_) => FakeResponse.json(subsonicError(0, locked), status: 403),
+      });
+      final result = await _client(adapter).ping();
+
+      final failure = result.failureOrNull! as AuthFailure;
+      expect(failure.locked, isTrue);
+      expect(failure.message, locked);
+    });
+
+    test('the public door\'s own error shape for the lock is read too',
+        () async {
+      const locked =
+          'This account is locked. Ask the owner of this server to unlock it.';
+      final adapter = FakeHttpAdapter(routes: {
+        'ping': (_) => FakeResponse.json({
+              'error': {
+                'code': 'forbidden',
+                'message': locked,
+                'retryable': false,
+              },
+            }, status: 403),
+      });
+      final result = await _client(adapter).ping();
+
+      final failure = result.failureOrNull! as AuthFailure;
+      expect(failure.locked, isTrue);
+      expect(failure.message, locked);
+    });
+
+    test('an ordinary 403 keeps our sentence, never the music server\'s text',
+        () async {
+      final adapter = FakeHttpAdapter(routes: {
+        'ping': (_) => FakeResponse.json(
+            subsonicError(50, 'the music server said anything at all'),
+            status: 403),
+      });
+      final result = await _client(adapter).ping();
+
+      final failure = result.failureOrNull! as AuthFailure;
+      expect(failure.locked, isFalse);
+      expect(failure.message, 'Not authorised');
+    });
+
+    test('a wrong password (HTTP 401) keeps our sentence', () async {
+      final adapter = FakeHttpAdapter(routes: {
+        'ping': (_) => FakeResponse.json(
+            subsonicError(40, 'Wrong username or password'),
+            status: 401),
+      });
+      final result = await _client(adapter).ping();
+
+      final failure = result.failureOrNull! as AuthFailure;
+      expect(failure.locked, isFalse);
+      expect(failure.message, 'Not authorised');
+    });
+
+    test('too many tries (HTTP 429) keeps our sentence', () async {
+      final adapter = FakeHttpAdapter(routes: {
+        'ping': (_) => FakeResponse.json(
+            subsonicError(
+                0, 'Too many wrong tries. Wait a moment and try again.'),
+            status: 429),
+      });
+      final result = await _client(adapter).ping();
+
+      final failure = result.failureOrNull! as ServerFailure;
+      expect(failure.message, 'Server error (429)');
+    });
+
     test('Subsonic error 70 -> NotFoundFailure', () async {
       final adapter = FakeHttpAdapter(routes: {
         'getAlbum': (_) => FakeResponse.json(subsonicError(70, 'gone')),

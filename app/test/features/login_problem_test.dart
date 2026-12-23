@@ -168,6 +168,40 @@ void main() {
     });
 
     testWidgets(
+        'CN-25: signing in again to a locked account says the server\'s sentence, word for word',
+        (tester) async {
+      const locked =
+          'This account is locked. Ask the owner of this server to unlock it.';
+      final adapter = FakeHttpAdapter(routes: {
+        'ping': (_) => FakeResponse.json(subsonicError(0, locked), status: 403),
+      });
+      final app = await pumpApp(tester, overrides: [
+        syncStatusProvider.overrideWith((ref) => Stream.value(refused())),
+        serverSetupServiceProvider.overrideWith((ref) => ServerSetupService(
+              db: ref.watch(databaseProvider),
+              credentials: ref.watch(credentialStoreProvider),
+              dioFactory: () => fakeDio(adapter),
+            )),
+      ]);
+      await settle(tester);
+
+      await tester.tap(find.byKey(const Key('login-problem-banner')));
+      await settle(tester);
+      await tester.enterText(
+          find.byKey(const Key('sign-in-again-password')), 'a password');
+      await tester.tap(find.text('Sign in'));
+      await settle(tester);
+
+      expect(find.text(locked), findsOneWidget);
+      expect(
+          find.text('That password was not accepted. Check it and try again.'),
+          findsNothing);
+      expect(find.byKey(const Key('sign-in-again-password')), findsOneWidget,
+          reason: 'still on the prompt');
+      await closeApp(tester, app.db);
+    });
+
+    testWidgets(
         'a sign-in that THROWS says one plain sentence, keeps the password, and can be pressed again',
         (tester) async {
       final service = _FakeSetup(accept: 'new-password', throwOnce: true);

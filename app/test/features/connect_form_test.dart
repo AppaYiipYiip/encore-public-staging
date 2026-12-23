@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../support/fake_http.dart';
 import '../support/test_app.dart';
 
 /// The typed form of the first screen ("I already have an account", `docs/31` CN-30 and CN-31, `docs/32` JN-2 and JN-9): an address, a
@@ -79,6 +80,33 @@ void main() {
           findsOneWidget);
       expect(setup.checks, hasLength(1));
       expect(setup.saved, isEmpty);
+      await closeApp(tester, app.db);
+    });
+
+    testWidgets(
+        'CN-25: a locked account is told the server\'s sentence, word for word',
+        (tester) async {
+      const locked =
+          'This account is locked. Ask the owner of this server to unlock it.';
+      final adapter = FakeHttpAdapter(routes: {
+        'ping': (_) => FakeResponse.json(subsonicError(0, locked), status: 403),
+      });
+      final app = await pumpApp(tester, seeded: false, overrides: [
+        serverSetupServiceProvider.overrideWith((ref) => ServerSetupService(
+              db: ref.watch(databaseProvider),
+              credentials: ref.watch(credentialStoreProvider),
+              dioFactory: () => fakeDio(adapter),
+            )),
+      ]);
+
+      await fill(tester);
+      await connect(tester);
+
+      expect(find.text(locked), findsOneWidget);
+      expect(
+          find.text('The server is there, but the username or password was '
+              'not accepted.'),
+          findsNothing);
       await closeApp(tester, app.db);
     });
 

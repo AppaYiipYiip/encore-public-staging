@@ -161,6 +161,8 @@ class _SignInAgainScreenState extends ConsumerState<SignInAgainScreen> {
         case Err(:final failure):
           setState(() {
             _error = switch (failure) {
+              // The server's own sentence (a locked account says how to be unlocked): shown as it is.
+              AuthFailure(:final locked, :final message) when locked => message,
               AuthFailure() =>
                 'That password was not accepted. Check it and try again.',
               NetworkFailure() =>
