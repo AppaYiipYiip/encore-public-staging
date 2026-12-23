@@ -604,7 +604,7 @@ class DownloadManager {
               (t) => t.serverId.equals(serverId) & t.id.equals(row.trackId)))
         .getSingleOrNull();
     if (track == null || track.deletedAtMs != null) {
-      await _repo.markFailed(row.trackId, 'Track is no longer on the server');
+      await _markFailed(row.trackId, 'Track is no longer on the server');
       return;
     }
     final wanted = _transferQuality(row);
@@ -656,7 +656,7 @@ class DownloadManager {
       _waitingForServer.add(row.trackId);
     } on Object catch (error) {
       _inFlight.remove(row.trackId);
-      await _repo.markFailed(row.trackId, '$error');
+      await _markFailed(row.trackId, '$error');
     }
   }
 
@@ -843,7 +843,7 @@ class DownloadManager {
       }
       await _giveUp(trackId, true, reason);
     } else {
-      await _repo.markFailed(trackId, reason);
+      await _markFailed(trackId, reason);
       await _pump();
     }
   }
@@ -1149,13 +1149,32 @@ class DownloadManager {
     return null;
   }
 
+  /// Records that a first download failed, with ONE line in the log: the reason, and never an address, an
+  /// account or a token (see [_logReason]). The person is told by the download's own line ("did not come"),
+  /// not by a second message.
+  Future<void> _markFailed(String trackId, String reason) async {
+    Log.warn('downloads', 'could not download $trackId: ${_logReason(reason)}');
+    await _repo.markFailed(trackId, reason);
+  }
+
+  /// The reason of a failed download as the log may say it: [scrubSecrets] hides credentials; a link is
+  /// replaced whole (it names the server and can carry an account), and so is an account or a bare
+  /// address that stands alone.
+  static String _logReason(String reason) {
+    var out = scrubSecrets(reason);
+    out = out.replaceAll(RegExp(r'[A-Za-z][A-Za-z0-9+.-]*://\S+'), '<address>');
+    out = out.replaceAll(RegExp(r'[\w.+-]+@[\w-]+(?:\.[\w-]+)+'), '<account>');
+    out = out.replaceAll(RegExp(r'\b(?:\d{1,3}\.){3}\d{1,3}\b'), '<address>');
+    return out;
+  }
+
   /// A finished transfer that cannot be kept. A refresh leaves the old copy
   /// playable; a first download is a failure with a back-off.
   Future<void> _giveUp(String trackId, bool isRefresh, String reason) async {
     if (isRefresh) {
       await _repo.restoreDone(trackId, reason);
     } else {
-      await _repo.markFailed(trackId, reason);
+      await _markFailed(trackId, reason);
     }
     await _pump();
   }

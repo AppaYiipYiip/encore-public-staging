@@ -122,7 +122,8 @@ class _TrackMenu extends ConsumerWidget {
     final c = context.colors;
     final quality = qualityLabel(suffix: track.suffix, bitRate: track.bitRate);
     // Three states of "is this song on the phone" (D-32): chosen by the person for this song alone, there only because of a downloaded
-    // playlist or album (cannot be removed from here: that one still wants it), or not there.
+    // playlist or album (cannot be removed from here: that one still wants it), or not there. The FILE decides, never the pin alone: a
+    // download that failed keeps its pin (and its back-off), so Remove download must not be offered for a song that is not there.
     final ownDownload = ref
             .watch(pinStateProvider((PinTargetType.track, track.id)))
             .value
@@ -213,7 +214,7 @@ class _TrackMenu extends ConsumerWidget {
                 ));
               },
             ),
-            if (ownDownload)
+            if (onPhone && ownDownload)
               _Action(
                 icon: Icons.arrow_circle_down_rounded,
                 iconColor: c.accent,

@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:encore/core/clock.dart';
+import 'package:encore/core/logger.dart';
 import 'package:encore/data/db/app_database.dart';
 import 'package:encore/data/downloads/download_manager.dart';
 import 'package:encore/data/downloads/download_planner.dart';
@@ -106,6 +107,32 @@ void main() {
     await manager.reconcile();
     expect(
         transport.requestFor('t2').relativePath, 'downloads/$serverId/t2.flac');
+  });
+
+  test(
+      'a failed download writes one log line with the reason, and no '
+      'address, account or token', () async {
+    Log.clear();
+    await repo.pin(PinTargetType.track, 't1');
+    await manager.reconcile();
+
+    final address = [10, 0, 0, 7].join('.');
+    transport.fail(
+        't1',
+        'HTTP 500 at http://music.example/stream?token=abc123 '
+            'from $address (listener@example.com)');
+    await manager.settled();
+
+    expect((await row('t1')).state, DownloadState.failed);
+    final lines =
+        Log.recent.where((r) => r.message.contains('could not download t1'));
+    expect(lines, hasLength(1), reason: 'one line, not one per update');
+    final said = lines.single.message;
+    expect(said, contains('HTTP 500'), reason: 'the reason is there');
+    expect(said, isNot(contains('music.example')));
+    expect(said, isNot(contains('abc123')));
+    expect(said, isNot(contains(address)));
+    expect(said, isNot(contains('listener@example.com')));
   });
 
   test('a finished transfer is recorded with size and audio key', () async {

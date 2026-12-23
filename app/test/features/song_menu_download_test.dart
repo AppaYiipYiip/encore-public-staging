@@ -112,6 +112,41 @@ void main() {
   });
 
   testWidgets(
+      'a song pinned but not on the phone offers Download again, not Remove download',
+      (tester) async {
+    final app = await pumpApp(tester, size: const Size(390, 1400));
+    await pin(app.db, app.serverId, 'track', 'al1-t1');
+    await open(tester, '/home/album/al1');
+    await longPressFirstSong(tester);
+
+    expect(find.text('Remove download'), findsNothing,
+        reason: 'no file of the song is on the phone');
+    expect(find.text('Download'), findsOneWidget);
+
+    await tester.tap(find.text('Download'));
+    await settle(tester);
+    final pins = await app.db.select(app.db.pins).get();
+    expect(pins.map((p) => (p.targetType, p.targetId)), [('track', 'al1-t1')],
+        reason: 'the pin was already there and is not removed');
+    await closeApp(tester, app.db);
+  });
+
+  testWidgets(
+      'a song pinned through its playlist but not on the phone still offers Download',
+      (tester) async {
+    final app = await pumpApp(tester, size: const Size(390, 1400));
+    await pin(
+        app.db, app.serverId, 'playlist', 'pl2'); // Late night: al1-t1 ...
+    await open(tester, '/home/album/al1');
+    await longPressFirstSong(tester);
+
+    expect(find.text('Remove download'), findsNothing);
+    expect(find.text('Downloaded'), findsNothing, reason: 'no file yet');
+    expect(find.text('Download'), findsOneWidget);
+    await closeApp(tester, app.db);
+  });
+
+  testWidgets(
       'a song with its own download offers Remove download, and choosing it takes it off',
       (tester) async {
     final app = await pumpApp(tester, size: const Size(390, 1400));
