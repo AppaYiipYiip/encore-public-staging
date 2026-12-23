@@ -48,6 +48,10 @@ class PageTest(unittest.TestCase):
         subprocess.run(["git", "init", "--bare", "-q", str(self.remote)], check=True)
         self.page = self.base / "page"
         subprocess.run(["git", "clone", "-q", str(self.remote), str(self.page)], check=True)
+        # A made-up identity in the temp repo: git needs one even for a conflicting merge (it refuses before writing
+        # MERGE_HEAD), and a CI machine has none - only this repository's own checkout does.
+        git(self.page, "config", "user.name", "Test")
+        git(self.page, "config", "user.email", "t@example.invalid")
         commit(self.page, "docs/roadmap/status.json", "{}", "the plan", date=DAY)
         commit(self.page, "docs/requirements/progress.json", '{"bars": []}', "the count", date=DAY)
         git(self.page, "branch", "-M", "main")

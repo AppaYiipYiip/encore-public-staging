@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import http.client
 import json
+import os
 import re
 import subprocess
 import sys
@@ -286,14 +287,17 @@ class UsageTests(unittest.TestCase):
 
 class PathTests(unittest.TestCase):
     def test_the_defaults_name_no_person_and_a_setting_or_argument_wins(self):
-        root = Path("C:/somewhere/checkout")
+        root = temp() / "checkout"      # absolute on every system: "C:/..." is a relative path on Linux
+        # Windows has the owner's D: work folder; elsewhere the same layout under the home folder, because "D:/..." is a
+        # relative path on Linux and would land inside the checkout (CI runs the roadmap tests on Linux).
+        work = Path("D:/encore-work") if os.name == "nt" else Path.home() / "encore-work"
         op, qd, us, wf, nf, kf = rb.owner_paths(root, env={})
         self.assertEqual(op, root / "local" / "trail" / "OPEN.md")
-        self.assertEqual(qd, Path("D:/encore-work/queue"))
+        self.assertEqual(qd, work / "queue")
         self.assertEqual(us, qd / "usage.csv")
         self.assertEqual(wf, root / "local" / "trail" / "wishes.json")       # beside OPEN.md
         self.assertEqual(nf, root / "local" / "trail" / "roadmap-now.json")
-        self.assertEqual(kf, Path("D:/encore-work/faults/FULLY-WORKING.md"))
+        self.assertEqual(kf, work / "faults" / "FULLY-WORKING.md")
         self.assertEqual(rb.owner_paths(root, env={"ENCORE_OPEN_FILE": "x/OPEN.md"})[0], root / "x" / "OPEN.md")
         self.assertEqual(rb.owner_paths(root, open_file="y/OPEN.md", env={"ENCORE_OPEN_FILE": "x/OPEN.md"})[0], root / "y" / "OPEN.md")
         self.assertEqual(rb.owner_paths(root, open_file="y/OPEN.md", env={})[3], root / "y" / "wishes.json")

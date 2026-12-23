@@ -68,8 +68,11 @@ BOOK_CSP = ("default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inl
 ENV_OPEN, ENV_QUEUE, ENV_USAGE = "ENCORE_OPEN_FILE", "ENCORE_QUEUE_DIR", "ENCORE_USAGE_FILE"
 ENV_WISHES, ENV_NOW, ENV_WORKING = "ENCORE_WISHES_FILE", "ENCORE_ROADMAP_NOW", "ENCORE_WORKING_FILE"
 DEFAULT_OPEN = Path("local/trail/OPEN.md")        # under the checkout root; wishes.json and roadmap-now.json sit beside it
-DEFAULT_QUEUE = Path("D:/encore-work/queue")      # the helpers' work queue on this computer
-DEFAULT_WORKING = Path("D:/encore-work/faults/FULLY-WORKING.md")   # the three lists of what fully works, on this computer
+#: The helpers' work folder on this computer: D:/encore-work on Windows, the same layout under the home folder elsewhere,
+#: because "D:/..." is a relative path on Linux and would silently land inside the checkout there.
+WORK_FOLDER = Path("D:/encore-work") if os.name == "nt" else Path.home() / "encore-work"
+DEFAULT_QUEUE = WORK_FOLDER / "queue"             # the helpers' work queue
+DEFAULT_WORKING = WORK_FOLDER / "faults" / "FULLY-WORKING.md"   # the three lists of what fully works
 
 
 def code_hash() -> str:
