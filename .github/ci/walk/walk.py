@@ -633,6 +633,9 @@ def wait_signed_in(seconds: float) -> None:
             "Enter your password",
             "was not accepted",
             "Can't reach",
+            # The server's one sentence for a locked account (routes/common.py LOCKED, shown
+            # as it is by connect_screen): no password can work, so do not wait out the 180 s.
+            "This account is locked. Ask the owner of this server to unlock it.",
         ):
             if any(problem in label for label in labels):
                 raise Fail(f"signing in failed: {problem!r} is on screen")
