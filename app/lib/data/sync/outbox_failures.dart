@@ -134,6 +134,11 @@ class OutboxFailures {
         return 'Change a playlist';
       case OutboxKind.playlistDelete:
         return 'Delete a playlist';
+      // The Encore outbox kinds (data/encore/encore_mutations.dart), in the same words as their plain twins.
+      case 'e.playlist.rename':
+        return p?.containsKey('comment') == true
+            ? 'Change a playlist description'
+            : 'Rename a playlist';
       default:
         return 'A change';
     }

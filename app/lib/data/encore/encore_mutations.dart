@@ -19,7 +19,8 @@ abstract final class EncoreOutboxKind {
   /// `{ "playlistId": "pl_...", "entryIds": ["pe_..."] }`
   static const playlistRemove = 'e.playlist.remove';
 
-  /// `{ "playlistId": "pl_...", "name": "..." }`
+  /// `{ "playlistId": "pl_...", "name": "...", "comment": "..."? }` (a comment key, even empty,
+  /// means the description is part of the edit; without it an older queued rename changes only the name)
   static const playlistRename = 'e.playlist.rename';
 
   /// `{ "id": "pl_..." }`
@@ -193,6 +194,36 @@ class EncorePlaylistEditor implements PlaylistEditor {
           .write(PlaylistsCompanion(name: Value(title)));
       await _enqueue(EncoreOutboxKind.playlistRename,
           {'playlistId': playlistId, 'name': title});
+    });
+    _onQueued?.call();
+    return true;
+  }
+
+  /// The name and the description together, as the Edit playlist page saves them: both are kept on
+  /// the phone first and delivered in order. [comment] `null` leaves the description alone (a server
+  /// that does not keep one is sent only the name); an empty text clears it.
+  @override
+  Future<bool> setDetails(String playlistId,
+      {required String name, String? comment}) async {
+    final title = name.trim();
+    if (title.isEmpty || !await _editable(playlistId)) return false;
+    final text = comment?.trim();
+    await _db.transaction(() async {
+      await (_db.update(_db.playlists)
+            ..where(
+                (p) => p.serverId.equals(serverId) & p.id.equals(playlistId)))
+          .write(PlaylistsCompanion(
+        name: Value(title),
+        comment: text == null
+            ? const Value.absent()
+            : Value(text.isEmpty ? null : text),
+      ));
+      await _enqueue(EncoreOutboxKind.playlistRename, {
+        'playlistId': playlistId,
+        'name': title,
+        // The key itself says the description is part of this edit: a pull protects it until it is delivered.
+        if (text != null) 'comment': text,
+      });
     });
     _onQueued?.call();
     return true;

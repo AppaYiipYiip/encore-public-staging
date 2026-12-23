@@ -208,6 +208,37 @@ void main() {
       expect(await editor.rename('pl_nope', 'x'), isFalse);
       expect(await editor.removeAt('pl_nope', 0), isFalse);
     });
+
+    test('an offline comment edit is kept across a restart and sent in order',
+        () async {
+      final id = await editor.create('Road trip', trackIds: [a]);
+      await outbox.flush();
+      server.online = false;
+
+      await editor.setDetails(id,
+          name: 'Road trip home', comment: 'Songs for the long way home.');
+
+      // The app was killed and opened again: the text and the waiting edit are rows
+      // in the database, not state of the editor, so both survive.
+      final row = await (db.select(db.playlists)..where((p) => p.id.equals(id)))
+          .getSingle();
+      expect((row.name, row.comment),
+          ('Road trip home', 'Songs for the long way home.'));
+      expect(await db.select(db.outbox).get(), hasLength(1),
+          reason: 'the edit waits in the outbox');
+
+      await outbox.flush();
+      expect(server.playlists[id]!['name'], 'Road trip',
+          reason: 'offline, nothing reached the server');
+
+      server.online = true;
+      clock.advance(const Duration(hours: 1));
+      await outbox.flush();
+
+      expect(server.playlists[id]!['name'], 'Road trip home');
+      expect(server.playlists[id]!['comment'], 'Songs for the long way home.');
+      expect(await db.select(db.outbox).get(), isEmpty);
+    });
   });
 
   group('likes and plays', () {

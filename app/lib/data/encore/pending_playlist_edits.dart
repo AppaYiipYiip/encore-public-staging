@@ -11,12 +11,17 @@ import 'encore_mutations.dart' show EncoreOutboxKind;
 class PendingPlaylistEdits {
   const PendingPlaylistEdits({
     this.renamed = const {},
+    this.described = const {},
     this.deleted = const {},
     this.removedEntries = const {},
   });
 
   /// Playlists with a rename waiting (the person's name is on the screen and not sent yet).
   final Set<String> renamed;
+
+  /// Playlists with a description edit waiting (the person's text is on the screen and not sent yet). Only the edits whose payload carries
+  /// a comment: an older waiting rename changes nothing about the description, so another device's description still arrives.
+  final Set<String> described;
 
   /// Playlists with a delete waiting (the playlist is gone from the screen, the server still has it).
   final Set<String> deleted;
@@ -25,7 +30,10 @@ class PendingPlaylistEdits {
   final Set<String> removedEntries;
 
   bool get isEmpty =>
-      renamed.isEmpty && deleted.isEmpty && removedEntries.isEmpty;
+      renamed.isEmpty &&
+      described.isEmpty &&
+      deleted.isEmpty &&
+      removedEntries.isEmpty;
 }
 
 Future<PendingPlaylistEdits> pendingPlaylistEdits(
@@ -41,6 +49,7 @@ Future<PendingPlaylistEdits> pendingPlaylistEdits(
             ])))
       .get();
   final renamed = <String>{};
+  final described = <String>{};
   final deleted = <String>{};
   final removed = <String>{};
   for (final row in rows) {
@@ -54,7 +63,10 @@ Future<PendingPlaylistEdits> pendingPlaylistEdits(
     switch (row.kind) {
       case EncoreOutboxKind.playlistRename:
         final id = payload['playlistId'];
-        if (id is String) renamed.add(id);
+        if (id is String) {
+          renamed.add(id);
+          if (payload.containsKey('comment')) described.add(id);
+        }
       case EncoreOutboxKind.playlistDelete:
         final id = payload['id'];
         if (id is String) deleted.add(id);
@@ -64,5 +76,8 @@ Future<PendingPlaylistEdits> pendingPlaylistEdits(
     }
   }
   return PendingPlaylistEdits(
-      renamed: renamed, deleted: deleted, removedEntries: removed);
+      renamed: renamed,
+      described: described,
+      deleted: deleted,
+      removedEntries: removed);
 }

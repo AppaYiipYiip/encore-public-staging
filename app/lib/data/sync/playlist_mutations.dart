@@ -20,6 +20,12 @@ abstract interface class PlaylistEditor {
 
   Future<bool> rename(String playlistId, String name);
 
+  /// Keeps [name] and, where the server has a description, [comment]: `null` leaves the
+  /// description alone, an empty text clears it. `false` (nothing changed) when the playlist
+  /// cannot be edited. A plain music server has no description to keep: it renames only.
+  Future<bool> setDetails(String playlistId,
+      {required String name, String? comment});
+
   Future<void> delete(String playlistId);
 }
 
@@ -213,6 +219,13 @@ class PlaylistMutations implements PlaylistEditor {
     _onQueued?.call();
     return true;
   }
+
+  /// A plain music server's playlist has no description of its own (its `comment` is the music
+  /// server's, written back on every sync): the page shows no field for it, and only the name is kept.
+  @override
+  Future<bool> setDetails(String playlistId,
+          {required String name, String? comment}) =>
+      rename(playlistId, name);
 
   // ------------------------------------------------------------------ delete
 

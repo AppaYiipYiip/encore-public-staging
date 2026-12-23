@@ -680,8 +680,15 @@ class EncoreApi {
   Future<Result<void>> createPlaylist(String id, String name) => guard(
       () async => _send('POST', '/playlists', body: {'id': id, 'name': name}));
 
-  Future<Result<void>> renamePlaylist(String id, String name) =>
-      guard(() async => _send('PATCH', '/playlists/$id', body: {'name': name}));
+  /// Renames a playlist, and changes its description too when [withComment] is set ([comment]
+  /// `null` or empty clears it): the server changes only the fields it is sent, so a call that
+  /// names the name alone leaves the description and the picture as they were.
+  Future<Result<void>> renamePlaylist(String id, String name,
+          {bool withComment = false, String? comment}) =>
+      guard(() async => _send('PATCH', '/playlists/$id', body: {
+            'name': name,
+            if (withComment) 'comment': comment,
+          }));
 
   Future<Result<void>> deletePlaylist(String id) =>
       guard(() async => _send('DELETE', '/playlists/$id'));

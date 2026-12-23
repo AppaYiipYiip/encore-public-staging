@@ -293,14 +293,16 @@ void main() {
       await closeApp(tester, app.db);
     });
 
-    testWidgets('rename', (tester) async {
+    testWidgets('edit playlist renames', (tester) async {
       final app = await pump(tester);
       await open(tester, '/home/playlist/pl2');
 
       await tester.tap(find.byTooltip('More options').first);
       await settle(tester);
-      await tester.tap(find.text('Rename playlist'));
+      await tester.tap(find.text('Edit playlist'));
       await settle(tester);
+      expect(find.text('DESCRIPTION'), findsNothing,
+          reason: 'a plain music server has nowhere to keep one');
       await tester.enterText(find.byType(TextField), 'After hours');
       await tester.tap(find.text('Save'));
       await settle(tester);
@@ -343,7 +345,7 @@ void main() {
       await settle(tester);
       await tester.tap(find.byTooltip('More options').first);
       await settle(tester);
-      expect(find.text('Rename playlist'), findsNothing);
+      expect(find.text('Edit playlist'), findsNothing);
       expect(find.text('Delete playlist'), findsNothing);
       await closeApp(tester, app.db);
     });
@@ -367,7 +369,7 @@ void main() {
       await settle(tester);
       expect(find.text('Play next'), findsNothing);
       expect(find.text('Add to queue'), findsNothing);
-      expect(find.text('Rename playlist'), findsOneWidget);
+      expect(find.text('Edit playlist'), findsOneWidget);
       await closeApp(tester, app.db);
     });
 

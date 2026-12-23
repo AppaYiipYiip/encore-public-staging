@@ -482,4 +482,69 @@ void main() {
           reason: 'the person removed it here; that is not sent yet');
     });
   });
+
+  // The playlist's description (the server's `comment`, docs/17): read from the server on a pull,
+  // and never overwritten while the person's own edit waits.
+  group("a playlist's description", () {
+    Future<PlaylistRow> playlist() => (db.select(db.playlists)
+          ..where((p) => p.serverId.equals(serverId) & p.id.equals(_pl1)))
+        .getSingle();
+
+    Future<void> queueEdit(String text) =>
+        db.into(db.outbox).insert(OutboxCompanion.insert(
+              serverId: serverId,
+              kind: 'e.playlist.rename',
+              payloadJson: jsonEncode({
+                'playlistId': _pl1,
+                'name': 'Road trip',
+                'comment': text,
+              }),
+              createdAtMs: 1,
+            ));
+
+    test(
+        "another device's comment arrives on a pull, and a comment edit that is still waiting is not undone by it",
+        () async {
+      server.addPlaylist(_pl1, 'Road trip', [],
+          comment: 'Songs for the long way home.');
+      await sync.pullChanges();
+      expect((await playlist()).comment, 'Songs for the long way home.',
+          reason: 'the pull keeps the description the server has');
+
+      await server.call('PATCH', '/encore/api/v1/playlists/$_pl1',
+          {'comment': 'From the other phone.'});
+      await sync.pullChanges();
+      expect((await playlist()).comment, 'From the other phone.',
+          reason: 'another device\'s description arrives');
+
+      // The person edits here, offline; it is not sent yet. The other device edits too.
+      await (db.update(db.playlists)..where((p) => p.id.equals(_pl1)))
+          .write(const PlaylistsCompanion(comment: Value('Mine, not sent.')));
+      await queueEdit('Mine, not sent.');
+      await server.call('PATCH', '/encore/api/v1/playlists/$_pl1',
+          {'comment': 'Theirs again.'});
+      await sync.pullChanges();
+      expect((await playlist()).comment, 'Mine, not sent.',
+          reason: 'the waiting edit is not overwritten by the pull');
+    });
+
+    test(
+        'a server from before the description does not erase what the person typed',
+        () async {
+      server.addPlaylist(_pl1, 'Road trip', []);
+      await sync.pullChanges();
+      // A server from before the comment sends no comment field at all.
+      server.playlists[_pl1]!.remove('comment');
+      await (db.update(db.playlists)..where((p) => p.id.equals(_pl1)))
+          .write(const PlaylistsCompanion(comment: Value('Typed here.')));
+
+      await server.call(
+          'PATCH', '/encore/api/v1/playlists/$_pl1', {'name': 'Road trip 2'});
+      await sync.pullChanges();
+
+      expect((await playlist()).comment, 'Typed here.',
+          reason:
+              'no field means the server cannot say, not that the description is empty');
+    });
+  });
 }

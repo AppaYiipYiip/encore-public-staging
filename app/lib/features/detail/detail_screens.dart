@@ -474,8 +474,14 @@ class _PlaylistScreenState extends ConsumerState<PlaylistScreen> {
         radius: Radii.hero,
       ),
       subtitleLines: [
+        // The description comes first, one line with an ellipsis (the screen reader still reads it whole), then the counts (rule 112).
         if (playlist.comment?.isNotEmpty == true)
-          _meta(context, playlist.comment!),
+          Text(
+            playlist.comment!,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: context.text.bodyMedium,
+          ),
         _meta(
           context,
           [
