@@ -20,6 +20,9 @@ from .music_names import person_of_music_user
 _MIN_GAP = 1e-6
 
 MAX_PLAYLIST_NAME = 200
+#: The most a playlist's comment (its one-line description) keeps: the server refuses a longer one instead of cutting it, because it is
+#: the page's field and the person can see and shorten it (the page names the same limit, docs/17).
+MAX_PLAYLIST_COMMENT = 300
 MAX_ENTRIES_PER_CALL = 500
 CHANGES_PAGE = 500
 
@@ -164,6 +167,27 @@ def _clean_name(name: object) -> str:
     return text[:MAX_PLAYLIST_NAME]
 
 
+def _clean_comment(comment: object) -> str | None:
+    """A playlist's comment as the server keeps it: one line (runs of space folded), trimmed, at most [MAX_PLAYLIST_COMMENT]
+    characters, or None when nothing is left. Not text, too long, or text the database cannot keep, is the client's mistake, said
+    in one sentence. Unlike a name it is never cut silently: the page shows the same limit and the person can shorten it."""
+    refused = f"A playlist's comment is text, at most {MAX_PLAYLIST_COMMENT} characters."
+    if comment is None:
+        return None
+    if not isinstance(comment, str):
+        raise ApiError("validation", refused)
+    text = " ".join(comment.split())
+    if len(text) > MAX_PLAYLIST_COMMENT:
+        raise ApiError("validation", refused)
+    try:
+        text.encode("utf-8")
+    except UnicodeEncodeError:
+        # An app's string is UTF-16 and a cut at a length can leave half a character (a lone surrogate): JSON carries it, no
+        # encoding does, so it would fail the write itself - say it is the client's mistake instead.
+        raise ApiError("validation", refused) from None
+    return text or None
+
+
 def _own_playlist(conn: sqlite3.Connection, person: str, playlist_id: str, *, include_deleted: bool = False) -> sqlite3.Row:
     row = conn.execute("SELECT * FROM playlist WHERE id = ?", (playlist_id,)).fetchone()
     if row is None or row["owner"] != person or (row["deleted_at"] is not None and not include_deleted):
@@ -171,8 +195,10 @@ def _own_playlist(conn: sqlite3.Connection, person: str, playlist_id: str, *, in
     return row  # type: ignore[no-any-return]
 
 
-def create_playlist(conn: sqlite3.Connection, person: str, playlist_id: str, name: object, cover: object = None) -> sqlite3.Row:
-    """Makes a playlist with the id the client chose (so a create that was retried is one playlist)."""
+def create_playlist(
+    conn: sqlite3.Connection, person: str, playlist_id: str, name: object, cover: object = None, comment: object = None
+) -> sqlite3.Row:
+    """Makes a playlist with the id the client chose (so a create that was retried is one playlist). [comment] is its description."""
     if not is_id(playlist_id, "pl"):
         raise ApiError("validation", "A playlist id looks like pl_ followed by 26 characters.")
     existing = conn.execute("SELECT * FROM playlist WHERE id = ?", (playlist_id,)).fetchone()
@@ -182,18 +208,23 @@ def create_playlist(conn: sqlite3.Connection, person: str, playlist_id: str, nam
         return existing  # type: ignore[no-any-return]
     now = now_ms()
     conn.execute(
-        "INSERT INTO playlist (id, owner, name, cover, created_at, updated_at) VALUES (?,?,?,?,?,?)",
-        (playlist_id, person, _clean_name(name), cover if isinstance(cover, str) else None, now, now),
+        "INSERT INTO playlist (id, owner, name, cover, comment, created_at, updated_at) VALUES (?,?,?,?,?,?,?)",
+        (playlist_id, person, _clean_name(name), cover if isinstance(cover, str) else None, _clean_comment(comment), now, now),
     )
     _touch(conn, person, "playlist", playlist_id)
     return conn.execute("SELECT * FROM playlist WHERE id = ?", (playlist_id,)).fetchone()  # type: ignore[no-any-return]
 
 
 def patch_playlist(conn: sqlite3.Connection, person: str, playlist_id: str, body: dict[str, Any]) -> sqlite3.Row:
+    """Changes the fields the body names and keeps the others: an app that sends only `name` loses nothing (docs/17)."""
     row = _own_playlist(conn, person, playlist_id)
     name = _clean_name(body["name"]) if "name" in body else row["name"]
     cover = body["cover"] if "cover" in body and (body["cover"] is None or isinstance(body["cover"], str)) else row["cover"]
-    conn.execute("UPDATE playlist SET name = ?, cover = ?, updated_at = ? WHERE id = ?", (name, cover, now_ms(), playlist_id))
+    comment = _clean_comment(body["comment"]) if "comment" in body else row["comment"]
+    conn.execute(
+        "UPDATE playlist SET name = ?, cover = ?, comment = ?, updated_at = ? WHERE id = ?",
+        (name, cover, comment, now_ms(), playlist_id),
+    )
     _touch(conn, person, "playlist", playlist_id)
     return conn.execute("SELECT * FROM playlist WHERE id = ?", (playlist_id,)).fetchone()  # type: ignore[no-any-return]
 
@@ -311,6 +342,7 @@ def playlist_json(conn: sqlite3.Connection, row: sqlite3.Row, *, with_entries: b
         "id": row["id"],
         "name": row["name"],
         "cover": row["cover"],
+        "comment": row["comment"],
         "collaborative": bool(row["collaborative"]),
         "sourceId": row["source_id"],
         "createdAt": row["created_at"],

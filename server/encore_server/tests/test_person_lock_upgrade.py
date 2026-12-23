@@ -52,7 +52,7 @@ def test_a_database_made_before_0031_upgrades_and_keeps_every_row(tmp_path: Path
             for table in ("person", "device", "reset_code")
         }
 
-    assert db.migrate(version=AFTER) == [31], "only the one new step"
+    assert db.migrate(version=AFTER) == [number for number, _, _ in Database._migrations() if number > 30], "every step after 30"
 
     with db.read() as conn:
         after = {
