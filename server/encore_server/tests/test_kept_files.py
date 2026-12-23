@@ -21,6 +21,7 @@ from tests.test_stream_route import DATA, Source
 V1 = "/encore/api/v1"
 AUDIO = bytes(range(256)) * 400  # 100 kB of "mp3"
 PICTURE = b"\xff\xd8\xff\xe0 pretend this is a jpeg " * 20
+PLACEHOLDER = b"RIFF\x00\x00\x00\x00WEBP the music server's made-up picture" * 20
 
 
 def streamed(data: bytes) -> Iterator[bytes]:
@@ -60,6 +61,14 @@ class MusicServer:
         if request.url.path.endswith("/getCoverArt.view"):
             if query.get("id") == "al-1":
                 return httpx.Response(200, headers={"content-type": "image/jpeg"}, content=PICTURE)
+            if query.get("id") == "al-2":
+                # The picture the music server makes up for an album it has no art for: a real image, marked no-store
+                # (measured on the dev server 2026-10-22, see app/lib/data/covers/cover_file_service.dart).
+                return httpx.Response(
+                    200,
+                    headers={"content-type": "image/webp", "cache-control": "no-store"},
+                    content=PLACEHOLDER,
+                )
             return httpx.Response(200, headers={"content-type": "application/json"}, content=b"{}")
         return httpx.Response(404)
 
@@ -165,6 +174,22 @@ def test_a_cover_has_a_signed_address_and_comes_from_the_music_server(rig) -> No
     assert response.headers["content-type"] == "image/jpeg" and "max-age" in response.headers["cache-control"]
     asked = music.requests[-1].url.params
     assert asked["id"] == "al-1" and asked["size"] == "300" and asked["u"] == "admin"
+
+
+def test_the_music_servers_made_up_picture_is_not_passed_on_as_a_real_one(rig) -> None:  # type: ignore[no-untyped-def]
+    """RS1-albumcover: an owned album with no art showed the music server's placeholder disc, cached for a day.
+
+    The music server marks that picture `no-store`; the app refuses exactly that marker (cover_file_service.dart), but this
+    route rewrote the header to a day's cache, so the disc was kept and drawn as if it were the album's cover."""
+    client, _source, _music = rig
+    url = client.get(f"{V1}/covers/al-2/url", params=creds("marwa")).json()["url"]
+
+    response = client.get(url)
+
+    assert response.status_code == 404, (
+        "the made-up picture was served as a real one "
+        f"({response.status_code}, {response.headers.get('cache-control')!r})"
+    )
 
 
 def test_covers_are_refused_without_the_signature_and_for_ids_that_are_not_ids(rig) -> None:  # type: ignore[no-untyped-def]
