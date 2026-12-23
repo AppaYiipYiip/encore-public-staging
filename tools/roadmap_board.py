@@ -41,11 +41,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import roadmap_launch as launch  # noqa: E402
 import roadmap_notes as rn  # noqa: E402
 import roadmap_plan as rp  # noqa: E402
+import roadmap_progress as pg  # noqa: E402
 import roadmap_work as rw  # noqa: E402
 
 TOOLS = Path(__file__).resolve().parent
 PAGE = TOOLS / "roadmap_board.html"
-CODE_FILES = ("roadmap_board.py", "roadmap_board.html", "roadmap_plan.py", "roadmap_notes.py", "roadmap_work.py", "roadmap_launch.py")
+CODE_FILES = ("roadmap_board.py", "roadmap_board.html", "roadmap_plan.py", "roadmap_notes.py", "roadmap_work.py", "roadmap_launch.py", "roadmap_progress.py")
 DEFAULT_PORT = 8765
 HOSTS = ("127.0.0.1", "localhost", launch.NAME)
 MAX_BODY = 1_000_000          # a plan of a hundred items is a few kilobytes
@@ -265,12 +266,23 @@ def board_state(root: Path = rp.ROOT, wdir: Path | None = None, now: datetime | 
     claims = rw.list_claims(root, now=now, wdir=wdir)
     pending = rw.git_pending(root, runner=runner)
     counts = est["counts"]
+    bugs = read_bugs(root)
     progress = {
         "built": {"done": counts["done"] + counts["built"], "total": counts["all"]},   # built or walked, of all in Now
         "proven": {"done": counts["done"], "total": counts["all"]},                     # walked only
         "waiting": [t for t in rp.flat_ids(p.order) + rp.flat_ids(p.later) if items.get(t, {}).get("state") == "built"],
-        "bugs": read_bugs(root),
+        "bugs": bugs,
         "bars": read_bars(root),
+    }
+    # the plain-words numbers at the very top: every one computed (see roadmap_progress.py), never typed by hand
+    headline = {
+        "finished": {"done": counts["done"], "total": counts["all"]},     # walked, as the board defines done
+        "waiting": counts["built"],                                       # built, not walked yet
+        "history": pg.finished_history(root, now=now, runner=runner),
+        "pages": pg.read_pages(root),
+        "faults": {"open": bugs["total"] - bugs["fixed"] if bugs["state"] == "ok" else None,
+                   "fixed_this_week": pg.faults_fixed_this_week(root, now=now, runner=runner)},
+        "changed": pg.changed_since_yesterday(root, now=now, runner=runner),
     }
     book = {"atlas": (root / BOOK / "atlas.html").is_file(), "designs": (root / BOOK / "design-index.html").is_file()}
     state = {
@@ -294,11 +306,12 @@ def board_state(root: Path = rp.ROOT, wdir: Path | None = None, now: datetime | 
         "note_problems": note_problems,
         "working": {"claims": claims, "staleHours": rw.STALE_HOURS},
         "progress": progress,
+        "headline": headline,
         "book": book,
     }
     # one fingerprint of everything a person can see, so the page re-draws only when something changed (hours quiet tick on their own)
     watch = [state["version"], {k: (v["title"], v["state"], v["size"], v["pending"], v["notes"], v["evidence"]) for k, v in sorted(items.items())}, state["board_thread"],
-             [(c["id"], c["updated"], c["status"]) for c in claims], pending, state["stale"], note_problems, errors, warnings, progress, book]
+             [(c["id"], c["updated"], c["status"]) for c in claims], pending, state["stale"], note_problems, errors, warnings, progress, headline, book]
     state["stamp"] = hashlib.sha256(json.dumps(watch, sort_keys=True, default=str).encode()).hexdigest()[:12]
     return state
 
