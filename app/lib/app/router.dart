@@ -11,6 +11,7 @@ import '../features/catalogue/catalogue_screens.dart';
 import '../features/catalogue/genre_screen.dart';
 import '../features/common/system_bar.dart';
 import '../features/detail/detail_screens.dart';
+import '../features/detail/edit_playlist_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/import/import_screen.dart';
 import '../features/import/imported_playlist_screen.dart';
@@ -243,6 +244,11 @@ final routerProvider = Provider<GoRouter>((ref) {
             ),
           ]),
         ],
+      ),
+      _fullScreen(
+        path: '/edit-playlist/:id',
+        builder: (_, state) =>
+            EditPlaylistScreen(playlistId: state.pathParameters['id']!),
       ),
       GoRoute(
         path: '/player',

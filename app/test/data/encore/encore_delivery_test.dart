@@ -112,4 +112,34 @@ void main() {
 
     expect(result.isOk, isTrue);
   });
+
+  test('an old queued rename that carries only a name still delivers',
+      () async {
+    final api = apiFor(server);
+    (await api.createPlaylist(playlist, 'Late night')).getOrThrow();
+    server.playlists[playlist]!['comment'] = 'Under the name';
+
+    final result = await deliver(EncoreOutboxKind.playlistRename,
+        {'playlistId': playlist, 'name': 'Road trip home'});
+
+    expect(result.isOk, isTrue);
+    expect(server.playlists[playlist]!['name'], 'Road trip home');
+    expect(server.playlists[playlist]!['comment'], 'Under the name',
+        reason: 'a row from before the description changes only the name');
+  });
+
+  test(
+      'a description-only edit delivers without a name: the name the server has stays',
+      () async {
+    final api = apiFor(server);
+    (await api.createPlaylist(playlist, 'Late night')).getOrThrow();
+    server.playlists[playlist]!['name'] = 'Renamed elsewhere';
+
+    final result = await deliver(EncoreOutboxKind.playlistRename,
+        {'playlistId': playlist, 'comment': 'Under the name'});
+
+    expect(result.isOk, isTrue);
+    expect(server.playlists[playlist]!['name'], 'Renamed elsewhere');
+    expect(server.playlists[playlist]!['comment'], 'Under the name');
+  });
 }

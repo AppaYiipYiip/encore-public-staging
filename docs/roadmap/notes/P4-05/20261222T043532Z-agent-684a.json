@@ -1,0 +1,9 @@
+{
+ "id": "20261222T043532Z-agent-684a",
+ "item": "P4-05",
+ "role": "agent",
+ "by": "Claude (lead)",
+ "at": "2026-12-22T04:35:32Z",
+ "type": "note",
+ "body": "Since PR #246 (F-B10) an Encore phone no longer asks the outside catalogue in the background, so it gets no new-release notification; the switch says so. Bringing it back needs the server to make 'release' news (the kind is already reserved in notifications.py), which fits this item."
+}
