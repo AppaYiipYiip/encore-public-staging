@@ -588,7 +588,10 @@ class ServerSession {
       }
       if (_disposed) return;
       final info = (await encore.info()).valueOrNull;
-      if (info == null || _disposed) return;
+      // A 200 that is not Encore's own answer (an empty body, `{}`, a list, a gateway's page)
+      // reads as an empty apiVersion: it says nothing about the server, so it must not wipe
+      // the words learned before it - the same line _detectAndUpgrade draws.
+      if (info == null || info.apiVersion.isEmpty || _disposed) return;
       final words = info.features.toSet();
       // Saved before they are used: the next start shows the same words even with no line.
       try {

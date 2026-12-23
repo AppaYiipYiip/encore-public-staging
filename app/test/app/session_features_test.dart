@@ -53,6 +53,37 @@ class _Unreachable implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
+/// The door, with `/info` answered by something that is not the server: a
+/// gateway's 200 with an empty body, `{}`, or any non-map JSON. [answer] is what
+/// it says; null passes the door through.
+class _NotTheServersInfo implements HttpClientAdapter {
+  _NotTheServersInfo(this.door);
+
+  final _Door door;
+
+  /// What `/encore/api/v1/info` answers, or null for the server's own answer.
+  Object? answer;
+  int asked = 0;
+
+  @override
+  Future<ResponseBody> fetch(RequestOptions options,
+      Stream<Uint8List>? requestStream, Future<void>? cancelFuture) {
+    final answer = this.answer;
+    if (answer != null && options.uri.path.endsWith('/encore/api/v1/info')) {
+      asked++;
+      return Future.value(ResponseBody.fromString(
+          answer is String ? answer : jsonEncode(answer), 200,
+          headers: {
+            Headers.contentTypeHeader: ['application/json'],
+          }));
+    }
+    return door.fetch(options, requestStream, cancelFuture);
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
 /// The server's feature words (`GET info`) are what the app may offer
 /// (`playlist-edit`, `device-auth`, `lyrics`, `jam`...). They must be learned
 /// whatever the start looked like, kept while the line is down, and re-learned
@@ -205,5 +236,97 @@ void main() {
     await second.start();
     expect(second.serverFeatures, contains('device-auth'),
         reason: 'the failed ask keeps the words it already had');
+  });
+
+  test(
+      'a 200 that is not the server\'s answer keeps the words, and does not store over them',
+      () async {
+    final music = FakeSubsonicServer()..seed(songCount: 2, albumCount: 1);
+    final encore = FakeEncoreServer();
+    final door = _Door(music, encore);
+    final line = _NotTheServersInfo(door);
+    final server = await aServer();
+
+    final first = await ServerSession.create(
+        db: db,
+        server: server,
+        password: 'x',
+        verifyAddresses: false,
+        dio: Dio()..httpClientAdapter = line);
+    await first.start();
+    await until(() => first.serverFeatures.contains('device-auth'));
+    expect(first.serverFeatures, contains('device-auth'));
+    await first.dispose();
+
+    // A gateway answers 200 with an empty body (also `{}` or a list: anything
+    // `EncoreApi._send` reads as `{}`) while the phone starts again.
+    for (final notAnAnswer in <String>['', '{}', '[]']) {
+      line.answer = notAnAnswer;
+      line.asked = 0;
+      final second = await ServerSession.create(
+          db: db,
+          server: server,
+          password: 'x',
+          verifyAddresses: false,
+          dio: Dio()..httpClientAdapter = line);
+      addTearDown(second.dispose);
+      await second.start();
+      await until(() => line.asked > 0);
+      await pumpEventQueue();
+      expect(second.serverFeatures, contains('device-auth'),
+          reason:
+              '`$notAnAnswer` carries no apiVersion: it says nothing about the server');
+    }
+
+    line.answer = null;
+    final third = await ServerSession.create(
+        db: db,
+        server: server,
+        password: 'x',
+        verifyAddresses: false,
+        dio: Dio()
+          ..httpClientAdapter = _Unreachable(door, unreachable: (_) => true));
+    addTearDown(third.dispose);
+    expect(third.serverFeatures, contains('device-auth'),
+        reason: 'what was stored was not overwritten by a non-answer');
+  });
+
+  test(
+      'a real answer with fewer words replaces the set: a downgrade is not merged',
+      () async {
+    final music = FakeSubsonicServer()..seed(songCount: 2, albumCount: 1);
+    final encore = FakeEncoreServer();
+    final door = _Door(music, encore);
+    final line = _NotTheServersInfo(door);
+    final server = await aServer();
+
+    final first = await ServerSession.create(
+        db: db,
+        server: server,
+        password: 'x',
+        verifyAddresses: false,
+        dio: Dio()..httpClientAdapter = line);
+    await first.start();
+    await until(() => first.serverFeatures.contains('device-auth'));
+    await first.dispose();
+
+    line.answer = {
+      'apiVersion': '1.0',
+      'features': ['library', 'refs'],
+    };
+    final second = await ServerSession.create(
+        db: db,
+        server: server,
+        password: 'x',
+        verifyAddresses: false,
+        dio: Dio()..httpClientAdapter = line);
+    addTearDown(second.dispose);
+    await second.start();
+    await until(() => !second.serverFeatures.contains('device-auth'));
+    await pumpEventQueue();
+
+    expect(second.serverFeatures, {'library', 'refs'},
+        reason:
+            'a server that dropped words is believed, not merged with the old set');
   });
 }
