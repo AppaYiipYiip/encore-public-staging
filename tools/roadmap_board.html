@@ -116,6 +116,13 @@
   .pbar .plist { margin: 4px 0 0 18px; padding: 0; }
   .pbar .plist li { margin: 2px 0; }
   .missing { color: var(--muted); font-size: .93rem; margin: 6px 0; }
+  /* the plain-words numbers at the very top */
+  .headline p { margin: 5px 0; }
+  .headline .big b { font-size: 1.08rem; }
+  .headline ul { margin: 4px 0 0 18px; padding: 0; }
+  .spark { display: inline-block; vertical-align: middle; margin: 0 8px; }
+  .spark polyline { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; }
+  .spark circle { fill: var(--accent); }
   .booklinks { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 8px 0; }
   .booklinks[hidden] { display: none; }
   .booklinks a { color: var(--info); font-weight: 650; }
@@ -152,6 +159,7 @@
 <header>
   <h1>Encore roadmap</h1>
   <p class="sub"><b>Now</b> is the one list you want done, in your order. <b>Later</b> is future work to keep in mind and not bother with yet. Drag an item (or use the arrows) to change the order, or press Move to Later or Move to Now. A tick means done and proven. Pink means <b>only you can do it</b>: open it for the exact steps. Estimates are in Claude Code working days.</p>
+  <section class="card headline" id="headline" aria-label="At a glance"></section>
   <div id="banners" aria-live="polite"></div>
   <div class="controls">
     <button id="boardNotes" type="button">General notes</button>
@@ -270,8 +278,52 @@ const listOf = (id) => (S.later.includes(id) ? S.later : S.order);
 const sectionOf = (id) => (S.later.includes(id) ? "later" : "now");
 
 function renderAll() {
-  renderBanners(); renderWorking(); renderProgress(); renderBookLinks(); renderWaiting(); renderLists(); renderFoot();
+  renderHeadline(); renderBanners(); renderWorking(); renderProgress(); renderBookLinks(); renderWaiting(); renderLists(); renderFoot();
   if (openId) { if (openId === "_board" || S.items[openId]) fillDrawerFacts(); }
+}
+
+// ---- at a glance: the plain-words numbers at the very top (every one computed by the server, none typed here)
+const SVGNS = "http://www.w3.org/2000/svg";
+function svgEl(tag, attrs) { const e = document.createElementNS(SVGNS, tag); Object.keys(attrs || {}).forEach((k) => e.setAttribute(k, attrs[k])); return e; }
+function sparkline(h) {
+  const why = (state) => state === "no-git" ? "there is no git history here" : state === "shallow" ? "this is a shallow clone, so the history is not here" : "the history is too short to draw";
+  if (!h || h.state !== "ok") return el("span", "hint", " (no line: " + why(h && h.state) + ")");
+  const pts = h.points.filter((p) => p.finished !== null);
+  if (pts.length < 2) return el("span", "hint", " (no line: the history is too short)");
+  const w = 180, ht = 38, pad = 4;
+  const vals = pts.map((p) => p.finished), lo = 0, hi = Math.max(...vals), span = hi - lo || 1;   // from 0: 26 to 27 is one more row, not a rocket
+  const xy = pts.map((p, i) => [pad + i * (w - 2 * pad) / (pts.length - 1), ht - pad - (p.finished - lo) / span * (ht - 2 * pad)]);
+  const s = svgEl("svg", { class: "spark", width: w, height: ht, viewBox: "0 0 " + w + " " + ht, role: "img",
+    "aria-label": "Finished items at the end of each week, oldest first: " + vals.join(", ") + "." });
+  s.append(svgEl("polyline", { points: xy.map(([x, y]) => x.toFixed(1) + "," + y.toFixed(1)).join(" ") }));
+  s.append(svgEl("circle", { cx: xy[xy.length - 1][0], cy: xy[xy.length - 1][1], r: 2.5 }));
+  return s;
+}
+function renderHeadline() {
+  const card = $("headline"); card.textContent = "";
+  const H = S.headline;
+  const fin = el("p", "big");
+  fin.append(el("b", "", "Finished: " + H.finished.done + " of " + H.finished.total), sparkline(H.history),
+             el("b", "", "Built, still to be tried: " + H.waiting));
+  card.append(fin);
+  card.append(el("p", "", "Tried on a real installed server: " + H.tried.installed + ". Tried on a test server, to be repeated before release: " + H.tried.test + ". Proved in another way or on an older version: " + H.tried.other + "."));
+  const pages = H.pages;
+  if (pages.state === "ok") {
+    const c = pages.counts;
+    card.append(el("p", "", "Pages: drawn " + c["drawn"] + ", built " + c["built"] + ", on your phone: " + (c["on-phone"] ?? "not recorded yet") + "."));
+    card.append(el("p", "hint", "Your phone has an old version of Encore, so \"on your phone\" counts only what somebody has recorded that version as really having."));
+  } else if (pages.state === "bad") card.append(el("p", "missing", "Pages: the list could not be read; the rest of the board still works."));
+  else card.append(el("p", "missing", "Pages: the list is not on this branch yet."));
+  const f = H.faults, week = f.fixed_this_week;
+  card.append(el("p", "", "Faults: fixed this week " + (week.state === "ok" ? week.fixed : "not known") + ", open " + (f.open === null ? "not known" : f.open) + "."));
+  const ch = H.changed;
+  card.append(el("p", "", "Changed since yesterday:"));
+  if (ch.state === "ok") {
+    const ul = el("ul");
+    ch.lines.forEach((l) => ul.append(el("li", "", l)));
+    card.append(ul);
+    if (ch.since && ch.yesterday && ch.since < ch.yesterday) card.append(el("p", "hint", "The roadmap's last saved version is from " + ch.since + ", so the lines compare with it."));
+  } else card.append(el("p", "hint", "The history is not here, so nothing can be compared."));
 }
 
 // ---- the picture book and the designs: links only when the files are there (the server says which)
@@ -313,15 +365,15 @@ function renderProgress() {
     const ul = el("ul", "plist");
     P.waiting.forEach((id) => { const it = S.items[id]; const li = el("li"); const b = btn(it ? it.title : id, "link", null); b.addEventListener("click", () => openDrawer(id, b)); li.append(b, el("span", "hint", " " + id)); ul.append(li); });
     wait.append(ul);
-  } else wait.append(el("p", "hint", "Nothing: everything built has been walked."));
-  card.append(barBlock("Roadmap items PROVEN", P.proven.done, P.proven.total, "Walked as a person on the real pair. Only these count as done.", wait));
-  card.append(barBlock("Roadmap items built", P.built.done, P.built.total, "Finished or built. A built item still needs a walk before it counts as done.", null, true));
+  } else wait.append(el("p", "hint", "Nothing: everything built has been finished."));
+  card.append(barBlock("Roadmap items PROVEN", P.proven.done, P.proven.total, "Finished as a person on the real pair. Only these count as done.", wait));
+  card.append(barBlock("Roadmap items built", P.built.done, P.built.total, "Finished or built. A built item still needs to be tried before it counts as done.", null, true));
   const bugs = P.bugs;
   if (bugs.state === "missing") card.append(el("p", "missing", "Faults: not on this branch yet."));
   else if (bugs.state === "bad") card.append(el("p", "missing", "Faults: the file could not be read; the rest of the board still works."));
   else {
     card.append(barBlock("Faults found that are fixed", bugs.fixed, bugs.total, "A fault counts as fixed when it is fixed or fixed and proven; dropped ones are left out."));
-    card.append(barBlock("Faults fixed AND proven", bugs.proven, bugs.total, "Somebody walked the fix, so it counts as proven."));
+    card.append(barBlock("Faults fixed AND proven", bugs.proven, bugs.total, "Somebody tried the fix, so it counts as proven."));
     const open = el("details"); open.dataset.key = "faults"; open.open = opened.has("faults");
     open.append(el("summary", "", "Open faults that matter (" + bugs.open_high_medium.length + ")"));
     if (bugs.open_high_medium.length) {
@@ -415,7 +467,7 @@ function renderLists() {
   });
   // progress
   const c = S.counts, t = S.total; const s = $("summary"); s.textContent = "";
-  const line = el("div"); line.append(el("b", "", c.done + " of " + c.all + " done")); line.append(" · " + c.built + " built and waiting for a walk" + (c.reopened ? " · " + c.reopened + " reopened by you" : "") + " · " + c.left + " still to do now · " + c.later + " later. About ");
+  const line = el("div"); line.append(el("b", "", c.done + " of " + c.all + " done")); line.append(" · " + c.built + " built and waiting to be tried" + (c.reopened ? " · " + c.reopened + " reopened by you" : "") + " · " + c.left + " still to do now · " + c.later + " later. About ");
   line.append(el("b", "", t.work + " Claude days")); line.append(" of work left in Now: roughly "); line.append(el("b", "", range(t.lo, t.hi) + " working days"));
   line.append(" (" + range(t.weeks_lo, t.weeks_hi) + " weeks) if everything goes in this order. Never a date."); s.append(line);
   const pr = el("progress"); pr.max = c.all; pr.value = c.done; pr.setAttribute("aria-label", c.done + " of " + c.all + " done"); s.append(pr);
@@ -573,7 +625,7 @@ function fillDrawerFacts() {
   facts.append(actionsEl(it));
 }
 
-// ---- your buttons. His rules: he is not the tester, and "built, not walked" is the word until an item is proven; so his tick never proves an engineering item.
+// ---- your buttons. His rules: he is not the tester, and "built, not proven" is the word until an item is proven; so his tick never proves an engineering item.
 //   I did this      only for what only he can finish (protect main, the keystore): his word is the proof
 //   I checked it    only where his own judgement is part of the acceptance: recorded, and cited when Claude proves the item
 //   It does not work  for anything built or done: reopens it at the top of Now, but never before what it needs, and leaves Claude a note
@@ -595,7 +647,7 @@ function actionsEl(it) {
     wrap.append(b); return wrap;
   }
   if (it.state === "walked") say1(it.owner_check && it.kind === "owner" ? "Done: you said you did this." : "Done and proven: " + (it.evidence || "(no proof written)"));
-  else if (it.state === "built") say1("Built, but not proven yet: it counts as done only after Claude walks it on the real pair and records the proof.");
+  else if (it.state === "built") say1("Built, but not proven yet: it counts as done only after Claude tries it on the real pair and records the proof.");
   else if (it.state === "reopened") say1("Reopened: you reported a problem and Claude has a note waiting. It is at the front of Now.");
   if (it.problem) say1("You reported: \"" + it.problem.body + "\" (" + when(it.problem.at) + ")");
   if (it.owner_check) say1("You checked it (" + when(it.owner_check.at) + "): " + it.owner_check.body);

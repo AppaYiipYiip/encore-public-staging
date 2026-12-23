@@ -126,6 +126,21 @@ final sessionProvider = FutureProvider<ServerSession?>((ref) async {
   return session;
 });
 
+/// The server's feature words (`GET info`) as the session learns them
+/// (`playlist-edit`, `lyrics`, `jam`, `device-auth`...): what the app may offer.
+/// Empty until the server has answered (or the words are remembered from the
+/// last start). A provider or screen that decides ONCE, at build, by a word
+/// watches this; one that asks at call time reads `session.serverFeatures`
+/// directly (most do).
+final serverFeaturesProvider = StreamProvider<Set<String>>((ref) {
+  final session = ref.watch(sessionProvider).value;
+  if (session == null) return Stream.value(const <String>{});
+  return (() async* {
+    yield session.serverFeatures;
+    yield* session.featureChanges;
+  })();
+});
+
 /// How a phone asks an address who it is, before it sends anything secret there (docs/11 ADR-R40). Tests replace it.
 final serverIdentityProbeProvider =
     Provider<ServerIdentityProbe>((ref) => ServerIdentityProbe());
