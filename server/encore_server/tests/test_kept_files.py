@@ -187,8 +187,7 @@ def test_the_music_servers_made_up_picture_is_not_passed_on_as_a_real_one(rig) -
     response = client.get(url)
 
     assert response.status_code == 404, (
-        "the made-up picture was served as a real one "
-        f"({response.status_code}, {response.headers.get('cache-control')!r})"
+        f"the made-up picture was served as a real one ({response.status_code}, {response.headers.get('cache-control')!r})"
     )
 
 

@@ -110,7 +110,10 @@ class NavidromeClient:
         return Upstream(status=response.status_code, headers=headers, body=body(), close=response.close)
 
     def cover(self, cover_id: str, size: int | None = None) -> tuple[bytes, str] | None:
-        """The picture the music server has under [cover_id] (and its type), or `None`."""
+        """The picture the music server has under [cover_id] (and its type), or `None`.
+
+        A music server that has no art answers with a made-up picture marked `no-store`: that is refused, not handed
+        on as a real cover (the app refuses the same marker), so the album's own cover can be shown instead."""
         extra: dict[str, object] = {"id": cover_id}
         if size:
             extra["size"] = size
@@ -120,7 +123,9 @@ class NavidromeClient:
             log.info("the music server did not answer a cover: %s", type(error).__name__)
             return None
         kind = response.headers.get("content-type", "")
-        if response.status_code != 200 or not kind.startswith("image/") or len(response.content) > _MAX_COVER:
+        cache_control = response.headers.get("cache-control", "")
+        made_up = any(part.strip().lower() == "no-store" for part in cache_control.split(","))
+        if response.status_code != 200 or not kind.startswith("image/") or len(response.content) > _MAX_COVER or made_up:
             return None
         return response.content, kind
 
