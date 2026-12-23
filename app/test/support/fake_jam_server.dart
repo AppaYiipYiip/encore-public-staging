@@ -10,24 +10,31 @@ const JamIdent kMe = JamIdent('home', 'pn_me');
 
 typedef TestDevice = ({String person, String id, bool plays, bool ready});
 
-TestDevice device(String person, String id,
-        {bool plays = true, bool ready = true}) =>
+TestDevice device(
+  String person,
+  String id, {
+  bool plays = true,
+  bool ready = true,
+}) =>
     (person: person, id: id, plays: plays, ready: ready);
 
 /// A snapshot read from what the server sends ([snapshotJson]).
-JamSnapshot snapshot(
-        {int rev = 1,
-        bool playing = false,
-        int index = 0,
-        int anchorMs = 0,
-        int posMs = 0,
-        String id = 'jm_1',
-        bool ended = false,
-        List<TestDevice>? devices,
-        List<int> entries = const [1, 2, 3],
-        String? onlyDevice,
-        String repeat = 'off'}) =>
-    JamSnapshot.fromJson(snapshotJson(
+JamSnapshot snapshot({
+  int rev = 1,
+  bool playing = false,
+  int index = 0,
+  int anchorMs = 0,
+  int posMs = 0,
+  String id = 'jm_1',
+  bool ended = false,
+  List<TestDevice>? devices,
+  List<int> entries = const [1, 2, 3],
+  List<String>? entryAdders,
+  String? onlyDevice,
+  String repeat = 'off',
+}) =>
+    JamSnapshot.fromJson(
+      snapshotJson(
         id: id,
         rev: rev,
         playing: playing,
@@ -37,8 +44,11 @@ JamSnapshot snapshot(
         ended: ended,
         devices: devices,
         entries: entries,
+        entryAdders: entryAdders,
         onlyDevice: onlyDevice,
-        repeat: repeat))!;
+        repeat: repeat,
+      ),
+    )!;
 
 /// A snapshot as the server sends it. The first device's person hosts.
 Map<String, Object?> snapshotJson({
@@ -51,6 +61,7 @@ Map<String, Object?> snapshotJson({
   bool ended = false,
   List<TestDevice>? devices,
   List<int> entries = const [1, 2, 3],
+  List<String>? entryAdders,
   String? onlyDevice,
   String repeat = 'off',
 }) {
@@ -80,22 +91,22 @@ Map<String, Object?> snapshotJson({
                   'plays': d.plays,
                   'ready': d.ready,
                   'can': {'nudge': true, 'volume': false},
-                }
+                },
           ],
-        }
+        },
     ],
     'queue': [
-      for (final n in entries)
+      for (final (i, n) in entries.indexed)
         {
           'entry': n,
           'ref': 'sr_$n',
-          'addedBy': {'server': 'home', 'id': people.first},
+          'addedBy': {'server': 'home', 'id': entryAdders?[i] ?? people.first},
           'song': {
             'title': 'Song $n',
             'artists': ['Artist'],
             'durationMs': 200000,
           },
-        }
+        },
     ],
     'index': index,
     'playing': playing,
@@ -105,18 +116,27 @@ Map<String, Object?> snapshotJson({
         ? {'mode': 'everyone'}
         : {
             'mode': 'one',
-            'device': {'server': 'home', 'id': onlyDevice}
+            'device': {'server': 'home', 'id': onlyDevice},
           },
     'volume': 100,
   };
 }
 
 JamAnswer answerOf(JamSnapshot? jam, {String? code}) => JamAnswer(
-    jam: jam, attached: jam?.device('dv_me') != null, you: kMe, code: code);
+      jam: jam,
+      attached: jam?.device('dv_me') != null,
+      you: kMe,
+      code: code,
+    );
 
 /// This phone in a Jam.
 JamSession inJam(JamSnapshot jam, {String? code}) => JamSession(
-    phase: JamPhase.active, jam: jam, deviceId: 'dv_me', you: kMe, code: code);
+      phase: JamPhase.active,
+      jam: jam,
+      deviceId: 'dv_me',
+      you: kMe,
+      code: code,
+    );
 
 /// Answers each call with the next of [replies], else with [now].
 class FakeJamServer implements JamServer {
@@ -131,37 +151,52 @@ class FakeJamServer implements JamServer {
 
   Future<Result<JamAnswer>> _next(String call) {
     calls.add(call);
-    return Future.value(replies.isNotEmpty
-        ? replies.removeAt(0)
-        : Result.ok(now ?? answerOf(null)));
+    return Future.value(
+      replies.isNotEmpty
+          ? replies.removeAt(0)
+          : Result.ok(now ?? answerOf(null)),
+    );
   }
 
   @override
   Future<Result<JamAnswer>> current() => _next('current');
 
   @override
-  Future<Result<JamAnswer>> start(
-      {required bool plays,
-      required bool ready,
-      required JamCan can,
-      JamStart? start}) {
+  Future<Result<JamAnswer>> start({
+    required bool plays,
+    required bool ready,
+    required JamCan can,
+    JamStart? start,
+  }) {
     startedWith = start;
     return _next('start plays=$plays');
   }
 
   @override
-  Future<Result<JamAnswer>> join(String code,
-          {required bool plays, required bool ready, required JamCan can}) =>
+  Future<Result<JamAnswer>> join(
+    String code, {
+    required bool plays,
+    required bool ready,
+    required JamCan can,
+  }) =>
       _next('join $code plays=$plays');
 
   @override
-  Future<Result<JamAnswer>> attach(String jam,
-          {required bool plays, required bool ready, required JamCan can}) =>
+  Future<Result<JamAnswer>> attach(
+    String jam, {
+    required bool plays,
+    required bool ready,
+    required JamCan can,
+  }) =>
       _next('attach $jam plays=$plays');
 
   @override
-  Future<Result<JamAnswer>> change(String jam,
-          {bool? plays, bool? ready, JamCan? can}) =>
+  Future<Result<JamAnswer>> change(
+    String jam, {
+    bool? plays,
+    bool? ready,
+    JamCan? can,
+  }) =>
       _next('change $jam plays=$plays');
 
   @override
@@ -175,5 +210,8 @@ class FakeJamServer implements JamServer {
 
   @override
   JamPress press(JamCommand command, {required int baseRev}) => JamPress(
-      operationId: 'op-test-${++_presses}', baseRev: baseRev, command: command);
+        operationId: 'op-test-${++_presses}',
+        baseRev: baseRev,
+        command: command,
+      );
 }

@@ -42,6 +42,7 @@ _REFUSALS: dict[str, tuple[str, str]] = {
     "not_member": ("forbidden", "Join the Jam on this device first."),
     "not_attached": ("forbidden", "Join the Jam on this device first."),
     "host_only": ("forbidden", "Only the person who started the Jam can do that."),
+    "not_yours": ("forbidden", "You can only remove a song you added."),
     "no_such_entry": ("not_found", "That song is not in the Jam's list."),
     "queue_full": ("validation", "The Jam's list is full."),
     "nothing_to_play": ("validation", "There is nothing to play."),
