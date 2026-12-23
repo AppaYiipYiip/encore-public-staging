@@ -20,14 +20,14 @@ void main() {
   }
 
   testWidgets(
-      'a playlist the person made: the three dots open rename, delete and the queue actions',
+      'a playlist the person made: the three dots open edit, delete and the queue actions',
       (tester) async {
     final app = await openLibrary(tester);
 
     await tester.tap(find.byTooltip('More options for Late night'));
     await settle(tester);
 
-    expect(find.text('Rename playlist'), findsOneWidget);
+    expect(find.text('Edit playlist'), findsOneWidget);
     expect(find.text('Delete playlist'), findsOneWidget);
     expect(find.text('Play next'), findsOneWidget);
     expect(find.text('Add to queue'), findsOneWidget);
@@ -41,20 +41,20 @@ void main() {
     await tester.longPress(find.text('Late night'));
     await settle(tester);
 
-    expect(find.text('Rename playlist'), findsOneWidget);
+    expect(find.text('Edit playlist'), findsOneWidget);
     expect(find.text('Add to queue'), findsOneWidget);
     await closeApp(tester, app.db);
   });
 
   testWidgets(
-      'a playlist the server made cannot be renamed or deleted from its menu',
+      'a playlist the server made cannot be edited or deleted from its menu',
       (tester) async {
     final app = await openLibrary(tester);
 
     await tester.tap(find.byTooltip('More options for Phone Offline'));
     await settle(tester);
 
-    expect(find.text('Rename playlist'), findsNothing);
+    expect(find.text('Edit playlist'), findsNothing);
     expect(find.text('Delete playlist'), findsNothing);
     expect(find.text('Add to queue'), findsOneWidget);
     await closeApp(tester, app.db);
@@ -81,7 +81,7 @@ void main() {
     await settle(tester);
 
     expect(find.text('Add to queue'), findsOneWidget);
-    expect(find.text('Rename playlist'), findsNothing);
+    expect(find.text('Edit playlist'), findsNothing);
     await closeApp(tester, app.db);
   });
 }

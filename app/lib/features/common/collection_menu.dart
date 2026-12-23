@@ -168,10 +168,10 @@ class _CollectionMenuState extends ConsumerState<_CollectionMenu> {
           if (widget.playlist != null)
             ListTile(
               leading: const Icon(Icons.edit_outlined),
-              title: const Text('Rename playlist'),
+              title: const Text('Edit playlist'),
               onTap: () {
                 Navigator.of(context).pop();
-                unawaited(renamePlaylistFlow(widget.parent, widget.playlist!));
+                Nav.editPlaylist(widget.parent, widget.playlist!.id);
               },
             ),
           if (widget.playlist != null)

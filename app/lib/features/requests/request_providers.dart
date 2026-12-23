@@ -96,8 +96,7 @@ final catalogueOfferedProvider = Provider<bool>((ref) {
     case ServerKind.detecting:
       return false;
     case ServerKind.encore:
-      final words =
-          ref.watch(sessionProvider).value?.serverFeatures ?? const <String>{};
+      final words = ref.watch(serverFeaturesProvider).value ?? const <String>{};
       // The words are learned after the session starts: until then do not hide
       // what may be there (the route answers quietly if it is not).
       return words.isEmpty || words.contains('catalogue');

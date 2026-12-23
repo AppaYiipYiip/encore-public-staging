@@ -68,6 +68,11 @@ abstract final class Nav {
     _to(c, (b) => '/$b/playlist/${Uri.encodeComponent(id)}');
   }
 
+  /// The Edit playlist page: a page of its own over everything (no bottom bar), from a
+  /// playlist's menu. It follows the playlist's resolved id itself.
+  static void editPlaylist(BuildContext c, String id) =>
+      c.push('/edit-playlist/${Uri.encodeComponent(id)}');
+
   /// An imported playlist that may still be arriving: all its songs at once.
   static void importedPlaylist(BuildContext c, String importId) =>
       _to(c, (b) => '/$b/import/${Uri.encodeComponent(importId)}');

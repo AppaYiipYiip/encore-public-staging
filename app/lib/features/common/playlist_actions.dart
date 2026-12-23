@@ -305,20 +305,3 @@ Future<bool> confirmDeletePlaylist(
   await session.playlists.delete(playlist.id);
   return true;
 }
-
-/// Renames [playlist] after asking for the new name.
-Future<void> renamePlaylistFlow(
-  BuildContext context,
-  PlaylistRow playlist,
-) async {
-  final container = ProviderScope.containerOf(context, listen: false);
-  final name = await promptPlaylistName(
-    context,
-    title: 'Rename playlist',
-    initial: playlist.name,
-    confirmLabel: 'Save',
-  );
-  if (name == null || name == playlist.name) return;
-  final session = await container.read(sessionProvider.future);
-  await session?.playlists.rename(playlist.id, name);
-}

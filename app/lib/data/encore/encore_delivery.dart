@@ -90,8 +90,12 @@ Future<Result<void>> deliverToEncore(
       return gone(await api.removeEntries(
           p['playlistId'] as String, strings('entryIds')));
     case EncoreOutboxKind.playlistRename:
+      // Each key present is a field of the edit: a waiting edit from before the description carried
+      // only the name, and one that changed only the description carries no name at all.
       return gone(await api.renamePlaylist(
-          p['playlistId'] as String, p['name'] as String));
+          p['playlistId'] as String, p['name'] as String?,
+          withComment: p.containsKey('comment'),
+          comment: p['comment'] as String?));
     case EncoreOutboxKind.playlistDelete:
       return gone(await api.deletePlaylist(p['id'] as String));
     default:
