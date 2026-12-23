@@ -20,11 +20,13 @@ abstract interface class PlaylistEditor {
 
   Future<bool> rename(String playlistId, String name);
 
-  /// Keeps [name] and, where the server has a description, [comment]: `null` leaves the
-  /// description alone, an empty text clears it. `false` (nothing changed) when the playlist
-  /// cannot be edited. A plain music server has no description to keep: it renames only.
-  Future<bool> setDetails(String playlistId,
-      {required String name, String? comment});
+  /// Changes the fields it names: [name] and, where the server has a description,
+  /// [comment]. A `null` field is left alone, so an edit that changed only one of
+  /// them never writes the other over a newer value from another device; an empty
+  /// comment clears the description. `false` (nothing changed) when the playlist
+  /// cannot be edited or no field was given. A plain music server has no
+  /// description to keep: it renames only.
+  Future<bool> setDetails(String playlistId, {String? name, String? comment});
 
   Future<void> delete(String playlistId);
 }
@@ -224,8 +226,10 @@ class PlaylistMutations implements PlaylistEditor {
   /// server's, written back on every sync): the page shows no field for it, and only the name is kept.
   @override
   Future<bool> setDetails(String playlistId,
-          {required String name, String? comment}) =>
-      rename(playlistId, name);
+      {String? name, String? comment}) async {
+    if (name == null) return false; // nothing a plain music server could keep
+    return rename(playlistId, name);
+  }
 
   // ------------------------------------------------------------------ delete
 

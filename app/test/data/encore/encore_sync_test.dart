@@ -529,6 +529,35 @@ void main() {
     });
 
     test(
+        "a waiting description edit does not hold an older name: the other phone's name arrives, and the description stays",
+        () async {
+      server.addPlaylist(_pl1, 'Road trip', [], comment: 'Mine, not sent.');
+      await sync.pullChanges();
+      await (db.update(db.playlists)..where((p) => p.id.equals(_pl1)))
+          .write(const PlaylistsCompanion(comment: Value('Mine, not sent.')));
+      // The edit changes only the description: its payload carries no name.
+      await db.into(db.outbox).insert(OutboxCompanion.insert(
+            serverId: serverId,
+            kind: 'e.playlist.rename',
+            payloadJson: jsonEncode({
+              'playlistId': _pl1,
+              'comment': 'Mine, not sent.',
+            }),
+            createdAtMs: 1,
+          ));
+      await server.call('PATCH', '/encore/api/v1/playlists/$_pl1',
+          {'name': 'Winter', 'comment': 'Theirs.'});
+
+      await sync.pullChanges();
+
+      final row = await playlist();
+      expect(row.name, 'Winter',
+          reason: 'the waiting edit changes no name, so the newer one arrives');
+      expect(row.comment, 'Mine, not sent.',
+          reason: 'the description the person wrote is still waiting');
+    });
+
+    test(
         'a server from before the description does not erase what the person typed',
         () async {
       server.addPlaylist(_pl1, 'Road trip', []);

@@ -1,12 +1,16 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:encore/app/providers.dart';
+import 'package:encore/app/server_kind.dart';
 import 'package:encore/app/session.dart';
 import 'package:encore/data/db/app_database.dart';
 import 'package:encore/features/detail/edit_playlist_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
@@ -37,12 +41,14 @@ void main() {
     bool oldServer = false,
     String name = 'Road trip',
     String? comment,
+    List<Override> overrides = const [],
   }) async {
     server = FakeEncoreServer()..hasPlaylistEdit = !oldServer;
     server.addPlaylist(playlistId, name, [], comment: comment);
     final app = await pumpApp(
       tester,
       size: const Size(390, 1400),
+      overrides: overrides,
       session: (ref) async {
         final db = ref.read(databaseProvider);
         final row = (await db.select(db.servers).get()).first;
@@ -255,6 +261,31 @@ void main() {
   });
 
   testWidgets(
+      'a long comment on a server that keeps no description never locks the name: the limit counts only where the field stands',
+      (tester) async {
+    // The music server's comment can be longer than a description (a plain
+    // music server writes it, not this app), and this server has no field.
+    final app = await openEncore(tester,
+        oldServer: true, comment: 'c' * (kPlaylistCommentLimit + 1));
+    await openPlaylistPage(tester);
+    await openEditPage(tester);
+
+    expect(descriptionField, findsNothing);
+    await tester.enterText(nameField, 'Road trip home');
+    await tester.pump();
+    expect(saveIsDimmed(tester), isFalse,
+        reason:
+            'nothing here can be typed into a description, so its limit cannot lock the name');
+    await tester.tap(saveButton);
+    await settle(tester);
+
+    expect(find.byType(EditPlaylistScreen), findsNothing,
+        reason: 'the rename is saved');
+    expect((await row(app.db)).name, 'Road trip home');
+    await close(tester, app.db);
+  });
+
+  testWidgets(
       'at text 2.0 the page still lays out and every field is reachable',
       (tester) async {
     tester.platformDispatcher.textScaleFactorTestValue = 2;
@@ -364,4 +395,123 @@ void main() {
     expect((await row(app.db)).comment, isNull);
     await close(tester, app.db);
   });
+
+  /// The last PATCH the app sent for this playlist, as its body.
+  Future<Map<String, Object?>> lastPatch() async {
+    final request = server.adapter.requests.lastWhere((r) =>
+        r.method == 'PATCH' && r.uri.path.endsWith('/playlists/$playlistId'));
+    return (jsonDecode(request.body) as Map).cast<String, Object?>();
+  }
+
+  testWidgets('a rename alone sends no description', (tester) async {
+    final app =
+        await openEncore(tester, comment: 'Songs for the long way home.');
+    await openPlaylistPage(tester);
+    await openEditPage(tester);
+    await tester.enterText(nameField, 'Road trip home');
+    await tester.pump();
+    await tester.tap(saveButton);
+    await settle(tester);
+    await pumpUntil(tester,
+        () => server.playlists[playlistId]!['name'] == 'Road trip home');
+
+    final body = await lastPatch();
+    expect(body['name'], 'Road trip home');
+    expect(body.containsKey('comment'), isFalse,
+        reason:
+            'the description was not edited here: it must not overwrite or clear another phone\'s');
+    await close(tester, app.db);
+  });
+
+  testWidgets('a description edit alone sends no name', (tester) async {
+    final app = await openEncore(tester, comment: 'Old words.');
+    await openPlaylistPage(tester);
+    await openEditPage(tester);
+    await tester.enterText(descriptionField, 'New words.');
+    await tester.pump();
+    await tester.tap(saveButton);
+    await settle(tester);
+    await pumpUntil(
+        tester, () => server.playlists[playlistId]!['comment'] == 'New words.');
+
+    final body = await lastPatch();
+    expect(body['comment'], 'New words.');
+    expect(body.containsKey('name'), isFalse,
+        reason:
+            'the name was not edited here: it must not write an older one over another phone\'s');
+    await close(tester, app.db);
+  });
+
+  testWidgets(
+      'a session that cannot be read says so and leaves the page closable',
+      (tester) async {
+    final app = await pumpApp(
+      tester,
+      size: const Size(390, 1400),
+      session: (ref) async => throw StateError('the session could not be read'),
+    );
+    final router = GoRouter.of(tester.element(find.byType(Scaffold).first));
+    unawaited(router.push('/edit-playlist/pl1'));
+    await settle(tester);
+    await tester.enterText(nameField, 'Road trip home');
+    await tester.pump();
+    await tester.tap(saveButton);
+    await settle(tester);
+
+    expect(tester.takeException(), isNull,
+        reason: 'the page handles a session that cannot be read');
+    expect(find.text('Could not save it. Try again.'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('edit-playlist-close')));
+    await settle(tester);
+    expect(find.text('Discard what you typed?'), findsOneWidget,
+        reason: 'Save no longer holds the page');
+    await tester.tap(find.text('Discard'));
+    await settle(tester);
+    expect(find.byType(EditPlaylistScreen), findsNothing);
+    await closeApp(tester, app.db);
+  });
+
+  testWidgets(
+      'the baseline of a field is what the page opened with, not what a pull brought later',
+      (tester) async {
+    final app = await openEncore(tester,
+        comment: 'Opened with this.',
+        overrides: [
+          serverKindProvider.overrideWith((ref) => ref.watch(_kind))
+        ]);
+    await openPlaylistPage(tester);
+    await openEditPage(tester);
+    expect(descriptionField, findsNothing,
+        reason: 'the phone has not learned that the server keeps one yet');
+
+    // A pull brings another phone's description while the page is open.
+    await (app.db.update(app.db.playlists)
+          ..where((p) => p.id.equals(playlistId)))
+        .write(const PlaylistsCompanion(comment: Value('Changed elsewhere.')));
+    await settle(tester);
+
+    // The phone learns it is an Encore server: the description field appears.
+    final container = ProviderScope.containerOf(
+        tester.element(find.byType(EditPlaylistScreen)));
+    container.read(_kind.notifier).set(ServerKind.encore);
+    await settle(tester);
+    expect(descriptionField, findsOneWidget);
+
+    // Nothing was typed: leaving asks nothing, and the field is compared with
+    // the text the page opened with, not with the pull's newer one.
+    await tester.tap(find.byKey(const Key('edit-playlist-close')));
+    await settle(tester);
+    expect(find.text('Discard what you typed?'), findsNothing);
+    expect(find.byType(EditPlaylistScreen), findsNothing);
+    await close(tester, app.db);
+  });
 }
+
+class _Kind extends Notifier<ServerKind> {
+  @override
+  ServerKind build() => ServerKind.plain;
+  void set(ServerKind value) => state = value;
+}
+
+final _kind = NotifierProvider<_Kind, ServerKind>(_Kind.new);

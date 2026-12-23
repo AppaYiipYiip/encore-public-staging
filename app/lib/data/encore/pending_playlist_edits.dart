@@ -16,7 +16,8 @@ class PendingPlaylistEdits {
     this.removedEntries = const {},
   });
 
-  /// Playlists with a rename waiting (the person's name is on the screen and not sent yet).
+  /// Playlists with a rename waiting (the person's name is on the screen and not sent yet). Only the edits whose payload carries a name:
+  /// an edit that changed only the description changes nothing about the name, so another device's newer name still arrives.
   final Set<String> renamed;
 
   /// Playlists with a description edit waiting (the person's text is on the screen and not sent yet). Only the edits whose payload carries
@@ -64,7 +65,8 @@ Future<PendingPlaylistEdits> pendingPlaylistEdits(
       case EncoreOutboxKind.playlistRename:
         final id = payload['playlistId'];
         if (id is String) {
-          renamed.add(id);
+          // Each field is protected on its own: the keys the edit carries.
+          if (payload.containsKey('name')) renamed.add(id);
           if (payload.containsKey('comment')) described.add(id);
         }
       case EncoreOutboxKind.playlistDelete:

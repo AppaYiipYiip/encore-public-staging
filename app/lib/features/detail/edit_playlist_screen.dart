@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/providers.dart';
 import '../../app/server_kind.dart';
+import '../../core/logger.dart';
 import '../../data/db/app_database.dart';
 import '../../design/tokens.dart';
 import '../common/playlist_actions.dart';
@@ -75,19 +76,28 @@ class _EditPlaylistForm extends ConsumerStatefulWidget {
 }
 
 class _EditPlaylistFormState extends ConsumerState<_EditPlaylistForm> {
-  late final TextEditingController _name =
-      TextEditingController(text: widget.playlist.name);
-  late final TextEditingController _description =
-      TextEditingController(text: widget.playlist.comment ?? '');
+  late final TextEditingController _name;
+  late final TextEditingController _description;
 
   /// What the fields held when the page opened: a change that arrives from
   /// another device while the person types never overwrites them (the page
   /// keeps what was typed; Save is the last word).
-  late final String _keptName = widget.playlist.name;
-  late final String _keptComment = widget.playlist.comment ?? '';
+  late final String _keptName;
+  late final String _keptComment;
 
   bool _saving = false;
   String? _problem;
+
+  @override
+  void initState() {
+    super.initState();
+    // Read now, when the page opens, and never again: a `late` field would take
+    // whatever the playlist was at its first use, which can be after a pull.
+    _name = TextEditingController(text: widget.playlist.name);
+    _description = TextEditingController(text: widget.playlist.comment ?? '');
+    _keptName = widget.playlist.name;
+    _keptComment = widget.playlist.comment ?? '';
+  }
 
   @override
   void dispose() {
@@ -99,14 +109,19 @@ class _EditPlaylistFormState extends ConsumerState<_EditPlaylistForm> {
   int get _nameLength => _name.text.runes.length;
   int get _commentLength => _description.text.runes.length;
   bool get _nameTooLong => _nameLength > kPlaylistNameLimit;
-  bool get _commentTooLong => _commentLength > kPlaylistCommentLimit;
+
+  /// The limit counts only where the description field stands: a plain music
+  /// server's longer comment (or an old Encore server's) is not something the
+  /// person can type into, and must never lock the name.
+  bool get _commentTooLong =>
+      widget.canDescribe && _commentLength > kPlaylistCommentLimit;
+
+  bool get _nameChanged => _name.text.trim() != _keptName.trim();
+  bool get _commentChanged =>
+      widget.canDescribe && _description.text.trim() != _keptComment.trim();
 
   /// Whether anything the page shows was changed (the description only where it stands).
-  bool get _changed {
-    if (_name.text.trim() != _keptName.trim()) return true;
-    return widget.canDescribe &&
-        _description.text.trim() != _keptComment.trim();
-  }
+  bool get _changed => _nameChanged || _commentChanged;
 
   bool get _canSave =>
       !_saving &&
@@ -157,16 +172,24 @@ class _EditPlaylistFormState extends ConsumerState<_EditPlaylistForm> {
       _saving = true;
       _problem = null;
     });
-    final session = await ref.read(sessionProvider.future);
     var saved = false;
-    if (session != null) {
-      saved = await session.playlists.setDetails(
-        widget.playlist.id,
-        name: _name.text.trim(),
-        // Only a server that keeps a description is given one: on a plain music
-        // server, or an Encore server from before it, the name alone is saved.
-        comment: widget.canDescribe ? _description.text.trim() : null,
-      );
+    try {
+      final session = await ref.read(sessionProvider.future);
+      if (session != null) {
+        saved = await session.playlists.setDetails(
+          widget.playlist.id,
+          // Only what this page changed: a field left alone is `null`, so a
+          // name-only edit never writes (or clears) another phone's description,
+          // and a description-only edit never writes its older name.
+          name: _nameChanged ? _name.text.trim() : null,
+          comment: _commentChanged ? _description.text.trim() : null,
+        );
+      }
+    } on Object catch (error) {
+      // The session or the save threw: the page is not held any more, and the
+      // sentence below says what happened.
+      Log.warn('playlist', 'the edit could not be saved', error);
+      saved = false;
     }
     if (!mounted) return;
     if (!saved) {

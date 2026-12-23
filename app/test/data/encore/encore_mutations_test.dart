@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
@@ -238,6 +240,43 @@ void main() {
       expect(server.playlists[id]!['name'], 'Road trip home');
       expect(server.playlists[id]!['comment'], 'Songs for the long way home.');
       expect(await db.select(db.outbox).get(), isEmpty);
+    });
+
+    test('a description-only edit keeps the name and queues no name', () async {
+      final id = await editor.create('Road trip', trackIds: [a]);
+      await outbox.flush();
+
+      await editor.setDetails(id, comment: 'New words.');
+
+      final row = await (db.select(db.playlists)..where((p) => p.id.equals(id)))
+          .getSingle();
+      expect((row.name, row.comment), ('Road trip', 'New words.'));
+      final queued =
+          (jsonDecode((await db.select(db.outbox).getSingle()).payloadJson)
+                  as Map)
+              .cast<String, Object?>();
+      expect(queued.containsKey('name'), isFalse,
+          reason: 'the name was not part of this edit');
+      expect(queued['comment'], 'New words.');
+
+      await outbox.flush();
+      expect(server.playlists[id]!['name'], 'Road trip');
+      expect(server.playlists[id]!['comment'], 'New words.');
+    });
+
+    test('a name-only edit leaves the description another phone wrote',
+        () async {
+      final id = await editor.create('Road trip', trackIds: [a]);
+      await outbox.flush();
+      await server.call('PATCH', '/encore/api/v1/playlists/$id',
+          {'comment': 'From the other phone.'});
+
+      await editor.setDetails(id, name: 'Road trip home');
+      await outbox.flush();
+
+      expect(server.playlists[id]!['name'], 'Road trip home');
+      expect(server.playlists[id]!['comment'], 'From the other phone.',
+          reason: 'the name-only edit never sends the description');
     });
   });
 
