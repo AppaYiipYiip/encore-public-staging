@@ -132,6 +132,10 @@ class _TrackMenu extends ConsumerWidget {
     final ownDownload = pinState.pinned;
     final onPhone =
         ref.watch(downloadedIdsProvider).value?.contains(track.id) ?? false;
+    // A FILE of the song, whatever the row says: a refresh keeps the old copy while it runs, and a
+    // failed refresh keeps it too. What Remove download is about (the pin alone is not enough).
+    final hasFile =
+        ref.watch(localCopyIdsProvider).value?.contains(track.id) ?? false;
 
     void close() => Navigator.of(context).pop();
 
@@ -215,7 +219,7 @@ class _TrackMenu extends ConsumerWidget {
                 ));
               },
             ),
-            if (onPhone && ownDownload)
+            if (ownDownload && hasFile)
               _Action(
                 icon: Icons.arrow_circle_down_rounded,
                 iconColor: c.accent,
@@ -226,7 +230,7 @@ class _TrackMenu extends ConsumerWidget {
                   close();
                   await remove.removeSongDownload(track.id);
                   // Another pin (a downloaded playlist or album) may still want it: then it did not leave the phone.
-                  final stays = onPhone &&
+                  final stays = hasFile &&
                       repo != null &&
                       (await repo.desired()).containsKey(track.id);
                   toast(stays

@@ -764,6 +764,18 @@ WHERE e.server_id = ?1
       .watch()
       .map((rows) => {for (final r in rows) r.trackId});
 
+  /// Songs whose row names a FILE on the phone, whatever the row's state: a refresh keeps the old
+  /// copy (`localPath` stays, `_parkRows` in `downloads_repository.dart` says the same), and a
+  /// refresh that failed keeps it too. This is "there is a copy to play", not "it is downloaded and
+  /// current" ([watchDownloadedTrackIds]): what the song menu's Remove download is about.
+  Stream<Set<String>> watchLocalCopyTrackIds() => (_db.select(_db.downloads)
+        ..where((d) =>
+            d.serverId.equals(serverId) &
+            d.localPath.isNotNull() &
+            d.localPath.equals('').not()))
+      .watch()
+      .map((rows) => {for (final r in rows) r.trackId});
+
   // ----------------------------------------------------------- server lists
 
   /// Ordered ids stored by the sync engine for server-provided lists

@@ -2,6 +2,7 @@ import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:encore/core/clock.dart';
 import 'package:encore/core/logger.dart';
+import 'package:encore/core/result.dart';
 import 'package:encore/data/db/app_database.dart';
 import 'package:encore/data/downloads/download_manager.dart';
 import 'package:encore/data/downloads/download_planner.dart';
@@ -109,30 +110,124 @@ void main() {
         transport.requestFor('t2').relativePath, 'downloads/$serverId/t2.flac');
   });
 
-  test(
-      'a failed download writes one log line with the reason, and no '
-      'address, account or token', () async {
+  test('a failed download logs its kind and status, never the message',
+      () async {
     Log.clear();
     await repo.pin(PinTargetType.track, 't1');
     await manager.reconcile();
 
-    final address = [10, 0, 0, 7].join('.');
-    transport.fail(
-        't1',
-        'HTTP 500 at http://music.example/stream?token=abc123 '
-            'from $address (listener@example.com)');
-    await manager.settled();
+    // Every shape the attack report drove through the real manager, with the
+    // kind the real transport gets from the downloader's exception.
+    final userPath = ['C:', 'Users', 'someone', 'AppData'].join(r'\');
+    final shapes =
+        <({String reason, String kind, int? status, List<String> secret})>[
+      (
+        reason: "SocketException: Failed host lookup: 'music.example'",
+        kind: 'TaskConnectionException',
+        status: null,
+        secret: ['music.example']
+      ),
+      (
+        reason: 'address = music.example, port = 4533',
+        kind: 'TaskConnectionException',
+        status: null,
+        secret: ['music.example', '4533']
+      ),
+      (
+        reason: 'address = fe80::1%eth0, port = 4533',
+        kind: 'TaskConnectionException',
+        status: null,
+        secret: ['fe80', 'eth0']
+      ),
+      (
+        reason: 'address = ::1, port = 4533',
+        kind: 'TaskConnectionException',
+        status: null,
+        secret: ['::1']
+      ),
+      (
+        reason: 'Connection to music.example:4533 timed out',
+        kind: 'TaskConnectionException',
+        status: null,
+        secret: ['music.example', '4533']
+      ),
+      (
+        reason:
+            "DioException [connection error]: Failed host lookup: 'music.example'",
+        kind: 'TaskConnectionException',
+        status: null,
+        secret: ['music.example']
+      ),
+      (
+        reason: "FileSystemException: path = '$userPath'",
+        kind: 'TaskFileSystemException',
+        status: null,
+        secret: [userPath, 'someone']
+      ),
+      (
+        reason: 'HTTP 401 for u=someone&t=abc123&s=salt&apiKey=key456',
+        kind: 'TaskHttpException',
+        status: 401,
+        secret: ['someone', 'abc123', 'salt', 'key456']
+      ),
+    ];
 
-    expect((await row('t1')).state, DownloadState.failed);
-    final lines =
-        Log.recent.where((r) => r.message.contains('could not download t1'));
-    expect(lines, hasLength(1), reason: 'one line, not one per update');
-    final said = lines.single.message;
-    expect(said, contains('HTTP 500'), reason: 'the reason is there');
+    for (final shape in shapes) {
+      transport.fail('t1',
+          error: shape.reason, errorKind: shape.kind, httpStatus: shape.status);
+      await manager.settled();
+
+      final now = await row('t1');
+      expect(now.state, DownloadState.failed);
+      expect(now.lastError, shape.reason,
+          reason: 'the database keeps what it kept');
+
+      final said = Log.recent
+          .lastWhere((r) => r.message.startsWith('could not download t1'))
+          .message;
+      expect(said, contains(shape.kind), reason: 'the kind is named');
+      expect(said, contains('t1'), reason: 'the song is named');
+      if (shape.status != null) {
+        expect(said, contains('HTTP ${shape.status}'));
+      }
+      for (final secret in shape.secret) {
+        expect(said, isNot(contains(secret)), reason: 'never the message');
+      }
+    }
+  });
+
+  test('an exception that starts no transfer logs its kind and status only',
+      () async {
+    await manager.dispose();
+    manager = DownloadManager(
+      db: db,
+      serverId: serverId,
+      repository: repo,
+      transport: transport,
+      clock: clock,
+      policy: () => policy,
+      urlBuilder: (id,
+              {quality = AudioQuality.original,
+              sourceSuffix,
+              sourceBitRate}) async =>
+          throw const ServerFailure('no way to music.example', statusCode: 502),
+      diskSpace: disk,
+    );
+    await manager.start();
+    Log.clear();
+    await repo.pin(PinTargetType.track, 't1');
+    await manager.reconcile();
+
+    final now = await row('t1');
+    expect(now.state, DownloadState.failed);
+    expect(now.lastError, contains('no way to music.example'),
+        reason: 'the database keeps what it kept');
+    final said = Log.recent
+        .lastWhere((r) => r.message.startsWith('could not download t1'))
+        .message;
+    expect(said, contains('ServerFailure'));
+    expect(said, contains('HTTP 502'));
     expect(said, isNot(contains('music.example')));
-    expect(said, isNot(contains('abc123')));
-    expect(said, isNot(contains(address)));
-    expect(said, isNot(contains('listener@example.com')));
   });
 
   test('a finished transfer is recorded with size and audio key', () async {
@@ -305,7 +400,7 @@ void main() {
   test('a failure is recorded and retried only after the back-off', () async {
     await repo.pin(PinTargetType.album, 'al1');
     await manager.reconcile();
-    transport.fail('t1', 'HTTP 503');
+    transport.fail('t1', error: 'HTTP 503');
     await manager.settled();
 
     final r = await row('t1');

@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../core/clock.dart';
 import '../../core/logger.dart';
+import '../../core/result.dart' show ServerFailure;
 import '../../domain/audio_quality.dart';
 import '../../domain/download_line.dart' show kDownloadStoppedReason;
 import '../../domain/storage_guard.dart';
@@ -656,7 +657,9 @@ class DownloadManager {
       _waitingForServer.add(row.trackId);
     } on Object catch (error) {
       _inFlight.remove(row.trackId);
-      await _markFailed(row.trackId, '$error');
+      await _markFailed(row.trackId, '$error',
+          kind: error.runtimeType.toString(),
+          httpStatus: error is ServerFailure ? error.statusCode : null);
     }
   }
 
@@ -762,7 +765,9 @@ class DownloadManager {
         // either). The row must not stay "downloading" with no task behind it: it goes where a held song stands, and Resume starts it.
         if (await _isStopped(trackId)) return _endedForHeldSong(trackId);
         await _onAttemptEnded(trackId, update.error ?? 'Download failed',
-            reportedPath: update.relativePath);
+            reportedPath: update.relativePath,
+            kind: update.errorKind,
+            httpStatus: update.httpStatus);
       case TransferStatus.canceled:
         // FIRST layer, before anything is touched: the acknowledgement of the cancel the person's Stop sent is the last word of the attempt it
         // interrupted. It may arrive after Resume has started the song again under the same task id: it is then no cancel from outside, and it must
@@ -828,8 +833,9 @@ class DownloadManager {
 
   /// A transfer that ended without a file. A refresh (an upgrade of a Data saver copy, or a changed song) leaves the copy that is on the phone
   /// playable: it is not a failed download, and the old file is never lost to a retry (a first download is retried from scratch, a refresh is not).
+  /// [kind] and [httpStatus] are the downloader's own account of the failure, for the log only (see [_logReason]).
   Future<void> _onAttemptEnded(String trackId, String reason,
-      {String? reportedPath}) async {
+      {String? reportedPath, String? kind, int? httpStatus}) async {
     final rows = await _repo.rowsFor([trackId]);
     if (rows.isNotEmpty && _isRefresh(rows.first)) {
       // The half-made `.new` file: where this process planned it, or where the task says it wrote (the downloader tells it with every update, also
@@ -843,7 +849,7 @@ class DownloadManager {
       }
       await _giveUp(trackId, true, reason);
     } else {
-      await _markFailed(trackId, reason);
+      await _markFailed(trackId, reason, kind: kind, httpStatus: httpStatus);
       await _pump();
     }
   }
@@ -1149,23 +1155,22 @@ class DownloadManager {
     return null;
   }
 
-  /// Records that a first download failed, with ONE line in the log: the reason, and never an address, an
-  /// account or a token (see [_logReason]). The person is told by the download's own line ("did not come"),
-  /// not by a second message.
-  Future<void> _markFailed(String trackId, String reason) async {
-    Log.warn('downloads', 'could not download $trackId: ${_logReason(reason)}');
+  /// Records that a first download failed, with ONE line in the log: the song, the KIND of failure
+  /// and its HTTP status. [reason] is kept in the database as it always was; it is never logged
+  /// unless it is this app's own sentence (no [kind]).
+  Future<void> _markFailed(String trackId, String reason,
+      {String? kind, int? httpStatus}) async {
+    Log.warn('downloads',
+        'could not download $trackId: ${_logReason(reason, kind: kind, httpStatus: httpStatus)}');
     await _repo.markFailed(trackId, reason);
   }
 
-  /// The reason of a failed download as the log may say it: [scrubSecrets] hides credentials; a link is
-  /// replaced whole (it names the server and can carry an account), and so is an account or a bare
-  /// address that stands alone.
-  static String _logReason(String reason) {
-    var out = scrubSecrets(reason);
-    out = out.replaceAll(RegExp(r'[A-Za-z][A-Za-z0-9+.-]*://\S+'), '<address>');
-    out = out.replaceAll(RegExp(r'[\w.+-]+@[\w-]+(?:\.[\w-]+)+'), '<account>');
-    out = out.replaceAll(RegExp(r'\b(?:\d{1,3}\.){3}\d{1,3}\b'), '<address>');
-    return out;
+  /// The reason as the log says it, by ALLOWLIST: a sentence this app wrote, as it is; a word of the
+  /// platform or of an exception ([kind] given) only as its kind and HTTP status. A message is never
+  /// logged: it can name the server, the account or the person's folder.
+  static String _logReason(String reason, {String? kind, int? httpStatus}) {
+    if (kind == null) return reason;
+    return [kind, if (httpStatus != null) 'HTTP $httpStatus'].join(', ');
   }
 
   /// A finished transfer that cannot be kept. A refresh leaves the old copy

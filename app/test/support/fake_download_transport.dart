@@ -206,13 +206,16 @@ class FakeDownloadTransport implements DownloadTransport {
   /// Any update the downloader could send, also for a task this fake never started.
   void send(TransferUpdate update) => _updates.add(update);
 
-  void fail(String trackId, [String error = 'HTTP 500']) {
+  void fail(String trackId,
+      {String error = 'HTTP 500', String? errorKind, int? httpStatus}) {
     final req = requestFor(trackId);
     active.remove(req.taskId);
     _updates.add(TransferUpdate(
       taskId: req.taskId,
       status: TransferStatus.failed,
       error: error,
+      errorKind: errorKind,
+      httpStatus: httpStatus,
     ));
   }
 }

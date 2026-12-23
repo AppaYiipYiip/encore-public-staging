@@ -44,12 +44,15 @@ void main() {
             updatedAtMs: 0,
           ));
 
-  /// The row a download that did not come leaves: failed, with a wait before it is tried again.
-  Future<void> failed(AppDatabase db, int serverId, String trackId) =>
+  /// One row of the phone's download table: [localPath] is set when a FILE of
+  /// the song is on the phone, whatever the row's state (a refresh keeps it).
+  Future<void> downloadRow(AppDatabase db, int serverId, String trackId,
+          {required int state, String? localPath}) =>
       db.into(db.downloads).insert(DownloadsCompanion.insert(
             serverId: serverId,
             trackId: trackId,
-            state: const Value(3),
+            state: Value(state),
+            localPath: Value(localPath),
             attempts: const Value(1),
             updatedAtMs: 0,
           ));
@@ -167,7 +170,7 @@ void main() {
         size: const Size(390, 1400),
         overrides: [downloadActionsProvider.overrideWithValue(actions)]);
     await pin(app.db, app.serverId, 'track', 'al1-t1');
-    await failed(app.db, app.serverId, 'al1-t1');
+    await downloadRow(app.db, app.serverId, 'al1-t1', state: 3);
     await open(tester, '/home/album/al1');
     await longPressFirstSong(tester);
 
@@ -178,6 +181,51 @@ void main() {
     expect(actions.pins, [(PinTargetType.track, 'al1-t1')]);
     expect(actions.retries, 1,
         reason: 'the tap means now: it does not wait for the back-off');
+    await closeApp(tester, app.db);
+  });
+
+  testWidgets(
+      'a refresh in flight still offers Remove download: its old copy is on the phone',
+      (tester) async {
+    final app = await pumpApp(tester, size: const Size(390, 1400));
+    await pin(app.db, app.serverId, 'track', 'al1-t1');
+    await downloadRow(app.db, app.serverId, 'al1-t1',
+        state: 1, localPath: '/x/al1-t1.opus');
+    await open(tester, '/home/album/al1');
+    await longPressFirstSong(tester);
+
+    expect(find.text('Remove download'), findsOneWidget);
+    expect(find.text('Download'), findsNothing);
+    await closeApp(tester, app.db);
+  });
+
+  testWidgets(
+      'a refresh that failed still offers Remove download: the old copy stayed',
+      (tester) async {
+    final app = await pumpApp(tester, size: const Size(390, 1400));
+    await pin(app.db, app.serverId, 'track', 'al1-t1');
+    await downloadRow(app.db, app.serverId, 'al1-t1',
+        state: 3, localPath: '/x/al1-t1.opus');
+    await open(tester, '/home/album/al1');
+    await longPressFirstSong(tester);
+
+    expect(find.text('Remove download'), findsOneWidget);
+    expect(find.text('Download'), findsNothing);
+    await closeApp(tester, app.db);
+  });
+
+  testWidgets(
+      'a song that never downloaded and failed offers Download, not Remove download',
+      (tester) async {
+    final app = await pumpApp(tester, size: const Size(390, 1400));
+    await pin(app.db, app.serverId, 'track', 'al1-t1');
+    await downloadRow(app.db, app.serverId, 'al1-t1', state: 3);
+    await open(tester, '/home/album/al1');
+    await longPressFirstSong(tester);
+
+    expect(find.text('Remove download'), findsNothing,
+        reason: 'no file of the song is on the phone');
+    expect(find.text('Download'), findsOneWidget);
     await closeApp(tester, app.db);
   });
 

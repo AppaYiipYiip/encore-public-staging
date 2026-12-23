@@ -52,6 +52,14 @@ class BackgroundDownloaderTransport implements DownloadTransport {
           error: status == TaskStatus.notFound
               ? 'The server no longer has this file'
               : exception?.description,
+          // The kind of failure and its HTTP status, the only parts of the downloader's
+          // exception the log may use: its message can name the server, the account or a
+          // person's folder (the manager decides what is said).
+          errorKind: exception?.exceptionType,
+          httpStatus:
+              exception is TaskHttpException && exception.httpResponseCode > 0
+                  ? exception.httpResponseCode
+                  : null,
           relativePath: p.posix.join(task.directory, task.filename),
           // Kept with the task like the path, so a word replayed after a restart still says what the file is made at and what it was started for.
           qualityId: metadata.qualityId,
