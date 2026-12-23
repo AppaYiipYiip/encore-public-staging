@@ -306,11 +306,12 @@ function renderHeadline() {
   fin.append(el("b", "", "Finished: " + H.finished.done + " of " + H.finished.total), sparkline(H.history),
              el("b", "", "Built, still to be tried: " + H.waiting));
   card.append(fin);
+  card.append(el("p", "", "Walked on the installed server: " + H.walks.installed + "; walked on a test server, to be repeated at the release: " + H.walks.test + "."));
   const pages = H.pages;
   if (pages.state === "ok") {
     const c = pages.counts;
-    card.append(el("p", "", "Pages: drawn " + c["drawn"] + ", chosen " + c["chosen"] + ", built " + c["built"] + ", tried " + c["tried"] + ", on your phone " + c["on-phone"] + "."));
-    card.append(el("p", "hint", "Your phone has an old version of Encore, so \"on your phone\" counts only what that version really has: 0 until somebody proves a page there."));
+    card.append(el("p", "", "Pages: drawn " + c["drawn"] + ", built " + c["built"] + ", on your phone: " + (c["on-phone"] ?? "not recorded yet") + "."));
+    card.append(el("p", "hint", "Your phone has an old version of Encore, so \"on your phone\" counts only what somebody has recorded that version as really having."));
   } else if (pages.state === "bad") card.append(el("p", "missing", "Pages: the list could not be read; the rest of the board still works."));
   else card.append(el("p", "missing", "Pages: the list is not on this branch yet."));
   const f = H.faults, week = f.fixed_this_week;

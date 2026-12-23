@@ -4,7 +4,8 @@
 * the finished line: how many roadmap items were walked at the end of each of the last six weeks, read
   from the git history of docs/roadmap/status.json (flat where it was flat, never smoothed);
 * the pages counts: from docs/roadmap/pages.json (one row per page, its stage and date; the counts are
-  cumulative, so a built page also counts as drawn and chosen);
+  cumulative, so a built page also counts as drawn; no choice is recorded anywhere, so none is counted; on-phone
+  is "not recorded yet" (None), never 0, until a page records it);
 * the fault fixes of the last seven days: the faults of docs/roadmap/progress/bugs.json whose fix (the PR,
   or the commit in its note) merged in that time;
 * what changed since yesterday: the states of docs/roadmap/status.json a day ago against now, in at most
@@ -269,8 +270,16 @@ def faults_fixed_this_week(root: Path, now: datetime | None = None, runner=subpr
     return _facts(Path(root), now, runner)["faults"]
 
 
+def walk_split(evidences) -> dict:
+    """The walked items by where they were walked. A walk on a test server says so: its evidence starts
+    "NATIVE PAIR", and it is repeated at the release. Every other walk was on an installed server."""
+    texts = [str(e or "").lstrip() for e in evidences]
+    test = sum(1 for e in texts if e.startswith("NATIVE PAIR"))
+    return {"installed": len(texts) - test, "test": test}
+
+
 def read_pages(root: Path) -> dict:
-    """docs/roadmap/pages.json as cumulative counts: a built page also counts as drawn and chosen. A missing or
+    """docs/roadmap/pages.json as cumulative counts: a built page also counts as drawn. A missing or
     broken file is a short state, never an exception on the board."""
     path = Path(root) / PAGES
     if not path.is_file():
@@ -283,7 +292,8 @@ def read_pages(root: Path) -> dict:
     stages = [r["stage"] for r in rows
               if isinstance(r, dict) and isinstance(r.get("name"), str) and r["name"].strip()
               and isinstance(r.get("stage"), str) and r["stage"] in index]
-    counts = {s: sum(1 for st in stages if index[st] >= index[s]) for s in STAGES}
+    counts = {s: sum(1 for st in stages if index[st] >= index[s]) for s in STAGES if s not in ("chosen", "tried")}
+    counts["on-phone"] = counts["on-phone"] or None     # nothing recorded is not the same as none
     return {"state": "ok", "counts": counts, "total": len(stages), "updated": str(data.get("updated") or "")}
 
 

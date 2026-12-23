@@ -150,14 +150,26 @@ class PagesTests(unittest.TestCase):
                         {"name": "F", "stage": "not a stage", "date": "2026-12-23"}])
         p = pg.read_pages(d)
         self.assertEqual(p["state"], "ok")
-        self.assertEqual(p["counts"], {"drawn": 5, "chosen": 4, "built": 3, "tried": 2, "on-phone": 1})   # F is skipped
+        self.assertEqual(p["counts"], {"drawn": 5, "built": 3, "on-phone": 1})   # F is skipped
         self.assertEqual(p["total"], 5)
+
+    def test_nothing_recorded_is_not_zero(self):
+        p = pg.read_pages(self.pages([{"name": "C", "stage": "built", "date": "2026-12-23"}]))
+        self.assertEqual(p["counts"], {"drawn": 1, "built": 1, "on-phone": None})
 
     def test_missing_and_broken_files_are_short_states(self):
         self.assertEqual(pg.read_pages(Path(tempfile.mkdtemp()))["state"], "missing")
         d = self.pages([])
         (d / "docs/roadmap/pages.json").write_text("{not json", encoding="utf-8")
         self.assertEqual(pg.read_pages(d)["state"], "bad")
+
+
+class WalkSplitTests(unittest.TestCase):
+    def test_a_walk_on_a_test_server_says_native_pair(self):
+        self.assertEqual(pg.walk_split(["NATIVE PAIR, 23 Dec: ...", "  NATIVE PAIR 2"]), {"installed": 0, "test": 2})
+
+    def test_every_other_walk_counts_as_installed(self):
+        self.assertEqual(pg.walk_split(["7 Nov, pair 2 (VM 108)", "after the NATIVE PAIR walk", "", None]), {"installed": 4, "test": 0})
 
 
 class BoardTests(unittest.TestCase):
@@ -171,7 +183,7 @@ class BoardTests(unittest.TestCase):
         top = text.index('id="headline"')
         self.assertLess(top, text.index('id="workingCard"'))
         self.assertLess(top, text.index('id="progressCard"'))
-        for words in ("Finished: ", "Built, still to be tried: ", "Pages: drawn ", "Faults: fixed this week ", "Changed since yesterday:",
+        for words in ("Finished: ", "Built, still to be tried: ", "Walked on the installed server: ", "to be repeated at the release: ", "Pages: drawn ", "Faults: fixed this week ", "Changed since yesterday:",
                       "Your phone has an old version of Encore"):
             self.assertIn(words, text)
 
