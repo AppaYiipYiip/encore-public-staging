@@ -28,6 +28,7 @@ releases/
 .dart_tool/
 .flutter-plugins
 .flutter-plugins-dependencies
+app/test/_quick_bundle/
 .packages
 .pub-cache/
 .pub/
