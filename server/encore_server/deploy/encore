@@ -29,7 +29,8 @@ ENCORE_BIN="${ENCORE_BIN:-/usr/local/bin/encore}"
 
 # Everything here needs Docker and the install's private settings, so ask for the administrator's rights once, up front.
 if [ "$(id -u)" != 0 ] && [ "${1:-help}" != help ] && [ "${1:-help}" != "--help" ] && [ "${1:-help}" != "-h" ]; then
-    exec sudo "$0" "$@"
+    # sudo drops the environment: a folder the person named for this call is handed on.
+    exec sudo ${ENCORE_DIR:+ENCORE_DIR="$ENCORE_DIR"} "$0" "$@"
 fi
 
 if [ -t 1 ]; then GREEN=$'\033[32m'; RED=$'\033[31m'; DIM=$'\033[2m'; BOLD=$'\033[1m'; OFF=$'\033[0m'; else GREEN=""; RED=""; DIM=""; BOLD=""; OFF=""; fi
@@ -1292,7 +1293,7 @@ UNIT
 Description=Encore helper session
 
 [Service]
-Environment=ENCORE_DIR=$DIR
+$(unit_env)
 ExecStart=$ENCORE_BIN helper-session
 StandardInput=socket
 StandardOutput=socket
@@ -1397,6 +1398,15 @@ cmd_secure() {
 }
 
 timer_available() { command -v systemctl >/dev/null 2>&1 && [ -d /run/systemd/system ]; }
+# The folder as one systemd line. Quoted and escaped: a space would split it, and `%` is systemd's own sign.
+unit_env() {
+    local value="$DIR"
+    value="${value//\\/\\\\}"
+    value="${value//\"/\\\"}"
+    value="${value//%/%%}"
+    printf 'Environment="ENCORE_DIR=%s"\n' "$value"
+}
+
 remember_autobackup() {
     set_env ENCORE_AUTOBACKUP "$1"
 }
@@ -1406,7 +1416,7 @@ cmd_autobackup() {
     case "${1:-status}" in
         on)
             timer_available || die "This computer has no scheduler (systemd) to run it. Run  encore backup  yourself from time to time."
-            cat >/etc/systemd/system/encore-backup.service <<'UNIT'
+            cat >/etc/systemd/system/encore-backup.service <<UNIT
 [Unit]
 Description=Encore: a copy of the accounts, playlists and likes
 Wants=docker.service
@@ -1414,11 +1424,9 @@ After=docker.service
 
 [Service]
 Type=oneshot
-Environment=ENCORE_DIR=@DIR@
+$(unit_env)
 ExecStart=/usr/local/bin/encore backup --quiet
 UNIT
-            # An install in another folder than /opt/encore must be backed up from there.
-            sed -i "s|@DIR@|$DIR|" /etc/systemd/system/encore-backup.service
             cat >/etc/systemd/system/encore-backup.timer <<'UNIT'
 [Unit]
 Description=Encore: nightly backup
@@ -1457,7 +1465,10 @@ UNIT
 }
 
 forget_install_dir() { # the recorded folder goes with the install it names; another install's record is left alone
-    if [ -r "$DIR_FILE" ] && [ "$(head -n 1 "$DIR_FILE" 2>/dev/null || true)" = "$DIR" ]; then rm -f -- "$DIR_FILE"; fi
+    local recorded=""
+    if [ -r "$DIR_FILE" ]; then IFS= read -r recorded <"$DIR_FILE" || true; fi
+    # Compared as real paths: the same folder typed with a slash at the end or through a link is still this install.
+    if [ -n "$recorded" ] && [ "$(realpath -m -- "$recorded")" = "$(realpath -m -- "$DIR")" ]; then rm -f -- "$DIR_FILE"; fi
 }
 
 cmd_uninstall() {
@@ -1498,9 +1509,10 @@ cmd_uninstall() {
                 "${image_ref%:*}":before-update*) docker rmi "$kept" >/dev/null 2>&1 || true ;;
             esac
         done < <(docker image ls --format '{{.Repository}}:{{.Tag}}' "${image_ref%:*}" 2>/dev/null || true)
+        # Only when the data is gone too: after a plain uninstall the next installer run has to find this folder again.
+        forget_install_dir
     fi
     rm -f /usr/local/bin/encore
-    forget_install_dir
     ok "Encore is removed"
 }
 

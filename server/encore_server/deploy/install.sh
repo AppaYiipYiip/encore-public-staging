@@ -10,6 +10,7 @@
 set -Eeuo pipefail
 
 DIR=/opt/encore
+DIR_GIVEN=0
 # Where the install folder is recorded for the command installed here, so a later plain `encore` finds this install (the command reads the same file).
 DIR_FILE="${ENCORE_DIR_FILE:-/etc/encore/install-dir}"
 IMAGE=ghcr.io/appayiipyiip/encore-server
@@ -75,7 +76,7 @@ while [ $# -gt 0 ]; do
         --name) SERVER_NAME="${2:?--name needs a text}"; shift ;;
         --music-dir) MUSIC_DIR="${2:?--music-dir needs a path}"; shift ;;
         --port) PORT="${2:?--port needs a number}"; shift ;;
-        --dir) DIR="${2:?--dir needs a path}"; shift ;;
+        --dir) DIR="${2:?--dir needs a path}"; DIR_GIVEN=1; shift ;;
         --image) IMAGE="${2:?--image needs a name}"; shift ;;
         --tag) TAG="${2:?--tag needs a version}"; shift ;;
         --help | -h) usage; exit 0 ;;
@@ -83,6 +84,18 @@ while [ $# -gt 0 ]; do
     esac
     shift
 done
+
+# Which folder this run is about. Without --dir, "run the same command again" returns to the install recorded here (not a second one in /opt/encore);
+# the folder is made absolute, because the record is read from wherever a later `encore` is typed.
+settle_dir() {
+    local recorded=""
+    if [ "$DIR_GIVEN" != 1 ] && [ -r "$DIR_FILE" ]; then
+        IFS= read -r recorded <"$DIR_FILE" || true
+        if [ -n "$recorded" ] && [ -f "$recorded/.env" ]; then DIR="$recorded"; fi
+    fi
+    DIR="$(realpath -m -- "$DIR")"
+}
+settle_dir
 
 # ---------------------------------------------------------------------------------------------------------------- questions
 
@@ -435,14 +448,6 @@ mv "$DIR/compose.yaml.new" "$DIR/compose.yaml"
 docker run --rm --entrypoint cat "$IMAGE:$TAG" /app/deploy/encore >/usr/local/bin/encore.new 2>>"$LOG" || die "The image has no encore command."
 chmod 755 /usr/local/bin/encore.new
 mv /usr/local/bin/encore.new /usr/local/bin/encore
-# The command finds this install again by itself: whatever --dir chose, a plain `encore` later must be about THIS install. One line, the folder
-# (not a secret); ENCORE_DIR still wins for one call, which is how the other of two installs is reached.
-record_install_dir() {
-    mkdir -p -- "$(dirname "$DIR_FILE")"
-    printf '%s\n' "$DIR" >"$DIR_FILE"
-    chmod 644 "$DIR_FILE"
-}
-record_install_dir
 
 if [ "$FRESH" = 1 ]; then
     # The music server's data of an earlier install, locked with a key whose settings file is gone: a new key would lock everybody out for good (P3-30).
@@ -517,6 +522,16 @@ done
     || die "Encore started but did not answer in 3 minutes. Run  encore logs  to see why."
 ok "Encore is running"
 log "encore running after $(since) s"
+# The command finds this install again by itself: whatever --dir chose, a plain `encore` later must be about THIS install. One line, the folder
+# (not a secret), written only once the server answers, so a run that failed never hides a working install; ENCORE_DIR still wins for one call, which is how the other of two installs is reached.
+record_install_dir() {
+    mkdir -p -- "$(dirname "$DIR_FILE")"
+    chmod 755 "$(dirname "$DIR_FILE")" # also under a strict umask: the command reads this as the person who types it
+    printf '%s\n' "$DIR" >"$DIR_FILE.new"
+    chmod 644 "$DIR_FILE.new"
+    mv -f -- "$DIR_FILE.new" "$DIR_FILE"
+}
+record_install_dir
 
 # The music server's own account for Encore, in EVERY install and on every run, whichever door makes the owner and before anything else can reach the music server: a music server
 # with no account at all hands its first one to whoever asks (its /auth/createAdmin; the gateway refuses that address as well, but the account must exist). Safe to repeat: an

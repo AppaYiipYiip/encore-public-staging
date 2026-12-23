@@ -344,7 +344,7 @@ def test_helper_install_writes_the_units_the_directory_mount_and_the_token_once(
     ):
         assert line in socket_unit, line
     service = (units / "encore-helper@.service").read_text(encoding="utf-8")
-    assert f"Environment=ENCORE_DIR={install.root.as_posix()}" in service, (
+    assert f'Environment="ENCORE_DIR={install.root.as_posix()}"' in service, (
         "the helper session acts on this install, not on /opt/encore"
     )
     assert "StandardInput=socket" in service and "StandardOutput=socket" in service and "RuntimeMaxSec=300" in service

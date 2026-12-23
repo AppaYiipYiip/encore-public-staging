@@ -1458,6 +1458,77 @@ def test_a_persons_backup_does_not_print_the_machine_line(tmp_path: Path) -> Non
         assert "archive=" not in result.stdout, f"a machine line was shown to a person: {args}"
 
 
+def settle(tmp_path: Path, dir_: str, given: int, record: Path) -> str:
+    """Runs the installer's own choice of folder in `tmp_path` and gives back the folder it settled on."""
+    body = function("settle_dir", DEPLOY / "install.sh")
+    script = (
+        f"set -Eeuo pipefail; DIR='{dir_}'; DIR_GIVEN={given}; DIR_FILE='{msys(record)}'\n{body}\nsettle_dir; printf '%s' \"$DIR\""
+    )
+    done = subprocess.run([BASH, "-c", script], cwd=tmp_path, capture_output=True, text=True, check=False, timeout=60)
+    assert done.returncode == 0, done.stderr
+    return done.stdout
+
+
+def test_a_relative_dir_is_recorded_as_an_absolute_one(tmp_path: Path) -> None:
+    """A recorded `encore` would mean another folder from wherever a later `encore` is typed."""
+    chosen = settle(tmp_path, "encore", 1, tmp_path / "no-record")
+    assert chosen.startswith("/") and chosen.endswith("/encore"), chosen
+
+
+def test_running_the_installer_again_without_dir_returns_to_the_recorded_install(tmp_path: Path) -> None:
+    """"Run the same command again" must not make a second install in /opt/encore beside the one in another folder."""
+    kept = tmp_path / "kept"
+    kept.mkdir()
+    (kept / ".env").write_text("X=1\n", encoding="utf-8")
+    record = tmp_path / "install-dir"
+    record.write_text(msys(kept) + "\n", encoding="utf-8", newline="\n")
+    assert settle(tmp_path, "/opt/encore", 0, record).endswith("/kept")
+    assert settle(tmp_path, "/opt/encore", 1, record) == "/opt/encore", "a --dir that was typed is obeyed"
+    (kept / ".env").unlink()
+    assert settle(tmp_path, "/opt/encore", 0, record) == "/opt/encore", "a record with no install behind it is ignored"
+
+
+def test_asking_for_sudo_keeps_the_folder_the_person_named(tmp_path: Path) -> None:
+    """sudo drops the environment: without handing it on, `ENCORE_DIR=/srv/x encore status` would be about another install."""
+    text = (DEPLOY / "encore").read_text(encoding="utf-8")
+    start = text.index('if [ "$(id -u)" != 0 ]')
+    block = text[start : text.index("\nfi\n", start) + 4]
+    stubs = tmp_path / "stubs"
+    stubs.mkdir()
+    for name, body in (("id", "echo 1000"), ("sudo", 'printf "%s\\n" "$@"')):
+        (stubs / name).write_text(f"#!/bin/sh\n{body}\n", encoding="utf-8", newline="\n")
+        (stubs / name).chmod(0o755)
+    runner = tmp_path / "runner.sh"
+    runner.write_text(f'PATH="{msys(stubs)}:$PATH"\n{block}', encoding="utf-8", newline="\n")
+
+    def asked(folder: str) -> list[str]:
+        env = {**os.environ, "ENCORE_DIR": folder}
+        done = subprocess.run([BASH, msys(runner), "status"], env=env, capture_output=True, text=True, check=False, timeout=60)
+        assert done.returncode == 0, done.stderr
+        return done.stdout.splitlines()
+
+    assert asked("/srv/other")[0] == "ENCORE_DIR=/srv/other"
+    assert asked("")[0].endswith("runner.sh"), "with no folder named, sudo gets the command as before"
+
+
+def test_the_unit_line_keeps_a_folder_with_a_space_or_a_percent_sign() -> None:
+    """Both systemd units name the install's folder: unquoted, a space would cut it and `%` would be read as systemd's own sign."""
+    body = function("unit_env", DEPLOY / "encore")
+    script = f"set -Eeuo pipefail; DIR='/srv/my music|&%x'\n{body}\nunit_env"
+    done = subprocess.run([BASH, "-c", script], capture_output=True, text=True, check=False, timeout=60)
+    assert done.stdout == 'Environment="ENCORE_DIR=/srv/my music|&%%x"\n', done.stdout + done.stderr
+    text = (DEPLOY / "encore").read_text(encoding="utf-8")
+    assert text.count("\n$(unit_env)\n") == 2, "the nightly backup and the helper session both use it"
+
+
+def test_the_folder_is_recorded_only_once_the_server_runs_and_only_removed_with_the_data() -> None:
+    install = (DEPLOY / "install.sh").read_text(encoding="utf-8")
+    assert install.index('ok "Encore is running"') < install.index("\nrecord_install_dir\n"), "a failed run must not hide a working install"
+    uninstall = function("cmd_uninstall", DEPLOY / "encore")
+    assert uninstall.index("forget_install_dir") < uninstall.index("rm -f /usr/local/bin/encore")
+    assert re.search(r"forget_install_dir\n    fi\n", uninstall), "a plain uninstall keeps the data, so the folder stays recorded"
+
+
 def test_uninstalling_forgets_the_folder_only_when_it_names_this_install(tmp_path: Path) -> None:
     body = function("forget_install_dir", DEPLOY / "encore")
     record = tmp_path / "install-dir"
