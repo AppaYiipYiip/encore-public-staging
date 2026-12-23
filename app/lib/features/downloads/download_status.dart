@@ -134,8 +134,9 @@ class DownloadBar extends StatelessWidget {
   }
 }
 
-/// How many songs that did not come are named under a row (as many as the server names); the rest are counted, and the sheet names them all.
-const int namedFailures = 20;
+/// How many songs that did not come are named under a row; the rest are counted behind "and N more", and its sheet names every one the server gave
+/// (Downloads 31).
+const int namedFailures = 3;
 
 /// The line of the two stages for one download, with its bar, and - when songs did not come - Retry and, with [showNames], which ones and why. Shows
 /// nothing for a download the person has not made, one that is finished, and the line a plain music server has always had (its screens keep their own).
@@ -244,6 +245,9 @@ class DownloadStatus extends ConsumerWidget {
             // "and 5 more" and opens an empty list is worse than no press.
             if (showNames && failures.length > namedFailures)
               TextButton(
+                style: TextButton.styleFrom(
+                    minimumSize: const Size(48, 48),
+                    tapTargetSize: MaterialTapTargetSize.padded),
                 onPressed: () => unawaited(openDownloadOptions(context, ref,
                     download: target, name: name, failures: failures)),
                 child: Text(
@@ -424,12 +428,19 @@ class _DownloadSheet extends StatelessWidget {
                       '${state.bytes > 0 ? ', $size on this phone' : ''}',
               style: context.text.bodyMedium,
             ),
-            // Every failed song, named with its reason (the row above names as many as the server does).
+            // Every failed song the server named, with its reason.
             for (final f in failures)
               Padding(
                 padding: const EdgeInsets.only(top: Space.xs),
                 child: Text(
                     f.title.isEmpty ? f.reason : '${f.title}: ${f.reason}',
+                    style: context.text.bodySmall),
+              ),
+            // The server names only so many: the rest are counted, in words that are no press.
+            if (failures.isNotEmpty && (line?.failed ?? 0) > failures.length)
+              Padding(
+                padding: const EdgeInsets.only(top: Space.xs),
+                child: Text('and ${line!.failed - failures.length} more',
                     style: context.text.bodySmall),
               ),
             const SizedBox(height: Space.lg),

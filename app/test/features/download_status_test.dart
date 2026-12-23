@@ -121,7 +121,7 @@ void main() {
   });
 
   testWidgets(
-      'the songs that did not come are named with their reason, twenty at most',
+      'the songs that did not come are named with their reason, three under the row',
       (tester) async {
     await show(
       tester,
@@ -139,10 +139,11 @@ void main() {
 
     expect(find.text('Nude: YouTube is resting.'), findsOneWidget);
     expect(find.text('Weird Fishes: Not found.'), findsOneWidget);
-    expect(find.text('Airbag: Not found.'), findsOneWidget);
-    expect(find.text('Lucky: Not found.'), findsOneWidget);
-    expect(find.textContaining(' more'), findsNothing,
-        reason: 'all of them are named: nothing is left to count');
+    expect(find.text('Airbag: Not found.'), findsNothing);
+    expect(find.text('and 2 more'), findsOneWidget);
+    final press = find.ancestor(
+        of: find.text('and 2 more'), matching: find.byType(TextButton));
+    expect(tester.getSize(press).height, greaterThanOrEqualTo(48));
   });
 
   testWidgets(
@@ -160,12 +161,12 @@ void main() {
       failures: failures,
     );
 
-    // Twenty are named under the row (as many as the server names), the rest counted.
-    expect(find.text('Song 19: Not found.'), findsOneWidget);
-    expect(find.text('Song 20: Not found.'), findsNothing);
-    expect(find.text('and 5 more'), findsOneWidget);
+    // Three are named under the row, the rest counted.
+    expect(find.text('Song 2: Not found.'), findsOneWidget);
+    expect(find.text('Song 3: Not found.'), findsNothing);
+    expect(find.text('and 22 more'), findsOneWidget);
 
-    await tester.tap(find.text('and 5 more'));
+    await tester.tap(find.text('and 22 more'));
     await tester.pumpAndSettle();
 
     // The download's own sheet, with every failed song named and its reason.
@@ -174,28 +175,30 @@ void main() {
   });
 
   testWidgets(
-      'twenty-one failures: twenty named under the row, the last counted, and the sheet names it',
+      'more failed than the server names: the sheet names all it got and counts the others',
       (tester) async {
     final failures = [
-      for (var i = 0; i < 21; i++)
+      for (var i = 0; i < 20; i++)
         failure('Song $i', 'Not found.', retry: false)
     ];
     await show(
       tester,
       showNames: true,
-      line: const DownloadLine('21 songs did not come',
-          failed: 21, canRetry: false, twoStages: true),
+      line: const DownloadLine('27 songs did not come',
+          failed: 27, canRetry: false, twoStages: true),
       failures: failures,
     );
 
-    expect(find.text('Song 19: Not found.'), findsOneWidget);
-    expect(find.text('Song 20: Not found.'), findsNothing);
-    expect(find.text('and 1 more'), findsOneWidget);
-
-    await tester.tap(find.text('and 1 more'));
+    await tester.tap(find.text('and 24 more'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Song 20: Not found.'), findsOneWidget);
+    expect(find.text('Song 19: Not found.'), findsOneWidget);
+    expect(find.text('and 7 more'), findsOneWidget);
+    expect(
+        find.ancestor(
+            of: find.text('and 7 more'), matching: find.byType(TextButton)),
+        findsNothing,
+        reason: 'it counts, it is not a press');
   });
 
   testWidgets(
@@ -214,14 +217,14 @@ void main() {
 
     expect(find.text(': Not found.'), findsNothing,
         reason: 'no bare colon is drawn for a song with no title');
-    expect(find.text('Not found.'), findsNWidgets(20));
+    expect(find.text('Not found.'), findsNWidgets(3));
 
-    await tester.tap(find.text('and 1 more'));
+    await tester.tap(find.text('and 18 more'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Not found.'), findsNWidgets(41),
+    expect(find.text('Not found.'), findsNWidgets(24),
         reason:
-            'the twenty named under the row and all twenty-one in the sheet');
+            'the three named under the row and all twenty-one in the sheet');
   });
 
   testWidgets(
@@ -237,7 +240,7 @@ void main() {
       ],
     );
 
-    await tester.tap(find.text('and 1 more'));
+    await tester.tap(find.text('and 18 more'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Try again now'));
     await tester.pumpAndSettle();
@@ -255,7 +258,7 @@ void main() {
       failures: [for (var i = 0; i < 21; i++) failure('Song $i', 'Not found.')],
     );
 
-    await tester.tap(find.text('and 1 more'));
+    await tester.tap(find.text('and 18 more'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Keep downloaded'));
     await tester.tap(find.text('Keep downloaded'));
@@ -288,7 +291,7 @@ void main() {
       failures: [for (var i = 0; i < 21; i++) failure('Song $i', 'Not found.')],
     );
 
-    await tester.tap(find.text('and 1 more'));
+    await tester.tap(find.text('and 18 more'));
     await tester.pumpAndSettle();
 
     expect(find.text('Remove download'), findsNothing,
