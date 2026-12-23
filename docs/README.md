@@ -28,7 +28,7 @@ Encore is a music server you run at home and an app on your phone (and soon in a
 | `Hnn` (no hyphen) | a hidden risk | `13`, `14` |
 | `c05`, `d01`, ... | a proof (evidence section) | `docs/evidence/README.md` |
 
-**Three things that mislead a newcomer.** (1) A document of kind `history` or `evidence` is never an instruction; where it disagrees with a truth document, the truth wins. (2) *Built* is not *walked*: the board says "built, not walked" until the item is walked as a person on the release-candidate pair. (3) A document can promise what the code does not do (register rows B-63 and B-64 are two): the code is the fact; fix the document in the same pull request. The old test machines (VM 106, VM 107, CT 104) were destroyed on 3 Nov 2026; the test server is VM 108.
+**Three things that mislead a newcomer.** (1) A document of kind `history` or `evidence` is never an instruction; where it disagrees with a truth document, the truth wins. (2) *Built* is not *walked*: the board says "built, not walked" until the item is walked under the rule in `docs/tasks/RELEASE-CANDIDATE.md` section 1. (3) A document can promise what the code does not do (register rows B-63 and B-64 are two): the code is the fact; fix the document in the same pull request. The old test machines (VM 106, VM 107, CT 104) were destroyed on 3 Nov 2026; the test server is VM 108.
 
 ## How the documents work
 
