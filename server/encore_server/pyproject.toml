@@ -18,7 +18,7 @@ dependencies = [
   "tzdata>=2024.1",
   # Cleans an uploaded picture before it is kept (the shared picture module, `pictures.py`): JPEG, PNG and WebP in, one small JPEG out.
   # HPND licence; wheels for Windows, x86-64 and aarch64 Linux (the arm64 image stays possible, AGENTS.md "Now and Later").
-  "Pillow>=11",
+  "Pillow==13.0.0",
 ]
 
 [project.optional-dependencies]

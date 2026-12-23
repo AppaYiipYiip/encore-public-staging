@@ -176,6 +176,20 @@ def test_an_animated_picture_is_refused_with_the_same_one_sentence() -> None:
     assert refused.value.sentence == pictures.NOT_A_PICTURE
 
 
+def test_a_phone_mpo_photo_is_kept_as_its_first_picture() -> None:
+    """A camera JPEG often carries a second picture (depth, HDR) and Pillow names that file MPO: it is a real photo."""
+    main = solid(64, 48, (10, 20, 30))
+    main.paste((250, 0, 0), (0, 0, 32, 48))
+    out = BytesIO()
+    main.save(out, "MPO", save_all=True, append_images=[solid(64, 48, (0, 250, 0))])
+    mpo = out.getvalue()
+    with Image.open(BytesIO(mpo)) as probe:
+        assert probe.format == "MPO" and probe.n_frames == 2, "the file really is a multi-picture JPEG"
+
+    picture = read_jpeg(clean(mpo)).convert("RGB")
+    assert picture.getpixel((8, 8))[0] > picture.getpixel((56, 8))[0], "the first (main) picture is kept"
+
+
 def test_a_cut_or_garbage_file_is_refused_without_a_crash() -> None:
     whole_jpeg = encoded(solid(64, 64), "JPEG")
     whole_png = encoded(solid(64, 64))
@@ -317,6 +331,51 @@ def test_a_waiting_upload_does_not_take_a_worker_thread(monkeypatch: pytest.Monk
     asyncio.run(scenario())
 
 
+def test_a_cancelled_upload_keeps_its_place_until_its_worker_finishes(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A worker thread cannot be cancelled: after the caller is cancelled its decode still runs and still counts."""
+    running = 0
+    most = 0
+    gate = asyncio.Event()
+    workers: list[asyncio.Task] = []
+
+    async def fake_threadpool(func: Any, *args: Any, **kwargs: Any) -> CleanPicture:
+        nonlocal running, most
+        running += 1
+        most = max(most, running)
+
+        async def work() -> CleanPicture:
+            nonlocal running
+            try:
+                await gate.wait()
+                return CleanPicture(id="pc_test", jpeg=b"", width=8, height=8)
+            finally:
+                running -= 1
+
+        worker = asyncio.create_task(work())
+        workers.append(worker)
+        return await asyncio.shield(worker)
+
+    monkeypatch.setattr(pictures, "run_in_threadpool", fake_threadpool)
+    png = encoded(solid(8, 8))
+
+    async def scenario() -> None:
+        first = asyncio.create_task(pictures.clean_picture(png, kind=PictureKind.PLAYLIST, size=8))
+        second = asyncio.create_task(pictures.clean_picture(png, kind=PictureKind.PLAYLIST, size=8))
+        await asyncio.sleep(0.1)
+        first.cancel()
+        await asyncio.sleep(0.05)
+        # Two more want a place, and the cancelled one's thread is still running.
+        third = asyncio.create_task(pictures.clean_picture(png, kind=PictureKind.PLAYLIST, size=8))
+        fourth = asyncio.create_task(pictures.clean_picture(png, kind=PictureKind.PLAYLIST, size=8))
+        await asyncio.sleep(0.1)
+        gate.set()
+        await asyncio.gather(first, second, third, fourth, return_exceptions=True)
+        await asyncio.gather(*workers)
+
+    asyncio.run(scenario())
+    assert most <= pictures.MAX_DECODES, f"{most} decodes ran at once: the cancelled one gave its place back early"
+
+
 #: The most a 16 MP PNG may cost from start to finish, in MiB: the interpreter and Pillow at rest (about 40 MiB) plus the decoded
 #: 16 MP picture (48 MiB as RGB) and its working copies. Measured 144.8 MiB on the test machine (Ubuntu 24.04, Python 3.12,
 #: Pillow 13.0.0) and 114.4 MiB on the developer PC (Windows, Python 3.13). It is a bound on the whole child process, not a promise
@@ -360,11 +419,20 @@ _CHILD = textwrap.dedent(
             return counters.PeakWorkingSetSize
 
     else:
-        import resource
+        if sys.platform == "linux":
+            # VmHWM is the peak since exec. ru_maxrss would also count the pages a forked child shares
+            # with pytest before exec, so the number would depend on whichever test ran before this one.
+            def peak() -> int:
+                with open("/proc/self/status", encoding="ascii") as status:
+                    for line in status:
+                        if line.startswith("VmHWM:"):
+                            return int(line.split()[1]) * 1024  # KiB
+                raise RuntimeError("no VmHWM in /proc/self/status")
+        else:
+            import resource
 
-        def peak() -> int:
-            measured = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
-            return measured if sys.platform == "darwin" else measured * 1024  # Linux reports KiB
+            def peak() -> int:
+                return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
 
     sys.path.insert(0, sys.argv[2])
     from encore_server import pictures

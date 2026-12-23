@@ -21,6 +21,7 @@ from __future__ import annotations
 import asyncio
 import secrets
 import warnings
+from collections.abc import Callable
 from dataclasses import dataclass
 from enum import Enum
 from io import BytesIO
@@ -117,10 +118,25 @@ async def clean_picture(data: bytes, *, kind: PictureKind, size: int) -> CleanPi
         raise PictureRefused(TOO_BIG)
     limit = _decode_limit()
     await limit.acquire()  # awaited BEFORE a worker thread: a waiting upload must not hold one of the pool's
+    decode = asyncio.ensure_future(run_in_threadpool(_clean, data, kind=kind, size=size))
     try:
-        return await run_in_threadpool(_clean, data, kind=kind, size=size)
+        return await asyncio.shield(decode)
     finally:
+        if decode.done():
+            limit.release()
+        else:
+            # The caller can be cancelled, a worker thread cannot: the place is given back when the thread is
+            # really finished, never when the wait for it ends, or a cancelled upload would let a third decode in.
+            decode.add_done_callback(_give_back(limit))
+
+
+def _give_back(limit: asyncio.Semaphore) -> Callable[[asyncio.Future[CleanPicture]], None]:
+    def done(future: asyncio.Future[CleanPicture]) -> None:
+        if not future.cancelled():
+            future.exception()  # read it, so a failure nobody waits for is not "never retrieved"
         limit.release()
+
+    return done
 
 
 def _check_size(size: int) -> None:
@@ -172,9 +188,14 @@ def _format_of(data: bytes) -> str:
 def _check_header(picture: Image.Image, said: str) -> None:
     """The header only, before any pixel is decoded: the reader Pillow chose must be the one the bytes said, the picture must be
     still, and it must be small enough to decode."""
-    if picture.format != said:
+    reader = picture.format
+    if said == "JPEG" and reader == "MPO":
+        # A phone camera's JPEG often carries a second picture (depth, HDR) and Pillow then names it MPO. It is
+        # the same JPEG reader, and only the first picture is ever decoded: nothing here seeks another frame.
+        reader = "JPEG"
+    if reader != said:
         raise PictureRefused()
-    if getattr(picture, "n_frames", 1) != 1:
+    if said != "JPEG" and getattr(picture, "n_frames", 1) != 1:
         raise PictureRefused()
     width, height = picture.size
     if width < 1 or height < 1 or width > MAX_SIDE or height > MAX_SIDE or width * height > MAX_PIXELS:
