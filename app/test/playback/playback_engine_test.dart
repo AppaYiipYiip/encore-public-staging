@@ -24,6 +24,16 @@ class FakeResolver implements SourceResolver {
   final Set<String> local = {};
   int resolveCount = 0;
 
+  /// The ids asked for, in order.
+  final List<String> asked = [];
+
+  /// When set, every resolve waits for it: a slow server line (B-106).
+  Completer<void>? resolveGate;
+
+  /// When true, each resolve waits on its own gate, kept in [held]: a server that answers one song at a time.
+  bool holdResolves = false;
+  final List<Completer<void>> held = [];
+
   /// The server does not answer: the address of a song that is not a file cannot be made (the real resolver throws this).
   bool serverAway = false;
 
@@ -40,6 +50,13 @@ class FakeResolver implements SourceResolver {
   @override
   Future<AudioSourceSpec> resolve(QueueItem item) async {
     resolveCount++;
+    asked.add(item.id);
+    await resolveGate?.future;
+    if (holdResolves) {
+      final gate = Completer<void>();
+      held.add(gate);
+      await gate.future;
+    }
     final direct = item.directUri;
     if (direct != null) return AudioSourceSpec(uid: item.uid, uri: direct);
     final isLocal = local.contains(item.id);
@@ -636,6 +653,43 @@ void main() {
       await h.engine.skipNext();
       expect(h.currentId, 't2');
       expect(h.backend.state.playing, isFalse);
+      await h.dispose();
+    });
+
+    test(
+        'B-106: five fast Next on songs not fetched yet ask only for the last one, and it plays',
+        () async {
+      final h = await Harness.start(tracks: 10);
+      await h.engine.playTracks(h.tracks);
+      expect(h.currentId, 't1');
+      final before = h.resolver.asked.length;
+      h.resolver.holdResolves =
+          true; // a slow server: every address takes its turn
+
+      final presses = [for (var i = 0; i < 5; i++) h.engine.skipNext()];
+      await pumpEventQueue();
+
+      expect(h.currentId, 't6',
+          reason: 'after five presses the sixth song is the one chosen');
+      expect(h.resolver.asked.skip(before).toList()..sort(), ['t6', 't7'],
+          reason: 'the songs skipped over are never asked for; only the one '
+              'that plays and the one after it');
+      expect(h.engine.snapshot.isPlaying || h.engine.snapshot.isStartPressed,
+          isTrue,
+          reason: 'the last press is on its way, not given up');
+
+      for (final gate in h.resolver.held) {
+        gate.complete();
+      }
+      h.resolver.held.clear();
+      h.resolver.holdResolves = false;
+      await Future.wait(presses).timeout(const Duration(seconds: 5));
+      await pumpEventQueue();
+
+      expect(h.currentId, 't6');
+      expect(h.backend.state.playing, isTrue,
+          reason: 'the last Next plays; the player is not left paused');
+      expect(h.window, ['t6', 't7']);
       await h.dispose();
     });
   });

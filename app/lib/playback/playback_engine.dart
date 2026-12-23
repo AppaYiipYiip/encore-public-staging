@@ -1064,75 +1064,85 @@ class PlaybackEngine implements PlaybackFacade {
       });
 
   @override
-  Future<void> skipNext() => _run(() async {
-        if (_queue.current == null) return;
-        if (!_queue.hasNext && _moreComing()) {
-          // Not the end: the next song is still being fetched. Keep playing,
-          // and start it when it arrives.
-          _personStarts();
-          _nextWaitingSince = _intent;
-          return;
-        }
-        final hadNext = _queue.hasNext;
-        if (hadNext && !_canReach()) {
-          // Without a connection only downloaded songs can play: Next goes to the next one of those, or does nothing at all. A downloaded song
-          // is taken before the server is looked at (N-20: [_playable]).
-          await _pressed(_opIntent, () async {
-            if (!await _stepToPlayable(_queue.skipNext)) {
-              _notify(const PlaybackNotice(
-                  'The next songs are not downloaded. Connect to play them.'));
-              return;
-            }
-            _personStarts();
-            _finishItem();
-            await _advanceTo(autoplay: true);
-          });
-          return;
-        }
-        _finishItem();
-        if (!_queue.skipNext()) {
-          // End of the queue: stop on the last track; the next Play starts the list over.
-          await _pause('Next on the last song: the list ended');
-          if (_loaded) await _seekPlayer(Duration.zero);
-          _endedQueue = true;
-          _emitAll();
-          return;
-        }
+  Future<void> skipNext() {
+    // A skip is a person's newest ask: the load of an earlier one (a tap or an earlier
+    // Next) is of no interest once this is made, and must not hold it.
+    final generation = _newGeneration();
+    return _run(() async {
+      if (_queue.current == null) return;
+      if (!_queue.hasNext && _moreComing()) {
+        // Not the end: the next song is still being fetched. Keep playing,
+        // and start it when it arrives.
         _personStarts();
-        await _pressed(_opIntent, () => _advanceTo(autoplay: true));
-      });
+        _nextWaitingSince = _intent;
+        return;
+      }
+      final hadNext = _queue.hasNext;
+      if (hadNext && !_canReach()) {
+        // Without a connection only downloaded songs can play: Next goes to the next one of those, or does nothing at all. A downloaded song
+        // is taken before the server is looked at (N-20: [_playable]).
+        await _pressed(_opIntent, () async {
+          if (!await _stepToPlayable(_queue.skipNext)) {
+            _notify(const PlaybackNotice(
+                'The next songs are not downloaded. Connect to play them.'));
+            return;
+          }
+          _personStarts();
+          _finishItem();
+          await _advanceTo(autoplay: true, generation: generation);
+        });
+        return;
+      }
+      _finishItem();
+      if (!_queue.skipNext()) {
+        // End of the queue: stop on the last track; the next Play starts the list over.
+        await _pause('Next on the last song: the list ended');
+        if (_loaded) await _seekPlayer(Duration.zero);
+        _endedQueue = true;
+        _emitAll();
+        return;
+      }
+      _personStarts();
+      await _pressed(
+          _opIntent, () => _advanceTo(autoplay: true, generation: generation));
+    });
+  }
 
   @override
-  Future<void> skipPrevious() => _run(() async {
-        if (_queue.current == null) return;
-        if (_here > restartThreshold || !_queue.hasPrevious) {
-          if (_loaded) {
-            await _seekPlayer(Duration.zero);
-            _endedQueue = false;
-            _completedSerial = -1; // a restarted song's end is a new end
-          } else {
-            _keepPlace(Duration.zero);
-          }
-          _emitSnapshot();
-          return;
+  Future<void> skipPrevious() {
+    final generation = _newGeneration();
+    return _run(() async {
+      if (_queue.current == null) return;
+      if (_here > restartThreshold || !_queue.hasPrevious) {
+        if (_loaded) {
+          await _seekPlayer(Duration.zero);
+          _endedQueue = false;
+          _completedSerial = -1; // a restarted song's end is a new end
+        } else {
+          _keepPlace(Duration.zero);
         }
-        if (!await _stepToPlayable(_queue.skipPrevious,
-            onwards: _queue.skipPrevious, stopAtStart: true)) {
-          // Nothing behind can play without a connection - or the walk wrapped
-          // onto the only song that can, the one already playing: nothing
-          // moves, what plays goes on, and nothing is waited for (Q30, D-42).
-          _notify(const PlaybackNotice(
-              'The previous songs are not downloaded. Connect to play them.'));
-          return;
-        }
-        // Only now: a refused Previous leaves the playing song's listen open, as if nothing was pressed.
-        _finishItem();
-        _personStarts();
-        _audibleBySkip = true;
-        PerfMonitor.instance.begin('play.audible');
-        _trace('previous: rebuild the window');
-        await _pressed(_opIntent, () => _loadCurrent(autoplay: true));
-      });
+        _emitSnapshot();
+        return;
+      }
+      if (!await _stepToPlayable(_queue.skipPrevious,
+          onwards: _queue.skipPrevious, stopAtStart: true)) {
+        // Nothing behind can play without a connection - or the walk wrapped
+        // onto the only song that can, the one already playing: nothing
+        // moves, what plays goes on, and nothing is waited for (Q30, D-42).
+        _notify(const PlaybackNotice(
+            'The previous songs are not downloaded. Connect to play them.'));
+        return;
+      }
+      // Only now: a refused Previous leaves the playing song's listen open, as if nothing was pressed.
+      _finishItem();
+      _personStarts();
+      _audibleBySkip = true;
+      PerfMonitor.instance.begin('play.audible');
+      _trace('previous: rebuild the window');
+      await _pressed(_opIntent,
+          () => _loadCurrent(autoplay: true, generation: generation));
+    });
+  }
 
   @override
   void toggleShuffle() {
@@ -1266,19 +1276,23 @@ class PlaybackEngine implements PlaybackFacade {
       });
 
   @override
-  Future<void> jumpToQueueIndex(int index) => _run(() async {
-        if (index < 0 || index >= _queue.ordered.length) return;
-        // A row that cannot play is refused like a tap on that song (PB-F5, Q30): nothing is loaded, skipped or waited for, and the
-        // queue does not move (a different song starting minutes later, when the network returns, would be a surprise).
-        if (!await _playable(_queue.ordered[index])) {
-          _notify(PlaybackNotice(_notDownloadedWords()));
-          return;
-        }
-        if (!_queue.jumpTo(index)) return;
-        _personStarts();
-        _finishItem();
-        await _pressed(_opIntent, () => _advanceTo(autoplay: true));
-      });
+  Future<void> jumpToQueueIndex(int index) {
+    final generation = _newGeneration();
+    return _run(() async {
+      if (index < 0 || index >= _queue.ordered.length) return;
+      // A row that cannot play is refused like a tap on that song (PB-F5, Q30): nothing is loaded, skipped or waited for, and the
+      // queue does not move (a different song starting minutes later, when the network returns, would be a surprise).
+      if (!await _playable(_queue.ordered[index])) {
+        _notify(PlaybackNotice(_notDownloadedWords()));
+        return;
+      }
+      if (!_queue.jumpTo(index)) return;
+      _personStarts();
+      _finishItem();
+      await _pressed(
+          _opIntent, () => _advanceTo(autoplay: true, generation: generation));
+    });
+  }
 
   @override
   Future<void> removeFromQueue(int index) => _run(() async {
@@ -1749,6 +1763,10 @@ class PlaybackEngine implements PlaybackFacade {
     Duration position = Duration.zero,
     int? generation,
   }) async {
+    // A newer ask (a tap, a Next) has replaced this load before it began: it moves nothing,
+    // asks nobody, and must not hold the newer one (B-106: five fast Next waited, one by one,
+    // for the songs they had already skipped).
+    if (generation != null && generation != _generation) return;
     // A new load takes the place of whatever waited; when it cannot be made it waits itself.
     _waitingSince = null;
     final item = _queue.current;
@@ -1875,7 +1893,7 @@ class PlaybackEngine implements PlaybackFacade {
 
   /// After the queue cursor moved by hand (skip / jump): reuse the gapless
   /// next source when it is already loaded, otherwise rebuild the window.
-  Future<void> _advanceTo({required bool autoplay}) async {
+  Future<void> _advanceTo({required bool autoplay, int? generation}) async {
     final item = _queue.current;
     if (item == null) return;
     _endedQueue = false; // the cursor moved by hand
@@ -1898,7 +1916,7 @@ class PlaybackEngine implements PlaybackFacade {
       return;
     }
     _trace('skip: the next song is not in the window, rebuild it');
-    await _loadCurrent(autoplay: autoplay);
+    await _loadCurrent(autoplay: autoplay, generation: generation);
   }
 
   /// Makes the loaded window match "current + next".
