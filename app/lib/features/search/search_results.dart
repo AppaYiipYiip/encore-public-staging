@@ -584,7 +584,11 @@ class _CatalogueSongRow extends ConsumerWidget {
         if (adding) {
           onTap();
         } else if (isThis) {
-          unawaited(facade.togglePlayPause());
+          // The row of the current song: playing, a tap does nothing (no
+          // pause, no restart); paused, it goes on, as it always did.
+          if (!(playing?.isPlaying ?? false)) {
+            unawaited(facade.togglePlayPause());
+          }
         } else if (!working) {
           onTap();
         }

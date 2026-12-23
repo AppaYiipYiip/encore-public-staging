@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../app/providers.dart';
 import '../../core/logger.dart';
@@ -12,6 +13,7 @@ import '../common/format.dart';
 import '../downloads/download_providers.dart';
 import '../providers.dart';
 import '../requests/request_providers.dart';
+import '../search/search_screen.dart' show RecentSearches;
 import 'settings_controller.dart';
 
 /// Empties the cover cache; a provider so tests (which have no platform
@@ -57,6 +59,13 @@ Future<void> signOut(WidgetRef ref) async {
   await step('delete downloads', downloads.removeAll);
   await step('forget the request portal login',
       () => credentials.deleteSecret(kPortalPasswordKey));
+  // The recents belong to the account: the phone does not keep them for the
+  // next person (the one question was the sign-out's own).
+  await step('forget the recent searches', () async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(RecentSearches.keyFor(server.id));
+    await prefs.remove(RecentSearches.legacyKey);
+  });
   await step('clear the cover cache', ref.read(coverCacheClearerProvider));
   settings.forgetServer();
   await setup.remove(server.id);
