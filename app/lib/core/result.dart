@@ -44,6 +44,14 @@ final class AuthFailure extends AppFailure {
   bool get isRetryable => false;
 }
 
+/// The one sentence the Encore server answers a locked account with, at every door (docs/32 AC-22).
+///
+/// A server that sends `details.reason` `account_locked` is believed over these words. The sentence is
+/// the fallback for an older server, and the only signal the home Subsonic door has (its answer shape
+/// has no `details`): remove the fallback when the oldest server the app supports sends the reason.
+const lockedAccountSentence =
+    'This account is locked. Ask the owner of this server to unlock it.';
+
 /// The server answered but reported an error or an unexpected payload.
 final class ServerFailure extends AppFailure {
   const ServerFailure(
