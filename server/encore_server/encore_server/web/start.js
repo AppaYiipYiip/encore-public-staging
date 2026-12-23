@@ -45,6 +45,7 @@ function musicSection(music) {
   } else {
     rows.push(el("p", { class: "muted" }, "The music folder is not known."));
   }
+  if (music.folder) rows.push(el("p", {}, "Put your music files in that folder: Encore finds them by itself."));
   if (music.songs === null || music.songs === undefined) rows.push(el("p", { class: "muted" }, "The music server could not say how many songs it found."));
   else if (music.songs === 0) rows.push(el("p", { class: "muted" }, "No songs were found yet."));
   else rows.push(el("p", { class: "muted" }, `${music.songs} song${music.songs === 1 ? "" : "s"} found.`));
@@ -86,7 +87,7 @@ export async function renderStart(main, me, serverName, pages) {
       el("h2", {}, "The phone app"),
       ...appSection(facts.appUrl),
       el("p", { class: "nm" }, "Address to type in the app:"),
-      ...places.flatMap((place) => [el("p", { class: "faint" }, kindWords(place.kind)), el("p", { class: "keybox" }, place.url)]),
+      ...places.flatMap((place) => [el("p", { class: "faint" }, kindWords(place.kind)), el("p", { class: "keybox addr" }, place.url)]),
     ),
     el("div", { class: "card" }, el("h2", {}, "Your music"), ...musicSection(facts.music || {})),
     el(

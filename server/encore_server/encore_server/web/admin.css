@@ -221,6 +221,9 @@ dialog.sheet .row.end { margin-top: var(--space-lg); }
 /* the recovery key stays one line at phone width (it is read and typed by hand): the size follows the screen, and it may scroll rather than wrap */
 .keybox.key { white-space: nowrap; overflow-x: auto; max-width: 100%; font-size: clamp(14px, 4.6vw, 22px); }
 
+/* a server address: an unbreakable word, so it breaks anywhere and stays small enough that the page never scrolls sideways at phone width */
+.keybox.addr { font-size: 15px; letter-spacing: 0; text-align: left; overflow-wrap: anywhere; word-break: break-all; padding: var(--space-md); }
+
 /* a check that failed: what is shown is the last answer, so its green turns grey until the server answers again */
 .hlist.stale .dot.ok { background: var(--on-bg-muted); }
 .hlist.stale .stt.ok { color: var(--on-bg-muted); }

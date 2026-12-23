@@ -17,7 +17,19 @@ function plain(title, ...paragraphs) {
 
 function closed() {
   const link = el("a", { href: "/encore/admin" }, "Sign in");
-  show(el("main", { class: "plain" }, el("h1", {}, "This server is already set up"), el("p", { class: "lead" }, "Its owner has an account. ", link, " with it.")));
+  show(
+    el(
+      "main",
+      { class: "plain" },
+      el("h1", {}, "This server is already set up"),
+      el("p", { class: "lead" }, "Its owner has an account. ", link, " with it."),
+      el(
+        "p",
+        { class: "lead" },
+        "If you just made it and did not see the recovery key (the answer was lost), sign in and make a new one on the computer with  sudo encore recovery-key  (an old one stops working).",
+      ),
+    ),
+  );
 }
 
 function askForCode(message) {

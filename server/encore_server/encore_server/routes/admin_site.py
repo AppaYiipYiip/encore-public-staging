@@ -23,6 +23,13 @@ log = logging.getLogger("encore_server.api")
 router = APIRouter(prefix=API_PREFIX)
 
 
+def _private(payload: dict[str, Any]) -> JSONResponse:
+    """An owner-only answer: no browser or cache between may keep it (it holds the owner's own facts, a folder or an address)."""
+    answer = _ok(payload)
+    answer.headers["Cache-Control"] = "no-store"
+    return answer
+
+
 @router.get("/admin/session")
 def admin_session(request: Request, _: None = Depends(refuse_public), p: Principal = Depends(get_principal)) -> JSONResponse:
     """Who the admin page is signed in as, and how long this browser stays signed in. Owner only. A device that is not a browser (a phone that signed in to the
@@ -45,7 +52,7 @@ def admin_session(request: Request, _: None = Depends(refuse_public), p: Princip
             "idleMs": WEB_SESSION_IDLE_MS,
             "expiresAt": min(row["created_at"] + WEB_SESSION_LIFETIME_MS, seen + WEB_SESSION_IDLE_MS),
         }
-    return _ok(
+    return _private(
         {
             "person": {"id": p.person_id, "name": person["display_name"] if person else p.navidrome_user, "role": p.role},
             "session": session,
@@ -72,7 +79,7 @@ def admin_start(request: Request, _: None = Depends(refuse_public), p: Principal
         songs = int(raw) if raw is not None else None
     except (TypeError, ValueError):
         songs = None
-    return _ok(
+    return _private(
         {
             "appUrl": svc.settings.app_url,
             "music": {

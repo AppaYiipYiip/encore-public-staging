@@ -74,6 +74,7 @@ export function renderHome(main, me, serverName, pages) {
   let arrivedAt = 0;
   let failed = false;
   let pending = 0;
+  let latest = 0; // the newest load: an older one that answers late must change nothing
 
   // The app address is a fact of the What now page's owner-only route. Until it is known the line says nothing:
   // "no public download yet" is only said when the server says there is no address.
@@ -91,12 +92,15 @@ export function renderHome(main, me, serverName, pages) {
   }
 
   async function load() {
+    const mine = ++latest;
     pending += 1;
     const slow = setTimeout(() => {
-      if (pending) summary.textContent = "Asking your server...";
+      if (mine === latest) summary.textContent = "Asking your server...";
     }, 2000);
     try {
-      answer = await api("GET", "/admin/health");
+      const fresh = await api("GET", "/admin/health");
+      if (mine !== latest) return; // a newer load is the one that is shown
+      answer = fresh;
       arrivedAt = Date.now();
       failed = false;
       problem.textContent = "";
@@ -108,6 +112,7 @@ export function renderHome(main, me, serverName, pages) {
         el("div", { class: "card hlist" }, ...answer.rows.map(rowNode)),
       );
     } catch (error) {
+      if (mine !== latest) return; // a newer load is the one that is shown
       failed = true;
       problem.textContent = error instanceof Problem ? error.message : "The page did not load. Try again.";
       summary.textContent = arrivedAt

@@ -246,7 +246,8 @@ def test_what_now_is_the_owners_and_only_from_home(rig: TestClient) -> None:
     assert stranger.status_code == 404 and says(stranger.json()) == says(unknown.json())
     owner = sign_in(rig)
     nina = sign_in(rig, "nina")
-    assert rig.get(f"{V1}/admin/start", headers=bearer(owner)).status_code == 200
+    mine = rig.get(f"{V1}/admin/start", headers=bearer(owner))
+    assert mine.status_code == 200 and mine.headers["cache-control"] == "no-store", "the owner's own facts are never kept by a cache"
     assert rig.get(f"{V1}/admin/start", headers=bearer(nina)).status_code == 403
     assert rig.get(f"{V1}/admin/start", headers=HOME).status_code == 401
 

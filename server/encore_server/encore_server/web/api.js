@@ -3,8 +3,9 @@
 
 const BASE = "/encore/api/v1";
 const KEY = "encore.admin.token";
-// How long a page waits for something it only READS before it says the server did not answer. A change (making the
-// account, removing a person, a backup) is never cut off: the server may still finish it, and the answer can hold what is shown only once.
+// How long a page waits for a read, or for a sign-in (the first page a person meets: it must never wait for ever), before it
+// says the server did not answer. A change (making the account, removing a person, a backup) is never cut off: the server may
+// still finish it, and its answer can hold what is shown only once (the recovery key).
 const WAIT_MS = 10000;
 
 export class Problem extends Error {
@@ -26,12 +27,16 @@ export function hasSession() {
 }
 
 export async function api(method, path, body, extraHeaders) {
+  method = method.toUpperCase();
   const headers = { Accept: "application/json", ...(extraHeaders || {}) };
   const token = sessionStorage.getItem(KEY);
   if (token !== null) headers.Authorization = "Bearer " + token;
   if (body !== undefined) headers["Content-Type"] = "application/json";
   const control = new AbortController();
-  const timer = method === "GET" ? setTimeout(() => control.abort(), WAIT_MS) : null;
+  // A page waits for what it only READS, and for a sign-in (the first page a person meets, which must never leave the
+  // button disabled with no sentence). A change is never cut off: the server may still finish it.
+  const waits = method === "GET" || path === "/auth/login";
+  const timer = waits ? setTimeout(() => control.abort(), WAIT_MS) : null;
   let response;
   try {
     response = await fetch(BASE + path, {
@@ -55,6 +60,10 @@ export async function api(method, path, body, extraHeaders) {
   try {
     data = await response.json();
   } catch {
+    // The abort may land while the answer is being read: that is the timeout, not an empty success.
+    if (control.signal.aborted) {
+      throw new Problem(0, "timeout", "Your server did not answer in time. Check that it is on, then try again.");
+    }
     data = {};
   }
   if (!response.ok) {
