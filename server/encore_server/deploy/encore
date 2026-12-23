@@ -4,7 +4,7 @@
 #   encore status               is it running, at which address, which version
 #   encore logs [service]       what the server has been saying (Ctrl-C to stop)
 #   encore start | stop | restart
-#   encore update               a backup, then the newest version, then check it answers
+#   encore update [--skip-backup]   a backup, then the newest version, then check it answers
 #   encore funnel on|off|status   let phones reach it away from home (through the Tailscale on this computer)
 #   encore backup               a locked copy of the accounts, playlists and likes (kept in /opt/encore/backups, the newest 7)
 #   encore restore FILE         put such a copy back (asks for the backup key; what is here now is set aside, not deleted)
@@ -180,17 +180,120 @@ image_ref() {
     tag="$(env_value ENCORE_TAG)"; tag="${tag:-main}"
     printf '%s:%s' "$image" "$tag"
 }
+# The image the running server container was started from, by its id. The tag in .env can already name the NEW program (a person
+# who changed ENCORE_TAG) and `dc pull` moves it, while the id of an image never moves. Empty when there is no container.
+running_server_image() {
+    local container
+    container="$(dc ps -q encore-server 2>/dev/null | head -1 || true)"
+    [ -n "$container" ] || container="$(dc ps -aq encore-server 2>/dev/null | head -1 || true)"
+    if [ -n "$container" ]; then docker inspect --format '{{.Image}}' "$container" 2>/dev/null || true; fi
+}
+image_id_of() { docker image inspect --format '{{.Id}}' "$1" 2>/dev/null || true; }
+
+# One lock for update and backup, so two of them can never interleave (a second backup while an update is between its backup and
+# its pull, or two updates tagging the same names). The lock lives in the install's own folder and goes away with the process.
+take_update_lock() {
+    if [ "${ENCORE_LOCK_HELD:-}" = 1 ]; then return 0; fi
+    exec 8>"$DIR/.update.lock" || die "The lock file $DIR/.update.lock could not be made."
+    flock -n 8 || die "Another update or backup is running. Wait until it finishes, then run it again."
+    ENCORE_LOCK_HELD=1
+}
+
 # The backups' file names are made here (no spaces or odd characters), newest first.
 # A locked backup is the plain one with .age after it (P3-30); backups made before keys existed stay plain files, and both are restored and kept.
-# The way back after an update, in one sentence. It needs TWO things together: the program that was running (kept as the local image tag `before-update`, because `dc pull`
-# moves the tag `main`, so the old deployment file alone would start the NEW program again, which would migrate the restored data forward once more) and the databases of the
-# backup made first.
-way_back() {
-    local record="$DIR/update-record.txt" file=""
-    if [ -f "$record" ]; then file="$(sed -n 's/^backup=//p' "$record" | head -1)"; fi
-    printf 'To go back: put ENCORE_TAG=before-update in %s/.env (the program that was running is kept under that name), copy %s/compose.yaml.before-update over %s/compose.yaml, then run  sudo encore restore %s  (the backup made first).' \
-        "$DIR" "$DIR" "$DIR" "${file:-FILE}"
+UPDATE_RECORD="$DIR/update-record.txt"
+record_value() { sed -n "s/^$2=//p" "$1" 2>/dev/null | head -1 || true; }
+way_back_backup() { record_value "$UPDATE_RECORD" backup; }
+way_back_compose() {
+    local compose
+    compose="$(record_value "$UPDATE_RECORD" compose)"
+    printf '%s' "${compose:-$DIR/compose.yaml.before-update}"
 }
+
+# Did the update that wrote the record finish? A record with the marker did. One without it (the old script wrote none) is judged
+# from what is there now: it is finished only when the server answers, stably, from a program that is NOT the one the record kept -
+# otherwise the update it belongs to may still be the last good state, and it is kept. A record with no usable image or backup is
+# not kept: there is nothing to go back to.
+way_back_unfinished() {
+    local record="$UPDATE_RECORD" image backup compose record_id
+    [ -f "$record" ] || return 1
+    if [ "$(record_value "$record" finished)" = yes ]; then return 1; fi
+    # Ours, with a marker missing: it can only be an update that did not finish (the marker is written last).
+    if [ -n "$(record_value "$record" compose)" ]; then return 0; fi
+    image="$(record_value "$record" image)"
+    backup="$(record_value "$record" backup)"
+    compose="$(way_back_compose)"
+    if [ -z "$image" ] || [ -z "$backup" ] || [ "$backup" = none ] || [ ! -f "$backup" ] || [ ! -f "$compose" ]; then return 1; fi
+    record_id="$(image_id_of "$image")"
+    [ -n "$record_id" ] || return 1
+    [ -n "$running" ] || return 0
+    [ "$record_id" != "$running" ] || return 0
+    if server_answers_stably; then return 1; fi
+    return 0
+}
+
+# The same address twice, some seconds apart, from a container that stays up and is not restarting: a server that is crashing and
+# coming back is not "answering". The wait can be shortened in a test (ENCORE_UPDATE_PROBE_S).
+server_answers_stably() {
+    local container restarts probe="${ENCORE_UPDATE_PROBE_S:-5}"
+    container="$(dc ps -q encore-server 2>/dev/null | head -1 || true)"
+    [ -n "$container" ] || return 1
+    [ "$(docker inspect --format '{{.State.Running}}' "$container" 2>/dev/null || true)" = true ] || return 1
+    [ "$(docker inspect --format '{{.State.Restarting}}' "$container" 2>/dev/null || true)" = false ] || return 1
+    restarts="$(docker inspect --format '{{.RestartCount}}' "$container" 2>/dev/null || true)"
+    answers || return 1
+    sleep "$probe"
+    [ "$(docker inspect --format '{{.RestartCount}}' "$container" 2>/dev/null || true)" = "$restarts" ] || return 1
+    [ "$(docker inspect --format '{{.State.Running}}' "$container" 2>/dev/null || true)" = true ] || return 1
+    answers
+}
+
+# The way back after an update, in one sentence, from the record: the program kept under its own tag, its deployment file, and the
+# backup made first. Each is named by the record, and the sentence is offered only when all three are still there.
+way_back() {
+    local image backup compose
+    # "Nothing new" and "--skip-backup" describe THIS run: they are only said when no earlier update left an unfinished
+    # record. That record's way back is still the one to offer, even when this run pulled nothing or made no backup.
+    if [ "${UPDATE_NOTHING_NEW:-}" = 1 ] || [ "${UPDATE_NO_BACKUP:-}" = 1 ]; then
+        if ! way_back_unfinished; then
+            if [ "${UPDATE_NOTHING_NEW:-}" = 1 ]; then
+                printf 'Nothing was changed by this update: the same program is already here. See: encore logs.'
+            else
+                printf 'No backup was made (--skip-backup), so there is no way back to the data from this update. See: encore logs.'
+            fi
+            return
+        fi
+    fi
+    image="$(record_value "$UPDATE_RECORD" image)"
+    backup="$(way_back_backup)"
+    compose="$(way_back_compose)"
+    if [ -z "$image" ] || [ -z "$backup" ] || [ "$backup" = none ] || [ ! -f "$backup" ] || [ ! -f "$compose" ] || [ -z "$(image_id_of "$image")" ]; then
+        printf 'There is no way back to the program and the data from before this update: fix what the message above says, or restore a backup you have with  sudo encore restore FILE.'
+        return
+    fi
+    printf 'To go back: put ENCORE_IMAGE=%s and ENCORE_TAG=%s in %s/.env, copy %s over %s/compose.yaml, then run  sudo encore restore %s' \
+        "${image%:*}" "${image##*:}" "$DIR" "$compose" "$DIR" "$backup"
+    case "$backup" in *.age) printf ' --key-file <the key you saved>' ;; esac
+    printf '  (the backup made first).\n'
+}
+
+# Marks the record of a finished update. Written LAST, after the new version answered, the key was proved and this command replaced
+# itself: a marker, not a time. Made in a temp file and moved into place, so a kill leaves the old complete record or the new one.
+mark_update_finished() {
+    local tmp
+    [ -f "$UPDATE_RECORD" ] || return 0
+    tmp="$(mktemp "$DIR/.update-record-XXXXXX")" || return 1
+    if { grep -v '^finished=' "$UPDATE_RECORD" || true; echo 'finished=yes'; } >"$tmp" && chmod 600 "$tmp" && mv -f -- "$tmp" "$UPDATE_RECORD"; then
+        return 0
+    fi
+    rm -f -- "$tmp"
+    return 1
+}
+
+# Forgets the record after a restore (the way back it named is not "before" anything any more), and nothing else: the image tag
+# and the deployment file stay, because .env may name the tag and the person may still be running that program. Never moves
+# ENCORE_IMAGE or ENCORE_TAG: a restore is not an update.
+forget_way_back() { rm -f -- "$UPDATE_RECORD"; }
 backups_in() { find "$1" -maxdepth 1 \( -name 'encore-backup-*.tar.gz' -o -name 'encore-backup-*.tar.gz.age' \) -printf '%T@ %p\n' 2>/dev/null | sort -rn | cut -d' ' -f2-; }
 backups_newest_first() { find "$BACKUP_DIR" -maxdepth 1 \( -name 'encore-backup-*.tar.gz' -o -name 'encore-backup-*.tar.gz.age' \) -printf '%T@ %p\n' 2>/dev/null | sort -rn | cut -d' ' -f2-; }
 newest_backup() { backups_newest_first | head -1 || true; }
@@ -263,13 +366,19 @@ guard_password_key() {
     case "$(password_key_state)" in lost | different) ensure_password_key ;; esac
 }
 backup_is_locked() { [ -s "$BACKUP_PUB" ]; }
-# Locks the archive FILE to the public key of this install: FILE.age is made next to it and FILE is removed. The secret half is not on this computer.
+# Locks the archive FILE to the public key of this install: FILE.age is made next to it and FILE is removed. The secret half is not on
+# this computer. The locked file is written under a .part name and renamed only when the tool succeeded: a cut run leaves a .part,
+# which is never a backup and is purged.
 lock_archive() {
-    local plain="$1" into="${2:-$BACKUP_DIR}"
+    local plain="$1" into="${2:-$BACKUP_DIR}" final part
+    final="$into/$(basename "$plain").age"
+    part="$(basename "$final").part"
     backup_tool 0:0 -v "$(dirname "$plain"):/s" -v "$into:/b" -v "$BACKUP_PUB:/key/backup.pub:ro" "$(image_ref)" \
-        -m encore_server backup --encrypt "/s/$(basename "$plain")" --to /key/backup.pub --out "/b/$(basename "$plain").age" >/dev/null 2>&1 || return 1
-    chmod 600 "$into/$(basename "$plain").age"
-    touch -r "$plain" "$into/$(basename "$plain").age"
+        -m encore_server backup --encrypt "/s/$(basename "$plain")" --to /key/backup.pub --out "/b/$part" >/dev/null 2>&1 \
+        || { rm -f -- "$into/$part"; return 1; }
+    mv -fT -- "$into/$part" "$final" || { rm -f -- "$into/$part"; return 1; }
+    chmod 600 "$final"
+    touch -r "$plain" "$final"
     rm -f -- "$plain"
 }
 # The backups made before this install had a backup key are plain files holding the accounts and the keys in the clear: lock them where they are.
@@ -300,6 +409,61 @@ backup_tool() {
     local user="$1"
     shift
     docker run --rm --user "$user" --network none --entrypoint python "$@"
+}
+
+# The schema version of an Encore database (the newest migration it has run), read by the image's own Python because the computer may
+# have no database tool: $1 is the folder holding it, $2 its name, $3 the image to run (the running one: the tag in .env may be gone).
+db_schema() {
+    backup_tool 0:0 -v "$1:/in:ro" "$3" -c '
+import sqlite3, sys
+try:
+    conn = sqlite3.connect(sys.argv[1])
+    try:
+        row = conn.execute("select coalesce(max(version), 0) from schema_migrations").fetchone()
+        print(row[0])
+    except sqlite3.OperationalError as error:
+        print(0 if "no such table" in str(error) else "unreadable")
+except Exception:
+    print("unreadable")
+' "/in/$2" 2>/dev/null | tail -1 || true
+}
+
+# What is wrong with a backup FILE, as a short phrase, or nothing when it can be trusted. The file itself is checked, not only the exit
+# code of the command that made it: it opens, holds both databases, the settings and the manifest, and (when it is not locked) its
+# database passes its own check and is at the schema version of the live one. A locked backup cannot be opened here: its key is the
+# Host's and kept nowhere on this computer, so only its age header is checked. $2 is the image the checks run in (none: file checks only).
+backup_problem() {
+    local file="$1" check_image="$2" work names schema live
+    if [ -z "$file" ] || [ ! -f "$file" ]; then printf 'no backup file was found'; return 0; fi
+    [ -s "$file" ] || { printf 'the backup file is empty'; return 0; }
+    case "$file" in
+        *.age)
+            [ "$(head -c 22 "$file")" = "age-encryption.org/v1" ] || { printf 'it is not a locked Encore backup'; return 0; }
+            grep -aq '^--- ' "$file" || { printf 'it is cut short'; return 0; }
+            ;;
+        *)
+            tar -tzf "$file" >/dev/null 2>&1 || { printf 'it cannot be opened (damaged or cut short)'; return 0; }
+            names="$(tar -tzf "$file" 2>/dev/null || true)"
+            for want in ./encore.db ./navidrome.db ./env ./manifest.txt; do
+                grep -qxF -- "$want" <<<"$names" || { printf 'it does not hold %s' "${want#./}"; return 0; }
+            done
+            [ -n "$check_image" ] || return 0
+            work="$(mktemp -d "$DIR/.backup-check-XXXXXX")" || { printf 'a temporary folder could not be made'; return 0; }
+            if ! tar -xzf "$file" -C "$work" ./encore.db ./navidrome.db 2>/dev/null; then
+                rm -rf -- "$work" 2>/dev/null || true; printf 'its databases cannot be taken out'; return 0
+            fi
+            if ! backup_tool 0:0 -v "$work:/in:ro" "$check_image" -m encore_server backup --verify /in >/dev/null 2>&1; then
+                rm -rf -- "$work" 2>/dev/null || true; printf 'its databases do not pass their own check'; return 0
+            fi
+            schema="$(db_schema "$work" encore.db "$check_image")"
+            live="$(db_schema "$DIR/data" encore.db "$check_image")"
+            rm -rf -- "$work" 2>/dev/null || true
+            if [ -z "$schema" ] || [ "$schema" = unreadable ]; then printf 'its database cannot be read'; return 0; fi
+            if [ -n "$live" ] && [ "$live" != unreadable ] && [ "$schema" != "$live" ]; then
+                printf 'its database is at version %s while the one on this computer is at %s' "$schema" "$live"; return 0
+            fi
+            ;;
+    esac
 }
 
 cmd_status() {
@@ -337,32 +501,134 @@ cmd_status() {
     say ""
 }
 
+# Removes every other kept way back (its tag and its deployment file copy), except the new record's own and any tag .env names:
+# what a person may be running right now is never taken away. Cheap housekeeping of tags nobody can reach any more.
+prune_way_backs() {
+    local keep_image="$1" keep_compose="$2" other
+    while IFS= read -r other; do
+        [ -n "$other" ] || continue
+        case "$other" in
+            "$image":before-update*)
+                [ "$other" = "$keep_image" ] && continue
+                [ "$other" = "$image:$tag" ] && continue
+                docker rmi "$other" >/dev/null 2>&1 || true
+                ;;
+        esac
+    done < <(docker image ls --format '{{.Repository}}:{{.Tag}}' "$image" 2>/dev/null || true)
+    for other in "$DIR"/compose.yaml.before-update-*; do
+        [ -e "$other" ] || continue
+        [ "$other" = "$keep_compose" ] && continue
+        rm -f -- "$other"
+    done
+}
+
+# Makes a new way back for this update: the program that was running under its own tag, the deployment file under its own name, and
+# the record that names both and this run's backup. The previous way back is removed only after the new record is in place, so a kill
+# leaves the old complete record or the new one. Returns 1 (and leaves the old one) when anything cannot be written.
+make_new_way_back() {
+    local stamp short base_tag base_compose image_tag compose_copy record_tmp n=1
+    stamp="$(date -u +%Y%m%dT%H%M%SZ)"
+    short="$(printf '%s' "$running" | sed 's/^sha256://' | cut -c1-12)"
+    base_tag="$image:before-update-$stamp-$short"
+    base_compose="$DIR/compose.yaml.before-update-$stamp-$short"
+    image_tag="$base_tag"; compose_copy="$base_compose"
+    while [ -e "$compose_copy" ] || [ -n "$(image_id_of "$image_tag")" ]; do
+        image_tag="$base_tag-$n"; compose_copy="$base_compose-$n"; n=$((n + 1))
+    done
+    docker tag "$running" "$image_tag" >/dev/null 2>&1 || return 1
+    if ! cp -p "$DIR/compose.yaml" "$compose_copy"; then
+        docker rmi "$image_tag" >/dev/null 2>&1 || true
+        return 1
+    fi
+    record_tmp="$(mktemp "$DIR/.update-record-XXXXXX")" || {
+        docker rmi "$image_tag" >/dev/null 2>&1 || true; rm -f -- "$compose_copy"; return 1
+    }
+    if ! { echo "made=$(date -u +%Y-%m-%dT%H:%M:%SZ)"; echo "was=${before:-unknown}"; echo "image=$image_tag"; echo "compose=$compose_copy"; echo "from=$image:$tag"; echo "backup=$backup_file"; } >"$record_tmp" \
+        || ! chmod 600 "$record_tmp" \
+        || ! mv -fT -- "$record_tmp" "$UPDATE_RECORD" || [ ! -f "$UPDATE_RECORD" ]; then
+        rm -f -- "$record_tmp"
+        docker rmi "$image_tag" >/dev/null 2>&1 || true
+        rm -f -- "$compose_copy"
+        return 1
+    fi
+    prune_way_backs "$image_tag" "$compose_copy"
+    return 0
+}
+
 cmd_update() {
     need_root update
-    local before after image tag
+    local before after image tag skip_backup=0 arg pulled running backup_file="" said check_image made_key=0
+    for arg in "$@"; do
+        case "$arg" in
+            --skip-backup) skip_backup=1 ;;
+            *) die "Unknown option: $arg. Use:  encore update [--skip-backup]" ;;
+        esac
+    done
+    take_update_lock
     before="$(server_version)"
     image="$(env_value ENCORE_IMAGE)"; image="${image:-ghcr.io/appayiipyiip/encore-server}"
     tag="$(env_value ENCORE_TAG)"; tag="${tag:-main}"
+    # The tag kept from before an update exists only on this computer: pulling it fails, and a silent fallback would lose the way back.
+    # Say what to set instead, and change nothing.
+    case "$tag" in
+        before-update*)
+            local kept_from kept_image kept_tag
+            kept_from="$(record_value "$UPDATE_RECORD" from)"
+            if [ -n "$kept_from" ]; then
+                kept_image="${kept_from%:*}"; kept_tag="${kept_from##*:}"
+                die "ENCORE_TAG in $DIR/.env names the program kept from before an update ($tag), which is not in the image registry, so nothing was downloaded or changed. Set ENCORE_IMAGE=$kept_image and ENCORE_TAG=$kept_tag, then run it again. (The way back is kept.)"
+            fi
+            die "ENCORE_TAG in $DIR/.env names the program kept from before an update ($tag), which is not in the image registry, so nothing was downloaded or changed. Set ENCORE_TAG to the version you want (for example main), then run it again."
+            ;;
+    esac
     say ""
+    UPDATE_NOTHING_NEW=0
+    UPDATE_NO_BACKUP=0
+    [ "$skip_backup" != 1 ] || UPDATE_NO_BACKUP=1
+    # What really runs now, read before anything changes: the tag in .env may already name the new program, and the pull moves it.
+    running="$(running_server_image)"
+    [ -n "$running" ] || running="$(image_id_of "$image:$tag")"
+    check_image="$running"; [ -n "$check_image" ] || check_image="$image:$tag"
     # A copy of the accounts, playlists and likes first: a new version may change the databases, and the old one cannot read them back.
-    if [ -f "$DIR/data/encore.db" ] && [ -f "$DIR/navidrome/navidrome.db" ]; then
-        if (cmd_backup --quiet) 2>/dev/null; then ok "A backup was made first"; else note "A backup could not be made first; updating anyway."; fi
+    # A backup that failed, or that cannot be trusted as a file, stops the update here, before any change: only --skip-backup goes on without one.
+    if [ "$skip_backup" = 1 ]; then
+        note "No backup is made first (--skip-backup): the accounts, playlists and likes cannot be put back if the new version does not start."
+    else
+        if [ ! -f "$DIR/data/encore.db" ] || [ ! -f "$DIR/navidrome/navidrome.db" ]; then
+            die "The update stopped before changing anything: there is no database to back up in $DIR/data or $DIR/navidrome. Put the data back first, or update anyway with: sudo encore update --skip-backup"
+        fi
+        if said="$( (cmd_backup --quiet) 2>&1 )"; then
+            ok "A backup was made first"
+            # The exact archive this run made, as the backup command named it - never the newest by file time (a clock can go back).
+            backup_file="$(printf '%s\n' "$said" | sed -n 's/^archive=//p' | tail -1 || true)"
+            [ -n "$backup_file" ] || die "The update stopped before changing anything: the backup command did not name the file it made."
+            said="$(backup_problem "$backup_file" "$check_image")"
+            [ -z "$said" ] || die "The update stopped before changing anything: the backup made first cannot be trusted ($said). Free some space or fix it and run again; to update anyway with no way back to the data: sudo encore update --skip-backup"
+        else
+            die "The update stopped before changing anything: the backup could not be made ($(helper_message "$said")). Free some space or fix what that says, then run again; to update anyway with no way back to the data: sudo encore update --skip-backup"
+        fi
     fi
-    # The program that is running now stays on this computer under its own name: `dc pull` moves the tag, and going back needs it (way_back).
-    if docker image inspect "$image:$tag" >/dev/null 2>&1; then docker tag "$image:$tag" "$image:before-update" >/dev/null 2>&1 || true; fi
-    (umask 077 && { echo "made=$(date -u +%Y-%m-%dT%H:%M:%SZ)"; echo "was=${before:-unknown}"; echo "image=$image:before-update"; echo "backup=$(newest_backup)"; } >"$DIR/update-record.txt") || true
     say "  … Looking for a newer version"
     dc pull encore-server >/dev/null 2>&1 || die "The newest version could not be downloaded (are you signed in to the image registry? see: encore logs, or run the installer's sign-in step again)."
+    # After the pull, not before: the tag now names what was downloaded, and the running image id is what was there before it.
+    pulled="$(image_id_of "$image:$tag")"
+    if [ -n "$running" ] && [ "$pulled" = "$running" ]; then UPDATE_NOTHING_NEW=1; fi
     # The deployment files travel in the image: take the ones that match what was just downloaded.
     docker run --rm --entrypoint cat "$image:$tag" /app/deploy/compose.yaml >"$DIR/compose.yaml.new" 2>/dev/null || die "The new version has no deployment files."
     # The new deployment file hands the music server this install's own password key (P3-30). The key is made (or refused, in words) BEFORE anything is replaced.
-    local made_key=0
     if grep -q ND_PASSWORDENCRYPTIONKEY "$DIR/compose.yaml.new"; then
         if [ "$(password_key_state)" = none ]; then made_key=1; fi
         ensure_password_key
     fi
     docker run --rm --entrypoint cat "$image:$tag" /app/deploy/encore >"$ENCORE_BIN.new" 2>/dev/null || die "The new version has no encore command."
-    cp -p "$DIR/compose.yaml" "$DIR/compose.yaml.before-update"
+    # The way back of THIS update, unless the previous update did not finish (then its way back is kept) or there is nothing new.
+    if [ "$UPDATE_NOTHING_NEW" != 1 ] && [ "$skip_backup" != 1 ]; then
+        if way_back_unfinished; then
+            note "The way back of an earlier update is kept: it did not finish."
+        else
+            make_new_way_back || die "The way back could not be recorded, so the update stopped before changing anything. To update anyway, without a way back: sudo encore update --skip-backup"
+        fi
+    fi
     mv "$DIR/compose.yaml.new" "$DIR/compose.yaml"
     chmod 755 "$ENCORE_BIN.new"
     refresh_home_url
@@ -375,6 +641,9 @@ cmd_update() {
     ok "Encore is up to date${before:+ (was $before, now $after)}"
     # Replacing the file this is running from last: bash has read it already.
     mv "$ENCORE_BIN.new" "$ENCORE_BIN"
+    # Whatever record is here when the update succeeded is finished now: an unfinished one is never left to be offered later
+    # with data older than the update that came after it (a --skip-backup or nothing-new run included).
+    mark_update_finished || note "The update record could not be marked finished; the next update will keep this way back."
     write_host_status || true
 }
 
@@ -461,10 +730,11 @@ cmd_funnel() {
 
 cmd_backup() {
     need_root backup
-    local quiet=0 stamp work stage archive pool="$BACKUP_DIR" keep="$KEEP_BACKUPS"
+    local quiet=0 stamp work stage archive pool="$BACKUP_DIR" keep="$KEEP_BACKUPS" n=1 said plain
     for arg in "$@"; do
         case "$arg" in --quiet | -q) quiet=1 ;; --pool=helper) pool="$HELPER_POOL"; keep="$HELPER_KEEP" ;; *) die "Unknown option: $arg" ;; esac
     done
+    take_update_lock
     if [ "$pool" != "$BACKUP_DIR" ]; then
         local last now
         mkdir -p "$pool"; chmod 700 "$pool"
@@ -507,15 +777,31 @@ cmd_backup() {
     # The archive holds the accounts, the server's private identity key, the key that signs song addresses, the music server's administrator login and its password
     # key (P3-30): it is made in a private staging folder and, when this install has a backup key, only the LOCKED copy ever reaches the backups folder.
     archive="$pool/encore-backup-$stamp.tar.gz"
+    # Two backups in the same second (an update right after another) never overwrite each other: the older one is what a way back needs.
+    while [ -e "$archive" ] || [ -e "$archive.age" ]; do
+        archive="$pool/encore-backup-$stamp-$n.tar.gz"
+        n=$((n + 1))
+    done
     if backup_is_locked; then
-        (umask 077 && tar -C "$work" -czf "$stage/encore-backup-$stamp.tar.gz" .)
-        lock_archive "$stage/encore-backup-$stamp.tar.gz" "$pool" || die "The backup could not be locked, so it was not kept (a copy that is not locked would hold your accounts and keys in the clear)."
+        plain="$stage/$(basename "$archive")"
+        (umask 077 && tar -C "$work" -czf "$plain" .)
+        # A locked backup cannot be opened again here (its key is the Host's), so the plain one is checked before it is locked.
+        said="$(backup_problem "$plain" "$(image_ref)")"
+        [ -z "$said" ] || die "The backup was not kept: it is not usable ($said)."
+        lock_archive "$plain" "$pool" || die "The backup could not be locked, so it was not kept (a copy that is not locked would hold your accounts and keys in the clear)."
         archive="$archive.age"
     else
         (umask 077 && tar -C "$work" -czf "$archive.part" . && mv "$archive.part" "$archive")
     fi
-    # Keep the newest seven (the helper's pool: the newest three, in its own folder).
-    backups_in "$pool" | tail -n +$((keep + 1)) | while IFS= read -r old; do rm -f -- "$old"; done
+    # Keep the newest seven (the helper's pool: the newest three, in its own folder). The archive the way back's record names and
+    # the one just made are never removed, however many newer ones there are or whatever the clock says.
+    local protected
+    protected="$(way_back_backup)"
+    backups_in "$pool" | tail -n +$((keep + 1)) | while IFS= read -r old; do
+        [ "$old" = "$archive" ] && continue
+        if [ -n "$protected" ] && [ "$old" = "$protected" ]; then continue; fi
+        rm -f -- "$old"
+    done
     if [ "$quiet" != 1 ]; then
         if backup_is_locked; then
             ok "Backup made and locked: $archive ($(du -h "$archive" | cut -f1))"
@@ -526,6 +812,8 @@ cmd_backup() {
         fi
         say ""
     fi
+    # The exact file this run made, for the caller (the update's record): never guessed from file times afterwards.
+    printf 'archive=%s\n' "$archive"
     write_host_status || true
 }
 
@@ -540,6 +828,7 @@ cmd_restore() {
     [ "$want_key_file" = 0 ] || die "--key-file needs the file that holds the backup key."
     [ -n "$file" ] || die "Say which backup:  encore restore FILE   (they are in $BACKUP_DIR; the newest is $(basename "$(newest_backup)" 2>/dev/null))"
     [ -f "$file" ] || die "There is no file $file."
+    take_update_lock
     file="$(realpath -- "$file")"
     local work opened stamp aside made answer f keep key_file="$key_file_arg" secret archive="$file" restored_public=""
     work="$(mktemp -d "$DIR/.restore-XXXXXX")"
@@ -606,6 +895,9 @@ cmd_restore() {
     wait_answers || die "Encore did not answer after the restore. See: encore logs. The data from before is in $aside."
     if grep -q ND_PASSWORDENCRYPTIONKEY "$DIR/compose.yaml"; then prove_and_confirm_password_key; fi
     ok "Restored from the backup of ${made}"
+    # The record is not "before" anything any more, so it is not offered again. Nothing else is touched: .env keeps the image and
+    # tag the person chose (a restore is not an update), and the tag it names stays on this computer.
+    forget_way_back
     if [ -n "$restored_public" ]; then
         printf '# The key that locks Encore backups: the key of the backup restored on %s. Its secret half is NOT kept on this computer.\n%s\n' "$(date -u +%F)" "$restored_public" >"$BACKUP_PUB"
         chmod 644 "$BACKUP_PUB"
@@ -1175,7 +1467,7 @@ cmd_uninstall() {
         read -r -p "  Type  remove  to go on: " answer </dev/tty || answer=""
         [ "$answer" = remove ] || die "Nothing was changed."
     fi
-    local image_ref
+    local image_ref kept
     image_ref="$(env_value ENCORE_IMAGE):$(env_value ENCORE_TAG)"
     dc down >/dev/null 2>&1 || true
     if timer_available; then
@@ -1190,7 +1482,12 @@ cmd_uninstall() {
         cd /
         rm -rf -- "$DIR"
         docker rmi "$image_ref" >/dev/null 2>&1 || true
-        docker rmi "${image_ref%:*}:before-update" >/dev/null 2>&1 || true
+        # Every kept way back of that image, whatever it is named (before-update, before-update-<time>-<id>).
+        while IFS= read -r kept; do
+            case "$kept" in
+                "${image_ref%:*}":before-update*) docker rmi "$kept" >/dev/null 2>&1 || true ;;
+            esac
+        done < <(docker image ls --format '{{.Repository}}:{{.Tag}}' "${image_ref%:*}" 2>/dev/null || true)
     fi
     rm -f /usr/local/bin/encore
     ok "Encore is removed"
@@ -1210,7 +1507,7 @@ case "${1:-help}" in
     start) guard_password_key; dc up -d >/dev/null && ok "Started" ;;
     stop) dc stop >/dev/null && ok "Stopped" ;;
     restart) guard_password_key; dc restart >/dev/null && wait_answers && ok "Restarted and answering" ;;
-    update) cmd_update ;;
+    update) shift; cmd_update "$@" ;;
     funnel) shift; cmd_funnel "${1:-status}" ;;
     backup) shift; cmd_backup "$@" ;;
     restore) shift; cmd_restore "$@" ;;

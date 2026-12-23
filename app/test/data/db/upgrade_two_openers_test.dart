@@ -424,6 +424,10 @@ Future<T> _openWhileWriteLockHeld<T>(
 }) async {
   final database = sqlite3.open(file.path);
   try {
+    // The COMMIT at the end must wait for the opener that won the lock once the hold is over. Without a
+    // timeout it fails at once with "database is locked", which is the holder's race, not the app's; the
+    // assertion below still requires the open to have waited for the whole hold.
+    database.execute('PRAGMA busy_timeout = 120000');
     // Takes the write lock at once (the file may be brand new).
     database.execute('BEGIN IMMEDIATE');
     final opening = Isolate.run(open);

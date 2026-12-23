@@ -37,11 +37,17 @@ Three **pink** items in the one list stand between the work and a friend: **P0-1
 
 ## What "done" means
 
-Every row on the board has a mark: **empty = not done; half = built but not proven yet; a tick = done, with its proof; a red "!" = the owner reported a problem.** The word is the owner's own definition of pass: *walked as a person on the release-candidate pair, on a clean machine, to the end state*. Anything less is `built`, "built, not walked".
+Every row on the board has a mark: **empty = not done; half = built but not proven yet; a tick = done, with its proof; a red "!" = the owner reported a problem.** Anything less than walked is `built`, "built, not walked". What counts as walked (the same rule as `docs/tasks/RELEASE-CANDIDATE.md` section 1):
+
+1. **A row whose whole acceptance is what the app shows or does** counts as walked on an emulator with a native server built from the same `main` commit, when: the app is a release build, installed fresh unless the row is about updating; the install end-to-end check is green through both doors on the last commit that changed `server/`; and the walk is watched to its end and recorded with expected, got and verdict. Its evidence text starts with `NATIVE PAIR <commit>`.
+2. **The installed server** (a clean machine installed by the guide) is needed for rows about install, update, the `encore` command, keys, backups, doors, Docker, the two-device rows P2-08 and P2-09, and every row proven on the server behind the scenes. Proofs on a native server are preparation there: they find faults, they tick nothing. A row proven there starts its evidence text with `INSTALLED PAIR <commit>`.
+3. **A row with a blocked part stays `built`** and says which part is missing. No splitting a row, no softer words.
+4. **At the release candidate** the main journeys and every `NATIVE PAIR` row are walked again on the published pair; one that fails is reopened.
+5. **Progress is always reported as four numbers:** "Finished: n of all. Tried on a real installed server: x. Tried on a test server, to be repeated before release: y. Proved in another way or on an older version: z." x counts the rows whose evidence starts with `INSTALLED PAIR`, y `NATIVE PAIR`, and z the other finished rows.
 
 ```
 python tools/roadmap.py mark P2-22 built  --evidence "built in #141, waits for the walk"      # in the PR of the work
-python tools/roadmap.py mark P2-22 walked --evidence "walked on the pair, record b12"        # refuses a missing proof; takes the item out of order.json
+python tools/roadmap.py mark P2-22 walked --evidence "walked, record b12"        # refuses a missing proof (the rule: docs/tasks/RELEASE-CANDIDATE.md section 1); takes the item out of order.json
 ```
 
 * `mark` is the **one writer** of `status.json`. It stamps `at` and `by`, and when the owner has checked the item himself it cites that check in the proof.
