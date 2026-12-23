@@ -146,6 +146,9 @@ class FakeEncoreServer {
   final List<List<String>> lookupAsked = [];
   bool playbackHasServerTime = true;
 
+  /// How many songs `POST refs/resolve` leaves out of its answer (a server that cannot name them): a test of what the phone does with the rest.
+  int resolveShortBy = 0;
+
   /// The one-device rules (P2-09), as the Python server has them: only a claim moves the lease and the newest start wins.
   bool hasPlaybackClaim = true;
 
@@ -1071,7 +1074,12 @@ class FakeEncoreServer {
         items.add(refs[id]!);
       }
     }
-    return _ok({'items': items});
+    return _ok({
+      'items': resolveShortBy <= 0
+          ? items
+          : items.sublist(0,
+              items.length > resolveShortBy ? items.length - resolveShortBy : 0)
+    });
   }
 
   FakeResponse _changes(RecordedRequest r) {
