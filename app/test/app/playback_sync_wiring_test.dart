@@ -32,7 +32,7 @@ import '../support/fake_encore_server.dart';
 import '../support/reachability.dart';
 
 /// The app's own sentence for a song it could not get from the server: the one
-/// the end of a long wait says.
+/// the end of a long wait says, never when the server has just answered.
 const String serverAwayWords =
     "Can't reach your server yet. Check your connection and try again.";
 
@@ -496,7 +496,8 @@ void main() {
       expect(app.backend.setSourcesCount, loads,
           reason: 'nothing is loaded by itself');
       expect(app.engine.startOnItsWay, isFalse);
-      expect(notices.map((n) => n.message), contains(serverAwayWords));
+      expect(notices.map((n) => n.message), isNot(contains(serverAwayWords)),
+          reason: 'the server has just answered: no untrue words');
     });
   });
 }

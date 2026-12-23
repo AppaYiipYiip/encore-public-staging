@@ -2037,7 +2037,9 @@ void main() {
       h.backend.failCurrent();
       await h.settle();
       expect(h.backend.state.playing, isFalse, reason: 'it waits');
-      h.clock.advance(const Duration(minutes: 20)); // underground
+      // Underground, but within the ten minutes after which nothing starts by
+      // itself any more (PB-F7; past it the cap is tested in its own group).
+      h.clock.advance(const Duration(minutes: 5));
 
       h.reachable = true;
       h.backend.setSourcesGate = Completer<void>();
@@ -3751,6 +3753,201 @@ void main() {
 
       expect(h.backend.state.playing, isFalse);
       expect(h.backend.setSourcesCount, loads);
+      await h.dispose();
+    });
+  });
+
+  group('PB-F7: ten minutes for every wait, then nothing starts by itself', () {
+    /// The song plays, then the cause goes - no network, or a network with a
+    /// silent server - and the stream fails: it waits.
+    Future<Harness> waitingFor({required bool network}) async {
+      final h = await Harness.start();
+      await h.engine.playTracks(h.tracks.sublist(0, 3));
+      if (network) {
+        h.reachable = false;
+      } else {
+        h.serverUp = false;
+      }
+      h.backend.failCurrent();
+      await h.settle();
+      expect(h.backend.state.playing, isFalse, reason: 'it waits');
+      return h;
+    }
+
+    /// The outage is over as far as the phone can see.
+    void back(Harness h) {
+      h.reachable = true;
+      h.serverUp = true;
+      h.resolver.serverAway = false;
+    }
+
+    /// Lets the retry timer that was left over run.
+    Future<void> letTheTimerRun() async {
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+      await pumpEventQueue();
+    }
+
+    for (final network in [true, false]) {
+      final cause = network ? 'no network' : 'a silent server';
+
+      test('$cause: the way back at nine minutes plays the song', () async {
+        final h = await waitingFor(network: network);
+        h.clock.advance(const Duration(minutes: 9));
+        back(h);
+        await h.engine.networkChanged(online: true);
+        await h.settle();
+        expect(h.backend.state.playing, isTrue);
+        await h.dispose();
+      });
+
+      test('$cause: the way back at eleven minutes starts nothing', () async {
+        final h = await waitingFor(network: network);
+        final loads = h.backend.setSourcesCount;
+        h.clock.advance(const Duration(minutes: 11));
+        back(h);
+        await h.engine.networkChanged(online: true);
+        await h.settle();
+        expect(h.backend.state.playing, isFalse);
+        expect(h.backend.setSourcesCount, loads);
+        expect(h.engine.startOnItsWay, isFalse);
+        await h.dispose();
+      });
+    }
+
+    test(
+        'the cause changes at minute eight (no network, then a silent server): back at eleven starts nothing',
+        () async {
+      final h = await waitingFor(network: true);
+      h.clock.advance(const Duration(minutes: 8));
+      h.reachable = true; // the radio is back, the server is not
+      h.resolver.serverAway = true;
+      await h.engine.networkChanged(online: true);
+      await h.settle();
+      expect(h.backend.state.playing, isFalse);
+
+      h.clock.advance(const Duration(minutes: 3));
+      back(h);
+      await h.engine.networkChanged(online: true);
+      await h.settle();
+      expect(h.backend.state.playing, isFalse,
+          reason: 'the ten minutes did not start again with the new cause');
+      await h.dispose();
+    });
+
+    test('exactly ten minutes is still inside the wait', () async {
+      final h = await waitingFor(network: false);
+      h.clock.advance(const Duration(minutes: 10));
+      h.serverUp = true;
+      await h.engine.networkChanged(online: true);
+      await h.settle();
+      expect(h.backend.state.playing, isTrue);
+      await h.dispose();
+    });
+
+    test(
+        'at the end of ten minutes with the server still away it says so once, stops, and a later return changes nothing',
+        () async {
+      final h = await waitingFor(network: false);
+      final said = h.notices.length;
+      h.clock.advance(const Duration(minutes: 11));
+      await letTheTimerRun();
+
+      expect(h.notices.skip(said).map((n) => n.message), [
+        "Can't reach your server yet. Check your connection and try again."
+      ]);
+      expect(h.engine.startOnItsWay, isFalse);
+      expect(h.backend.state.playing, isFalse);
+
+      h.serverUp = true;
+      await h.engine.networkChanged(online: true);
+      await h.settle();
+      expect(h.backend.state.playing, isFalse);
+      expect(h.notices.skip(said), hasLength(1), reason: 'said once');
+      await h.dispose();
+    });
+
+    test('a pause during the wait ends it: nothing starts, nothing is said',
+        () async {
+      final h = await waitingFor(network: false);
+      await h.engine.pause();
+      final said = h.notices.length;
+      h.clock.advance(const Duration(minutes: 11));
+      h.serverUp = true;
+      // The return comes before the late retry timer has run.
+      await h.engine.networkChanged(online: true);
+      await h.settle();
+      await letTheTimerRun();
+      expect(h.backend.state.playing, isFalse);
+      expect(h.notices.length, said);
+      await h.dispose();
+    });
+
+    test('a play during the wait tries at once', () async {
+      final h = await waitingFor(network: true);
+      h.reachable = true;
+      h.serverUp = true;
+      final resolves = h.resolver.resolveCount;
+      await h.engine.play();
+      await h.settle();
+      expect(h.resolver.resolveCount, greaterThan(resolves));
+      expect(h.backend.state.playing, isTrue);
+      await h.dispose();
+    });
+
+    test('a Jam that takes the music ends the wait: nothing starts later',
+        () async {
+      final h = await waitingFor(network: false);
+      await h.engine
+          .yieldPlayback(); // what a Jam does when another device has it
+      final said = h.notices.length;
+      h.clock.advance(const Duration(minutes: 11));
+      await letTheTimerRun();
+      h.serverUp = true;
+      await h.engine.networkChanged(online: true);
+      await h.settle();
+      expect(h.backend.state.playing, isFalse);
+      expect(h.notices.length, said);
+      await h.dispose();
+    });
+
+    test('once it played again, a later wait has its own ten minutes',
+        () async {
+      final h = await waitingFor(network: true);
+      h.clock.advance(const Duration(minutes: 5));
+      back(h);
+      await h.engine.networkChanged(online: true);
+      await h.settle();
+      expect(h.backend.state.playing, isTrue);
+
+      h.serverUp = false;
+      h.resolver.serverAway = true;
+      h.backend.failCurrent();
+      await h.settle();
+      expect(h.backend.state.playing, isFalse);
+
+      h.clock.advance(const Duration(
+          minutes: 9)); // 14 from the first stop, 9 from this one
+      back(h);
+      await h.engine.networkChanged(online: true);
+      await h.settle();
+      expect(h.backend.state.playing, isTrue);
+      await h.dispose();
+    });
+
+    test('a wait that ends with no network says nothing of the server',
+        () async {
+      final h = await waitingFor(network: false);
+      h.reachable = false; // the radio goes while it waits for the server
+      await h.engine.play(); // the person tries: now it waits for a connection
+      await h.settle();
+      final said = h.notices.length;
+
+      h.clock.advance(const Duration(minutes: 11));
+      await letTheTimerRun();
+
+      expect(h.notices.length, said,
+          reason:
+              'no "Can\'t reach your server" when the phone has no network');
       await h.dispose();
     });
   });
