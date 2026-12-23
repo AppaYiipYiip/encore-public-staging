@@ -3,8 +3,9 @@
 Pure and deterministic: no database, no clock of its own (the caller passes the server's time). A state is a dict of JSON values; every function
 returns an `Outcome` with a new state and never changes the state it was given. Nothing here is routed yet.
 
-The rules are Spotify Jam's, and the old reducer's (the package that went with P4-02): everybody in a Jam plays, pauses, skips, seeks and edits the
-queue; the host alone picks the speaker, sets the volume, removes people and closes the door. `tests/fixtures/jam_cases.json` is the table of
+The rules are Spotify Jam's, and the old reducer's (the package that went with P4-02): everybody in a Jam plays, pauses, skips, seeks and adds to
+the queue, and removes a song they added; the host alone clears and moves the queue, removes anybody's song, picks the speaker, sets the volume,
+removes people and closes the door. `tests/fixtures/jam_cases.json` is the table of
 cases, written so that another client can run it too.
 """
 
