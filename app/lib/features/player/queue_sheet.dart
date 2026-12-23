@@ -9,6 +9,7 @@ import '../../playback/queue_model.dart';
 import '../common/cover_art.dart';
 import '../common/encore_sheet.dart';
 import '../common/format.dart';
+import '../common/playability.dart';
 import '../common/playlist_actions.dart';
 import '../common/queue_words.dart';
 import '../providers.dart';
@@ -177,7 +178,7 @@ class _Label extends StatelessWidget {
   }
 }
 
-class _QueueRow extends StatelessWidget {
+class _QueueRow extends ConsumerWidget {
   const _QueueRow({
     required this.item,
     this.onTap,
@@ -193,12 +194,20 @@ class _QueueRow extends StatelessWidget {
   final bool playing;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
-    final subtitle = [
-      if (item.artist != null) item.artist!,
-      if (item.duration != null) formatClock(item.duration!),
-    ].join(' • ');
+    // Offline, a row that is not on the phone says so, as every other row of the
+    // app does (Q56, REQ-DLD-14). In a Jam the rows are the Jam's songs, not
+    // this phone's downloads (Q60 is still open): they are left as they are.
+    final inJam = ref.watch(queueWordsProvider).inJam;
+    final available =
+        highlight || inJam || ref.watch(playabilityProvider)(item.id);
+    final subtitle = !available
+        ? kNotDownloadedWords
+        : [
+            if (item.artist != null) item.artist!,
+            if (item.duration != null) formatClock(item.duration!),
+          ].join(' • ');
     return ListTile(
       onTap: onTap,
       leading: SizedBox.square(
@@ -215,7 +224,11 @@ class _QueueRow extends StatelessWidget {
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: context.text.bodyLarge?.copyWith(
-          color: highlight ? c.accent : null,
+          color: highlight
+              ? c.accent
+              : !available
+                  ? c.onBgMuted
+                  : null,
           fontWeight: highlight ? FontWeight.w700 : null,
         ),
       ),
