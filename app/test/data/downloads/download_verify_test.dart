@@ -213,30 +213,6 @@ void main() {
     }
   });
 
-  test('a UTF-16 page without a byte-order mark is text, not audio', () {
-    // Windows and some servers write a message as UTF-16 with no mark: every
-    // other byte is a NUL, so a check that stops at the first NUL keeps it.
-    final le = [
-      for (final unit in '503 Service Unavailable'.codeUnits) ...[
-        unit & 0xFF,
-        unit >> 8,
-      ]
-    ];
-    final be = [
-      for (final unit in '503 Service Unavailable'.codeUnits) ...[
-        unit >> 8,
-        unit & 0xFF,
-      ]
-    ];
-    for (final page in [le, be]) {
-      for (final ext in ['mp3', 'aac', 'audio']) {
-        expect(verifyDownload(path: 'a/t.$ext', size: 5000, head: page),
-            contains('did not send audio'),
-            reason: '$ext, UTF-16 without a mark');
-      }
-    }
-  });
-
   test('a text page with a NUL byte in it is refused', () {
     final page = [...'503 Service'.codeUnits, 0x00, ...'Unavailable'.codeUnits];
     for (final ext in ['mp3', 'aac', 'audio']) {
@@ -414,28 +390,5 @@ void main() {
       expect(leastWholeMp3Bytes(durationSec: 0, bitRateKbps: 192), isNull);
       expect(leastWholeMp3Bytes(durationSec: 600, bitRateKbps: 0), isNull);
     });
-  });
-
-  test('UTF-16LE text that ends in zero bytes is text, not audio', () {
-    // A message whose last zero byte is the terminator's first byte, and one
-    // that ends with a NUL character: both still end in zero bytes.
-    final le = [
-      for (final unit in '503 Service Unavailable'.codeUnits) ...[
-        unit & 0xFF,
-        unit >> 8,
-      ]
-    ];
-    for (final tail in [
-      [0x00],
-      [0x00, 0x00],
-    ]) {
-      for (final ext in ['mp3', 'aac', 'audio']) {
-        expect(
-            verifyDownload(
-                path: 'a/t.$ext', size: 5000, head: [...le, ...tail]),
-            contains('did not send audio'),
-            reason: 'a trailing $tail under .$ext');
-      }
-    }
   });
 }

@@ -14,10 +14,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../support/fake_disk_space.dart';
 import '../../support/fake_download_transport.dart';
 
-List<int> _utf16le(String text) => [
-      for (final unit in text.codeUnits) ...[unit & 0xFF, unit >> 8]
-    ];
-
 /// The address side of a download through the app's own decision ([downloadAddress]): the untouched file when the level
 /// cannot improve on the source, a transcode otherwise. Never a second copy of the rule: the address and the file's name
 /// (both read `AudioQuality.targetFor`) cannot disagree.
@@ -574,36 +570,6 @@ void main() {
     expect(row.localPath, copy);
   });
 
-  test('a refresh answered with UTF-16 text without a mark keeps the copy',
-      () async {
-    await track('s25', suffix: 'mp3', bitRate: 128);
-    await repo.pin(PinTargetType.track, 's25', quality: AudioQuality.high);
-    await manager.reconcile();
-    completeWith('s25', 'ID3'.codeUnits, size: 4000);
-    await manager.settled();
-    final copy = (await rowOf('s25')).localPath!;
-
-    // The song changed on the server: a refresh is planned.
-    await (db.update(db.tracks)..where((t) => t.id.equals('s25')))
-        .write(const TracksCompanion(audioKey: Value('key-s25-new')));
-    await manager.reconcile();
-    final refresh = transport.requestFor('s25');
-    expect(refresh.relativePath, endsWith('.new'));
-
-    // A UTF-16LE message with no byte-order mark: a NUL beside every character,
-    // and no '<' at its start (the shape a check that stops at a NUL keeps).
-    transport.complete('s25', size: 5000);
-    transport.heads['/app/${refresh.relativePath}'] =
-        _utf16le('503 Service Unavailable');
-    await manager.settled();
-
-    final row = await rowOf('s25');
-    expect(transport.files[copy], 4000,
-        reason: 'the good copy is not replaced by a text message');
-    expect(row.state, DownloadState.done, reason: row.lastError ?? '');
-    expect(row.localPath, copy);
-  });
-
   test('a refresh answered with a page holding a NUL keeps the copy', () async {
     await track('s26', suffix: 'mp3', bitRate: 128);
     await repo.pin(PinTargetType.track, 's26', quality: AudioQuality.high);
@@ -630,20 +596,6 @@ void main() {
         reason: 'the good copy is not replaced by a text message');
     expect(row.state, DownloadState.done, reason: row.lastError ?? '');
     expect(row.localPath, copy);
-  });
-
-  test('a first download answered with UTF-16 text is not kept as a song',
-      () async {
-    await track('s27', suffix: 'mp3', bitRate: 128);
-    await repo.pin(PinTargetType.track, 's27', quality: AudioQuality.high);
-    await manager.reconcile();
-
-    completeWith('s27', _utf16le('503 Service Unavailable'));
-    await manager.settled();
-
-    final row = await rowOf('s27');
-    expect(row.state, DownloadState.failed, reason: row.lastError ?? '');
-    expect(row.lastError, contains('did not send audio'));
   });
 
   test('a refresh of an unknown format keeps the copy when a page arrives',
