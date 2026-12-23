@@ -152,6 +152,7 @@ void main() {
 
       await tester.enterText(
           find.byKey(const Key('sign-in-again-password')), 'typo');
+      await tester.pump(); // the button enables with the typed password
       await tester.tap(find.text('Sign in'));
       await settle(tester);
       expect(find.textContaining('was not accepted'), findsOneWidget);
@@ -160,6 +161,7 @@ void main() {
 
       await tester.enterText(
           find.byKey(const Key('sign-in-again-password')), 'new-password');
+      await tester.pump(); // the button enables with the typed password
       await tester.tap(find.text('Sign in'));
       await settle(tester);
 
@@ -192,6 +194,7 @@ void main() {
       await settle(tester);
       await tester.enterText(
           find.byKey(const Key('sign-in-again-password')), 'a password');
+      await tester.pump(); // the button enables with the typed password
       await tester.tap(find.text('Sign in'));
       await settle(tester);
 
@@ -302,6 +305,7 @@ void main() {
 
       await tester.enterText(
           find.byKey(const Key('sign-in-again-password')), 'new-password');
+      await tester.pump(); // the button enables with the typed password
       await tester.tap(find.text('Sign in'));
       await settle(tester);
 
@@ -407,6 +411,7 @@ void main() {
         await settle(tester);
         await tester.enterText(
             find.byKey(const Key('sign-in-again-password')), 'new-password');
+        await tester.pump(); // the button enables with the typed password
         await tester.tap(find.text('Sign in'));
         await settle(tester);
 

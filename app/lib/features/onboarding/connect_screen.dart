@@ -13,6 +13,7 @@ import '../../data/sync/endpoint_resolver.dart';
 import '../../design/tokens.dart';
 import '../../domain/connect_link.dart';
 import '../../domain/invite_link.dart';
+import '../common/certificate_words.dart';
 
 /// What a music server is, for someone who has never run one and was just
 /// handed an address (ADR-068). Folded away until they want it.
@@ -217,12 +218,18 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
       AuthFailure(:final locked, :final message) when locked => message,
       AuthFailure() => 'The server is there, but the username or password was '
           'not accepted.',
-      NetworkFailure() => "Can't reach ${url.host}. Check the address, that "
-          "the server is switched on, and that this phone's network can "
-          'reach it.',
+      NetworkFailure() => _networkSentence(failure, url),
       _ => failure.message,
     };
   }
+
+  /// The address's own sentence, or the certificate's when that is what failed
+  /// (sign-in rules 32 and 33, shared with every other probe page).
+  String _networkSentence(NetworkFailure failure, Uri url) =>
+      certificateWords(failure) ??
+      "Can't reach ${url.host}. Check the address, that "
+          "the server is switched on, and that this phone's network can "
+          'reach it.';
 
   @override
   Widget build(BuildContext context) {

@@ -223,6 +223,7 @@ void main() {
       await settle(tester);
 
       await tester.enterText(find.byType(TextField), 'Road trip');
+      await tester.pump(); // Create enables with the typed name
       await tester.tap(find.text('Create'));
       await settle(tester);
 
@@ -453,6 +454,7 @@ void main() {
       await tester.tap(find.text('New playlist'));
       await settle(tester);
       await tester.enterText(find.byType(TextField), 'Fresh start');
+      await tester.pump(); // Create enables with the typed name
       await tester.tap(find.text('Create'));
       await settle(tester);
 

@@ -32,7 +32,8 @@ enum EndpointVerdict {
 }
 
 class EndpointProof {
-  const EndpointProof(this.verdict, {this.serverId, this.serverName});
+  const EndpointProof(this.verdict,
+      {this.serverId, this.serverName, this.certificate});
 
   final EndpointVerdict verdict;
 
@@ -42,12 +43,44 @@ class EndpointProof {
   /// The name the server gave itself in its answer, when it had one (F-16).
   final String? serverName;
 
+  /// The TLS failure behind [EndpointVerdict.unreachable] when the address answered with a
+  /// certificate this phone does not trust (or one whose dates are wrong): the words for the
+  /// person come from it, and it is never a reason to send anything.
+  final DioException? certificate;
+
   bool get usable =>
       verdict == EndpointVerdict.verified || verdict == EndpointVerdict.legacy;
 
   @override
   String toString() =>
       'EndpointProof($verdict${serverId == null ? '' : ', $serverId'})';
+}
+
+/// Why a certificate was refused, in the two cases a person is told apart: the phone does not
+/// trust it, or its dates are wrong (the phone's clock is then what to check).
+enum CertificateProblem { notTrusted, dates }
+
+/// Why [cause] is a refused certificate, or `null` when it was not one: the one place that reads
+/// the TLS error, so that a screen never talks HTTP itself (docs/23 D3).
+///
+/// dart:io reports a handshake rejection as a [DioException] of type `unknown`, with the
+/// [HandshakeException] inside ([DioException.error]), so the type says nothing and the words
+/// do. Only the error is read (the message can hold the address: `tls.example.com` is no TLS
+/// failure), and only the words that name a certificate check: a record error, a server asking
+/// for a client certificate, or a plain network failure is not one. The dates are the clock's case.
+CertificateProblem? certificateProblemOf(Object? cause) {
+  if (cause is! DioException) return null;
+  final words = '${cause.error ?? ''}'.toLowerCase();
+  final aboutCertificate = words.contains('certificate_verify_failed') ||
+      words.contains('self signed') ||
+      words.contains('self-signed') ||
+      words.contains('unknown ca') ||
+      words.contains('hostname mismatch') ||
+      words.contains('certificate is not valid for');
+  if (!aboutCertificate) return null;
+  return words.contains('expired') || words.contains('not yet valid')
+      ? CertificateProblem.dates
+      : CertificateProblem.notTrusted;
 }
 
 const _domain = 'encore.info.v1\n';
@@ -148,7 +181,8 @@ class ServerIdentityProbe {
       ));
     } on DioException catch (error) {
       Log.debug('identity', '$base did not answer: ${error.type.name}');
-      return const EndpointProof(EndpointVerdict.unreachable);
+      return EndpointProof(EndpointVerdict.unreachable,
+          certificate: certificateProblemOf(error) == null ? null : error);
     } finally {
       dio.close();
     }

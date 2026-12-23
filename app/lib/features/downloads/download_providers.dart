@@ -393,16 +393,33 @@ final downloadManagerProvider = FutureProvider<DownloadManager?>((ref) async {
   return manager;
 });
 
+/// The download layer's own rule for "may a transfer start now", built the same way the manager is given it
+/// (`downloadPolicyFor` at [downloadManagerProvider]): one place, so a button's words cannot follow a second rule.
+final downloadPolicyProvider =
+    Provider<DownloadPolicy>((ref) => downloadPolicyFor(
+          settings: ref.watch(settingsProvider),
+          network: ref.watch(networkKindProvider).value ?? NetworkKind.wifi,
+          dataSaverInForce: ref.watch(dataSaverInForceProvider),
+        ));
+
+/// Why a download cannot move, in words for the person, or `null` when it can: no connection at all
+/// (whatever "Wi-Fi only" says), or "Wi-Fi only" on a link that is not Wi-Fi.
+String? downloadWaitWords(NetworkKind network, DownloadPolicy policy) {
+  if (network == NetworkKind.none) return 'Waiting for a connection';
+  if (!policy.mayTransfer) return 'Waiting for Wi-Fi';
+  return null;
+}
+
+/// What a Download press promises: [downloading], or the wait the same place says ([downloadsWaitProvider]).
+String downloadPressWords(String downloading, String? wait) =>
+    wait ?? downloading;
+
 /// Why downloads are not moving, in words for the person, or `null` when they can: "Wi-Fi only" is on and the phone is on mobile data, or
 /// there is no connection at all.
-final downloadsWaitProvider = Provider<String?>((ref) {
-  final wifiOnly =
-      ref.watch(settingsProvider.select((s) => s.wifiOnlyDownloads));
-  final network = ref.watch(networkKindProvider).value ?? NetworkKind.wifi;
-  if (network == NetworkKind.none) return 'Waiting for a connection';
-  if (wifiOnly && network != NetworkKind.wifi) return 'Waiting for Wi-Fi';
-  return null;
-});
+final downloadsWaitProvider = Provider<String?>((ref) => downloadWaitWords(
+      ref.watch(networkKindProvider).value ?? NetworkKind.wifi,
+      ref.watch(downloadPolicyProvider),
+    ));
 
 // ---------------------------------------------------------------- actions
 

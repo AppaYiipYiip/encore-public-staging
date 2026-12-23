@@ -247,7 +247,9 @@ class DownloadButton extends ConsumerWidget {
           content: Text(problem ??
               (nothing
                   ? 'Nothing to download yet. Songs you add to $name will download.'
-                  : 'Downloading $name for offline listening')),
+                  : downloadPressWords(
+                      'Downloading $name for offline listening',
+                      ref.read(downloadsWaitProvider)))),
         ));
       // The first Download asks, once, whether to show its progress (D-52). The download has already started and does not wait for the answer.
       if (problem == null && !nothing && context.mounted) {
