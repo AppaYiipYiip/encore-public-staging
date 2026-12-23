@@ -239,9 +239,14 @@ class OpenSubsonicClient {
     }
   }
 
-  /// The server's own sentence in a refusal body, or `null` when the body is not one of the
-  /// two shapes it writes for a locked account: a Subsonic error of code 0 at the home door,
-  /// or the API's `forbidden` at the public one. Nothing else in the body is ever read.
+  /// The server's own sentence in a refusal body, or `null` when the body is not a
+  /// refusal of a locked account.
+  ///
+  /// The public door answers in the API's envelope: `details.reason` `account_locked`
+  /// is the lock, and a server from before it sends the one sentence instead (remove
+  /// that fallback when the oldest supported server sends the reason). The home door
+  /// answers in the Subsonic shape, which has no `details` at all: there this server's
+  /// own code-0 refusal is the lock, and its sentence is only what is shown.
   static String? _lockSentence(Object? data) {
     var body = data;
     if (body is String) {
@@ -261,9 +266,15 @@ class OpenSubsonicClient {
           : null;
     }
     final error = readMap(root['error']);
-    return readString(error?['code']) == 'forbidden'
-        ? readString(error?['message'])
-        : null;
+    if (readString(error?['code']) != 'forbidden') return null;
+    final message = readString(error?['message']);
+    final reason = readString(readMap(error?['details'])?['reason']);
+    if (reason != null) {
+      return reason == 'account_locked'
+          ? message ?? lockedAccountSentence
+          : null;
+    }
+    return message == lockedAccountSentence ? message : null;
   }
 
   // ---------------------------------------------------------- API methods
