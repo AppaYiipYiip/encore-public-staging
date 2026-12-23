@@ -1,4 +1,6 @@
 import 'package:drift/drift.dart';
+// ignore: experimental_member_use
+import 'package:drift/remote.dart' show DriftRemoteException;
 // The fold has to live on the SQLite connection itself. drift keeps the raw
 // database behind its delegate, so this reaches it the way NativeDatabase
 // does; `open_database.dart` registers the function through `setup` on the
@@ -8,12 +10,31 @@ import 'package:drift/src/runtime/executor/helpers/engines.dart'
     show DelegatedDatabase;
 // ignore: implementation_imports, invalid_use_of_internal_member
 import 'package:drift/src/sqlite3/database.dart' show Sqlite3Delegate;
+import 'package:sqlite3/common.dart' show SqliteException;
 
 import '../../domain/search_text.dart';
 import 'search_function.dart';
 import 'tables.dart';
 
 part 'app_database.g.dart';
+
+/// The wait for another writer while the database is being OPENED: connection
+/// setup, the WAL switch, the create/upgrade transaction and the search index
+/// rebuild in `beforeOpen`.
+///
+/// After an update the app and the background sync job open the same file at
+/// once, and the opener that upgrades holds SQLite's write lock for the whole
+/// work: 8-24 s on a slow phone with about 50,000 songs. The other opener then
+/// only ever waits for a live writer (a dead process releases its lock), so it
+/// waits long instead of failing with "database is locked" - an error drift
+/// keeps: that AppDatabase instance fails every later query until the process
+/// restarts.
+const int openBusyTimeoutMs = 120000;
+
+/// The wait for another writer during normal work, once opening has finished:
+/// the app and the background sync job may write at the same time, and a short
+/// wait keeps a blocked write visible instead of hiding it for minutes.
+const int busyTimeoutMs = 5000;
 
 /// The single local database (ADR-003/ADR-004).
 ///
@@ -50,11 +71,23 @@ class AppDatabase extends _$AppDatabase {
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-        onCreate: (m) async {
+        onCreate: (m) => _inOneWriter(() async {
+          // Another opener may have created it while this one waited for the
+          // lock (its own read of the version was made before that).
+          if (await _storedSchemaVersion() >= schemaVersion) return;
           await m.createAll();
           await _createSearchIndex();
-        },
-        onUpgrade: (m, from, to) async {
+          // Written in the same transaction as the schema: a kill can never
+          // leave tables without the version that says they are there.
+          await customStatement('PRAGMA user_version = $schemaVersion');
+        }),
+        onUpgrade: (m, _, to) => _inOneWriter(() async {
+          // drift read the version before it called us, and another opener
+          // may have upgraded the file since. Inside the lock the stored
+          // version is the one that counts: the steps run from it, so each
+          // runs exactly once, by whichever opener gets here first.
+          final from = await _storedSchemaVersion();
+          if (from >= to) return;
           // Additive migrations only (never destroy user data).
           if (from < 2) {
             // v2: download orphan grace period + retry counter.
@@ -127,41 +160,136 @@ class AppDatabase extends _$AppDatabase {
             // between the two is repaired at its next open, see
             // `_refreshSearchIndex`).
             //
-            // All or nothing: the app and the background job may both upgrade
-            // (the new version number is written only when an open is done). A
-            // drop that stopped half way would leave the stored fold revision
-            // standing over an index that is gone, and search would stay empty.
-            await transaction(() async {
-              await customStatement('DROP TRIGGER IF EXISTS tracks_fts_ai');
-              await customStatement('DROP TRIGGER IF EXISTS tracks_fts_ad');
-              await customStatement('DROP TRIGGER IF EXISTS tracks_fts_au');
-              await customStatement('DROP TRIGGER IF EXISTS albums_fts_ai');
-              await customStatement('DROP TRIGGER IF EXISTS albums_fts_ad');
-              await customStatement('DROP TRIGGER IF EXISTS albums_fts_au');
-              await customStatement('DROP TRIGGER IF EXISTS artists_fts_ai');
-              await customStatement('DROP TRIGGER IF EXISTS artists_fts_ad');
-              await customStatement('DROP TRIGGER IF EXISTS artists_fts_au');
-              await customStatement('DROP TABLE IF EXISTS track_fts');
-              await customStatement('DROP TABLE IF EXISTS album_fts');
-              await customStatement('DROP TABLE IF EXISTS artist_fts');
-              await customStatement('DROP TABLE IF EXISTS search_meta');
-            });
+            // The whole upgrade is one transaction (see `_inOneWriter`), so a
+            // drop that stopped half way rolls back with everything else: the
+            // stored fold revision never stands over an index that is gone.
+            await customStatement('DROP TRIGGER IF EXISTS tracks_fts_ai');
+            await customStatement('DROP TRIGGER IF EXISTS tracks_fts_ad');
+            await customStatement('DROP TRIGGER IF EXISTS tracks_fts_au');
+            await customStatement('DROP TRIGGER IF EXISTS albums_fts_ai');
+            await customStatement('DROP TRIGGER IF EXISTS albums_fts_ad');
+            await customStatement('DROP TRIGGER IF EXISTS albums_fts_au');
+            await customStatement('DROP TRIGGER IF EXISTS artists_fts_ai');
+            await customStatement('DROP TRIGGER IF EXISTS artists_fts_ad');
+            await customStatement('DROP TRIGGER IF EXISTS artists_fts_au');
+            await customStatement('DROP TABLE IF EXISTS track_fts');
+            await customStatement('DROP TABLE IF EXISTS album_fts');
+            await customStatement('DROP TABLE IF EXISTS artist_fts');
+            await customStatement('DROP TABLE IF EXISTS search_meta');
           }
-        },
+          // In the same transaction as the steps: a kill leaves either the
+          // old version with nothing changed, or the new schema with the new
+          // version, never the steps half done.
+          await customStatement('PRAGMA user_version = $to');
+        }),
         beforeOpen: (details) async {
+          // The wait of an OPEN, not of normal work: the rebuild below can hold
+          // the write lock for a long time, and a second opener must wait for
+          // it instead of failing (see [openBusyTimeoutMs]).
+          await customStatement('PRAGMA busy_timeout = $openBusyTimeoutMs');
           await customStatement('PRAGMA foreign_keys = ON');
           // WAL: readers never block the sync writer (and vice versa).
-          await customStatement('PRAGMA journal_mode = WAL');
+          // Switching a non-WAL file takes the write lock, and SQLite answers
+          // that with SQLITE_BUSY at once when another connection holds it
+          // (the busy handler is not consulted; measured 0 ms), so the switch
+          // is inside the open's wait too.
+          await _waitForOpen(
+            () => customStatement('PRAGMA journal_mode = WAL'),
+          );
           await customStatement('PRAGMA synchronous = NORMAL');
-          // The background sync job and the app may write at the same time:
-          // wait up to 5 s for the other writer rather than failing.
-          await customStatement('PRAGMA busy_timeout = 5000');
           await _registerSearchFunction();
           // Idempotent: also repairs a database created before FTS existed.
           await _createSearchIndex();
           await _refreshSearchIndex();
+          // Opening is finished: normal work gets the short wait again.
+          await customStatement('PRAGMA busy_timeout = $busyTimeoutMs');
         },
       );
+
+  /// Runs a migration under the file's one write lock.
+  ///
+  /// The app and the background sync job each open their own connection to
+  /// the same file (R-07). drift reads `user_version` before it calls the
+  /// migration and writes it only after `beforeOpen` (2.35.2,
+  /// `src/runtime/executor/helpers/engines.dart` `_runMigrations`), so two
+  /// openers that start together both read the old version and both run the
+  /// same steps: a column added twice, or the search tables dropped again
+  /// under the other opener's feet.
+  ///
+  /// `transaction()` here sends `BEGIN IMMEDIATE` (drift's SQLite delegate,
+  /// `src/sqlite3/database.dart` line 72), which SQLite grants to one writer
+  /// at a time:
+  /// the second opener waits (the long open wait, [openBusyTimeoutMs]) and
+  /// then reads the first one's committed version and schema inside its own
+  /// transaction, so it has nothing left to do. A kill mid-way rolls the
+  /// whole thing back: the next open starts from the same old version and
+  /// does it again, with no data lost and no half-upgraded schema ever seen by
+  /// another opener.
+  Future<void> _inOneWriter(Future<void> Function() work) async {
+    // The wait of an OPEN (see [openBusyTimeoutMs]), set before the lock is
+    // asked for: `beforeOpen` sets it too, but that runs only after the
+    // upgrade.
+    await customStatement('PRAGMA busy_timeout = $openBusyTimeoutMs');
+    await _waitForOpen(() => transaction(work));
+  }
+
+  /// Runs [open] again while the database is locked by another connection,
+  /// for at most [openBusyTimeoutMs].
+  ///
+  /// SQLite's own wait (the `busy_timeout` above) is the first line, but how
+  /// much of it is really spent waiting depends on the running VM: measured
+  /// on the test machine with one held write lock and a 5000 ms timeout, the
+  /// wait lasted its full 5005-5008 ms in a plain `dart run` and in a
+  /// release/AOT executable, but only about 64 ms under `flutter test`, and
+  /// about 66-75 ms under `dart run --observe`, where the VM service runs the
+  /// sampling profiler (strace during that run recorded thousands of SIGPROF
+  /// deliveries; SQLite was 3.53.4 in every one of these runs). The early end
+  /// therefore comes with the profiler, not from SQLite's build, and a
+  /// release build waits the whole timeout. The deadline is kept here as
+  /// well, measured by a clock, and the open is tried again: another writer
+  /// holding the file is a reason to wait, up to the deadline. The retry also
+  /// covers the statements SQLite does not consult the busy handler for (the
+  /// WAL switch of a non-WAL file is one, measured at 0 ms with a held write
+  /// lock). [_inOneWriter] and the index rebuild re-read the stored version
+  /// inside their transaction, so a retry after a rolled-back attempt does
+  /// each step once.
+  Future<T> _waitForOpen<T>(Future<T> Function() open) async {
+    final watch = Stopwatch()..start();
+    while (true) {
+      try {
+        return await open();
+      } on Object catch (error) {
+        if (!_isBusyDatabase(error) ||
+            watch.elapsedMilliseconds >= openBusyTimeoutMs) {
+          rethrow;
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+    }
+  }
+
+  /// Whether [error] means "another connection holds the database's write
+  /// lock": SQLite's SQLITE_BUSY, also when drift sends it from the background
+  /// isolate SQLite runs on in the app.
+  ///
+  /// The app opens the database through `driftDatabase` (open_database.dart),
+  /// so SQLite is not in this isolate, and drift hands every error of a
+  /// statement back as a [DriftRemoteException] carrying the original error as
+  /// [DriftRemoteException.remoteCause] (drift 2.35.2,
+  /// src/remote/communication.dart lines 92-99). A check of [SqliteException]
+  /// alone never matches there.
+  bool _isBusyDatabase(Object error) {
+    final cause = error is DriftRemoteException ? error.remoteCause : error;
+    // resultCode, not extendedResultCode: 5 is SQLITE_BUSY, and the primary
+    // code of its "snapshot" variant (SQLITE_BUSY_SNAPSHOT, 517) is 5 too.
+    return cause is SqliteException && cause.resultCode == 5;
+  }
+
+  /// The version stored in the file, read inside the migration's transaction.
+  Future<int> _storedSchemaVersion() async {
+    final row = await customSelect('PRAGMA user_version').getSingle();
+    return row.read<int>('user_version');
+  }
 
   /// Puts the fold on the SQLite connection as `encore_search(text)`, so the
   /// index triggers can call it. The production connection registers it in its
@@ -316,16 +444,21 @@ END''');
   /// is [rebuildSearchIndex] in one transaction with the revision it writes,
   /// so a database killed half way keeps the old revision and the next open
   /// does it again; nothing is ever lost (the index is derived from the rows).
+  ///
+  /// The revision is read again inside the transaction: an opener that waited
+  /// for another opener's rebuild (both after the same update, both seeing the
+  /// same old revision) finds it current there and does not rebuild a second
+  /// time, so the long hold happens once.
   Future<void> _refreshSearchIndex() async {
     if (await _storedFoldRevision() == searchFoldRevision) return;
-    await transaction(() async {
-      if (await _storedFoldRevision() == searchFoldRevision) return;
-      await rebuildSearchIndex();
-      await customStatement(
-        "INSERT OR REPLACE INTO search_meta(key, value) VALUES('fold', ?)",
-        [searchFoldRevision],
-      );
-    });
+    await _waitForOpen(() => transaction(() async {
+          if (await _storedFoldRevision() == searchFoldRevision) return;
+          await rebuildSearchIndex();
+          await customStatement(
+            "INSERT OR REPLACE INTO search_meta(key, value) VALUES('fold', ?)",
+            [searchFoldRevision],
+          );
+        }));
   }
 
   Future<String?> _storedFoldRevision() async {
