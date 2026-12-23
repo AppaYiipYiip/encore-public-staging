@@ -604,7 +604,8 @@ def test_a_lock_gives_up_when_a_removal_is_stuck_at_the_music_server(client: Tes
 
 
 def test_two_owners_removing_each_other_at_once_keep_one_owner(client: TestClient) -> None:
-    """Each removal is valid alone, and together they would delete both owners: one at a time, the second sees the first."""
+    """Each removal is valid alone, and together they would delete both owners: one at a time. The second removal is
+    refused - with the bounded wait it gives up (`server_busy`) instead of waiting for ever - and never deletes the last owner."""
     first, second = "pn_" + "7" * 26, "pn_" + "8" * 26
     add_row(client, first, "bob", "owner", 1_000)
     add_row(client, second, "nina", "owner", 2_000)
@@ -615,7 +616,7 @@ def test_two_owners_removing_each_other_at_once_keep_one_owner(client: TestClien
             removing = pool.submit(lambda: client.delete(f"{V1}/people/{second}", params=creds("bob", "pw-bob")))
             assert entered.wait(30), "the removal never reached the music server"
             removing_too = pool.submit(lambda: client.delete(f"{V1}/people/{first}", params=creds("nina", "pw-nina")))
-            # Before the fix the second removal is answered while the first waits; with it, it waits here.
+            # While the first removal waits at the music server, the second waits behind it - bounded, not for ever.
             finished_within(removing_too)
             release.set()
             removed = removing.result(30)
@@ -624,8 +625,12 @@ def test_two_owners_removing_each_other_at_once_keep_one_owner(client: TestClien
         client.app.state.services.accounts._admin.delete_user = real  # type: ignore[attr-defined]
 
     assert removed.status_code == 200, removed.text
-    assert refused.status_code == 409, refused.text
+    assert refused.status_code == 503, refused.text
+    assert refused.json()["error"]["code"] == "server_busy", "the second removal gave up instead of waiting without bound"
     assert usable_owner(client), "two removals at once left no owner who can sign in"
+    with client.app.state.services.db.read() as conn:  # type: ignore[attr-defined]
+        owners = {row["navidrome_user"] for row in conn.execute("SELECT navidrome_user FROM person WHERE role = 'owner'")}
+    assert owners == {"bob"}, "only the first removal happened"
 
 
 def test_a_later_account_lock_does_not_take_over_a_rows_own_lock(client: TestClient) -> None:
