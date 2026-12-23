@@ -47,7 +47,7 @@ Every row on the board has a mark: **empty = not done; half = built but not prov
 
 ```
 python tools/roadmap.py mark P2-22 built  --evidence "built in #141, waits for the walk"      # in the PR of the work
-python tools/roadmap.py mark P2-22 walked --evidence "walked on the pair, record b12"        # refuses a missing proof; takes the item out of order.json
+python tools/roadmap.py mark P2-22 walked --evidence "walked, record b12"        # refuses a missing proof (the rule: docs/tasks/RELEASE-CANDIDATE.md section 1); takes the item out of order.json
 ```
 
 * `mark` is the **one writer** of `status.json`. It stamps `at` and `by`, and when the owner has checked the item himself it cites that check in the proof.
