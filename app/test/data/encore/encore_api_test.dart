@@ -538,4 +538,45 @@ void main() {
       expect(body['s'], 'salt');
     });
   });
+
+  group('a locked account (the one sentence is the lock at every door)', () {
+    const sentence =
+        'This account is locked. Ask the owner of this server to unlock it.';
+    EncoreApi answering(String code, String message) => EncoreApi(
+          dio: Dio()
+            ..httpClientAdapter = _Canned(
+                403,
+                jsonEncode({
+                  'error': {
+                    'code': code,
+                    'message': message,
+                    'retryable': false,
+                    'retryAfterMs': null,
+                    'details': <String, Object?>{},
+                  }
+                })),
+          baseUrl: () => Uri.parse('http://home.test:4540'),
+          auth: () => {'u': 'tester', 't': 'tok', 's': 'salt'},
+        );
+
+    test('keeps the server\'s sentence and marks it a lock', () async {
+      final failure =
+          (await answering('forbidden', sentence).changes(since: '0'))
+              .failureOrNull;
+
+      expect(failure, isA<AuthFailure>());
+      expect((failure! as AuthFailure).locked, isTrue);
+      expect(failure.message, sentence);
+    });
+
+    test('another forbidden answer is no lock', () async {
+      final failure = (await answering(
+                  'forbidden', 'Only the owner of this server can do that.')
+              .changes(since: '0'))
+          .failureOrNull;
+
+      expect(failure, isA<AuthFailure>());
+      expect((failure! as AuthFailure).locked, isFalse);
+    });
+  });
 }

@@ -213,6 +213,8 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
 
   String _explain(AppFailure failure, Uri url) {
     return switch (failure) {
+      // The server's own sentence (a locked account says how to be unlocked): shown as it is.
+      AuthFailure(:final locked, :final message) when locked => message,
       AuthFailure() => 'The server is there, but the username or password was '
           'not accepted.',
       NetworkFailure() => "Can't reach ${url.host}. Check the address, that "

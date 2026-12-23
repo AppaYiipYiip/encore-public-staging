@@ -33,7 +33,12 @@ final class NetworkFailure extends AppFailure {
 
 /// Credentials rejected or session expired.
 final class AuthFailure extends AppFailure {
-  const AuthFailure(super.message, {super.cause, super.stackTrace});
+  const AuthFailure(super.message,
+      {this.locked = false, super.cause, super.stackTrace});
+
+  /// The account itself is locked, so no password will work: [message] is then the server's own
+  /// sentence for the person (it says how to be unlocked), shown as it is.
+  final bool locked;
 
   @override
   bool get isRetryable => false;
