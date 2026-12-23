@@ -3088,6 +3088,44 @@ void main() {
     });
 
     test(
+        'offline, a tap in the moment the server just stopped (the app still thinks it is there) leaves the music playing too',
+        () async {
+      final h = await Harness.start();
+      h.resolver.local.add('t1');
+      await h.engine.playTracks(h.tracks.sublist(0, 1));
+      expect(h.currentId, 't1');
+      expect(h.backend.state.playing, isTrue);
+      // The server stops, but the app's state has not turned away yet (its grace
+      // is not over): the look says ok although no address can be made.
+      h.network = true;
+      h.reachable = true;
+      h.serverUp = false;
+      h.resolver.serverAway = true;
+      final loads = h.backend.setSourcesCount;
+      h.notices.clear();
+
+      await h.engine
+          .playTracks(h.tracks.sublist(1, 3)); // t2 is not on the phone
+
+      expect(h.currentId, 't1', reason: 'what was playing is still current');
+      expect(h.backend.state.playing, isTrue,
+          reason: 'the music goes on: a tap that cannot play changes nothing');
+      expect(h.backend.setSourcesCount, loads,
+          reason: 'nothing was loaded in its place');
+      expect(h.notices.map((n) => n.message),
+          ["Not downloaded. Can't reach your server."],
+          reason: 'the person is told why the tap did nothing');
+      // And nothing starts by itself when the server returns.
+      h.resolver.serverAway = false;
+      h.serverUp = true;
+      await h.engine.networkChanged(online: true);
+      await h.settle();
+      expect(h.currentId, 't1');
+      expect(h.backend.setSourcesCount, loads);
+      await h.dispose();
+    });
+
+    test(
         'and nothing starts by itself when the network returns, whether or not something was playing (Q30, D-42)',
         () async {
       final h = await Harness.start();

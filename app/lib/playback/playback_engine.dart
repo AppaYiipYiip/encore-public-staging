@@ -755,6 +755,28 @@ class PlaybackEngine implements PlaybackFacade {
             _notify(PlaybackNotice(_notDownloadedWords(), isError: false));
             return;
           }
+          // The address itself is made before anything changes, while music is playing.
+          // The look above may say the server is reachable and the address still cannot be
+          // made (the server just stopped, the session has no address): a tap that cannot
+          // play leaves the music that plays and the queue as they were and says why
+          // (PB-F5, Q30), never stops them. On a quiet player the tap waits for the server
+          // as before (PB-F7).
+          if (_sounding) {
+            try {
+              await _resolver.resolve(items[start]);
+            } on Object catch (error) {
+              Log.debug('playback',
+                  'the tapped song has no address yet: ${error.runtimeType}');
+              final answers = _networkPresent() && await _serverAnswers();
+              if (!answers) {
+                PerfMonitor.instance.cancel('play.tap->playing');
+                PerfMonitor.instance.cancel('play.audible');
+                _notify(PlaybackNotice(_notDownloadedWords(), isError: false));
+                return;
+              }
+              // Another reason: the load judges it, with its own words.
+            }
+          }
           _personStarts();
           _finishItem();
           _sourceName = sourceName;
