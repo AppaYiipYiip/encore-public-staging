@@ -169,15 +169,22 @@ def _clean_name(name: object) -> str:
 
 def _clean_comment(comment: object) -> str | None:
     """A playlist's comment as the server keeps it: one line (runs of space folded), trimmed, at most [MAX_PLAYLIST_COMMENT]
-    characters, or None when nothing is left. Not text, or too long, is the client's mistake, said in one sentence. Unlike a name it
-    is never cut silently: the page shows the same limit and the person can shorten it."""
+    characters, or None when nothing is left. Not text, too long, or text the database cannot keep, is the client's mistake, said
+    in one sentence. Unlike a name it is never cut silently: the page shows the same limit and the person can shorten it."""
+    refused = f"A playlist's comment is text, at most {MAX_PLAYLIST_COMMENT} characters."
     if comment is None:
         return None
     if not isinstance(comment, str):
-        raise ApiError("validation", f"A playlist's comment is text, at most {MAX_PLAYLIST_COMMENT} characters.")
+        raise ApiError("validation", refused)
     text = " ".join(comment.split())
     if len(text) > MAX_PLAYLIST_COMMENT:
-        raise ApiError("validation", f"A playlist's comment is text, at most {MAX_PLAYLIST_COMMENT} characters.")
+        raise ApiError("validation", refused)
+    try:
+        text.encode("utf-8")
+    except UnicodeEncodeError:
+        # An app's string is UTF-16 and a cut at a length can leave half a character (a lone surrogate): JSON carries it, no
+        # encoding does, so it would fail the write itself - say it is the client's mistake instead.
+        raise ApiError("validation", refused) from None
     return text or None
 
 

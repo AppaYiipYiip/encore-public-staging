@@ -319,6 +319,19 @@ class TestPlaylistComment:
             assert answer.json()["error"]["code"] == "validation"
             assert answer.json()["error"]["message"] == "A playlist's comment is text, at most 300 characters."
 
+    def test_a_comment_that_cannot_be_stored_is_refused(self, client: Any) -> None:
+        """Half a character (a lone surrogate: an app's UTF-16 string cut at a length) reaches the server through JSON but no
+        encoding keeps it: it is the client's mistake, not a 500, and the comment it tried to replace stays."""
+        from tests.conftest import creds
+
+        who, pl = creds("marwa"), new_id("pl")
+        client.post(f"{V1}/playlists", params=who, json={"id": pl, "name": "Road trip", "comment": "kept"})
+        for raw in ('{"comment": "\\ud800"}', '{"comment": "a\\udc00b"}'):
+            answer = client.patch(f"{V1}/playlists/{pl}", params=who, content=raw, headers={"content-type": "application/json"})
+            assert answer.status_code == 400, answer.text
+            assert answer.json()["error"]["code"] == "validation"
+        assert client.get(f"{V1}/playlists/{pl}", params=who).json()["comment"] == "kept"
+
     def test_the_change_feed_carries_the_comment(self, db: Database) -> None:
         """Another phone hears of a comment edit through the playlist's whole row in the change feed."""
         me, pl = person(db), new_id("pl")
