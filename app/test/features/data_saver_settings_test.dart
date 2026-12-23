@@ -117,7 +117,7 @@ void main() {
       expect(find.text('Data saver is working.'), findsOneWidget);
       expect(
           find.text(
-              'Music streams at Opus 48 kbps, pictures are small, and only the next song is loaded ahead.'),
+              'Music streams at up to Opus 48 kbps, pictures are small, and only the next song is loaded ahead.'),
           findsOneWidget,
           reason:
               '"Download over Wi-Fi only" is on by default: nothing downloads on mobile data, so the note does not claim it');
@@ -140,7 +140,7 @@ void main() {
 
       expect(
           find.text(
-              'Music streams and downloads at Opus 48 kbps, pictures are small, and only the next song is loaded ahead.'),
+              'Music streams and downloads at up to Opus 48 kbps, pictures are small, and only the next song is loaded ahead.'),
           findsOneWidget);
       await closeApp(tester, db);
     });
@@ -205,7 +205,7 @@ void main() {
           settings: const AppSettings(dataSaver: true),
           network: NetworkKind.mobile);
 
-      expect(find.textContaining('Applies to new downloads. Opus 160'),
+      expect(find.textContaining('Applies to new downloads. Up to Opus 160'),
           findsOneWidget);
       expect(find.textContaining('Data saver is limiting'), findsNothing);
       await closeApp(tester, db);
@@ -220,7 +220,7 @@ void main() {
       ]) {
         final db = await open(tester, '/settings/downloads',
             settings: AppSettings(dataSaver: on), network: network);
-        expect(find.textContaining('Applies to new downloads. Opus 160'),
+        expect(find.textContaining('Applies to new downloads. Up to Opus 160'),
             findsOneWidget,
             reason: 'switch $on on $network');
         expect(find.textContaining('Data saver is limiting'), findsNothing);

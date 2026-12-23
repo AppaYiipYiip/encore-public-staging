@@ -67,15 +67,19 @@ int estimateDownloadBytes({
   int? sourceSize,
   int? durationSec,
   int? sourceBitRate,
+  String? sourceSuffix,
 }) {
   const fallback = 8 * 1024 * 1024;
-  final cap = quality.bitRate;
-  if (quality.isOriginal || cap == null) {
-    return sourceSize ?? fallback;
+  // The same decision as the address and the file's name (AudioQuality.targetFor): a song fetched as it is costs its own size.
+  final target = quality.targetFor(
+      sourceSuffix: sourceSuffix, sourceBitRate: sourceBitRate);
+  if (target.original) {
+    if (sourceSize != null && sourceSize > 0) return sourceSize;
+    if (sourceBitRate != null && durationSec != null && durationSec > 0) {
+      return sourceBitRate * 125 * durationSec;
+    }
+    return fallback;
   }
   if (durationSec == null || durationSec <= 0) return fallback;
-  // A source already below the cap is downloaded as is.
-  final kbit =
-      sourceBitRate != null && sourceBitRate < cap ? sourceBitRate : cap;
-  return kbit * 125 * durationSec;
+  return quality.bitRate! * 125 * durationSec;
 }

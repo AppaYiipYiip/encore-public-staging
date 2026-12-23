@@ -36,6 +36,7 @@ class BackgroundDownloaderTransport implements DownloadTransport {
     if (update.task.group != group) return;
     switch (update) {
       case TaskStatusUpdate(:final status, :final exception, :final task):
+        final metadata = decodeTransferMetadata(task.metaData);
         _updates.add(TransferUpdate(
           taskId: task.taskId,
           status: switch (status) {
@@ -52,8 +53,9 @@ class BackgroundDownloaderTransport implements DownloadTransport {
               ? 'The server no longer has this file'
               : exception?.description,
           relativePath: p.posix.join(task.directory, task.filename),
-          // Kept with the task like the path, so a word replayed after a restart still says what the file is made at.
-          qualityId: task.metaData.isEmpty ? null : task.metaData,
+          // Kept with the task like the path, so a word replayed after a restart still says what the file is made at and what it was started for.
+          qualityId: metadata.qualityId,
+          start: metadata.start,
         ));
       case TaskProgressUpdate(:final progress, :final task):
         _updates.add(TransferUpdate(
@@ -115,9 +117,11 @@ class BackgroundDownloaderTransport implements DownloadTransport {
       retries: 2,
       allowPause: false,
       displayName: name,
-      // The quality the file is made at rides with the task (the downloader hands the task back with every update, also one kept while the app was not
-      // running) and is read back as [TransferUpdate.qualityId]. No notification is posted, so the `{metaData}` of a notification text is not in play.
-      metaData: request.qualityId ?? '',
+      // The quality the file is made at and what the transfer was started for ride with the task (the downloader hands the task back with every update,
+      // also one kept while the app was not running) and are read back as [TransferUpdate.qualityId] and [TransferUpdate.start]. No notification is
+      // posted, so the `{metaData}` of a notification text is not in play.
+      metaData: encodeTransferMetadata(
+          qualityId: request.qualityId, start: request.start),
     );
     final ok = await FileDownloader().enqueue(task);
     if (!ok) {
@@ -152,6 +156,21 @@ class BackgroundDownloaderTransport implements DownloadTransport {
     final handle = file.openSync();
     try {
       return handle.readSync(count);
+    } finally {
+      handle.closeSync();
+    }
+  }
+
+  @override
+  Future<List<int>> readTail(String absolutePath, int count) async {
+    final file = File(absolutePath);
+    if (!file.existsSync()) return const [];
+    final length = file.lengthSync();
+    final from = length > count ? length - count : 0;
+    final handle = file.openSync();
+    try {
+      handle.setPositionSync(from);
+      return handle.readSync(length - from);
     } finally {
       handle.closeSync();
     }

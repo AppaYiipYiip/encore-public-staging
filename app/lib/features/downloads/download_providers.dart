@@ -239,9 +239,6 @@ final downloadTransportProvider = Provider<DownloadTransport>((ref) {
   return transport;
 });
 
-/// Lossy containers: re-encoding to an equal/higher rate is pointless.
-const _lossy = {'mp3', 'opus', 'ogg', 'aac', 'm4a'};
-
 /// Free space of the volume downloads use (overridden in tests).
 final diskSpaceProvider = Provider<DiskSpace?>((ref) => PlatformDiskSpace());
 
@@ -270,6 +267,22 @@ DownloadPolicy downloadPolicyFor({
       limitBytes: settings.downloadLimitBytes,
       dataSaver: dataSaverInForce,
     );
+
+/// The address a download is fetched from: the untouched file when [quality] cannot improve on the
+/// source, a transcode at the level otherwise. ONE decision ([AudioQuality.targetFor]) for the
+/// address, the file's name and the check after the download; [original] and [transcode] make the
+/// two addresses (the server's signed one, or the music server's own).
+Uri downloadAddress({
+  required AudioQuality quality,
+  required String? sourceSuffix,
+  required int? sourceBitRate,
+  required Uri original,
+  required Uri Function() transcode,
+}) {
+  final target = quality.targetFor(
+      sourceSuffix: sourceSuffix, sourceBitRate: sourceBitRate);
+  return target.original ? original : transcode();
+}
 
 /// The reconciler that makes files match pins. Built once per server and
 /// started immediately; reacts to pins, sync completions and network changes.
@@ -313,29 +326,34 @@ final downloadManagerProvider = FutureProvider<DownloadManager?>((ref) async {
         id = fileId;
       }
       final cap = quality.bitRate;
-      final alreadySmall = cap != null &&
-          sourceBitRate != null &&
-          sourceBitRate <= cap &&
-          _lossy.contains(sourceSuffix?.toLowerCase());
       if (session.encoreApi != null) {
         // The server's signed address of the song (its kept file, as it is or at the quality asked for): no login of the music server.
         final signed = await session.streams.forRef(refId);
-        if (quality.isOriginal || alreadySmall) return signed;
-        return withQuality(
-          signed,
-          format: quality.format,
-          maxBitRate: cap,
-          estimateContentLength: true,
+        return downloadAddress(
+          quality: quality,
+          sourceSuffix: sourceSuffix,
+          sourceBitRate: sourceBitRate,
+          original: signed,
+          // Never estimateContentLength: the length a transcoder estimates is
+          // not the file's. A music server may even stop the stream AT it,
+          // cutting the song, and a client that trusts it can stop early.
+          transcode: () => withQuality(
+            signed,
+            format: quality.format,
+            maxBitRate: cap,
+          ),
         );
       }
-      if (quality.isOriginal || alreadySmall) {
-        return session.client.downloadUrl(id);
-      }
-      return session.client.streamUrl(
-        id,
-        format: quality.format,
-        maxBitRate: cap,
-        estimateContentLength: true,
+      return downloadAddress(
+        quality: quality,
+        sourceSuffix: sourceSuffix,
+        sourceBitRate: sourceBitRate,
+        original: session.client.downloadUrl(id),
+        transcode: () => session.client.streamUrl(
+          id,
+          format: quality.format,
+          maxBitRate: cap,
+        ),
       );
     },
   );

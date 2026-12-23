@@ -109,6 +109,21 @@ class DownloadManager {
 
   /// Estimated size of each running transfer, for the storage guard.
   final Map<String, int> _estimates = {};
+
+  /// The last bytes of a converted copy hold its last Ogg page (a page is at most 65,307 bytes): enough to see whether the
+  /// stream ends or was cut.
+  static const int _tailBytes = 64 * 1024;
+
+  /// This many converted MP3s of the SAME size in a row are kept: the duration in their tags may be wrong, and a length
+  /// floor would otherwise download them for ever. One line in the log says so.
+  static const int kEqualShortTries = 3;
+
+  /// For each converted MP3 refused for being shorter than its duration and bit rate say, the size it had, the least
+  /// whole size it was judged against, and how many times in a row ([kEqualShortTries] keeps it). In memory: a restart
+  /// starts the count again, which delays a song whose tags are wrong by a few attempts. After [kEqualShortTries] equal
+  /// answers a stable cut MP3 is accepted too (the count cannot tell it from tags that lie); a different least (the
+  /// duration or the quality changed) starts the count again.
+  final Map<String, ({int size, int times, int least})> _shortTries = {};
   StorageVerdict _verdict = StorageVerdict.ok;
   final StreamController<StorageVerdict> _verdicts =
       StreamController<StorageVerdict>.broadcast();
@@ -116,6 +131,7 @@ class DownloadManager {
   /// Fallback only: the transport reports where each task wrote (B21), which
   /// survives a process restart; this map does not.
   final Map<String, String> _plannedPath = {};
+
   StreamSubscription<TransferUpdate>? _updates;
   StreamSubscription<List<PinRow>>? _pins;
   Timer? _debounce;
@@ -399,6 +415,7 @@ class DownloadManager {
       await _transport.cancel(taskId);
       // The song is gone, so is the attempt of it the Stop interrupted: no word of it matters now.
       _stoppedAttempts.remove(taskId);
+      _shortTries.remove(id);
       _inFlight.remove(id);
       final path = existing[id]?.localPath;
       if (path != null) {
@@ -448,7 +465,7 @@ class DownloadManager {
       final base = _relativeBase(trackId);
       for (final ext in {
         for (final q in AudioQuality.values)
-          q.fileExtension(sourceSuffix: suffix)
+          q.targetFor(sourceSuffix: suffix).extension
       }) {
         candidates.add(await _transport.absolutePath('$base.$ext.new'));
       }
@@ -577,6 +594,7 @@ class DownloadManager {
       sourceSize: track?.size,
       durationSec: track?.durationSec,
       sourceBitRate: track?.bitRate,
+      sourceSuffix: track?.suffix,
     );
   }
 
@@ -607,21 +625,31 @@ class DownloadManager {
         sourceBitRate: track.bitRate,
       );
       // A refresh downloads next to the old copy and swaps afterwards.
-      final target = _relativeFor(row, track.suffix, quality);
-      _plannedPath[row.trackId] = target;
+      final relative = _relativeFor(row, track.suffix, track.bitRate, quality);
+      _plannedPath[row.trackId] = relative;
       _inFlight.add(row.trackId);
       // The attempt's own name is written with the state, before the downloader is asked: a word of it always finds the row it is about (N-45).
       final taskId = _attemptTaskId(serverId, _nextAttempt(), row.trackId);
+      final target = quality.targetFor(
+          sourceSuffix: track.suffix, sourceBitRate: track.bitRate);
       await _repo.markDownloading(row.trackId, taskId: taskId);
       await _transport.start(TransferRequest(
         taskId: taskId,
         url: url,
-        relativePath: target,
+        relativePath: relative,
         // An upgrade is only ever fetched on Wi-Fi, whatever the person allowed for downloads: if the link changes mid-way it waits instead of
         // going on over mobile data at full quality.
         requiresWifi: policy.wifiOnly || upgrade,
-        // The downloader keeps it with the task and hands it back with the last word: what the file IS, whatever the row says by then.
+        // The downloader keeps these with the task and hands them back with the last word: what the file IS, and what it was
+        // started for, whatever the row says by then - also after a restart.
         qualityId: quality.id,
+        start: TransferStart(
+          original: target.original,
+          extension: target.extension,
+          bitRate: quality.bitRate,
+          durationSec: track.durationSec,
+          expectedBytes: track.size,
+        ),
       ));
     } on SongNotKeptYet {
       _inFlight.remove(row.trackId);
@@ -634,15 +662,61 @@ class DownloadManager {
 
   /// Where a download of [row] is written: `downloads/<server>/<track>.<ext>`,
   /// with `.new` appended while a refresh sits next to the copy it replaces.
-  String _relativeFor(
-      DownloadRow row, String? sourceSuffix, AudioQuality quality) {
-    final ext = quality.fileExtension(sourceSuffix: sourceSuffix);
+  /// [ext] is the ONE decision of [AudioQuality.targetFor], so the name never
+  /// disagrees with the address or with the check after the download.
+  String _relativeFor(DownloadRow row, String? sourceSuffix, int? sourceBitRate,
+      AudioQuality quality) {
+    final ext = quality
+        .targetFor(sourceSuffix: sourceSuffix, sourceBitRate: sourceBitRate)
+        .extension;
     final base = '${_relativeBase(row.trackId)}.$ext';
     return _isRefresh(row) ? '$base.new' : base;
   }
 
+  /// [relativePath] with its extension (before a `.new`) replaced by [extension].
+  static String _withExtension(String relativePath, String extension) {
+    final refresh = relativePath.endsWith('.new');
+    final base = refresh
+        ? relativePath.substring(0, relativePath.length - '.new'.length)
+        : relativePath;
+    final dot = base.lastIndexOf('.');
+    final slash = base.lastIndexOf('/');
+    final stem = dot > slash ? base.substring(0, dot) : base;
+    return '$stem.$extension${refresh ? '.new' : ''}';
+  }
+
+  /// The extension of [relativePath], before a `.new`, in lower case (what the bytes must look like).
+  static String _extensionOf(String relativePath) {
+    final refresh = relativePath.endsWith('.new');
+    final base = refresh
+        ? relativePath.substring(0, relativePath.length - '.new'.length)
+        : relativePath;
+    final dot = base.lastIndexOf('.');
+    final slash = base.lastIndexOf('/');
+    return dot > slash ? base.substring(dot + 1).toLowerCase() : '';
+  }
+
   /// The name of a song's file without its extension: one place for what a download writes and what Remove looks for.
   String _relativeBase(String trackId) => 'downloads/$serverId/$trackId';
+
+  /// The first bytes of a finished file read to judge it: a tag or junk in front of the audio (an
+  /// ID3v1 tag is 128 bytes) must not hide the audio behind it from the check.
+  static const _headBytes = 512;
+
+  /// The most bytes read to find an MP3's first frame behind its tag (this check only, never the text
+  /// check): a tag of lyrics or a picture is usually a few kilobytes; past this no frame is found
+  /// and the length is not checked.
+  static const int _mostFrameHeadBytes = 1024 * 1024;
+
+  /// Deletes a file, and only says so when it cannot: the caller ends the row anyway, and a file
+  /// that cannot be deleted must never leave a row "downloading" with no task behind it.
+  Future<void> _deleteQuietly(String absolutePath) async {
+    try {
+      await _transport.deleteFile(absolutePath);
+    } on Object catch (error) {
+      Log.warn('downloads', 'could not delete $absolutePath', error);
+    }
+  }
 
   Future<void> _onUpdate(TransferUpdate update) async {
     final trackId = _trackIdOf(update.taskId);
@@ -674,7 +748,9 @@ class DownloadManager {
           await _cancelForStop(update.taskId);
         }
         await _onComplete(trackId, update.relativePath,
-            qualityId: update.qualityId, laterWriter: laterWriter);
+            qualityId: update.qualityId,
+            start: update.start,
+            laterWriter: laterWriter);
       case TransferStatus.failed:
         // FIRST layer, before anything is touched (the place of a transfer that runs is [_inFlight]'s): the transfer the Stop cancelled failed in the
         // very moment of the cancel, and its last word is this one. It is not a failed song with a wait, deletes nothing, and a song Resume has
@@ -732,7 +808,7 @@ class DownloadManager {
         await _cancelForStop(newer);
       }
       await _onComplete(trackId, update.relativePath,
-          qualityId: update.qualityId);
+          qualityId: update.qualityId, start: update.start);
       return;
     }
     // A completion nobody owed and NO newer attempt running (the download was switched off and on again off Wi-Fi or with no place free, so the new row
@@ -743,7 +819,7 @@ class DownloadManager {
     if (update.status == TransferStatus.complete &&
         !_inFlight.contains(trackId)) {
       await _onComplete(trackId, update.relativePath,
-          qualityId: update.qualityId);
+          qualityId: update.qualityId, start: update.start);
       return;
     }
     Log.info('downloads',
@@ -763,7 +839,7 @@ class DownloadManager {
               ? reportedPath
               : null);
       if (partial != null) {
-        await _transport.deleteFile(await _transport.absolutePath(partial));
+        await _deleteQuietly(await _transport.absolutePath(partial));
       }
       await _giveUp(trackId, true, reason);
     } else {
@@ -773,7 +849,9 @@ class DownloadManager {
   }
 
   Future<void> _onComplete(String trackId, String? reportedPath,
-      {String? qualityId, bool laterWriter = false}) async {
+      {String? qualityId,
+      TransferStart? start,
+      bool laterWriter = false}) async {
     final rows = await _repo.rowsFor([trackId]);
     // A song that has a copy on the phone (a refresh in flight, one waiting in the queue, or a song that is done) is only ever completed by a `.new`
     // file. A completion that names another file is the copy that is on the phone, from the acknowledgement of an older task: it is not about any
@@ -810,28 +888,100 @@ class DownloadManager {
     // again), and the old copy's quality was recorded for the new file; the next pass planned the upgrade again and fetched it twice (N-39, review of PR
     // 119, round 2).
     final made = AudioQuality.byId(qualityId, fallback: _transferQuality(row));
-    final relative =
-        reportedPath ?? planned ?? _relativeFor(row, track?.suffix, made);
-    final absolute = await _transport.absolutePath(relative);
+    var relative = reportedPath ??
+        planned ??
+        _relativeFor(row, track?.suffix, track?.bitRate, made);
+    var absolute = await _transport.absolutePath(relative);
     final isRefresh = relative.endsWith('.new');
+    // The target the transfer was made for, not the track row: a sync may have changed the row while it ran. The
+    // start record rides with the task, so a restart still has it; a task an older build handed over has none, and
+    // the row is then the only thing that can still rescue a file whose name lies (a rename, never a size check).
+    final target = start?.target ??
+        made.targetFor(
+            sourceSuffix: track?.suffix, sourceBitRate: track?.bitRate);
 
     final size = await _transport.fileSize(absolute);
-    final reason = size == null
-        ? 'Downloaded file is empty'
-        : verifyDownload(
-            path: absolute,
-            size: size,
-            head: await _transport.readHead(absolute, 16),
-            expectedBytes: track?.size,
-            original: made.isOriginal,
-          );
-    if (size == null || reason != null) {
-      await _transport.deleteFile(absolute);
-      await _giveUp(trackId, isRefresh, reason ?? 'Downloaded file is empty');
+    if (size == null) {
+      await _deleteQuietly(absolute);
+      // A completion replayed after its refresh was recorded: the `.new` file
+      // is gone because it was swapped in, and the row is done with its copy.
+      // That is no failed refresh, and it must not spend an attempt.
+      if (row.state == DownloadState.done && _isRefresh(row)) return;
+      await _giveUp(trackId, isRefresh, 'Downloaded file is empty');
+      return;
+    }
+    final head = await _transport.readHead(absolute, _headBytes);
+    var reason = verifyDownload(
+      path: absolute,
+      size: size,
+      head: head,
+      expectedBytes: start?.expectedBytes,
+      original: target.original,
+    );
+    // The name must be true too. A task an older build handed over wrote the quality's codec
+    // (`<track>.opus`) even when it fetched the song's own file (a small MP3), so the check of the
+    // name fails while the file is good: the ONE decision says what the bytes must be, and when
+    // they are that, the file is given the decision's name before any row records it (so no row
+    // ever points at a file whose extension lies, and the swap below still sees one `.new`).
+    if (reason != null &&
+        _extensionOf(relative) != target.extension.toLowerCase()) {
+      // A name that lies is corrected only on positive evidence of the target
+      // format: bytes that are merely not text may be anything.
+      reason = verifyDownload(
+        path: absolute,
+        size: size,
+        head: head,
+        expectedBytes: start?.expectedBytes,
+        original: target.original,
+        expectedExtension: target.extension,
+        strict: true,
+      );
+      if (reason == null) {
+        final named = _withExtension(relative, target.extension);
+        final namedPath = await _transport.absolutePath(named);
+        try {
+          await _transport.rename(absolute, namedPath);
+          relative = named;
+          absolute = namedPath;
+        } on Object catch (error) {
+          Log.warn('downloads', 'could not rename $relative to $named', error);
+          // The file is good audio: a name that cannot be changed is no reason
+          // to throw it away. A first download is kept, and recorded, under the
+          // name it has (the player reads what the file is, not its name). A
+          // refresh is never recorded under `.new` (Remove deletes those and no
+          // row points at one): the swap below gives it the copy's own name, or
+          // the copy already on the phone stays.
+          if (!isRefresh) {
+            if (await _recordDone(trackId, track, absolute, size, made,
+                isRefresh: false)) {
+              await _pump();
+            }
+            return;
+          }
+        }
+      }
+    }
+    // The bytes look like the target format; their END must be there too. Only a
+    // converted copy is judged this way: an original is served as it is, with its
+    // exact size (verifyDownload), and a task an older build handed over has no
+    // start record, so it is not judged (the row may have changed since).
+    if (reason == null && start != null && !start.original) {
+      reason = await _endReason(trackId,
+          relativePath: relative,
+          absolutePath: absolute,
+          head: head,
+          start: start,
+          size: size,
+          hasCopy: _isRefresh(row));
+    }
+    if (reason != null) {
+      await _deleteQuietly(absolute);
+      await _giveUp(trackId, isRefresh, reason);
       return;
     }
 
     var finalPath = absolute;
+    String? replaced;
     if (isRefresh) {
       finalPath = absolute.substring(0, absolute.length - '.new'.length);
       try {
@@ -839,36 +989,164 @@ class DownloadManager {
         await _transport.rename(absolute, finalPath);
       } on Object catch (error) {
         Log.warn('downloads', 'swap failed for $trackId', error);
-        await _transport.deleteFile(absolute);
+        // The copy on the phone is whole and stays playable; the verified file
+        // at `.new` is kept too (the next refresh overwrites it, Remove sweeps
+        // it): a name that could not be swapped is no reason to delete audio.
         await _giveUp(trackId, true, 'Could not replace the old copy');
         return;
       }
       final old = row.localPath;
-      if (old != null && old != finalPath) {
-        await _transport.deleteFile(old);
-      }
+      if (old != null && old != finalPath) replaced = old;
     }
 
-    await _repo.markDone(
-      trackId,
-      localPath: finalPath,
-      bytes: size,
-      audioKey: track?.audioKey ?? '',
-      // The old-formula key of the same file (N-38): what lets the app tell later whether this copy is still the file behind the song.
-      legacyKey: track == null
-          ? ''
-          : legacyAudioKey(
-              size: track.size,
-              suffix: track.suffix,
-              bitRate: track.bitRate,
-              durationSec: track.durationSec,
-              samplingRate: track.samplingRate,
-              bitDepth: track.bitDepth,
-            ),
-      // What the file is made at: the quality the transfer was asked at (Data saver may have lowered the wanted one), recorded for the upgrade.
-      quality: made.id,
-    );
+    // The row names the new file BEFORE the old copy goes: a kill or a full disk
+    // in between leaves the old file on the phone (an orphan at worst), never a
+    // row that names nothing.
+    if (!await _recordDone(trackId, track, finalPath, size, made,
+        isRefresh: isRefresh)) {
+      return;
+    }
+    if (replaced != null) {
+      try {
+        await _transport.deleteFile(replaced);
+      } on Object catch (error) {
+        // The row already plays the new copy; the old one is only disk.
+        Log.warn('downloads', 'could not delete the old copy $replaced', error);
+      }
+    }
     await _pump();
+  }
+
+  /// Records [path] as the finished copy of [trackId], with what the file is: the one place a kept
+  /// file is written to its row.
+  ///
+  /// When even that cannot be written, the row is not left "downloading" with no task behind it:
+  /// a refresh goes back to the copy that is on the phone ([_giveUp]), a first download is a
+  /// failure with its wait. Answers whether the row was written.
+  Future<bool> _recordDone(String trackId, TrackRow? track, String path,
+      int bytes, AudioQuality made,
+      {required bool isRefresh}) async {
+    try {
+      await _repo.markDone(
+        trackId,
+        localPath: path,
+        bytes: bytes,
+        audioKey: track?.audioKey ?? '',
+        // The old-formula key of the same file (N-38): what lets the app tell later whether this copy is still the file behind the song.
+        legacyKey: track == null
+            ? ''
+            : legacyAudioKey(
+                size: track.size,
+                suffix: track.suffix,
+                bitRate: track.bitRate,
+                durationSec: track.durationSec,
+                samplingRate: track.samplingRate,
+                bitDepth: track.bitDepth,
+              ),
+        // What the file is made at: the quality the transfer was asked at (Data saver may have lowered the wanted one), recorded for the upgrade.
+        quality: made.id,
+      );
+      // The song has its copy: no count of short answers of an older attempt stays behind it.
+      _shortTries.remove(trackId);
+      return true;
+    } on Object catch (error) {
+      Log.warn(
+          'downloads', 'could not record the finished copy of $trackId', error);
+      await _giveUp(trackId, isRefresh, 'Could not record the downloaded file');
+      return false;
+    }
+  }
+
+  /// The reason the END of a converted copy is not there, or null: an Ogg stream must end with its end-of-stream page
+  /// (one cut in the middle has none), and an MP3, which has no end mark, must hold at least 90 % of what its duration and
+  /// the bit rate of its own first frame say (a Xing/Info frame's average when it carries one: a VBR file's first audio
+  /// frame is not its average). No readable frame means no length check at all, with one line in the log: a whole file
+  /// is never refused for ever for a rate nobody can read out of it. A converted copy is never compared with the
+  /// server's length: that one is only an estimate, and it can be larger or smaller than the file. An MP3 that keeps
+  /// coming back the same too-short size is kept after [kEqualShortTries] (with one line in the log): its duration in
+  /// the tags may be wrong - and a cut that is stable is kept the same way - but it must never download for ever.
+  ///
+  /// [start] is what the transfer was STARTED for, never the live track row: a sync may have changed it while the
+  /// transfer ran, and after a restart it is all the completion has (the downloader kept it with the task).
+  ///
+  /// [hasCopy] is whether a copy of the song is already on the phone: an equal-short MP3 is then never kept, because
+  /// it would replace (or delete, at another format) a good copy and never be fetched again.
+  Future<String?> _endReason(
+    String trackId, {
+    required String relativePath,
+    required String absolutePath,
+    required List<int> head,
+    required TransferStart start,
+    required int size,
+    required bool hasCopy,
+  }) async {
+    final extension = start.extension.toLowerCase();
+    if (_extensionOf(relativePath) != extension) {
+      // Not named as the transfer was asked: an old task may have fetched the
+      // song's own file (a FLAC under `.flac`). The head check and the rename
+      // judge those; nothing here can say what the bytes are.
+      _shortTries.remove(trackId);
+      return null;
+    }
+    if (extension == 'opus' || extension == 'ogg' || extension == 'oga') {
+      _shortTries.remove(trackId);
+      final tail = await _transport.readTail(absolutePath, _tailBytes);
+      if (oggHasEnd(tail)) return null;
+      return 'The download was cut off before its end';
+    }
+    if (extension == 'mp3') {
+      var made = mp3FrameBitRateKbps(head);
+      if (made == null) {
+        // The tag in front can be far longer than the 512-byte head the text check reads (300 lines of
+        // lyrics made a 14,552-byte tag): read as far as the tag says, plus a tail for the frames behind
+        // it (a Xing frame is read for the file's average), for this check only.
+        final tag = id3v2TagBytes(head);
+        if (tag != null) {
+          final count = tag + _tailBytes;
+          made = mp3FrameBitRateKbps(await _transport.readHead(absolutePath,
+              count > _mostFrameHeadBytes ? _mostFrameHeadBytes : count));
+        }
+      }
+      if (made == null) {
+        // Nothing in the file says at what rate it was made: no length check at all (the head check,
+        // an Ogg's end page and an original's exact size still judge it). A whole file is never
+        // refused for ever for a rate nobody can read out of it.
+        _shortTries.remove(trackId);
+        Log.info(
+            'downloads', 'no MP3 frame in $trackId: its length is not checked');
+        return null;
+      }
+      final least =
+          leastWholeMp3Bytes(durationSec: start.durationSec, bitRateKbps: made);
+      if (least == null || size >= least) {
+        _shortTries.remove(trackId);
+        return null;
+      }
+      if (hasCopy) {
+        // A copy of the song is already on the phone: a cut MP3 never replaces
+        // it, however often the same short answer comes. The refresh keeps its
+        // back-off (a failed download's), and the copy stays playable.
+        _shortTries.remove(trackId);
+        return 'Downloaded file is incomplete ($size of about $least bytes)';
+      }
+      final before = _shortTries[trackId];
+      final times =
+          before != null && before.size == size && before.least == least
+              ? before.times + 1
+              : 1;
+      if (times >= kEqualShortTries) {
+        _shortTries.remove(trackId);
+        Log.info(
+            'downloads',
+            'kept $trackId at $size bytes after $kEqualShortTries equal short '
+                'answers: its duration in the tags may be wrong');
+        return null;
+      }
+      _shortTries[trackId] = (size: size, times: times, least: least);
+      return 'Downloaded file is incomplete ($size of about $least bytes)';
+    }
+    _shortTries.remove(trackId);
+    return null;
   }
 
   /// A finished transfer that cannot be kept. A refresh leaves the old copy

@@ -67,10 +67,6 @@ class DefaultSourceResolver implements SourceResolver {
   final AudioQuality Function() _streamQuality;
   final bool Function(String path) _fileExists;
 
-  /// Containers that are already lossy; re-encoding them to a *higher or
-  /// equal* bit rate only adds generation loss and server CPU.
-  static const _lossy = {'mp3', 'opus', 'ogg', 'aac', 'm4a'};
-
   /// The downloaded file of the song, when it is there; `null` for a song that is played from an address or not downloaded.
   Future<String?> _downloadedFile(QueueItem item) async {
     if (item.directUri != null) return null;
@@ -97,6 +93,11 @@ class DefaultSourceResolver implements SourceResolver {
       uri: await _streamUri(item, quality),
     );
   }
+
+  /// The containers that are already lossy: re-encoding one of them to an equal or higher bit rate only adds generation loss and
+  /// server CPU. Playback keeps the file it has (also at Compatible: the "always MP3" promise is for downloads, which a car
+  /// reads; the phone plays what it is given).
+  static const _lossy = {'mp3', 'opus', 'ogg', 'aac', 'm4a'};
 
   Future<Uri> _streamUri(QueueItem item, AudioQuality quality) {
     if (quality.isOriginal) return _streamUrl(item.id);

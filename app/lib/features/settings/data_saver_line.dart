@@ -9,7 +9,7 @@ import 'settings_controller.dart';
 /// What the Data saver line says (P4-24, drawn in docs/design S-72). Pure, so the plain words are tested and the Playback page and the
 /// Downloads page cannot say different things about the same cap.
 abstract final class DataSaverWords {
-  /// "Opus 48 kbps": the level every capped stream and download is held to.
+  /// "Opus 48 kbps": the cap every lowered stream and download is held to (a smaller lossy file stays smaller).
   static String get cap => 'Opus ${AudioQuality.dataSaver.bitRate} kbps';
 
   /// A quality the cap cannot lower although it is above Data saver: Compatible, whose format (MP3) has no lower level. The cap never changes
@@ -63,11 +63,11 @@ abstract final class DataSaverWords {
     final downloads =
         _downloadsOnMobile(s) && s.downloadQuality.isLoweredByDataSaver;
     final quality = streams && downloads
-        ? 'Music streams and downloads at $cap'
+        ? 'Music streams and downloads at up to $cap'
         : streams
-            ? 'Music streams at $cap'
+            ? 'Music streams at up to $cap'
             : downloads
-                ? 'New downloads are made at $cap'
+                ? 'New downloads are made at up to $cap'
                 : null;
     const smaller = 'pictures are small';
     const ahead = 'only the next song is loaded ahead';

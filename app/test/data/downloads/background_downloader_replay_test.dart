@@ -268,13 +268,18 @@ void main() {
   });
 
   test(
-      "N-39: the quality a task was handed over with comes back with every update of it, also one the downloader kept while the app was closed; a task without one gives none",
+      "N-39: the quality and the start record a task was handed over with come back with every update of it, also one the downloader kept while the app was closed; a task without them gives none",
       () async {
     // What the manager records when a refresh completes is what the FILE is (review of PR 119, round 2): the downloader keeps it with the task, as it keeps
-    // the path (B21), so a completion replayed to a manager that never planned the transfer still knows it.
+    // the path (B21), so a completion replayed to a manager that never planned the transfer still knows it - and what it was started for.
+    const started =
+        TransferStart(original: true, extension: 'flac', expectedBytes: 900);
     stored = {
       'enc:$serverId:t1': jsonEncode(TaskStatusUpdate(
-              _task(serverId, 't1', metaData: 'original'), TaskStatus.complete)
+              _task(serverId, 't1',
+                  metaData: encodeTransferMetadata(
+                      qualityId: 'original', start: started)),
+              TaskStatus.complete)
           .toJson()),
       'enc:$serverId:t2': jsonEncode(
           TaskStatusUpdate(_task(serverId, 't2'), TaskStatus.complete)
@@ -286,16 +291,22 @@ void main() {
     await transport.resume();
 
     expect([
-      for (final u in seen) (u.taskId.split(':').last, u.qualityId)
+      for (final u in seen)
+        (
+          u.taskId.split(':').last,
+          u.qualityId,
+          u.start?.extension,
+          u.start?.expectedBytes
+        )
     ], [
-      ('t1', 'original'),
-      ('t2', null),
+      ('t1', 'original', 'flac', 900),
+      ('t2', null, null, null),
     ]);
     await sub.cancel();
   });
 
   test(
-      "N-39: the transport hands the quality of a transfer to the downloader with the task, and none for a request that names none",
+      "N-39: the transport hands the quality and the start record of a transfer to the downloader with the task, and none for a request that names none",
       () async {
     final uri = Uri.parse('https://srv/get?id=t1');
     await transport.start(TransferRequest(
@@ -303,6 +314,8 @@ void main() {
       url: uri,
       relativePath: 'downloads/$serverId/t1.flac.new',
       qualityId: 'original',
+      start: const TransferStart(
+          original: true, extension: 'flac', expectedBytes: 900),
     ));
     await transport.start(TransferRequest(
       taskId: 'enc:$serverId:t2',
@@ -310,12 +323,19 @@ void main() {
       relativePath: 'downloads/$serverId/t2.opus',
     ));
 
-    expect([
-      for (final t in enqueued) (t['taskId'], t['metaData'])
-    ], [
-      ('enc:$serverId:t1', 'original'),
-      ('enc:$serverId:t2', ''),
-    ]);
+    final written = decodeTransferMetadata(enqueued[0]['metaData'] as String);
+    expect((
+      enqueued[0]['taskId'],
+      written.qualityId,
+      written.start?.extension,
+      written.start?.expectedBytes,
+    ), (
+      'enc:$serverId:t1',
+      'original',
+      'flac',
+      900
+    ));
+    expect(enqueued[1]['metaData'], '');
   });
 
   // The process that ended had handed four songs to the downloader; a new process starts a manager on the real transport. By default that process was an

@@ -1,3 +1,19 @@
+/// What a song at a quality is really fetched as, decided ONCE for every reader.
+///
+/// The address (which asks for the untouched file or for a transcode), the
+/// file's name and the check of the finished file all read the same decision,
+/// so they can never disagree: they did, and a small MP3 was fetched as it is,
+/// written as `.opus`, and thrown away as "not audio".
+class AudioTarget {
+  const AudioTarget({required this.original, required this.extension});
+
+  /// The song's own file is fetched (the server sends it untouched), not a transcode.
+  final bool original;
+
+  /// The extension of the file that is written, and what its first bytes must look like.
+  final String extension;
+}
+
 /// Audio quality policies for streaming and downloads (ADR-036).
 ///
 /// A policy is just `(container format, max bit rate)` handed to the server's
@@ -16,7 +32,7 @@ enum AudioQuality {
   high(
     id: 'opus160',
     label: 'High',
-    detail: 'Opus 160 kbps - transparent for most listening',
+    detail: 'Up to Opus 160 kbps - a smaller file is kept as it is',
     format: 'opus',
     bitRate: 160,
     rank: 80,
@@ -24,7 +40,7 @@ enum AudioQuality {
   normal(
     id: 'opus96',
     label: 'Normal',
-    detail: 'Opus 96 kbps - great on headphones, small files',
+    detail: 'Up to Opus 96 kbps - a smaller file is kept as it is',
     format: 'opus',
     bitRate: 96,
     rank: 60,
@@ -32,7 +48,7 @@ enum AudioQuality {
   dataSaver(
     id: 'opus48',
     label: 'Data saver',
-    detail: 'Opus 48 kbps - for slow or metered connections',
+    detail: 'Up to Opus 48 kbps - a smaller file is kept as it is',
     format: 'opus',
     bitRate: 48,
     rank: 40,
@@ -40,7 +56,7 @@ enum AudioQuality {
   compatible(
     id: 'mp3_192',
     label: 'Compatible',
-    detail: 'MP3 192 kbps - plays everywhere',
+    detail: 'MP3, up to 192 kbps - plays everywhere',
     format: 'mp3',
     bitRate: 192,
     rank: 70,
@@ -101,11 +117,33 @@ enum AudioQuality {
   static AudioQuality best(AudioQuality a, AudioQuality b) =>
       a.rank >= b.rank ? a : b;
 
-  /// File extension for a download made with this policy.
-  String fileExtension({String? sourceSuffix}) {
-    final f = format ?? sourceSuffix;
-    if (f == null || f.isEmpty) return 'audio';
-    return f == 'opus' ? 'opus' : f;
+  /// The containers that are already lossy: re-encoding one of them to an equal or higher rate only adds generation loss (and work).
+  static const _lossy = {'mp3', 'opus', 'ogg', 'aac', 'm4a'};
+
+  /// What a song whose own file is [sourceSuffix] at [sourceBitRate] is fetched as at this quality: the song's own file, or a transcode of it.
+  ///
+  /// Original always fetches the song's own file. Any other level fetches it too when the source is already lossy and no bigger than the level's
+  /// cap: re-encoding it at an equal or higher rate is pointless. The file then keeps the source's extension instead of the level's codec, and
+  /// what checks it after the download must expect that (see [AudioTarget]).
+  ///
+  /// Compatible is the exception (DLD-16): it promises MP3 (a car, an old phone), so only a source that is already MP3, at or under its cap, is
+  /// kept as it is; a small Opus, M4A, AAC or OGG is converted to MP3.
+  AudioTarget targetFor({String? sourceSuffix, int? sourceBitRate}) {
+    final suffix = sourceSuffix ?? '';
+    final cap = bitRate;
+    // Every level keeps a small lossy source, except Compatible, whose
+    // promise is the MP3 format itself.
+    final keepsCodec = this != compatible || suffix.toLowerCase() == 'mp3';
+    final original = cap == null ||
+        (sourceBitRate != null &&
+            sourceBitRate <= cap &&
+            _lossy.contains(suffix.toLowerCase()) &&
+            keepsCodec);
+    if (!original) return AudioTarget(original: false, extension: format!);
+    return AudioTarget(
+      original: true,
+      extension: suffix.isEmpty ? 'audio' : suffix,
+    );
   }
 
   /// Rough size of a downloaded track, for storage estimates before the
