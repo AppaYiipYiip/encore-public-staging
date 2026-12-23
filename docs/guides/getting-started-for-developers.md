@@ -125,9 +125,8 @@ The repository is named `encore-public-staging` for now. When it is renamed, Git
 6. **Merge** (maintainers) by squash, pinned to the head commit you reviewed (`gh pr merge N --squash --match-head-commit <sha>`), never with `--admin`,
    and only after a second pair of eyes (never the author) has re-run the acceptance criteria. After the merge, `main`'s own run must be
    green before the next step.
-7. **"Passed" has a strict meaning**: a row of the plan passes only when walked as a person on the release-candidate pair (the published
-   image and the app built from the same commit, on a clean machine, to the end state). Until then the word is **"built, not walked"**
-   (`docs/tasks/RELEASE-CANDIDATE.md` §1). Use that vocabulary in PRs.
+7. **"Passed" has a strict meaning**: a row of the plan passes only when walked under the rule in
+   `docs/tasks/RELEASE-CANDIDATE.md` §1. Until then the word is **"built, not walked"**. Use that vocabulary in PRs.
 
 ## 6. Where the truth lives, and how not to be misled
 

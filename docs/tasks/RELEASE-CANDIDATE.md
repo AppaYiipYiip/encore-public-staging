@@ -10,8 +10,14 @@ Written 2026-10-30 after the owner's feedback: *"your test standards are very lo
 
 ## 1. The definition of "pass" (from now on)
 
-* A row **passes** only if it was **walked** on the **release-candidate pair**: the **published `:main` server image** installed **by the guide on a clean machine**, and an **APK built from the same commit**, installed fresh. Each walk is **watched to its end state** (not a snapshot), **recorded** (`adb shell screenrecord`) and written as **expected / got / verdict**.
-* Anything else is labelled **"built, not walked"**. Never "done", "tested" or "fixed" for it. **Unit tests alone are never a walk.** A walk on the dev machine with hand-copied files is **not** a walk of the product (it said the opposite once: `b09`).
+* A row **passes** only if it was **walked** under the rule below. Each walk is **watched to its end state** (not a snapshot), **recorded** (`adb shell screenrecord`) and written as **expected / got / verdict**.
+* **The rule:**
+  1. **A row whose whole acceptance is what the app shows or does** counts as walked on an emulator with a native server built from the same `main` commit, when: the app is a release build, installed fresh unless the row is about updating; the install end-to-end check is green through both doors on the last commit that changed `server/`; and the walk is watched to its end and recorded with expected, got and verdict. Its evidence text starts with `NATIVE PAIR <commit>`.
+  2. **The installed server** (a clean machine installed by the guide) is needed for rows about install, update, the `encore` command, keys, backups, doors, Docker, the two-device rows P2-08 and P2-09, and every row proven on the server behind the scenes. Proofs on a native server are preparation there: they find faults, they tick nothing.
+  3. **A row with a blocked part stays `built`** and says which part is missing. No splitting a row, no softer words.
+  4. **At the release candidate** the main journeys and every `NATIVE PAIR` row are walked again on the published pair; one that fails is reopened.
+  5. **Progress is always reported as two numbers:** "walked on the installed server: x; walked on a test server, to be repeated at the release: y".
+* Anything else is labelled **"built, not walked"**. Never "done", "tested" or "fixed" for it. **Unit tests alone are never a walk.** A walk with hand-copied files, or against a server from another commit, is **not** a walk of the product (it said the opposite once: `b09`).
 * **Merge rules:** merge only when **every check has finished**, polled **by run id** (a poll that timed out is not a result); after a merge, confirm **`main`'s own run** is green before the next step; **freeze `main`** from the moment the owner is told a build is ready.
 * **Advisor checkpoints:** before each PR's design, before each merge, before scoring a walk, and **before telling the owner anything is ready**.
 * Nothing goes to the owner until **`b11`** (the rehearsal's record) exists and the advisor has read it.
@@ -35,7 +41,7 @@ Written 2026-10-30 after the owner's feedback: *"your test standards are very lo
 
 ## 3. The rehearsal on VM 107 (moved to history)
 
-VM 107 was destroyed on 2026-11-03 and the rehearsal's journeys ran in round 2 on VM 108. The text is frozen in `docs/history/README.md#rc-rehearsal-vm107`. The walk that counts is the one for P0-13 on the release-candidate pair (section 1).
+VM 107 was destroyed on 2026-11-03 and the rehearsal's journeys ran in round 2 on VM 108. The text is frozen in `docs/history/README.md#rc-rehearsal-vm107`. The walk that counts is the one for P0-13, judged by the rule in section 1.
 ## 4. What the owner's fresh test will still show (not blockers: said up front)
 
 **Added 2026-10-31 (advisor, Q3):** an album that is imported from a playlist plays **in title order, not track order** (the imported songs carry no track number; the fix is a pass of its own, see `history/README.md#qa-ui-2026-10-31`): RC2, shown here so the fresh test does not report it as new.
