@@ -210,7 +210,7 @@ def get_principal(request: Request) -> Principal:
             person = library.ensure_person(conn, user, admin=admin, display_name=shown)
             locked = music_account_locked(conn, user)
     if locked:
-        raise ApiError("forbidden", LOCKED)
+        raise ApiError("forbidden", LOCKED, details={"reason": LOCKED_REASON})
     device = request.headers.get("x-encore-device")
     return Principal(person["id"], user, person["role"], device if device and is_id(device, "dv") else None)
 
@@ -299,6 +299,10 @@ def _check_public_subsonic(request: Request, user: str, subsonic: str, salt: str
 #: The one sentence of a locked account, at every door: the API, the public Subsonic door and (in a Subsonic answer) the home one.
 LOCKED = "This account is locked. Ask the owner of this server to unlock it."
 
+#: What a newer app reads instead of the sentence (`details.reason`): the sentence is English and may be changed.
+#: The home door's Subsonic answer has no `details`, so there the code-0 refusal and the sentence are all it can carry.
+LOCKED_REASON = "account_locked"
+
 
 def _refuse_locked(svc: Services, user: str) -> None:
     """A locked account is refused before its password is looked at, so the answer never tells anybody whether a guess was right.
@@ -308,7 +312,7 @@ def _refuse_locked(svc: Services, user: str) -> None:
     with svc.db.read() as conn:
         locked = music_account_locked(conn, user)
     if locked:
-        raise ApiError("forbidden", LOCKED)
+        raise ApiError("forbidden", LOCKED, details={"reason": LOCKED_REASON})
 
 
 def _integer(text: str) -> int:

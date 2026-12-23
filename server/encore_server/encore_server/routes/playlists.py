@@ -51,7 +51,7 @@ def create_playlist(
     playlist_id = body.get("id") or new_id("pl")
 
     def work(conn):  # type: ignore[no-untyped-def]
-        row = library.create_playlist(conn, p.person_id, playlist_id, body.get("name"), body.get("cover"))
+        row = library.create_playlist(conn, p.person_id, playlist_id, body.get("name"), body.get("cover"), body.get("comment"))
         return library.playlist_json(conn, row)
 
     result, cursor = _write_playlist(request, p, work)

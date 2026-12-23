@@ -27,6 +27,7 @@ from ..music_names import music_account_locked, person_of_music_user
 from .common import (
     API_PREFIX,
     LOCKED,
+    LOCKED_REASON,
     _ok,
     _refuse_locked,
     accounts_of,
@@ -88,7 +89,7 @@ def _sign_in(request: Request, body: dict[str, Any], *, status: int = 200) -> JS
         # Any row of the account, not only the one chosen: a lock is the account's (and checked here again, inside the
         # write, so a lock made a moment ago cannot leave a new device behind).
         if music_account_locked(conn, user):
-            raise ApiError("forbidden", LOCKED)
+            raise ApiError("forbidden", LOCKED, details={"reason": LOCKED_REASON})
         conn.execute("UPDATE person SET failed_logins = 0 WHERE id = ?", (person["id"],))
         device_id, device_token = issue_device(conn, person["id"], str(name), str(kind), version, peer_class=seen_as)
         return _ok(
