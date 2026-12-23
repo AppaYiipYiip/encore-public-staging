@@ -54,12 +54,14 @@ void main() {
           waitForSync: waitForSync);
 
   Future<void> legacySong(String id, String title,
-          {bool starred = false, String? albumId = 'al-1'}) =>
+          {bool starred = false,
+          String? albumId = 'al-1',
+          String? artist = 'Artist'}) =>
       db.into(db.tracks).insert(TracksCompanion.insert(
             serverId: serverId,
             id: id,
             title: title,
-            artist: const Value('Artist'),
+            artist: Value(artist),
             album: const Value('Album'),
             albumId: Value(albumId),
             durationSec: const Value(200),
@@ -427,27 +429,29 @@ void main() {
     expect((pinned!.title, pinned.isRef), ('Pinned Only', true));
   });
 
-  test('a song the server cannot name still stays, with its queue entry',
+  test('a song the server cannot describe does not stop the move, and is kept',
       () async {
-    await legacySong('nd-unknown', 'Unknown To The Server');
+    // An untagged file (no artist) and a song with no title: `refs/resolve` refuses the whole request for either, so they are never
+    // sent. They stay, with the queue entries that name them.
+    await legacySong('nd-noartist', 'No Artist', artist: null);
+    await legacySong('nd-notitle', '', artist: 'Artist');
     final queue = QueueModel()
-      ..replace(
-          [QueueItem(uid: 1, id: 'nd-unknown', title: 'Unknown To The Server')],
-          startIndex: 0);
+      ..replace([
+        QueueItem(uid: 1, id: 'nd-noartist', title: 'No Artist'),
+        QueueItem(uid: 2, id: 'nd-notitle', title: 'No Title'),
+      ], startIndex: 0);
     final store = SyncStateStore(db, serverId);
     await DbPlaybackStateStore(store)
         .save(PersistedPlayback(queue: queue.toJson(), positionMs: 0));
-    server.resolveShortBy =
-        1; // the server answers fewer songs than it was asked
 
     final report = (await upgrade().run()).getOrThrow();
 
-    expect(await track('nd-unknown'), isNotNull,
-        reason: 'nothing a person had is deleted');
+    expect(await track('nd-noartist'), isNotNull);
+    expect(await track('nd-notitle'), isNotNull);
     expect(
         (((jsonDecode((await store.get('playback.state'))!) as Map)['queue']
             as Map)['ids'] as List),
-        ['nd-unknown']);
+        ['nd-noartist', 'nd-notitle']);
     expect(report.songsDropped, 0);
   });
 

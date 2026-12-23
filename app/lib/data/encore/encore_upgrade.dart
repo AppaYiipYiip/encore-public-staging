@@ -6,6 +6,7 @@ import 'package:meta/meta.dart';
 import '../../core/clock.dart';
 import '../../core/logger.dart';
 import '../../core/result.dart';
+import '../../playback/playback_state_store.dart' show DbPlaybackStateStore;
 import '../db/app_database.dart';
 import '../sync/db_lease.dart';
 import '../sync/sync_engine.dart';
@@ -255,11 +256,18 @@ class EncoreUpgrade {
     for (var i = 0; i < loose.length; i += 400) {
       final chunk =
           loose.sublist(i, i + 400 > loose.length ? loose.length : i + 400);
-      final answered = (await _api.resolve([
-        for (final r in chunk)
-          {
-            'title': r.read<String>('title'),
-            'artists': [r.readNullable<String>('artist') ?? ''],
+      // The server refuses the WHOLE request for one song it cannot describe (no title, no artist: `parse_item` raises
+      // `validation`): such a row is left out and stays as it is, kept for the person (it is one of the named ones above).
+      final send = <({String id, Map<String, Object?> what})>[];
+      for (final r in chunk) {
+        final title = r.read<String>('title');
+        final artist = r.readNullable<String>('artist') ?? '';
+        if (title.trim().isEmpty || artist.trim().isEmpty) continue;
+        send.add((
+          id: r.read<String>('id'),
+          what: {
+            'title': title,
+            'artists': [artist],
             'album': r.readNullable<String>('album'),
             if (r.readNullable<int>('duration') != null)
               'durationMs': r.read<int>('duration') * 1000,
@@ -268,11 +276,16 @@ class EncoreUpgrade {
             'trackNo': r.readNullable<int>('track_no'),
             'year': r.readNullable<int>('year'),
           },
+        ));
+      }
+      if (send.isEmpty) continue;
+      final answered = (await _api.resolve([
+        for (final s in send) s.what,
       ]))
           .getOrThrow();
-      for (var k = 0; k < chunk.length && k < answered.length; k++) {
+      for (var k = 0; k < send.length && k < answered.length; k++) {
         if (answered[k].id.isEmpty) continue;
-        map[chunk[k].read<String>('id')] = answered[k].id;
+        map[send[k].id] = answered[k].id;
         found++;
       }
     }
@@ -403,10 +416,53 @@ UPDATE encore_idmap SET keep = 0 WHERE old != (
   }
 
   /// The saved queue names songs too, and so does the saved place in the current one: they are moved to their refs, so what was playing is
-  /// still there after the upgrade.
+  /// still there after the upgrade. What was renamed is also recorded, because the running player holds the queue under the old ids and
+  /// saves it again after this: [DbPlaybackStateStore.renamesKey] is how it learns the new ones.
   Future<void> _rekeyQueue(Map<String, String> map) async {
+    final renamed = <String, String>{};
     for (final key in const ['playback.state', 'playback.progress']) {
+      final raw = await _state.get(key);
+      if (raw != null) {
+        try {
+          _eachString(jsonDecode(raw), (id) {
+            final to = map[id];
+            if (to != null) renamed[id] = to;
+          });
+        } on FormatException {
+          // A damaged snapshot is dropped by _rekeySaved below.
+        }
+      }
       await _rekeySaved(key, map);
+    }
+    if (renamed.isEmpty) return;
+    final existing = <String, String>{};
+    final raw = await _state.get(DbPlaybackStateStore.renamesKey);
+    if (raw != null) {
+      try {
+        for (final e in (jsonDecode(raw) as Map).entries) {
+          existing['${e.key}'] = '${e.value}';
+        }
+      } on FormatException {
+        // A damaged record is replaced.
+      }
+    }
+    await _state.set(
+        DbPlaybackStateStore.renamesKey, jsonEncode({...existing, ...renamed}));
+  }
+
+  /// Calls [onString] for every string of [node], keys included, the whole way down.
+  static void _eachString(Object? node, void Function(String) onString) {
+    if (node is String) {
+      onString(node);
+    } else if (node is List) {
+      for (final v in node) {
+        _eachString(v, onString);
+      }
+    } else if (node is Map) {
+      for (final e in node.entries) {
+        _eachString(e.key, onString);
+        _eachString(e.value, onString);
+      }
     }
   }
 
@@ -470,7 +526,8 @@ UPDATE encore_idmap SET keep = 0 WHERE old != (
   }
 
   /// Rows of the music server's old kind that nothing of the person's points at: the server's own pull brings back what exists. A song that
-  /// was named is never deleted, even when the server could not name it: it stays, showing what it is, and plays once the server knows it.
+  /// was named is never deleted, even when the server could not name it: it stays with its words, plays from a download if it has one, and
+  /// cannot stream until the server knows it (a download of it ends with words, not with a wait that never ends).
   Future<int> _dropUnused() async {
     final rows = await _db.customSelect(
       'SELECT id FROM tracks WHERE server_id = ?1 AND is_ref = 0',

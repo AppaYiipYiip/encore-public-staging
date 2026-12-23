@@ -146,9 +146,6 @@ class FakeEncoreServer {
   final List<List<String>> lookupAsked = [];
   bool playbackHasServerTime = true;
 
-  /// How many songs `POST refs/resolve` leaves out of its answer (a server that cannot name them): a test of what the phone does with the rest.
-  int resolveShortBy = 0;
-
   /// The one-device rules (P2-09), as the Python server has them: only a claim moves the lease and the newest start wins.
   bool hasPlaybackClaim = true;
 
@@ -1045,6 +1042,17 @@ class FakeEncoreServer {
 
   FakeResponse _resolve(RecordedRequest r) {
     final songs = (jsonDecode(r.body) as Map)['songs'] as List;
+    // Like the real server (`parse_item`): one song with no title or no artist refuses the WHOLE request.
+    for (final s in songs.cast<Map<String, Object?>>()) {
+      final title = '${s['title'] ?? ''}';
+      final artists = [
+        for (final a in (s['artists'] as List? ?? const []))
+          if ('$a'.trim().isNotEmpty) '$a'
+      ];
+      if (title.trim().isEmpty || artists.isEmpty) {
+        return _error(400, 'validation');
+      }
+    }
     final items = <Map<String, Object?>>[];
     for (final s in songs.cast<Map<String, Object?>>()) {
       final title = '${s['title']}';
@@ -1074,12 +1082,7 @@ class FakeEncoreServer {
         items.add(refs[id]!);
       }
     }
-    return _ok({
-      'items': resolveShortBy <= 0
-          ? items
-          : items.sublist(0,
-              items.length > resolveShortBy ? items.length - resolveShortBy : 0)
-    });
+    return _ok({'items': items});
   }
 
   FakeResponse _changes(RecordedRequest r) {
