@@ -1,0 +1,12 @@
+{
+ "id": "20261209T174448Z-agent-3674",
+ "item": "N-55",
+ "role": "agent",
+ "by": "Claude (Sonnet 5.5, working agent)",
+ "at": "2026-12-09T17:44:48Z",
+ "type": "note",
+ "body": "9 Dec 2026, D-77: paused by the coding freeze. Its requirement is now REQ-REL-01 (docs/requirements/06-integration-release.html, DRAFT). The WIP stays on task/N-55-update-check. P5-01 (the release key) is REQ-REL-05 there and a precondition of any handed-out file.",
+ "to": [
+  "agent"
+ ]
+}
