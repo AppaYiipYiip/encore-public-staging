@@ -6,6 +6,7 @@ import 'package:encore/features/player/queue_sheet.dart';
 import 'package:encore/features/providers.dart';
 import 'package:encore/playback/queue_model.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -39,6 +40,53 @@ class _Jam extends JamController {
     session = next;
     state = next;
   }
+}
+
+/// Every custom action the screen reader is offered, with the node that offers
+/// it, so a test can read and run exactly what a screen reader would.
+List<(SemanticsNode, CustomSemanticsAction)> offeredActions(
+    WidgetTester tester) {
+  final root =
+      tester.binding.renderViews.first.owner?.semanticsOwner?.rootSemanticsNode;
+  if (root == null) {
+    fail('no semantics tree: call tester.ensureSemantics() first');
+  }
+  final offered = <(SemanticsNode, CustomSemanticsAction)>[];
+  void walk(SemanticsNode node) {
+    for (final id
+        in node.getSemanticsData().customSemanticsActionIds ?? const <int>[]) {
+      final action = CustomSemanticsAction.getAction(id);
+      if (action != null) offered.add((node, action));
+    }
+    node.visitChildren((child) {
+      walk(child);
+      return true;
+    });
+  }
+
+  walk(root);
+  return offered;
+}
+
+/// The move actions a screen reader is offered, the ones the drag handle
+/// stands for.
+List<(SemanticsNode, CustomSemanticsAction)> offeredMoves(
+        WidgetTester tester) =>
+    [
+      for (final offered in offeredActions(tester))
+        if (offered.$2.label?.startsWith('Move') ?? false) offered,
+    ];
+
+/// Runs a custom action the way a screen reader does: through the semantics
+/// owner, by the action's id.
+void runAsScreenReader(
+    WidgetTester tester, (SemanticsNode, CustomSemanticsAction) offered) {
+  final (node, action) = offered;
+  node.owner!.performAction(
+    node.id,
+    SemanticsAction.customAction,
+    CustomSemanticsAction.getIdentifier(action),
+  );
 }
 
 /// REQ-JAM-13 and the queue advisor's ruling of 22 Dec 2026: in a Jam the host alone moves a song
@@ -124,6 +172,72 @@ void main() {
       findsNothing,
       reason: 'a guest may not move a song, so there is nothing to drag',
     );
+  });
+
+  testWidgets('a guest is offered no move action by a screen reader',
+      (tester) async {
+    final handle = tester.ensureSemantics();
+    final player = await open(tester, jam(iAmHost: false));
+
+    final moves = offeredMoves(tester);
+    for (final move in moves) {
+      runAsScreenReader(tester, move);
+    }
+    await settle(tester);
+
+    expect(
+      player.calls.where((call) => call.startsWith('move')),
+      isEmpty,
+      reason: 'a guest may not move a song (REQ-JAM-13), so the action '
+          'must not send a move',
+    );
+    expect(
+      moves.map((move) => move.$2.label),
+      isEmpty,
+      reason: 'the move actions are offered only with the drag handle',
+    );
+
+    final row = tester.getSemantics(find.text('Song 3')).getSemanticsData();
+    expect(
+      row.hasAction(SemanticsAction.dismiss),
+      isFalse,
+      reason: "a guest cannot remove the host's song",
+    );
+    expect(
+      row.hasAction(SemanticsAction.longPress),
+      isFalse,
+      reason: 'no long-press action offers Clear or Remove on a queue row',
+    );
+    handle.dispose();
+  });
+
+  testWidgets('the host is still offered the move actions by a screen reader',
+      (tester) async {
+    final handle = tester.ensureSemantics();
+    final player = await open(tester, jam(iAmHost: true));
+
+    final moves = offeredMoves(tester);
+    expect(
+      moves.map((move) => move.$2.label),
+      containsAll(<String>[
+        'Move up',
+        'Move down',
+        'Move to the start',
+        'Move to the end',
+      ]),
+    );
+    runAsScreenReader(
+      tester,
+      moves.firstWhere((move) => move.$2.label == 'Move down'),
+    );
+    await settle(tester);
+
+    expect(
+      player.calls,
+      contains('move(1,2)'),
+      reason: 'the first song after the current one moves down one place',
+    );
+    handle.dispose();
   });
 
   testWidgets("a guest's swipe removes only their own song", (tester) async {

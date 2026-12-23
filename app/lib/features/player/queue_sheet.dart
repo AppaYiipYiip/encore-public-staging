@@ -69,6 +69,40 @@ class _QueueSheet extends ConsumerWidget {
     bool mayRemove(QueueItem item) =>
         !inJam || jam.isHost || mine.contains(item.uid);
 
+    // The drag handle and the list's move actions for a screen reader are
+    // offered together, by the same mayArrange: ReorderableListView wraps
+    // every row in "Move up / down / to the start / to the end" whatever its
+    // handle is, so a guest's rows are a plain list.
+    Widget rowBuilder(BuildContext context, int i) {
+      final item = upNext[i];
+      return Dismissible(
+        key: ValueKey('q-${item.uid}'),
+        direction: mayRemove(item)
+            ? DismissDirection.endToStart
+            : DismissDirection.none,
+        background: Container(
+          color: c.danger,
+          alignment: Alignment.centerRight,
+          padding: const EdgeInsets.only(right: Space.xl),
+          child: const Icon(Icons.delete_outline_rounded, color: Colors.white),
+        ),
+        onDismissed: (_) => unawaited(facade.removeFromQueue(base + i)),
+        child: _QueueRow(
+          item: item,
+          onTap: () => unawaited(facade.jumpToQueueIndex(base + i)),
+          handle: mayArrange
+              ? ReorderableDragStartListener(
+                  index: i,
+                  child: const Padding(
+                    padding: EdgeInsets.all(Space.md),
+                    child: Icon(Icons.drag_handle_rounded),
+                  ),
+                )
+              : null,
+        ),
+      );
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -121,46 +155,23 @@ class _QueueSheet extends ConsumerWidget {
           )
         else
           Expanded(
-            child: ReorderableListView.builder(
-              buildDefaultDragHandles: false,
-              padding: const EdgeInsets.only(bottom: Space.xxl),
-              itemCount: upNext.length,
-              onReorderItem: (oldIndex, newIndex) {
-                HapticFeedback.selectionClick();
-                unawaited(facade.moveInQueue(base + oldIndex, base + newIndex));
-              },
-              itemBuilder: (context, i) {
-                final item = upNext[i];
-                return Dismissible(
-                  key: ValueKey('q-${item.uid}'),
-                  direction: mayRemove(item)
-                      ? DismissDirection.endToStart
-                      : DismissDirection.none,
-                  background: Container(
-                    color: c.danger,
-                    alignment: Alignment.centerRight,
-                    padding: const EdgeInsets.only(right: Space.xl),
-                    child: const Icon(Icons.delete_outline_rounded,
-                        color: Colors.white),
+            child: mayArrange
+                ? ReorderableListView.builder(
+                    buildDefaultDragHandles: false,
+                    padding: const EdgeInsets.only(bottom: Space.xxl),
+                    itemCount: upNext.length,
+                    onReorderItem: (oldIndex, newIndex) {
+                      HapticFeedback.selectionClick();
+                      unawaited(
+                          facade.moveInQueue(base + oldIndex, base + newIndex));
+                    },
+                    itemBuilder: rowBuilder,
+                  )
+                : ListView.builder(
+                    padding: const EdgeInsets.only(bottom: Space.xxl),
+                    itemCount: upNext.length,
+                    itemBuilder: rowBuilder,
                   ),
-                  onDismissed: (_) =>
-                      unawaited(facade.removeFromQueue(base + i)),
-                  child: _QueueRow(
-                    item: item,
-                    onTap: () => unawaited(facade.jumpToQueueIndex(base + i)),
-                    handle: mayArrange
-                        ? ReorderableDragStartListener(
-                            index: i,
-                            child: const Padding(
-                              padding: EdgeInsets.all(Space.md),
-                              child: Icon(Icons.drag_handle_rounded),
-                            ),
-                          )
-                        : null,
-                  ),
-                );
-              },
-            ),
           ),
       ],
     );
