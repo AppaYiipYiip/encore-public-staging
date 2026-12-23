@@ -1,16 +1,23 @@
+import 'dart:async';
+
 import 'package:drift/drift.dart' show Value;
 import 'package:encore/app/notifications.dart';
+import 'package:encore/app/providers.dart';
 import 'package:encore/data/db/app_database.dart';
+import 'package:encore/data/downloads/download_manager.dart';
 import 'package:encore/data/repos/downloads_repository.dart';
 import 'package:encore/domain/audio_quality.dart';
 import 'package:encore/features/common/widgets.dart';
 import 'package:encore/features/downloads/download_notifications_prompt.dart';
 import 'package:encore/features/downloads/download_providers.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../support/fake_disk_space.dart';
+import '../support/fake_download_transport.dart';
 import '../support/test_app.dart';
 
 /// D-26 and D-32 (F31, F49): a long press on a song row opens the song's menu, and the menu can download that one song, or take it off the
@@ -60,6 +67,32 @@ void main() {
   Future<void> longPressFirstSong(WidgetTester tester) async {
     await tester.longPress(find.byType(TrackTile).first);
     await settle(tester);
+  }
+
+  /// The real download manager over the test's own database, so a Remove can be
+  /// held to what it really does (cancel the transfer, delete the row).
+  Future<DownloadManager?> realManager(Ref ref) async {
+    final serverId = await ref.watch(activeServerIdProvider.future);
+    if (serverId == null) return null;
+    final db = ref.watch(databaseProvider);
+    final clock = ref.watch(clockProvider);
+    final manager = DownloadManager(
+      db: db,
+      serverId: serverId,
+      repository: DownloadsRepository(db, serverId, clock: clock),
+      transport: FakeDownloadTransport(),
+      clock: clock,
+      policy: () => const DownloadPolicy(),
+      urlBuilder: (id,
+              {quality = AudioQuality.original,
+              String? sourceSuffix,
+              int? sourceBitRate}) async =>
+          Uri.parse('https://srv/$id'),
+      diskSpace: FakeDiskSpace(100 * 1024 * 1024 * 1024),
+    );
+    await manager.start();
+    ref.onDispose(() => unawaited(manager.dispose()));
+    return manager;
   }
 
   testWidgets('a long press on a song row opens the song menu', (tester) async {
@@ -128,22 +161,20 @@ void main() {
   });
 
   testWidgets(
-      'a song pinned but not on the phone offers Download again, not Remove download',
+      'a song pinned but never downloaded offers Remove download: nothing failed',
       (tester) async {
     final app = await pumpApp(tester, size: const Size(390, 1400));
     await pin(app.db, app.serverId, 'track', 'al1-t1');
     await open(tester, '/home/album/al1');
     await longPressFirstSong(tester);
 
-    expect(find.text('Remove download'), findsNothing,
-        reason: 'no file of the song is on the phone');
-    expect(find.text('Download'), findsOneWidget);
-
-    await tester.tap(find.text('Download'));
+    expect(find.text('Download'), findsNothing,
+        reason: 'the pin is there and nothing failed');
+    await tester.tap(find.text('Remove download'));
     await settle(tester);
-    final pins = await app.db.select(app.db.pins).get();
-    expect(pins.map((p) => (p.targetType, p.targetId)), [('track', 'al1-t1')],
-        reason: 'the pin was already there and is not removed');
+
+    expect(await app.db.select(app.db.pins).get(), isEmpty);
+    expect(find.textContaining('Removed'), findsOneWidget);
     await closeApp(tester, app.db);
   });
 
@@ -226,6 +257,87 @@ void main() {
     expect(find.text('Remove download'), findsNothing,
         reason: 'no file of the song is on the phone');
     expect(find.text('Download'), findsOneWidget);
+    await closeApp(tester, app.db);
+  });
+
+  testWidgets(
+      'a waiting song offers Remove download, and choosing it cancels it: row and pin gone',
+      (tester) async {
+    final app = await pumpApp(tester,
+        size: const Size(390, 1400),
+        overrides: [downloadManagerProvider.overrideWith(realManager)]);
+    await pin(app.db, app.serverId, 'track', 'al1-t1');
+    await downloadRow(app.db, app.serverId, 'al1-t1', state: 0);
+    await open(tester, '/home/album/al1');
+    await longPressFirstSong(tester);
+
+    expect(find.text('Remove download'), findsOneWidget);
+    await tester.tap(find.text('Remove download'));
+    await settle(tester);
+
+    expect(await app.db.select(app.db.pins).get(), isEmpty);
+    expect(await app.db.select(app.db.downloads).get(), isEmpty);
+    await closeApp(tester, app.db);
+  });
+
+  testWidgets(
+      'a downloading song offers Remove download, and choosing it cancels it: row and pin gone',
+      (tester) async {
+    final app = await pumpApp(tester,
+        size: const Size(390, 1400),
+        overrides: [downloadManagerProvider.overrideWith(realManager)]);
+    await pin(app.db, app.serverId, 'track', 'al1-t1');
+    await downloadRow(app.db, app.serverId, 'al1-t1', state: 1);
+    await open(tester, '/home/album/al1');
+    await longPressFirstSong(tester);
+
+    expect(find.text('Remove download'), findsOneWidget);
+    await tester.tap(find.text('Remove download'));
+    await settle(tester);
+
+    expect(await app.db.select(app.db.pins).get(), isEmpty);
+    expect(await app.db.select(app.db.downloads).get(), isEmpty);
+    await closeApp(tester, app.db);
+  });
+
+  testWidgets(
+      'a stopped song still offers Remove download, even after it failed: as origin/main',
+      (tester) async {
+    final app = await pumpApp(tester, size: const Size(390, 1400));
+    await app.db.into(app.db.pins).insert(PinsCompanion.insert(
+          serverId: app.serverId,
+          targetType: 'track',
+          targetId: 'al1-t1',
+          createdAtMs: 1,
+          stoppedAtMs: const Value(2),
+        ));
+    await downloadRow(app.db, app.serverId, 'al1-t1', state: 3);
+    await open(tester, '/home/album/al1');
+    await longPressFirstSong(tester);
+
+    expect(find.text('Remove download'), findsOneWidget);
+    expect(find.text('Download'), findsNothing);
+    await closeApp(tester, app.db);
+  });
+
+  testWidgets(
+      'Remove on a song that never arrived does not say it stays on the phone',
+      (tester) async {
+    final app = await pumpApp(tester, size: const Size(390, 1400));
+    await pin(app.db, app.serverId, 'track', 'al1-t1');
+    await pin(app.db, app.serverId, 'playlist', 'pl2'); // still wants it
+    await open(tester, '/home/album/al1');
+    await longPressFirstSong(tester);
+
+    await tester.tap(find.text('Remove download'));
+    await settle(tester);
+
+    expect(find.textContaining('stays on this phone'), findsNothing,
+        reason: 'there is no file to stay');
+    expect(find.textContaining('Removed'), findsOneWidget);
+    final pins = await app.db.select(app.db.pins).get();
+    expect(pins.map((p) => (p.targetType, p.targetId)), [('playlist', 'pl2')],
+        reason: 'only the choice made for this song is undone');
     await closeApp(tester, app.db);
   });
 

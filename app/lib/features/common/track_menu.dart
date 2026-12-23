@@ -124,8 +124,7 @@ class _TrackMenu extends ConsumerWidget {
     final c = context.colors;
     final quality = qualityLabel(suffix: track.suffix, bitRate: track.bitRate);
     // Three states of "is this song on the phone" (D-32): chosen by the person for this song alone, there only because of a downloaded
-    // playlist or album (cannot be removed from here: that one still wants it), or not there. The FILE decides, never the pin alone: a
-    // download that failed keeps its pin (and its back-off), so Remove download must not be offered for a song that is not there.
+    // playlist or album (cannot be removed from here: that one still wants it), or not there.
     final pinState =
         ref.watch(pinStateProvider((PinTargetType.track, track.id))).value ??
             PinState.none;
@@ -133,9 +132,13 @@ class _TrackMenu extends ConsumerWidget {
     final onPhone =
         ref.watch(downloadedIdsProvider).value?.contains(track.id) ?? false;
     // A FILE of the song, whatever the row says: a refresh keeps the old copy while it runs, and a
-    // failed refresh keeps it too. What Remove download is about (the pin alone is not enough).
+    // failed refresh keeps it too.
     final hasFile =
         ref.watch(localCopyIdsProvider).value?.contains(track.id) ?? false;
+    // Remove download is also the cancel of a song that is waiting or running, and the undo of a
+    // Stop: only a song that FAILED and has no copy turns into Download (to try it again now).
+    final canRemove =
+        ownDownload && (hasFile || pinState.failed == 0 || pinState.stopped);
 
     void close() => Navigator.of(context).pop();
 
@@ -219,7 +222,7 @@ class _TrackMenu extends ConsumerWidget {
                 ));
               },
             ),
-            if (ownDownload && hasFile)
+            if (canRemove)
               _Action(
                 icon: Icons.arrow_circle_down_rounded,
                 iconColor: c.accent,
