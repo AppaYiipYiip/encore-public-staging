@@ -120,7 +120,8 @@ void main() {
   });
 
   group('D2 [45]: a row that is grey for no connection', () {
-    testWidgets('D2: a tap says why and does not start the playlist',
+    testWidgets(
+        'D2: a tap on a grey row is left to the player, which owns the words',
         (tester) async {
       final app = await pumpApp(tester, overrides: [
         networkKindProvider
@@ -132,11 +133,12 @@ void main() {
       await tester.tap(find.text('Opening Kodama'));
       await settle(tester);
 
-      expect(find.text('Not downloaded. Connect to play it.'), findsOneWidget,
-          reason: 'the grey row says why it cannot play (common 118)');
       expect(app.facade.calls.where((call) => call.startsWith('playTracks')),
-          isEmpty,
-          reason: 'a grey song starts nothing');
+          hasLength(1),
+          reason: 'the player decides (PB-F5): it keeps the queue and says '
+              'why when it refuses, after a fresh look at the server');
+      expect(find.text('Not downloaded. Connect to play it.'), findsNothing,
+          reason: 'the page does not copy the player\'s words');
       await closeApp(tester, app.db);
     });
 
