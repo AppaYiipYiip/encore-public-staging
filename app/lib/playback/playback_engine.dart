@@ -82,6 +82,7 @@ class PlaybackEngine implements PlaybackFacade {
     this.maxConsecutiveFailures = 3,
     this.loadTimeout = const Duration(seconds: 12),
     this.seekTimeout = const Duration(seconds: 8),
+    this.lookTimeout = const Duration(seconds: 20),
     PeriodicTimerFactory? periodicTimer,
     bool Function()? moreComing,
     ServerReachability Function()? reachability,
@@ -180,6 +181,12 @@ class PlaybackEngine implements PlaybackFacade {
   /// could be played until the app was started anew (B-153, seen on an emulator: a drag with the network gone).
   final Duration seekTimeout;
 
+  /// The longest one outside answer is waited for while a wait runs - the look at the server, the question before trying again. An
+  /// answer that comes after it is left for lost: it would be acted on too late. Without this a look that never returns held the
+  /// next one for ever (the server came back and the song did not start), and a question that never answered stopped the ten
+  /// minutes' clock (walk of PR B, 23 Dec 2026).
+  final Duration lookTimeout;
+
   /// Completed by a failure of the platform player while a seek is waited for: that seek will not be answered.
   Completer<void>? _seekFailed;
 
@@ -205,12 +212,24 @@ class PlaybackEngine implements PlaybackFacade {
   Future<bool> _serverAnswers() async => !(await _recheck()).isAway;
 
   /// How long to wait before asking again while a song waits for its server; the last value repeats for two minutes, then it is every
-  /// 15 s, and after ten minutes the engine stops asking by itself (pressing play, or the server being seen again, still start the song).
+  /// 15 s, and after ten minutes ([_waitLimit]) the engine stops asking by itself and no return of the server starts the song (pressing
+  /// play still tries).
   final List<Duration> serverRetryDelays;
+
+  /// The longest the engine keeps trying a waiting song by itself, whatever it waits for - the server or the network (common rule 43,
+  /// player rule 51: wait up to ten minutes). After it the song stays paused where it is; a press of play goes on from there, and
+  /// nothing starts by itself (docs/33 PB-F7).
+  static const Duration _waitLimit = Duration(minutes: 10);
 
   Timer? _serverRetry;
   int _serverRetries = 0;
-  DateTime? _serverWaitSince;
+
+  /// A look at the server already on its way: one question at a time, however many checks run behind it.
+  bool _serverLookPending = false;
+
+  /// When the wait began: the moment the music stopped. The ten minutes of [_waitLimit] count from there, also when the cause
+  /// changes in between (no network, then a network with a silent server). `null` when nothing waits.
+  DateTime? _waitSince;
 
   /// A song that could not load for lack of a connection waits for it: the value of [_intent] when it started waiting, so that
   /// pausing (or starting something else) since cancels the wait. `null` when nothing waits.
@@ -294,6 +313,8 @@ class PlaybackEngine implements PlaybackFacade {
     _loadingToPlay++;
     _tapsPending++;
     _pressBegins(_intent);
+    // A person's ask: if it ends in a wait, that wait gets its own ten minutes.
+    _waitSince = null;
     _emitAll();
     return command().whenComplete(() {
       _loadingToPlay--;
@@ -334,6 +355,10 @@ class PlaybackEngine implements PlaybackFacade {
   /// Runs [work], which the press of [intent] makes in order to make music.
   Future<T> _pressed<T>(int intent, Future<T> Function() work) async {
     _pressBegins(intent);
+    // A person's press (Play, Next, Previous, a song of the queue) is a fresh ask:
+    // if it ends in a wait, that wait gets its own ten minutes. A retry the
+    // engine makes by itself never comes through here, so it keeps the clock.
+    _waitSince = null;
     _emitSnapshot();
     try {
       return await work();
@@ -960,6 +985,8 @@ class PlaybackEngine implements PlaybackFacade {
     if (_disposed) return;
     final pressed = _pressUnderWay;
     _intent++;
+    // A pause ends a wait: nothing starts by itself afterwards, and a later play gets its own ten minutes.
+    _endWait();
     if (pressed) _emitSnapshot();
     await _pause('the person paused');
   }
@@ -1361,6 +1388,8 @@ class PlaybackEngine implements PlaybackFacade {
 
   Future<void> _expireSleep() async {
     await _run(() async {
+      // The night is over: a waiting song must not start when the server returns.
+      _endWait();
       await _pause('the sleep timer ran out');
       await _backend.setVolume(_gainVolume);
       _publishSleep(SleepTimerStatus.off);
@@ -1393,35 +1422,64 @@ class PlaybackEngine implements PlaybackFacade {
 
   void _endWait() {
     _waitingSince = null;
+    _waitSince = null;
     _serverRetry?.cancel();
     _serverRetry = null;
     _serverRetries = 0;
   }
 
   /// The network came back (or went): a song that was waiting for it is tried again, unless the person has stopped the music or asked
-  /// for something else since, or their other device has had the music meanwhile (P2-09 rule 10c, B-176).
+  /// for something else since, or their other device has had the music meanwhile (P2-09 rule 10c, B-176). A wait older than the ten
+  /// minutes the engine tries by itself ([_waitLimit]) is not tried again: it ends here, silently - the server has just answered, so
+  /// there is nothing untrue to say, and the retry loop's own give-up has said the words (a phone asleep may have run no timer).
   Future<void> networkChanged({required bool online}) async {
     if (!online) return;
     final waiting = _waitingSince;
     if (waiting == null) return;
-    _serverRetry?.cancel();
     final item = _queue.current;
+    // Nothing is said or tried for a song the person has left (paused, another one asked, another device has it).
     if (waiting != _intent || item == null || _loaded) {
       _endWait();
       return;
     }
+    final since = _waitSince;
+    if (since != null && _clock.now().difference(since) > _waitLimit) {
+      _endWait();
+      _emitAll();
+      return;
+    }
+    _serverRetry?.cancel();
     try {
       FoundListening? found;
       final ask = _askBeforeTryingAgain;
       if (ask != null) {
         // Asked outside the command queue: the answer may have this player given up, and a pause or a press must act meanwhile.
         final wait = _waits;
-        final told = await ask(item.id, _here);
+        TryAgain told;
+        try {
+          told = await ask(item.id, _here).timeout(lookTimeout);
+        } on TimeoutException {
+          // The question never answered: an answer now would come too late to be acted on. Keep waiting,
+          // and keep the clock running (the next check gives up at the ten minutes like any other).
+          Log.info('playback',
+              'the question before trying again did not answer in ${lookTimeout.inSeconds} s; left for lost');
+          if (_disposed || _waitingSince != waiting) return;
+          _scheduleServerRetry();
+          return;
+        }
         // A press, a pause or another load meanwhile: whatever that did stands.
         if (_disposed ||
             wait != _waits ||
             _waitingSince != waiting ||
             waiting != _intent) {
+          return;
+        }
+        // The question may have taken past the ten minutes: nothing starts then.
+        final askedSince = _waitSince;
+        if (askedSince != null &&
+            _clock.now().difference(askedSince) > _waitLimit) {
+          _endWait();
+          _emitAll();
           return;
         }
         if (told.answer == TryAgainAnswer.notYet) {
@@ -1435,7 +1493,12 @@ class PlaybackEngine implements PlaybackFacade {
         }
         found = told.found;
       }
-      _endWait();
+      // Not _endWait(): its clock is kept until the song really starts again. A load that fails again
+      // waits for the rest of the same ten minutes, not a new lot.
+      _serverRetry?.cancel();
+      _serverRetry = null;
+      _serverRetries = 0;
+      _waitingSince = null;
       await _run(() async {
         if (_loaded || waiting != _intent) return;
         if (found != null) await _takeUp(found);
@@ -1531,7 +1594,8 @@ class PlaybackEngine implements PlaybackFacade {
     _keepPlace(position);
     _waitingSince = toPlay ? _opIntent : null;
     _waits++;
-    _serverWaitSince = null;
+    // The clock of a wait already running is kept (the cause may have changed); a new one starts now.
+    _waitSince = toPlay ? (_waitSince ?? _clock.now()) : null;
     _notify(PlaybackNotice(message, isError: isError));
     PerfMonitor.instance.cancel('play.tap->playing');
     PerfMonitor.instance.cancel('play.audible');
@@ -1540,12 +1604,12 @@ class PlaybackEngine implements PlaybackFacade {
 
   /// The phone has a network and the server does not answer (it restarts, the home Wi-Fi has no internet, the Funnel is down): the song is
   /// not broken. Same as [_waitForConnection], and the server is asked again by itself (after 1, 1, 2, then every 3 s: one small question each time) until it answers, so the
-  /// song carries on from where it stopped without the person doing anything. Nothing hops to the next song.
+  /// song carries on from where it stopped without the person doing anything - for ten minutes at most ([_waitLimit]): after
+  /// that it stays paused until the person presses play. Nothing hops to the next song.
   void _waitForServer({required Duration position, bool toPlay = true}) {
     _waitForConnection('Waiting for your server.',
         isError: false, position: position, toPlay: toPlay);
     if (!toPlay) return;
-    _serverWaitSince = _clock.now();
     _serverRetries = 0;
     _scheduleServerRetry();
   }
@@ -1553,14 +1617,32 @@ class PlaybackEngine implements PlaybackFacade {
   void _scheduleServerRetry() {
     _serverRetry?.cancel();
     if (_disposed) return;
-    final waited = _clock.now().difference(_serverWaitSince ??= _clock.now());
-    if (waited > const Duration(minutes: 10)) return;
+    final waited = _clock.now().difference(_waitSince ??= _clock.now());
+    if (waited > _waitLimit) {
+      _giveUpWaiting();
+      return;
+    }
     final delays = serverRetryDelays;
     final wait = waited > const Duration(minutes: 2)
         ? const Duration(seconds: 15)
         : delays[min(_serverRetries, delays.length - 1)];
     _serverRetries++;
     _serverRetry = Timer(wait, () => unawaited(_retryServer()));
+  }
+
+  /// The ten minutes are over with the server still away: the engine stops trying by itself. The wait ends (the song stays paused
+  /// where it is, and a press of play tries again) and the person is told once. With no network at all it says nothing: the offline
+  /// strip already says why, and "Can't reach your server" would be untrue.
+  void _giveUpWaiting() {
+    if (_waitingSince == null) return;
+    final noNetwork = _reachability() == ServerReachability.noNetwork;
+    _endWait();
+    if (!noNetwork) {
+      _notify(const PlaybackNotice(
+          "Can't reach your server yet. Check your connection and try again.",
+          isError: true));
+    }
+    _emitAll();
   }
 
   Future<void> _retryServer() async {
@@ -1573,17 +1655,30 @@ class PlaybackEngine implements PlaybackFacade {
       _serverRetries = 0;
       return;
     }
+    // The next check is planned before the question is asked: a look that never comes back (a network that
+    // swallows the question, a proxy holding it open) must not stop the clock, or the ten minutes would
+    // never end and the wait would last for ever (walk of PR B, 23 Dec 2026).
+    _scheduleServerRetry();
+    if (_waitingSince == null) {
+      return; // the ten minutes ended the wait just now
+    }
+    if (_serverLookPending) return;
+    _serverLookPending = true;
     var answers = false;
     try {
-      answers = await _serverAnswers();
+      answers = await _serverAnswers().timeout(lookTimeout);
+    } on TimeoutException {
+      // Left for lost: the answer would come too late to be acted on, and the next check must be free to ask again.
+      Log.info('playback',
+          'the look at the server did not answer in ${lookTimeout.inSeconds} s; left for lost');
     } on Object catch (error) {
       Log.warn('playback', 'asking whether the server answers failed', error);
+    } finally {
+      _serverLookPending = false;
     }
     if (_disposed || _waitingSince == null) return;
     if (answers) {
       await networkChanged(online: true);
-    } else {
-      _scheduleServerRetry();
     }
   }
 
@@ -1759,6 +1854,8 @@ class PlaybackEngine implements PlaybackFacade {
     _loadSerial++;
     _endedQueue = false;
     _loaded = true;
+    // It is loaded: whatever waited is over, and the next wait starts its own ten minutes.
+    _waitSince = null;
     _resumePosition = Duration.zero;
     _nowPlayingSent = false;
     // The same entry loaded again (a lost connection, an error, Play after the player was given up) keeps what was heard of it: only
@@ -2360,9 +2457,15 @@ class PlaybackEngine implements PlaybackFacade {
             ),
       isPlaying:
           state.playing && state.processing != BackendProcessing.completed,
-      isLoading: state.processing == BackendProcessing.loading ||
-          state.processing == BackendProcessing.buffering ||
-          _tapsPending > 0,
+      // While a wait runs, what the platform player still says it is loading is stale: the engine
+      // gave that load up and holds nothing (`_loaded` is false). Left in, it kept the lock screen,
+      // the notification and the mini player spinning through the whole wait (walk of PR B,
+      // 23 Dec 2026), and the press of a headset key read as one still on its way. A press that is
+      // really pending keeps its own "loading".
+      isLoading: _tapsPending > 0 ||
+          (_waitingSince == null &&
+              (state.processing == BackendProcessing.loading ||
+                  state.processing == BackendProcessing.buffering)),
       isAudible: _running,
       isStartPressed: _pressUnderWay,
       position: _here,
