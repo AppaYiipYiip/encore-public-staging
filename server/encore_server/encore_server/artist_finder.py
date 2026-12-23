@@ -17,8 +17,8 @@ docs/11 ADR-R46).
 "none" (an artist it is still resolving carries an id), so the list is made of settled misses, not of pictures on their way.
 
 **Pace.** Part of the hourly errands, at most 20 artists a pass, three songs at most per artist, a pause between look-ups; a miss is remembered for a
-week, a failed attempt is retried at the next pass, a written picture is fetched again when its file is gone, and a catalogue that could not be asked
-ends the pass and is not remembered as a miss. A scan of the music server that is running (the cover finder,
+week, a failed attempt is retried at the next pass (its remembered address first, then the catalogue again if that address fails), a written picture
+is fetched again when its file is gone, and a catalogue that could not be asked ends the pass and is not remembered as a miss. A scan of the music server that is running (the cover finder,
 which runs just before, asks for one whenever it found a picture) is waited for, up to a minute, so the pass is not lost for an hour (B-127).
 """
 
@@ -199,6 +199,7 @@ class ArtistFinder:
                 continue  # nowhere the server may write, or a picture of the Host's own there: nothing is asked of the catalogue
             report.looked += 1
             url = source_url  # the address a failed attempt already had: tried again before the catalogue is asked
+            remembered = url is not None
             if url is None:
                 try:
                     url = self._ask(name, songs)
@@ -209,6 +210,16 @@ class ArtistFinder:
                     break
             data = self._fetch(url) if url else None
             written = data is not None and self._write(folder, data)
+            if not written and remembered and data is None:
+                # The remembered address did not fetch. It is only a hint, not the catalogue's answer: ask the
+                # catalogue again in this same pass, so an address that fails for good cannot keep the artist
+                # from its picture for ever (every pass would fetch the dead address and never ask).
+                try:
+                    url = self._ask(name, songs)
+                except LookupUnavailable as error:
+                    log.info("the catalogue could not be asked (%s); the pass stops, nothing is remembered", error)
+                    report.complete = False
+                    break
             # outcome 'none' with an address means "the catalogue named a picture and it was not written", not "no picture exists".
             self._remember(artist_id, name, now, "found" if written else "none", url)
             self._sleep(self._pause)
