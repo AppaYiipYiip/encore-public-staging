@@ -707,6 +707,176 @@ def test_a_lock_gives_up_instead_of_taking_a_reset_link_whose_password_change_is
     assert (nina, "nina") in ended, "the reset's own ending ran"
 
 
+class HeldDeleteAdmin:
+    """The music server's account API with one account's deletion the test can hold in the middle."""
+
+    configured = True
+
+    def __init__(self, held: str) -> None:
+        self.held = held
+        self.entered = threading.Event()
+        self.release = threading.Event()
+        self.deleted: list[str] = []
+
+    def delete_user(self, username: str) -> None:
+        if username == self.held:
+            self.entered.set()
+            assert self.release.wait(10), "the test must let the removal go on"
+        self.deleted.append(username)
+
+
+def test_a_removal_gives_up_instead_of_waiting_without_bound_on_another(tmp_path: Path) -> None:
+    """The people lock is taken with a bound: a removal stuck at the music server cannot hold the owner's next request for ever."""
+    db = Database(tmp_path / "removal-bound.db")
+    db.migrate()
+    owner, nina, sara = ("pn_" + "1" * 26), ("pn_" + "2" * 26), ("pn_" + "3" * 26)
+    with db.tx() as conn:
+        for number, (person_id, user, role) in enumerate(
+            ((owner, "marwa", "owner"), (nina, "nina", "member"), (sara, "sara", "member"))
+        ):
+            conn.execute(
+                "INSERT INTO person (id, navidrome_user, display_name, role, created_at) VALUES (?,?,?,?,?)",
+                (person_id, user, user, role, number),
+            )
+    admin = HeldDeleteAdmin("nina")
+    accounts = Accounts(db, admin)  # type: ignore[arg-type]
+    first_result: list[object] = []
+    second_result: list[object] = []
+
+    def remove(person_id: str, result: list[object]) -> None:
+        try:
+            accounts.remove_person(owner, person_id)
+            result.append(None)
+        except BaseException as error:  # noqa: BLE001 - the test records whatever the request answered
+            result.append(error)
+
+    first = threading.Thread(target=remove, args=(nina, first_result))
+    first.start()
+    assert admin.entered.wait(5), "the first removal reached the music server"
+    second = threading.Thread(target=remove, args=(sara, second_result))
+    second.start()
+    second.join(5)
+    still_waiting = second.is_alive()
+    admin.release.set()
+    second.join(5)
+    first.join(5)
+
+    assert not still_waiting, "the second removal must not wait without bound for the first"
+    assert second_result and isinstance(second_result[0], ApiError) and second_result[0].code == "server_busy"
+    assert first_result == [None], "the first removal finished"
+
+
+class HeldPasswordAdmin:
+    """The music server's account API with a password change the test can hold in the middle."""
+
+    configured = True
+
+    def __init__(self) -> None:
+        self.entered = threading.Event()
+        self.release = threading.Event()
+
+    def set_password(self, username: str, password: str) -> None:
+        self.entered.set()
+        assert self.release.wait(10), "the test must let the password change go on"
+
+
+def test_making_a_reset_gives_up_instead_of_waiting_without_bound_on_one(tmp_path: Path) -> None:
+    """A link is made under the account's reset lock, bounded: a reset changing the password cannot hold the owner for ever."""
+    db = Database(tmp_path / "reset-bound.db")
+    db.migrate()
+    person_id = "pn_" + "4" * 26
+    with db.tx() as conn:
+        conn.execute(
+            "INSERT INTO person (id, navidrome_user, display_name, role, created_at) VALUES (?,?,?,?,?)",
+            (person_id, "nina", "Nina", "member", 0),
+        )
+    admin = HeldPasswordAdmin()
+    accounts = Accounts(db, admin)  # type: ignore[arg-type]
+    code = accounts.create_reset(person_id)["code"]
+    reset_result: list[object] = []
+    replacement_result: list[object] = []
+
+    def redeem() -> None:
+        try:
+            reset_result.append(accounts.reset_password(code, "a brand new one", "Phone", None))
+        except BaseException as error:  # noqa: BLE001 - the test records whatever the request answered
+            reset_result.append(error)
+
+    def replace() -> None:
+        try:
+            replacement_result.append(accounts.create_reset(person_id))
+        except BaseException as error:  # noqa: BLE001 - the test records whatever the request answered
+            replacement_result.append(error)
+
+    reset_thread = threading.Thread(target=redeem)
+    reset_thread.start()
+    assert admin.entered.wait(5), "the reset reached the password change"
+    replacement = threading.Thread(target=replace)
+    replacement.start()
+    replacement.join(5)
+    still_waiting = replacement.is_alive()
+    admin.release.set()
+    replacement.join(5)
+    reset_thread.join(10)
+
+    assert not still_waiting, "the owner's link must not wait without bound for the reset"
+    assert replacement_result and isinstance(replacement_result[0], ApiError) and replacement_result[0].code == "server_busy"
+    assert isinstance(reset_result[0], dict), "the reset finished as a live link"
+
+
+def test_a_removal_does_not_end_a_kept_rows_link_while_its_password_changes(tmp_path: Path) -> None:
+    """A removal takes the account's reset lock too: it cannot end a kept row's link while that reset is changing the
+    music-server password (which kept the lock but left the new password live after an unlock)."""
+    db = Database(tmp_path / "removal-during-reset.db")
+    db.migrate()
+    owner, kept, chosen = ("pn_" + "5" * 26), ("pn_" + "6" * 26), ("pn_" + "7" * 26)
+    with db.tx() as conn:
+        for number, (person_id, user, shown, role) in enumerate(
+            ((owner, "marwa", "Marwa", "owner"), (kept, "nina", "Nina", "member"), (chosen, "Nina", "Nina B", "member"))
+        ):
+            conn.execute(
+                "INSERT INTO person (id, navidrome_user, display_name, role, created_at) VALUES (?,?,?,?,?)",
+                (person_id, user, shown, role, number),
+            )
+    admin = HeldPasswordAdmin()
+    accounts = Accounts(db, admin)  # type: ignore[arg-type]
+    code = accounts.create_reset(kept)["code"]
+    reset_result: list[object] = []
+    removal_result: list[object] = []
+
+    def redeem() -> None:
+        try:
+            reset_result.append(accounts.reset_password(code, "a brand new one", None, None))
+        except BaseException as error:  # noqa: BLE001 - the test records whatever the request answered
+            reset_result.append(error)
+
+    def remove() -> None:
+        try:
+            accounts.remove_person(owner, chosen)
+            removal_result.append(None)
+        except BaseException as error:  # noqa: BLE001 - the test records whatever the request answered
+            removal_result.append(error)
+
+    reset_thread = threading.Thread(target=redeem)
+    reset_thread.start()
+    assert admin.entered.wait(5), "the reset reached the password change"
+    removal_thread = threading.Thread(target=remove)
+    removal_thread.start()
+    removal_thread.join(5)
+    admin.release.set()
+    removal_thread.join(5)
+    reset_thread.join(10)
+
+    assert not removal_thread.is_alive() and not reset_thread.is_alive()
+    assert isinstance(removal_result[0], ApiError) and removal_result[0].code == "server_busy", (
+        "the removal gave up instead of ending the link while its password was changing"
+    )
+    assert isinstance(reset_result[0], dict), "the reset finished as a live link"
+    with db.read() as conn:
+        row = conn.execute("SELECT locked FROM person WHERE id = ?", (kept,)).fetchone()
+    assert row is not None and row["locked"] == 0, "the refused removal changed nothing"
+
+
 def test_only_owner_counts_an_owner_row_only_when_a_sign_in_can_reach_it(tmp_path: Path) -> None:
     """A sign-in lands on the OLDEST row of an account: a later owner row is no owner anyone can sign in as, so a lock
     (of the account) on the oldest row of one account must not lean on it, and a removal must not either."""

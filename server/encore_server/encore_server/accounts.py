@@ -334,6 +334,10 @@ PEOPLE_LOCK_WAIT_S = 1.0
 #: answers cannot hang the owner's request either.
 RESET_LOCK_WAIT_S = 1.0
 
+#: Lock order, everywhere, or two requests deadlock: the people lock (`_people_change`), then ONE account's reset lock
+#: (`_reset_change`), then a database transaction. A holder of a reset lock never asks for the people lock, and nobody
+#: waits for a lock while holding one of the same kind.
+
 
 def _people_lock(db: Database) -> threading.Lock:
     with _people_locks_guard:
@@ -783,11 +787,16 @@ class Accounts:
 
         One music-server account may hold two rows (a database from before the case rule). Only the CHOSEN row is deleted,
         with its library and devices; the other rows are locked, and their devices ended, instead - a removal never
-        deletes a library the owner did not see (root's ruling of 22 Dec 2026, docs/32 AC-26)."""
+        deletes a library the owner did not see (root's ruling of 22 Dec 2026, docs/32 AC-26).
+
+        It takes the people lock and then the account's reset lock (the one order, see RESET_LOCK_WAIT_S), both bounded:
+        it cannot race a lock or a demotion, it cannot end a kept row's link while that reset is changing the
+        music-server password, and a music server that never answers cannot hold the owner's request for ever."""
         admin = self._need_admin()
         # Held from the last-owner check to the write after the music server answered: while it waits, no other request
-        # may lock, demote or remove the owner who is keeping the server in charge.
-        with self._people_lock:
+        # may lock, demote or remove the owner who is keeping the server in charge. Bounded (_people_change): a removal
+        # stuck at the music server gives the next request `server_busy` instead of holding it for ever.
+        with self._people_change():
             with self._db.read() as conn:
                 row = self._person(conn, person_id)
                 account = [other["id"] for other in people_of_music_user(conn, row["navidrome_user"])]
@@ -804,25 +813,31 @@ class Accounts:
                         about_to_lock.add(music_user_key(found["navidrome_user"]))
                 if about_to_lock and not self._owner_accounts(conn, lock_account_of=person_id):
                     raise ApiError("conflict", "A server needs at least one owner.")
-            if not others:
-                # The music-server account goes only with its LAST row. A row kept above is locked, not deleted, and an
-                # unlock must leave a person who can sign in again - else the last-owner rule counts a row nobody
-                # reaches (docs/32 AC-23, AC-26).
-                admin.delete_user(row["navidrome_user"])
-            with self._db.tx() as conn:
-                conn.execute("DELETE FROM playlist_entry WHERE added_by = ?", (person_id,))
-                conn.execute("DELETE FROM person WHERE id = ?", (person_id,))
-                for other in others:
-                    # Only a row that was not locked before takes the account's marker: a row locked by itself keeps
-                    # its own lock, which an unlock of the account must not clear.
-                    conn.execute("UPDATE person SET locked_by_account = 1 WHERE id = ? AND locked = 0", (other,))
-                    conn.execute("UPDATE person SET locked = 1 WHERE id = ?", (other,))
-                    # The kept row is locked, so its open reset links end with its devices.
-                    conn.execute(
-                        "UPDATE reset_code SET used_at = ?, claim_token = NULL WHERE person = ? AND used_at IS NULL",
-                        (now_ms(), other),
-                    )
-                    conn.execute("UPDATE device SET revoked_at = ? WHERE person = ? AND revoked_at IS NULL", (now_ms(), other))
+            # The account's reset lock, after the people lock: a reset changing its password must finish (or this gives
+            # up) before a removal may end the kept rows' links - else the kept row stays locked with a new password
+            # that is live after an unlock, while its link looks dead.
+            with self._reset_change(music_user_key(str(row["navidrome_user"]))):
+                if not others:
+                    # The music-server account goes only with its LAST row. A row kept above is locked, not deleted, and an
+                    # unlock must leave a person who can sign in again - else the last-owner rule counts a row nobody
+                    # reaches (docs/32 AC-23, AC-26).
+                    admin.delete_user(row["navidrome_user"])
+                with self._db.tx() as conn:
+                    conn.execute("DELETE FROM playlist_entry WHERE added_by = ?", (person_id,))
+                    conn.execute("DELETE FROM person WHERE id = ?", (person_id,))
+                    for other in others:
+                        # Only a row that was not locked before takes the account's marker: a row locked by itself keeps
+                        # its own lock, which an unlock of the account must not clear.
+                        conn.execute("UPDATE person SET locked_by_account = 1 WHERE id = ? AND locked = 0", (other,))
+                        conn.execute("UPDATE person SET locked = 1 WHERE id = ?", (other,))
+                        # The kept row is locked, so its open reset links end with its devices.
+                        conn.execute(
+                            "UPDATE reset_code SET used_at = ?, claim_token = NULL WHERE person = ? AND used_at IS NULL",
+                            (now_ms(), other),
+                        )
+                        conn.execute(
+                            "UPDATE device SET revoked_at = ? WHERE person = ? AND revoked_at IS NULL", (now_ms(), other)
+                        )
         for other in [person_id, *others]:
             self._ended(other, row["navidrome_user"])
 
@@ -838,7 +853,7 @@ class Accounts:
         now = self._now_ms()
         with self._db.read() as conn:
             key = music_user_key(str(self._person(conn, person_id)["navidrome_user"]))
-        with self._reset_lock_for(key), self._db.tx() as conn:
+        with self._reset_change(key), self._db.tx() as conn:
             person = self._person(conn, person_id)
             if music_account_locked(conn, person["navidrome_user"]):
                 raise ApiError("conflict", "This person is locked. Unlock them before making a reset link.")
