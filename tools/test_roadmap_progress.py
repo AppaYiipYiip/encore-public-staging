@@ -79,17 +79,20 @@ class HistoryTests(Repo):
         shallow = lambda *a, **k: SimpleNamespace(returncode=0, stdout="true\n")   # noqa: E731
         self.assertTrue(pg._shallow(self.root, shallow))
 
-    def test_changed_since_yesterday_names_the_moves(self):
+    def test_changed_since_yesterday_names_each_item_by_its_title(self):
+        self.write("docs/roadmap/items.json", {"A": {"title": "Alpha"}, "B": {"title": "Beta"},
+                                               "E": {"title": "Echo"}, "F": {"title": "Foxtrot"}})
         self.write(pg.STATUS, {"A": {"state": "walked", "evidence": "x"}, "B": {"state": "built"}, "E": {"state": "built", "evidence": "old"}})
         self.commit("before", NOW - timedelta(days=3))
         self.write(pg.STATUS, {"A": {"state": "walked", "evidence": "x"}, "B": {"state": "walked"}, "E": {"state": "built", "evidence": "new"},
                                "F": {"state": "todo"}})
         c = pg.changed_since_yesterday(self.root, now=NOW)
         self.assertEqual(c["state"], "ok")
-        self.assertEqual(c["lines"], ["1 new item in the plan", "1 item finished", "1 item was updated (its proof or date)"])
+        # B was finished, F is new; E got only a new proof, which is not news, and A did not move
+        self.assertEqual(c["lines"], ["Beta: finished", "Foxtrot: new in the plan"])
         self.assertEqual((c["since"], c["yesterday"]), ("2026-12-20", "2026-12-22"))
 
-    def test_changed_lines_are_at_most_five(self):
+    def test_every_changed_item_gets_its_own_line(self):
         before = {f"P{i}": {"state": "todo"} for i in range(6)}
         self.write(pg.STATUS, before)
         self.commit("before", NOW - timedelta(days=2))
@@ -97,19 +100,25 @@ class HistoryTests(Repo):
         after["P0"] = {"state": "walked"}
         after["P1"] = {"state": "built"}
         after["P2"] = {"state": "reopened"}
-        after["P3"] = {"state": "todo", "evidence": "new proof"}
+        after["P3"] = {"state": "todo", "evidence": "new proof"}    # a rewrite: no line
         del after["P5"]
         after["N1"] = {"state": "todo"}
         self.write(pg.STATUS, after)
         lines = pg.changed_since_yesterday(self.root, now=NOW)["lines"]
-        self.assertEqual(len(lines), 5)                     # six kinds of change, the most is five
-        self.assertEqual(lines[-1], "1 item was updated (its proof or date)")   # the removal is the one left out
+        self.assertEqual(lines, ["N1: new in the plan", "P0: finished", "P1: built, waiting to be tried",
+                                 "P2: reopened after a problem", "P5: no longer in the plan"])
         self.assertTrue(any("no longer" in line for line in pg._changes({"A": {"state": "todo"}}, {})))
+
+    def test_a_rewrite_of_only_proof_or_date_is_not_news(self):
+        self.write(pg.STATUS, {"A": {"state": "built", "evidence": "old", "at": "2026-12-20"}})
+        self.commit("before", NOW - timedelta(days=2))
+        self.write(pg.STATUS, {"A": {"state": "built", "evidence": "new", "at": "2026-12-22"}})
+        self.assertEqual(pg.changed_since_yesterday(self.root, now=NOW)["lines"], ["No item was finished since yesterday."])
 
     def test_nothing_changed_is_said_in_words(self):
         self.write(pg.STATUS, {"A": {"state": "walked"}})
         self.commit("only", NOW - timedelta(days=2))
-        self.assertEqual(pg.changed_since_yesterday(self.root, now=NOW)["lines"], ["Nothing changed in the roadmap since yesterday."])
+        self.assertEqual(pg.changed_since_yesterday(self.root, now=NOW)["lines"], ["No item was finished since yesterday."])
 
 
 class FaultTests(Repo):
@@ -164,12 +173,23 @@ class PagesTests(unittest.TestCase):
         self.assertEqual(pg.read_pages(d)["state"], "bad")
 
 
-class WalkSplitTests(unittest.TestCase):
-    def test_a_walk_on_a_test_server_says_native_pair(self):
-        self.assertEqual(pg.walk_split(["NATIVE PAIR, 23 Dec: ...", "  NATIVE PAIR 2"]), {"installed": 0, "test": 2})
+class TriedSplitTests(unittest.TestCase):
+    def test_a_test_server_says_native_pair(self):
+        self.assertEqual(pg.tried_split(["NATIVE PAIR, 23 Dec: ...", "  NATIVE PAIR 2"]), {"installed": 0, "test": 2, "other": 0})
 
-    def test_every_other_walk_counts_as_installed(self):
-        self.assertEqual(pg.walk_split(["7 Nov, pair 2 (VM 108)", "after the NATIVE PAIR walk", "", None]), {"installed": 4, "test": 0})
+    def test_an_installed_server_says_installed_pair(self):
+        self.assertEqual(pg.tried_split(["INSTALLED PAIR abc123: ...", "INSTALLED PAIR def456"]), {"installed": 2, "test": 0, "other": 0})
+
+    def test_every_other_proof_is_counted_apart_never_as_installed(self):
+        # only a row that says INSTALLED PAIR counts as installed; an old record says nothing of the kind
+        self.assertEqual(pg.tried_split(["7 Nov, pair 2 (VM 108)", "after the NATIVE PAIR walk", "", None]),
+                         {"installed": 0, "test": 0, "other": 4})
+
+    def test_the_three_sides_add_up_to_the_finished_items(self):
+        evidences = ["INSTALLED PAIR a", "NATIVE PAIR b", "7 Nov record c", "NATIVE PAIR d", None]
+        split = pg.tried_split(evidences)
+        self.assertEqual((split["installed"], split["test"], split["other"]), (1, 2, 2))
+        self.assertEqual(sum(split.values()), len(evidences))
 
 
 class BoardTests(unittest.TestCase):
@@ -183,9 +203,23 @@ class BoardTests(unittest.TestCase):
         top = text.index('id="headline"')
         self.assertLess(top, text.index('id="workingCard"'))
         self.assertLess(top, text.index('id="progressCard"'))
-        for words in ("Finished: ", "Built, still to be tried: ", "Walked on the installed server: ", "to be repeated at the release: ", "Pages: drawn ", "Faults: fixed this week ", "Changed since yesterday:",
+        for words in ("Finished: ", "Built, still to be tried: ", "Tried on a real installed server: ", "to be repeated before release: ",
+                      "Proved in another way or on an older version: ", "Pages: drawn ", "Faults: fixed this week ", "Changed since yesterday:",
                       "Your phone has an old version of Encore"):
             self.assertIn(words, text)
+
+    def test_the_finished_sparkline_scale_starts_at_zero(self):
+        text = rb.PAGE.read_text(encoding="utf-8")
+        spark = text[text.index("function sparkline"):text.index("function renderHeadline")]
+        self.assertIn("lo = 0", spark)                 # 26 to 27 is one more row, not a rocket
+        self.assertNotIn("Math.min(...vals)", spark)
+
+    def test_the_three_tried_sides_add_up_to_the_finished_items(self):
+        st = rb.board_state(kit.tree(status={"P1-01": {"state": "walked", "evidence": "INSTALLED PAIR a"},
+                                            "P1-02": {"state": "walked", "evidence": "NATIVE PAIR b"}}))
+        h = st["headline"]
+        self.assertEqual(h["tried"], {"installed": 1, "test": 1, "other": 0})
+        self.assertEqual(sum(h["tried"].values()), h["finished"]["done"])
 
 
 if __name__ == "__main__":

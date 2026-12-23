@@ -278,7 +278,7 @@ def board_state(root: Path = rp.ROOT, wdir: Path | None = None, now: datetime | 
     headline = {
         "finished": {"done": counts["done"], "total": counts["all"]},     # walked, as the board defines done
         "waiting": counts["built"],                                       # built, not walked yet
-        "walks": pg.walk_split(rp.evidence_of(p, t) for t in set(p.status) | p.owner_done if rp.state_of(p, t) == "walked"),
+        "tried": pg.tried_split(rp.evidence_of(p, t) for t in set(p.status) | p.owner_done if rp.state_of(p, t) == "walked"),
         "history": pg.finished_history(root, now=now, runner=runner),
         "pages": pg.read_pages(root),
         "faults": {"open": bugs["total"] - bugs["fixed"] if bugs["state"] == "ok" else None,

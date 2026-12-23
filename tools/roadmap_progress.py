@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """The plain-words numbers at the top of the roadmap board, all computed, none typed by hand:
 
-* the finished line: how many roadmap items were walked at the end of each of the last six weeks, read
-  from the git history of docs/roadmap/status.json (flat where it was flat, never smoothed);
+* the finished line: how many roadmap items were finished at the end of each of the last six weeks,
+  read from the git history of docs/roadmap/status.json (flat where it was flat, never smoothed);
 * the pages counts: from docs/roadmap/pages.json (one row per page, its stage and date; the counts are
   cumulative, so a built page also counts as drawn; no choice is recorded anywhere, so none is counted; on-phone
   is "not recorded yet" (None), never 0, until a page records it);
 * the fault fixes of the last seven days: the faults of docs/roadmap/progress/bugs.json whose fix (the PR,
   or the commit in its note) merged in that time;
-* what changed since yesterday: the states of docs/roadmap/status.json a day ago against now, in at most
-  five ordinary sentences.
+* what changed since yesterday: the states of docs/roadmap/status.json a day ago against now, one
+  ordinary sentence per item that really changed (a rewrite of only its proof or date is not news).
 
 A shallow clone (or no git at all) has no history: every part then says so in a short state instead of
 guessing, and the board still opens. Standard library only.
@@ -25,9 +25,9 @@ from pathlib import Path
 import roadmap_launch as launch
 
 WEEKS = 6
-MAX_CHANGED = 5
 STAGES = ("drawn", "chosen", "built", "tried", "on-phone")     # from first to farthest; counts are cumulative
 STATUS = "docs/roadmap/status.json"
+ITEMS = "docs/roadmap/items.json"
 BUGS = "docs/roadmap/progress/bugs.json"
 PAGES = "docs/roadmap/pages.json"
 
@@ -160,8 +160,8 @@ def _mtime(path: Path) -> int:
 def _facts(root: Path, now: datetime, runner) -> dict:
     """Everything the top of the page shows that comes from history, computed once per file change and day
     (the board asks again every ten seconds; git is not run again for the same answer)."""
-    key = (str(Path(root).resolve()), now.date().isoformat(), _mtime(Path(root) / STATUS), _mtime(Path(root) / BUGS),
-           (_git(root, ["rev-parse", "HEAD"], runner) or "").strip())
+    key = (str(Path(root).resolve()), now.date().isoformat(), _mtime(Path(root) / STATUS), _mtime(Path(root) / ITEMS),
+           _mtime(Path(root) / BUGS), (_git(root, ["rev-parse", "HEAD"], runner) or "").strip())
     if key in _CACHE:
         return _CACHE[key]
     _CACHE.clear()
@@ -194,7 +194,7 @@ def _facts(root: Path, now: datetime, runner) -> dict:
         since = next((ts for sha, ts in status_commits if ts <= before_at.timestamp()), None)
         if before is not None and after is not None:
             changed = {"state": "ok", "since": datetime.fromtimestamp(since, timezone.utc).date().isoformat() if since else "",
-                       "yesterday": yesterday, "lines": _changes(before, after)}
+                       "yesterday": yesterday, "lines": _changes(before, after, _titles(_read(root / ITEMS)))}
 
     # 3. faults fixed in the last seven days: a fault counts when its fix merged then (its PR, or the commit in its note)
     faults_now = _faults(_read(root / BUGS))
@@ -219,36 +219,40 @@ def _facts(root: Path, now: datetime, runner) -> dict:
     return _CACHE[key]
 
 
-def _changes(before: dict[str, dict], after: dict[str, dict]) -> list[str]:
-    """At most five ordinary sentences on what moved between two states of the roadmap."""
-    new = [k for k in after if k not in before]
-    gone = [k for k in before if k not in after]
-    stayed = [k for k in after if k in before]
+#: The plain words of a state on the "changed since yesterday" lines; never the stored word itself.
+STATE_WORDS = {"walked": "finished", "built": "built, waiting to be tried",
+               "reopened": "reopened after a problem", "todo": "back in the plan as not done"}
 
-    def of(state: str) -> int:
-        return sum(1 for k in stayed if after[k]["state"] == state and before[k]["state"] != state)
 
-    def line(n: int, one: str, many: str) -> str:
-        return f"{n} {one if n == 1 else many}"
+def _titles(text: str | None) -> dict[str, str]:
+    """One item id -> its title, from docs/roadmap/items.json; empty for a missing or broken file."""
+    data = _json(text)
+    if not isinstance(data, dict):
+        return {}
+    return {str(k): v["title"] for k, v in data.items()
+            if isinstance(v, dict) and isinstance(v.get("title"), str) and v["title"].strip()}
+
+
+def _changes(before: dict[str, dict], after: dict[str, dict], titles: dict[str, str] | None = None) -> list[str]:
+    """One ordinary sentence per item that really changed, named by its title.
+
+    A rewrite of only an item's proof, date or author is not news: it changed no state, so it gets no line.
+    """
+    titles = titles or {}
+
+    def name(k: str) -> str:
+        return titles.get(k) or k
 
     lines = []
-    if new:
-        lines.append(line(len(new), "new item in the plan", "new items in the plan"))
-    finished = of("walked")
-    if finished:
-        lines.append(line(finished, "item finished", "items finished"))
-    built = of("built")
-    if built:
-        lines.append(line(built, "item built and waiting for a try", "items built and waiting for a try"))
-    reopened = of("reopened")
-    if reopened:
-        lines.append(line(reopened, "item reopened after a problem", "items reopened after a problem"))
-    updated = sum(1 for k in stayed if after[k] != before[k] and after[k]["state"] == before[k]["state"])
-    if updated:
-        lines.append(line(updated, "item was updated (its proof or date)", "items were updated (their proof or date)"))
-    if gone:
-        lines.append(line(len(gone), "item is no longer in the plan", "items are no longer in the plan"))
-    return lines[:MAX_CHANGED] or ["Nothing changed in the roadmap since yesterday."]
+    for k in sorted(set(before) | set(after)):
+        if k not in before:
+            lines.append(f"{name(k)}: new in the plan")
+        elif k not in after:
+            lines.append(f"{name(k)}: no longer in the plan")
+        elif after[k]["state"] != before[k]["state"]:
+            state = after[k]["state"]
+            lines.append(f"{name(k)}: {STATE_WORDS.get(state, state)}")
+    return lines or ["No item was finished since yesterday."]
 
 
 # ------------------------------------------------------------------------------------------------------------------ the public answers
@@ -270,12 +274,16 @@ def faults_fixed_this_week(root: Path, now: datetime | None = None, runner=subpr
     return _facts(Path(root), now, runner)["faults"]
 
 
-def walk_split(evidences) -> dict:
-    """The walked items by where they were walked. A walk on a test server says so: its evidence starts
-    "NATIVE PAIR", and it is repeated at the release. Every other walk was on an installed server."""
+def tried_split(evidences) -> dict:
+    """The finished items by where they were tried, said only when the evidence says it.
+
+    "NATIVE PAIR" means a test server (repeated before release), "INSTALLED PAIR" a real installed
+    server; every other proof (another way, an older version) is counted apart, never as installed.
+    """
     texts = [str(e or "").lstrip() for e in evidences]
     test = sum(1 for e in texts if e.startswith("NATIVE PAIR"))
-    return {"installed": len(texts) - test, "test": test}
+    installed = sum(1 for e in texts if e.startswith("INSTALLED PAIR"))
+    return {"installed": installed, "test": test, "other": len(texts) - installed - test}
 
 
 def read_pages(root: Path) -> dict:
