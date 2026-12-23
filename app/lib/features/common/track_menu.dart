@@ -10,8 +10,10 @@ import '../../data/db/app_database.dart';
 import '../../data/repos/downloads_repository.dart';
 import '../../design/tokens.dart';
 import '../../domain/album_names.dart';
+import '../downloads/download_line_providers.dart';
 import '../downloads/download_notifications_prompt.dart';
 import '../downloads/download_providers.dart';
+import '../downloads/download_status.dart';
 import '../instant/release_save.dart';
 import '../instant/song_marks.dart';
 import '../providers.dart';
@@ -124,11 +126,10 @@ class _TrackMenu extends ConsumerWidget {
     // Three states of "is this song on the phone" (D-32): chosen by the person for this song alone, there only because of a downloaded
     // playlist or album (cannot be removed from here: that one still wants it), or not there. The FILE decides, never the pin alone: a
     // download that failed keeps its pin (and its back-off), so Remove download must not be offered for a song that is not there.
-    final ownDownload = ref
-            .watch(pinStateProvider((PinTargetType.track, track.id)))
-            .value
-            ?.pinned ??
-        false;
+    final pinState =
+        ref.watch(pinStateProvider((PinTargetType.track, track.id))).value ??
+            PinState.none;
+    final ownDownload = pinState.pinned;
     final onPhone =
         ref.watch(downloadedIdsProvider).value?.contains(track.id) ?? false;
 
@@ -254,6 +255,12 @@ class _TrackMenu extends ConsumerWidget {
                   unawaited(ref
                       .read(downloadActionsProvider)
                       .pin(PinTargetType.track, track.id));
+                  // A pin that failed keeps its back-off (10 min after the first failure): a tap on Download
+                  // means now, so it takes the same path as "Try again now" for this song.
+                  if (pinState.failed > 0) {
+                    unawaited(ref.read(retryDownloadProvider)(
+                        DownloadTarget.pin(PinTargetType.track, track.id)));
+                  }
                   // Before the menu closes: the question takes the root navigator now, because the menu's own context is gone a moment later.
                   unawaited(askAboutDownloadNotifications(context, ref));
                   close();

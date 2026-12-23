@@ -1,8 +1,11 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:encore/app/notifications.dart';
 import 'package:encore/data/db/app_database.dart';
+import 'package:encore/data/repos/downloads_repository.dart';
+import 'package:encore/domain/audio_quality.dart';
 import 'package:encore/features/common/widgets.dart';
 import 'package:encore/features/downloads/download_notifications_prompt.dart';
+import 'package:encore/features/downloads/download_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -38,6 +41,16 @@ void main() {
             state: const Value(2),
             localPath: Value('/x/$trackId.opus'),
             bytes: const Value(5 * 1024 * 1024),
+            updatedAtMs: 0,
+          ));
+
+  /// The row a download that did not come leaves: failed, with a wait before it is tried again.
+  Future<void> failed(AppDatabase db, int serverId, String trackId) =>
+      db.into(db.downloads).insert(DownloadsCompanion.insert(
+            serverId: serverId,
+            trackId: trackId,
+            state: const Value(3),
+            attempts: const Value(1),
             updatedAtMs: 0,
           ));
 
@@ -147,6 +160,28 @@ void main() {
   });
 
   testWidgets(
+      'Download on a song that failed retries it now, the way "Try again now" does',
+      (tester) async {
+    final actions = _RecordingActions();
+    final app = await pumpApp(tester,
+        size: const Size(390, 1400),
+        overrides: [downloadActionsProvider.overrideWithValue(actions)]);
+    await pin(app.db, app.serverId, 'track', 'al1-t1');
+    await failed(app.db, app.serverId, 'al1-t1');
+    await open(tester, '/home/album/al1');
+    await longPressFirstSong(tester);
+
+    expect(find.text('Download'), findsOneWidget);
+    await tester.tap(find.text('Download'));
+    await settle(tester);
+
+    expect(actions.pins, [(PinTargetType.track, 'al1-t1')]);
+    expect(actions.retries, 1,
+        reason: 'the tap means now: it does not wait for the back-off');
+    await closeApp(tester, app.db);
+  });
+
+  testWidgets(
       'a song with its own download offers Remove download, and choosing it takes it off',
       (tester) async {
     final app = await pumpApp(tester, size: const Size(390, 1400));
@@ -218,4 +253,31 @@ class _AskingNotifications extends LocalNotifications {
     asked++;
     return true;
   }
+}
+
+/// Records what the menu asks the download layer to do, so a tap can be held to it.
+class _RecordingActions implements DownloadActions {
+  final List<(PinTargetType, String)> pins = [];
+  int retries = 0;
+
+  @override
+  Future<void> pin(PinTargetType type, String targetId,
+      {AudioQuality? quality, List<String> alongside = const []}) async {
+    pins.add((type, targetId));
+  }
+
+  @override
+  Future<void> unpin(PinTargetType type, String targetId) async {}
+
+  @override
+  Future<void> retry() async => retries++;
+
+  @override
+  Future<void> stop(List<PinKey> pins) async {}
+
+  @override
+  Future<void> resume(List<PinKey> pins) async {}
+
+  @override
+  Future<void> removeAll() async {}
 }

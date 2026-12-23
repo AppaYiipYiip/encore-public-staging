@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:encore/app/providers.dart';
 import 'package:encore/data/db/app_database.dart';
+import 'package:encore/data/repos/downloads_repository.dart';
 import 'package:encore/features/downloads/download_status.dart';
 import 'package:encore/features/library/library_screen.dart';
 import 'package:flutter/material.dart';
@@ -51,6 +52,18 @@ void main() {
     }
   }
 
+  /// The row a download that did not come leaves: failed, with a wait before it is tried again.
+  Future<void> failed(
+          ({AppDatabase db, FakePlaybackFacade facade, int serverId}) app,
+          String trackId) =>
+      app.db.into(app.db.downloads).insert(DownloadsCompanion.insert(
+            serverId: app.serverId,
+            trackId: trackId,
+            state: const Value(3),
+            attempts: const Value(1),
+            updatedAtMs: 0,
+          ));
+
   Future<void> chooseDownloaded(WidgetTester tester) async {
     // The chip row scrolls sideways: its last chip is off the edge of a phone.
     await tester.ensureVisible(find.text('Downloaded'));
@@ -80,6 +93,33 @@ void main() {
     expect(find.text('Liked Songs'), findsNothing,
         reason: 'only what was chosen for the phone');
     expect(find.text('Playlist • 3 songs'), findsNothing);
+    await closeApp(tester, app.db);
+  });
+
+  testWidgets(
+      'a song picked from its menu that failed is said once, and a retry does not add another sentence',
+      (tester) async {
+    final app = await pumpApp(tester, size: const Size(390, 1400));
+    await pin(app, 'track', 'al1-t1');
+    await failed(app, 'al1-t1');
+    await open(tester, '/library');
+    await chooseDownloaded(tester);
+
+    expect(find.textContaining('some did not come'), findsOneWidget);
+    // The detail line with the reason and Retry is drawn by DownloadStatus only for a two-stage
+    // download (download_status.dart:161); a loose song has no keep group, so its line is the old
+    // one (download_line_providers.dart:122) and this row's ONE sentence is all the person gets.
+    expect(
+        find.textContaining('Could not be saved on this phone'), findsNothing);
+
+    // The retry starts (the row is queued), then fails again: still ONE sentence, not one more per try.
+    final repo = DownloadsRepository(app.db, app.serverId);
+    await repo.markQueued('al1-t1');
+    await settle(tester);
+    expect(find.textContaining('some did not come'), findsNothing);
+    await repo.markFailed('al1-t1', 'HTTP 500');
+    await settle(tester);
+    expect(find.textContaining('some did not come'), findsOneWidget);
     await closeApp(tester, app.db);
   });
 
