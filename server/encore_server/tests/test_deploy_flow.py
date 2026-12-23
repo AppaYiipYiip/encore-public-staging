@@ -762,6 +762,7 @@ def test_a_failed_update_run_again_and_failing_keeps_the_first_way_back(tmp_path
 def test_an_update_with_nothing_new_leaves_the_way_back_alone(tmp_path: Path) -> None:
     install = Install(tmp_path, None, "noop")
     assert install.encore("update").returncode == 0
+    assert install.record().get("finished") == "yes", "a finished update says so, last"
     record = (install.root / "update-record.txt").read_text(encoding="utf-8")
     again = install.encore("update", extra_env={"FAKE_SAME_IMAGE": "1"})
     assert again.returncode == 0, again.stdout + again.stderr
@@ -906,6 +907,7 @@ def test_an_update_interrupted_after_the_tag_changed_keeps_its_way_back_on_the_n
     first = install.encore("update", fail="up")
     assert first.returncode != 0 and "ENCORE_IMAGE=" in first.stderr and "ENCORE_TAG=" in first.stderr
     record = install.record()
+    assert "finished" not in record, "a failed update is not marked finished"
     assert install.image_of(record["image"]) == OLD_ID
     assert install.container_image() != OLD_ID, "the failed start already moved the container to the new program"
     second = install.encore("update")
