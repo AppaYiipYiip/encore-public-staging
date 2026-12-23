@@ -21,6 +21,7 @@ import '../common/open_artist.dart';
 import '../common/queue_words.dart';
 import '../common/track_menu.dart';
 import '../common/widgets.dart';
+import '../jam/jam_song_row.dart';
 import '../providers.dart';
 import '../settings/diagnostics_screen.dart';
 import 'lyrics_screen.dart';
@@ -417,17 +418,38 @@ class _TitleRow extends ConsumerWidget {
           ),
           onPressed: session == null
               ? null
-              : () {
+              : () async {
                   final target = row;
                   // Waiting to be delivered: a press takes it back.
                   if (waitingLike || (target == null && waiting)) {
-                    HapticFeedback.mediumImpact();
+                    unawaited(HapticFeedback.mediumImpact());
                     ref.read(pendingLikesProvider.notifier).toggle(track);
                     return;
                   }
-                  if (target == null) return;
-                  HapticFeedback.mediumImpact();
-                  session.mutations.setTrackStarred(target.id, !liked);
+                  if (target != null) {
+                    unawaited(HapticFeedback.mediumImpact());
+                    unawaited(
+                        session.mutations.setTrackStarred(target.id, !liked));
+                    return;
+                  }
+                  // In a Jam every song has a heart (the queue's ruling, 22 Dec
+                  // 2026, point 27): a song that is not in my library is saved
+                  // there and liked. Taking it away unlikes it only.
+                  if (!ref.read(queueWordsProvider).inJam) return;
+                  unawaited(HapticFeedback.mediumImpact());
+                  final saved = await jamSongRow(ref.read, track.id);
+                  if (!context.mounted) return;
+                  if (saved == null) {
+                    ScaffoldMessenger.maybeOf(context)
+                      ?..hideCurrentSnackBar()
+                      ..showSnackBar(const SnackBar(
+                          content: Text('Could not save it. Try again.')));
+                    return;
+                  }
+                  ref
+                      .read(resolvedLibraryIdsProvider.notifier)
+                      .learn(track.id, saved.id);
+                  await session.mutations.setTrackStarred(saved.id, true);
                 },
         ),
       ],

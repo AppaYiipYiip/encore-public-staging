@@ -70,17 +70,20 @@ final playingLibraryIdProvider =
       yield null;
       return;
     }
-    if (track.imageUrl == null) {
-      yield track.id;
-      return;
-    }
-    final status = ref.watch(instantStatusProvider(track.id));
+    // A song whose library copy was learned by whoever found it first (the
+    // player, a like, the Jam) is that row, also when the song has no fetch
+    // state of its own any more.
     final known =
         ref.watch(resolvedLibraryIdsProvider.select((m) => m[track.id]));
     if (known != null) {
       yield known;
       return;
     }
+    if (track.imageUrl == null) {
+      yield track.id;
+      return;
+    }
+    final status = ref.watch(instantStatusProvider(track.id));
     final fromStatus = status?.track;
     if (fromStatus != null) {
       yield fromStatus.id;
