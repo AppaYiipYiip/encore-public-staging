@@ -71,7 +71,8 @@ void main() {
         home: Scaffold(
           body: Padding(
             padding: const EdgeInsets.all(16),
-            child: DownloadStatus(target: target, showNames: showNames),
+            child: DownloadStatus(
+                target: target, showNames: showNames, name: 'Mix'),
           ),
         ),
       ),

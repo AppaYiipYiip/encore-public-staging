@@ -2,15 +2,20 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 
 import '../../core/logger.dart';
 import '../../data/encore/encore_models.dart';
 import '../../data/repos/downloads_repository.dart';
 import '../../design/tokens.dart';
-import '../../domain/download_line.dart' show phoneFailureWords;
+import '../../domain/download_line.dart' show DownloadLine, phoneFailureWords;
+import '../../domain/download_stop_words.dart';
+import '../common/encore_sheet.dart';
+import '../common/format.dart';
 import 'download_line_providers.dart';
 import 'download_providers.dart';
 import 'keep_providers.dart';
+import 'remove_download_dialog.dart';
 
 /// The songs the PHONE could not take. Their sentences are in plain words (`phoneFailureWords`); the raw text the downloader recorded is never shown.
 final phoneFailuresProvider = StreamProvider.autoDispose
@@ -129,8 +134,8 @@ class DownloadBar extends StatelessWidget {
   }
 }
 
-/// How many songs that did not come are named under a row; the rest are counted.
-const int namedFailures = 3;
+/// How many songs that did not come are named under a row (as many as the server names); the rest are counted, and the sheet names them all.
+const int namedFailures = 20;
 
 /// The line of the two stages for one download, with its bar, and - when songs did not come - Retry and, with [showNames], which ones and why. Shows
 /// nothing for a download the person has not made, one that is finished, and the line a plain music server has always had (its screens keep their own).
@@ -138,12 +143,16 @@ class DownloadStatus extends ConsumerWidget {
   const DownloadStatus({
     super.key,
     required this.target,
+    required this.name,
     this.showNames = false,
     this.showLine = true,
     this.padding = EdgeInsets.zero,
   });
 
   final DownloadTarget target;
+
+  /// The download's own name: the title of its sheet, which [showNames]'s failures open.
+  final String name;
 
   /// Name the songs that did not come (the Library list); a page header keeps to the line.
   final bool showNames;
@@ -231,10 +240,239 @@ class DownloadStatus extends ConsumerWidget {
             for (final f in failures.take(namedFailures))
               Text(f.title.isEmpty ? f.reason : '${f.title}: ${f.reason}',
                   style: context.text.bodySmall),
-            if (showNames && failures.isNotEmpty && line.failed > namedFailures)
-              Text('and ${line.failed - namedFailures} more',
-                  style: context.text.bodySmall),
+            // Only when the sheet would name songs the row does not: a press that promises
+            // "and 5 more" and opens an empty list is worse than no press.
+            if (showNames && failures.length > namedFailures)
+              TextButton(
+                onPressed: () => unawaited(openDownloadOptions(context, ref,
+                    download: target, name: name, failures: failures)),
+                child: Text(
+                    'and ${line.failed - failures.take(namedFailures).length} more',
+                    style: context.text.bodySmall),
+              ),
           ],
         ));
+  }
+}
+
+const DownloadStopWords _words = DownloadStopWords();
+
+/// What a row of the download's sheet asks for.
+enum DownloadSheetChoice { retry, stop, resume, remove }
+
+/// The download's own sheet (the one the ring opens), showing what it is and - when [failures] are given - every song that did not come, each with
+/// its reason (Downloads 31). Answers what the person chose, or `null` for Keep downloaded and a tap outside.
+Future<DownloadSheetChoice?> showDownloadSheet(
+  BuildContext context, {
+  required String name,
+  required PinState state,
+  String? waiting,
+  DownloadLine? line,
+  List<KeepFailure> failures = const [],
+  bool canRemove = true,
+}) =>
+    showEncoreSheet<DownloadSheetChoice>(
+      context: context,
+      builder: (sheet) => _DownloadSheet(
+          name: name,
+          state: state,
+          waiting: waiting,
+          line: line,
+          failures: failures,
+          canRemove: canRemove),
+    );
+
+/// Opens the download's own sheet and does what the person chose: Stop, Resume, Retry, or Remove after its question.
+///
+/// [state] is what the sheet shows (the button's state as it was drawn); read from the pins when it is not given. [stateOverride] is the state of a
+/// target the pins do not know as one thing (the moment a catalogue release is still being saved), and [onRemove] replaces the plain unpin.
+/// [failures] names the songs that did not come, when the sheet was opened from a line that names them.
+Future<void> openDownloadOptions(
+  BuildContext context,
+  WidgetRef ref, {
+  required DownloadTarget download,
+  required String name,
+  PinState? state,
+  PinState? stateOverride,
+  Future<String?> Function()? onRemove,
+  List<KeepFailure> failures = const [],
+}) async {
+  final PinState current =
+      state ?? ref.read<PinState>(downloadPinStateProvider(download));
+  final navigator = Navigator.of(context, rootNavigator: true);
+  final messenger = ScaffoldMessenger.of(context);
+  final stop = ref.read(stopDownloadProvider);
+  final resume = ref.read(resumeDownloadProvider);
+  final retry = ref.read(retryDownloadProvider);
+  final actions = ref.read(downloadActionsProvider);
+  // What the question reads while it is open: the download as it is then, not as it was when the sheet opened.
+  final plain = download.isRelease
+      ? null
+      : DownloadTarget.pin(download.type!, download.id);
+  final ProviderListenable<PinState> live =
+      plain == download && stateOverride != null
+          ? Provider.autoDispose<PinState>((_) => stateOverride)
+          : downloadPinStateProvider(download);
+  final choice = await showDownloadSheet(
+    context,
+    name: name,
+    state: current,
+    waiting: ref.read(downloadsWaitProvider),
+    line: ref.read(downloadLineProvider(download)),
+    failures: failures,
+    // A row that can do nothing is not offered: a release has no pin of its own here (its remove is
+    // the album page's, passed as [onRemove]).
+    canRemove: onRemove != null || download.type != null,
+  );
+  switch (choice) {
+    case DownloadSheetChoice.remove:
+      // Remove is the one thing that deletes, and it always asks first (S-96): Cancel changes nothing.
+      if (!await confirmRemoveDownload(navigator, name: name, state: live)) {
+        return;
+      }
+      String? note;
+      if (onRemove != null) {
+        note = await onRemove();
+      } else if (download.type != null) {
+        await actions.unpin(download.type!, download.id);
+      }
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+            SnackBar(content: Text(note ?? 'Removed $name from this phone')));
+    case DownloadSheetChoice.stop:
+      // Keeps every file that is on the phone; no question (it deletes nothing and Resume undoes it).
+      unawaited(stop(download));
+    case DownloadSheetChoice.resume:
+      unawaited(resume(download));
+    case DownloadSheetChoice.retry:
+      // The server again for the songs it failed to get, and the phone again for the files it could not take.
+      await retry(download);
+    case null:
+      break;
+  }
+}
+
+class _DownloadSheet extends StatelessWidget {
+  const _DownloadSheet(
+      {required this.name,
+      required this.state,
+      this.waiting,
+      this.line,
+      this.failures = const [],
+      this.canRemove = true});
+
+  final String name;
+  final PinState state;
+
+  /// The line of the two stages, when the server keeps songs: it replaces the phone-only wording.
+  final DownloadLine? line;
+
+  /// Why nothing is moving ("Waiting for Wi-Fi"), when that is the case.
+  final String? waiting;
+
+  /// The songs that did not come, each with its reason.
+  final List<KeepFailure> failures;
+
+  /// Whether Remove is offered: only when there is a real remove behind it.
+  final bool canRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final size = formatBytes(state.bytes);
+    final stages = line != null && line!.twoStages && !line!.complete;
+    final title = stages
+        ? line!.text
+        : switch (state.phase) {
+            PinPhase.empty => 'Nothing to download yet',
+            PinPhase.complete => 'Downloaded',
+            PinPhase.attention => 'Some songs could not be downloaded',
+            PinPhase.stopped => 'Stopped - ${state.done} of ${state.total}',
+            _ => waiting == null
+                ? 'Downloading ${state.done} of ${state.total}'
+                : '$waiting - ${state.done} of ${state.total}',
+          };
+    // A stopped download sends no asks, so there is no "Try again now" until Resume (S-96 "stopped").
+    final isStopped = state.phase == PinPhase.stopped;
+    // Stop is offered while songs are coming (the line says so): not on a finished download, not on one with only songs that did not come, and not
+    // on the line a plain music server has always had (no Stop is drawn for it).
+    final canStop = !isStopped && line != null && line!.canStop;
+    // Asking again is offered for what the phone could not take and for what the server could not get.
+    final canTryAgain = !isStopped &&
+        (state.phase == PinPhase.attention ||
+            (line != null && line!.failed > 0 && line!.canRetry));
+    return SafeArea(
+      // The rows can be taller than a small phone with large text (the sheet has a row more since N-39, and each row a line): it scrolls instead of
+      // running off the bottom.
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(
+            Space.gutter, Space.lg, Space.gutter, Space.md),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(name,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: context.text.titleLarge),
+            const SizedBox(height: Space.xs),
+            Text(
+              state.phase == PinPhase.empty
+                  ? 'Songs you add will download by themselves.'
+                  : '$title - ${plural(state.total, 'song')}'
+                      '${state.bytes > 0 ? ', $size on this phone' : ''}',
+              style: context.text.bodyMedium,
+            ),
+            // Every failed song, named with its reason (the row above names as many as the server does).
+            for (final f in failures)
+              Padding(
+                padding: const EdgeInsets.only(top: Space.xs),
+                child: Text(
+                    f.title.isEmpty ? f.reason : '${f.title}: ${f.reason}',
+                    style: context.text.bodySmall),
+              ),
+            const SizedBox(height: Space.lg),
+            if (canTryAgain)
+              ListTile(
+                leading: const Icon(Icons.refresh_rounded),
+                title: const Text('Try again now'),
+                onTap: () =>
+                    Navigator.of(context).pop(DownloadSheetChoice.retry),
+              ),
+            if (canStop)
+              ListTile(
+                leading: const Icon(Icons.stop_circle_outlined),
+                title: Text(_words.stop()),
+                subtitle: Text(_words.stopKeeps(onPhone: state.done)),
+                onTap: () =>
+                    Navigator.of(context).pop(DownloadSheetChoice.stop),
+              ),
+            if (isStopped)
+              ListTile(
+                leading: const Icon(Icons.play_circle_outline_rounded),
+                title: Text(_words.resume()),
+                subtitle: Text(_words.resumeCopies()),
+                onTap: () =>
+                    Navigator.of(context).pop(DownloadSheetChoice.resume),
+              ),
+            if (canRemove)
+              ListTile(
+                leading: Icon(Icons.delete_outline_rounded, color: c.danger),
+                title: Text(_words.removeDownload(),
+                    style: TextStyle(color: c.danger)),
+                subtitle: Text(_words.removeAsksFirst()),
+                onTap: () =>
+                    Navigator.of(context).pop(DownloadSheetChoice.remove),
+              ),
+            ListTile(
+              leading: const Icon(Icons.close_rounded),
+              title: Text(_words.keepDownloaded()),
+              onTap: () => Navigator.of(context).pop(),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }

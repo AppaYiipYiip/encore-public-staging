@@ -33,6 +33,7 @@ void main() {
     List<KeepFailure> failures = const [],
     bool showNames = false,
     double textScale = 1,
+    DownloadTarget download = target,
   }) async {
     final retried = <DownloadTarget>[];
     final overrides = <Override>[
@@ -52,7 +53,8 @@ void main() {
         home: Scaffold(
           body: Padding(
             padding: const EdgeInsets.all(16),
-            child: DownloadStatus(target: target, showNames: showNames),
+            child: DownloadStatus(
+                target: download, showNames: showNames, name: 'Mix'),
           ),
         ),
       ),
@@ -119,7 +121,7 @@ void main() {
   });
 
   testWidgets(
-      'the songs that did not come are named with their reason, three at most',
+      'the songs that did not come are named with their reason, twenty at most',
       (tester) async {
     await show(
       tester,
@@ -137,8 +139,160 @@ void main() {
 
     expect(find.text('Nude: YouTube is resting.'), findsOneWidget);
     expect(find.text('Weird Fishes: Not found.'), findsOneWidget);
-    expect(find.text('Airbag: Not found.'), findsNothing);
-    expect(find.text('and 2 more'), findsOneWidget);
+    expect(find.text('Airbag: Not found.'), findsOneWidget);
+    expect(find.text('Lucky: Not found.'), findsOneWidget);
+    expect(find.textContaining(' more'), findsNothing,
+        reason: 'all of them are named: nothing is left to count');
+  });
+
+  testWidgets(
+      'and N more opens the download sheet with every failed song named',
+      (tester) async {
+    final failures = [
+      for (var i = 0; i < 25; i++)
+        failure('Song $i', 'Not found.', retry: false)
+    ];
+    await show(
+      tester,
+      showNames: true,
+      line: const DownloadLine('25 songs did not come',
+          failed: 25, canRetry: false, twoStages: true),
+      failures: failures,
+    );
+
+    // Twenty are named under the row (as many as the server names), the rest counted.
+    expect(find.text('Song 19: Not found.'), findsOneWidget);
+    expect(find.text('Song 20: Not found.'), findsNothing);
+    expect(find.text('and 5 more'), findsOneWidget);
+
+    await tester.tap(find.text('and 5 more'));
+    await tester.pumpAndSettle();
+
+    // The download's own sheet, with every failed song named and its reason.
+    expect(find.text('Song 24: Not found.'), findsOneWidget);
+    expect(find.text('Song 0: Not found.'), findsWidgets);
+  });
+
+  testWidgets(
+      'twenty-one failures: twenty named under the row, the last counted, and the sheet names it',
+      (tester) async {
+    final failures = [
+      for (var i = 0; i < 21; i++)
+        failure('Song $i', 'Not found.', retry: false)
+    ];
+    await show(
+      tester,
+      showNames: true,
+      line: const DownloadLine('21 songs did not come',
+          failed: 21, canRetry: false, twoStages: true),
+      failures: failures,
+    );
+
+    expect(find.text('Song 19: Not found.'), findsOneWidget);
+    expect(find.text('Song 20: Not found.'), findsNothing);
+    expect(find.text('and 1 more'), findsOneWidget);
+
+    await tester.tap(find.text('and 1 more'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Song 20: Not found.'), findsOneWidget);
+  });
+
+  testWidgets(
+      'a failed song with no title is named by its reason alone, in the row and in the sheet',
+      (tester) async {
+    final failures = [
+      for (var i = 0; i < 21; i++) failure('', 'Not found.', retry: false)
+    ];
+    await show(
+      tester,
+      showNames: true,
+      line: const DownloadLine('21 songs did not come',
+          failed: 21, canRetry: false, twoStages: true),
+      failures: failures,
+    );
+
+    expect(find.text(': Not found.'), findsNothing,
+        reason: 'no bare colon is drawn for a song with no title');
+    expect(find.text('Not found.'), findsNWidgets(20));
+
+    await tester.tap(find.text('and 1 more'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Not found.'), findsNWidgets(41),
+        reason:
+            'the twenty named under the row and all twenty-one in the sheet');
+  });
+
+  testWidgets(
+      'the sheet opened from the row offers Try again now and retries the download',
+      (tester) async {
+    final retried = await show(
+      tester,
+      showNames: true,
+      line: const DownloadLine('21 songs did not come',
+          failed: 21, canRetry: true, twoStages: true),
+      failures: [
+        for (var i = 0; i < 21; i++) failure('Song $i', 'YouTube is resting.')
+      ],
+    );
+
+    await tester.tap(find.text('and 1 more'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Try again now'));
+    await tester.pumpAndSettle();
+
+    expect(retried, [target]);
+  });
+
+  testWidgets('Keep downloaded closes the sheet and changes nothing',
+      (tester) async {
+    await show(
+      tester,
+      showNames: true,
+      line: const DownloadLine('21 songs did not come',
+          failed: 21, canRetry: false, twoStages: true),
+      failures: [for (var i = 0; i < 21; i++) failure('Song $i', 'Not found.')],
+    );
+
+    await tester.tap(find.text('and 1 more'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Keep downloaded'));
+    await tester.tap(find.text('Keep downloaded'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Keep downloaded'), findsNothing);
+  });
+
+  testWidgets('no press promises more when the sheet would name nothing',
+      (tester) async {
+    await show(
+      tester,
+      showNames: true,
+      line: const DownloadLine('5 songs did not come',
+          failed: 5, canRetry: true, twoStages: true),
+      failures: const [],
+    );
+
+    expect(find.text('and 5 more'), findsNothing,
+        reason: 'the sheet would name nothing: no press promises it');
+  });
+
+  testWidgets('a release row offers no Remove it could not do', (tester) async {
+    await show(
+      tester,
+      download: DownloadTarget.release('cat:1', const ['sr_a', 'sr_b']),
+      showNames: true,
+      line: const DownloadLine('21 songs did not come',
+          failed: 21, canRetry: false, twoStages: true),
+      failures: [for (var i = 0; i < 21; i++) failure('Song $i', 'Not found.')],
+    );
+
+    await tester.tap(find.text('and 1 more'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Remove download'), findsNothing,
+        reason: 'a row that can do nothing is not offered');
   });
 
   testWidgets('no names and no Retry while the phone waits for a connection',

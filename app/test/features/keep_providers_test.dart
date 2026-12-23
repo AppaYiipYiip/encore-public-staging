@@ -357,6 +357,170 @@ void main() {
     });
   });
 
+  group('more than fifty downloads (Downloads 47, Player 99)', () {
+    test(
+        'every one is followed: each request names at most 50, and none is left out',
+        () async {
+      final many = [
+        for (var i = 1; i <= 51; i++) KeepGroupKey('playlist', 'pl_$i')
+      ];
+      for (final g in many) {
+        server.keepGroups['${g.kind}:${g.id}'] =
+            groupJson(g.kind, g.id, queued: 1);
+      }
+
+      final c = start(many);
+      await until(
+          () => server.keepAsks.expand((a) => a).toSet().length == many.length);
+      await Future<void>.delayed(const Duration(milliseconds: 40));
+
+      final named = {for (final g in many) '$g'};
+      expect(
+          [
+            ...server.keepWatches,
+            ...server.keepProgresses,
+          ].expand((w) => w).toSet(),
+          named,
+          reason: 'every download is read, in parts of 50');
+      expect(server.keepAsks.expand((a) => a).toSet(), named,
+          reason: 'every download is asked for, in parts of 50');
+      for (final call in [
+        ...server.keepWatches,
+        ...server.keepProgresses,
+        ...server.keepAsks,
+      ]) {
+        expect(call.length, lessThanOrEqualTo(50),
+            reason: 'the server takes at most 50 downloads in one request');
+      }
+      expect({for (final k in c.read(keepProvider).groups.keys) '$k'}, named,
+          reason: 'every download has its server line');
+    });
+
+    test('exactly fifty is one request; a hundred and twenty are three parts',
+        () async {
+      final fifty = [
+        for (var i = 1; i <= 50; i++) KeepGroupKey('playlist', 'pl_$i')
+      ];
+      for (final g in fifty) {
+        server.keepGroups['${g.kind}:${g.id}'] = groupJson(g.kind, g.id);
+      }
+      final c = start(fifty);
+      await until(() => c.read(keepProvider).answered);
+      expect(server.keepWatches, hasLength(1));
+      expect(server.keepProgresses, isEmpty,
+          reason: 'the watch holds all fifty: nothing is read again');
+      expect(server.keepWatches.single, hasLength(50));
+
+      final many = [
+        for (var i = 1; i <= 120; i++) KeepGroupKey('liked', 'many_$i')
+      ];
+      for (final g in many) {
+        server.keepGroups['${g.kind}:${g.id}'] =
+            groupJson(g.kind, g.id, queued: 1);
+      }
+      final c2 = start(many);
+      await until(
+          () => server.keepAsks.expand((a) => a).toSet().length == many.length);
+      final parts = [...server.keepWatches.skip(1), ...server.keepProgresses]
+          .map((p) => p.length)
+          .toList();
+      expect(parts, [50, 50, 20],
+          reason:
+              'the watch takes the first fifty, the rest are read: 50 + 50 + 20 in all');
+      expect(c2.read(keepProvider).answered, isTrue);
+    });
+
+    test('a stopped download past the fiftieth is watched but not asked',
+        () async {
+      final many = [
+        for (var i = 1; i <= 51; i++) KeepGroupKey('playlist', 'pl_$i')
+      ];
+      for (final g in many) {
+        server.keepGroups['${g.kind}:${g.id}'] =
+            groupJson(g.kind, g.id, queued: 1);
+      }
+      final c = start(many);
+      // The LAST one (the one past the first part) is stopped.
+      c.read(_stoppedProvider.notifier).set({many.last});
+      await until(() => c.read(keepProvider).answered);
+      await Future<void>.delayed(const Duration(milliseconds: 40));
+
+      final asked = server.keepAsks.expand((a) => a).toSet();
+      expect(asked, isNot(contains('${many.last}')),
+          reason: 'a stopped download asks nothing, also past the fiftieth');
+      expect(asked.length, many.length - 1);
+    });
+
+    test(
+        'a download past the fiftieth that the server does not answer for is noted once',
+        () async {
+      final many = [
+        for (var i = 1; i <= 51; i++) KeepGroupKey('playlist', 'pl_$i')
+      ];
+      for (final g in many.take(50)) {
+        server.keepGroups['${g.kind}:${g.id}'] = groupJson(g.kind, g.id);
+      }
+
+      final c = start(many);
+      await until(() => c.read(keepProvider).answered);
+
+      expect(c.read(keepProvider).missing, {many.last});
+      expect(Log.recent.where((r) => r.message.contains('pl_51')).length, 1);
+    });
+
+    test('a part that fails keeps what answered, and the next sync reads all',
+        () async {
+      final many = [
+        for (var i = 1; i <= 51; i++) KeepGroupKey('playlist', 'pl_$i')
+      ];
+      for (final g in many) {
+        server.keepGroups['${g.kind}:${g.id}'] = groupJson(g.kind, g.id);
+      }
+      server.failProgress = true;
+
+      final c = start(many);
+      await until(() => c.read(keepProvider).answered);
+      await Future<void>.delayed(const Duration(milliseconds: 40));
+
+      expect(c.read(keepProvider).stale, isTrue,
+          reason: 'the part past the watch could not be read');
+      expect(c.read(keepProvider).groups, hasLength(50),
+          reason: 'the first part answered, and is not thrown away');
+
+      server.failProgress = false;
+      c.read(keepProvider.notifier).refresh();
+      await until(() => c.read(keepProvider).groups.length == 51);
+      expect(c.read(keepProvider).stale, isFalse);
+    });
+
+    test(
+        'a server without keep/progress is no more parts, not an error for ever',
+        () async {
+      server.hasKeepProgress = false;
+      final many = [
+        for (var i = 1; i <= 51; i++) KeepGroupKey('playlist', 'pl_$i')
+      ];
+      for (final g in many) {
+        server.keepGroups['${g.kind}:${g.id}'] = groupJson(g.kind, g.id);
+      }
+
+      final c = start(many);
+      await until(() => c.read(keepProvider).answered);
+      await Future<void>.delayed(const Duration(milliseconds: 40));
+
+      expect(c.read(keepProvider).stale, isFalse,
+          reason: 'an older server is not an error');
+      expect(c.read(keepProvider).groups, hasLength(50),
+          reason: 'what the watch answered stands');
+      expect(server.calls['POST keep/progress'], 1);
+
+      c.read(keepProvider.notifier).refresh();
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+      expect(server.calls['POST keep/progress'], 1,
+          reason: 'asked once, then the phone knows there are no more parts');
+    });
+  });
+
   group('a download the person stopped (N-39)', () {
     test(
         "N-39: a stopped download is watched but not asked for, on this connection or the next; songs the server still has to get stay the server's",

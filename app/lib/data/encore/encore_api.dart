@@ -461,6 +461,14 @@ class EncoreApi {
             'groups': [for (final g in groups) g.toJson()]
           })));
 
+  /// How the server goes with these downloads, without watching anything (docs/17 "Keep progress"): at most 50 groups, so a phone with more
+  /// asks in parts. A device's watch is one list ([watchKeep]); this reads the rest of them.
+  Future<Result<KeepProgress>> progressKeep(List<KeepGroupKey> groups) =>
+      guard(() async =>
+          KeepProgress.fromJson(await _send('POST', '/keep/progress', body: {
+            'groups': [for (final g in groups) g.toJson()]
+          })));
+
   /// Pressing Download on playlists, releases or the liked songs: the server is asked for the songs it does not have yet, first in line behind a
   /// single tap. Safe to repeat. A song whose keep failed is not tried again by this, only by [retryKeep].
   Future<Result<KeepAsked>> askKeep(List<KeepGroupKey> groups) => guard(
