@@ -3,19 +3,16 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 
 import '../../data/repos/downloads_repository.dart';
 import '../../design/tokens.dart';
-import '../../domain/download_line.dart';
 import '../../domain/download_stop_words.dart';
 import '../downloads/download_line_providers.dart';
 import '../downloads/download_notifications_prompt.dart';
 import '../downloads/download_providers.dart';
 import '../downloads/download_status.dart';
-import '../downloads/remove_download_dialog.dart';
-import 'encore_sheet.dart';
-import 'format.dart';
+
+const DownloadStopWords _words = DownloadStopWords();
 
 /// Downloads whose button was pressed and whose answer has not come yet: the button shows "downloading" at once (owner, 7 Nov 2026: "pressing the
 /// download button ... waits a second, then the download starts"; the pin and the first look at the songs take a moment, a press must not).
@@ -260,156 +257,11 @@ class DownloadButton extends ConsumerWidget {
 
     // Everything the choice needs afterwards is taken NOW, before the sheet: this button, its context and its `ref` may be gone by the time the person
     // chooses (the page it stood on was left while the sheet was open), and a choice made in the sheet must not vanish with it (review of PR 119).
-    final download = _target;
-    final navigator = Navigator.of(context, rootNavigator: true);
-    final stop = ref.read(stopDownloadProvider);
-    final resume = ref.read(resumeDownloadProvider);
-    final retry = ref.read(retryDownloadProvider);
-    // What the question reads while it is open: the download as it is then, not as it was when the sheet opened. A state handed in for a target the
-    // pins do not know (the moment a catalogue release is still being saved) has no live source and is what it was.
-    final ProviderListenable<PinState> live =
-        download == _plainTarget && stateOverride != null
-            ? Provider.autoDispose<PinState>((_) => stateOverride!)
-            : downloadPinStateProvider(download);
-    final choice = await showEncoreSheet<_SheetChoice>(
-      context: context,
-      builder: (sheet) => _DownloadSheet(
-          name: name,
-          state: state,
-          waiting: ref.read(downloadsWaitProvider),
-          line: ref.read(downloadLineProvider(download))),
-    );
-    switch (choice) {
-      case _SheetChoice.remove:
-        // Remove is the one thing that deletes, and it always asks first (S-96): Cancel changes nothing.
-        if (!await confirmRemoveDownload(navigator, name: name, state: live)) {
-          return;
-        }
-        String? note;
-        if (onRemove != null) {
-          note = await onRemove!();
-        } else {
-          await actions.unpin(type, targetId);
-        }
-        messenger
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-              SnackBar(content: Text(note ?? 'Removed $name from this phone')));
-      case _SheetChoice.stop:
-        // Keeps every file that is on the phone; no question (it deletes nothing and Resume undoes it).
-        unawaited(stop(download));
-      case _SheetChoice.resume:
-        unawaited(resume(download));
-      case _SheetChoice.retry:
-        // The server again for the songs it failed to get, and the phone again for the files it could not take.
-        await retry(download);
-      case null:
-        break;
-    }
-  }
-}
-
-/// What a row of the sheet asks for.
-enum _SheetChoice { retry, stop, resume, remove }
-
-const DownloadStopWords _words = DownloadStopWords();
-
-class _DownloadSheet extends StatelessWidget {
-  const _DownloadSheet(
-      {required this.name, required this.state, this.waiting, this.line});
-
-  final String name;
-  final PinState state;
-
-  /// The line of the two stages, when the server keeps songs: it replaces the phone-only wording.
-  final DownloadLine? line;
-
-  /// Why nothing is moving ("Waiting for Wi-Fi"), when that is the case.
-  final String? waiting;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    final size = formatBytes(state.bytes);
-    final stages = line != null && line!.twoStages && !line!.complete;
-    final title = stages
-        ? line!.text
-        : switch (state.phase) {
-            PinPhase.empty => 'Nothing to download yet',
-            PinPhase.complete => 'Downloaded',
-            PinPhase.attention => 'Some songs could not be downloaded',
-            PinPhase.stopped => 'Stopped - ${state.done} of ${state.total}',
-            _ => waiting == null
-                ? 'Downloading ${state.done} of ${state.total}'
-                : '$waiting - ${state.done} of ${state.total}',
-          };
-    // A stopped download sends no asks, so there is no "Try again now" until Resume (S-96 "stopped").
-    final isStopped = state.phase == PinPhase.stopped;
-    // Stop is offered while songs are coming (the line says so): not on a finished download, not on one with only songs that did not come, and not
-    // on the line a plain music server has always had (no Stop is drawn for it).
-    final canStop = !isStopped && line != null && line!.canStop;
-    // Asking again is offered for what the phone could not take and for what the server could not get.
-    final canTryAgain = !isStopped &&
-        (state.phase == PinPhase.attention ||
-            (line != null && line!.failed > 0 && line!.canRetry));
-    return SafeArea(
-      // The rows can be taller than a small phone with large text (the sheet has a row more since N-39, and each row a line): it scrolls instead of
-      // running off the bottom.
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(
-            Space.gutter, Space.lg, Space.gutter, Space.md),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(name,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: context.text.titleLarge),
-            const SizedBox(height: Space.xs),
-            Text(
-              state.phase == PinPhase.empty
-                  ? 'Songs you add will download by themselves.'
-                  : '$title - ${plural(state.total, 'song')}'
-                      '${state.bytes > 0 ? ', $size on this phone' : ''}',
-              style: context.text.bodyMedium,
-            ),
-            const SizedBox(height: Space.lg),
-            if (canTryAgain)
-              ListTile(
-                leading: const Icon(Icons.refresh_rounded),
-                title: const Text('Try again now'),
-                onTap: () => Navigator.of(context).pop(_SheetChoice.retry),
-              ),
-            if (canStop)
-              ListTile(
-                leading: const Icon(Icons.stop_circle_outlined),
-                title: Text(_words.stop()),
-                subtitle: Text(_words.stopKeeps(onPhone: state.done)),
-                onTap: () => Navigator.of(context).pop(_SheetChoice.stop),
-              ),
-            if (isStopped)
-              ListTile(
-                leading: const Icon(Icons.play_circle_outline_rounded),
-                title: Text(_words.resume()),
-                subtitle: Text(_words.resumeCopies()),
-                onTap: () => Navigator.of(context).pop(_SheetChoice.resume),
-              ),
-            ListTile(
-              leading: Icon(Icons.delete_outline_rounded, color: c.danger),
-              title: Text(_words.removeDownload(),
-                  style: TextStyle(color: c.danger)),
-              subtitle: Text(_words.removeAsksFirst()),
-              onTap: () => Navigator.of(context).pop(_SheetChoice.remove),
-            ),
-            ListTile(
-              leading: const Icon(Icons.close_rounded),
-              title: Text(_words.keepDownloaded()),
-              onTap: () => Navigator.of(context).pop(),
-            ),
-          ],
-        ),
-      ),
-    );
+    await openDownloadOptions(context, ref,
+        download: _target,
+        name: name,
+        state: state,
+        stateOverride: stateOverride,
+        onRemove: onRemove);
   }
 }

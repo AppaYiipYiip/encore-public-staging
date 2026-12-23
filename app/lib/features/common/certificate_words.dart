@@ -5,7 +5,9 @@ import '../../data/sync/server_identity.dart';
 String certificateSentence(CertificateProblem problem) => switch (problem) {
       CertificateProblem.notTrusted =>
         "This server's certificate is not trusted. Ask the Host.",
-      CertificateProblem.dates => 'Check the date and time of this phone.',
+      CertificateProblem.dates =>
+        "The server's certificate has expired, or this phone's date is wrong. "
+            "Check the phone's date; if it is right, tell the Host.",
     };
 
 /// The certificate's words for a failed probe, or `null` when [failure] was

@@ -385,6 +385,31 @@ void main() {
 
       expect(songs, isEmpty);
     });
+
+    test('every one is named, not the first twenty', () async {
+      final ids = [for (var i = 0; i < 25; i++) 'f$i'];
+      for (var i = 0; i < 25; i++) {
+        await db.into(db.tracks).insert(TracksCompanion.insert(
+            serverId: serverId, id: ids[i], title: 'Failed $i'));
+        await db.into(db.playlistEntries).insert(
+            PlaylistEntriesCompanion.insert(
+                serverId: serverId,
+                playlistId: 'pl1',
+                position: 10 + i,
+                trackId: ids[i]));
+        await failed(ids[i], 'no');
+      }
+
+      final playlist = await repo
+          .watchFailedSongs(PinTargetType.playlist, 'pl1')
+          .firstWhere((l) => l.length == 25);
+      final release =
+          await repo.watchFailedSongsIn(ids).firstWhere((l) => l.length == 25);
+
+      expect(playlist, hasLength(25),
+          reason: 'the row shows twenty; the sheet behind it shows all');
+      expect(release, hasLength(25));
+    });
   });
 
   group("Resume writes only the pins that are stopped (N-39, review of PR 119)",

@@ -5,6 +5,7 @@ import 'package:meta/meta.dart';
 
 import '../../app/providers.dart';
 import '../../core/logger.dart';
+import '../../core/result.dart' show NotFoundFailure;
 import '../../data/encore/encore_api.dart';
 import '../../data/encore/encore_live.dart';
 import '../../data/encore/encore_models.dart';
@@ -38,7 +39,8 @@ final keepConnectionProvider = Provider<Stream<bool>>((ref) =>
 final keepDebounceProvider =
     Provider<Duration>((ref) => const Duration(milliseconds: 600));
 
-/// The most downloads one request may name (`keep/watch` replaces the whole list, so it cannot be sent in parts).
+/// The most downloads one request may name (docs/17 "Keep progress": `keep/progress`, `keep/ask` and the watch take 1 to 50 groups), so every
+/// request is sent in parts of this size.
 const int maxKeepGroups = 50;
 
 /// The downloads that have songs on the server: each pinned playlist, the liked songs, and each catalogue release the person downloaded. Anything
@@ -171,6 +173,9 @@ class KeepController extends Notifier<KeepState> {
   bool _hasKeep = false;
   bool _hasAsk = false;
 
+  /// An older server has `keep` but not `keep/progress` (it answered 404): the parts past the watch are asked once, never again.
+  bool _noMoreParts = false;
+
   /// Downloads already asked for on this connection: asking is once per connection, so a bad line that reconnects every second cannot make a storm.
   final Set<KeepGroupKey> _asked = {};
   Set<KeepGroupKey> _watched = {};
@@ -186,6 +191,7 @@ class KeepController extends Notifier<KeepState> {
     _featuresKnown = false;
     _hasKeep = false;
     _hasAsk = false;
+    _noMoreParts = false;
     _asked.clear();
     _watched = {};
     _reportedMissing.clear();
@@ -272,12 +278,7 @@ class KeepController extends Notifier<KeepState> {
   Future<void> _syncOnce(int generation) async {
     final api = _api;
     if (api == null || generation != _generation) return;
-    var groups = ref.read(keepGroupsProvider);
-    if (groups.length > maxKeepGroups) {
-      Log.warn('keep',
-          'more than $maxKeepGroups downloads are pinned: only the first $maxKeepGroups are followed');
-      groups = groups.sublist(0, maxKeepGroups);
-    }
+    final groups = ref.read(keepGroupsProvider);
 
     if (!_featuresKnown) {
       final info = (await api.info()).valueOrNull;
@@ -296,31 +297,68 @@ class KeepController extends Notifier<KeepState> {
     if (!_hasKeep) return;
     if (groups.isEmpty && _watched.isEmpty) return;
 
-    final watched = (await api.watchKeep(groups)).valueOrNull;
+    // The server takes at most [maxKeepGroups] downloads in one request (docs/17 "Keep progress"), so every
+    // request goes in parts: a pin past the 50th is followed like the first, not dropped with a log line.
+    // The watch of a device is ONE list, which each call replaces: the first part is watched (live events),
+    // and the other parts are read with `keep/progress`, which watches nothing. Every download is answered.
+    final first = groups.length > maxKeepGroups
+        ? groups.sublist(0, maxKeepGroups)
+        : groups;
+    final watched = (await api.watchKeep(first)).valueOrNull;
     if (generation != _generation) return;
     if (watched == null) {
       state = state.copyWith(stale: true);
       return;
     }
-    _watched = groups.toSet();
     final answered = {for (final g in watched.groups) g.key: g};
+    var youtube = watched.youtube;
+    // Every part is read so that a pin past the 50th has its answer too. A part that fails must not throw away the
+    // ones that answered (they are true): it is tried again at the next sync. A server that does not know
+    // `keep/progress` (404) has no more parts at all, and is not asked again this session.
+    var readAll = true;
+    var failed = false;
+    if (_noMoreParts) {
+      readAll = false;
+    } else {
+      for (final part in _partsFrom(groups, maxKeepGroups)) {
+        final result = await api.progressKeep(part);
+        if (generation != _generation) return;
+        final more = result.valueOrNull;
+        if (more == null) {
+          readAll = false;
+          if (result.failureOrNull is NotFoundFailure) {
+            _noMoreParts = true;
+            break;
+          }
+          failed = true;
+          continue;
+        }
+        for (final g in more.groups) {
+          answered[g.key] = g;
+        }
+        youtube = more.youtube;
+      }
+    }
+    _watched = groups.toSet();
     final missing = {
       for (final g in groups)
         if (!answered.containsKey(g)) g
     };
-    for (final g in missing) {
-      if (_reportedMissing.add(g)) {
-        Log.warn('keep',
-            'the server did not answer for the download $g: it shows no server line (a wrong id looks like this)');
+    if (readAll) {
+      for (final g in missing) {
+        if (_reportedMissing.add(g)) {
+          Log.warn('keep',
+              'the server did not answer for the download $g: it shows no server line (a wrong id looks like this)');
+        }
       }
     }
     state = state.copyWith(
       groups: answered,
-      youtube: watched.youtube,
-      restingUntil: () => _until(watched.youtube),
+      youtube: youtube,
+      restingUntil: () => _until(youtube),
       answered: true,
-      stale: false,
-      missing: missing,
+      stale: failed,
+      missing: readAll ? missing : state.missing,
     );
 
     if (!_hasAsk) return;
@@ -336,21 +374,35 @@ class KeepController extends Notifier<KeepState> {
     ];
     if (todo.isEmpty) return;
     _asked.addAll(todo);
-    final asked = (await api.askKeep(todo)).valueOrNull;
-    if (generation != _generation) return;
-    if (asked == null) {
-      // Not heard (a line that dropped): the next look asks again.
-      _asked.removeAll(todo);
-      return;
+    for (final part in _partsFrom(todo)) {
+      final asked = (await api.askKeep(part)).valueOrNull;
+      if (generation != _generation) return;
+      if (asked == null) {
+        // Not heard (a line that dropped): the next look asks again (asking is safe to repeat).
+        _asked.removeAll(todo);
+        return;
+      }
+      state = state.copyWith(
+        groups: {
+          ...state.groups,
+          for (final g in asked.progress.groups) g.key: g,
+        },
+        youtube: asked.progress.youtube,
+        restingUntil: () => _until(asked.progress.youtube),
+      );
     }
-    state = state.copyWith(
-      groups: {
-        ...state.groups,
-        for (final g in asked.progress.groups) g.key: g,
-      },
-      youtube: asked.progress.youtube,
-      restingUntil: () => _until(asked.progress.youtube),
-    );
+  }
+
+  /// [groups] in the parts the server takes, from [start] on: at most [maxKeepGroups] each.
+  static Iterable<List<KeepGroupKey>> _partsFrom(List<KeepGroupKey> groups,
+      [int start = 0]) sync* {
+    for (var i = start; i < groups.length; i += maxKeepGroups) {
+      yield groups.sublist(
+          i,
+          i + maxKeepGroups > groups.length
+              ? groups.length
+              : i + maxKeepGroups);
+    }
   }
 
   /// Something the server can still be asked for: songs waiting in its queue, or ones nobody fetched. (A song whose keep failed is not tried by an

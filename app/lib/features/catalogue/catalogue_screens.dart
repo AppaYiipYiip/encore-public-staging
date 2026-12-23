@@ -388,6 +388,7 @@ class CatalogueAlbumScreen extends ConsumerWidget {
             saves.phase == ReleasePhase.saved &&
             saves.download)
           DownloadStatus(
+              name: album.title,
               target: DownloadTarget.release('cat:$albumId', saves.refIds)),
       ],
       actions: Row(
