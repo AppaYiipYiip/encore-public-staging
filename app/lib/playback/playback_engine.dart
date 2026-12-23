@@ -82,6 +82,7 @@ class PlaybackEngine implements PlaybackFacade {
     this.maxConsecutiveFailures = 3,
     this.loadTimeout = const Duration(seconds: 12),
     this.seekTimeout = const Duration(seconds: 8),
+    this.lookTimeout = const Duration(seconds: 20),
     PeriodicTimerFactory? periodicTimer,
     bool Function()? moreComing,
     ServerReachability Function()? reachability,
@@ -179,6 +180,12 @@ class PlaybackEngine implements PlaybackFacade {
   /// (just_audio 0.9.46: its error does not answer the waiting seek): waiting without a limit held the command queue for good, and nothing
   /// could be played until the app was started anew (B-153, seen on an emulator: a drag with the network gone).
   final Duration seekTimeout;
+
+  /// The longest one outside answer is waited for while a wait runs - the look at the server, the question before trying again. An
+  /// answer that comes after it is left for lost: it would be acted on too late. Without this a look that never returns held the
+  /// next one for ever (the server came back and the song did not start), and a question that never answered stopped the ten
+  /// minutes' clock (walk of PR B, 23 Dec 2026).
+  final Duration lookTimeout;
 
   /// Completed by a failure of the platform player while a seek is waited for: that seek will not be answered.
   Completer<void>? _seekFailed;
@@ -1448,7 +1455,18 @@ class PlaybackEngine implements PlaybackFacade {
       if (ask != null) {
         // Asked outside the command queue: the answer may have this player given up, and a pause or a press must act meanwhile.
         final wait = _waits;
-        final told = await ask(item.id, _here);
+        TryAgain told;
+        try {
+          told = await ask(item.id, _here).timeout(lookTimeout);
+        } on TimeoutException {
+          // The question never answered: an answer now would come too late to be acted on. Keep waiting,
+          // and keep the clock running (the next check gives up at the ten minutes like any other).
+          Log.info('playback',
+              'the question before trying again did not answer in ${lookTimeout.inSeconds} s; left for lost');
+          if (_disposed || _waitingSince != waiting) return;
+          _scheduleServerRetry();
+          return;
+        }
         // A press, a pause or another load meanwhile: whatever that did stands.
         if (_disposed ||
             wait != _waits ||
@@ -1648,7 +1666,11 @@ class PlaybackEngine implements PlaybackFacade {
     _serverLookPending = true;
     var answers = false;
     try {
-      answers = await _serverAnswers();
+      answers = await _serverAnswers().timeout(lookTimeout);
+    } on TimeoutException {
+      // Left for lost: the answer would come too late to be acted on, and the next check must be free to ask again.
+      Log.info('playback',
+          'the look at the server did not answer in ${lookTimeout.inSeconds} s; left for lost');
     } on Object catch (error) {
       Log.warn('playback', 'asking whether the server answers failed', error);
     } finally {

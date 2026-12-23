@@ -158,6 +158,7 @@ class Harness {
     Map<String, TrackRow>? library,
     Duration loadTimeout = const Duration(seconds: 12),
     Duration seekTimeout = const Duration(seconds: 8),
+    Duration lookTimeout = const Duration(seconds: 20),
     Future<TrackRow?> Function(String artist, String title, String? album)?
         findByName,
     Duration lookupBudget = const Duration(seconds: 4),
@@ -185,6 +186,7 @@ class Harness {
       moreComing: () => h.moreComing,
       loadTimeout: loadTimeout,
       seekTimeout: seekTimeout,
+      lookTimeout: lookTimeout,
       // The harness keeps its four facts and builds the ONE state from them, the way the app does (docs/31 section 2a).
       reachability: () => h.state(),
       recheck: () async {
@@ -5058,8 +5060,9 @@ void main() {
 
   group('a wait is not a load (walk of PR B, 23 Dec 2026)', () {
     /// A song that was playing fails while the server is silent: it waits for the server and asks it again by itself.
-    Future<Harness> waitingForTheServer() async {
-      final h = await Harness.start();
+    Future<Harness> waitingForTheServer(
+        {Duration lookTimeout = const Duration(seconds: 20)}) async {
+      final h = await Harness.start(lookTimeout: lookTimeout);
       await h.engine.playTracks(h.tracks.sublist(0, 3));
       h.serverUp = false;
       h.backend.failCurrent();
@@ -5087,6 +5090,79 @@ void main() {
       expect(h.engine.startOnItsWay, isFalse);
       h.serverGate!.complete();
       await h.settle();
+      await h.dispose();
+    });
+
+    test(
+        'a look that never returns is left for lost: the next retry asks again and the song plays',
+        () async {
+      final h = await waitingForTheServer(
+          lookTimeout: const Duration(milliseconds: 50));
+      final before = h.serverAsked;
+      h.serverGate = Completer<void>(); // the next look hangs for ever
+      while (h.serverAsked <= before) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      h.serverGate = null; // the looks after it are not held
+      h.serverUp = true;
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      await h.settle();
+
+      expect(h.backend.state.playing, isTrue,
+          reason:
+              'the look was left for lost and the next retry really asked again');
+      await h.dispose();
+    });
+
+    test(
+        'a question before trying again that never answers does not stop the clock',
+        () async {
+      final h = await waitingForTheServer(
+          lookTimeout: const Duration(milliseconds: 50));
+      final saidSoFar = h.notices.length;
+      final loads = h.backend.setSourcesCount;
+      final answer = Completer<TryAgain>();
+      h.engine.askBeforeTryingAgain = (song, here) => answer.future;
+      // The question goes out at once and hangs; the clock passes the limit while it hangs.
+      unawaited(h.engine.networkChanged(online: true));
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      h.clock.advance(const Duration(minutes: 11));
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      await h.settle();
+
+      expect(h.notices.skip(saidSoFar).map((n) => n.message),
+          ["Can't reach your server yet. Check your connection and try again."],
+          reason:
+              'the ask was left for lost and the next check kept the ten minutes');
+      answer.complete(const TryAgain.go()); // an answer after the give-up
+      await h.settle();
+      expect(h.backend.state.playing, isFalse,
+          reason: 'a late answer starts nothing');
+      expect(h.backend.setSourcesCount, loads);
+      await h.dispose();
+    });
+
+    test(
+        'a question that hangs once is left for lost and the next retry goes on',
+        () async {
+      final h = await waitingForTheServer(
+          lookTimeout: const Duration(milliseconds: 50));
+      var asks = 0;
+      h.engine.askBeforeTryingAgain = (song, here) {
+        asks++;
+        // The first question hangs; the next one says the music may go on here.
+        return asks == 1
+            ? Completer<TryAgain>().future
+            : Future.value(const TryAgain.go());
+      };
+      h.serverUp = true;
+      h.clock.advance(const Duration(minutes: 1));
+      unawaited(h.engine.networkChanged(online: true));
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      await h.settle();
+
+      expect(h.backend.state.playing, isTrue,
+          reason: 'the retry after the lost question asked again and loaded');
       await h.dispose();
     });
 
