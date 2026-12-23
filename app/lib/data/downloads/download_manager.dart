@@ -704,8 +704,8 @@ class DownloadManager {
   static const _headBytes = 512;
 
   /// The most bytes read to find an MP3's first frame behind its tag (this check only, never the text
-  /// check): a tag of lyrics or a picture is usually a few kilobytes; past this the asked rate stands,
-  /// as it did before any frame was read.
+  /// check): a tag of lyrics or a picture is usually a few kilobytes; past this no frame is found
+  /// and the length is not checked.
   static const int _mostFrameHeadBytes = 1024 * 1024;
 
   /// Deletes a file, and only says so when it cannot: the caller ends the row anyway, and a file
