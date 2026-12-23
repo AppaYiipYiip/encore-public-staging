@@ -116,11 +116,11 @@ def test_behind_a_tunnel_the_link_is_written_with_the_scheme_the_visitor_used(ri
 
     body = rig.client.get(
         join_url(code),
-        headers={"Host": "our-music.tail1234.ts.net", "X-Forwarded-Proto": "https", "User-Agent": ANDROID},
+        headers={"Host": "our-music.example.test", "X-Forwarded-Proto": "https", "User-Agent": ANDROID},
     ).text
 
-    assert f"intent://our-music.tail1234.ts.net{join_url(code)}#Intent;scheme=https;" in body
-    assert f"https://our-music.tail1234.ts.net{join_url(code)}" in body
+    assert f"intent://our-music.example.test{join_url(code)}#Intent;scheme=https;" in body
+    assert f"https://our-music.example.test{join_url(code)}" in body
 
 
 def test_the_page_never_reaches_the_music_server(rig: Rig, music: RecordingMusicServer) -> None:
@@ -354,7 +354,7 @@ def test_the_origin_is_only_what_a_browser_could_have_used() -> None:
 def test_without_a_usable_host_the_page_still_says_what_to_do_but_offers_no_link() -> None:
     body = page.valid_page(
         server_name="Our music",
-        invited_by="marwa",
+        invited_by="mia",
         code="ABCD-EFGH-IJKL",
         origin=None,
         key=None,

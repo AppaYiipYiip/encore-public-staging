@@ -131,9 +131,9 @@ def test_a_case_variant_of_a_name_is_slowed_for_the_same_account(rig: Rig) -> No
 
 def test_a_refused_wrong_password_says_how_long_to_wait(rig: Rig) -> None:
     """The sentence carries the wait the server computed, rounded up to whole seconds (the same number as retryAfterMs)."""
-    rig.attack_the_account("marwa")
+    rig.attack_the_account("nina")
 
-    refused = rig.wrong("marwa", 777, address="198.51.100.9")
+    refused = rig.wrong("nina", 777, address=GATEWAY)
 
     error = refused.json()["error"]
     seconds = -(-error["retryAfterMs"] // 1000)  # rounded up, as a person counts it

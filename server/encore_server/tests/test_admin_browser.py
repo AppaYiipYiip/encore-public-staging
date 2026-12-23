@@ -325,6 +325,14 @@ def test_the_first_run_page_makes_the_owner_and_lands_signed_in(fresh_server: Se
         assert browser.text(".amain h1") == "What now"
         first = browser.text(".amain")
         assert "The phone app has no public download yet." in first and server.base in first and "Invite someone" in first
+        assert "Put your music files" in first, "the page says what to do, not only what is"
+        # at phone width nothing scrolls sideways: the address breaks anywhere instead of pushing the page out
+        browser.call("Emulation.setDeviceMetricsOverride", width=390, height=800, deviceScaleFactor=1, mobile=True)
+        browser.wait("document.querySelector('.keybox.addr')")
+        assert browser.js("document.documentElement.scrollWidth <= window.innerWidth") is True, browser.js(
+            "document.documentElement.scrollWidth + ' > ' + window.innerWidth"
+        )
+        browser.call("Emulation.clearDeviceMetricsOverride")
         # Home, from the rail
         browser.click(".arail button", "Home")
         browser.wait("document.querySelector('.hrow')")
@@ -416,3 +424,83 @@ def test_the_away_page_never_offers_to_set_tailscale_up_and_only_flips_a_set_up_
         browser.js("document.getElementById('away-on').click();")
         browser.wait("document.querySelector('[role=status]').textContent.indexOf('The away address is on.') === 0")
         assert "The server restarts" in browser.text("[role=status]") and helper.calls.count("away.on") == 1
+
+
+# ---------------------------------------------------------------------------------------------------------------------- Home when the server is off
+
+
+@pytest.fixture()
+def stoppable_server(tmp_path: Path) -> Iterator[tuple[Server, uvicorn.Server, threading.Thread]]:
+    """A server of its own that a test may stop: a real offline Home needs the server to really go away, and the shared one must keep serving."""
+    verifier = FakeVerifier()
+    admin = FakeAdmin(verifier)
+    settings = Settings(
+        data_dir=tmp_path / "data",
+        music_dir=tmp_path / "music",
+        navidrome_url="http://navidrome.invalid",
+        youtube=False,
+        server_name="Our music",
+    )
+    app = create_app(settings, verifier=verifier, navidrome_admin=admin)  # type: ignore[arg-type]
+    running = uvicorn.Server(uvicorn.Config(app, host="localhost", port=0, log_level="warning"))
+    thread = threading.Thread(target=running.run, daemon=True)
+    thread.start()
+    deadline = time.monotonic() + 15
+    while not running.started and time.monotonic() < deadline:
+        time.sleep(0.05)
+    assert running.started, "the test server did not start"
+    port = running.servers[0].sockets[0].getsockname()[1]
+    try:
+        yield Server(f"http://localhost:{port}", verifier, admin), running, thread
+    finally:
+        running.should_exit = True
+        running.force_exit = True
+        thread.join(timeout=5)
+
+
+def test_home_never_says_all_is_well_after_a_failed_check(
+    stoppable_server: tuple[Server, uvicorn.Server, threading.Thread],
+) -> None:
+    """H1: when the server goes away the summary says the check failed, the last answer is marked stale and its green turns grey - not left as a happy picture."""
+    server, running, thread = stoppable_server
+    with Browser(EXECUTABLE) as browser:  # type: ignore[arg-type]
+        sign_in_page(browser, server, "marwa", "pw-marwa")
+        browser.wait("document.querySelector('.hrow')")
+        assert "Everything is working." in browser.text(".ahead")
+        green = browser.js("getComputedStyle(document.querySelector('.hlist .dot.ok')).backgroundColor")
+        assert browser.js("document.querySelector('.hlist').classList.contains('stale')") is False
+
+        running.should_exit = True
+        thread.join(timeout=15)
+        assert not thread.is_alive(), "the server is really gone"
+        browser.js("document.dispatchEvent(new Event('visibilitychange'))")
+
+        browser.wait("document.getElementById('summary').innerText.includes('did not answer')")
+        assert "Check that it is on" in browser.text(".error")
+        assert browser.js("document.querySelector('.hlist').classList.contains('stale')") is True
+        grey = browser.js("getComputedStyle(document.querySelector('.hlist .dot.ok')).backgroundColor")
+        assert grey != green, "a green dot is not left green by a failed check"
+
+
+def test_a_late_failure_of_an_old_load_does_not_paint_over_a_newer_answer(server: Server) -> None:
+    """H2: a refresh and a visibility change overlap; the older load fails after the newer one answered - the page keeps the newer answer."""
+    with Browser(EXECUTABLE) as browser:  # type: ignore[arg-type]
+        sign_in_page(browser, server, "marwa", "pw-marwa")
+        browser.wait("document.querySelector('.hrow')")
+        browser.js("""
+            window.__realFetch = window.fetch;
+            let first = true;
+            window.fetch = (url, opts) => {
+              if (String(url).includes('/admin/health') && first) {
+                first = false;
+                return new Promise((resolve, reject) => setTimeout(() => reject(new TypeError('failed')), 1500));
+              }
+              return window.__realFetch(url, opts);
+            };
+            document.dispatchEvent(new Event('visibilitychange'));  // the older load: it fails late
+            document.dispatchEvent(new Event('visibilitychange'));  // the newer load: it answers
+        """)
+        browser.pump(2.5)
+        assert "did not answer" not in browser.text("#summary"), browser.text("#summary")
+        assert browser.js("document.querySelector('.hlist').classList.contains('stale')") is False
+
