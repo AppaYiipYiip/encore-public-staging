@@ -557,6 +557,7 @@ class _CatalogueSongRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
+    final facade = ref.watch(playbackFacadeProvider);
     final playing = ref.watch(playbackSnapshotProvider).value;
     final portal = ref.watch(requestPortalOfferedProvider);
     final status = ref.watch(instantStatusProvider(track.id));
@@ -582,7 +583,13 @@ class _CatalogueSongRow extends ConsumerWidget {
       onTap: () {
         if (adding) {
           onTap();
-        } else if (!isThis && !working) {
+        } else if (isThis) {
+          // The row of the current song: playing, a tap does nothing (no
+          // pause, no restart); paused, it goes on, as it always did.
+          if (!(playing?.isPlaying ?? false)) {
+            unawaited(facade.togglePlayPause());
+          }
+        } else if (!working) {
           onTap();
         }
       },

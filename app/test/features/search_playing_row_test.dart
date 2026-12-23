@@ -80,6 +80,54 @@ void main() {
     await closeApp(tester, app.db);
   });
 
+  testWidgets('a tap on the catalogue row that is paused resumes it', (
+    tester,
+  ) async {
+    const track = CatalogueTrack(
+      id: 'dz-1',
+      title: 'Kodama Dreams',
+      artistName: 'Someone Else',
+    );
+    final catalogue = FakeCatalogue(const CatalogueResults(tracks: [track]));
+    final app = await pumpApp(
+      tester,
+      playing: const PlaybackSnapshot(
+        track: NowPlayingTrack(
+          id: 'dz-1',
+          title: 'Kodama Dreams',
+          artist: 'Someone Else',
+        ),
+        isPlaying: false,
+      ),
+      overrides: [catalogueClientProvider.overrideWithValue(catalogue)],
+    );
+
+    await tester.tap(find.text('Search').last);
+    await settle(tester);
+    await tester.enterText(find.byType(TextField), 'Periphery');
+    await tester.pump(const Duration(milliseconds: 90));
+    await tester.pump(const Duration(milliseconds: 600));
+    await settle(tester);
+
+    final row = find.descendant(
+      of: find.byType(SearchResultsView),
+      matching: find.text('Kodama Dreams'),
+    );
+    expect(row, findsOneWidget);
+
+    await tester.tap(row);
+    await settle(tester);
+
+    expect(
+      app.facade.calls,
+      contains('toggle'),
+      reason: 'the row is the current song, paused: a tap goes on listening, '
+          'as it did before the repair (calls: ${app.facade.calls})',
+    );
+
+    await closeApp(tester, app.db);
+  });
+
   testWidgets('a tap on a catalogue row that is not playing still acts', (
     tester,
   ) async {

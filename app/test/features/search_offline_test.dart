@@ -10,6 +10,7 @@ import 'package:encore/features/providers.dart'
     show downloadedIdsProvider, onPhoneProvider;
 import 'package:encore/features/requests/request_providers.dart'
     show catalogueClientProvider;
+import 'package:encore/features/search/search_screen.dart' show RecentSearches;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -85,10 +86,11 @@ void main() {
     testWidgets(
         'no network: the hint says what can be searched, the genre tiles are dimmed, the recent searches stay, and nothing is added',
         (tester) async {
-      SharedPreferences.setMockInitialValues({
-        'encore.recent_searches': ['pink floyd']
-      });
       final app = await pumpApp(tester, overrides: away(_Away.noNetwork));
+      // The recents of the account in use, as Search keeps them: one list per account.
+      final prefs = await SharedPreferences.getInstance();
+      await prefs
+          .setStringList(RecentSearches.keyFor(app.serverId), ['pink floyd']);
       await openSearch(tester);
       // The strip has said it once; the page itself must not need it.
       await tester.pump(const Duration(seconds: 6));
