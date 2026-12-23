@@ -19,6 +19,7 @@ services and the checks that are still open are in [`docs/25-licences-and-third-
 | FastAPI, Starlette, uvicorn | MIT, BSD-3-Clause, BSD-3-Clause |
 | `pyrage` (Python; wraps the `rage` library, the age file format) | MIT |
 | `cryptography` (Python) | Apache-2.0 or BSD-3-Clause |
+| Pillow (cleans an uploaded picture before it is kept) | HPND (Historical Permission Notice and Disclaimer) |
 | mutagen (audio tags) | GPL-2.0-or-later (compatible with GPL-3.0) |
 | yt-dlp | The Unlicense |
 | ytmusicapi | MIT |
