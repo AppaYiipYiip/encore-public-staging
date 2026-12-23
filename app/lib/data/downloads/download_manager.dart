@@ -898,6 +898,10 @@ class DownloadManager {
     final size = await _transport.fileSize(absolute);
     if (size == null) {
       await _deleteQuietly(absolute);
+      // A completion replayed after its refresh was recorded: the `.new` file
+      // is gone because it was swapped in, and the row is done with its copy.
+      // That is no failed refresh, and it must not spend an attempt.
+      if (row.state == DownloadState.done && _isRefresh(row)) return;
       await _giveUp(trackId, isRefresh, 'Downloaded file is empty');
       return;
     }
@@ -961,7 +965,8 @@ class DownloadManager {
           relativePath: relative,
           absolutePath: absolute,
           start: start,
-          size: size);
+          size: size,
+          hasCopy: _isRefresh(row));
     }
     if (reason != null) {
       await _deleteQuietly(absolute);
@@ -1055,12 +1060,16 @@ class DownloadManager {
   ///
   /// [start] is what the transfer was STARTED for, never the live track row: a sync may have changed it while the
   /// transfer ran, and after a restart it is all the completion has (the downloader kept it with the task).
+  ///
+  /// [hasCopy] is whether a copy of the song is already on the phone: an equal-short MP3 is then never kept, because
+  /// it would replace (or delete, at another format) a good copy and never be fetched again.
   Future<String?> _endReason(
     String trackId, {
     required String relativePath,
     required String absolutePath,
     required TransferStart start,
     required int size,
+    required bool hasCopy,
   }) async {
     final extension = start.extension.toLowerCase();
     if (_extensionOf(relativePath) != extension) {
@@ -1082,6 +1091,13 @@ class DownloadManager {
       if (least == null || size >= least) {
         _shortTries.remove(trackId);
         return null;
+      }
+      if (hasCopy) {
+        // A copy of the song is already on the phone: a cut MP3 never replaces
+        // it, however often the same short answer comes. The refresh keeps its
+        // back-off (a failed download's), and the copy stays playable.
+        _shortTries.remove(trackId);
+        return 'Downloaded file is incomplete ($size of about $least bytes)';
       }
       final before = _shortTries[trackId];
       final times =

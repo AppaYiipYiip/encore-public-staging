@@ -12,19 +12,6 @@ class AudioTarget {
 
   /// The extension of the file that is written, and what its first bytes must look like.
   final String extension;
-
-  @override
-  bool operator ==(Object other) =>
-      other is AudioTarget &&
-      other.original == original &&
-      other.extension == extension;
-
-  @override
-  int get hashCode => Object.hash(original, extension);
-
-  @override
-  String toString() =>
-      'AudioTarget(${original ? 'original' : 'transcode'}, .$extension)';
 }
 
 /// Audio quality policies for streaming and downloads (ADR-036).

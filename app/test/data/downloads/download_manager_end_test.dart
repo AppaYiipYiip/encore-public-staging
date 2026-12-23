@@ -200,6 +200,92 @@ void main() {
     );
   });
 
+  test('an equal-short MP3 refresh is never kept: the copy on the phone stays',
+      () async {
+    await track('t1', durationSec: 600);
+    await repo.pin(PinTargetType.track, 't1', quality: AudioQuality.compatible);
+    await manager.reconcile();
+    expect(transport.requestFor('t1').relativePath, endsWith('.mp3'));
+
+    // A whole MP3 is on the phone: 90 % of 600 s at 192 kbit/s.
+    const whole = 600 * 192 * 125 * 9 ~/ 10;
+    transport.complete('t1', size: whole);
+    await manager.settled();
+    final old = (await rowOf('t1')).localPath!;
+    expect(transport.files[old], whole);
+
+    // The song changed: every refresh comes back cut at the SAME size.
+    await (db.update(db.tracks)..where((t) => t.id.equals('t1'))).write(
+      const TracksCompanion(audioKey: Value('key-t1-new')),
+    );
+    for (var i = 0; i < 3; i++) {
+      await manager.reconcile();
+      final refresh = transport.requestFor('t1').relativePath;
+      expect(refresh, endsWith('.mp3.new'));
+      transport.complete('t1', size: 5000);
+      await manager.settled();
+
+      final row = await rowOf('t1');
+      expect(row.state, DownloadState.done);
+      expect(row.localPath, old,
+          reason: 'the good copy is still the one to play');
+      expect(row.sourceAudioKey, 'key-t1',
+          reason: 'a cut file is not the song');
+      expect(transport.files[old], whole,
+          reason: 'the good copy was replaced by a cut file');
+      expect(transport.files.containsKey('/app/$refresh'), isFalse,
+          reason: 'the cut file is deleted, the copy is not');
+      expect(row.attempts, i + 1);
+      expect(row.lastError, contains('incomplete'));
+      clock.advance(Duration(minutes: 11 * (1 << i)));
+    }
+
+    // However often the same short answer comes, it is never accepted.
+    await manager.reconcile();
+    transport.complete('t1', size: 5000);
+    await manager.settled();
+    expect((await rowOf('t1')).localPath, old);
+    expect(transport.files[old], whole);
+  });
+
+  test(
+      'an equal-short MP3 refresh never deletes an Opus copy: the format changed',
+      () async {
+    await track('t1', durationSec: 600);
+    await repo.pin(PinTargetType.track, 't1', quality: AudioQuality.high);
+    await manager.reconcile();
+    transport.complete('t1', size: 4000);
+    await manager.settled();
+    final old = (await rowOf('t1')).localPath!;
+    expect(old, endsWith('.opus'));
+
+    // The song changed and the person switched to Compatible: the refresh is MP3.
+    await (db.update(db.tracks)..where((t) => t.id.equals('t1'))).write(
+      const TracksCompanion(audioKey: Value('key-t1-new')),
+    );
+    await repo.pin(
+      PinTargetType.track,
+      't1',
+      quality: AudioQuality.compatible,
+    );
+    for (var i = 0; i < 3; i++) {
+      await manager.reconcile();
+      final refresh = transport.requestFor('t1').relativePath;
+      expect(refresh, endsWith('.mp3.new'));
+      transport.complete('t1', size: 5000);
+      await manager.settled();
+
+      final row = await rowOf('t1');
+      expect(row.state, DownloadState.done);
+      expect(row.localPath, old,
+          reason: 'the Opus copy is still the one to play');
+      expect(transport.files[old], 4000,
+          reason: 'the good Opus copy was deleted for a cut MP3');
+      expect(transport.files.containsKey('/app/$refresh'), isFalse);
+      clock.advance(Duration(minutes: 11 * (1 << i)));
+    }
+  });
+
   test(
     'a converted MP3 of a DIFFERENT size each time keeps being refused',
     () async {
@@ -300,6 +386,47 @@ void main() {
       reason: 'the half file is deleted, the copy is not',
     );
     expect(transport.files.containsKey(old), isTrue);
+  });
+
+  test(
+      'a completion replayed after its refresh finished writes no error on '
+      'the done row', () async {
+    await track('t1');
+    await repo.pin(PinTargetType.track, 't1', quality: AudioQuality.high);
+    await manager.reconcile();
+    transport.complete('t1', size: 4000);
+    await manager.settled();
+
+    await (db.update(db.tracks)..where((t) => t.id.equals('t1'))).write(
+      const TracksCompanion(audioKey: Value('key-t1-new')),
+    );
+    await manager.reconcile();
+    final req = transport.requestFor('t1');
+    expect(req.relativePath, endsWith('.new'));
+    transport.complete('t1', size: 4000);
+    await manager.settled();
+    final done = await rowOf('t1');
+    expect(done.state, DownloadState.done);
+    expect(done.attempts, 0);
+
+    // The same last word once more, as a restart replays it: its `.new` file
+    // is gone (it was swapped in), which must not be read as a failed refresh.
+    transport.send(TransferUpdate(
+      taskId: req.taskId,
+      status: TransferStatus.complete,
+      relativePath: req.relativePath,
+      qualityId: req.qualityId,
+      start: req.start,
+    ));
+    await manager.settled();
+
+    final row = await rowOf('t1');
+    expect(row.state, DownloadState.done);
+    expect(row.lastError, isNull,
+        reason: 'the refresh was recorded; nothing failed');
+    expect(row.attempts, 0);
+    expect(row.localPath, done.localPath);
+    expect(transport.files[done.localPath], 4000);
   });
 
   test(
