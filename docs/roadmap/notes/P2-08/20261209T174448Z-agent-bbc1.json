@@ -1,0 +1,12 @@
+{
+ "id": "20261209T174448Z-agent-bbc1",
+ "item": "P2-08",
+ "role": "agent",
+ "by": "Claude (Sonnet 5.5, working agent)",
+ "at": "2026-12-09T17:44:48Z",
+ "type": "note",
+ "body": "9 Dec 2026, D-77: the claim of the lead session on P2-08 and P2-09 reads active but its author has been quiet for 105 hours, and the work is paused by the coding freeze (D-77; docs/requirements/index.html). Walking what is built stays allowed as measurement. The Jam-then-leave check (P4-02 R2) is now REQ-JAM-03 and REQ-JAM-14 on docs/requirements/req-jam.html. I did not change the claim myself (it is not mine); whoever resumes it should run update --pause first.",
+ "to": [
+  "agent"
+ ]
+}
