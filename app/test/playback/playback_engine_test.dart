@@ -3950,6 +3950,89 @@ void main() {
               'no "Can\'t reach your server" when the phone has no network');
       await h.dispose();
     });
+
+    test('a Play during the wait starts a new ten minutes', () async {
+      final h = await waitingFor(network: true);
+      h.clock.advance(const Duration(minutes: 9, seconds: 50));
+      await h.engine.play(); // "Not downloaded. Connect to play it."
+      await h.settle();
+
+      h.clock.advance(const Duration(
+          seconds: 15)); // past ten from the stop, 15 s from the press
+      back(h);
+      await h.engine.networkChanged(online: true);
+      await h.settle();
+      expect(h.backend.state.playing, isTrue);
+      await h.dispose();
+    });
+
+    test('a Next at minute nine gives the song it lands on its own ten minutes',
+        () async {
+      final h = await waitingFor(network: false);
+      h.clock.advance(const Duration(minutes: 9));
+      h.resolver.serverAway = true; // the server is away for the next song too
+      await h.engine.skipNext();
+      await h.settle();
+      expect(h.backend.state.playing, isFalse);
+
+      h.clock.advance(const Duration(
+          minutes: 9)); // 18 from the first stop, 9 from the Next
+      back(h);
+      await h.engine.networkChanged(online: true);
+      await h.settle();
+      expect(h.backend.state.playing, isTrue);
+      await h.dispose();
+    });
+
+    test(
+        'the sleep timer running out ends the wait: the server back starts nothing',
+        () async {
+      final h = await waitingFor(network: false);
+      await h.engine.setSleepTimer(const Duration(seconds: 2));
+      h.timers.last.fire();
+      h.timers.last.fire();
+      await h.settle();
+
+      h.clock.advance(const Duration(minutes: 2));
+      back(h);
+      await h.engine.networkChanged(online: true);
+      await h.settle();
+      expect(h.backend.state.playing, isFalse);
+      await h.dispose();
+    });
+
+    test(
+        'a slow answer to the question before trying again cannot start past the limit',
+        () async {
+      final h = await waitingFor(network: false);
+      h.serverUp = true;
+      h.engine.askBeforeTryingAgain = (song, here) async {
+        h.clock.advance(const Duration(minutes: 11)); // the answer comes late
+        return const TryAgain.go();
+      };
+      await h.engine.networkChanged(online: true);
+      await h.settle();
+      expect(h.backend.state.playing, isFalse);
+      await h.dispose();
+    });
+
+    test('a media button after the limit waits again, with its own ten minutes',
+        () async {
+      final h = await waitingFor(network: false);
+      h.clock.advance(const Duration(minutes: 11));
+      h.resolver.serverAway = true;
+      // The button while it waits reaches play(), through togglePlayPause.
+      await h.engine.togglePlayPause();
+      await h.settle();
+      expect(h.backend.state.playing, isFalse);
+
+      h.clock.advance(const Duration(minutes: 9));
+      back(h);
+      await h.engine.networkChanged(online: true);
+      await h.settle();
+      expect(h.backend.state.playing, isTrue);
+      await h.dispose();
+    });
   });
 
   group(

@@ -303,6 +303,8 @@ class PlaybackEngine implements PlaybackFacade {
     _loadingToPlay++;
     _tapsPending++;
     _pressBegins(_intent);
+    // A person's ask: if it ends in a wait, that wait gets its own ten minutes.
+    _waitSince = null;
     _emitAll();
     return command().whenComplete(() {
       _loadingToPlay--;
@@ -343,6 +345,10 @@ class PlaybackEngine implements PlaybackFacade {
   /// Runs [work], which the press of [intent] makes in order to make music.
   Future<T> _pressed<T>(int intent, Future<T> Function() work) async {
     _pressBegins(intent);
+    // A person's press (Play, Next, Previous, a song of the queue) is a fresh ask:
+    // if it ends in a wait, that wait gets its own ten minutes. A retry the
+    // engine makes by itself never comes through here, so it keeps the clock.
+    _waitSince = null;
     _emitSnapshot();
     try {
       return await work();
@@ -1372,6 +1378,8 @@ class PlaybackEngine implements PlaybackFacade {
 
   Future<void> _expireSleep() async {
     await _run(() async {
+      // The night is over: a waiting song must not start when the server returns.
+      _endWait();
       await _pause('the sleep timer ran out');
       await _backend.setVolume(_gainVolume);
       _publishSleep(SleepTimerStatus.off);
@@ -1443,6 +1451,14 @@ class PlaybackEngine implements PlaybackFacade {
             wait != _waits ||
             _waitingSince != waiting ||
             waiting != _intent) {
+          return;
+        }
+        // The question may have taken past the ten minutes: nothing starts then.
+        final askedSince = _waitSince;
+        if (askedSince != null &&
+            _clock.now().difference(askedSince) > _waitLimit) {
+          _endWait();
+          _emitAll();
           return;
         }
         if (told.answer == TryAgainAnswer.notYet) {
