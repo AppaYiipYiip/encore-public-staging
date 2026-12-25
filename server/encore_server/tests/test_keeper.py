@@ -627,11 +627,11 @@ def test_rs1_dl99_a_keep_the_music_server_has_not_found_does_not_hide_the_file_i
     """The library link finds the song while the keeper still waits for the music server, and the keeper then gives up on this try and attaches its own file
     with no music-server id. The song stayed `ready` in `keep/progress`, and the ref a phone reads named the id-less file: the phone waited for it for ever
     and its download stood at 99 %."""
-    ref = rig.make_ref()
+    ref = rig.make_ref(title="Invented Song", artists=["Nobody Band"], album="Made Up")
 
     def not_found_but_the_library_link_has_it(**_: object) -> None:
         with rig.db.tx() as conn:
-            refs.attach_file(conn, ref, navidrome_song_id="nd-library", path="Radiohead/tag-built.opus", codec="opus", bitrate_kbps=128)
+            refs.attach_file(conn, ref, navidrome_song_id="nd-library", path="Nobody Band/tag-built.opus", codec="opus", bitrate_kbps=128)
 
     rig.navidrome.find_song = not_found_but_the_library_link_has_it  # type: ignore[method-assign]
 

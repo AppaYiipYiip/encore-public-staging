@@ -12,6 +12,7 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
+from encore_server import refs
 from encore_server.api import create_app
 from encore_server.config import Settings
 from encore_server.ids import new_id
@@ -573,3 +574,21 @@ def test_saving_a_release_tells_each_song_in_words_for_the_one_who_saves(rig: Ri
 
     assert member == {"state": "queued"}, "nothing about the server's folders"
     assert host["reason"].startswith("Something went wrong, trying again: RuntimeError")
+
+
+def test_rs1_dl99_a_song_called_ready_is_sent_to_the_phone_with_a_file_to_ask_for(rig: Rig) -> None:
+    """The count and the ref are two answers to one phone, and they are checked together: a newer preferred row with no music-server id beside a linked one
+    must not leave the song `ready` with nothing to download."""
+    (ref,) = rig.songs("marwa", "Invented Song")
+    playlist = rig.playlist("marwa", [ref])
+    with rig.svc.db.tx() as conn:
+        refs.attach_file(conn, ref, navidrome_song_id="nd-linked", path="Nobody/tag-built.opus", codec="opus", bitrate_kbps=128)
+        refs.attach_file(conn, ref, navidrome_song_id=None, path="Encore/kept.opus", codec="opus", bitrate_kbps=128, source="youtube", path_real=True)
+
+    group = only(rig.ask("marwa", {"kind": "playlist", "id": playlist}))
+    with rig.svc.db.read() as conn:
+        sent = refs.get_ref(conn, ref)
+
+    assert buckets(group) == (1, 0, 0, 0)
+    assert sent["file"]["navidromeSongId"] == "nd-linked"
+

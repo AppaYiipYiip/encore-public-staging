@@ -53,6 +53,7 @@ class PinState {
     this.confirmedEmpty = false,
     this.stopped = false,
     this.waitingForFile = 0,
+    this.movable = 0,
   });
 
   static const PinState none = PinState();
@@ -72,9 +73,12 @@ class PinState {
   /// "downloading", not "waiting" and not "needs attention": what did not come is still counted, and Resume is the one thing it offers.
   final bool stopped;
 
-  /// Of [active], the queued songs this phone has no file to ask for (an Encore server has not told it of one). They move only when the server
-  /// sends the file; a transfer cannot start before that.
+  /// The songs (each once, however often the download lists it) this phone has no file to ask for: queued with no file named by an Encore
+  /// server, or with no download row at all (a playlist entry whose song is gone or has not arrived). Nothing on the phone can move them.
   final int waitingForFile;
+
+  /// The entries the phone can still bring by itself: a transfer running, a queued song with a file to ask for, a copy to be refreshed.
+  final int movable;
 
   PinPhase get phase {
     if (!pinned) return PinPhase.off;
@@ -100,11 +104,12 @@ class PinState {
       other.bytes == bytes &&
       other.confirmedEmpty == confirmedEmpty &&
       other.stopped == stopped &&
-      other.waitingForFile == waitingForFile;
+      other.waitingForFile == waitingForFile &&
+      other.movable == movable;
 
   @override
   int get hashCode => Object.hash(pinned, total, done, active, failed, bytes,
-      confirmedEmpty, stopped, waitingForFile);
+      confirmedEmpty, stopped, waitingForFile, movable);
 
   @override
   String toString() => 'PinState($phase, $done/$total, active: $active, '
@@ -206,11 +211,17 @@ SELECT
   (SELECT COUNT(*) FROM m JOIN downloads d
      ON d.server_id = ?1 AND d.track_id = m.id
     AND d.state IN (${DownloadState.queued}, ${DownloadState.downloading})) AS active,
+  (SELECT COUNT(DISTINCT m.id) FROM m LEFT JOIN downloads d
+     ON d.server_id = ?1 AND d.track_id = m.id
+    LEFT JOIN tracks t ON t.server_id = ?1 AND t.id = m.id
+    WHERE d.track_id IS NULL
+       OR (d.state = ${DownloadState.queued} AND t.file_id IS NULL)) AS waiting_for_file,
   (SELECT COUNT(*) FROM m JOIN downloads d
      ON d.server_id = ?1 AND d.track_id = m.id
-    AND d.state = ${DownloadState.queued}
     LEFT JOIN tracks t ON t.server_id = ?1 AND t.id = m.id
-    WHERE t.file_id IS NULL) AS waiting_for_file,
+    WHERE d.state = ${DownloadState.downloading}
+       OR (d.state = ${DownloadState.queued} AND t.file_id IS NOT NULL)
+       OR (d.state = ${DownloadState.done} AND d.stale = 1)) AS movable,
   (SELECT COUNT(*) FROM m JOIN downloads d
      ON d.server_id = ?1 AND d.track_id = m.id
     AND d.state = ${DownloadState.failed}) AS failed,
@@ -244,6 +255,7 @@ SELECT
               done: row.read<int>('done'),
               active: row.read<int>('active'),
               waitingForFile: row.read<int>('waiting_for_file'),
+              movable: row.read<int>('movable'),
               failed: row.read<int>('failed'),
               bytes: row.read<int>('bytes'),
               // A playlist is empty when the server says it holds no songs; "no entries on this phone yet" is a playlist whose songs are

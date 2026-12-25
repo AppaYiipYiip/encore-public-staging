@@ -129,7 +129,7 @@ void main() {
         'RS1-dl99: songs that wait for a file the server never names are told of after a while, not at once and not never',
         () async {
       server.keepGroups['playlist:pl_1'] =
-          groupJson('playlist', 'pl_1', total: 189, ready: 189);
+          groupJson('playlist', 'pl_1', total: 190, ready: 190);
       const walk = PinState(
           pinned: true, total: 190, done: 189, active: 1, waitingForFile: 1);
 

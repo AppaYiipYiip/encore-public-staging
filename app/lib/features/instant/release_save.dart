@@ -372,7 +372,13 @@ final releaseResumeProvider = FutureProvider<int>((ref) async {
 final releasePinStateProvider =
     Provider.autoDispose.family<PinState, String>((ref, joined) {
   var pinned = false;
-  var total = 0, done = 0, active = 0, failed = 0, bytes = 0, waiting = 0;
+  var total = 0,
+      done = 0,
+      active = 0,
+      failed = 0,
+      bytes = 0,
+      waiting = 0,
+      movable = 0;
   // A release is stopped by the one rule of `releaseIsStopped`: when ANY pinned song of it is held (N-39).
   final pinnedSongStopped = <bool>[];
   for (final id in joined.isEmpty ? const <String>[] : joined.split(',')) {
@@ -384,6 +390,7 @@ final releasePinStateProvider =
     done += s.done;
     active += s.active;
     waiting += s.waitingForFile;
+    movable += s.movable;
     failed += s.failed;
     bytes += s.bytes;
   }
@@ -393,6 +400,7 @@ final releasePinStateProvider =
       done: done,
       active: active,
       waitingForFile: waiting,
+      movable: movable,
       failed: failed,
       bytes: bytes,
       stopped: releaseIsStopped(pinnedSongStopped));

@@ -80,6 +80,7 @@ class DownloadFacts {
     this.phoneActive = 0,
     this.phoneFailed = 0,
     this.phoneMovable = 0,
+    this.phoneWaitingForFile = 0,
     this.confirmedEmpty = false,
     this.serverKeeps = false,
     this.server,
@@ -95,10 +96,12 @@ class DownloadFacts {
   final int phoneActive;
   final int phoneFailed;
 
-  /// Of [phoneActive], those that can still arrive by the phone's own doing or that have not waited long enough to say otherwise: a transfer running,
-  /// a queued song with a file to ask for, and a queued song without one while the server may only not have answered yet. At 0, every song left
-  /// waits for a file the server has not named.
+  /// The entries that can still arrive by the phone's own doing, or that wait for a file but not for long enough yet to say anything (a song
+  /// just added looks like that until the server answers again). At 0, nothing on the phone moves.
   final int phoneMovable;
+
+  /// The songs, each once, that have waited long enough for a file the server has not named.
+  final int phoneWaitingForFile;
 
   /// The download was counted and holds no songs (as against songs that have not reached the phone yet).
   final bool confirmedEmpty;
@@ -303,16 +306,23 @@ DownloadLine _twoStages(DownloadFacts f) {
     return say(_didNotCome(done, total, failed), stuck: true);
   }
 
-  // The same end with nothing counted as failed (RS1-dl99): the server has nothing on the way and nothing more for this phone, yet songs of the
-  // download are missing and every one still queued waits for a file the server has not named (it counts fewer songs than the phone does). Without
-  // this the line said "Downloading to this phone" for ever. Retry asks the server and the phone again.
+  // The same end with nothing counted as failed (RS1-dl99): the server has nothing on the way, nothing on the phone moves, and songs are
+  // missing. Either they have waited long for a file the server never named (whatever the server says it holds: it may count them ready), or the
+  // server holds nothing more for this phone while rows still sit queued. Without this the line said "Downloading to this phone" for ever.
+  // Retry asks the server and the phone again.
   if (s != null &&
       s.total > 0 &&
-      settled &&
-      f.phoneActive > 0 &&
+      s.waiting == 0 &&
       f.phoneMovable == 0 &&
-      done < total) {
-    final lost = total - done;
+      done < total &&
+      (f.phoneWaitingForFile > 0 || (settled && f.phoneActive > 0))) {
+    // Songs that wait are counted once each, and the server's failed ones are among them.
+    final lost = f.phoneWaitingForFile > 0
+        ? (f.phoneWaitingForFile > s.failed
+                ? f.phoneWaitingForFile
+                : s.failed) +
+            f.phoneFailed
+        : total - done;
     return DownloadLine(_didNotCome(done, total, lost),
         phoneFraction: phone,
         serverFraction: tone,
