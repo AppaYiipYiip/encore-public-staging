@@ -675,6 +675,10 @@ class JamController extends Notifier<JamSession> {
     Log.debug('jam', 'press ${command.op} rev ${jam.rev}');
     final server = await ref.read(jamServerProvider.future);
     if (server == null) return false;
+    // A person's song into an empty Jam starts it (a list still arriving, `queued: false`, does not).
+    final starts = command.op == 'add' &&
+        command.json['queued'] != false &&
+        jam.queue.isEmpty;
     final press = server.press(command, baseRev: jam.rev);
     var result = await server.send(jam.id, press);
     if (result.failureOrNull is NetworkFailure) {
@@ -688,7 +692,15 @@ class JamController extends Notifier<JamSession> {
       if (failure is NotFoundFailure) unawaited(refresh());
       return false;
     }
-    if (state.jam?.id == jam.id) _take(answer);
+    if (state.jam?.id == jam.id) {
+      _take(answer);
+      // A server from before it starts such a song itself leaves it paused: Play is pressed for the person.
+      // Removal: when the oldest server the app supports has the rule (board note on P4-02).
+      final now = state.jam;
+      if (starts && now != null && now.queue.isNotEmpty && !now.playing) {
+        await send(JamCommand.play());
+      }
+    }
     return true;
   }
 

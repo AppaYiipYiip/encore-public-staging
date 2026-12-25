@@ -606,7 +606,8 @@ def _add(state: State, command: dict[str, Any], who: _Who, now_ms: int) -> bool:
     if empty:
         state["queue"] = [entry]
         _go_to(state, 0, now_ms)
-        state["playing"] = where == "now"
+        # Nothing plays until somebody adds a song: the song a person adds then starts. A list still arriving is nobody's press.
+        state["playing"] = bool(entry.get("queued"))
         return True
     at = state["index"] + 1
     if where == "end":
