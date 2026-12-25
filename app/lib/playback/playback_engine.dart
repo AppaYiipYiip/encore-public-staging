@@ -289,11 +289,21 @@ class PlaybackEngine implements PlaybackFacade {
   bool _abandonedToPlay = false;
   int _abandonedIntent = 0;
 
+  /// Done once a song has been tapped: the queue being restored is about to be replaced, and its look-ups must not hold that up.
+  final Completer<void> _tapWaits = Completer<void>();
+
+  /// Says that a tapped song waits for this player, also before the engine has been asked to play it (the app hands the player out only after
+  /// [restore]).
+  void tapWaiting() {
+    if (!_tapWaits.isCompleted) _tapWaits.complete();
+  }
+
   /// The running tap's clock ([TapTiming]); `null` for everything the person did not tap a song for.
   TapTiming? _timing;
 
   TapTiming _newTap() {
     _taps++;
+    tapWaiting();
     final pending = _addressSuperseded;
     if (pending != null && !pending.isCompleted) pending.complete();
     final before = PerfMonitor.instance.take('play.tapped');
@@ -550,6 +560,7 @@ class PlaybackEngine implements PlaybackFacade {
   }) async {
     _persistDebounce?.cancel();
     _endWait();
+    _abandoned = false;
     await _backend.stop();
     _finishItem(); // what was heard until now, before its queue is replaced
     _queue.replacePlayOrder(items,
@@ -711,10 +722,12 @@ class PlaybackEngine implements PlaybackFacade {
       final album = what['album'];
       if (artist is! String || title is! String) continue;
       final left = catalogueLookupBudget - spent.elapsed;
-      if (left <= Duration.zero) break;
+      if (left <= Duration.zero || _tapWaits.isCompleted) break;
       try {
-        final row = await find(artist, title, album is String ? album : null)
-            .timeout(left);
+        final row = await Future.any<TrackRow?>([
+          find(artist, title, album is String ? album : null).timeout(left),
+          _tapWaits.future.then((_) => null),
+        ]);
         if (row != null) tracks[id] = row;
       } on TimeoutException {
         Log.warn('playback',

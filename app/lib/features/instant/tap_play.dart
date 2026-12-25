@@ -93,8 +93,12 @@ Future<void> tapPlayRun(
   final messenger = ScaffoldMessenger.maybeOf(ref.context);
   final tappedAt = Stopwatch()..start();
   if (items.isNotEmpty) {
+    final known = container.read(songMarksProvider);
     final marks = {
-      for (final t in items) t.id: container.read(songMarkProvider(t.id)),
+      for (final t in items)
+        t.id: known.containsKey(t.id)
+            ? container.read(songMarkProvider(t.id))
+            : null,
     };
     final tapped = !shuffle && startIndex >= 0 && startIndex < items.length
         ? items[startIndex]
@@ -173,7 +177,7 @@ Future<void> playLibraryTracks(
   final container = ProviderScope.containerOf(ref.context);
   final messenger = ScaffoldMessenger.maybeOf(ref.context);
   // Only a song the server has said something about is looked at. A provider for every row of a long list held the tap (W1: 0.9 s for 2,000
-  // songs on a PC) to learn that nothing is known about any of them.
+  // rows in a debug test run) to learn that nothing is known about any of them.
   final known = container.read(songMarksProvider);
   final marks = {
     for (final t in tracks)

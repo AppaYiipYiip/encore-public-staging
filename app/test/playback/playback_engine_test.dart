@@ -4262,6 +4262,39 @@ void main() {
     });
 
     test(
+        'a tap does not wait for the saved queue to look its streamed songs up',
+        () async {
+      final store = MemoryPlaybackStateStore();
+      final h = await Harness.start(store: store);
+      await h.engine.playStreamed([
+        StreamedTrack(
+            id: 'deezer:42',
+            title: 'Weird Fishes',
+            uri: stream,
+            artist: 'Radiohead'),
+      ]);
+      await h.engine.pause();
+      await h.settle();
+
+      // The next launch: the look-up does not answer, and its time limit is far away.
+      final h2 = await Harness.start(
+        store: store,
+        findByName: (artist, title, album) => Completer<TrackRow?>().future,
+        lookupBudget: const Duration(minutes: 1),
+      );
+      final restoring = h2.engine.restore();
+      final tap = h2.engine.playTracks(h2.tracks);
+      await h2.settle();
+
+      expect(h2.currentId, 't1');
+      expect(h2.backend.state.playing, isTrue);
+      await restoring;
+      await tap;
+      await h2.dispose();
+      await h.dispose();
+    });
+
+    test(
         'a lookup that never answers does not hold the restore: the queue still comes back',
         () async {
       final store = MemoryPlaybackStateStore();
