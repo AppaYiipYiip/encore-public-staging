@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:meta/meta.dart';
 
@@ -5,6 +7,8 @@ import '../../app/connection.dart' show serverReachabilityProvider;
 import '../../app/providers.dart';
 import '../../data/encore/encore_models.dart';
 import '../../data/repos/downloads_repository.dart';
+import '../../data/sync/sync_engine.dart' show SyncReason;
+import '../../data/sync/sync_scheduler.dart' show SyncStatus;
 import '../../domain/download_line.dart';
 import '../../domain/storage_guard.dart' show StorageVerdict;
 import '../instant/release_save.dart' show releasePinStateProvider;
@@ -101,6 +105,104 @@ final downloadPinStateProvider =
           PinState.none;
 });
 
+/// How long songs may wait for a file the server has not named before the phone checks. A song just added to a downloaded playlist is such a
+/// song until the server has heard of it and answered with new numbers.
+const Duration kWaitingForFileGrace = Duration(seconds: 60);
+
+final waitingForFileGraceProvider =
+    Provider<Duration>((ref) => kWaitingForFileGrace);
+
+/// Asks for a sync, for the check that follows the grace. Not [SyncReason.manual]: that one may browse the whole library again.
+final downloadSyncRequestProvider = Provider<void Function()>((ref) => () => ref
+    .read(sessionProvider)
+    .value
+    ?.scheduler
+    .requestSync(reason: SyncReason.scheduled));
+
+/// How many songs of a download wait for a file, read from the database as it is now. [downloadPinStateProvider] is a throttled stream, so right
+/// after a sync it can still show a song as waiting whose file has just arrived.
+final waitingForFileNowProvider =
+    Provider<Future<int> Function(DownloadTarget)>((ref) => (target) async {
+          final repo = ref.read(downloadsRepositoryProvider);
+          if (repo == null) return 0;
+          var waiting = 0;
+          for (final (type, id) in target.pins) {
+            waiting +=
+                (await repo.watchPinState(type, id).first).waitingForFile;
+          }
+          return waiting;
+        });
+
+/// How many songs of a download still had no file after the phone had looked: 0 until then. A slow sync is not a lost song, so three things
+/// come first, in order: the songs have waited [kWaitingForFileGrace] while the server had nothing on the way; no sync is running (one that
+/// was already under way may have read the server's files before this song was there); and a sync asked for after that has completed
+/// successfully. A sync that fails leaves the count at 0 until a later one succeeds. A change in the number of songs waiting or ready starts
+/// over.
+final waitedForFileProvider = NotifierProvider.autoDispose
+    .family<WaitedForFile, int, DownloadTarget>(WaitedForFile.new);
+
+class WaitedForFile extends Notifier<int> {
+  WaitedForFile(this.target);
+
+  final DownloadTarget target;
+
+  @override
+  int build() {
+    final waiting = ref.watch(downloadPinStateProvider(target)
+        .select((phone) => phone.waitingForFile));
+    final key = target.keepKey;
+    final server = key == null
+        ? null
+        : ref.watch(keepProvider.select((keep) {
+            final group = keep.of(key);
+            return group == null
+                ? null
+                : (ready: group.ready, coming: group.keeping + group.queued);
+          }));
+    if (waiting == 0 || server == null || server.coming > 0) return 0;
+
+    var over = false;
+    var due = false;
+    var asked = false;
+    var checked = false;
+    DateTime? successBefore;
+    SyncStatus? status;
+
+    Future<void> check() async {
+      final still = await ref.read(waitingForFileNowProvider)(target);
+      if (!over) state = still;
+    }
+
+    void step() {
+      final now = status;
+      if (!due || checked || now == null || now.isSyncing) return;
+      if (!asked) {
+        asked = true;
+        successBefore = now.lastSuccessAt;
+        ref.read(downloadSyncRequestProvider)();
+      } else if (now.lastSuccessAt != successBefore) {
+        checked = true;
+        unawaited(check());
+      }
+    }
+
+    // Listened to, not watched: every page of a sync changes the status, and a rebuild would start the grace over.
+    ref.listen(syncStatusProvider, (_, next) {
+      status = next.value;
+      step();
+    }, fireImmediately: true);
+    final timer = Timer(ref.watch(waitingForFileGraceProvider), () {
+      due = true;
+      step();
+    });
+    ref.onDispose(() {
+      over = true;
+      timer.cancel();
+    });
+    return 0;
+  }
+}
+
 /// The line under a download's title, the same on every screen: the phone's own table, what the server says about its stage, and why the phone waits.
 /// On a plain music server it is exactly the line the app has always shown. `null` when the person has not downloaded this.
 final downloadLineProvider =
@@ -112,11 +214,17 @@ final downloadLineProvider =
   final group = key == null ? null : keep.of(key);
   final stopping =
       ref.watch(stoppingProvider.select((s) => s.contains(target.key)));
+  // Only where the line can use it: an Encore server that has answered for this download.
+  final waited = group != null &&
+      phone.waitingForFile > 0 &&
+      ref.watch(waitedForFileProvider(target)) == phone.waitingForFile;
   final line = describeDownload(DownloadFacts(
     phoneDone: phone.done,
     phoneTotal: phone.total,
     phoneActive: phone.active,
     phoneFailed: phone.failed,
+    phoneMovable: waited ? phone.movable : phone.movable + phone.waitingForFile,
+    phoneWaitingForFile: waited ? phone.waitingForFile : 0,
     confirmedEmpty: phone.confirmedEmpty,
     stopped: phone.stopped,
     serverKeeps: keep.supported && key != null,
