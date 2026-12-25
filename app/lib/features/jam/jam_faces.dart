@@ -14,6 +14,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/logger.dart';
 import '../../data/db/app_database.dart';
 import '../../data/jam/jam_models.dart';
 import '../../design/tokens.dart';
@@ -168,6 +169,8 @@ class JamStageState extends ConsumerState<JamStage>
     if (!ticking) return;
     for (final f in frames) {
       if (smoothness.frame(f.buildDuration, f.rasterDuration)) {
+        Log.info('jam',
+            'frames are late: the Jam faces draw less (level ${smoothness.level})');
         if (smoothness.level >= 2) model.playing = false;
         if (mounted) setState(() {});
       }
@@ -300,12 +303,7 @@ class JamStageState extends ConsumerState<JamStage>
                 RepaintBoundary(
                   child: CustomPaint(
                     key: const ValueKey('jam-liquid'),
-                    painter: _Liquid(model,
-                        level: smoothness.level,
-                        // On a dark page colours are light and add up bright; on a light one they are laid over.
-                        blend: Theme.of(context).brightness == Brightness.dark
-                            ? BlendMode.screen
-                            : BlendMode.srcOver),
+                    painter: _Liquid(model, level: smoothness.level),
                     willChange: ticking,
                   ),
                 ),
@@ -504,18 +502,27 @@ class _Face extends StatelessWidget {
                 circle,
                 SizedBox(
                   height: 20,
-                  child: Text(
-                    more ? 'more' : body.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textScaler: TextScaler.noScaling,
-                    style: context.text.labelMedium?.copyWith(
-                      color: c.onBg,
-                      fontWeight: FontWeight.w700,
-                      shadows: [
-                        Shadow(color: c.bg, blurRadius: 6),
-                        Shadow(color: c.bg, blurRadius: 3),
-                      ],
+                  child: Center(
+                    // Its own patch of the page's colour: readable over the cover and the liquid, with no blur to draw.
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: c.bg.withValues(alpha: 0.72),
+                        borderRadius: BorderRadius.circular(Radii.pill),
+                      ),
+                      child: Padding(
+                        padding:
+                            const EdgeInsets.symmetric(horizontal: Space.sm),
+                        child: Text(
+                          more ? 'more' : body.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textScaler: TextScaler.noScaling,
+                          style: context.text.labelMedium?.copyWith(
+                            color: c.onBg,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -616,10 +623,7 @@ Path _round(List<Offset> points) {
 double _scatter(int i, int salt) => (i * 0.6180339887 + salt * 0.3819) % 1;
 
 class _Liquid extends CustomPainter {
-  _Liquid(this.model, {required this.level, required this.blend})
-      : super(repaint: model);
-
-  final BlendMode blend;
+  _Liquid(this.model, {required this.level}) : super(repaint: model);
 
   final JamStageModel model;
   final int level;
@@ -660,16 +664,8 @@ class _Liquid extends CustomPainter {
     }
 
     void atlas() {
-      canvas.drawAtlas(
-          sheet,
-          transforms,
-          sources,
-          tints,
-          BlendMode.modulate,
-          null,
-          Paint()
-            ..filterQuality = FilterQuality.low
-            ..blendMode = blend);
+      canvas.drawAtlas(sheet, transforms, sources, tints, BlendMode.modulate,
+          null, Paint()..filterQuality = FilterQuality.low);
       transforms.clear();
       sources.clear();
       tints.clear();
@@ -712,7 +708,7 @@ class _Liquid extends CustomPainter {
       final path = _round(edge);
       canvas.drawPath(
         path,
-        // A band of colour along the edge: laid over one another, never added up, which would end in white.
+        // A band of colour along the edge, laid over the others: added up, they would end in white.
         Paint()
           ..shader = ui.Gradient.radial(middle, radius * 1.22 * wide, [
             colour.withValues(alpha: 0),
