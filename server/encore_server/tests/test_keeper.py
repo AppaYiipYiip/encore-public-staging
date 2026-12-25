@@ -631,7 +631,9 @@ def test_rs1_dl99_a_keep_the_music_server_has_not_found_does_not_hide_the_file_i
 
     def not_found_but_the_library_link_has_it(**_: object) -> None:
         with rig.db.tx() as conn:
-            refs.attach_file(conn, ref, navidrome_song_id="nd-library", path="Nobody Band/tag-built.opus", codec="opus", bitrate_kbps=128)
+            refs.attach_file(
+                conn, ref, navidrome_song_id="nd-library", path="Nobody Band/tag-built.opus", codec="opus", bitrate_kbps=128
+            )
 
     rig.navidrome.find_song = not_found_but_the_library_link_has_it  # type: ignore[method-assign]
 
@@ -640,4 +642,3 @@ def test_rs1_dl99_a_keep_the_music_server_has_not_found_does_not_hide_the_file_i
 
     assert rig.ref(ref)["file"]["navidromeSongId"] == "nd-library"
     rig.keep(ref)  # and the next try has nothing to do: the song is kept
-

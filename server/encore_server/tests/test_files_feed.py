@@ -302,7 +302,16 @@ def test_rs1_dl99_the_upgrade_tells_a_phone_again_of_a_song_it_was_sent_with_no_
     hidden = attach(db, 1)
     attach(db, 2)
     with db.tx() as conn:
-        refs.attach_file(conn, hidden, navidrome_song_id=None, path="Encore/1.opus", codec="opus", bitrate_kbps=128, source="youtube", path_real=True)
+        refs.attach_file(
+            conn,
+            hidden,
+            navidrome_song_id=None,
+            path="Encore/1.opus",
+            codec="opus",
+            bitrate_kbps=128,
+            source="youtube",
+            path_real=True,
+        )
     cursor = feed(client)["cursor"]
 
     step = next(sql for number, _, sql in Database._migrations() if number == 33)

@@ -583,7 +583,16 @@ def test_rs1_dl99_a_song_called_ready_is_sent_to_the_phone_with_a_file_to_ask_fo
     playlist = rig.playlist("marwa", [ref])
     with rig.svc.db.tx() as conn:
         refs.attach_file(conn, ref, navidrome_song_id="nd-linked", path="Nobody/tag-built.opus", codec="opus", bitrate_kbps=128)
-        refs.attach_file(conn, ref, navidrome_song_id=None, path="Encore/kept.opus", codec="opus", bitrate_kbps=128, source="youtube", path_real=True)
+        refs.attach_file(
+            conn,
+            ref,
+            navidrome_song_id=None,
+            path="Encore/kept.opus",
+            codec="opus",
+            bitrate_kbps=128,
+            source="youtube",
+            path_real=True,
+        )
 
     group = only(rig.ask("marwa", {"kind": "playlist", "id": playlist}))
     with rig.svc.db.read() as conn:
@@ -591,4 +600,3 @@ def test_rs1_dl99_a_song_called_ready_is_sent_to_the_phone_with_a_file_to_ask_fo
 
     assert buckets(group) == (1, 0, 0, 0)
     assert sent["file"]["navidromeSongId"] == "nd-linked"
-
