@@ -10,7 +10,9 @@ from __future__ import annotations
 import hashlib
 import logging
 import secrets
+import threading
 from collections.abc import Iterator
+from time import monotonic
 from typing import Any
 
 import httpx
@@ -41,6 +43,7 @@ _MADE_UP = frozenset(
     }
 )
 _NOT_FOUND = 70  # the Subsonic error code
+_REFERENCE_RETRY_S = 60.0  # how long after a failed look for the made-up picture before the next one
 
 
 def _is_picture(response: httpx.Response) -> bool:
@@ -62,6 +65,8 @@ class NavidromeClient:
         self._password = password
         self._client = client or httpx.Client(timeout=15.0)
         self._made_up: dict[int | None, str] = {}
+        self._ask_again: dict[int | None, float] = {}
+        self._asking = threading.Lock()
 
     @property
     def configured(self) -> bool:
@@ -176,19 +181,27 @@ class NavidromeClient:
         """Told by the bytes, never by headers: a proxy in front may add or replace any of those.
 
         Navidrome's two made-up pictures are known. For any other version or server, what it gives when asked for no id
-        at all is its made-up picture too (asked once for each size, since an older one resizes it)."""
+        at all is its made-up picture too (learned for each size, since an older one resizes it)."""
         digest = hashlib.sha256(content).hexdigest()
-        if digest in _MADE_UP:
-            return True
+        return digest in _MADE_UP or self._reference(size) == digest
+
+    def _reference(self, size: int | None) -> str | None:
+        """The hash of what the music server gives for no id, or `None` while it is not known.
+
+        Only a picture is remembered. Anything else is asked again after a while, not with every cover. Covers asked at the
+        same time wait for the one look."""
         if size not in self._made_up:
-            try:
-                response = self._cover_answer(None, size)
-            except httpx.HTTPError:
-                return False
-            if response.status_code != 200:
-                return False
-            self._made_up[size] = hashlib.sha256(response.content).hexdigest() if _is_picture(response) else ""
-        return self._made_up[size] == digest
+            with self._asking:
+                if size not in self._made_up and monotonic() >= self._ask_again.get(size, 0.0):
+                    try:
+                        response = self._cover_answer(None, size)
+                    except httpx.HTTPError:
+                        response = None
+                    if response is not None and _is_picture(response):
+                        self._made_up[size] = hashlib.sha256(response.content).hexdigest()
+                    else:
+                        self._ask_again[size] = monotonic() + _REFERENCE_RETRY_S
+        return self._made_up.get(size)
 
     def ping(self) -> bool:
         return self._call("ping") is not None
