@@ -15,6 +15,7 @@ import 'queue_model.dart';
 import 'reach_look.dart';
 import 'replay_gain.dart';
 import 'source_resolver.dart';
+import 'tap_timing.dart';
 
 /// What the server said when asked why a song would not play: its own sentence, and whether trying again can help. `permanent`: the song cannot
 /// be had however often it is asked for (no matching upload, removed, age check), so the player does not try the same address again.
@@ -277,6 +278,57 @@ class PlaybackEngine implements PlaybackFacade {
   /// Completed when a newer "play this" request arrives: a load still in progress is of no interest then, and must not hold the
   /// command queue until its time limit (latest tap wins).
   Completer<void>? _loadSuperseded;
+
+  /// Taps on a song so far. An address asked for on behalf of an earlier one is nobody's to wait for ([_unlessSuperseded]).
+  int _taps = 0;
+  int _opTaps = 0;
+  Completer<void>? _addressSuperseded;
+
+  /// A newer tap left a load or a preload unmade: a tap that then changes nothing (the song is not there) has it made after all.
+  bool _abandoned = false;
+  bool _abandonedToPlay = false;
+  int _abandonedIntent = 0;
+
+  /// The running tap's clock ([TapTiming]); `null` for everything the person did not tap a song for.
+  TapTiming? _timing;
+
+  TapTiming _newTap() {
+    _taps++;
+    final pending = _addressSuperseded;
+    if (pending != null && !pending.isCompleted) pending.complete();
+    final before = PerfMonitor.instance.take('play.tapped');
+    // A tap that never got as far as the player leaves its clock open: after minutes it is not this tap's.
+    return TapTiming(before == null || before > const Duration(minutes: 2)
+        ? Duration.zero
+        : before);
+  }
+
+  /// [work], or `null` as soon as a newer tap makes its answer nobody's: the commands wait their turn, and the newer tap must not wait for
+  /// an address of the song before it.
+  Future<T?> _unlessSuperseded<T extends Object>(Future<T> work) async {
+    if (_opTaps != _taps) {
+      unawaited(work.then<void>((_) {}, onError: (Object _) {}));
+      return null;
+    }
+    final superseded = _addressSuperseded = Completer<void>();
+    final result =
+        await Future.any<T?>([work, superseded.future.then<T?>((_) => null)]);
+    return superseded.isCompleted ? null : result;
+  }
+
+  /// What the newer tap left unmade, after it turned out to change nothing.
+  Future<void> _takeUpAbandoned() async {
+    if (!_abandoned) return;
+    _abandoned = false;
+    if (_loaded && _window.isNotEmpty && _window.first == _queue.current?.uid) {
+      await _syncWindowTail();
+      return;
+    }
+    await _loadCurrent(
+        autoplay: _abandonedToPlay && _abandonedIntent == _intent,
+        position: _lastPosition);
+    _emitAll();
+  }
 
   int _newGeneration() {
     final pending = _loadSuperseded;
@@ -724,8 +776,10 @@ class PlaybackEngine implements PlaybackFacade {
     PerfMonitor.instance.begin('play.audible');
     _audibleBySkip = false;
     final generation = _newGeneration();
+    final timing = _newTap();
     return _aboutToPlay(() => _run(() async {
           if (generation != _generation) return;
+          _timing = timing..done('queued');
           final items = [for (final t in tracks) _queue.itemFor(t)];
           // "Shuffle" on a collection starts anywhere, like Spotify; tapping a
           // specific row (shuffle false) keeps that track as the start.
@@ -759,6 +813,7 @@ class PlaybackEngine implements PlaybackFacade {
             PerfMonitor.instance.cancel('play.tap->playing');
             PerfMonitor.instance.cancel('play.audible');
             _notify(PlaybackNotice(_notDownloadedWords(), isError: false));
+            await _takeUpAbandoned();
             return;
           }
           _personStarts();
@@ -795,8 +850,10 @@ class PlaybackEngine implements PlaybackFacade {
     PerfMonitor.instance.begin('play.audible');
     _audibleBySkip = false;
     final generation = _newGeneration();
+    final timing = _newTap();
     return _aboutToPlay(() => _run(() async {
           if (generation != _generation) return;
+          _timing = timing..done('queued');
           _finishItem();
           final start = startIndex.clamp(0, tracks.length - 1);
           _personStarts();
@@ -1715,12 +1772,14 @@ class PlaybackEngine implements PlaybackFacade {
   Future<T> _run<T>(Future<T> Function() body) {
     final completer = Completer<T>();
     final queuedAt = _intent;
+    final tapsAt = _taps;
     _serial = _serial.then((_) async {
       if (_disposed) {
         completer.completeError(StateError('engine disposed'));
         return;
       }
       _opIntent = queuedAt;
+      _opTaps = tapsAt;
       try {
         completer.complete(await body());
       } on Object catch (error, stack) {
@@ -1757,6 +1816,7 @@ class PlaybackEngine implements PlaybackFacade {
   }) async {
     // A new load takes the place of whatever waited; when it cannot be made it waits itself.
     _waitingSince = null;
+    _abandoned = false;
     final item = _queue.current;
     if (item == null) {
       await _backend.stop();
@@ -1778,16 +1838,24 @@ class PlaybackEngine implements PlaybackFacade {
     }
     final next = _loopOne || _sleepAtEnd ? null : _queue.peekNext;
     final List<AudioSourceSpec> results;
+    // The next song is only a preload: the song asked for never waits for its address. Ready in time, it is loaded with this one; late, it
+    // joins when it is there; not to be had (the server is away and it is not a file), this one still plays.
+    AudioSourceSpec? second;
+    final nextSpec = next == null
+        ? null
+        : _resolver.resolve(next).then<void>((s) {
+            second = s;
+          }, onError: (Object _) {});
+    _timing?.done('prepare');
     try {
-      // The next song is only a preload: when its address cannot be made (the server is away and it is not a file) this one still plays.
-      final nextSpec = next == null
-          ? Future<AudioSourceSpec?>.value()
-          : _resolver
-              .resolve(next)
-              .then<AudioSourceSpec?>((s) => s, onError: (Object _) => null);
-      final first = await _resolver.resolve(item);
-      final second = await nextSpec;
-      results = [first, if (second != null) second];
+      final first = await _unlessSuperseded(_resolver.resolve(item));
+      if (first == null) {
+        _abandoned = true;
+        _abandonedToPlay = autoplay;
+        _abandonedIntent = _opIntent;
+        return;
+      }
+      results = [first, if (second != null) second!];
     } on Object catch (error) {
       Log.warn('playback', 'could not resolve ${item.id}', error);
       // The address of the song could not be made because the server does not answer: wait for it (the song stays, nothing is skipped).
@@ -1811,6 +1879,8 @@ class PlaybackEngine implements PlaybackFacade {
       return;
     }
     if (generation != null && generation != _generation) return;
+    _timing?.done('address');
+    _timing?.nextLate = next != null && results.length == 1;
     final resolveMs = timer.elapsedMilliseconds;
     _sourceKind = results.first.isLocal ? 'file' : 'stream';
     _currentSpec = results.first;
@@ -1855,6 +1925,7 @@ class PlaybackEngine implements PlaybackFacade {
           isError: true, position: position, toPlay: autoplay);
       return;
     }
+    _timing?.done('load');
     final loadMs = timer.elapsedMilliseconds - resolveMs;
     _window = [for (final r in specs) r.uid];
     _loadSerial++;
@@ -1873,7 +1944,12 @@ class PlaybackEngine implements PlaybackFacade {
     await _applyGain(item);
     await _backend.setSpeed(_speed);
     if (_mayStartPlaying(autoplay)) await _startPlayer();
-    PerfMonitor.instance.note('load ${item.id} resolve=${resolveMs}ms '
+    if (nextSpec != null && results.length == 1) {
+      unawaited(nextSpec.then((_) {
+        if (second != null && !_disposed) _fire(_syncWindowTail);
+      }));
+    }
+    PerfMonitor.instance.note('load resolve=${resolveMs}ms '
         'setSources=${loadMs}ms total=${timer.elapsedMilliseconds}ms');
     _handOverTheNextSongs();
     _emitAll();
@@ -1887,6 +1963,7 @@ class PlaybackEngine implements PlaybackFacade {
     _endedQueue = false; // the cursor moved by hand
     // A Next: the app times it itself (`play.audible`, "skip"); a pause meanwhile or a failure cancels it like it cancels a tap's.
     _audibleBySkip = true;
+    _timing = null;
     PerfMonitor.instance.begin('play.audible');
     final index = _lastIndex ?? 0;
     final nextIndex = index + 1;
@@ -1938,7 +2015,11 @@ class PlaybackEngine implements PlaybackFacade {
       _window = [_window.first];
     }
     if (next != null) {
-      final spec = await _resolver.resolve(next);
+      final spec = await _unlessSuperseded(_resolver.resolve(next));
+      if (spec == null) {
+        _abandoned = true;
+        return;
+      }
       if (spec.isLocal || _canReach()) {
         _trace('window: append the next song');
         await _backend.append(spec);
@@ -1980,7 +2061,7 @@ class PlaybackEngine implements PlaybackFacade {
         if (item != null) _retried.remove(item.uid);
         _consecutiveFailures = 0;
         if (PerfMonitor.instance.isOpen('play.tap->playing')) {
-          PerfMonitor.instance.end('play.tap->playing', detail: item?.title);
+          PerfMonitor.instance.end('play.tap->playing');
         }
       }
     } else if (wasPlaying) {
@@ -2318,6 +2399,12 @@ class PlaybackEngine implements PlaybackFacade {
           detail: _audibleBySkip
               ? 'skip id=${_queue.current?.id}'
               : 'source=$_sourceKind id=${_queue.current?.id}');
+      final timing = _timing;
+      _timing = null;
+      if (timing != null && !_audibleBySkip) {
+        timing.done('start');
+        PerfMonitor.instance.note(timing.line(_sourceKind));
+      }
     }
     if (position > const Duration(milliseconds: 200) &&
         _backend.state.playing) {

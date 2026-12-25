@@ -15,6 +15,7 @@ import 'package:encore/playback/playback_state_store.dart';
 import 'package:encore/playback/queue_model.dart';
 import 'package:encore/playback/replay_gain.dart';
 import 'package:encore/playback/source_resolver.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/factories.dart';
@@ -498,9 +499,6 @@ void main() {
       await h.dispose();
     });
 
-    // W1-play-start-slow: this test is RED on main (the first song waits for the next song's address).
-    // It is skipped only because the commit gate runs test/playback and a deliberately red test cannot pass it:
-    // unskip it (remove the skip) before the fix, and the fix makes it green.
     test(
         'the next song is only a preload: a slow address for it does not hold the first sound',
         () async {
@@ -527,7 +525,129 @@ void main() {
       await h.settle();
       expect(h.window, contains('t2'), reason: 'the preload still arrives');
       await h.dispose();
-    }, skip: 'W1-play-start-slow: red until fixed');
+    });
+
+    // The waits a tap must not have (W1): an address is slow, and the song asked for has no need of it.
+    Future<(Harness, Completer<void>)> slow(String id) async {
+      final h = await Harness.start(tracks: 8);
+      final held = h.resolver.hold(id);
+      addTearDown(() {
+        if (!held.isCompleted) held.complete();
+      });
+      return (h, held);
+    }
+
+    test('a tap does not wait for the address of the song tapped before it',
+        () async {
+      final (h, held) = await slow('t1');
+      final first = h.engine.playTracks(h.tracks);
+      await h.settle();
+      final second = h.engine.playTracks(h.tracks, startIndex: 3);
+      await h.settle();
+
+      expect(h.backend.state.playing, isTrue);
+      expect(h.window, ['t4', 't5']);
+
+      held.complete();
+      await first;
+      await second;
+      await h.settle();
+      expect(h.currentId, 't4');
+      expect(h.window, ['t4', 't5'], reason: 'the late answer changes nothing');
+      await h.dispose();
+    });
+
+    test(
+        'a tap does not wait for the address of a preload asked for by a queue edit',
+        () async {
+      final (h, held) = await slow('t7');
+      await h.engine.playTracks(h.tracks);
+      final edit = h.engine.playNext(h.tracks[6]);
+      await h.settle();
+      final tap = h.engine.playTracks(h.tracks, startIndex: 3);
+      await h.settle();
+
+      expect(h.currentId, 't4');
+      expect(h.window, ['t4', 't5']);
+      expect(h.backend.state.playing, isTrue);
+
+      held.complete();
+      await edit;
+      await tap;
+      await h.dispose();
+    });
+
+    test('a late preload is dropped when another song was tapped meanwhile',
+        () async {
+      final (h, held) = await slow('t2');
+      await h.engine.playTracks(h.tracks);
+      await h.engine.playTracks(h.tracks, startIndex: 3);
+      held.complete();
+      await h.settle();
+
+      expect(h.window, ['t4', 't5']);
+      await h.dispose();
+    });
+
+    test('a late preload never takes the place of a song queued meanwhile',
+        () async {
+      final (h, held) = await slow('t2');
+      await h.engine.playTracks(h.tracks);
+      await h.engine.playNext(h.tracks[6]);
+      held.complete();
+      await h.settle();
+
+      expect(h.window, ['t1', 't7']);
+      await h.dispose();
+    });
+
+    test(
+        'a tap that changes nothing does not lose the song that was being loaded',
+        () async {
+      final (h, held) = await slow('t1');
+      final first = h.engine.playTracks(h.tracks);
+      await h.settle();
+      // The server goes away and the next tap is on a song that is not downloaded: it is declined.
+      h.reachable = false;
+      h.serverUp = false;
+      final declined = h.engine.playTracks(h.tracks, startIndex: 3);
+      held.complete();
+      await first;
+      await declined;
+      await h.settle();
+      expect(h.currentId, 't1');
+
+      h.reachable = true;
+      h.serverUp = true;
+      await h.engine.networkChanged(online: true);
+      await h.settle();
+      expect(h.window, ['t1', 't2']);
+      expect(h.backend.state.playing, isTrue);
+      await h.dispose();
+    });
+
+    test('a tap logs where its time to first sound went, without naming a song',
+        () async {
+      final lines = <String>[];
+      final print = debugPrint;
+      debugPrint = (String? m, {int? wrapWidth}) => lines.add(m ?? '');
+      PerfMonitor.instance.logToConsole = true;
+      addTearDown(() {
+        debugPrint = print;
+        PerfMonitor.instance.logToConsole = false;
+      });
+      final h = await Harness.start();
+      await h.engine.playTracks(h.tracks);
+      h.backend.emitPosition(const Duration(milliseconds: 500));
+
+      final line = lines.singleWhere((l) => l.contains('first-sound'));
+      expect(
+          line,
+          matches(RegExp(
+              r'^\[perf\] first-sound total=\d+ms before=\d+ms queued=\d+ms prepare=\d+ms address=\d+ms load=\d+ms '
+              r'start=\d+ms source=stream next=(ready|later)$')));
+      await h.dispose();
+    });
 
     test('starts at the tapped row', () async {
       final h = await Harness.start();
