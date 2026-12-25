@@ -359,7 +359,7 @@ const listOf = (id) => (S.later.includes(id) ? S.later : S.order);
 const sectionOf = (id) => (S.later.includes(id) ? "later" : "now");
 
 function renderAll() {
-  renderGlance(); renderBehind(); renderToday(); renderTop(); renderChanged(); renderHeadline(); renderBanners(); renderWorking(); renderProgress(); renderBookLinks(); renderWaiting(); renderLists(); renderFoot(); renderSmallNumbers(); renderPending();
+  renderGlance(); renderBehind(); renderToday(); renderTop(); renderChanged(); renderHeadline(); renderWorks(); renderBanners(); renderWorking(); renderProgress(); renderBookLinks(); renderWaiting(); renderLists(); renderFoot(); renderSmallNumbers(); renderPending();
   if (openId) { if (openId === "_board" || S.items[openId]) fillDrawerFacts(); }
 }
 
@@ -539,20 +539,9 @@ function worksLine(key, label) {
   box.append(det);
   return box;
 }
-function renderHeadline() {
-  const card = $("headline"); card.textContent = "";
-  card.append(worksLine("app", "App"), worksLine("server", "Server"), worksLine("browser", "Browser"));
-  const H = S.headline;
-  card.append(el("p", "", "Tried on a real installed server: " + H.tried.installed + ". Tried on a test server, to be repeated before release: " + H.tried.test + ". Proved in another way or on an older version: " + H.tried.other + "."));
-  const pages = H.pages;
-  if (pages.state === "ok") {
-    const c = pages.counts;
-    card.append(el("p", "", "Pages: drawn " + c["drawn"] + ", built " + c["built"] + ", on your phone: " + (c["on-phone"] ?? "not recorded yet") + "."));
-    card.append(el("p", "hint", "Your phone has an old version of Encore, so \"on your phone\" counts only what somebody has recorded that version as really having."));
-  } else if (pages.state === "bad") card.append(el("p", "missing", "Pages: the list could not be read; the rest of the board still works."));
-  else card.append(el("p", "missing", "Pages: the list is not on this branch yet."));
-  const f = H.faults, week = f.fixed_this_week;
-  card.append(el("p", "", "Faults: fixed this week " + (week.state === "ok" ? week.fixed : "not known") + ", open " + (f.open === null ? "not known" : f.open) + "."));
+function renderWorks() {
+  const card = $("headline");
+  card.prepend(worksLine("app", "App"), worksLine("server", "Server"), worksLine("browser", "Browser"));
 }
 
 
