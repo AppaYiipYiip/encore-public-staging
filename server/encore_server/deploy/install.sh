@@ -98,7 +98,7 @@ recorded_install() {
 
 # The folder of the Encore that is on this computer now; nothing when there is none. One computer holds one: the containers, the units and the
 # command have one name each. The containers say it best (stopped ones too, and also for an install from before the folder was recorded);
-# without them, the installed command says that there is one, in the recorded folder or the default one.
+# without them, the folder typed with --dir when it holds one, else the installed command says that there is one, in the recorded or default folder.
 live_install() {
     local folder
     if command -v docker >/dev/null 2>&1; then
@@ -106,6 +106,7 @@ live_install() {
             if [ -n "$folder" ] && grep -q '^ENCORE_' "$folder/.env" 2>/dev/null; then printf '%s' "$folder"; return 0; fi
         done < <(docker ps -a --filter label=com.docker.compose.project=encore --format '{{.Label "com.docker.compose.project.working_dir"}}' 2>/dev/null || true)
     fi
+    if [ "$DIR_GIVEN" = 1 ] && grep -q '^ENCORE_' "$DIR/.env" 2>/dev/null; then printf '%s' "$DIR"; return 0; fi
     [ -x "$ENCORE_CMD" ] || return 0
     folder="$(recorded_install)"
     if [ -n "$folder" ]; then printf '%s' "$folder"; elif [ -f "$DEFAULT_DIR/.env" ]; then printf '%s' "$DEFAULT_DIR"; fi
@@ -176,8 +177,7 @@ say ""
 settle_dir
 refuse_second_install
 # How a message tells the person to call the command before the folder is recorded.
-ENCORE_CALL="sudo encore"
-[ "$DIR" = "$DEFAULT_DIR" ] || ENCORE_CALL="sudo ENCORE_DIR=$(printf '%q' "$DIR") encore"
+ENCORE_CALL="sudo ENCORE_DIR=$(printf '%q' "$DIR") encore"
 
 # shellcheck disable=SC1091
 . /etc/os-release 2>/dev/null || die "This does not look like a Linux computer Encore knows. It installs on Ubuntu or Debian for now."

@@ -1570,6 +1570,20 @@ def test_an_existing_install_is_neither_refused_nor_moved(tmp_path: Path) -> Non
         assert settled(tmp_path, msys(tmp_path / "link"), given=True, record=none, containers=(other,)).endswith("/link")
 
 
+@pytest.mark.parametrize("old_is", ["recorded", "default"])
+def test_the_folder_typed_again_is_not_refused_for_another_that_is_not_running(tmp_path: Path, old_is: str) -> None:
+    """With no containers (a failed download, Docker stopped), an old folder's leftover settings must not beat the install the person names."""
+    old, mine = an_install(tmp_path, "old"), an_install(tmp_path, "mine")
+    record = tmp_path / "install-dir"
+    if old_is == "recorded":
+        record.write_text(old + "\n", encoding="utf-8", newline="\n")
+    default = old if old_is == "default" else "/opt/encore"
+    assert settled(tmp_path, mine, given=True, record=record, command=True, default=default) == mine
+    # containers from the old folder say that it is the one in use
+    refused = choose(tmp_path, mine, given=True, record=record, containers=(old,), command=True, default=default)
+    assert refused.returncode != 0 and f"already installed in {old}" in refused.stderr, refused.stderr
+
+
 def test_after_a_plain_uninstall_another_folder_may_be_chosen(tmp_path: Path) -> None:
     """The data and the record stay, but nothing runs and the command is gone: nothing can be taken over."""
     kept = an_install(tmp_path, "kept")
