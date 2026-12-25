@@ -605,8 +605,8 @@ void main() {
       // Two, then Three, then One (the order of the album from the tap on).
       expect(s.facade.calls, [
         'playTracks(1, start=0, source=Damnation, shuffle=false)',
-        'queue(song-Three)',
-        'queue(song-One)',
+        'append(song-Three)',
+        'append(song-One)',
       ]);
       await closeApp(tester, s.db);
     });
@@ -846,7 +846,7 @@ void main() {
         await run1;
       });
 
-      expect(s.facade.calls.where((c) => c.startsWith('queue(song-A')).length,
+      expect(s.facade.calls.where((c) => c.startsWith('append(song-A')).length,
           lessThan(7));
       expect(s.facade.calls,
           contains('playTracks(1, start=0, source=B, shuffle=false)'));

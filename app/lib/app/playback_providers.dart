@@ -21,6 +21,7 @@ import '../features/instant/library_resolver.dart'
 import '../features/instant/song_refusals.dart'
     show askSongRefusal, songRefusalsProvider;
 import '../features/jam/jam_providers.dart' show jamControllerProvider;
+import '../features/providers.dart' show tapWaitsProvider;
 import '../features/settings/settings_controller.dart';
 import '../playback/encore_audio_handler.dart';
 import '../playback/equalizer_service.dart';
@@ -214,7 +215,20 @@ final playbackEngineProvider = FutureProvider<PlaybackEngine?>((ref) async {
           'playback', 'a player that did not start could not be let go', error);
     }));
   });
-  await engine.restore();
+  // A song tapped while this runs must not wait for what it replaces.
+  final tapWaits = ref.read(tapWaitsProvider);
+  void sayTapWaits() {
+    if (tapWaits.value) engine.tapWaiting();
+  }
+
+  tapWaits.addListener(sayTapWaits);
+  sayTapWaits();
+  try {
+    await engine.restore();
+  } finally {
+    tapWaits.removeListener(sayTapWaits);
+    tapWaits.value = false;
+  }
   unawaited(backend.warmUp());
   tryWhatWaitedWhenTheServerIsBack(ref, engine);
   // The preferred speed applies to everything, including after a restart.

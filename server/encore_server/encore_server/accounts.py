@@ -69,7 +69,7 @@ def clean_username(value: object) -> str:
     if not _USERNAME.match(name):
         raise ApiError(
             "validation",
-            "A name is 3 to 32 letters, digits, dots, dashes or underscores, starting and ending with a letter or digit.",
+            "A username is 3 to 32 letters, digits, dots, dashes or underscores, starting and ending with a letter or digit.",
         )
     if name in _RESERVED:
         raise ApiError("conflict", "That name is not available. Choose another.")
@@ -275,8 +275,11 @@ class LoginGuard:
         ]
         wait = max((w for w in waits if w is not None), default=None)
         if wait is not None:
+            seconds = max(1, -(-wait // 1000))
             raise ApiError(
-                "rate_limited", "Too many wrong passwords from here. Wait a moment and try again.", retry_after_ms=wait
+                "rate_limited",
+                f"Too many wrong passwords from here. Try again in {seconds} second{'s' if seconds != 1 else ''}.",
+                retry_after_ms=wait,
             )
 
     @staticmethod

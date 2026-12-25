@@ -24,6 +24,7 @@ import 'open_artist.dart';
 import 'playability.dart' show kNotAvailableWords;
 import 'playlist_actions.dart';
 import 'queue_words.dart';
+import 'track_swipe.dart' show sayQueued;
 
 /// Opens the action sheet for one track (docs/06-ux-spec.md section 0: an
 /// action on one item lives in its three-dot sheet, never its own screen).
@@ -300,9 +301,10 @@ class _TrackMenu extends ConsumerWidget {
                   toast(mark.sentence);
                   return;
                 }
-                facade.playNext(track);
+                final messenger = ScaffoldMessenger.of(parent);
+                final queueing = facade.playNext(track);
                 close();
-                toast(words.willPlayNext);
+                sayQueued(messenger, queueing, words.willPlayNext, words);
               },
             ),
             _Action(
@@ -314,9 +316,10 @@ class _TrackMenu extends ConsumerWidget {
                   toast(mark.sentence);
                   return;
                 }
-                facade.addToQueue(track);
+                final messenger = ScaffoldMessenger.of(parent);
+                final queueing = facade.addToQueue(track);
                 close();
-                toast(words.added);
+                sayQueued(messenger, queueing, words.added, words);
               },
             ),
             if (track.albumId != null)

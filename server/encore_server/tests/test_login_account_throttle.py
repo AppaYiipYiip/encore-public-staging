@@ -11,6 +11,7 @@ The rule and its costs (a NEW sign-in is slowed while its account is under attac
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -126,6 +127,18 @@ def test_a_case_variant_of_a_name_is_slowed_for_the_same_account(rig: Rig) -> No
     assert fresh_wrong.status_code == 429, "a sixth address is refused for this account although it never guessed before"
     assert rig.verifier.checks == asked, "refused before the music server is asked"
     assert fresh_wrong.json()["error"]["retryAfterMs"] > 0
+
+
+def test_a_refused_wrong_password_says_how_long_to_wait(rig: Rig) -> None:
+    """The sentence carries the wait the server computed, rounded up to whole seconds (the same number as retryAfterMs)."""
+    rig.attack_the_account("nina")
+
+    refused = rig.wrong("nina", 777, address=GATEWAY)
+
+    error = refused.json()["error"]
+    seconds = -(-error["retryAfterMs"] // 1000)  # rounded up, as a person counts it
+    assert error["code"] == "rate_limited"
+    assert re.search(rf"Try again in {seconds} seconds?\.", error["message"]), error["message"]
 
 
 def test_spaces_the_music_server_treats_as_a_different_name_do_not_share_the_pair_limit(rig: Rig) -> None:

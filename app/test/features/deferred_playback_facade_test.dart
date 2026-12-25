@@ -48,6 +48,21 @@ void main() {
         reason: 'shuffle and repeat used to be dropped silently');
   });
 
+  test('a tap that has to wait for the player says so (W1)', () async {
+    final engine = Completer<PlaybackFacade>();
+    var told = 0;
+    final facade =
+        DeferredPlaybackFacade(() => engine.future, onTapWaits: () => told++);
+
+    final tap = facade.playTracks(const []);
+    expect(told, 1);
+
+    engine.complete(inner);
+    await tap;
+    await facade.playTracks(const []);
+    expect(told, 1, reason: 'a player that is there is not waited for');
+  });
+
   test('a command after the engine is ready goes straight through', () async {
     final facade = deferred(() async => inner);
     await pumpEventQueue();

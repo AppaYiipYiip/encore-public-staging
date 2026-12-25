@@ -162,6 +162,9 @@ class PerfMonitor {
     _open[name] = Stopwatch()..start();
   }
 
+  /// [begin] with a clock that is already running.
+  void beginAt(String name, Stopwatch running) => _open[name] = running;
+
   /// Finishes [name]; returns the elapsed time, or `null` if it was not open.
   Duration? end(String name, {String? detail}) {
     final sw = _open.remove(name);
@@ -176,6 +179,9 @@ class PerfMonitor {
   }
 
   bool isOpen(String name) => _open.containsKey(name);
+
+  /// Ends [name] without recording or logging it, for a caller that reports it as part of something longer. `null` if it was not open.
+  Duration? take(String name) => _open.remove(name)?.elapsed;
 
   // ------------------------------------------------------------- page opens
 
