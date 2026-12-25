@@ -11,6 +11,7 @@ import '../../data/downloads/background_downloader_transport.dart';
 import '../../data/downloads/disk_space.dart';
 import '../../data/downloads/download_manager.dart';
 import '../../data/downloads/download_transport.dart';
+import '../../data/downloads/loose_song_asker.dart';
 import '../../data/encore/signed_addresses.dart' show withQuality;
 import '../../data/repos/downloads_repository.dart';
 import '../../data/repos/release_store.dart';
@@ -18,6 +19,7 @@ import '../../domain/audio_quality.dart';
 import '../../domain/storage_guard.dart';
 import '../providers.dart';
 import '../settings/settings_controller.dart';
+import 'keep_providers.dart';
 
 /// Read/write access to what the user pinned for offline listening.
 final downloadsRepositoryProvider = Provider<DownloadsRepository?>((ref) {
@@ -52,9 +54,16 @@ final songDownloadsProvider =
 });
 
 /// What one song's row says about its download, `null` when there is nothing to say (not asked for, or already on the phone).
-final songDownloadProvider = Provider.autoDispose.family<SongDownload?, String>(
-    (ref, id) =>
-        ref.watch(songDownloadsProvider.select((all) => all.value?[id])));
+final songDownloadProvider =
+    Provider.autoDispose.family<SongDownload?, String>((ref, id) {
+  final phone =
+      ref.watch(songDownloadsProvider.select((all) => all.value?[id]));
+  if (phone != SongDownload.waiting) return phone;
+  // A song of a playlist, the liked songs or a release that the server says is not coming: the row does not wait for it either.
+  final refused = ref.watch(keepProvider.select((keep) =>
+      keep.groups.values.any((g) => g.failures.any((f) => f.ref == id))));
+  return refused ? SongDownload.failed : phone;
+});
 
 final storageSummaryProvider =
     StreamProvider.autoDispose<StorageSummary>((ref) {
@@ -323,6 +332,8 @@ final downloadManagerProvider = FutureProvider<DownloadManager?>((ref) async {
   final clock = ref.watch(clockProvider);
   final repo = DownloadsRepository(db, serverId, clock: clock);
 
+  final asker = LooseSongAsker(repo, ReleaseStore(db, serverId));
+
   final manager = DownloadManager(
     db: db,
     serverId: serverId,
@@ -347,7 +358,9 @@ final downloadManagerProvider = FutureProvider<DownloadManager?>((ref) async {
             .getSingleOrNull();
         final fileId = keptFileOf(row);
         if (fileId == null) {
-          // Waiting, not failing: the server is getting it (a saved release, D-21); the next pass asks again.
+          // Waiting, not failing: the server is getting it (a saved release, D-21); the next pass asks again. A song pinned on its own is
+          // asked for here: nothing else asks for it.
+          if (row != null) await asker.ask(session.encoreApi!, refId);
           throw const SongNotKeptYet();
         }
         id = fileId;

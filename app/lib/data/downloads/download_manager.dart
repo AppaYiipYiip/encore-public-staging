@@ -36,6 +36,14 @@ class SongNotKeptYet implements Exception {
   String toString() => 'The server does not keep this song yet';
 }
 
+/// Thrown by a [DownloadUrlBuilder] for a song the server was asked for and cannot get: the download fails, and Retry asks again.
+class ServerCouldNotGetSong implements Exception {
+  const ServerCouldNotGetSong();
+
+  @override
+  String toString() => 'The server could not get this song';
+}
+
 /// Thrown by a [DownloadUrlBuilder] for a song the server does not know at all (a row the move onto an Encore server kept because it
 /// could not name it). Unlike [SongNotKeptYet] no later pass can have it, so the download FAILS once with this sentence instead of
 /// waiting for ever.

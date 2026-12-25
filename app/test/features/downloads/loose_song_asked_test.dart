@@ -1,0 +1,120 @@
+import 'dart:async';
+
+import 'package:dio/dio.dart';
+import 'package:drift/drift.dart' show Value;
+import 'package:drift/native.dart';
+import 'package:encore/app/providers.dart';
+import 'package:encore/app/session.dart';
+import 'package:encore/data/db/app_database.dart';
+import 'package:encore/data/downloads/download_manager.dart';
+import 'package:encore/data/downloads/download_planner.dart';
+import 'package:encore/data/repos/downloads_repository.dart';
+import 'package:encore/data/repos/release_store.dart';
+import 'package:encore/features/downloads/download_providers.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../support/fake_disk_space.dart';
+import '../../support/fake_download_transport.dart';
+import '../../support/fake_encore_server.dart';
+
+/// H-phone-13: a song downloaded on its own that the server has no file of was never asked for, so it waited for ever.
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  late AppDatabase db;
+  late FakeEncoreServer encore;
+  late ProviderContainer container;
+  late DownloadsRepository repo;
+  late int serverId;
+  late String song;
+
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    db = AppDatabase(NativeDatabase.memory());
+    serverId = await db.into(db.servers).insert(ServersCompanion.insert(
+          name: 'Home',
+          username: 'tester',
+          endpointsJson: '[{"label":"Home","url":"http://home.test:4540"}]',
+          capabilitiesJson: const Value('{"encore":true}'),
+          createdAtMs: 0,
+        ));
+    encore = FakeEncoreServer();
+    song = encore.addRef('Some song', 'Some artist');
+    await db.into(db.tracks).insert(TracksCompanion.insert(
+        serverId: serverId,
+        id: song,
+        title: 'Some song',
+        isRef: const Value(true)));
+    repo = DownloadsRepository(db, serverId);
+    container = ProviderContainer(overrides: [
+      databaseProvider.overrideWithValue(db),
+      downloadTransportProvider.overrideWithValue(FakeDownloadTransport()),
+      diskSpaceProvider
+          .overrideWithValue(FakeDiskSpace(100 * 1024 * 1024 * 1024)),
+      networkKindProvider.overrideWith((ref) => Stream.value(NetworkKind.wifi)),
+      sessionProvider.overrideWith((ref) async {
+        final row = await ref.watch(activeServerProvider.future);
+        final session = await ServerSession.create(
+          verifyAddresses: false,
+          db: db,
+          server: row!,
+          password: 'x',
+          dio: Dio()..httpClientAdapter = encore.adapter,
+        );
+        ref.onDispose(() => unawaited(session.dispose()));
+        return session;
+      }),
+    ]);
+    container.listen(activeServerProvider, (_, __) {});
+    container.listen(activeServerIdProvider, (_, __) {});
+  });
+
+  tearDown(() async {
+    container.dispose();
+    await db.close();
+  });
+
+  Future<DownloadManager> manager() async {
+    container.listen(downloadManagerProvider, (_, __) {});
+    final m = (await container.read(downloadManagerProvider.future))!;
+    await m.reconcile();
+    return m;
+  }
+
+  Future<DownloadRow> row() async => (await repo.rowsFor([song])).single;
+
+  test(
+      'the server is asked for it; when it cannot get it the download fails, and Retry asks again',
+      () async {
+    await repo.pin(PinTargetType.track, song);
+    final m = await manager();
+
+    expect(encore.keepSongCalls, contains('POST $song'),
+        reason: 'somebody has to ask the server for it');
+    expect((await row()).state, DownloadState.queued);
+
+    encore.keepStates[song] = 'failed';
+    await m.reconcile();
+    expect((await row()).state, DownloadState.failed);
+    expect((await row()).lastError, contains('could not get'));
+
+    encore.keepSongCalls.clear();
+    await m.retryFailed();
+    await m.settled();
+    expect(encore.keepSongCalls, contains('POST $song'));
+    expect((await row()).state, DownloadState.queued);
+  });
+
+  test(
+      'a song of a downloaded release is asked for with its release, not on its own',
+      () async {
+    await ReleaseStore(db, serverId)
+        .put('cat:1', PhoneRelease(refIds: [song], download: true));
+    await repo.pin(PinTargetType.track, song);
+    await manager();
+
+    expect(encore.keepSongCalls, isEmpty);
+  });
+}

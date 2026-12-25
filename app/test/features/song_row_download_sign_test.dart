@@ -1,9 +1,11 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:encore/data/db/app_database.dart';
+import 'package:encore/data/encore/encore_models.dart';
 import 'package:encore/data/repos/downloads_repository.dart';
 import 'package:encore/domain/audio_quality.dart';
 import 'package:encore/features/common/widgets.dart';
 import 'package:encore/features/downloads/download_providers.dart';
+import 'package:encore/features/downloads/keep_providers.dart';
 import 'package:encore/features/player/playback_facade.dart';
 import 'package:encore/playback/queue_model.dart';
 import 'package:flutter/material.dart';
@@ -173,6 +175,28 @@ void main() {
     },
   );
 
+  testWidgets(
+      'a song of a playlist that the server gave up on says so too, and Retry asks for that playlist again',
+      (tester) async {
+    final keep = _Keep();
+    final app = await pumpApp(tester, size: const Size(390, 1400), overrides: [
+      keepProvider.overrideWith(() => keep),
+      downloadActionsProvider.overrideWithValue(_Actions()),
+    ]);
+    GoRouter.of(tester.element(find.byType(Scaffold).first))
+        .go('/home/album/al1');
+    await settle(tester);
+    await pin(app, 'playlist', 'pl2'); // holds al1-t1
+    await setRow(tester, app, 0);
+
+    expect(failed(), findsOneWidget);
+    expect(waiting(), findsNothing);
+    await tester.tap(inRow(find.byTooltip('Try the download again')));
+    await settle(tester);
+    expect(keep.retried, [const KeepGroupKey('playlist', 'pl2')]);
+    await closeApp(tester, app.db);
+  });
+
   testWidgets('a stopped song says nothing: it is not waiting for anything', (
     tester,
   ) async {
@@ -196,6 +220,39 @@ void main() {
       await closeApp(tester, app.db);
     },
   );
+}
+
+/// A server that could not get the first song of the playlist.
+class _Keep extends KeepController {
+  final List<KeepGroupKey> retried = [];
+
+  @override
+  KeepState build() => KeepState(supported: true, groups: {
+        const KeepGroupKey('playlist', 'pl2'): const KeepGroup(
+          kind: 'playlist',
+          id: 'pl2',
+          total: 1,
+          ready: 0,
+          keeping: 0,
+          queued: 0,
+          failed: 1,
+          retryable: 1,
+          failures: [
+            KeepFailure(
+                ref: 'al1-t1',
+                title: 'Some song',
+                artist: 'Some artist',
+                reason: 'Could not get it',
+                retry: true)
+          ],
+        ),
+      });
+
+  @override
+  Future<int?> retry(KeepGroupKey key) async {
+    retried.add(key);
+    return 1;
+  }
 }
 
 class _Actions implements DownloadActions {
