@@ -1,11 +1,13 @@
 import 'dart:async';
 
 import 'package:encore/app/providers.dart';
+import 'package:encore/app/session.dart';
 import 'package:encore/core/result.dart';
 import 'package:encore/data/db/app_database.dart';
 import 'package:encore/data/sync/sync_scheduler.dart';
 import 'package:encore/features/providers.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
@@ -18,6 +20,11 @@ import '../support/test_app.dart';
 void main() {
   setUpAll(loadAppFonts);
 
+  /// A session still being built, as right after sign-in. (The default in
+  /// these tests, a resolved "no session", is an account without a password.)
+  Future<ServerSession?> building(Ref ref) =>
+      Completer<ServerSession?>().future;
+
   const unreachableOnHome = "We'll keep trying to reach your server.";
   const unreachableInLibrary = 'Waiting for your server';
   const underWay = 'Getting your music ready';
@@ -29,7 +36,7 @@ void main() {
     Future<void> Function() check, {
     String location = '/home',
   }) async {
-    final app = await pumpApp(tester, overrides: [
+    final app = await pumpApp(tester, session: building, overrides: [
       syncStatusProvider.overrideWith((ref) => Stream.value(status)),
     ]);
     await app.db.delete(app.db.playlistEntries).go();
@@ -78,7 +85,7 @@ void main() {
         (tester) async {
       final status = StreamController<SyncStatus>();
       addTearDown(status.close);
-      final app = await pumpApp(tester, seeded: true, overrides: [
+      final app = await pumpApp(tester, session: building, overrides: [
         syncStatusProvider.overrideWith((ref) => status.stream),
         trackCountProvider.overrideWith((ref) => Stream.value(0)),
       ]);
@@ -128,6 +135,27 @@ void main() {
     GoRouter.of(tester.element(find.byType(Scaffold).first)).go('/library');
     await settle(tester);
     expect(find.text(underWay), findsNothing);
+    await closeApp(tester, app.db);
+  });
+
+  testWidgets('a count that fails does not spin for ever', (tester) async {
+    final app = await pumpApp(tester, session: building, overrides: [
+      trackCountProvider
+          .overrideWith((ref) => Stream<int>.error(StateError('db'))),
+    ]);
+    await settle(tester);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.text('Your library could not be loaded'), findsOneWidget);
+    await closeApp(tester, app.db);
+  });
+
+  testWidgets('an account with no session is not "getting ready"',
+      (tester) async {
+    final app = await pumpApp(tester);
+    await app.db.delete(app.db.tracks).go();
+    await settle(tester);
+    expect(find.text(underWay), findsNothing);
+    expect(find.text('Your library could not be loaded'), findsOneWidget);
     await closeApp(tester, app.db);
   });
 

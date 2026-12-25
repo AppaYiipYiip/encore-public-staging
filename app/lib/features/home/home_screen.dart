@@ -64,12 +64,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final showNew =
         ref.watch(settingsProvider.select((s) => s.showNewOnServer));
     // `null` until the phone's own database has answered: not yet "empty".
-    final tracks = ref.watch(trackCountProvider).value;
+    final count = ref.watch(trackCountProvider);
+    final tracks = count.value;
     final sync = ref.watch(syncStatusProvider).value ?? const SyncStatus();
     final load = ref.watch(libraryLoadProvider);
-    // With the account unreadable the count never comes: say so, do not spin.
-    final counting =
-        tracks == null && !ref.watch(activeServerProvider).hasError;
+    // With the count or the account unreadable it never comes: say so, do not
+    // spin.
+    final uncountable = tracks == null && count.hasError;
+    final counting = tracks == null &&
+        !uncountable &&
+        !ref.watch(activeServerProvider).hasError;
     // Friends who chose to share (needs the network; absent when the server
     // has no such service). Never blocks the rest of Home.
     final friends = ref.watch(friendsProvider).value ?? const [];
@@ -115,7 +119,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           else if (tracks == null || tracks == 0)
             SliverFillRemaining(
               hasScrollBody: false,
-              child: _EmptyLibrary(status: sync, load: load),
+              child: _EmptyLibrary(
+                  status: sync, load: uncountable ? LibraryLoad.failed : load),
             )
           else ...[
             if (_chip == null)
