@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/providers.dart';
 import '../../app/server_kind.dart';
+import '../../core/perf.dart';
 import '../../data/catalogue/catalogue_models.dart';
 import '../../data/db/app_database.dart' show TrackRow;
 import '../providers.dart' show playbackFacadeProvider;
@@ -90,9 +91,14 @@ Future<void> tapPlayRun(
 }) async {
   final container = ProviderScope.containerOf(ref.context);
   final messenger = ScaffoldMessenger.maybeOf(ref.context);
+  final tappedAt = Stopwatch()..start();
   if (items.isNotEmpty) {
+    final known = container.read(songMarksProvider);
     final marks = {
-      for (final t in items) t.id: container.read(songMarkProvider(t.id)),
+      for (final t in items)
+        t.id: known.containsKey(t.id)
+            ? container.read(songMarkProvider(t.id))
+            : null,
     };
     final tapped = !shuffle && startIndex >= 0 && startIndex < items.length
         ? items[startIndex]
@@ -121,6 +127,7 @@ Future<void> tapPlayRun(
   }
   switch (await _planFor(container, messenger)) {
     case TapPlan.full:
+      PerfMonitor.instance.beginAt('play.tapped', tappedAt);
       await container.read(instantControllerProvider.notifier).playRun(items,
           startIndex: startIndex,
           sourceName: sourceName,
@@ -154,18 +161,27 @@ Future<void> playLibraryTracks(
   bool skipUnavailable = false,
 }) async {
   final facade = ref.read(playbackFacadeProvider);
-  Future<void> play(List<TrackRow> list, int start) => facade.playTracks(list,
-      startIndex: start,
-      sourceName: sourceName,
-      sourceId: sourceId,
-      shuffle: shuffle,
-      skipUnavailable: skipUnavailable);
+  // The first-sound line counts from here, the tap ([TapTiming]).
+  final tappedAt = Stopwatch()..start();
+  Future<void> play(List<TrackRow> list, int start) {
+    PerfMonitor.instance.beginAt('play.tapped', tappedAt);
+    return facade.playTracks(list,
+        startIndex: start,
+        sourceName: sourceName,
+        sourceId: sourceId,
+        shuffle: shuffle,
+        skipUnavailable: skipUnavailable);
+  }
+
   if (tracks.isEmpty) return play(tracks, startIndex);
   final container = ProviderScope.containerOf(ref.context);
   final messenger = ScaffoldMessenger.maybeOf(ref.context);
+  // Only a song the server has said something about is looked at. A provider for every row of a long list held the tap (W1: 0.9 s for 2,000
+  // rows in a debug test run) to learn that nothing is known about any of them.
+  final known = container.read(songMarksProvider);
   final marks = {
     for (final t in tracks)
-      t.id: t.mayBeUnavailable
+      t.id: t.mayBeUnavailable && known.containsKey(t.id)
           ? container.read(libraryMarkProvider(t.markKey))
           : null,
   };
@@ -199,8 +215,10 @@ Future<void> tapPlayOne(WidgetRef ref, CatalogueTrack track) async {
     _say(messenger, mark.sentence);
     return;
   }
+  final tappedAt = Stopwatch()..start();
   switch (await _planFor(container, messenger)) {
     case TapPlan.full:
+      PerfMonitor.instance.beginAt('play.tapped', tappedAt);
       await container.read(instantControllerProvider.notifier).play(track);
     case TapPlan.cannot:
       _say(messenger, kCannotPlayLine);
