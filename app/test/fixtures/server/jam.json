@@ -469,7 +469,8 @@
         "server": "server-here",
         "ref": "sr_00000000000000000000000003"
        }
-      }
+      },
+      "queued": true
      },
      {
       "entry": 2,
@@ -626,7 +627,8 @@
         "server": "server-here",
         "ref": "sr_00000000000000000000000003"
        }
-      }
+      },
+      "queued": true
      },
      {
       "entry": 2,
@@ -792,7 +794,8 @@
         "server": "server-here",
         "ref": "sr_00000000000000000000000003"
        }
-      }
+      },
+      "queued": true
      },
      {
       "entry": 2,
@@ -951,7 +954,8 @@
         "server": "server-here",
         "ref": "sr_00000000000000000000000003"
        }
-      }
+      },
+      "queued": true
      },
      {
       "entry": 2,
@@ -1111,7 +1115,8 @@
         "server": "server-here",
         "ref": "sr_00000000000000000000000003"
        }
-      }
+      },
+      "queued": true
      },
      {
       "entry": 2,
@@ -1270,7 +1275,8 @@
         "server": "server-here",
         "ref": "sr_00000000000000000000000003"
        }
-      }
+      },
+      "queued": true
      },
      {
       "entry": 2,

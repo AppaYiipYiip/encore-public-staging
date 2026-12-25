@@ -744,8 +744,8 @@ class JamController extends Notifier<JamSession> {
   /// The host ends the Jam for everybody.
   Future<void> end() => send(JamCommand.end());
 
-  /// Puts [wanted] into the Jam at [at] (`end` for a song picked in Search's adding mode): its ref is asked of the server
-  /// when this phone has none. `true` when the server took it; a refusal is said.
+  /// Puts a song a person picked into the Jam (Search's adding mode), as "Add to queue" does: with `end`, behind the current song and
+  /// what was added before. Its ref is asked of the server when this phone has none. `true` when the server took it; a refusal is said.
   Future<bool> addSong(JamWanted wanted, {String at = 'end'}) async {
     if (!state.inJam || state.jam == null) return false;
     final api = (await ref.read(sessionProvider.future))?.encoreApi;
@@ -754,7 +754,7 @@ class JamController extends Notifier<JamSession> {
       say('Could not add that song just now. Try again.');
       return false;
     }
-    return send(JamCommand.add(refs.first, at));
+    return send(JamCommand.add(refs.first, at, queued: true));
   }
 
   /// The ended page was read.
@@ -802,7 +802,7 @@ final jamLoadingProvider = NotifierProvider<JamFlag, bool>(JamFlag.new);
 /// This phone stays silent although the Jam plays (headphones were unplugged); the player offers the way back.
 final jamPausedHereProvider = NotifierProvider<JamFlag, bool>(JamFlag.new);
 
-/// Whether Search is adding songs to the Jam (opened from the Jam page): there a tap puts the song at the end of the Jam's list and
+/// Whether Search is adding songs to the Jam (opened from the Jam page): there a tap adds the song to the Jam's queue and
 /// plays nothing. It ends with the Jam, on Done, when a result opens an artist or album page, and when another tab is chosen, so Search
 /// is an ordinary search the next time (P4-02 R3).
 class JamAdding extends Notifier<bool> {

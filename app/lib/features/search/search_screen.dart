@@ -143,7 +143,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     // The lasting state, not the strip's: the hint stays for as long as the outage does (D-45) and leaves by itself.
     final away = ref.watch(serverReachabilityProvider).isAway;
     final hint = away ? kSearchHintAway : 'What do you want to listen to?';
-    // The app's one Search, in the Jam's adding mode: a tap puts the song at the end of the Jam's list instead of playing it.
+    // The app's one Search, in the Jam's adding mode: a tap adds the song to the Jam's queue instead of playing it.
     final adding = ref.watch(jamAddingProvider);
     return SafeArea(
       bottom: false,
@@ -232,7 +232,7 @@ class _AddingToJam extends StatelessWidget {
               children: [
                 Text('Adding to the Jam', style: context.text.titleMedium),
                 Text(
-                  'Tap a song to put it at the end of the Jam.',
+                  'Tap a song to add it to the Jam.',
                   style: context.text.bodySmall?.copyWith(color: c.onBgMuted),
                 ),
               ],

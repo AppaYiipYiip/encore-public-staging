@@ -137,12 +137,30 @@ void main() {
     expect(link.wanted.first.song['title'], 'Nine');
     expect(link.sent, [
       {'op': 'add', 'ref': 'sr_found', 'at': 'now'},
-      {'op': 'add', 'ref': 'sr_found', 'at': 'end'},
+      {'op': 'add', 'ref': 'sr_found', 'at': 'end', 'queued': false},
     ]);
     link.refs = null;
     await facade.addStreamToQueue(song);
     expect(link.sent, hasLength(2));
     expect(link.said.single, contains('Could not add'));
+  });
+
+  test(
+      'a song a person adds says so, and a list still arriving does not (H-phone-9)',
+      () async {
+    enter();
+    // The fake link names every song `sr_found`.
+    final row = trackRow('sr_row').copyWith(isRef: true);
+    expect(await facade.addToQueue(row), isTrue);
+    await facade.playNext(row);
+    await facade.appendToSource(row);
+    await facade.addStreamToQueue(song);
+    expect(link.sent, [
+      {'op': 'add', 'ref': 'sr_found', 'at': 'end', 'queued': true},
+      {'op': 'add', 'ref': 'sr_found', 'at': 'next'},
+      {'op': 'add', 'ref': 'sr_found', 'at': 'end', 'queued': false},
+      {'op': 'add', 'ref': 'sr_found', 'at': 'end', 'queued': false},
+    ]);
   });
 
   test('it shows the Jam\'s song, place and list, and the speed stays in step',

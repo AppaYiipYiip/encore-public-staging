@@ -140,6 +140,20 @@ void main() {
     expect(player.snapshot.position, const Duration(seconds: 42));
   });
 
+  test('a song picked in Search for the Jam is one a person added (H-phone-9)',
+      () async {
+    server.now = answerOf(snapshot(entries: const []));
+    await controller().start();
+    await pumpEventQueue(times: 50);
+
+    final taken =
+        await controller().addSong((ref: 'sr_9', song: {'title': 'Picked'}));
+
+    expect(taken, isTrue);
+    expect(server.sent.last.command.json,
+        {'op': 'add', 'ref': 'sr_9', 'at': 'end', 'queued': true});
+  });
+
   test(
       'leaving gives the person their own queue back, paused at the same place',
       () async {
