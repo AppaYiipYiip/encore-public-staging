@@ -97,7 +97,14 @@ def test_a_flac_of_something_else_is_refused(tmp_path: Path, tags: dict[str, str
 # ------------------------------------------------------------------------------------------------ one song, into a real music server
 
 
-def test_a_lossless_copy_is_added_beside_the_original_and_the_music_server_lists_it(rig: Rig, tmp_path: Path) -> None:
+# The music server tells albums apart by a MusicBrainz id when there is one, and by album artist, name, version and release date when there is not. Both are tried: the
+# id alone would hide a copy that had lost the others.
+@pytest.mark.parametrize(
+    "album_id", [{"musicbrainz_albumid": "0f0f0f0f-0000-4000-8000-000000000001"}, {}], ids=["with-id", "without-id"]
+)
+def test_a_lossless_copy_is_added_beside_the_original_and_the_music_server_lists_it(
+    rig: Rig, tmp_path: Path, album_id: dict[str, str]
+) -> None:
     artist = f"The Quiet Rivers {secrets.token_hex(3)}"
     original = MUSIC / artist / "Night Ferry" / "03 - Paper Lanterns.mp3"
     # The tags that make an album's identity in the music server: a copy that lost any of them would be filed as a second album of the same name.
@@ -112,7 +119,7 @@ def test_a_lossless_copy_is_added_beside_the_original_and_the_music_server_lists
         releasedate="2019-05-02",
         originaldate="2018",
         albumversion="Deluxe",
-        musicbrainz_albumid="0f0f0f0f-0000-4000-8000-000000000001",
+        **album_id,
     )
     before = original.read_bytes()
     scan_and_wait(rig.svc.music)
@@ -122,7 +129,7 @@ def test_a_lossless_copy_is_added_beside_the_original_and_the_music_server_lists
             "id"
         ]
         old_id = refs.get_ref(conn, ref_id)["file"]["navidromeSongId"]
-    album_before = rig.svc.music.get_song(old_id)["albumId"]
+    was = rig.svc.music.get_song(old_id)
 
     downloads = tmp_path / "downloads"
     downloads.mkdir()
@@ -150,7 +157,8 @@ def test_a_lossless_copy_is_added_beside_the_original_and_the_music_server_lists
         rows = conn.execute("SELECT COUNT(*) AS n FROM song_ref WHERE artists LIKE ?", (f"%{artist}%",)).fetchone()["n"]
     assert ref["file"]["codec"] == "flac" and ref["file"]["meta"]["suffix"] == "flac"
     listed = rig.svc.music.get_song(ref["file"]["navidromeSongId"])
-    assert listed["title"] == TITLE and listed["artist"] == artist and listed["album"] == "Night Ferry"
-    assert listed["albumId"] == album_before, "on the very same album, not a second one of the same name"
+    assert listed["title"] == TITLE and listed["artist"] == artist
+    # (the music server writes the version after the name, so the copy is compared with what it shows for the original)
+    assert listed["album"] == was["album"] and listed["albumId"] == was["albumId"], "on the very same album, not a second one"
     assert rows == 1, "the copy is the same song to the server, not a second one"
     assert not list((MUSIC / "Encore" / artist).rglob(".encore-lossless-*"))
