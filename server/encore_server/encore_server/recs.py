@@ -16,6 +16,7 @@ import sqlite3
 from typing import Any
 
 from . import library, refs
+from .errors import ApiError
 from .textnorm import artist_key, artist_parts, is_unknown_artist, title_key, version_signature
 
 #: The most songs of one artist on a page (the seed's own artist included).
@@ -66,6 +67,43 @@ def owned_by(conn: sqlite3.Connection, person: str, names: list[str]) -> list[di
     return list(found.values())
 
 
+def _explicit_ok(conn: sqlite3.Connection, person: str) -> bool:
+    row = conn.execute("SELECT explicit_ok FROM person WHERE id = ?", (person,)).fetchone()
+    return row is not None and bool(row["explicit_ok"])
+
+
+def _known_explicit(conn: sqlite3.Connection, description: dict[str, Any]) -> bool:
+    """Is the ref the app would get for this description marked explicit (a clean listing resolves to the server's explicit copy)?"""
+    try:
+        row = refs.find(conn, refs.parse_item(description))
+    except ApiError:
+        return False  # not a song the app could resolve either
+    return row is not None and bool(row["explicit"])
+
+
+def _without_explicit(
+    conn: sqlite3.Connection, owned: list[dict[str, Any]], catalogue_songs: list[dict[str, Any]]
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Both lists without the explicit songs. A song either side calls explicit is left out of both: the server's unmarked copy of a song the
+    catalogue lists as explicit is that song, and a clean listing of a song whose copy here is explicit would play that copy."""
+
+    def of_ref(ref: dict[str, Any]) -> str:
+        return song_key(str(ref["artists"][0]) if ref["artists"] else "", ref["title"])
+
+    def of_song(song: dict[str, Any]) -> str:
+        return song_key(song["artists"][0]["name"] if song["artists"] else "", song["title"])
+
+    banned = {of_ref(r) for r in owned if r["explicit"]} | {of_song(c) for c in catalogue_songs if c["explicit"]}
+    return (
+        [r for r in owned if not r["explicit"] and of_ref(r) not in banned],
+        [
+            c
+            for c in catalogue_songs
+            if not c["explicit"] and of_song(c) not in banned and not _known_explicit(conn, c["description"])
+        ],
+    )
+
+
 def page(
     conn: sqlite3.Connection,
     person: str,
@@ -75,10 +113,14 @@ def page(
     first: bool,
     rng: random.Random | None = None,
 ) -> list[dict[str, Any]]:
-    """The items of one page: `{"ref": ...}` (the server has it) or `{"track": ...}` (the catalogue's shape)."""
+    """The items of one page: `{"ref": ...}` (the server has it) or `{"track": ...}` (the catalogue's shape, with the `explicit` flag taken
+    off again)."""
     names = seed_artists(seed)
     on_page = [c["artists"][0]["name"] for c in catalogue_songs if c["artists"]]
     owned = owned_by(conn, person, [*(names if first else []), *on_page])
+    if not _explicit_ok(conn, person):
+        owned, catalogue_songs = _without_explicit(conn, owned, catalogue_songs)
+    catalogue_songs = [{k: v for k, v in c.items() if k != "explicit"} for c in catalogue_songs]
     (rng or random.Random()).shuffle(owned)
 
     seen = {song_key(str(seed["artists"][0]), seed["title"])}

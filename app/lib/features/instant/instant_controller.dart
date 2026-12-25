@@ -257,6 +257,16 @@ class InstantController extends Notifier<Map<String, InstantStatus>> {
   /// of stopping the music).
   bool get fetchingMore => _runningGeneration == _generation;
 
+  /// The person cleared what comes next: the run that was filling the queue (a list or a radio) adds nothing more.
+  void endRun() => _runningGeneration = -1;
+
+  /// Counts the taps on "Start radio": only the last one asked for is started. Apart from [_generation], so that a radio that cannot
+  /// be made leaves what is filling the queue alone.
+  int _radioAsks = 0;
+
+  /// What this controller last told the player it plays from: a change to it is its own doing, not the person choosing something else.
+  String? _startedSource;
+
   @override
   Map<String, InstantStatus> build() => const {};
 
@@ -353,6 +363,7 @@ class InstantController extends Notifier<Map<String, InstantStatus>> {
     if (status == null || !status.isReady || before != _generation) return;
     final name = sourceName ?? track.albumTitle ?? track.artistName;
     final id = sourceId ?? 'instant:${track.id}';
+    _startedSource = id;
     final row = status.track;
     if (row != null) {
       await facade.playTracks([row], sourceName: name, sourceId: id);
@@ -411,7 +422,9 @@ class InstantController extends Notifier<Map<String, InstantStatus>> {
     String? firstId; // what the queue starts with once the run has begun
     var inQueue = 0; // how many songs the run has put there
     bool live() {
-      if (generation != _generation) return false;
+      if (generation != _generation || generation != _runningGeneration) {
+        return false;
+      }
       if (firstId == null) return true;
       final items = facade.queue.items;
       // Not loaded yet: give it the benefit of the doubt.
@@ -438,6 +451,7 @@ class InstantController extends Notifier<Map<String, InstantStatus>> {
           started = true;
           firstId = row?.id ?? order[index].id;
           inQueue = 1;
+          _startedSource = sourceId;
           if (row != null) {
             await facade
                 .playTracks([row], sourceName: sourceName, sourceId: sourceId);
@@ -479,24 +493,30 @@ class InstantController extends Notifier<Map<String, InstantStatus>> {
   Future<String?> startRadio(TrackRow seed,
       {void Function(String line)? say}) async {
     final facade = ref.read(playbackFacadeProvider);
+    final ask = ++_radioAsks;
     final at = _generation;
     final before = _playingNow(facade);
     final source = await ref.read(radioSourceProvider.future);
     if (source == null) return kRadioUnreachableLine;
     final first = await source.page(seed.id, 0);
+    // A later tap on "Start radio" is the choice that counts: this one says and does nothing.
+    if (ask != _radioAsks) return null;
     final page = first.valueOrNull;
     if (page == null) return radioFailureLine(first.failureOrNull!);
     if (page.items.isEmpty && page.next == null) return kNoRadioLine;
     // The person started something else while the server was asked: theirs stays. A queue that only came back from before (nothing
     // sounding) is not that.
     if (at != _generation ||
-        (_playingNow(facade) != before && facade.snapshot.isPlaying)) {
+        (_playingNow(facade) != before &&
+            facade.snapshot.isPlaying &&
+            facade.snapshot.sourceId != _startedSource)) {
       return null;
     }
     final generation = ++_generation;
     _runningGeneration = generation;
+    _startedSource = 'radio:${seed.id}';
     await facade.playTracks([seed],
-        sourceName: '${seed.title} radio', sourceId: 'radio:${seed.id}');
+        sourceName: '${seed.title} radio', sourceId: _startedSource);
     unawaited(
         _radio(seed, page, source, facade, generation, say).whenComplete(() {
       if (_runningGeneration == generation) _runningGeneration = -1;
@@ -534,6 +554,7 @@ class InstantController extends Notifier<Map<String, InstantStatus>> {
     bool live() =>
         ref.mounted &&
         generation == _generation &&
+        generation == _runningGeneration &&
         !ref.read(jamControllerProvider).inJam &&
         facade.queue.items.isNotEmpty &&
         facade.snapshot.sourceId == 'radio:${seed.id}';

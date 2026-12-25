@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:drift/native.dart';
 import 'package:encore/app/providers.dart';
 import 'package:encore/app/server_kind.dart';
@@ -13,6 +15,7 @@ import 'package:encore/features/instant/instant_play.dart';
 import 'package:encore/features/instant/radio.dart';
 import 'package:encore/features/jam/jam_providers.dart';
 import 'package:encore/features/player/playback_facade.dart';
+import 'package:encore/features/player/queue_sheet.dart';
 import 'package:encore/playback/queue_model.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -41,10 +44,14 @@ class _Source implements RadioSource {
   final List<String> asked = [];
   Future<void>? hold;
 
+  /// The same for one question (`seed/page`).
+  final Map<String, Future<void>> holds = {};
+
   @override
   Future<Result<RadioPage>> page(String seed, int page) async {
     asked.add('$seed/$page');
     await hold;
+    await holds['$seed/$page'];
     return pages['$seed/$page'] ?? const Ok(RadioPage([]));
   }
 
@@ -365,6 +372,105 @@ void main() {
       expect(await asked, isNull);
     });
     expect(s.facade.calls, hasLength(1), reason: 'only their own song');
+    await closeApp(tester, s.db);
+  });
+
+  testWidgets(
+      'Clear in the queue ends the radio: nothing is added again until a radio is started',
+      (tester) async {
+    final source = _Source({
+      'seed/0': Ok(RadioPage([for (var i = 1; i <= 20; i++) _c('Song$i')])),
+    });
+    final s = await open(tester, source);
+    await tester.runAsync(() async {
+      await s.controller.startRadio(_seed);
+      await _wait();
+    });
+    expect(queued(s.facade), hasLength(6));
+    unawaited(showQueueSheet(tester.element(find.byType(Scaffold).first)));
+    await settle(tester);
+    await tester.tap(find.text('Clear'));
+    await tester.runAsync(_wait);
+    await settle(tester);
+    expect(queued(s.facade), ['Seed Song']);
+    expect(s.controller.fetchingMore, isFalse);
+    await tester.runAsync(() async {
+      await s.controller.startRadio(_seed);
+      await _wait();
+      expect(queued(s.facade), hasLength(6), reason: 'started again');
+      await stop(s.facade);
+    });
+    await closeApp(tester, s.db);
+  });
+
+  /// Two radios to choose from: the seed's and another song's.
+  _Source two() => _Source({
+        'seed/0': Ok(RadioPage([_c('One')])),
+        'later/0': Ok(RadioPage([_c('Two')])),
+      });
+  final later = trackRow('later', title: 'Later Song');
+
+  testWidgets('of two quick taps the later one plays, whatever answers first',
+      (tester) async {
+    for (final (firstMs, secondMs) in [(40, 80), (80, 40)]) {
+      final source = two();
+      final s = await open(tester, source);
+      await tester.runAsync(() async {
+        source.holds['seed/0'] =
+            Future<void>.delayed(Duration(milliseconds: firstMs));
+        source.holds['later/0'] =
+            Future<void>.delayed(Duration(milliseconds: secondMs));
+        final first = s.controller.startRadio(_seed);
+        final second = s.controller.startRadio(later);
+        expect(await first, isNull);
+        expect(await second, isNull);
+        await _wait();
+        expect(queued(s.facade).take(2), ['Later Song', 'Two'],
+            reason: 'the first answers after $firstMs ms');
+        await stop(s.facade);
+      });
+      await closeApp(tester, s.db);
+    }
+  });
+
+  testWidgets(
+      'a second tap while the first radio is still loading its song wins',
+      (tester) async {
+    final source = two();
+    final s = await open(tester, source);
+    await tester.runAsync(() async {
+      s.facade.holdPlay =
+          Future<void>.delayed(const Duration(milliseconds: 80));
+      source.holds['later/0'] =
+          Future<void>.delayed(const Duration(milliseconds: 150));
+      final first = s.controller.startRadio(_seed);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      final second = s.controller.startRadio(later);
+      await Future.wait([first, second]);
+      await _wait();
+      expect(queued(s.facade).first, 'Later Song');
+      await stop(s.facade);
+    });
+    await closeApp(tester, s.db);
+  });
+
+  testWidgets(
+      'a second radio that cannot be made leaves the first one going on',
+      (tester) async {
+    final source = _Source({
+      'seed/0': Ok(RadioPage([for (var i = 1; i <= 20; i++) _c('Song$i')])),
+      'later/0': const Err(NetworkFailure('away')),
+    });
+    final s = await open(tester, source);
+    await tester.runAsync(() async {
+      await s.controller.startRadio(_seed);
+      await _wait();
+      expect(await s.controller.startRadio(later), kRadioUnreachableLine);
+      s.facade.advance();
+      await _wait();
+      expect(queued(s.facade), hasLength(7), reason: 'filled again');
+      await stop(s.facade);
+    });
     await closeApp(tester, s.db);
   });
 

@@ -33,8 +33,9 @@ def artist(ident: int, fans: int = 100, name: str | None = None) -> dict[str, An
     return {"id": ident, "name": name or ARTISTS[ident], "nb_fan": fans}
 
 
-def song(ident: int, who: int, title: str) -> dict[str, Any]:
+def song(ident: int, who: int, title: str, explicit: bool = False) -> dict[str, Any]:
     return {
+        "explicit_lyrics": explicit,
         "id": ident,
         "title": title,
         "duration": 200,
@@ -85,9 +86,10 @@ class Rig:
         self.upstream = upstream
         self.db: Database = client.app.state.services.db  # type: ignore[attr-defined]
 
-    def add(self, title: str, who: str, *, kept: bool = False, source: str = "library") -> str:
+    def add(self, title: str, who: str, *, kept: bool = False, source: str = "library", explicit: bool = False) -> str:
         with self.db.tx() as conn:
-            ref = refs.resolve(conn, {"title": title, "artists": [who], "durationMs": 200_000})["id"]
+            song_as_told = {"title": title, "artists": [who], "durationMs": 200_000, "explicit": explicit}
+            ref = refs.resolve(conn, song_as_told)["id"]
             if kept:
                 conn.execute(
                     "INSERT INTO song_file (id, ref, navidrome_song_id, path, codec, source, preferred, added_at)"
@@ -220,3 +222,37 @@ def test_the_hosts_choice_takes_the_radio_away_at_the_next_start(tmp_path: Path,
         host_settings.HostSettings(rig.db).put("addon.recommendations", "off", "command")
     for rig in make(tmp_path, verifier):
         assert "radio" not in rig.client.get(f"{V1}/info").json()["features"]
+
+
+def test_with_explicit_songs_switched_off_none_is_offered_from_either_side(rig: Rig) -> None:
+    seed = rig.add("Seed Song", "Nora Vale")
+    rig.upstream.radios[1] = [
+        song(51, 1, "Night Shift"),  # listed clean; the server's copy is explicit
+        song(52, 4, "Open Letter", explicit=True),  # listed explicit; the server's copy is not marked
+        song(53, 3, "Loud Words", explicit=True),
+        song(54, 2, "Old Stream"),  # listed clean; the server knows it (no file) as explicit
+        song(55, 3, "Clean Air"),
+    ]
+    rig.add("Rough Cut", "The Lanterns", kept=True, explicit=True)
+    rig.add("Night Shift", "Nora Vale", kept=True, explicit=True)
+    rig.add("Open Letter", "Paper Moth", kept=True)
+    rig.add("Old Stream", "The Lanterns", explicit=True)
+    for user, allowed in (("marwa", False), ("nina", True)):
+        changed = rig.client.patch(f"{V1}/me", params=creds(user), json={"explicitOk": allowed})
+        assert changed.status_code == 200, changed.text
+
+    clean = rig.radio(seed).json()
+    assert [title for _, title in names(clean)] == ["Clean Air"]
+    asked = len(rig.upstream.requests)
+
+    every = rig.radio(seed, user="nina").json()
+    assert {title for _, title in names(every)} == {
+        "Rough Cut",
+        "Night Shift",
+        "Open Letter",
+        "Loud Words",
+        "Old Stream",
+        "Clean Air",
+    }
+    assert len(rig.upstream.requests) == asked, "one cached page serves both: it is filtered for each person"
+    assert all("explicit" not in item["track"] for item in every["items"] if "track" in item), "the catalogue's shape"

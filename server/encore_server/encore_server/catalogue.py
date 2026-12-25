@@ -405,6 +405,11 @@ def trim_track(row: object) -> dict[str, Any]:
     return kept
 
 
+def trim_radio_track(row: object) -> dict[str, Any]:
+    """A radio's song keeps whether its words are explicit: the cached page is everybody's, and each person's setting is applied to it."""
+    return {**trim_track(row), **_keep(row, "explicit_lyrics")}
+
+
 def _listing(trim: Callable[[object], dict[str, Any]]) -> Callable[[dict[str, Any]], dict[str, Any]]:
     def cut(body: dict[str, Any]) -> dict[str, Any]:
         data = body.get("data")
@@ -856,8 +861,15 @@ class Catalogue:
             if page > len(related):
                 return [], False
             ident = _id(related[page - 1].get("id")) or ident
-        rows = step(lambda: self._listing("radio", f"/artist/{ident}/radio", {"limit": RADIO_LIMIT}, trim_track, budget, charge))
-        songs = [t for t in (map_track(row) for row in rows) if t is not None]
+        rows = step(
+            lambda: self._listing("radio", f"/artist/{ident}/radio", {"limit": RADIO_LIMIT}, trim_radio_track, budget, charge)
+        )
+        # `explicit` is for recs.py, which leaves such songs out for a person who switched them off; it takes the key off again.
+        songs = [
+            {**t, "explicit": bool(row.get("explicit_lyrics"))}
+            for row, t in ((row, map_track(row)) for row in rows)
+            if t is not None
+        ]
         return songs, related is None or page < len(related)
 
     @staticmethod

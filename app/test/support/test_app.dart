@@ -72,6 +72,9 @@ class FakePlaybackFacade implements PlaybackFacade {
   bool simulateQueue = false;
   int _uid = 0;
 
+  /// While set, [playTracks] is still loading: nothing of it shows yet.
+  Future<void>? holdPlay;
+
   void _simulate(List<QueueItem> Function(List<QueueItem> items) change,
       {int? current}) {
     if (!simulateQueue) return;
@@ -96,6 +99,7 @@ class FakePlaybackFacade implements PlaybackFacade {
       bool skipUnavailable = false}) async {
     calls.add('playTracks(${tracks.length}, start=$startIndex, '
         'source=$sourceName, shuffle=$shuffle)');
+    await holdPlay;
     _simulate(
       (_) => [for (final t in tracks) QueueItem.fromTrack(t, uid: ++_uid)],
       current: startIndex,
@@ -263,7 +267,11 @@ class FakePlaybackFacade implements PlaybackFacade {
   Future<void> moveInQueue(int from, int to) async =>
       calls.add('move($from,$to)');
   @override
-  Future<void> clearUpNext() async => calls.add('clearUpNext');
+  Future<void> clearUpNext() async {
+    calls.add('clearUpNext');
+    _simulate((items) => items.sublist(0, queueState.currentIndex + 1));
+  }
+
   @override
   Future<void> stopAndClear() async {
     calls.add('stopAndClear');
