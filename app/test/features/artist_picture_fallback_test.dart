@@ -27,12 +27,21 @@ void main() {
     return app.db;
   }
 
-  final songCover = find.byWidgetPredicate(
-      (w) => w is CoverArt && w.circular && w.mosaicIds.contains('al-al4'));
+  final songCover = find.byWidgetPredicate((w) =>
+      w is CoverArt &&
+      w.circular &&
+      (w.coverArtId == 'al-al4' || w.mosaicIds.contains('al-al4')));
+
+  // No cover loads in this harness, as offline with nothing cached: the artist's own initial must still be there, not a blank tile.
+  final initial = find.descendant(
+      of: songCover,
+      matching: find.byWidgetPredicate((w) =>
+          w is GradientFallback && w.monogram && w.label == 'Nora Vale'));
 
   testWidgets('the artist page', (tester) async {
     final db = await open(tester, '/library/artist/ar3');
     expect(songCover, findsOneWidget);
+    expect(initial, findsOneWidget);
     await closeApp(tester, db);
   });
 
@@ -42,6 +51,15 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await settle(tester);
     expect(songCover, findsWidgets);
+    expect(initial, findsWidgets);
+    await closeApp(tester, db);
+  });
+
+  testWidgets('the Library row of an artist with no picture of its own',
+      (tester) async {
+    final db = await open(tester, '/library');
+    expect(songCover, findsOneWidget);
+    expect(initial, findsOneWidget);
     await closeApp(tester, db);
   });
 

@@ -371,7 +371,8 @@ class _LibraryEntry {
         title = a.name,
         subtitle = 'Artist',
         coverArt = a.coverArt ?? fallbackCover,
-        songCover = fallbackCover,
+        // Without a picture of its own the song's cover IS the row's picture: named twice, a failure would end in a blank tile.
+        songCover = a.coverArt == null ? null : fallbackCover,
         count = a.albumCount,
         playlist = null;
 

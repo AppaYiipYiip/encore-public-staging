@@ -850,9 +850,15 @@ class ArtistScreen extends ConsumerWidget {
         // The server's picture can belong to a namesake (an unrelated "Tool"
         // showed another band's cover); once the catalogue has settled which
         // artist this is, its picture wins.
-        coverArtId: catalogueArtist?.imageUrl == null ? artist.coverArt : null,
+        coverArtId: catalogueArtist?.imageUrl == null
+            ? artist.coverArt ?? songCover
+            : null,
         imageUrl: catalogueArtist?.imageUrl,
-        mosaicIds: [if (songCover != null) songCover],
+        mosaicIds: [
+          if (songCover != null &&
+              (artist.coverArt != null || catalogueArtist?.imageUrl != null))
+            songCover
+        ],
         fallbackLabel: artist.name,
         circular: true,
       ),

@@ -277,9 +277,15 @@ class _TopResult extends ConsumerWidget {
           fallbackLabel: h.album ?? h.title,
         ),
       final ArtistHit h => CoverArt(
-          coverArtId: h.local?.coverArt,
+          // With no picture at all the song's cover stands in for it, and the initial for that one; else it is the second choice.
+          coverArtId: h.local?.coverArt ??
+              (h.catalogue?.imageUrl == null ? songCover : null),
           imageUrl: h.catalogue?.imageUrl,
-          mosaicIds: [if (songCover != null) songCover],
+          mosaicIds: [
+            if (songCover != null &&
+                (h.local?.coverArt != null || h.catalogue?.imageUrl != null))
+              songCover
+          ],
           circular: true,
           fallbackLabel: h.name,
         ),
@@ -738,9 +744,14 @@ class _ArtistRow extends ConsumerWidget {
     ];
     return _Row(
       leading: CoverArt(
-        coverArtId: hit.local?.coverArt,
+        coverArtId: hit.local?.coverArt ??
+            (catalogue?.imageUrl == null ? songCover : null),
         imageUrl: catalogue?.imageUrl,
-        mosaicIds: [if (songCover != null) songCover],
+        mosaicIds: [
+          if (songCover != null &&
+              (hit.local?.coverArt != null || catalogue?.imageUrl != null))
+            songCover
+        ],
         circular: true,
         fallbackLabel: hit.name,
       ),
