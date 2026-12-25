@@ -354,8 +354,8 @@ def random_step(r: random.Random, state: dict[str, Any], now: int) -> dict[str, 
         do["posMs"] = r.randint(0, 250_000)
     if op == "add":
         do |= {"song": f"n{now}", "at": r.choice(["end", "next", "now"])}
-        if r.random() < 0.5:
-            do["queued"] = True
+        if r.random() < 0.7:
+            do["queued"] = r.random() < 0.7
     if op == "move":
         do["after"] = r.choice([None, r.randint(1, state["nextEntry"])])
     if op == "setRepeat":

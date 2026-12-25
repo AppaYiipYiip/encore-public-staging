@@ -588,18 +588,20 @@ def _queued_end(state: State) -> int:
 
 
 def _add(state: State, command: dict[str, Any], who: _Who, now_ms: int) -> bool:
-    """`at` "end" alone is the true end (a list that is still arriving). With `queued` a person added it: it goes behind the current song
-    and what was added before, ahead of the rest of the list. A flag and not a fourth `at`, so that a server from before it, which does
-    not read it, still takes the song (at the end)."""
+    """With `at` "end", `queued` says whose add it is. True: a person's, so it goes behind the current song and what was added before,
+    ahead of the rest of the list. False: a list still arriving, at the true end. Not said: an app from before the flag, at the true end as
+    it expects, but kept as a person's so that later adds do not push it back. A flag and not a fourth `at`, so that a server from before
+    it, which does not read it, still takes the song (at the end)."""
     where = command.get("at", "end")
     if where not in ADD_AT:
         raise _Refused("invalid")
-    queued = _flag(command.get("queued", False))
+    said = "queued" in command
+    queued = said and _flag(command["queued"])
     if len(state["queue"]) >= MAX_QUEUE:
         raise _Refused("queue_full")
     empty = not state["queue"]
     entry = _entry(state, command.get("ref"), command.get("song"), who.person)
-    if queued or where != "end":
+    if queued or not said or where != "end":
         entry["queued"] = True  # Play next and play now are a person's own choice too
     if empty:
         state["queue"] = [entry]

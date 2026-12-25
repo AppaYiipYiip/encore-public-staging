@@ -256,7 +256,7 @@ class JamPlaybackFacade implements PlaybackFacade {
   // -------------------------------------------------- songs played from anywhere
 
   /// False when the Jam did not take it; why has been said by then.
-  Future<bool> _add(JamWanted wanted, String at, {bool queued = false}) async {
+  Future<bool> _add(JamWanted wanted, String at, {bool? queued}) async {
     final refs = await _link.refsFor([wanted]);
     if (refs == null || refs.isEmpty) {
       _link.say('Could not add that song just now. Try again.');
@@ -348,12 +348,13 @@ class JamPlaybackFacade implements PlaybackFacade {
       _jam ? _add(wantedRow(track), 'next') : _engine.playNext(track);
 
   @override
-  Future<void> appendToSource(TrackRow track) =>
-      _jam ? _add(wantedRow(track), 'end') : _engine.appendToSource(track);
+  Future<void> appendToSource(TrackRow track) => _jam
+      ? _add(wantedRow(track), 'end', queued: false)
+      : _engine.appendToSource(track);
 
   @override
   Future<void> addStreamToQueue(StreamedTrack track) => _jam
-      ? _add(wantedStreamed(track), 'end')
+      ? _add(wantedStreamed(track), 'end', queued: false)
       : _engine.addStreamToQueue(track);
 
   // ---------------------------------------------------------------- queue

@@ -250,7 +250,7 @@
     {"name": "play next goes ahead of what waits, and a list still arriving stays at the true end", "start": {"playing": true},
      "steps": [{"by": "sara", "do": {"op": "add", "song": "x", "at": "end", "queued": true}},
                {"by": "ben", "do": {"op": "add", "song": "y", "at": "next"}, "expect": {"queue": ["a", "y", "x", "b", "c"]}},
-               {"by": "host", "do": {"op": "add", "song": "z", "at": "end"}, "expect": {"queue": ["a", "y", "x", "b", "c", "z"]}},
+               {"by": "host", "do": {"op": "add", "song": "z", "at": "end", "queued": false}, "expect": {"queue": ["a", "y", "x", "b", "c", "z"]}},
                {"by": "sara", "do": {"op": "add", "song": "w", "at": "end", "queued": true}, "expect": {"queue": ["a", "y", "x", "w", "b", "c", "z"]}}]},
     {"name": "a song added after an added one has started still waits behind the current one", "start": {"playing": true},
      "steps": [{"by": "sara", "do": {"op": "add", "song": "x", "at": "end", "queued": true}},
@@ -283,6 +283,13 @@
     {"name": "songs added to an empty Jam keep the order they were added in", "start": {"queue": []},
      "steps": [{"by": "host", "do": {"op": "add", "song": "x", "at": "end", "queued": true}, "expect": {"current": "x", "playing": false}},
                {"by": "sara", "do": {"op": "add", "song": "y", "at": "end", "queued": true}, "expect": {"queue": ["x", "y"], "current": "x"}}]},
-    {"name": "the mark of an added song is a yes or a no", "steps": [{"by": "sara", "do": {"op": "add", "song": "x", "at": "end", "queued": "yes"}, "expect": {"refused": "invalid", "rev": "0"}}]}
+    {"name": "the mark of an added song is a yes or a no", "steps": [{"by": "sara", "do": {"op": "add", "song": "x", "at": "end", "queued": "yes"}, "expect": {"refused": "invalid", "rev": "0"}},
+               {"by": "sara", "do": {"op": "add", "song": "x", "at": "end", "queued": null}, "expect": {"refused": "invalid", "rev": "0"}}]},
+    {"name": "a song added by an app from before the mark is not pushed back by later ones", "start": {"queue": ["a"], "playing": true},
+     "steps": [{"by": "sara", "do": {"op": "add", "song": "old", "at": "end"}, "expect": {"queue": ["a", "old"]}},
+               {"by": "ben", "do": {"op": "add", "song": "x", "at": "end", "queued": true}, "expect": {"queue": ["a", "old", "x"]}}]},
+    {"name": "a song a person adds goes ahead of a list that says it is still arriving", "start": {"queue": ["a"], "playing": true},
+     "steps": [{"by": "host", "do": {"op": "add", "song": "s", "at": "end", "queued": false}, "expect": {"queue": ["a", "s"]}},
+               {"by": "ben", "do": {"op": "add", "song": "x", "at": "end", "queued": true}, "expect": {"queue": ["a", "x", "s"]}}]}
   ]
   }

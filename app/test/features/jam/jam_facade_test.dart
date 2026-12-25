@@ -137,7 +137,7 @@ void main() {
     expect(link.wanted.first.song['title'], 'Nine');
     expect(link.sent, [
       {'op': 'add', 'ref': 'sr_found', 'at': 'now'},
-      {'op': 'add', 'ref': 'sr_found', 'at': 'end'},
+      {'op': 'add', 'ref': 'sr_found', 'at': 'end', 'queued': false},
     ]);
     link.refs = null;
     await facade.addStreamToQueue(song);
@@ -158,8 +158,8 @@ void main() {
     expect(link.sent, [
       {'op': 'add', 'ref': 'sr_found', 'at': 'end', 'queued': true},
       {'op': 'add', 'ref': 'sr_found', 'at': 'next'},
-      {'op': 'add', 'ref': 'sr_found', 'at': 'end'},
-      {'op': 'add', 'ref': 'sr_found', 'at': 'end'},
+      {'op': 'add', 'ref': 'sr_found', 'at': 'end', 'queued': false},
+      {'op': 'add', 'ref': 'sr_found', 'at': 'end', 'queued': false},
     ]);
   });
 
