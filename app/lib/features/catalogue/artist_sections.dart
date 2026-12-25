@@ -10,6 +10,8 @@ import '../../domain/text_match.dart';
 import '../common/playability.dart' show playabilityProvider;
 import '../common/track_menu.dart' show showTrackMenu;
 import '../common/widgets.dart';
+import '../downloads/download_providers.dart';
+import '../downloads/download_status.dart' show retrySongDownload;
 import '../instant/instant_controller.dart';
 import '../instant/song_marks.dart';
 import '../instant/tap_play.dart';
@@ -172,6 +174,8 @@ class _ArtistPopularSectionState extends ConsumerState<ArtistPopularSection> {
                             ?.contains(row.id) ??
                         false,
                     mark: ref.watch(libraryMarkProvider(row.markKey)),
+                    download: ref.watch(songDownloadProvider(row.id)),
+                    onRetryDownload: () => retrySongDownload(ref, row.id),
                     onTap: () => unawaited(tapPlayRun(ref, items,
                         startIndex: i,
                         sourceName: artist.name,

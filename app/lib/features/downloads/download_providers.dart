@@ -41,6 +41,21 @@ final pinStateProvider = StreamProvider.autoDispose
       .throttleLatest(const Duration(milliseconds: 250));
 });
 
+/// Every song that is waiting, downloading or failed (see `DownloadsRepository.watchSongDownloads`): one question for all the rows.
+final songDownloadsProvider =
+    StreamProvider.autoDispose<Map<String, SongDownload>>((ref) {
+  final repo = ref.watch(downloadsRepositoryProvider);
+  if (repo == null) return Stream.value(const <String, SongDownload>{});
+  return repo
+      .watchSongDownloads()
+      .throttleLatest(const Duration(milliseconds: 250));
+});
+
+/// What one song's row says about its download, `null` when there is nothing to say (not asked for, or already on the phone).
+final songDownloadProvider = Provider.autoDispose.family<SongDownload?, String>(
+    (ref, id) =>
+        ref.watch(songDownloadsProvider.select((all) => all.value?[id])));
+
 final storageSummaryProvider =
     StreamProvider.autoDispose<StorageSummary>((ref) {
   final repo = ref.watch(downloadsRepositoryProvider);

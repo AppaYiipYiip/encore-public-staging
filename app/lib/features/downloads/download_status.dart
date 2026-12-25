@@ -65,6 +65,10 @@ final retryDownloadProvider =
   };
 });
 
+/// "Try again" on one song's row: the failed transfers are tried now. No pin is made, so a song that came with a playlist stays the playlist's.
+void retrySongDownload(WidgetRef ref, String trackId) => unawaited(ref.read(
+    retryDownloadProvider)(DownloadTarget.pin(PinTargetType.track, trackId)));
+
 /// What Stop does: stores the person's Stop and waits until the transfers in flight are cancelled ("Stopping…" is what the line says meanwhile). When the
 /// stop cannot be stored the line goes back to what it was and its Stop, with no sentence (S-16): nothing was lost.
 final stopDownloadProvider =
