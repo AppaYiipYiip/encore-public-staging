@@ -34,4 +34,4 @@ class QueueWords {
 /// The words of the menus now: a Jam's while this phone is in one. Read from the Jam's own state, so joining and leaving change them
 /// at once (the player object stays the same through both, so asking it would keep the first answer).
 final queueWordsProvider = Provider<QueueWords>((ref) => QueueWords(
-    inJam: ref.watch(jamControllerProvider.select((jam) => jam.inJam))));
+    inJam: ref.watch(jamControllerProvider.select((jam) => jam.live))));

@@ -14,21 +14,55 @@ import 'jam_faces_model.dart';
 import 'jam_providers.dart';
 import 'jam_wiring.dart';
 
-/// Jam: listen together (P4-02, design S-50). Everybody who joins hears the same song at the same moment, adds songs and controls it. A
-/// phone can be a remote instead; the host can make one phone the only one that plays.
-class JamScreen extends ConsumerWidget {
+/// Jam: listen together (P4-02, design S-50). Opening the page shows the person's Jam with its code, an empty one if they had none, and
+/// changes nothing that plays. Everybody who joins hears the same song at the same moment, adds songs and controls it. A phone can be a
+/// remote instead; the host can make one phone the only one that plays.
+class JamScreen extends ConsumerStatefulWidget {
   const JamScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<JamScreen> createState() => _JamScreenState();
+}
+
+class _JamScreenState extends ConsumerState<JamScreen> {
+  /// The one look made for each opening of the page: never again because the Jam went away, or leaving would start another.
+  bool _tried = false;
+  bool _opening = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _openIfKnown());
+  }
+
+  /// Once the server has said it has Jam.
+  void _openIfKnown() {
+    if (!mounted || _tried) return;
+    if (ref.read(jamServerProvider).value == null) return;
+    _tried = true;
+    unawaited(_open());
+  }
+
+  Future<void> _open() async {
+    setState(() => _opening = true);
+    await ref.read(jamControllerProvider.notifier).open();
+    if (mounted) setState(() => _opening = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final jam = ref.watch(jamControllerProvider);
+    ref.listen(jamServerProvider, (_, __) => _openIfKnown());
     return Scaffold(
       appBar: AppBar(title: const Text('Jam')),
       body: switch (jam) {
         _ when jam.inJam => _InJam(session: jam),
         _ when jam.elsewhere => _Elsewhere(session: jam),
         _ when jam.phase == JamPhase.ended => JamEndedPage(session: jam),
-        _ => _Before(session: jam),
+        _ => _NoJam(
+            busy: _opening || jam.phase == JamPhase.connecting,
+            onRetry: () => unawaited(_open()),
+          ),
       },
     );
   }
@@ -37,19 +71,72 @@ class JamScreen extends ConsumerWidget {
 const _padding =
     EdgeInsets.fromLTRB(Space.gutter, Space.sm, Space.gutter, Space.xxl);
 
-// ----------------------------------------------------------------- before
+// ------------------------------------------------------- there is no Jam
 
-class _Before extends ConsumerStatefulWidget {
-  const _Before({required this.session});
+/// Why there is no Jam to show, said plainly, with the way to a friend's all the same.
+class _NoJam extends ConsumerWidget {
+  const _NoJam({required this.busy, required this.onRetry});
 
-  final JamSession session;
+  final bool busy;
+  final VoidCallback onRetry;
 
   @override
-  ConsumerState<_Before> createState() => _BeforeState();
+  Widget build(BuildContext context, WidgetRef ref) {
+    final server = ref.watch(jamServerProvider);
+    if (busy || (server.isLoading && !server.hasValue)) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    final (title, words) = server.value != null
+        ? (
+            'Your Jam did not start.',
+            'Check that this phone can reach your server.'
+          )
+        : ref.watch(jamUnansweredProvider)
+            ? (
+                'Your server has not answered yet.',
+                'Encore keeps asking. Check that this phone can reach your server.'
+              )
+            : (
+                'Your server does not have Jam yet.',
+                'It needs an update: whoever runs it can update Encore.'
+              );
+    return ListView(
+      padding: const EdgeInsets.all(Space.gutter),
+      children: [
+        _Card(children: [
+          Text(title),
+          const SizedBox(height: Space.sm),
+          Text(words),
+        ]),
+        const SizedBox(height: Space.lg),
+        if (server.value != null) ...[
+          FilledButton(onPressed: onRetry, child: const Text('Try again')),
+          const SizedBox(height: Space.sm),
+        ],
+        OutlinedButton(
+          onPressed: () => unawaited(_askCode(context)),
+          child: const Text('Join'),
+        ),
+      ],
+    );
+  }
 }
 
-class _BeforeState extends ConsumerState<_Before> {
+Future<void> _askCode(BuildContext context) =>
+    showDialog<void>(context: context, builder: (_) => const _JoinDialog());
+
+/// A friend's code. It stays open, with the reason, when the code does not work.
+class _JoinDialog extends ConsumerStatefulWidget {
+  const _JoinDialog();
+
+  @override
+  ConsumerState<_JoinDialog> createState() => _JoinDialogState();
+}
+
+class _JoinDialogState extends ConsumerState<_JoinDialog> {
   final _code = TextEditingController();
+  String? _why;
+  bool _busy = false;
 
   @override
   void dispose() {
@@ -57,83 +144,50 @@ class _BeforeState extends ConsumerState<_Before> {
     super.dispose();
   }
 
-  void _join() =>
-      unawaited(ref.read(jamControllerProvider.notifier).join(_code.text));
+  Future<void> _join() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    final why = await ref.read(jamControllerProvider.notifier).join(_code.text);
+    if (!mounted) return;
+    if (why == null) {
+      Navigator.of(context).pop();
+    } else {
+      setState(() {
+        _busy = false;
+        _why = why;
+      });
+    }
+  }
 
   @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    final server = ref.watch(jamServerProvider);
-    final busy = widget.session.phase == JamPhase.connecting;
-    return ListView(
-      padding: const EdgeInsets.all(Space.gutter),
-      children: [
-        const SizedBox(height: Space.lg),
-        Icon(Icons.groups_2_rounded, size: 56, color: c.accent),
-        const SizedBox(height: Space.lg),
-        Text('Listen together', style: context.text.headlineSmall),
-        const SizedBox(height: Space.sm),
-        Text(
-          'Start a Jam and share its code. Everybody in it hears the same song, adds songs and controls the music.',
-          style: context.text.bodyMedium,
-        ),
-        const SizedBox(height: Space.xl),
-        // Asked again (the network changed, or it did not answer) is not a first look: what is on the screen stays, and with it the code
-        // being typed.
-        if (server.isLoading && !server.hasValue)
-          const Center(child: CircularProgressIndicator())
-        else if (server.value == null && ref.watch(jamUnansweredProvider))
-          const _Card(children: [
-            Text('Your server has not answered yet.'),
-            SizedBox(height: Space.sm),
-            Text(
-                'Encore keeps asking. Check that this phone can reach your server.'),
-          ])
-        else if (server.value == null)
-          const _Card(children: [
-            Text('Your server does not have Jam yet.'),
-            SizedBox(height: Space.sm),
-            Text('It needs an update: whoever runs it can update Encore.'),
-          ])
-        else ...[
-          FilledButton.icon(
-            onPressed: busy
-                ? null
-                : () =>
-                    unawaited(ref.read(jamControllerProvider.notifier).start()),
-            icon: const Icon(Icons.play_circle_outline_rounded),
-            label: const Text('Start a Jam'),
+  Widget build(BuildContext context) => AlertDialog(
+        title: const Text('Join a Jam'),
+        content: TextField(
+          controller: _code,
+          autofocus: true,
+          textCapitalization: TextCapitalization.characters,
+          autocorrect: false,
+          maxLength: 11,
+          decoration: InputDecoration(
+            labelText: 'Jam code',
+            hintText: 'XXXXX-XXXXX',
+            counterText: '',
+            errorText: _why,
+            errorMaxLines: 3,
           ),
-          const SizedBox(height: Space.xl),
-          Text('Or join one', style: context.text.titleMedium),
-          const SizedBox(height: Space.sm),
-          Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: _code,
-                  textCapitalization: TextCapitalization.characters,
-                  autocorrect: false,
-                  maxLength: 11,
-                  decoration: const InputDecoration(
-                    labelText: 'Jam code',
-                    hintText: 'XXXXX-XXXXX',
-                    counterText: '',
-                  ),
-                  onSubmitted: (_) => _join(),
-                ),
-              ),
-              const SizedBox(width: Space.md),
-              FilledButton(
-                onPressed: busy ? null : _join,
-                child: const Text('Join'),
-              ),
-            ],
+          onSubmitted: (_) => unawaited(_join()),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: _busy ? null : () => unawaited(_join()),
+            child: const Text('Join'),
           ),
         ],
-      ],
-    );
-  }
+      );
 }
 
 class _Card extends StatelessWidget {
@@ -232,6 +286,19 @@ class _InJam extends ConsumerWidget {
           onPressed: () => unawaited(controller.newCode()),
           child: const Text('Show a new code'),
         ),
+      if (session.ownEmpty) ...[
+        const SizedBox(height: Space.sm),
+        Row(
+          children: [
+            const Expanded(child: Text('Have a friend\'s code?')),
+            const SizedBox(width: Space.md),
+            OutlinedButton(
+              onPressed: () => unawaited(_askCode(context)),
+              child: const Text('Join'),
+            ),
+          ],
+        ),
+      ],
       const SizedBox(height: Space.md),
       Text('Jam · ${jam.members.length} listening',
           style: context.text.titleMedium),
@@ -295,12 +362,12 @@ class _InJam extends ConsumerWidget {
         ),
         if ((session.me?.devices.length ?? 1) > 1)
           TextButton(
-            onPressed: () => unawaited(controller.leave()),
+            onPressed: () => _leave(context, controller),
             child: const Text('Leave on this phone'),
           ),
       ] else
         OutlinedButton(
-          onPressed: () => unawaited(controller.leave()),
+          onPressed: () => _leave(context, controller),
           child: const Text('Leave Jam'),
         ),
     ];
@@ -320,8 +387,17 @@ class _InJam extends ConsumerWidget {
     );
   }
 
+  /// Leaving is done with the page: it goes Home. (The way Home is taken first: the page has nothing to build from once the Jam is left.)
+  void _leave(BuildContext context, JamController controller) {
+    final router = GoRouter.of(context);
+    unawaited(controller.leave());
+    router.go('/home');
+  }
+
   Future<void> _confirmEnd(
       BuildContext context, JamController controller) async {
+    final router = GoRouter.of(context);
+    final app = ProviderScope.containerOf(context);
     final sure = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -340,7 +416,12 @@ class _InJam extends ConsumerWidget {
         ],
       ),
     );
-    if (sure == true) await controller.end();
+    if (sure != true) return;
+    await controller.end();
+    // A Jam that was never used has no ending to show.
+    if (app.read(jamControllerProvider).phase == JamPhase.none) {
+      router.go('/home');
+    }
   }
 }
 

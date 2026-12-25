@@ -327,7 +327,7 @@ class InstantController extends Notifier<Map<String, InstantStatus>> {
   /// In a Jam the song that was tapped plays in the Jam at once: it is not fetched on this phone (the server names it, and each phone that
   /// sounds streams it). `false` outside a Jam.
   Future<bool> _intoTheJam(PlaybackFacade facade, CatalogueTrack t) async {
-    if (!ref.read(jamControllerProvider).inJam) return false;
+    if (!ref.read(jamControllerProvider).live) return false;
     await facade.playStreamed([_streamItem(t, Uri.parse('jam:${t.id}'))]);
     return true;
   }

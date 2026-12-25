@@ -1,0 +1,9 @@
+{
+ "id": "20261225T205442Z-agent-4539",
+ "item": "P4-02",
+ "role": "agent",
+ "by": "Sonnet worker (P4-26)",
+ "at": "2026-12-25T20:54:42Z",
+ "type": "note",
+ "body": "Stop-gap in the app: after a person's song goes into an EMPTY Jam and the server leaves it paused, the app presses Play (jam_providers.dart, send). The rule itself is now in the server (jam.py _add). Remove the app half once the oldest server the app supports has the rule. Also open: a song added after the last song has finished stays paused."
+}

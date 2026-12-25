@@ -121,8 +121,15 @@ void main() {
   JamController controller() => container.read(jamControllerProvider.notifier);
   JamSession jam() => container.read(jamControllerProvider);
 
+  /// The first song somebody adds: from here the Jam has the player.
+  Future<void> firstSong() async {
+    server.now = answerOf(snapshot(rev: 2, entries: const [1]));
+    await controller().addSong((ref: 'sr_1', song: {'title': 'First in'}));
+    await pumpEventQueue(times: 50);
+  }
+
   test(
-      'a Jam started while a queue plays is empty, the own player is paused where it is, and the own queue is the same',
+      'a new Jam is empty and leaves the own music playing; the first song takes the player, and the own queue is the same',
       () async {
     server.now = answerOf(snapshot(entries: const []));
     await controller().start();
@@ -132,12 +139,28 @@ void main() {
         reason: 'nothing of the phone\'s queue goes into a new Jam');
     expect(jam().inJam, isTrue);
     expect(jam().jam!.queue, isEmpty);
+    expect(player.calls, isEmpty, reason: 'alone in an empty Jam');
+    expect(player.snapshot.isPlaying, isTrue);
+
+    await firstSong();
     expect(player.calls, contains('yield'),
         reason: 'the own player is stopped, keeping its place');
     expect([for (final i in player.queueState.items) i.id], ['sr_1', 'sr_2'],
         reason: 'the own queue is not changed or cleared');
     expect(player.queueState.currentIndex, 1);
     expect(player.snapshot.position, const Duration(seconds: 42));
+  });
+
+  test('leaving a Jam that was never used touches nothing', () async {
+    server.now = answerOf(snapshot(entries: const []));
+    await controller().start();
+    await pumpEventQueue(times: 50);
+    server.now = answerOf(null);
+    await controller().leave();
+    await pumpEventQueue(times: 50);
+
+    expect(player.calls, isEmpty);
+    expect(player.snapshot.isPlaying, isTrue);
   });
 
   test('a song picked in Search for the Jam is one a person added (H-phone-9)',
@@ -160,6 +183,7 @@ void main() {
     server.now = answerOf(snapshot(entries: const []));
     await controller().start();
     await pumpEventQueue(times: 50);
+    await firstSong();
 
     server.now = answerOf(null);
     await controller().leave();
@@ -179,6 +203,7 @@ void main() {
     server.now = answerOf(snapshot(entries: const []));
     await controller().start();
     await pumpEventQueue(times: 50);
+    await firstSong();
 
     player.calls.clear();
     // The leave itself, then the look the app makes afterwards: both get no answer.

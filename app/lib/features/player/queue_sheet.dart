@@ -62,7 +62,7 @@ class _QueueSheet extends ConsumerWidget {
     // REQ-JAM-13 and the queue advisor's ruling of 22 Dec 2026: in a Jam the host
     // alone moves a song or clears what comes next, and only the host or the
     // person who added a song removes it.
-    final inJam = jam.inJam;
+    final inJam = jam.live;
     final mayArrange = !inJam || jam.isHost;
     final jamQueue = inJam ? jam.jam?.queue : null;
     final mine = <int>{
