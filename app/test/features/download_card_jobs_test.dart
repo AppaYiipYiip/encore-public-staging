@@ -146,10 +146,13 @@ void main() {
       ]);
       addTearDown(c.dispose);
 
-      expect((await jobs(c)).single.phase, CardPhase.running);
+      // Well past the grace, with no sync completed yet.
+      await jobs(c);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(c.read(downloadCardJobsProvider).single.phase, CardPhase.running);
 
       sync.add(SyncStatus(lastSuccessAt: DateTime(2026, 11, 6, 20)));
-      await Future<void>.delayed(const Duration(milliseconds: 5));
+      await Future<void>.delayed(const Duration(milliseconds: 20));
       final job = c.read(downloadCardJobsProvider).single;
       expect((job.phase, job.failed), (CardPhase.partly, 1));
     });
