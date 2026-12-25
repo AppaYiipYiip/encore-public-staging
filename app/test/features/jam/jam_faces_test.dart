@@ -298,6 +298,21 @@ void main() {
     await closeApp(tester, db);
   });
 
+  testWidgets('turned sideways while paused, the faces follow the cover',
+      (tester) async {
+    final db = await open(tester, _with([0, 1, 2], playing: false));
+    await run(tester, 4000);
+    expect(stage(tester).ticking, isFalse);
+    tester.view.physicalSize = const Size(844, 390) * 3;
+    await run(tester, 1000);
+    final model = stage(tester).model;
+    expect(model.size.width, greaterThan(600));
+    for (var n = 0; n < 3; n++) {
+      expect((at(tester, n) - model.slot(n)).distance, lessThan(2));
+    }
+    await closeApp(tester, db);
+  });
+
   testWidgets('nothing ticks under the player, or behind another tab',
       (tester) async {
     final db = await open(tester, _with([0, 1]));

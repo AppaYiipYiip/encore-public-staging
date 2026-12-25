@@ -108,13 +108,13 @@ class JamStageState extends ConsumerState<JamStage>
       _scroll?.removeListener(_scrolled);
       _scroll = scroll?..addListener(_scrolled);
     }
-    _read(first: _jamId == null);
+    _read();
   }
 
   @override
   void didUpdateWidget(JamStage oldWidget) {
     super.didUpdateWidget(oldWidget);
-    _read(first: false);
+    _read();
   }
 
   @override
@@ -175,7 +175,7 @@ class JamStageState extends ConsumerState<JamStage>
   }
 
   /// What the Jam says now, against what is on the stage.
-  void _read({required bool first}) {
+  void _read() {
     final jam = widget.jam;
     final hidden = ref.read(jamFacesHiddenProvider) == jam.id;
     final another = jam.id != _jamId;
@@ -682,7 +682,7 @@ class _Liquid extends CustomPainter {
       final a = i * 2 * math.pi / glows + way * t * 0.22;
       final r = base * (1.35 + 0.35 * math.sin(t * 0.6 + i * 1.3));
       sprite(centre + Offset(math.cos(a) * r * wide, math.sin(a) * r), 62,
-          colours[i % k].withValues(alpha: 0.32),
+          colours[i % k].withValues(alpha: 0.3),
           bubble: false);
     }
     atlas();
@@ -690,8 +690,6 @@ class _Liquid extends CustomPainter {
     // The liquids themselves: one wavy shape for each colour, each leaning its own way round the cover, so their edges cross and
     // run into each other. Nobody has a part of the picture: who is in front changes as they turn.
     final shapes = level == 0 ? math.min(k == 2 ? 4 : k, 6) : 2;
-    // The more of them lie over each other, the thinner each, so that the middle does not turn grey.
-    final thin = shapes > 2 ? 2.4 / shapes + 0.15 : 1.0;
     const points = 48;
     for (var j = 0; j < shapes; j++) {
       final way = j.isEven ? 1.0 : -1.0;
@@ -699,7 +697,8 @@ class _Liquid extends CustomPainter {
       final lean = j * 2 * math.pi / shapes + way * t * (0.34 + 0.05 * j);
       final middle =
           centre + Offset(math.cos(lean) * 16 * wide, math.sin(lean) * 13);
-      final radius = base * (1.42 + 0.05 * (j % 3));
+      // Each a little wider than the last, so their edges lie beside each other rather than on top.
+      final radius = base * (1.3 + 0.34 * j / math.max(1, shapes - 1));
       final edge = <Offset>[];
       for (var i = 0; i < points; i++) {
         final a = i * 2 * math.pi / points;
@@ -713,15 +712,15 @@ class _Liquid extends CustomPainter {
       final path = _round(edge);
       canvas.drawPath(
         path,
+        // A band of colour along the edge: laid over one another, never added up, which would end in white.
         Paint()
-          ..blendMode = blend
-          ..shader = ui.Gradient.radial(middle, radius * 1.3 * wide, [
+          ..shader = ui.Gradient.radial(middle, radius * 1.22 * wide, [
             colour.withValues(alpha: 0),
-            colour.withValues(alpha: 0.3 * thin),
-            colour.withValues(alpha: 0.72 * thin),
+            colour.withValues(alpha: 0.24),
+            colour.withValues(alpha: 0.72),
           ], const [
-            0.32,
-            0.64,
+            0.4,
+            0.68,
             1
           ]),
       );
@@ -730,7 +729,7 @@ class _Liquid extends CustomPainter {
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1.5
-          ..color = colour.withValues(alpha: 0.4),
+          ..color = colour.withValues(alpha: 0.5),
       );
     }
 
