@@ -304,6 +304,7 @@ function btn(text, cls, fn, label) { const b = el("button", cls || "", text); b.
 const $ = (id) => document.getElementById(id);
 function range(a, b) { return a === b ? String(a) : a + " to " + b; }
 function say(text, kind) { const m = $("msg"); m.textContent = text; m.className = kind || ""; if (kind === "ok") setTimeout(() => { if (m.textContent === text) { m.textContent = ""; m.className = ""; } }, 6000); }
+$("msg").addEventListener("click", () => say("", ""));      // it floats over the page: a press puts it away
 function when(iso) { const d = new Date(iso); return isNaN(d) ? iso : d.toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); }
 // a time alone is never enough: say when the page was last brought up to date beside it
 function freshWords() { const L = S && S.live; return " · " + ((L && L.quiet) || "brought up to date: not known here"); }
@@ -321,7 +322,7 @@ function linkify(text) {
 function markEl(state) { const m = el("span", "mark " + (state === "walked" ? "done" : state === "built" ? "built" : state === "reopened" ? "reopened" : "todo")); m.setAttribute("role", "img"); m.setAttribute("aria-label", MARK_TEXT[state] || "Not done"); m.title = MARK_TEXT[state] || ""; return m; }
 const titles = (ids) => ids.map((id) => "“" + (S.items[id] ? S.items[id].title : id) + "”").join(", ");
 // red is only for this: a question waits for the owner, or a built item's one step left is his
-const needsNow = (it) => it.state !== "walked" && (it.notes.waiting.includes("owner") || !!it.owner_step);
+const needsNow = (it) => it.notes.waiting.includes("owner") || (it.state !== "walked" && !!it.owner_step);      // a question counts on a finished item too
 
 // ---- talking to the board
 async function api(method, path, body) {
@@ -341,7 +342,7 @@ async function load() {
 
 // an item that needs the owner is never hidden by a filter: it is the one thing he has to do
 function matches(it) {
-  if (it.kind === "owner" && it.state !== "walked") return true;
+  if (needsNow(it) || (it.kind === "owner" && it.state !== "walked")) return true;
   if (!$("plumbing").checked && (it.kind === "plumbing" || it.kind === "process")) return false;
   const q = $("fq").value.trim().toLowerCase();
   if (q && !(it.title + " " + it.id + " " + it.note + " " + it.kind).toLowerCase().includes(q)) return false;

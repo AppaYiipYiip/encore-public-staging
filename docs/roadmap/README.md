@@ -26,7 +26,7 @@ It prints: uncommitted board changes, **what the owner checked or reported**, wh
 
 ## The three thresholds (D-61)
 
-Three **pink** items in the one list stand between the work and a friend: **P0-14** the owner tries the app on his own phone, **P3-18** he installs his real server himself by clicking (it runs on his homelab), **P3-24** he invites his friend and they jam (he in a PC browser, the friend on a phone in another city). Everything the friend-ready list needs (Jam, the browser version, Android Auto, the widget, crossfade, CD-quality sound, a Data saver, suggestions, lyrics, Year in Music, control from another device) is a need of P3-24, so the order of the list is the order of the road. The Host never needs a terminal: every Host action is a button AND a command (D-61).
+Three `owner` items in the one list stand between the work and a friend: **P0-14** the owner tries the app on his own phone, **P3-18** he installs his real server himself by clicking (it runs on his homelab), **P3-24** he invites his friend and they jam (he in a PC browser, the friend on a phone in another city). Everything the friend-ready list needs (Jam, the browser version, Android Auto, the widget, crossfade, CD-quality sound, a Data saver, suggestions, lyrics, Year in Music, control from another device) is a need of P3-24, so the order of the list is the order of the road. The Host never needs a terminal: every Host action is a button AND a command (D-61).
 
 ## Now and Later, and what a move carries (D-58)
 
@@ -38,7 +38,7 @@ Three **pink** items in the one list stand between the work and a friend: **P0-1
 
 ## What "done" means
 
-Every row on the board has a mark: **empty = not done; half = built but not proven yet; a tick = done, with its proof; a red "!" = the owner reported a problem.** Anything less than walked is `built`, "built, not walked". What counts as walked (the same rule as `docs/tasks/RELEASE-CANDIDATE.md` section 1):
+Every row on the board has a mark: **empty = not done; half = built but not proven yet; a tick = done, with its proof; a "!" = the owner reported a problem.** Anything less than walked is `built`, "built, not walked". What counts as walked (the same rule as `docs/tasks/RELEASE-CANDIDATE.md` section 1):
 
 1. **A row whose whole acceptance is what the app shows or does** counts as walked on an emulator with a native server built from the same `main` commit, when: the app is a release build, installed fresh unless the row is about updating; the install end-to-end check is green through both doors on the last commit that changed `server/`; and the walk is watched to its end and recorded with expected, got and verdict. Its evidence text starts with `NATIVE PAIR <commit>`.
 2. **The installed server** (a clean machine installed by the guide) is needed for rows about install, update, the `encore` command, keys, backups, doors, Docker, the two-device rows P2-08 and P2-09, and every row proven on the server behind the scenes. Proofs on a native server are preparation there: they find faults, they tick nothing. A row proven there starts its evidence text with `INSTALLED PAIR <commit>`.
@@ -66,7 +66,7 @@ python tools/roadmap.py update P2-22 --state "code written, tests green" --pr 14
 python tools/roadmap.py done P2-22 --result "merged in #141"                          # when you stop for good
 ```
 
-* **In turn only (D-74):** `start` and `update --resume` refuse an item while anything above it in the plan is not walked, except what waits only for the owner (a pink item, or one marked `built --owner-step "..."`); the owner is never refused.
+* **In turn only (D-74):** `start` and `update --resume` refuse an item while anything above it in the plan is not walked, except what waits only for the owner (an `owner` item, or one marked `built --owner-step "..."`); the owner is never refused.
 * The page **shows** these claims to the owner; nobody types them there. A claim is **information, not a lock**: two sessions can pick the same item, but they see each other first.
 * A claim nobody touched for **8 hours** shows as "may have stopped" (a usage limit looks exactly like that). The next session checks the branch before taking over, so `--state` should say where the work really is.
 * Claims live inside `.git` (the git common directory), so **every worktree on one computer sees them at once**; they are not pushed. A developer on another computer opens a **draft PR early**, on a branch named `task/<ITEM>-short-name`; `brief` lists open PRs in their own section (an open draft nobody is touching is not "working now").
@@ -90,7 +90,7 @@ python tools/roadmap.py inbox --role agent                                      
 * **Uncommitted changes under `docs/roadmap/`** (an order the owner dragged, an idea, notes, his checks) are turned into a docs PR **before anything else**. Never discard them on a guess: on 3 Nov 2026 an order that looked like test residue was impossible to attribute; it was committed as its own labelled commit so one `git revert` undoes exactly it.
 * **One board at a time.** A second start never opens a second server: it opens the running one if it is the same code from the same folder, and otherwise refuses and says which window to close (an old board writes old-format files). On Windows the port is taken exclusively for this reason.
 * The page tells you when it is running **old code** and when changes exist **only on this computer** (not in git yet).
-* **Titles are plain words, and CI enforces it (D-59):** a "Behind the scenes:" title is invisible work (kind `plumbing` or `process`) and nothing else is; no item id and none of the jargon words in `BANNED_IN_TITLES` (`tools/roadmap_plan.py`) in a title; more than 16 words only warns. An item only the owner can do (kind `owner`, pink) costs 0 Claude-days (his own steps are not in the numbers) and says "Nothing to do yet" until it is next.
+* **Titles are plain words, and CI enforces it (D-59):** a "Behind the scenes:" title is invisible work (kind `plumbing` or `process`) and nothing else is; no item id and none of the jargon words in `BANNED_IN_TITLES` (`tools/roadmap_plan.py`) in a title; more than 16 words only warns. An item only the owner can do (kind `owner`) costs 0 Claude-days (his own steps are not in the numbers) and says "Nothing to do yet" until it is next.
 * The estimate is a range from a stated method, never a date (`docs/08-roadmap.md`, "How long").
 
 ## Running and testing
