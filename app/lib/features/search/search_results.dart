@@ -267,6 +267,9 @@ class _TopResult extends ConsumerWidget {
         ),
       final AlbumHit h => ('Album', h.title, h.artist),
     };
+    final songCover = ref
+        .watch(artistCoverFallbacksProvider)
+        .value?[h is ArtistHit ? h.local?.id : null];
     final art = switch (hit) {
       final SongHit h => CoverArt(
           coverArtId: h.local?.coverArt,
@@ -276,6 +279,7 @@ class _TopResult extends ConsumerWidget {
       final ArtistHit h => CoverArt(
           coverArtId: h.local?.coverArt,
           imageUrl: h.catalogue?.imageUrl,
+          mosaicIds: [if (songCover != null) songCover],
           circular: true,
           fallbackLabel: h.name,
         ),
@@ -721,6 +725,8 @@ class _ArtistRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final catalogue = hit.catalogue;
     final owned = hit.owned;
+    final songCover =
+        ref.watch(artistCoverFallbacksProvider).value?[hit.local?.id];
     final parts = [
       // The "In your library" chip says what this row is and needs the room.
       if (!owned) 'Artist',
@@ -734,6 +740,7 @@ class _ArtistRow extends ConsumerWidget {
       leading: CoverArt(
         coverArtId: hit.local?.coverArt,
         imageUrl: catalogue?.imageUrl,
+        mosaicIds: [if (songCover != null) songCover],
         circular: true,
         fallbackLabel: hit.name,
       ),

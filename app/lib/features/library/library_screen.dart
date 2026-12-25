@@ -371,6 +371,7 @@ class _LibraryEntry {
         title = a.name,
         subtitle = 'Artist',
         coverArt = a.coverArt ?? fallbackCover,
+        songCover = fallbackCover,
         count = a.albumCount,
         playlist = null;
 
@@ -390,6 +391,9 @@ class _LibraryEntry {
   final String title;
   final String subtitle;
   final String? coverArt;
+
+  /// Artist entries: the cover of one of its songs.
+  String? songCover;
   final int count;
   final PlaylistRow? playlist;
 
@@ -503,7 +507,10 @@ class _EntryArt extends ConsumerWidget {
     final mosaic = entry.kind == _Kind.playlist
         ? (ref.watch(playlistCoverIdsProvider(entry.id)).value ??
             const <String>[])
-        : const <String>[];
+        : <String>[
+            // The artist's own picture may be one that cannot be had: then a song's cover, not a letter.
+            if (entry.songCover != null) entry.songCover!,
+          ];
     return CoverArt(
       coverArtId: entry.coverArt,
       mosaicIds: mosaic,
