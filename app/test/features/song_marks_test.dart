@@ -21,6 +21,7 @@ import 'package:encore/features/instant/instant_controller.dart';
 import 'package:encore/features/instant/instant_play.dart';
 import 'package:encore/features/instant/song_marks.dart';
 import 'package:encore/features/instant/song_refusals.dart';
+import 'package:encore/features/instant/tap_play.dart';
 import 'package:encore/features/player/playback_facade.dart';
 import 'package:encore/features/providers.dart';
 import 'package:encore/features/requests/request_providers.dart';
@@ -666,6 +667,37 @@ void main() {
     });
   });
 
+  group('a tap on a long library list', () {
+    testWidgets('looks at no row the server has said nothing about (W1)',
+        (tester) async {
+      final looked = _CountLooks();
+      final facade = _Facade();
+      final rows = [
+        for (var i = 0; i < 2000; i++)
+          trackRow('r$i').copyWith(isRef: true, fileId: const Value(null))
+      ];
+      late WidgetRef ref;
+      await tester.pumpWidget(ProviderScope(
+        observers: [looked],
+        overrides: [
+          playbackFacadeProvider.overrideWithValue(facade),
+          songMarksProvider.overrideWith(() => _FixedMarks({})),
+        ],
+        child: MaterialApp(
+          home: Consumer(builder: (_, r, __) {
+            ref = r;
+            return const SizedBox();
+          }),
+        ),
+      ));
+
+      await playLibraryTracks(ref, rows);
+
+      expect(facade.played.single.length, 2000);
+      expect(looked.rows, 0);
+    });
+  });
+
   group('in Search', () {
     const lofi = CatalogueTrack(
       id: 'dz-1',
@@ -737,6 +769,15 @@ void main() {
 }
 
 /// Marks that are simply there, as the service would leave them.
+final class _CountLooks extends ProviderObserver {
+  int rows = 0;
+
+  @override
+  void didAddProvider(ProviderObserverContext context, Object? value) {
+    if (context.provider.from == libraryMarkProvider) rows++;
+  }
+}
+
 class _FixedMarks extends SongMarks {
   _FixedMarks(this._marks);
 
@@ -752,6 +793,17 @@ class _FixedMarks extends SongMarks {
 /// What `playTracks` was asked, written down.
 class _Facade extends FakePlaybackFacade {
   _Facade([super.initial]);
+  final List<List<TrackRow>> played = [];
+
+  @override
+  Future<void> playTracks(List<TrackRow> tracks,
+      {int startIndex = 0,
+      String? sourceName,
+      String? sourceId,
+      bool shuffle = false,
+      bool skipUnavailable = false}) async {
+    played.add(tracks);
+  }
 }
 
 /// A service that gets every song at once and remembers the order it was asked in.

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import time
 from typing import Any
 
 from fastapi import Request
@@ -93,6 +94,7 @@ def stream(ref_id: str, request: Request) -> StreamingResponse:
     # YouTube otherwise. The phone asks for the same address either way (docs/tasks P2-20).
     kept = (ref.get("file") or {}).get("navidromeSongId")
     if kept and svc.music is not None and svc.music.configured:
+        began = time.monotonic()
         own = svc.music.open_stream(
             str(kept),
             request.headers.get("range"),
@@ -101,6 +103,8 @@ def stream(ref_id: str, request: Request) -> StreamingResponse:
             estimate_length=_flag(query.get("estimateContentLength")),
         )
         if own is not None:
+            # No song and no address: the walk sets this beside the phone's `first-sound` line.
+            log.info("stream of a kept file: the music server answered after %.2f s", time.monotonic() - began)
             return _pass_on(own, request)
     if svc.youtube is None:
         raise ApiError("source_unreachable", "This server cannot fetch songs from YouTube.")
