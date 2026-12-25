@@ -294,3 +294,20 @@ def test_a_cursor_past_the_database_range_is_held_not_a_500(client: TestClient) 
 
     assert feed(client, huge)["refs"] == []
     assert feed(client, "0", mergesSince=huge, goneSince=huge)["refs"] == []
+
+
+def test_rs1_dl99_the_upgrade_tells_a_phone_again_of_a_song_it_was_sent_with_no_file_id(client: TestClient) -> None:
+    """A phone that was sent the id-less row is past it in the feed: without a new line it waits for that song until something else touches the file."""
+    db: Database = client.app.state.services.db  # type: ignore[attr-defined]
+    hidden = attach(db, 1)
+    attach(db, 2)
+    with db.tx() as conn:
+        refs.attach_file(conn, hidden, navidrome_song_id=None, path="Encore/1.opus", codec="opus", bitrate_kbps=128, source="youtube", path_real=True)
+    cursor = feed(client)["cursor"]
+
+    step = next(sql for number, _, sql in Database._migrations() if number == 33)
+    with db.tx() as conn:
+        conn.execute(step)
+
+    again = feed(client, cursor)["refs"]
+    assert [(r["id"], r["file"]["navidromeSongId"]) for r in again] == [(hidden, "nd-1")]

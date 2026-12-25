@@ -621,3 +621,23 @@ def test_n38_the_key_is_the_keepers_even_when_the_scanner_made_the_row_first_wit
     assert rig.keeper._own_file(rig.ref(ref)) == placed, (
         "a re-keep finds the file it kept instead of fetching it again (the B-110 hole)"
     )
+
+
+def test_rs1_dl99_a_keep_the_music_server_has_not_found_does_not_hide_the_file_it_already_has(rig: Rig) -> None:
+    """The library link finds the song while the keeper still waits for the music server, and the keeper then gives up on this try and attaches its own file
+    with no music-server id. The song stayed `ready` in `keep/progress`, and the ref a phone reads named the id-less file: the phone waited for it for ever
+    and its download stood at 99 %."""
+    ref = rig.make_ref()
+
+    def not_found_but_the_library_link_has_it(**_: object) -> None:
+        with rig.db.tx() as conn:
+            refs.attach_file(conn, ref, navidrome_song_id="nd-library", path="Radiohead/tag-built.opus", codec="opus", bitrate_kbps=128)
+
+    rig.navidrome.find_song = not_found_but_the_library_link_has_it  # type: ignore[method-assign]
+
+    with pytest.raises(Retry):
+        rig.keep(ref)
+
+    assert rig.ref(ref)["file"]["navidromeSongId"] == "nd-library"
+    rig.keep(ref)  # and the next try has nothing to do: the song is kept
+

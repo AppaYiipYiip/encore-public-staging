@@ -52,6 +52,7 @@ class PinState {
     this.bytes = 0,
     this.confirmedEmpty = false,
     this.stopped = false,
+    this.waitingForFile = 0,
   });
 
   static const PinState none = PinState();
@@ -70,6 +71,10 @@ class PinState {
   /// The person's Stop holds this download (N-39). A download that has every song is complete whatever this says; one that is stopped is not
   /// "downloading", not "waiting" and not "needs attention": what did not come is still counted, and Resume is the one thing it offers.
   final bool stopped;
+
+  /// Of [active], the queued songs this phone has no file to ask for (an Encore server has not told it of one). They move only when the server
+  /// sends the file; a transfer cannot start before that.
+  final int waitingForFile;
 
   PinPhase get phase {
     if (!pinned) return PinPhase.off;
@@ -94,11 +99,12 @@ class PinState {
       other.failed == failed &&
       other.bytes == bytes &&
       other.confirmedEmpty == confirmedEmpty &&
-      other.stopped == stopped;
+      other.stopped == stopped &&
+      other.waitingForFile == waitingForFile;
 
   @override
-  int get hashCode => Object.hash(
-      pinned, total, done, active, failed, bytes, confirmedEmpty, stopped);
+  int get hashCode => Object.hash(pinned, total, done, active, failed, bytes,
+      confirmedEmpty, stopped, waitingForFile);
 
   @override
   String toString() => 'PinState($phase, $done/$total, active: $active, '
@@ -202,6 +208,11 @@ SELECT
     AND d.state IN (${DownloadState.queued}, ${DownloadState.downloading})) AS active,
   (SELECT COUNT(*) FROM m JOIN downloads d
      ON d.server_id = ?1 AND d.track_id = m.id
+    AND d.state = ${DownloadState.queued}
+    LEFT JOIN tracks t ON t.server_id = ?1 AND t.id = m.id
+    WHERE t.file_id IS NULL) AS waiting_for_file,
+  (SELECT COUNT(*) FROM m JOIN downloads d
+     ON d.server_id = ?1 AND d.track_id = m.id
     AND d.state = ${DownloadState.failed}) AS failed,
   (SELECT COALESCE(SUM(d.bytes), 0) FROM m JOIN downloads d
      ON d.server_id = ?1 AND d.track_id = m.id
@@ -232,6 +243,7 @@ SELECT
               total: row.read<int>('total'),
               done: row.read<int>('done'),
               active: row.read<int>('active'),
+              waitingForFile: row.read<int>('waiting_for_file'),
               failed: row.read<int>('failed'),
               bytes: row.read<int>('bytes'),
               // A playlist is empty when the server says it holds no songs; "no entries on this phone yet" is a playlist whose songs are

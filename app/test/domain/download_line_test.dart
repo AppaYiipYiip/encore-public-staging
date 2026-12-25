@@ -274,6 +274,47 @@ void main() {
   });
 
   group('the ends of it', () {
+    test(
+        'RS1-dl99: a song that waits for a file is not called lost while anything can still bring it',
+        () {
+      // A transfer is running, or a queued song has a file to ask for, or has not waited long enough.
+      final moving = describeDownload(DownloadFacts(
+          phoneDone: 189,
+          phoneTotal: 190,
+          phoneActive: 1,
+          phoneMovable: 1,
+          serverKeeps: true,
+          server: const ServerStage(
+              total: 189, ready: 189, keeping: 0, queued: 0, failed: 0)));
+      expect(moving.stuck, isFalse);
+
+      // The server is still getting it.
+      final coming = describeDownload(
+          withServer(done: 189, total: 190, ready: 189, queued: 1, active: 1));
+      expect(coming.stuck, isFalse);
+
+      // The server holds a song the phone has not taken yet.
+      final held = describeDownload(withServer(
+          done: 188, total: 190, ready: 189, serverTotal: 189, active: 2));
+      expect(held.stuck, isFalse);
+    });
+
+    test(
+        'PB-35: a song the server does not count does not leave the line saying it is downloading for ever',
+        () {
+      // The walk: a 190-song playlist, one entry whose song has no file. The phone counts
+      // that entry, the server's answer holds 189 songs with nothing on its way, and one
+      // row waits for ever. Nothing more can come, yet the line kept saying
+      // "Downloading to this phone · 189 of 190": the card sat at 99% and no song was named.
+      final l = describeDownload(withServer(
+          done: 189, total: 190, ready: 189, serverTotal: 189, active: 1));
+
+      expect(l.stuck, isTrue,
+          reason:
+              'nothing is on its way and the server holds fewer songs than the download counts');
+      expect(l.text, contains('did not come'));
+    });
+
     test('everything on the phone', () {
       final l = describeDownload(withServer(done: 217, ready: 217));
 

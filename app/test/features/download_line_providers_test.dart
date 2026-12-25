@@ -125,6 +125,31 @@ void main() {
       PinState(pinned: true, total: total, done: done, active: active);
 
   group('a server that keeps songs', () {
+    test(
+        'RS1-dl99: songs that wait for a file the server never names are told of after a while, not at once and not never',
+        () async {
+      server.keepGroups['playlist:pl_1'] =
+          groupJson('playlist', 'pl_1', total: 189, ready: 189);
+      const walk = PinState(
+          pinned: true, total: 190, done: 189, active: 1, waitingForFile: 1);
+
+      // A song just added looks like this until the server answers again.
+      final soon = await start(phone: walk);
+      soon.listen(downloadLineProvider(playlist), (_, __) {});
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(soon.read(downloadLineProvider(playlist))?.stuck, isFalse);
+
+      final later = await start(phone: walk, more: [
+        waitingForFileGraceProvider
+            .overrideWithValue(const Duration(milliseconds: 1)),
+      ]);
+      later.listen(downloadLineProvider(playlist), (_, __) {});
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      final line = later.read(downloadLineProvider(playlist));
+      expect(line?.text, '189 of 190 on this phone · 1 song did not come');
+      expect(line?.stuck, isTrue);
+    });
+
     test('both numbers: the phone\'s own table and what the server says',
         () async {
       server.keepGroups['playlist:pl_1'] =

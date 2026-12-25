@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:meta/meta.dart';
 
@@ -101,6 +103,35 @@ final downloadPinStateProvider =
           PinState.none;
 });
 
+/// How long songs may wait for a file the server has not named before the line may say they did not come. A song just added to a downloaded
+/// playlist is such a song until the server has heard of it and answered with new numbers, which takes seconds, not this long.
+const Duration kWaitingForFileGrace = Duration(seconds: 60);
+
+final waitingForFileGraceProvider =
+    Provider<Duration>((ref) => kWaitingForFileGrace);
+
+/// Whether the songs of a download that wait for a file have waited [kWaitingForFileGrace]. The count of them changing starts the wait again.
+final waitedForFileProvider = NotifierProvider.autoDispose
+    .family<WaitedForFile, bool, DownloadTarget>(WaitedForFile.new);
+
+class WaitedForFile extends Notifier<bool> {
+  WaitedForFile(this.target);
+
+  final DownloadTarget target;
+
+  @override
+  bool build() {
+    final waiting = ref.watch(downloadPinStateProvider(target)
+        .select((phone) => phone.waitingForFile));
+    if (waiting > 0) {
+      final timer =
+          Timer(ref.watch(waitingForFileGraceProvider), () => state = true);
+      ref.onDispose(timer.cancel);
+    }
+    return false;
+  }
+}
+
 /// The line under a download's title, the same on every screen: the phone's own table, what the server says about its stage, and why the phone waits.
 /// On a plain music server it is exactly the line the app has always shown. `null` when the person has not downloaded this.
 final downloadLineProvider =
@@ -112,11 +143,16 @@ final downloadLineProvider =
   final group = key == null ? null : keep.of(key);
   final stopping =
       ref.watch(stoppingProvider.select((s) => s.contains(target.key)));
+  // Only where the line can use it: an Encore server that has answered for this download.
+  final waited = group != null &&
+      phone.waitingForFile > 0 &&
+      ref.watch(waitedForFileProvider(target));
   final line = describeDownload(DownloadFacts(
     phoneDone: phone.done,
     phoneTotal: phone.total,
     phoneActive: phone.active,
     phoneFailed: phone.failed,
+    phoneMovable: waited ? phone.active - phone.waitingForFile : phone.active,
     confirmedEmpty: phone.confirmedEmpty,
     stopped: phone.stopped,
     serverKeeps: keep.supported && key != null,

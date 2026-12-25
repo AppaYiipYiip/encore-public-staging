@@ -5,6 +5,7 @@ import 'package:encore/data/db/app_database.dart';
 import 'package:encore/data/downloads/download_planner.dart';
 import 'package:encore/data/repos/downloads_repository.dart';
 import 'package:encore/domain/audio_quality.dart';
+import 'package:encore/domain/download_line.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -70,6 +71,35 @@ void main() {
   }
 
   group('pin state', () {
+    test(
+        'RS1-dl99: a queued song with no file to ask for is counted as waiting for one, and the line that sees nothing else left says it did not come',
+        () async {
+      await (db.update(db.tracks)..where((t) => t.id.equals('b1')))
+          .write(const TracksCompanion(fileId: Value('nd-b1')));
+      await repo.pin(PinTargetType.playlist, 'pl1');
+      await setDownload('a1', DownloadState.done);
+      await setDownload('b1', DownloadState.queued);
+      await setDownload('b2', DownloadState.queued);
+
+      var s = await repo.watchPinState(PinTargetType.playlist, 'pl1').first;
+      expect((s.active, s.waitingForFile), (2, 1),
+          reason: 'b1 has a file to ask for, b2 has none');
+
+      // b1 arrives; the server counts two songs, both ready, and nothing on the way.
+      await setDownload('b1', DownloadState.done);
+      s = await repo.watchPinState(PinTargetType.playlist, 'pl1').first;
+      final line = describeDownload(DownloadFacts(
+          phoneDone: s.done,
+          phoneTotal: s.total,
+          phoneActive: s.active,
+          phoneMovable: s.active - s.waitingForFile,
+          serverKeeps: true,
+          server: const ServerStage(
+              total: 2, ready: 2, keeping: 0, queued: 0, failed: 0)));
+      expect(line.text, '2 of 3 on this phone · 1 song did not come');
+      expect((line.stuck, line.failed, line.canRetry), (true, 1, true));
+    });
+
     test('is off until the user pins', () async {
       final s = await repo.watchPinState(PinTargetType.album, 'alb1').first;
       expect(s.phase, PinPhase.off);
