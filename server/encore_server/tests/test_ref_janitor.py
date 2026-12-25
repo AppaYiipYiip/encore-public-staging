@@ -152,6 +152,13 @@ def _file_touched_lately(conn: sqlite3.Connection, ref: str) -> None:
 
 
 #: scenario -> (what is written, the key of the clause in `POINTERS` that keeps the ref). Every clause has at least one scenario.
+def _lossless(conn: sqlite3.Connection, ref_id: str) -> None:
+    conn.execute(
+        "INSERT INTO lossless_want (ref, state, requested_by, created_at, updated_at, since) VALUES (?, 'downloading', 'command', 1, 1, 1)",
+        (ref_id,),
+    )
+
+
 SCENARIOS: dict[str, tuple[Pointer, str]] = {
     "a kept or found file": (_song_file, "song_file"),
     "a playlist entry": (_entry, "playlist_entry"),
@@ -168,6 +175,7 @@ SCENARIOS: dict[str, tuple[Pointer, str]] = {
     "a song inside somebody's queue (a JSON text)": (_queued, "queue"),
     "a survivor that older ids resolve to": (_survivor, "merge_survivor"),
     "a file change in the last 14 days": (_file_touched_lately, "recent_file_change"),
+    "a lossless copy that is being fetched": (_lossless, "lossless"),
 }
 
 

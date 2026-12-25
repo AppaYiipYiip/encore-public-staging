@@ -6,6 +6,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from ..config import Settings
+from ..db import Database
 
 RUNS = "runs"
 YOURS = "yours"
@@ -38,6 +39,10 @@ class AddOn:
     setting: str | None = None
     #: the word the app reads in `GET info` `features` while the add-on is on
     feature: str | None = None
+    #: the server reads the stored choice each time it needs it: a change applies at once, with no restart
+    live: bool = False
+    #: why it cannot be switched on yet (a sentence), or None: asked with the database, so that the page and the command say the same
+    ready: Callable[[Database], str | None] | None = None
 
 
 def switch(setting: str) -> Callable[[Settings], str]:

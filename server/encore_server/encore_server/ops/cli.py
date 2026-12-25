@@ -3,6 +3,9 @@ container, so the Host's terminal and (where there is one) the admin page run th
 
     python -m encore_server op addon list [--json]
     python -m encore_server op addon set ID STATE [--risk-version N] [--json]
+    python -m encore_server op soulseek status|warning|off|find WORDS|get REF
+    python -m encore_server op soulseek connect ADDRESS            slskd's key on standard input (an empty line keeps the saved one); never on the command line
+    python -m encore_server op soulseek on --risk-version N
     python -m encore_server op reset-password NAME --info          what the command must ask: owner-with-key | owner | member
     python -m encore_server op reset-password NAME                 {"password": "...", "recoveryKey": "..."} on standard input; never on the command line
     python -m encore_server op recovery-key [NAME]                 a new recovery key for an owner
@@ -21,12 +24,15 @@ from collections.abc import Sequence
 from typing import Any, TextIO
 
 from ..addons import AddOn
+from ..addons.lossless import ADDON
 from ..config import Settings
 from ..db import Database
 from ..errors import ApiError
 from ..host_settings import HostSettings
 from ..ids import now_ms
 from ..link_listing import held_back, held_back_words
+from ..lossless.service import Lossless
+from ..navidrome import NavidromeClient
 from ..navidrome_admin import NavidromeAdmin
 from ..peer_visibility import RECENT_OBSERVATION_MS, summarize
 from . import addon as ops_addon
@@ -35,6 +41,7 @@ from . import reset as ops_reset
 USAGE = (
     "usage: op addon list [--json] | op addon set ID STATE [--risk-version N] [--json]"
     " | op reset-password NAME [--info] | op recovery-key [NAME] | op library --check | op seen --check"
+    " | op soulseek status|warning|on|off|connect ADDRESS|find WORDS|get REF"
 )
 
 
@@ -64,7 +71,7 @@ def command(
     as_json = "--json" in argv
     argv = [a for a in argv if a != "--json"]
     head = argv[0] if argv else ""
-    if head not in ("addon", "reset-password", "recovery-key", "library", "seen"):
+    if head not in ("addon", "reset-password", "recovery-key", "library", "seen", "soulseek"):
         print(USAGE, file=err)
         return 2
     settings = settings or Settings.from_env()
@@ -78,6 +85,12 @@ def command(
         return _library(argv, db, out)
     if head == "seen":
         return _seen(argv, db, out, err)
+    if head == "soulseek":
+        try:
+            return _soulseek(argv[1:], db, settings, stdin or sys.stdin, out, err)
+        except ApiError as refusal:
+            print(refusal.message, file=err)
+            return 1
     the_admin = admin or NavidromeAdmin(settings.navidrome_url, settings.navidrome_admin_user, settings.navidrome_admin_password)
     try:
         if head == "reset-password":
@@ -110,6 +123,61 @@ def _reset_password(argv: Sequence[str], db: Database, admin: NavidromeAdmin, st
     if done["recoveryKey"]:
         print(f"recovery-key={done['recoveryKey']}", file=out)
     return 0
+
+
+def _soulseek(argv: Sequence[str], db: Database, settings: Settings, stdin: TextIO, out: TextIO, err: TextIO) -> int:
+    """Higher-quality songs from the terminal: the same service the admin page uses (`lossless/service.py`). No line holds the key."""
+    navidrome = NavidromeClient(settings.navidrome_url, settings.navidrome_admin_user, settings.navidrome_admin_password)
+    service = Lossless(db, settings.music_dir, settings.slskd_downloads, navidrome)
+    what, rest = (argv[0], list(argv[1:])) if argv else ("status", [])
+    if what == "warning" and not rest:
+        print(f"version={ADDON.risk_text_version}", file=out)
+        print(ADDON.risk_text, file=out)
+        return 0
+    if what == "connect" and len(rest) == 1:
+        service.connect(rest[0], stdin.readline().strip(), by="command")
+        check = service.connection()
+        print(f"Saved. {check.words}", file=out)
+        return 0
+    if (what == "on" and rest[:1] in ([], ["--risk-version"])) or (what == "off" and not rest):
+        version = int(rest[1]) if len(rest) == 2 and rest[1].isdigit() else None
+
+        def running_of(addon: AddOn) -> str:
+            return addon.running(settings)
+
+        ops_addon.set_state(
+            db, running_of, "lossless", "yours" if what == "on" else "off", by="command", risk_text_version=version
+        )
+        print("Higher-quality songs is on." if what == "on" else "Higher-quality songs is off.", file=out)
+        return 0
+    if what == "find" and rest:
+        found = service.find_songs(" ".join(rest))
+        for item in found:
+            print(f"{item['ref']}  {item['artist']} - {item['title']}", file=out)
+        if not found:
+            print("No song in your library without a lossless copy matches that.", file=out)
+        return 0
+    if what == "get" and len(rest) == 1:
+        blocker = service.blocker()
+        if blocker:
+            print(blocker, file=err)
+            return 1
+        service.want(rest[0], by="command")
+        print("Asked for. See how it goes with:  encore soulseek", file=out)
+        return 0
+    if what == "status" and not rest:
+        status = service.status()
+        print(f"Higher-quality songs: {'on' if status['on'] else 'off'}", file=out)
+        print(f"slskd: {status['address'] or 'not set'}  ({status['connection']['words']})", file=out)
+        print(status["downloads"]["words"], file=out)
+        print(status["library"]["words"], file=out)
+        counts = status["counts"]
+        print(f"Your library: {counts['lossless']} lossless, {counts['other']} not, {counts['unknown']} unknown", file=out)
+        for item in status["requests"][:10]:
+            print(f"  {item['artist']} - {item['title']}: {item['words']}", file=out)
+        return 0
+    print(USAGE, file=err)
+    return 2
 
 
 def _library(argv: Sequence[str], db: Database, out: TextIO) -> int:

@@ -102,6 +102,8 @@ class Settings:
     keep: bool = True
     #: The worker threads that do background work; off in tests, which run the scheduler by hand.
     workers: bool = True
+    #: slskd's download folder as this server sees it (P4-04, docs/35 "Yours"): written by the compose override `encore soulseek downloads` makes. `None`: not shared.
+    slskd_downloads: Path | None = None
     #: The administrator the installer made in the music server, for scans and looking songs up. Nobody else's login.
     navidrome_admin_user: str = ""
     navidrome_admin_password: str = ""
@@ -143,6 +145,7 @@ class Settings:
             fault=e.get("ENCORE_FAULT", "").strip(),
             catalogue=e.get("ENCORE_CATALOGUE", "1").strip().lower() not in ("0", "false", "no"),
             lyrics=e.get("ENCORE_LYRICS", "1").strip().lower() not in ("0", "false", "no"),
+            slskd_downloads=Path(e["ENCORE_SLSKD_DOWNLOADS"].strip()) if e.get("ENCORE_SLSKD_DOWNLOADS", "").strip() else None,
             music_web_page=e.get("ENCORE_MUSIC_WEB_PAGE", "0").strip().lower() in ("1", "true", "yes"),
             album_pass=e.get("ENCORE_ALBUM_PASS", "1").strip().lower() not in ("0", "false", "no"),
             keep=e.get("ENCORE_KEEP", "1").strip().lower() not in ("0", "false", "no"),

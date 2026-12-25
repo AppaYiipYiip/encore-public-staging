@@ -66,6 +66,8 @@ POINTERS: dict[str, str] = {
     # Only work that is still to do or being done: finished, failed and cancelled items stay in the table, and counting them would make every ref that
     # was ever prepared immortal.
     "active_work": "SELECT 1 FROM work_item WHERE work_item.ref = r.id AND work_item.state IN ('queued', 'running')",
+    # A lossless copy that is being fetched for the song (a finished one has its file, which keeps the song by itself).
+    "lossless": "SELECT 1 FROM lossless_want WHERE lossless_want.ref = r.id AND lossless_want.state NOT IN ('done', 'failed')",
     "playback_state": "SELECT 1 FROM playback_state WHERE playback_state.ref = r.id",
     # The queue is a JSON array of ids in one text column. `instr` is an exact substring test (LIKE would read the `_` of an id as a wildcard); a
     # false "pointed at" can only keep a row longer.

@@ -17,6 +17,8 @@ Running = Callable[[AddOn], str]
 def describe(addon: AddOn, running_of: Running, chosen: dict[str, str]) -> dict[str, Any]:
     running = running_of(addon)
     stored = chosen.get(addon.id)
+    if addon.live:
+        running = stored if stored in addon.states else addon.default
     state = stored if stored in addon.states else running
     return {
         "id": addon.id,
@@ -65,6 +67,9 @@ def set_state(
                     "conflict", f"Turn off “{other.title}” first: it needs {addon.title}.", details={"neededBy": other.id}
                 )
     if state != OFF:
+        unready = addon.ready(db) if addon.ready else None
+        if unready:
+            raise ApiError("conflict", unready)
         for need in addon.needs:
             needed = by_id(need)
             if needed is not None and describe(needed, running_of, chosen)["state"] == OFF:

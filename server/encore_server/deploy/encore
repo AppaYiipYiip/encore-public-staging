@@ -10,6 +10,7 @@
 #   encore restore FILE         put such a copy back (asks for the backup key; what is here now is set aside, not deleted)
 #   encore autobackup on|off|status   the nightly backup (on by default)
 #   encore addon list | ID STATE   the optional things Encore does (docs/35): who runs each, and change one (the admin pages do the same)
+#   encore soulseek             lossless copies of songs from your own slskd (connect | downloads FOLDER | on | off | find WORDS | get ID)
 #   encore apply                recreate the Encore server so that it reads the settings now in .env (the helper runs it after an away address change)
 #   encore helper install       let the admin pages make a backup and switch the away address (a socket only the Encore server can open; docs/36 section 3)
 #   encore reset-password NAME  a new password for somebody who cannot sign in (an owner is asked for the recovery key shown once at setup; none is allowed here)
@@ -45,9 +46,13 @@ die() { printf '\n  %s✗ %s%s\n\n' "$RED" "$*" "$OFF" >&2; exit 1; }
 
 [ -f "$DIR/compose.yaml" ] || die "Encore is not installed here (no $DIR/compose.yaml)."
 # The compose override of the helper (docs/36 section 3) is part of the install only once `encore helper install` has written it: an install without it runs exactly as before.
+# slskd's download folder (`encore soulseek downloads`) is part of it only while that folder exists: a folder that was taken away must not stop the server from starting.
 dc() {
-    if [ -f "$DIR/compose.helper.yaml" ]; then
-        docker compose --project-directory "$DIR" -f "$DIR/compose.yaml" -f "$DIR/compose.helper.yaml" "$@"
+    local files=()
+    if [ -f "$DIR/compose.helper.yaml" ]; then files+=(-f "$DIR/compose.helper.yaml"); fi
+    if [ -f "$DIR/compose.soulseek.yaml" ] && [ -d "$(env_value ENCORE_SLSKD_DOWNLOADS_DIR)" ]; then files+=(-f "$DIR/compose.soulseek.yaml"); fi
+    if [ "${#files[@]}" -gt 0 ]; then
+        docker compose --project-directory "$DIR" -f "$DIR/compose.yaml" "${files[@]}" "$@"
     else
         docker compose --project-directory "$DIR" "$@"
     fi
@@ -952,6 +957,66 @@ ensure_backup_key() {
     ok "Backups are locked from now on"
 }
 
+# `encore soulseek`: higher-quality songs from the person's own slskd (docs/35 "Yours"). Everything runs inside the Encore container, the same code the admin page runs,
+# except `downloads`, which shares slskd's download folder with Encore (read-only) by writing a compose override and recreating the server.
+cmd_soulseek() {
+    need_root soulseek
+    local sub="${1:-status}" key="" version="" text="" answer=""
+    [ $# -eq 0 ] || shift
+    case "$sub" in
+        connect)
+            [ $# -eq 1 ] || die "Use:  encore soulseek connect http://ADDRESS:PORT"
+            if [ -t 0 ]; then
+                read -r -s -p "  slskd's API key (not shown; Enter alone keeps the saved one): " key </dev/tty || key=""
+                say ""
+            else
+                IFS= read -r key || true
+            fi
+            printf '%s\n' "$key" | dc exec -T encore-server python -m encore_server op soulseek connect "$1"
+            ;;
+        downloads)
+            [ $# -eq 1 ] || die "Use:  encore soulseek downloads /the/folder/slskd/downloads/into"
+            soulseek_downloads "$1"
+            ;;
+        on)
+            text="$(dc exec -T encore-server python -m encore_server op soulseek warning </dev/null)" || die "Encore is not running: start it with  sudo encore start"
+            version="$(printf '%s\n' "$text" | sed -n 's/^version=//p' | head -1)"
+            say ""
+            printf '%s\n' "$text" | sed '1d' | fold -s -w 78
+            say ""
+            if [ -t 0 ]; then read -r -p "  Type yes to switch it on: " answer </dev/tty || answer=""; else IFS= read -r answer || true; fi
+            [ "$answer" = yes ] || die "Nothing was changed."
+            dc exec -T encore-server python -m encore_server op soulseek on --risk-version "$version" </dev/null
+            ;;
+        status | off | find | get) dc exec -T encore-server python -m encore_server op soulseek "$sub" "$@" </dev/null ;;
+        *) die "Use:  encore soulseek [connect ADDRESS | downloads FOLDER | on | off | find WORDS | get ID]" ;;
+    esac
+}
+
+soulseek_downloads() {
+    local folder="$1"
+    case "$folder" in /*) ;; *) die "Give the whole path of the folder, starting with /" ;; esac
+    case "$folder" in *[$'\n\r']*) die "The folder cannot contain a line break." ;; esac
+    [ -d "$folder" ] || die "There is no folder $folder on this computer."
+    set_env ENCORE_SLSKD_DOWNLOADS_DIR "$folder"
+    cat >"$DIR/compose.soulseek.yaml" <<'COMPOSE'
+# Written by `encore soulseek downloads`: slskd's download folder, which Encore only reads.
+services:
+  encore-server:
+    environment:
+      ENCORE_SLSKD_DOWNLOADS: /slskd-downloads
+    volumes:
+      - type: bind
+        source: ${ENCORE_SLSKD_DOWNLOADS_DIR:?set ENCORE_SLSKD_DOWNLOADS_DIR in .env}
+        target: /slskd-downloads
+        read_only: true
+COMPOSE
+    chmod 644 "$DIR/compose.soulseek.yaml"
+    guard_password_key
+    dc up -d >/dev/null || die "Encore could not be restarted with that folder. See: encore logs"
+    wait_answers && ok "Encore can now read $folder"
+}
+
 # `encore addon`: the optional things (docs/35), the command door onto the operation the admin pages use (docs/36 section 1): the same function, run inside the Encore
 # container on the same database, so the two doors cannot disagree. A refusal is the sentence the page shows.
 cmd_addon() {
@@ -1545,6 +1610,7 @@ case "${1:-help}" in
     autobackup) shift; cmd_autobackup "${1:-status}" ;;
     secure) shift; cmd_secure "$@" ;;
     addon) shift; cmd_addon "$@" ;;
+    soulseek) shift; cmd_soulseek "$@" ;;
     helper) shift; cmd_helper "$@" ;;
     apply) cmd_apply ;;
     reset-password) shift; cmd_reset_password "$@" ;;

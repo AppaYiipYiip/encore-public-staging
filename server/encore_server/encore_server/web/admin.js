@@ -7,6 +7,7 @@ import { renderAway } from "/encore/web/away.js";
 import { renderBackups } from "/encore/web/backups.js";
 import { renderHome } from "/encore/web/home.js";
 import { renderPeople } from "/encore/web/people.js";
+import { renderQuality } from "/encore/web/quality.js";
 
 const app = document.getElementById("app");
 
@@ -63,6 +64,7 @@ function signInPage(message) {
 const PAGES = [
   { id: "home", label: "Home", icon: "home", render: renderHome },
   { id: "people", label: "People", icon: "people", render: renderPeople },
+  { id: "quality", label: "Higher quality", icon: "music", render: renderQuality },
   { id: "away", label: "Away from home", icon: "globe", render: renderAway },
   { id: "backups", label: "Backups", icon: "backup", render: renderBackups },
 ];
