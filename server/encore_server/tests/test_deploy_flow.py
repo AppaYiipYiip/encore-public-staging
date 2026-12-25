@@ -1409,6 +1409,306 @@ def test_the_installer_tells_the_host_where_the_admin_pages_are() -> None:
     assert "http://${HOST_IP}:${PORT}/admin" in install
 
 
+# ---------------------------------------------------------------------------------------------------- the folder an install lives in (`--dir`)
+# The installer may put the install anywhere, but the command it installs looked only in /opt/encore: with `--dir /srv/encore` the keys step ended in an
+# error (the recovery key was never shown), the helper was not installed, and an old /opt/encore would even have been touched instead.
+
+
+def test_every_call_of_the_installed_command_names_the_folder() -> None:
+    calls = [
+        line
+        for line in (DEPLOY / "install.sh").read_text(encoding="utf-8").splitlines()
+        if re.search(r"(?<![\w./])/usr/local/bin/encore\s", line)
+    ]
+    assert len(calls) >= 3, "the installer runs the command it installed (the keys, the helper, the nightly backup)"
+    for line in calls:
+        assert 'ENCORE_DIR="$DIR"' in line, f"this call would look in /opt/encore, not in the install: {line}"
+
+
+def test_the_installer_records_the_folder_for_a_later_plain_encore(tmp_path: Path) -> None:
+    """A person who runs `encore` later must reach the install `--dir` made, not only /opt/encore: the folder is recorded once, in a fixed place."""
+    body = function("record_install_dir", DEPLOY / "install.sh")
+    record = tmp_path / "etc" / "encore" / "install-dir"
+    install_dir = tmp_path / "srv" / "encore"
+    script = f"DIR={install_dir.as_posix()}; DIR_FILE={record.as_posix()}; set -Eeuo pipefail\n{body}\nrecord_install_dir"
+    done = subprocess.run([BASH, "-c", script], capture_output=True, text=True, check=False, timeout=60)
+    assert done.returncode == 0, done.stderr
+    assert record.read_text(encoding="utf-8") == install_dir.as_posix() + "\n"
+
+
+def test_a_plain_encore_finds_an_install_outside_opt_encore(tmp_path: Path) -> None:
+    install = Install(tmp_path, KEY_A, "found")
+    record = tmp_path / "install-dir"
+    record.write_text(install.root.as_posix() + "\n", encoding="utf-8", newline="\n")
+    found = install.encore("status", extra_env={"ENCORE_DIR": "", "ENCORE_DIR_FILE": msys(record)})
+    assert found.returncode == 0, found.stdout + found.stderr
+    assert "not installed here" not in found.stdout + found.stderr
+    # A folder named for this one call wins over the record.
+    record.write_text((tmp_path / "the-other-install").as_posix() + "\n", encoding="utf-8", newline="\n")
+    chosen = install.encore("status", extra_env={"ENCORE_DIR_FILE": msys(record)})
+    assert chosen.returncode == 0, chosen.stdout + chosen.stderr
+
+
+def test_a_persons_backup_does_not_print_the_machine_line(tmp_path: Path) -> None:
+    """`archive=...` is how the update finds the exact backup it just made: a person running `encore backup` has no use for it."""
+    install = Install(tmp_path, KEY_A, "person")
+    for args in (("backup",), ("backup", "--quiet")):
+        result = install.encore(*args)
+        assert result.returncode == 0, result.stdout + result.stderr
+        assert "archive=" not in result.stdout, f"a machine line was shown to a person: {args}"
+
+
+def choose(
+    tmp_path: Path,
+    dir_: str,
+    *,
+    given: bool,
+    record: Path,
+    containers: tuple[str, ...] = (),
+    command: bool = False,
+    default: str = "/opt/encore",
+) -> subprocess.CompletedProcess[str]:
+    """Runs the installer's own choice of folder, and its refusal of a second install, in `tmp_path`. `containers` are the folders Docker says the Encore
+    containers were made from, `command` whether the `encore` command is installed. Prints the folder it settled on."""
+    stubs = tmp_path / "docker-stub"
+    stubs.mkdir(exist_ok=True)
+    (stubs / "labels").write_text("".join(f"{folder}\n" for folder in containers), encoding="utf-8", newline="\n")
+    (stubs / "docker").write_text(
+        f'#!/bin/sh\ncase "$*" in "ps -a --filter label=com.docker.compose.project=encore "*) cat "{msys(stubs)}/labels" ;; esac\n',
+        encoding="utf-8",
+        newline="\n",
+    )
+    (stubs / "docker").chmod(0o755)
+    installed = stubs / "encore-command"
+    if command:
+        installed.write_text("#!/bin/sh\n", encoding="utf-8", newline="\n")
+        installed.chmod(0o755)
+    else:
+        installed.unlink(missing_ok=True)
+    text = (DEPLOY / "install.sh").read_text(encoding="utf-8")
+    names = [
+        name for name in ("recorded_install", "live_install", "settle_dir", "refuse_second_install") if f"\n{name}()" in text
+    ]
+    body = "\n".join(function(name, DEPLOY / "install.sh") for name in names)
+    refuse = "refuse_second_install" if "refuse_second_install" in names else ":"
+    script = (
+        f"set -Eeuo pipefail; PATH='{msys(stubs)}':$PATH; DIR='{dir_}'; DIR_GIVEN={int(given)}; DIR_FILE='{msys(record)}'\n"
+        f"ENCORE_CMD='{msys(installed)}'; DEFAULT_DIR='{default}'; die() {{ printf '%s\\n' \"$*\" >&2; exit 1; }}\n"
+        f"{body}\nsettle_dir\n{refuse}\nprintf '%s' \"$DIR\""
+    )
+    return subprocess.run([BASH, "-c", script], cwd=tmp_path, capture_output=True, text=True, check=False, timeout=60)
+
+
+def settled(tmp_path: Path, dir_: str, **kwargs: object) -> str:
+    done = choose(tmp_path, dir_, **kwargs)  # type: ignore[arg-type]
+    assert done.returncode == 0, done.stderr
+    return done.stdout
+
+
+def an_install(tmp_path: Path, name: str) -> str:
+    folder = tmp_path / name
+    folder.mkdir()
+    (folder / ".env").write_text('ENCORE_PORT="4533"\n', encoding="utf-8", newline="\n")
+    return msys(folder)
+
+
+def test_a_relative_dir_is_recorded_as_an_absolute_one(tmp_path: Path) -> None:
+    """A recorded `encore` would mean another folder from wherever a later `encore` is typed."""
+    chosen = settled(tmp_path, "encore", given=True, record=tmp_path / "no-record")
+    assert chosen.startswith("/") and chosen.endswith("/encore"), chosen
+
+
+def test_running_the_installer_again_without_dir_returns_to_the_recorded_install(tmp_path: Path) -> None:
+    """ "Run the same command again" must not make a second install in /opt/encore beside the one in another folder."""
+    kept = an_install(tmp_path, "kept")
+    record = tmp_path / "install-dir"
+    record.write_text(kept + "\n", encoding="utf-8", newline="\n")
+    assert settled(tmp_path, "/opt/encore", given=False, record=record) == kept
+    (tmp_path / "kept" / ".env").unlink()
+    assert settled(tmp_path, "/opt/encore", given=False, record=record) == "/opt/encore", (
+        "a record with no install behind it is ignored"
+    )
+
+
+@pytest.mark.parametrize("sign", ["containers", "recorded", "default"])
+def test_a_second_install_into_another_folder_is_refused(tmp_path: Path, sign: str) -> None:
+    """One computer holds one: the containers, the helper's units and the nightly timer have one name each, so a second would take over the first."""
+    first = an_install(tmp_path, "first")
+    record = tmp_path / "install-dir"
+    if sign == "recorded":
+        record.write_text(first + "\n", encoding="utf-8", newline="\n")
+    done = choose(
+        tmp_path,
+        msys(tmp_path / "second"),
+        given=True,
+        record=record,
+        containers=(first,) if sign == "containers" else (),
+        command=sign != "containers",
+        default=first if sign == "default" else "/opt/encore",
+    )
+    assert done.returncode != 0, "a second install was accepted"
+    assert f"already installed in {first}" in done.stderr and f"ENCORE_DIR={first} encore uninstall" in done.stderr, done.stderr
+
+
+def test_an_existing_install_is_neither_refused_nor_moved(tmp_path: Path) -> None:
+    """Installing again, to update or repair, over every kind of install that can be there already."""
+    none = tmp_path / "no-record"
+    default = an_install(tmp_path, "default")
+    # the default folder, from before folders were recorded
+    for given in (False, True):
+        assert (
+            settled(tmp_path, default, given=given, record=none, containers=(default,), command=True, default=default) == default
+        )
+    # an earlier --dir install with no record: with the same --dir, and without it
+    other = an_install(tmp_path, "other")
+    assert settled(tmp_path, other, given=True, record=none, containers=(other,), command=True, default=default) == other
+    assert settled(tmp_path, default, given=False, record=none, containers=(other,), command=True, default=default) == other
+    # the same folder typed with a slash at the end, or through a link, is the same install and keeps the name it was given
+    assert settled(tmp_path, other + "/", given=True, record=none, containers=(other,)) == other
+    if os.name != "nt":
+        (tmp_path / "link").symlink_to(tmp_path / "other")
+        assert settled(tmp_path, msys(tmp_path / "link"), given=True, record=none, containers=(other,)).endswith("/link")
+
+
+@pytest.mark.parametrize("old_is", ["recorded", "default"])
+def test_the_folder_typed_again_is_not_refused_for_another_that_is_not_running(tmp_path: Path, old_is: str) -> None:
+    """With no containers (a failed download, Docker stopped), an old folder's leftover settings must not beat the install the person names."""
+    old, mine = an_install(tmp_path, "old"), an_install(tmp_path, "mine")
+    record = tmp_path / "install-dir"
+    if old_is == "recorded":
+        record.write_text(old + "\n", encoding="utf-8", newline="\n")
+    default = old if old_is == "default" else "/opt/encore"
+    assert settled(tmp_path, mine, given=True, record=record, command=True, default=default) == mine
+    # containers from the old folder say that it is the one in use
+    refused = choose(tmp_path, mine, given=True, record=record, containers=(old,), command=True, default=default)
+    assert refused.returncode != 0 and f"already installed in {old}" in refused.stderr, refused.stderr
+
+
+def test_after_a_plain_uninstall_another_folder_may_be_chosen(tmp_path: Path) -> None:
+    """The data and the record stay, but nothing runs and the command is gone: nothing can be taken over."""
+    kept = an_install(tmp_path, "kept")
+    record = tmp_path / "install-dir"
+    record.write_text(kept + "\n", encoding="utf-8", newline="\n")
+    fresh = msys(tmp_path / "fresh")
+    assert settled(tmp_path, fresh, given=True, record=record) == fresh
+
+
+def test_somebody_elses_containers_of_the_same_name_are_not_an_install(tmp_path: Path) -> None:
+    theirs = tmp_path / "theirs"
+    theirs.mkdir()
+    (theirs / ".env").write_text("THEIR_SETTING=1\n", encoding="utf-8")
+    mine = msys(tmp_path / "mine")
+    assert settled(tmp_path, mine, given=True, record=tmp_path / "no-record", containers=(msys(theirs),)) == mine
+
+
+def test_the_second_install_is_refused_before_anything_is_changed() -> None:
+    install = (DEPLOY / "install.sh").read_text(encoding="utf-8")
+    first = install.index("\nrefuse_second_install\n")
+    assert first < install.index("Something else already uses port"), "the port check would send them to --port instead"
+    again = install.index("\nrefuse_second_install\n", first + 1)
+    assert again < install.index('docker pull "$IMAGE') < install.index("mv /usr/local/bin/encore.new")
+
+
+def test_asking_for_sudo_keeps_the_folder_the_person_named(tmp_path: Path) -> None:
+    """sudo drops the environment: without handing it on, `ENCORE_DIR=/srv/x encore status` would be about another install."""
+    text = (DEPLOY / "encore").read_text(encoding="utf-8")
+    start = text.index('if [ "$(id -u)" != 0 ]')
+    block = text[start : text.index("\nfi\n", start) + 4]
+    stubs = tmp_path / "stubs"
+    stubs.mkdir()
+    for name, body in (("id", "echo 1000"), ("sudo", 'printf "%s\\n" "$@"')):
+        (stubs / name).write_text(f"#!/bin/sh\n{body}\n", encoding="utf-8", newline="\n")
+        (stubs / name).chmod(0o755)
+    runner = tmp_path / "runner.sh"
+    runner.write_text(f'PATH="{msys(stubs)}:$PATH"\n{block}', encoding="utf-8", newline="\n")
+
+    def asked(folder: str, record: str = "") -> list[str]:
+        env = {**os.environ, "ENCORE_DIR": folder, "ENCORE_DIR_FILE": record}
+        done = subprocess.run([BASH, msys(runner), "status"], env=env, capture_output=True, text=True, check=False, timeout=60)
+        assert done.returncode == 0, done.stderr
+        return done.stdout.splitlines()
+
+    assert asked("", "/srv/my record")[0] == "ENCORE_DIR_FILE=/srv/my record"
+    assert asked("/srv/my music", "/srv/record")[:2] == ["ENCORE_DIR=/srv/my music", "ENCORE_DIR_FILE=/srv/record"]
+
+    assert asked("/srv/other")[0] == "ENCORE_DIR=/srv/other"
+    assert asked("")[0].endswith("runner.sh"), "with no folder named, sudo gets the command as before"
+
+
+def test_the_unit_line_keeps_a_folder_with_a_space_or_a_percent_sign() -> None:
+    """Both systemd units name the install's folder: unquoted, a space would cut it and `%` would be read as systemd's own sign."""
+    body = function("unit_env", DEPLOY / "encore")
+    script = f"set -Eeuo pipefail; DIR='/srv/my music|&%x'\n{body}\nunit_env"
+    done = subprocess.run([BASH, "-c", script], capture_output=True, text=True, check=False, timeout=60)
+    assert done.stdout == 'Environment="ENCORE_DIR=/srv/my music|&%%x"\n', done.stdout + done.stderr
+    text = (DEPLOY / "encore").read_text(encoding="utf-8")
+    assert text.count("\n$(unit_env)\n") == 2, "the nightly backup and the helper session both use it"
+
+
+def test_a_relative_encore_dir_is_written_into_the_system_units_in_full(tmp_path: Path) -> None:
+    """systemd starts a unit from another folder, so a relative one would name nothing."""
+    install = Install(tmp_path, KEY_A, "relative")
+    install.put_setting("ENCORE_HELPER_GID", "999")
+    units = tmp_path / "units"
+    result = install.encore(
+        "helper",
+        "install",
+        "--files-only",
+        extra_env={
+            "ENCORE_DIR": os.path.relpath(install.root, SERVER_DIR).replace(os.sep, "/"),
+            "ENCORE_UNIT_DIR": msys(units),
+            "ENCORE_TMPFILES_DIR": msys(tmp_path / "tmpfiles"),
+        },
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    unit = (units / "encore-helper@.service").read_text(encoding="utf-8")
+    line = next(line for line in unit.splitlines() if line.startswith("Environment="))
+    assert line.startswith('Environment="ENCORE_DIR=/') and line.endswith('/install-relative"') and ".." not in line, line
+
+
+@pytest.mark.parametrize("ending", ["a backup", "a restore", "a restore that stops with an error"])
+def test_a_folder_with_an_apostrophe_leaves_no_temporary_copies(tmp_path: Path, ending: str) -> None:
+    """The copies hold the accounts and keys, so they go when the command ends, whatever the folder is called."""
+    install = Install(tmp_path, KEY_A, "sam's")
+    result = install.encore("backup", "--quiet")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert not list(install.root.glob(".backup-*")), "temporary copies were left behind"
+    if ending == "a backup":
+        return
+    if ending == "a restore":
+        result = install.encore("restore", msys(install.newest_backup()), "--yes")
+        assert result.returncode == 0, result.stdout + result.stderr
+    else:
+        broken = tmp_path / "broken.tar.gz"
+        broken.write_bytes(b"not a backup")
+        result = install.encore("restore", msys(broken), "--yes")
+        assert result.returncode != 0
+    assert not list(install.root.glob(".restore-*")), "temporary copies were left behind"
+
+
+def test_the_folder_is_recorded_only_once_the_server_runs_and_only_removed_with_the_data() -> None:
+    install = (DEPLOY / "install.sh").read_text(encoding="utf-8")
+    recorded = install.index("\nrecord_install_dir\n")
+    assert install.index('ok "Encore is running"') < recorded, "a failed run must not hide a working install"
+    assert not re.search(r"\bdie \"", install[recorded:]), "recorded only after the last step that can end the install"
+    uninstall = function("cmd_uninstall", DEPLOY / "encore")
+    assert uninstall.index("forget_install_dir") < uninstall.index("rm -f /usr/local/bin/encore")
+    assert re.search(r"forget_install_dir\n    fi\n", uninstall), "a plain uninstall keeps the data, so the folder stays recorded"
+
+
+def test_uninstalling_forgets_the_folder_only_when_it_names_this_install(tmp_path: Path) -> None:
+    body = function("forget_install_dir", DEPLOY / "encore")
+    record = tmp_path / "install-dir"
+    install_dir = tmp_path / "install"
+    script = f"DIR={install_dir.as_posix()}; DIR_FILE={record.as_posix()}; set -Eeuo pipefail\n{body}\nforget_install_dir"
+    record.write_text(install_dir.as_posix() + "\n", encoding="utf-8", newline="\n")
+    assert subprocess.run([BASH, "-c", script], check=False, timeout=60).returncode == 0
+    assert not record.exists(), "the record of the install that was removed is gone"
+    record.write_text((tmp_path / "other-install").as_posix() + "\n", encoding="utf-8", newline="\n")
+    assert subprocess.run([BASH, "-c", script], check=False, timeout=60).returncode == 0
+    assert record.exists(), "another install's record is not removed"
+
+
 def test_a_backup_tells_the_server_what_only_the_computer_knows(tmp_path: Path) -> None:
     """The container sees only /data and /music: the computer leaves host-status.json in /data (docs/36 section 2) and the server reads it as the Home page's facts."""
     install = Install(tmp_path, KEY_A, "told")
