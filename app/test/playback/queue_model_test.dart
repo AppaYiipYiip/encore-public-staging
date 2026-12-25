@@ -209,6 +209,56 @@ void main() {
       expect(q.current!.id, 'x');
     });
 
+    test('addToQueue goes behind what was queued, ahead of the list', () {
+      q.replace(queueItems(4), startIndex: 1);
+      q.addToQueue(QueueItem(uid: 90, id: 'a', title: 'A'));
+      q.addToQueue(QueueItem(uid: 91, id: 'b', title: 'B'));
+      expect(ids(q.upNext), ['a', 'b', 't3', 't4']);
+      expect(ids(q.items), ['t1', 't2', 'a', 'b', 't3', 't4']);
+    });
+
+    test('a song dragged in among the queued ones is queued with them', () {
+      for (final shuffle in [false, true]) {
+        q.replace(queueItems(4), startIndex: 0, shuffle: shuffle);
+        q.addToQueue(QueueItem(uid: 90, id: 'a', title: 'A'));
+        q.addToQueue(QueueItem(uid: 91, id: 'b', title: 'B'));
+        final dragged = q.upNext.last.id;
+        q.move(q.length - 1, 1);
+        q.addToQueue(QueueItem(uid: 92, id: 'c', title: 'C'));
+        expect(ids(q.upNext).take(4), [dragged, 'a', 'b', 'c'],
+            reason: 'shuffle $shuffle');
+      }
+    });
+
+    test('a queued mark survives saving, per place and not per song', () {
+      final tracks = {
+        for (final id in ['t1', 't2']) id: trackRow(id)
+      };
+      q.replace(queueItems(2));
+      q.addToQueue(QueueItem(uid: 90, id: 't2', title: 'Song 2'));
+      final restored = QueueModel()..restore(q.toJson(), tracks);
+      expect(
+          [for (final i in restored.ordered) i.queued], [false, true, false]);
+    });
+
+    test('a saved queue without queued marks, or damaged ones, still restores',
+        () {
+      final tracks = {
+        for (final id in ['t1', 't2']) id: trackRow(id)
+      };
+      q.replace(queueItems(2));
+      for (final marks in [
+        null,
+        'nonsense',
+        ['x', 7]
+      ]) {
+        final saved = {...q.toJson(), 'queued': marks};
+        final restored = QueueModel()..restore(saved, tracks);
+        expect(ids(restored.ordered), ['t1', 't2']);
+        expect(restored.ordered.where((i) => i.queued), isEmpty);
+      }
+    });
+
     test('playNext inserts right after the current track', () {
       q.replace(queueItems(4), startIndex: 1);
       q.playNext(QueueItem(uid: 99, id: 'x', title: 'X'));

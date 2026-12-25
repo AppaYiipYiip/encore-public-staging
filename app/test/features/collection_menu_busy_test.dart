@@ -22,15 +22,17 @@ class _SlowQueue extends FakePlaybackFacade {
   final gate = Completer<void>();
 
   @override
-  Future<void> addToQueue(TrackRow track) async {
+  Future<bool> addToQueue(TrackRow track) async {
     calls.add('queue(${track.id})');
     await gate.future;
+    return true;
   }
 
   @override
-  Future<void> playNext(TrackRow track) async {
+  Future<bool> playNext(TrackRow track) async {
     calls.add('next(${track.id})');
     await gate.future;
+    return true;
   }
 }
 

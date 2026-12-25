@@ -10,6 +10,7 @@ import 'package:encore/features/player/playback_facade.dart';
 import 'package:encore/playback/queue_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/factories.dart';
 import '../support/fake_encore_server.dart';
 import '../support/fake_http.dart';
 import '../support/test_app.dart';
@@ -1376,6 +1377,45 @@ void main() {
     expect(server.playbackWrites, hasLength(1));
     expect(server.playbackWrites.single.containsKey('queue'), isFalse,
         reason: 'the retry compares with the conflict state, not stale memory');
+    await sync.dispose();
+  });
+
+  test(
+      'H-phone-5: a song added to a paused queue outlives a write that meets a newer revision',
+      () async {
+    final server = FakeEncoreServer()..clockMs = 100000;
+    final api = _apiFor(server);
+    final first = server.addRef('Phone song', 'The Comets');
+    final second = server.addRef('Second song', 'The Comets');
+    final added = server.addRef('Added song', 'The Comets');
+    var now = 95000;
+    final player = FakePlaybackFacade(_snapshot(first))..simulateQueue = true;
+    player.queueState =
+        QueueSnapshot(items: [_item(first), _item(second)], currentIndex: 0);
+    final older = {
+      ..._state(first, rev: 1, queue: [first, second]).toWriteJson(),
+      'activeDevice': null,
+      'updatedAt': 70000,
+    };
+    server.playbackState = {...older};
+    final sync = _sync(
+      player: player,
+      api: api,
+      revisions: MemoryPlaybackRevisionStore(),
+      nowMs: () => now,
+    );
+    await sync.start();
+    await _drain();
+    server.playbackState = {...older, 'rev': 5};
+    now = 96000;
+
+    await player.addToQueue(trackRow(added));
+    await _drain();
+    await sync.refresh();
+    await _drain();
+
+    expect([for (final i in player.queue.items) i.id], contains(added));
+    expect(server.playbackState['queue'], contains(added));
     await sync.dispose();
   });
 

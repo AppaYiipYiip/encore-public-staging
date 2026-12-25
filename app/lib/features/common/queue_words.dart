@@ -17,6 +17,7 @@ class QueueWords {
   String get added => inJam ? 'Added to the Jam' : 'Added to queue';
   String get willPlayNext =>
       inJam ? 'Will play next in the Jam' : 'Will play next';
+  String get notAdded => 'Could not add to queue. Try again.';
   String get queueTitle => inJam ? 'Jam queue' : 'Queue';
   String get nothingQueued =>
       inJam ? 'Nothing in the Jam yet' : 'Nothing queued';

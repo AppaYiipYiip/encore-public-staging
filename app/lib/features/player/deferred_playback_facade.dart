@@ -405,11 +405,14 @@ class DeferredPlaybackFacade implements PlaybackFacade {
   }
 
   @override
-  Future<void> addToQueue(TrackRow track) async =>
+  Future<bool> addToQueue(TrackRow track) async =>
       (await _player()).addToQueue(track);
   @override
-  Future<void> playNext(TrackRow track) async =>
+  Future<bool> playNext(TrackRow track) async =>
       (await _player()).playNext(track);
+  @override
+  Future<void> appendToSource(TrackRow track) async =>
+      (await _player()).appendToSource(track);
   @override
   Future<void> playStreamed(
     List<StreamedTrack> tracks, {
