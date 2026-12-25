@@ -1,5 +1,9 @@
+import 'dart:async';
+
+import 'package:encore/app/providers.dart';
 import 'package:encore/data/encore/encore_models.dart';
 import 'package:encore/data/repos/downloads_repository.dart';
+import 'package:encore/data/sync/sync_scheduler.dart';
 import 'package:encore/domain/download_card.dart';
 import 'package:encore/domain/download_card_words.dart';
 import 'package:encore/domain/download_line.dart';
@@ -113,6 +117,46 @@ void main() {
       );
 
   group('a download', () {
+    test(
+        'RS1-dl99: a song whose file is late keeps the card running; only a sync that completed without it ends the job',
+        () async {
+      final sync = StreamController<SyncStatus>.broadcast();
+      addTearDown(sync.close);
+      final c = ProviderContainer(overrides: <Override>[
+        cardTargetsProvider.overrideWithValue(const [target]),
+        pinStateProvider.overrideWith((ref, arg) => Stream.value(const PinState(
+            pinned: true,
+            total: 190,
+            done: 189,
+            active: 1,
+            waitingForFile: 1))),
+        keepProvider.overrideWith(() => _Keep(
+            keepWith([_group('playlist', 'pl_1', total: 190, ready: 190)]))),
+        importWatchProvider
+            .overrideWith(() => _Watch(const ImportWatchState())),
+        phoneWaitProvider.overrideWithValue(null),
+        waitingForFileGraceProvider
+            .overrideWithValue(const Duration(milliseconds: 1)),
+        syncStatusProvider.overrideWith((ref) async* {
+          yield const SyncStatus();
+          yield* sync.stream;
+        }),
+        downloadSyncRequestProvider.overrideWithValue(() {}),
+        waitingForFileNowProvider.overrideWithValue((t) async => 1),
+      ]);
+      addTearDown(c.dispose);
+
+      // Well past the grace, with no sync completed yet.
+      await jobs(c);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(c.read(downloadCardJobsProvider).single.phase, CardPhase.running);
+
+      sync.add(SyncStatus(lastSuccessAt: DateTime(2026, 11, 6, 20)));
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      final job = c.read(downloadCardJobsProvider).single;
+      expect((job.phase, job.failed), (CardPhase.partly, 1));
+    });
+
     test('says S-16\'s line and the numbers of both stages', () async {
       final c = start(
         line: const DownloadLine(

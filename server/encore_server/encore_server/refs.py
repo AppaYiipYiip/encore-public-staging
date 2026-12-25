@@ -130,8 +130,11 @@ def _cover(value: object) -> str | None:
 
 def row_to_ref(conn: sqlite3.Connection, row: sqlite3.Row) -> dict[str, Any]:
     """The API's shape of a ref, with the server's copy of the song when there is one."""
+    # A row the music server knows comes before one it does not, preferred or not: `keep/progress` calls the song ready as soon as ANY row has a music-server id (`keep_progress._linked`), so the file
+    # a phone is told of has to be one of those. The keeper attaches a new file without an id when the music server has not found it yet, as the preferred one; a phone told of THAT row waited for
+    # this song for ever, beside a server that called it ready (RS1-dl99).
     file_row = conn.execute(
-        "SELECT id, navidrome_song_id, codec, bitrate_kbps, meta, audio_key FROM song_file WHERE ref = ? ORDER BY preferred DESC, added_at DESC LIMIT 1",
+        "SELECT id, navidrome_song_id, codec, bitrate_kbps, meta, audio_key FROM song_file WHERE ref = ? ORDER BY navidrome_song_id IS NULL, preferred DESC, added_at DESC LIMIT 1",
         (row["id"],),
     ).fetchone()
     ref: dict[str, Any] = {
