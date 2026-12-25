@@ -124,4 +124,57 @@ void main() {
         reason:
             'what the screens say does not flip for the moment of a reload');
   });
+
+  test(
+      'a session being rebuilt was already disposed: the provider keeps its kind and touches no disposed notifier',
+      () async {
+    final ownDb = AppDatabase(NativeDatabase.memory());
+    addTearDown(ownDb.close);
+    final id = await ownDb.into(ownDb.servers).insert(ServersCompanion.insert(
+          name: 'Test',
+          username: 'tester',
+          endpointsJson: '[{"label":"Home","url":"http://home.test:4540"}]',
+          capabilitiesJson: const Value('{}'),
+          createdAtMs: 0,
+        ));
+    final row = await (ownDb.select(ownDb.servers)
+          ..where((s) => s.id.equals(id)))
+        .getSingle();
+    final s = await ServerSession.create(
+        verifyAddresses: false,
+        db: ownDb,
+        server: row,
+        password: 'x',
+        dio: fakeDio(FakeHttpAdapter(routes: {})
+          ..fallback = (_) => const FakeResponse.connectionError()));
+    // It has found out it is a plain music server.
+    s.detecting.value = false;
+
+    var builds = 0;
+    final second = Completer<ServerSession?>();
+    final c = ProviderContainer(overrides: [
+      sessionProvider.overrideWith((ref) {
+        builds++;
+        if (builds == 1) {
+          // As sessionProvider does: the session is disposed when it is rebuilt.
+          ref.onDispose(() => unawaited(s.dispose()));
+          return Future<ServerSession?>.value(s);
+        }
+        return second.future;
+      }),
+    ]);
+    addTearDown(c.dispose);
+    c.listen(serverKindProvider, (_, __) {});
+    await pumpEventQueue();
+    expect(c.read(serverKindProvider), ServerKind.plain);
+
+    c.invalidate(sessionProvider);
+
+    expect(() => c.read(serverKindProvider), returnsNormally,
+        reason:
+            'the old session was disposed; a listener must not be added to its notifier');
+    expect(c.read(serverKindProvider), ServerKind.plain,
+        reason:
+            'the kind of the session being replaced is kept while it is rebuilt');
+  });
 }

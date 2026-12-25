@@ -142,6 +142,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     ref.onTabReselected(MainTab.search, _backToFirstPage);
     // The lasting state, not the strip's: the hint stays for as long as the outage does (D-45) and leaves by itself.
     final away = ref.watch(serverReachabilityProvider).isAway;
+    final hint = away ? kSearchHintAway : 'What do you want to listen to?';
     // The app's one Search, in the Jam's adding mode: a tap puts the song at the end of the Jam's list instead of playing it.
     final adding = ref.watch(jamAddingProvider);
     return SafeArea(
@@ -167,8 +168,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               textInputAction: TextInputAction.search,
               style: context.text.bodyLarge,
               decoration: InputDecoration(
-                hintText:
-                    away ? kSearchHintAway : 'What do you want to listen to?',
+                hint: quietHint(context, hint, style: context.text.bodyLarge),
                 prefixIcon: const Icon(Icons.search_rounded),
                 suffixIcon: _query.isEmpty
                     ? null
@@ -191,7 +191,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 ),
                 contentPadding: const EdgeInsets.symmetric(vertical: 14),
               ),
-            ),
+            ).namedForReader(hint),
           ),
           const SizedBox(height: Space.sm),
           Expanded(

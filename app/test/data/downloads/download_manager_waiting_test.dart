@@ -124,4 +124,18 @@ void main() {
     expect(r.state, DownloadState.failed);
     expect(r.lastError, contains('disk exploded'));
   });
+
+  test(
+      'a song the server does not know fails with words, instead of waiting for ever',
+      () async {
+    otherError = const SongNotOnServer();
+    await repo.pin(PinTargetType.track, 't1', quality: AudioQuality.high);
+
+    await manager.reconcile();
+
+    final r = await row('t1');
+    expect(r.state, DownloadState.failed);
+    expect(r.lastError, contains('not on the server'));
+    expect(transport.started, isEmpty);
+  });
 }

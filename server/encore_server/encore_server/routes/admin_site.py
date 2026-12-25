@@ -7,6 +7,7 @@ Everything here answers **404 to a public request** (the same answer an unknown 
 from __future__ import annotations
 
 import logging
+from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, Depends, Request
@@ -20,6 +21,13 @@ from .common import API_PREFIX, _ok, get_principal, refuse_public, require_owner
 log = logging.getLogger("encore_server.api")
 
 router = APIRouter(prefix=API_PREFIX)
+
+
+def _private(payload: dict[str, Any]) -> JSONResponse:
+    """An owner-only answer: no browser or cache between may keep it (it holds the owner's own facts, a folder or an address)."""
+    answer = _ok(payload)
+    answer.headers["Cache-Control"] = "no-store"
+    return answer
 
 
 @router.get("/admin/session")
@@ -44,10 +52,42 @@ def admin_session(request: Request, _: None = Depends(refuse_public), p: Princip
             "idleMs": WEB_SESSION_IDLE_MS,
             "expiresAt": min(row["created_at"] + WEB_SESSION_LIFETIME_MS, seen + WEB_SESSION_IDLE_MS),
         }
-    return _ok(
+    return _private(
         {
             "person": {"id": p.person_id, "name": person["display_name"] if person else p.navidrome_user, "role": p.role},
             "session": session,
+        }
+    )
+
+
+def in_container() -> bool:
+    """Whether this server runs in a container (Docker writes `/.dockerenv`). Its music folder is then the path INSIDE the
+    container, mounted from a folder on the computer: the two must never be shown as the same place."""
+    return Path("/.dockerenv").exists()
+
+
+@router.get("/admin/start")
+def admin_start(request: Request, _: None = Depends(refuse_public), p: Principal = Depends(get_principal)) -> JSONResponse:
+    """The "What now" page's facts after the owner's account is made: the phone app's address (the owner's `ENCORE_APP_URL`, empty
+    when there is none) and the music folder with how many songs the music server's scanner found. Owner only, home only."""
+    require_owner(p)
+    svc = services(request)
+    music = svc.music
+    status = music.scan_status(quiet=True) if music is not None and music.configured else None
+    raw = status.get("count") if status else None
+    try:
+        songs = int(raw) if raw is not None else None
+    except (TypeError, ValueError):
+        songs = None
+    return _private(
+        {
+            "appUrl": svc.settings.app_url,
+            "music": {
+                "folder": str(svc.settings.music_dir),
+                "insideContainer": in_container(),
+                "songs": songs,
+                "scanning": bool(status.get("scanning")) if status is not None else None,
+            },
         }
     )
 

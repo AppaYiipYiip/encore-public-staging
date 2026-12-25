@@ -17,6 +17,7 @@ import '../../domain/audio_quality.dart';
 import '../auth/login_problem.dart';
 import '../common/format.dart';
 import '../common/system_bar.dart';
+import '../common/widgets.dart';
 import '../downloads/download_line_providers.dart';
 import '../downloads/download_providers.dart';
 import '../downloads/download_status.dart';
@@ -147,7 +148,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             child: TextField(
               onChanged: (v) => setState(() => _filter = v),
               decoration: InputDecoration(
-                hintText: 'Search settings',
+                hint: quietHint(context, 'Search settings'),
                 prefixIcon: const Icon(Icons.search_rounded),
                 filled: true,
                 fillColor: context.colors.surfaceHigh,
@@ -157,7 +158,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
                 contentPadding: const EdgeInsets.symmetric(vertical: 12),
               ),
-            ),
+            ).namedForReader('Search settings'),
           ),
           if (server != null && f.isEmpty)
             _ProfileCard(

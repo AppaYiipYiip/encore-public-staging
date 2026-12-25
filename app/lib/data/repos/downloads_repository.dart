@@ -52,6 +52,8 @@ class PinState {
     this.bytes = 0,
     this.confirmedEmpty = false,
     this.stopped = false,
+    this.waitingForFile = 0,
+    this.movable = 0,
   });
 
   static const PinState none = PinState();
@@ -70,6 +72,14 @@ class PinState {
   /// The person's Stop holds this download (N-39). A download that has every song is complete whatever this says; one that is stopped is not
   /// "downloading", not "waiting" and not "needs attention": what did not come is still counted, and Resume is the one thing it offers.
   final bool stopped;
+
+  /// The songs (each once, however often the download lists it) this phone has nothing to ask for: a queued Encore song (a ref) whose file the
+  /// server has not named, or an entry with no download row at all (a playlist entry whose song is gone or has not arrived). A queued row that
+  /// is not a ref is not one: the download manager takes it up (by its own id on a plain music server; on an Encore server it fails it).
+  final int waitingForFile;
+
+  /// The entries the phone can still bring by itself: a transfer running, a queued song with a file to ask for, a copy to be refreshed.
+  final int movable;
 
   PinPhase get phase {
     if (!pinned) return PinPhase.off;
@@ -94,11 +104,13 @@ class PinState {
       other.failed == failed &&
       other.bytes == bytes &&
       other.confirmedEmpty == confirmedEmpty &&
-      other.stopped == stopped;
+      other.stopped == stopped &&
+      other.waitingForFile == waitingForFile &&
+      other.movable == movable;
 
   @override
-  int get hashCode => Object.hash(
-      pinned, total, done, active, failed, bytes, confirmedEmpty, stopped);
+  int get hashCode => Object.hash(pinned, total, done, active, failed, bytes,
+      confirmedEmpty, stopped, waitingForFile, movable);
 
   @override
   String toString() => 'PinState($phase, $done/$total, active: $active, '
@@ -200,6 +212,19 @@ SELECT
   (SELECT COUNT(*) FROM m JOIN downloads d
      ON d.server_id = ?1 AND d.track_id = m.id
     AND d.state IN (${DownloadState.queued}, ${DownloadState.downloading})) AS active,
+  (SELECT COUNT(DISTINCT m.id) FROM m LEFT JOIN downloads d
+     ON d.server_id = ?1 AND d.track_id = m.id
+    LEFT JOIN tracks t ON t.server_id = ?1 AND t.id = m.id
+    WHERE d.track_id IS NULL
+       OR (d.state = ${DownloadState.queued}
+           AND COALESCE(t.is_ref, 0) = 1 AND t.file_id IS NULL)) AS waiting_for_file,
+  (SELECT COUNT(*) FROM m JOIN downloads d
+     ON d.server_id = ?1 AND d.track_id = m.id
+    LEFT JOIN tracks t ON t.server_id = ?1 AND t.id = m.id
+    WHERE d.state = ${DownloadState.downloading}
+       OR (d.state = ${DownloadState.queued}
+           AND NOT (COALESCE(t.is_ref, 0) = 1 AND t.file_id IS NULL))
+       OR (d.state = ${DownloadState.done} AND d.stale = 1)) AS movable,
   (SELECT COUNT(*) FROM m JOIN downloads d
      ON d.server_id = ?1 AND d.track_id = m.id
     AND d.state = ${DownloadState.failed}) AS failed,
@@ -232,6 +257,8 @@ SELECT
               total: row.read<int>('total'),
               done: row.read<int>('done'),
               active: row.read<int>('active'),
+              waitingForFile: row.read<int>('waiting_for_file'),
+              movable: row.read<int>('movable'),
               failed: row.read<int>('failed'),
               bytes: row.read<int>('bytes'),
               // A playlist is empty when the server says it holds no songs; "no entries on this phone yet" is a playlist whose songs are
@@ -627,6 +654,15 @@ SELECT t.id AS id, t.title AS title, t.artist AS artist, d.last_error AS error
     return (_db.select(_db.downloads)
           ..where((d) => d.serverId.equals(serverId) & d.trackId.isIn(ids)))
         .get();
+  }
+
+  /// The row a transfer's task name belongs to, when its song was renamed while it ran (the move onto an Encore server): the task keeps
+  /// the name it was given, and the row still carries it.
+  Future<DownloadRow?> rowForTask(String taskId) async {
+    final rows = await (_db.select(_db.downloads)
+          ..where((d) => d.serverId.equals(serverId) & d.taskId.equals(taskId)))
+        .get();
+    return rows.firstOrNull;
   }
 
   Future<void> deleteRows(Iterable<String> trackIds) async {

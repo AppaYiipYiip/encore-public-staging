@@ -1,0 +1,9 @@
+{
+ "id": "20261210T103752Z-agent-a3b6",
+ "item": "P5-09",
+ "role": "agent",
+ "by": "Claude (lead)",
+ "at": "2026-12-10T10:37:52Z",
+ "type": "note",
+ "body": "The outside review of this item is not run. Security is checked another way: a reviewer-attacker pass on every change to permanent data or security, and the advisor's review before each gate. The roadmap rework proposal (docs/requirements/roadmap-rework.html) proposes closing this item; the board changes only once the rework is agreed."
+}

@@ -146,6 +146,9 @@ class FakeEncoreServer {
   final List<List<String>> lookupAsked = [];
   bool playbackHasServerTime = true;
 
+  /// `POST refs/resolve` answers every song with an empty id (a server fault the phone must survive): nothing is mapped, and nothing is lost.
+  bool answerEmptyId = false;
+
   /// The one-device rules (P2-09), as the Python server has them: only a claim moves the lease and the newest start wins.
   bool hasPlaybackClaim = true;
 
@@ -524,10 +527,11 @@ class FakeEncoreServer {
 
   /// A playlist the server already holds for the person (what bringing it over from the music server leaves): its songs, in order.
   void addPlaylist(String id, String name, List<String> refIds,
-      {String? sourceId}) {
+      {String? sourceId, String? comment}) {
     playlists[id] = {
       'id': id,
       'name': name,
+      'comment': comment,
       'cover': null,
       'collaborative': false,
       'createdAt': clockMs,
@@ -732,6 +736,10 @@ class FakeEncoreServer {
 
   /// The Host switched the catalogue off: every catalogue route answers 404 `catalogue_off`.
   bool catalogueOff = false;
+
+  /// The server lists `playlist-edit` in `info` (it keeps a playlist's comment): false is an
+  /// Encore server from before the description, whose PATCH ignores it.
+  bool hasPlaylistEdit = true;
 
   /// The catalogue is resting: every route answers 503 `source_busy` with this `retryAfterMs`.
   int? catalogueRetryAfterMs;
@@ -1030,6 +1038,7 @@ class FakeEncoreServer {
           if (hasKeep && hasKeepAsk) 'keep-ask',
           if (hasKeep && hasImportKept) 'import-kept',
           if (hasCatalogue) 'catalogue',
+          if (hasPlaylistEdit) 'playlist-edit',
         ],
         'youtube': {'state': youtubeState, 'resumesInSec': 0},
         'catalogue': {
@@ -1042,6 +1051,17 @@ class FakeEncoreServer {
 
   FakeResponse _resolve(RecordedRequest r) {
     final songs = (jsonDecode(r.body) as Map)['songs'] as List;
+    // Like the real server (`parse_item`): one song with no title or no artist refuses the WHOLE request.
+    for (final s in songs.cast<Map<String, Object?>>()) {
+      final title = '${s['title'] ?? ''}';
+      final artists = [
+        for (final a in (s['artists'] as List? ?? const []))
+          if ('$a'.trim().isNotEmpty) '$a'
+      ];
+      if (title.trim().isEmpty || artists.isEmpty) {
+        return _error(400, 'validation');
+      }
+    }
     final items = <Map<String, Object?>>[];
     for (final s in songs.cast<Map<String, Object?>>()) {
       final title = '${s['title']}';
@@ -1071,7 +1091,13 @@ class FakeEncoreServer {
         items.add(refs[id]!);
       }
     }
-    return _ok({'items': items});
+    return _ok({
+      'items': answerEmptyId
+          ? [
+              for (final i in items) {...i, 'id': ''}
+            ]
+          : items
+    });
   }
 
   FakeResponse _changes(RecordedRequest r) {
@@ -1254,6 +1280,7 @@ class FakeEncoreServer {
       playlists[id] = {
         'id': id,
         'name': body['name'],
+        'comment': body['comment'],
         'cover': null,
         'collaborative': false,
         'createdAt': clockMs,
@@ -1272,6 +1299,10 @@ class FakeEncoreServer {
     if (r.method == 'PATCH') {
       final body = (jsonDecode(r.body) as Map).cast<String, Object?>();
       if (body.containsKey('name')) playlist['name'] = body['name'];
+      // A server from before the description ignores it, as the real old one does with a field it does not know.
+      if (hasPlaylistEdit && body.containsKey('comment')) {
+        playlist['comment'] = body['comment'];
+      }
       _touch('playlist', id);
     } else if (r.method == 'DELETE') {
       playlist['deleted'] = true;

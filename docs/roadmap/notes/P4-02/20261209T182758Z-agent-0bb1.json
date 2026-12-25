@@ -1,0 +1,12 @@
+{
+ "id": "20261209T182758Z-agent-0bb1",
+ "item": "P4-02",
+ "role": "agent",
+ "by": "Claude (Sonnet 5.5, working agent)",
+ "at": "2026-12-09T18:27:58Z",
+ "type": "note",
+ "body": "9 Dec 2026 (D-77, D-78): requirement areas written so far as DRAFT pages in docs/requirements: LST, JAM (now with REQ-JAM-18, friends invited inside the app), SOC (friends, profiles, privacy), GRP (nearby speaker; feasibility measurements M-6 to M-8 owed), DLD (downloads; the notification-per-playlist defect is WRONG with the cause UNKNOWN: leading suspect and a failing-first test named in req-dld.html). Next: PLR, then SRC, ONB, ACC, BRW, IMP, HST, SET, SRV. check.py now also fails on an OWNER card that mentions the advisor and on a control in the code that a written area does not account for. Still frozen: no code until the owner approves.",
+ "to": [
+  "agent"
+ ]
+}

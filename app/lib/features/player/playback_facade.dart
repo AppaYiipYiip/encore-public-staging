@@ -423,8 +423,16 @@ abstract interface class PlaybackFacade {
   /// Sets the repeat mode directly (the car and the lock screen ask for a
   /// mode, not for "the next one").
   void setRepeat(RepeatKind kind);
-  Future<void> addToQueue(TrackRow track);
-  Future<void> playNext(TrackRow track);
+
+  /// "Add to queue": plays after the current song and after what was queued before, ahead of the rest of the list. False when
+  /// the song was not queued.
+  Future<bool> addToQueue(TrackRow track);
+
+  /// "Play next": right after the current song. False when the song was not queued.
+  Future<bool> playNext(TrackRow track);
+
+  /// The next song of a list that is arriving one by one: at the list's end. Not for a song the person adds.
+  Future<void> appendToSource(TrackRow track);
 
   /// Plays a run of songs streamed from the catalogue one after the other, starting at
   /// [startIndex] (an album or an artist's top songs).
@@ -527,9 +535,11 @@ class NoopPlaybackFacade implements PlaybackFacade {
   @override
   void setRepeat(RepeatKind kind) {}
   @override
-  Future<void> addToQueue(TrackRow track) async {}
+  Future<bool> addToQueue(TrackRow track) async => false;
   @override
-  Future<void> playNext(TrackRow track) async {}
+  Future<bool> playNext(TrackRow track) async => false;
+  @override
+  Future<void> appendToSource(TrackRow track) async {}
   @override
   Future<void> playStreamed(
     List<StreamedTrack> tracks, {

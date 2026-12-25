@@ -21,6 +21,9 @@ function Step($name, [scriptblock]$body) {
 
 # ---- the app (Flutter project root: app/)
 Set-Location "$Repo\app"
+# A quick run that was cut off leaves its bundles behind; they must not be formatted, analysed or run a second time.
+$bundles = 'test\_quick_bundle'
+if (Test-Path $bundles) { Remove-Item -Recurse -Force $bundles }
 
 # Generated Drift code is not committed: make it when it is missing, or always in the full run.
 if (-not $Quick -or -not (Test-Path 'lib\data\db\app_database.g.dart')) {
@@ -40,7 +43,11 @@ Step 'analyze (warnings and infos are errors)' {
 # Only two tags are kept out of the main run: 'live' needs a real server, 'perf' measures time.
 if ($Quick) {
   Step 'quick tests (no widget/golden suite)' {
-    flutter test --no-pub --exclude-tags perf,live test/core test/data test/domain test/playback test/app test/architecture_test.dart
+    # The same test files as test/core, data, domain, playback, app and architecture_test.dart, compiled a few at a time:
+    # one by one they write 40 GB of temporary files (tools/quick-bundle.ps1).
+    & "$PSScriptRoot\quick-bundle.ps1"
+    try { flutter test --no-pub --exclude-tags perf,live test/_quick_bundle }
+    finally { Remove-Item -Recurse -Force $bundles -ErrorAction SilentlyContinue }
   }
 } else {
   Step 'all tests (every folder; tags perf and live excluded)' {

@@ -58,6 +58,7 @@ class DeferredPlaybackFacade implements PlaybackFacade {
     this._start, {
     this.retryDelay = const Duration(seconds: 1),
     this.maxAttempts = 3,
+    this.onTapWaits,
   }) {
     _begin();
   }
@@ -65,6 +66,9 @@ class DeferredPlaybackFacade implements PlaybackFacade {
   final PlaybackStart _start;
   final Duration retryDelay;
   final int maxAttempts;
+
+  /// Told when a tapped song has to wait for the player: the start can leave out what that tap makes needless.
+  final void Function()? onTapWaits;
 
   /// The player that started, once one did.
   PlaybackFacade? _inner;
@@ -308,13 +312,16 @@ class DeferredPlaybackFacade implements PlaybackFacade {
     String? sourceId,
     bool shuffle = false,
     bool skipUnavailable = false,
-  }) async =>
-      (await _player()).playTracks(tracks,
-          startIndex: startIndex,
-          sourceName: sourceName,
-          sourceId: sourceId,
-          shuffle: shuffle,
-          skipUnavailable: skipUnavailable);
+  }) async {
+    if (_inner == null) onTapWaits?.call();
+    return (await _player()).playTracks(tracks,
+        startIndex: startIndex,
+        sourceName: sourceName,
+        sourceId: sourceId,
+        shuffle: shuffle,
+        skipUnavailable: skipUnavailable);
+  }
+
   @override
   Future<void> restorePausedQueue(List<QueueItem> items,
           {required int currentIndex,
@@ -405,20 +412,26 @@ class DeferredPlaybackFacade implements PlaybackFacade {
   }
 
   @override
-  Future<void> addToQueue(TrackRow track) async =>
+  Future<bool> addToQueue(TrackRow track) async =>
       (await _player()).addToQueue(track);
   @override
-  Future<void> playNext(TrackRow track) async =>
+  Future<bool> playNext(TrackRow track) async =>
       (await _player()).playNext(track);
+  @override
+  Future<void> appendToSource(TrackRow track) async =>
+      (await _player()).appendToSource(track);
   @override
   Future<void> playStreamed(
     List<StreamedTrack> tracks, {
     int startIndex = 0,
     String? sourceName,
     String? sourceId,
-  }) async =>
-      (await _player()).playStreamed(tracks,
-          startIndex: startIndex, sourceName: sourceName, sourceId: sourceId);
+  }) async {
+    if (_inner == null) onTapWaits?.call();
+    return (await _player()).playStreamed(tracks,
+        startIndex: startIndex, sourceName: sourceName, sourceId: sourceId);
+  }
+
   @override
   Future<void> addStreamToQueue(StreamedTrack track) async =>
       (await _player()).addStreamToQueue(track);

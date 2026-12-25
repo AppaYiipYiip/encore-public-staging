@@ -6,6 +6,7 @@ import 'package:meta/meta.dart';
 import '../../core/clock.dart';
 import '../../core/logger.dart';
 import '../../core/result.dart';
+import '../../playback/playback_state_store.dart' show DbPlaybackStateStore;
 import '../db/app_database.dart';
 import '../sync/db_lease.dart';
 import '../sync/sync_engine.dart';
@@ -208,6 +209,7 @@ class EncoreUpgrade {
   // ------------------------------------------------------------------ the songs the server did not know by their file
 
   /// Songs of the phone that the person uses (a like, a playlist, a download, a listening) and the server has no file for: found by name.
+  /// The saved queue, a pin and a waiting edit are reasons too: a queued song or a kept pin is the person's, even when nothing else names it.
   Future<int> _resolveUnmapped(Map<String, String> map) async {
     final rows = await _db.customSelect(
       'SELECT t.id AS id, t.title AS title, t.artist AS artist, t.album AS album, t.duration_sec AS duration, t.isrc AS isrc, '
@@ -228,15 +230,44 @@ class EncoreUpgrade {
       for (final r in rows)
         if (!map.containsKey(r.read<String>('id'))) r
     ];
+    // What only the queue, a pin or a waiting edit names: asked about too, so it gets a ref instead of being deleted below. A song the server
+    // cannot name stays with its old id (nothing a person had is deleted), and the pointers that name it keep working as far as they can.
+    final known = {for (final r in loose) r.read<String>('id')};
+    final named = [
+      for (final id in await _namedSongIds())
+        if (!known.contains(id) && !map.containsKey(id)) id
+    ];
+    for (var i = 0; i < named.length; i += 400) {
+      final chunk =
+          named.sublist(i, i + 400 > named.length ? named.length : i + 400);
+      final marks = List.filled(chunk.length, '?').join(',');
+      loose.addAll(await _db.customSelect(
+        'SELECT t.id AS id, t.title AS title, t.artist AS artist, t.album AS album, t.duration_sec AS duration, t.isrc AS isrc, '
+        't.music_brainz_id AS mbid, t.track_no AS track_no, t.year AS year FROM tracks t '
+        'WHERE t.server_id = ?1 AND t.is_ref = 0 AND t.id IN ($marks)',
+        variables: [
+          Variable<int>(serverId),
+          ...chunk.map(Variable<String>.new)
+        ],
+        readsFrom: {_db.tracks},
+      ).get());
+    }
     var found = 0;
     for (var i = 0; i < loose.length; i += 400) {
       final chunk =
           loose.sublist(i, i + 400 > loose.length ? loose.length : i + 400);
-      final answered = (await _api.resolve([
-        for (final r in chunk)
-          {
-            'title': r.read<String>('title'),
-            'artists': [r.readNullable<String>('artist') ?? ''],
+      // The server refuses the WHOLE request for one song it cannot describe (no title, no artist: `parse_item` raises
+      // `validation`): such a row is left out and stays as it is, kept for the person (it is one of the named ones above).
+      final send = <({String id, Map<String, Object?> what})>[];
+      for (final r in chunk) {
+        final title = r.read<String>('title');
+        final artist = r.readNullable<String>('artist') ?? '';
+        if (title.trim().isEmpty || artist.trim().isEmpty) continue;
+        send.add((
+          id: r.read<String>('id'),
+          what: {
+            'title': title,
+            'artists': [artist],
             'album': r.readNullable<String>('album'),
             if (r.readNullable<int>('duration') != null)
               'durationMs': r.read<int>('duration') * 1000,
@@ -245,14 +276,83 @@ class EncoreUpgrade {
             'trackNo': r.readNullable<int>('track_no'),
             'year': r.readNullable<int>('year'),
           },
+        ));
+      }
+      if (send.isEmpty) continue;
+      final answered = (await _api.resolve([
+        for (final s in send) s.what,
       ]))
           .getOrThrow();
-      for (var k = 0; k < chunk.length && k < answered.length; k++) {
-        map[chunk[k].read<String>('id')] = answered[k].id;
+      for (var k = 0; k < send.length && k < answered.length; k++) {
+        if (answered[k].id.isEmpty) continue;
+        map[send[k].id] = answered[k].id;
         found++;
       }
     }
     return found;
+  }
+
+  /// Every song of this server's old kind that something of the person's still names: a row of a table that points at a song (a playlist
+  /// entry, a download, a listen, lyrics, a pin), or an id inside a saved snapshot (the queue, the place in it) or a waiting edit. Read from
+  /// where it is written, so a new place that names songs is added here once.
+  Future<Set<String>> _namedSongIds() async {
+    final old = await _db.customSelect(
+      'SELECT id FROM tracks WHERE server_id = ?1 AND is_ref = 0',
+      variables: [Variable<int>(serverId)],
+      readsFrom: {_db.tracks},
+    ).get();
+    final remaining = {for (final r in old) r.read<String>('id')};
+    if (remaining.isEmpty) return remaining;
+    final named = <String>{};
+    void walk(Object? node) {
+      if (node is String) {
+        if (remaining.contains(node)) named.add(node);
+      } else if (node is List) {
+        for (final v in node) {
+          walk(v);
+        }
+      } else if (node is Map) {
+        for (final e in node.entries) {
+          walk(e.key);
+          walk(e.value);
+        }
+      }
+    }
+
+    for (final key in const ['playback.state', 'playback.progress']) {
+      final raw = await _state.get(key);
+      if (raw == null) continue;
+      try {
+        walk(jsonDecode(raw));
+      } on FormatException {
+        // A damaged snapshot is ignored by the player too.
+      }
+    }
+    final outbox = await (_db.select(_db.outbox)
+          ..where((o) => o.serverId.equals(serverId)))
+        .get();
+    for (final row in outbox) {
+      try {
+        walk(jsonDecode(row.payloadJson));
+      } on FormatException {
+        // A damaged payload names nothing.
+      }
+    }
+    final pointing = await _db.customSelect(
+      'SELECT track_id AS id FROM playlist_entries WHERE server_id = ?1 '
+      'UNION SELECT track_id FROM downloads WHERE server_id = ?1 '
+      'UNION SELECT track_id FROM play_history WHERE server_id = ?1 '
+      'UNION SELECT track_id FROM lyrics WHERE server_id = ?1 '
+      "UNION SELECT target_id FROM pins WHERE server_id = ?1 AND target_type = 'track' "
+      // The person's own marks on the song itself: a like, a rating. A row the server cannot name is still theirs.
+      'UNION SELECT id FROM tracks WHERE server_id = ?1 AND (starred_at_ms IS NOT NULL OR user_rating IS NOT NULL)',
+      variables: [Variable<int>(serverId)],
+    ).get();
+    for (final r in pointing) {
+      final id = r.read<String>('id');
+      if (remaining.contains(id)) named.add(id);
+    }
+    return named;
   }
 
   // ------------------------------------------------------------------ 4: moving every row to the ref id
@@ -311,45 +411,145 @@ UPDATE encore_idmap SET keep = 0 WHERE old != (
       await _db.customStatement(
           'DELETE FROM tracks WHERE server_id = $serverId AND is_ref = 0 AND id IN (SELECT old FROM encore_idmap)');
       await _rekeyQueue(map);
+      await _rekeyOutbox(map);
       await _db.customStatement('DROP TABLE IF EXISTS encore_idmap');
     });
     return moved;
   }
 
   /// The saved queue names songs too, and so does the saved place in the current one: they are moved to their refs, so what was playing is
-  /// still there after the upgrade.
+  /// still there after the upgrade. What was renamed is also recorded, because the running player holds the queue under the old ids and
+  /// saves it again after this: [DbPlaybackStateStore.renamesKey] is how it learns the new ones.
   Future<void> _rekeyQueue(Map<String, String> map) async {
+    final renamed = <String, String>{};
     for (final key in const ['playback.state', 'playback.progress']) {
+      final raw = await _state.get(key);
+      if (raw != null) {
+        try {
+          _eachString(jsonDecode(raw), (id) {
+            final to = map[id];
+            if (to != null) renamed[id] = to;
+          });
+        } on FormatException {
+          // A damaged snapshot is dropped by _rekeySaved below.
+        }
+      }
       await _rekeySaved(key, map);
+    }
+    if (renamed.isEmpty) return;
+    final existing = <String, String>{};
+    final raw = await _state.get(DbPlaybackStateStore.renamesKey);
+    if (raw != null) {
+      try {
+        for (final e in (jsonDecode(raw) as Map).entries) {
+          existing['${e.key}'] = '${e.value}';
+        }
+      } on FormatException {
+        // A damaged record is replaced.
+      }
+    }
+    await _state.set(
+        DbPlaybackStateStore.renamesKey, jsonEncode({...existing, ...renamed}));
+  }
+
+  /// Calls [onString] for every string of [node], keys included, the whole way down.
+  static void _eachString(Object? node, void Function(String) onString) {
+    if (node is String) {
+      onString(node);
+    } else if (node is List) {
+      for (final v in node) {
+        _eachString(v, onString);
+      }
+    } else if (node is Map) {
+      for (final e in node.entries) {
+        _eachString(e.key, onString);
+        _eachString(e.value, onString);
+      }
     }
   }
 
   Future<void> _rekeySaved(String key, Map<String, String> map) async {
     final raw = await _state.get(key);
     if (raw == null) return;
-    Object? walk(Object? node) {
-      if (node is String) return map[node] ?? node;
-      if (node is List) return [for (final v in node) walk(v)];
-      if (node is Map) {
-        return {for (final e in node.entries) e.key: walk(e.value)};
-      }
-      return node;
-    }
-
     try {
-      await _state.set(key, jsonEncode(walk(jsonDecode(raw))));
+      final (walked, changed) = _walkIds(jsonDecode(raw), map);
+      if (changed) await _state.set(key, jsonEncode(walked));
     } on FormatException {
       await _state.set(key, null); // a damaged snapshot is not worth keeping
     }
   }
 
-  /// Rows of the music server's old kind that nothing of the person's points at: the server's own pull brings back what exists.
+  /// A waiting edit names songs too (a like, a play, a song added to a playlist): its ids move with everything else, so a retry after the
+  /// move names what the phone has. An edit whose song could not be named is left as it is.
+  Future<void> _rekeyOutbox(Map<String, String> map) async {
+    if (map.isEmpty) return;
+    final rows = await (_db.select(_db.outbox)
+          ..where((o) => o.serverId.equals(serverId)))
+        .get();
+    for (final row in rows) {
+      try {
+        final (walked, changed) = _walkIds(jsonDecode(row.payloadJson), map);
+        if (!changed) continue;
+        await (_db.update(_db.outbox)..where((o) => o.id.equals(row.id)))
+            .write(OutboxCompanion(payloadJson: Value(jsonEncode(walked))));
+      } on FormatException {
+        // A damaged payload is not repaired here.
+      }
+    }
+  }
+
+  /// [node] with every string that is a key of [map] replaced, and whether anything changed.
+  static (Object?, bool) _walkIds(Object? node, Map<String, String> map) {
+    if (node is String) {
+      final to = map[node];
+      return (to ?? node, to != null);
+    }
+    if (node is List) {
+      var changed = false;
+      final out = <Object?>[];
+      for (final v in node) {
+        final (walked, one) = _walkIds(v, map);
+        out.add(walked);
+        changed = changed || one;
+      }
+      return (out, changed);
+    }
+    if (node is Map) {
+      var changed = false;
+      final out = <Object?, Object?>{};
+      for (final e in node.entries) {
+        final (value, one) = _walkIds(e.value, map);
+        out[e.key] = value;
+        changed = changed || one;
+      }
+      return (out, changed);
+    }
+    return (node, false);
+  }
+
+  /// Rows of the music server's old kind that nothing of the person's points at: the server's own pull brings back what exists. A song that
+  /// was named is never deleted, even when the server could not name it: it stays with its words, plays from a download if it has one, and
+  /// cannot stream until the server knows it (a download of it ends with words, not with a wait that never ends).
   Future<int> _dropUnused() async {
-    final before = await _db.customSelect(
-        'SELECT COUNT(*) AS n FROM tracks WHERE server_id = ?1 AND is_ref = 0',
-        variables: [Variable<int>(serverId)]).getSingle();
-    await _db.customStatement(
-        'DELETE FROM tracks WHERE server_id = $serverId AND is_ref = 0');
-    return before.read<int>('n');
+    final rows = await _db.customSelect(
+      'SELECT id FROM tracks WHERE server_id = ?1 AND is_ref = 0',
+      variables: [Variable<int>(serverId)],
+      readsFrom: {_db.tracks},
+    ).get();
+    final named = await _namedSongIds();
+    final doomed = [
+      for (final r in rows)
+        if (!named.contains(r.read<String>('id'))) r.read<String>('id')
+    ];
+    for (var i = 0; i < doomed.length; i += 400) {
+      final chunk =
+          doomed.sublist(i, i + 400 > doomed.length ? doomed.length : i + 400);
+      final marks = List.filled(chunk.length, '?').join(',');
+      await _db.customStatement(
+        'DELETE FROM tracks WHERE server_id = $serverId AND is_ref = 0 AND id IN ($marks)',
+        chunk,
+      );
+    }
+    return doomed.length;
   }
 }
