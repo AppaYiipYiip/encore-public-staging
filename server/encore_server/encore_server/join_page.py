@@ -43,6 +43,10 @@ HEADERS = {
     "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
 }
 
+#: The live page differs by the device that asks (the Open in Encore button is an Android phone's alone), so a cache between the
+#: friend and the server must keep the two apart. The dead page is the same for every device and keeps HEADERS as it is.
+VALID_HEADERS = {**HEADERS, "Vary": "User-Agent"}
+
 _MONTHS = (
     "January",
     "February",
@@ -116,6 +120,13 @@ def expiry_text(expires_at_ms: object) -> str | None:
     return f"{moment.day} {_MONTHS[moment.month - 1]} {moment.year}"
 
 
+def on_android(user_agent: str | None) -> bool:
+    """Is the browser asking from an Android phone? The one device decision this page makes, on the server: an `intent://` link
+    opens only there, so the button that carries it (and the words that tell the reader to press it) are shown only there. No
+    script, and nothing else on the page depends on the device."""
+    return "android" in (user_agent or "").lower()
+
+
 def valid_page(
     *,
     server_name: str,
@@ -125,10 +136,17 @@ def valid_page(
     key: str | None,
     expires_at_ms: object,
     app_url: str,
+    android: bool,
 ) -> str:
-    """The page for a live invitation. Every value that came from a person, a setting or the request is escaped here, once."""
+    """The page for a live invitation. Every value that came from a person, a setting or the request is escaped here, once.
+
+    It differs by device in one way: "Open in Encore" (an intent link) and the words that tell the reader to press it are for an
+    Android phone only; everybody else is told to open this page on one. The invitation, the link to copy and the expiry are the
+    same for all.
+    """
     name = html.escape(server_name or "this server")
     who = html.escape(invited_by) if invited_by else None
+    sender = who or "the person who invited you"
     lead = (
         f"{who} invited you to listen on {name}. Encore is the app you listen with."
         if who
@@ -140,18 +158,17 @@ def valid_page(
     if who:
         parts.append(f'<p class="muted">Invited by {who}</p>')
     parts.append(f"<p>{lead}</p>")
-    if origin is not None:
+    if origin is not None and android:
         proto, host = origin
         intent = f"intent://{host}{path}#Intent;scheme={proto};package={APP_PACKAGE};end"
         parts.append(f'<p><a class="btn" href="{html.escape(intent, quote=True)}">Open in Encore</a></p>')
-    getting = (
-        f'Get Encore: <a href="{html.escape(app_url, quote=True)}">download the app</a>.'
-        if app_url and APP_URL_SHAPE.match(app_url)
-        else f"Ask {who or 'the person who invited you'} for the Encore app."
-    )
-    parts.append(
-        f"<h3>Do not have Encore yet?</h3><ol><li>{getting}</li><li>Come back to this page and press Open in Encore.</li></ol>"
-    )
+    if app_url and APP_URL_SHAPE.match(app_url):
+        getting = f'Get Encore: <a href="{html.escape(app_url, quote=True)}">download the app</a>. There is no iPhone app.'
+    else:
+        press = "press Open in Encore" if android else "open this page on that Android phone"
+        getting = f"The Encore app for Android is not public yet. If {sender} sent you the app file, install it, then {press}. There is no iPhone app."
+    second = "Come back to this page and press Open in Encore." if android else "Then open this page on that Android phone."
+    parts.append(f"<h3>Do not have Encore yet?</h3><ol><li>{getting}</li><li>{second}</li></ol>")
     if origin is not None:
         link = f"{origin[0]}://{origin[1]}{path}"
         parts.append(
