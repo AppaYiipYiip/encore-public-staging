@@ -692,7 +692,7 @@ class FakeEncoreServer {
         keepStates[id] = 'queued';
       }
       final state = keepStates[id] ?? (r.method == 'POST' ? 'queued' : 'none');
-      keepStates[id] = state;
+      if (r.method == 'POST') keepStates[id] = state;
       return _ok({'state': state});
     }
     final streamMatch =

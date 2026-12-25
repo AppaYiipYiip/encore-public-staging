@@ -100,10 +100,19 @@ void main() {
     expect((await row()).state, DownloadState.failed);
     expect((await row()).lastError, contains('could not get'));
 
+    // The back-off tries the download again on its own: it looks, and starts no new search on the server.
+    encore.keepSongCalls.clear();
+    await (db.update(db.downloads)..where((d) => d.trackId.equals(song)))
+        .write(const DownloadsCompanion(updatedAtMs: Value(0)));
+    await m.reconcile();
+    expect(encore.keepSongCalls, contains('GET $song'));
+    expect(encore.keepSongCalls, isNot(contains('POST $song')));
+    expect((await row()).state, DownloadState.failed);
+
     encore.keepSongCalls.clear();
     await m.retryFailed();
     await m.settled();
-    expect(encore.keepSongCalls, contains('POST $song'));
+    expect(encore.keepSongCalls.where((c) => c == 'POST $song'), hasLength(1));
     expect((await row()).state, DownloadState.queued);
   });
 

@@ -346,6 +346,7 @@ final downloadManagerProvider = FutureProvider<DownloadManager?>((ref) async {
       dataSaverInForce: ref.read(dataSaverInForceProvider),
     ),
     diskSpace: ref.watch(diskSpaceProvider),
+    onRetry: asker.askAgain,
     urlBuilder: (id,
         {quality = AudioQuality.original, sourceSuffix, sourceBitRate}) async {
       final session = await ref.read(sessionProvider.future);

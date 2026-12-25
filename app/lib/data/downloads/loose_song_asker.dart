@@ -12,16 +12,23 @@ class LooseSongAsker {
   final DownloadsRepository _repo;
   final ReleaseStore _releases;
 
-  /// Asked and not refused: later passes only look. A refused song leaves, so that the next try (Retry, or the back-off) asks again.
-  final Set<String> _asked = {};
+  /// The songs the person pressed Retry on: asked for again even though the server says it failed. Nothing else asks again: a song that can
+  /// never be found would start a new search on every back-off.
+  final Set<String> _again = {};
 
-  /// Called for a song with no file on the server. Throws [ServerCouldNotGetSong] when the server says it cannot get it; returns when it is on
-  /// its way, when it is not this class's to ask for, or when the server did not answer (the next pass tries again).
+  void askAgain(String refId) => _again.add(refId);
+
+  /// Called for a song with no file on the server. It looks first, and asks only when nobody has (`none`) or the person pressed Retry. Throws
+  /// [ServerCouldNotGetSong] when the server says it cannot get it; returns when it is on its way, when it is not this class's to ask for, or when
+  /// the server did not answer (the next pass tries again).
   Future<void> ask(EncoreApi api, String refId) async {
     if (!await _isLoose(refId)) return;
-    final answer = _asked.contains(refId)
-        ? await api.keepOfSong(refId)
-        : await api.keepSong(refId);
+    var answer = await api.keepOfSong(refId);
+    final seen = answer.valueOrNull;
+    if (seen != null &&
+        (seen.state == 'none' || seen.isFailed && _again.contains(refId))) {
+      answer = await api.keepSong(refId);
+    }
     final keep = answer.valueOrNull;
     if (keep == null) {
       if (answer.failureOrNull is NotFoundFailure) {
@@ -29,12 +36,8 @@ class LooseSongAsker {
       }
       return;
     }
-    if (keep.isFailed) {
-      _asked.remove(refId);
-      throw const ServerCouldNotGetSong();
-    }
-    // `none`: the server dropped what it was asked (a restart, a cancel): ask again.
-    keep.state == 'none' ? _asked.remove(refId) : _asked.add(refId);
+    _again.remove(refId);
+    if (keep.isFailed) throw const ServerCouldNotGetSong();
   }
 
   /// Pinned as a song, and not as a part of a release the phone downloads.
