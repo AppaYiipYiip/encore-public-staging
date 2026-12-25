@@ -17,7 +17,19 @@ function plain(title, ...paragraphs) {
 
 function closed() {
   const link = el("a", { href: "/encore/admin" }, "Sign in");
-  show(el("main", { class: "plain" }, el("h1", {}, "This server is already set up"), el("p", { class: "lead" }, "Its owner has an account. ", link, " with it.")));
+  show(
+    el(
+      "main",
+      { class: "plain" },
+      el("h1", {}, "This server is already set up"),
+      el("p", { class: "lead" }, "Its owner has an account. ", link, " with it."),
+      el(
+        "p",
+        { class: "lead" },
+        "If you just made it and did not see the recovery key (the answer was lost), sign in and make a new one on the computer with  sudo encore recovery-key  (an old one stops working).",
+      ),
+    ),
+  );
 }
 
 function askForCode(message) {
@@ -50,11 +62,19 @@ function recoveryKeyPage(username, key) {
   const saved = el("input", { type: "checkbox", id: "saved" });
   const go = el("button", { class: "primary", type: "button", disabled: true }, "Continue to the admin pages");
   const print = el("button", { class: "small", type: "button" }, "Print this page");
+  // This is the only time the key is shown: while it is not ticked as saved, leaving the page asks first.
+  const leaving = (event) => {
+    event.preventDefault();
+    event.returnValue = "";
+  };
+  window.addEventListener("beforeunload", leaving);
   saved.addEventListener("change", () => {
     go.disabled = !saved.checked;
+    if (saved.checked) window.removeEventListener("beforeunload", leaving);
+    else window.addEventListener("beforeunload", leaving);
   });
   print.addEventListener("click", () => window.print());
-  go.addEventListener("click", () => window.location.replace("/encore/admin"));
+  go.addEventListener("click", () => window.location.replace("/encore/admin#/start"));
   show(
     el(
       "main",
@@ -65,14 +85,14 @@ function recoveryKeyPage(username, key) {
         { class: "muted" },
         `If you ever forget your password, this key is how you get back in: on the computer where Encore is installed, run  sudo encore reset-password ${username}  and type it when asked. Write it down or print this page and keep it somewhere safe. Encore keeps no copy of it, so this is the only time it is shown.`,
       ),
-      el("p", { class: "keybox", id: "key", "aria-label": "Your recovery key" }, key),
+      el("p", { class: "keybox key", id: "key", "aria-label": "Your recovery key" }, key),
       print,
       el("p", { class: "muted" }, "If you lose it, make a new one on that computer with  sudo encore recovery-key  (the old one stops working)."),
       el("label", { class: "check", for: "saved" }, saved, " I have saved my recovery key"),
       go,
     ),
   );
-  go.focus();
+  saved.focus();
 }
 
 function ownerForm(serverName) {
@@ -119,7 +139,7 @@ function ownerForm(serverName) {
       password.value = again.value = "";
       code = "";
       if (answer.recoveryKey) recoveryKeyPage(body.username, answer.recoveryKey);
-      else window.location.replace("/encore/admin");
+      else window.location.replace("/encore/admin#/start");
     } catch (error) {
       problem.textContent = error instanceof Problem ? error.message : "Your account could not be made. Try again.";
       if (error instanceof Problem && error.status === 404) closed();

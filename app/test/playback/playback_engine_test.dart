@@ -415,12 +415,12 @@ void main() {
       await h.engine.playTracks([h.tracks[0]]);
       expect(h.prepared, isEmpty, reason: 'nothing follows the first song yet');
 
-      await h.engine.addToQueue(h.tracks[1]);
+      await h.engine.appendToSource(h.tracks[1]);
       expect(h.prepared, [
         ['t2']
       ]);
-      await h.engine.addToQueue(h.tracks[2]);
-      await h.engine.addToQueue(h.tracks[3]);
+      await h.engine.appendToSource(h.tracks[2]);
+      await h.engine.appendToSource(h.tracks[3]);
       expect(
           h.prepared,
           [
@@ -1129,6 +1129,167 @@ void main() {
       await h.engine.addToQueue(trackRow('a'));
       expect(h.currentId, 'a');
       expect(h.backend.state.playing, isTrue);
+      await h.dispose();
+    });
+
+    /// What Next really plays, [count] times over.
+    Future<List<String?>> nextSongs(Harness h, int count) async {
+      final heard = <String?>[];
+      for (var i = 0; i < count; i++) {
+        await h.engine.skipNext();
+        await h.settle();
+        heard.add(h.currentId);
+      }
+      return heard;
+    }
+
+    Map<String, TrackRow> libraryWith(Harness h, List<String> added) => {
+          for (final t in h.tracks) t.id: t,
+          for (final id in added) id: trackRow(id),
+        };
+
+    test(
+        'H-phone-5: on a queue restored after a restart, added songs play next, in the order added',
+        () async {
+      final store = MemoryPlaybackStateStore();
+      final h = await Harness.start(store: store);
+      await h.engine.playTracks(h.tracks);
+      await h.engine.pause();
+      await h.settle();
+      final h2 =
+          await Harness.start(store: store, library: libraryWith(h, const []));
+      await h2.engine.restore();
+
+      await h2.engine.addToQueue(trackRow('a'));
+      await h2.engine.addToQueue(trackRow('b'));
+
+      expect([for (final i in h2.engine.queue.upNext.take(3)) i.id],
+          ['a', 'b', 't2']);
+      expect(await nextSongs(h2, 3), ['a', 'b', 't2']);
+      await h.dispose();
+      await h2.dispose();
+    });
+
+    test(
+        'H-phone-5: the added song is the one made ready behind a sounding song',
+        () async {
+      final h = await Harness.start();
+      await h.engine.playTracks(h.tracks);
+      await h.engine.addToQueue(trackRow('x'));
+      expect(h.window, ['t1', 'x']);
+      await h.dispose();
+    });
+
+    test('H-phone-5: Play next goes before what was added, Add to queue after',
+        () async {
+      final h = await Harness.start();
+      await h.engine.playTracks(h.tracks);
+      await h.engine.addToQueue(trackRow('a'));
+      await h.engine.playNext(trackRow('p'));
+      await h.engine.addToQueue(trackRow('b'));
+      expect(await nextSongs(h, 4), ['p', 'a', 'b', 't2']);
+      await h.dispose();
+    });
+
+    test('H-phone-5: what was added is still known after a restart', () async {
+      final store = MemoryPlaybackStateStore();
+      final h = await Harness.start(store: store);
+      await h.engine.playTracks(h.tracks);
+      await h.engine.addToQueue(trackRow('a'));
+      await h.engine.pause();
+      await h.engine.dispose();
+      final h2 = await Harness.start(
+          store: store, library: libraryWith(h, const ['a', 'b']));
+      await h2.engine.restore();
+
+      await h2.engine.addToQueue(trackRow('b'));
+
+      expect(await nextSongs(h2, 3), ['a', 'b', 't2']);
+      await h2.dispose();
+    });
+
+    test(
+        'H-phone-5: on a queue taken from another device, an added song is its own entry and plays next',
+        () async {
+      final h = await Harness.start();
+      await h.engine.restorePausedQueue([
+        for (var i = 0; i < 3; i++)
+          QueueItem.fromTrack(h.tracks[i], uid: i + 1),
+      ],
+          currentIndex: 0,
+          position: Duration.zero,
+          shuffle: false,
+          repeat: RepeatKind.off);
+
+      await h.engine.addToQueue(trackRow('a'));
+
+      expect(h.uids.toSet(), hasLength(h.uids.length));
+      expect(await nextSongs(h, 2), ['a', 't2']);
+      await h.dispose();
+    });
+
+    test('H-phone-5: turning shuffle on and off leaves added songs next',
+        () async {
+      final h = await Harness.start(tracks: 8);
+      await h.engine.playTracks(h.tracks);
+      await h.engine.addToQueue(trackRow('a'));
+      await h.engine.addToQueue(trackRow('b'));
+
+      h.engine.toggleShuffle();
+      await h.settle();
+      expect([for (final i in h.engine.queue.upNext.take(2)) i.id], ['a', 'b']);
+      await h.engine.addToQueue(trackRow('c'));
+      expect([for (final i in h.engine.queue.upNext.take(3)) i.id],
+          ['a', 'b', 'c']);
+
+      h.engine.toggleShuffle();
+      await h.settle();
+      expect([for (final i in h.engine.queue.upNext.take(4)) i.id],
+          ['a', 'b', 'c', 't2']);
+      await h.dispose();
+    });
+
+    test(
+        'H-phone-5: shuffle turned off during an added song goes on with the list',
+        () async {
+      final h = await Harness.start(tracks: 3);
+      await h.engine.playTracks(h.tracks);
+      h.engine.toggleShuffle();
+      await h.settle();
+      await h.engine.addToQueue(trackRow('a'));
+      await h.engine.skipNext();
+      await h.settle();
+
+      h.engine.toggleShuffle();
+      await h.settle();
+
+      expect(h.currentId, 'a');
+      expect([for (final i in h.engine.queue.upNext) i.id], ['t2', 't3']);
+      await h.dispose();
+    });
+
+    test('H-phone-5: songs of a list still arriving stay behind a queued one',
+        () async {
+      final h = await Harness.start();
+      await h.engine.playTracks([h.tracks[0]]);
+      await h.engine.appendToSource(h.tracks[1]);
+      await h.engine.addToQueue(trackRow('x'));
+      await h.engine.appendToSource(h.tracks[2]);
+      expect([for (final i in h.engine.queue.upNext) i.id], ['x', 't2', 't3']);
+      await h.dispose();
+    });
+
+    test(
+        'a song is reported as queued when only making it ready fails (the server is away)',
+        () async {
+      final h = await Harness.start();
+      await h.engine.playTracks(h.tracks.sublist(0, 1));
+      h.resolver.serverAway = true;
+
+      expect(await h.engine.addToQueue(h.tracks[1]), isTrue);
+      expect(await h.engine.playNext(h.tracks[2]), isTrue);
+
+      expect([for (final i in h.engine.queue.upNext) i.id], ['t3', 't2']);
       await h.dispose();
     });
 
@@ -4307,7 +4468,10 @@ void main() {
 
     test('a Next whose song arrives after the music ran out is asked about too',
         () async {
-      for (final told in [const TryAgain.over(), const TryAgain.go()]) {
+      for (final (told, arrives) in [
+        for (final told in [const TryAgain.over(), const TryAgain.go()])
+          for (final arrives in [true, false]) (told, arrives)
+      ]) {
         final h = await Harness.start();
         h.moreComing = true;
         await h.engine.playTracks(h.tracks.sublist(0, 1));
@@ -4320,7 +4484,9 @@ void main() {
           return told;
         };
 
-        await h.engine.addToQueue(h.tracks[1]);
+        arrives
+            ? await h.engine.appendToSource(h.tracks[1])
+            : await h.engine.addToQueue(h.tracks[1]);
         await settle();
 
         expect(asked, 1);

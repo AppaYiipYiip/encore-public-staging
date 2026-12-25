@@ -59,6 +59,8 @@ class _CollectionMenu extends ConsumerStatefulWidget {
   ConsumerState<_CollectionMenu> createState() => _CollectionMenuState();
 }
 
+const _notEvery = 'Could not add every song. Try again.';
+
 class _CollectionMenuState extends ConsumerState<_CollectionMenu> {
   /// A pass over the list is running: the queue rows are disabled and say how
   /// far it has got, so a second tap cannot put the same songs in twice.
@@ -91,10 +93,12 @@ class _CollectionMenuState extends ConsumerState<_CollectionMenu> {
       final ordered = next ? tracks.reversed.toList() : tracks;
       try {
         for (final t in ordered) {
-          if (next) {
-            await facade.playNext(t);
-          } else {
-            await facade.addToQueue(t);
+          final added =
+              next ? await facade.playNext(t) : await facade.addToQueue(t);
+          if (!added) {
+            // In a Jam the Jam has said why.
+            if (!words.inJam) done(_notEvery);
+            return;
           }
           _queued++;
           if (mounted) setState(() {});
@@ -107,8 +111,7 @@ class _CollectionMenuState extends ConsumerState<_CollectionMenu> {
         if (mounted && widget.parent.mounted) {
           ScaffoldMessenger.of(widget.parent)
             ..hideCurrentSnackBar()
-            ..showSnackBar(const SnackBar(
-                content: Text('Could not add every song. Try again.')));
+            ..showSnackBar(const SnackBar(content: Text(_notEvery)));
         }
       } finally {
         if (mounted) {
