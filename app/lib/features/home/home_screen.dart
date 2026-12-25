@@ -63,8 +63,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final groups = ref.watch(playlistGroupsProvider);
     final showNew =
         ref.watch(settingsProvider.select((s) => s.showNewOnServer));
-    final tracks = ref.watch(trackCountProvider).value ?? 0;
+    // `null` until the phone's own database has answered: not yet "empty".
+    final tracks = ref.watch(trackCountProvider).value;
     final sync = ref.watch(syncStatusProvider).value ?? const SyncStatus();
+    final load = ref.watch(libraryLoadProvider);
+    // With the account unreadable the count never comes: say so, do not spin.
+    final counting =
+        tracks == null && !ref.watch(activeServerProvider).hasError;
     // Friends who chose to share (needs the network; absent when the server
     // has no such service). Never blocks the rest of Home.
     final friends = ref.watch(friendsProvider).value ?? const [];
@@ -102,10 +107,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   onChip: (v) => setState(() => _chip = v))),
           const SliverToBoxAdapter(child: LoginProblemBanner()),
           const SliverToBoxAdapter(child: ImportsHomeCards()),
-          if (tracks == 0)
+          if (counting)
+            const SliverFillRemaining(
+              hasScrollBody: false,
+              child: Center(child: CircularProgressIndicator()),
+            )
+          else if (tracks == null || tracks == 0)
             SliverFillRemaining(
               hasScrollBody: false,
-              child: _EmptyLibrary(syncing: sync.isSyncing, status: sync),
+              child: _EmptyLibrary(status: sync, load: load),
             )
           else ...[
             if (_chip == null)
@@ -547,14 +557,14 @@ class _PlaylistCard extends ConsumerWidget {
 }
 
 class _EmptyLibrary extends ConsumerWidget {
-  const _EmptyLibrary({required this.syncing, required this.status});
+  const _EmptyLibrary({required this.status, required this.load});
 
-  final bool syncing;
   final SyncStatus status;
+  final LibraryLoad load;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (syncing) {
+    if (load == LibraryLoad.underWay) {
       final p = status.progress;
       return Center(
         child: Padding(
@@ -573,12 +583,11 @@ class _EmptyLibrary extends ConsumerWidget {
               Text('Getting your music ready',
                   style: context.text.titleLarge, textAlign: TextAlign.center),
               const SizedBox(height: Space.sm),
-              Text(
-                p != null && p.total != null && p.total! > 0
-                    ? '${p.done} of ${p.total} songs'
-                    : 'This only happens once.',
-                style: context.text.bodyMedium,
-              ),
+              if (p != null && p.total != null && p.total! > 0)
+                Text('${p.done} of ${p.total} songs',
+                    style: context.text.bodyMedium)
+              else if (!status.initialSyncDone)
+                Text('This only happens once.', style: context.text.bodyMedium),
             ],
           ),
         ),
@@ -586,7 +595,7 @@ class _EmptyLibrary extends ConsumerWidget {
     }
     // The server answered and holds nothing: say so, and offer the two real
     // ways in. "We keep trying to reach your server" would be false here.
-    if (status.lastSuccessAt != null) {
+    if (load == LibraryLoad.answered) {
       // A server with the instant-play service: the way in is to search for a
       // song and tap it (it plays at once and becomes theirs), not to "request".
       final instant = ref.watch(fetchServiceProvider).value != null;
@@ -663,11 +672,18 @@ class _EmptyLibrary extends ConsumerWidget {
         ),
       );
     }
+    if (load == LibraryLoad.unreachable) {
+      return const EmptyState(
+        icon: Icons.library_music_outlined,
+        title: 'Your library will show up here',
+        message: "We'll keep trying to reach your server. You can check what "
+            'it provides under Settings > Your server.',
+      );
+    }
     return const EmptyState(
       icon: Icons.library_music_outlined,
-      title: 'Your library will show up here',
-      message: "We'll keep trying to reach your server. You can check what "
-          'it provides under Settings > Your server.',
+      title: 'Your library could not be loaded',
+      message: 'You can check your server under Settings > Your server.',
     );
   }
 }

@@ -151,7 +151,7 @@ void main() {
     testWidgets('a server that was never reached keeps the honest message',
         (tester) async {
       final db = await openEmpty(tester,
-          status: const SyncStatus(initialSyncDone: false));
+          status: const SyncStatus(lastFailure: NetworkFailure('no line')));
 
       expect(find.text('Your library will show up here'), findsOneWidget);
       expect(find.textContaining('keep trying'), findsOneWidget);

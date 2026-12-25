@@ -9,6 +9,22 @@ import '../../core/result.dart';
 import 'endpoint_resolver.dart';
 import 'sync_engine.dart';
 
+/// What a screen whose library is still empty may say about it (H-top-19).
+enum LibraryLoad {
+  /// Nothing has answered yet: the first try is waiting to start or running,
+  /// or the background job holds it. No claim about the server.
+  underWay,
+
+  /// A pass finished: what the phone holds is what there is.
+  answered,
+
+  /// The last try could not reach the server.
+  unreachable,
+
+  /// The last try failed for another reason.
+  failed,
+}
+
 /// Observable summary of the sync system (for Settings > Library & sync; never
 /// shown as a banner - ADR-008/ADR-023).
 @immutable
@@ -37,6 +53,16 @@ class SyncStatus {
   /// succeeded or none has run. A sync that did not need to browse leaves it
   /// as it was.
   final AppFailure? browseFailure;
+
+  LibraryLoad get libraryLoad {
+    if (isSyncing) return LibraryLoad.underWay;
+    if (lastSuccessAt != null) return LibraryLoad.answered;
+    return switch (lastFailure) {
+      null => LibraryLoad.underWay,
+      NetworkFailure() => LibraryLoad.unreachable,
+      _ => LibraryLoad.failed,
+    };
+  }
 
   SyncStatus copyWith({
     bool? isSyncing,

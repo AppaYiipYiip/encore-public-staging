@@ -422,7 +422,7 @@ void main() {
     await app.db.delete(app.db.tracks).go();
     await settle(tester);
 
-    expect(find.text('Your library will show up here'), findsOneWidget,
+    expect(find.text('Getting your music ready'), findsOneWidget,
         reason: 'the library is empty, as for somebody who just joined');
     expect(find.text('Evening drive'), findsOneWidget);
     expect(find.text('1 of 3 songs - about 2 minutes left'), findsOneWidget);

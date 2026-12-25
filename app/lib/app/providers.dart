@@ -164,6 +164,15 @@ final syncStatusProvider = StreamProvider<SyncStatus>((ref) async* {
   yield* session.scheduler.statusStream;
 });
 
+/// What a screen whose library is still empty may say (H-top-19). An account
+/// that cannot be read will never load, so it is not "under way".
+final libraryLoadProvider = Provider<LibraryLoad>((ref) {
+  final account = ref.watch(activeServerProvider);
+  final sync = ref.watch(syncStatusProvider);
+  if (account.hasError || sync.hasError) return LibraryLoad.failed;
+  return sync.value?.libraryLoad ?? LibraryLoad.underWay;
+});
+
 // ---------------------------------------------------------- connectivity
 
 /// What kind of link the phone is on; drives streaming quality and the
