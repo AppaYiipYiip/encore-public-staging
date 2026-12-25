@@ -164,6 +164,23 @@ final syncStatusProvider = StreamProvider<SyncStatus>((ref) async* {
   yield* session.scheduler.statusStream;
 });
 
+/// What a screen whose library is still empty may say (H-top-19). An account
+/// that cannot be read, or that has no session (its password is gone), will
+/// never load, so it is not "under way".
+final libraryLoadProvider = Provider<LibraryLoad>((ref) {
+  final account = ref.watch(activeServerProvider);
+  final sync = ref.watch(syncStatusProvider);
+  if (account.hasError || sync.hasError) return LibraryLoad.failed;
+  final load = sync.value?.libraryLoad ?? LibraryLoad.underWay;
+  if (load != LibraryLoad.underWay) return load;
+  // The session's own view of the account first: just after sign-in the answer
+  // "no session" from before the account existed must not count.
+  if (ref.watch(_sessionServerProvider).value == null) return load;
+  final session = ref.watch(sessionProvider);
+  final none = !session.isLoading && session.hasValue && session.value == null;
+  return none ? LibraryLoad.failed : load;
+});
+
 // ---------------------------------------------------------- connectivity
 
 /// What kind of link the phone is on; drives streaming quality and the

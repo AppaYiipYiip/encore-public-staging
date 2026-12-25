@@ -890,6 +890,7 @@ class _FirstSyncCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final status = ref.watch(syncStatusProvider).value ?? const SyncStatus();
     final p = status.progress;
+    final load = ref.watch(libraryLoadProvider);
     final syncing = status.isSyncing;
     return Container(
       margin: const EdgeInsets.all(Space.gutter),
@@ -902,16 +903,23 @@ class _FirstSyncCard extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            syncing ? 'Getting your music ready' : 'Waiting for your server',
+            switch (load) {
+              LibraryLoad.unreachable => 'Waiting for your server',
+              LibraryLoad.failed => 'Your library could not be loaded',
+              _ => 'Getting your music ready',
+            },
             style: context.text.titleMedium,
           ),
           const SizedBox(height: Space.xs),
           Text(
-            syncing
-                ? (p?.total != null && p!.total! > 0
-                    ? '${p.done} of ${p.total} songs — you can already browse.'
-                    : 'You can already browse while this finishes.')
-                : "We'll keep trying in the background.",
+            switch (load) {
+              LibraryLoad.unreachable => "We'll keep trying in the background.",
+              LibraryLoad.failed =>
+                'You can check your server under Settings > Your server.',
+              _ => p?.total != null && p!.total! > 0
+                  ? '${p.done} of ${p.total} songs — you can already browse.'
+                  : 'You can already browse while this finishes.',
+            },
             style: context.text.bodyMedium,
           ),
           if (syncing) ...[
