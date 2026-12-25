@@ -98,29 +98,25 @@ def test_a_flac_of_something_else_is_refused(tmp_path: Path, tags: dict[str, str
 
 
 # The music server tells albums apart by a MusicBrainz id when there is one, and by album artist, name, version and release date when there is not. Both are tried: the
-# id alone would hide a copy that had lost the others.
+# id alone would hide a copy that had lost the others. The third has two artists and no album artist at all: the music server then makes one from the track's own.
 @pytest.mark.parametrize(
-    "album_id", [{"musicbrainz_albumid": "0f0f0f0f-0000-4000-8000-000000000001"}, {}], ids=["with-id", "without-id"]
+    ("with_id", "guest"),
+    [(True, ""), (False, ""), (False, " feat. Guest")],
+    ids=["with-id", "without-id", "two-artists-no-album-artist"],
 )
 def test_a_lossless_copy_is_added_beside_the_original_and_the_music_server_lists_it(
-    rig: Rig, tmp_path: Path, album_id: dict[str, str]
+    rig: Rig, tmp_path: Path, with_id: bool, guest: str
 ) -> None:
     artist = f"The Quiet Rivers {secrets.token_hex(3)}"
     original = MUSIC / artist / "Night Ferry" / "03 - Paper Lanterns.mp3"
     # The tags that make an album's identity in the music server: a copy that lost any of them would be filed as a second album of the same name.
-    sound(
-        original,
-        title=TITLE,
-        artist=artist,
-        album="Night Ferry",
-        album_artist=artist,
-        track="3/12",
-        date="2019",
-        releasedate="2019-05-02",
-        originaldate="2018",
-        albumversion="Deluxe",
-        **album_id,
-    )
+    tags = {"title": TITLE, "artist": artist + guest, "album": "Night Ferry", "track": "3/12", "date": "2019"}
+    tags |= {"releasedate": "2019-05-02", "originaldate": "2018", "albumversion": "Deluxe"}
+    if not guest:
+        tags["album_artist"] = artist
+    if with_id:
+        tags["musicbrainz_albumid"] = "0f0f0f0f-0000-4000-8000-000000000001"
+    sound(original, **tags)
     before = original.read_bytes()
     scan_and_wait(rig.svc.music)
     assert link_library(rig.svc.db, rig.svc.music).complete
@@ -150,15 +146,15 @@ def test_a_lossless_copy_is_added_beside_the_original_and_the_music_server_lists
         scan_and_wait(rig.svc.music)
     assert state["state"] == "done", state
 
-    placed = list((MUSIC / "Encore" / artist).rglob("*.flac"))
+    placed = [path for path in (MUSIC / "Encore").rglob("*.flac") if artist in str(path)]
     assert len(placed) == 1 and original.read_bytes() == before, "added beside, the original untouched"
     with rig.svc.db.read() as conn:
         ref = refs.get_ref(conn, ref_id)
         rows = conn.execute("SELECT COUNT(*) AS n FROM song_ref WHERE artists LIKE ?", (f"%{artist}%",)).fetchone()["n"]
     assert ref["file"]["codec"] == "flac" and ref["file"]["meta"]["suffix"] == "flac"
     listed = rig.svc.music.get_song(ref["file"]["navidromeSongId"])
-    assert listed["title"] == TITLE and listed["artist"] == artist
+    assert listed["title"] == TITLE and listed["artist"] == was["artist"]
     # (the music server writes the version after the name, so the copy is compared with what it shows for the original)
     assert listed["album"] == was["album"] and listed["albumId"] == was["albumId"], "on the very same album, not a second one"
     assert rows == 1, "the copy is the same song to the server, not a second one"
-    assert not list((MUSIC / "Encore" / artist).rglob(".encore-lossless-*"))
+    assert not list((MUSIC / "Encore").rglob(".encore-lossless-*"))

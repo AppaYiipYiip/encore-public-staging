@@ -9,7 +9,9 @@ The steps are made so that stopping at any one leaves nothing half made in the l
 1. the downloaded file is **copied** (slskd's own file stays where it is) to a hidden name in the destination folder, which the music server ignores;
 2. that copy, not the download, is checked (`verify.py`), so nothing can change under the check;
 3. it gets the library's own tags, so that the music server files it as this very song;
-4. it is published by making a second name for it with `link`, which **fails** when something is already there, instead of replacing it.
+4. it is published by making a second name for it with `link`, which **fails** when something is already there, instead of replacing it. A disk without hard
+   links (some network shares) has no such step: there the file is written straight under its final name (still never over another), and a power cut in the middle
+   would leave a cut-off file.
 """
 
 from __future__ import annotations
@@ -27,6 +29,7 @@ from typing import Any
 
 from ..keeper.placement import inside, plan_for_ref
 from ..keeper.tagging import Tags, tags_of
+from .album_tags import NAMES
 from .verify import MAX_BYTES, Refused
 
 log = logging.getLogger("encore_server.lossless")
@@ -71,10 +74,19 @@ def copy_in(source: Path, folder: Path) -> Path:
     return part
 
 
+def _drop_leftovers(folder: Path) -> None:
+    """Hidden copies a run that was stopped in the middle left behind. Only Encore makes files of this name, and only one copy is made at a time."""
+    for entry in folder.glob(f"{PART_PREFIX}*.flac"):
+        if entry.is_file() and not entry.is_symlink():
+            with contextlib.suppress(OSError):
+                entry.unlink()
+
+
 def set_tags(part: Path, tags: Tags, cover: bytes | None, album: dict[str, list[str]] | None = None) -> None:
     """Replaces what the stranger's file said about itself with what the library says about the song. The sound is not touched.
 
-    [album] is the original file's own album tags (`album_tags.py`): they win, so that the music server files the copy on the very same album."""
+    [album] is the original file's own artist and album tags (`album_tags.py`). When there are any, they are the whole of what the copy says about its artists
+    and its album: one the original lacks is left out too, so that the music server files the copy on the very same album."""
     from mutagen.flac import FLAC, Picture
 
     try:
@@ -98,7 +110,9 @@ def set_tags(part: Path, tags: Tags, cover: bytes | None, album: dict[str, list[
         ):
             if value:
                 values[name] = [str(value)]
-        for name, listed in {**values, **(album or {})}.items():
+        if album:
+            values = {name: listed for name, listed in values.items() if name not in NAMES} | album
+        for name, listed in values.items():
             audio[name] = listed
         if cover:
             picture = Picture()  # type: ignore[no-untyped-call, unused-ignore]
@@ -175,6 +189,7 @@ def add_to_library(
             raise LibraryProblem("That song's folder leads outside the music folder, so nothing was written.")
         if shutil.disk_usage(placement.folder).free - size < min_free_gb * 1e9:
             raise LibraryProblem("There is not enough free space on the disk that holds your music.")
+        _drop_leftovers(placement.folder)
         part = copy_in(source, placement.folder)
         try:
             check(part)

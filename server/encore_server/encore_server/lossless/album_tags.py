@@ -3,6 +3,9 @@
 The music server does not tell albums apart by their name alone: a MusicBrainz album id, or the album artist with the album, its version and release date, make
 the identity. A copy that lacked any of these would be filed as a second album of the same name, and the song would leave its place in the library. So these tags
 are copied from the original, word for word. The original is only read.
+
+The artist tags come too: a file with no album artist is filed under an album artist made from them, so the copy must say the same artists in the same words.
+And what the original does NOT have, the copy does not get either (`deliver.set_tags`): an album artist that was not there moves a song to another album.
 """
 
 from __future__ import annotations
@@ -12,6 +15,8 @@ from typing import Any
 
 #: The Vorbis names (what a FLAC holds) of the tags that decide or order an album.
 NAMES = (
+    "artist",
+    "artists",
     "album",
     "albumartist",
     "albumartists",
@@ -39,6 +44,7 @@ def _plain(name: str) -> str:
 
 _BY_PLAIN = {_plain(name): name for name in NAMES} | {"year": "date", "version": "albumversion"}
 _ID3 = {
+    "TPE1": "artist",
     "TALB": "album",
     "TPE2": "albumartist",
     "TDRC": "date",
@@ -47,7 +53,7 @@ _ID3 = {
     "TCMP": "compilation",
     "TSST": "discsubtitle",
 }
-_MP4 = {"\xa9alb": "album", "aART": "albumartist", "\xa9day": "date", "cpil": "compilation"}
+_MP4 = {"\xa9ART": "artist", "\xa9alb": "album", "aART": "albumartist", "\xa9day": "date", "cpil": "compilation"}
 _MP4_FREE = "----:com.apple.iTunes:"
 
 
@@ -76,7 +82,7 @@ def _numbers(found: dict[str, list[str]], number: str, total: str, text: str) ->
 
 
 def album_tags(path: Path) -> dict[str, list[str]]:
-    """The album tags of [path] under their FLAC names; empty when the file cannot be read."""
+    """The artist and album tags of [path] under their FLAC names; empty when the file cannot be read or has none."""
     try:
         import mutagen
         from mutagen.id3 import ID3

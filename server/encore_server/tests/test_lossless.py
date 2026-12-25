@@ -306,6 +306,41 @@ def test_a_disk_without_hard_links_still_never_replaces(tmp_path: Path, monkeypa
     assert target.read_bytes() == b"old" and placed.read_bytes() == b"new" and not part.exists()
 
 
+def test_a_half_copy_left_by_a_hard_stop_is_removed_and_nothing_else(rig: Rig) -> None:
+    folder = rig.music / "Encore" / ARTIST / ALBUM
+    folder.mkdir(parents=True)
+    leftover = folder / ".encore-lossless-0123456789abcdef.flac"
+    leftover.write_bytes(b"half")
+    others = [folder / "05 - Another.flac", folder / ".hidden.flac"]
+    for other in others:
+        other.write_bytes(b"theirs")
+    rig.slskd.shares("peer-one", REMOTE, flac_bytes())
+    rig.service.want(rig.ref, by="pn_owner")
+    assert rig.run()["state"] == "done"
+    assert not leftover.exists() and all(other.read_bytes() == b"theirs" for other in others)
+
+
+def test_what_the_original_does_not_say_the_copy_does_not_say(rig: Rig) -> None:
+    from mutagen.flac import FLAC
+    from mutagen.id3 import ID3, TALB, TPE1
+
+    original = rig.music / ARTIST / f"{TITLE}.mp3"
+    original.parent.mkdir(parents=True)
+    original.write_bytes((b"\xff\xfb\x90\x00" + bytes(413)) * 8)
+    tags = ID3()
+    tags.add(TPE1(encoding=3, text=[f"{ARTIST} feat. Guest"]))
+    tags.add(TALB(encoding=3, text=[ALBUM]))
+    tags.save(original)
+    with rig.db.tx() as conn:
+        conn.execute("UPDATE song_file SET path_real = 1 WHERE ref = ?", (rig.ref,))
+    rig.slskd.shares("peer-one", REMOTE, flac_bytes())
+    rig.service.want(rig.ref, by="pn_owner")
+    assert rig.run()["state"] == "done"
+    copy = FLAC(rig.library_flacs()[0])
+    assert copy["artist"] == [f"{ARTIST} feat. Guest"] and copy["album"] == [ALBUM]
+    assert not {"albumartist", "tracknumber", "date", "artists"} & set(copy.keys())
+
+
 def test_a_refused_file_is_not_added_and_the_next_person_is_asked(rig: Rig) -> None:
     rig.slskd.shares("peer-one", REMOTE, flac_bytes(marker=1))
     rig.slskd.shares("peer-two", REMOTE, flac_bytes(marker=2), uploadSpeed=1)

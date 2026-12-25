@@ -798,8 +798,8 @@ class LosslessWorker:
         self._thread.start()
 
     def ask_to_stop(self) -> None:
-        """Tells the loop to end and does not wait: everything it knows is in the database and a copy is published in one step, so the process may leave at
-        any moment and the next start carries on (`stopping.py`)."""
+        """Tells the loop to end and does not wait: everything it knows is in the database, and a copy that was half made is made again at the next start
+        (`stopping.py`)."""
         self._stop.set()
 
     def _loop(self) -> None:
