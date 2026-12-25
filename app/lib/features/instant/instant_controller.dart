@@ -487,8 +487,12 @@ class InstantController extends Notifier<Map<String, InstantStatus>> {
     final page = first.valueOrNull;
     if (page == null) return radioFailureLine(first.failureOrNull!);
     if (page.items.isEmpty && page.next == null) return kNoRadioLine;
-    // The person started something else while the server was asked: theirs stays.
-    if (at != _generation || _playingNow(facade) != before) return null;
+    // The person started something else while the server was asked: theirs stays. A queue that only came back from before (nothing
+    // sounding) is not that.
+    if (at != _generation ||
+        (_playingNow(facade) != before && facade.snapshot.isPlaying)) {
+      return null;
+    }
     final generation = ++_generation;
     _runningGeneration = generation;
     await facade.playTracks([seed],
@@ -523,16 +527,26 @@ class InstantController extends Notifier<Map<String, InstantStatus>> {
     var from = seed.id;
     var misses = 0; // songs in a row that could not be had
     var dry = 0; // pages asked for since a song was last queued
+    var lost =
+        0; // pages in a row that could not be asked (the network, a busy server)
     // Judged by what the player says it is playing from, not by the songs in the queue: a song taken out, added or played next
-    // does not end a radio.
+    // does not end a radio. An emptied queue does (a sign-out, the last song removed): a song put into one would start by itself.
     bool live() =>
         ref.mounted &&
         generation == _generation &&
         !ref.read(jamControllerProvider).inJam &&
+        facade.queue.items.isNotEmpty &&
         facade.snapshot.sourceId == 'radio:${seed.id}';
+    // Songs waiting behind the one playing: while there are any, a server that is away has time to come back.
+    bool waitingInQueue() =>
+        facade.queue.items.length - 1 - facade.queue.currentIndex > 0;
+    // Songs are only added while this phone plays: a paused phone may be showing what another device of the person plays (P2-09),
+    // and a song added there would be written over that device's queue.
+    Future<void> room() => _untilQueueNeedsSongs(facade, live, kRadioLookahead,
+        whilePlaying: true);
 
     while (live()) {
-      await _untilQueueNeedsSongs(facade, live, kRadioLookahead);
+      await room();
       if (!live()) return;
       if (waiting.isEmpty) {
         if (dry >= kRadioTries) break;
@@ -548,15 +562,18 @@ class InstantController extends Notifier<Map<String, InstantStatus>> {
         final answer = await source.page(from, page);
         final got = answer.valueOrNull;
         if (got == null) {
-          // A song the server has no radio for will not have one later; a server that is away or busy may answer again.
+          // A song the server has no radio for will not have one later; a server that is away or busy may answer again, and while
+          // songs still wait in the queue it is not given up on.
           if (answer.failureOrNull is NotFoundFailure) {
             next = null;
           } else {
             next = page;
-            await Future<void>.delayed(ref.read(radioPauseProvider)(dry));
+            if (waitingInQueue()) dry--;
+            await Future<void>.delayed(ref.read(radioPauseProvider)(++lost));
           }
           continue;
         }
+        lost = 0;
         next = got.next;
         waiting = [
           for (final i in got.items)
@@ -578,12 +595,19 @@ class InstantController extends Notifier<Map<String, InstantStatus>> {
       }
       if (!live()) return;
       if (row == null) {
-        if (++misses >= kRadioTries) break;
+        if (++misses < kRadioTries) continue;
+        if (!waitingInQueue()) break;
+        // A short loss of the network fails song after song at once: with songs still queued, wait and try again.
+        misses = 0;
+        await Future<void>.delayed(ref.read(radioPauseProvider)(++lost));
         continue;
       }
       misses = 0;
       final songId = row.id;
       if (facade.queue.items.any((q) => q.id == songId)) continue;
+      // The song took a while to come: the phone may have been paused, or the music taken elsewhere, meanwhile.
+      await room();
+      if (!live()) return;
       dry = 0;
       await facade.appendToSource(row);
     }
@@ -592,13 +616,16 @@ class InstantController extends Notifier<Map<String, InstantStatus>> {
 
   /// Completes once fewer than [lookahead] songs wait behind the one playing
   /// (or the run is no longer wanted). Event driven, with a slow safety tick
-  /// for a player that is paused.
+  /// for a player that is paused. With [whilePlaying] it also waits until the
+  /// player plays.
   static Future<void> _untilQueueNeedsSongs(
     PlaybackFacade facade,
     bool Function() live,
-    int lookahead,
-  ) async {
+    int lookahead, {
+    bool whilePlaying = false,
+  }) async {
     bool needed() {
+      if (whilePlaying && !facade.snapshot.isPlaying) return false;
       final q = facade.queue;
       if (q.items.isEmpty || q.currentIndex < 0) return true;
       return q.items.length - 1 - q.currentIndex < lookahead;
@@ -611,12 +638,14 @@ class InstantController extends Notifier<Map<String, InstantStatus>> {
     }
 
     final sub = facade.queueStream.listen((_) => check());
+    final said = whilePlaying ? facade.snapshots.listen((_) => check()) : null;
     final tick = Timer.periodic(const Duration(seconds: 10), (_) => check());
     try {
       await done.future;
     } finally {
       tick.cancel();
       await sub.cancel();
+      await said?.cancel();
     }
   }
 

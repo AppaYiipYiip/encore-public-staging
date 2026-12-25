@@ -97,16 +97,18 @@ void main() {
   setUpAll(loadAppFonts);
 
   Future<
-      ({
-        AppDatabase db,
-        FakePlaybackFacade facade,
-        InstantController controller,
-        _Backend backend,
-      })> open(WidgetTester tester, _Source source) async {
+          ({
+            AppDatabase db,
+            FakePlaybackFacade facade,
+            InstantController controller,
+            _Backend backend,
+          })>
+      open(WidgetTester tester, _Source source,
+          {Duration pause = Duration.zero}) async {
     final backend = _Backend();
     final app = await pumpApp(tester, overrides: [
       radioSourceProvider.overrideWith((ref) async => source),
-      radioPauseProvider.overrideWithValue((_) => Duration.zero),
+      radioPauseProvider.overrideWithValue((_) => pause),
       instantPlayServiceProvider.overrideWith((ref) async => InstantPlayService(
             backend: backend,
             matcher: null,
@@ -242,6 +244,75 @@ void main() {
     expect(s.backend.started, hasLength(kRadioTries));
     expect(said, [kRadioStoppedLine]);
     expect(s.controller.fetchingMore, isFalse);
+    await closeApp(tester, s.db);
+  });
+
+  testWidgets(
+      'a short loss of the network does not end the radio while songs still wait',
+      (tester) async {
+    final source = _Source({
+      'seed/0': Ok(RadioPage([for (var i = 1; i <= 30; i++) _c('Song$i')])),
+    });
+    final s =
+        await open(tester, source, pause: const Duration(milliseconds: 40));
+    final said = <String>[];
+    await tester.runAsync(() async {
+      await s.controller.startRadio(_seed, say: said.add);
+      await _wait();
+      expect(queued(s.facade), hasLength(6));
+      s.backend.resting = true;
+      s.facade.advance();
+      await _wait();
+      expect(s.backend.started.length, greaterThanOrEqualTo(5 + kRadioTries));
+      s.backend.resting = false;
+      await Future<void>.delayed(const Duration(milliseconds: 150));
+      expect(queued(s.facade), hasLength(7), reason: 'filled again');
+      expect(said, isEmpty);
+      await stop(s.facade);
+    });
+    await closeApp(tester, s.db);
+  });
+
+  testWidgets('an emptied queue ends the radio: nothing starts by itself',
+      (tester) async {
+    final source = _Source({
+      'seed/0': Ok(RadioPage([for (var i = 1; i <= 20; i++) _c('Song$i')])),
+    });
+    final s = await open(tester, source);
+    await tester.runAsync(() async {
+      await s.controller.startRadio(_seed);
+      await _wait();
+      final asked = s.backend.started.length;
+      s.facade.emitQueue(QueueSnapshot.empty);
+      await _wait();
+      expect(s.facade.queue.items, isEmpty);
+      expect(s.backend.started, hasLength(asked));
+      expect(s.controller.fetchingMore, isFalse);
+    });
+    await closeApp(tester, s.db);
+  });
+
+  testWidgets(
+      'a paused phone adds nothing (another device may be playing this radio); playing again goes on',
+      (tester) async {
+    final source = _Source({
+      'seed/0': Ok(RadioPage([for (var i = 1; i <= 20; i++) _c('Song$i')])),
+    });
+    final s = await open(tester, source);
+    await tester.runAsync(() async {
+      await s.controller.startRadio(_seed);
+      await _wait();
+      const paused = PlaybackSnapshot(sourceId: 'radio:seed');
+      s.facade.emit(paused);
+      s.facade.advance();
+      await _wait();
+      expect(queued(s.facade), hasLength(6));
+      s.facade.emit(
+          const PlaybackSnapshot(sourceId: 'radio:seed', isPlaying: true));
+      await _wait();
+      expect(queued(s.facade), hasLength(7));
+      await stop(s.facade);
+    });
     await closeApp(tester, s.db);
   });
 
