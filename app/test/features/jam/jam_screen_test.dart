@@ -322,12 +322,26 @@ void main() {
 
   testWidgets('an empty Jam has no song: the page says so and offers adding',
       (tester) async {
-    final db = await open(tester, session: inJam(snapshot(entries: const [])));
+    var db = await open(tester, session: inJam(snapshot(entries: const [])));
     expect(find.text('Nothing playing yet'), findsOneWidget);
-    expect(find.text('Add songs, or play any song: it plays in the Jam.'),
-        findsOneWidget);
+    // Alone, a song played elsewhere is the person's own: the card must not say it goes into the Jam.
+    expect(
+        find.text('Add songs: the first one starts at once.'), findsOneWidget);
+    expect(find.textContaining('play any song'), findsNothing);
+    expect(find.textContaining('tap Jam, then Join'), findsNothing,
+        reason: 'no code is shown here');
     expect(find.text('Add songs'), findsOneWidget);
     expect(find.text('Song 1'), findsNothing);
+    await closeApp(tester, db);
+
+    final company = snapshot(
+        entries: const [],
+        devices: [device('pn_me', 'dv_me'), device('pn_nina', 'dv_n')]);
+    db = await open(tester, session: inJam(company, code: 'ABCDE-FGHJK'));
+    expect(find.text('Add songs, or play any song: it plays in the Jam.'),
+        findsOneWidget);
+    expect(find.text('Friends open Encore, tap Jam, then Join, and type it.'),
+        findsOneWidget);
     await closeApp(tester, db);
   });
 

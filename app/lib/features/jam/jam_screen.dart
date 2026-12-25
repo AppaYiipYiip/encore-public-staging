@@ -307,7 +307,7 @@ class _InJam extends ConsumerWidget {
         style: context.text.bodyMedium?.copyWith(color: c.onBgMuted),
       ),
       const SizedBox(height: Space.md),
-      _PlayerCard(jam: jam),
+      _PlayerCard(jam: jam, alone: session.ownEmpty),
       const SizedBox(height: Space.md),
       FilledButton.icon(
         // The app's one Search, in adding mode (P4-02 R3): no search of the Jam's own.
@@ -467,7 +467,7 @@ class _CodeCard extends StatelessWidget {
                         letterSpacing: 2, fontWeight: FontWeight.w800)),
                 const SizedBox(height: Space.xs),
                 Text(
-                  'Friends open Encore, tap Jam and type it.',
+                  'Friends open Encore, tap Jam, then Join, and type it.',
                   style: context.text.bodySmall?.copyWith(color: c.onBgMuted),
                 ),
               ],
@@ -480,7 +480,7 @@ class _CodeCard extends StatelessWidget {
               final messenger = ScaffoldMessenger.of(context);
               await Clipboard.setData(ClipboardData(
                   text:
-                      'Join my Jam on Encore: open the app, tap Jam on the Home screen and type $code'));
+                      'Join my Jam on Encore: open the app, tap Jam on the Home screen, then Join, and type $code'));
               messenger
                   .showSnackBar(const SnackBar(content: Text('Code copied.')));
             },
@@ -494,9 +494,12 @@ class _CodeCard extends StatelessWidget {
 /// The Jam's song is the person's song: the player at the bottom of every screen and the full player with its queue are the Jam's
 /// (docs/39 F4). This card is the way in to them.
 class _PlayerCard extends StatelessWidget {
-  const _PlayerCard({required this.jam});
+  const _PlayerCard({required this.jam, required this.alone});
 
   final JamSnapshot jam;
+
+  /// Alone in an empty Jam: a song played elsewhere is still the person's own (see [JamSession.live]).
+  final bool alone;
 
   @override
   Widget build(BuildContext context) {
@@ -532,7 +535,9 @@ class _PlayerCard extends StatelessWidget {
                     ),
                     Text(
                       entry == null
-                          ? 'Add songs, or play any song: it plays in the Jam.'
+                          ? (alone
+                              ? 'Add songs: the first one starts at once.'
+                              : 'Add songs, or play any song: it plays in the Jam.')
                           : [
                               if (entry.song.artist != null) entry.song.artist!,
                               if (addedBy != null) 'Added by $addedBy',
