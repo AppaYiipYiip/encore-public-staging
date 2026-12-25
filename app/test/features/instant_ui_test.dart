@@ -162,8 +162,8 @@ void main() {
     // The tapped song starts, then the rest of the album is queued in order.
     expect(app.facade.calls, [
       'playTracks(1, start=0, source=Damnation, shuffle=false)',
-      'queue(song-Death Whispered a Lullaby)',
-      'queue(song-Windowpane)',
+      'append(song-Death Whispered a Lullaby)',
+      'append(song-Windowpane)',
     ]);
     expect(backend.asked, containsAll(['In My Time of Need', 'Windowpane']));
     await closeApp(tester, app.db);

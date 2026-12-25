@@ -194,13 +194,23 @@ class FakePlaybackFacade implements PlaybackFacade {
   @override
   void setRepeat(RepeatKind kind) => calls.add('setRepeat(${kind.name})');
   @override
-  Future<void> addToQueue(TrackRow track) async {
+  Future<bool> addToQueue(TrackRow track) async {
     calls.add('queue(${track.id})');
     _simulate((items) => [...items, QueueItem.fromTrack(track, uid: ++_uid)]);
+    return true;
   }
 
   @override
-  Future<void> playNext(TrackRow track) async => calls.add('next(${track.id})');
+  Future<bool> playNext(TrackRow track) async {
+    calls.add('next(${track.id})');
+    return true;
+  }
+
+  @override
+  Future<void> appendToSource(TrackRow track) async {
+    calls.add('append(${track.id})');
+    _simulate((items) => [...items, QueueItem.fromTrack(track, uid: ++_uid)]);
+  }
 
   @override
   Future<void> playStreamed(

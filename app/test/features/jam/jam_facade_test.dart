@@ -29,6 +29,7 @@ class _Link implements JamLink {
   final List<JamWanted> wanted = [];
   final List<String> said = [];
   List<String>? refs = ['sr_found'];
+  bool takes = true;
 
   Future<void> close() => changed.close();
 
@@ -49,7 +50,7 @@ class _Link implements JamLink {
   @override
   Future<bool> send(JamCommand command) async {
     sent.add(command.json);
-    return true;
+    return takes;
   }
 
   @override
@@ -199,6 +200,17 @@ void main() {
     await facade.playTracks([trackRow('sr_row').copyWith(isRef: true)]);
     await facade.addToQueue(trackRow('navi-7'));
     expect([for (final w in link.wanted) w.ref], ['sr_row', null]);
+  });
+
+  test('adding says whether the Jam took the song', () async {
+    enter();
+    expect(await facade.addToQueue(trackRow('navi-7')), isTrue);
+    link.takes = false;
+    expect(await facade.addToQueue(trackRow('navi-7')), isFalse);
+    expect(await facade.playNext(trackRow('navi-7')), isFalse);
+    link.refs = null;
+    expect(await facade.addToQueue(trackRow('navi-7')), isFalse);
+    expect(engine.calls, isEmpty);
   });
 
   test(

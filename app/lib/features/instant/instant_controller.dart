@@ -443,7 +443,7 @@ class InstantController extends Notifier<Map<String, InstantStatus>> {
         } else {
           inQueue++;
           if (row != null) {
-            await facade.addToQueue(row);
+            await facade.appendToSource(row);
           } else {
             await facade.addStreamToQueue(_streamItem(order[index], stream!));
           }
