@@ -207,16 +207,17 @@ def refresh(repo: Path, remote: str = MAIN_REMOTE, branch: str = MAIN_BRANCH, no
     root = Path(repo)
     if (_out(root, ["rev-parse", "-q", "--verify", "MERGE_HEAD"], runner) or "").strip():
         _git(root, ["merge", "--abort"], runner)        # a half merge left by a crash is undone first, never kept
-    answer = status(root, remote, branch, now=now, grace=grace, check_merge=False, runner=runner)
     fetch = _git(root, ["fetch", "--quiet", remote, branch], runner)
-    answer["fetch"] = "ok" if fetch is not None and fetch.returncode == 0 else "failed"
-    if answer["fetch"] != "ok":
-        answer["why"] = "main could not be fetched just now"
+    fetched = fetch is not None and fetch.returncode == 0
+    if not fetched:
         detail = ((fetch.stderr or fetch.stdout or "").strip().splitlines() or ["no words"])[-1] if fetch is not None else "git could not run"
         say("fetch failed: " + detail)
     answer = status(root, remote, branch, now=now, grace=grace, check_merge=True, runner=runner)
     answer["checked_at"] = now.isoformat(timespec="seconds")
     answer["action"] = "none"
+    answer["fetch"] = "ok" if fetched else "failed"
+    if not fetched:
+        answer["why"] = "main could not be fetched just now"
     if not answer["missing"]:
         return answer
     if answer["merge"] == "conflict":

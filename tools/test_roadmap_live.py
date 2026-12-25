@@ -131,6 +131,15 @@ class PageTest(unittest.TestCase):
         self.assertEqual(git(self.page, "status", "--porcelain"), "")
         self.assertEqual((self.page / "docs/roadmap/status.json").read_text(encoding="utf-8"), '{"page": 1}')
 
+    def test_a_fetch_that_fails_is_said_and_never_passes_as_up_to_date(self):
+        self.main_moves()                                            # main has a row the page cannot see now
+        self.remote.rename(self.base / "gone.git")
+        said = []
+        got = rl.refresh(self.page, now=NOW, log=said.append)
+        self.assertEqual(got["fetch"], "failed")
+        self.assertIn("could not be fetched", got["why"])
+        self.assertTrue(said and said[0].startswith("fetch failed: "))
+
     def test_a_folder_that_is_no_git_checkout_is_a_calm_answer(self):
         got = rl.status(self.base / "nothing")
         self.assertEqual((got["updated_at"], got["behind"], got["main"]), ("", False, ""))
