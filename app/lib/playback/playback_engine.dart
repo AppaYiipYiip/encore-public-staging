@@ -1192,17 +1192,29 @@ class PlaybackEngine implements PlaybackFacade {
       _run(() async {
         final wasEmpty = _queue.isEmpty;
         put(_queue.itemFor(track));
-        if (wasEmpty) {
-          _personStarts();
-          await _pressed(_opIntent, () => _loadCurrent(autoplay: true));
-        } else {
-          await _syncWindowTail();
-          await _startWaitedForNext();
-        }
-        _emitAll();
-        _schedulePersist();
+        await _afterQueuing(() async {
+          if (wasEmpty) {
+            _personStarts();
+            await _pressed(_opIntent, () => _loadCurrent(autoplay: true));
+          } else {
+            await _syncWindowTail();
+            await _startWaitedForNext();
+          }
+        });
         return true;
       });
+
+  /// The song is in the queue by now, so [follow] (making it ready, or starting it) failing must not be told as "not queued": the
+  /// person would add it a second time. The queue is shown and saved whatever happens.
+  Future<void> _afterQueuing(Future<void> Function() follow) async {
+    try {
+      await follow();
+    } on Object catch (error) {
+      Log.warn('playback', 'a queued song could not be made ready yet', error);
+    }
+    _emitAll();
+    _schedulePersist();
+  }
 
   @override
   Future<void> addStreamToQueue(StreamedTrack track) => _run(() async {
@@ -1268,14 +1280,14 @@ class PlaybackEngine implements PlaybackFacade {
   Future<bool> playNext(TrackRow track) => _run(() async {
         final wasEmpty = _queue.isEmpty;
         _queue.playNext(_queue.itemFor(track));
-        if (wasEmpty) {
-          _personStarts();
-          await _pressed(_opIntent, () => _loadCurrent(autoplay: true));
-        } else {
-          await _syncWindowTail();
-        }
-        _emitAll();
-        _schedulePersist();
+        await _afterQueuing(() async {
+          if (wasEmpty) {
+            _personStarts();
+            await _pressed(_opIntent, () => _loadCurrent(autoplay: true));
+          } else {
+            await _syncWindowTail();
+          }
+        });
         return true;
       });
 

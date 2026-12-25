@@ -452,8 +452,12 @@ class QueueModel {
       return;
     }
     final currentItem = _order[_cursor];
+    final queuedEnd = _queuedEnd();
+    // Dragged from further down in among the queued songs: it is one of them now, or the next one added would go ahead of the rest.
+    final joins = from >= queuedEnd && to > _cursor && to < queuedEnd;
     final moved = _order.removeAt(from);
     _order.insert(to, moved);
+    if (joins) _items[moved] = _items[moved]._asQueued();
     _cursor = _order.indexOf(currentItem);
     if (!_shuffle) _normaliseToIdentity(currentItem);
   }

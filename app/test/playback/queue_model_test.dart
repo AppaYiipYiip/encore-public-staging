@@ -217,6 +217,19 @@ void main() {
       expect(ids(q.items), ['t1', 't2', 'a', 'b', 't3', 't4']);
     });
 
+    test('a song dragged in among the queued ones is queued with them', () {
+      for (final shuffle in [false, true]) {
+        q.replace(queueItems(4), startIndex: 0, shuffle: shuffle);
+        q.addToQueue(QueueItem(uid: 90, id: 'a', title: 'A'));
+        q.addToQueue(QueueItem(uid: 91, id: 'b', title: 'B'));
+        final dragged = q.upNext.last.id;
+        q.move(q.length - 1, 1);
+        q.addToQueue(QueueItem(uid: 92, id: 'c', title: 'C'));
+        expect(ids(q.upNext).take(4), [dragged, 'a', 'b', 'c'],
+            reason: 'shuffle $shuffle');
+      }
+    });
+
     test('a queued mark survives saving, per place and not per song', () {
       final tracks = {
         for (final id in ['t1', 't2']) id: trackRow(id)
