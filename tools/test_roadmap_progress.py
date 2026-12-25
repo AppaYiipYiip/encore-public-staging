@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -230,6 +231,24 @@ class BoardTests(unittest.TestCase):
         h = st["headline"]
         self.assertEqual(h["tried"], {"installed": 1, "test": 1, "other": 0})
         self.assertEqual(sum(h["tried"].values()), h["finished"]["done"])
+
+    def test_the_works_lines_and_headline_have_separate_functions_and_both_show(self):
+        text = rb.PAGE.read_text(encoding="utf-8")
+        names = re.findall(r"\bfunction\s+(\w+)\s*\(", text)
+        self.assertEqual(names.count("renderHeadline"), 1, "renderHeadline must be defined only once")
+        works_match = re.search(r"\bfunction\s+(\w+)\s*\([^)]*\)\s*\{[^}]*worksLine\(", text)
+        self.assertIsNotNone(works_match, "a function must draw the App, Server and Browser lines")
+        works_fn = works_match.group(1)
+        self.assertNotEqual(works_fn, "renderHeadline")
+        self.assertEqual(names.count(works_fn), 1, f"{works_fn} must be defined only once")
+        start = text.index("function renderAll()")
+        render_all = text[start:text.index("\n}", start)]
+        self.assertIn("renderHeadline();", render_all)
+        self.assertIn(f"{works_fn}();", render_all)
+        self.assertLess(render_all.index("renderHeadline()"), render_all.index(f"{works_fn}()"),
+                        "renderHeadline clears #headline, so the works lines must be added after it")
+        works_body = text[works_match.start():text.index("\n}", works_match.start())]
+        self.assertNotIn('.textContent = ""', works_body)
 
 
 if __name__ == "__main__":

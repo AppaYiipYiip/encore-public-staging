@@ -140,6 +140,44 @@ class PageTest(unittest.TestCase):
         self.assertIn("could not be fetched", got["why"])
         self.assertTrue(said and said[0].startswith("fetch failed: "))
 
+    def test_a_saved_failed_fetch_says_could_not_check_and_not_up_to_date(self):
+        self.main_moves()
+        self.remote.rename(self.base / "gone.git")
+        got = rl.refresh(self.page, now=NOW)
+        now_file = self.base / "roadmap-now.json"
+        now_file.write_text(json.dumps({"live": got}), encoding="utf-8")
+        shown = rb.read_live(self.page, now_file=now_file, now=NOW)
+        self.assertEqual(shown["fetch"], "failed")
+        self.assertIn("could not check just now", shown["quiet"].lower())
+        self.assertIn("could not check just now", shown["line"].lower())
+        self.assertNotIn("up to date", shown["quiet"].lower())
+        self.assertNotIn("up to date", shown["line"].lower())
+
+    def test_a_saved_failed_fetch_with_conflict_keeps_behind_and_never_claims_up_to_date(self):
+        commit(self.page, "docs/roadmap/status.json", '{"page": 1}', "the page's own row", date="2026-12-23T10:02:00+00:00")
+        self.main_moves(text='{"main": 1}', date="2026-12-23T10:03:00+00:00")
+        git(self.page, "fetch", "-q", "origin", "main")
+        self.remote.rename(self.base / "gone.git")
+        got = rl.refresh(self.page, now=NOW)
+        now_file = self.base / "roadmap-now.json"
+        now_file.write_text(json.dumps({"live": got}), encoding="utf-8")
+        shown = rb.read_live(self.page, now_file=now_file, now=NOW)
+        self.assertTrue(shown["behind"])
+        self.assertEqual(shown["fetch"], "failed")
+        self.assertIn("could not check just now", shown["quiet"].lower())
+        self.assertIn("could not check just now", shown["line"].lower())
+        self.assertNotIn("up to date", shown["quiet"].lower())
+        self.assertNotIn("up to date", shown["line"].lower())
+
+    def test_a_saved_successful_fetch_reads_as_brought_up_to_date(self):
+        got = rl.refresh(self.page, now=NOW)
+        self.assertEqual(got["fetch"], "ok")
+        now_file = self.base / "roadmap-now.json"
+        now_file.write_text(json.dumps({"live": got}), encoding="utf-8")
+        shown = rb.read_live(self.page, now_file=now_file, now=NOW)
+        self.assertEqual(shown["line"], "")
+        self.assertTrue(shown["quiet"].startswith("brought up to date at "))
+
     def test_a_folder_that_is_no_git_checkout_is_a_calm_answer(self):
         got = rl.status(self.base / "nothing")
         self.assertEqual((got["updated_at"], got["behind"], got["main"]), ("", False, ""))

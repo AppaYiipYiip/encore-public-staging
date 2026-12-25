@@ -494,19 +494,30 @@ def _fw_checked(text: str) -> dict[str, tuple[int, int]]:
 
 
 def read_live(root: Path, now_file=None, now: datetime | None = None, runner=subprocess.run) -> dict:
-    """How fresh this page is, in plain words: when it was last brought up to date, and the red line when it is
-    behind main (main has had roadmap rows for over 15 minutes that the page lacks, or they cannot be merged).
-    The checkout says what it can by itself; a refresher's saved answer (roadmap-now.json) adds the merge result."""
+    """How fresh this page is, in plain words: when it was last brought up to date, the line when it is
+    behind main (main has had roadmap rows for over 15 minutes that the page lacks, or they cannot be merged),
+    or when the last fetch failed so it could not check. The checkout says what it can by itself; a
+    refresher's saved answer (roadmap-now.json) adds the merge and fetch results."""
     answer = live.status(root, now=now, runner=runner)
     kept = live.saved(now_file) if now_file else {}
+    fetch_failed = False
     if kept and kept.get("head") and kept.get("head") == answer.get("head"):
         answer["checked_at"] = str(kept.get("checked_at") or "")
         if kept.get("merge") == "conflict":
             answer["behind"] = True
             answer["why"] = str(kept.get("why") or "main and the page change the same words")
+        if kept.get("fetch") == "failed":
+            fetch_failed = True
+            answer["fetch"] = "failed"
+            answer["why"] = str(kept.get("why") or "main could not be fetched just now")
     hhmm = live.hm(answer.get("updated_at", ""))
-    answer["line"] = ("This page is behind: last brought up to date at " + (hhmm or "an unknown time")) if answer.get("behind") else ""
-    answer["quiet"] = ("brought up to date at " + hhmm) if hhmm else "brought up to date: not known here"
+    if fetch_failed:
+        answer["line"] = ("This page is behind, and could not check just now for newer changes."
+                          if answer.get("behind") else "Could not check just now for newer roadmap changes.")
+        answer["quiet"] = "could not check just now"
+    else:
+        answer["line"] = ("This page is behind: last brought up to date at " + (hhmm or "an unknown time")) if answer.get("behind") else ""
+        answer["quiet"] = ("brought up to date at " + hhmm) if hhmm else "brought up to date: not known here"
     return answer
 
 
