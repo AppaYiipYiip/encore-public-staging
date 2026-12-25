@@ -2,7 +2,7 @@
 // command on the server and never a button, so that nobody restores by mistake (the drawn sentence). A backup holds the accounts, playlists and likes and the keys this install needs;
 // only the backup key the Host saved can open it. The button asks the computer's helper; without it the page says how to get it.
 import { Problem, api } from "/encore/web/api.js";
-import { ago, el } from "/encore/web/dom.js";
+import { ago, el, fold, icon } from "/encore/web/dom.js";
 
 function size(bytes) {
   if (bytes >= 1e9) return `${(bytes / 1e9).toFixed(1)} GB`;
@@ -19,8 +19,8 @@ function when(ms) {
 function row(item) {
   return el(
     "div",
-    { class: "hrow", "data-backup": item.name },
-    el("i", { class: "dot " + (item.locked ? "ok" : "warn"), "aria-hidden": "true" }),
+    { class: "hrow " + (item.locked ? "ok" : "warn"), "data-backup": item.name },
+    el("span", { class: "badge" }, icon(item.locked ? "lock" : "alert")),
     el(
       "span",
       { class: "tx" },
@@ -46,20 +46,23 @@ export async function renderBackups(main) {
       el(
         "p",
         { class: "lead" },
-        "A copy of the accounts, playlists and likes, made every night at about 03:30 and whenever you ask. Your music is not in it.",
+        "A copy of your accounts, playlists and likes. Encore normally makes one by itself every night. Your music is not in it.",
       ),
     ),
   );
   const status = el("p", { class: "muted", role: "status" });
   const problem = el("p", { class: "error", role: "alert" });
   const body = el("div", {});
-  const make = el("button", { type: "button", class: "primary", id: "make-backup" }, "Back up now");
-  main.replaceChildren(head, el("div", { class: "row" }, make, status), problem, body);
+  const about = el("div", {});
+  const make = el("button", { type: "button", class: "primary", id: "make-backup", hidden: true }, "Back up now");
+  head.append(el("div", { class: "acts" }, make));
+  main.replaceChildren(head, status, problem, el("div", { class: "cols" }, body, about));
 
   async function load() {
     try {
       const answer = await api("GET", "/admin/backups");
       const nodes = [];
+      make.hidden = !answer.installed;
       if (!answer.installed) {
         nodes.push(
           el(
@@ -68,42 +71,36 @@ export async function renderBackups(main) {
             el(
               "div",
               { class: "tx" },
-              el("p", { class: "nm" }, "This page cannot make a backup yet."),
-              el("p", { class: "muted" }, "It needs a small helper on the server computer. There, run:"),
-              el("p", { class: "keybox" }, answer.how),
-              el("p", { class: "muted" }, "A backup is still made every night, and with  sudo encore backup  at the computer."),
+              el("p", { class: "nm" }, "This page cannot make or list backups yet."),
+              el("p", { class: "muted" }, "Switching that on is done once, on the computer that runs Encore."),
+              fold("What to type on that computer", el("p", { class: "keybox addr" }, answer.how), el("p", {}, "To make one backup right now:"), el("p", { class: "keybox addr" }, "sudo encore backup")),
             ),
           ),
         );
-        make.disabled = true;
       } else {
-        make.disabled = false;
         nodes.push(
           answer.items.length
-            ? el("div", { class: "card hlist" }, ...answer.items.map(row))
-            : el("p", { class: "muted" }, "There is no backup yet. Back up now makes the first."),
+            ? el("div", { class: "hlist one" }, ...answer.items.map(row))
+            : el("div", { class: "card" }, el("p", { class: "muted" }, "There is no backup yet. Back up now makes the first.")),
         );
       }
-      nodes.push(
+      body.replaceChildren(...nodes);
+      about.replaceChildren(
         el(
           "div",
-          { class: "card quiet" },
-          el("p", { class: "nm" }, "What is in a backup"),
-          el(
-            "p",
-            { class: "muted" },
-            "It holds the accounts, playlists and likes, and the keys this install needs: keep it private. Only the backup key you saved can open it. Encore does not keep that key.",
-          ),
-          el("p", { class: "nm" }, "Putting one back"),
-          el(
-            "p",
-            { class: "muted" },
-            "A restore replaces what is on the server now, so it is a command on the server computer and never a button, and it asks for your backup key:",
-          ),
-          el("p", { class: "keybox" }, answer.restore),
+          { class: "card" },
+          el("h2", {}, "What is in a backup"),
+          el("p", { class: "muted" }, "Accounts, playlists, likes and the keys your server needs, so keep it private."),
+          el("p", { class: "muted" }, "A locked backup can only be opened with the backup key you saved. Encore does not keep that key."),
+        ),
+        el(
+          "div",
+          { class: "card" },
+          el("h2", {}, "Putting one back"),
+          el("p", { class: "muted" }, "It replaces what is on the server now, so it is done on the computer that runs Encore, never with a button. Have your backup key ready."),
+          fold("What to type on that computer", el("p", { class: "keybox addr" }, answer.restore)),
         ),
       );
-      body.replaceChildren(...nodes);
     } catch (error) {
       problem.textContent = error instanceof Problem ? error.message : "The backups did not load. Try again.";
     }

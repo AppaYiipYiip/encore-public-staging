@@ -92,9 +92,9 @@ def test_when_everything_works_it_says_so_and_every_row_says_something() -> None
         "today",
     ]
     assert row(answer, "music-server")["words"] == "Working"
-    assert row(answer, "away")["detail"] == "https://our-music.tail1234.ts.net · the key lasts another 82 days."
+    assert row(answer, "away")["detail"] == "https://our-music.tail1234.ts.net · needs renewing in 82 days."
     assert row(answer, "disk")["words"] == "412 GB free" and row(answer, "disk")["detail"] == "Room for about 74,909 songs."
-    assert row(answer, "backup")["detail"] == "14 MB. Locked."
+    assert row(answer, "backup")["detail"] == "14 MB. Locked with your backup key."
     assert row(answer, "encore")["words"] == "Version 0.1.0"
     assert row(answer, "seen-address")["state"] == "unknown" and row(answer, "seen-address")["words"] == "Too early to tell"
     assert (
@@ -112,8 +112,8 @@ def test_a_music_server_that_does_not_answer_needs_the_host_and_comes_first() ->
     answer = build(facts(music_answers=False))
     assert answer["summary"] == {"state": "needs", "words": "One thing needs you.", "checkedAt": NOW}
     assert (
-        answer["needsYou"][0]["words"] == "Music server is not answering."
-        and "sudo encore restart" in answer["needsYou"][0]["detail"]
+        answer["needsYou"][0]["words"] == "Your music library is not answering."
+        and "restart the computer" in answer["needsYou"][0]["detail"]
     )
     assert (
         row(answer, "music-server")["state"] == "down"
@@ -166,10 +166,7 @@ def test_a_full_disk_needs_the_host_and_an_unreadable_one_is_said_not_invented()
 
 def test_the_backup_row_never_invents_what_only_the_computer_knows() -> None:
     nothing = build(facts(host=None))
-    assert (
-        row(nothing, "backup")["state"] == "unknown"
-        and row(nothing, "backup")["words"] == "This computer has not told Encore yet."
-    )
+    assert row(nothing, "backup")["state"] == "unknown" and row(nothing, "backup")["words"] == "None reported yet"
     assert nothing["needsYou"] == [] and nothing["summary"]["state"] == "good", (
         "not knowing is not a failure, and not 'all good' either: it is a row that says so"
     )
@@ -193,7 +190,7 @@ def test_the_backup_row_never_invents_what_only_the_computer_knows() -> None:
     assert none_yet["needsYou"][0]["words"] == "There is no backup yet." and row(none_yet, "backup")["state"] == "warn"
     old = build(facts(host=told(last_backup=LastBackup(NOW - 5 * DAY_MS - 5, 9_000_000, False))))
     assert old["needsYou"][0]["words"] == "The last backup is 5 days old."
-    assert row(old, "backup")["detail"] == "9 MB. Not locked: run sudo encore secure."
+    assert row(old, "backup")["detail"] == "9 MB. Not locked: anyone who gets the file can read it."
     last_night = build(facts(host=told(last_backup=LastBackup(NOW - 2 * DAY_MS, 9_000_000, True))))
     assert last_night["needsYou"] == []
 
@@ -347,9 +344,7 @@ def test_the_owner_gets_the_home_page_and_nobody_else_does(rig: tuple[TestClient
     assert says(client.get(f"{V1}/admin/health", headers={**owner, **STRANGER}).json()) == says(unknown.json())
 
 
-@pytest.mark.parametrize(
-    ("days_ago", "words"), [(8, "Too early to tell"), (2, "Recent sign-ins may be hidden behind this computer")]
-)
+@pytest.mark.parametrize(("days_ago", "words"), [(8, "Too early to tell"), (2, "Cannot always tell who is signing in")])
 def test_the_home_page_judges_visitors_from_the_last_week_only(rig: tuple[TestClient, Path], days_ago: int, words: str) -> None:
     client, _ = rig
     owner = sign_in(client, "marwa")
@@ -398,9 +393,20 @@ def test_the_route_says_what_the_computer_told_it_and_counts_what_people_did_wit
     body = client.get(f"{V1}/admin/health", headers=owner).json()
     assert row(body, "today")["words"] == "3 songs played"
     assert "A Secret Title" not in json.dumps(body) and "A Secret Artist" not in json.dumps(body), "counts only, never titles"
-    assert row(body, "backup")["state"] == "ok" and row(body, "backup")["detail"] == "14 MB. Locked."
+    assert row(body, "backup")["state"] == "ok" and row(body, "backup")["detail"] == "14 MB. Locked with your backup key."
     assert body["needsYou"][0]["words"] == "The away-from-home key expires in 2 days."
     assert body["summary"]["state"] == "needs"
+
+
+def test_the_disk_row_says_what_is_used_of_how_much_and_what_is_free() -> None:
+    answer = row(build(facts(free_bytes=400_000_000_000, total_bytes=2_000_000_000_000)), "disk")
+    assert answer["words"] == "1.6 TB of 2.0 TB used" and answer["detail"].startswith("400 GB free. Room for about ")
+    assert (answer["used"], answer["total"]) == (1_600_000_000_000, 2_000_000_000_000)
+    full = build(facts(free_bytes=3_000_000_000, total_bytes=100_000_000_000))
+    assert row(full, "disk")["state"] == "warn" and row(full, "disk")["words"] == "97 GB of 100 GB used"
+    assert [n["id"] for n in full["needsYou"]] == ["disk"]
+    odd = row(build(facts(free_bytes=400_000_000_000, total_bytes=1)), "disk")
+    assert odd["words"] == "400 GB free" and "used" not in odd, "a size smaller than what is free says nothing about use"
 
 
 def test_a_full_disk_on_this_computer_is_a_thing_that_needs_the_host(
@@ -424,7 +430,6 @@ def test_a_full_disk_on_this_computer_is_a_thing_that_needs_the_host(
 def test_the_helper_row_says_whether_the_admin_pages_can_make_a_backup_and_is_never_a_need() -> None:
     off = build(facts(helper="missing"))
     assert row(off, "helper")["state"] == "off" and row(off, "helper")["words"] == "Not installed"
-    assert "sudo encore helper install" in row(off, "helper")["detail"]
     assert off["needsYou"] == [] and off["summary"]["state"] == "good", "a missing helper is not a failure"
     ready = build(facts())
     assert row(ready, "helper")["state"] == "ok" and row(ready, "helper")["words"] == "Ready"
@@ -433,11 +438,11 @@ def test_the_helper_row_says_whether_the_admin_pages_can_make_a_backup_and_is_ne
 def test_a_helper_that_is_there_but_cannot_be_opened_is_not_ready_and_needs_the_host() -> None:
     """Review of #160: the server lost the helper's group, and Home said "Ready" while every page answered the permission sentence: false text in the one case the row exists to catch."""
     stuck = build(facts(helper="cannot-open"))
-    assert row(stuck, "helper")["state"] == "warn" and row(stuck, "helper")["words"] == "Cannot be opened"
-    assert (
-        "sudo encore helper install" in row(stuck, "helper")["detail"] and "sudo encore restart" in row(stuck, "helper")["detail"]
-    )
+    assert row(stuck, "helper")["state"] == "warn" and row(stuck, "helper")["words"] == "Not working"
     assert [n["id"] for n in stuck["needsYou"]] == ["helper"] and stuck["summary"]["state"] == "needs"
+    need = stuck["needsYou"][0]
+    assert need["commands"] == ["sudo encore helper install", "sudo encore restart"], "the fix is not lost"
+    assert "sudo" not in need["detail"] + row(stuck, "helper")["detail"], "and is not said in the sentence"
     assert row(stuck, "helper")["words"] != "Ready"
 
 
@@ -451,10 +456,10 @@ def test_a_music_folder_that_looks_empty_is_said_in_words_and_nothing_is_said_wh
     assert all(r["id"] != "library" for r in quiet["rows"])
     shown = row(held, "library")
     assert shown["state"] == "warn" and shown["words"] == "Looks empty or partly missing"
-    assert "0 songs" in shown["detail"] and "300 others" in shown["detail"] and "Nothing was removed" in shown["detail"]
+    assert "0 songs found, 300 missing" in shown["detail"] and "Nothing was removed" in shown["detail"]
     need = next(n for n in held["needsYou"] if n["id"] == "library")
     assert held["summary"]["state"] == "needs"
-    assert "mounted" in need["detail"]
+    assert "plugged in" in need["detail"]
 
 
 def test_home_warns_about_a_music_folder_that_looks_empty_after_the_pass_that_found_it_and_in_a_fresh_app(tmp_path: Path) -> None:

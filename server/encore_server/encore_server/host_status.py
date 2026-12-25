@@ -3,7 +3,7 @@
 The Encore container mounts only `/data` and `/music`, so it cannot see when the last backup was made, whether the away address's key is about to expire, or what a newer
 version is. The `encore` command writes `host-status.json` into the data folder whenever it does something that changes one of those facts (a backup, a restore, the away
 address on or off, an update, the keys) and the server only READS it. Nothing here gives the server any power over the computer, the file holds no secret and no path, and
-what is read is checked as untrusted input: a file that is missing, too big, not JSON, of the wrong shape or too old is "this computer has not told Encore yet", never an
+what is read is checked as untrusted input: a file that is missing, too big, not JSON, of the wrong shape or too old is "none reported yet", never an
 invented "all good".
 """
 

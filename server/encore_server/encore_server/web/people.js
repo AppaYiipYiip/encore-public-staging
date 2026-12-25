@@ -114,6 +114,11 @@ async function setLocked(person, locked, onDone, report) {
   }
 }
 
+// One choice of a person's menu: its name, and under it what it does.
+function choice(picture, name, what, kind) {
+  return el("button", { type: "button", class: kind || "" }, icon(picture), el("span", {}, name, el("span", { class: "sm" }, what)));
+}
+
 function rowOf(person, me, ctx) {
   const mine = person.id === me.id;
   const seen = ago(person.lastSeen);
@@ -124,9 +129,11 @@ function rowOf(person, me, ctx) {
     more.setAttribute("aria-expanded", String(!menu.hidden));
   });
   if (!mine) {
-    const lock = el("button", { type: "button" }, icon("lock"), el("span", {}, person.locked ? `Unlock ${person.name}` : `Lock ${person.name}`));
+    const lock = person.locked
+      ? choice("lock", `Unlock ${person.name}`, "They can sign in again with their own password.")
+      : choice("lock", `Lock ${person.name}`, "Signs them out everywhere. They cannot sign in until you unlock them. Nothing is deleted.");
     lock.addEventListener("click", () => setLocked(person, !person.locked, ctx.reload, ctx.report));
-    const remove = el("button", { type: "button", class: "danger" }, `Remove ${person.name}`);
+    const remove = choice("alert", `Remove ${person.name}`, "Deletes their account and playlists for good.", "danger");
     remove.addEventListener("click", () => {
       menu.hidden = true;
       removeSheet(person, ctx.reload);
@@ -141,7 +148,7 @@ function rowOf(person, me, ctx) {
     el(
       "span",
       { class: "who" },
-      el("span", { class: "av " + colourOf(person.name), "aria-hidden": "true" }, icon("people")),
+      el("span", { class: "av " + colourOf(person.name), "aria-hidden": "true" }, Array.from(person.name)[0].toUpperCase()),
       el(
         "span",
         { class: "tx" },
@@ -149,13 +156,18 @@ function rowOf(person, me, ctx) {
           "span",
           { class: "nm" },
           person.name + " ",
-          el("span", { class: "pill-tag acc" }, person.role === "owner" ? "Owner" : "Member"),
+          el("span", { class: person.role === "owner" ? "pill-tag acc" : "pill-tag" }, person.role === "owner" ? "Owner" : "Member"),
           mine ? " " : null,
           mine ? el("span", { class: "pill-tag acc" }, "You") : null,
           person.locked ? " " : null,
           person.locked ? el("span", { class: "pill-tag warn" }, "Locked") : null,
         ),
-        el("span", { class: "sm" }, seen === null ? "Has not signed in yet" : `Signed in ${seen}`),
+        el(
+          "span",
+          { class: "sm" },
+          seen === null ? "Has not signed in yet" : `Signed in ${seen}`,
+          el("span", { class: "narrow" }, person.devices === 1 ? " · 1 device" : ` · ${person.devices} devices`),
+        ),
       ),
     ),
     el("span", { class: "sm" }, seen === null ? "never" : seen),
@@ -176,7 +188,7 @@ export async function renderPeople(main, me, serverName) {
       el(
         "p",
         { class: "lead" },
-        `Everybody who can listen on ${serverName}. Each person has their own library, playlists and password; you see who is here, never what anybody plays.`,
+        `Everyone who can listen on ${serverName}. You see who is here, never what anybody plays.`,
       ),
     ),
   );
@@ -184,8 +196,8 @@ export async function renderPeople(main, me, serverName) {
   heading.append(el("div", { class: "acts" }, invite));
   const status = el("p", { class: "error", role: "alert" });
   const list = el("div", { class: "ptab", role: "table", "aria-label": "People" });
-  const waiting = el("div", {});
-  main.replaceChildren(heading, status, list, waiting);
+  const waiting = el("div", { class: "invites" });
+  main.replaceChildren(heading, status, el("div", { class: "cols people" }, list, waiting));
 
   async function reload() {
     status.textContent = "";
@@ -209,7 +221,7 @@ export async function renderPeople(main, me, serverName) {
           "div",
           { class: "card quiet", role: "note" },
           el("p", {}, `${person.name}'s account is locked.`),
-          el("p", { class: "muted" }, `Unlock it and ${person.name} signs in again with their own password. Their devices were signed out.`),
+          el("p", { class: "muted" }, `${person.name} is signed out everywhere. Unlock it and ${person.name} can sign in again with their own password.`),
           unlock,
         ),
       );
@@ -220,7 +232,7 @@ export async function renderPeople(main, me, serverName) {
           "div",
           { class: "card quiet" },
           el("h2", {}, "Nobody else yet."),
-          el("p", { class: "muted" }, "Invite someone with a link. Each link works once, for one person."),
+          el("p", { class: "muted" }, "Invite someone with a link. Each link works once, for one person, and they get their own library and password."),
         ),
       );
     }

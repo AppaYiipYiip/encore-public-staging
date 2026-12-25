@@ -28,7 +28,19 @@ const ICONS = {
   alert: ["M12 3l10 18H2z", "M12 10v5", "M12 18v.5"],
   backup: ["M4 7c0-2 3.6-3 8-3s8 1 8 3-3.6 3-8 3-8-1-8-3z", "M4 7v10c0 2 3.6 3 8 3s8-1 8-3V7", "M4 12c0 2 3.6 3 8 3s8-1 8-3"],
   globe: ["circle:12:12:9", "M3 12h18", "M12 3c3 3 3 15 0 18", "M12 3c-3 3-3 15 0 18"],
+  music: ["circle:7:18:3", "circle:18:16:3", "M10 18V5l11-2v13"],
+  cloud: ["M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 10.500a3.800 3.800 0 0 1-.5 7.500", "M12 11v8", "M9 16l3 3 3-3"],
+  disk: ["M4 5h16l1 9v5H3v-5z", "M3 14h18", "M7 17h.5"],
+  phone: ["M7 3h10v18H7z", "M11 18h2"],
+  play: ["circle:12:12:9", "M10 8.500l6 3.500-6 3.500z"],
+  shield: ["M12 3l8 3v6c0 5-3.500 7.500-8 9-4.500-1.500-8-4-8-9V6z"],
+  clock: ["circle:12:12:9", "M12 7v5l3 2"],
 };
+
+// Something most people never need (the exact words to type on the server computer), folded away until it is asked for.
+export function fold(label, ...children) {
+  return el("details", { class: "fold" }, el("summary", {}, label), ...children);
+}
 
 export function icon(name) {
   const svg = document.createElementNS(SVG, "svg");

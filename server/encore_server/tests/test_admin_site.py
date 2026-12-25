@@ -101,7 +101,7 @@ def test_the_page_is_served_at_home_with_the_whole_policy(rig: TestClient) -> No
         ("api.js", "text/javascript"),
         ("dom.js", "text/javascript"),
         ("people.js", "text/javascript"),
-        ("start.js", "text/javascript"),
+        ("brand.js", "text/javascript"),
         ("admin.css", "text/css"),
         ("tokens.css", "text/css"),
         ("fonts/Figtree-Regular.ttf", "font/ttf"),
@@ -224,11 +224,11 @@ def test_a_member_may_not_use_the_admin_route_and_nobody_without_a_login_may(rig
     assert rig.get(f"{V1}/admin/session", headers=HOME).status_code == 401
 
 
-# ---------------------------------------------------------------------------------------------------------------------- the What now page's facts
+# ---------------------------------------------------------------------------------------------------------------------- Home's facts about a new phone and new music
 
 
 class FakeMusic:
-    """The music server's scanner, as the What now route asks it."""
+    """The music server's scanner, as the route asks it."""
 
     configured = True
 

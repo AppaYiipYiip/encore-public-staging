@@ -2,14 +2,14 @@
 // thing a page may do: switch the address on or off for a Tailscale that is already set up. Installing Tailscale and signing in to it stay at the computer's terminal: a sign-in link joins the
 // computer to the network of whoever completes it, so no page is allowed to show one.
 import { Problem, api } from "/encore/web/api.js";
-import { el } from "/encore/web/dom.js";
+import { el, fold } from "/encore/web/dom.js";
 
 const DAY = 24 * 3600 * 1000;
 
 function keyWords(ms) {
   const days = Math.floor((ms - Date.now()) / DAY);
-  if (days < 0) return "The key has expired.";
-  return `The key lasts another ${days} day${days === 1 ? "" : "s"}.`;
+  if (days < 0) return "It has expired: phones outside your home cannot reach the server.";
+  return `It needs renewing in ${days} day${days === 1 ? "" : "s"}.`;
 }
 
 export async function renderAway(main) {
@@ -23,10 +23,17 @@ export async function renderAway(main) {
       el("p", { class: "lead" }, "So you and your people can listen outside your home, with no router settings."),
     ),
   );
+  const how = el(
+    "div",
+    { class: "card" },
+    el("h2", {}, "How it works"),
+    el("p", { class: "muted" }, "A service called Tailscale gives your server an address that works from anywhere. Your router stays as it is."),
+    el("p", { class: "muted" }, "Phones that are signed in learn the address by themselves, and invitations carry it."),
+  );
   const status = el("p", { class: "muted", role: "status" });
   const problem = el("p", { class: "error", role: "alert" });
   const body = el("div", {});
-  main.replaceChildren(head, problem, status, body);
+  main.replaceChildren(head, problem, status, el("div", { class: "cols" }, body, how));
 
   // The server is recreated after it has answered: ask again every few seconds until it is back, and say so in words if it is not.
   async function afterRestart(tries) {
@@ -68,14 +75,14 @@ export async function renderAway(main) {
           el(
             "div",
             { class: "card" },
-            el("p", { class: "nm" }, "On"),
-            el("p", { class: "keybox", id: "away-address" }, answer.address),
-            el("p", { class: "muted" }, "Phones that are signed in learn this address by themselves, and invitations carry it."),
+            el("h2", {}, "On"),
+            el("p", { class: "muted" }, "Outside your home, phones use this address:"),
+            el("p", { class: "keybox addr", id: "away-address" }, answer.address),
             answer.keyExpiresAt ? el("p", { class: "muted" }, keyWords(answer.keyExpiresAt)) : null,
           ),
         );
       } else {
-        nodes.push(el("div", { class: "card" }, el("p", { class: "nm" }, "Not set up"), el("p", { class: "muted" }, "Your phones work at home. Outside, they need this.")));
+        nodes.push(el("div", { class: "card" }, el("h2", {}, "Not set up"), el("p", { class: "muted" }, "Phones reach your music at home only.")));
       }
       if (!answer.installed) {
         nodes.push(
@@ -85,8 +92,15 @@ export async function renderAway(main) {
             el(
               "div",
               { class: "tx" },
-              el("p", { class: "nm" }, "This page cannot switch the address yet."),
-              el("p", { class: "muted" }, "It needs a small helper on the server computer. There, run:  sudo encore helper install"),
+              el("p", { class: "nm" }, "It cannot be switched from this page yet."),
+              el("p", { class: "muted" }, "Setting it up is done once, on the computer that runs Encore."),
+              fold(
+                "What to type on that computer",
+                el("p", {}, "To switch it on:"),
+                el("p", { class: "keybox addr" }, "sudo encore funnel on"),
+                el("p", {}, "To also get the on and off button on this page:"),
+                el("p", { class: "keybox addr" }, "sudo encore helper install"),
+              ),
             ),
           ),
         );
@@ -101,10 +115,10 @@ export async function renderAway(main) {
               el(
                 "p",
                 { class: "nm" },
-                answer.tailscale === "signedout" ? "Your server can't be reached from outside: Tailscale says this computer is signed out." : "Tailscale is not on the server computer yet.",
+                answer.tailscale === "signedout" ? "Your server can't be reached from outside: Tailscale says this computer is signed out." : "Tailscale is not on the computer that runs Encore yet.",
               ),
-              el("p", { class: "muted" }, "Setting it up needs a sign-in, which is done once at the computer, never from a page. There, run:"),
-              el("p", { class: "keybox" }, answer.how),
+              el("p", { class: "muted" }, "Setting it up needs a sign-in, which is done once at that computer, never from a page."),
+              fold("What to type on that computer", el("p", { class: "keybox addr" }, answer.how)),
             ),
           ),
         );
