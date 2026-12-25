@@ -36,6 +36,14 @@ class SongNotKeptYet implements Exception {
   String toString() => 'The server does not keep this song yet';
 }
 
+/// Thrown by a [DownloadUrlBuilder] for a song the server was asked for and cannot get: the download fails, and Retry asks again.
+class ServerCouldNotGetSong implements Exception {
+  const ServerCouldNotGetSong();
+
+  @override
+  String toString() => 'The server could not get this song';
+}
+
 /// Thrown by a [DownloadUrlBuilder] for a song the server does not know at all (a row the move onto an Encore server kept because it
 /// could not name it). Unlike [SongNotKeptYet] no later pass can have it, so the download FAILS once with this sentence instead of
 /// waiting for ever.
@@ -98,6 +106,7 @@ class DownloadManager {
     required DownloadUrlBuilder urlBuilder,
     required DownloadPolicy Function() policy,
     DiskSpace? diskSpace,
+    this.onRetry,
     Clock clock = const SystemClock(),
   })  : _db = db,
         _repo = repository,
@@ -156,6 +165,9 @@ class DownloadManager {
   Timer? _spaceWatch;
   Future<void> _serial = Future<void>.value();
   bool _disposed = false;
+
+  /// Told each failed song the person's Retry queues again (not the back-off's own tries).
+  final void Function(String trackId)? onRetry;
 
   /// True while [start] counts what the downloader still runs: nothing is handed to the downloader before that is done, or the in-flight limit
   /// (`DownloadPolicy.maxInFlight`) would be counted from an empty set while songs run, and [start] would wait for the server's addresses.
@@ -1355,6 +1367,7 @@ class DownloadManager {
     final failed = await _repo.rowsInState(DownloadState.failed);
     for (final row in failed) {
       if (stopped.contains(row.trackId)) continue;
+      onRetry?.call(row.trackId);
       await _repo.markQueued(row.trackId);
     }
     await reconcile();
