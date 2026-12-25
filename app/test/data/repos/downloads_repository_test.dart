@@ -5,6 +5,7 @@ import 'package:encore/data/db/app_database.dart';
 import 'package:encore/data/downloads/download_planner.dart';
 import 'package:encore/data/repos/downloads_repository.dart';
 import 'package:encore/domain/audio_quality.dart';
+import 'package:encore/domain/download_line.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -70,6 +71,96 @@ void main() {
   }
 
   group('pin state', () {
+    test(
+        'RS1-dl99: a queued row that is not a ref has its own id to download, so it can move and waits for no file',
+        () async {
+      await repo.pin(PinTargetType.playlist, 'pl1');
+      await setDownload('a1', DownloadState.queued);
+      await setDownload('b1', DownloadState.queued);
+      await setDownload('b2', DownloadState.queued);
+
+      final s = await repo.watchPinState(PinTargetType.playlist, 'pl1').first;
+      expect((s.active, s.movable, s.waitingForFile), (3, 3, 0));
+    });
+
+    Future<void> entry(int position, String trackId) =>
+        db.into(db.playlistEntries).insert(PlaylistEntriesCompanion.insert(
+            serverId: serverId,
+            playlistId: 'pl1',
+            position: position,
+            trackId: trackId));
+
+    test(
+        'RS1-dl99: an entry whose song is gone or unknown gets no download row, so it is counted as waiting for a file',
+        () async {
+      await (db.update(db.tracks)..where((t) => t.id.equals('a2')))
+          .write(const TracksCompanion(deletedAtMs: Value(1)));
+      await entry(3, 'a2');
+      await entry(4, 'never-arrived');
+      await repo.pin(PinTargetType.playlist, 'pl1');
+
+      final wanted = await repo.desired();
+      expect(wanted.keys, unorderedEquals(['a1', 'b1', 'b2']));
+      for (final id in wanted.keys) {
+        await setDownload(id, DownloadState.done);
+      }
+
+      final s = await repo.watchPinState(PinTargetType.playlist, 'pl1').first;
+      expect((s.done, s.total, s.active, s.movable, s.waitingForFile),
+          (3, 5, 0, 0, 2));
+    });
+
+    test(
+        'RS1-dl99: a song listed twice is complete once it is here, and is one song while it is missing',
+        () async {
+      await (db.update(db.tracks)..where((t) => t.id.equals('a1')))
+          .write(const TracksCompanion(isRef: Value(true)));
+      await entry(3, 'a1');
+      await repo.pin(PinTargetType.playlist, 'pl1');
+      await setDownload('b1', DownloadState.done);
+      await setDownload('b2', DownloadState.done);
+      await setDownload('a1', DownloadState.queued);
+
+      var s = await repo.watchPinState(PinTargetType.playlist, 'pl1').first;
+      expect((s.done, s.total, s.waitingForFile), (2, 4, 1));
+
+      await setDownload('a1', DownloadState.done);
+      s = await repo.watchPinState(PinTargetType.playlist, 'pl1').first;
+      expect(s.phase, PinPhase.complete);
+    });
+
+    test(
+        'RS1-dl99: a queued song with no file to ask for is counted as waiting for one, and the line that sees nothing else left says it did not come',
+        () async {
+      await (db.update(db.tracks)..where((t) => t.id.isIn(['b1', 'b2'])))
+          .write(const TracksCompanion(isRef: Value(true)));
+      await (db.update(db.tracks)..where((t) => t.id.equals('b1')))
+          .write(const TracksCompanion(fileId: Value('nd-b1')));
+      await repo.pin(PinTargetType.playlist, 'pl1');
+      await setDownload('a1', DownloadState.done);
+      await setDownload('b1', DownloadState.queued);
+      await setDownload('b2', DownloadState.queued);
+
+      var s = await repo.watchPinState(PinTargetType.playlist, 'pl1').first;
+      expect((s.active, s.movable, s.waitingForFile), (2, 1, 1),
+          reason: 'b1 has a file to ask for, b2 has none');
+
+      // b1 arrives; the server calls all three ready and has nothing on the way.
+      await setDownload('b1', DownloadState.done);
+      s = await repo.watchPinState(PinTargetType.playlist, 'pl1').first;
+      final line = describeDownload(DownloadFacts(
+          phoneDone: s.done,
+          phoneTotal: s.total,
+          phoneActive: s.active,
+          phoneMovable: s.movable,
+          phoneWaitingForFile: s.waitingForFile,
+          serverKeeps: true,
+          server: const ServerStage(
+              total: 3, ready: 3, keeping: 0, queued: 0, failed: 0)));
+      expect(line.text, '2 of 3 on this phone · 1 song did not come');
+      expect((line.stuck, line.failed, line.canRetry), (true, 1, true));
+    });
+
     test('is off until the user pins', () async {
       final s = await repo.watchPinState(PinTargetType.album, 'alb1').first;
       expect(s.phase, PinPhase.off);

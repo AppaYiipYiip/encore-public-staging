@@ -1,0 +1,9 @@
+{
+ "id": "20261225T123811Z-agent-ed14",
+ "item": "_board",
+ "role": "agent",
+ "by": "Claude (Sonnet 5.6, lead)",
+ "at": "2026-12-25T12:38:11Z",
+ "type": "note",
+ "body": "25 Dec: the faults list holds today's state. 'fixed' means merged, 'walked' means seen working on the phone; nothing merged on 25 Dec is walked yet. Screen photographs from older builds are no longer kept up (the requirements phase is over)."
+}
