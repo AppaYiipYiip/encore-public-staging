@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../data/repos/downloads_repository.dart' show SongDownload;
 import '../../design/tokens.dart';
 import '../../playback/queue_model.dart';
 import '../common/cover_art.dart';
@@ -11,6 +12,9 @@ import '../common/encore_sheet.dart';
 import '../common/format.dart';
 import '../common/playlist_actions.dart';
 import '../common/queue_words.dart';
+import '../common/song_download_mark.dart';
+import '../downloads/download_providers.dart';
+import '../downloads/download_status.dart' show retrySongDownload;
 import '../jam/jam_providers.dart';
 import '../providers.dart';
 import 'playback_facade.dart';
@@ -208,7 +212,7 @@ class _Label extends StatelessWidget {
   }
 }
 
-class _QueueRow extends StatelessWidget {
+class _QueueRow extends ConsumerWidget {
   const _QueueRow({
     required this.item,
     this.onTap,
@@ -223,10 +227,34 @@ class _QueueRow extends StatelessWidget {
   final bool highlight;
   final bool playing;
 
+  /// The drag handle or the playing sign, and, for a song whose download failed, the button that tries it again.
+  Widget? _trailing(BuildContext context, WidgetRef ref, bool failed) {
+    final end = handle ??
+        (highlight
+            ? Icon(
+                playing ? Icons.volume_up_rounded : Icons.volume_mute_rounded,
+                color: context.colors.accent,
+              )
+            : null);
+    if (!failed) return end;
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      IconButton(
+        tooltip: 'Try the download again',
+        icon: const Icon(Icons.refresh_rounded),
+        onPressed: () => retrySongDownload(ref, item.id),
+      ),
+      if (end != null) end,
+    ]);
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
+    final download =
+        item.isLibraryTrack ? ref.watch(songDownloadProvider(item.id)) : null;
+    final failed = download == SongDownload.failed;
     final subtitle = [
+      if (failed) songDownloadWords(download!),
       if (item.artist != null) item.artist!,
       if (item.duration != null) formatClock(item.duration!),
     ].join(' • ');
@@ -250,14 +278,18 @@ class _QueueRow extends StatelessWidget {
           fontWeight: highlight ? FontWeight.w700 : null,
         ),
       ),
-      subtitle: Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis),
-      trailing: handle ??
-          (highlight
-              ? Icon(
-                  playing ? Icons.volume_up_rounded : Icons.volume_mute_rounded,
-                  color: c.accent,
-                )
-              : null),
+      subtitle: download == null
+          ? Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis)
+          : Row(children: [
+              Semantics(
+                  label: songDownloadWords(download),
+                  child: SongDownloadMark(download)),
+              const SizedBox(width: 4),
+              Flexible(
+                  child: Text(subtitle,
+                      maxLines: 1, overflow: TextOverflow.ellipsis)),
+            ]),
+      trailing: _trailing(context, ref, failed),
     );
   }
 }

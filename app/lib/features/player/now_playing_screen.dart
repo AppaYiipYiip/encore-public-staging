@@ -10,6 +10,7 @@ import '../../app/navigation.dart';
 import '../../app/providers.dart';
 import '../../app/share_out.dart';
 import '../../data/db/app_database.dart';
+import '../../data/repos/downloads_repository.dart' show SongDownload;
 import '../../design/tokens.dart';
 import '../../domain/artwork_color.dart';
 import '../../domain/lyrics.dart';
@@ -19,8 +20,11 @@ import '../common/connection_banner.dart';
 import '../common/cover_art.dart';
 import '../common/open_artist.dart';
 import '../common/queue_words.dart';
+import '../common/song_download_mark.dart';
 import '../common/track_menu.dart';
 import '../common/widgets.dart';
+import '../downloads/download_providers.dart';
+import '../downloads/download_status.dart' show retrySongDownload;
 import '../providers.dart';
 import '../settings/diagnostics_screen.dart';
 import 'lyrics_screen.dart';
@@ -350,6 +354,11 @@ class _TitleRow extends ConsumerWidget {
     final c = context.colors;
     // The artists of the song, each on its own, when the phone knows them (a song by several artists): each name is a tap of its own.
     final artists = ref.watch(songArtistsProvider(track.id)).value ?? const [];
+    // The library copy is what a download is of: a song played from the catalogue carries the catalogue's id.
+    final songId = row?.id ?? track.id;
+    final onPhone =
+        ref.watch(downloadedIdsProvider).value?.contains(songId) ?? false;
+    final download = onPhone ? null : ref.watch(songDownloadProvider(songId));
 
     return Row(
       children: [
@@ -405,6 +414,8 @@ class _TitleRow extends ConsumerWidget {
                         color: c.onBgMuted, fontWeight: FontWeight.w400),
                   ),
                 ),
+              if (onPhone || download != null)
+                _PlayerDownload(songId: songId, state: download),
             ],
           ),
         ),
@@ -430,6 +441,49 @@ class _TitleRow extends ConsumerWidget {
                   session.mutations.setTrackStarred(target.id, !liked);
                 },
         ),
+      ],
+    );
+  }
+}
+
+/// The song's download under its name in the player (H-phone-13): the same sign as its row, in words, with "Try again" when it failed; the green
+/// arrow once it is on the phone, so the sign does not just vanish.
+class _PlayerDownload extends ConsumerWidget {
+  const _PlayerDownload({required this.songId, required this.state});
+
+  final String songId;
+
+  /// `null` once the song is on the phone.
+  final SongDownload? state;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.colors;
+    final now = state;
+    // A waiting song says why it waits, when the phone knows (no connection, "Wi-Fi only").
+    final words = now == null
+        ? 'Downloaded'
+        : now == SongDownload.waiting
+            ? ref.watch(downloadsWaitProvider) ?? songDownloadWords(now)
+            : songDownloadWords(now);
+    return Row(
+      children: [
+        if (now == null)
+          Icon(Icons.arrow_circle_down_rounded, size: 14, color: c.accent)
+        else
+          SongDownloadMark(now),
+        const SizedBox(width: 4),
+        Flexible(
+          child: Text(words,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: context.text.bodySmall),
+        ),
+        if (now == SongDownload.failed)
+          TextButton(
+            onPressed: () => retrySongDownload(ref, songId),
+            child: const Text('Try again'),
+          ),
       ],
     );
   }

@@ -178,6 +178,7 @@ class _TrackList extends ConsumerWidget {
         final i = shown == null ? row : shown[row];
         final t = tracks[i];
         final current = snapshot?.track?.id == t.id;
+        final download = ref.watch(songDownloadProvider(t.id));
         return _MarkedRow(
           track: t,
           stretch: stretchOf(i),
@@ -192,6 +193,8 @@ class _TrackList extends ConsumerWidget {
               isCurrent: current,
               isPlaying: current && (snapshot?.isPlaying ?? false),
               downloaded: downloaded.contains(t.id),
+              download: download,
+              onRetryDownload: () => retrySongDownload(ref, t.id),
               available: playable(t.id),
               mark: mark,
               onTap: () => playLibraryTracks(ref, tracks,

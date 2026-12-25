@@ -204,6 +204,9 @@ String phoneFailureWords(String? recorded) {
     return 'Interrupted before it finished.';
   }
   final raw = (recorded ?? '').toLowerCase();
+  if (raw.contains('server could not get')) {
+    return 'Your server could not get this song.';
+  }
   if (raw.contains('no longer on the server')) {
     return 'The server no longer has this song.';
   }
