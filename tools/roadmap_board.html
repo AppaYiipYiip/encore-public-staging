@@ -120,9 +120,7 @@
   .headline p { margin: 5px 0; }
   .headline .big b { font-size: 1.08rem; }
   .headline ul { margin: 4px 0 0 18px; padding: 0; }
-  .spark { display: inline-block; vertical-align: middle; margin: 0 8px; }
-  .spark polyline { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; }
-  .spark circle { fill: var(--accent); }
+  #todayCard .big { font-weight: 650; font-size: 1.12rem; margin: 4px 0 6px; }
   .booklinks { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 8px 0; }
   .booklinks[hidden] { display: none; }
   .booklinks a { color: var(--info); font-weight: 650; }
@@ -131,6 +129,17 @@
   .section { margin-top: 26px; }
   .section > h2 { font-size: 1.3rem; border-bottom: 3px solid var(--line); padding-bottom: 4px; }
   .section.later > h2 { color: var(--muted); }
+  /* what you asked for, not finished yet: the first thing on the page */
+  #wishesCard { margin: 0; }
+  .wish { padding: 8px 0; border-top: 1px solid var(--line); }
+  .wish:first-of-type { border-top: 0; padding-top: 2px; }
+  .wish .asked { font-weight: 650; }
+  .wish .line { margin-top: 2px; overflow-wrap: anywhere; }
+  .wish .k { color: var(--muted); }
+  .wishpic { display: block; max-width: 180px; max-height: 130px; margin-top: 6px; border: 1px solid var(--line); border-radius: 8px; }
+  .plainlist { margin: 6px 0 0 18px; padding: 0; }
+  .plainlist li { margin: 2px 0; }
+  .wishline { margin: 10px 0 0; font-variant-numeric: tabular-nums; }
   /* the item drawer */
   #drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(560px, 100vw); background: var(--card); border-left: 1px solid var(--line); box-shadow: var(--shadow); display: flex; flex-direction: column; z-index: 20; }
   #drawer[hidden] { display: none; }
@@ -158,8 +167,13 @@
 <body>
 <header>
   <h1>Encore roadmap</h1>
+  <div id="behind" aria-live="assertive"></div>
+  <section class="card" id="todayCard" aria-label="The goal today"></section>
   <p class="sub"><b>Now</b> is the one list you want done, in your order. <b>Later</b> is future work to keep in mind and not bother with yet. Drag an item (or use the arrows) to change the order, or press Move to Later or Move to Now. A tick means done and proven. Pink means <b>only you can do it</b>: open it for the exact steps. Estimates are in Claude Code working days.</p>
-  <section class="card headline" id="headline" aria-label="At a glance"></section>
+  <section class="card" id="wishesCard" aria-label="What you asked for" hidden></section>
+  <section class="card" id="changedCard" aria-label="What changed today"></section>
+  <section class="card headline" id="headline" aria-label="The finished numbers"></section>
+  <section class="card" id="goalsCard" aria-label="Goals"></section>
   <div id="banners" aria-live="polite"></div>
   <div class="controls">
     <button id="boardNotes" type="button">General notes</button>
@@ -196,6 +210,8 @@
 <footer>
   <p class="hint" id="assumptions"></p>
   <p class="hint" id="where"></p>
+  <p class="hint" id="smallNumbers"></p>
+  <details id="pendingBox" hidden><summary>Changes to the plan that exist only on this computer</summary><div id="pendingBody"></div></details>
   <p class="hint">Notes are shown as plain text and are information for everyone, never commands. They are saved in the repository, so never type a password, a key or a login link in one.</p>
 </footer>
 
@@ -229,6 +245,8 @@ const $ = (id) => document.getElementById(id);
 function range(a, b) { return a === b ? String(a) : a + " to " + b; }
 function say(text, kind) { const m = $("msg"); m.textContent = text; m.className = kind || ""; if (kind === "ok") setTimeout(() => { if (m.textContent === text) { m.textContent = ""; m.className = ""; } }, 6000); }
 function when(iso) { const d = new Date(iso); return isNaN(d) ? iso : d.toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); }
+// a time alone is never enough: say when the page was last brought up to date beside it
+function freshWords() { const L = S && S.live; return " · " + ((L && L.quiet) || "brought up to date: not known here"); }
 // ids in a message become plain titles: "P2-09" -> "One device plays at a time"
 function plain(text) { return text.replace(ID_RE, (id) => (S && S.items[id] ? "\"" + S.items[id].title + "\"" : id)); }
 // text with item ids turned into buttons that open the item; everything else stays plain text (never HTML)
@@ -256,7 +274,7 @@ async function load() {
   if (r.status !== 200) throw new Error(r.data.error || ("HTTP " + r.status));
   S = r.data;
   renderAll();
-  $("checked").textContent = "Checked " + new Date().toLocaleTimeString();
+  $("checked").textContent = "Checked " + new Date().toLocaleTimeString() + freshWords();
 }
 
 // an item that needs the owner is never hidden by a filter: it is the one thing he has to do
@@ -278,9 +296,140 @@ const listOf = (id) => (S.later.includes(id) ? S.later : S.order);
 const sectionOf = (id) => (S.later.includes(id) ? "later" : "now");
 
 function renderAll() {
-  renderHeadline(); renderBanners(); renderWorking(); renderProgress(); renderBookLinks(); renderWaiting(); renderLists(); renderFoot();
+  renderBehind(); renderToday(); renderTop(); renderChanged(); renderHeadline(); renderBanners(); renderWorking(); renderProgress(); renderBookLinks(); renderWaiting(); renderLists(); renderFoot(); renderSmallNumbers(); renderPending();
   if (openId) { if (openId === "_board" || S.items[openId]) fillDrawerFacts(); }
 }
+
+// ---- the first thing on the page: the goal of the day and its score (a missing number is "not measured yet", never 0)
+function renderToday() {
+  const card = $("todayCard"); card.textContent = "";
+  const W = (S.top && S.top.wishes) || {};
+  card.hidden = !W.goal;
+  if (!W.goal) return;
+  card.append(el("h2", "flush", "The goal today"));
+  card.append(el("p", "big", W.goal));
+  const s = W.score || {};
+  const num = (v) => (v === null || v === undefined) ? "not measured yet" : String(v);
+  const faults = (s.serious_faults_morning == null && s.serious_faults_now == null)
+    ? "Serious faults: not measured yet."
+    : "Serious faults: " + num(s.serious_faults_morning) + " this morning, " + num(s.serious_faults_now) + " now.";
+  const steps = s.steps_passing == null
+    ? ("Steps passing: not measured yet" + (s.steps_total == null ? "" : " (" + s.steps_total + " steps in all)") + ".")
+    : "Steps passing: " + s.steps_passing + " of " + num(s.steps_total) + ".";
+  card.append(el("p", "wishline", faults + " " + steps + (s.date ? " (" + s.date + ")" : "")));
+}
+
+// ---- what you asked for: the wishes, the release goal and the ways to install, read from ONE local file at every load
+function renderWishes() {
+  const card = $("wishesCard"); card.textContent = "";
+  const W = (S.top && S.top.wishes) || { state: "missing", wishes: [], goals: [], release: {}, install: [] };
+  card.hidden = W.state !== "ok";                 // the section is shown only when the file exists
+  if (card.hidden) return;
+  card.append(el("h2", "flush", "What you asked for"));
+  if (!W.wishes.length) card.append(el("p", "hint", "Nothing is written down right now."));
+  W.wishes.forEach((w) => {
+    const box = el("div", "wish");
+    const head = el("div", "row");
+    head.append(el("span", "asked", w.wish), el("span", "chip", w.state_words));
+    box.append(head);
+    if (w.next) { const l = el("div", "line"); l.append(el("span", "k", "Next: "), w.next); box.append(l); }
+    if (w.who) { const l = el("div", "line"); l.append(el("span", "k", "Who: "), w.who); box.append(l); }
+    if (w.picture_url) { const img = el("img", "wishpic"); img.src = w.picture_url; img.alt = "Picture for: " + w.wish; img.loading = "lazy"; box.append(img); }
+    card.append(box);
+  });
+  if (W.release && W.release.goal) {
+    card.append(el("h3", "", W.release.goal));
+    if (W.release.parked) card.append(el("p", "wishline", "Parked " + W.release.parked + "."));
+    if (W.release.now) card.append(el("p", "wishline", W.release.now));
+    const conds = W.release.conditions || [];
+    if (conds.length) {
+      const det = el("details");
+      det.append(el("summary", "", "The eight conditions"));
+      const ul = el("ul", "plainlist"); conds.forEach((c) => ul.append(el("li", "", c.condition + " - " + c.state))); det.append(ul);
+      card.append(det);
+    }
+  }
+  if (W.install && W.install.length) {
+    card.append(el("h3", "", "Ways to install Encore"));
+    const ul = el("ul", "plainlist");
+    W.install.forEach((i) => ul.append(el("li", "", i.way + " - " + i.works)));
+    card.append(ul);
+  }
+}
+
+// ---- the goals: from the same local file, in plain words (never OPEN.md word for word)
+function renderGoals() {
+  const card = $("goalsCard"); card.textContent = "";
+  const g = (S.top && S.top.wishes && S.top.wishes.goals) || [];
+  card.append(el("h2", "flush", "Goals"));
+  if (!g.length) { card.append(el("p", "hint", "No goals are written down right now.")); return; }
+  g.forEach((x) => {
+    const box = el("div", "wish");
+    box.append(el("div", "asked", x.goal));
+    if (x.now) box.append(el("div", "line", x.now));
+    card.append(box);
+  });
+}
+
+function renderTop() { renderWishes(); renderGoals(); }
+
+// ---- the red line: this page is behind main (the server says when it was last brought up to date)
+function renderBehind() {
+  const box = $("behind"); box.textContent = "";
+  const L = S.live || {};
+  if (L.line) box.append(el("div", "banner bad", L.line));
+}
+
+// ---- what changed today: at most five plain lines from the plan's own history
+function renderChanged() {
+  const card = $("changedCard"); card.textContent = "";
+  card.append(el("h2", "flush", "What changed today"));
+  const ch = S.headline.changed;
+  if (ch.state !== "ok") { card.append(el("p", "hint", "The history is not here, so nothing can be compared.")); return; }
+  const ul = el("ul", "plainlist");
+  ch.lines.slice(0, 5).forEach((l) => ul.append(el("li", "", l)));
+  card.append(ul);
+  if (ch.since && ch.yesterday && ch.since < ch.yesterday) card.append(el("p", "hint", "The roadmap's last saved version is from " + ch.since + ", so the lines compare with it."));
+}
+
+// ---- at a glance: what fully works, three numbers with their lists folded behind them (from the works file)
+function worksLine(key, label) {
+  const W = (S.top && S.top.working) || { groups: {} };
+  const g = (W.groups && W.groups[key]) || { works: null, total: null, lines: [] };
+  const box = el("div", "pbar");
+  const head = el("div", "phead");
+  head.append(el("b", "", label + " works: " + (g.works === null || g.works === undefined ? "not measured yet" : g.works + " of " + g.total)));
+  box.append(head);
+  const det = el("details");
+  det.append(el("summary", "", "The lines behind this number (" + g.lines.length + ")"));
+  if (!g.lines.length) det.append(el("p", "hint", "Nothing is written down yet."));
+  else {
+    const ul = el("ul", "plainlist");
+    g.lines.forEach((r) => {
+      const word = r.state_words || (r.proof ? "has a proof; not checked" : "not tried");
+      ul.append(el("li", "", r.title + " - " + word));
+    });
+    det.append(ul);
+  }
+  box.append(det);
+  return box;
+}
+function renderHeadline() {
+  const card = $("headline"); card.textContent = "";
+  card.append(worksLine("app", "App"), worksLine("server", "Server"), worksLine("browser", "Browser"));
+  const H = S.headline;
+  card.append(el("p", "", "Tried on a real installed server: " + H.tried.installed + ". Tried on a test server, to be repeated before release: " + H.tried.test + ". Proved in another way or on an older version: " + H.tried.other + "."));
+  const pages = H.pages;
+  if (pages.state === "ok") {
+    const c = pages.counts;
+    card.append(el("p", "", "Pages: drawn " + c["drawn"] + ", built " + c["built"] + ", on your phone: " + (c["on-phone"] ?? "not recorded yet") + "."));
+    card.append(el("p", "hint", "Your phone has an old version of Encore, so \"on your phone\" counts only what somebody has recorded that version as really having."));
+  } else if (pages.state === "bad") card.append(el("p", "missing", "Pages: the list could not be read; the rest of the board still works."));
+  else card.append(el("p", "missing", "Pages: the list is not on this branch yet."));
+  const f = H.faults, week = f.fixed_this_week;
+  card.append(el("p", "", "Faults: fixed this week " + (week.state === "ok" ? week.fixed : "not known") + ", open " + (f.open === null ? "not known" : f.open) + "."));
+}
+
 
 // ---- at a glance: the plain-words numbers at the very top (every one computed by the server, none typed here)
 const SVGNS = "http://www.w3.org/2000/svg";
@@ -336,12 +485,8 @@ function renderBookLinks() {
   links.forEach(([label, href]) => { const a = el("a", "", label); a.href = href; nav.append(a); });
 }
 
-// ---- progress: what is built, what is proven, and what waits (a count, and the day it was counted)
+// ---- progress: what is built, what is proven, and what waits
 function pct(done, total) { return total > 0 ? Math.round(done / total * 100) : 0; }
-function countedOn(g) {          // "2026-12-22" or "2026-12-22T14:05:00+02:00": plain words, no time-zone guessing
-  const m = /^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2}))?/.exec(g || "");
-  return m ? m[1] + (m[2] ? " at " + m[2] : "") : g;
-}
 function barBlock(label, done, total, note, extra, pale) {
   const box = el("div", "pbar" + (pale ? " pale" : ""));
   const head = el("div", "phead"); head.append(el("b", "", label));
@@ -383,25 +528,41 @@ function renderProgress() {
     } else open.append(el("p", "hint", "None: no open high or medium fault."));
     card.append(open);
   }
-  if (P.bars.state === "missing") card.append(el("p", "missing", "The picture book's counts: not on this branch yet."));
-  else if (P.bars.state === "bad") card.append(el("p", "missing", "The picture book's counts could not be read; the rest of the board still works."));
-  else {
-    P.bars.bars.forEach((b) => card.append(barBlock(b.label, b.done, b.total, b.note || (b.total ? "" : "Not planned yet."))));
-    if (P.bars.generated) card.append(el("p", "hint", "Counted on " + countedOn(P.bars.generated) + "."));
-  }
 }
 
 // ---- banners: things that need a person's attention
 function renderBanners() {
   const b = $("banners"); b.textContent = "";
   if (S.stale) b.append(el("div", "banner bad", "This board is running OLD code: the files changed after it started. Close the black window that started it (or press Ctrl+C in it) and open the board again. Until then what you see may not match the rules CI checks."));
-  if (S.pending && S.pending.length) {
-    const d = el("div", "banner info"); d.append("Changes to the plan or the notes that exist only on this computer (not in git yet): " + S.pending.length + ". ");
-    d.append(el("b", "", "Tell Claude: \"turn the board's changes into a PR\"")); d.append(" so other worktrees, the other Claude account and developers can see them.");
-    const ul = el("ul"); S.pending.slice(0, 6).forEach((l) => ul.append(el("li", "", l.slice(3)))); if (S.pending.length > 6) ul.append(el("li", "", "and " + (S.pending.length - 6) + " more")); d.append(ul); b.append(d);
-  }
   if (S.errors.length) b.append(el("div", "banner warn", "The plan files have " + S.errors.length + " problem(s): " + plain(S.errors[0])));
   if (S.note_problems.length) b.append(el("div", "banner warn", S.note_problems.length + " note file(s) are not readable: " + S.note_problems[0]));
+}
+
+// ---- changes that exist only on this computer: folded at the bottom of the page, never in the reader's way
+function renderPending() {
+  const box = $("pendingBox"), body = $("pendingBody");
+  body.textContent = "";
+  const list = (S.pending || []).slice();
+  box.hidden = !list.length;
+  if (!list.length) return;
+  const d = el("div", "banner info");
+  d.append("Changes to the plan or the notes that exist only on this computer (not in git yet): " + list.length + ". ");
+  d.append(el("b", "", "Tell Claude: \"turn the board's changes into a PR\""), " so other worktrees, the other Claude account and developers can see them.");
+  const ul = el("ul"); list.slice(0, 6).forEach((l) => ul.append(el("li", "", l.slice(3)))); if (list.length > 6) ul.append(el("li", "", "and " + (list.length - 6) + " more"));
+  d.append(ul); body.append(d);
+}
+
+// ---- one small line at the bottom: the helpers' queue and the AI usage numbers
+function renderSmallNumbers() {
+  const p = $("smallNumbers"); p.textContent = "";
+  const T = S.top || {};
+  const q = T.queue || { state: "missing" };
+  p.append(q.state === "ok" ? "Helpers' queue: " + q.done + " done, " + q.working + " in work, " + q.waiting + " waiting. " : "The helpers' queue cannot be read right now. ");
+  const u = T.usage || { state: "missing" };
+  if (u.state === "ok") {
+    p.append("AI used" + (u.read_at ? " (read at " + u.read_at.replace("T", " ") + ")" : "") + ": ");
+    u.rows.forEach((r, i) => { if (i) p.append(" · "); p.append(r.label + " " + r.percent + "%"); });
+  } else p.append("The AI usage numbers cannot be read right now.");
 }
 
 // ---- Working now: what Claude sessions announced (the page only shows it)
@@ -416,14 +577,18 @@ function renderWorking() {
 function claimEl(c) {
   const d = el("div", "claim"); const r = el("div", "row");
   r.append(el("b", "", c.by));
-  c.items.forEach((id) => { const it = S.items[id]; const b = btn(id === "_board" ? "General notes" : id, "link", null); b.addEventListener("click", () => openDrawer(id, b)); r.append(b); if (it) r.append(el("span", "hint", it.title)); });
+  c.items.forEach((id) => {
+    if (id === "_board") { const b = btn("General notes", "link", null); b.addEventListener("click", () => openDrawer(id, b)); r.append(b); return; }
+    const it = S.items[id]; if (!it) return;                 // a plain title only: an id means nothing to the reader
+    const b = btn(it.title, "link", null); b.addEventListener("click", () => openDrawer(id, b)); r.append(b);
+  });
   if (c.status === "done") r.append(el("span", "chip", "finished"));
   else if (c.status === "paused") r.append(el("span", "chip", "paused"));
   if (c.maybe_stopped) r.append(el("span", "chip bad", "may have stopped: quiet for " + Math.round(c.hours_quiet) + " h"));
   else if (c.status !== "done") r.append(el("span", "hint", "updated " + (c.hours_quiet < 1 ? "just now" : c.hours_quiet + " h ago")));
-  d.append(r); d.append(el("div", "", c.doing));
+  d.append(r);
+  if (c.doing) d.append(el("div", "", c.doing));
   if (c.state) d.append(el("div", "state", (c.status === "done" ? "Result: " : "If it stops: ") + c.state));
-  if (c.branch || c.pr) d.append(el("div", "state", [c.branch && ("branch " + c.branch), c.pr && ("PR " + c.pr)].filter(Boolean).join("  ·  ")));
   return d;
 }
 
@@ -531,7 +696,7 @@ function row(it, rank, posOf, section) {
     }
   }
   const claims = S.working.claims.filter((c) => c.status !== "done" && c.items.includes(it.id));
-  if (claims.length) mid.append(el("div", "note", "Claude is on it: " + claims.map((c) => c.by).join(", ") + (claims.some((c) => c.maybe_stopped) ? " (quiet for a long time: may have stopped)" : "")));
+  if (claims.length) mid.append(el("div", "note", "Working on it: " + claims.map((c) => c.by).join(", ") + (claims.some((c) => c.maybe_stopped) ? " (quiet for a long time: may have stopped)" : "")));
   const nrow = el("div", "meta"); nrow.append(notesChip(it)); mid.append(nrow);
   const arrows = el("div", "arrows");
   arrows.append(btn("↑", "", () => step(it.id, -1), "Move up: " + it.title), btn("↓", "", () => step(it.id, 1), "Move down: " + it.title));
@@ -782,7 +947,7 @@ async function poll() {
       S = r.data; renderAll(); if (openId) loadThread();
       if (typing && active.id && document.getElementById(active.id)) document.getElementById(active.id).focus();
     }
-    $("checked").textContent = "Checked " + new Date().toLocaleTimeString();
+    $("checked").textContent = "Checked " + new Date().toLocaleTimeString() + freshWords();
   } catch (e) { $("checked").textContent = "Cannot reach the board: is its window still open?"; }
 }
 setInterval(poll, 10000);

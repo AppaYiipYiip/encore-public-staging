@@ -28,7 +28,7 @@ HDR = {"X-Roadmap": "1", "Content-Type": "application/json"}
 class Base(unittest.TestCase):
     def start(self, **tree_args) -> None:
         self.root = kit.tree(**tree_args)
-        self.srv = rb.make_server(self.root, 0)
+        self.srv = rb.make_server(self.root, 0, queue_dir=self.root / "queue")   # a made-up queue folder: the tests never touch the owner's real one
         self.port = self.srv.server_address[1]
         threading.Thread(target=self.srv.serve_forever, daemon=True).start()
         self.addCleanup(self._stop)
@@ -178,7 +178,8 @@ class IdeasAndWorkTests(Base):
         rw.start(self.root, "agent", "Claude (Sonnet 5.5)", ["P1-02"], "the second thing", "tests exist", known_items={"P1-02"}, wdir=self.srv.wdir)
         w = self.state()["working"]
         self.assertEqual(set(w), {"claims", "staleHours"})                         # claims only: no pull requests, no GitHub
-        self.assertEqual([(c["by"], c["items"], c["status"], c["maybe_stopped"]) for c in w["claims"]], [("Claude (Sonnet 5.5)", ["P1-02"], "active", False)])
+        self.assertEqual([(c["by"], c["items"], c["status"], c["maybe_stopped"]) for c in w["claims"]], [("helpers", ["P1-02"], "active", False)])
+        self.assertNotIn("Sonnet", str(w))                                          # a model name means nothing to the reader
 
 
 class CheckApiTests(Base):
@@ -271,7 +272,7 @@ class StateAndStaleTests(Base):
 
     def test_the_real_plan_state_has_every_new_field(self) -> None:
         st = rb.board_state(rb.rp.ROOT)
-        for k in ("board", "code", "stale", "root", "branch", "pending", "stamp", "board_thread", "working", "note_problems"):
+        for k in ("board", "code", "stale", "root", "branch", "pending", "stamp", "board_thread", "working", "note_problems", "top"):
             self.assertIn(k, st)
         self.assertEqual(st["errors"], [])
 

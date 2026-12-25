@@ -23,7 +23,7 @@ class Base(unittest.TestCase):
     def start(self, **tree_args) -> None:
         tree_args.setdefault("tasks", kit.BASE_TASKS)
         self.root = kit.tree(**tree_args)
-        self.srv = rb.make_server(self.root, 0)
+        self.srv = rb.make_server(self.root, 0, queue_dir=self.root / "queue")   # a made-up queue folder: the tests never touch the owner's real one
         self.port = self.srv.server_address[1]
         threading.Thread(target=self.srv.serve_forever, daemon=True).start()
         self.addCleanup(self._stop)
@@ -75,7 +75,6 @@ class ProgressTests(Base):
         self.start()
         st = self.state()
         self.assertEqual(st["progress"]["bugs"], {"state": "missing"})
-        self.assertEqual(st["progress"]["bars"], {"state": "missing", "bars": []})
         self.assertEqual(st["book"], {"atlas": False, "designs": False})
         self.assertEqual(self.call("GET", "/")[0], 200)                          # the board still opens
 
@@ -106,20 +105,22 @@ class ProgressTests(Base):
             self.assertEqual(st["progress"]["bugs"]["state"], "bad", junk)
             self.assertEqual(self.call("GET", "/api/hello")[0], 200)
 
-    def test_the_picture_book_bars_are_shown_and_a_zero_total_is_not_planned(self):
+    def test_the_screen_photograph_counts_are_not_shown_but_the_design_links_stay(self):
         self.start()
         d = self.book()
         (d / "progress.json").write_text(json.dumps({"generated": "2026-12-20", "bars": [
-            {"key": "shots", "label": "Screenshots taken", "done": 167, "total": 250, "note": "of the screens in the book"},
-            {"key": "tv", "label": "The TV design", "done": 0, "total": 0, "note": "waiting for the TV item"},
-            {"key": "broken", "label": "Broken", "done": "x", "total": 3},
+            {"key": "states_photographed", "label": "States photographed", "done": 122, "total": 329, "note": ""},
         ]}), encoding="utf-8")
-        b = self.state()["progress"]["bars"]
-        self.assertEqual(b["state"], "ok")
-        self.assertEqual([(x["label"], x["done"], x["total"]) for x in b["bars"]],
-                         [("Screenshots taken", 167, 250), ("The TV design", 0, 0)])       # the broken entry is skipped, not fatal
-        (d / "progress.json").write_text("{nope", encoding="utf-8")
-        self.assertEqual(self.state()["progress"]["bars"]["state"], "bad")
+        for page in ("atlas.html", "design-index.html"):
+            (d / page).write_text("<!doctype html>", encoding="utf-8")
+        st = self.state()
+        self.assertNotIn("bars", st["progress"])
+        self.assertNotIn("States photographed", json.dumps(st))
+        self.assertEqual(st["book"], {"atlas": True, "designs": True})
+        text = rb.PAGE.read_text(encoding="utf-8")
+        for gone in ("P.bars", "countedOn", "Counted on", "book's counts"):
+            self.assertNotIn(gone, text)
+        self.assertIn('links.push(["Designs", "/book/design-index.html"])', text)
 
     def test_the_progress_card_sits_under_working_now_and_the_page_has_its_bars(self):
         text = rb.PAGE.read_text(encoding="utf-8")
@@ -166,7 +167,6 @@ class ProgressTests(Base):
         data = json.loads((self.root / "docs/requirements/progress.json").read_text(encoding="utf-8"))
         self.assertEqual(data["generated"], moment.isoformat(timespec="seconds"))     # the moment is in the data
         self.assertEqual(data["bars"][0]["label"], "Shots")                            # the numbers stay the book's
-        self.assertEqual(self.state()["progress"]["bars"]["generated"], moment.isoformat(timespec="seconds"))
 
     def test_the_counts_file_is_replaced_in_one_step_never_rewritten_in_place(self):
         self.start()
@@ -216,13 +216,6 @@ class ProgressTests(Base):
         self.start()
         with self.assertRaisesRegex(FileNotFoundError, "no counting script"):
             rb.count_bars(self.root)
-
-    def test_the_progress_card_says_when_the_numbers_were_counted(self):
-        text = rb.PAGE.read_text(encoding="utf-8")
-        self.assertIn("function countedOn(", text)
-        self.assertIn("P.bars.generated", text)
-        self.assertIn("Counted on", text)
-
 
 class BookTests(Base):
     def book(self) -> Path:
