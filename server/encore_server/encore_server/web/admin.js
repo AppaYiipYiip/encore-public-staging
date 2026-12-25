@@ -1,12 +1,12 @@
 // The admin site (docs/36 section 2, `15` section 4): the sign-in, the frame the pages go in (the rail of the drawings) and the pages that are built. Every word that
 // comes from the server (a name, a sentence) is written into the page as text, never as markup.
 import { Problem, api, hasSession, signIn, signOut } from "/encore/web/api.js";
-import { el, icon } from "/encore/web/dom.js";
+import { gate, mark } from "/encore/web/brand.js";
+import { el, fold, icon } from "/encore/web/dom.js";
 import { renderAway } from "/encore/web/away.js";
 import { renderBackups } from "/encore/web/backups.js";
 import { renderHome } from "/encore/web/home.js";
 import { renderPeople } from "/encore/web/people.js";
-import { renderStart } from "/encore/web/start.js";
 
 const app = document.getElementById("app");
 
@@ -19,18 +19,23 @@ function signInPage(message) {
   const user = el("input", { type: "text", id: "user", autocomplete: "username", autocapitalize: "none", spellcheck: "false", required: true });
   const password = el("input", { type: "password", id: "password", autocomplete: "current-password", required: true });
   const button = el("button", { class: "primary", type: "submit" }, "Sign in");
+  const title = el("h1", {}, "Sign in");
   const form = el(
     "form",
     { class: "login" },
-    el("h1", {}, "Encore"),
-    el("p", { class: "muted" }, "Sign in with the account you made when you set this server up."),
+    title,
+    el("p", { class: "muted" }, "Use the account you made when you set up this server."),
     el("label", { for: "user" }, "Username"),
     user,
     el("label", { for: "password" }, "Password"),
     password,
     problem,
     button,
-    el("p", { class: "faint" }, "Forgot your password? Use your recovery key, or on the computer where Encore is installed run  sudo encore reset-password YOURUSERNAME"),
+    fold(
+      "Forgot your password?",
+      el("p", {}, "A new one is made on the computer that runs Encore, not here. Have your recovery key ready. On that computer, type:"),
+      el("p", { class: "keybox addr" }, "sudo encore reset-password YOURUSERNAME"),
+    ),
   );
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -45,23 +50,26 @@ function signInPage(message) {
       button.disabled = false;
     }
   });
-  show(form);
-  user.focus();
+  show(gate(form));
+  user.focus({ preventScroll: true });
+  // which server this is, so a person can see they are at their own; the page does not wait for it
+  serverName().then((name) => {
+    if (name !== "your server") title.textContent = `Sign in to ${name}`;
+  });
 }
 
 // The pages that exist, in the order of the rail. The rail lists only these: a page that is not built is not a dead button. A page's render may return `{stop}` (a timer
 // to clear when the Host goes elsewhere).
 const PAGES = [
   { id: "home", label: "Home", icon: "home", render: renderHome },
-  { id: "start", label: "What now", icon: "check", render: renderStart },
   { id: "people", label: "People", icon: "people", render: renderPeople },
   { id: "away", label: "Away from home", icon: "globe", render: renderAway },
   { id: "backups", label: "Backups", icon: "backup", render: renderBackups },
 ];
 
-function frame(me, serverName) {
+function frame(me, name) {
   const main = el("main", { class: "amain" });
-  const out = el("button", { type: "button", class: "navi" }, icon("logout"), el("span", {}, "Sign out"));
+  const out = el("button", { type: "button", class: "navi out" }, icon("logout"), el("span", {}, "Sign out"));
   out.addEventListener("click", async () => {
     stop();
     await signOut();
@@ -75,11 +83,11 @@ function frame(me, serverName) {
   const rail = el(
     "aside",
     { class: "arail" },
-    el("div", { class: "brand-x" }, el("span", {}, "Encore"), el("span", { class: "tagadm" }, "ADMIN")),
+    el("div", { class: "brand-x" }, mark(), el("span", {}, "Encore")),
     ...buttons.map(([, button]) => button),
     el("span", { class: "sp" }),
     out,
-    el("div", { class: "srv" }, el("span", { class: "nm" }, serverName), el("span", { class: "sm" }, `Signed in as ${me.person.name}`)),
+    el("div", { class: "srv" }, el("span", { class: "nm" }, name), el("span", { class: "sm" }, `Signed in as ${me.person.name}`)),
   );
   show(el("div", { class: "adm" }, rail, main));
 
@@ -97,9 +105,10 @@ function frame(me, serverName) {
       else button.removeAttribute("aria-current");
     }
     history.replaceState(null, "", "#/" + page.id);
-    const pages = { go, has: (name) => PAGES.some((p) => p.id === name), label: (name) => (PAGES.find((p) => p.id === name) || {}).label || "" };
+    window.scrollTo(0, 0);
+    const pages = { go, has: (n) => PAGES.some((p) => p.id === n), label: (n) => (PAGES.find((p) => p.id === n) || {}).label || "" };
     try {
-      const made = page.render(main, me.person, serverName, pages);
+      const made = page.render(main, me.person, name, pages);
       if (made && typeof made.then === "function") {
         made.catch(() => main.replaceChildren(el("p", { class: "error" }, "This page did not load. Reload it to try again.")));
       } else {
@@ -121,6 +130,10 @@ async function serverName() {
   }
 }
 
+function sentencePage(title, className, words) {
+  show(el("main", { class: "plain" }, mark(), el("h1", {}, title), el("p", { class: className }, words)));
+}
+
 async function start() {
   if (!hasSession()) {
     signInPage("");
@@ -136,9 +149,9 @@ async function start() {
     } else if (error instanceof Problem && error.status === 401) {
       signInPage(error.message);
     } else if (error instanceof Problem && error.status === 404) {
-      show(el("main", { class: "plain" }, el("h1", {}, "Not here"), el("p", { class: "lead" }, "These pages are only reachable from your home network.")));
+      sentencePage("Not here", "lead", "These pages only open from your home network.");
     } else {
-      show(el("main", { class: "plain" }, el("h1", {}, "Encore"), el("p", { class: "error" }, error instanceof Problem ? error.message : "Something went wrong.")));
+      sentencePage("Encore", "error", error instanceof Problem ? error.message : "Something went wrong.");
     }
   }
 }

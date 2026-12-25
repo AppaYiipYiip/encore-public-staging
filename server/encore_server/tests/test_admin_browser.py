@@ -129,9 +129,14 @@ def test_the_sign_in_the_people_page_an_invitation_a_lock_and_a_removal_in_a_rea
         # -- the sign-in: a sentence for a wrong password, then the frame
         browser.go(f"{server.base}/encore/admin")
         browser.wait("document.getElementById('user')")
-        assert "Sign in with the account you made" in browser.text()
+        assert "Use the account you made" in browser.text()
+        browser.wait("document.querySelector('.login h1').innerText === 'Sign in to Our music'")
         browser.go(f"{server.base}/encore/admin")
         browser.wait("document.getElementById('user')")
+        assert "Forgot your password?" in browser.text(".login") and "sudo" not in browser.text(".login"), (
+            "the command is folded away until it is asked for"
+        )
+        browser.js("document.querySelector('.login details').open = true")
         assert "sudo encore reset-password YOURUSERNAME" in browser.text(".login"), (
             "a person who cannot sign in is told where to go"
         )
@@ -154,8 +159,11 @@ def test_the_sign_in_the_people_page_an_invitation_a_lock_and_a_removal_in_a_rea
         browser.wait("document.querySelector('.hrow')")
         assert browser.text(".amain h1") == "Home" and "Everything is working." in browser.text(".ahead")
         home = browser.text(".hlist")
-        assert "This computer has not told Encore yet." in home and "Counts only, never titles." in home
-        assert "1 person" in home and "Not set up" in home and "GB free" in home and "Version " in home
+        assert "None reported yet" in home and "Counts only, never titles." in home
+        assert "1 person" in home and "Not set up" in home and "used" in home and " free." in home
+        assert "Version " in browser.text(".amain")
+        # a part of Encore that is fine has nothing for anybody to do, so it has no tile
+        assert "Buttons on these pages" not in home and "Sign-in protection" not in home
         assert browser.js("document.querySelector('.arail [aria-current=page]').innerText") == "Home"
         # -- People: the rail switches, the address names the page
         browser.click(".arail button", "People")
@@ -166,6 +174,13 @@ def test_the_sign_in_the_people_page_an_invitation_a_lock_and_a_removal_in_a_rea
         )
         assert "Nobody else yet." in browser.text(".ptab") and "Invite someone with a link" in browser.text(".ptab")
         assert "marwa" in browser.text(".ptab") and "Owner" in browser.text(".ptab") and "You" in browser.text(".ptab")
+
+        # -- the menu says what a lock does, where the button is
+        server.sign_in("nina")
+        browser.go(f"{server.base}/encore/admin?menu=1#/people")
+        browser.wait("document.querySelectorAll('.pt-r').length === 2")
+        browser.js("document.querySelectorAll('.pt-r')[1].querySelector('.ibtn').click()")
+        assert "Signs them out everywhere" in browser.text(".pt-r:last-child .menu")
 
         # -- two more people; one is locked by the owner
         server.sign_in("nina")
@@ -315,16 +330,19 @@ def test_the_first_run_page_makes_the_owner_and_lands_signed_in(fresh_server: Se
         browser.wait("document.getElementById('key')")
         shown = browser.text("#key")
         assert re.fullmatch(r"[2-9A-HJ-KM-NP-Z]{4}(-[2-9A-HJ-KM-NP-Z]{4}){4}", shown), shown
-        assert "sudo encore reset-password riley" in browser.text(".login") and "Encore keeps no copy" in browser.text(".login")
+        assert "Encore keeps no copy" in browser.text(".login") and "sudo" not in browser.text(".login")
+        browser.js("document.querySelector('.login details').open = true")
+        assert "sudo encore reset-password riley" in browser.text(".login")
         assert browser.js("document.querySelector('button.primary').disabled") is True
         browser.js("document.getElementById('saved').click();")
         assert browser.js("document.querySelector('button.primary').disabled") is False
         browser.js("document.querySelector('button.primary').click();")
-        # signed in on "What now": what to do next, the address for the app, no invented download
-        browser.wait("document.querySelector('.amain .card')")
-        assert browser.text(".amain h1") == "What now"
+        # signed in on Home: the address for the app, how to add music, no invented download and nothing about one
+        browser.wait("document.querySelector('#connect') && document.querySelector('.hrow')")
+        assert browser.text(".amain h1") == "Home"
         first = browser.text(".amain")
-        assert "The phone app has no public download yet." in first and server.base in first and "Invite someone" in first
+        assert server.base in first and "only works on the computer that runs Encore" in first
+        assert "download" not in first and "What now" not in browser.text(".arail")
         assert "Put your music files" in first, "the page says what to do, not only what is"
         # at phone width nothing scrolls sideways: the address breaks anywhere instead of pushing the page out
         browser.call("Emulation.setDeviceMetricsOverride", width=390, height=800, deviceScaleFactor=1, mobile=True)
@@ -333,10 +351,6 @@ def test_the_first_run_page_makes_the_owner_and_lands_signed_in(fresh_server: Se
             "document.documentElement.scrollWidth + ' > ' + window.innerWidth"
         )
         browser.call("Emulation.clearDeviceMetricsOverride")
-        # Home, from the rail
-        browser.click(".arail button", "Home")
-        browser.wait("document.querySelector('.hrow')")
-        assert browser.text(".amain h1") == "Home"
         assert "Everything is working." in browser.text(".ahead") or "need" in browser.text(".ahead")
         assert [c["username"] for c in server.calls] == ["riley"]  # type: ignore[attr-defined]
         assert browser.js("sessionStorage.getItem('encore.admin.token') !== null") is True
@@ -372,7 +386,9 @@ def test_the_backups_page_lists_makes_and_never_offers_a_restore_button(server: 
         page = browser.text(".amain")
         assert "Backups" in page and page.count("Locked") == 2 and "Not locked" in page
         assert "made from this page" in page and "made by the computer" in page and "15 MB" in page
-        assert "sudo encore restore FILE" in page and "never a button" in page, "restore is a command, in the drawn words"
+        assert "never with a button" in page and "sudo" not in page
+        browser.js("document.querySelectorAll('.amain details').forEach((d) => (d.open = true))")
+        assert "sudo encore restore FILE" in browser.text(".amain"), "restore is a command"
         assert browser.js("[...document.querySelectorAll('button')].some((b) => /restore/i.test(b.innerText))") is False
         assert browser.js("location.hash") == "#/backups"
         browser.js("document.getElementById('make-backup').click();")
@@ -388,11 +404,12 @@ def test_the_backups_page_lists_makes_and_never_offers_a_restore_button(server: 
         helper.present = False
         browser.click(".arail button", "Home")
         browser.wait("document.querySelector('.hrow')")
-        assert "Not installed" in browser.text(".hlist") and "sudo encore helper install" in browser.text(".hlist")
         browser.click(".arail button", "Backups")
         browser.wait("document.querySelector('.card.need')")
-        assert "needs a small helper" in browser.text(".amain") and "sudo encore helper install" in browser.text(".amain")
-        assert browser.js("document.getElementById('make-backup').disabled") is True
+        assert "cannot make or list backups yet" in browser.text(".amain")
+        browser.js("document.querySelectorAll('.amain details').forEach((d) => (d.open = true))")
+        assert "sudo encore helper install" in browser.text(".amain")
+        assert browser.js("document.getElementById('make-backup').offsetParent === null") is True
     helper.present = True
 
 
@@ -408,11 +425,9 @@ def test_the_away_page_never_offers_to_set_tailscale_up_and_only_flips_a_set_up_
         browser.click(".arail button", "Away from home")
         browser.wait("document.querySelector('.card.need')")
         page = browser.text(".amain")
-        assert (
-            "Tailscale says this computer is signed out" in page
-            and "sudo encore funnel on" in page
-            and "never from a page" in page
-        )
+        assert "Tailscale says this computer is signed out" in page and "never from a page" in page
+        browser.js("document.querySelectorAll('.amain details').forEach((d) => (d.open = true))")
+        assert "sudo encore funnel on" in browser.text(".amain")
         assert browser.js("!!document.getElementById('away-on') || !!document.getElementById('away-off')") is False
         assert "away.on" not in helper.calls
         # a Tailscale that is set up: one button
@@ -467,7 +482,7 @@ def test_home_never_says_all_is_well_after_a_failed_check(
         sign_in_page(browser, server, "marwa", "pw-marwa")
         browser.wait("document.querySelector('.hrow')")
         assert "Everything is working." in browser.text(".ahead")
-        green = browser.js("getComputedStyle(document.querySelector('.hlist .dot.ok')).backgroundColor")
+        green = browser.js("getComputedStyle(document.querySelector('.hlist .ok > .badge')).color")
         assert browser.js("document.querySelector('.hlist').classList.contains('stale')") is False
 
         running.should_exit = True
@@ -478,8 +493,8 @@ def test_home_never_says_all_is_well_after_a_failed_check(
         browser.wait("document.getElementById('summary').innerText.includes('did not answer')")
         assert "Check that it is on" in browser.text(".error")
         assert browser.js("document.querySelector('.hlist').classList.contains('stale')") is True
-        grey = browser.js("getComputedStyle(document.querySelector('.hlist .dot.ok')).backgroundColor")
-        assert grey != green, "a green dot is not left green by a failed check"
+        grey = browser.js("getComputedStyle(document.querySelector('.hlist .ok > .badge')).color")
+        assert grey != green, "a green picture is not left green by a failed check"
 
 
 def test_a_late_failure_of_an_old_load_does_not_paint_over_a_newer_answer(server: Server) -> None:

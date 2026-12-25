@@ -68,7 +68,7 @@ def in_container() -> bool:
 
 @router.get("/admin/start")
 def admin_start(request: Request, _: None = Depends(refuse_public), p: Principal = Depends(get_principal)) -> JSONResponse:
-    """The "What now" page's facts after the owner's account is made: the phone app's address (the owner's `ENCORE_APP_URL`, empty
+    """What Home needs for a new phone and new music: the phone app's address (the owner's `ENCORE_APP_URL`, empty
     when there is none) and the music folder with how many songs the music server's scanner found. Owner only, home only."""
     require_owner(p)
     svc = services(request)

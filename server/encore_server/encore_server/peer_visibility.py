@@ -44,17 +44,17 @@ def summarize(classes: Iterable[str | None]) -> PeerVisibility:
     if own >= 2:
         return PeerVisibility(
             "hidden",
-            "Recent sign-ins may be hidden behind this computer",
-            "At least two recent signed-in device records reached Encore through its own address. Those records may come from the same device. The music-server page stays shut, but a guesser may look the same as your family.",
+            "Cannot always tell who is signing in",
+            "Recent sign-ins seemed to come from the computer that runs Encore, perhaps all from the same device. If a guesser keeps trying passwords, your own sign-ins may be slowed too, so use long passwords.",
         )
     if other >= 2 and own < 2:
         return PeerVisibility(
             "other",
-            "Recent sign-ins are seen apart from this computer",
-            "At least two recent signed-in device records reached Encore from sources other than its own addresses. Those records may have the same source. Encore does not keep those source addresses.",
+            "Visitors can be told apart",
+            "Recent sign-ins came from outside the computer that runs Encore, perhaps all from the same source. Encore does not keep where they came from.",
         )
     if unknown:
-        detail = "Encore could not safely classify this network yet. Connect two signed-in devices, then open Home again."
+        detail = "Encore could not tell yet. Sign in on two devices, then look again."
     else:
-        detail = "Connect two signed-in devices, then open Home again."
+        detail = "Sign in on two devices, then look again."
     return PeerVisibility("too-early", "Too early to tell", detail)

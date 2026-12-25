@@ -1,6 +1,6 @@
 """The Home page's answer (W-02, docs/15 section 4): one plain row per part, "needs you" first, in words, with counts only and never a title or what anybody plays (docs/21).
 
-This module only turns facts into words; the route collects the facts. A fact the server cannot know is said so ("this computer has not told Encore yet"): nothing here ever
+This module only turns facts into words; the route collects the facts. A fact the server cannot know is said so ("none reported yet"): nothing here ever
 shows an invented "all good". An amber row that needs somebody comes first and counts in the sentence at the top; a row that only informs, or resting that comes back by
 itself, never does.
 """
@@ -45,6 +45,8 @@ class Facts:
     host: HostStatus | None
     #: the name of the Host's time zone (`Settings.time_zone`) whose midnight starts "today"
     clock_zone: str = "UTC"
+    #: The size of the disk `free_bytes` was measured on, so that Home can say what is used. None: not known.
+    total_bytes: int | None = None
     #: Files the library link kept although the music server did not list them in its last pass (P3-33): a music folder that looks empty or partly missing (a disk or share that is not mounted).
     #: `library_listed` is how many the same pass did find.
     library_held_back: int = 0
@@ -69,6 +71,10 @@ def _gb(n: int) -> str:
     return f"{gb:,.0f} GB" if gb >= 10 else f"{gb:,.1f} GB"
 
 
+def _disk_size(n: int) -> str:
+    return f"{n / 1_000_000_000_000:,.1f} TB" if n >= 1_000_000_000_000 else _gb(n)
+
+
 def _size(n: int) -> str:
     return f"{n / 1_000_000:,.0f} MB" if n >= 1_000_000 else f"{max(1, n // 1000):,} KB"
 
@@ -83,26 +89,25 @@ def build(f: Facts) -> dict[str, Any]:
     host = f.host
     told = host is not None
     # A status the computer has not rewritten for a while is STILL USED: when the last backup was made and when the key ends are absolute times, so an old file can only
-    # make a warning come early, never late. Hiding them behind "has not told Encore yet" would turn a failing backup into "Everything is working." It says how old it is.
+    # make a warning come early, never late. Hiding them behind "none reported yet" would turn a failing backup into "Everything is working." It says how old it is.
     quiet = ""
     if host is not None and not host.fresh(f.now):
         quiet = f" The computer last reported {_plural(max(1, int((f.now - host.written_at) // DAY_MS)), 'day', 'days')} ago."
-    not_told = "This computer has not told Encore yet."
 
     # -- the music server
     if f.music_answers is False:
-        rows.append(_row("music-server", "Music server", "down", "Not answering", "It usually comes back by itself."))
+        rows.append(_row("music-server", "Music library", "down", "Not answering", "It usually comes back by itself."))
         needs.append(
             _need(
                 "music-server",
-                "Music server is not answering.",
-                "It usually comes back by itself; if it does not, restart it on the server computer: sudo encore restart.",
+                "Your music library is not answering.",
+                "It usually comes back by itself. If it does not, restart the computer that runs Encore.",
             )
         )
     elif f.music_answers is True:
-        rows.append(_row("music-server", "Music server", "ok", "Working"))
+        rows.append(_row("music-server", "Music library", "ok", "Working"))
     else:
-        rows.append(_row("music-server", "Music server", "unknown", "Not set up", "Encore has no music server to ask."))
+        rows.append(_row("music-server", "Music library", "unknown", "Not set up", "Encore has no music library to read."))
 
     # -- the music folder (P3-33)
     if f.library_held_back > 0:
@@ -112,20 +117,20 @@ def build(f: Facts) -> dict[str, Any]:
                 "Music folder",
                 "warn",
                 "Looks empty or partly missing",
-                f"The music server lists {_plural(f.library_listed, 'song', 'songs')} and not {_plural(f.library_held_back, 'other', 'others')} this server knows. Nothing was removed.",
+                f"{_plural(f.library_listed, 'song', 'songs')} found, {f.library_held_back:,} missing. Nothing was removed.",
             )
         )
         needs.append(
             _need(
                 "library",
                 "The music folder looks empty or partly missing.",
-                "Is the disk or network share it lives on mounted? Nothing was removed, and when the music is back everything is as it was. A file that stays missing for a day while the rest is listed is removed.",
+                "Is the disk or folder with your music plugged in and switched on? Nothing was removed, and when the music is back everything is as it was. A song that stays missing for a day, while the rest is there, is removed.",
             )
         )
 
     # -- songs from YouTube
     if f.youtube_state == "off":
-        rows.append(_row("youtube", "Songs from YouTube", "off", "Off", "Songs you don't have are not fetched."))
+        rows.append(_row("youtube", "Songs from YouTube", "off", "Off", "Only the music you already have plays."))
     elif f.youtube_state == "resting":
         rows.append(
             _row(
@@ -143,8 +148,8 @@ def build(f: Facts) -> dict[str, Any]:
                 "youtube",
                 "Songs from YouTube",
                 "ok" if not f.tools_degraded else "warn",
-                "Working" if not f.tools_degraded else "Working, the fetching tool is out of date",
-                "" if not f.tools_degraded else "The fetching tool could not be updated yet; it tries again by itself.",
+                "Working" if not f.tools_degraded else "Working, needs an update",
+                "" if not f.tools_degraded else "The part that downloads songs could not update yet. It tries again by itself.",
             )
         )
 
@@ -156,7 +161,7 @@ def build(f: Facts) -> dict[str, Any]:
                 "Away from home",
                 "off",
                 "Not set up",
-                "So you and your people can listen outside your home, with no router settings.",
+                "Phones reach your music at home only.",
             )
         )
     else:
@@ -170,7 +175,7 @@ def build(f: Facts) -> dict[str, Any]:
                 _need(
                     "away-key",
                     "The away-from-home key has expired.",
-                    "Phones outside your home stopped working. Make a new key at Tailscale and put it in Away from home."
+                    "Phones outside your home stopped working. On the computer that runs Encore, sign in to Tailscale again."
                     + renewed,
                     "away",
                 )
@@ -190,63 +195,69 @@ def build(f: Facts) -> dict[str, Any]:
                 _need(
                     "away-key",
                     f"The away-from-home key expires in {_plural(int(days), 'day', 'days')}.",
-                    "Make a new key at Tailscale and put it in Away from home. Until then phones outside your home keep working; after that day they stop."
+                    "On the Tailscale website, open Machines and turn off key expiry for this computer. After that day phones outside your home stop working."
                     + renewed,
                     "away",
                 )
             )
         else:
             detail = (
-                f.away_url
-                + (f" · the key lasts another {_plural(int(days), 'day', 'days')}." if days is not None else "")
-                + quiet
+                f.away_url + (f" · needs renewing in {_plural(int(days), 'day', 'days')}." if days is not None else "") + quiet
             )
             rows.append(_row("away", "Away from home", "ok", "On", detail, address=f.away_url))
 
     # -- the disk
     if f.free_bytes is None:
-        rows.append(_row("disk", "Disk", "unknown", "Not measured", "Encore could not read how much room is left."))
-    elif f.free_bytes < f.floor_bytes:
-        rows.append(
-            _row(
-                "disk",
-                "Disk",
-                "warn",
-                f"{_gb(f.free_bytes)} free",
-                f"Encore stops keeping songs below {_gb(f.floor_bytes)} free.",
-            )
-        )
-        needs.append(
-            _need(
-                "disk",
-                "The disk is almost full.",
-                f"Encore stops keeping songs when less than {_gb(f.floor_bytes)} is free. Free some space on the computer, or move the music.",
-            )
-        )
+        rows.append(_row("disk", "Disk space", "unknown", "Not measured", "Encore could not read how much room is left."))
     else:
-        rows.append(
-            _row("disk", "Disk", "ok", f"{_gb(f.free_bytes)} free", f"Room for about {f.free_bytes // SONG_BYTES:,} songs.")
+        low = f.free_bytes < f.floor_bytes
+        room = (
+            f"Encore stops saving songs below {_gb(f.floor_bytes)} free."
+            if low
+            else f"Room for about {f.free_bytes // SONG_BYTES:,} songs."
         )
+        words, detail, sizes = f"{_disk_size(f.free_bytes)} free", room, {}
+        if f.total_bytes is not None and f.total_bytes >= f.free_bytes:
+            used = f.total_bytes - f.free_bytes
+            words = f"{_disk_size(used)} of {_disk_size(f.total_bytes)} used"
+            detail = f"{_disk_size(f.free_bytes)} free. {room}"
+            sizes = {"used": used, "total": f.total_bytes}
+        rows.append(_row("disk", "Disk space", "warn" if low else "ok", words, detail, **sizes))
+        if low:
+            needs.append(
+                _need(
+                    "disk",
+                    "The disk is almost full.",
+                    f"Encore stops saving songs when less than {_gb(f.floor_bytes)} is free. Free some space on the computer, or move the music.",
+                )
+            )
 
     # -- the last backup (a fact only the computer knows)
     backup = host.last_backup if host is not None else None
     if not told:
         rows.append(
-            _row("backup", "Last backup", "unknown", not_told, "A backup is made every night, and now with: sudo encore backup.")
+            _row(
+                "backup",
+                "Last backup",
+                "unknown",
+                "None reported yet",
+                "Encore normally makes one by itself every night. This server has not reported one yet.",
+            )
         )
     elif backup is None:
-        rows.append(_row("backup", "Last backup", "warn", "No backup yet", "Make one now with: sudo encore backup."))
+        rows.append(_row("backup", "Last backup", "warn", "No backup yet", "One is normally made every night."))
         needs.append(
             _need(
                 "backup",
                 "There is no backup yet.",
-                "A backup keeps your accounts, playlists and likes safe. Make one now with: sudo encore backup.",
+                "A backup keeps your accounts, playlists and likes safe.",
                 "backups",
             )
         )
     else:
         age_days = (f.now - backup.at) // DAY_MS
-        detail = f"{_size(backup.bytes)}. " + ("Locked." if backup.locked else "Not locked: run sudo encore secure.") + quiet
+        locked = "Locked with your backup key." if backup.locked else "Not locked: anyone who gets the file can read it."
+        detail = f"{_size(backup.bytes)}. {locked}{quiet}"
         if age_days >= BACKUP_WARNING_DAYS:
             rows.append(
                 _row(
@@ -263,7 +274,7 @@ def build(f: Facts) -> dict[str, Any]:
                 _need(
                     "backup",
                     f"The last backup is {_plural(int(age_days), 'day', 'days')} old.",
-                    "A backup should be made every night. Check that the computer was on, or make one now with: sudo encore backup.",
+                    "A backup should be made every night. Check that the computer was on at night.",
                     "backups",
                 )
             )
@@ -273,19 +284,19 @@ def build(f: Facts) -> dict[str, Any]:
     # -- the helper (what the Backups and Away pages need)
     if f.helper == "ready":
         rows.append(
-            _row("helper", "Admin buttons", "ok", "Ready", "The admin pages can make a backup and switch the away address.")
+            _row("helper", "Buttons on these pages", "ok", "Ready", "These pages can make a backup and switch the away address.")
         )
     elif f.helper == "cannot-open":
-        rows.append(_row("helper", "Admin buttons", "warn", "Cannot be opened", CANNOT_OPEN))
-        needs.append(_need("helper", "The admin pages cannot reach the helper.", CANNOT_OPEN))
+        rows.append(_row("helper", "Buttons on these pages", "warn", "Not working", CANNOT_OPEN))
+        needs.append(_need("helper", "The buttons on these pages are not working.", CANNOT_OPEN))
     else:
         rows.append(
             _row(
                 "helper",
-                "Admin buttons",
+                "Buttons on these pages",
                 "off",
                 "Not installed",
-                "Until it is, the admin pages cannot make a backup or switch the away address. On the server computer run: sudo encore helper install",
+                "These pages cannot make a backup or switch the away address yet.",
             )
         )
 
@@ -296,7 +307,7 @@ def build(f: Facts) -> dict[str, Any]:
     visibility = f.peer_visibility
     if visibility is not None:
         state = "warn" if visibility.state == "hidden" else "ok" if visibility.state == "other" else "unknown"
-        rows.append(_row("seen-address", "How Encore sees visitors", state, visibility.words, visibility.detail))
+        rows.append(_row("seen-address", "Sign-in protection", state, visibility.words, visibility.detail))
 
     # -- the people (counts only)
     seen = "Nobody has signed in yet." if f.last_sign_in is None else f"The last sign-in was {_when(f.now, f.last_sign_in)}."

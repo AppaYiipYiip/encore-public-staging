@@ -1,7 +1,8 @@
 // The first run in the browser (docs/15 section 2, docs/36 section 2): the Host opens the link the installer showed, chooses the name and password of their account, and lands on
 // the admin pages signed in. The setup code is in the address it was opened by: it is read once, taken out of the address bar at once, and kept only in this script's memory.
 import { Problem, api, keepSession } from "/encore/web/api.js";
-import { el } from "/encore/web/dom.js";
+import { gate, mark } from "/encore/web/brand.js";
+import { el, fold } from "/encore/web/dom.js";
 
 const app = document.getElementById("app");
 const show = (...nodes) => app.replaceChildren(...nodes);
@@ -12,7 +13,7 @@ let code = (params.get("code") || "").trim();
 history.replaceState(null, "", "/encore/setup");
 
 function plain(title, ...paragraphs) {
-  show(el("main", { class: "plain" }, el("h1", {}, title), ...paragraphs.map((text) => el("p", { class: "lead" }, text))));
+  show(el("main", { class: "plain" }, mark(), el("h1", {}, title), ...paragraphs.map((text) => el("p", { class: "lead" }, text))));
 }
 
 function closed() {
@@ -21,12 +22,13 @@ function closed() {
     el(
       "main",
       { class: "plain" },
+      mark(),
       el("h1", {}, "This server is already set up"),
       el("p", { class: "lead" }, "Its owner has an account. ", link, " with it."),
-      el(
-        "p",
-        { class: "lead" },
-        "If you just made it and did not see the recovery key (the answer was lost), sign in and make a new one on the computer with  sudo encore recovery-key  (an old one stops working).",
+      fold(
+        "Just made it and missed the recovery key?",
+        el("p", {}, "Sign in, then make a new one on the computer that runs Encore (the old one stops working):"),
+        el("p", { class: "keybox addr" }, "sudo encore recovery-key"),
       ),
     ),
   );
@@ -39,8 +41,8 @@ function askForCode(message) {
   const form = el(
     "form",
     { class: "login" },
-    el("h1", {}, "Encore"),
-    el("p", { class: "muted" }, "Use the link shown on the computer where you installed Encore. Or type the setup code shown there."),
+    el("h1", {}, "Set up your server"),
+    el("p", { class: "muted" }, "Type the setup code. It was shown when Encore was installed."),
     el("label", { for: "code" }, "Setup code"),
     input,
     problem,
@@ -52,15 +54,15 @@ function askForCode(message) {
     button.disabled = true;
     await begin();
   });
-  show(form);
-  input.focus();
+  show(gate(form));
+  input.focus({ preventScroll: true });
 }
 
 // The recovery key (docs/36 section 6): shown once, with the way to use it, a print button, and a "saved it" box that has to be ticked before going on. The server keeps only a
 // hash of it; a lost one is replaced from the computer (sudo encore recovery-key), never looked up.
 function recoveryKeyPage(username, key) {
   const saved = el("input", { type: "checkbox", id: "saved" });
-  const go = el("button", { class: "primary", type: "button", disabled: true }, "Continue to the admin pages");
+  const go = el("button", { class: "primary", type: "button", disabled: true }, "Continue");
   const print = el("button", { class: "small", type: "button" }, "Print this page");
   // This is the only time the key is shown: while it is not ticked as saved, leaving the page asks first.
   const leaving = (event) => {
@@ -74,25 +76,29 @@ function recoveryKeyPage(username, key) {
     else window.addEventListener("beforeunload", leaving);
   });
   print.addEventListener("click", () => window.print());
-  go.addEventListener("click", () => window.location.replace("/encore/admin#/start"));
+  go.addEventListener("click", () => window.location.replace("/encore/admin#/home"));
   show(
-    el(
-      "main",
-      { class: "login" },
-      el("h1", {}, "Your recovery key"),
+    gate(
       el(
-        "p",
-        { class: "muted" },
-        `If you ever forget your password, this key is how you get back in: on the computer where Encore is installed, run  sudo encore reset-password ${username}  and type it when asked. Write it down or print this page and keep it somewhere safe. Encore keeps no copy of it, so this is the only time it is shown.`,
+        "div",
+        { class: "login" },
+        el("h1", {}, "Your recovery key"),
+        el("p", { class: "muted" }, "Keep it somewhere safe, on paper is best. You need it if you forget your password. It is shown only now: Encore keeps no copy of it."),
+        el("p", { class: "keybox key", id: "key", "aria-label": "Your recovery key" }, key),
+        print,
+        fold(
+          "How to use it",
+          el("p", {}, "On the computer that runs Encore, type this, then the key when asked:"),
+          el("p", { class: "keybox addr" }, `sudo encore reset-password ${username}`),
+          el("p", {}, "Lost the key? Make a new one there (the old one stops working):"),
+          el("p", { class: "keybox addr" }, "sudo encore recovery-key"),
+        ),
+        el("label", { class: "check", for: "saved" }, saved, " I have saved my recovery key"),
+        go,
       ),
-      el("p", { class: "keybox key", id: "key", "aria-label": "Your recovery key" }, key),
-      print,
-      el("p", { class: "muted" }, "If you lose it, make a new one on that computer with  sudo encore recovery-key  (the old one stops working)."),
-      el("label", { class: "check", for: "saved" }, saved, " I have saved my recovery key"),
-      go,
     ),
   );
-  saved.focus();
+  saved.focus({ preventScroll: true });
 }
 
 function ownerForm(serverName) {
@@ -110,13 +116,15 @@ function ownerForm(serverName) {
     "form",
     { class: "login" },
     el("h1", {}, "Welcome to Encore"),
-    el("p", { class: "muted" }, `Your own music service, on this computer. This server is called "${serverName}". Choose your account: it is the owner's, and you can invite everybody else afterwards.`),
+    el("p", { class: "muted" }, `Make your account for "${serverName}". You will look after it, and you can invite other people afterwards.`),
     el("label", { for: "name" }, "Your name"),
     name,
-    el("label", { for: "user" }, "Username (3 to 32 letters, digits, . - _)"),
+    el("label", { for: "user" }, "Username"),
     user,
-    el("label", { for: "password" }, "Password (8 or more characters)"),
+    el("p", { class: "hint" }, "What you type to sign in: 3 or more letters or numbers, no spaces."),
+    el("label", { for: "password" }, "Password"),
     password,
+    el("p", { class: "hint" }, "At least 8 characters."),
     el("label", { for: "again" }, "Type it again"),
     again,
     el("label", { class: "check", for: "reveal" }, reveal, " Show the password"),
@@ -139,15 +147,15 @@ function ownerForm(serverName) {
       password.value = again.value = "";
       code = "";
       if (answer.recoveryKey) recoveryKeyPage(body.username, answer.recoveryKey);
-      else window.location.replace("/encore/admin#/start");
+      else window.location.replace("/encore/admin#/home");
     } catch (error) {
       problem.textContent = error instanceof Problem ? error.message : "Your account could not be made. Try again.";
       if (error instanceof Problem && error.status === 404) closed();
       button.disabled = false;
     }
   });
-  show(form);
-  name.focus();
+  show(gate(form));
+  name.focus({ preventScroll: true });
 }
 
 async function begin() {

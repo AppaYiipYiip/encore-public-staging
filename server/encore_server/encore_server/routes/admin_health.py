@@ -36,15 +36,16 @@ def zone_name(zone: str, now: float | None = None) -> str:
     return datetime.fromtimestamp(time.time() if now is None else now, ZoneInfo(zone)).tzname() or zone
 
 
-def free_bytes(svc: Services) -> int | None:
-    """The room left where Encore keeps songs and where it keeps its database: the smaller of the two (they are often one disk)."""
-    left: list[int] = []
+def disk_room(svc: Services) -> tuple[int, int] | None:
+    """`(free, size)` of the disk with the least room left, of the one Encore keeps songs on and the one it keeps its database on (they are often one disk)."""
+    found: list[tuple[int, int]] = []
     for folder in (svc.settings.music_dir, svc.settings.data_dir):
         try:
-            left.append(shutil.disk_usage(folder).free)
+            usage = shutil.disk_usage(folder)
         except OSError:
             continue
-    return min(left) if left else None
+        found.append((usage.free, usage.total))
+    return min(found) if found else None
 
 
 def collect(svc: Services) -> Facts:
@@ -68,6 +69,7 @@ def collect(svc: Services) -> Facts:
         ]
     tools_state = (svc.tools.status().get("ytDlp") or {}).get("state") if svc.tools is not None else None
     resting = status.get("state") == "resting"
+    room = disk_room(svc)
     return Facts(
         now=now,
         music_answers=music.ping() if music is not None and music.configured else None,
@@ -75,7 +77,8 @@ def collect(svc: Services) -> Facts:
         youtube_resumes_at=now + int(status.get("resumesInSec", 0)) * 1000 if resting else None,
         tools_degraded=tools_state == "degraded",
         away_url=svc.settings.away_url,
-        free_bytes=free_bytes(svc),
+        free_bytes=room[0] if room else None,
+        total_bytes=room[1] if room else None,
         floor_bytes=int(svc.settings.min_free_gb * 1_000_000_000),
         version=__version__,
         people=int(people),
