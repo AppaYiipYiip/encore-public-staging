@@ -33,7 +33,8 @@ Three **pink** items in the one list stand between the work and a friend: **P0-1
 * **Now** is the one list the owner wants done, in his order; the estimate counts only Now. **Later** is future work to keep in mind and not bother with (the server on ARM, the tablet, the iPhone, the TV, casting, ...), and it is not counted. Both lists are in `order.json`.
 * **A drag is never refused for a need: it carries.** To Later takes every Now item that hard-needs it; to Now brings its Later needs; inside a list the item's needs come just before it and its dependents just after it. The board says "Also moved with it: ...". A policy need only warns. `python -I tools/check_order.py` fails when a Now item hard-needs a Later item (a hand edit).
 * **The + button** at the bottom of Now and of Later adds an idea there (two fields: what, and anything else): it is the owner's own yes, Claude later gives it a kind and a size. A proposal Claude writes is placed in Now or Later by the advisor; there is no waiting box.
-* **Pink** items are the only things asked of the owner (kind `owner`): each carries a pinned "WHAT TO DO" (exact clicks or a sentence to tell Claude) and is never hidden by a filter.
+* Items of kind `owner` are the only boxes asked of the owner: each carries a pinned "WHAT TO DO" (exact clicks or a sentence to tell Claude) and is never hidden by a filter. **Pink (red) means he has to act now:** a note to him is waiting, or a built item's one step left is his (`--owner-step`). An owner box with neither reads "Your step, later".
+* **The page's first screen** answers "how much is left": the counts (finished, built but not checked on a phone, not started, later) and the open faults, what needs the owner, what is being worked on, the next five in order, and whether the order is right. Everything else is folded behind a click.
 
 ## What "done" means
 

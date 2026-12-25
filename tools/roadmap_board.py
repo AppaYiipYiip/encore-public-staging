@@ -623,6 +623,7 @@ def board_state(root: Path = rp.ROOT, wdir: Path | None = None, now: datetime | 
             "can_finish": meta.get("kind") == "owner" and rp.state_of(p, t) != "walked",        # "I did this": only for what only he can finish
             "can_judge": bool(meta.get("judge")),                                               # "I checked it": his own judgement is part of the acceptance
             "why": rp.why_of(p, t) or "",
+            "owner_step": str(p.status.get(t, {}).get("owner_step") or "") if rp.waits_on_owner(p, t) else "",   # built, and the one step left is his
             "needs": [{"id": n, "mark": m, "title": p.items.get(n, {}).get("title", n)} for n, m in rp.needs_of(p, t)],
             "est": est["items"].get(t),
             "notes": nsum.get(t, empty),
@@ -684,7 +685,7 @@ def board_state(root: Path = rp.ROOT, wdir: Path | None = None, now: datetime | 
         "book": book,
     }
     # one fingerprint of everything a person can see, so the page re-draws only when something changed (hours quiet tick on their own)
-    watch = [state["version"], {k: (v["title"], v["state"], v["size"], v["pending"], v["notes"], v["evidence"]) for k, v in sorted(items.items())}, state["board_thread"],
+    watch = [state["version"], {k: (v["title"], v["state"], v["size"], v["pending"], v["notes"], v["evidence"], v["owner_step"]) for k, v in sorted(items.items())}, state["board_thread"],
              [(c["id"], c["updated"], c["status"]) for c in claims], pending, state["stale"], note_problems, errors, warnings, progress, headline, book, top, live_now]
     state["stamp"] = hashlib.sha256(json.dumps(watch, sort_keys=True, default=str).encode()).hexdigest()[:12]
     return state
